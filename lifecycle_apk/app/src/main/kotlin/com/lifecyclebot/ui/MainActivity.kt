@@ -947,6 +947,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // The scroll view measures every visible descendant, including hundreds below the fold.
+    // Bind every control immediately but measure lower sections on successive display frames.
+    private var dashboardReady9067 = false
+    private var pendingScroll9067: Int? = null
+
+    private fun stageDashboard9067() {
+        val scroll = findViewById<androidx.core.widget.NestedScrollView>(R.id.mainScrollView)
+        val sections = intArrayOf(R.id.dashboardNavigation9067, R.id.dashboardStats9067,
+            R.id.dashboardMarkets9067, R.id.dashboardPositions9067, R.id.dashboardSettings9067)
+        var next = 0
+        fun afterLayout(action: () -> Unit) {
+            scroll.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    scroll.viewTreeObserver.removeOnPreDrawListener(this)
+                    scroll.postOnAnimation { if (!isFinishing && !isDestroyed) action() }
+                    return true
+                }
+            })
+        }
+        fun reveal() {
+            if (next == sections.size) {
+                dashboardReady9067 = true
+                pendingScroll9067?.let { scroll.scrollTo(0, it) }
+                pendingScroll9067 = null
+                return
+            }
+            findViewById<View>(sections[next++]).visibility = View.VISIBLE
+            afterLayout(::reveal)
+        }
+        afterLayout(::reveal)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // V5.9.1244 — KILL COLD-START ANR. Forensic 5.0.3211 showed onCreate
         // blocking the main thread up to 3.8s with the stack rooted at
@@ -983,6 +1015,7 @@ class MainActivity : AppCompatActivity() {
 
         try {
             setContentView(R.layout.activity_main)
+            stageDashboard9067()
             // V5.0.8662 — before first measure, avoid many high-quality
             // paragraph layouts under a busy live engine.
             findViewById<View>(R.id.mainScrollView)?.let(::useFastDashboardTextLayout8662)
@@ -1511,7 +1544,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun saveUiSession7007() {
         try {
-            val scroll = try { findViewById<androidx.core.widget.NestedScrollView>(R.id.mainScrollView)?.scrollY ?: 0 } catch (_: Throwable) { 0 }
+            val scroll = pendingScroll9067 ?: try { findViewById<androidx.core.widget.NestedScrollView>(R.id.mainScrollView)?.scrollY ?: 0 } catch (_: Throwable) { 0 }
             uiSessionPrefs7007.edit()
                 .putString("tab", currentReadinessTab)
                 .putInt("scrollY", scroll)
@@ -1534,7 +1567,7 @@ class MainActivity : AppCompatActivity() {
             val y = uiSessionPrefs7007.getInt("scrollY", 0)
             if (y > 0) {
                 val sv = try { findViewById<androidx.core.widget.NestedScrollView>(R.id.mainScrollView) } catch (_: Throwable) { null }
-                sv?.post { try { sv.scrollTo(0, y) } catch (_: Throwable) {} }
+                if (dashboardReady9067) sv?.post { sv.scrollTo(0, y) } else pendingScroll9067 = y
             }
         } catch (_: Throwable) {}
     }

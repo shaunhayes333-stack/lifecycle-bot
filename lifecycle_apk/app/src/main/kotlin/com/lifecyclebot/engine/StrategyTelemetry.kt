@@ -465,18 +465,26 @@ object StrategyTelemetry {
     private val paperBoardCache7346 = java.util.concurrent.ConcurrentHashMap<Int, PaperBoardEntry7346>()
     private const val PAPER_BOARD_MAX_AGE_MS_7346 = 10_000L
 
+    private val paperBoardReads9067 = PaperBoardReads9067<List<StrategyMetric>>()
+
     fun computeCleanPaperTerminalLeaderboard(limit: Int = 2_500): List<StrategyMetric> {
         val now7346 = System.currentTimeMillis()
         val rev7346 = try { TradeHistoryStore.journalRevision7343() } catch (_: Throwable) { -1L }
-        val hit7346 = paperBoardCache7346[limit]
-        if (hit7346 != null && rev7346 >= 0L && hit7346.rev == rev7346 && now7346 - hit7346.stampMs < PAPER_BOARD_MAX_AGE_MS_7346) {
+        fun fresh(): List<StrategyMetric>? {
+            val hit = paperBoardCache7346[limit] ?: return null
+            if (rev7346 < 0L || hit.rev != rev7346 || now7346 - hit.stampMs >= PAPER_BOARD_MAX_AGE_MS_7346) return null
             emitCacheHit7411("paper:$limit", "STRATEGY_CLEAN_PAPER_BOARD_REUSED_7346", now7346)
-            return hit7346.board
+            return hit.board
         }
-        val board7346 = computeCleanPaperTerminalLeaderboardUncached7346(limit)
-        val onMain7346 = try { android.os.Looper.myLooper() == android.os.Looper.getMainLooper() } catch (_: Throwable) { false }
-        if (!onMain7346 && rev7346 >= 0L) paperBoardCache7346[limit] = PaperBoardEntry7346(rev7346, now7346, board7346)
-        return board7346
+        fresh()?.let { return it }
+        val onMain = try { android.os.Looper.myLooper() == android.os.Looper.getMainLooper() } catch (_: Throwable) { false }
+        if (onMain || rev7346 < 0L) return computeCleanPaperTerminalLeaderboardUncached7346(limit)
+        return paperBoardReads9067.read(limit, rev7346) {
+            fresh() ?: computeCleanPaperTerminalLeaderboardUncached7346(limit).also { board ->
+                if (TradeHistoryStore.journalRevision7343() == rev7346)
+                    paperBoardCache7346[limit] = PaperBoardEntry7346(rev7346, now7346, board)
+            }
+        }
     }
 
     private fun computeCleanPaperTerminalLeaderboardUncached7346(limit: Int): List<StrategyMetric> {
@@ -652,5 +660,28 @@ object StrategyTelemetry {
         // V5.9.1053: no auto-disable — strategies self-heal via learning
 
         return sb.toString()
+    }
+}
+
+/** Concurrent workers share an exact journal read. A worker holding another lock can still make progress. */
+internal class PaperBoardReads9067<T> {
+    private val active = java.util.concurrent.ConcurrentHashMap<Pair<Int, Long>, java.util.concurrent.FutureTask<T>>()
+
+    fun read(limit: Int, revision: Long, build: () -> T): T {
+        val key = limit to revision
+        val task = java.util.concurrent.FutureTask(java.util.concurrent.Callable { build() })
+        val other = active.putIfAbsent(key, task)
+        if (other != null) {
+            // The leaderboard calls into other stores. Never wait indefinitely behind their locks.
+            try { return other.get(500, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            catch (_: java.util.concurrent.TimeoutException) { return build() }
+            catch (e: java.util.concurrent.ExecutionException) { throw (e.cause ?: e) }
+        }
+        try {
+            task.run()
+            return try { task.get() } catch (e: java.util.concurrent.ExecutionException) { throw (e.cause ?: e) }
+        } finally {
+            active.remove(key, task)
+        }
     }
 }

@@ -801,6 +801,12 @@
                 android:letterSpacing="0.16"
                 android:fontFamily="monospace"/>
             <LinearLayout
+                android:id="@+id/dashboardNavigation9067"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+            <LinearLayout
                 android:id="@+id/missionControlDeck"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -1622,6 +1628,13 @@
             <!-- ═══════════════════════════════
                  V5.2.8: 30-DAY RUN STATS CARD (AATe)
                  ═══════════════════════════════ -->
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/dashboardStats9067"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
             <LinearLayout
                 android:id="@+id/card30DayRun"
                 android:layout_width="match_parent"
@@ -3923,6 +3936,13 @@
             <!-- ═══════════════════════════════
                  MAIN TOKEN VIEWER (Hero Card)
                  ═══════════════════════════════ -->
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/dashboardMarkets9067"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -5072,6 +5092,13 @@
                  TARGET PROJECT SNIPER CARD (V5.6.29d)
                  Military-themed launch sniper
                  ═══════════════════════════════ -->
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/dashboardPositions9067"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
             <LinearLayout
                 android:id="@+id/cardSniperPositions"
                 android:layout_width="match_parent"
@@ -5787,6 +5814,13 @@
             <!-- ═══════════════════════════════
                  WATCHLIST
                  ═══════════════════════════════ -->
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/dashboardSettings9067"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -6902,6 +6936,7 @@
 
             </LinearLayout>
 
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

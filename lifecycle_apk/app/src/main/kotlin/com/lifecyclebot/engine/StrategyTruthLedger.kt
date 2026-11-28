@@ -340,15 +340,24 @@ object StrategyTruthLedger {
      */
     private const val FORENSIC_VERDICT_CAP_7344 = 8_192
     private const val VERDICT_CLEAN_7344 = "\u0000CLEAN"
-    private val forensicVerdicts7344 = object : java.util.LinkedHashMap<String, String>(1024, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean =
+    // Primitive economics avoid converting eight prices/amounts to decimal strings on every cache hit.
+    private data class ForensicKey9067(
+        val mode: String, val positionId: String, val signature: String, val time: Long, val side: String,
+        val reason: String, val size: Double, val pnl: Double, val net: Double, val percent: Double,
+        val fee: Double, val basis: Double, val soldBasis: Double, val gross: Double, val proof: String,
+        val event: String, val consumedRaw: java.math.BigInteger, val soldQty: Double, val mint: String,
+    )
+    private val forensicVerdicts7344 = object : java.util.LinkedHashMap<ForensicKey9067, String>(1024, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ForensicKey9067, String>?): Boolean =
             size > FORENSIC_VERDICT_CAP_7344
     }
     private val forensicVerdictHits7344 = java.util.concurrent.atomic.AtomicLong(0L)
 
-    private fun forensicVerdictKey7344(t: Trade): String =
-        "${t.mode}|${t.positionId}|${t.sig}|${t.ts}|${t.side}|${t.reason}|${t.sol}|${t.pnlSol}|${t.netPnlSol}|" +
-            "${t.pnlPct}|${t.feeSol}|${t.entryCostSol}|${t.soldCostBasisSol}|${t.grossProceedsSol}|${t.proofState}|${t.economicEventId}"
+    private fun forensicVerdictKey7344(t: Trade) = ForensicKey9067(
+        t.mode, t.positionId, t.sig, t.ts, t.side, t.reason, t.sol, t.pnlSol, t.netPnlSol, t.pnlPct,
+        t.feeSol, t.entryCostSol, t.soldCostBasisSol, t.grossProceedsSol, t.proofState,
+        t.economicEventId, t.canonicalConsumedRaw, t.soldQtyToken, t.mint,
+    )
 
     private fun forensicVerdictOnce7344(t: Trade): String? {
         val key = forensicVerdictKey7344(t)
