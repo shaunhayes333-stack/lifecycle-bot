@@ -24,6 +24,25 @@ import java.io.File
  * playbook's setup choice, CandidateAdmission8136, TacticSwitcher and one Cortex voter per lane.
  */
 class Aate8323LaneCheatSheetTest {
+    @Test fun delayedLaneDecisionsShareOneRefreshInterval() {
+        var nanos = 0L
+        var runs = 0
+        val cadence = com.lifecyclebot.engine.cortex.LaneSheetRefresh9067(30_000) { nanos }
+        cadence.runIfDue(false) {
+            runs++
+            nanos += 40_000_000_000L
+            cadence.runIfDue(true) { throw AssertionError("overlapping refresh") }
+        }
+        repeat(50) { cadence.runIfDue(false) { runs++ } }
+        nanos += 29_999_999_999L
+        cadence.runIfDue(false) { runs++ }
+        assertEquals(1, runs)
+        nanos++
+        cadence.runIfDue(false) { runs++ }
+        cadence.runIfDue(true) { runs++ }
+        assertEquals(3, runs)
+    }
+
     private fun src(rel: String) = File("src/main/kotlin/com/lifecyclebot/$rel").readText()
 
     private fun rec(id: String, n: Double, mean: Double, se: Double, prior: Double = 0.5, run: Double = 0.0, runAvg: Double = Double.NaN,

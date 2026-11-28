@@ -540,8 +540,7 @@ object LaneCheatSheet8323 {
     private val lastRotation = ConcurrentHashMap<String, String>()
     private val runnerAcc = ConcurrentHashMap<String, DoubleArray>()      // "LANE|SETUP" -> [runners, sum of runner labels]
     private val reprobes = ConcurrentHashMap<String, Grant8323>()         // "LANE|SETUP" -> last grant
-    private val building = AtomicBoolean(false)
-    @Volatile private var lastBuildMs = 0L
+    private val refreshCadence = LaneSheetRefresh9067(REFRESH_MS_8323)
     @Volatile private var loaded = false
     private val reprobeCount = AtomicLong(0)
     // Recompute mixed forward/live hysteresis from corrected forward records and
@@ -630,7 +629,6 @@ object LaneCheatSheet8323 {
             Hunter8323(idealMaxAgeHours8323(lane), sourcesFor8323(lane)), rows,
             rotations[lane]?.get() ?: 0L, lastRotation[lane].orEmpty(), nowMs)
         sheets[lane] = sheet
-        lastBuildMs = nowMs
         if (changed) persist8323()
         return sheet
     }
@@ -652,10 +650,7 @@ object LaneCheatSheet8323 {
      * previous sheet. Never call while holding LanePlaybook7907's lock from another object's lock.
      */
     fun refresh8323(nowMs: Long = System.currentTimeMillis(), force: Boolean = false) {
-        if (!force && nowMs - lastBuildMs in 0L until REFRESH_MS_8323) return
-        if (!building.compareAndSet(false, true)) return
-        try {
-            lastBuildMs = nowMs
+        refreshCadence.runIfDue(force) {
             load8323()
             val live = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }
             for (lane in LANES_8323) {
@@ -663,7 +658,7 @@ object LaneCheatSheet8323 {
                 val pond8324 = if (sheetRunner8324(lane)) (try { Cortex7885.tailPond8324(lane) } catch (_: Throwable) { null }) else null
                 try { applyRecords8323(lane, recordsFor8323(lane, live), nowMs, pond8324 = pond8324) } catch (_: Throwable) {}
             }
-        } finally { building.set(false) }
+        }
     }
 
     // ── consumers (pure helpers + reads) ──
@@ -820,5 +815,26 @@ object LaneCheatSheet8323 {
                 " rotated=${s?.rotated ?: 0}${s?.lastRotation?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}]").take(LINE_CHARS_8323)
         } + "\n      cheatSheet8323 rules: favour LOCAL n>=${FAVOUR_MIN_N_8323.toInt()} mean-SE>prior+cost (no hive favour, no live close losing; 8325) · " +
             "avoid mean+2SE<0 (n>=${AVOID_MIN_N_8323.toInt()}) / mean+SE<0 (n>=${PROVEN_N_8323.toInt()}) / live closes losing · hysteresis · reprobes=${reprobeCount.get()}"
+    }
+}
+
+/** Rebuild cadence uses elapsed process time. Candidate event times still timestamp the evidence. */
+internal class LaneSheetRefresh9067(intervalMs: Long, private val clock: () -> Long = System::nanoTime) {
+    private val intervalNanos = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(intervalMs)
+    private val building = AtomicBoolean(false)
+    @Volatile private var lastFinished: Long? = null
+
+    private fun due(): Boolean = lastFinished?.let { clock() - it >= intervalNanos } ?: true
+
+    fun runIfDue(force: Boolean, build: () -> Unit) {
+        if ((!force && !due()) || !building.compareAndSet(false, true)) return
+        try {
+            // Another builder may have finished between the fast check and the claim.
+            if (force || due()) {
+                try { build() } finally { lastFinished = clock() }
+            }
+        } finally {
+            building.set(false)
+        }
     }
 }
