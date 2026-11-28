@@ -341,6 +341,10 @@ object EntryEconomics8329 {
     private val staleByCause9019 = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
     private val admissionPriceUsed9019 = java.util.concurrent.atomic.AtomicLong()
 
+    /** The immutable entry basis shared by continuity and the executable net floor on every route. */
+    internal fun approvedPrice9067(intent: ExecutionIntent): Double? =
+        intent.executableMarkPriceUsd6613.takeIf(TokenFacts::isReading) ?: boundAdmissionPrice9067(intent)?.first
+
     /** A decision price qualifies only on the original LIVE candidate's own sealed proof. */
     fun boundAdmissionPrice9067(intent: ExecutionIntent): Pair<Double, Long>? {
         val proof = intent.admissionProof ?: return null
@@ -451,15 +455,16 @@ object EntryEconomics8329 {
         // the same model observation, then charge one coherent set of asymmetric fixed estimates.
         val sellVariable = (com.lifecyclebot.engine.CostTrim8151.sellLegPct8418(cost) -
             (modelFixed ?: roundTripFixed) / 2.0 / sizeSol * 100.0).coerceAtLeast(0.0)
+        val decisionPx = approvedPrice9067(intent) ?: Double.NaN
         val net = com.lifecyclebot.engine.ExecutableEntryFloor8521.netWithFixedLegs8521(
-            intent.executableMarkPriceUsd6613, floorPx, expected, sizeSol, sellVariable, roundTripFixed,
+            decisionPx, floorPx, expected, sizeSol, sellVariable, roundTripFixed,
             sellFixed, com.lifecyclebot.engine.CostTrim8151.BUY_APP_FEE_PCT_8418, plannedBuyFixedSol)
         val refusal = if (net == null) "ENTRY_EXECUTABLE_NET_UNAVAILABLE_8521"
             else if (net <= 0.0) "ENTRY_EXECUTABLE_NET_NONPOSITIVE_8521" else null
         try {
             PipelineHealthCollector.labelInc(refusal ?: "ENTRY_EXECUTABLE_NET_OK_8521")
             ForensicLogger.lifecycle("ENTRY_EXECUTABLE_NET_8521", "mint=${ts.mint.take(10)} lane=$lane source=$source " +
-                "decisionPx=${intent.executableMarkPriceUsd6613} floorPx=$floorPx expectedGross=$expected netAtFloor=$net " +
+                "decisionPx=$decisionPx floorPx=$floorPx expectedGross=$expected netAtFloor=$net " +
                 "sizeSol=$sizeSol sellVariable=$sellVariable sellFixed=$sellFixed buyFixed=$plannedBuyFixedSol verdict=${refusal ?: "ALLOW"}")
         } catch (_: Throwable) {}
         return refusal

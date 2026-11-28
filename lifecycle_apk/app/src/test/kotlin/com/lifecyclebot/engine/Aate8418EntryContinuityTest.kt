@@ -82,6 +82,16 @@ class Aate8418EntryContinuityTest {
             "LIVE", mint, "QUALITY", 8418L, "setup", null, now - 200, admissionPrice9067 = fact)
         val ticket = intent().copy(executableMarkPriceUsd6613 = 0.0, admissionProof = proof)
         assertNull(check(ticket, ticket))
+        val missingMark = ticket.copy(executableMarkPriceUsd6613 = Double.NaN)
+        assertNull(check(missingMark, missingMark))
+        val economics = com.lifecyclebot.engine.truth.EntryEconomics8329
+        fun netAtFloor(order: ExecutableOpenGate.ExecutionIntent, floor: Double) =
+            ExecutableEntryFloor8521.netWithFixedLegs8521(economics.approvedPrice9067(order) ?: Double.NaN,
+                floor, 25.0, 0.04, 1.0, 0.0001, 0.00005, 1.0, 0.00005)
+        assertTrue(netAtFloor(ticket, .001)!! > 0.0)
+        assertTrue(netAtFloor(ticket, .0014)!! < 0.0)
+        assertNull(netAtFloor(ticket.copy(admissionProof = null), .001))
+        assertEquals(.002, economics.approvedPrice9067(ticket.copy(executableMarkPriceUsd6613 = .002))!!, 0.0)
         assertEquals("ENTRY_CONTINUITY_8418_PRICE", check(ticket, ticket, px = .00116))
         for (invalid in listOf(proof.copy(candidateVersion = 8419L), proof.copy(lane = "CORE"),
             proof.copy(mode = "PAPER"), proof.copy(mint = "another"),
@@ -96,6 +106,13 @@ class Aate8418EntryContinuityTest {
 
     @Test fun bothBuyRoutesAreWired() {
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
+        val economics = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt").readText()
+        val commonFloor = economics.substringAfter("internal fun executableNetRefusal8521").substringBefore("return refusal")
+        assertTrue(commonFloor.contains("val decisionPx = approvedPrice9067(intent)"))
+        assertTrue(commonFloor.substringAfter("netWithFixedLegs8521(").trimStart().startsWith("decisionPx, floorPx"))
+        assertTrue(economics.contains("return executableNetRefusal8521(ts, intent, sizeSol, px,"))
+        assertTrue(economics.contains("return executableNetRefusal8521(ts, intent, sizeSol, floorPx,"))
+        assertTrue(ex.contains("EntryEconomics8329.executableNetRefusal8521("))
         val recheck = ex.indexOf("SizingQuoteRecheck8153.preBroadcastQuoteRefusal8167(ts, sol, executionQuote7688, intent8198 = intent8198)")
         val cont = ex.indexOf("EntryContinuity8418.jupiterRefusal8418(ts, intent8198, jq7325, executionQuote7688, buyBaseSlippage)")
         val broadcast = ex.indexOf("return JupiterBuyPreparation8090(quote, txResult, raydiumBuy7325, useJito, jitoTip)")
