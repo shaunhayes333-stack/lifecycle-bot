@@ -2,7 +2,7 @@ package com.lifecyclebot.engine.truth
 
 /** Discovery priority only. Missing features nominate a read, never prove membership or grant a buy. */
 object PocketHunt8961 {
-    enum class Match { NONE, NEEDS_READ, MATCHED }
+    enum class Match { NONE, NEEDS_READ, MATCHED, TIMED_SETUP, FORMING_SETUP }
 
     data class Observation(val features: Set<String>, val observedAtMs: Long)
 
@@ -17,8 +17,23 @@ object PocketHunt8961 {
         return sweep.filterNot { it.substringBefore('=') in keys }.toSet() + derived
     }
 
+    private val unresolved = setOf("NA", "NONE", "UNKNOWN", "NO_SETUP", "NO_TRIGGER", "UNCLASSIFIED", "ALLOW")
+    private val adverseStages = setOf("stage=PEAK_EXHAUSTION", "stage=DUMPING", "stage=RUG_PRONE")
+
+    /** The pair must describe observations from the same lane decision. */
+    internal fun timingPair(features: Collection<String>): List<String>? {
+        val stage = features.firstOrNull { it.startsWith("stage=") } ?: return null
+        val setup = features.firstOrNull { it.startsWith("setup=") } ?: return null
+        if (stage.substringAfter('=').isBlank() || stage.substringAfter('=') in unresolved ||
+            setup.substringAfter('=').isBlank() || setup.substringAfter('=') in unresolved) return null
+        return listOf(stage, setup)
+    }
+
+    internal fun applicable(conditions: List<String>, observed: Set<String>): Boolean =
+        adverseStages.none { it in observed } || timingPair(conditions) != null
+
     fun match(conditions: List<String>, observed: Set<String>, observedAtMs: Long, nowMs: Long): Match {
-        if (conditions.isEmpty() || !fresh(observedAtMs, nowMs)) return Match.NONE
+        if (conditions.isEmpty() || !fresh(observedAtMs, nowMs) || !applicable(conditions, observed)) return Match.NONE
         val known = observed.filterNot { it.endsWith("=NA") }.associateBy { it.substringBefore('=') }
         var answered = 0
         for (condition in conditions) {
@@ -27,6 +42,9 @@ object PocketHunt8961 {
             answered++
         }
         return when {
+            answered == conditions.size && timingPair(conditions) != null ->
+                if ("stage=BASE_START" in conditions || "stage=MID_ACCUMULATION" in conditions)
+                    Match.FORMING_SETUP else Match.TIMED_SETUP
             answered == conditions.size -> Match.MATCHED
             answered > 0 -> Match.NEEDS_READ
             else -> Match.NONE
@@ -35,7 +53,9 @@ object PocketHunt8961 {
 
     /** A bounded share for the lane's pockets; retain ordinary discovery and its stable rank. */
     fun prioritize(order: List<String>, matches: Map<String, Match>, budget: Int = 4): List<String> {
-        val preferred = order.filter { matches[it] == Match.MATCHED } + order.filter { matches[it] == Match.NEEDS_READ }
+        val preferred = order.filter { matches[it] == Match.FORMING_SETUP } +
+            order.filter { matches[it] == Match.TIMED_SETUP } +
+            order.filter { matches[it] == Match.MATCHED } + order.filter { matches[it] == Match.NEEDS_READ }
         val chosen = preferred.take(budget.coerceAtLeast(0)).toSet()
         return preferred.filter { it in chosen } + order.filterNot { it in chosen }
     }

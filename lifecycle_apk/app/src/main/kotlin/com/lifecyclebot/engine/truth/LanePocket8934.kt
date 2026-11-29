@@ -41,7 +41,24 @@ object LanePocket8934 {
     private const val H4_8934 = 4L * 3_600_000L
 
     /** One coin's first in-band read in a lane: its features ("k=v") at the decision, when, and the read's net. */
-    internal class Coin8934(val atMs: Long, val feats: List<String>, val net: Double)
+    internal class Coin8934(val atMs: Long, val feats: List<String>, val net: Double,
+                            val nextSetups: List<Coin8934> = emptyList())
+
+    /** One full feature row per mint. Additional decisions teach only their exact stage/setup pair.
+     * Horizon labels can arrive out of order. Select by observation time before looking at the result. */
+    internal fun retainDecision(first: Coin8934, incoming: Coin8934): Coin8934 {
+        val earlier = incoming.atMs < first.atMs
+        val base = if (earlier) incoming else first
+        val other = if (earlier) first else incoming
+        val pair = PocketHunt8961.timingPair(other.feats)
+        val originalPair = PocketHunt8961.timingPair(base.feats)
+        if (!earlier && (pair == null || pair == originalPair ||
+            first.nextSetups.any { it.feats == pair && it.atMs <= other.atMs })) return first
+        val extra = first.nextSetups.filterTo(ArrayList()) { it.feats != originalPair }
+        if (pair != null && pair != originalPair) extra.add(Coin8934(other.atMs, pair, other.net))
+        val retained = extra.sortedBy { it.atMs }.distinctBy { it.feats }.take(6)
+        return Coin8934(base.atMs, base.feats, base.net, retained)
+    }
 
     /** One proven cell of a lane: its conditions, coins, mean / SE / mean without the best three (outcome %), and the margin. */
     data class Cell8934(val conds: List<String>, val n: Int, val mean: Double, val se: Double, val exTop3: Double, val z: Double, val runRate: Double) {
@@ -189,7 +206,10 @@ object LanePocket8934 {
     /** Pure: [mine8934]'s proven cells and the survey of everything else the book holds, in one pass. */
     internal fun mineAll9012(coins: List<Coin8934>, splitMs: Long): Pair<List<Cell8934>, Survey9012> {
         val byCell = HashMap<List<String>, MutableList<Coin8934>>()
-        for (c in coins) for (cell in cellsOf8934(c.feats)) byCell.getOrPut(cell) { ArrayList() }.add(c)
+        for (coin in coins) {
+            for (cell in cellsOf8934(coin.feats)) byCell.getOrPut(cell) { ArrayList() }.add(coin)
+            for (later in coin.nextSetups) byCell.getOrPut(later.feats) { ArrayList() }.add(later)
+        }
         val k = byCell.values.count { it.size >= MIN_COINS_8934 }
         if (k == 0) return emptyList<Cell8934>() to Survey9012(0, 0, 0, null, "")
         val z = maxOf(2.0, try { com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k) } catch (_: Throwable) { 3.0 })
@@ -218,7 +238,8 @@ object LanePocket8934 {
                 nearWhy9012 = if (halfThin) "HALF_THIN" else if (!halvesOk) "A_HALF_NOT_POSITIVE" else "MARGIN"
             }
         }
-        val sorted = out.sortedByDescending { it.exTop3 - it.z * it.se }
+        val sorted = out.sortedWith(compareByDescending<Cell8934> { PocketHunt8961.timingPair(it.conds) != null }
+            .thenByDescending { it.exTop3 - it.z * it.se })
         return sorted to Survey9012(k, sorted.size, losing9012, near9012, nearWhy9012)
     }
 
@@ -287,7 +308,11 @@ object LanePocket8934 {
         val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), net)
         val book = extBooks8991.getOrPut(extKey8991(lane, horizonMs)) { LinkedHashMap() }
         synchronized(book) {
-            if (book.containsKey(mint)) return
+            val previous = book[mint]
+            if (previous != null) {
+                book[mint] = retainDecision(previous, coin)
+                return
+            }
             book[mint] = coin
             while (book.size > MAX_COINS_8934) book.remove(book.keys.first())
         }
@@ -363,7 +388,11 @@ object LanePocket8934 {
         val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), graded)
         val book = books.getOrPut(lane) { LinkedHashMap() }
         synchronized(book) {
-            if (book.containsKey(mint)) return
+            val previous = book[mint]
+            if (previous != null) {
+                book[mint] = retainDecision(previous, coin)
+                return
+            }
             book[mint] = coin
             while (book.size > MAX_COINS_8934) book.remove(book.keys.first())
         }
@@ -493,16 +522,15 @@ object LanePocket8934 {
      * No refusal is added: the candidate simply carries no pocket evidence and goes on to its other proofs.
      */
     internal fun fits9003(conds: List<String>, feats: Set<String>, ageBlindBarred: Boolean): Boolean =
-        feats.containsAll(conds) && (!ageBlindBarred || conds.any { it.startsWith("age=") })
+        feats.containsAll(conds) && PocketHunt8961.applicable(conds, feats) && (!ageBlindBarred || conds.any { it.startsWith("age=") })
 
     private fun ageBlindBarred9003(lane: String, ageMin: Double): Boolean = try {
         !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() && AgeProof9001.bandLoses9003(lane, ageMin)
     } catch (_: Throwable) { false }
 
     /** Every candidate assessment, regardless of which evidence source wins, supplies its already-computed forecast. */
-    fun noteHuntDecision8961(ts: TokenState, lane: String, stage: String, predPct: Double?, nowMs: Long) {
+    fun noteHuntDecision8961(ts: TokenState, lane: String, stage: String, predPct: Double?, nowMs: Long, setup: String) {
         if (!PocketHunt8961.fresh(ts.lastPriceUpdate, nowMs)) return
-        val setup = try { com.lifecyclebot.engine.ExitProfile7955.entrySetup7955(ts, lane, nowMs) } catch (_: Throwable) { "" }
         val v3 = ts.lastV3Score?.toDouble() ?: ts.entryScore.takeIf { it != 0.0 } ?: Double.NaN
         rememberHuntDecision8961(lane, ts.mint, features8934(ts.mint, stage, setup, v3,
             predPct ?: Double.NaN, Double.NaN, Double.NaN).toSet(), ts.lastPriceUpdate, nowMs)

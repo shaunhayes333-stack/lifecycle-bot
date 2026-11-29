@@ -2287,7 +2287,7 @@ object CandidateAdmission8136 {
             (try { com.lifecyclebot.engine.cortex.Cortex7885.tailPond8324(lane) } catch (_: Throwable) { null }) else null
         // V5.0.8874 — the edge model's verdict is read once: the candidate carries it, and the agreement pocket reads its forecast.
         val edge8874 = EdgeModel8537.verdict(ts, lane, cost8153, nowMs)
-        LanePocket8934.noteHuntDecision8961(ts, lane, fit?.stage?.name.orEmpty(), edge8874?.predPct, nowMs)
+        LanePocket8934.noteHuntDecision8961(ts, lane, fit?.stage?.name.orEmpty(), edge8874?.predPct, nowMs, selected.orEmpty())
         val launchFire9043 = if (live8290) LaunchSniper8748.capturedFire9043(ts.mint, nowMs) else null
         return Candidate8136(
             mint = ts.mint,
