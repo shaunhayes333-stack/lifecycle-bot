@@ -70,7 +70,7 @@ class Aate9077LaneGradeTest {
             g.stamp9077(row.replace("\"admitted\":true", "\"admitted\":false")) { path(0.0, -12.0) }
             g.stamp9077(row.replace("GradeMint", "OtherMint").replace("\"admitted\":true", "\"admitted\":false")) { path(0.0, 30.0) }
             val line = g.statusLine9077()
-            assertTrue(line, line.contains("SHITCOIN[tp25/sl10/8m]{admitted n1 +22.0±0.0 med+22.0 win100% | refused n2 +3.5±18.5 med+3.5 win50%}"))
+            assertTrue(line, line.contains("SHITCOIN[tp25/sl10/8m]{admitted n1 +22.0±0.0 med+22.0 win100% | refused n2 +3.5±18.5 med+3.5 win50% | launch<60s"))
             assertEquals("a lane with no design is left as it was", row.replace("SHITCOIN", "LPSTATE8725_PENDING"),
                 g.stamp9077(row.replace("SHITCOIN", "LPSTATE8725_PENDING")) { path(0.0, 30.0) })
             assertTrue(g.statusLine9077().contains("rowsGraded=3"))

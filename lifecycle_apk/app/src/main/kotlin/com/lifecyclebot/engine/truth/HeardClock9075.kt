@@ -57,6 +57,7 @@ object HeardClock9075 {
             .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
         resolved[m] = atMs
         if (h == null) return
+        timing9080[m] = longArrayOf(h.atMs, atMs)
         decidedN.incrementAndGet()
         add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
         sweep9075(atMs)
@@ -94,6 +95,7 @@ object HeardClock9075 {
         }
         if (nudged9079.size > 20_000) nudged9079.clear()
         if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
+        if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value[1] > 2 * 3_600_000L }
     }
 
     /** Pure: the [p] quantile of [v] (NEVER_9075 sorts last); -1 when empty. */
@@ -146,7 +148,38 @@ object HeardClock9075 {
             "undecided ${EXPIRE_MS_9075 / 60_000} min after = never"
     }
 
+    // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the
+    //    owner is paid on is the fill. Each live buy that lands (TradeVerifier.verifyBuy) is timed from its coin's first lane
+    //    decision and from when the coin was heard, once per coin per run. Measurement only. ──
+    private val timing9080 = ConcurrentHashMap<String, LongArray>()
+    private val filled9080 = ConcurrentHashMap.newKeySet<String>()
+    private val decisionToFill9080 = Ring()
+    private val heardToFill9080 = Ring()
+    private val fillUntimed9080 = AtomicLong(0L)
+
+    /** TradeVerifier.verifyBuy (landed): a live buy of [mint] filled at [atMs]. */
+    fun filled9080(mint: String, atMs: Long) {
+        val m = mint.trim()
+        if (m.isBlank() || !filled9080.add(m)) return
+        if (filled9080.size > 20_000) filled9080.clear()
+        val t = timing9080[m] ?: run { fillUntimed9080.incrementAndGet(); return }
+        synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = (atMs - t[1]).coerceAtLeast(0L); decisionToFill9080.n++ }
+        synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = (atMs - t[0]).coerceAtLeast(0L); heardToFill9080.n++ }
+    }
+
+    private fun ringValues9080(r: Ring): List<Long> = synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } }
+
+    /** Brief: decision -> fill and heard -> fill for live buys, p50 / p90. */
+    fun fillLine9080(): String {
+        fun s(ms: Long) = if (ms < 0L) "-" else "%.1fs".format(java.util.Locale.US, ms / 1000.0)
+        val d = ringValues9080(decisionToFill9080); val h = ringValues9080(heardToFill9080)
+        return "liveFill9080{n=${d.size} decision->fill p50=${s(quantile9075(d, 0.5))} p90=${s(quantile9075(d, 0.9))} " +
+            "heard->fill p50=${s(quantile9075(h, 0.5))} p90=${s(quantile9075(h, 0.9))} untimed=${fillUntimed9080.get()}}"
+    }
+
     internal fun resetForTest9075() {
+        timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
+        synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
         nudged9079.clear(); nudges9079.set(0L); nudge9079 = null
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }

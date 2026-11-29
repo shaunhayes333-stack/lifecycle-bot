@@ -80,7 +80,7 @@ object LaneGrade9077 {
 
     private val ungraded = ConcurrentHashMap<String, AtomicLong>()
     private val stamped = AtomicLong(0L)
-    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>() }
+    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>(); val young = ArrayDeque<Double>(); val old = ArrayDeque<Double>() }
     private val books = ConcurrentHashMap<String, Book>()
     private val seen = ConcurrentHashMap.newKeySet<String>()
     private const val KEEP_9077 = 2_000
@@ -113,6 +113,13 @@ object LaneGrade9077 {
                 synchronized(b) {
                     val q = if (admitted) b.adm else b.ref
                     q.addLast(g.net); while (q.size > KEEP_9077) q.removeFirst()
+                    // V5.0.9080 — an admitted pump.fun launch by its age at the decision (the 12:18 paths: 70 % of admitted
+                    // launch entries came after 60 s, and they did not pay on the lanes' own exits)
+                    val age = if (o.isNull("age")) Double.NaN else o.optDouble("age", Double.NaN)
+                    if (admitted && age.isFinite() && mint.endsWith("pump")) {
+                        val band = if (age < 1.0) b.young else b.old
+                        band.addLast(g.net); while (band.size > KEEP_9077) band.removeFirst()
+                    }
                 }
             }
         }
@@ -134,10 +141,30 @@ object LaneGrade9077 {
     fun statusLine9077(): String {
         val body = books.entries.sortedBy { it.key }.joinToString(" ") { (lane, b) ->
             val (a, r) = synchronized(b) { b.adm.toList() to b.ref.toList() }
-            "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)}}"
+            val (y, o) = synchronized(b) { b.young.toList() to b.old.toList() }
+            "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)} | launch<60s ${summary9077(y)} | launch60s+ ${summary9077(o)}}"
         }.ifBlank { "-" }
         return "laneGrade9077[rowsGraded=${stamped.get()} ungraded{${ungraded.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} $body " +
             "rule=each coin's first decision per lane, graded on the lane's own target/stop/trail/hold over its witnessed chain path, net of cost]"
+    }
+
+    /** Pure (V5.0.9080): a lane's post-60 s launch entries lose on its own exit (n >= 30, mean + SE < 0). */
+    internal fun lateEntriesLose9080(v: List<Double>): Boolean {
+        if (v.size < 30) return false
+        val m = v.average()
+        val se = kotlin.math.sqrt(v.sumOf { (it - m) * (it - m) } / (v.size - 1) / v.size)
+        return m + se < 0.0
+    }
+
+    /** TradePath9074 (V5.0.9080): each lane whose post-60 s launch entries lose joins the brief's fixes, beside its young ones. */
+    fun fixes9080(fixes: MutableList<com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438>) {
+        for ((lane, b) in books) {
+            val (y, o) = synchronized(b) { b.young.toList() to b.old.toList() }
+            if (!lateEntriesLose9080(o)) continue
+            fixes += com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438(5_000.0, "ENTRY",
+                "$lane's launch entries after 60 s lose on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(o)} vs under 60 s ${summary9077(y)} " +
+                    "-> the entry comes too late for the lane's design (heard-to-decision, 0 ACCEPTANCE)")
+        }
     }
 
     internal fun resetForTest9077() { ungraded.clear(); stamped.set(0L); books.clear(); seen.clear() }

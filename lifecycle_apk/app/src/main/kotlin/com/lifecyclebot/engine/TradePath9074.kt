@@ -49,7 +49,8 @@ object TradePath9074 {
         sb.append("  0 ACCEPTANCE ").append(try { clock.line9075(nowMs) } catch (_: Throwable) { "heardToDecision9075{read failed}" }).append('\n')
         sb.append("               up ").append("%.1f".format(java.util.Locale.US, upMs / 60_000.0)).append(" min · ")
             .append(rate9075("heard", clock.heardTotal9075(), upMs)).append(" · ").append(rate9075("decided", clock.decidedTotal9075(), upMs))
-            .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" }).append('\n')
+            .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" })
+            .append(" · ").append(try { clock.fillLine9080() } catch (_: Throwable) { "liveFill9080{-}" }).append('\n')   // V5.0.9080
         val p90 = try { clock.p90Ms9075(nowMs) } catch (_: Throwable) { -1L }
         val timed = try { clock.coins9075(nowMs) } catch (_: Throwable) { 0 }
         if (acceptanceMissed9075(timed, p90)) fixes += DiagnosisBrief8438.Fix8438(9_800.0, "FAULT",
@@ -74,6 +75,7 @@ object TradePath9074 {
                 "it is a critical live proof, so every live buy waits on RUGCHECK_PENDING_OR_UNKNOWN until it expires -> the RugCheck API " +
                 "(429 = rate limited: the back-off 9074 waits it out; AUTH = it now needs a key; TRANSPORT = the phone cannot reach it)")
         try { com.lifecyclebot.engine.truth.FilterLedger9078.fixes9078(fixes) } catch (_: Throwable) {}   // V5.0.9078
+        try { com.lifecyclebot.engine.truth.LaneGrade9077.fixes9080(fixes) } catch (_: Throwable) {}   // V5.0.9080
         if (admittedNotBought9074(steps)) fixes += DiagnosisBrief8438.Fix8438(8_000.0, "FAULT",
             "${steps["ADMIT"]} evidence coins admitted, none bought: the commonest stops after admission are ${stopsLine9074(why.filter { it.first.startsWith("FDG_BLOCK:") }, 3)}")
         return sb.toString()

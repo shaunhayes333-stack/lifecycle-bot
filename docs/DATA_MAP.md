@@ -5174,3 +5174,12 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - `HeardClock9075.nudge9079`: a coin still undecided 5–30 s after it was heard is run through the fast lane once
   (`HEARD_NUDGE_9079`, key `mint|9079`), at most 10 a sweep; `nudged9079` on the acceptance line.
 - An armed launch-age fire (`LAUNCH_AGE_9073`) already brings in an unwatched mint through `dispatchArmed9054`.
+
+## §239 — V5.0.9080: entry timing and late launch entries
+- `HeardClock9075.filled9080`: each live buy that lands (`TradeVerifier.verifyBuy`) is timed, once per coin per run, from its
+  coin's first lane decision and from when it was heard: `liveFill9080{n decision->fill p50/p90 heard->fill p50/p90
+  untimed}` on the brief's second line.
+- `LaneGrade9077`: a lane's admitted pump.fun launches are also kept by age at the decision (row `age` < 1 min /
+  1 min+): `launch<60s … | launch60s+ …` per lane. A lane whose post-60 s launch entries lose on its own exit (n ≥ 30,
+  mean + SE < 0) joins the fix queue (`ENTRY`). No new door: the lane's late entries are answered by the earlier decision
+  (9079), and every existing record-driven door still binds as before.
