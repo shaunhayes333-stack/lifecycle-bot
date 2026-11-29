@@ -252,14 +252,15 @@ object ExitDoctrine8169 {
         val ord = ordinaryStopMag(ts)
         // A lifecycle hold's 40% floor is its own exit; its rapid hard floor is the cap (held by LifecycleHold8065).
         // V5.0.8298 — the widened floor only on the lane's earned realised record; else 8114's 15% (RegressionRestore8298).
-        val mag = restored8298(ts, hardFloorMag8169(ord), HARD_FLOOR_BASE_PCT_8169, "RAPID_HARD_FLOOR")
+        val mag = gradedBackstop9072(restored8298(ts, hardFloorMag8169(ord), HARD_FLOOR_BASE_PCT_8169, "RAPID_HARD_FLOOR"), gradedStopMag9072(ts), fresh = false)
         if (mag > HARD_FLOOR_BASE_PCT_8169) mark(hardFloorWidened, key(ts))
         return mag
     }
 
     /** BotService.evaluateRapidMonitorExit: the catastrophe line (negative %) for [ts], never above its hard floor. */
     fun rapidCatastrophePct8169(ts: TokenState, fluidPct: Double): Double {
-        val hard8298 = restored8298(ts, hardFloorMag8169(ordinaryStopMag(ts)), HARD_FLOOR_BASE_PCT_8169, "RAPID_CATASTROPHE")
+        val hard8298 = gradedBackstop9072(restored8298(ts, hardFloorMag8169(ordinaryStopMag(ts)), HARD_FLOOR_BASE_PCT_8169, "RAPID_CATASTROPHE"),
+            gradedStopMag9072(ts), fresh = false)
         val mag = catastropheMag8169(fluidPct, hard8298, lifecycleFloor(ts))
         if (fluidPct.isFinite() && mag > -fluidPct + 1e-9) mark(catastropheDeepened, key(ts))
         return -mag
@@ -269,11 +270,37 @@ object ExitDoctrine8169 {
     fun riskHardFloorMag8169(ts: TokenState, freshMeme: Boolean): Double {
         val ord = ordinaryStopMag(ts)
         // V5.0.8298 — 8114's 9% (fresh meme) / 15% backstops bind until the lane earned the wider ones (RegressionRestore8298).
-        if (!freshMeme) return restored8298(ts, hardFloorMag8169(ord), HARD_FLOOR_BASE_PCT_8169, "RISK_HARD_FLOOR")
+        val graded9072 = gradedStopMag9072(ts)
+        if (!freshMeme) return gradedBackstop9072(restored8298(ts, hardFloorMag8169(ord), HARD_FLOOR_BASE_PCT_8169, "RISK_HARD_FLOOR"), graded9072, fresh = false)
         val widened = if (ord.isFinite() && ord > 0.0) ord.coerceIn(9.0, HARD_FLOOR_MAX_PCT_8169) else 9.0
-        val mag = restored8298(ts, widened, com.lifecyclebot.engine.truth.RegressionRestore8298.FRESH_MEME_BACKSTOP_PCT_8298, "FRESH_MEME_BACKSTOP")
+        val mag = gradedBackstop9072(restored8298(ts, widened, com.lifecyclebot.engine.truth.RegressionRestore8298.FRESH_MEME_BACKSTOP_PCT_8298, "FRESH_MEME_BACKSTOP"),
+            graded9072, fresh = true)
         if (mag > 9.0) mark(freshMemeFloorWidened, key(ts))
         return mag
+    }
+
+    /*
+     * V5.0.9072 §A_GRADED_STOP_IS_NOT_CUT_BY_THE_BACKSTOPS — the 9068 report: restore8298[earned=none], so every position's
+     * backstops stood at 8114's lines — the fresh-meme risk floor 9 %, the rapid hard floor 15 %, the catastrophe line no
+     * wider — while a position bought on an armed launch-rule fire (8949, graded at 35 %, held at 25 %), a catch-head pick
+     * (9069) or a launch-age fire (9073) is told by StopAuthority7887 to hold the stop its own record was graded at. The
+     * backstop sold it first: the graded stop never acted (heldOnRuleStop8949=0 of 205 admitted fires), and the record the
+     * entry was armed on was not the trade the bot made. RegressionRestore8298 keeps a LANE's backstops tight until the lane
+     * earns wider ones on its realised closes; an entry armed on its own graded record answers that lane-wide rule the way
+     * the same records answer the lane priors (LaneAuthority8577). Such a position's backstops are never inside its graded
+     * stop: the fresh-meme floor sits at it, the hard floor and catastrophe line at it plus the 8169 margin, all within
+     * [HARD_FLOOR_MAX_PCT_8169]. Every other position is unchanged.
+     */
+    private fun gradedStopMag9072(ts: TokenState): Double? = try {
+        com.lifecyclebot.engine.truth.LaunchSniper8748.ruleStopMag8949(ts.mint, ts.position.entryTime)
+    } catch (_: Throwable) { null }
+
+    /** V5.0.9072: the backstop [mag] (positive) of a position held on the graded stop [graded] (null = not held on one); counts a widening. */
+    internal fun gradedBackstop9072(mag: Double, graded: Double?, fresh: Boolean): Double {
+        if (graded == null || !graded.isFinite() || graded <= 0.0) return mag
+        val floor = if (fresh) graded.coerceAtMost(HARD_FLOOR_MAX_PCT_8169) else hardFloorMag8169(graded)
+        if (floor > mag + 1e-9) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("GRADED_STOP_BACKSTOP_HELD_9072") } catch (_: Throwable) {}
+        return maxOf(mag, floor)
     }
 
     /** V5.0.8298 — [widened] if the position's lane earned it on realised closes, else the 8114 [base8114] (never wider). */

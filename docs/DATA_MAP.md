@@ -5036,3 +5036,18 @@ fill delay).
 - Test fix: `Aate8949LaunchRunnersTest` pinned the single-line StopAuthority binding that 9069 split to name its source
   (`LaunchSniper8748.ruleStopSource9069`); 9069 and 9070 failed CI on that pin only.
 
+## §231 — V5.0.9072: a graded stop is not cut by the backstops
+
+The 9068 report: `restore8298[earned=none]` — no lane has earned the 8169 widened backstops, so every position kept 8114's
+lines: the fresh-meme risk floor 9 % (`Executor.riskCheck`), the rapid hard floor 15 % and a catastrophe line no wider
+(`BotService` rapid monitor). A position bought on an armed launch-rule fire (8949, graded at 35 %, held at 25 %), a
+catch-head pick (9069) or a launch-age fire (9073) holds its graded stop in StopAuthority7887, but the backstops sold it
+first (`heldOnRuleStop8949=0` with `admitted8949=205`).
+
+- `ExitDoctrine8169.gradedStopMag9072(ts)` = `LaunchSniper8748.ruleStopMag8949(mint, entryTime)` (launch rule, then catch
+  head, then launch age).
+- `gradedBackstop9072(mag, graded, fresh)`: unchanged when not held on a graded stop; else never inside it — the fresh-meme
+  floor at the graded stop, the hard floor and catastrophe line at the stop + 5 (8169's margin), all within 30 %.
+- Applied in `rapidHardFloorMag8169`, `rapidCatastrophePct8169` and `riskHardFloorMag8169`. Counted as
+  `GRADED_STOP_BACKSTOP_HELD_9072`. Every other position keeps RegressionRestore8298's lines.
+
