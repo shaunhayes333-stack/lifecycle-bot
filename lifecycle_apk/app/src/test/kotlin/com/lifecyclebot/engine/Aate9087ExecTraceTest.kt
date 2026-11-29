@@ -29,7 +29,7 @@ class Aate9087ExecTraceTest {
             x.onTx9087("MintS", "SELL", "CONFIRMED", "JUPITER", t0 + 6_500L)
             val leg = x.legFor9087("MintS", "SELL", t0 + 7_000L)!!
             assertEquals("RAPID_CATASTROPHE_STOP", leg.reason)
-            assertEquals(2, leg.sends)
+            assertEquals(2, leg.submits)
             assertEquals("JUPITER", leg.route)
             val cols = x.columns9087(leg, 0.62)
             assertEquals(ExecTrace9087.COLUMNS_9087.size, cols.size)

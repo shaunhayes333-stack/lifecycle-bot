@@ -5225,3 +5225,6 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - `LaneGrade9077`: each lane's admitted pump.fun coins also by cap band at the decision (<10k / 10-30k / 30-100k / 100k+)
   on the lane's own exit (`| cap<band> …` per lane). A band that loses (n ≥ 20, mean + SE < 0) while another band of the
   lane pays (n ≥ 10, mean > 0) joins the fix queue. A record, not a door; live tickets sit at the floor size.
+
+## §245 — V5.0.9089: 9087's test compiles
+- `Aate9087ExecTraceTest` read a leg's submission count as `sends`; the field is `submits`. Nothing else changes.
