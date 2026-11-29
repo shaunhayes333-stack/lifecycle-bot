@@ -210,10 +210,14 @@ object RugcheckScore8399 {
     }
 
     /** TokenSafetyChecker.fetchRugcheck: one answer. Returns true when it was rate limited (do not retry now). */
-    @Synchronized fun noteCall9074(code: Int, reportParsed: Boolean, nowMs: Long): Boolean {
+    @Synchronized fun noteCall9074(code: Int, reportParsed: Boolean, nowMs: Long, requestStartedMs: Long = nowMs): Boolean {
         val b = bucket9074(code, reportParsed)
         outcomes9074.computeIfAbsent(b) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
         last9074 = b; lastAtMs9074 = nowMs
+        // Other mints can already be in flight when this host enters backoff.
+        // Their replies still count, but only a request after the cooldown can
+        // establish another failed round or reset the streak.
+        if (requestStartedMs < backoffUntilMs9074) return b == "429"
         if (b == "429") {
             limitedStreak9074 += 1
             backoffUntilMs9074 = nowMs + backoffMs9074(limitedStreak9074)

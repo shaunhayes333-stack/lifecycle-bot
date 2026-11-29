@@ -1268,11 +1268,12 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             }
             try {
                 if (attempt > 0 && RugcheckScore8399.backingOff9074(System.currentTimeMillis())) return null
+                val requestStartedMs = System.currentTimeMillis()
                 val (code8471, raw8471) = getWithCode8471(url)
                 val parsed9074 = code8471 in 200..299 && raw8471 != null &&
                     (raw8471.contains("\"score\"") || raw8471.contains("\"score_normalised\""))
                 // V5.0.9074 — every answer counted by outcome; a 429 is not retried inside this check
-                if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis())) return null
+                if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis(), requestStartedMs)) return null
                 if (RugcheckScore8399.notIndexed8471(code8471, raw8471)) {
                     RugcheckScore8399.noteNotIndexed8471(mint, System.currentTimeMillis())
                     return null
