@@ -2,7 +2,7 @@ package com.lifecyclebot.engine.truth
 
 /** Discovery priority only. Missing features nominate a read, never prove membership or grant a buy. */
 object PocketHunt8961 {
-    enum class Match { NONE, NEEDS_READ, MATCHED, TIMED_SETUP, FORMING_SETUP }
+    enum class Match { NONE, NEEDS_READ, MATCHED, FORMING_WATCH, TIMED_SETUP, FORMING_SETUP }
 
     data class Observation(val features: Set<String>, val observedAtMs: Long)
 
@@ -35,6 +35,9 @@ object PocketHunt8961 {
     fun match(conditions: List<String>, observed: Set<String>, observedAtMs: Long, nowMs: Long): Match {
         if (conditions.isEmpty() || !fresh(observedAtMs, nowMs) || !applicable(conditions, observed)) return Match.NONE
         val known = observed.filterNot { it.endsWith("=NA") }.associateBy { it.substringBefore('=') }
+        val formation = "stage=BASE_START" in conditions || "stage=MID_ACCUMULATION" in conditions
+        if (formation && timingPair(conditions) != null && known["stage"] in conditions &&
+            (known["setup"]?.substringAfter('=') ?: "NA") in unresolved) return Match.FORMING_WATCH
         var answered = 0
         for (condition in conditions) {
             val fact = known[condition.substringBefore('=')] ?: continue
@@ -43,7 +46,7 @@ object PocketHunt8961 {
         }
         return when {
             answered == conditions.size && timingPair(conditions) != null ->
-                if ("stage=BASE_START" in conditions || "stage=MID_ACCUMULATION" in conditions)
+                if (formation)
                     Match.FORMING_SETUP else Match.TIMED_SETUP
             answered == conditions.size -> Match.MATCHED
             answered > 0 -> Match.NEEDS_READ
@@ -55,6 +58,7 @@ object PocketHunt8961 {
     fun prioritize(order: List<String>, matches: Map<String, Match>, budget: Int = 4): List<String> {
         val preferred = order.filter { matches[it] == Match.FORMING_SETUP } +
             order.filter { matches[it] == Match.TIMED_SETUP } +
+            order.filter { matches[it] == Match.FORMING_WATCH } +
             order.filter { matches[it] == Match.MATCHED } + order.filter { matches[it] == Match.NEEDS_READ }
         val chosen = preferred.take(budget.coerceAtLeast(0)).toSet()
         return preferred.filter { it in chosen } + order.filterNot { it in chosen }

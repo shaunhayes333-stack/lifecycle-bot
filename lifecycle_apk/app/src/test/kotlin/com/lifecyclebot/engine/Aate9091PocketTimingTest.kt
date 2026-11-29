@@ -27,6 +27,18 @@ class Aate9091PocketTimingTest {
         assertFalse(proven.any { it.conds == liquidity || it.conds == exhaustion })
     }
 
+    @Test fun aFormingPocketGetsAFreshReadBeforeItsNativeTriggerFires() {
+        val pending = setOf("stage=BASE_START", "setup=NO_TRIGGER")
+        val watch = PocketHunt8961.match(base, pending, 1000, 1001)
+        assertEquals(PocketHunt8961.Match.FORMING_WATCH, watch)
+        assertEquals(listOf("pending", "broad"), PocketHunt8961.prioritize(
+            listOf("broad", "pending"), mapOf("broad" to PocketHunt8961.Match.MATCHED, "pending" to watch), 1))
+        assertFalse(LanePocket8934.fits9003(base, pending, false))
+        assertEquals(PocketHunt8961.Match.NONE, PocketHunt8961.match(base, pending, 1000, 122000))
+        assertEquals(PocketHunt8961.Match.NONE, PocketHunt8961.match(base,
+            setOf("stage=BASE_START", "setup=OTHER_TRIGGER"), 1000, 1001))
+    }
+
     @Test fun hunterPrefersTheFormingSetupAndBroadLiquidityCannotAnswerExhaustion() {
         fun match(conditions: List<String>, observed: List<String>) =
             PocketHunt8961.match(conditions, observed.toSet(), 1000, 1001)

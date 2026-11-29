@@ -624,7 +624,8 @@ object LaneHunter7297 {
                         it != com.lifecyclebot.engine.truth.PocketHunt8961.Match.NONE
                     }?.let { match ->
                         PipelineHealthCollector.labelInc("LANE_POCKET_HUNT_8961_${lane}_${match.name}")
-                        if (match == com.lifecyclebot.engine.truth.PocketHunt8961.Match.NEEDS_READ)
+                        if (match == com.lifecyclebot.engine.truth.PocketHunt8961.Match.NEEDS_READ ||
+                            match == com.lifecyclebot.engine.truth.PocketHunt8961.Match.FORMING_WATCH)
                             com.lifecyclebot.engine.truth.ChainConfirm8950.confirmMint8950(r.mint, listOf("PRICE", "HISTORY"), "LANE", now)
                     }
                     claims[claimKey7803(lane, r.mint)] = Claim(lane, r.mcapUsd, now)
