@@ -151,6 +151,68 @@ object LpStateRecord8725 {
 
     private fun sweep8998(nowMs: Long) {
         for ((m, p) in pending8998) if (nowMs - p.atMs >= SPREAD_WAIT_MS_8997 && pending8998.remove(m, p)) file8998(p.ts, p.band, "UNREAD")
+        tick9070(nowMs)
+    }
+
+    /*
+     * V5.0.9070 §DO_THE_LP_BLOCKED_COINS_RUG — owner, 29 Nov, asked what to do with the unlocked-LP coins the 70 % rule refuses
+     * (lpState8725 LP_BLOCKED n464 +31.8 % forward, 83 % of the high-forecast non-pump coins): "Measure rugs first". The
+     * forward labeler gives their price; whether their pool was pulled it cannot say (a drained pool prices nothing). Every
+     * coin filed LP_BLOCKED is now followed for [FOLLOW_MS_9070] on its pool's own on-chain depth (OnChainDepth8038: the
+     * vault read, asked once a minute through the batched mint read) and counted by what its deepest read was against its
+     * first: KEPT, PULLED_50 (half the depth gone), PULLED_80 (a rug). A coin whose depth read stopped answering after a good
+     * first read is LOST_READ (a drained vault reads nothing, so most of these are rugs, but it is not counted as one), and
+     * a coin never read is UNREAD. The rule is unchanged and nothing is bought: this is the measurement the decision waits on.
+     */
+    internal class Follow9070(val firstMs: Long) {
+        var first = Double.NaN; var min = Double.NaN; var lastReadAtMs = 0L; var lastAskMs = 0L; var reads = 0
+        fun read(usd: Double, atMs: Long) {
+            if (!(usd > 0.0) || atMs <= lastReadAtMs || atMs < firstMs) return
+            if (!first.isFinite()) first = usd
+            if (!min.isFinite() || usd < min) min = usd
+            lastReadAtMs = atMs; reads++
+        }
+    }
+    internal const val FOLLOW_MS_9070 = 15L * 60_000L
+    private const val ASK_EVERY_MS_9070 = 60_000L
+    private const val LOST_AFTER_MS_9070 = 5L * 60_000L
+    private val follows9070 = ConcurrentHashMap<String, Follow9070>()
+    private val rug9070 = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Pure: the rug verdict of a finished follow. */
+    internal fun verdict9070(f: Follow9070, endMs: Long): String = when {
+        !f.first.isFinite() -> "UNREAD"
+        f.min <= 0.2 * f.first -> "PULLED_80"
+        endMs - f.lastReadAtMs > LOST_AFTER_MS_9070 -> "LOST_READ"
+        f.min <= 0.5 * f.first -> "PULLED_50"
+        else -> "KEPT"
+    }
+
+    private fun follow9070(mint: String, nowMs: Long) {
+        if (mint.isBlank() || follows9070.containsKey(mint) || follows9070.size >= 500) return
+        follows9070[mint] = Follow9070(nowMs)
+        count8732(rug9070, "followed")
+    }
+
+    private fun tick9070(nowMs: Long) {
+        for ((m, f) in follows9070) {
+            try {
+                OnChainDepth8038.chainDepthRead8551(m, nowMs)?.let { (usd, at) -> f.read(usd, at) }
+                if (nowMs - f.firstMs >= FOLLOW_MS_9070) {
+                    if (follows9070.remove(m, f)) count8732(rug9070, verdict9070(f, nowMs))
+                } else if (nowMs - f.lastAskMs >= ASK_EVERY_MS_9070) {
+                    f.lastAskMs = nowMs
+                    OnChainDepth8038.requestMint8540(m, 30_000L)
+                }
+            } catch (_: Throwable) {}
+        }
+    }
+
+    /** Report: the rug count of the LP-blocked coins (V5.0.9070). */
+    fun rugLine9070(): String {
+        tick9070(System.currentTimeMillis())
+        return "rug9070{${listOf("followed", "KEPT", "PULLED_50", "PULLED_80", "LOST_READ", "UNREAD").joinToString(" ") { "$it=${rug9070[it]?.get() ?: 0}" }} " +
+            "open=${follows9070.size} rule=pool depth on chain for ${FOLLOW_MS_9070 / 60_000} min after the LP rule refused the coin; PULLED_80 = deepest read under a fifth of the first}"
     }
 
     private fun file8998(ts: TokenState, band: String, cls8997: String) {
@@ -158,6 +220,7 @@ object LpStateRecord8725 {
         count8732(blocked8937, band)
         count8732(blockedSpread8997, cls8997)
         PipelineHealthCollector.labelInc("${PREFIX_8725}LP_BLOCKED_INTAKE_8937_$band")
+        follow9070(ts.mint, nowMs)   // V5.0.9070 — and its pool's on-chain depth is followed for the rug count
         ForwardReturnLabeler7731.observe(ts, "${PREFIX_8725}LP_BLOCKED", false, "${PREFIX_8725}LP_BLOCKED:$band/$cls8997", nowMs)
     }
 
@@ -195,6 +258,6 @@ object LpStateRecord8725 {
     fun statusLine8725(): String = "lpState8725[" + STATES_8725.joinToString(" ") { st ->
         val s = try { ForwardReturnLabeler7731.laneStatFor7737("$PREFIX_8725$st") } catch (_: Throwable) { null }
         st + "=" + (if (s == null || s.n60 <= 0) "n0" else "n${s.n60}/${"%+.1f".format(s.meanNet60Pct)}%±${"%.1f".format(s.stderr60Pct)}/run${"%.0f".format(100.0 * s.runnerRate60)}%")
-    } + " intakeLpBlocked8937{${top8732(blocked8937)}}" +
+    } + " intakeLpBlocked8937{${top8732(blocked8937)}} " + rugLine9070() +
         " rule=paying-cell coins by what the live buy door said, forward net; from 8937 LP_BLOCKED also follows every LIVE coin only the LP rule refused at intake; the door is unchanged]"
 }

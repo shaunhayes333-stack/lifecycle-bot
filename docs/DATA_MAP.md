@@ -5012,3 +5012,14 @@ dataset trains on 15-minute labels under a 5 / 10 / 15 % stop, so a runner that 
 - Offline on the 9068 capture with the in-app features and protocol (25 % stop, top 10 %): 137 held-out picks, 73 % caught,
   +7.5 +/- 1.6 % net; every coin's first read 44 %, +0.2 %.
 
+## §229 — V5.0.9070: do the LP-blocked coins rug
+
+Owner, 29 Nov, on the unlocked-LP coins the 70 % rule refuses (LP_BLOCKED n464 +31.8 % forward): "Measure rugs first".
+
+- `LpStateRecord8725.file8998` (every LP_BLOCKED filing) -> `follow9070(mint)`: the coin's pool depth is followed on chain for
+  15 min (`OnChainDepth8038.requestMint8540` once a minute, `chainDepthRead8551`; concentrated venues read depth only).
+- Verdict at 15 min, deepest read against the first: `PULLED_80` (under a fifth: a rug), `LOST_READ` (the read stopped
+  answering for 5+ min after a good first read), `PULLED_50`, `KEPT`, `UNREAD` (never read). At most 500 followed at once.
+- Report: `rug9070{followed KEPT PULLED_50 PULLED_80 LOST_READ UNREAD open}` on the `LP state of paying-cell coins (§8725)`
+  line. The LP rule is unchanged and nothing is bought.
+
