@@ -44,9 +44,11 @@ object LpStateRecord8725 {
             val state = stateOf8725(v.allowed, PreTradeHardGate.doorBlockOf8717(v), PreTradeHardGate.proofWaitOf8705(v))
             // V5.0.8732 — a pending door names WHICH proof it waits on, so the record says what keeps the paying cell unbought.
             if (state == "PENDING") proofFamilies8732(v.detail).forEach { count8732(waits8732, it) }
+            if (state == "LP_BLOCKED") follow9070(ts.mint, nowMs)   // V5.0.9074 — the paying-cell LP_BLOCKED coins are followed for the rug count too
             if (state == "PENDING") lastWait8732 = v.detail.take(220)
             PipelineHealthCollector.labelInc("$PREFIX_8725$state")
             ForwardReturnLabeler7731.observe(ts, "$PREFIX_8725$state", false, "$PREFIX_8725$state:${v.reason.take(48)}", nowMs)
+            tick9070(nowMs)
             // a pending proof is asked for now, so the next read of this coin can be a proven or a blocked one
             if (state == "PENDING") try { com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint) } catch (_: Throwable) {}
         } catch (_: Throwable) {}

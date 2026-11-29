@@ -173,5 +173,15 @@ object DecisionEpisode8535 {
         return "evidenceFunnel8876[$body rule=coins that carried market-cell evidence, once per candidate at each step they reached]"
     }
 
+    /** V5.0.9074 — TradePath9074: every evidence kind's steps summed, and the commonest refusals / blocks across them. */
+    @Synchronized fun totals9074(): Pair<Map<String, Long>, List<Pair<String, Long>>> {
+        val steps = HashMap<String, Long>(); val why = HashMap<String, Long>()
+        for (f in funnels8876.values) {
+            for ((k, v) in f.steps) steps[k] = (steps[k] ?: 0L) + v
+            for ((k, v) in f.why) why[k] = (why[k] ?: 0L) + v
+        }
+        return steps to why.entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+
     @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear() }
 }

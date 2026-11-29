@@ -238,7 +238,7 @@ object LaunchAge9073 {
         armed = p != null && proves9073(p.test) && !forwardLosing9073(forward)
         if (fresh.isNotEmpty()) save()
         status = if (p == null) "unfit rows=${rows.size} launches=${rows.map { it.mint }.toSet().size}"
-            else "ran rows=${rows.size} new=${fresh.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${((1.0 - p.q) * 100).toInt()}% delay=${delay / 1000}s " +
+            else "ran rows=${rows.size} new=${fresh.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${kotlin.math.round((1.0 - p.q) * 100).toInt()}% delay=${delay / 1000}s " +
                 (if (armed) "ARMED" else "SHADOW")
     }
 
@@ -367,7 +367,7 @@ object LaunchAge9073 {
         if (!armed) return null
         served.incrementAndGet()
         val r = p.test
-        return CandidateAdmission8136.Evidence8136(KIND_9073, "age ${f.ageS}s, top ${((1.0 - p.q) * 100).toInt()}%, stop ${f.stopPct.toInt()}%",
+        return CandidateAdmission8136.Evidence8136(KIND_9073, "age ${f.ageS}s, top ${kotlin.math.round((1.0 - p.q) * 100).toInt()}%, stop ${f.stopPct.toInt()}%",
             r.n, r.exBest, r.se, runnerRate = if (r.n > 0) r.twoX.toDouble() / r.n else Double.NaN, netOfCost = true)
     }
 
@@ -392,6 +392,13 @@ object LaunchAge9073 {
     /** Test seam: publish a policy and its arming without the replay. */
     internal fun publishForTest9073(p: Policy9073?, isArmed: Boolean) { policy = p; armed = isArmed; fires.clear(); admitted.clear(); bufs.clear() }
     internal fun fireForTest9073(mint: String, f: Fire9073) { fires[mint] = f }
+
+    /** V5.0.9074 — TradePath9074's one-line state of this head. */
+    fun brief9074(): String {
+        val p = policy ?: return "launchAge=${status.substringBefore(' ')} rows=${rows.size}"
+        val m = if (p.test.mean.isFinite()) "%+.1f".format(java.util.Locale.US, p.test.mean) else "-"
+        return "launchAge=${if (armed) "ARMED" else "SHADOW"} test n${p.test.n}/$m% (needs n$MIN_TEST_PICKS_9073) fires=${armedFires.get()} served=${served.get()} admitted=${admits.get()} held=${held.get()}"
+    }
 
     fun statusLine9073(): String {
         val p = policy

@@ -502,7 +502,10 @@ object LaneAuthority8577 {
                                       else LaunchSniper8748.fireRecord9025(c.mint, System.currentTimeMillis())
                                   } catch (_: Throwable) { null },
     ): CandidateAdmission8136.Decision8136 {
-        if (!c.live || fireNetPct == null || !fireNetPct.isFinite() || fireNetPct <= 0.0) return d
+        // V5.0.9074 — a launch-age fire (9073) is an armed fire graded at the bot's own delay: its held-out record is its rule's
+        val fire9074 = fireNetPct ?: c.marketCell8723?.takeIf { it.kind == LaunchAge9073.KIND_9073 }?.meanPct
+        if (!c.live || fire9074 == null || !fire9074.isFinite() || fire9074 <= 0.0) return d
+        val fireNetPct = fire9074
         if (d.trace.any { it.startsWith(PICK_TRACE_9022) }) return d   // already carried as the model's pick
         val net = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, fireNetPct) else fireNetPct
         return when {
@@ -521,6 +524,30 @@ object LaneAuthority8577 {
         if (admission == null || admission.trace.none { it.startsWith(FIRE_TRACE_9025) }) return false
         val pass = fireAdvisory9025(reason)
         noteFire9025(if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
+        return pass
+    }
+
+    /*
+     * V5.0.9074 §THE_FIRE_WINDOW_HOLDS_AT_THE_FINAL_GATE — the 29 Nov 15:03 report (5.0.9073): fireClock9025 fires=9,
+     * admittedInWindow=4, landed=0, ended GATE:NO_PLAN_WAIT_7739=2 and GATE:CANONICAL_V3_SCORE_FLOOR_7243=2 — the two
+     * judgements 9025 lists as advisory inside a fire's window. The edge gate asks [firePassesAtGate9025]; the final gate's
+     * hard score floor and its trade-plan wait never did, so the fire was admitted on its record and refused by a rule the
+     * replay never applied. Both now ask here. A danger stage (DUMPING / RUG_PRONE / PEAK_EXHAUSTION, 9027) still binds.
+     */
+    private val DANGER_STAGES_9074 = listOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")
+
+    /** Pure: may [reason] at the final gate pass an admission whose trace carries an armed fire? */
+    internal fun fireWindowAnswers9074(reason: String?, admitted: Boolean, trace: List<String>): Boolean {
+        if (!admitted || reason.isNullOrBlank() || trace.none { it.startsWith(FIRE_TRACE_9025) }) return false
+        val r = reason.uppercase()
+        return DANGER_STAGES_9074.none { r.contains(it) } && fireAdvisory9025(reason)
+    }
+
+    /** FinalDecisionGate: the armed fire's window answers [reason] (counted as FINAL_GATE_PASSED). */
+    fun fireAnswersAtFinalGate9074(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
+        if (admission == null) return false
+        val pass = fireWindowAnswers9074(reason, admission.admitted, admission.trace)
+        if (pass) noteFire9025("FINAL_GATE_PASSED", reason)
         return pass
     }
 

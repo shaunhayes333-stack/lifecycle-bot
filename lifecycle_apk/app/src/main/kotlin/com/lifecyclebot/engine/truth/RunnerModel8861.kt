@@ -410,6 +410,9 @@ object RunnerModel8861 {
         } catch (_: Throwable) {}
     }
 
+    /** V5.0.9074 — TradePath9074's one-line state of this model. */
+    fun brief9074(): String = "runnerModel=${if (armed) "ARMED" else "SHADOW"} armedPicks=${armedPicks.get()} served=${served.get()}"
+
     /** V5.0.8987 — the evidence kind an armed pick carries (LaneAuthority8577 reads it). */
     const val KIND_8861 = "RUNNER_MODEL_8861"
 

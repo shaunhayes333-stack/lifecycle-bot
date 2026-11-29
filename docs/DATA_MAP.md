@@ -5078,3 +5078,24 @@ stop 15 % of the time against 19 % for its passes.
 - Report: `Launch age (§9073): launchAge9073[...]` under the runner model — test picks vs every launch, forward record,
   live counts (scored, shadowFires, armedFires, evidenceServed, admitted, heldOnStop).
 
+## §233 — V5.0.9074: the 15:03 wiring audit
+
+The 29 Nov 15:03 report (5.0.9073, 15 min up): evidence coins 512 -> admitted 138 -> final gate allowed 3 -> bought 1;
+armed launch fires 9 -> admitted 4 -> landed 0; the buy door waiting on RUGCHECK_PENDING_OR_UNKNOWN 4,478 and
+LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,565).
+
+- RugCheck (`RugcheckScore8399`, `TokenSafetyChecker.fetchRugcheck`): every answer counted by outcome (`OK`, `OK_NO_REPORT`,
+  `429`, `AUTH_401/403`, `4XX`, `5XX`, `TRANSPORT`); a 429 is not retried inside the check and starts a back-off of 1, 2,
+  4 ... 15 min in which no call is sent (`backingOff9074`, counted as skippedInBackoff). Printed on the rugcheck8471 line as
+  `rugcheckCalls9074{...} last=... backoffS=...`. RugCheck stays a critical live proof.
+- The armed-fire window at the final gate: `LaneAuthority8577.fireAnswersAtFinalGate9074` — FinalDecisionGate's hard V3
+  score floor (`CANONICAL_V3_SCORE_FLOOR_7243`, asked in `playbookClearsFloor7937`: `evaluate` is size-pinned) and its trade-plan wait (`NO_PLAN_WAIT_7739`) pass an admitted armed fire,
+  as 9025 made them pass at the edge gate; DUMPING / RUG_PRONE / PEAK_EXHAUSTION still bind. Counted as
+  `FINAL_GATE_PASSED` in launchFires9025. A launch-age fire (9073) is an armed fire in `fireDecision9025` (its held-out mean).
+- Rug follow (9070): the paying-cell probe's LP_BLOCKED coins (`note8725`) are followed too, not only intake filings.
+- Catch head counters: shadow and late reads counted once per coin; shares printed rounded (top 20 %, not 19 %).
+- Report: `TradePath9074` opens the diagnosis brief — `0 TRADE PATH` (evidence coins -> admitted -> final gate allowed ->
+  ticket -> bought -> closed, summed over evidence kinds), its top stops, the buy door's unread proofs
+  (`criticalProofPending9010`), RugCheck's answers, and the learned models' states (launch age, catch head, runner model).
+  A silent RugCheck (10+ calls, no report) and admitted-not-bought (20+, none bought) join the ranked fix queue.
+

@@ -201,6 +201,8 @@ object DiagnosisBrief8438 {
         val sb = StringBuilder(8 * 1024)
         val fixes = ArrayList<Fix8438>()
         sb.append(TITLE_8438).append('\n')
+        // V5.0.9074 — the live buy path, its stops, the missing proof and the models first (TradePath9074)
+        try { sb.append(TradePath9074.block9074(fixes, nowMs)) } catch (_: Throwable) {}
 
         section(sb, "A RUN") {
             val ver = try { com.lifecyclebot.BuildConfig.VERSION_NAME } catch (_: Throwable) { "?" }

@@ -167,6 +167,74 @@ object RugcheckScore8399 {
         val cm = if (cleanN8471 > 0) "%.1f".format(cleanSum8471 / cleanN8471) else "-"
         val dm = if (dangerN8471 > 0) "%.1f".format(dangerSum8471 / dangerN8471) else "-"
         "rugcheck8471[reports=${findingsN8471.get()} notIndexed=${notIndexedN8471.get()} scoreNormalised clean=n$cleanN8471/$cm " +
-            "danger2+=n$dangerN8471/$dm read=high-is-risk]"
+            "danger2+=n$dangerN8471/$dm read=high-is-risk] " + callsLine9074(System.currentTimeMillis())
+    }
+
+    // ── V5.0.9074 §RUGCHECK_SAYS_WHY_IT_IS_SILENT — the 29 Nov 15:03 report (5.0.9073, 15 min up): rugcheck8471 reports=0
+    //    (5.0.9068 at 12:18: 2,565), RUGCHECK_PENDING_OR_UNKNOWN the largest unread critical proof (4,478) and SafetyChecker
+    //    the 8th-largest error-log writer (6,947 rows), with nothing in any export saying what RugCheck answered. Every
+    //    call is now counted by its outcome, and a 429 (rate limited) is not retried inside the same check and starts a
+    //    back-off (1, 2, 4 ... 15 min) in which no call is sent: retrying a rate-limited host only extends its limit. The
+    //    door is unchanged — RugCheck stays a critical live proof; this only makes its silence visible and stops it
+    //    being self-inflicted. ──
+
+    private val outcomes9074 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    @Volatile private var limitedStreak9074 = 0
+    @Volatile private var backoffUntilMs9074 = 0L
+    @Volatile private var last9074 = ""
+    @Volatile private var lastAtMs9074 = 0L
+    private val skipped9074 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal const val BACKOFF_BASE_MS_9074 = 60_000L
+    internal const val BACKOFF_MAX_MS_9074 = 15L * 60_000L
+
+    /** Pure: the outcome bucket of one RugCheck answer ([code] -1 = no HTTP answer: transport, timeout, DNS). */
+    internal fun bucket9074(code: Int, reportParsed: Boolean): String = when {
+        code == -1 -> "TRANSPORT"
+        code in 200..299 -> if (reportParsed) "OK" else "OK_NO_REPORT"
+        code == 429 -> "429"
+        code == 401 || code == 403 -> "AUTH_$code"
+        code in 400..499 -> "4XX"
+        code in 500..599 -> "5XX"
+        else -> "OTHER"
+    }
+
+    /** Pure: the back-off after [streak] consecutive rate-limited answers. */
+    internal fun backoffMs9074(streak: Int): Long =
+        if (streak <= 0) 0L else minOf(BACKOFF_MAX_MS_9074, BACKOFF_BASE_MS_9074 shl minOf(streak - 1, 10))
+
+    /** TokenSafetyChecker.fetchRugcheck: true while a rate limit's back-off stands (no call is sent; counted). */
+    fun backingOff9074(nowMs: Long): Boolean {
+        val on = nowMs < backoffUntilMs9074
+        if (on) skipped9074.incrementAndGet()
+        return on
+    }
+
+    /** TokenSafetyChecker.fetchRugcheck: one answer. Returns true when it was rate limited (do not retry now). */
+    fun noteCall9074(code: Int, reportParsed: Boolean, nowMs: Long): Boolean {
+        val b = bucket9074(code, reportParsed)
+        outcomes9074.computeIfAbsent(b) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+        last9074 = b; lastAtMs9074 = nowMs
+        if (b == "429") {
+            limitedStreak9074 += 1
+            backoffUntilMs9074 = nowMs + backoffMs9074(limitedStreak9074)
+            return true
+        }
+        if (b == "OK" || b == "OK_NO_REPORT" || code == 400 || code == 404) limitedStreak9074 = 0
+        return false
+    }
+
+    /** TradePath9074: the answers counted so far, by outcome. */
+    fun outcomes9074(): Map<String, Long> = outcomes9074.mapValues { it.value.get() }
+
+    /** Pure: RugCheck is silent — 10+ calls this run and not one report. */
+    internal fun silent9074(outcomes: Map<String, Long>): Boolean = outcomes.values.sum() >= 10L && (outcomes["OK"] ?: 0L) == 0L
+
+    internal fun resetForTest9074() { outcomes9074.clear(); limitedStreak9074 = 0; backoffUntilMs9074 = 0L; skipped9074.set(0L); last9074 = ""; lastAtMs9074 = 0L }
+
+    fun callsLine9074(nowMs: Long): String {
+        val o = outcomes9074.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
+        val wait = (backoffUntilMs9074 - nowMs).coerceAtLeast(0L) / 1000
+        return "rugcheckCalls9074{$o} last=${last9074.ifBlank { "-" }}${if (lastAtMs9074 > 0L) "@${(nowMs - lastAtMs9074) / 1000}sAgo" else ""} " +
+            "backoffS=$wait skippedInBackoff=${skipped9074.get()}"
     }
 }

@@ -256,7 +256,7 @@ object CatchHead9069 {
         val f = fit9069(rows, nowMs)
         if (f == null) { status = "unfit rows=${rows.size} coins=${rows.map { it.mint }.toSet().size}"; return }
         policy = f
-        status = "ran rows=${f.rows} stop=${f.stop.toInt()}% top${((1.0 - f.q) * 100).toInt()}% " + (if (f.armed) "ARMED" else "SHADOW")
+        status = "ran rows=${f.rows} stop=${f.stop.toInt()}% top${kotlin.math.round((1.0 - f.q) * 100).toInt()}% " + (if (f.armed) "ARMED" else "SHADOW")
     }
 
     /** Test seam: publish [f] as the live policy without reading files. */
@@ -265,6 +265,7 @@ object CatchHead9069 {
     // ── live ──
 
     private val firstFlag = ConcurrentHashMap<String, Long>()
+    private val lateCounted: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val admitted = ConcurrentHashMap<String, Pair<Double, Long>>()   // mint -> (stop %, admitted at)
     private val flagged = AtomicLong(); private val shadow = AtomicLong(); private val late = AtomicLong()
     private val served = AtomicLong(); private val admits = AtomicLong(); private val held = AtomicLong()
@@ -279,14 +280,15 @@ object CatchHead9069 {
         if (lane.trim().uppercase() !in EdgeModel8537.LANES || !costPct.isFinite() || launchMint9071(ts.mint)) return null
         val score = p.model.predict(TreeRanker8737.vectorOf(EdgeModel8537.rawCosted9069(ts, lane, costPct, nowMs), ts.mint))
         if (!(score >= p.theta)) return null
-        if (firstFlag.size > 5_000) firstFlag.entries.removeIf { nowMs - it.value > 2L * HOUR_MS_9069 }
+        if (firstFlag.size > 5_000) { firstFlag.entries.removeIf { nowMs - it.value > 2L * HOUR_MS_9069 }; lateCounted.retainAll(firstFlag.keys) }
         val prior = firstFlag.putIfAbsent(ts.mint, nowMs)
         if (prior == null) flagged.incrementAndGet()
         val first = prior ?: nowMs
-        if (!stands9069(first, nowMs)) { late.incrementAndGet(); return null }
-        if (!p.armed) { shadow.incrementAndGet(); return null }
+        // V5.0.9074 — the live counters are per coin (a flagged coin is read again on every decision while it stands)
+        if (!stands9069(first, nowMs)) { if (lateCounted.add(ts.mint)) late.incrementAndGet(); return null }
+        if (!p.armed) { if (prior == null) shadow.incrementAndGet(); return null }
         served.incrementAndGet()
-        return CandidateAdmission8136.Evidence8136(KIND_9069, "+${TARGET_PCT_9069.toInt()}% before -${p.stop.toInt()}%, top ${((1.0 - p.q) * 100).toInt()}%",
+        return CandidateAdmission8136.Evidence8136(KIND_9069, "+${TARGET_PCT_9069.toInt()}% before -${p.stop.toInt()}%, top ${kotlin.math.round((1.0 - p.q) * 100).toInt()}%",
             p.test.n, p.test.exBest, p.test.se, runnerRate = p.test.runnerRate, netOfCost = true)
     }
 
@@ -303,6 +305,12 @@ object CatchHead9069 {
     fun stopMag9069(mint: String, entryMs: Long): Double? {
         val (stop, at) = admitted[mint] ?: return null
         return LaunchSniper8748.ruleStop8949(stop, at, entryMs)?.also { held.incrementAndGet() }
+    }
+
+    /** V5.0.9074 — TradePath9074's one-line state of this head. */
+    fun brief9074(): String {
+        val p = policy ?: return "catchHead=${status.substringBefore(' ')}"
+        return "catchHead=${if (p.armed) "ARMED" else "SHADOW"} test n${p.test.n}/${f1(p.test.mean)}% (needs n$MIN_TEST_PICKS_9069) served=${served.get()} admitted=${admits.get()} held=${held.get()}"
     }
 
     fun statusLine9069(): String {

@@ -1203,6 +1203,10 @@ object FinalDecisionGate {
         ts: TokenState, lane: String, waitFloor: Double, candidateVersion: Long,
         candidateAdmission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136? = null,
     ): Boolean {
+        // V5.0.9074 — inside an admitted armed fire's graded window the score floor is advisory, as 9025 made it at the edge
+        // gate (LaneAuthority8577.fireAnswersAtFinalGate9074; a danger stage still binds). Here, not in evaluate: that
+        // method is pinned at its size (oversized_method_budget_7809).
+        if (com.lifecyclebot.engine.truth.LaneAuthority8577.fireAnswersAtFinalGate9074("CANONICAL_V3_SCORE_FLOOR_7243", candidateAdmission)) return true
         // V5.0.8136 — the candidate's own admission record answers first: supported specific edge clears the generic
         // floor (and is carried past the executor's pre-lease floor); a specific refusal (hostile mint, structure, a
         // losing setup / cell / stage / tactic, adverse timing, bad economics) holds it with no lane-wide bypass below.
@@ -1307,9 +1311,11 @@ object FinalDecisionGate {
         candidateAdmission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
     ): FinalDecision? = try {
         val lane = specialistLane?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: admissionLane
+        // V5.0.9074 — an admitted armed fire's window answers the plan wait here too (9025 made it advisory at the edge gate);
+        // the danger stages still bind (LaneAuthority8577.fireAnswersAtFinalGate9074)
         val reason = com.lifecyclebot.engine.truth.TradePlan7739.liveBlockReason(
             ts, lane, paper, candidateVersion = candidateVersion, candidateAdmission = candidateAdmission,
-        )
+        )?.takeUnless { com.lifecyclebot.engine.truth.LaneAuthority8577.fireAnswersAtFinalGate9074(it, candidateAdmission) }
         if (reason == null) null else FinalDecision(
             shouldTrade = false,
             mode = mode,

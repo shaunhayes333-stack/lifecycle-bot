@@ -1258,6 +1258,8 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // times as a failure on every safety pass and filed as a timeout. It is now one ask, then re-asked after a minute;
         // the live door judges such a coin on our own on-chain proofs (PreTradeHardGate.chainProvenRugcheckSubstitute8471).
         if (RugcheckScore8399.notIndexedRecently8471(mint, startedAt7819)) return null
+        // V5.0.9074 — no call while a rate limit's back-off stands (RugcheckScore8399.backingOff9074)
+        if (RugcheckScore8399.backingOff9074(startedAt7819)) return null
 
         repeat(maxRetries) { attempt ->
             if (attempt > 0 && rugcheckBudgetSpent7819(startedAt7819)) {
@@ -1266,6 +1268,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             }
             try {
                 val (code8471, raw8471) = getWithCode8471(url)
+                val parsed9074 = code8471 in 200..299 && raw8471 != null &&
+                    (raw8471.contains("\"score\"") || raw8471.contains("\"score_normalised\""))
+                // V5.0.9074 — every answer counted by outcome; a 429 is not retried inside this check
+                if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis())) return null
                 if (RugcheckScore8399.notIndexed8471(code8471, raw8471)) {
                     RugcheckScore8399.noteNotIndexed8471(mint, System.currentTimeMillis())
                     return null
