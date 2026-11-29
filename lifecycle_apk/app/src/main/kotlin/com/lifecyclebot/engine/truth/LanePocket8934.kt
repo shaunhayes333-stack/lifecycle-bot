@@ -432,15 +432,18 @@ object LanePocket8934 {
 
     @Volatile private var seeded8990 = false
     private fun fileLine8990(l: String) {
-        if (wanted8991(l)) try { file(JSONObject(l)) } catch (_: Throwable) {}
+        if (wanted8991(l)) try {
+            val row = JSONObject(l)
+            file(row)
+            SharedRunnerLab9051.restore9098(row)
+        } catch (_: Exception) {}
     }
 
     /** A missing context/file or failed read is retryable; an existing empty research file is a legitimate empty book. */
     internal fun loadFile8961(source: java.io.File): Boolean = try {
         if (!source.isFile) false else {
             source.useLines { lines -> lines.forEach { l ->
-                if (wanted8991(l))
-                    try { file(JSONObject(l)) } catch (_: Throwable) {}
+                fileLine8990(l)
             } }
             true
         }

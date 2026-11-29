@@ -191,9 +191,17 @@ internal object NativeZoneLab9058 {
         capture(local,"CRYPTO_ALT",actionable,mark,now,null,zoneSignal=frame,reserved9059=true)
     }
 
+    fun runnerAnchor9098(mint: String, basis: LabelMark8386, at: Long) =
+        proof(basis,at)?.takeIf { it.asset == mint } ?: cachedProof9062(mint,at)
+    private fun active(mint: String) = tracker.hasActive9058(mint) || SharedRunnerLab9051.windows.active(mint)
+    private fun deliver(mark: NativeZoneSequence9058.Mark, now: Long) {
+        tracker.mark(mark,now)
+        SharedRunnerLab9051.windows.mark(mark,now)
+    }
+
     /** Deliver the original chain observation directly to tracked windows between label polls. */
     fun chainRead9067(mint: String, pool: String?, source: String, usd: Double, event: Long, receipt: Long) {
-        if (!tracker.hasActive9058(mint)) return
+        if (!active(mint)) return
         val labelSource = when {
             source == ChainPrice8963.CURVE_SOURCE_8963 -> "CURVE_ACCOUNT"
             source.startsWith(ChainPrice8963.VAULT_SOURCE_8963) -> ForwardReturnLabeler7731.VAULT_MARK_SOURCE_8571
@@ -204,17 +212,17 @@ internal object NativeZoneLab9058 {
         val venue = if (curve) "pump.curve" else pool ?: return
         val mark = LabelMark8386(mint, venue, usd, event, receipt, labelSource,
             decimals = if (curve) 6 else -1, independentBasis = true)
-        proof(mark, receipt)?.let { tracker.mark(it, receipt) }
+        proof(mark, receipt)?.let { deliver(it, receipt) }
     }
 
     fun acceptedMark(mark:LabelMark8386,now:Long){
-        if(tracker.hasActive9058(mark.mint)) (proof(mark,now) ?: cachedProof9062(mark.mint,now))?.let{tracker.mark(it,now)}
+        if(active(mark.mint)) (proof(mark,now) ?: cachedProof9062(mark.mint,now))?.let{deliver(it,now)}
     }
 
     fun acceptedCandidates9063(mint:String,marks:List<LabelMark8386>,now:Long,decimals:Int?){
-        if(!tracker.hasActive9058(mint))return
+        if(!active(mint))return
         for(mark in NativePriceEvidence9062.accepted9063(mint,marks,now,decimals))
-            proof(mark,now)?.let{tracker.mark(it,now)}
+            proof(mark,now)?.let{deliver(it,now)}
     }
 
     private fun cachedProof9062(mint:String,now:Long):NativeZoneSequence9058.Mark? =
@@ -224,7 +232,7 @@ internal object NativeZoneLab9058 {
      * Missing pool/decimals or SOL-rate evidence stays unknown. Receipt is actual publication time.
      */
     fun witnessedTrade9058(mint:String,trade:TradeTape8100.Trade){
-        if(!tracker.hasActive9058(mint))return
+        if(!active(mint))return
         val now=maxOf(trade.recvMs,System.currentTimeMillis())
         if(!trade.sourceTimeKnown8386 || trade.priceOnly || now-trade.atMs !in 0L..5_000L ||
             !NativePriceEvidence9062.knownVenue(trade.pool) ||
@@ -236,7 +244,10 @@ internal object NativeZoneLab9058 {
         acceptedMark(LabelMark8386(mint,trade.pool,usd,trade.atMs,now,
             ForwardReturnLabeler7731.TAPE_MARK_SOURCE_8475,decimals=supply.decimals,independentBasis=true),now)
     }
-    fun expire(now:Long)=tracker.expire(now)
+    fun expire(now:Long) {
+        tracker.expire(now)
+        SharedRunnerLab9051.windows.expire(now)
+    }
 
     private fun predict(scope:NativeZoneSequence9058.Scope,x:DoubleArray,at:Long):List<NativeZoneSequence9058.Prediction>{
         if(scope.setup.startsWith("OBS_"))return emptyList()
@@ -345,6 +356,7 @@ internal object NativeZoneLab9058 {
 
     /** Both callers run on StrategyLab's single worker. Never called from a quote/order thread. */
     fun checkpoint9061(pressure:String):Boolean {
+        SharedRunnerLab9051.flush9098()
         val dest=file()?:return false
         checkpointRuns9061.incrementAndGet()
         return flush(dest,NativeZoneCheckpoint9061.limit(pressure),NativeZoneCheckpoint9061.compact(pressure))

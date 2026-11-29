@@ -1527,6 +1527,9 @@ object ForwardReturnLabeler7731 {
                 it.age9002 = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
                 it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }
                 it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097) } catch (_: Throwable) { "" }
+                if (labelCost8534.second && liq > 0.0 && it.precursor9049.isNotEmpty()) try {
+                    SharedRunnerLab9051.enroll9098(it.mint,l,it.atMs,basisMark8571,it.labelRecipe9043,it.costPct,it.precursor9049)
+                } catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_ENROLL_FAILED_9098") }
                 it.liqUsd8539 = liq  // V5.0.8539
                 it.entryLiq7997 = if (ts.lastLiquidityUsd.isFinite() && ts.lastLiquidityUsd > 0.0) ts.lastLiquidityUsd else 0.0
                 it.kind8063 = try { kindOf8063(ts) } catch (_: Throwable) { "" }

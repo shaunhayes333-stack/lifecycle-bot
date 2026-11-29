@@ -28,6 +28,9 @@ internal class RunnerTargetPath9049 private constructor(
         for (i in TARGETS.indices) if (firstMs[i] == 0L && net >= TARGETS[i]) firstMs[i] = atMs
     }
 
+    @Synchronized fun labels9098(delay: Long): IntArray = RunnerBarrierLearning9051.prefixLabels9057(
+        decisionMs,entryMs,delay,lastMs,maxGapMs,observations,stopMs,firstMs,prefixLast,prefixN)
+
     /** Compact restart checkpoint. v1 without a reconstructible prefix stays unknown. */
     @Synchronized fun pack(): String = listOf("2", decisionMs, entryMs, stopPct, costPct,
         lastMs, observations, maxGapMs, stopMs).joinToString("|") + "|" + firstMs.joinToString("|") +

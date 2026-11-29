@@ -26,7 +26,13 @@ internal object SharedRunnerLab9051 {
     private val evidenceKeys9056 = listOf("coverage60","coverage15","observed60","observedSpanMs","signedShare","receiptLagMs",
         "buy5","net5","net15","netPrev15")
     private val identityKeys9056 = setOf("buyers60","new15","perMin","repeat60")
-    private val width = legacyWidth9056 + evidenceKeys9056.size
+    private val flowWidth = legacyWidth9056 + evidenceKeys9056.size
+    private val chartFrames = listOf("1m" to 60_000L, "5m" to 300_000L, "15m" to 900_000L)
+    private val width = flowWidth + 2 * chartFrames.size
+    private const val SCHEMA = "F9098"
+    val windows = RunnerWindows9098()
+    private val history = LinkedHashMap<Triple<String,String,Long>,Scoped>()
+    private val pendingWrites = java.util.ArrayDeque<Scoped>()
     private val lanePattern9052 = Regex("[A-Z0-9_]{1,64}")
     private val appended = AtomicLong()
     private val censored = AtomicLong()
@@ -57,6 +63,7 @@ internal object SharedRunnerLab9051 {
         }
         val v = DoubleArray(width) { i ->
             when {
+                i >= flowWidth -> Double.NaN
                 i >= legacyWidth9056 -> if (proof == null) Double.NaN else when(evidenceKeys9056[i-legacyWidth9056]) {
                     "coverage60" -> proof.coverage60
                     "coverage15" -> proof.coverage15
@@ -84,36 +91,94 @@ internal object SharedRunnerLab9051 {
                 }
             }
         }
+        val charts = p.optJSONObject("charts9097") ?: return v
+        val read = charts.optLong("readAt")
+        if (read <= 0 || decision-read !in 0L..60_000L || charts.optLong("publishedAt") !in read..decision) return v
+        for ((j,frame) in chartFrames.withIndex()) {
+            val bar = charts.optJSONObject(frame.first) ?: continue
+            val closed = bar.optLong("closedAt")
+            if (read-closed !in 0L until frame.second || decision-closed !in 0L until frame.second ||
+                bar.optInt("bars") < 3) continue
+            val lows = bar.optJSONArray("lows") ?: continue
+            if (lows.length() != 3) continue
+            for (i in 0..1) {
+                val a = lows.optDouble(i)
+                val b = lows.optDouble(i+1)
+                if (a.isFinite() && b.isFinite() && minOf(a,b)>0.0) {
+                    val delta = (b/a-1.0)*100.0
+                    if (delta.isFinite()) v[flowWidth+2*j+i] = delta
+                }
+            }
+        }
         return v
     }
 
     /** Retain older mark labels and independent raw features, but remove unstamped flow and identity fields. */
     internal fun upgradeLegacy9056(x: DoubleArray): DoubleArray? {
-        if (x.size!=legacyWidth9056 && x.size!=width) return null
+        if (x.size!=legacyWidth9056 && x.size!=flowWidth) return null
         return DoubleArray(width) { i ->
             if (i>=rawKeys.size || rawKeys[i]=="newBuyers15s8666") Double.NaN else x[i]
         }
     }
 
-    /** Only called by ResearchRows' one existing writer after the raw row was appended. */
+    fun enroll9098(asset: String,lane: String,t: Long,basis: LabelMark8386,recipe: ForwardLabelRecipe9043?,
+                   cost: Double,precursor: String) {
+        if (scope(lane)==null || recipe==null || recipe.decidedAtMs!=t || asset!=basis.mint ||
+            !com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(asset)) return
+        val p = JSONObject(precursor)
+        if (p.optString("assetId")!=asset || p.optString("lane")!=lane || p.optLong("atMs")!=t ||
+            p.optDouble("agePrice",Double.NaN) !in 0.0..5.0) return
+        val anchor = NativeZoneLab9058.runnerAnchor9098(asset,basis,t) ?: return
+        val x = features(p) ?: return
+        windows.enroll(RunnerWindows9098.Decision(lane,t,anchor,recipe.entryLatencyMs,recipe.decision.stopPct,cost,x))
+    }
+
+    private fun historical(o: JSONObject): Scoped? {
+        if (o.optLong("horizonMs")!=RunnerBarrierLearning9051.HOUR || !o.has("runnerPath9049") || !o.has("priceProof9043")) return null
+        val p=o.optJSONObject("precursor9049") ?: return null
+        val lane=scope(o.optString("lane")) ?: return null
+        val asset=p.optString("assetId")
+        val t=o.optLong("t")
+        if (asset.isBlank() || asset.length>256 || asset.any { it=='\t' || it=='\r' || it=='\n' } ||
+            asset!=ResearchAsset9085.identity(o) || p.optString("lane")!=lane || p.optLong("atMs")!=t ||
+            t !in 1L..Long.MAX_VALUE-RunnerBarrierLearning9051.HOUR) return null
+        val y=pathLabels(o,p,t)
+        if (y.none { it>=0 }) return null
+        val proof=o.getJSONObject("priceProof9043")
+        val available=maxOf(t+RunnerBarrierLearning9051.HOUR,proof.getJSONObject("outcome").getLong("read"),
+            proof.getJSONObject("entry").getLong("read"),proof.optJSONObject("peak")?.optLong("read") ?: 0L)
+        return Scoped(lane,RunnerBarrierLearning9051.Sample(asset,t,available,features(p) ?: return null,y))
+    }
+
+    /** Called during the existing background seed and research-file scan. Restarts never append duplicate history. */
+    fun restore9098(o: JSONObject) {
+        val r=historical(o) ?: return
+        synchronized(history) {
+            history[r.key()] = r
+            if (history.size>MAX_ROWS) history.remove(history.keys.first())
+        }
+    }
+
     fun note(line: String) {
         if (!line.contains("\"precursor9049\"") || !line.contains("\"horizonMs\":3600000")) return
         try {
-            val o=JSONObject(line)
-            val p=o.optJSONObject("precursor9049") ?: return
-            val lane=scope(o.optString("lane")) ?: return
-            val asset=p.optString("assetId")
-            val t=o.optLong("t")
-            if (asset.isBlank() || asset.length>256 || asset.any { it=='\t' || it=='\r' || it=='\n' } ||
-                asset!=ResearchAsset9085.identity(o) || p.optString("lane")!=lane || p.optLong("atMs")!=t || t<=0L) return
-            val x=features(p) ?: return
-            val labels=pathLabels(o,p,t)
-            val now=System.currentTimeMillis()
-            if (now<t) return
-            val dest=file() ?: return
-            dest.appendText(listOf(lane,asset,t.toString(),now.toString(),x.joinToString(","),labels.joinToString(","),FEATURE_SCHEMA_9058).joinToString("\t")+"\n")
-            if(labels.all { it<0 }) censored.incrementAndGet()
-            if(appended.incrementAndGet()%128L==0L && dest.length()>MAX_BYTES) trim(dest)
+            val r=historical(JSONObject(line))
+            if (r==null) censored.incrementAndGet() else write(r.copy(row=r.row.copy(available=maxOf(r.row.available,System.currentTimeMillis()))))
+        } catch (_: Exception) { writeFailed.incrementAndGet() }
+    }
+
+    @Synchronized private fun write(r: Scoped) {
+        val dest=file() ?: throw java.io.IOException("runner journal unavailable")
+        val s=r.row
+        dest.appendText(listOf(r.lane,s.asset,s.decision,s.available,s.features.joinToString(","),s.labels.joinToString(","),SCHEMA).joinToString("\t")+"\n")
+        if (appended.incrementAndGet()%128L==0L && dest.length()>MAX_BYTES) trim(dest)
+    }
+
+    /** Only the existing background checkpoint and training workers enter this method. Retry the unwritten suffix. */
+    @Synchronized fun flush9098() {
+        if (pendingWrites.isEmpty()) windows.drain().forEach { pendingWrites.addLast(Scoped(it.lane,it.row)) }
+        try {
+            while (pendingWrites.isNotEmpty()) { write(pendingWrites.first); pendingWrites.removeFirst() }
         } catch (_: Exception) { writeFailed.incrementAndGet() }
     }
 
@@ -169,31 +234,44 @@ internal object SharedRunnerLab9051 {
         if(!tmp.renameTo(dest))tmp.delete()
     }
 
-    private data class Scoped(val lane:String,val row:RunnerBarrierLearning9051.Sample)
+    private data class Scoped(val lane:String,val row:RunnerBarrierLearning9051.Sample) {
+        fun key() = Triple(lane,row.asset,row.decision)
+    }
     private fun decode(line:String): Scoped? { return try {
         if(line.length>4096)return null
         val c=line.split('\t')
-        if(c.size!=6 && !(c.size==7 && c[6] in setOf(FEATURE_SCHEMA_9056,FEATURE_SCHEMA_9058)))return null
+        if(c.size!=6 && !(c.size==7 && c[6] in setOf(FEATURE_SCHEMA_9056,FEATURE_SCHEMA_9058,SCHEMA)))return null
         val lane=scope(c[0]) ?: return null
-        val raw=c[4].split(',').map{it.toDouble()}.toDoubleArray()
-        val x=if(c.size==6 || c[6]==FEATURE_SCHEMA_9056) upgradeLegacy9056(raw) ?: return null else raw
         val y=c[5].split(',').map{it.toInt()}.toIntArray()
+        if (y.size!=RunnerBarrierLearning9051.HEADS || y.none { it>=0 } || y.any { it !in -1..1 }) return null
+        val raw=c[4].split(',').map{it.toDouble()}.toDoubleArray()
+        val x=if(c.size==6 || c[6]==FEATURE_SCHEMA_9056) upgradeLegacy9056(raw) ?: return null
+            else if (c[6]==FEATURE_SCHEMA_9058 && raw.size==flowWidth) DoubleArray(width){ if (it<flowWidth) raw[it] else Double.NaN }
+            else if (c[6]==SCHEMA) raw else return null
         if(x.size!=width || y.size!=RunnerBarrierLearning9051.HEADS || y.any{it !in -1..1})null
         else Scoped(lane,RunnerBarrierLearning9051.Sample(c[1],c[2].toLong(),c[3].toLong(),x,y))
     } catch (_:Exception){null} }
 
     /** Bounded work on the existing strategy-lab batch turn. One eligible lane per cycle; every head is shadow. */
     fun train(nowMs:Long) {
-        val dest=file()?.takeIf { it.isFile } ?: return
-        val tail=java.util.ArrayDeque<Scoped>(MAX_ROWS)
+        flush9098()
+        val tail=LinkedHashMap<Triple<String,String,Long>,Scoped>()
+        fun retain(r: Scoped) {
+            if (r.row.available !in r.row.decision..nowMs) return
+            val key=r.key()
+            val previous=tail[key]
+            if (previous!=null && previous.row.available<=r.row.available) return
+            tail[key]=r
+            if (tail.size>MAX_ROWS) tail.remove(tail.keys.first())
+        }
+        val restored = synchronized(history) { history.values.toList() }
+        restored.forEach(::retain)
         var read=0
-        dest.useLines { seq -> seq.forEach { line ->
+        file()?.takeIf { it.isFile }?.useLines { seq -> seq.forEach { line ->
             if(++read%128==0) JobCost8813.cooperate9043()
-            decode(line)?.takeIf { it.row.available<=nowMs }?.let {
-                if(tail.size>=MAX_ROWS)tail.removeFirst();tail.addLast(it)
-            }
+            decode(line)?.let(::retain)
         } }
-        val by=tail.groupBy{it.lane}
+        val by=tail.values.groupBy{it.lane}
         val eligible=by.keys.sorted().filter{lane->by.getValue(lane).size>=300}
         if(eligible.isEmpty()){status="waiting rows="+tail.size+" scopes="+by.size;return}
         val lane=eligible[Math.floorMod(cursor++,eligible.size)]
@@ -236,5 +314,5 @@ internal object SharedRunnerLab9051 {
     }
 
     fun statusLine()="sharedRunner9051["+status+" stored="+appended.get()+" censored="+censored.get()+
-        " writeFailed="+writeFailed.get()+" predictions="+predicted.get()+" models="+models.size+" authority=NONE]"
+        " restored="+synchronized(history){history.size}+" direct9098="+windows.status()+" writeFailed="+writeFailed.get()+" predictions="+predicted.get()+" models="+models.size+" authority=NONE]"
 }
