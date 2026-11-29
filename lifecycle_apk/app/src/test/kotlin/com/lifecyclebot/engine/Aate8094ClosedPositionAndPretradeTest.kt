@@ -595,7 +595,8 @@ class Aate8094ClosedPositionAndPretradeTest {
     @Test fun aDegradedProviderReadNoLongerBlocksATokenWithAFreshPrice() {
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("if (dexSr < 0.70 && jupQSr < 0.60) {"))
-        assertTrue(ex.contains("if (!providerDegradedBuyAllowed8099(ts, layerTag, ec?.entrySetup, ec?.chartPattern, dexSr, jupQSr)) {"))
+        assertTrue(ex.contains("val settledShape9099 = sealedIntent7835.decisionChart9099.takeIf"))
+        assertTrue(ex.contains("if (!providerDegradedBuyAllowed8099(ts, layerTag, settledShape9099?.substringBefore('|') ?: ec?.entrySetup, settledShape9099?.substringAfter('|'), dexSr, jupQSr)) {"))
         val f = com.lifecyclebot.engine.truth.CandidateMarkFresh8094
         assertFalse(f.stale8094(0.0001, 1_000_000L, 1_010_000L))   // 10 s old: fresh, buy may proceed
         assertTrue(f.stale8094(0.0001, 1_000_000L, 1_020_000L))    // 20 s old: still blocked while both providers are down
