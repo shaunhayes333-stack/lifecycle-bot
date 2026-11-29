@@ -5299,3 +5299,23 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   progress from SOL) in AdaptiveLearningEngine, BondingCurveTracker, MemeMeta7973 and 17 other files move to the token
   side of the curve, which is the same for every quote asset.
 
+## §250 — V5.0.9108: a curve is measured on its token side; graduation is the chain's
+- `CurveProgress9108`: each coin's last curve reading — virtual and real token reserves (whole tokens) from the program's
+  TradeEvent (HeliusCurveTape8354.onTradeEvent8354) and the BondingCurve account (vTok u64 @8, realTok u64 @24:
+  ParallelMarkFanout7088.curvePrices7392, CurveTicks7968), kept an hour. progress = 1 - real tokens / 793.1M
+  (Global.initial_real_token_reserves; the curve completes at 0); multiple to completion = (vTok / (vTok - realTok))^2.
+  Both are the same on every quote asset; neither needs a price.
+- `MemeMeta7973.curveProgress8803` (the miner's `grad` bin, LanePlaybook's curve feature): graduated -> 1.0; the token side
+  when a reading is held; else real SOL / 85 on a SOL curve only; a paired curve without a reading is NaN.
+- `BondingCurveTracker.evaluate` (LifecycleStrategy's curve overlay, the Cortex curve voters, the auto mode, the UI):
+  graduation was `mcap >= 85 SOL x SOL/USD` (~$11k), so every curve coin from there to its real completion (~411 SOL cap,
+  ~$55k) read GRADUATED and 100 % — its open position got the post-graduation exit (+28 urgency and +20 exit score in
+  LifecycleStrategy) and hold x0.7. Now graduation is the chain's (curve complete, the migration's pool, a proven
+  PumpSwap pool, migratedOrGraduated); the stage is the curve fraction on the same 30 / 65 / 80 of 85 SOL marks
+  (token side first; real SOL / 85 on a SOL curve; the cap fallback by the curve's invariant, not cap-in-SOL as SOL
+  raised). The completion cap is the current cap x the multiple to completion, else (30 + 85)^2 / 32.19 SOL on a SOL
+  curve. A paired curve reports no SOL raised (-1).
+- The SOL-invariant tests with no mint are not applied to a paired curve: ForwardReturnLabeler7731's off-curve witness,
+  LaunchpadMigration8911.deadCurve8912 (a paired curve is dead on its proven migration only), and SignalTape8828's
+  AT_OPEN_EMPTY signals (`paired9108`, set per print by LaunchSniper8748).
+

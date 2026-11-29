@@ -925,6 +925,8 @@ object ParallelMarkFanout7088 {
                         if (vTok <= 0.0 || vSol <= 0.0) { PipelineHealthCollector.labelInc("PUMP_CURVE_RPC_ZERO_RESERVES_7278"); continue }
                         // V5.0.9106 — a paired curve's reserves are raw units of its own quote asset, not lamports: valued at that
                         //    asset's decimals and chain rate, or not used at all while it has no rate
+                        // V5.0.9108 — the token side first: it needs no quote price
+                        try { com.lifecyclebot.engine.truth.CurveProgress9108.fromAccount9108(bytes)?.let { (v, r) -> com.lifecyclebot.engine.truth.CurveProgress9108.note9108(mint, v, r) } } catch (_: Throwable) {}
                         val f9106 = QuoteTruth8952.lamportFactor9106(mint)
                         if (f9106 == null) { PipelineHealthCollector.labelInc("PUMP_CURVE_RPC_PAIRED_QUOTE_UNPRICED_9106"); continue }
                         // V5.0.7951 — the account's virtual and REAL reserves are the curve's liquidity.

@@ -82,8 +82,14 @@ object MemeMeta7973 {
         val graduated = try {
             com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) || com.lifecyclebot.network.PumpSwapTape8307.hasProvenPool8801(mint)
         } catch (_: Throwable) { false }
-        val real = if (graduated) null else try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs) } catch (_: Throwable) { null }
-        return curveProgressOf8803(graduated, real)
+        if (graduated) return 1.0
+        // V5.0.9108 — the curve's token side when a reading is held: exact for every quote asset
+        val tokenSide = try { com.lifecyclebot.engine.truth.CurveProgress9108.progress9108(mint, nowMs) } catch (_: Throwable) { Double.NaN }
+        if (tokenSide.isFinite()) return tokenSide
+        // the SOL side (real SOL over 85) is a SOL curve's only: a paired curve's real reserves are not SOL raised
+        if (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }) return Double.NaN
+        val real = try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs) } catch (_: Throwable) { null }
+        return curveProgressOf8803(false, real)
     }
 
     /** Pure: the progress bin the miner reads. */

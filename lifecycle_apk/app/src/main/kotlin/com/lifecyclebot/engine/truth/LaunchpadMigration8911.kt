@@ -108,7 +108,8 @@ object LaunchpadMigration8911 {
         if (!curveMark8912(mark)) return false
         if (!(try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false })) return false
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-        val dead = offCurve8912(entryUsd, solUsd) || migrated8911(mint)
+        // V5.0.9108 — the SOL-invariant completion price only for a SOL curve; a paired curve is dead on its proven migration
+        val dead = (!com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) && offCurve8912(entryUsd, solUsd)) || migrated8911(mint)
         if (dead) deadCurve.incrementAndGet()
         return dead
     }

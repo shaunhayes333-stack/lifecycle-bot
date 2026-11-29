@@ -47,14 +47,20 @@ object BondingCurveTracker {
     // Current SOL price — updated from BotService every poll
     @Volatile var currentSolUsd: Double = 130.0   // reasonable default
 
+    // V5.0.9108 — a SOL curve's market cap at a given real SOL raised, by its own invariant (vSol x vTok = 30 x 1.073e9,
+    // supply 1e9): cap = (30 + raised)^2 / 32.19 SOL. The old properties read 85 SOL raised as an 85 SOL market cap (~$11k),
+    // which the curve passes a fifth of the way up; it completes near a 411 SOL cap.
+    private const val K_OVER_SUPPLY_9108 = 32.19
+    private fun capSolAtRaised9108(raisedSol: Double): Double = (30.0 + raisedSol) * (30.0 + raisedSol) / K_OVER_SUPPLY_9108
+
     val graduationMcapUsd: Double
-        get() = GRADUATION_SOL_RAISED * currentSolUsd
+        get() = capSolAtRaised9108(GRADUATION_SOL_RAISED) * currentSolUsd
 
     val preGradMcapUsd: Double
-        get() = PRE_GRAD_SOL * currentSolUsd
+        get() = capSolAtRaised9108(PRE_GRAD_SOL) * currentSolUsd
 
     val graduatingMcapUsd: Double
-        get() = GRADUATING_SOL * currentSolUsd
+        get() = capSolAtRaised9108(GRADUATING_SOL) * currentSolUsd
 
     data class CurveState(
         val currentMcap: Double,
@@ -98,34 +104,51 @@ object BondingCurveTracker {
             liquidityReserve7402 != null && ts.tokenMap.pumpFunExecutable -> liquidityReserve7402
             mcap > 0 && currentSolUsd > 0 -> {
                 try { PipelineHealthCollector.labelInc("BONDING_CURVE_MCAP_FALLBACK_7402") } catch (_: Throwable) {}
-                (mcap / currentSolUsd).coerceAtMost(GRADUATION_SOL_RAISED + 10.0)
+                // V5.0.9108 — SOL raised by the curve's own invariant on the cap (was the cap in SOL, called "SOL raised")
+                com.lifecyclebot.engine.market.MemeMeta7973.curveProgress7973(mcap, currentSolUsd)
+                    .takeIf { it.isFinite() }?.let { it * GRADUATION_SOL_RAISED } ?: -1.0
             }
             else -> -1.0
         }
 
-        val gradMcap = graduationMcapUsd
-        if (gradMcap <= 0) {
-            return CurveState(mcap, -1.0, 0.0, CurveStage.UNKNOWN, false,
-                GRADUATION_SOL_RAISED, -1.0, 1.0, 0.0, "Unknown", gradMcap)
+        // V5.0.9108 — the stage is the curve's, measured on its token side where a reading is held (the same on every quote
+        // asset: 1 - real tokens / 793.1M), else the SOL raised over 85 on a SOL curve. Graduation is the chain's (curve
+        // account complete, the migration's pool, a proven PumpSwap pool), never a market-cap level: the old
+        // `mcap >= 85 SOL in USD` called every coin past ~$11k graduated and gave its open position the post-graduation
+        // exit (+28 urgency, +20 exit score).
+        val nowMs9108 = System.currentTimeMillis()
+        val paired9108 = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint) } catch (_: Throwable) { false }
+        val reading9108 = try { com.lifecyclebot.engine.truth.CurveProgress9108.reading9108(ts.mint, nowMs9108) } catch (_: Throwable) { null }
+        val tokenFraction9108 = reading9108?.let { com.lifecyclebot.engine.truth.CurveProgress9108.fraction9108(it.realTokens) } ?: Double.NaN
+        val fraction9108 = when {
+            tokenFraction9108.isFinite() -> tokenFraction9108
+            paired9108 -> Double.NaN                                      // a paired curve's reserves are not SOL raised
+            estimatedSolRaised >= 0.0 -> (estimatedSolRaised / GRADUATION_SOL_RAISED).coerceIn(0.0, 1.0)
+            else -> Double.NaN
         }
-
-        val progress   = if (mcap > 0) (mcap / gradMcap * 100.0).coerceIn(0.0, 100.0) else 0.0
-        val graduated  = mcap >= gradMcap
-        val solRaised  = estimatedSolRaised
-        val solToGrad  = (GRADUATION_SOL_RAISED - solRaised).coerceAtLeast(0.0)
+        val graduated = ts.tokenMap.migratedOrGraduated ||
+            (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint) || com.lifecyclebot.network.PumpSwapTape8307.hasProvenPool8801(ts.mint) } catch (_: Throwable) { false }) ||
+            (fraction9108.isFinite() && fraction9108 >= 1.0)
+        val progress = when { graduated -> 100.0; fraction9108.isFinite() -> fraction9108 * 100.0; else -> 0.0 }
+        // the cap at completion: the price multiplies by (vTok / (vTok - realTok))^2 on any curve; a SOL curve's is also its invariant's
+        val multiple9108 = reading9108?.let { com.lifecyclebot.engine.truth.CurveProgress9108.multipleToComplete9108(it.virtualTokens, it.realTokens) } ?: Double.NaN
+        val gradMcap = when {
+            multiple9108.isFinite() && mcap > 0.0 -> mcap * multiple9108
+            !paired9108 -> graduationMcapUsd
+            else -> 0.0
+        }
+        val solRaised  = if (paired9108) -1.0 else if (tokenFraction9108.isFinite()) tokenFraction9108 * GRADUATION_SOL_RAISED else estimatedSolRaised
+        val solToGrad  = if (solRaised < 0.0) -1.0 else (GRADUATION_SOL_RAISED - solRaised).coerceAtLeast(0.0)
+        val f = fraction9108
 
         val stage = when {
-            graduated                     -> CurveStage.GRADUATED
-            solRaised >= GRADUATING_SOL   -> CurveStage.GRADUATING
-            solRaised >= PRE_GRAD_SOL     -> CurveStage.PRE_GRAD
-            solRaised >= 30.0             -> CurveStage.MID
-            solRaised > 0                 -> CurveStage.EARLY
-            // Fallback to mcap % if no SOL data
-            progress >= 94                -> CurveStage.GRADUATING
-            progress >= 76                -> CurveStage.PRE_GRAD
-            progress >= 35                -> CurveStage.MID
-            progress > 0                  -> CurveStage.EARLY
-            else                          -> CurveStage.UNKNOWN
+            graduated                                                   -> CurveStage.GRADUATED
+            !f.isFinite()                                               -> CurveStage.UNKNOWN
+            f >= GRADUATING_SOL / GRADUATION_SOL_RAISED                 -> CurveStage.GRADUATING
+            f >= PRE_GRAD_SOL / GRADUATION_SOL_RAISED                   -> CurveStage.PRE_GRAD
+            f >= 30.0 / GRADUATION_SOL_RAISED                           -> CurveStage.MID
+            f > 0.0                                                     -> CurveStage.EARLY
+            else                                                        -> CurveStage.UNKNOWN
         }
 
         val minsToGrad = estimateMinsToGrad(ts, mcap, gradMcap)

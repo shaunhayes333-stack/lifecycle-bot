@@ -285,6 +285,7 @@ object LaunchSniper8748 {
             st = sigTapes.computeIfAbsent(mint) { SigTape(bornMs) }
         }
         st.lastMs = recvMs
+        st.tape.paired9108 = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }   // V5.0.9108
         val on = synchronized(st) { st.tape.onPrint(eventMs - st.bornMs, priceSol, isBuy, sol, SignalReplay8828.walletKey8828(wallet), live) }
         if (rec.id !in on) return
         signalFires.incrementAndGet(); if (armed) signalArmed.incrementAndGet()

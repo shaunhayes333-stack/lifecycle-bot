@@ -39,7 +39,8 @@ class Aate8912GradingTruthTest {
         val tick = l.substring(l.indexOf("fun tick(priceFor0:"))
         val dead = tick.indexOf("if (LaunchpadMigration8911.deadCurve8912(o.mint, o.entryPrice, mark8386)) {")
         assertTrue("before the curve can contradict or hold it", dead in 0 until tick.indexOf("if (curveContradicts8165(o.mint, px, nowMs, mark8386.observedAtMs)) {"))
-        assertTrue(l.contains("if (LaunchpadMigration8911.offCurve8912(markUsd, solUsd)) return 0"))
+        // superseded by V5.0.9108 — the SOL-invariant completion price is read only on a SOL curve
+        assertTrue(l.contains("if (!com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) && LaunchpadMigration8911.offCurve8912(markUsd, solUsd)) return 0"))
         assertTrue(l.contains("val jumpHigh8912 = if (LabelEvidence8386.independent8418(mark8386)) Double.POSITIVE_INFINITY else o.entryPrice * (1.0 + o.peakPct / 100.0)"))
         assertTrue(l.contains("if (!PositionDisplayTruth8078.highStepOk8133(o.mint, o.entryPrice, jumpHigh8912, px, \"FORWARD_LABEL\")) {"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 100. Grading truth: the dead curve and the chain-read step (8912)"))

@@ -497,6 +497,8 @@ object HeliusCurveTape8354 {
         // V5.0.8475 — the curve's reserves are written for EVERY decoded trade, before the care filter: they are the price,
         // real SOL and liquidity tick of that coin (bounded store, 60-min TTL). 8471 dropped 1,828 of 2,368 decoded prints
         // and their reserves with them, while the labeler lost 1,519 marks for want of a source.
+        // V5.0.9108 — the curve's token side, the same for every quote asset (progress, multiple to completion)
+        try { com.lifecyclebot.engine.truth.CurveProgress9108.note9108(mint, ev.virtualTokens, ev.realTokens, PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs)) } catch (_: Throwable) {}
         // V5.0.9106 — a paired curve's event states its own virtual and real reserves, already valued in SOL at its quote
         //    asset's chain rate: filed as the curve's reading (the 30-SOL arithmetic of a frame never runs on it)
         try {

@@ -258,6 +258,8 @@ object CurveTicks7968 {
         val mint = mintBySub[p.optInt("subscription", -1)] ?: return
         val data = p.optJSONObject("result")?.optJSONObject("value")?.optJSONArray("data") ?: return
         val bytes = try { java.util.Base64.getDecoder().decode(data.optString(0)) } catch (_: Throwable) { return }
+        // V5.0.9108 — the curve's token side (the same for every quote asset)
+        try { com.lifecyclebot.engine.truth.CurveProgress9108.fromAccount9108(bytes)?.let { (v, r) -> com.lifecyclebot.engine.truth.CurveProgress9108.note9108(mint, v, r) } } catch (_: Throwable) {}
         // V5.0.9106 — a paired curve's account holds raw units of its own quote asset, not lamports
         if (QuoteTruth8952.nonSol8952(mint)) { pairedTick9106(mint, bytes); return }
         val (px, mc) = decode7968(bytes) ?: return

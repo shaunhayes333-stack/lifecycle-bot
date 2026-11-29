@@ -256,7 +256,8 @@ object ForwardReturnLabeler7731 {
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         if (!(solUsd > 0.0)) return 0
         // V5.0.8912 — a mark beyond the curve's completion price is a pool's price: the curve cannot witness (hold or contradict) it
-        if (LaunchpadMigration8911.offCurve8912(markUsd, solUsd)) return 0
+        // V5.0.9108 — the completion price is the SOL curve's invariant: a paired curve's is not, and is never inferred
+        if (!com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) && LaunchpadMigration8911.offCurve8912(markUsd, solUsd)) return 0
         val curveAt = (try { CurveReserves7951.readingAtMs8173(mint) } catch (_: Throwable) { null }) ?: return 0
         return curveWitness8337(markUsd, curveSol * solUsd, markAtMs, curveAt)
     }

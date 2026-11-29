@@ -20,6 +20,9 @@ package com.lifecyclebot.engine.truth
  * and are stated beside each signal where it does not; the replay's record, not the threshold, decides whether one trades.
  */
 class SignalTape8828 {
+    /** V5.0.9108 — the coin is a paired curve: its real reserves are not SOL, so the SOL-invariant "empty curve" never reads it. */
+    @Volatile var paired9108: Boolean = false
+
     companion object {
         const val BAR_MS = 10_000L
         const val RING = 40
@@ -297,8 +300,8 @@ class SignalTape8828 {
         AT_OPEN_60S_9007 -> atOpen9007(5L, 7L)
         AT_OPEN_CLEAN_20S_9008 -> atOpen9007(1L, 3L) && earlyPct9008() < EARLY_MAX_PCT_9008
         AT_OPEN_CLEAN_60S_9008 -> atOpen9007(5L, 7L) && earlyPct9008() < EARLY_MAX_PCT_9008
-        AT_OPEN_EMPTY_20S_9010 -> atOpen9007(1L, 3L) && emptyCurve9010(c(0))
-        AT_OPEN_EMPTY_60S_9010 -> atOpen9007(5L, 7L) && emptyCurve9010(c(0))
+        AT_OPEN_EMPTY_20S_9010 -> !paired9108 && atOpen9007(1L, 3L) && emptyCurve9010(c(0))
+        AT_OPEN_EMPTY_60S_9010 -> !paired9108 && atOpen9007(5L, 7L) && emptyCurve9010(c(0))
         // V5.0.9025 — the launch's first ten-second bar just closed: under 10 buys, no more than 1.5x its first print
         QUIET_OPEN_9025 -> n == 1 && idx(0) == 0L && first9007 > 0f && buys(0) < QUIET_OPEN_MAX_BUYS_9025 &&
             c(0) <= first9007.toDouble() * QUIET_OPEN_MAX_OVER_9025
