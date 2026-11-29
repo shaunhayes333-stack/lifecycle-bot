@@ -14148,9 +14148,7 @@ class Executor(
     private fun deferFinalSafety8522(ts: TokenState, sol: Double, refusal: BuyRouteSafety8522.Refused, stage: String,
                                      leaseKey: String = "", attemptId: String = ""): BuyRouteSafety8522.PendingRetry8522 {
         val now = System.currentTimeMillis()
-        val retry = BuyRouteSafety8522.pendingRetry8522(safetyProofDeferrals8270[ts.mint].orEmpty(), now)
-        if (safetyProofDeferrals8270.size > 2_000) safetyProofDeferrals8270.clear()
-        if (!retry.exhausted) safetyProofDeferrals8270[ts.mint] = retry.next
+        val retry = BuyRouteSafety8522.recordPending(ts.mint, now)
         try { SafetyRefreshQueue.request(ts.mint) } catch (_: Throwable) {}
         try { SafetyProofPriority8310.noteDeferred8310(ts.mint, refusal.reason) } catch (_: Throwable) {}
         liveBuyDeferred(ts, sol, retry.reason, "cause=${refusal.reason} stage=$stage deferrals=${retry.priorCount}")
@@ -15707,8 +15705,6 @@ class Executor(
 
     /** V5.0.7371 — recent pending-route deferrals per mint (bounded retries). */
     private val tokenMapDeferrals7371 = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
-    /** V5.0.8270 — pending safety-proof deferrals per mint (bounded: three in five minutes, then DEFERRED_DATA). */
-    private val safetyProofDeferrals8270 = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
 
     /** V5.0.7361 — per-mint cooldown for the entry re-price fan-out. */
     private val entryRepriceLastMs7361 = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -20795,13 +20791,11 @@ class Executor(
                     // unsafe read never reaches this branch (PreTradeHardGate refuses it with its own reason).
                     val abortReason = if (tokenMapPending) "TOKEN_MAP_INCOMPLETE" else "SAFETY_PROOF_INCOMPLETE"
                     val now8270 = System.currentTimeMillis()
-                    val prior8270 = safetyProofDeferrals8270[ts.mint]?.filter { now8270 - it < 5 * 60_000L }.orEmpty()
-                    val exhausted8270 = prior8270.size >= 3
-                    if (safetyProofDeferrals8270.size > 2_000) safetyProofDeferrals8270.clear()
-                    if (!exhausted8270) safetyProofDeferrals8270[ts.mint] = prior8270 + now8270
-                    val reason8270 = if (exhausted8270) "DEFERRED_DATA_SAFETY_PROOF_8270" else "SAFETY_PROOF_PENDING_DEFERRED_8270"
-                    liveStage("LIVE_BUY_DEFERRED", "reason=$reason8270 cause=$abortReason deferrals=${prior8270.size} detail=${preTrade.detail.take(120)}")
-                    liveBuyDeferred(ts, sol, reason8270, "cause=$abortReason stage=PreTradeHardGate deferrals=${prior8270.size}")
+                    val retry8270 = BuyRouteSafety8522.recordPending(ts.mint, now8270)
+                    val exhausted8270 = retry8270.exhausted
+                    val reason8270 = retry8270.reason
+                    liveStage("LIVE_BUY_DEFERRED", "reason=$reason8270 cause=$abortReason priorProofRounds=${retry8270.priorCount} detail=${preTrade.detail.take(120)}")
+                    liveBuyDeferred(ts, sol, reason8270, "cause=${preTrade.detail.substringBefore('|')} stage=PreTradeHardGate priorProofRounds=${retry8270.priorCount}")
                     if (!exhausted8270) ExecutionAttemptLease.releaseNonTerminal(buyLease.key, "BUY", ts.mint, ts.symbol, reason8270)
                     try {
                         val deferredAttempt8270 = attemptId.ifBlank { executionContext?.attemptId.orEmpty() }

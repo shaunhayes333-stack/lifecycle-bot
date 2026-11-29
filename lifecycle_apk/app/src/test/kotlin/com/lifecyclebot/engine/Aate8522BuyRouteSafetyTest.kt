@@ -140,17 +140,17 @@ class Aate8522BuyRouteSafetyTest {
     @Test fun finalProofRetryKeepsTheExistingThreeAttemptsInFiveMinutesBudget() {
         var times = emptyList<Long>()
         repeat(3) { i ->
-            val retry = BuyRouteSafety8522.pendingRetry8522(times, now + i)
+            val retry = BuyRouteSafety8522.pendingRetry8522(times, now + i * BuyRouteSafety8522.PROOF_ROUND_MS)
             assertEquals(i, retry.priorCount)
             assertFalse(retry.exhausted)
             assertEquals("SAFETY_PROOF_PENDING_DEFERRED_8270", retry.reason)
             times = retry.next
         }
-        val exhausted = BuyRouteSafety8522.pendingRetry8522(times, now + 3L)
+        val exhausted = BuyRouteSafety8522.pendingRetry8522(times, now + 3 * BuyRouteSafety8522.PROOF_ROUND_MS)
         assertTrue(exhausted.exhausted)
         assertEquals("DEFERRED_DATA_SAFETY_PROOF_8270", exhausted.reason)
         assertEquals(times, exhausted.next)
-        val later = BuyRouteSafety8522.pendingRetry8522(times, now + 300_003L)
+        val later = BuyRouteSafety8522.pendingRetry8522(times, now + 400_000L)
         assertFalse(later.exhausted)
         assertEquals(0, later.priorCount)
         assertEquals(1, later.next.size)

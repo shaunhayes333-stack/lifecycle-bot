@@ -201,8 +201,15 @@ object TicketRetry8327 {
         else -> null
     }
 
+    internal fun proofResumeRefusal(cause: String, probe: () -> PreTradeHardGate.Verdict?): String? {
+        if (cause != "SAFETY_PROOF_PENDING_DEFERRED_8270") return null
+        val door = probe() ?: return "PROOF_STILL_PENDING"
+        if (door.allowed) return null
+        return if (door.reason == "DEFER_SAFETY_PROOF") "PROOF_STILL_PENDING" else "SAFETY_BLOCKED"
+    }
+
     /** Pure: a refusal that ends the ticket (the hold cannot become executable); PRICE_ABOVE_DECISION keeps the hold. */
-    fun refusalIsTerminal8330(why: String): Boolean = why != "PRICE_ABOVE_DECISION" && why != "TOKEN_STATE_MISSING"
+    fun refusalIsTerminal8330(why: String): Boolean = why != "PRICE_ABOVE_DECISION" && why != "TOKEN_STATE_MISSING" && why != "PROOF_STILL_PENDING"
 
     /** Pure: may this hold be dispatched for [trigger]? Consumes nothing. */
     fun shouldDispatch8330(hold: Hold8327?, resume: Resume8330?, armedHolds: Int?, trigger: String, mint: String?): Boolean =
@@ -223,7 +230,21 @@ object TicketRetry8327 {
             com.lifecyclebot.engine.truth.CurveReserves7951.acceptedObservation8385(w.mint)?.let { onReserveObserved8385(w.mint, it.atMs, it.source, it.version) }
         }
         if (!resumes8330.containsKey(attemptId)) return
-        try { pool8330().schedule(Runnable { dispatchOne8330(attemptId, TRIGGER_GUARD_8330) }, LATE_EVENT_GUARD_MS_8330, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: Throwable) {}
+        val hold = held8327[attemptId] ?: return
+        scheduleGuard(hold)
+    }
+
+    private fun scheduleGuard(hold: Hold8327) {
+        try {
+            pool8330().schedule({
+                if (held8327[hold.attemptId] === hold && expiryReason8327(hold, System.currentTimeMillis()) == null) {
+                    dispatchOne8330(hold.attemptId, TRIGGER_GUARD_8330)
+                    // A cache-write event can arrive before TokenState receives that report.
+                    // Recheck the same hold until expiry; only a ready door spends a wrapper retry.
+                    if (hold.cause == "SAFETY_PROOF_PENDING_DEFERRED_8270") scheduleGuard(hold)
+                }
+            }, LATE_EVENT_GUARD_MS_8330, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {}
     }
 
     internal data class ReserveWait8385(val mint: String, val mode: String, val attemptId: String, val version: Long,
@@ -309,10 +330,11 @@ object TicketRetry8327 {
         val safetyBlocked = try { ts.safety.isBlocked || ts.safety.hardBlockReasons.isNotEmpty() } catch (_: Throwable) { false }
         return resumeRefusal8330(held, inFlight, ticket != null && ticket.mode == "LIVE", versionIntent, safetyBlocked,
             ticket?.executableMarkPriceUsd6613 ?: 0.0, ts.lastPrice)
+            ?: proofResumeRefusal(h.cause) { PreTradeHardGate.probeDoor8717(ts) }
     }
 
     private fun resume8330(h: Hold8327, r: Resume8330, trigger: String) {
-        if (!held8327.containsKey(h.attemptId)) return
+        if (held8327[h.attemptId] !== h) return
         if (!resuming8330.add(h.attemptId)) return
         try {
             count8330(r.lane, "resumed|$trigger")
@@ -322,8 +344,8 @@ object TicketRetry8327 {
                 count8330(r.lane, "refused|$why")
                 try { ForensicLogger.lifecycle("TICKET_RESUME_REFUSED_8330", "attemptId=${h.attemptId.take(28)} lane=${r.lane} mint=${r.mint.take(10)} cause=${h.cause} trigger=$trigger why=$why terminal=${refusalIsTerminal8330(why)}") } catch (_: Throwable) {}
                 if (refusalIsTerminal8330(why)) {
-                    if (held8327.remove(h.attemptId) != null) terminal8327(r.lane, h.attemptId, "${h.cause}_RESUME_REFUSED_${why}_8330")
-                } else armed8330[h.attemptId] = h.holds   // re-armed: the next event re-checks
+                    if (held8327.remove(h.attemptId, h)) terminal8327(r.lane, h.attemptId, "${h.cause}_RESUME_REFUSED_${why}_8330")
+                } else if (held8327[h.attemptId] === h) armed8330.putIfAbsent(h.attemptId, h.holds)
                 return
             }
             try { ForensicLogger.lifecycle("TICKET_RESUMED_8330", "attemptId=${h.attemptId.take(28)} lane=${r.lane} mint=${r.mint.take(10)} cause=${h.cause} trigger=$trigger holds=${h.holds}/$MAX_HOLDS_8327 action=rerun_same_wrapper_same_attempt") } catch (_: Throwable) {}

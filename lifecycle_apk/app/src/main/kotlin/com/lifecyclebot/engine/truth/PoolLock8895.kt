@@ -390,6 +390,9 @@ object PoolLock8895 {
         return true
     }
 
+    internal fun readableAccount(owner: String, data: ByteArray?): Boolean =
+        owner.isNotBlank() && data != null && data.isNotEmpty()
+
     /** The LP door (a pool it could not prove): read [pool]'s lock for [mint] in the background. */
     fun request8895(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()) {
         val m = mint.trim(); val p = pool.trim()
@@ -397,7 +400,10 @@ object PoolLock8895 {
         lastAsk[p] = nowMs
         trim8895(nowMs)
         try { exec.execute { try { read8895(m, p) } catch (_: Throwable) {} finally { inFlight.remove(p) } } }
-        catch (_: Throwable) { inFlight.remove(p) }
+        catch (_: java.util.concurrent.RejectedExecutionException) {
+            lastAsk.remove(p, nowMs)
+            inFlight.remove(p)
+        }
     }
 
     private fun read8895(mint: String, pool: String) {
@@ -407,6 +413,8 @@ object PoolLock8895 {
         val v = res.optJSONObject("value")
         val owner = v?.optString("owner").orEmpty()
         val data = OnChainDepth8038.accountData8418(v)
+        // A missing account or unusable payload tells us nothing about the venue.
+        if (!readableAccount(owner, data)) { rpcFailed.incrementAndGet(); return }
         val now = System.currentTimeMillis()
         when (owner) {
             DAMM_V2_PROGRAM_8895 -> {

@@ -35,13 +35,29 @@ object BuyRouteSafety8522 {
 
     internal data class PendingRetry8522(val priorCount: Int, val exhausted: Boolean, val reason: String, val next: List<Long>)
 
-    /** Same three-deferral/five-minute budget as the earlier PreTradeHardGate path. */
+    // PoolLock8895 can start a new read every 30 seconds. Door, signer and concurrent
+    // lanes may all see the same missing proof while that read is outstanding.
+    internal const val PROOF_ROUND_MS = 30_000L
+    private val roundsByMint = LinkedHashMap<String, List<Long>>(16, 0.75f, true)
+
+    @Synchronized
+    internal fun recordPending(mint: String, nowMs: Long): PendingRetry8522 {
+        val previous = roundsByMint[mint].orEmpty()
+        // Concurrent callers can acquire this monitor out of timestamp order.
+        val roundTime = maxOf(nowMs, previous.lastOrNull() ?: nowMs)
+        val result = pendingRetry8522(previous, roundTime)
+        roundsByMint[mint] = result.next
+        if (roundsByMint.size > 2_000) roundsByMint.remove(roundsByMint.keys.first())
+        return result
+    }
+
     internal fun pendingRetry8522(previous: List<Long>, nowMs: Long): PendingRetry8522 {
-        val recent = previous.filter { nowMs - it < 5 * 60_000L }
-        val exhausted = recent.size >= 3
+        val recent = previous.filter { nowMs - it in 0L until 5 * 60_000L }
+        val sameRound = recent.lastOrNull()?.let { nowMs - it < PROOF_ROUND_MS } == true
+        val exhausted = recent.size >= 3 && !sameRound
         return PendingRetry8522(recent.size, exhausted,
             if (exhausted) "DEFERRED_DATA_SAFETY_PROOF_8270" else "SAFETY_PROOF_PENDING_DEFERRED_8270",
-            if (exhausted) recent else recent + nowMs)
+            if (exhausted || sameRound) recent else recent + nowMs)
     }
 
     private fun targetPools(plan: JSONArray?, mint: String, nested: Boolean): Pair<List<String>, String> {
