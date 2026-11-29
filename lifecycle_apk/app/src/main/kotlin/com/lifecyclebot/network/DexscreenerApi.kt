@@ -241,6 +241,20 @@ class DexscreenerApi {
 
     // ── internals ──────────────────────────────────────────
 
+    /** A parent token can have a smaller SOL pool alongside its dominant stablecoin pair. Fetch identities only. */
+    internal fun solanaPoolHints9104(mint: String): List<DexPools8285.PoolRow8285> {
+        if (!RateLimiter.allowRequest("dexscreener")) return emptyList()
+        val url = "https://api.dexscreener.com/token-pairs/v1/solana/${encode(mint)}"
+        val body = get8095(url, exit8095 = false, prio8287 = "NEAR") ?: return emptyList()
+        val pairs = try { JSONArray(body) } catch (_: org.json.JSONException) { return emptyList() }
+        val now = System.currentTimeMillis()
+        val rows = (0 until pairs.length()).mapNotNull { i ->
+            pairs.optJSONObject(i)?.let { DexPools8285.rowOf8285(it, now) }?.takeIf { it.mint == mint }
+        }
+        DexPools8285.record8285(rows)
+        return rows
+    }
+
     private fun fetchDexPaprikaToken6512(mint: String): PairInfo? {
         val body = get("https://api.dexpaprika.com/networks/solana/tokens/$mint", "dexpaprika") ?: return null
         return try {

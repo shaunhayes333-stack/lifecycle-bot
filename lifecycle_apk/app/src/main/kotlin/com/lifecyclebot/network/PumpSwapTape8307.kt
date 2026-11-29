@@ -143,18 +143,30 @@ object PumpSwapTape8307 {
         if (mark != null && mark.pool != pool) return mark.quoteSol / mark.baseTokens
         val state = com.lifecyclebot.engine.truth.ConcentratedPrice8418.fresh8418(quote, 60_000L, nowMs)
         if (state != null && state.pool.isNotBlank() && state.pool != pool) return state.solPerCoin
-        if (mark == null) {
-            if (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
-                val curvePrice = QuoteTruth8952.quoteSolLive8952(quote, nowMs)
-                if (curvePrice.isFinite() && curvePrice > 0.0) return curvePrice
-            }
-            requestQuoteMarket9101(quote, pool, nowMs)
+        if (mark == null && QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
+            val curvePrice = QuoteTruth8952.quoteSolLive8952(quote, nowMs)
+            if (curvePrice.isFinite() && curvePrice > 0.0) return curvePrice
         }
+        requestQuoteMarket9101(quote, pool, nowMs)
         return Double.NaN
     }
 
 
     private val quoteRequests = java.util.LinkedHashMap<String, Long>()
+
+    private val parentIndexAttempts = java.util.LinkedHashMap<String, Long>()
+    private val parentIndexWorker = java.util.concurrent.ThreadPoolExecutor(
+        1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),
+        java.util.concurrent.ThreadFactory { r -> Thread(r, "pump-parent-pools").apply { isDaemon = true } }
+    ).apply { allowCoreThreadTimeOut(true) }
+    private val parentIndex by lazy { DexscreenerApi() }
+
+    internal fun independentSolPools9104(
+        quote: String, excludedPool: String, rows: List<DexPools8285.PoolRow8285>,
+    ): List<String> = rows.filter {
+        it.mint == quote && it.quote == ChainLaunchFeed8179.WSOL_8179 &&
+            it.pairAddress != excludedPool && it.liquidityUsd.isFinite() && it.liquidityUsd > 0
+    }.sortedByDescending { it.liquidityUsd }.take(2).map { it.pairAddress }
 
     /** Resolve the quote asset's own SOL market. The indexer supplies addresses, the pool read supplies price. */
     private fun requestQuoteMarket9101(quote: String, excludedPool: String, now: Long) {
@@ -163,14 +175,27 @@ object PumpSwapTape8307 {
             quoteRequests[quote] = now
             while (quoteRequests.size > 512) quoteRequests.remove(quoteRequests.keys.first())
         }
-        val pools = DexPools8285.poolsOf8285(quote).filter {
-            it.mint == quote && it.quote == ChainLaunchFeed8179.WSOL_8179 &&
-                it.pairAddress != excludedPool && it.liquidityUsd > 0.0
-        }.sortedByDescending { it.liquidityUsd }.take(2).map { it.pairAddress }
-        if (pools.isEmpty()) {
-            com.lifecyclebot.engine.DexBatchLane8287.enqueue8287(quote)
-            com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
-        } else com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, pools)
+        val pools = independentSolPools9104(quote, excludedPool, DexPools8285.poolsOf8285(quote))
+        if (pools.isNotEmpty()) {
+            com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, pools)
+            return
+        }
+        // The batch endpoint can return only a parent's dominant USDC pair. Look up every pair on a cache miss.
+        synchronized(parentIndexAttempts) {
+            if (parentIndexAttempts[quote]?.let { now - it in 0L until 30_000L } == true) return
+            parentIndexAttempts[quote] = now
+            while (parentIndexAttempts.size > 512) parentIndexAttempts.remove(parentIndexAttempts.keys.first())
+        }
+        try {
+            parentIndexWorker.execute {
+                val candidates = parentIndex.solanaPoolHints9104(quote)
+                val addresses = independentSolPools9104(quote, excludedPool, candidates)
+                if (addresses.isNotEmpty()) com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, addresses)
+                else com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            synchronized(parentIndexAttempts) { parentIndexAttempts.remove(quote, now) }
+        }
     }
 
     /** Pure: the PumpSwap swaps in one transaction's logs, each with the pool it executed on. */
