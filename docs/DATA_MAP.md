@@ -5134,3 +5134,16 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   NO_CURVE_PRICE) with the last 8 samples (`curvePhysics9076{…}` on the print-witness line). A pump.fun coin's supply
   read outside 0.5e9–2.5e9 is not a curve supply: the curve and anchor checks treat it as unread (the live curve and
   the coin's consensus still witness every print); counted as `supplyNotACurveSupply`.
+
+## §236 — V5.0.9077: each lane graded on its own design
+- `LaneGrade9077.DESIGNS_9077`: each meme lane's first-trade exit from its trader class — MANIPULATED tp20/sl11/4m/trail10@7,
+  SHITCOIN tp25/sl10/8m, EXPRESS tp30/sl8/20m, PROJECT_SNIPER tp25/sl12/5m, MOONSHOT floor20/trail12@10/dead -6 by 20m/60m,
+  CASHGEN and TREASURY tp15/sl8/45m/trail8@12, QUALITY tp25/sl8/60m, BLUECHIP tp25/sl8/8h, DIP_HUNTER tp20/sl12/6h; CORE
+  (tp18/sl6/120m) and CYCLIC (tp14/sl5/90m) have no trader class and use the AdaptiveLaneReproof6684 seeds (stated).
+- Every row filed in the trading process (`note8877`) gets `laneExit9077{net,kind,heldS,resS,design}` when the coin's chain
+  path (VaultFollow9076) covers it: walked point by point from the decision, stop before target, a stop or trail at the
+  observed price, a target at the target, kinds SL / TP / TRAIL / TIME / DEAD / OPEN_AT_HORIZON. No point within 60 s of the
+  decision or a gap over three cadences: no grade (counted NO_PATH / NOT_FOLLOWED).
+- `LanePocket8934` grades a coin by `laneExit9077.net` when present (else the doctrine grade, as before).
+- Report: `laneGrade9077[...]` — per lane, admitted vs refused (one decision per coin per side) on the lane's record horizon
+  (the shortest of 1 h / 4 h / 24 h covering its hold): n, mean ± SE, median, win share.

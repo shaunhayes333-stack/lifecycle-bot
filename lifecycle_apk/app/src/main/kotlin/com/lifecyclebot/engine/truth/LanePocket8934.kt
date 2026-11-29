@@ -314,6 +314,7 @@ object LanePocket8934 {
     @Volatile private var loadNotBefore8961 = 0L
     private val rows = AtomicLong(0L)
     private val exitsGraded8971 = AtomicLong(0L)
+    private val laneGraded9077 = AtomicLong(0L)
     private val endpointOnlyManaged9050 = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
     private val huntDecisions8961 = ConcurrentHashMap<String, PocketHunt8961.Observation>()
@@ -353,7 +354,10 @@ object LanePocket8934 {
             endpointOnlyManaged9050.incrementAndGet()
             return
         }
-        val graded = if (lane.startsWith("CRYPTO_") || h8991 != H1_8934) net
+        // V5.0.9077 — a row graded on the lane's own design over its witnessed chain path is graded so (LaneGrade9077)
+        val lane9077 = o.optJSONObject("laneExit9077")?.optDouble("net", Double.NaN)?.takeIf { it.isFinite() }
+        if (lane9077 != null) laneGraded9077.incrementAndGet()
+        val graded = lane9077 ?: if (lane.startsWith("CRYPTO_") || h8991 != H1_8934) net
             else BasePocket8904.doctrineNet8910(lane, d("gross"), d("minPct"), d("heldPeakPct"), d("cost"), net)
         if (graded != net) exitsGraded8971.incrementAndGet()
         val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), graded)
@@ -538,7 +542,7 @@ object LanePocket8934 {
             val pr = provenExt8991[k].orEmpty()
             "$k=${synchronized(v) { v.size }}" + (if (pr.isEmpty()) "" else "/proven${pr.size}[${pr.first().id} n${pr.first().n} ${"%+.1f".format(pr.first().mean)}%]")
         }.ifBlank { "-" }
-        return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
+        return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} laneGraded9077=${laneGraded9077.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
             "rule=each lane's own in-band coins at its designed hold (BLUECHIP 4 h, others 1 h) under the lane's own exits (8971), one coin once; a single feature or a pair proves at 30+ coins, " +
             "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]"
     }

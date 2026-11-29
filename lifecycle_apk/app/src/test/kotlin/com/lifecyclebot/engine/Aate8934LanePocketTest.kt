@@ -76,7 +76,8 @@ class Aate8934LanePocketTest {
         assertTrue(src("engine/truth/LaneAuthority8577.kt").contains("LanePocket8934.KIND_8934,"))
         val rows = src("engine/truth/ResearchRows8877.kt")
         val sanitize = rows.indexOf("val safeLine = try { ResearchEvidence9043.annotate9043(line) }")
-        val file = rows.indexOf("LanePocket8934.learnLine8934(safeLine)")
+        // superseded by V5.0.9077 — the lane pocket receives the sanitized row with its witness and lane grade added
+        val file = rows.indexOf("LanePocket8934.learnLine8934(stamped9075)")
         assertTrue("the lane pocket receives the shared sanitized row after its provenance is recorded", sanitize >= 0 && file > sanitize)
         assertFalse("the raw row must not bypass quality handling", rows.contains("LanePocket8934.learnLine8934(line)"))
         val f = src("engine/truth/ResearchFollow8884.kt")

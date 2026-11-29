@@ -302,6 +302,9 @@ object VaultFollow9076 {
             "rejected{${rejected.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "rule=every meme-lane decision's coin read on chain (curve or vaults) every 30 s / 60 s / 10 min to 24 h; a sampled or unpriced row is refiled from that path when it has a point within 60 s of the decision, one at the horizon and no gap over three cadences]"
 
+    /** LaneGrade9077: [mint]'s chain path (time, USD), oldest first, or null when it is not followed. */
+    internal fun points9077(mint: String): List<Pair<Long, Double>>? = follows[mint.trim()]?.points()
+
     internal fun seriesForTest9076(mint: String, firstMs: Long): Series9076 = Series9076(firstMs).also { follows[mint] = it }
     internal fun resetForTest9076() { follows.clear(); rejected.clear(); upgraded.set(0L); followed.set(0L); overflow.set(0L) }
 }

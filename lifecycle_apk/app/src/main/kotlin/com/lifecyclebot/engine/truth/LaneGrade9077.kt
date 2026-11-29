@@ -1,0 +1,144 @@
+package com.lifecyclebot.engine.truth
+
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9077 §EACH_LANE_GRADED_ON_ITS_OWN_DESIGN — owner, 29 Nov 17:36: "the research rows need to be recalibrated per lane to
+ * suit their designed intent. same as the filters hunters etc."
+ *
+ * A research row's net is the hour's close (or the base doctrine's stop-and-line, BasePocket8904.doctrineNet8910) whatever
+ * the lane: a 4-minute MANIPULATED ride, an 8-minute SHITCOIN flat exit and an 8-hour BLUECHIP swing were all graded on one
+ * hour. Graded on their own designs over the 12:18 launch-hour paths, admitted and refused coins did not separate and the
+ * median trade was a stop at -11 to -15 %; nothing on a row said so. Every row filed in the trading process now carries
+ * `laneExit9077`: the lane's own target, stop, trail and hold (each trader class's trade-1 values, [DESIGNS_9077]; a lane
+ * with no trader class says which seed it is graded on) walked over the coin's witnessed chain path (VaultFollow9076) from
+ * the decision, net of the row's cost, with the exit's kind and the path's resolution. The stop is checked before the
+ * target at each point (the cautious side); a stop or trail fills at the observed price (a gap through it costs what it
+ * cost), a target at the target. The lane pocket (LanePocket8934) grades a lane's coin by this when the row has it, and the
+ * report prints each lane's admitted against its refused coins, one decision per coin. Measurement and labels only.
+ */
+object LaneGrade9077 {
+    data class Design9077(val tp: Double?, val sl: Double, val holdMin: Double, val trailArm: Double? = null, val trail: Double? = null,
+                          val deadMin: Double? = null, val deadPct: Double? = null, val source: String) {
+        val holdMs: Long get() = (holdMin * 60_000.0).toLong()
+        fun tag(): String = "tp${tp?.toInt() ?: "-"}/sl${sl.toInt()}/${if (holdMin < 60) "${holdMin.toInt()}m" else "${(holdMin / 60).toInt()}h"}" +
+            (if (trail != null) "/trail${trail.toInt()}@${trailArm?.toInt() ?: 0}" else "")
+    }
+
+    /** Each lane's design, as its trader class sets it for a first trade (the bootstrap values). */
+    internal val DESIGNS_9077: Map<String, Design9077> = mapOf(
+        "MANIPULATED" to Design9077(20.0, 11.0, 4.0, 7.0, 10.0, source = "ManipulatedTraderAI TP 20 / SL -11 / force exit 4 min / trail 10 from +7"),
+        "SHITCOIN" to Design9077(25.0, 10.0, 8.0, source = "ShitCoinTraderAI bootstrap TP 25 / SL -10 / flat exit 8 min"),
+        "EXPRESS" to Design9077(30.0, 8.0, 20.0, source = "ShitCoinExpress min TP 30 / SL -8 / ideal hold 20 min"),
+        "PROJECT_SNIPER" to Design9077(25.0, 12.0, 5.0, source = "ProjectSniperAI TP1 25 / SL -12 / missions swept at 300 s"),
+        "MOONSHOT" to Design9077(null, 20.0, 60.0, 10.0, 12.0, 20.0, -6.0, source = "MoonshotTraderAI floor -20 / trail 12 (lunar) from +10 / dead at -6 by 20 min"),
+        "CASHGEN" to Design9077(15.0, 8.0, 45.0, 12.0, 8.0, source = "CashGenerationAI TP 15 / SL -8 / trail 8 from +12 / 45 min"),
+        "TREASURY" to Design9077(15.0, 8.0, 45.0, 12.0, 8.0, source = "CashGenerationAI (treasury book) TP 15 / SL -8 / trail 8 from +12 / 45 min"),
+        "QUALITY" to Design9077(25.0, 8.0, 60.0, source = "QualityTraderAI bootstrap TP 25 / SL -8 / 60 min"),
+        "BLUECHIP" to Design9077(25.0, 8.0, 480.0, source = "BlueChipTraderAI bootstrap TP 25 / SL -8 / 8 h"),
+        "DIP_HUNTER" to Design9077(20.0, 12.0, 360.0, source = "DipHunterAI bootstrap recovery 20 / SL -12 / 6 h"),
+        "CORE" to Design9077(18.0, 6.0, 120.0, source = "no trader class: AdaptiveLaneReproof6684 seed TP 18 / SL -6 / 120 min"),
+        "CYCLIC" to Design9077(14.0, 5.0, 90.0, source = "no trader class: AdaptiveLaneReproof6684 seed TP 14 / SL -5 / 90 min"),
+    )
+
+    data class Grade9077(val net: Double, val kind: String, val heldS: Long, val resS: Long)
+
+    /**
+     * Pure: [d] walked over [pts] (time, USD; oldest first) from a decision at [fromMs] to [untilMs] (the row's horizon), net
+     * of [cost]. Null when the path has no point within a minute of the decision or a gap over [maxGapMs].
+     */
+    internal fun grade9077(d: Design9077, pts: List<Pair<Long, Double>>, fromMs: Long, untilMs: Long, cost: Double, maxGapMs: Long): Grade9077? {
+        val entry = pts.filter { kotlin.math.abs(it.first - fromMs) <= 60_000L }.minByOrNull { kotlin.math.abs(it.first - fromMs) } ?: return null
+        val c = if (cost.isFinite()) cost else 0.0
+        val end = minOf(untilMs, entry.first + d.holdMs)
+        var hwm = 0.0; var prev = entry.first; var res = 0L; var deadChecked = false
+        for (q in pts) {
+            if (q.first <= entry.first) continue
+            val gap = q.first - prev
+            if (gap > maxGapMs) return null
+            if (gap > res) res = gap
+            prev = q.first
+            val pct = (q.second / entry.second - 1.0) * 100.0
+            val held = (q.first - entry.first) / 1000L
+            if (pct <= -d.sl) return Grade9077(pct - c, "SL", held, res / 1000L)
+            if (pct > hwm) hwm = pct
+            if (d.trail != null && d.trailArm != null && hwm >= d.trailArm) {
+                val line = ((1.0 + hwm / 100.0) * (1.0 - d.trail / 100.0) - 1.0) * 100.0
+                if (pct <= line) return Grade9077(pct - c, "TRAIL", held, res / 1000L)
+            }
+            if (d.tp != null && pct >= d.tp) return Grade9077(d.tp - c, "TP", held, res / 1000L)
+            if (!deadChecked && d.deadMin != null && d.deadPct != null && held >= (d.deadMin * 60).toLong()) {
+                deadChecked = true
+                if (pct < d.deadPct) return Grade9077(pct - c, "DEAD", held, res / 1000L)
+            }
+            if (q.first >= end) return Grade9077(pct - c, if (end < entry.first + d.holdMs) "OPEN_AT_HORIZON" else "TIME", held, res / 1000L)
+        }
+        return null   // the path stops before the hold or the horizon
+    }
+
+    private val ungraded = ConcurrentHashMap<String, AtomicLong>()
+    private val stamped = AtomicLong(0L)
+    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>() }
+    private val books = ConcurrentHashMap<String, Book>()
+    private val seen = ConcurrentHashMap.newKeySet<String>()
+    private const val KEEP_9077 = 2_000
+
+    private fun skip9077(why: String) { ungraded.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet() }
+
+    /** Pure: the standard horizon a lane's record is kept on — the shortest of 1 h / 4 h / 24 h that covers its hold. */
+    internal fun recordHorizonMs9077(holdMs: Long): Long = when {
+        holdMs <= 3_600_000L -> 3_600_000L
+        holdMs <= 4L * 3_600_000L -> 4L * 3_600_000L
+        else -> 24L * 3_600_000L
+    }
+
+    /** ResearchRows8877.note8877: [line] with its lane grade added (once), or as it was when the lane or the path cannot say. */
+    internal fun stamp9077(line: String, pointsOf: (String) -> List<Pair<Long, Double>>? = { VaultFollow9076.points9077(it) }): String {
+        if (line.contains("\"laneExit9077\":")) return line
+        val o = JSONObject(line)
+        val lane = o.optString("lane")
+        val d = DESIGNS_9077[lane] ?: return line
+        val mint = o.optString("mint"); val t = o.optLong("t", 0L); val horizon = o.optLong("horizonMs", 0L)
+        if (mint.isBlank() || t <= 0L || horizon <= 0L) return line
+        val pts = pointsOf(mint) ?: run { skip9077("NOT_FOLLOWED"); return line }
+        val cost = if (o.isNull("cost")) Double.NaN else o.optDouble("cost", Double.NaN)
+        val g = grade9077(d, pts, t, t + horizon, cost, 3L * VaultFollow9076.cadenceMs9076(horizon)) ?: run { skip9077("NO_PATH"); return line }
+        stamped.incrementAndGet()
+        if (horizon == recordHorizonMs9077(d.holdMs) && g.kind != "OPEN_AT_HORIZON") {
+            val admitted = o.optBoolean("admitted", false)
+            if (seen.size < 200_000 && seen.add("$mint|$lane|$admitted")) {
+                val b = books.computeIfAbsent(lane) { Book() }
+                synchronized(b) {
+                    val q = if (admitted) b.adm else b.ref
+                    q.addLast(g.net); while (q.size > KEEP_9077) q.removeFirst()
+                }
+            }
+        }
+        fun n(v: Double) = "%.4g".format(java.util.Locale.US, v)
+        return line.trimEnd().dropLast(1) + ",\"laneExit9077\":{\"net\":${n(g.net)},\"kind\":\"${g.kind}\",\"heldS\":${g.heldS}," +
+            "\"resS\":${g.resS},\"design\":\"${d.tag()}\"}}"
+    }
+
+    /** Pure: n, mean +- standard error, median and win share of [v]. */
+    internal fun summary9077(v: List<Double>): String {
+        if (v.isEmpty()) return "n0"
+        val m = v.average()
+        val se = if (v.size > 1) kotlin.math.sqrt(v.sumOf { (it - m) * (it - m) } / (v.size - 1) / v.size) else 0.0
+        val s = v.sorted(); val med = if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0
+        fun f(x: Double) = "%+.1f".format(java.util.Locale.US, x)
+        return "n${v.size} ${f(m)}±${"%.1f".format(java.util.Locale.US, se)} med${f(med)} win${100 * v.count { it > 0.0 } / v.size}%"
+    }
+
+    fun statusLine9077(): String {
+        val body = books.entries.sortedBy { it.key }.joinToString(" ") { (lane, b) ->
+            val (a, r) = synchronized(b) { b.adm.toList() to b.ref.toList() }
+            "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)}}"
+        }.ifBlank { "-" }
+        return "laneGrade9077[rowsGraded=${stamped.get()} ungraded{${ungraded.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} $body " +
+            "rule=each coin's first decision per lane, graded on the lane's own target/stop/trail/hold over its witnessed chain path, net of cost]"
+    }
+
+    internal fun resetForTest9077() { ungraded.clear(); stamped.set(0L); books.clear(); seen.clear() }
+}

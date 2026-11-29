@@ -276,12 +276,13 @@ object ResearchRows8877 {
         // Keep the raw numbers for forensic inspection; the shared read contract makes invalid outcomes unavailable.
         // Apply this on append AND in each reader so a retained historical artifact cannot re-enter a pocket at restart.
         val safeLine = try { ResearchEvidence9043.annotate9043(line) } catch (_: Exception) { failed.incrementAndGet(); return }
-        val stamped9075 = try { stamp9075(safeLine) } catch (_: Exception) { safeLine }   // V5.0.9075 — witness and verdict on the filed row
+        // V5.0.9075 — witness and verdict on the filed row; V5.0.9077 — and the lane's own exit on its chain path
+        val stamped9075 = try { LaneGrade9077.stamp9077(stamp9075(safeLine)) } catch (_: Exception) { try { stamp9075(safeLine) } catch (_: Exception) { safeLine } }
         if (safeLine.contains("\"quality9043\":\"QUARANTINED\"")) quarantined9043.incrementAndGet()
         try { AuthorityTable8887.ensureStarted8887() } catch (_: Throwable) {}   // V5.0.8887 — the hourly authority table grades these rows
         try { BasePocket8904.learnLine8904(safeLine) } catch (_: Throwable) {}   // V5.0.8904 — and the base pocket files its hour reads
         try { AgreementPocket8874.learnLine8929(safeLine) } catch (_: Throwable) {}   // V5.0.8929 — and the agreement pocket's research coin record
-        try { LanePocket8934.learnLine8934(safeLine) } catch (_: Throwable) {}   // V5.0.8934 — and every lane's own in-band cells
+        try { LanePocket8934.learnLine8934(stamped9075) } catch (_: Throwable) {}   // V5.0.8934 — and every lane's own in-band cells (9077: with the lane grade)
         io.execute {
             try {
                 val f = file8877() ?: return@execute
