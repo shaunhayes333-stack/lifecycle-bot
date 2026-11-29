@@ -63,7 +63,7 @@ object FilterLedger9078 {
         val o = try { JSONObject(line) } catch (_: Throwable) { return }
         val net = o.optJSONObject("laneExit9077")?.optDouble("net", Double.NaN) ?: return
         if (!net.isFinite()) return
-        val lane = o.optString("lane").trim().uppercase(); val mint = o.optString("mint"); val t = o.optLong("t", 0L)
+        val lane = o.optString("lane").trim().uppercase(); val mint = ResearchAsset9085.identity(o); val t = o.optLong("t", 0L)
         if (lane.isBlank() || mint.isBlank() || t <= 0L) return
         val reason = ResearchEvidence9043.originalReason9043(o)
         val rule = if (o.optBoolean("admitted", false)) "PASS" else "NATIVE_" + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason.removePrefix("NATIVE_"))

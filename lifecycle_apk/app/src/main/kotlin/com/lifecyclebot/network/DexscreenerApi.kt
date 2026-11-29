@@ -447,6 +447,16 @@ class DexscreenerApi {
     fun batchPriceFetch(mints: List<String>, slotWaitMs7948: Long = 0L): Map<String, Double> =
         batchPriceFetchTyped8087(mints, slotWaitMs7948).prices
 
+    /** Read EVM horizon marks on the same rate-limited observation transport as Solana research. */
+    internal fun researchMarks9085(chain: String,
+                                    addresses: List<String>, waitMs: Long, minLiquidity: Double): Map<String, Double> {
+        val ids = addresses.distinct().take(30)
+        if (!com.lifecyclebot.engine.truth.ResearchAsset9085.validChain(chain) || ids.isEmpty() || !RateLimiter.waitForSlot("dexscreener", waitMs)) return emptyMap()
+        val url = "https://api.dexscreener.com/tokens/v1/$chain/${ids.joinToString(",")}"
+        val body = get8095(url, exit8095 = false) ?: return emptyMap()
+        return com.lifecyclebot.engine.truth.ResearchAsset9085.poolMarks(body, chain, ids.toSet(), minLiquidity)
+    }
+
     fun batchPriceFetchTyped8087(mints: List<String>, slotWaitMs7948: Long = 0L, heldMarkTraffic: Boolean = slotWaitMs7948 > 0L): BatchResult8087 {
         if (mints.isEmpty()) return BatchResult8087(emptyMap(), BatchCause8087.PRICED, emptyList())
         // V5.0.7948 — the held-mark batch (rapid stop-loss tick) waits briefly for

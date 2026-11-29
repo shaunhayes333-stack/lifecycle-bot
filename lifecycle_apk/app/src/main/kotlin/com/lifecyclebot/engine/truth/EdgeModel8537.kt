@@ -1176,7 +1176,7 @@ object EdgeModel8537 {
         // The device may still be delivering decisions frozen on a PRE-fix APK. An 8661
         // serializer must never retroactively stamp those old observations as venue-safe.
         val venueScope8661 = if (s.modelEpoch >= VENUE_SCOPE_EPOCH_8660) VENUE_SCOPE_EPOCH_8660 else 0
-        return "{\"t\":${s.atMs},\"horizonMs\":${s.horizonMs},\"mint\":\"${s.mint.take(44)}\",\"lane\":\"${r.lane}\",\"src\":\"${r.source.replace("\"", "").take(60)}\"," +
+        return "{\"t\":${s.atMs},\"horizonMs\":${s.horizonMs},\"mint\":${org.json.JSONObject.quote(s.mint)},\"lane\":\"${r.lane}\",\"src\":\"${r.source.replace("\"", "").take(60)}\"," +
             "\"liq\":${n(r.liq)},\"mcap\":${n(r.mcap)},\"age\":${n(r.ageMin)},\"runup\":${n(r.runup)},\"pxPeak\":${n(r.pxPeak)}," +
             "\"dd\":${n(r.dd)},\"bp\":${n(r.bp)},\"chg5m\":${n(r.chg5m)},\"chg1h\":${n(r.chg1h)},\"volAccel\":${n(r.volAccel)}," +
             "\"top\":${n(r.top)},\"holderVel\":${n(r.holderVel)},\"txVel\":${n(r.txVel)},\"curve\":${n(r.curve)},\"turnover\":${n(r.turnover)},\"newBuyers15s8666\":${n(r.newBuyers15s8666)},\"sustainedDemand\":${r.sustainedDemand},\"marketReclaim\":${r.marketReclaim}," +

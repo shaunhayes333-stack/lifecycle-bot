@@ -127,7 +127,7 @@ object ResearchRows8877 {
                  precursor9049: String = "", runnerPath9049: String = ""): String {
         fun n(v: Double) = if (v.isFinite()) "%.6g".format(java.util.Locale.US, v) else "null"
         fun s(v: String, max: Int) = v.replace("\\", "").replace("\"", "").take(max)
-        return "{\"t\":$atMs,\"horizonMs\":$horizonMs,\"mint\":\"${s(mint, 44)}\",\"lane\":\"${s(lane, 32)}\",\"admitted\":$admitted," +
+        return "{\"t\":$atMs,\"horizonMs\":$horizonMs,\"mint\":${org.json.JSONObject.quote(mint)},\"lane\":\"${s(lane, 32)}\",\"admitted\":$admitted," +
             "\"stage\":\"${s(stage, 32)}\",\"setup\":\"${s(setup, 40)}\",\"pred\":${n(pred)},\"v3\":${n(v3)},\"mcap\":${n(mcapUsd)}," +
             "\"liq\":${n(liqUsd)},\"cost\":${n(costPct)},\"net\":${n(net)},\"gross\":${n(gross)},\"peakPct\":${n(peakPct)}," +
             "\"heldPeakPct\":${n(RunnerResearchContract9050.heldPeak(reason, heldPeakPct))},\"minPct\":${n(minPct)},\"reason\":\"${s(reason, 80)}\"" +

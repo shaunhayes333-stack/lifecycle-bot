@@ -1,6 +1,7 @@
 package com.lifecyclebot.network
 
 import com.lifecyclebot.engine.ErrorLogger
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -95,8 +96,13 @@ object HeliusSender {
                 .put("method", "sendTransaction")
                 .put("params", params)
 
+            val key = com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusKey()
+            val endpoint = if (com.lifecyclebot.engine.KeyValidator.isUsableEnhancedHeliusKey(key))
+                "https://mainnet.helius-rpc.com/fast".toHttpUrl().newBuilder()
+                    .addQueryParameter("swqos_only", "true").addQueryParameter("api-key", key).build()
+            else URL.toHttpUrl()
             val req = Request.Builder()
-                .url(URL)
+                .url(endpoint)
                 .header("Content-Type", "application/json")
                 .post(payload.toString().toRequestBody("application/json".toMediaType()))
                 .build()
@@ -105,15 +111,16 @@ object HeliusSender {
                 val text = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_FAIL_7248") } catch (_: Throwable) {}
-                    lastError = "HTTP ${resp.code}: ${text.take(180)}"
-                    ErrorLogger.warn(TAG, "Sender HTTP ${resp.code}: ${text.take(200)}")
+                    lastError = "HTTP ${resp.code}"
+                    ErrorLogger.warn(TAG, "Sender HTTP ${resp.code}")
                     return null to (if (resp.code >= 500) U else R)
                 }
                 val json = JSONObject(text)
                 val err = json.optJSONObject("error")
                 if (err != null) {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_FAIL_7248") } catch (_: Throwable) {}
-                    lastError = err.optString("message", "unknown sender error")
+                    val msg = err.optString("message", "unknown sender error")
+                    lastError = if (key.isEmpty()) msg.take(160) else msg.replace(key, "[redacted]").take(160)
                     ErrorLogger.warn(TAG, "Sender error: ${lastError}")
                     if (com.lifecyclebot.network.SignedTxLedger8085.alreadyProcessed(lastError.orEmpty())) return localSignature to A
                     return null to R
@@ -135,8 +142,8 @@ object HeliusSender {
             }
         } catch (e: Exception) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_FAIL_7248") } catch (_: Throwable) {}
-            lastError = e.message
-            ErrorLogger.warn(TAG, "Sender exception: ${e.message}")
+            lastError = e.javaClass.simpleName
+            ErrorLogger.warn(TAG, "Sender exception: ${e.javaClass.simpleName}")
             null to (if (e is java.net.ConnectException || e is java.net.UnknownHostException) R else U)
         }
     }

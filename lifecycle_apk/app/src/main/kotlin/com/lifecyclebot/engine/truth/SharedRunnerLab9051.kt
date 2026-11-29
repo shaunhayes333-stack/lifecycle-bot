@@ -105,7 +105,7 @@ internal object SharedRunnerLab9051 {
             val asset=p.optString("assetId")
             val t=o.optLong("t")
             if (asset.isBlank() || asset.length>256 || asset.any { it=='\t' || it=='\r' || it=='\n' } ||
-                asset.take(44)!=o.optString("mint") || p.optString("lane")!=lane || p.optLong("atMs")!=t || t<=0L) return
+                asset!=ResearchAsset9085.identity(o) || p.optString("lane")!=lane || p.optLong("atMs")!=t || t<=0L) return
             val x=features(p) ?: return
             val labels=pathLabels(o,p,t)
             val now=System.currentTimeMillis()

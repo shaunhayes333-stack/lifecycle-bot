@@ -145,7 +145,7 @@ object ResearchFollow8884 {
 
     /** Pure: the USD price of [mint] in a Jupiter price v3 answer ({"<mint>": {"usdPrice": x}}), or null. */
     fun priceOf8884(body: JSONObject?, mint: String): Double? =
-        body?.optJSONObject(mint)?.optDouble("usdPrice", Double.NaN)?.takeIf { it.isFinite() && it > 0.0 }
+        body?.optJSONObject(mint.removePrefix("solana|"))?.optDouble("usdPrice", Double.NaN)?.takeIf { it.isFinite() && it > 0.0 }
 
     // V5.0.8945 — the 19:34 heap map: 30,039 waits held 9.5 MB, mostly their lane / stage / setup / reason strings, one copy
     // each though a few hundred distinct values repeat; each such word is now held once (bounded, a full pool lets a word be)
@@ -376,16 +376,33 @@ object ResearchFollow8884 {
         priceUsd != null && priceUsd.isFinite() && priceUsd > 0.0 && poolLiqUsd != null && poolLiqUsd.isFinite() && poolLiqUsd >= MIN_POOL_USD_8923
 
     private fun dexPrices9015(missing: List<String>): Map<String, Double> {
-        val ids = (try { com.lifecyclebot.network.JupiterPriceIds8418.ids8418(missing, Int.MAX_VALUE) } catch (_: Throwable) { missing }).distinct()
-        if (ids.isEmpty()) return emptyMap()
+        val originals = missing.distinct().groupBy { it.removePrefix("solana|") }
+        val ids = com.lifecyclebot.network.JupiterPriceIds8418.ids8418(originals.keys.toList(), Int.MAX_VALUE)
         val out = HashMap<String, Double>()
+        val evm = missing.distinct().mapNotNull { id ->
+            if ('|' !in id) return@mapNotNull null
+            val name = id.substringBefore('|').lowercase()
+            val chain = com.lifecyclebot.perps.crypto.EvmSwapExecutor7962.chainFor7962(name)?.dexScreenerId ?: name
+            if (!ResearchAsset9085.validChain(chain)) return@mapNotNull null
+            val address = id.substringAfter('|').lowercase()
+            if (!com.lifecyclebot.perps.crypto.EvmSwapExecutor7962.isEvmAddress7962(address)) return@mapNotNull null
+            Triple(chain, address, id)
+        }
+        for ((chain, assets) in evm.groupBy { it.first }) {
+            for (chunk in assets.chunked(30)) {
+                val addresses = chunk.map { it.second }
+                dexAsked9015.addAndGet(addresses.size.toLong())
+                val marks = com.lifecyclebot.network.DexscreenerApi().researchMarks9085(chain, addresses, DEX_SLOT_WAIT_MS_9015, MIN_POOL_USD_8923)
+                for ((_, address, id) in chunk) marks[address]?.let { out[id] = it }
+            }
+        }
         for (chunk in ids.chunked(30)) {
             dexAsked9015.addAndGet(chunk.size.toLong())
             val r = (try { com.lifecyclebot.network.DexscreenerApi().batchPriceFetchTyped8087(chunk, DEX_SLOT_WAIT_MS_9015, heldMarkTraffic = false) } catch (_: Throwable) { null }) ?: continue
             for ((m, px) in r.prices) {
                 // the liquidity of the very pool the price came from (the same answer's rows)
                 val liq = try { com.lifecyclebot.network.DexPools8285.poolsOf8285(m).filter { it.priceUsd == px }.maxOfOrNull { it.liquidityUsd } } catch (_: Throwable) { null }
-                if (dexUsable9015(px, liq)) out[m] = px else dexThin9015.incrementAndGet()
+                if (dexUsable9015(px, liq)) originals[m].orEmpty().forEach { out[it] = px } else dexThin9015.incrementAndGet()
             }
         }
         dexPriced9015.addAndGet(out.size.toLong())
@@ -393,8 +410,9 @@ object ResearchFollow8884 {
     }
     fun dexLine9015(): String = "dexSecondPrice9015[asked=${dexAsked9015.get()} priced=${dexPriced9015.get()} thinPool=${dexThin9015.get()}]"
 
-    private fun fetch8884(mints: List<String>): JSONObject? {
-        val ids = try { com.lifecyclebot.network.JupiterPriceIds8418.ids8418(mints, Int.MAX_VALUE) } catch (_: Throwable) { mints }
+    private fun fetch8884(assets: List<String>): JSONObject? {
+        val mints = assets.map { it.removePrefix("solana|") }
+        val ids = com.lifecyclebot.network.JupiterPriceIds8418.ids8418(mints, Int.MAX_VALUE)
         notSolana8934.addAndGet((mints.size - ids.size).coerceAtLeast(0).toLong())
         if (ids.isEmpty()) return JSONObject()   // nothing Jupiter can price: the batch is written unpriced
         val key = try { com.lifecyclebot.data.DefaultKeys.JUPITER } catch (_: Throwable) { "" }
@@ -668,7 +686,7 @@ object ResearchFollow8884 {
         val r = returns8884(entry, usd, d("cost")) ?: return null
         val peak = listOf(d("pk8993"), r.second).filter { it.isFinite() }.maxOrNull() ?: r.second
         val low = listOf(d("lo8993"), r.second).filter { it.isFinite() }.minOrNull() ?: r.second
-        return ResearchRows8877.line8877(o.optLong("t", 0L), o.optLong("horizonMs", 0L), o.optString("mint"), o.optString("lane"),
+        return ResearchRows8877.line8877(o.optLong("t", 0L), o.optLong("horizonMs", 0L), ResearchAsset9085.identity(o), o.optString("lane"),
             o.optBoolean("admitted"), o.optString("stage"), o.optString("setup"), d("pred"), d("v3"), d("mcap"), d("liq"), d("cost"),
             r.first, r.second, peak, Double.NaN, low, CHAIN_PREFIX_8993 + o.optString("reason").removePrefix(UNPRICED_PREFIX_8993),
             precursor9049 = o.optJSONObject("precursor9049")?.toString().orEmpty(),
@@ -696,7 +714,12 @@ object ResearchFollow8884 {
         // V5.0.9076 — a sampled or unpriced read whose coin the chain follow witnessed to its horizon is filed from that path
         (try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { ResearchRows8877.note8877(it, nowMs); return }
         if (!wantsChain8993(line)) { ResearchRows8877.note8877(line, nowMs); return }
-        val mint = try { JSONObject(line).optString("mint") } catch (_: Throwable) { "" }
+        val mint = try { ResearchAsset9085.identity(JSONObject(line)) } catch (_: Throwable) { "" }
+        if ('|' in mint && com.lifecyclebot.perps.DynamicAltTokenRegistry.solanaMintOf8866(mint) == null) {
+            chainUnpriced8993.incrementAndGet()
+            ResearchRows8877.note8877(line, nowMs)
+            return
+        }
         val full = synchronized(parked8993) { parked8993.size >= MAX_PARKED_8993 }
         if (mint.isBlank() || full) {
             if (full) chainOverflow8993.incrementAndGet()

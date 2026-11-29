@@ -225,7 +225,7 @@ object CatchHead9069 {
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
             if (lane.trim().uppercase() !in EdgeModel8537.LANES || !o.optDouble("mcap", Double.NaN).isFinite()) continue
-            val mint = o.optString("mint", "")
+            val mint = ResearchAsset9085.identity(o)
             // the venue-price provenance gate every learner of the dataset applies (EdgeModel8537.venueScopedForLearning8663)
             if (!EdgeModel8537.venueScopedForLearning8663(mint, if (o.has("modelEpoch")) o.optInt("modelEpoch") else null)) continue
             taken.add(key)

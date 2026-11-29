@@ -127,7 +127,7 @@ object BasePocket8904 {
         if (o.optLong("horizonMs", 0L) != HORIZON_MS_8904) return null
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val net = ResearchRows8877.rowNet8983(o)   // V5.0.8983 row reader; V5.0.8992 — an unpriced read is unknown, not filed
-        val mint = o.optString("mint")
+        val mint = ResearchAsset9085.identity(o)
         if (!net.isFinite() || pocketOf8910(mint, o.optString("stage"), d("liq")) == null) return null
         // Recovered endpoints remain in the research/authority file. They are not a
         // sustained-price witness and cannot prove the managed base-exit strategy.

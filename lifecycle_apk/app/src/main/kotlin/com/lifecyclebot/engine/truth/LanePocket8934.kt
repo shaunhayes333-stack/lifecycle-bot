@@ -125,7 +125,7 @@ object LanePocket8934 {
     internal fun rowExtras9002(o: JSONObject): Pair<Double, Double> {
         val at = o.optLong("t")
         val precursor = o.optJSONObject("precursor9049")?.takeIf {
-            it.optInt("v") == 1 && it.optString("assetId").take(44) == o.optString("mint") &&
+            it.optInt("v") == 1 && it.optString("assetId") == ResearchAsset9085.identity(o) &&
                 it.optString("lane") == o.optString("lane") && it.optLong("atMs") == at
         }
         val age = o.optDouble("age", Double.NaN).takeIf { it.isFinite() } ?: precursor?.optDouble("age", Double.NaN) ?: Double.NaN
@@ -282,7 +282,7 @@ object LanePocket8934 {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
         }
-        val mint = o.optString("mint")
+        val mint = ResearchAsset9085.identity(o)
         if (mint.isBlank()) return
         val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), net)
         val book = extBooks8991.getOrPut(extKey8991(lane, horizonMs)) { LinkedHashMap() }
@@ -340,7 +340,7 @@ object LanePocket8934 {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
         }
-        val mint = o.optString("mint")
+        val mint = ResearchAsset9085.identity(o)
         if (mint.isBlank()) return
         // V5.0.8971 — a meme lane's coin is graded under the lane's own exits (stop first, then the doctrine line from +10 %),
         // exactly as the base pocket grades its coins (BasePocket8904.doctrineNet8910); a row without its low / peak read keeps
