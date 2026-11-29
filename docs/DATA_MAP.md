@@ -5099,3 +5099,20 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   (`criticalProofPending9010`), RugCheck's answers, and the learned models' states (launch age, catch head, runner model).
   A silent RugCheck (10+ calls, no report) and admitted-not-bought (20+, none bought) join the ranked fix queue.
 
+
+## §234 — V5.0.9075: report truth and the heard-to-decision clock
+- Owner acceptance (29 Nov 17:44): a coin's first lane decision inside 5 s of being heard, p90. `HeardClock9075` starts
+  at the first create frame (`AdmissionBirth8144.noteCreateFrame8144`, before the create throttle), the first live print
+  (`LaunchHour8628.trade`, received within 30 s of chain time) or, failing both, the watchlist entry; it stops at the first
+  `ForwardReturnLabeler7731.observe`. Undecided 10 min after being heard = never; waiting past 5 s counts as late while it
+  waits. Per source (CREATE / PRINT / WATCHLIST): n, within-5 s share, p50, p90, never. Measurement only.
+- Brief: `0 ACCEPTANCE heardToDecision9075{…}` is the first line, then uptime and per-minute heard/decided rates and the
+  research rows/coins by witness. A p90 past 5 s over 20+ coins is the top fault in the fix queue.
+- Research rows: `witness9075` = WITNESSED (priced outcome on a tracked path) / SAMPLED (priced endpoint only: JUP_8884,
+  DEX_9015, CHAIN_8993, LOSTMARK, or pathKind9050) / UNPRICED (not PRICED under `ResearchEvidence9043.read9043`), and
+  `verdict9075` = ADMIT:/REFUSE: + the lane's own reason (never the price source). Written on every filed row; readers of
+  legacy rows call `ResearchRows8877.witness9075(row)` / `verdict9075(row)`. `research8877[...]` carries
+  `witness9075{WITNESSED=rows r/coins c …}`.
+- Fix: the 9070 rug follow's walk (up to 500 follows) ran on every LIVE paying-cell filing since 9074; it now walks at
+  most every 5 s (the report forces one). 9074's smoke ANR (SplashActivity losing focus to MainActivity, FocusEvent
+  5 s) is the same freeze 8984 had and 8985 passed without a change; no main-thread stack was captured.

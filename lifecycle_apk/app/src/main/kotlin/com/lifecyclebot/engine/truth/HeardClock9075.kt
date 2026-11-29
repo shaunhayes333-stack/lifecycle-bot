@@ -1,0 +1,134 @@
+package com.lifecyclebot.engine.truth
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9075 §HEARD_TO_DECISION_INSIDE_FIVE_SECONDS — owner, 29 Nov 17:44: "trade timing to decision has to come down inside
+ * 5 seconds. that is the only acceptance."
+ *
+ * The launch-hour export of 29 Nov 12:18 (5.0.9068, 88 min up): of 12,114 launches with prints, 5,260 got a lane decision;
+ * the decided ones that went 2x got it a median 89 s after birth (p25-p75 50-157 s), and 942 of the 2,471 that went 2x got
+ * none. DecisionLatency8882 times only the coins that WERE decided, inside their first hour, so a coin heard and never
+ * decided — the worst case — is invisible to it. This clock starts when the bot first HEARS a coin (a pump.fun create frame,
+ * before the create throttle; the first live print on the launch tape; or, failing both, its watchlist entry) and stops at
+ * its first lane decision (any verdict, ForwardReturnLabeler7731.observe). A coin still undecided [EXPIRE_MS_9075] after it
+ * was heard is counted as never decided, and a coin waiting longer than five seconds counts against the acceptance while it
+ * waits. Measurement only: nothing here changes a decision.
+ */
+object HeardClock9075 {
+    internal const val TARGET_MS_9075 = 5_000L
+    internal const val EXPIRE_MS_9075 = 10L * 60_000L
+    private const val KEEP_9075 = 2_000
+    private const val OPEN_CAP_9075 = 20_000
+    private const val SWEEP_EVERY_MS_9075 = 5_000L
+    internal const val NEVER_9075 = Long.MAX_VALUE
+    private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
+
+    private class Heard(val atMs: Long, val src: String)
+    private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
+
+    private val open = ConcurrentHashMap<String, Heard>()
+    private val resolved = ConcurrentHashMap<String, Long>()
+    private val rings = ConcurrentHashMap<String, Ring>()
+    private val heardN = ConcurrentHashMap<String, AtomicLong>()
+    private val decidedN = AtomicLong(0L)
+    private val neverN = AtomicLong(0L)
+    private val overflow = AtomicLong(0L)
+    private val lastSweep = AtomicLong(0L)
+
+    /** AdmissionBirth8144 (create frame), LaunchHour8628 (live print): the bot heard [mint] at [atMs] from [src]. */
+    fun heard9075(mint: String, atMs: Long, src: String) {
+        val m = mint.trim()
+        if (m.length !in 32..44 || resolved.containsKey(m) || open.containsKey(m)) return
+        if (open.size >= OPEN_CAP_9075) { overflow.incrementAndGet(); sweep9075(atMs); return }
+        if (open.putIfAbsent(m, Heard(atMs, src)) == null) heardN.computeIfAbsent(src) { AtomicLong(0L) }.incrementAndGet()
+        sweep9075(atMs)
+    }
+
+    /**
+     * ForwardReturnLabeler7731.observe: a lane decided on [mint] at [atMs]. The first one stops the clock; a coin the clock
+     * never heard starts from its watchlist entry [watchlistMs] when that lies inside the last hour.
+     */
+    fun decided9075(mint: String, atMs: Long, watchlistMs: Long) {
+        val m = mint.trim()
+        if (m.isBlank() || resolved.containsKey(m)) return
+        val h = open.remove(m) ?: if (watchlistMs in (atMs - 3_600_000L)..atMs) Heard(watchlistMs, "WATCHLIST")
+            .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
+        resolved[m] = atMs
+        if (h == null) return
+        decidedN.incrementAndGet()
+        add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
+        sweep9075(atMs)
+    }
+
+    private fun add9075(src: String, ms: Long) {
+        val r = rings.computeIfAbsent(src) { Ring() }
+        synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
+    }
+
+    /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
+    internal fun sweep9075(nowMs: Long, force: Boolean = false) {
+        val last = lastSweep.get()
+        if (!force && nowMs - last < SWEEP_EVERY_MS_9075) return
+        if (!lastSweep.compareAndSet(last, nowMs)) return
+        for ((m, h) in open) if (nowMs - h.atMs >= EXPIRE_MS_9075 && open.remove(m, h)) {
+            resolved[m] = nowMs; neverN.incrementAndGet(); add9075(h.src, NEVER_9075)
+        }
+        if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
+    }
+
+    /** Pure: the [p] quantile of [v] (NEVER_9075 sorts last); -1 when empty. */
+    internal fun quantile9075(v: List<Long>, p: Double): Long = if (v.isEmpty()) -1L else v.sorted()[((v.size - 1) * p).toInt()]
+
+    /** Pure: one source's figures from its resolved [done] latencies and the ages of its coins still [waiting]. */
+    internal fun figures9075(done: List<Long>, waiting: List<Long>): String {
+        val late = waiting.filter { it > TARGET_MS_9075 }   // already past the target: at least this late
+        val all = done + late
+        if (all.isEmpty()) return "n=0"
+        val inside = all.count { it <= TARGET_MS_9075 }
+        fun s(ms: Long) = when { ms < 0L -> "-"; ms == NEVER_9075 -> "never"; else -> "%.1fs".format(java.util.Locale.US, ms / 1000.0) }
+        return "n=${all.size} within5s=${100 * inside / all.size}% p50=${s(quantile9075(all, 0.5))} p90=${s(quantile9075(all, 0.9))} " +
+            "never=${done.count { it == NEVER_9075 }} waitingPast5s=${late.size}"
+    }
+
+    private fun snapshot9075(nowMs: Long): Map<String, Pair<List<Long>, List<Long>>> {
+        val out = HashMap<String, Pair<List<Long>, List<Long>>>()
+        val waiting = open.values.groupBy({ it.src }, { nowMs - it.atMs })
+        for (src in (SOURCES_9075 + rings.keys).distinct()) {
+            val done = rings[src]?.let { r -> synchronized(r) { (0 until minOf(r.n, KEEP_9075.toLong()).toInt()).map { r.ms[it] } } } ?: emptyList()
+            out[src] = done to (waiting[src] ?: emptyList())
+        }
+        return out
+    }
+
+    /** The p90 of every source together, ms (NEVER_9075 when the p90 coin was never decided; -1 with no coins). */
+    fun p90Ms9075(nowMs: Long = System.currentTimeMillis()): Long {
+        val s = snapshot9075(nowMs).values
+        return quantile9075(s.flatMap { it.first } + s.flatMap { v -> v.second.filter { it > TARGET_MS_9075 } }, 0.9)
+    }
+
+    fun coins9075(nowMs: Long = System.currentTimeMillis()): Int {
+        val s = snapshot9075(nowMs).values
+        return s.sumOf { it.first.size } + s.sumOf { v -> v.second.count { it > TARGET_MS_9075 } }
+    }
+
+    fun heardTotal9075(): Long = heardN.values.sumOf { it.get() }
+    fun decidedTotal9075(): Long = decidedN.get()
+
+    /** Brief (TradePath9074's acceptance line): every source together, then each one. */
+    fun line9075(nowMs: Long = System.currentTimeMillis()): String {
+        sweep9075(nowMs)
+        val s = snapshot9075(nowMs)
+        val all = figures9075(s.values.flatMap { it.first }, s.values.flatMap { it.second })
+        val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
+            .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
+        return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()}} " +
+            "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
+            "undecided ${EXPIRE_MS_9075 / 60_000} min after = never"
+    }
+
+    internal fun resetForTest9075() {
+        open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
+    }
+}

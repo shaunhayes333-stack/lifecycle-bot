@@ -196,7 +196,15 @@ object LpStateRecord8725 {
         count8732(rug9070, "followed")
     }
 
-    private fun tick9070(nowMs: Long) {
+    // V5.0.9075 — 9074 put the tick on every LIVE paying-cell filing (thousands a minute) and each tick walks up to 500
+    //    follows; one walk every 5 s reads the same depths (they are asked for once a minute).
+    private val lastTick9075 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal const val TICK_EVERY_MS_9075 = 5_000L
+
+    private fun tick9070(nowMs: Long, force: Boolean = false) {
+        val last = lastTick9075.get()
+        if (!force && nowMs - last < TICK_EVERY_MS_9075) return
+        if (!lastTick9075.compareAndSet(last, nowMs)) return
         for ((m, f) in follows9070) {
             try {
                 OnChainDepth8038.chainDepthRead8551(m, nowMs)?.let { (usd, at) -> f.read(usd, at) }
@@ -212,7 +220,7 @@ object LpStateRecord8725 {
 
     /** Report: the rug count of the LP-blocked coins (V5.0.9070). */
     fun rugLine9070(): String {
-        tick9070(System.currentTimeMillis())
+        tick9070(System.currentTimeMillis(), force = true)
         return "rug9070{${listOf("followed", "KEPT", "PULLED_50", "PULLED_80", "LOST_READ", "UNREAD").joinToString(" ") { "$it=${rug9070[it]?.get() ?: 0}" }} " +
             "open=${follows9070.size} rule=pool depth on chain for ${FOLLOW_MS_9070 / 60_000} min after the LP rule refused the coin; PULLED_80 = deepest read under a fifth of the first}"
     }

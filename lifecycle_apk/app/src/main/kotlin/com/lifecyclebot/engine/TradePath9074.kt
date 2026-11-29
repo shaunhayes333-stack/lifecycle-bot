@@ -1,5 +1,7 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.truth.HeardClock9075
+
 /**
  * V5.0.9074 §THE_TRADE_PATH_FIRST — owner, 29 Nov 15:10: "the reports obviously need cleaning up so they actually become
  * diagnostically additive and help the tools actually fix things".
@@ -28,8 +30,32 @@ object TradePath9074 {
     /** Pure: admitted coins are not becoming buys (20+ admitted, none bought). */
     internal fun admittedNotBought9074(steps: Map<String, Long>): Boolean = (steps["ADMIT"] ?: 0L) >= 20L && (steps["EXEC"] ?: 0L) == 0L
 
+    /** Pure (V5.0.9075): uptime and per-minute rates, e.g. "up 88.1 min · heard 556 (6.3/min)". */
+    internal fun rate9075(label: String, n: Long, upMs: Long): String =
+        "$label $n (" + (if (upMs >= 60_000L) "%.1f".format(java.util.Locale.US, n * 60_000.0 / upMs) else "-") + "/min)"
+
+    /** Pure (V5.0.9075): the owner's acceptance is missed — 20+ coins timed and the p90 past five seconds (or never). */
+    internal fun acceptanceMissed9075(coins: Int, p90Ms: Long): Boolean =
+        coins >= 20 && p90Ms > HeardClock9075.TARGET_MS_9075
+
     fun block9074(fixes: MutableList<DiagnosisBrief8438.Fix8438>, nowMs: Long = System.currentTimeMillis()): String {
         val sb = StringBuilder(1024)
+        // V5.0.9075 — owner, 29 Nov 17:44: "trade timing to decision has to come down inside 5 seconds. that is the only
+        //    acceptance." It is the brief's first line, and the run's length and rates beside it, so every count below
+        //    reads against the minutes that made it.
+        val clock = HeardClock9075
+        val started = try { PipelineHealthCollector.sessionStartedAtMs7250() } catch (_: Throwable) { 0L }
+        val upMs = if (started > 0L) (nowMs - started).coerceAtLeast(0L) else 0L
+        sb.append("  0 ACCEPTANCE ").append(try { clock.line9075(nowMs) } catch (_: Throwable) { "heardToDecision9075{read failed}" }).append('\n')
+        sb.append("               up ").append("%.1f".format(java.util.Locale.US, upMs / 60_000.0)).append(" min · ")
+            .append(rate9075("heard", clock.heardTotal9075(), upMs)).append(" · ").append(rate9075("decided", clock.decidedTotal9075(), upMs))
+            .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" }).append('\n')
+        val p90 = try { clock.p90Ms9075(nowMs) } catch (_: Throwable) { -1L }
+        val timed = try { clock.coins9075(nowMs) } catch (_: Throwable) { 0 }
+        if (acceptanceMissed9075(timed, p90)) fixes += DiagnosisBrief8438.Fix8438(9_800.0, "FAULT",
+            "Owner acceptance missed: heard-to-decision p90 is " + (if (p90 == HeardClock9075.NEVER_9075) "never (undecided ${HeardClock9075.EXPIRE_MS_9075 / 60_000} min after it was heard)"
+                else "%.1f s".format(java.util.Locale.US, p90 / 1000.0)) + " over $timed coins, the target is 5 s -> the 0 ACCEPTANCE line names the slow source " +
+                "(CREATE = PumpPortal creates, PRINT = the launch tape, WATCHLIST = scanner entries)")
         val (steps, why) = try { DecisionEpisode8535.totals9074() } catch (_: Throwable) { emptyMap<String, Long>() to emptyList() }
         sb.append("  0 TRADE PATH ").append(pathLine9074(steps)).append("  (LIVE coins carrying market-cell evidence, each counted once per step)\n")
         sb.append("               stops: ").append(stopsLine9074(why)).append('\n')

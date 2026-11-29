@@ -1377,6 +1377,7 @@ object ForwardReturnLabeler7731 {
                 zoneSignal9059:NativeZoneContract9059.Signal?=null,zoneLevels9059:Pair<Double,Double>?=null) {
         val l = lane.trim().uppercase().ifBlank { "UNKNOWN" }
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
+        try { HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt) } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision
         // Capture the decision even when the forward labeler cannot establish an entry mark.
         try { LaunchHour8628.observeDecision(ts, l, admitted, nowMs) } catch (_: Exception) { PipelineHealthCollector.labelInc("LAUNCH_HOUR_DECISION_MISSING_8628") }
         val key = "${ts.mint}|$l"

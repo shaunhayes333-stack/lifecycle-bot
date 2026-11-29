@@ -131,6 +131,7 @@ object AdmissionBirth8144 {
     fun noteCreateFrame8144(mint: String, atMs: Long = System.currentTimeMillis()) {
         if (!createFrames.containsKey(mint.trim())) try { MarketEvidence8346.noteBirthPumpCreate8346() } catch (_: Throwable) {}   // V5.0.8346
         LaunchHour8628.birth(mint.trim(), atMs)
+        try { HeardClock9075.heard9075(mint, atMs, "CREATE") } catch (_: Throwable) {}   // V5.0.9075 — the heard-to-decision clock starts
         putEarliest8144(createFrames, mint, atMs)
     }
 

@@ -67,7 +67,9 @@ class Aate9074WiringAuditTest {
         assertFalse(TradePath9074.admittedNotBought9074(steps))
         assertTrue(TradePath9074.admittedNotBought9074(mapOf("ADMIT" to 40L)))
         val fixes = ArrayList<DiagnosisBrief8438.Fix8438>()
-        assertTrue(TradePath9074.block9074(fixes, 1_800_000_000_000L).startsWith("  0 TRADE PATH "))
+        // superseded by V5.0.9075 — the owner's acceptance line opens the block; the trade path follows it
+        assertTrue(TradePath9074.block9074(fixes, 1_800_000_000_000L).startsWith("  0 ACCEPTANCE "))
+        assertTrue(TradePath9074.block9074(fixes, 1_800_000_000_000L).contains("\n  0 TRADE PATH "))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("try { sb.append(TradePath9074.block9074(fixes, nowMs)) } catch (_: Throwable) {}"))
     }
 

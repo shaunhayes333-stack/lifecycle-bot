@@ -55,6 +55,8 @@ object LaunchHour8628 {
         if (sig.isBlank() || System.currentTimeMillis() - at !in 0L..RETENTION) return
         val px = observedPrice8642(sol, qty, referencePriceSol)
         if (px == null) { rejectedUnitMismatch8642.incrementAndGet(); return }
+        // V5.0.9075 — a live print (received within 30 s of its chain time) starts the heard-to-decision clock of a coin not yet heard
+        if (recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, "PRINT") } catch (_: Throwable) {}
         // V5.0.8741 — the SOL size of every print too: a replay of exits needs the flow, not just the price
         // V5.0.8756 — the trader's wallet too (SmartMoney8756 grades every wallet's early buys on these same paths)
         record("INSERT OR IGNORE INTO trade(m,t,s,side,p,v,r,src,w) VALUES(?,?,?,?,?,?,?,?,?)", mint, at, sig, if (buy) 1 else 0, px, sol,

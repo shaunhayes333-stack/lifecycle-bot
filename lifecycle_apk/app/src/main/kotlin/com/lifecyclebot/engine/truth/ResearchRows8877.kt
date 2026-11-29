@@ -276,6 +276,7 @@ object ResearchRows8877 {
         // Keep the raw numbers for forensic inspection; the shared read contract makes invalid outcomes unavailable.
         // Apply this on append AND in each reader so a retained historical artifact cannot re-enter a pocket at restart.
         val safeLine = try { ResearchEvidence9043.annotate9043(line) } catch (_: Exception) { failed.incrementAndGet(); return }
+        val stamped9075 = try { stamp9075(safeLine) } catch (_: Exception) { safeLine }   // V5.0.9075 — witness and verdict on the filed row
         if (safeLine.contains("\"quality9043\":\"QUARANTINED\"")) quarantined9043.incrementAndGet()
         try { AuthorityTable8887.ensureStarted8887() } catch (_: Throwable) {}   // V5.0.8887 — the hourly authority table grades these rows
         try { BasePocket8904.learnLine8904(safeLine) } catch (_: Throwable) {}   // V5.0.8904 — and the base pocket files its hour reads
@@ -284,8 +285,8 @@ object ResearchRows8877 {
         io.execute {
             try {
                 val f = file8877() ?: return@execute
-                f.appendText(safeLine + "\n")
-                SharedRunnerLab9051.note(safeLine)
+                f.appendText(stamped9075 + "\n")
+                SharedRunnerLab9051.note(stamped9075)
                 lastAtMs = nowMs
                 if (written.incrementAndGet() % CHECK_EVERY_8877 == 0L) trim8877(f)
             } catch (_: Throwable) { failed.incrementAndGet() }
@@ -313,9 +314,53 @@ object ResearchRows8877 {
         (stale8891[k] ?: if (stale8891.size >= 24) stale8891.computeIfAbsent("OTHER") { AtomicLong() } else stale8891.computeIfAbsent(k) { AtomicLong() }).incrementAndGet()
     }
 
+    // ── V5.0.9075 §A_ROW_SAYS_IF_ITS_PATH_WAS_SEEN — the 29 Nov audit read 182,826 research rows: 147,617 of them carry a
+    //    sampled or unpriced endpoint (reason JUP_8884 100,584, NO_PRICE_JUP_8884 25,385, DEX_9015 20,409, CHAIN_8993 1,239),
+    //    and the `reason` field holds the price SOURCE, not the decision's verdict (that is originalReason9043). Read as one
+    //    population, a quarter of first-hour coins looked like movers that no witnessed path showed. Every row now says, in
+    //    two plain fields, whether its path was WITNESSED (a priced outcome on a tracked path), SAMPLED (a priced endpoint
+    //    only: no low before the peak, no held peak) or UNPRICED (no priced outcome: unpriced, quarantined, late), and what
+    //    the decision was (ADMIT or REFUSE, with the lane's own reason). The status line counts rows AND coins by witness. ──
+    private val witnessRows9075 = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
+    private val witnessCoins9075 = java.util.concurrent.ConcurrentHashMap<String, MutableSet<String>>()
+    private const val WITNESSED_9075 = "WITNESSED"
+    private const val SAMPLED_9075 = "SAMPLED"
+    private const val UNPRICED_9075 = "UNPRICED"
+
+    /** Pure: the witness of one research row (legacy rows included: readers call this instead of trusting `reason`). */
+    fun witness9075(o: org.json.JSONObject): String {
+        o.optString("witness9075").takeIf { it.isNotBlank() }?.let { return it }
+        val q = ResearchEvidence9043.read9043(o).quality
+        if (q != ResearchEvidence9043.Quality.PRICED) return UNPRICED_9075
+        return if (RunnerResearchContract9050.sampledEndpoint(o.optString("reason"), o.optString("pathKind9050"))) SAMPLED_9075 else WITNESSED_9075
+    }
+
+    /** Pure: the decision's verdict, ADMIT or REFUSE with the lane's own reason (never the price source). */
+    fun verdict9075(o: org.json.JSONObject): String =
+        o.optString("verdict9075").takeIf { it.isNotBlank() }
+            ?: ((if (o.optBoolean("admitted", false)) "ADMIT:" else "REFUSE:") + ResearchEvidence9043.originalReason9043(o).take(64))
+
+    /** note8877: add the two fields (once) and count the row and its coin. */
+    internal fun stamp9075(line: String): String {
+        val o = org.json.JSONObject(line)
+        val w = witness9075(o)
+        witnessRows9075.computeIfAbsent(w) { AtomicLong(0L) }.incrementAndGet()
+        val coins = witnessCoins9075.computeIfAbsent(w) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
+        if (coins.size < 50_000) coins.add(o.optString("mint"))
+        if (o.has("witness9075") && o.has("verdict9075")) return line
+        return line.trimEnd().dropLast(1) + ",\"witness9075\":\"$w\",\"verdict9075\":" + org.json.JSONObject.quote(verdict9075(o)) + "}"
+    }
+
+    /** Pure: rows and coins by witness, e.g. WITNESSED=120r/41c. */
+    fun witnessLine9075(): String = listOf(WITNESSED_9075, SAMPLED_9075, UNPRICED_9075).joinToString(" ") {
+        "$it=${witnessRows9075[it]?.get() ?: 0}r/${witnessCoins9075[it]?.size ?: 0}c" }
+
+    internal fun resetWitnessForTest9075() { witnessRows9075.clear(); witnessCoins9075.clear() }
+
     /** The brief: rows written this run and how long ago the last one landed. */
     fun statusLine8877(): String =
         "research8877[written=${written.get()} failed=${failed.get()} quarantined9043=${quarantined9043.get()} lastAgoS=${if (lastAtMs > 0L) (System.currentTimeMillis() - lastAtMs) / 1000L else -1L} " +
+            "witness9075{${witnessLine9075()}} " +
             "staleHour8891{${stale8891.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "file=$FILE_8877 rule=research reads retain original refusal identity and outcome provenance; unavailable/quarantined values are not priced observations]"
 }
