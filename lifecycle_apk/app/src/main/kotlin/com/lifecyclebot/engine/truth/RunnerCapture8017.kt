@@ -229,7 +229,11 @@ object RunnerCapture8017 {
     private fun funnelLine8297(recent: List<Run>): String {
         val traces = try { AdmissionRunnerTrace8144.traces8144().associateBy { it.mint } } catch (_: Throwable) { emptyMap() }
         val list = recent.map { attribution8297(it, traces[it.mint]) }
-        return "${RunnerFunnel8297.summary8297(list)} ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
+        // V5.0.9081 — each runner a safety refusal lost, with the finding and the check's own numbers (DecisionEpisode8535)
+        val safety9081 = recent.zip(list).filter { it.second.stage == RunnerFunnel8297.Stage8297.SAFETY }.take(10).joinToString(" ; ") { (r, _) ->
+            "${r.mint.take(8)} +${"%.0f".format(r.peakPct)}%: " + (try { com.lifecyclebot.engine.DecisionEpisode8535.safetyFinding9081(r.mint) } catch (_: Throwable) { null } ?: "finding not kept")
+        }
+        return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
     }
 
     fun statusLine(): String {

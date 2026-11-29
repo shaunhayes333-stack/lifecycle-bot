@@ -71,6 +71,8 @@ object DecisionEpisode8535 {
         // on the 13:59 capture were one undivided SAFETY_REFUSED_8136)
         if (reason == "SAFETY_REFUSED_8136" && e.evidence.isNotBlank() && e.reached8876.add("SAFETY_CAUSE_8943"))
             safetyCause8943(trace)?.let { safetyCount8943(e.evidence, it) }
+        // V5.0.9081 — every safety refusal keeps the finding with its numbers (the check's inputs) for the runner ledger
+        if (reason == "SAFETY_REFUSED_8136") trace.firstOrNull { it.startsWith("safety=") }?.let { noteSafety9081(mint, it.removePrefix("safety="), nowMs) }
         e.admissionHash = hash8535(trace)
         if (!setup.isNullOrBlank() && e.firedSetup.isBlank()) e.firedSetup = setup
         e.touchedMs = nowMs; written.incrementAndGet()
@@ -183,5 +185,48 @@ object DecisionEpisode8535 {
         return steps to why.entries.sortedByDescending { it.value }.map { it.key to it.value }
     }
 
-    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear() }
+    // ── V5.0.9081 §EVERY_ADMITTED_COIN_SAYS_WHERE_IT_STOPPED — the 15:03 report: evidence coins 512 -> admitted 138 -> final
+    //    gate allowed 3 -> bought 1, and the runner ledger's 35 safety refusals read one undivided SAFETY_REFUSED_8136. Each
+    //    coin admitted and not bought now names the step it stopped at (its latest episode, settled a minute): no final-gate
+    //    read, the gate's block and its reason, or which of owner / intent / ticket / execution never came. And every safety
+    //    refusal keeps its finding with the check's own numbers, so a runner it refused is exported with them. ──
+    private val safety9081 = LinkedHashMap<String, Pair<String, Long>>()
+
+    /** Under this object's lock: [mint]'s latest safety finding (its inputs as the check wrote them). */
+    private fun noteSafety9081(mint: String, finding: String, nowMs: Long) {
+        safety9081.remove(mint); safety9081[mint] = finding.take(160) to nowMs
+        while (safety9081.size > 5_000) safety9081.remove(safety9081.keys.first())
+    }
+
+    /** RunnerCapture8017: the safety finding that refused [mint], with its inputs, or null. */
+    @Synchronized fun safetyFinding9081(mint: String): String? = safety9081[mint]?.first
+
+    /** Pure: where an admitted episode stopped ([fdg], the chain [stages] it reached); null when it was bought. */
+    internal fun stop9081(fdg: String, stages: Collection<String>): String? = when {
+        "EXEC" in stages || "CLOSE" in stages -> null
+        fdg.isBlank() -> "NO_FINAL_GATE_READ"
+        fdg.startsWith("BLOCK") -> "FDG_BLOCK:" + fdg.removePrefix("BLOCK").removePrefix(":").substringBefore(':').take(40)
+        "TICKET" in stages -> "TICKET_NOT_EXECUTED"
+        "INTENT" in stages -> "INTENT_NO_TICKET"
+        "OWNER" in stages -> "OWNER_NO_INTENT"
+        else -> "FDG_ALLOW_NO_OWNER"
+    }
+
+    /** The brief: admitted, unbought coins (one per coin, its latest episode, settled [settleMs]) by the step they stopped at. */
+    @Synchronized fun stops9081(nowMs: Long, settleMs: Long = 60_000L): Map<String, Int> {
+        val latest = HashMap<String, Episode>()
+        for (e in ring.values) if (e.admission.startsWith("ADMIT")) {
+            val cur = latest[e.mint]
+            if (cur == null || e.touchedMs > cur.touchedMs) latest[e.mint] = e
+        }
+        val out = HashMap<String, Int>()
+        for (e in latest.values) {
+            if (nowMs - e.touchedMs < settleMs) continue
+            val why = stop9081(e.fdg, e.stages.split(',').filter { it.isNotBlank() } + e.reached8876) ?: continue
+            out[why] = (out[why] ?: 0) + 1
+        }
+        return out
+    }
+
+    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear(); safety9081.clear() }
 }

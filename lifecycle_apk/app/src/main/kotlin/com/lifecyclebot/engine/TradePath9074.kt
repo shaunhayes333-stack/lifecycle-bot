@@ -60,6 +60,10 @@ object TradePath9074 {
         val (steps, why) = try { DecisionEpisode8535.totals9074() } catch (_: Throwable) { emptyMap<String, Long>() to emptyList() }
         sb.append("  0 TRADE PATH ").append(pathLine9074(steps)).append("  (LIVE coins carrying market-cell evidence, each counted once per step)\n")
         sb.append("               stops: ").append(stopsLine9074(why)).append('\n')
+        // V5.0.9081 — every admitted coin not bought, by the step it stopped at (one per coin)
+        val stops9081 = try { DecisionEpisode8535.stops9081(nowMs) } catch (_: Throwable) { emptyMap() }
+        sb.append("               admitted, not bought (coins): ").append(stops9081.entries.sortedByDescending { it.value }
+            .joinToString(" · ") { "${it.key}=${it.value}" }.ifBlank { "-" }).append('\n')
         val proofs = try { PreTradeHardGate.pendingProofLine9010() } catch (_: Throwable) { "-" }
         sb.append("               buy door waits on: ").append(proofs).append('\n')
         val rc = try { RugcheckScore8399.outcomes9074() } catch (_: Throwable) { emptyMap() }

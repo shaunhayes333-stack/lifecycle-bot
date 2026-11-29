@@ -5183,3 +5183,11 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   1 min+): `launch<60s … | launch60s+ …` per lane. A lane whose post-60 s launch entries lose on its own exit (n ≥ 30,
   mean + SE < 0) joins the fix queue (`ENTRY`). No new door: the lane's late entries are answered by the earlier decision
   (9079), and every existing record-driven door still binds as before.
+
+## §240 — V5.0.9081: admitted, not bought — named; runner safety refusals with their inputs
+- `DecisionEpisode8535.stops9081`: each coin whose latest episode was admitted and not bought (settled a minute) is
+  counted once by the step it stopped at: NO_FINAL_GATE_READ, FDG_BLOCK:<reason>, FDG_ALLOW_NO_OWNER, OWNER_NO_INTENT,
+  INTENT_NO_TICKET, TICKET_NOT_EXECUTED. Printed on the brief's 0 TRADE PATH block ("admitted, not bought (coins)").
+- Every SAFETY_REFUSED_8136 admission keeps its `safety=` finding with the check's own numbers (5,000 coins, latest per
+  coin); `RunnerCapture8017`'s funnel line carries `runnerSafety9081[mint +peak%: finding ; …]` for each runner a safety
+  refusal lost.
