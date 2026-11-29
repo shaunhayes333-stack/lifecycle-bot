@@ -1,0 +1,69 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.ExecTrace9087
+import com.lifecyclebot.engine.truth.HeardClock9075
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * V5.0.9087 — each live leg carries its own clock (decision -> call -> send -> confirmed), the price the decision used and
+ * its age, its route and its sends; the trade journal prints them on the trade's own row.
+ */
+class Aate9087ExecTraceTest {
+    private val x = ExecTrace9087
+    private val t0 = 1_800_000_000_000L
+    private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
+
+    @Test fun aSellLegFromItsTriggerToItsConfirmation() {
+        x.resetForTest9087()
+        try {
+            x.sellTrigger9087("MintS", "RAPID_CATASTROPHE_STOP", t0)
+            x.sellTrigger9087("MintS", "LATER_REASON", t0 + 2_000L)        // the earliest trigger stands
+            x.sellStart9087("MintS", "SYM", "RAPID_CATASTROPHE_STOP", 1.0, t0 - 3_000L, t0 + 900L)
+            x.sellStart9087("MintS", "SYM", "RETRY", 0.5, t0, t0 + 5_000L)  // a retry of the same exit is the same leg
+            x.onTx9087("MintS", "SELL", "SUBMIT_ATTEMPTED", "SENDER", t0 + 2_000L)
+            x.onTx9087("MintS", "SELL", "SUBMIT_ATTEMPTED", "JUPITER", t0 + 4_000L)
+            x.onTx9087("MintS", "SELL", "CONFIRMED", "JUPITER", t0 + 6_500L)
+            val leg = x.legFor9087("MintS", "SELL", t0 + 7_000L)!!
+            assertEquals("RAPID_CATASTROPHE_STOP", leg.reason)
+            assertEquals(2, leg.sends)
+            assertEquals("JUPITER", leg.route)
+            val cols = x.columns9087(leg, 0.62)
+            assertEquals(ExecTrace9087.COLUMNS_9087.size, cols.size)
+            // price, its age, heard->decision (none for a sell), decision->call, call->send, send->confirmed, total, fill vs decision
+            assertEquals(listOf("1.000000000000", "3900", "", "900", "1100", "4500", "6500", "-38.00", "JUPITER", "2", "RAPID_CATASTROPHE_STOP"), cols)
+            assertNull("a row far from the leg is not it", x.legFor9087("MintS", "SELL", t0 + 600_000L))
+            assertTrue(x.recentLines9087().first().startsWith("SELL SYM RAPID_CATASTROPHE_STOP: decided->call 0.9s call->send 1.1s send->confirmed 4.5s total 6.5s"))
+        } finally { x.resetForTest9087() }
+    }
+
+    @Test fun aBuyLegCarriesItsHeardAndDecisionTimes() {
+        x.resetForTest9087(); HeardClock9075.resetForTest9075()
+        try {
+            val m = "BuyLeg${"0".repeat(34)}"
+            HeardClock9075.heard9075(m, t0, "CREATE")
+            HeardClock9075.decided9075(m, t0 + 2_000L, 0L)
+            x.buyStart9087(m, "B", "MOONSHOT", 2.0, t0 + 2_500L, t0 + 3_000L)
+            x.onTx9087(m, "BUY", "SUBMIT_ATTEMPTED", "PUMPPORTAL", t0 + 3_400L)
+            x.onTx9087(m, "BUY", "CONFIRMED", "PUMPPORTAL", t0 + 4_400L)
+            val cols = x.columns9087(x.legFor9087(m, "BUY", t0 + 4_500L), 2.1)
+            assertEquals(listOf("2.000000000000", "500", "2000", "1000", "400", "1000", "2400", "5.00", "PUMPPORTAL", "1", "MOONSHOT"), cols)
+            assertEquals("an untraced row is blank", List(ExecTrace9087.COLUMNS_9087.size) { "" }, x.columns9087(null, 1.0))
+        } finally { x.resetForTest9087(); HeardClock9075.resetForTest9075() }
+    }
+
+    @Test fun wired() {
+        assertTrue(src("engine/truth/ExitTelemetryStamper6732.kt").contains("ExecTrace9087.sellTrigger9087(mint, reason, stamp.atMs)"))
+        assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs)"))
+        val ex = src("engine/Executor.kt")
+        assertTrue(ex.contains("ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
+        assertTrue(ex.contains("ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
+        val j = src("engine/TradeJournal.kt")
+        assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).joinToString(\",\")"))
+        assertTrue(j.contains(").plus(exec9087(e)).joinToString(\",\")"))
+        assertTrue(src("engine/TradePath9074.kt").contains("ExecTrace9087.recentLines9087()"))
+    }
+}

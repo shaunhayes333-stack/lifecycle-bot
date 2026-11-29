@@ -109,6 +109,14 @@ class TradeJournal(private val ctx: Context) {
     private fun isSellLike(side: String): Boolean =
         side.equals("SELL", ignoreCase = true) || side.equals("PARTIAL_SELL", ignoreCase = true)
 
+    /** V5.0.9087 — a live row's own execution clock and decision price (ExecTrace9087), blank when the leg was not traced. */
+    private fun exec9087(e: JournalEntry): List<String> = try {
+        val leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087? =
+            if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.legFor9087(e.mint, e.side, e.ts) else null
+        com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice)
+            .map { it.csvEscape() }
+    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087.size) { "" } }
+
     private fun isInvalidAccounting(e: JournalEntry): Boolean {
         if (!isSellLike(e.side)) return false
         // V5.0.3961 — JournalEntry→Trade validation must preserve the same
@@ -526,7 +534,7 @@ class TradeJournal(private val ctx: Context) {
                 "Proof State",
                 "Entry Price Source",
                 "Entry Pool"
-            ).joinToString(",")
+            ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).joinToString(",")   // V5.0.9087 — each trade's own clock
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -594,7 +602,7 @@ class TradeJournal(private val ctx: Context) {
                     e.proofState.csvEscape(),
                     e.entryPriceSource.csvEscape(),
                     e.entryPoolAddress.csvEscape()
-                ).joinToString(",")
+                ).plus(exec9087(e)).joinToString(",")
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

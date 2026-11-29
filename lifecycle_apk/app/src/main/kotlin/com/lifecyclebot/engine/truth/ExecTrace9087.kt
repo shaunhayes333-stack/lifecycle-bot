@@ -1,0 +1,164 @@
+package com.lifecyclebot.engine.truth
+
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * V5.0.9087 §EVERY_TRADE_CARRIES_ITS_OWN_CLOCK — owner, 29 Nov 21:02 (chat rule): "all buy and sell decisions must process
+ * rapidly so they match the bots decision timing and logic otherwise its always going to lose". And 20:52: analyse each
+ * trade, not grouped aggregates.
+ *
+ * The only execution timing the bot exported was aggregated by exit class (StopLatencyClasses6464, ExitStageTiming7876:
+ * 12:18 run, NORMAL_STOP broadcast->confirm avg 16.5 s max 66.7 s, TRAILING_STOP avg 13.1 s max 37.3 s, HARD_STOP 1.1 s,
+ * CATASTROPHIC 1.3 s; sellLatency8366 12.1 s), so no single trade in the journal could say where its seconds and its
+ * points went (28 Nov: five stops filled 20-28 points past their trigger, -0.085 SOL of the -0.046 SOL net). Each live leg
+ * now carries its own clock and prices from the moment the bot decided to the moment the chain confirmed it:
+ *   BUY   first lane decision (HeardClock9075) and the heard time -> the buy call -> first submission -> confirmation
+ *   SELL  the exit trigger (ExitTelemetryStamper6732) and its reason -> the sell call -> first submission -> confirmation
+ * with the price the decision used and how old that price was, the route, and how many submissions it took. Every trade
+ * journal row gets them as columns beside its fill price (so "fill vs decision" is per trade), the brief lists the last
+ * legs one by one, and the legs are kept in `exec_trace_9087.jsonl` across restarts. Measurement only.
+ */
+object ExecTrace9087 {
+    class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
+                  val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long) {
+        @Volatile var submitMs = 0L
+        @Volatile var confirmMs = 0L
+        @Volatile var route = ""
+        @Volatile var submits = 0
+        fun json(): String = JSONObject().apply {
+            put("side", side); put("mint", mint); put("sym", symbol); put("reason", reason.take(80)); put("callMs", callMs)
+            put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
+            put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
+        }.toString()
+    }
+
+    private const val KEEP_9087 = 3_000
+    private const val FILE_9087 = "exec_trace_9087.jsonl"
+    private const val LEG_MAX_MS_9087 = 10L * 60_000L
+    private val triggers = ConcurrentHashMap<String, Pair<Long, String>>()
+    private val open = ConcurrentHashMap<String, Leg9087>()   // "SIDE|mint"
+    private val done = java.util.ArrayDeque<Leg9087>()
+    private val loaded = AtomicBoolean(false)
+
+    private fun file9087(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9087) } } catch (_: Throwable) { null }
+
+    /** ExitTelemetryStamper6732.noteTrigger7807: the exit condition for [mint] was first actionable at [atMs] ([reason]). */
+    fun sellTrigger9087(mint: String, reason: String, atMs: Long) {
+        if (mint.isBlank() || atMs <= 0L) return
+        triggers.merge(mint, atMs to reason) { old, new -> if (new.first - old.first > LEG_MAX_MS_9087 || new.first < old.first) new else old }
+    }
+
+    /** Executor.liveSell: the sell call for [mint], deciding at [px] (written [pxAtMs]). */
+    fun sellStart9087(mint: String, symbol: String, reason: String, px: Double, pxAtMs: Long, nowMs: Long) {
+        if (mint.isBlank()) return
+        val key = "SELL|$mint"
+        val cur = open[key]
+        if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return   // a retry of the same exit
+        val trig = triggers.remove(mint)?.takeIf { nowMs - it.first in 0L..LEG_MAX_MS_9087 }
+        open[key] = Leg9087("SELL", mint, symbol, trig?.second ?: reason, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
+            decidedMs = trig?.first ?: nowMs, heardMs = 0L)
+    }
+
+    /** Executor.liveBuy: the buy call for [mint] at [px] (written [pxAtMs]); the decision and heard times from HeardClock9075. */
+    fun buyStart9087(mint: String, symbol: String, lane: String, px: Double, pxAtMs: Long, nowMs: Long) {
+        if (mint.isBlank()) return
+        val key = "BUY|$mint"
+        val cur = open[key]
+        if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return
+        val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
+        open[key] = Leg9087("BUY", mint, symbol, lane, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
+            decidedMs = t?.get(1) ?: 0L, heardMs = t?.get(0) ?: 0L)
+    }
+
+    /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
+    fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long) {
+        val leg = open["${side.uppercase()}|$mint"] ?: return
+        when (state) {
+            "SUBMIT_ATTEMPTED" -> { leg.submits++; if (leg.submitMs == 0L) leg.submitMs = nowMs; if (route.isNotBlank()) leg.route = route }
+            "CONFIRMED" -> {
+                if (leg.confirmMs != 0L) return
+                leg.confirmMs = nowMs
+                if (leg.route.isBlank()) leg.route = route
+                open.remove("${leg.side}|$mint", leg)
+                close9087(leg)
+            }
+        }
+    }
+
+    private fun close9087(leg: Leg9087) {
+        synchronized(done) { done.addLast(leg); while (done.size > KEEP_9087) done.removeFirst() }
+        try {
+            val f = file9087() ?: return
+            if (f.length() > 2_000_000L) {   // keep the newest half
+                val keep = f.readLines().takeLast(KEEP_9087 / 2)
+                f.writeText(keep.joinToString("\n", postfix = "\n"))
+            }
+            f.appendText(leg.json() + "\n")
+        } catch (_: Throwable) {}
+    }
+
+    private fun ensureLoaded9087() {
+        if (!loaded.compareAndSet(false, true)) return
+        try {
+            val f = file9087() ?: return
+            if (!f.isFile) return
+            val legs = f.readLines().takeLast(KEEP_9087).mapNotNull { l ->
+                try {
+                    val o = JSONObject(l)
+                    Leg9087(o.getString("side"), o.getString("mint"), o.optString("sym"), o.optString("reason"), o.getLong("callMs"),
+                        o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
+                        it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
+                        it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
+                    }
+                } catch (_: Throwable) { null }
+            }
+            synchronized(done) { legs.forEach { done.addFirst(it) }; while (done.size > KEEP_9087) done.removeFirst() }
+        } catch (_: Throwable) {}
+    }
+
+    /** TradeJournal: the leg of [mint]'s [side] whose confirmation lies nearest the journal row's [rowTs] (within 3 min). */
+    fun legFor9087(mint: String, side: String, rowTs: Long): Leg9087? {
+        ensureLoaded9087()
+        val s = if (side.uppercase().contains("SELL")) "SELL" else "BUY"
+        return synchronized(done) { done.filter { it.mint == mint && it.side == s && kotlin.math.abs(it.confirmMs - rowTs) <= 180_000L } }
+            .minByOrNull { kotlin.math.abs(it.confirmMs - rowTs) }
+    }
+
+    /** Pure: the journal columns of [leg] against the row's own [fillPx]. */
+    internal fun columns9087(leg: Leg9087?, fillPx: Double): List<String> {
+        if (leg == null) return List(COLUMNS_9087.size) { "" }
+        fun ms(a: Long, b: Long) = if (a > 0L && b > 0L && b >= a) (b - a).toString() else ""
+        val slip = if (leg.decisionPx > 0.0 && fillPx > 0.0) "%.2f".format(java.util.Locale.US, (fillPx / leg.decisionPx - 1.0) * 100.0) else ""
+        return listOf(
+            if (leg.decisionPx > 0.0) "%.12f".format(java.util.Locale.US, leg.decisionPx) else "",
+            if (leg.pxAgeMs >= 0L) leg.pxAgeMs.toString() else "",
+            ms(leg.heardMs, leg.decidedMs),
+            ms(leg.decidedMs, leg.callMs),
+            ms(leg.callMs, leg.submitMs),
+            ms(leg.submitMs, leg.confirmMs),
+            ms(leg.decidedMs, leg.confirmMs),
+            slip,
+            leg.route,
+            leg.submits.toString(),
+            leg.reason.replace(",", ";"),
+        )
+    }
+
+    val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
+        "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason")
+
+    /** Brief: the last [n] legs, one per line, newest first. */
+    fun recentLines9087(n: Int = 12): List<String> {
+        ensureLoaded9087()
+        fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
+        return synchronized(done) { done.toList() }.takeLast(n).reversed().map { l ->
+            "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
+                "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (l.pxAgeMs >= 0) "%.1fs".format(java.util.Locale.US, l.pxAgeMs / 1000.0) else "-"} " +
+                "route=${l.route.ifBlank { "-" }} sends=${l.submits}"
+        }
+    }
+
+    internal fun resetForTest9087() { triggers.clear(); open.clear(); synchronized(done) { done.clear() }; loaded.set(true) }
+}

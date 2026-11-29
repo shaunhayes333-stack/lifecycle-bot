@@ -74,6 +74,9 @@ object TradePath9074 {
             { com.lifecyclebot.engine.truth.RunnerModel8861.brief9074() },
         ).joinToString(" · ") { f -> try { f() } catch (_: Throwable) { "-" } }
         sb.append("               models: ").append(models).append('\n')
+        // V5.0.9087 — the last live legs, each with its own clock (decision -> call -> send -> confirmed) and price age
+        val legs9087 = try { com.lifecyclebot.engine.truth.ExecTrace9087.recentLines9087() } catch (_: Throwable) { emptyList() }
+        if (legs9087.isNotEmpty()) sb.append("               last live legs:\n").append(legs9087.joinToString("") { "                 $it\n" })
         if (RugcheckScore8399.silent9074(rc)) fixes += DiagnosisBrief8438.Fix8438(9_500.0, "FAULT",
             "RugCheck is not answering (${rc.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}=${it.value}" }}): " +
                 "it is a critical live proof, so every live buy waits on RUGCHECK_PENDING_OR_UNKNOWN until it expires -> the RugCheck API " +

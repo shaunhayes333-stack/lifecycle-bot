@@ -157,6 +157,9 @@ object HeardClock9075 {
     private val heardToFill9080 = Ring()
     private val fillUntimed9080 = AtomicLong(0L)
 
+    /** ExecTrace9087: [mint]'s heard time and first lane decision time, or null when the clock did not time it. */
+    fun timing9087(mint: String): LongArray? = timing9080[mint.trim()]?.copyOf()
+
     /** TradeVerifier.verifyBuy (landed): a live buy of [mint] filled at [atMs]. */
     fun filled9080(mint: String, atMs: Long) {
         val m = mint.trim()

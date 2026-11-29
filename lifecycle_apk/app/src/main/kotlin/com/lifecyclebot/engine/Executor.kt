@@ -18913,6 +18913,7 @@ class Executor(
         // locally with the normalized value.
         @Suppress("NAME_SHADOWING")
         val layerTag: String = LaneAlias.normalize(layerTag).ifBlank { layerTag }
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis()) } catch (_: Throwable) {}   // V5.0.9087
         val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
@@ -27824,6 +27825,7 @@ class Executor(
                          identity: TradeIdentity? = null,
                          receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null): SellResult {
         liveSellReservedPid7317.set(null)
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis()) } catch (_: Throwable) {}   // V5.0.9087
         val result = try {
             com.lifecyclebot.network.ExitHttpScope7314.run { liveSellInScope7314(ts, reason, wallet, walletSol, identity, receiptCapture8527) }
         } finally {

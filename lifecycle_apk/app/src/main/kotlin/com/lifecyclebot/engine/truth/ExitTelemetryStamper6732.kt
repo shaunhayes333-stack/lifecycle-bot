@@ -169,6 +169,7 @@ object ExitTelemetryStamper6732 {
                 PipelineHealthCollector.labelInc("EXIT_TRIGGER_RESTAMP_AWAITING_OUTCOME_IGNORED_7948")
                 return
             }
+            try { ExecTrace9087.sellTrigger9087(mint, reason, stamp.atMs) } catch (_: Throwable) {}   // V5.0.9087 — the trade's own clock
             triggers7807.merge(mint, stamp) { old, new ->
                 when {
                     now - old.atMs > TRIGGER_STAMP_MAX_AGE_MS_7807 -> new

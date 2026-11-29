@@ -5199,3 +5199,17 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 ## §242 — V5.0.9083: 9082 rebuilt
 - Kotlin refuses a type annotation on a destructuring declaration; `FilterLedger9078.readOf` types the pass pair in its
   own val and destructures it after. Nothing else changes.
+
+## §243 — V5.0.9087: every live trade carries its own clock
+- Owner chat rule (29 Nov 21:02): buy and sell decisions must process rapidly so the fills match the bot's decision
+  timing and logic; trading data is analysed trade by trade.
+- `ExecTrace9087`: each live leg —
+  BUY: first lane decision and heard time (`HeardClock9075.timing9087`) → `Executor.liveBuy` call → first submission →
+  confirmation; SELL: exit trigger (`ExitTelemetryStamper6732.noteTrigger7807`, earliest within 10 min) and its reason →
+  `Executor.liveSell` call → first submission → confirmation (`SignedTxLedger8085.transition`). Also the price the decision
+  used (`ts.lastPrice`) and its age (`ts.lastPriceUpdate`), the route and the number of submissions. Kept in
+  `exec_trace_9087.jsonl` (≤ 3,000 legs).
+- Trade journal CSV: 11 columns appended to every row — Decision Price (USD), Decision Price Age (ms), Heard->Decision,
+  Decision->Call, Call->Send, Send->Confirmed, Decision->Confirmed (ms), Fill vs Decision (%), Exec Route, Sends,
+  Decision Reason — joined to the leg whose confirmation is nearest the row (within 3 min). Blank when not traced.
+- Brief: "last live legs" under 0 TRADE PATH, one leg per line, newest first. Measurement only.
