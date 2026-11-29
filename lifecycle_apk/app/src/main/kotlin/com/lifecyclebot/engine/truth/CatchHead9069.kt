@@ -39,6 +39,14 @@ import java.util.concurrent.atomic.AtomicLong
  *    StopAuthority7887, the sweep floor and the lane hard cap). Hard safety, sellability, the LP rules, balance, the
  *    economics doors and LiveDiscipline8985's own live record of this kind still decide.
  * Nothing is hand-set but the target (the owner's regular trade zone starts at +25 %) and the stop ceiling.
+ *
+ * V5.0.9071 §NOT_FOR_LAUNCHES — the 9068 launch hours (12,114 launches in 10-second bars) grade "+25 % before -25 %" on
+ * pump.fun launches entered at the bot's 10 s delay at -3.4 % for every launch and -1.7 % for a model's best tenth: the
+ * moves are there but a launch is past +25 % before a 10 s fill, and its dips run past the stop. The hour research rows
+ * this head learns from price the entry at the decision, not the fill. Split, this head's own held-out picks were
+ * non-pump 77 picks, 88 % caught, +12.9 +/- 1.4 % and pump.fun 60 picks, 53 %, +0.6 +/- 3.0 %. So it learns, is graded
+ * and serves on coins that are not pump.fun launches ([launchMint9071]); launches are the launch-tape models' (wider
+ * exits, graded at the bot's own fill delay).
  */
 object CatchHead9069 {
     const val KIND_9069 = "CATCH_HEAD_9069"
@@ -95,6 +103,9 @@ object CatchHead9069 {
         if (e <= s) return null
         return line.substring(s, e) + "|" + t
     }
+
+    /** Pure (V5.0.9071): a pump.fun launch mint, the same test the tree vector's isPump column makes. */
+    internal fun launchMint9071(mint: String): Boolean = mint.trim().endsWith("pump")
 
     /** Pure: a research line can carry an hour path (cheap text test before any parse). */
     internal fun hourPathLine9069(line: String): Boolean = line.contains(HOUR_KEY) && line.contains(PATH_KEY)
@@ -210,7 +221,7 @@ object CatchHead9069 {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             val key = keyOf9069(line) ?: continue
             val p = paths[key] ?: continue
-            if (key in taken) continue
+            if (key in taken || launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
             if (lane.trim().uppercase() !in EdgeModel8537.LANES || !o.optDouble("mcap", Double.NaN).isFinite()) continue
@@ -265,7 +276,7 @@ object CatchHead9069 {
     fun evidence9069(ts: TokenState, lane: String, costPct: Double, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         maybeRun9069(nowMs)
         val p = policy ?: return null
-        if (lane.trim().uppercase() !in EdgeModel8537.LANES || !costPct.isFinite()) return null
+        if (lane.trim().uppercase() !in EdgeModel8537.LANES || !costPct.isFinite() || launchMint9071(ts.mint)) return null
         val score = p.model.predict(TreeRanker8737.vectorOf(EdgeModel8537.rawCosted9069(ts, lane, costPct, nowMs), ts.mint))
         if (!(score >= p.theta)) return null
         if (firstFlag.size > 5_000) firstFlag.entries.removeIf { nowMs - it.value > 2L * HOUR_MS_9069 }
@@ -299,7 +310,7 @@ object CatchHead9069 {
         val p = policy
         return "catchHead9069[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every coin ${p.base.line()}} cut=${"%.3f".format(java.util.Locale.US, p.theta)} ") +
             "live{flagged=${flagged.get()} shadow=${shadow.get()} lateRead=${late.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
-            "rule=hour research rows joined to their decision's features -> reached +${TARGET_PCT_9069.toInt()}% before the stop; stop and share chosen on " +
+            "rule=non-pump hour research rows joined to their decision's features -> reached +${TARGET_PCT_9069.toInt()}% before the stop; stop and share chosen on " +
             "the next 20% of coins, armed on the newest 20% only (n>=$MIN_TEST_PICKS_9069, mean-2SE>0, positive without its best); first flagged read per coin]"
     }
 }

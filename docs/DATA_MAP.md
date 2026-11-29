@@ -5023,3 +5023,16 @@ Owner, 29 Nov, on the unlocked-LP coins the 70 % rule refuses (LP_BLOCKED n464 +
 - Report: `rug9070{followed KEPT PULLED_50 PULLED_80 LOST_READ UNREAD open}` on the `LP state of paying-cell coins (§8725)`
   line. The LP rule is unchanged and nothing is bought.
 
+## §230 — V5.0.9071: the catch head is not for launches
+
+The 9068 launch hours (12,114 pump.fun launches in 10-second bars, 48 h) entered at the bot's 10 s delay grade
+"+25 % before -25 %" at -3.4 % for every launch and -1.7 % for a fitted model's best tenth; "+100 % before -30 %" and
+"+200 % before -35 %" pay (+11.5 +/- 2.7 % and +15.8..+20.6 % on the best tenth). The catch head's own held-out picks split:
+non-pump 77 picks 88 % caught +12.9 +/- 1.4 %, pump.fun 60 picks 53 % +0.6 +/- 3.0 % (labels priced at the decision, no
+fill delay).
+
+- `CatchHead9069.launchMint9071(mint)` (suffix `pump`, as the tree vector's isPump column): those rows are not joined
+  (`rowsOf9069`) and `evidence9069` returns null for them. The head learns, is graded and serves on non-pump coins.
+- Test fix: `Aate8949LaunchRunnersTest` pinned the single-line StopAuthority binding that 9069 split to name its source
+  (`LaunchSniper8748.ruleStopSource9069`); 9069 and 9070 failed CI on that pin only.
+

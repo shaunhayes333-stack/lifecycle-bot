@@ -89,16 +89,20 @@ class Aate9069CatchHeadTest {
     }
 
     @Test fun theDatasetJoinReadsOnlyMatchedDecisions() {
+        // superseded by V5.0.9071 — the joined coin is not a pump.fun launch (a launch's rows are skipped below)
         val research = sequenceOf(
-            "{\"t\":1800000000000,\"horizonMs\":3600000,\"mint\":\"Apump\",\"lane\":\"SHITCOIN\",\"cost\":3,\"gross\":40,\"peakPct\":60,\"minPct\":-3,\"reason\":\"NATIVE_READY\",\"path9013\":{\"dip\":-3,\"tPeakS\":300,\"gb5\":null}}",
+            "{\"t\":1800000002000,\"horizonMs\":3600000,\"mint\":\"Lpump\",\"lane\":\"SHITCOIN\",\"cost\":3,\"gross\":40,\"peakPct\":60,\"minPct\":-3,\"reason\":\"NATIVE_READY\",\"path9013\":{\"dip\":-3,\"tPeakS\":300,\"gb5\":null}}",
+            "{\"t\":1800000000000,\"horizonMs\":3600000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"cost\":3,\"gross\":40,\"peakPct\":60,\"minPct\":-3,\"reason\":\"NATIVE_READY\",\"path9013\":{\"dip\":-3,\"tPeakS\":300,\"gb5\":null}}",
             "{\"t\":1800000001000,\"horizonMs\":900000,\"mint\":\"Bpump\",\"lane\":\"SHITCOIN\",\"cost\":3,\"peakPct\":60,\"minPct\":-3}")
         val dataset = sequenceOf(
-            "{\"t\":1800000000000,\"horizonMs\":900000,\"mint\":\"Apump\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-12}",
-            "{\"t\":1800000000000,\"horizonMs\":300000,\"mint\":\"Apump\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-4}",
+            "{\"t\":1800000002000,\"horizonMs\":900000,\"mint\":\"Lpump\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-12}",
+            "{\"t\":1800000000000,\"horizonMs\":900000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-12}",
+            "{\"t\":1800000000000,\"horizonMs\":300000,\"mint\":\"Ameteora\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-4}",
             "{\"t\":1800000001000,\"horizonMs\":900000,\"mint\":\"Bpump\",\"lane\":\"SHITCOIN\",\"liq\":5000,\"mcap\":9000,\"age\":1.4,\"cost\":3,\"net\":-4}")
         val out = h.rowsOf9069(research, dataset, epochMs = 0L)
-        assertEquals("one decision, once", 1, out.size)
-        assertEquals("Apump", out[0].mint)
+        assertEquals("one decision, once; the launch is not the catch head's", 1, out.size)
+        assertEquals("Ameteora", out[0].mint)
+        assertTrue(h.launchMint9071("Lpump") && !h.launchMint9071("Ameteora"))
         assertEquals(TreeRanker8737.FEATURES.size, out[0].x.size)
         assertEquals(9000.0, out[0].x[TreeRanker8737.FEATURES.indexOf("mcap")], 1e-9)
         assertEquals("the 15-minute label is not the target", true, h.caught9069(out[0].p, 15.0))

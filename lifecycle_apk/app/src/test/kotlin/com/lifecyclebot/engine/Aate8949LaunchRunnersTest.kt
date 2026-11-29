@@ -35,7 +35,9 @@ class Aate8949LaunchRunnersTest {
         assertNull(LaunchSniper8748.ruleStop8949(Double.NaN, now, now))
         assertNull("no admitted fire", LaunchSniper8748.ruleStopMag8949("NoSuchMint", now))
         val stop = src("engine/cortex/StopAuthority7887.kt")
-        assertTrue(stop.contains("if (rule8949 != null && rule8949 > out + 1e-9) return com.lifecyclebot.engine.ExitThresholds8418.Binding8418(rule8949, \"LAUNCH_RULE_8949\")"))
+        // superseded by V5.0.9069 — the binding names which entry's graded stop answered (the launch rule's or the catch head's)
+        assertTrue(stop.contains("if (rule8949 != null && rule8949 > out + 1e-9) return com.lifecyclebot.engine.ExitThresholds8418.Binding8418(rule8949,"))
+        assertTrue(stop.contains("LaunchSniper8748.ruleStopSource9069(ts.mint) } catch (_: Throwable) { \"LAUNCH_RULE_8949\" }"))
         assertTrue("never tighter than the stop the position already had", stop.indexOf("rule8949 > out") > 0)
     }
 
