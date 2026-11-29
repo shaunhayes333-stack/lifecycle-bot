@@ -5147,3 +5147,17 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - `LanePocket8934` grades a coin by `laneExit9077.net` when present (else the doctrine grade, as before).
 - Report: `laneGrade9077[...]` — per lane, admitted vs refused (one decision per coin per side) on the lane's record horizon
   (the shortest of 1 h / 4 h / 24 h covering its hold): n, mean ± SE, median, win share.
+
+## §237 — V5.0.9078: the filter ledger
+- `FilterLedger9078`: from every lane-graded research row (`laneExit9077`) with a native verdict, per lane its passed coins
+  (NATIVE_READY) and per native rule its refused coins, one decision per coin (3,000 kept each). Reloaded from the research
+  file on the first row of a run (low-priority daemon thread, rows carrying laneExit9077 only).
+- A rule REFUSES_WINNERS on 100+ refused coins when they grade mean − SE > 0 and, in both halves of the record (split at
+  the refused coins' median decision time), positive and at or above the lane's passes in that half.
+- Such a rule stands down like a veto the Cortex audit retires — `SpecialistBrainBridge7542`'s native review and
+  `BotService`'s buy door (`doorRetires8105`) — only when `NativeLaneConstraints8521.mayAdapt8521` allows it (never safety,
+  rug, dev, sellability, liquidity, cap, age, data, lifecycle, lane scope) and no word of `NEVER_9078` (safety, LP, holder,
+  RugCheck …) is in it. FDG, admission, economics and the buy door still decide. A flagged rule that may not adapt is
+  reported for a re-tune (fix queue), not changed.
+- Report: `filterLedger9078[...]` per lane: passes, the four largest rules with halves vs the passes and STANDS_DOWN /
+  RE-TUNE; the brief's fix queue carries each flagged rule.

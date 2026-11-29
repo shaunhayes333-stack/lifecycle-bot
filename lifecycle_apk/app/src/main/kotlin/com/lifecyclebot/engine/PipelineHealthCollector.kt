@@ -1639,6 +1639,7 @@ object PipelineHealthCollector {
         sb.append("  Pyth (§8802): ").append(try { com.lifecyclebot.network.PythAuth8802.statusLine() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Retired markets (§8797): ").append(try { com.lifecyclebot.perps.RetiredMarkets8797.statusLine() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Print witness (§8750): ").append(try { com.lifecyclebot.engine.truth.PrintWitness8750.statusLine8750() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Filter ledger (§9078): ").append(try { com.lifecyclebot.engine.truth.FilterLedger9078.statusLine9078() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Lane grade (§9077): ").append(try { com.lifecyclebot.engine.truth.LaneGrade9077.statusLine9077() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Vault follow (§9076): ").append(try { com.lifecyclebot.engine.truth.VaultFollow9076.statusLine9076() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Quiet curve marks (§8750): ").append(try { com.lifecyclebot.engine.truth.QuietCurve8750.statusLine8750() } catch (_: Throwable) { "unavailable" }).append("\n")

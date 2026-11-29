@@ -283,6 +283,7 @@ object ResearchRows8877 {
         try { BasePocket8904.learnLine8904(safeLine) } catch (_: Throwable) {}   // V5.0.8904 — and the base pocket files its hour reads
         try { AgreementPocket8874.learnLine8929(safeLine) } catch (_: Throwable) {}   // V5.0.8929 — and the agreement pocket's research coin record
         try { LanePocket8934.learnLine8934(stamped9075) } catch (_: Throwable) {}   // V5.0.8934 — and every lane's own in-band cells (9077: with the lane grade)
+        try { FilterLedger9078.learn9078(stamped9075) } catch (_: Throwable) {}   // V5.0.9078 — and each native rule against its lane's passes
         io.execute {
             try {
                 val f = file8877() ?: return@execute

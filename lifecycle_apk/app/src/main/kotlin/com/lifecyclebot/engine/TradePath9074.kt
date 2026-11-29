@@ -73,6 +73,7 @@ object TradePath9074 {
             "RugCheck is not answering (${rc.entries.sortedByDescending { it.value }.joinToString(",") { "${it.key}=${it.value}" }}): " +
                 "it is a critical live proof, so every live buy waits on RUGCHECK_PENDING_OR_UNKNOWN until it expires -> the RugCheck API " +
                 "(429 = rate limited: the back-off 9074 waits it out; AUTH = it now needs a key; TRANSPORT = the phone cannot reach it)")
+        try { com.lifecyclebot.engine.truth.FilterLedger9078.fixes9078(fixes) } catch (_: Throwable) {}   // V5.0.9078
         if (admittedNotBought9074(steps)) fixes += DiagnosisBrief8438.Fix8438(8_000.0, "FAULT",
             "${steps["ADMIT"]} evidence coins admitted, none bought: the commonest stops after admission are ${stopsLine9074(why.filter { it.first.startsWith("FDG_BLOCK:") }, 3)}")
         return sb.toString()

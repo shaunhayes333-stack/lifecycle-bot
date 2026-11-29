@@ -555,7 +555,9 @@ object SpecialistBrainBridge7542 {
         for ((lane, o) in out.toList()) {
             if (o.eligible || !o.authoritative || !o.gradeable || !nativeRuleRetirable8048(o.reason)) continue
             val rule = "NATIVE_${DecisionReasons8031.rule8031(o.reason)}"
-            if (try { com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(rule, lane) } catch (_: Throwable) { false }) {
+            // V5.0.9078 — or the lane's own graded record (FilterLedger9078: the lane's exit, both halves, 100+ coins)
+            if ((try { com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(rule, lane) } catch (_: Throwable) { false }) ||
+                (try { com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, lane) } catch (_: Throwable) { false })) {
                 out[lane] = o.copy(eligible = true, reason = "NATIVE_VETO_RETIRED_8048:${o.reason.take(60)}")
                 try { PipelineHealthCollector.labelInc("NATIVE_VETO_RETIRED_8048_$lane") } catch (_: Throwable) {}
             }
