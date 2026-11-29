@@ -31,6 +31,9 @@ object PumpCurveKeys7269 {
     // V5.0.9105 — or the pump.fun program vouched for it (a suffix-less create_v2 coin, PumpMints9105)
     fun isPumpMint8658(mint: String): Boolean = mint.trim().let { it.endsWith("pump", ignoreCase = true) || PumpMints9105.known9105(it) }
 
+    /** V5.0.9107 — pure: does the address carry pump.fun's own vanity suffix (MarketKey9107 tells the two apart)? */
+    fun hasSuffix9107(mint: String): Boolean = mint.trim().endsWith("pump", ignoreCase = true)
+
     private val keys = ConcurrentHashMap<String, String>()
 
     fun remember(mint: String, bondingCurveKey: String) {

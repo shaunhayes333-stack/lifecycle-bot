@@ -5281,3 +5281,21 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   program-tape prints and the polled pool read. `SignalTape8828.emptyCurve9010` and `LaunchpadMigration8911.offCurve8912`
   are pure SOL-invariant tests with no mint.
 
+## §249 — V5.0.9107: every record says which market its coin trades in
+- Owner, 30 Nov 05:50: "the scanners watchlist cortex shadow traders absolutely everything in the meme trader now needs
+  recalibrating". Every learned number was measured on suffixed pump.fun coins on a SOL curve; no measured record of the
+  paired or suffix-less markets exists, so nothing is re-tuned by hand. The records are split so each market is measured.
+- `MarketKey9107.of9107(mint)`: PUMP_SOL, PUMP_SOL_NS (no suffix, known by the program), PUMP_PAIRED_USDC / _USDT / _COIN
+  / _ASSET / _UNKNOWN (by the coin's quote mint), OTHER. Stamped on every research row as `mkt9107`
+  (`ResearchRows8877.stamp9075`, before the lane grade and every row reader).
+- `LaneGrade9077`: each lane's admitted coins per market on the lane's own exit (`| mkt:<key> …`); a market the lane
+  loses in (n >= 20, mean + SE < 0) while another pays (n >= 10, mean > 0) joins the fix queue (MARKET).
+- `MarketCohort8701`: a paired coin's forward labels are filed under origin PUMP_PAIRED (`cohortOrigin9107`), so the paired
+  market is proven or not on its own labels; `origin8701` (pump.fun or not) is unchanged for its readers.
+- `QuoteTruth8952`: each coin's quote mint is saved (`paired_quotes_9107.txt`) and read back at start, so a held paired
+  coin's curve account is never read as lamports after a restart.
+- Pockets, paying cells, filter stand-downs and the Cortex stay shared across markets: the new markets trade on the
+  existing logic while their own record builds. Next: the SOL-curve constants (30 SOL start, 85 SOL to complete, curve
+  progress from SOL) in AdaptiveLearningEngine, BondingCurveTracker, MemeMeta7973 and 17 other files move to the token
+  side of the curve, which is the same for every quote asset.
+

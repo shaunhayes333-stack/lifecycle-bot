@@ -22,7 +22,16 @@ import java.util.concurrent.ConcurrentHashMap
 object MarketCohort8701 {
     private const val PREFIX_8701 = "ORIGIN8701_"
     private const val REFILE_MS_8701 = 15L * 60_000L
-    private val ORIGINS_8701 = listOf("PUMP", "OTHER")
+    private val ORIGINS_8701 = listOf("PUMP", "PUMP_PAIRED", "OTHER")
+
+    /**
+     * V5.0.9107 — the origin a coin's forward labels are FILED under: a pump.fun coin quoted in another asset (a Custom
+     * Pair) has its own books, so the paired market is proven or not on its own labels. [origin8701] (pump.fun or not)
+     * is unchanged for every reader that asks where a coin was minted.
+     */
+    fun cohortOrigin9107(mint: String): String =
+        if (origin8701(mint) == "PUMP" && (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint.trim()) } catch (_: Throwable) { false })) "PUMP_PAIRED"
+        else origin8701(mint)
     private val BANDS_8701 = listOf("POOL_LT5K", "POOL_5K_20K", "POOL_20K_100K", "POOL_GE100K", "POOL_UNREAD")
     private val lastFiled8701 = ConcurrentHashMap<String, Long>()
 
@@ -39,7 +48,7 @@ object MarketCohort8701 {
     }
 
     /** Pure: the forward-label cohort of a coin minted at [mint] with a pool of [liqUsd]. */
-    fun cohort8701(mint: String, liqUsd: Double): String = PREFIX_8701 + origin8701(mint) + "_" + poolBand8701(liqUsd)
+    fun cohort8701(mint: String, liqUsd: Double): String = PREFIX_8701 + cohortOrigin9107(mint) + "_" + poolBand8701(liqUsd)
 
     /**
      * V5.0.8717 §A_FRESH_LAUNCH_IS_ITS_OWN_COHORT — the 8712 edge dataset, one row per coin: under five minutes old with a
@@ -54,7 +63,7 @@ object MarketCohort8701 {
 
     /** Pure: the cohort of a coin [ageMin] minutes old (NaN / negative = unknown birth). */
     fun cohortAt8717(mint: String, liqUsd: Double, ageMin: Double): String =
-        if (ageMin.isFinite() && ageMin >= 0.0 && ageMin < FRESH_MIN_8717) PREFIX_8701 + origin8701(mint) + "_FRESH_" + poolBand8701(liqUsd)
+        if (ageMin.isFinite() && ageMin >= 0.0 && ageMin < FRESH_MIN_8717) PREFIX_8701 + cohortOrigin9107(mint) + "_FRESH_" + poolBand8701(liqUsd)
         else cohort8701(mint, liqUsd)
 
     private fun ageMin8717(ts: TokenState, nowMs: Long): Double =

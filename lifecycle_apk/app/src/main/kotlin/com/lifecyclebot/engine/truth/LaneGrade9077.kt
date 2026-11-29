@@ -80,7 +80,9 @@ object LaneGrade9077 {
 
     private val ungraded = ConcurrentHashMap<String, AtomicLong>()
     private val stamped = AtomicLong(0L)
-    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>(); val young = ArrayDeque<Double>(); val old = ArrayDeque<Double>(); val caps = LinkedHashMap<String, ArrayDeque<Double>>() }
+    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>(); val young = ArrayDeque<Double>(); val old = ArrayDeque<Double>(); val caps = LinkedHashMap<String, ArrayDeque<Double>>()
+        /** V5.0.9107 — the lane's admitted coins by market (MarketKey9107), on the lane's own exit. */
+        val mkts = LinkedHashMap<String, ArrayDeque<Double>>() }
     private val books = ConcurrentHashMap<String, Book>()
     private val seen = ConcurrentHashMap.newKeySet<String>()
     private const val KEEP_9077 = 2_000
@@ -120,6 +122,12 @@ object LaneGrade9077 {
                         val band = if (age < 1.0) b.young else b.old
                         band.addLast(g.net); while (band.size > KEEP_9077) band.removeFirst()
                     }
+                    // V5.0.9107 — every admitted coin by the market it trades in (the row's own stamp)
+                    val mkt = o.optString("mkt9107")
+                    if (admitted && mkt.isNotBlank()) {
+                        val q = b.mkts.getOrPut(mkt) { ArrayDeque() }
+                        q.addLast(g.net); while (q.size > KEEP_9077) q.removeFirst()
+                    }
                     // V5.0.9088 — an admitted pump.fun coin by its market cap at the decision
                     val mcap = if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN)
                     if (admitted && mcap.isFinite() && mcap > 0.0 && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) {
@@ -149,8 +157,10 @@ object LaneGrade9077 {
             val (a, r) = synchronized(b) { b.adm.toList() to b.ref.toList() }
             val (y, o) = synchronized(b) { b.young.toList() to b.old.toList() }
             val caps = synchronized(b) { CAP_BANDS_9088.mapNotNull { k -> b.caps[k]?.toList()?.let { k to it } } }
+            val mkts = synchronized(b) { b.mkts.map { it.key to it.value.toList() } }
             "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)} | launch<60s ${summary9077(y)} | launch60s+ ${summary9077(o)}" +
-                caps.joinToString("") { (k, v) -> " | cap$k ${summary9077(v)}" } + "}"
+                caps.joinToString("") { (k, v) -> " | cap$k ${summary9077(v)}" } +
+                mkts.joinToString("") { (k, v) -> " | mkt:$k ${summary9077(v)}" } + "}"
         }.ifBlank { "-" }
         return "laneGrade9077[rowsGraded=${stamped.get()} ungraded{${ungraded.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} $body " +
             "rule=each coin's first decision per lane, graded on the lane's own target/stop/trail/hold over its witnessed chain path, net of cost]"
@@ -196,6 +206,13 @@ object LaneGrade9077 {
                     "$lane's launches bought at cap $band lose on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(v)} while " +
                         caps.filter { it.key != band && it.value.size >= 10 && it.value.average() > 0.0 }.entries.joinToString(", ") { "cap${it.key} ${summary9077(it.value)}" } +
                         " -> that band's entries come in where one dump moves the curve past any exit")
+            // V5.0.9107 — a market the lane loses in on its own exit while it pays in another: the lane needs its own tuning there
+            val mkts = synchronized(b) { b.mkts.mapValues { it.value.toList() } }
+            for ((mkt, v) in mkts) if (bandLoses9088(v) && mkts.any { (k, w) -> k != mkt && w.size >= 10 && w.average() > 0.0 })
+                fixes += com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438(4_600.0, "MARKET",
+                    "$lane loses in market $mkt on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(v)} while " +
+                        mkts.filter { it.key != mkt && it.value.size >= 10 && it.value.average() > 0.0 }.entries.joinToString(", ") { "${it.key} ${summary9077(it.value)}" } +
+                        " -> re-tune the lane's entry and exit for that market from its own rows (mkt9107)")
             if (!lateEntriesLose9080(o)) continue
             fixes += com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438(5_000.0, "ENTRY",
                 "$lane's launch entries after 60 s lose on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(o)} vs under 60 s ${summary9077(y)} " +

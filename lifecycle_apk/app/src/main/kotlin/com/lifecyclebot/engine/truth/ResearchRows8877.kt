@@ -350,9 +350,12 @@ object ResearchRows8877 {
         witnessRows9075.computeIfAbsent(w) { AtomicLong(0L) }.incrementAndGet()
         val coins = witnessCoins9075.computeIfAbsent(w) { java.util.concurrent.ConcurrentHashMap.newKeySet<String>() }
         if (coins.size < 50_000) coins.add(o.optString("mint"))
-        if (o.has("witness9075") && o.has("verdict9075")) return line
-        return line.trimEnd().dropLast(1) + ",\"witness9075\":\"$w\",\"verdict9075\":" + org.json.JSONObject.quote(verdict9075(o)) + "}"
+        if (o.has("witness9075") && o.has("verdict9075")) return market9107(line)
+        return market9107(line.trimEnd().dropLast(1) + ",\"witness9075\":\"$w\",\"verdict9075\":" + org.json.JSONObject.quote(verdict9075(o)) + "}")
     }
+
+    /** V5.0.9107 — the coin's market on the row (MarketKey9107), before the lane grade and every record read it. */
+    private fun market9107(line: String): String = try { com.lifecyclebot.network.MarketKey9107.stamp9107(line) } catch (_: Exception) { line }
 
     /** Pure: rows and coins by witness, e.g. WITNESSED=120r/41c. */
     fun witnessLine9075(): String = listOf(WITNESSED_9075, SAMPLED_9075, UNPRICED_9075).joinToString(" ") {

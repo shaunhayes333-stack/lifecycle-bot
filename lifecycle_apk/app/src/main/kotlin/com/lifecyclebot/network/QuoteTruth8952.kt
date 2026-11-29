@@ -111,7 +111,61 @@ object QuoteTruth8952 {
     }
 
     /** CurveReserves7951 and every SOL-curve reader: [mint]'s curve is not quoted in SOL (the 30-SOL math does not apply). */
-    fun nonSol8952(mint: String): Boolean = nonSol.containsKey(mint.trim())
+    fun nonSol8952(mint: String): Boolean {
+        if (!loaded9107) loadSoon9107()
+        return nonSol.containsKey(mint.trim())
+    }
+
+    // ── V5.0.9107 — the pairs outlive a restart: a held paired coin's curve account must never be read as lamports while
+    //    the tape has not yet repeated its quote asset. Saved at most every two minutes, read once off the caller's thread. ──
+    private const val FILE_9107 = "paired_quotes_9107.txt"
+    private const val SAVE_EVERY_MS_9107 = 2L * 60_000L
+    @Volatile private var loaded9107 = false
+    private val loading9107 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val saving9107 = java.util.concurrent.atomic.AtomicBoolean(false)
+    @Volatile private var savedAt9107 = 0L
+    @Volatile private var dirty9107 = false
+
+    private fun file9107(): java.io.File? =
+        try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9107) } } catch (_: Throwable) { null }
+
+    /** Pure: one saved line ("base quote") into the two maps; a SOL quote or a malformed line is skipped. */
+    internal fun loadLine9107(line: String) {
+        val p = line.trim().split(' ')
+        if (p.size != 2 || p[0].length !in 32..44 || p[1].length !in 32..44) return
+        val kind = kind8952(p[1])
+        if (kind == SOL) return
+        quoteOf9105.putIfAbsent(p[0], p[1])
+        nonSol.putIfAbsent(p[0], kind)
+    }
+
+    private fun loadSoon9107() {
+        if (!loading9107.compareAndSet(false, true)) return
+        try {
+            Thread({
+                try { file9107()?.takeIf { it.isFile }?.forEachLine { loadLine9107(it) } } catch (_: Throwable) {} finally { loaded9107 = true }
+            }, "AATE-paired-quotes-9107").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        } catch (_: Throwable) { loaded9107 = true }
+    }
+
+    private fun saveSoon9107(nowMs: Long) {
+        dirty9107 = true
+        if (!loaded9107 || nowMs - savedAt9107 < SAVE_EVERY_MS_9107 || !saving9107.compareAndSet(false, true)) return
+        savedAt9107 = nowMs
+        try {
+            Thread({
+                try {
+                    val f = file9107()
+                    if (f != null && dirty9107) {
+                        dirty9107 = false
+                        val tmp = java.io.File(f.parentFile, f.name + ".tmp")
+                        tmp.writeText(quoteOf9105.entries.take(8_000).joinToString("\n") { "${it.key} ${it.value}" })
+                        if (!tmp.renameTo(f)) tmp.delete()
+                    }
+                } catch (_: Throwable) {} finally { saving9107.set(false) }
+            }, "AATE-paired-quotes-save-9107").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        } catch (_: Throwable) { saving9107.set(false) }
+    }
 
     /** CurveReserves7951: a SOL-curve write for a non-SOL curve was refused. */
     fun noteCurveRefused8952() { curveWritesRefused.incrementAndGet() }
@@ -154,7 +208,7 @@ object QuoteTruth8952 {
     fun noteQuoteMint9105(quoteMint: String, baseMint: String, rateSol: Double, decimalsKnown: Boolean, nowMs: Long = System.currentTimeMillis()) {
         if (quoteMint.isBlank() || baseMint.isBlank() || kind8952(quoteMint) == SOL) return
         if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
-        quoteOf9105[baseMint] = quoteMint
+        if (quoteOf9105.put(baseMint, quoteMint) != quoteMint) saveSoon9107(nowMs)
         if (byQuote9105.size >= 400 && !byQuote9105.containsKey(quoteMint)) return
         val q = byQuote9105.computeIfAbsent(quoteMint) { Quote9105() }
         if (q.coins.size < 2_000) q.coins.add(baseMint)
@@ -169,7 +223,7 @@ object QuoteTruth8952 {
     fun notePair9106(baseMint: String, quoteMint: String) {
         if (baseMint.isBlank() || quoteMint.isBlank() || kind8952(quoteMint) == SOL) return
         if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
-        quoteOf9105[baseMint.trim()] = quoteMint
+        if (quoteOf9105.put(baseMint.trim(), quoteMint) != quoteMint) saveSoon9107(System.currentTimeMillis())
     }
 
     private val lamportReadsConverted9106 = AtomicLong(0L)
@@ -220,5 +274,6 @@ object QuoteTruth8952 {
     internal fun resetForTest8952() {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
         byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L)
+        loaded9107 = true; loading9107.set(true); savedAt9107 = Long.MAX_VALUE / 2
     }
 }
