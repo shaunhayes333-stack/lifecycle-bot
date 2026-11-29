@@ -24,6 +24,7 @@ object QuoteTruth8952 {
     const val USDC = "USDC"
     const val PUMP = "PUMP"
     const val OTHER = "OTHER"
+    const val SPL_QUOTE = "SPL_QUOTE"
     private const val ZERO_KEY_8952 = "11111111111111111111111111111111"
     private const val QUOTE_FRESH_MS_8952 = 60_000L
     private const val CAP_8952 = 6_000
@@ -69,12 +70,21 @@ object QuoteTruth8952 {
     fun kind8952(quoteMint: String): String = when {
         quoteMint.isBlank() || quoteMint == ZERO_KEY_8952 || quoteMint == ChainLaunchFeed8179.WSOL_8179 -> SOL
         quoteMint == ChainLaunchFeed8179.USDC_8179 -> USDC
+        quoteMint == ChainLaunchFeed8179.USDT_8179 -> SPL_QUOTE
         PumpCurveKeys7269.isPumpMint8658(quoteMint) -> PUMP
         else -> OTHER
     }
 
     /** Pure: the decimals of a quote kind (USDC and pump.fun coins: 6), -1 when not known. */
     fun decimals8952(kind: String): Int = when (kind) { SOL -> 9; USDC, PUMP -> 6; else -> -1 }
+
+    /** A named SPL quote must have mint-account units before its raw amounts can be converted. */
+    internal fun mintDecimals9101(mint: String): Int? {
+        val authority = com.lifecyclebot.engine.truth.MintSupply8418
+        authority.of8418(mint)?.let { return it.decimals }
+        authority.wholeOrRequest8418(mint)
+        return null
+    }
 
     private val nonSol = ConcurrentHashMap<String, String>()            // base mint -> quote kind
     private val convertedPx = ConcurrentHashMap<String, Pair<Double, Long>>() // non-SOL base mint -> (SOL per token, at)

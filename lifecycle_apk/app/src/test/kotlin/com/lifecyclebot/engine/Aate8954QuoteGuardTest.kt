@@ -1,14 +1,19 @@
 package com.lifecyclebot.engine
 
-import org.junit.Assert.assertTrue
+import com.lifecyclebot.network.ChainLaunchFeed8179
+import com.lifecyclebot.network.QuoteTruth8952
+import org.junit.Assert.*
 import org.junit.Test
-import java.io.File
 
-/** V5.0.8954 — an unnamed quote (or a moved event layout) reads as before: it can never silence the SOL curve tape. */
 class Aate8954QuoteGuardTest {
-    @Test fun anUnnamedQuoteNeverDropsTheSolTape() {
-        val s = File("src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt").readText()
-        assertTrue(s.contains("if (kind == QuoteTruth8952.OTHER) { QuoteTruth8952.noteQuote8952(kind, priced = false); return base }"))
-        assertTrue(s.indexOf("if (kind == QuoteTruth8952.OTHER)") < s.indexOf("val dec = QuoteTruth8952.decimals8952(kind)"))
+    @Test fun legacySolEventStillDecodesWithoutAQuoteLookup() {
+        val b = ByteArray(129)
+        byteArrayOf(189.toByte(), 219.toByte(), 127, 211.toByte(), 78, 230.toByte(), 97, 238.toByte()).copyInto(b)
+        java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putLong(40, 1_000_000_000L).putLong(48, 2_000_000L)
+        val ev = ChainLaunchFeed8179.decodeTradeEvent8952(b) { error("legacy SOL requested FX") }!!
+        assertEquals(QuoteTruth8952.SOL, ev.quote8952)
+        assertEquals(1.0, ev.sol, 0.0)
+        assertEquals(2.0, ev.tokens, 0.0)
     }
 }

@@ -518,7 +518,7 @@ object TokenBirthHydrator7441 {
     private fun fetchTx8418(rpc: String, signature: String): JSONObject? {
         val body = JSONObject().put("jsonrpc", "2.0").put("id", "birth8418").put("method", "getTransaction")
             .put("params", JSONArray().put(signature).put(JSONObject().put("encoding", "jsonParsed")
-                .put("maxSupportedTransactionVersion", 0).put("commitment", "confirmed")))
+                .put("maxSupportedTransactionVersion", com.lifecyclebot.network.ChainLaunchFeed8179.MARKET_TX_VERSION_9101).put("commitment", "confirmed")))
         val req = Request.Builder().url(rpc).header("Content-Type", "application/json")
             .post(body.toString().toRequestBody("application/json".toMediaType())).build()
         if (!com.lifecyclebot.network.KeylessRpc8359.beforeCall8359(rpc)) { txMiss8717(rpc, "governor"); return null }

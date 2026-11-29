@@ -360,7 +360,7 @@ object HeliusCadence8361 {
 
     /** One parsed transaction, keyless-first; null when no rung answered. */
     fun transaction8361(http: OkHttpClient, sig: String, keylessOnly: Boolean, caller: String): JSONObject? {
-        val opts = JSONObject().put("encoding", "jsonParsed").put("maxSupportedTransactionVersion", 0).put("commitment", "confirmed")
+        val opts = JSONObject().put("encoding", "jsonParsed").put("maxSupportedTransactionVersion", com.lifecyclebot.network.ChainLaunchFeed8179.MARKET_TX_VERSION_9101).put("commitment", "confirmed")
         return postRoot8361(http, "getTransaction", JSONArray().put(sig).put(opts), keylessOnly, caller)?.optJSONObject("result")
     }
 

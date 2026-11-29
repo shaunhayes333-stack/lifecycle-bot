@@ -128,6 +128,8 @@ object ChainLaunchFeed8179 {
         val quoteMint8952: String = "",
     )
 
+    // Read-only parsed messages and log metadata support legacy, v0 and v1.
+    internal const val MARKET_TX_VERSION_9101 = 1
     const val WSOL_8179 = SolanaSwapEvidence8506.WSOL
     const val USDC_8179 = SolanaSwapEvidence8506.USDC
     const val USDT_8179 = SolanaSwapEvidence8506.USDT
@@ -427,7 +429,14 @@ object ChainLaunchFeed8179 {
      * coin has its quote-side amounts and reserves converted to SOL ([quoteSol8952]: SOL per whole quote unit, NaN when the
      * quote has no price now). An unpriced non-SOL curve returns null: its amounts are not SOL and are never read as SOL.
      */
-    fun decodeTradeEvent8179(b: ByteArray): TradeEvent8179? = decodeTradeEvent8952(b) { q -> QuoteTruth8952.quoteSolLive8952(q) }
+    fun decodeTradeEvent8179(b: ByteArray): TradeEvent8179? {
+        val now = System.currentTimeMillis()
+        return decodeTradeEvent8952(b) { q ->
+            val time = PumpSwapTape8307.eventMs8307(i64At8179(b, 89), now)
+            if (time <= 0L || now - time !in 0L..15_000L) Double.NaN
+            else PumpSwapTape8307.quoteRate9100(q, "", now)
+        }
+    }
 
     /** Pure core of [decodeTradeEvent8179] with the quote pricer given. */
     fun decodeTradeEvent8952(b: ByteArray, quoteSol8952: (String) -> Double): TradeEvent8179? {
@@ -457,21 +466,27 @@ object ChainLaunchFeed8179 {
             return base.copy(sol = tail.quoteAmount / 1e9, virtualSol = tail.virtualQuote / 1e9,
                 realSol = tail.realQuote / 1e9, quoteMint8952 = tail.quoteMint)
         }
-        // a quote this build cannot name (a whitelisted quote-control mint, or a tail whose layout moved) is not proof the
-        // event is non-SOL: it reads as before and is counted, so one layout change can never silence the SOL tape
-        if (kind == QuoteTruth8952.OTHER) { QuoteTruth8952.noteQuote8952(kind, priced = false); return base }
-        val dec = QuoteTruth8952.decimals8952(kind)
-        val pxSol = if (dec < 0) Double.NaN else try { quoteSol8952(tail.quoteMint) } catch (_: Throwable) { Double.NaN }
+        if (tail.quoteMint == mint || tail.quoteAmount <= 0.0 || tail.virtualQuote <= 0.0) return null
+        val spl = kind == QuoteTruth8952.OTHER || kind == QuoteTruth8952.SPL_QUOTE
+        val dec = when {
+            tail.quoteMint == USDT_8179 -> 6
+            spl -> QuoteTruth8952.mintDecimals9101(tail.quoteMint) ?: -1
+            else -> QuoteTruth8952.decimals8952(kind)
+        }
+        // Warm price and mint units concurrently. A later signed event can use both.
+        val rate = try { quoteSol8952(tail.quoteMint) } catch (_: Throwable) { Double.NaN }
+        val pxSol = if (dec in 0..18) rate else Double.NaN
+        val actualKind = if (spl && dec >= 0) QuoteTruth8952.SPL_QUOTE else kind
         val priced = pxSol.isFinite() && pxSol > 0.0
-        QuoteTruth8952.noteQuote8952(kind, priced)
+        QuoteTruth8952.noteQuote8952(actualKind, priced)
         val unit = Math.pow(10.0, dec.coerceAtLeast(0).toDouble())
         val out = if (!priced) null else base.copy(
             sol = tail.quoteAmount / unit * pxSol,
             virtualSol = tail.virtualQuote / unit * pxSol,
             realSol = tail.realQuote / unit * pxSol,
-            quote8952 = kind, quoteMint8952 = tail.quoteMint,
+            quote8952 = actualKind, quoteMint8952 = tail.quoteMint,
         )
-        QuoteTruth8952.noteNonSol8952(mint, kind, out?.let { it.virtualSol / it.virtualTokens } ?: Double.NaN)
+        QuoteTruth8952.noteNonSol8952(mint, actualKind, out?.let { it.virtualSol / it.virtualTokens } ?: Double.NaN)
         return out
     }
 
@@ -903,7 +918,7 @@ object ChainLaunchFeed8179 {
         fetches.incrementAndGet()
         val body = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
             .put("params", JSONArray().put(sig).put(JSONObject().put("encoding", "jsonParsed")
-                .put("maxSupportedTransactionVersion", 0).put("commitment", "confirmed"))).toString()
+                .put("maxSupportedTransactionVersion", MARKET_TX_VERSION_9101).put("commitment", "confirmed"))).toString()
         val text: String? = try {
             http.newCall(Request.Builder().url("https://mainnet.helius-rpc.com/?api-key=$key").post(body.toRequestBody(JSON_8179)).build())
                 .execute().use { resp ->

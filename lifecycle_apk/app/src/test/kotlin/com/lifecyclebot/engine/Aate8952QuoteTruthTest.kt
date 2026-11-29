@@ -81,10 +81,40 @@ class Aate8952QuoteTruthTest {
         assertEquals(QuoteTruth8952.SOL, QuoteTruth8952.kind8952(""))
         assertEquals(QuoteTruth8952.OTHER, QuoteTruth8952.kind8952(user))
         assertEquals(-1, QuoteTruth8952.decimals8952(QuoteTruth8952.OTHER))
-        val other = ChainLaunchFeed8179.decodeTradeEvent8952(event(1_000_000_000L, 1_000_000L, 31_000_000_000L, 775_000_000_000_000L, 0L, user, 1L, 1L, 0L)) { 1.0 }!!
-        assertEquals("an unnamed quote (or a moved layout) never silences the SOL tape", QuoteTruth8952.SOL, other.quote8952)
-        assertEquals(1.0, other.sol, 1e-12)
+        val other = ChainLaunchFeed8179.decodeTradeEvent8952(event(1_000_000_000L, 1_000_000L, 31_000_000_000L, 775_000_000_000_000L, 0L, user, 1L, 1L, 0L)) { 1.0 }
+        assertNull("a named SPL quote with unknown units cannot become a SOL trade", other)
         assertTrue(QuoteTruth8952.statusLine8952().contains("OTHER:unpriced=1"))
+    }
+
+    @Test fun groktimusSpcxCurveWaitsForItsOwnQuoteAndRecoversOnAFreshPrint() {
+        val spcx = "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"
+        val authority = com.lifecyclebot.engine.truth.MintSupply8418
+        // Confirmed v1 trade, slot 475449091, signature
+        // 3NoCQvgVfYwifsLJ82iDkcwSRA6n3KZnWbg7Py3edbZ7HwHrsJqMaubwc2g58EpKNUxt3MWQfu83FgvUu24Kk9c2
+        val raw = java.util.Base64.getDecoder().decode(
+            "vdt/007mYe6g6ajNhXcJlVQfk+KzsQnekTSzpUheLckN1tHb+nawrwAAAAAAAAAAZBsAHi8AAAAAIF8M3PIjiHYnzKjx2uzf" +
+            "8KpnYgSgW4X1P4kwUC8lUvJXZgxrAAAAAAAAAAAAAAAAhJ7tqHVdAQAAAAAAAAAAAIQG21zkXgAAAAAAAAAAAAAAAAAAAAAA" +
+            "AAAAAAAAAAAAAAAAAAAAAABfAAAAAAAAAFoBAAAAAAAAqaG0DuYCxrmsRd853tg9BO3K2D5MRM1BJpXtv7YMyC4eAAAAAAAA" +
+            "AG4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAHNlbGwAAAAAAAAAAAAAAAAAAAAAAIgTAAAA" +
+            "AAAArQAAAAAAAAAAAAAABoCe3L90JaszWF3JHL7s4XoW/hSwqj214uF5VCHvhYAujgAAAAAAANr4HQQAAAAACY+kAgAAAAAe" +
+            "AAAAAAAAAG4AAAAAAAAA468SAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        try {
+            authority.resetForTest8418()
+            assertNull(ChainLaunchFeed8179.decodeTradeEvent8952(raw) { 1.5 })
+            authority.accept8418(com.lifecyclebot.engine.truth.MintSupply8418.Supply8418(spcx,
+                java.math.BigInteger.TEN.pow(14), 6, 100L, 2000L,
+                com.lifecyclebot.engine.truth.MintSupply8418.Source8418.MINT_ACCOUNT), false)
+            assertNull(ChainLaunchFeed8179.decodeTradeEvent8952(raw) { Double.NaN })
+            val trade = ChainLaunchFeed8179.decodeTradeEvent8952(raw) { if (it == spcx) 1.5 else Double.NaN }!!
+            assertEquals(spcx, trade.quoteMint8952)
+            assertEquals("Bq8t7KDUF6iABDCywSLRWV9JU69TjT79qb5PLqe5pump", trade.mint)
+            assertFalse(trade.isBuy)
+            assertEquals(202366.786404, trade.tokens, 1e-9)
+            // Recorded amounts, with a fixed test FX of 1.5 SOL per SPCX.
+            assertEquals(0.036398 * 1.5, trade.sol, 1e-12)
+            assertEquals(69.073114 * 1.5, trade.virtualSol, 1e-12)
+            assertEquals(44.338953 * 1.5, trade.realSol, 1e-12)
+        } finally { authority.resetForTest8418(); QuoteTruth8952.resetForTest8952() }
     }
 
     @Test fun theCreateEventNamesTheQuoteAtBirth() {

@@ -127,18 +127,11 @@ object PumpSwapTape8307 {
         if (pair.quote == ChainLaunchFeed8179.WSOL_8179) return ev
         val ms = eventMs8307(ev.tsSec, nowMs)
         if (ms <= 0 || nowMs - ms !in 0L..15_000L) return null
-        val baseDecimals = mintDecimals9100(pair.base) ?: return null
+        val baseDecimals = QuoteTruth8952.mintDecimals9101(pair.base) ?: return null
         val stable = pair.quote == ChainLaunchFeed8179.USDC_8179 || pair.quote == ChainLaunchFeed8179.USDT_8179
-        val quoteDecimals = if (stable) 6 else mintDecimals9100(pair.quote) ?: return null
+        val quoteDecimals = if (stable) 6 else QuoteTruth8952.mintDecimals9101(pair.quote) ?: return null
         val rate = quoteRate9100(pair.quote, ev.pool, nowMs)
         return ev.inSol9100(baseDecimals, quoteDecimals, rate)
-    }
-
-    private fun mintDecimals9100(mint: String): Int? {
-        val authority = com.lifecyclebot.engine.truth.MintSupply8418
-        authority.of8418(mint)?.let { return it.decimals }
-        authority.wholeOrRequest8418(mint)
-        return null
     }
 
     internal fun quoteRate9100(quote: String, pool: String, nowMs: Long): Double {
@@ -148,16 +141,37 @@ object PumpSwapTape8307 {
         }
         val mark = com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(quote, 60_000L, nowMs)
         if (mark != null && mark.pool != pool) return mark.quoteSol / mark.baseTokens
+        val state = com.lifecyclebot.engine.truth.ConcentratedPrice8418.fresh8418(quote, 60_000L, nowMs)
+        if (state != null && state.pool.isNotBlank() && state.pool != pool) return state.solPerCoin
         if (mark == null) {
             if (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
                 val curvePrice = QuoteTruth8952.quoteSolLive8952(quote, nowMs)
                 if (curvePrice.isFinite() && curvePrice > 0.0) return curvePrice
             }
-            com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
+            requestQuoteMarket9101(quote, pool, nowMs)
         }
         return Double.NaN
     }
 
+
+    private val quoteRequests = java.util.LinkedHashMap<String, Long>()
+
+    /** Resolve the quote asset's own SOL market. The indexer supplies addresses, the pool read supplies price. */
+    private fun requestQuoteMarket9101(quote: String, excludedPool: String, now: Long) {
+        synchronized(quoteRequests) {
+            if (quoteRequests[quote]?.let { now - it in 0L until 5_000L } == true) return
+            quoteRequests[quote] = now
+            while (quoteRequests.size > 512) quoteRequests.remove(quoteRequests.keys.first())
+        }
+        val pools = DexPools8285.poolsOf8285(quote).filter {
+            it.mint == quote && it.quote == ChainLaunchFeed8179.WSOL_8179 &&
+                it.pairAddress != excludedPool && it.liquidityUsd > 0.0
+        }.sortedByDescending { it.liquidityUsd }.take(2).map { it.pairAddress }
+        if (pools.isEmpty()) {
+            com.lifecyclebot.engine.DexBatchLane8287.enqueue8287(quote)
+            com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
+        } else com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, pools)
+    }
 
     /** Pure: the PumpSwap swaps in one transaction's logs, each with the pool it executed on. */
     internal fun swapsInLogs8307(logs: List<String>, alreadyOwned: Boolean = false): List<PumpSwapEvent8191> {
