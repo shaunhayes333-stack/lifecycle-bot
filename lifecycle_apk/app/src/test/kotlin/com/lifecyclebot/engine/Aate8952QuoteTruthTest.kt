@@ -128,7 +128,8 @@ class Aate8952QuoteTruthTest {
 
     @Test fun theConsumersHonourTheQuote() {
         val cr = src("engine/truth/CurveReserves7951.kt")
-        assertTrue(cr.contains("if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }"))
+        // superseded by V5.0.9106 — a caller that converted the paired reserves to SOL may write them; an unconverted read is still refused
+        assertTrue(cr.contains("if (!converted9106 && com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }"))
         val tape = src("network/HeliusCurveTape8354.kt")
         assertTrue(tape.contains("val vSolIn8952 = if (ev.quote8952 == QuoteTruth8952.SOL) ev.virtualSol"))
         assertTrue(tape.contains("bad8952(\"EXEC_VS_RESERVES_\" + ev.quote8952)"))

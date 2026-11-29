@@ -497,7 +497,13 @@ object HeliusCurveTape8354 {
         // V5.0.8475 — the curve's reserves are written for EVERY decoded trade, before the care filter: they are the price,
         // real SOL and liquidity tick of that coin (bounded store, 60-min TTL). 8471 dropped 1,828 of 2,368 decoded prints
         // and their reserves with them, while the labeler lost 1,519 marks for want of a source.
-        try { com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens) } catch (_: Throwable) {}
+        // V5.0.9106 — a paired curve's event states its own virtual and real reserves, already valued in SOL at its quote
+        //    asset's chain rate: filed as the curve's reading (the 30-SOL arithmetic of a frame never runs on it)
+        try {
+            if (ev.quote8952 != QuoteTruth8952.SOL && ev.realSol.isFinite() && ev.realSol >= 0.0)
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol, converted9106 = true)
+            else com.lifecyclebot.engine.truth.CurveReserves7951.noteFrame7951(mint, ev.virtualSol, ev.virtualTokens)
+        } catch (_: Throwable) {}
         // V5.0.8859 — does this print start where the coin's last one ended? (the curve's own proof of a quiet stretch; measured)
         try {
             com.lifecyclebot.engine.truth.CurveContinuity8859.onFrame8859(mint, PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs),
@@ -524,6 +530,7 @@ object HeliusCurveTape8354 {
         replayPrecare8751(mint, nowMs)
         val key = com.lifecyclebot.engine.truth.LaunchEvidence8136.dedupKey8136(mint, sig, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens)
         if (!com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) { duplicates.incrementAndGet(); return false }
+        try { CurveFees9106.note9106(mint, ev.quote8952, ev.fees9106) } catch (_: Throwable) {}   // V5.0.9106 — the fee this trade states it paid
         kept.incrementAndGet()   // V5.0.8356 — a kept print is one that passed the dedup, not one that merely passed the filter
         // The mark (band entry, position mark, candles) and the detail (launch tape, candles) PumpFunWS's frame fires.
         val mcapSol = com.lifecyclebot.engine.truth.MintSupply8418.capSolOrZero8418(mint, priceSol)   // V5.0.8418 — verified supply x print; 0 = unknown (was x 1e9)
@@ -565,6 +572,7 @@ object HeliusCurveTape8354 {
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint)) continue
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
+            QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)   // V5.0.9106 — the coin's quote asset by its own mint, from birth
             try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.user, sig.trim(), nowMs) } catch (_: Throwable) {}
             // V5.0.9079 — the program tape's CreateEvent is the launch's birth, witnessed as directly as a PumpPortal create
             // frame (the 12:18 run: 556 PumpPortal creates in 88 min against ~10 tape births a minute; a coin born on the tape

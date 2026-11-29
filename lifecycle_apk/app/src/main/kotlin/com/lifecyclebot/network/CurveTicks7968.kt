@@ -258,6 +258,8 @@ object CurveTicks7968 {
         val mint = mintBySub[p.optInt("subscription", -1)] ?: return
         val data = p.optJSONObject("result")?.optJSONObject("value")?.optJSONArray("data") ?: return
         val bytes = try { java.util.Base64.getDecoder().decode(data.optString(0)) } catch (_: Throwable) { return }
+        // V5.0.9106 — a paired curve's account holds raw units of its own quote asset, not lamports
+        if (QuoteTruth8952.nonSol8952(mint)) { pairedTick9106(mint, bytes); return }
         val (px, mc) = decode7968(bytes) ?: return
         ticks.incrementAndGet()
         lastTickMs = System.currentTimeMillis()
@@ -289,8 +291,32 @@ object CurveTicks7968 {
         try { PipelineHealthCollector.labelInc("CURVE_TICK_7968") } catch (_: Throwable) {}
     }
 
+    private val pairedTicks9106 = AtomicLong(0)
+    private val pairedUnpriced9106 = AtomicLong(0)
+
+    /**
+     * V5.0.9106 — one account tick of a paired curve: its reserves valued in SOL at the quote asset's decimals and chain
+     * rate (QuoteTruth8952.lamportFactor9106), then the price tick and the reserve reading exactly as a SOL curve's. No
+     * tick at all while the quote asset has no rate; the program tape carries the trades.
+     */
+    private fun pairedTick9106(mint: String, bytes: ByteArray) {
+        val now = System.currentTimeMillis()
+        val f = QuoteTruth8952.lamportFactor9106(mint, now) ?: run { pairedUnpriced9106.incrementAndGet(); return }
+        val raw = decode7968(bytes) ?: return
+        val cur = decodeReserves8252(bytes) ?: return
+        val px = raw.first * f
+        if (!(px.isFinite() && px > 0.0)) return
+        ticks.incrementAndGet(); pairedTicks9106.incrementAndGet()
+        lastTickMs = now
+        try { onTick(mint, px, com.lifecyclebot.engine.truth.MintSupply8418.capSolOrZero8418(mint, px)) } catch (_: Throwable) {}
+        try {
+            com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, cur.vSol / 1e9 * f, cur.vTok / 1e6, cur.realSol / 1e9 * f, now, converted9106 = true)
+        } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.TradeTape8100.notePrice8169(mint, px, com.lifecyclebot.engine.truth.TradeTape8100.SRC_CURVE_8169) } catch (_: Throwable) {}
+    }
+
     fun statusLine7968(): String {
         val age = if (lastTickMs > 0L) "${(System.currentTimeMillis() - lastTickMs) / 1000}s" else "-"
-        return "open=$open held=${desired.size} subs=${subByMint.size} ticks=${ticks.get()} tradePrints8252=${tradePrints8252.get()} lastTick=$age connects=${connects.get()} failures=${failures.get()} subErrors8095=${subErrors8095.get()} lastError=$lastError8095 benched8102=${benched8102.get()}"
+        return "open=$open held=${desired.size} subs=${subByMint.size} ticks=${ticks.get()} tradePrints8252=${tradePrints8252.get()} lastTick=$age connects=${connects.get()} failures=${failures.get()} subErrors8095=${subErrors8095.get()} lastError=$lastError8095 benched8102=${benched8102.get()} pairedTicks9106=${pairedTicks9106.get()} pairedUnpriced9106=${pairedUnpriced9106.get()}"
     }
 }

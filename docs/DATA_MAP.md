@@ -5259,3 +5259,25 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Not in this build: the buy door's curve check, the held-position vault follower (GradTicks8018) and the curve reserve
   store (CurveReserves7951) still read SOL curves only; a paired coin still on its curve is taped and counted, not bought.
 
+## §248 — V5.0.9106: a paired curve is read in its own asset
+- A pump.fun curve account holds its reserves in raw units of its own quote asset; the account readers decoded them as
+  lamports. `QuoteTruth8952.lamportFactor9106(mint)`: 1.0 for a SOL curve; for a paired curve 10^(9 - the quote mint's
+  decimals) x its chain rate in SOL; null while that asset has no rate (the read is not used). Applied in
+  `ParallelMarkFanout7088.curvePrices7392` (price, reserves, curve-shape print) and `CurveTicks7968.pairedTick9106` (a held
+  coin's account ticks: price and reserves; trades come from the program tape).
+- `CurveReserves7951`: a paired curve's reserves already valued in SOL are its reading (`converted9106`): the program
+  event's own virtual / real quote amounts (HeliusCurveTape8354.onTradeEvent8354, ChainLaunchFeed8179,
+  ValidatorMarket8506) and the converted account reads. An unconverted read is refused as before. The buy door's curve
+  checks, the liquidity tick, the curve cap and the curve price then read it as any curve's. `realSolFor9106`: a paired
+  curve's depth at intake is its observed real reserves, never the 30-SOL invariant on its price.
+- `QuoteTruth8952.notePair9106`: the coin's quote asset by mint from its CreateEvent and from its migrated pool.
+- `PumpSwapPools8750`: the pool pump.fun's migration created is chain proof of graduation
+  (`TokenFacts.markGraduated(base, "PUMPSWAP_MIGRATED_POOL_9106")`, both readers), for every coin.
+- `CurveFees9106`: the fee each curve trade states in its own TradeEvent (fee_basis_points @161, creator_fee_basis_points
+  @209, cashback / buyback bps after the instruction name), per coin and counted by combination, SOL curves apart from
+  paired ones ("Curve fees as stated" in the report). pump.fun's fee page: a Custom Pair coin with Holder Rewards carries
+  a creator-set rate of 0.01-3 % in place of the 0.30 % creator fee. A record; the cost model still charges 1.25 %.
+- Still SOL-pool only: the held-position vault follower (GradTicks8018) — a held graduated paired coin is marked by its
+  program-tape prints and the polled pool read. `SignalTape8828.emptyCurve9010` and `LaunchpadMigration8911.offCurve8912`
+  are pure SOL-invariant tests with no mint.
+

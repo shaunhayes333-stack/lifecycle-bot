@@ -126,6 +126,8 @@ object ChainLaunchFeed8179 {
         val quote8952: String = QuoteTruth8952.SOL,
         /** V5.0.8952 — the quote mint the event named ("" for an event older than the quote-mint upgrade). */
         val quoteMint8952: String = "",
+        /** V5.0.9106 — the fees this trade's own event states (CurveFees9106); null when its bytes carry none. */
+        val fees9106: CurveFees9106.Stated9106? = null,
     )
 
     // Read-only parsed messages and log metadata support legacy, v0 and v1.
@@ -456,6 +458,7 @@ object ChainLaunchFeed8179 {
             virtualTokens = u64At8179(b, 105) / 1e6,
             realSol = if (hasReal) u64At8179(b, 113) / 1e9 else Double.NaN,
             realTokens = if (hasReal) u64At8179(b, 121) / 1e6 else Double.NaN,
+            fees9106 = CurveFees9106.stated9106(b),
         )
         val tail = QuoteTruth8952.tail8952(b) ?: return base.also { QuoteTruth8952.noteLayout8952(legacy = true) }
         QuoteTruth8952.noteLayout8952(legacy = false)
@@ -1030,7 +1033,8 @@ object ChainLaunchFeed8179 {
             )
             if (com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) tradeSwapsNew.incrementAndGet()
             if (ev.virtualSol > 0.0 && ev.virtualTokens > 0.0) {
-                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol)
+                com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(mint, ev.virtualSol, ev.virtualTokens, ev.realSol,
+                    converted9106 = ev.quote8952 != QuoteTruth8952.SOL)   // V5.0.9106 — a paired event's amounts are already SOL
                 tradeReserves.incrementAndGet()
             }
         } catch (_: Throwable) {}

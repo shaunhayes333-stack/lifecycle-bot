@@ -165,6 +165,37 @@ object QuoteTruth8952 {
         }
     }
 
+    /** V5.0.9106 — chain named [baseMint]'s quote asset (its CreateEvent, or the pool its migration created). */
+    fun notePair9106(baseMint: String, quoteMint: String) {
+        if (baseMint.isBlank() || quoteMint.isBlank() || kind8952(quoteMint) == SOL) return
+        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
+        quoteOf9105[baseMint.trim()] = quoteMint
+    }
+
+    private val lamportReadsConverted9106 = AtomicLong(0L)
+    private val lamportReadsUnpriced9106 = AtomicLong(0L)
+
+    /** Pure: what a quote amount read as lamports (raw / 1e9) is multiplied by to be SOL: 10^(9 - decimals) x SOL per whole unit. */
+    fun lamportFactorOf9106(decimals: Int, rateSol: Double): Double? =
+        if (decimals !in 0..18 || !(rateSol.isFinite() && rateSol > 0.0)) null else Math.pow(10.0, (9 - decimals).toDouble()) * rateSol
+
+    /**
+     * V5.0.9106 — a pump.fun curve ACCOUNT holds its reserves in raw units of its own quote asset; every account reader
+     * decoded them as lamports. The factor that turns such a lamport read of [mint]'s curve into SOL: 1.0 for a SOL curve,
+     * the quote asset's decimals and chain rate for a paired one, null when that asset has no rate now (the read is not used).
+     */
+    fun lamportFactor9106(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
+        val m = mint.trim()
+        if (!nonSol8952(m)) return 1.0
+        val q = quoteOf9105[m]
+        val stable = q == ChainLaunchFeed8179.USDC_8179 || q == ChainLaunchFeed8179.USDT_8179
+        val dec = if (q == null) null else if (stable) 6 else mintDecimals9101(q)
+        val f = if (q == null || dec == null) null
+            else lamportFactorOf9106(dec, try { PumpSwapTape8307.quoteRate9100(q, "", nowMs) } catch (_: Throwable) { Double.NaN })
+        (if (f == null) lamportReadsUnpriced9106 else lamportReadsConverted9106).incrementAndGet()
+        return f
+    }
+
     /** The quote mint a trade or swap of [baseMint] named (null: none heard, or SOL). */
     fun quoteMintOf9105(baseMint: String): String? = quoteOf9105[baseMint.trim()]
 
@@ -182,12 +213,12 @@ object QuoteTruth8952 {
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} nonSolMints=${nonSol.size} solCurveWritesRefused=${curveWritesRefused.get()} rule=a pump.fun curve is read in its own " +
+            "} nonSolMints=${nonSol.size} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} rule=a pump.fun curve is read in its own " +
             "quote: USDC via SOL/USD, a pump.fun quote coin via its own chain price; the 30-SOL curve math never runs on a non-SOL " +
             "curve; an unpriced quote is dropped, never read as SOL]"
 
     internal fun resetForTest8952() {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
-        byQuote9105.clear(); quoteOf9105.clear()
+        byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L)
     }
 }

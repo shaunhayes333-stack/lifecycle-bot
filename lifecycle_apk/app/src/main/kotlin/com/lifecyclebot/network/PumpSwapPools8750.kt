@@ -123,6 +123,9 @@ object PumpSwapPools8750 {
             try {
                 if (pumpMigratedPool9105(bytes, base)) {
                     PumpSwapTape8307.noteCanonical9105(base, pool, quote)
+                    QuoteTruth8952.notePair9106(base, quote)
+                    // V5.0.9106 — pump.fun's migration created this pool: the coin has graduated (chain proof, both readers)
+                    try { com.lifecyclebot.engine.truth.TokenFacts.markGraduated(base, "PUMPSWAP_MIGRATED_POOL_9106") } catch (_: Throwable) {}
                     // its curve was quoted in the same asset: the 30-SOL curve math never applies to this coin
                     if (quote != PoolBalanceSwap8734.WSOL_8734) QuoteTruth8952.noteNonSol8952(base, QuoteTruth8952.kind8952(quote), Double.NaN)
                 }

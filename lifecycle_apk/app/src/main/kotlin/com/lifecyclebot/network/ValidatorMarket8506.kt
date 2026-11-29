@@ -73,7 +73,7 @@ internal object ValidatorMarket8506 {
             val time = trade.timestampSec * 1000L
             if (time <= 0 || now - time !in 0L..15_000L || trade.sol <= 0 || trade.tokens <= 0) continue
             if (preview == null && trade.virtualSol > 0 && trade.virtualTokens > 0) com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(
-                trade.mint, trade.virtualSol, trade.virtualTokens, trade.realSol, time)
+                trade.mint, trade.virtualSol, trade.virtualTokens, trade.realSol, time, converted9106 = trade.quote8952 != QuoteTruth8952.SOL)
             prints.add(KineticFlow8506.Swap(trade.mint, "CURVE", sig, trade.user, trade.isBuy,
                 trade.sol, trade.tokens, time, slot, sourceTime = true) to TradeTape8100.VENUE_CURVE_8285)
         }

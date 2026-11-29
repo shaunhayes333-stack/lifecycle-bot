@@ -1644,6 +1644,7 @@ object PipelineHealthCollector {
         sb.append("  Vault follow (§9076): ").append(try { com.lifecyclebot.engine.truth.VaultFollow9076.statusLine9076() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Pump.fun coins by program (§9105): ").append(try { com.lifecyclebot.network.PumpMints9105.statusLine9105() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paired quote assets (§9105): ").append(try { com.lifecyclebot.network.QuoteTruth8952.pairedLine9105() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Curve fees as stated (§9106): ").append(try { com.lifecyclebot.network.CurveFees9106.statusLine9106() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paired pool depth (§9105): ").append(try { com.lifecyclebot.engine.truth.OnChainDepth8038.line9105() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Quiet curve marks (§8750): ").append(try { com.lifecyclebot.engine.truth.QuietCurve8750.statusLine8750() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Launch sniper (§8748): ").append(try { com.lifecyclebot.engine.truth.LaunchSniper8748.statusLine8748() } catch (_: Throwable) { "unavailable" }).append("\n")

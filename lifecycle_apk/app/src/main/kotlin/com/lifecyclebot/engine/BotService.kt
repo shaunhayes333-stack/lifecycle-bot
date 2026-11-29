@@ -26014,7 +26014,10 @@ if (hotExitHandledSweep) {
                 val capUsd8165 = com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, pxSol8165) * solUsd8165   // V5.0.8418 — verified supply x print; NaN = unknown (was x 1e9)
                 // A non-pump launch obtains its depth from the actual venue, never the pump.fun invariant.
                 val liqUsd8165 = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint))
-                    com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint, com.lifecyclebot.engine.truth.CurveReserves7951.curveDepthUsdFromPrice8418(pxSol8165, solUsd8165) ?: 0.0)
+                    com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint,
+                        // V5.0.9106 — a paired curve's depth is its observed real quote reserves (its invariant is not the 30-SOL one)
+                        if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) com.lifecyclebot.engine.truth.CurveReserves7951.realSolFor9106(mint, pxSol8165) * solUsd8165
+                        else com.lifecyclebot.engine.truth.CurveReserves7951.curveDepthUsdFromPrice8418(pxSol8165, solUsd8165) ?: 0.0)
                 else Double.NaN
                 admitProtectedMemeIntake(
                     mint = mint,
@@ -26117,7 +26120,7 @@ if (hotExitHandledSweep) {
         val capSol = com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, priceSol).takeIf { it.isFinite() } ?: return   // V5.0.8418 — verified supply x price; the frame's own 1e9 cap (mcapSol=$mcapSol) is not evidence
         val bornAt = FreshLaunchIntake8303.createBirthMs8303(mint) ?: return  // V5.0.8303 — any witnessed create frame, not only one with reserves
         val meta = com.lifecyclebot.engine.truth.PumpBandEntry8118.claim8118(mint, capSol * solUsd, System.currentTimeMillis() - bornAt) ?: return
-        val liqUsd = com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint, com.lifecyclebot.engine.truth.CurveReserves7951.realSolFromPrice8418(priceSol) * solUsd)   // V5.0.8418 — curve invariant on the price, not on a cap; derived, so marked
+        val liqUsd = com.lifecyclebot.engine.truth.LiquidityTruth8037.capDerived8418(mint, com.lifecyclebot.engine.truth.CurveReserves7951.realSolFor9106(mint, priceSol) * solUsd)   // V5.0.9106 (a paired curve: observed reserves) / V5.0.8418 — curve invariant on the price, not on a cap; derived, so marked
         try { PipelineHealthCollector.labelInc("PUMP_BAND_ENTRY_8118") } catch (_: Throwable) {}
         val admitted = admitProtectedMemeIntake(
             mint = mint, symbol = meta.symbol, name = meta.name, source = "PUMP_PORTAL_WS",

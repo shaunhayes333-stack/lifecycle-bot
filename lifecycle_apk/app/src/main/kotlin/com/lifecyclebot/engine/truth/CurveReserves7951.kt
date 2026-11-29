@@ -70,11 +70,14 @@ object CurveReserves7951 {
     }
 
     /** The RPC curve read: virtual and real reserves, in SOL and whole tokens. */
-    fun noteAccount7951(mint: String, virtualSol: Double, virtualTokens: Double, realSol: Double, atMs: Long = System.currentTimeMillis()) {
+    fun noteAccount7951(mint: String, virtualSol: Double, virtualTokens: Double, realSol: Double, atMs: Long = System.currentTimeMillis(),
+                        /** V5.0.9106 — a paired curve's reserves already valued in SOL at its quote asset's chain rate. */
+                        converted9106: Boolean = false) {
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         if (!virtualSol.isFinite() || virtualSol <= 0.0) return
         if (!realSol.isFinite() || realSol < 0.0) return
-        if (put(mint, virtualSol, virtualTokens, realSol, atMs, true) == null) return
+        if (put(mint, virtualSol, virtualTokens, realSol, atMs, true, converted9106) == null) return
+        if (converted9106) pairedWrites9106.incrementAndGet()
         try { LiquidityTruth8037.onCurveObserved8346(mint, realSol, fromAccount = true, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the curve read writes the tick
     }
 
@@ -150,11 +153,23 @@ object CurveReserves7951 {
     fun accepts8418(newAtMs: Long, storedAtMs: Long, newAccount: Boolean, storedAccount: Boolean): Boolean =
         newAtMs > storedAtMs || (newAtMs == storedAtMs && newAccount && !storedAccount)
 
-    private fun put(mint: String, vSol: Double, vTok: Double, real: Double, atMs: Long, accountObserved: Boolean): AcceptedObservation8385? {
+    private val pairedWrites9106 = AtomicLong(0)
+
+    /**
+     * V5.0.9106 — the real SOL value in [mint]'s active curve for a price of [priceSol]: a SOL curve's own invariant
+     * ([realSolFromPrice8418]); a paired curve's observed real quote reserves in SOL (its invariant is not the 30-SOL one).
+     */
+    fun realSolFor9106(mint: String, priceSol: Double, nowMs: Long = System.currentTimeMillis()): Double =
+        if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint.trim())) realSolIfActive8046(mint, nowMs) ?: 0.0
+        else realSolFromPrice8418(priceSol)
+
+    private fun put(mint: String, vSol: Double, vTok: Double, real: Double, atMs: Long, accountObserved: Boolean, converted9106: Boolean = false): AcceptedObservation8385? {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m) || atMs <= 0L) return null
         // V5.0.8952 — a curve quoted in USDC or another pump.fun coin is not a 30-SOL curve: its reserves are not lamports
-        if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }
+        // V5.0.9106 — unless the caller converted them (an event's own quote amounts, or an account read through
+        //    QuoteTruth8952.lamportFactor9106)
+        if (!converted9106 && com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }
         if (rows.size >= MAX_MINTS && !rows.containsKey(m)) trim(atMs)
         val r = rows.computeIfAbsent(m) { Row(vSol, vTok, real, 0L, accountObserved) }
         val accepted = synchronized(r) {
@@ -329,7 +344,7 @@ object CurveReserves7951 {
     /** True when this mint's curve reserves have been observed. */
     fun known7951(mint: String): Boolean = PumpCurveKeys7269.isPumpMint8658(mint) && rows.containsKey(mint.trim())
 
-    fun statusLine7951(): String = "curveReserves7951 mints=${rows.size} notes=${notes.get()} liqServed=${liquidityServed.get()}"
+    fun statusLine7951(): String = "curveReserves7951 mints=${rows.size} notes=${notes.get()} liqServed=${liquidityServed.get()} pairedWrites9106=${pairedWrites9106.get()}"
 
-    internal fun resetForTest7951() { rows.clear(); notes.set(0); liquidityServed.set(0) }
+    internal fun resetForTest7951() { rows.clear(); notes.set(0); liquidityServed.set(0); pairedWrites9106.set(0) }
 }
