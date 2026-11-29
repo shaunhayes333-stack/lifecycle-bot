@@ -5195,3 +5195,7 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 ## §241 — V5.0.9082: 9081 rebuilt
 - 9081's release build failed on one type inference in `FilterLedger9078.readOf` (an empty pass list against an
   `ArrayList` pair); the pair is now typed `Pair<List<Long>, List<Double>>`. Nothing else changes.
+
+## §242 — V5.0.9083: 9082 rebuilt
+- Kotlin refuses a type annotation on a destructuring declaration; `FilterLedger9078.readOf` types the pass pair in its
+  own val and destructures it after. Nothing else changes.
