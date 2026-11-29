@@ -27,6 +27,23 @@ class Aate9091PocketTimingTest {
         assertFalse(proven.any { it.conds == liquidity || it.conds == exhaustion })
     }
 
+    @Test fun aFreshUnprovenNativeSetupGetsOneDiscoveryPlaceAcrossResearchPicks() {
+        fun research(setup: List<String>, at: Long) = PocketHunt8961.formingResearch(
+            PocketHunt8961.Observation(setup.toSet(), at), 200_000, 200_001)
+        val forming = research(base, 200_000)
+        assertEquals(PocketHunt8961.Match.FORMING_RESEARCH, forming)
+        assertEquals(PocketHunt8961.Match.NONE, research(base, 1))
+        assertEquals(PocketHunt8961.Match.NONE, research(exhaustion, 200_000))
+        assertEquals(PocketHunt8961.Match.NONE, research(listOf("stage=BASE_START", "setup=NO_TRIGGER"), 200_000))
+        val cold = mapOf("a" to forming, "b" to forming)
+        assertEquals(listOf("a"), PocketHunt8961.deliveryPicks(listOf("a","b"), emptyList(), cold, emptySet(), 4))
+        assertEquals(listOf("b"), PocketHunt8961.recoveryPicks(listOf("a","b"), cold, setOf("a"), cold.keys))
+        val ranks = mapOf("a" to forming, "b" to forming, "broad" to PocketHunt8961.Match.MATCHED,
+            "proven" to PocketHunt8961.Match.FORMING_SETUP)
+        assertEquals(listOf("proven", "a", "broad", "b"), PocketHunt8961.prioritize(
+            listOf("broad", "a", "b", "proven"), ranks, 3))
+    }
+
     @Test fun aFormingPocketGetsAFreshReadBeforeItsNativeTriggerFires() {
         val pending = setOf("stage=BASE_START", "setup=NO_TRIGGER")
         val watch = PocketHunt8961.match(base, pending, 1000, 1001)

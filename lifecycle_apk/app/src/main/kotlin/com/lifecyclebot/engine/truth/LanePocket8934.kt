@@ -550,13 +550,16 @@ object LanePocket8934 {
     fun huntMatch8961(lane: String, mint: String, liq: Double, mcap: Double, observedAtMs: Long,
                       nowMs: Long): PocketHunt8961.Match {
         ensureLoaded()
-        val cells = proven[lane.trim().uppercase()].orEmpty()
-        if (!ready || cells.isEmpty()) return PocketHunt8961.Match.NONE
+        val laneKey = lane.trim().uppercase()
+        val decision = huntDecisions8961["$laneKey|$mint"]
+        val research = PocketHunt8961.formingResearch(decision, observedAtMs, nowMs)
+        val cells = proven[laneKey].orEmpty()
+        if (!ready || cells.isEmpty()) return research
         val sweep = features8934(mint, "NA", "NA", Double.NaN, Double.NaN,
             liq.takeIf { it > 0.0 } ?: Double.NaN, mcap.takeIf { it > 0.0 } ?: Double.NaN).toSet()
-        val observed = PocketHunt8961.withDecision(sweep, huntDecisions8961["${lane.trim().uppercase()}|$mint"], nowMs)
+        val observed = PocketHunt8961.withDecision(sweep, decision, nowMs)
         return cells.map { PocketHunt8961.match(it.conds, observed, observedAtMs, nowMs) }
-            .maxByOrNull { it.ordinal } ?: PocketHunt8961.Match.NONE
+            .maxByOrNull { it.ordinal }?.let { maxOf(it, research) } ?: research
     }
 
     fun statusLine8934(): String {

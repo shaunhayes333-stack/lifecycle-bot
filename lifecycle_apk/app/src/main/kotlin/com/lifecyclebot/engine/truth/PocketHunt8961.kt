@@ -2,7 +2,7 @@ package com.lifecyclebot.engine.truth
 
 /** Discovery priority only. Missing features nominate a read, never prove membership or grant a buy. */
 object PocketHunt8961 {
-    enum class Match { NONE, NEEDS_READ, MATCHED, FORMING_WATCH, TIMED_SETUP, FORMING_SETUP }
+    enum class Match { NONE, NEEDS_READ, FORMING_RESEARCH, MATCHED, FORMING_WATCH, TIMED_SETUP, FORMING_SETUP }
 
     data class Observation(val features: Set<String>, val observedAtMs: Long)
 
@@ -27,6 +27,13 @@ object PocketHunt8961 {
         if (stage.substringAfter('=').isBlank() || stage.substringAfter('=') in unresolved ||
             setup.substringAfter('=').isBlank() || setup.substringAfter('=') in unresolved) return null
         return listOf(stage, setup)
+    }
+
+    /** Research priority for a fresh native trigger, including lanes with no published pocket yet. */
+    internal fun formingResearch(decision: Observation?, sweepAt: Long, now: Long): Match {
+        if (decision == null || !fresh(sweepAt, now) || !fresh(decision.observedAtMs, now)) return Match.NONE
+        val pair = timingPair(decision.features) ?: return Match.NONE
+        return if ("stage=BASE_START" in pair || "stage=MID_ACCUMULATION" in pair) Match.FORMING_RESEARCH else Match.NONE
     }
 
     internal fun applicable(conditions: List<String>, observed: Set<String>): Boolean =
@@ -55,21 +62,25 @@ object PocketHunt8961 {
     }
 
     /** A bounded share for the lane's pockets; retain ordinary discovery and its stable rank. */
-    fun prioritize(order: List<String>, matches: Map<String, Match>, budget: Int = 4): List<String> {
-        val preferred = order.filter { matches[it] == Match.FORMING_SETUP } +
+    private fun preferredPicks(order: List<String>, matches: Map<String, Match>, budget: Int): List<String> {
+        val timed = order.filter { matches[it] == Match.FORMING_SETUP } +
             order.filter { matches[it] == Match.TIMED_SETUP } +
-            order.filter { matches[it] == Match.FORMING_WATCH } +
+            order.filter { matches[it] == Match.FORMING_WATCH }
+        val research = order.firstOrNull { matches[it] == Match.FORMING_RESEARCH }
+        val preferred = timed + listOfNotNull(research) +
             order.filter { matches[it] == Match.MATCHED } + order.filter { matches[it] == Match.NEEDS_READ }
-        val chosen = preferred.take(budget.coerceAtLeast(0)).toSet()
-        return preferred.filter { it in chosen } + order.filterNot { it in chosen }
+        return preferred.take(budget.coerceAtLeast(0))
+    }
+
+    fun prioritize(order: List<String>, matches: Map<String, Match>, budget: Int = 4): List<String> {
+        val preferred = preferredPicks(order, matches, budget)
+        return preferred + order.filterNot { it in preferred }
     }
 
     /** Reads may precede a mandate decision; they never put a failing row into the executable candidate list. */
     fun recoveryPicks(order: List<String>, matches: Map<String, Match>, eligible: Set<String>,
                       missing: Set<String>, budget: Int = 4): List<String> =
-        prioritize(order, matches).asSequence().filter {
-            it !in eligible && it in missing && matches[it] != null && matches[it] != Match.NONE
-        }.distinct().take(budget.coerceAtLeast(0)).toList()
+        preferredPicks(order.filter { it !in eligible && it in missing }.distinct(), matches, budget)
 
     /** A shared read budget rotates across lane books, so the first profile cannot consume every sweep. */
     fun recoveryBudget(byLane: Map<String, List<String>>, turn: Int, budget: Int = 4): List<String> {
@@ -86,9 +97,7 @@ object PocketHunt8961 {
     fun deliveryPicks(order: List<String>, ordinary: List<String>, matches: Map<String, Match>,
                       back: Set<String>, limit: Int, budget: Int = 4): List<String> {
         if (limit <= 0) return emptyList()
-        val preferred = prioritize(order, matches).filter {
-            it !in back && matches[it] != null && matches[it] != Match.NONE
-        }.take(minOf(limit, budget.coerceAtLeast(0)))
+        val preferred = preferredPicks(order.filterNot { it in back }, matches, minOf(limit, budget))
         return (preferred + ordinary).distinct().take(limit)
     }
 
