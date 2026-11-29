@@ -5161,3 +5161,16 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   reported for a re-tune (fix queue), not changed.
 - Report: `filterLedger9078[...]` per lane: passes, the four largest rules with halves vs the passes and STANDS_DOWN /
   RE-TUNE; the brief's fix queue carries each flagged rule.
+
+## §238 — V5.0.9079: discovery on activity, and the decision nudge
+- Owner acceptance: heard-to-decision inside 5 s (p90), measured by `heardToDecision9075`.
+- `HeliusCurveTape8354.creates8840`: the program tape's pump.fun CreateEvent is a witnessed birth
+  (`AdmissionBirth8144.noteCreateFrame8144(mint, received)`), so a tape-born launch has an exact age (it read
+  NATIVE_AGE_UNOBSERVED_DEFER in every lane until a hydrator walked its history) and starts the heard clock.
+- `LaunchPrints8942.early9079`: a pump.fun launch's 3rd live print within 30 s of its first runs the full pipeline (an
+  unwatched one through `promoteHotLaunchNow7921`'s protected intake, `LAUNCH_PRINTS_8942`, key `mint|8942|3`); at most 40 a
+  minute, over budget it waits for the 20th print. This is the activity path for creates the PumpPortal cap throttle
+  drops or never sends. `launchPrints8942[... early9079{read, overBudget}]`.
+- `HeardClock9075.nudge9079`: a coin still undecided 5–30 s after it was heard is run through the fast lane once
+  (`HEARD_NUDGE_9079`, key `mint|9079`), at most 10 a sweep; `nudged9079` on the acceptance line.
+- An armed launch-age fire (`LAUNCH_AGE_9073`) already brings in an unwatched mint through `dispatchArmed9054`.

@@ -41,12 +41,44 @@ object LaunchPrints8942 {
     /** Pure: is a milestone at [eventMs] for a launch first printed at [firstMs] inside the window? */
     internal fun inWindow8942(firstMs: Long, eventMs: Long): Boolean = eventMs - firstMs in 0L..WINDOW_MS_8942
 
+    // ── V5.0.9079 §A_LAUNCH_IS_HEARD_AT_ITS_THIRD_PRINT — owner, 29 Nov 17:44: "trade timing to decision has to come down
+    //    inside 5 seconds. that is the only acceptance." The 12:18 launch-hour export: of 2,471 launches that went 2x, 942
+    //    were never decided, and 284 of those printed under 25 SOL at their first print with a median 15 prints in their
+    //    first 60 s — the tape saw them, discovery did not (PumpPortal creates only, and its cap throttle). A launch whose
+    //    3rd live print lands within [EARLY_WINDOW_MS_9079] of its first is run through the pipeline then (an unwatched one
+    //    through the protected intake, every gate standing): activity, not the create's cap, brings it in. At most
+    //    [EARLY_PER_MIN_9079] a minute (the fast lane's own semaphore still bounds the work); over budget it waits for its
+    //    20th print as before. ──
+    const val EARLY_N_9079 = 3
+    internal const val EARLY_WINDOW_MS_9079 = 30_000L
+    internal const val EARLY_PER_MIN_9079 = 40
+    private val earlyAt9079 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+    private val early9079 = AtomicLong(0L)
+    private val earlyOverBudget9079 = AtomicLong(0L)
+
+    /** Pure: is the [n]th print at [eventMs] of a launch first printed at [firstMs] its early read? */
+    internal fun early9079(n: Int, firstMs: Long, eventMs: Long): Boolean = n == EARLY_N_9079 && eventMs - firstMs in 0L..EARLY_WINDOW_MS_9079
+
+    private fun earlyBudget9079(nowMs: Long): Boolean {
+        while (true) { val h = earlyAt9079.peekFirst() ?: break; if (nowMs - h > 60_000L) earlyAt9079.pollFirst() else break }
+        if (earlyAt9079.size >= EARLY_PER_MIN_9079) return false
+        earlyAt9079.addLast(nowMs); return true
+    }
+
     /** TradeTape8100.launchEvidence8750: one witnessed, live-timed print of [mint] at [eventMs]. */
     fun onPrint8942(mint: String, eventMs: Long) {
         if (!mint.trim().endsWith("pump", ignoreCase = true) || eventMs <= 0L) return
         if (counts.size > MAX_TRACKED_8942) counts.entries.removeIf { eventMs - it.value.firstMs > WINDOW_MS_8942 }
         val c = counts.computeIfAbsent(mint) { Count8942(eventMs) }
         val n = synchronized(c) { c.n += 1; c.n }
+        if (early9079(n, c.firstMs, eventMs)) {
+            if (earlyBudget9079(System.currentTimeMillis())) {
+                early9079.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("LAUNCH_PRINTS_9079_EARLY") } catch (_: Throwable) {}
+                try { listener8942?.invoke(mint, n) } catch (_: Throwable) {}
+            } else earlyOverBudget9079.incrementAndGet()
+            return
+        }
         if (!milestone8942(n)) return
         if (!inWindow8942(c.firstMs, eventMs)) { late.incrementAndGet(); return }
         fired.computeIfAbsent(n) { AtomicLong(0L) }.incrementAndGet()
@@ -62,9 +94,9 @@ object LaunchPrints8942 {
     fun noteAdmitted8945() { admitted8945.incrementAndGet() }
 
     fun statusLine8942(): String =
-        "launchPrints8942[tracked=${counts.size} fired{${MILESTONES_8942.joinToString(",") { "$it=${fired[it]?.get() ?: 0}" }}} " +
+        "launchPrints8942[tracked=${counts.size} early9079{read=${early9079.get()} overBudget=${earlyOverBudget9079.get()} at=$EARLY_N_9079 prints in ${EARLY_WINDOW_MS_9079 / 1000}s} fired{${MILESTONES_8942.joinToString(",") { "$it=${fired[it]?.get() ?: 0}" }}} " +
             "late=${late.get()} notWatched=${notWatched.get()} intakeAdmitted8945=${admitted8945.get()} rule=a pump.fun launch is run through the full pipeline at its 20th, 40th " +
             "and 80th witnessed print within 15 min of its first (the 20th-print entry paid best on the launch paths); no gate bypassed]"
 
-    internal fun resetForTest8942() { counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
+    internal fun resetForTest8942() { earlyAt9079.clear(); early9079.set(0L); earlyOverBudget9079.set(0L); counts.clear(); fired.clear(); late.set(0L); notWatched.set(0L); admitted8945.set(0L); listener8942 = null }
 }

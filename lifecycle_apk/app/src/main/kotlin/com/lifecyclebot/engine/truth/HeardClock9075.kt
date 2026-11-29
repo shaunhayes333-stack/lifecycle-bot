@@ -67,14 +67,32 @@ object HeardClock9075 {
         synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
     }
 
+    // V5.0.9079 — a coin past the target and still undecided is run through the pipeline once more (BotService wires this to
+    //    the fast lane, its own key per coin): at most [NUDGES_PER_SWEEP_9079] a sweep, only while it is under 30 s old.
+    @Volatile var nudge9079: ((String) -> Unit)? = null
+    private val nudged9079 = ConcurrentHashMap.newKeySet<String>()
+    private val nudges9079 = AtomicLong(0L)
+    private const val NUDGES_PER_SWEEP_9079 = 10
+
+    /** Pure: is a coin heard [ageMs] ago due its one nudge? */
+    internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in TARGET_MS_9075..30_000L
+
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {
         val last = lastSweep.get()
         if (!force && nowMs - last < SWEEP_EVERY_MS_9075) return
         if (!lastSweep.compareAndSet(last, nowMs)) return
-        for ((m, h) in open) if (nowMs - h.atMs >= EXPIRE_MS_9075 && open.remove(m, h)) {
-            resolved[m] = nowMs; neverN.incrementAndGet(); add9075(h.src, NEVER_9075)
+        var nudges = 0
+        val listener = nudge9079
+        for ((m, h) in open) {
+            val age = nowMs - h.atMs
+            if (age >= EXPIRE_MS_9075 && open.remove(m, h)) { resolved[m] = nowMs; neverN.incrementAndGet(); add9075(h.src, NEVER_9075); continue }
+            if (listener != null && nudges < NUDGES_PER_SWEEP_9079 && nudgeDue9079(age) && nudged9079.add(m)) {
+                nudges++; nudges9079.incrementAndGet()
+                try { listener(m) } catch (_: Throwable) {}
+            }
         }
+        if (nudged9079.size > 20_000) nudged9079.clear()
         if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
     }
 
@@ -123,12 +141,13 @@ object HeardClock9075 {
         val all = figures9075(s.values.flatMap { it.first }, s.values.flatMap { it.second })
         val per = s.entries.filter { it.value.first.isNotEmpty() || it.value.second.isNotEmpty() }
             .joinToString(" ") { (k, v) -> "$k{${figures9075(v.first, v.second)} heard=${heardN[k]?.get() ?: 0}}" }
-        return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()}} " +
+        return "heardToDecision9075{ALL $all · ${per.ifBlank { "-" }} open=${open.size} overflow=${overflow.get()} nudged9079=${nudges9079.get()}} " +
             "target=p90<=5s rule=from the first create frame, live print or watchlist entry to the first lane decision, per coin; " +
             "undecided ${EXPIRE_MS_9075 / 60_000} min after = never"
     }
 
     internal fun resetForTest9075() {
+        nudged9079.clear(); nudges9079.set(0L); nudge9079 = null
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }
 }

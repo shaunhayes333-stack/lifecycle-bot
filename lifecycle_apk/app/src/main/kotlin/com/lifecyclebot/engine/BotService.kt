@@ -11003,10 +11003,16 @@ class BotService : Service() {
             else if (status.running) {
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteNotWatched8942()
                 // once, at the 20th print: a launch the intake refuses then is not asked again at 40 / 80
-                if (n != 20) return@listener8942
+                // superseded by V5.0.9079 — and first at its 3rd print inside 30 s (LaunchPrints8942.early9079)
+                if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942
                 val (sym8945, name8945) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
                 scope.launch(Dispatchers.IO) { promoteHotLaunchNow7921(mint, sym8945, name8945, streamGeneration, source8945 = "LAUNCH_PRINTS_8942", onceKey8945 = "$mint|8942|$n") }
             }
+        }
+        // V5.0.9079 — a coin heard 5 s ago and still undecided by every lane runs its full pipeline once more (HeardClock9075)
+        com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { mint ->
+            if (status.running && status.tokens.containsKey(mint))
+                fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079")
         }
         // V5.0.8948 — a proven coin's data wait is answered by a direct request: its own full pipeline pass now (the
         // safety refresh it queued runs uncached in that pass), keyed per 20 s slot; every gate stands

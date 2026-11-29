@@ -21,7 +21,8 @@ class Aate8942LaunchPrintsTest {
         val calls = ArrayList<Pair<String, Int>>()
         LaunchPrints8942.listener8942 = { m, n -> calls += m to n }
         for (i in 1..85) LaunchPrints8942.onPrint8942(pump, 1_000_000L + i * 1_000L)
-        assertEquals(listOf(pump to 20, pump to 40, pump to 80), calls)
+        // superseded by V5.0.9079 — the 3rd print inside 30 s is read first (LaunchPrints8942.early9079)
+        assertEquals(listOf(pump to 3, pump to 20, pump to 40, pump to 80), calls)
         calls.clear()
         // another launch whose 20th print comes after 15 minutes: not re-read
         val slow = "So1owLaunchMint1111111111111111111111111pump"

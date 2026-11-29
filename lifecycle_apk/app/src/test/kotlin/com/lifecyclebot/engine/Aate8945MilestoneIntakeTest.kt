@@ -17,7 +17,8 @@ class Aate8945MilestoneIntakeTest {
 
     @Test fun anUnwatchedTwentiethPrintGoesThroughTheProtectedIntakeOnce() {
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("if (n != 20) return@listener8942"))
+        // superseded by V5.0.9079 — the early read at the 3rd print goes through the same intake
+        assertTrue(bot.contains("if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942"))
         assertTrue(bot.contains("promoteHotLaunchNow7921(mint, sym8945, name8945, streamGeneration, source8945 = \"LAUNCH_PRINTS_8942\", onceKey8945 = \"\$mint|8942|\$n\")"))
         assertTrue("the same protected intake", bot.contains("                    source = source8945,\n                    marketCapUsd = capUsd8165,"))
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945)"))
