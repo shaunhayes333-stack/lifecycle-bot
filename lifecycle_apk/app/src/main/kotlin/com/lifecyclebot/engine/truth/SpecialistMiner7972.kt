@@ -221,6 +221,8 @@ object SpecialistMiner7972 {
             put("live", if (try { meta.live7973(ts.mint, nowMs) || meta.koth7973(ts.mint, nowMs) } catch (_: Throwable) { false }) "Y" else "N")
             // V5.0.7979 — mayhem-mode coin: lets the labels find the GOOD mayhem combinations.
             put("mh", if (try { com.lifecyclebot.engine.MayhemMode7943.isMayhem7979(ts) } catch (_: Throwable) { false }) "Y" else "N")
+            // V5.0.9110 — the market the coin trades in (MarketKey9107): a specialist proven on SOL-curve coins is not one for paired coins
+            put("mkt", try { com.lifecyclebot.network.MarketKey9107.of9107(ts.mint) } catch (_: Throwable) { "NA" })
         } catch (_: Throwable) {}
         return out
     }

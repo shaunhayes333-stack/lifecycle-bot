@@ -60,8 +60,9 @@ class Aate9078FilterLedgerTest {
 
     @Test fun wired() {
         assertTrue(src("engine/truth/ResearchRows8877.kt").contains("FilterLedger9078.learn9078(stamped9075)"))
-        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, lane)"))
-        assertTrue(src("engine/BotService.kt").contains("com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l)"))
+        // superseded by V5.0.9110 — both sites ask on the coin's own market
+        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, lane, mint9110 = ts.mint)"))
+        assertTrue(src("engine/BotService.kt").contains("com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l, mint9110 = mint)"))
         assertTrue(src("engine/TradePath9074.kt").contains("FilterLedger9078.fixes9078(fixes)"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("FilterLedger9078.statusLine9078()"))
     }

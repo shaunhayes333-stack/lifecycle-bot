@@ -1,0 +1,63 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.FilterLedger9078
+import com.lifecyclebot.engine.truth.LanePocket8934
+import com.lifecyclebot.network.QuoteTruth8952
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+
+/**
+ * V5.0.9110 — a filter stand-down, a pocket and a specialist proven on SOL-curve coins do not speak for paired coins: each
+ * market is read on its own book.
+ */
+class Aate9110MarketBooksTest {
+    private val f = FilterLedger9078
+    private val t0 = 1_800_000_000_000L
+    private val PAIRED = "Book9110paired aaaaaaaaaaaaaaaaaaaaaaaaaapump".replace(" ", "a")
+    private val SOL_COIN = "Book9110solaaaaaaaaaaaaaaaaaaaaaaaaaaaaapump"
+    private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
+    private fun row(i: Int, admitted: Boolean, reason: String, net: Double, mkt: String) =
+        "{\"t\":${t0 + i * 60_000L},\"horizonMs\":3600000,\"mint\":\"M$i$reason$mkt\",\"lane\":\"EXPRESS\",\"admitted\":$admitted,\"reason\":\"$reason\"," +
+            "\"laneExit9077\":{\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"x\"},\"mkt9107\":\"$mkt\"}"
+
+    @Before fun fresh() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }
+    @After fun back() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }
+
+    @Test fun aStandDownIsReadOnTheCoinsOwnMarket() {
+        assertEquals("EXPRESS", f.book9110("EXPRESS", "PUMP_SOL"))
+        assertEquals("EXPRESS", f.book9110("EXPRESS", ""))
+        assertEquals("EXPRESS~PAIRED", f.book9110("EXPRESS", "PUMP_PAIRED_ASSET"))
+        for (i in 0 until 120) {
+            f.learn9078(row(i, false, "NATIVE_NO_CONTINUATION", if (i % 3 == 0) -10.0 else 15.0, "PUMP_SOL"), load = false)
+            if (i % 2 == 0) f.learn9078(row(i, true, "NATIVE_READY", if (i % 4 == 0) -12.0 else 10.0, "PUMP_SOL"), load = false)
+        }
+        assertTrue(f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0, mint9110 = SOL_COIN))
+        QuoteTruth8952.noteNonSol8952(PAIRED, QuoteTruth8952.OTHER, Double.NaN, t0)
+        assertFalse("the SOL record does not stand the rule down for a paired coin",
+            f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0, mint9110 = PAIRED))
+        // the paired market's own record, once it exists, decides for it
+        for (i in 0 until 120) {
+            f.learn9078(row(i, false, "NATIVE_NO_CONTINUATION", if (i % 3 == 0) -10.0 else 15.0, "PUMP_PAIRED_ASSET"), load = false)
+            if (i % 2 == 0) f.learn9078(row(i, true, "NATIVE_READY", if (i % 4 == 0) -12.0 else 10.0, "PUMP_PAIRED_ASSET"), load = false)
+        }
+        assertTrue(f.refusesWinners9078("NATIVE_NO_CONTINUATION", "EXPRESS", t0 + 1_000_000L, mint9110 = PAIRED))
+        assertTrue(f.statusLine9078().contains("EXPRESS~PAIRED{"))
+    }
+
+    @Test fun aPairedCoinsPocketsAreItsOwn() {
+        assertEquals("origin=PUMP", LanePocket8934.features8934(SOL_COIN, "", "", Double.NaN, Double.NaN, Double.NaN, Double.NaN).first())
+        QuoteTruth8952.noteNonSol8952(PAIRED, QuoteTruth8952.OTHER, Double.NaN, t0)
+        assertEquals("origin=PUMP_PAIRED", LanePocket8934.features8934(PAIRED, "", "", Double.NaN, Double.NaN, Double.NaN, Double.NaN).first())
+    }
+
+    @Test fun wired() {
+        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("FilterLedger9078.refusesWinners9078(rule, lane, mint9110 = ts.mint)"))
+        assertTrue(src("engine/BotService.kt").contains("FilterLedger9078.refusesWinners9078(rule, l, mint9110 = mint)"))
+        assertTrue(src("engine/truth/SpecialistMiner7972.kt").contains("put(\"mkt\", try { com.lifecyclebot.network.MarketKey9107.of9107(ts.mint) }"))
+    }
+}

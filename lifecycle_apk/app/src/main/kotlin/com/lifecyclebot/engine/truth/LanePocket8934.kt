@@ -109,7 +109,7 @@ object LanePocket8934 {
     /** Pure: the seven features of a decision, as the research row records them (each feature word held once, 8945). */
     internal fun features8934(mint: String, stage: String, setup: String, v3: Double, pred: Double, liq: Double, mcap: Double,
                               ageMin: Double = Double.NaN, buyers60: Double = Double.NaN): List<String> = (listOf(
-        "origin=" + MarketCohort8701.origin8701(mint),
+        "origin=" + MarketCohort8701.cohortOrigin9107(mint),   // V5.0.9110 — a paired coin's pockets are its own (PUMP_PAIRED)
         "stage=" + stage.ifBlank { "NA" },
         "setup=" + setup.ifBlank { "NA" },
         "v3=" + bucket(v3, doubleArrayOf(15.0, 23.0, 35.0), arrayOf("<15", "15-23", "23-35", "35+")),

@@ -56,6 +56,14 @@ object FilterLedger9078 {
         } catch (_: Throwable) {}
     }
 
+    /**
+     * V5.0.9107 / 9110 — the book a coin's row is kept in: its lane, or "<lane>~PAIRED" for a pump.fun coin quoted in another
+     * asset (MarketKey9107). A rule that refuses a lane's winners on SOL-curve coins says nothing yet about paired ones; each
+     * stands down on its own record only.
+     */
+    internal fun book9110(lane: String, market: String): String =
+        if (com.lifecyclebot.network.MarketKey9107.paired9107(market)) "$lane~PAIRED" else lane
+
     /** ResearchRows8877.note8877: one row with its lane grade. A native lane's pass or one rule's refusal, once per coin. */
     fun learn9078(line: String, load: Boolean = true) {
         if (load) ensureLoaded9078()
@@ -63,7 +71,7 @@ object FilterLedger9078 {
         val o = try { JSONObject(line) } catch (_: Throwable) { return }
         val net = o.optJSONObject("laneExit9077")?.optDouble("net", Double.NaN) ?: return
         if (!net.isFinite()) return
-        val lane = o.optString("lane").trim().uppercase(); val mint = ResearchAsset9085.identity(o); val t = o.optLong("t", 0L)
+        val lane = book9110(o.optString("lane").trim().uppercase(), o.optString("mkt9107")); val mint = ResearchAsset9085.identity(o); val t = o.optLong("t", 0L)
         if (lane.isBlank() || mint.isBlank() || t <= 0L) return
         val reason = ResearchEvidence9043.originalReason9043(o)
         val rule = if (o.optBoolean("admitted", false)) "PASS" else "NATIVE_" + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason.removePrefix("NATIVE_"))
@@ -112,8 +120,10 @@ object FilterLedger9078 {
      * SpecialistBrainBridge7542 (the native review) and BotService (the buy door): the lane's own graded record proves
      * [reason]'s rule refuses its winners, and the rule may stand down. Cached [RECHECK_MS_9078].
      */
-    fun refusesWinners9078(reason: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        val l = lane.trim().uppercase()
+    fun refusesWinners9078(reason: String, lane: String, nowMs: Long = System.currentTimeMillis(),
+                           /** V5.0.9110 — the coin asked about: a paired coin is read on its lane's paired book. */
+                           mint9110: String = ""): Boolean {
+        val l = book9110(lane.trim().uppercase(), if (mint9110.isBlank()) "" else com.lifecyclebot.network.MarketKey9107.of9107(mint9110))
         val rule = if (reason.startsWith("NATIVE_")) reason else "NATIVE_" + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason)
         val key = "$rule@$l"
         verdicts[key]?.let { (at, v) -> if (nowMs - at < RECHECK_MS_9078) { if (v) retired.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet(); return v } }

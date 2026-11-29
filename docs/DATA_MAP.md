@@ -5333,3 +5333,15 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   (PumpSwapTape8307.canonicalPair9105) is the first candidate.
 - Report: GradTicks8018's line adds pairedPools9109, poolAccountTicks9109, effectiveQuoteApplied9109, pairedUnpriced9109.
 
+## §252 — V5.0.9110: stand-downs, pockets and specialists are read on the coin's own market
+- `FilterLedger9078`: a row of a pump.fun coin quoted in another asset (its `mkt9107`) is kept in its lane's paired book
+  (`book9110`: "<lane>~PAIRED"); the native review (SpecialistBrainBridge7542) and the buy door (BotService) ask
+  `refusesWinners9078(rule, lane, mint9110 = <the coin>)`, so a rule proven to refuse SOL-curve winners does not stand
+  down for a paired coin until the paired book proves it on its own 100+ coins.
+- `LanePocket8934.features8934`: `origin=` is the cohort origin (MarketCohort8701.cohortOrigin9107): PUMP, PUMP_PAIRED,
+  OTHER. A pocket proven on `origin=PUMP` cells no longer matches a paired coin.
+- `SpecialistMiner7972`: a `mkt` fact (MarketKey9107) paired with every other fact, so a specialist can be proven per
+  market. Specialists without it stay shared.
+- Still shared across markets: the Cortex voter grades and the lanes' own scoring; their per-market results show in the
+  lane grade (`mkt:` per lane) and the forward-label cohorts (ORIGIN8701_PUMP_PAIRED_*).
+

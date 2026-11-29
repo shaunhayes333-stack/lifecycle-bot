@@ -1128,7 +1128,7 @@ class BotService : Service() {
             SpecialistBrainBridge7542.edgeRetiredFor8869(mint, lane)
         val retired = runner8113 || grab8343 || edge8869 || SpecialistBrainBridge7542.doorRetires8105(lane, false, reason) { rule, l ->
             com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(rule, l) ||
-                com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l)   // V5.0.9078 — the door honours the ledger too
+                com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l, mint9110 = mint)   // V5.0.9078 — the door honours the ledger too (9110: on the coin's own market)
         }
         try {
             SpecialistOwnership7951.notePreIntent7951(lane, (if (retired) "LANE_VETO_RETIRED_8105_" else "LANE_") + DecisionReasons8031.rule8031(reason))
