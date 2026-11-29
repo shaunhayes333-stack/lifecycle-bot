@@ -12,7 +12,8 @@ object ResearchEvidence9043 {
     }
 
     private val readPrefixes = listOf("NO_PRICE_JUP_8884:", "JUP_8884:", "DEX_9015:", "CHAIN_8993:",
-        "LATE_READ_8884:", "IMPLAUSIBLE_RATIO_8923:", "QUARANTINED_9043:", "LOSTMARK8983/")
+        "LATE_READ_8884:", "IMPLAUSIBLE_RATIO_8923:", "QUARANTINED_9043:", "LOSTMARK8983/",
+        "VAULT_9076:")   // V5.0.9076 — a row refiled from the chain follow's witnessed path
 
     /** Legacy rows remain byte-for-byte intact. Only known observation wrappers are removed. */
     fun originalReason9043(reason: String): String {

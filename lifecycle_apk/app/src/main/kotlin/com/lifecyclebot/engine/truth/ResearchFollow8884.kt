@@ -693,6 +693,8 @@ object ResearchFollow8884 {
 
     /** The trading process's row sink: a row the chain can still price is held and asked once; every other row is filed. */
     internal fun file8993(line: String, nowMs: Long, ask: (String, Long) -> Unit = ::askChain8993) {
+        // V5.0.9076 — a sampled or unpriced read whose coin the chain follow witnessed to its horizon is filed from that path
+        (try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { ResearchRows8877.note8877(it, nowMs); return }
         if (!wantsChain8993(line)) { ResearchRows8877.note8877(line, nowMs); return }
         val mint = try { JSONObject(line).optString("mint") } catch (_: Throwable) { "" }
         val full = synchronized(parked8993) { parked8993.size >= MAX_PARKED_8993 }

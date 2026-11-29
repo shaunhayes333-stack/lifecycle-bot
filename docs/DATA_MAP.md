@@ -5116,3 +5116,21 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Fix: the 9070 rug follow's walk (up to 500 follows) ran on every LIVE paying-cell filing since 9074; it now walks at
   most every 5 s (the report forces one). 9074's smoke ANR (SplashActivity losing focus to MainActivity, FocusEvent
   5 s) is the same freeze 8984 had and 8985 passed without a change; no main-thread stack was captured.
+
+## §235 — V5.0.9076: the chain follow and the curve-physics audit
+- `VaultFollow9076`: every coin a meme lane decides on (ForwardReturnLabeler7731.observe; CRYPTO_ lanes excluded) is
+  followed on chain to 24 h after its last decision — pump.fun curve account (ParallelMarkFanout7088.curvePrices7392,
+  40 curves a call, at most 6 calls per 10 s tick) or pool vaults (OnChainDepth8038.requestMints8543, 200 asks a tick).
+  Cadence 30 s (first hour of follow) / 60 s (to 4 h) / 10 min. A price already fresh from the tape or another read is
+  taken free. Up to 4,000 coins, 450 points each (the first hour kept whole when thinned); saved every 5 min to
+  `vault_follow_9076.bin.gz` and restored on the next run.
+- Rows: in the trading process's row sink (`ResearchFollow8884.file8993`) a JUP_8884 / DEX_9015 / NO_PRICE_JUP_8884 /
+  CHAIN_8993 / LOSTMARK8983 row is refiled from the follow's path when it has a point within 60 s of the decision, one
+  within three cadences of the horizon and no gap over three cadences: reason `VAULT_9076:<lane reason>`, net/gross/peak/
+  held peak/low from the chain price at the decision, `path9013` (low before the peak, its time, gb5), and
+  `vault9076{n,maxGapS,entryLagS,was}`. `witness9075` reads it WITNESSED. Rejections are counted by cause
+  (NOT_FOLLOWED / NO_ENTRY / NO_CLOSE / GAP) on `vaultFollow9076[...]` with calls per minute.
+- `PrintWitness8750`: each CURVE_PHYSICS refusal is classed (SUPPLY_UNITS / PRICE_UNITS / CURVE_AGREES / PRICE_DISAGREES /
+  NO_CURVE_PRICE) with the last 8 samples (`curvePhysics9076{…}` on the print-witness line). A pump.fun coin's supply
+  read outside 0.5e9–2.5e9 is not a curve supply: the curve and anchor checks treat it as unread (the live curve and
+  the coin's consensus still witness every print); counted as `supplyNotACurveSupply`.

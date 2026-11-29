@@ -120,7 +120,8 @@ class Aate8801PriceIntegrityTest {
         assertFalse("stale", PrintWitness8750.curveUsable8801(40.0, 5L * 60_000L, false))
         val w = src("engine/truth/PrintWitness8750.kt")
         assertTrue(w.contains("liveCurve8801(mint, nowMs)?.let { o ->"))
-        assertTrue(w.contains("val onCurve = pump && liveCurve8801(mint, nowMs) != null"))
+        // superseded by V5.0.9076 — the live curve is read once (its price classes a CURVE_PHYSICS refusal)
+        assertTrue(w.contains("val live9076 = if (pump) liveCurve8801(mint, nowMs) else null") && w.contains("val onCurve = live9076 != null"))
     }
 
     @Test fun onlyWitnessedIndependentTradesBuildOrMoveTheConsensus() {

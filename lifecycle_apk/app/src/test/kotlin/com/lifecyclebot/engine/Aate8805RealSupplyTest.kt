@@ -23,7 +23,8 @@ class Aate8805RealSupplyTest {
         assertEquals("CURVE_PHYSICS", PrintWitness8750.physicsRefusal8801(1.23e-2, true, 1e9, sol, null, curveSupplyWhole = 2e9))
         val w = src("engine/truth/PrintWitness8750.kt")
         assertTrue(w.contains("MintSupply8418.wholeOrZero8418(mint)"))
-        assertTrue(w.contains("curveSupplyWhole = known ?: Double.NaN"))
+        // superseded by V5.0.9076 — the verified supply passes through curveSupply9076 (a read that is no pump.fun curve supply is unknown)
+        assertTrue(w.contains("val curveSupply = curveSupply9076(known, pump)") && w.contains("curveSupplyWhole = curveSupply ?: Double.NaN"))
     }
 
     @Test fun theDesksSayWhatTheyAreDoing() {
