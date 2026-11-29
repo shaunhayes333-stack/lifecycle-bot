@@ -5213,3 +5213,15 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   Decision->Call, Call->Send, Send->Confirmed, Decision->Confirmed (ms), Fill vs Decision (%), Exec Route, Sends,
   Decision Reason — joined to the leg whose confirmation is nearest the row (within 3 min). Blank when not traced.
 - Brief: "last live legs" under 0 TRADE PATH, one leg per line, newest first. Measurement only.
+
+## §244 — V5.0.9088: lane exits kept, the hour after each sell, cap bands
+- `BotService.adoptMoonshot9088` / `adoptShitCoin9088`: the lanes' restart recoveries, extracted from processTokenCycle's
+  lane exit branches (which call them as before) and now also called by `runFallbackSafetyExit` for a position tagged
+  with that lane, before the lane delegation. A fresh pump.fun coin with no DexScreener pair (processTokenCycle's
+  no-price branch) keeps its lane's stop and trail instead of only the universal −20 % orphan floor (29 Nov Manul, −38 %).
+- `AfterExit9088`: every live SELL row of the trade journal gets 4 columns from the coin's chain path (VaultFollow9076)
+  over the hour after the sell, from that sell's fill: peak %, low %, at 60 min % (when the hour is over and the path
+  reaches it) and the number of points.
+- `LaneGrade9077`: each lane's admitted pump.fun coins also by cap band at the decision (<10k / 10-30k / 30-100k / 100k+)
+  on the lane's own exit (`| cap<band> …` per lane). A band that loses (n ≥ 20, mean + SE < 0) while another band of the
+  lane pays (n ≥ 10, mean > 0) joins the fix queue. A record, not a door; live tickets sit at the floor size.

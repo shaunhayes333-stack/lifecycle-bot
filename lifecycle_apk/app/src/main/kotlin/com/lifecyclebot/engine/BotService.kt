@@ -32952,45 +32952,7 @@ if (hotExitHandledSweep) {
             // Re-register from persisted ts.position data so exits work correctly.
             // V5.9.293: Mirror the V5.9.270 fix — isOpen is false while pendingVerify=true
             // (within first 120s). Without this, live buys mid-restart never re-register.
-            val scHasRealPosition = ts.position.isOpen ||
-                (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
-            if (!com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(ts.mint) && scHasRealPosition) {
-                val recTp = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.getFluidTakeProfit()
-                val recSl = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.getFluidStopLoss()
-                // V5.9.697 — Restore peak/HW/trailingStop so all profit locks re-arm after restart.
-                // Without this, a ShitCoin position that peaked +300% would re-register
-                // with peak=0.0 and ALL protection disarmed — same root cause as Moonshot fix.
-                val scRecoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
-                val scRecoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
-                    ?: ts.position.entryPrice
-                val scRecoveredTrail = if (scRecoveredHW > ts.position.entryPrice) {
-                    val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(scRecoveredPeak)
-                    scRecoveredHW * (1.0 - dynamicTrail / 100.0)
-                } else {
-                    ts.position.entryPrice * (1.0 - kotlin.math.abs(recSl) / 100.0)
-                }
-                com.lifecyclebot.v3.scoring.ShitCoinTraderAI.addPosition(
-                    com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ShitCoinPosition(
-                        mint = ts.mint,
-                        symbol = ts.symbol,
-                        entryPrice = ts.position.entryPrice,
-                        entrySol = ts.position.costSol,
-                        entryTime = System.currentTimeMillis(),  // V5.9.192b: safe fallback (no holdTime field)
-                        marketCapUsd = ts.lastMcap,
-                        liquidityUsd = ts.lastLiquidityUsd,
-                        isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
-                        takeProfitPct = recTp,
-                        stopLossPct = recSl,
-                        launchPlatform = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.LaunchPlatform.PUMP_FUN,
-                        peakPnlPct = scRecoveredPeak,
-                        highWaterMark = scRecoveredHW,
-                        trailingStop = scRecoveredTrail,
-                    )
-                )
-                ErrorLogger.warn("BotService",
-                    "💩 [SHITCOIN RECOVERY] ${ts.symbol} | Re-registered | " +
-                    "entry=${ts.position.entryPrice} tp=${recTp.toInt()}% sl=${recSl.toInt()}% peak=+${scRecoveredPeak.toInt()}%")
-            }
+            adoptShitCoin9088(ts)   // V5.0.9088 — the restart recovery, now one helper the fallback uses too
             val exitSignal = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.checkExit(ts.mint, currentPrice, isPaper = ts.position.isPaperPosition)
             // V5.9.170 — firehose learning feedback.
             try { com.lifecyclebot.v3.scoring.EducationSubLayerAI.recordHoldReason(ts.mint, "ShitCoin:${exitSignal.name}") } catch (_: Exception) {}
@@ -33191,50 +33153,7 @@ if (hotExitHandledSweep) {
             // MoonshotTraderAI.checkExit returns HOLD for unregistered positions.
             // Re-register from persisted data so exits fire correctly.
             // V5.9.293: Include pendingVerify positions (live buys within 120s window).
-            val msHasRealPosition = ts.position.isOpen ||
-                (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
-            if (!com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint)
-                    && msHasRealPosition && ts.position.entryPrice > 0) {
-                val rawMode = ts.position.tradingMode ?: "MOONSHOT_ORBITAL"
-                val spaceMode = try {
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.valueOf(
-                        rawMode.removePrefix("MOONSHOT_"))
-                } catch (_: Exception) { com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.ORBITAL }
-                // V5.9.697 — Restore peak and high-water so PeakDrawdownLock and
-                // trailingStop are correctly re-armed after restart. Previously these
-                // defaulted to 0.0/entryPrice, disarming ALL profit protection for
-                // recovered positions. A token that peaked +1034% and was re-registered
-                // at peak=0% would dump all the way to 0% with no lock firing.
-                val recoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
-                val recoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
-                    ?: ts.position.entryPrice
-                val slPct = spaceMode.baseSL.let { if (it >= 0) -15.0 else it.coerceAtLeast(-15.0) }
-                val recoveredTrail = if (recoveredHW > ts.position.entryPrice) {
-                    val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(recoveredPeak)
-                    recoveredHW * (1.0 - dynamicTrail / 100.0)
-                } else {
-                    ts.position.entryPrice * (1.0 - kotlin.math.abs(slPct) / 100.0)
-                }
-                com.lifecyclebot.v3.scoring.MoonshotTraderAI.addPosition(
-                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
-                        mint = ts.mint, symbol = ts.symbol,
-                        entryPrice = ts.position.entryPrice,
-                        entrySol = ts.position.costSol,
-                        entryTime = ts.position.entryTime.takeIf { it > 0 } ?: (System.currentTimeMillis() - 30 * 60_000L),
-                        marketCapUsd = ts.lastMcap.takeIf { it > 0 } ?: 100_000.0,
-                        liquidityUsd = ts.lastLiquidityUsd.takeIf { it > 0 } ?: 5_000.0,
-                        entryScore = 50.0,
-                        takeProfitPct = spaceMode.baseTP,
-                        stopLossPct = slPct,
-                        spaceMode = spaceMode,
-                        isPaperMode = cfg.paperMode,
-                        peakPnlPct = recoveredPeak,
-                        highWaterMark = recoveredHW,
-                        trailingStop = recoveredTrail,
-                    )
-                )
-                addLog("🌙 [MOONSHOT RECOVERY] ${ts.symbol} | mode=$rawMode entry=${ts.position.entryPrice} peak=+${recoveredPeak.toInt()}% HW=${"%.8f".format(recoveredHW)}", ts.mint)
-            }
+            adoptMoonshot9088(ts, cfg)   // V5.0.9088 — the restart recovery, now one helper the fallback uses too
             val exitSignal = moonshotExitSignal7755(ts, currentPrice)
             // V5.9.362 — Moonshot stale-price exit: same fix as Quality. Without
             // this, a stuck price feed pins pnl=0% and Moonshot's checkExit
@@ -34545,6 +34464,107 @@ if (hotExitHandledSweep) {
         if (!stillOwned) com.lifecyclebot.v3.V3EngineManager.onPositionClosed(mint)
     }
 
+
+    /**
+     * V5.0.9088 §A_LANE_POSITION_KEEPS_ITS_LANE_EXIT — 29 Nov 20:42 Manul (MOONSHOT, live, $3k cap): bought, and 2 min later
+     * sold at -38 % by FALLBACK_ORPHAN_HARD_FLOOR. A fresh pump.fun coin with no DexScreener pair takes processTokenCycle's
+     * no-price branch straight to runFallbackSafetyExit, which delegates only to a lane trader that already holds the mint;
+     * the restart recovery that re-registers a lane-tagged position lived inside the lane's exit branch that branch never
+     * reached, so the position had only the universal -20 % floor. The recoveries are one helper each now, called from the
+     * lane exit branch exactly as before and from the fallback for a position tagged with that lane.
+     */
+    private fun adoptMoonshot9088(ts: TokenState, cfg: BotConfig) {
+        val msHasRealPosition = ts.position.isOpen ||
+            (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
+        if (!com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint)
+                && msHasRealPosition && ts.position.entryPrice > 0) {
+            val rawMode = ts.position.tradingMode ?: "MOONSHOT_ORBITAL"
+            val spaceMode = try {
+                com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.valueOf(
+                    rawMode.removePrefix("MOONSHOT_"))
+            } catch (_: Exception) { com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.ORBITAL }
+            // V5.9.697 — Restore peak and high-water so PeakDrawdownLock and
+            // trailingStop are correctly re-armed after restart. Previously these
+            // defaulted to 0.0/entryPrice, disarming ALL profit protection for
+            // recovered positions. A token that peaked +1034% and was re-registered
+            // at peak=0% would dump all the way to 0% with no lock firing.
+            val recoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
+            val recoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
+                ?: ts.position.entryPrice
+            val slPct = spaceMode.baseSL.let { if (it >= 0) -15.0 else it.coerceAtLeast(-15.0) }
+            val recoveredTrail = if (recoveredHW > ts.position.entryPrice) {
+                val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(recoveredPeak)
+                recoveredHW * (1.0 - dynamicTrail / 100.0)
+            } else {
+                ts.position.entryPrice * (1.0 - kotlin.math.abs(slPct) / 100.0)
+            }
+            com.lifecyclebot.v3.scoring.MoonshotTraderAI.addPosition(
+                com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
+                    mint = ts.mint, symbol = ts.symbol,
+                    entryPrice = ts.position.entryPrice,
+                    entrySol = ts.position.costSol,
+                    entryTime = ts.position.entryTime.takeIf { it > 0 } ?: (System.currentTimeMillis() - 30 * 60_000L),
+                    marketCapUsd = ts.lastMcap.takeIf { it > 0 } ?: 100_000.0,
+                    liquidityUsd = ts.lastLiquidityUsd.takeIf { it > 0 } ?: 5_000.0,
+                    entryScore = 50.0,
+                    takeProfitPct = spaceMode.baseTP,
+                    stopLossPct = slPct,
+                    spaceMode = spaceMode,
+                    isPaperMode = cfg.paperMode,
+                    peakPnlPct = recoveredPeak,
+                    highWaterMark = recoveredHW,
+                    trailingStop = recoveredTrail,
+                )
+            )
+            addLog("🌙 [MOONSHOT RECOVERY] ${ts.symbol} | mode=$rawMode entry=${ts.position.entryPrice} peak=+${recoveredPeak.toInt()}% HW=${"%.8f".format(recoveredHW)}", ts.mint)
+        }
+
+    }
+
+    /** V5.0.9088 — the ShitCoin lane's restart recovery (see [adoptMoonshot9088]). */
+    private fun adoptShitCoin9088(ts: TokenState) {
+        val scHasRealPosition = ts.position.isOpen ||
+            (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
+        if (!com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(ts.mint) && scHasRealPosition) {
+            val recTp = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.getFluidTakeProfit()
+            val recSl = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.getFluidStopLoss()
+            // V5.9.697 — Restore peak/HW/trailingStop so all profit locks re-arm after restart.
+            // Without this, a ShitCoin position that peaked +300% would re-register
+            // with peak=0.0 and ALL protection disarmed — same root cause as Moonshot fix.
+            val scRecoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
+            val scRecoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
+                ?: ts.position.entryPrice
+            val scRecoveredTrail = if (scRecoveredHW > ts.position.entryPrice) {
+                val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(scRecoveredPeak)
+                scRecoveredHW * (1.0 - dynamicTrail / 100.0)
+            } else {
+                ts.position.entryPrice * (1.0 - kotlin.math.abs(recSl) / 100.0)
+            }
+            com.lifecyclebot.v3.scoring.ShitCoinTraderAI.addPosition(
+                com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ShitCoinPosition(
+                    mint = ts.mint,
+                    symbol = ts.symbol,
+                    entryPrice = ts.position.entryPrice,
+                    entrySol = ts.position.costSol,
+                    entryTime = System.currentTimeMillis(),  // V5.9.192b: safe fallback (no holdTime field)
+                    marketCapUsd = ts.lastMcap,
+                    liquidityUsd = ts.lastLiquidityUsd,
+                    isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
+                    takeProfitPct = recTp,
+                    stopLossPct = recSl,
+                    launchPlatform = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.LaunchPlatform.PUMP_FUN,
+                    peakPnlPct = scRecoveredPeak,
+                    highWaterMark = scRecoveredHW,
+                    trailingStop = scRecoveredTrail,
+                )
+            )
+            ErrorLogger.warn("BotService",
+                "💩 [SHITCOIN RECOVERY] ${ts.symbol} | Re-registered | " +
+                "entry=${ts.position.entryPrice} tp=${recTp.toInt()}% sl=${recSl.toInt()}% peak=+${scRecoveredPeak.toInt()}%")
+        }
+
+    }
+
     private fun runFallbackSafetyExit(ts: TokenState, cfg: BotConfig, wallet: SolanaWallet?) {
         try {
             val price = try { executor.getActualPricePublic(ts) } catch (_: Throwable) { ts.lastPrice }
@@ -34565,6 +34585,11 @@ if (hotExitHandledSweep) {
                     "pnl=${_pnl.toInt()}% mode=${ts.position.tradingMode.takeIf { it.isNotBlank() } ?: "NONE"} sc=${com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(ts.mint)} ms=${com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint)}"
                 )
             } catch (_: Throwable) {}
+
+            // V5.0.9088 — a position tagged with a lane is put back under that lane's own exit before the lane check
+            val laneTag9088 = ts.position.tradingMode.orEmpty().uppercase()
+            if (laneTag9088.startsWith("MOONSHOT")) try { adoptMoonshot9088(ts, cfg) } catch (_: Throwable) {}
+            if (laneTag9088.startsWith("SHITCOIN")) try { adoptShitCoin9088(ts) } catch (_: Throwable) {}
 
             // ── ShitCoinTraderAI delegation ─────────────────────────────
             if (com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(ts.mint)) {

@@ -117,6 +117,13 @@ class TradeJournal(private val ctx: Context) {
             .map { it.csvEscape() }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087.size) { "" } }
 
+    /** V5.0.9088 — a live SELL row's coin over the hour after the sell, from that sell's fill (AfterExit9088). */
+    private fun afterExit9088(e: JournalEntry): List<String> = try {
+        if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.exitPrice > 0.0)
+            com.lifecyclebot.engine.truth.AfterExit9088.forRow9088(e.mint, e.ts, e.exitPrice)
+        else List(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088.size) { "" }
+    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088.size) { "" } }
+
     private fun isInvalidAccounting(e: JournalEntry): Boolean {
         if (!isSellLike(e.side)) return false
         // V5.0.3961 — JournalEntry→Trade validation must preserve the same
@@ -534,7 +541,7 @@ class TradeJournal(private val ctx: Context) {
                 "Proof State",
                 "Entry Price Source",
                 "Entry Pool"
-            ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).joinToString(",")   // V5.0.9087 — each trade's own clock
+            ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -602,7 +609,7 @@ class TradeJournal(private val ctx: Context) {
                     e.proofState.csvEscape(),
                     e.entryPriceSource.csvEscape(),
                     e.entryPoolAddress.csvEscape()
-                ).plus(exec9087(e)).joinToString(",")
+                ).plus(exec9087(e)).plus(afterExit9088(e)).joinToString(",")
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

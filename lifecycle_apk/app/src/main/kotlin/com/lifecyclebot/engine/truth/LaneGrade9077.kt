@@ -80,7 +80,7 @@ object LaneGrade9077 {
 
     private val ungraded = ConcurrentHashMap<String, AtomicLong>()
     private val stamped = AtomicLong(0L)
-    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>(); val young = ArrayDeque<Double>(); val old = ArrayDeque<Double>() }
+    private class Book { val adm = ArrayDeque<Double>(); val ref = ArrayDeque<Double>(); val young = ArrayDeque<Double>(); val old = ArrayDeque<Double>(); val caps = LinkedHashMap<String, ArrayDeque<Double>>() }
     private val books = ConcurrentHashMap<String, Book>()
     private val seen = ConcurrentHashMap.newKeySet<String>()
     private const val KEEP_9077 = 2_000
@@ -120,6 +120,12 @@ object LaneGrade9077 {
                         val band = if (age < 1.0) b.young else b.old
                         band.addLast(g.net); while (band.size > KEEP_9077) band.removeFirst()
                     }
+                    // V5.0.9088 — an admitted pump.fun coin by its market cap at the decision
+                    val mcap = if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN)
+                    if (admitted && mcap.isFinite() && mcap > 0.0 && mint.endsWith("pump")) {
+                        val q = b.caps.getOrPut(capBand9088(mcap)) { ArrayDeque() }
+                        q.addLast(g.net); while (q.size > KEEP_9077) q.removeFirst()
+                    }
                 }
             }
         }
@@ -142,10 +148,34 @@ object LaneGrade9077 {
         val body = books.entries.sortedBy { it.key }.joinToString(" ") { (lane, b) ->
             val (a, r) = synchronized(b) { b.adm.toList() to b.ref.toList() }
             val (y, o) = synchronized(b) { b.young.toList() to b.old.toList() }
-            "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)} | launch<60s ${summary9077(y)} | launch60s+ ${summary9077(o)}}"
+            val caps = synchronized(b) { CAP_BANDS_9088.mapNotNull { k -> b.caps[k]?.toList()?.let { k to it } } }
+            "$lane[${DESIGNS_9077[lane]?.tag()}]{admitted ${summary9077(a)} | refused ${summary9077(r)} | launch<60s ${summary9077(y)} | launch60s+ ${summary9077(o)}" +
+                caps.joinToString("") { (k, v) -> " | cap$k ${summary9077(v)}" } + "}"
         }.ifBlank { "-" }
         return "laneGrade9077[rowsGraded=${stamped.get()} ungraded{${ungraded.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} $body " +
             "rule=each coin's first decision per lane, graded on the lane's own target/stop/trail/hold over its witnessed chain path, net of cost]"
+    }
+
+    // ── V5.0.9088 §EACH_CAP_BAND_ON_THE_LANES_OWN_EXIT — 29 Nov journal, trade by trade: launches bought under $10k cap
+    //    went 14 trades, 3 wins, -0.076 SOL (four of the nine trades that lost 20 %+: E6vL $4k, Manul $3k, 6PZR $7k, EFaQ
+    //    $6k — at that cap one dump moves the curve 40 % in a transaction), $10-30k went 18 trades, +0.075 SOL with both
+    //    big runners. Each lane's admitted pump.fun coins are kept by cap band on the lane's own exit; a band that loses
+    //    (n >= 20, mean + SE < 0) while another band of the lane pays joins the fixes. A record, not a door. ──
+    internal val CAP_BANDS_9088 = listOf("<10k", "10-30k", "30-100k", "100k+")
+
+    /** Pure: the cap band of [mcapUsd]. */
+    internal fun capBand9088(mcapUsd: Double): String = when {
+        mcapUsd < 10_000.0 -> "<10k"
+        mcapUsd < 30_000.0 -> "10-30k"
+        mcapUsd < 100_000.0 -> "30-100k"
+        else -> "100k+"
+    }
+
+    /** Pure: [v] loses on the lane's exit (n >= 20, mean + SE < 0). */
+    internal fun bandLoses9088(v: List<Double>): Boolean {
+        if (v.size < 20) return false
+        val m = v.average()
+        return m + kotlin.math.sqrt(v.sumOf { (it - m) * (it - m) } / (v.size - 1) / v.size) < 0.0
     }
 
     /** Pure (V5.0.9080): a lane's post-60 s launch entries lose on its own exit (n >= 30, mean + SE < 0). */
@@ -160,6 +190,12 @@ object LaneGrade9077 {
     fun fixes9080(fixes: MutableList<com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438>) {
         for ((lane, b) in books) {
             val (y, o) = synchronized(b) { b.young.toList() to b.old.toList() }
+            val caps = synchronized(b) { b.caps.mapValues { it.value.toList() } }
+            for ((band, v) in caps) if (bandLoses9088(v) && caps.any { (k, w) -> k != band && w.size >= 10 && w.average() > 0.0 })
+                fixes += com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438(4_500.0, "ENTRY",
+                    "$lane's launches bought at cap $band lose on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(v)} while " +
+                        caps.filter { it.key != band && it.value.size >= 10 && it.value.average() > 0.0 }.entries.joinToString(", ") { "cap${it.key} ${summary9077(it.value)}" } +
+                        " -> that band's entries come in where one dump moves the curve past any exit")
             if (!lateEntriesLose9080(o)) continue
             fixes += com.lifecyclebot.engine.DiagnosisBrief8438.Fix8438(5_000.0, "ENTRY",
                 "$lane's launch entries after 60 s lose on its own exit (${DESIGNS_9077[lane]?.tag()}): ${summary9077(o)} vs under 60 s ${summary9077(y)} " +
