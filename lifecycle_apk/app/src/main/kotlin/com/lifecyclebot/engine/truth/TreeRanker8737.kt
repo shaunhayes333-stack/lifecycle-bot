@@ -255,18 +255,26 @@ object TreeRanker8737 {
             // the live refusal authority. One acceptance rule for every learner of the dataset: replayAccept8642, real lanes only.
             if (lane.uppercase() !in EdgeModel8537.LANES || !EdgeModel8537.replayAccept8642(o)) continue
             val mint = o.optString("mint", "")
-            val cost = d("cost")
             val y = EdgeModel8537.trainingTarget9043(o)
                 .coerceIn(CLIP_LO, CLIP_HI)
             if (!y.isFinite()) continue
-            val x = doubleArrayOf(d("liq"), d("mcap"), d("age"), d("runup"), d("dd"), d("bp"), d("chg5m"), d("chg1h"), d("top"),
-                d("txVel"), d("turnover"), d("curve"), d("pxPeak"), cost, d("volAccel"),
-                if (mint.trim().endsWith("pump")) 1.0 else 0.0, laneIndex(lane), d("holderVel"), d("newBuyers15s8666")) +
-                LearnerColumns8798.fromRow(o)
+            val x = rowVector9069(o, mint, lane)
             out.add(R(x, y, "$mint|${o.optLong("t", 0L) / WINDOW_MS}"))
         }
         val per = out.groupingBy { it.key }.eachCount()
         return out.map { Triple(it.x, it.y, 1.0 / (per[it.key] ?: 1)) }
+    }
+
+    /**
+     * Pure (V5.0.9069): the feature vector of one exported dataset row, in [FEATURES] order: the one recipe every learner of
+     * the dataset uses (this ranker's rows, CatchHead9069's rows), so a column cannot mean one thing to one of them only.
+     */
+    internal fun rowVector9069(o: org.json.JSONObject, mint: String, lane: String): DoubleArray {
+        fun d(k: String) = EdgeModel8537.column8801(o, k)   // V5.0.8801 — old rows' price shape reads unknown
+        return doubleArrayOf(d("liq"), d("mcap"), d("age"), d("runup"), d("dd"), d("bp"), d("chg5m"), d("chg1h"), d("top"),
+            d("txVel"), d("turnover"), d("curve"), d("pxPeak"), d("cost"), d("volAccel"),
+            if (mint.trim().endsWith("pump")) 1.0 else 0.0, laneIndex(lane), d("holderVel"), d("newBuyers15s8666")) +
+            LearnerColumns8798.fromRow(o)
     }
 
     /**

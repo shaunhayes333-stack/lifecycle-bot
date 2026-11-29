@@ -97,7 +97,8 @@ object StopAuthority7887 {
         val out = try { com.lifecyclebot.engine.ExitDoctrine8169.noiseCostFloored8169(ts, lane, chosen) } catch (_: Throwable) { chosen }
         // V5.0.8949 — a position the launch rule's armed fire was admitted into holds on the rule's own graded stop (<= 25 %)
         val rule8949 = try { com.lifecyclebot.engine.truth.LaunchSniper8748.ruleStopMag8949(ts.mint, pos.entryTime) } catch (_: Throwable) { null }
-        if (rule8949 != null && rule8949 > out + 1e-9) return com.lifecyclebot.engine.ExitThresholds8418.Binding8418(rule8949, "LAUNCH_RULE_8949")
+        if (rule8949 != null && rule8949 > out + 1e-9) return com.lifecyclebot.engine.ExitThresholds8418.Binding8418(rule8949,
+            try { com.lifecyclebot.engine.truth.LaunchSniper8748.ruleStopSource9069(ts.mint) } catch (_: Throwable) { "LAUNCH_RULE_8949" })   // V5.0.9069
         return com.lifecyclebot.engine.ExitThresholds8418.Binding8418(out, if (out > chosen + 1e-9) "$src8418+NOISE" else src8418)
     }
 

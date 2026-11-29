@@ -587,6 +587,9 @@ object EdgeModel8537 {
     /** V5.0.8610 — PocketLedger8610.verdict8610: the same observation the ledger learned from, read now. */
     fun rawFor8610(ts: TokenState, laneRaw: String, nowMs: Long): Raw = rawOf(ts, laneRaw, Double.NaN, nowMs)
 
+    /** V5.0.9069 — CatchHead9069: the same observation at the entry's cost, as the dataset row it trained on recorded it. */
+    fun rawCosted9069(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw = rawOf(ts, laneRaw, costPct, nowMs)
+
     /** Pure-ish: the raw observation of [ts] in [laneRaw] at [costPct] (playbook feature frame; unobserved stays NaN). */
     private fun rawOf(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long): Raw {
         val f = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs) } catch (_: Throwable) { null }
@@ -812,6 +815,9 @@ object EdgeModel8537 {
     // ── persistence and dataset ──────────────────────────────────────────────────────────────────────────────────────
 
     private fun dir(): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir } catch (_: Throwable) { null }
+
+    /** V5.0.9069 — CatchHead9069 reads the labelled dataset beside the hour research rows. */
+    fun datasetFile9069(): File? = dir()?.let { File(it, DATASET_FILE) }
 
     /** V5.0.8755 — StrategyLab8755 grades lab strategies on the same labelled decisions the edge model and the trees learn from. */
     internal fun datasetFile8755(): File? = dir()?.let { File(it, DATASET_FILE) }

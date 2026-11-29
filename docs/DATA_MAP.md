@@ -4986,3 +4986,29 @@ every start.
 |---|---|---|---|---|
 | Decision inputs | `engine/JobCost8813.kt` `DECISION_INPUTS_9042`, `waitsForHeadroom9042` (in `heavyEnter9033`) | the job name | nothing | scheduling only: the dataset seed takes its turn like the tree's refit (no headroom wait, at most 3 min for the turn) |
 
+## §228 — V5.0.9069: the catch head
+
+Owner, 29 Nov: the bot watches 25-200 % moves and 10,000 % runners and buys late or not at all. Every learner of the
+dataset trains on 15-minute labels under a 5 / 10 / 15 % stop, so a runner that dips first reads as a loss.
+
+- `engine/truth/CatchHead9069.kt` — learns "+25 % before the stop" from the hour research rows (`edge_research_8877.jsonl`,
+  `horizonMs` 3600000, `path9013`: dip before the peak, peak, low; `ResearchRows8877.stopFirst9013`), joined on the exact
+  key `mint|t` to the dataset row of the same decision (`edge_dataset_8537.jsonl`, features from
+  `TreeRanker8737.rowVector9069`, the one vector recipe the tree ranker also uses). Sampled endpoints, other horizons,
+  non-meme lanes, pre-epoch rows and venue-unscoped rows are skipped; the newest 20,000 joined rows are kept.
+- Model: `TreeRanker8737.train8737` on caught 1/0, one coin weighs one. Stop (15 / 25 %) and share bought (top 20 / 10 / 5 %)
+  chosen on the coins first seen in the 60-80 % slice, read on the newest 20 % by a model fitted without them; each cut is
+  embargoed by the hour. Pick value net of cost: stop first -> -stop; target -> +25 (the runner above it uncredited); else
+  the hour's close, never under the stop. One pick per coin (its first flagged read).
+- Armed only when the held-out picks are 60+, mean - 2 SE > 0 and positive without the best pick. Runs every 3 h on its own
+  worker in one batch turn (`JobCost8813.GATED_9033` += `catchHead9069`).
+- Live: `evidence9069(ts, lane, cost, now)` scores the coin with `EdgeModel8537.rawCosted9069`; the first read over the cut
+  is the signal for 90 s. Armed, it is market evidence (`CandidateAdmission8136`, after the runner model), answers the lane
+  priors (`LaneAuthority8577.PRIOR_ANSWERING_KINDS_8874`) and the lane cell prior (`POCKET_KINDS_8971`). An admitted pick
+  holds on its graded stop: `noteAdmission9069` -> `LaunchSniper8748.ruleStopMag8949` (falls through to
+  `CatchHead9069.stopMag9069`) -> StopAuthority7887 (source `CATCH_HEAD_9069`), the sweep floor and the lane hard cap.
+- Report: `Catch head (§9069): catchHead9069[...]` under the tree ranker — test picks vs every coin, the cut, live counts
+  (flagged, shadow, lateRead, evidenceServed, admitted, heldOnStop).
+- Offline on the 9068 capture with the in-app features and protocol (25 % stop, top 10 %): 137 held-out picks, 73 % caught,
+  +7.5 +/- 1.6 % net; every coin's first read 44 %, +0.2 %.
+

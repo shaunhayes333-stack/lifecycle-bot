@@ -93,7 +93,8 @@ object JobCost8813 {
     //    snapshot and close commit (durability), and the edge model's replay and conviction seed (they run inside the
     //    model's load lock, which every reader of the model waits on; neither ran in that report). A job started inside
     //    another on the same thread is part of that job's turn. ──
-    internal val GATED_9033 = setOf("datasetSeed", "treeParse", "treeTrain", "strategyLab", "authorityTable8887", "launchReplay")   // launchReplay: V5.0.9035
+    internal val GATED_9033 = setOf("datasetSeed", "treeParse", "treeTrain", "strategyLab", "authorityTable8887", "launchReplay",   // launchReplay: V5.0.9035
+        "catchHead9069")   // V5.0.9069 — the catch head reads the research file (~190 MB) and fits four tree models
     internal const val TURN_WAIT_MAX_MS_9033 = 20L * 60_000L
     internal const val YIELDING_TURN_WAIT_MS_9033 = 3L * 60_000L
     internal const val HEADROOM_WAIT_MAX_MS_9033 = 10L * 60_000L
