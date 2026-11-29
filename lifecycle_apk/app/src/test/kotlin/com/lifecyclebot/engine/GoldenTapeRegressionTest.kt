@@ -2464,7 +2464,19 @@ class GoldenTapeRegressionTest {
         val settledIdx = coord.indexOf("TokenLifecycleTracker.onSellSettled(")
         assertTrue("Coordinator must not lifecycle-settle or write landed rows on PendingRetry", pendingIdx >= 0 && coord.contains("action=no_close_no_journal_no_learning_keep_lease") && pendingIdx < landedIdx && pendingIdx < settledIdx)
         assertTrue("Pending finality must keep close lease retryable and trigger reconciler", coord.contains("CloseLease.recordRetry") && coord.contains("SellReconciler.requestUrgentTick"))
-        assertTrue("Executor must not trust RPC empty-map or no SOL delta as normal sell success", exec.contains("RPC empty-map is not post-balance proof") && exec.contains("SELL_FINALITY_PENDING_RETRY_NO_PROCEEDS") && exec.contains("No normal SELL journal row"))
+        val walletRead = exec.substringAfter("private fun readWalletMint7362(").substringBefore("val e = map[mint]")
+        assertTrue("an empty RPC response must remain unknown", walletRead.contains("if (map.isEmpty()) return null"))
+        val receipt = exec.substringAfter("val preTokenRawFinal = txSellTruth6486?.preTokenRaw7835")
+            .substringBefore("val intentFinal =")
+        assertTrue("missing signed token balances must remain retryable", receipt.contains("val postTokenRawFinal = txSellTruth6486?.postTokenRaw7835") &&
+            receipt.contains("if (preTokenRawFinal == null || postTokenRawFinal == null)") && receipt.contains("return SellResult.FAILED_RETRYABLE"))
+        val finalizer = com.lifecyclebot.engine.sell.TxMetaSellFinalizer
+        val held = java.math.BigInteger.valueOf(100_000L)
+        val missingBalance = finalizer.finalize(held, java.math.BigInteger.ZERO, null, 100L)
+        val missingProceeds = finalizer.finalize(held, java.math.BigInteger.ZERO, java.math.BigInteger.ZERO, 0L)
+        assertTrue(missingBalance.finality is com.lifecyclebot.engine.sell.TxMetaSellFinalizer.SellFinalityResult.PendingRetry)
+        assertTrue(missingProceeds.finality is com.lifecyclebot.engine.sell.TxMetaSellFinalizer.SellFinalityResult.PendingRetry)
+        assertTrue(exec.contains("SELL_FINALITY_PENDING_RETRY_NO_PROCEEDS") && exec.contains("No normal SELL journal row"))
         assertFalse("No degraded finality fallback may mark LIVE_SELL_OK or CLOSED", exec.contains("HELIUS_DEGRADED") || exec.contains("finalize-degraded"))
     }
 
