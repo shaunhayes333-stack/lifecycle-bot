@@ -62,6 +62,16 @@ object RebuyLockout8019 {
     /** Pure: is a mint closed [sinceCloseMs] ago still locked (no re-entry ticket)? */
     fun locked8019(sinceCloseMs: Long, ticket: Boolean): Boolean = !ticket && sinceCloseMs in 0L until LOCK_MS_8019
 
+    internal fun hasEntryForLoss9100(mint: String, positionId: String): Boolean {
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return true
+        if (positionId.isBlank()) return false
+        val entry = com.lifecyclebot.engine.truth.ReconcileLineageLedger8144.recordFor8144(positionId)
+        if (entry != null) return entry.mint == mint && entry.entryCostSol > 0.0 &&
+            entry.origin in setOf("EXECUTOR_FILL", "PENDING_PROMOTION")
+        val frozen = try { com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(positionId) } catch (_: Exception) { null } ?: return false
+        return frozen.mint == mint && frozen.mode8090.equals("live", true) && frozen.entryPriceUsd > 0.0
+    }
+
     /** CanonicalFinalizedTradeBus6464: a whole-position close (its realised return feeds the loss memory). */
     fun onClose8019(mint: String, atMs: Long, realizedReturnPct: Double = Double.NaN, exitReason: String = "") {
         if (mint.isBlank()) return

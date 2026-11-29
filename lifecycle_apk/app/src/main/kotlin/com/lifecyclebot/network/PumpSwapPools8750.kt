@@ -18,9 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
  * An unknown pool is now read from chain: queued here, and every [FLUSH_MS] up to [MAX_KEYS] pool accounts go in one
  * getMultipleAccounts (base64, the keyless market ladder). The PumpSwap pool account holds its base mint at byte 43 and its
  * quote mint at byte 75 (discriminator 8, bump 1, index 2, creator 32); a pool owned by the PumpSwap program and quoted in
- * wSOL, whose base is a pump.fun coin (the swap decoder reads 6 decimals), is mapped (PumpSwapTape8307.notePoolMint8307) and
- * the coin's later swaps are taped. A pool that is not one, or that
- * is quoted in another token, is remembered as unusable so it is never asked again.
+ * wSOL or another SPL mint is identified by its ordered base and quote. Cross-quoted prints require verified
+ * decimals and a fresh conversion to SOL. A missing confirmed account is eligible for retry on the next swap.
  */
 object PumpSwapPools8750 {
     private const val MAX_KEYS = 100
@@ -80,15 +79,20 @@ object PumpSwapPools8750 {
         val arr = KeylessRpc8359.post8359(http, "getMultipleAccounts", params, "8750pool", maxRungs = 3)?.optJSONArray("value")
         if (arr == null) { failedCalls.incrementAndGet(); return }   // the pools are asked again at their next swap
         for ((i, pool) in pools.withIndex()) {
-            val acc = arr.optJSONObject(i) ?: run { unusable.add(pool); notPumpSwap.incrementAndGet(); null } ?: continue
+            val acc = arr.optJSONObject(i) ?: continue // Account may still be invisible at confirmed commitment.
             if (acc.optString("owner") != com.lifecyclebot.engine.truth.OnChainDepth8038.PUMP_AMM) { unusable.add(pool); notPumpSwap.incrementAndGet(); continue }
             val b64 = acc.optJSONArray("data")?.optString(0).orEmpty()
             val bytes = try { java.util.Base64.getDecoder().decode(b64) } catch (_: Throwable) { null } ?: continue
+            if (com.lifecyclebot.engine.truth.OnChainDepth8038.pumpVirtualQuote8986(bytes) == null) continue
             val (base, quote) = mintsOf8750(bytes) ?: continue
-            if (quote != PoolBalanceSwap8734.WSOL_8734) { unusable.add(pool); nonSolQuote.incrementAndGet(); continue }
             // the swap decoder reads the base at 6 decimals (pump.fun's); another token's decimals would scale its price
             if (!PumpCurveKeys7269.isPumpMint8658(base)) { unusable.add(pool); nonPumpBase.incrementAndGet(); continue }
-            PumpSwapTape8307.notePoolMint8307(pool, base, verifiedSolQuote8751 = true)
+            if (quote == PoolBalanceSwap8734.WSOL_8734) {
+                PumpSwapTape8307.notePoolMint8307(pool, base, verifiedSolQuote8751 = true)
+            } else {
+                PumpSwapTape8307.noteVerifiedPair9100(pool, base, quote)
+                nonSolQuote.incrementAndGet()
+            }
             mapped.incrementAndGet()
         }
         if (unusable.size > 20_000) unusable.clear()

@@ -77,7 +77,9 @@ internal object ValidatorMarket8506 {
             prints.add(KineticFlow8506.Swap(trade.mint, "CURVE", sig, trade.user, trade.isBuy,
                 trade.sol, trade.tokens, time, slot, sourceTime = true) to TradeTape8100.VENUE_CURVE_8285)
         }
-        for (e in PumpSwapTape8307.swapsInLogs8307(owned[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty())) {
+        for (raw in PumpSwapTape8307.swapsInLogs8307(owned[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty(), alreadyOwned = true)) {
+            val quote = PumpSwapTape8307.quoteForPool9100(raw.pool)
+            val e = if (quote == null) raw else PumpSwapTape8307.pricedSwap9100(raw, now) ?: continue
             val delta = SolanaSwapEvidence8506.deltas(tx, e.user)
             val matched = delta.filter { (m, q) -> m != ChainLaunchFeed8179.WSOL_8179 && (q > 0) == e.isBuy &&
                 abs(abs(q) - e.tokens) <= e.tokens * 0.000001 }.keys.singleOrNull()
@@ -85,9 +87,10 @@ internal object ValidatorMarket8506 {
             val mint = PumpSwapTape8307.mintForPool8307(e.pool)
             if (mint == null) { if (preview == null && matched != null) PumpSwapTape8307.notePoolMint8307(e.pool, matched); continue }
             if (matched != null && matched != mint) continue
-            val wrap = delta[ChainLaunchFeed8179.WSOL_8179]
+            val quoteMint = quote ?: continue
+            val wrap = delta[quoteMint]
             val vaultMints = SolanaSwapEvidence8506.balances(tx, "postTokenBalances", e.pool).keys
-            if (!(wrap != null && (wrap < 0) == e.isBuy) && !(ChainLaunchFeed8179.WSOL_8179 in vaultMints && mint in vaultMints)) continue
+            if (!(wrap != null && (wrap < 0) == e.isBuy) && !(quoteMint in vaultMints && mint in vaultMints)) continue
             val ms = e.tsSec * 1000L
             if (ms <= 0 || now - ms !in 0L..15_000L) continue
             prints.add(KineticFlow8506.Swap(mint, "PUMPSWAP", sig, e.user, e.isBuy, e.sol, e.tokens, ms, slot, sourceTime = true) to e.pool)

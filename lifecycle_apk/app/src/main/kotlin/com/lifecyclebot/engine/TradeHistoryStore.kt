@@ -993,7 +993,11 @@ object TradeHistoryStore {
     private fun lockOnLiveSell8531(t: Trade) {
         if (!t.mode.equals("live", true) || !t.side.equals("SELL", true) || t.mint.isBlank()) return
         if (!com.lifecyclebot.engine.truth.LiveTerminalSemanticsAuthority7236.isTerminalOutcome(t.mode, t.proofState)) return
-        val pct = if (t.entryCostSol > 0.0 && t.pnlSol.isFinite()) t.pnlSol / t.entryCostSol * 100.0 else t.pnlPct
+        val pct = when {
+            !RebuyLockout8019.hasEntryForLoss9100(t.mint, t.positionId) -> Double.NaN
+            t.entryCostSol > 0.0 && t.pnlSol.isFinite() -> t.pnlSol / t.entryCostSol * 100.0
+            else -> t.pnlPct
+        }
         try { RebuyLockout8019.onClose8019(t.mint, if (t.ts > 0L) t.ts else System.currentTimeMillis(), pct, t.reason) } catch (_: Throwable) {}
     }
 
@@ -1148,7 +1152,7 @@ object TradeHistoryStore {
             } catch (_: Throwable) {}
             return
         }
-        if (terminalLiveCloseForRebuy(trade)) lockOnLiveSell8531(tradeToStore)
+        if (terminalLiveCloseForRebuy(trade)) lockOnLiveSell8531(trade)
         try { LearningRejectLabelSentinel.inspect(tradeToStore, "TradeHistoryStore.recordTrade.prePersistence") } catch (_: Throwable) {}
 
         // V5.0.7669 - Project Sniper's partial ladder previously never advanced:

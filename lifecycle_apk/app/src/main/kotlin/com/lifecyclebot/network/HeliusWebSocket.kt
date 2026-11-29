@@ -908,10 +908,13 @@ class HeliusWebSocket(
             val ev = PumpSwapEvents8191.decode8191(b) ?: continue
             pumpSwapSeen8801 = true
             if (PumpSwapTape8307.mintForPool8307(ev.pool) != mint) { PumpSwapTape8307.notePoolMint8307(ev.pool, mint); continue }
+            if (PumpSwapTape8307.quoteForPool9100(ev.pool) != ChainLaunchFeed8179.WSOL_8179 &&
+                line !in SolanaSwapEvidence8506.ownedLogs((0 until logs.length()).map { logs.optString(it) })[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty()) continue
+            val priced = PumpSwapTape8307.pricedSwap9100(ev, System.currentTimeMillis()) ?: continue
             noteDecoded8096(mint)
             HeliusSubscriptionTelemetry7807.pumpSwapDecoded8191.incrementAndGet()
             PumpSwapTape8307.noteDecoded8307(sig, mint, ev.pool, ev.tsSec)   // V5.0.8307 — the print keeps its pool and block time
-            dispatchCallback7863(mint) { onSwap(mint, ev.isBuy, ev.sol, ev.tokens, ev.user, sig) }
+            dispatchCallback7863(mint) { onSwap(mint, ev.isBuy, priced.sol, priced.tokens, ev.user, sig) }
             return
         }
         if (pumpSwapSeen8801) { noteDecoded8096(mint); return }   // a decodable stream whose pool chain is still proving
@@ -1183,12 +1186,20 @@ object HeliusSubscriptionTelemetry7807 {
 internal fun heliusStreamLowYield8191(frames: Int, decoded: Int, bytes: Long): Boolean =
     (frames >= 200 || (bytes >= 2L * 1_048_576L && frames >= 40)) && decoded.toLong() * 50L < frames.toLong()
 
-/** V5.0.8191 — one decoded PumpSwap swap: SOL (quote) and tokens (base, 6 decimals) moved, side and signer. */
+/** Decoder scale is 1e9 quote and 1e6 base. Pool identity determines the economic units. */
 internal class PumpSwapEvent8191(
     val isBuy: Boolean, val sol: Double, val tokens: Double, val user: String,
     /** V5.0.8307 — the pool the swap executed on and the event's own block timestamp (seconds; 0 = unstated). */
     val pool: String = "", val tsSec: Long = 0L,
-)
+) {
+    fun inSol9100(baseDecimals: Int, quoteDecimals: Int, quoteSol: Double): PumpSwapEvent8191? {
+        if (baseDecimals !in 0..18 || quoteDecimals !in 0..18 || !quoteSol.isFinite() || quoteSol <= 0.0) return null
+        val valueSol = sol * Math.pow(10.0, (9 - quoteDecimals).toDouble()) * quoteSol
+        val quantity = tokens * Math.pow(10.0, (6 - baseDecimals).toDouble())
+        if (!valueSol.isFinite() || valueSol <= 0 || !quantity.isFinite() || quantity <= 0) return null
+        return PumpSwapEvent8191(isBuy, valueSol, quantity, user, pool, tsSec)
+    }
+}
 
 internal object PumpSwapEvents8191 {
     private val PUMPSWAP_BUY_DISC_8191 = byteArrayOf(103, 244.toByte(), 82, 31, 44, 245.toByte(), 119, 119)

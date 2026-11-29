@@ -357,7 +357,12 @@ object ChainLaunchFeed8179 {
             val a = acc.optString(lay.mintA, "")
             val b = acc.optString(lay.mintB, "")
             if (a !in seenMints || b !in seenMints) continue
-            val split = splitQuote8179(a, b) ?: continue
+            val split = if (t.venue == Venue8179.PUMPSWAP && instruction == "CreatePool" &&
+                PumpCurveKeys7269.isPumpMint8658(a) && a != b &&
+                HeliusSolanaScope7819.isSolanaMint7819(b) &&
+                post.any { it.mint == a && it.owner == acc.optString(lay.pool) } &&
+                post.any { it.mint == b && it.owner == acc.optString(lay.pool) }) a to b
+                else splitQuote8179(a, b) ?: continue
             pair = split
             pool = acc.optString(lay.pool, "")
             break
@@ -369,7 +374,8 @@ object ChainLaunchFeed8179 {
         if (!HeliusSolanaScope7819.isSolanaMint7819(mint)) return null
         // The seeded quote reserve: the quote balance held by the same owner as the new mint's vault.
         val vaultOwners = post.filter { it.mint == mint && it.owner.isNotBlank() && it.owner != feePayer }.map { it.owner }.toSet()
-        val reserve = post.firstOrNull { it.mint == quote && it.owner in vaultOwners }?.ui?.takeIf { it.isFinite() && it >= 0.0 } ?: Double.NaN
+        val reserve = post.firstOrNull { it.mint == quote && it.owner in vaultOwners &&
+            (t.venue != Venue8179.PUMPSWAP || pool.isBlank() || it.owner == pool) }?.ui?.takeIf { it.isFinite() && it >= 0.0 } ?: Double.NaN
         val blockSec = tx.optLong("blockTime", 0L)
         return Launch8179(
             mint = mint, quoteMint = quote, pool = pool, venue = t.venue, target = t.key, instruction = instruction,
@@ -390,7 +396,9 @@ object ChainLaunchFeed8179 {
         return when (l.quoteMint) {
             WSOL_8179 -> if (solUsd.isFinite() && solUsd > 0.0) r * solUsd else Double.NaN
             USDC_8179, USDT_8179 -> r
-            else -> Double.NaN
+            else -> if (l.chainProven && l.venue == Venue8179.PUMPSWAP && l.pool.isNotBlank() && solUsd.isFinite() && solUsd > 0.0)
+                (r * PumpSwapTape8307.quoteRate9100(l.quoteMint, l.pool, System.currentTimeMillis()) * solUsd).takeIf { it.isFinite() && it > 0 } ?: Double.NaN
+                else Double.NaN
         }
     }
 
@@ -957,8 +965,7 @@ object ChainLaunchFeed8179 {
     private fun notePumpSwapPool8317(l: Launch8179) {
         if (l.venue != Venue8179.PUMPSWAP || l.pool.isBlank() || l.mint.isBlank()) return
         // V5.0.8801 — the creation instruction is chain proof of the pool's base and quote: a wSOL-quoted pool of a pump.fun
-        // coin (the swap decoder's 6 decimals) maps at once; a USDC/USDT-quoted one would price the coin in dollars as SOL
-        // (~70x high) and is only a hint, which the pool account read then refuses.
+        // coin maps at once. Other ordered pairs are resolved from the program-owned pool account.
         val proven8801 = l.quoteMint == WSOL_8179 && PumpCurveKeys7269.isPumpMint8658(l.mint)
         try { PumpSwapTape8307.notePoolMint8307(l.pool, l.mint, verifiedSolQuote8751 = proven8801) } catch (_: Throwable) {}
     }

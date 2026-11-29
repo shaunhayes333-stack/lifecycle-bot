@@ -34,7 +34,8 @@ object PumpSwapTape8307 {
     private val bySig = java.util.Collections.synchronizedMap(object : java.util.LinkedHashMap<String, AmmPrint8307>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AmmPrint8307>?): Boolean = size > SIG_CAP_8307
     })
-    private val poolMint = ConcurrentHashMap<String, String>()
+    private data class PairMints(val base: String, val quote: String)
+    private val poolMint = ConcurrentHashMap<String, PairMints>()
     private data class UnknownPrint8751(val ev: PumpSwapEvent8191, val sig: String, val receivedMs: Long)
     private val unknownPoolLock8751 = Any()
     private val unknownPoolPrints8751 = java.util.LinkedHashMap<String, ArrayDeque<UnknownPrint8751>>(64, 0.75f, true)
@@ -92,15 +93,22 @@ object PumpSwapTape8307 {
     fun notePoolMint8307(pool: String, mint: String, nowMs: Long = System.currentTimeMillis(), verifiedSolQuote8751: Boolean = false) {
         if (!realPool8307(pool) || mint.isBlank() || pool == mint) return
         if (!verifiedSolQuote8751) {
-            val known = poolMint[pool]
+            val known = mintForPool8307(pool)
             if (known == null) { poolHints8801.incrementAndGet(); PumpSwapPools8750.resolve8750(pool) }
             else if (known != mint) poolHintConflicts8801.incrementAndGet()   // chain already said otherwise: the hint is wrong
             return
         }
+        noteVerifiedPair9100(pool, mint, ChainLaunchFeed8179.WSOL_8179, nowMs)
+    }
+
+    internal fun noteVerifiedPair9100(pool: String, mint: String, quote: String, nowMs: Long = System.currentTimeMillis()) {
+        if (!realPool8307(pool) || mint.isBlank() || !realPool8307(quote) || pool == mint || pool == quote || mint == quote) return
         if (poolMint.size > POOL_CAP_8307) { poolMint.clear(); provenMints8801.clear() }
-        poolMint[pool] = mint
+        val pair = PairMints(mint, quote)
+        if ((poolMint.putIfAbsent(pool, pair) ?: pair) != pair) return
         provenMints8801.add(mint)
-        replayUnknownPool8751(pool, mint, nowMs)
+        if (quote == ChainLaunchFeed8179.WSOL_8179) replayUnknownPool8751(pool, mint, nowMs)
+        else synchronized(unknownPoolLock8751) { unknownPoolPrints8751.remove(pool) }
     }
 
     private val provenMints8801 = ConcurrentHashMap.newKeySet<String>()
@@ -109,16 +117,60 @@ object PumpSwapTape8307 {
     fun hasProvenPool8801(mint: String): Boolean = mint in provenMints8801
 
     /** The coin chain proved [pool] trades (null: not proven yet). */
-    fun mintForPool8307(pool: String): String? = poolMint[pool]
+    fun mintForPool8307(pool: String): String? = poolMint[pool]?.base
+
+    internal fun quoteForPool9100(pool: String): String? = poolMint[pool]?.quote
+
+    /** Decode uses a fixed 1e9/1e6 scale. Restore the account units before valuing a cross-quoted swap. */
+    internal fun pricedSwap9100(ev: PumpSwapEvent8191, nowMs: Long): PumpSwapEvent8191? {
+        val pair = poolMint[ev.pool] ?: return null
+        if (pair.quote == ChainLaunchFeed8179.WSOL_8179) return ev
+        val ms = eventMs8307(ev.tsSec, nowMs)
+        if (ms <= 0 || nowMs - ms !in 0L..15_000L) return null
+        val baseDecimals = mintDecimals9100(pair.base) ?: return null
+        val stable = pair.quote == ChainLaunchFeed8179.USDC_8179 || pair.quote == ChainLaunchFeed8179.USDT_8179
+        val quoteDecimals = if (stable) 6 else mintDecimals9100(pair.quote) ?: return null
+        val rate = quoteRate9100(pair.quote, ev.pool, nowMs)
+        return ev.inSol9100(baseDecimals, quoteDecimals, rate)
+    }
+
+    private fun mintDecimals9100(mint: String): Int? {
+        val authority = com.lifecyclebot.engine.truth.MintSupply8418
+        authority.of8418(mint)?.let { return it.decimals }
+        authority.wholeOrRequest8418(mint)
+        return null
+    }
+
+    internal fun quoteRate9100(quote: String, pool: String, nowMs: Long): Double {
+        if (quote == ChainLaunchFeed8179.USDC_8179 || quote == ChainLaunchFeed8179.USDT_8179) {
+            val usd = com.lifecyclebot.engine.WalletManager.freshSolPrice8163(nowMs)
+            return if (usd.isFinite() && usd > 0) 1.0 / usd else Double.NaN
+        }
+        val mark = com.lifecyclebot.engine.truth.OnChainDepth8038.freshRead8198(quote, 60_000L, nowMs)
+        if (mark != null && mark.pool != pool) return mark.quoteSol / mark.baseTokens
+        if (mark == null) {
+            if (QuoteTruth8952.kind8952(quote) == QuoteTruth8952.PUMP) {
+                val curvePrice = QuoteTruth8952.quoteSolLive8952(quote, nowMs)
+                if (curvePrice.isFinite() && curvePrice > 0.0) return curvePrice
+            }
+            com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
+        }
+        return Double.NaN
+    }
+
 
     /** Pure: the PumpSwap swaps in one transaction's logs, each with the pool it executed on. */
-    internal fun swapsInLogs8307(logs: List<String>): List<PumpSwapEvent8191> {
+    internal fun swapsInLogs8307(logs: List<String>, alreadyOwned: Boolean = false): List<PumpSwapEvent8191> {
         val out = ArrayList<PumpSwapEvent8191>(2)
+        val owned by lazy { SolanaSwapEvidence8506.ownedLogs(logs)[ChainLaunchFeed8179.PUMPSWAP_AMM_8179].orEmpty().toHashSet() }
         for (line in logs) {
             if (!line.startsWith("Program data: ")) continue
             val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { continue }
             val ev = PumpSwapEvents8191.decode8191(b) ?: continue
-            if (realPool8307(ev.pool)) out.add(ev)
+            if (!realPool8307(ev.pool)) continue
+            val quote = quoteForPool9100(ev.pool)
+            if (quote != null && quote != ChainLaunchFeed8179.WSOL_8179 && !alreadyOwned && line !in owned) continue
+            out.add(ev)
         }
         return out
     }
@@ -165,14 +217,15 @@ object PumpSwapTape8307 {
         var n = 0
         for (ev in swapsInLogs8307(logs)) {
             programSwaps.incrementAndGet()
-            val mint = poolMint[ev.pool]
+            val mint = mintForPool8307(ev.pool)
             if (mint == null) {
                 bufferUnknownPool8751(ev, signature, nowMs)
                 programUnknownPool.incrementAndGet(); PumpSwapPools8750.resolve8750(ev.pool); continue
             }   // V5.0.8750 read the pool's coin from chain
-            if (!(ev.sol > 0.0 && ev.tokens > 0.0)) continue
+            val priced = pricedSwap9100(ev, nowMs) ?: continue
+            if (!(priced.sol > 0.0 && priced.tokens > 0.0)) continue
             if (com.lifecyclebot.engine.truth.TradeTape8100.note8285(
-                    mint, ev.sol / ev.tokens, ev.sol, ev.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
+                    mint, priced.sol / priced.tokens, priced.sol, priced.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
                     pool = ev.pool, signature = signature, eventMs = eventMs8307(ev.tsSec, nowMs), recvMs = nowMs,
                     wallet = ev.user,
                 )) { n++; programTaped.incrementAndGet() }
@@ -324,14 +377,15 @@ object PumpSwapTape8307 {
             val amm = swapsInLogs8307(logs)
             if (amm.isNotEmpty()) {
                 for (ev in amm) {
-                    val mint = poolMint[ev.pool]
+                    val mint = mintForPool8307(ev.pool)
                     if (mint == null) {
                         bufferUnknownPool8751(ev, sig, nowMs)
                         enhancedUnattributed.incrementAndGet(); PumpSwapPools8750.resolve8750(ev.pool); continue
                     }
-                    if (mint !in included || !(ev.sol > 0.0 && ev.tokens > 0.0)) continue
+                    if (mint !in included) continue
+                    val priced = pricedSwap9100(ev, nowMs) ?: continue
                     if (com.lifecyclebot.engine.truth.TradeTape8100.note8285(
-                            mint, ev.sol / ev.tokens, ev.sol, ev.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
+                            mint, priced.sol / priced.tokens, priced.sol, priced.tokens, ev.isBuy, com.lifecyclebot.engine.truth.TradeTape8100.SRC_HELIUS_8169,
                             pool = ev.pool, signature = sig, eventMs = eventMs8307(ev.tsSec, nowMs), recvMs = nowMs,
                             wallet = ev.user,
                         )) { n++; enhancedAmmPrints.incrementAndGet() }
