@@ -5319,3 +5319,17 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   LaunchpadMigration8911.deadCurve8912 (a paired curve is dead on its proven migration only), and SignalTape8828's
   AT_OPEN_EMPTY signals (`paired9108`, set per print by LaunchSniper8748).
 
+## §251 — V5.0.9109: a held PumpSwap coin is priced on its pool's effective quote
+- pump.fun Developer Updates #43-#45 (from 21 Jul 2026): every PumpSwap quote and price uses effective_quote_reserves =
+  quote vault + virtual_quote_reserves (i128, may be negative), non-zero on every launchpad pool. `GradTicks8018` (the
+  held-position chain feed: every tick of a held graduated coin's stop and target) priced on the two vaults alone.
+  OnChainDepth8038 has used the effective quote since 8952 / 8986.
+- The pool account now rides each held PumpSwap pool's two vaults (`accounts8418`): every change notes its
+  virtual_quote_reserves (@245, `OnChainDepth8038.pumpVirtualQuote8986`) into PoolVirtualQuote8952, and the tick prices
+  on vault + virtual (`effectivePrice9109`); the depth it reports stays the actual vault.
+- A pool quoted in another asset (`vaultsAny9109`: base the coin, any quote; quote decimals from MintSupply8418 or the
+  mint account) is followed in that asset's units and valued at its chain rate in SOL (PumpSwapTape8307.quoteRate9100);
+  no tick while the rate is unknown (`pairedUnpriced9109`). The pool pump.fun's migration created
+  (PumpSwapTape8307.canonicalPair9105) is the first candidate.
+- Report: GradTicks8018's line adds pairedPools9109, poolAccountTicks9109, effectiveQuoteApplied9109, pairedUnpriced9109.
+

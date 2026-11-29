@@ -65,7 +65,36 @@ object GradTicks8018 {
     // DLMM) by the pool account itself through ConcentratedPrice8418. [owner] is the pool program; a concentrated pool
     // sets [stateAccount] (= pool) and no quote vault.
     class Pool(val mint: String, val pool: String, val baseVault: String, val quoteVault: String, val baseDecimals: Int,
-               val owner: String = PUMP_AMM, val stateAccount: String = "")
+               val owner: String = PUMP_AMM, val stateAccount: String = "",
+               /** V5.0.9109 — the pool's quote mint and its decimals (a pump.fun Custom Pair's pool is not quoted in wSOL). */
+               val quoteMint9109: String = WSOL, val quoteDecimals9109: Int = 9)
+
+    // ── V5.0.9109 §A_HELD_PUMPSWAP_POOL_IS_PRICED_ON_ITS_EFFECTIVE_QUOTE — pump.fun (Developer Updates #43-#45, 21 Jul 2026):
+    //    every PumpSwap quote and price uses effective_quote_reserves = quote vault + virtual_quote_reserves (i128, may be
+    //    negative), non-zero on every launchpad pool. This feed priced a held PumpSwap coin on its two vaults alone, so a
+    //    held graduated coin's stop and target read a price the pool does not quote (OnChainDepth8038 has used the effective
+    //    quote since 8952 / 8986). The pool account now rides the two vaults: its virtual quote reserves (@245) are noted on
+    //    every change and the tick prices on vault + virtual. A pool quoted in another asset (a Custom Pair) is followed in
+    //    that asset's units and valued at its chain rate in SOL; no tick while that rate is unknown. ──
+    private val pairedPools9109 = AtomicLong(0)
+    private val poolAccountTicks9109 = AtomicLong(0)
+    private val effectiveApplied9109 = AtomicLong(0)
+    private val pairedUnpriced9109 = AtomicLong(0)
+
+    /** Pure: SOL per whole coin from a PumpSwap pool's effective quote [quoteUnits] (whole quote units) valued at [quoteSol]. */
+    fun effectivePrice9109(baseRaw: Double, baseDecimals: Int, quoteUnits: Double, quoteSol: Double): Double {
+        if (!(baseRaw > 0.0) || baseDecimals !in 0..12 || !(quoteUnits > 0.0) || !(quoteSol.isFinite() && quoteSol > 0.0)) return Double.NaN
+        return quoteUnits * quoteSol / (baseRaw / Math.pow(10.0, baseDecimals.toDouble()))
+    }
+
+    /** Pure: the (base vault, quote vault, quote mint) of a PumpSwap pool that trades [mint] against any quote. */
+    fun vaultsAny9109(data: ByteArray, mint: String): Triple<String, String, String>? {
+        if (data.size < OFF_QUOTE_VAULT + 32) return null
+        return try {
+            if (b58(data, OFF_BASE_MINT) != mint) null
+            else Triple(b58(data, OFF_BASE_VAULT), b58(data, OFF_QUOTE_VAULT), b58(data, OFF_QUOTE_MINT))
+        } catch (_: Throwable) { null }
+    }
 
     /** V5.0.8418 — the mark source a tick of this pool carries (a VAULT / POOL_STATE source is on the position's basis). */
     fun sourceFor8418(owner: String, concentrated: Boolean): String = when {
@@ -247,7 +276,9 @@ object GradTicks8018 {
     private fun resolve(mint: String): Boolean {
         // V5.0.8418 — the sealed / token-register pools join the candidates (a held position's own venue first).
         val register8418 = try { com.lifecyclebot.AATEApp.appContextOrNull()?.let { com.lifecyclebot.engine.TokenMetaCache.get(it).lookup(mint) } } catch (_: Throwable) { null }
-        val candidates = (listOfNotNull(try { canonicalPool8144(mint) } catch (_: Throwable) { null }) + poolsFor(mint).map { it.trim() } +
+        // V5.0.9109 — the pool pump.fun's migration created, whatever it is quoted in, is the first candidate
+        val candidates = (listOfNotNull(try { PumpSwapTape8307.canonicalPair9105(mint)?.first } catch (_: Throwable) { null },
+            try { canonicalPool8144(mint) } catch (_: Throwable) { null }) + poolsFor(mint).map { it.trim() } +
             listOfNotNull(register8418?.pairAddress, register8418?.lastPricePoolAddr).map { it.trim() })
             .filter { it.length in 32..44 && it != mint }.distinct()
         var anyAnswered = false
@@ -262,6 +293,14 @@ object GradTicks8018 {
             val dec = accountInfo(mint)?.second?.takeIf { it.size > 44 }?.let { it[44].toInt() and 0xFF } ?: continue
             val found8418: Pool? = when {
                 owner8418 == PUMP_AMM -> vaults8018(data, mint)?.let { (bv, qv) -> Pool(mint, addr, bv, qv, dec) }
+                    ?: vaultsAny9109(data, mint)?.let { (bv, qv, q) ->
+                        // V5.0.9109 — a pool quoted in another asset: followed in that asset's own units
+                        val qd = if (q == ChainLaunchFeed8179.USDC_8179 || q == ChainLaunchFeed8179.USDT_8179) 6
+                            else (try { com.lifecyclebot.engine.truth.MintSupply8418.of8418(q)?.decimals } catch (_: Throwable) { null })
+                                ?: (accountInfo(q)?.second?.takeIf { it.size > 44 }?.let { it[44].toInt() and 0xFF })
+                        if (qd == null || qd !in 0..18) null else Pool(mint, addr, bv, qv, dec, quoteMint9109 = q, quoteDecimals9109 = qd)
+                            .also { pairedPools9109.incrementAndGet() }
+                    }
                 com.lifecyclebot.engine.truth.OnChainDepth8038.priceInState8418(owner8418) ->
                     // the decode proves the layout and that the pool is coin / WSOL; a null is "not this coin's pool"
                     com.lifecyclebot.engine.truth.ConcentratedPrice8418.decode8418(owner8418, data, mint, dec, 9)
@@ -336,7 +375,11 @@ object GradTicks8018 {
     }
 
     /** V5.0.8418 — the accounts a pool is followed by: its two vaults, or the pool account alone on a concentrated venue. */
-    private fun accounts8418(p: Pool): List<String> = if (p.stateAccount.isNotBlank()) listOf(p.stateAccount) else listOf(p.baseVault, p.quoteVault)
+    private fun accounts8418(p: Pool): List<String> = when {
+        p.stateAccount.isNotBlank() -> listOf(p.stateAccount)
+        p.owner == PUMP_AMM -> listOf(p.baseVault, p.quoteVault, p.pool)   // V5.0.9109 — and the pool account (virtual quote)
+        else -> listOf(p.baseVault, p.quoteVault)
+    }
 
     private fun watch(p: Pool) {
         for (a in accounts8418(p)) { vaultMint[a] = p.mint; sides[a] = Side() }
@@ -430,6 +473,15 @@ object GradTicks8018 {
         val pool = desired[mint] ?: return
         val data = res.optJSONObject("value")?.optJSONArray("data")?.optString(0) ?: return
         val bytes8418 = try { java.util.Base64.getDecoder().decode(data) } catch (_: Throwable) { return }
+        // V5.0.9109 — the PumpSwap pool account itself: its virtual quote reserves, no price of its own
+        if (pool.owner == PUMP_AMM && pool.stateAccount.isBlank() && vault == pool.pool) {
+            try {
+                com.lifecyclebot.engine.truth.OnChainDepth8038.pumpVirtualQuote8986(bytes8418)?.let {
+                    PoolVirtualQuote8952.note8952(pool.pool, it.toDouble()); poolAccountTicks9109.incrementAndGet()
+                }
+            } catch (_: Throwable) {}
+            return
+        }
         var quoteSol8418 = Double.NaN
         val px = if (pool.stateAccount.isNotBlank()) {
             // V5.0.8418 — a concentrated pool's spot price is in the pool account (sqrt price / active bin), decoded by layout
@@ -441,8 +493,20 @@ object GradTicks8018 {
             val base = sides[pool.baseVault] ?: return
             val quote = sides[pool.quoteVault] ?: return
             if (base.slot < 0L || base.slot != quote.slot) return
-            quoteSol8418 = quote.amount / 1e9
-            price8018(base.amount, quote.amount, pool.baseDecimals)
+            if (pool.owner == PUMP_AMM) {
+                // V5.0.9109 — the pool's effective quote (vault + virtual), in its own quote asset, valued in SOL
+                val units = quote.amount / Math.pow(10.0, pool.quoteDecimals9109.toDouble())
+                val rate = if (pool.quoteMint9109 == WSOL) 1.0
+                    else try { PumpSwapTape8307.quoteRate9100(pool.quoteMint9109, pool.pool, System.currentTimeMillis()) } catch (_: Throwable) { Double.NaN }
+                if (!(rate.isFinite() && rate > 0.0)) { pairedUnpriced9109.incrementAndGet(); return }
+                val effective = PoolVirtualQuote8952.effectiveUnits9105(pool.pool, units, pool.quoteDecimals9109) ?: return
+                if (effective != units) effectiveApplied9109.incrementAndGet()
+                quoteSol8418 = units * rate   // the pool's depth is its actual vault; its price is the effective quote's
+                effectivePrice9109(base.amount, pool.baseDecimals, effective, rate)
+            } else {
+                quoteSol8418 = quote.amount / 1e9
+                price8018(base.amount, quote.amount, pool.baseDecimals)
+            }
         }
         if (!px.isFinite() || px <= 0.0) return
         if (mint !in verified) {
@@ -467,6 +531,7 @@ object GradTicks8018 {
         val age = if (lastTickMs > 0L) "${(System.currentTimeMillis() - lastTickMs) / 1000}s" else "-"
         return "open=$open pools=${desired.size} subs=${subByVault.size} ticks=${ticks.get()} lastTick=$age resolved=${resolved.get()} unresolved=${unresolved.get()} basisRefused=${basisRefused.get()} " +
             "noCandidate8144=${noCandidate8144.get()} notPumpSwap8144=${notPumpSwap8144.get()} rpcUnanswered8144=${rpcUnanswered8144.get()} " +
-            "subErrors8144=${subErrors8144.get()} subResent8144=${subResent8144.get()} lastError8144=$lastError8144 benched8191=${benched8191.get()} resolveGate8144[${resolveGate8144.line8144()}]"
+            "subErrors8144=${subErrors8144.get()} subResent8144=${subResent8144.get()} lastError8144=$lastError8144 benched8191=${benched8191.get()} resolveGate8144[${resolveGate8144.line8144()}] " +
+            "pairedPools9109=${pairedPools9109.get()} poolAccountTicks9109=${poolAccountTicks9109.get()} effectiveQuoteApplied9109=${effectiveApplied9109.get()} pairedUnpriced9109=${pairedUnpriced9109.get()}"
     }
 }
