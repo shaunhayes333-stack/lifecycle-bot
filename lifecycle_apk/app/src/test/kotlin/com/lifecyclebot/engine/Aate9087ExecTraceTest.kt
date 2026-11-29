@@ -62,8 +62,9 @@ class Aate9087ExecTraceTest {
         assertTrue(ex.contains("ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
         assertTrue(ex.contains("ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
         val j = src("engine/TradeJournal.kt")
-        assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).joinToString(\",\")"))
-        assertTrue(j.contains(").plus(exec9087(e)).joinToString(\",\")"))
+        // superseded by V5.0.9088 — the after-exit columns follow the exec columns on the header and on every row
+        assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))
+        assertTrue(j.contains(").plus(exec9087(e)).plus(afterExit9088(e)).joinToString(\",\")"))
         assertTrue(src("engine/TradePath9074.kt").contains("ExecTrace9087.recentLines9087()"))
     }
 }

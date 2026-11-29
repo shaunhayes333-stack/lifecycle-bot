@@ -5228,3 +5228,7 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 
 ## §245 — V5.0.9089: 9087's test compiles
 - `Aate9087ExecTraceTest` read a leg's submission count as `sends`; the field is `submits`. Nothing else changes.
+
+## §246 — V5.0.9090: 9087's journal pins follow 9088
+- `Aate9087ExecTraceTest.wired` pinned the journal header and row before 9088 appended the after-exit columns; the pins
+  now read the 9088 lines. Nothing else changes.
