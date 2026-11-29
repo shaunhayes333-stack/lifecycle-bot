@@ -1809,7 +1809,8 @@ object CandidateAdmission8136 {
      */
     internal val POCKET_KINDS_8971: Set<String> = setOf(AgreementPocket8874.KIND_8874, BasePocket8904.KIND_8904, LanePocket8934.KIND_8934,
         LaunchSniper8748.KIND_8748, BaseBreakout8995.KIND_8995,   // V5.0.8999: the armed launch rule and the armed base breakout too
-        CatchHead9069.KIND_9069)   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
+        CatchHead9069.KIND_9069,   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
+        LaunchAge9073.KIND_9073)   // V5.0.9073: the launch-age head, armed on its held-out launches
 
     /*
      * V5.0.8999 §A_PROVEN_LAUNCH_RULE_ANSWERS_THE_CELL_PRIOR — owner, 25 Nov 14:54, on runners of +1,000 % to +22,000 % the bot
@@ -2070,6 +2071,7 @@ object CandidateAdmission8136 {
                 if (mode == "LIVE") candidate.marketCell8723?.kind?.let { k -> try { LaunchSniper8748.noteAdmission8949(ts.mint, k, it.terminal.name, nowMs) } catch (_: Throwable) {} }
                 // V5.0.9069 — and an admitted catch-head pick holds on the stop its record was graded at
                 if (mode == "LIVE") candidate.marketCell8723?.kind?.let { k -> try { CatchHead9069.noteAdmission9069(ts.mint, k, it.terminal.name, nowMs) } catch (_: Throwable) {} }
+                if (mode == "LIVE") candidate.marketCell8723?.kind?.let { k -> try { LaunchAge9073.noteAdmission9073(ts.mint, k, it.terminal.name, nowMs) } catch (_: Throwable) {} }   // V5.0.9073
                 if (mode == "LIVE") try { LaunchSniper8748.noteAdmission9025(ts.mint, it.terminal.name, it.reason, nowMs,
                     candidate.lane, version, candidate.launchOpportunity9043?.first.orEmpty(),
                     fireDependent = candidate.marketCell8723?.kind == LaunchSniper8748.KIND_8748 ||
@@ -2305,6 +2307,7 @@ object CandidateAdmission8136 {
                 yield(SmartMoney8756.evidence8756(ts.mint, nowMs))
                 yield(RunnerModel8861.evidence8861(ts.mint, nowMs))
                 yield(try { CatchHead9069.evidence9069(ts, lane, cost8153, nowMs) } catch (_: Throwable) { null })   // V5.0.9069 — the catch head's first flagged read
+                yield(try { LaunchAge9073.evidence9073(ts.mint, nowMs) } catch (_: Throwable) { null })   // V5.0.9073 — the launch-age head's fire
                 yield(BaseBreakout8995.evidence8995(ts.mint, nowMs))   // V5.0.8995 — an armed base breakout past the first hour
                 yield(try { com.lifecyclebot.engine.lab.StrategyLab8755.evidence8755(ts, lane, nowMs) } catch (_: Throwable) { null })
                 yield(AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs))

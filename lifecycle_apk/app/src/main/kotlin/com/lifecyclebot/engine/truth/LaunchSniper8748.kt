@@ -79,12 +79,14 @@ object LaunchSniper8748 {
     /** StopAuthority7887: the rule's stop for the position on [mint] entered at [entryMs], or null when it was not a rule fire. */
     fun ruleStopMag8949(mint: String, entryMs: Long): Double? {
         // V5.0.9069 — a position admitted on the catch head's pick holds on that head's graded stop the same way
-        val (stop, at) = admitted8949[mint] ?: return try { CatchHead9069.stopMag9069(mint, entryMs) } catch (_: Throwable) { null }
+        // V5.0.9073 — and a launch-age fire's (a pump.fun launch: never a catch-head pick, 9071)
+        val (stop, at) = admitted8949[mint] ?: return try { CatchHead9069.stopMag9069(mint, entryMs) ?: LaunchAge9073.stopMag9073(mint, entryMs) } catch (_: Throwable) { null }
         return ruleStop8949(stop, at, entryMs)?.also { held8949.incrementAndGet() }
     }
 
     /** V5.0.9069 — StopAuthority7887: which entry's graded stop [ruleStopMag8949] answered for [mint]. */
-    fun ruleStopSource9069(mint: String): String = if (admitted8949.containsKey(mint)) "LAUNCH_RULE_8949" else CatchHead9069.KIND_9069
+    fun ruleStopSource9069(mint: String): String = if (admitted8949.containsKey(mint)) "LAUNCH_RULE_8949"
+        else if (LaunchAge9073.holds9073(mint)) LaunchAge9073.KIND_9073 else CatchHead9069.KIND_9069
 
     /** How long a fire stands as admission evidence (the bot's loop must reach the coin within it). */
     private const val EVIDENCE_TTL_MS = 120_000L

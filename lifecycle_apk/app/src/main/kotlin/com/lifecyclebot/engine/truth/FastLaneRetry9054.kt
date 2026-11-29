@@ -14,7 +14,7 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore) {
     private val expired = AtomicLong()
     private val full = AtomicLong()
     private fun chain(origin: String) = origin == "CHAIN_ANSWER_8957"
-    private fun launch(origin: String) = origin == "LAUNCH_RULE_8949" || origin == "BASE_BREAKOUT_8995"
+    private fun launch(origin: String) = origin == "LAUNCH_RULE_8949" || origin == "BASE_BREAKOUT_8995" || origin == "LAUNCH_AGE_9073"
     private fun retryable(origin: String) = launch(origin) || chain(origin) ||
         origin == "EVIDENCE_WAIT_8948" || origin == "ONCHAIN_FLOW_8506" || origin == "COPY_SIGNAL" ||
         origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118"

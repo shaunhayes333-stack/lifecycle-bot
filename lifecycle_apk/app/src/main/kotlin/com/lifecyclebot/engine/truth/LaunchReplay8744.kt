@@ -557,6 +557,8 @@ object LaunchReplay8744 {
                         set.add(x); mints8888.add(r.mint)
                         // V5.0.8861 — a launch that crossed the floor and whose hold window is over becomes one kept row of the runner model
                         try { RunnerModel8861.onLaunch8861(r, solUsd, nowMs) } catch (_: Throwable) {}
+                        // V5.0.9073 — and, at each early age of its life, rows of the launch-age head
+                        try { LaunchAge9073.onLaunch9073(r, x, nowMs) } catch (_: Throwable) {}
                         // V5.0.8822 — every completed launch hour is also one chart for the colour/shape setup learner
                         try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
                     }
@@ -579,6 +581,7 @@ object LaunchReplay8744 {
                     try { SmartMoney8756.evaluate8756(set, walletNames, cost, need) } catch (_: Throwable) {}            // V5.0.8756 the wallets, same paths
                     try { SignalReplay8828.evaluate8828(set, solUsd, cost, need) } catch (_: Throwable) {}              // V5.0.8828 the owner's signals, same paths
                     try { RunnerModel8861.evaluate8861(cost, need, nowMs) } catch (_: Throwable) {}                       // V5.0.8861 the runner model, the same launches on their whole tape
+                    try { LaunchAge9073.evaluate9073(solUsd, cost, need, nowMs) } catch (_: Throwable) {}                 // V5.0.9073 the launch-age head, same launches at fixed ages
                     try { LaneExitGrade8888.evaluate8888(set, mints8888, LaunchHour8628.firstDecisions8888(nowMs, mints8888), nowMs) } catch (_: Throwable) {}  // V5.0.8888 each doctrine lane's give-back, same launches (8894: read by mint)
                     paths8755 = set; solUsd8755 = solUsd; cost8755 = cost
                     val births = try { LaunchHour8628.births8749(nowMs) } catch (_: Throwable) { -1 }

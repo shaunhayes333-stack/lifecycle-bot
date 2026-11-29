@@ -130,7 +130,8 @@ class Aate9069CatchHeadTest {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         assertTrue(adm.contains("CatchHead9069.evidence9069(ts, lane, cost8153, nowMs)"))
         assertTrue(adm.contains("CatchHead9069.noteAdmission9069(ts.mint, k, it.terminal.name, nowMs)"))
-        assertTrue(adm.contains("CatchHead9069.KIND_9069)   // V5.0.9069"))
+        // superseded by V5.0.9073 — the launch-age head follows it in the same set
+        assertTrue(adm.contains("CatchHead9069.KIND_9069,   // V5.0.9069"))
         assertTrue(LaneAuthority8577.answersPriors8874(CatchHead9069.KIND_9069))
         assertTrue("catchHead9069" in JobCost8813.GATED_9033)
         assertTrue(src("engine/cortex/StopAuthority7887.kt").contains("LaunchSniper8748.ruleStopSource9069(ts.mint)"))

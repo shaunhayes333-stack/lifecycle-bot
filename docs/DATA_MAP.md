@@ -5051,3 +5051,30 @@ first (`heldOnRuleStop8949=0` with `admitted8949=205`).
 - Applied in `rapidHardFloorMag8169`, `rapidCatastrophePct8169` and `riskHardFloorMag8169`. Counted as
   `GRADED_STOP_BACKSTOP_HELD_9072`. Every other position keeps RegressionRestore8298's lines.
 
+## §232 — V5.0.9073: the launch-age head
+
+The 9068 launch hours (12,114 pump.fun launches, 10-second bars, 48 h; walk-forward, 3 % cost, the bot's 10 s delay):
+"+25 % before -25 %" loses on every launch (-3.4 %) and on a model's best tenth (-1.7 %); "+100 % before -30 %" pays on the
+best tenth (+11.5 +/- 2.7 %; +9.1 with 5 points of stop slip; both halves positive), "+200 % before -35 %" +15.8..+20.6 %.
+Picks sit at 20-60 s old; at a 30 s delay the edge is about +2 %. RunnerModel8861's selected crosses doubled before a 30 %
+stop 15 % of the time against 19 % for its passes.
+
+- `engine/truth/LaunchAge9073.kt`. Replay (LaunchReplay8744's worker, inside its batch turn): `onLaunch9073(r, path, now)`
+  for each stored launch whose hour is complete and that has no rows; `evaluate9073(solUsd, cost, need, now)` after the read.
+  Rows at ages 20 / 30 / 60 / 90 / 120 s with 3+ live prints: x = `RunnerModel8861.features8861` on the live prints to that
+  age + age + cap (USD); entry `entryIndex8754(path, last print at the age, max(10 s, required delay))`; per stop 25 / 30 %:
+  `doubled8861` and `exitNet8754(DOCTRINE, the live runner ladder, sell delay, 10-min time stop)`. Kept in
+  `launch_age_rows_9073.tsv` (40,000 rows; first line `#forward|forwardAll`).
+- Fit: trees on doubled-before-stop; stop and share (top 20 / 10 / 5 %) chosen on launches born in the 60-80 % slice, the
+  record read on the newest 20 % by a model fitted without them, every cut embargoed by the hour; one pick per launch (its
+  first flagged age). Armed: held-out picks 60+, mean - 2 SE > 0, positive without the best, and the forward record (new
+  launches scored by the model fitted before their birth) not losing on 100+ picks.
+- Live: `TradeTape8100` -> `onPrint9073` beside `RunnerModel8861.onPrint8861` (same stored price); each age passed is scored
+  on the prints before it; the first over the cut is the fire (key `mint|9073|age`). Armed: `onArmed9073` -> BotService
+  `dispatchArmed9054(mint, "LAUNCH_AGE_9073", key)` (fast lane; `FastLaneRetry9054` retries it like the launch rule),
+  `evidence9073` for 60 s (CandidateAdmission8136, after the catch head), answers the lane priors and the cell prior, and
+  an admitted fire holds its graded stop up to 30 % (`stopMag9073` via `LaunchSniper8748.ruleStopMag8949`; 9072 keeps the
+  backstops beyond it).
+- Report: `Launch age (§9073): launchAge9073[...]` under the runner model — test picks vs every launch, forward record,
+  live counts (scored, shadowFires, armedFires, evidenceServed, admitted, heldOnStop).
+

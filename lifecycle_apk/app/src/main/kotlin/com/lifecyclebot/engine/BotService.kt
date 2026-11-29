@@ -11050,6 +11050,10 @@ class BotService : Service() {
         com.lifecyclebot.engine.truth.BaseBreakout8995.onArmed9054 = { mint, fireKey ->
             dispatchArmed9054(mint, "BASE_BREAKOUT_8995", fireKey)
         }
+        // V5.0.9073 — an armed launch-age fire runs the coin's full pipeline at once, the same way
+        com.lifecyclebot.engine.truth.LaunchAge9073.onArmed9073 = { mint, fireKey ->
+            dispatchArmed9054(mint, "LAUNCH_AGE_9073", fireKey)
+        }
         // 1) PumpPortal WS — new pump.fun launches + migrations
         try {
             // V5.0.7278 — every trade on a held curve is a mark; see
@@ -26136,6 +26140,8 @@ if (hotExitHandledSweep) {
             }
             if (origin == "BASE_BREAKOUT_8995")
                 return com.lifecyclebot.engine.truth.BaseBreakout8995.activeFireId9054(mint, now) == onceKey
+            if (origin == "LAUNCH_AGE_9073")
+                return com.lifecyclebot.engine.truth.LaunchAge9073.activeFireId9073(mint, now) == onceKey
             return true
         }
         if (!valid9054() || !fastLaneOnce7277.add(key9054)) return
