@@ -155,6 +155,7 @@ object ExecutableOpenGate {
         /** V5.0.8418 — the SPOT multiple sealed with this ticket (leveraged tokenized trades); 1 = none. */
         val spotScaleLeverage8418: Double = 1.0,
         val admissionProof: com.lifecyclebot.engine.truth.AdmissionEdge8180.Proof8198? = null,
+        val decisionChart9099: String = "",
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -2445,6 +2446,7 @@ object ExecutableOpenGate {
                     val entryMark7096 = entryMarkResolution7465.mark
                     val admissionProof = com.lifecyclebot.engine.truth.AdmissionEdge8180.proof8198(
                         mode6512, mint, canonicalLane6519, winner.candidateVersion)
+                    val chartAt9099 = System.currentTimeMillis()
                     var intentPublished7096 = false
                     try {
                         publishFdgIntent6519(
@@ -2459,7 +2461,9 @@ object ExecutableOpenGate {
                             // consume them.
                             fdgVerdict = winner.preFdgVerdict,
                             fdgAllowed = true, authorityVersion = immutableAuthority6519?.authorityVersion ?: 0L,
-                            resolvedSize = resolvedSize6519, createdAt = System.currentTimeMillis(), symbol = winner.symbol,
+                            resolvedSize = resolvedSize6519, createdAt = chartAt9099, symbol = winner.symbol,
+                            decisionChart9099 = EntryContextRegistry.decisionKey9099(EntryContextRegistry.peek(mint),
+                                canonicalLane6519,mode6512,winner.candidateVersion,chartAt9099),
                             effectiveEntryScore7256 = winner.entryScore,
                             authoritativeSignal = "BUY", safetyVerdict = winner.safetyTier,
                             authorityVersion6494 = immutableAuthority6519?.authorityVersion ?: 0L,

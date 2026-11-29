@@ -27,6 +27,8 @@ object EntryContextRegistry {
         val entryScore: Int,
         val regime: String,
         val stampedAt: Long,
+        val generation: Long = 0L,
+        val mode: String = "",
     )
 
     private const val MAX_STAMPS = 2000
@@ -49,9 +51,17 @@ object EntryContextRegistry {
                 entryScore = entryScore.coerceIn(0, 100),
                 regime = regime.ifBlank { "NORMAL" },
                 stampedAt = System.currentTimeMillis(),
+                generation = try { LaneExecutionCoordinator.candidateVersionFor(mint) } catch (_: Exception) { 0L },
+                mode = if (RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE",
             )
             if (stamps.size > MAX_STAMPS) trim()
         } catch (_: Throwable) {}
+    }
+
+    internal fun decisionKey9099(ctx: EntryCtx?, lane: String, mode: String, generation: Long, at: Long): String {
+        if (ctx == null || generation <= 0L || ctx.generation != generation || !ctx.mode.equals(mode,true) ||
+            !ctx.lane.equals(lane,true) || at-ctx.stampedAt !in 0L..60_000L) return ""
+        return SettledChart9099.key(ctx.entrySetup,ctx.chartPattern)
     }
 
     fun peek(mint: String): EntryCtx? = stamps[mint]

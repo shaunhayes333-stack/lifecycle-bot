@@ -74,6 +74,8 @@ object LiveWinDNAStore {
         val ts: Long,
         val positionId: String = "",
         val economicEventId: String = "",
+        val decisionChart9099: String = "",
+        val settledSol9099: Double = Double.NaN,
     ) {
         fun toJson(): JSONObject = JSONObject().apply {
             put("mint", mint); put("symbol", symbol); put("lane", lane)
@@ -84,6 +86,8 @@ object LiveWinDNAStore {
             put("buyPercent", buyPercent); put("pnlPct", pnlPct)
             put("peakPnl", if (peakPnl.isFinite()) peakPnl else JSONObject.NULL)
             put("exitReason", exitReason); put("paperOrLive", paperOrLive); put("ts", ts)
+            if (decisionChart9099.isNotEmpty()) put("decisionChart9099", decisionChart9099)
+            if (settledSol9099.isFinite()) put("settledSol9099",settledSol9099)
             put("positionId", positionId); put("economicEventId", economicEventId)
         }
         companion object {
@@ -102,6 +106,7 @@ object LiveWinDNAStore {
                 paperOrLive = o.optString("paperOrLive", "PAPER"),
                 ts = o.optLong("ts", 0L),
                 positionId = o.optString("positionId", ""), economicEventId = o.optString("economicEventId", ""),
+                decisionChart9099 = o.optString("decisionChart9099"), settledSol9099 = o.optDouble("settledSol9099",Double.NaN),
             )
         }
     }
@@ -140,7 +145,8 @@ object LiveWinDNAStore {
             symbol = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(env.positionId)?.symbol
                 ?: env.mint.take(8),
             lane = entry.entryLane, source = entry.entrySource, phase = "UNKNOWN",
-            entrySetup = entry.entrySetup, chartPattern = "UNKNOWN", entryScore = entry.entryScore,
+            entrySetup = entry.entrySetup, chartPattern = entry.decisionChart9099.substringAfter('|',"UNKNOWN"),
+            decisionChart9099 = entry.decisionChart9099, settledSol9099 = env.realizedPnlSol, entryScore = entry.entryScore,
             entryMcap = entry.entryMarketCapUsd, exitMcap = 0.0, entryLiquidity = entry.entryLiquidityUsd,
             holdTimeMinutes = (env.holdingTimeMs / 60_000L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
             buyPercent = entry.entryBuyPressurePct, pnlPct = env.realizedReturnPct, peakPnl = env.mfePct,
@@ -325,6 +331,14 @@ object LiveWinDNAStore {
         return map.filter { it.value.size >= minCount }
             .map { (k, v) -> Triple(k, v.size, v.average()) }
             .sortedByDescending { it.second }
+    }
+
+    internal fun settledChart9099(lane: String, setup: String, pattern: String): SettledChart9099.Evidence? {
+        val key = SettledChart9099.key(setup,pattern)
+        if (key.isEmpty() || lane.isBlank()) return null
+        return SettledChart9099.evaluate(scoped8418(realRows(),lane,"LIVE",fallbackAll=false).asSequence()
+            .filter { it.decisionChart9099 == key }
+            .map { SettledChart9099.Position(it.mint,it.positionId,it.settledSol9099) }).takeIf { it.supported }
     }
 
     /** Winning chart-pattern histogram. Chart brains use this.

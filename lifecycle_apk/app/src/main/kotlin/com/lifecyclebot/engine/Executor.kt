@@ -11285,7 +11285,7 @@ class Executor(
                     entryStyle = policyField6568(snap, "style"),
                     entryEntryStyle = policyField6568(snap, "entryStyle7427"),
                     entryExitStyle = policyField6568(snap, "exitStyle7427"),
-                    candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", runnerEntry = intent.runnerEntry,
+                    candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
                 )
             )
         } catch (_: Throwable) {}
@@ -14040,7 +14040,7 @@ class Executor(
             entryRugEvidence = "rug=${intent.rugScore};safety=${intent.safetyVerdict}",
             entryPriceUsd = ts?.lastPrice ?: 0.0,
             authorizationReason = "FDG:${intent.fdgVerdict};attempt=${intent.attemptId}" + EntryContinuity8418.summary8418(intent.attemptId),  // V5.0.8418 — approved vs executed
-            runnerEntry = intent.runnerEntry,
+            runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
         )
     } catch (_: Throwable) { null }
 
@@ -15863,7 +15863,7 @@ class Executor(
                 com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(
                     entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                     positionId = pid6450, candidateVersion8090 = tradeId.fdgCandidateVersion, mode8090 = "PAPER",
-                    runnerEntry = sealedIntent6613?.runnerEntry == true,
+                    runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
                     mint = tradeId.mint,
                     entryLane = entryLane6450,
                     entryStrategyPid = "",
@@ -18925,6 +18925,7 @@ class Executor(
             com.lifecyclebot.engine.truth.LaunchSniper8748.bindTicket9043(ts.mint, sealed.canonicalLane, sealed.candidateVersion, sealed.attemptId)
         } } catch (_: Throwable) {}
         val entryEvidence7863 = LiveEntryEvidence7863.capture(ts, requireNotNull(sealedIntent7835))
+        val settledShape9099 = sealedIntent7835.decisionChart9099.takeIf { it.contains('|') }
         val liveLearningWitness8527 = captureLearningEntry8527(ts)
         // V5.0.7257 — the authority walk lives in its own verifier-safe method.
         // This call remains before every pending-row, lease, quote and provider
@@ -19897,7 +19898,7 @@ class Executor(
                 // trade through the outage — a paralyzed bot cannot grow.
                 // Route-critical still enforced downstream by
                 // ExecutionRouteGuard/LiveProviderQuorum failopen (V5.0.6266).
-                if (!providerDegradedBuyAllowed8099(ts, layerTag, ec?.entrySetup, ec?.chartPattern, dexSr, jupQSr)) {
+                if (!providerDegradedBuyAllowed8099(ts, layerTag, settledShape9099?.substringBefore('|') ?: ec?.entrySetup, settledShape9099?.substringAfter('|'), dexSr, jupQSr)) {
                     val detail = "dexscreener_sr=${"%.0f".format(dexSr * 100)}% jupiter_quote_sr=${"%.0f".format(jupQSr * 100)}% (thresholds 70/60)"
                     liveStage("LIVE_BUY_ABORTED", "reason=PROVIDER_DEGRADED_BUY_BLOCK_6264 detail=$detail")
                     try { emitLiveBuyFail(ts, sol, "PROVIDER_DEGRADED_BUY_BLOCK_6264", detail, attemptId8198 = attemptId) } catch (_: Throwable) {}
@@ -19923,8 +19924,8 @@ class Executor(
             // it may persist/emit pressure, but cannot resurrect a post-FDG hard abort.
             com.lifecyclebot.engine.LiveLaneGovernor.preBuyBleederPauseWithSetupAndMint(
                 layerTag,
-                entrySetup = ec?.entrySetup,
-                chartPattern = ec?.chartPattern,
+                entrySetup = settledShape9099?.substringBefore('|') ?: ec?.entrySetup,
+                chartPattern = settledShape9099?.substringAfter('|'),
                 mint = ts.mint,
             )
         } catch (_: Throwable) {}
@@ -20459,7 +20460,7 @@ class Executor(
             // still enforces executable path via ExecutionRouteGuard.
             val ecForQuorum6266 = try { com.lifecyclebot.engine.EntryContextRegistry.peek(ts.mint) } catch (_: Throwable) { null }
             val dnaBypass6266b = try {
-                com.lifecyclebot.engine.LiveLaneGovernor.dnaApprovedForLane(layerTag, ecForQuorum6266?.entrySetup, ecForQuorum6266?.chartPattern)
+                com.lifecyclebot.engine.LiveLaneGovernor.dnaApprovedForLane(layerTag, settledShape9099?.substringBefore('|') ?: ecForQuorum6266?.entrySetup, settledShape9099?.substringAfter('|'))
             } catch (_: Throwable) { null }
             if (dnaBypass6266b != null) {
                 try {
@@ -21989,7 +21990,7 @@ class Executor(
                             entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                             positionId = pidLive6486, mint = verifyMint, entryLane = liveEntryLane6568,
                             candidateVersion8090 = requireNotNull(sealedLiveIntent6613).candidateVersion, mode8090 = "LIVE",
-                            runnerEntry = sealedLiveIntent6613.runnerEntry,
+                            runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
                             entryStrategyPid = "", entryTactic = policyField6568(ts.position.entryPolicySnapshot, "entryTactic").ifBlank {
                                 try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, ts.position.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }
                             },

@@ -324,10 +324,13 @@ object LiveLaneGovernor {
             // V5.0.8418 — a DNA bypass of live hard blocks is earned on LIVE settlements only (paper never admits live).
             val winners = LiveWinDNAStore.setupFrequency(minCount = 2, lane = lane, mode = "LIVE")
             val losers = LiveWinDNAStore.losingSetupFrequency(minCount = 2, lane = lane, mode = "LIVE")
-            val winPatterns = LiveWinDNAStore.chartPatternFrequency(minCount = 2, lane = lane, mode = "LIVE")
+            val exact = LiveWinDNAStore.settledChart9099(lane,setupKey,patternKey)
+            if (exact != null) {
+                if (!exact.profitable) return null
+                return "setup=$setupKey pattern=$patternKey netSOL=${exact.byMint.values.sum()} mints=${exact.byMint.size}"
+            }
             val setupWinner = winners.firstOrNull { it.first.equals(setupKey, ignoreCase = true) }
             val setupLoser = losers.firstOrNull { it.first.equals(setupKey, ignoreCase = true) }
-            val patternWinner = winPatterns.firstOrNull { it.first.equals(patternKey, ignoreCase = true) }
             // V5.0.6284 — NET-EV proof, not "no loser at all". Previously the
             // bypass demanded setupLoser==null which meant a single ≥2-loss
             // stretch permanently denied bypass even when one winner covered
@@ -343,8 +346,6 @@ object LiveLaneGovernor {
                     "setup=$setupKey n=${setupWinner.second} μ=${"%.1f".format(setupWinner.third)}%"
                 setupWinner != null && !setupNetEv.isNaN() && setupNetEv > 0.0 ->
                     "setup=$setupKey wins=${setupWinner.second}@μ${"%.1f".format(setupWinner.third)}% losses=${setupLoser?.second ?: 0}@μ${"%.1f".format(setupLoser?.third ?: 0.0)}% netEV=${"%.1f".format(setupNetEv)}%"
-                patternWinner != null && patternWinner.third > 0.0 && setupLoser == null ->
-                    "pattern=$patternKey n=${patternWinner.second} μ=${"%.1f".format(patternWinner.third)}%"
                 else -> null
             }
         } catch (_: Throwable) { null }

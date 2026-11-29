@@ -166,6 +166,30 @@ class Aate8417TradeMemoryEvidenceTest {
         assertNull("settled losses must withdraw the setup proof", decision("QUALITY"))
     }
 
+    @Test fun actualChartSurvivesRestoreAndAReentryCanWithdrawItsCashEvidence() = isolated {
+        val now = System.currentTimeMillis()
+        val key = "DEGEN_MICRO_SNIPE|PULLBACK_RECLAIM"
+        fun settle(mint: String, mode: String, ret: Double) {
+            val env = terminal(mint, mode, "EXPRESS", ret, 2, now)
+            val snap = entrySnapshots().getValue(env.positionId).copy(decisionChart9099 = key)
+            val encoded = EntryStrategySnapshot6450.encodeSnapshot(snap)
+            entrySnapshots()[env.positionId] = EntryStrategySnapshot6450.decodeSnapshot(encoded.toString(), env.positionId)
+            repeat(2) { assertTrue(LiveWinDNAStore.recordCanonical8417(env)) }
+        }
+        fun exact() = LiveWinDNAStore.settledChart9099("EXPRESS","DEGEN_MICRO_SNIPE","pullback_reclaim")
+        settle("alpha","LIVE",30.0)
+        settle("alpha","LIVE",60.0)
+        settle("paper","PAPER",900.0)
+        assertNull(exact())
+        settle("beta","LIVE",40.0)
+        assertTrue(exact()!!.profitable)
+        settle("alpha","LIVE",-95.0)
+        assertFalse(exact()!!.profitable)
+        val restored = LiveWinDNAStore.topByPnl(10).map { LiveWinDNAStore.WinDNA.fromJson(it.toJson()) }
+        assertTrue(restored.all { it.chartPattern == "PULLBACK_RECLAIM" && it.settledSol9099.isFinite() })
+        assertNull(LiveWinDNAStore.settledChart9099("CORE","DEGEN_MICRO_SNIPE","pullback_reclaim"))
+    }
+
     @Test fun failedDurableWriteIsRetriedWithoutDuplicatingTheLesson() = isolated {
         val store = LiveWinDNAStore
         val f = store.javaClass.getDeclaredField("prefs").apply { isAccessible = true }
