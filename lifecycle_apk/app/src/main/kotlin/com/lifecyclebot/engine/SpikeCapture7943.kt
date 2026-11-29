@@ -124,6 +124,13 @@ object SpikeCapture7943 {
         // V5.0.8065 — a lifecycle hold runs its own exits (floor, 2x take, 15m base / trend breaks), not the scalp ones.
         // V5.0.8144 — but a tier-1 exit the chart reader sees beside it (dev sold, rug) is offered too: never held.
         if (try { LifecycleHold8065.onMark8065(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
+            // Lifecycle holds on doctrine lanes delegate profit slices to this ladder.
+            // A graduated coin may only reach it through rapid marks after its curve feed ends.
+            if (LifecycleHold8065.doctrineLadder8769(ts) && px != null && px > 0.0 &&
+                ts.lastPriceUpdate > 0L && nowMs - ts.lastPriceUpdate in 0L..FRESH_MARK_MS_7944 &&
+                px == ts.lastPrice && rungMarkAuthoritative8331(ts)) {
+                onMark(ts, px, sell)
+            }
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px
         }

@@ -193,7 +193,7 @@ object RugcheckScore8399 {
         code in 200..299 -> if (reportParsed) "OK" else "OK_NO_REPORT"
         code == 429 -> "429"
         code == 401 || code == 403 -> "AUTH_$code"
-        code in 400..499 -> "4XX"
+        code in 400..499 -> "HTTP_$code"
         code in 500..599 -> "5XX"
         else -> "OTHER"
     }
@@ -210,7 +210,7 @@ object RugcheckScore8399 {
     }
 
     /** TokenSafetyChecker.fetchRugcheck: one answer. Returns true when it was rate limited (do not retry now). */
-    fun noteCall9074(code: Int, reportParsed: Boolean, nowMs: Long): Boolean {
+    @Synchronized fun noteCall9074(code: Int, reportParsed: Boolean, nowMs: Long): Boolean {
         val b = bucket9074(code, reportParsed)
         outcomes9074.computeIfAbsent(b) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
         last9074 = b; lastAtMs9074 = nowMs

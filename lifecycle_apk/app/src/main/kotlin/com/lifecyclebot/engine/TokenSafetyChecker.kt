@@ -1267,6 +1267,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 return null
             }
             try {
+                if (attempt > 0 && RugcheckScore8399.backingOff9074(System.currentTimeMillis())) return null
                 val (code8471, raw8471) = getWithCode8471(url)
                 val parsed9074 = code8471 in 200..299 && raw8471 != null &&
                     (raw8471.contains("\"score\"") || raw8471.contains("\"score_normalised\""))
@@ -1276,6 +1277,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                     RugcheckScore8399.noteNotIndexed8471(mint, System.currentTimeMillis())
                     return null
                 }
+                // Only a confirmed not-indexed response can enter the chain-substitute path.
+                // Retrying an identical non-transient client error here occupies a decision worker.
+                if (code8471 in 400..499 && code8471 != 408) return null
                 val body = raw8471.takeIf { code8471 in 200..299 }
                 if (body != null) {
                     val json = JSONObject(body)

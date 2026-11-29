@@ -11011,8 +11011,18 @@ class BotService : Service() {
         }
         // V5.0.9079 — a coin heard 5 s ago and still undecided by every lane runs its full pipeline once more (HeardClock9075)
         com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { mint ->
-            if (status.running && status.tokens.containsKey(mint))
-                fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079")
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                if (status.tokens.containsKey(mint)) {
+                    fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079")
+                } else {
+                    scope.launch(Dispatchers.IO) {
+                        if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                            val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                            promoteHotLaunchNow7921(mint, symbol, name, streamGeneration, "HEARD_NUDGE_9079", "$mint|9079")
+                        }
+                    }
+                }
+            }
         }
         // V5.0.8948 — a proven coin's data wait is answered by a direct request: its own full pipeline pass now (the
         // safety refresh it queued runs uncached in that pass), keyed per 20 s slot; every gate stands
@@ -24178,7 +24188,7 @@ if (hotExitHandledSweep) {
                 }
                 stale.size
             } catch (_: Throwable) { 0 }
-        } else forcedOpenCount
+        } else forcedOpenClean.count { it !in live && !isCapCountableLiveToken(it) }
         val exitInFlight = try { fullExitSweepPending.get() || universalSlSweepPending.get() } catch (_: Throwable) { false }
         com.lifecyclebot.engine.SlotHealthGate.publish(
             ghostOpen = ghostOpenNow,

@@ -58,6 +58,16 @@ class Aate9076VaultFollowTest {
         assertEquals("a gap over three cadences", "GAP", v.path9076(holed.points(), holed.firstMs, t0, t0 + 3_600_000L).second)
     }
 
+    @Test fun aForwardLabelCannotBorrowAPriceBeforeDecisionOrAfterHorizon() {
+        val end = t0 + 90_000L
+        val marks = listOf(t0 - 1_000L to 0.2, t0 + 10_000L to 1.0,
+            end to 1.25, end + 10_000L to 10.0)
+        val path = v.path9076(marks, t0 - 1_000L, t0, end).first!!
+        assertEquals(10L, path.entryLagS)
+        assertEquals(25.0, path.peakPct, 1e-8)
+        assertEquals(25.0, path.closePct, 1e-8)
+    }
+
     @Test fun aSampledRowIsRefiledWitnessed() {
         val s = hour()
         val row = "{\"t\":$t0,\"horizonMs\":3600000,\"mint\":\"VauLtMint1111111111111111111111111pump\",\"lane\":\"SHITCOIN\",\"admitted\":false," +

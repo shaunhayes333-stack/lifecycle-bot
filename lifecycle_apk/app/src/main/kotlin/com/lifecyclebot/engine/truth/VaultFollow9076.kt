@@ -83,9 +83,9 @@ object VaultFollow9076 {
      * than three cadences; [firstMs] dates the follow's cadence).
      */
     internal fun path9076(pts: List<Pair<Long, Double>>, firstMs: Long, fromMs: Long, toMs: Long): Pair<Path9076?, String> {
-        val entry = pts.filter { kotlin.math.abs(it.first - fromMs) <= ENTRY_WINDOW_MS_9076 }.minByOrNull { kotlin.math.abs(it.first - fromMs) }
+        val entry = pts.firstOrNull { it.first in fromMs..minOf(fromMs + ENTRY_WINDOW_MS_9076, toMs) }
             ?: return null to "NO_ENTRY"
-        val span = pts.filter { it.first in entry.first..(toMs + 30_000L) }
+        val span = pts.filter { it.first in entry.first..toMs }
         val close = span.lastOrNull()?.takeIf { toMs - it.first <= gapAllowedMs9076(toMs - firstMs) } ?: return null to "NO_CLOSE"
         var maxGap = 0L
         for (i in 1 until span.size) {
@@ -102,7 +102,7 @@ object VaultFollow9076 {
         }
         val five = entry.first + 5L * 60_000L
         val atFive = span.filter { it.first <= five + 30_000L }.minByOrNull { kotlin.math.abs(it.first - five) }
-        val peakFive = span.filter { it.first <= five + 30_000L }.maxOfOrNull { it.second }
+        val peakFive = atFive?.let { end -> span.takeWhile { it.first <= end.first }.maxOfOrNull { it.second } }
         val gb5 = if (atFive != null && peakFive != null) com.lifecyclebot.engine.ExitProfile7955.giveback7955(pct(peakFive), pct(atFive.second)) else Double.NaN
         return Path9076(entry.second, (entry.first - fromMs) / 1000L, pct(close.second), pct(peak.second), pct(low),
             pct(lowBefore), (peak.first - entry.first).coerceAtLeast(0L), gb5, span.size, maxGap / 1000L) to "OK"
@@ -205,9 +205,19 @@ object VaultFollow9076 {
     private fun load9076(nowMs: Long) {
         val f = file9076() ?: return
         for ((m, s) in try { read9076(f, nowMs) } catch (_: Throwable) { emptyList() }) {
-            if (follows.size >= MAX_FOLLOWS_9076) break
-            val cur = follows.putIfAbsent(m, s)
-            if (cur == null) loaded9076.incrementAndGet() else if (s.untilMs > cur.untilMs) cur.untilMs = s.untilMs
+            follows.compute(m) { _, current ->
+                when {
+                    current == null && follows.size >= MAX_FOLLOWS_9076 -> null
+                    current == null -> s.also { loaded9076.incrementAndGet() }
+                    s.firstMs <= current.firstMs -> {
+                        current.points().forEach { (at, usd) -> s.add(at, usd) }
+                        s.untilMs = maxOf(s.untilMs, current.untilMs)
+                        loaded9076.incrementAndGet()
+                        s
+                    }
+                    else -> current
+                }
+            }
         }
     }
 
@@ -236,7 +246,7 @@ object VaultFollow9076 {
             if (nowMs - s.lastAskMs >= cadence) due += m to s
         }
         if (due.isEmpty()) return
-        due.sortBy { it.second.lastPointMs }
+        due.sortBy { maxOf(it.second.lastPointMs, it.second.lastAskMs) }
         val (curve, pool) = due.partition { curveCoin9076(it.first) }
         val curveBudget = CURVE_BATCH_9076 * CURVE_CALLS_PER_TICK_9076
         if (curve.size > curveBudget) behind.addAndGet((curve.size - curveBudget).toLong())

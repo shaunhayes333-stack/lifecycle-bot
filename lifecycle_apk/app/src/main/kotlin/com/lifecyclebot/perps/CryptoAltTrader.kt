@@ -3906,6 +3906,7 @@ object CryptoAltTrader {
                 com.lifecyclebot.engine.truth.ChainConfirm8950.confirmMint8950(
                     cryptoAssetKey(signal, isSpot), listOf("PRICE"), "DECISION")
             } catch (_: Exception) {}
+            if (!paper7803) refreshDeferredInputs8957(cryptoAssetKey(signal, isSpot))
             val reason8870 = if (paper7803) "CRYPTO_PAPER_ENTRY_BASIS_UNOBSERVED_7275" else "CRYPTO_LIVE_PRICE_REFRESH_WAIT_8870"
             terminalDisposition6613(reason8870, "PRE_SUBMIT")
             try {

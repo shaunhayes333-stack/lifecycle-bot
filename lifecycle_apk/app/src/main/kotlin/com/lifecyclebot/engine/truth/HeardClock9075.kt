@@ -21,7 +21,7 @@ object HeardClock9075 {
     internal const val EXPIRE_MS_9075 = 10L * 60_000L
     private const val KEEP_9075 = 2_000
     private const val OPEN_CAP_9075 = 20_000
-    private const val SWEEP_EVERY_MS_9075 = 5_000L
+    private const val SWEEP_EVERY_MS_9075 = 1_000L
     internal const val NEVER_9075 = Long.MAX_VALUE
     private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
 
@@ -68,15 +68,15 @@ object HeardClock9075 {
         synchronized(r) { r.ms[(r.n % KEEP_9075).toInt()] = ms; r.n++ }
     }
 
-    // V5.0.9079 — a coin past the target and still undecided is run through the pipeline once more (BotService wires this to
+    // V5.0.9079 — a coin still undecided after one second is run through the pipeline once more (BotService wires this to
     //    the fast lane, its own key per coin): at most [NUDGES_PER_SWEEP_9079] a sweep, only while it is under 30 s old.
     @Volatile var nudge9079: ((String) -> Unit)? = null
     private val nudged9079 = ConcurrentHashMap.newKeySet<String>()
     private val nudges9079 = AtomicLong(0L)
-    private const val NUDGES_PER_SWEEP_9079 = 10
+    private const val NUDGES_PER_SWEEP_9079 = 2
 
     /** Pure: is a coin heard [ageMs] ago due its one nudge? */
-    internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in TARGET_MS_9075..30_000L
+    internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
 
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {

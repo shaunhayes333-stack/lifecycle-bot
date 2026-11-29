@@ -45,9 +45,10 @@ class Aate9079DiscoveryTest {
             val t0 = 1_800_000_000_000L
             val m = "Nudge${"0".repeat(34)}"
             c.heard9075(m, t0, "CREATE")
-            c.sweep9075(t0 + 3_000L, force = true)
-            assertTrue("not before 5 s", nudged.isEmpty())
-            c.sweep9075(t0 + 6_000L, force = true)
+            c.sweep9075(t0 + 999L, force = true)
+            assertTrue("one second of grace", nudged.isEmpty())
+            c.sweep9075(t0 + 1_000L, force = true)
+            assertEquals("retry starts inside the 5 s deadline", listOf(m), nudged)
             c.sweep9075(t0 + 12_000L, force = true)
             assertEquals("once", listOf(m), nudged)
             assertTrue(c.nudgeDue9079(5_000L) && !c.nudgeDue9079(31_000L))
