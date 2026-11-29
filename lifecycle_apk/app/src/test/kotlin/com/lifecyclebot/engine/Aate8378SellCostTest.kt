@@ -44,7 +44,7 @@ class Aate8378SellCostTest {
         val exec = src("engine/Executor.kt")
         val body = exec.substringAfter("private fun liveSellInScope7314(").substringBefore("\n    private fun ")
         assertTrue("full sell", body.contains("senderTipLamports = sellTip8378(c, reason, ts, fastLand7980)"))
-        assertEquals("both dust-buster legs", 2, Regex("dustTip8378\\(c, ts\\)").findAll(body).count())
+        assertFalse("a pending full sell must not send a cleanup sale", body.contains("JUPITER_DUST_BUSTER"))
         assertTrue("orphan sell", exec.contains("sellSenderTip8378(c, \"ORPHAN_SELL\", mint, urgent = false)"))
         assertTrue(exec.contains("sellSenderTip8378(c, reason, ts.mint, urgent = isDrainExit || spike7944)"))
         assertTrue(exec.contains("sellSenderTip8378(c, reason, ts.mint, urgent = isDrainExit)"))

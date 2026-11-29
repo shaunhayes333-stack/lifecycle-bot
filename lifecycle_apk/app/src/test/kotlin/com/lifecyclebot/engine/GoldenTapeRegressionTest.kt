@@ -844,10 +844,12 @@ class GoldenTapeRegressionTest {
         assertTrue("ProcessorAmountPlanner must own confirmed sell formatting", planner.contains("fun planSellFromConfirmed"))
         listOf(
             "PUMPPORTAL", "JUPITER_ULTRA_METIS", "JUPITER_ULTRA_METIS_LADDER",
-            "PUMPPORTAL_EXIT", "PUMPPORTAL_EXIT_RESCUE", "JUPITER_DUST_BUSTER",
+            "PUMPPORTAL_EXIT", "PUMPPORTAL_EXIT_RESCUE",
             "JUPITER_SHUTDOWN_SWEEP", "PUMPPORTAL_ORPHAN_SWEEP"
         ).forEach { label -> assertTrue("missing sell processor recalc label: $label", amountPlanningSurface.contains(label)) }
 
+        assertFalse("An inconclusive signed sell must not sell a wallet remainder again", exec.contains("JUPITER_DUST_BUSTER"))
+        assertTrue(exec.contains("SellReconciler.requestUrgentTick(\"FULL_SELL_RECEIPT_PENDING\")"))
         assertTrue(exec.contains("canBroadcastLiveOrEmergency"))
         assertTrue(authority.contains("BALANCE_PROOF_REJECTED reason=GENERIC_TX_PARSE_NOT_OWNER_FILTERED"))
         assertFalse("Generic TX_PARSE must never be emergency broadcast authority", exec.contains("EMERGENCY_TX_PARSE_SELL_RESCUE"))
@@ -12102,7 +12104,7 @@ class GoldenTapeRegressionTest {
         assertTrue(ex.contains("TradeVerifier.Outcome.LANDED -> {}"))
         assertTrue(ex.contains("null -> return skip(\"WALLET_UNKNOWN\")"))
         // Wallet-matched: terminal only at dust, otherwise partial with the residual open.
-        assertTrue(ex.contains("val terminal = walletRaw <= TERMINAL_DUST_RAW_7362"))
+        assertTrue(ex.contains("val terminal = if (mixedRemainder != null) lotRaw.signum() == 0 else lotRaw <= TERMINAL_DUST_RAW_7362"))
         assertTrue(ex.contains("side = if (terminal) \"SELL\" else \"PARTIAL_SELL\","))
         assertTrue(ex.contains("economicEventId = \"LIVE_SELL_RESUME_7362:\$sig\","))
         // ALREADY_CLOSED with canonical still open resumes or quarantines, never invents a sale.

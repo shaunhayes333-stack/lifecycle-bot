@@ -66,6 +66,16 @@ object TxMetaSellFinalizer {
         val finality: SellFinalityResult,
     )
 
+    /** When a confirmed sale starts with more tokens than this lot owns, only the
+     * signed transaction's delta belongs to the lot. A later, different wallet
+     * reading must be reconciled separately.
+     */
+    internal fun mixedLotRemaining(owned: BigInteger, pre: BigInteger?, post: BigInteger?, wallet: BigInteger?): BigInteger? {
+        if (owned.signum() <= 0 || pre == null || pre <= owned || post == null || post != wallet || post.signum() < 0) return null
+        val sold = pre - post
+        return if (sold.signum() > 0 && sold <= owned) owned - sold else null
+    }
+
     /** Dust threshold: 1000 raw atomic units. */
     private const val DUST_RAW: Long = 1000L
 
@@ -133,9 +143,13 @@ object TxMetaSellFinalizer {
         }
         if (solReceivedLamports <= 0L && !routedQuoteSettlementProof) return pending("MISSING_PROCEEDS_OR_ROUTE_SETTLEMENT")
 
-        val remaining = walletPollRaw
+        val mixed = previousRawQty.signum() > 0 && preTokenBalanceRaw > previousRawQty
+        val remaining = if (mixed) {
+            mixedLotRemaining(previousRawQty, preTokenBalanceRaw, postTokenBalanceRaw, walletPollRaw)
+                ?: return pending("MIXED_LOT_RECEIPT_AND_WALLET_DISAGREE")
+        } else walletPollRaw
         val state = when {
-            remaining <= BigInteger.valueOf(DUST_RAW) -> FinalState.CLEARED
+            remaining.signum() == 0 || (!mixed && remaining <= BigInteger.valueOf(DUST_RAW)) -> FinalState.CLEARED
             consumed.signum() > 0 -> FinalState.PARTIAL_SELL
             else -> FinalState.RESIDUAL_HELD
         }

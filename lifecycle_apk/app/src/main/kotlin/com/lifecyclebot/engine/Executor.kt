@@ -2719,7 +2719,6 @@ class Executor(
     /** V5.0.8378 — liveSellInScope7314's short forms (ART method budget: that method may only shrink). */
     private fun sellTip8378(c: com.lifecyclebot.data.BotConfig, reason: String, ts: TokenState, urgent: Boolean): Long =
         sellSenderTip8378(c, reason, ts.mint, urgent)
-    private fun dustTip8378(c: com.lifecyclebot.data.BotConfig, ts: TokenState): Long = sellSenderTip8378(c, "DUST_BUSTER", ts.mint, false)
 
     /** V5.0.8151 — an entry is ORDINARY unless the runner grab marked it to land next slot (RunnerGrab7967). */
     private fun entryOrdinary8151(mint: String): Boolean = false   // V5.0.8337 — entries pay to land, as at 8114 (PumpPortal landed 3/18 vs Jupiter 25/25 after the 8151 trim); the 8169/8173 urgent exemptions are moot while every entry is URGENT
@@ -23192,9 +23191,15 @@ class Executor(
                     if (v.tokenAccountClosedFullExit || (txDelta.signum() > 0 && txDelta.add(tol) >= remaining)) java.math.BigInteger.ZERO
                     else return skip("WALLET_ABSENT_UNCORROBORATED")
             }
-            if (walletRaw > remaining) return skip("WALLET_EXCEEDS_CANONICAL")
-            val terminal = walletRaw <= TERMINAL_DUST_RAW_7362
-            val walletDelta = remaining.subtract(walletRaw).max(java.math.BigInteger.ZERO)
+            val mixedRemainder = com.lifecyclebot.engine.sell.TxMetaSellFinalizer.mixedLotRemaining(
+                remaining, v.preTokenRaw7835, v.postTokenRaw7835, walletRaw)
+            if (v.preTokenRaw7835?.let { it > remaining } == true && mixedRemainder == null)
+                return skip("MIXED_LOT_RECEIPT_AND_WALLET_DISAGREE")
+            if (mixedRemainder != null && remaining - mixedRemainder != txDelta) return skip("MIXED_LOT_TOKEN_DELTA_DISAGREES")
+            val lotRaw = mixedRemainder ?: walletRaw
+            if (lotRaw > remaining) return skip("WALLET_EXCEEDS_CANONICAL")
+            val terminal = if (mixedRemainder != null) lotRaw.signum() == 0 else lotRaw <= TERMINAL_DUST_RAW_7362
+            val walletDelta = remaining.subtract(lotRaw).max(java.math.BigInteger.ZERO)
             if (walletDelta.signum() <= 0) return skip("NOTHING_SOLD")
             // Terminal must consume the exact canonical remainder (CanonicalSellQuantityGuard6522);
             // a partial prefers the tx delta when it disagrees and fits inside the remainder.
@@ -23221,9 +23226,9 @@ class Executor(
             )
             val fin = com.lifecyclebot.engine.sell.SellFinalizationCoordinator.finalize(
                 intent = intent,
-                preTokenBalanceRaw = remaining,
-                postTokenBalanceRaw = remaining.subtract(soldRaw),
-                walletPollRaw = if (terminal) java.math.BigInteger.ZERO else walletRaw,
+                preTokenBalanceRaw = if (mixedRemainder != null) v.preTokenRaw7835 else remaining,
+                postTokenBalanceRaw = if (mixedRemainder != null) v.postTokenRaw7835 else remaining.subtract(soldRaw),
+                walletPollRaw = if (mixedRemainder != null) walletRaw else if (terminal) java.math.BigInteger.ZERO else lotRaw,
                 solReceivedLamports = v.solReceivedLamports,
                 sellSolReceived = proceedsSol,
                 feesSol = 0.0,  // solReceivedLamports is already net of the tx fee
@@ -29386,12 +29391,7 @@ class Executor(
             
             // V8391: no per-side volume fee. Canonical terminal net-profit settlement owns the fee. V5.0.8418: still none on sells (buy-side only).
             
-            // V5.9.495y/z — TRADE-VERIFIER FULL-SELL AUTHORITY (spec items
-            // 6, 8). Run tx-parse first; if LANDED we skip the legacy
-            // wallet-poll heuristics + dust-buster entirely. Operator:
-            // "I still want the sell verified and that the tokens clear
-            // the wallet and return the sol" — verifier requires BOTH
-            // tokens cleared AND SOL received before declaring LANDED.
+            // Verify the signed sale before attributing any wallet movement to this position.
             var fullSellVerifiedSol: Long = -1L
             var verifierLanded = false
             var verifiedSellTruth6486: TradeVerifier.SellResult? = null
@@ -29507,7 +29507,7 @@ class Executor(
                         LiveTradeLogStore.log(
                             sellTradeKey, ts.mint, ts.symbol, "SELL",
                             LiveTradeLogStore.Phase.SELL_VERIFY_INCONCLUSIVE_PENDING,
-                            "⏳ FULL SELL INCONCLUSIVE — falling through to legacy wallet-poll + dust-buster",
+                            "FULL SELL RECEIPT PENDING — reconcile this signature before any further sale",
                             sig = sig, traderTag = "MEME",
                         )
                     }
@@ -29515,221 +29515,15 @@ class Executor(
                 }
             }
             
-            try {
-                if (verifierLanded) {
-                    // Verifier proved both sides on-chain — skip legacy wallet-poll/dust-buster.
-                    onLog("✅ FULL SELL VERIFIED VIA TX-PARSE: ${ts.symbol} sig=${sig.take(20)}…", tradeId.mint)
-                } else {
-                    Thread.sleep(1500)
-                val postSellBalances = wallet.getTokenAccountsWithDecimalsBounded()
-                val postSellMapEmpty = postSellBalances.isEmpty()
-                val remainingTokens = postSellBalances[ts.mint]?.first ?: 0.0
-
-                // V5.9.495z39 — operator spec items 1/4/6/7/8 wiring.
-                // SellFinalizationCoordinator runs the auditor + tx-meta
-                // finalizer + proportional-PnL calc + wallet refresh +
-                // canonical SELL_LANDED forensics in a single pass.
-                // Best-effort; never breaks the sell flow.
-                try {
-                    val decimals = postSellBalances[ts.mint]?.second
-                        ?: com.lifecyclebot.engine.TokenLifecycleTracker.getEntryMetadata(ts.mint)?.entryDecimals
-                        ?: 9
-                    val preTokenRaw = run {
-                        val ui = pos.qtyToken
-                        if (ui > 0.0 && decimals > 0) java.math.BigDecimal(ui).movePointRight(decimals).toBigInteger()
-                        else java.math.BigInteger.ZERO
-                    }
-                    val postTokenRaw = run {
-                        val ui = remainingTokens
-                        if (decimals > 0) java.math.BigDecimal(ui).movePointRight(decimals).toBigInteger()
-                        else java.math.BigInteger.ZERO
-                    }
-                    val walletPollRaw = if (postSellMapEmpty) null else postTokenRaw
-                    val entryMeta = com.lifecyclebot.engine.TokenLifecycleTracker.getEntryMetadata(ts.mint)
-                    val entrySolSpent = entryMeta?.entrySolSpent?.takeIf { it > 0.0 } ?: pos.costSol
-                    val entryTokenRaw = entryMeta?.entryTokenRawConfirmed?.takeIf { it.signum() > 0 } ?: preTokenRaw
-                    val intent = com.lifecyclebot.engine.sell.SellIntent.build(
-                        mint = ts.mint,
-                        symbol = ts.symbol,
-                        // liveSell is the FULL-balance path. Partial-class
-                        // reasons (PROFIT_LOCK / CAPITAL_RECOVERY /
-                        // PARTIAL_TAKE_PROFIT) are forbidden by SellIntent
-                        // when fraction=10_000 + drain=true; they must be
-                        // promoted to HARD_STOP / RUG_DRAIN here.
-                        reason = com.lifecyclebot.engine.sell.SellReasonClassifier.fullExitFromString(reason),
-                        trigger = reason,
-                        requestedFractionBps = 10_000,    // liveSell is full-balance path
-                        confirmedWalletRaw = preTokenRaw.max(java.math.BigInteger.ONE),
-                        decimals = decimals,
-                        slippageBps = 0,                  // bookkeeping only — actual slip lives in profile
-                        emergencyDrain = true,
-                        entrySolSpent = entrySolSpent.coerceAtLeast(0.0),
-                        entryTokenRaw = entryTokenRaw.max(java.math.BigInteger.ONE),
-                    )
-                    if (postSellMapEmpty) {
-                        try {
-                            ForensicLogger.lifecycle("SELL_FINALITY_PENDING_RETRY", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=MISSING_POST_BALANCE_PROOF sig=${sig.take(16)} action=no_close_no_journal_no_learning_keep_lease")
-                            com.lifecyclebot.engine.sell.CloseLease.recordRetry(ts.mint, "SELL_FINALITY_PENDING_RETRY_MISSING_POST_BALANCE_PROOF")
-                            com.lifecyclebot.engine.sell.SellReconciler.requestUrgentTick("SELL_FINALITY_PENDING_RETRY_MISSING_POST_BALANCE_PROOF")
-                        } catch (_: Throwable) {}
-                        onLog("⏳ SELL_FINALITY_PENDING_RETRY: ${ts.symbol} missing post-sell wallet proof — no close/journal/learning yet", tradeId.mint)
-                        LiveTradeLogStore.log(
-                            sellTradeKey, ts.mint, ts.symbol, "SELL",
-                            LiveTradeLogStore.Phase.SELL_VERIFY_INCONCLUSIVE_PENDING,
-                            "⏳ SELL finality pending retry — missing post-balance proof. No normal SELL_OK/journal close.",
-                            sig = sig, traderTag = "MEME",
-                        )
-                        return SellResult.FAILED_RETRYABLE
-                    }
-                } catch (e: Throwable) {
-                    com.lifecyclebot.engine.ErrorLogger.warn("Executor",
-                        "SellFinalizationCoordinator.finalize threw (non-fatal): ${e.message}")
-                }
-
-                val originalTokens = pos.qtyToken
-                if (postSellMapEmpty) {
-                    // V5.0.3985 — atomic finality: a signature alone is not a
-                    // close. RPC empty-map is not post-balance proof, and must not
-                    // fall through to normal SELL_OK/journal/slot release.
-                    onLog("⏳ SELL_FINALITY_PENDING_RETRY: RPC empty-map after confirmed sig — awaiting post-balance proof", tradeId.mint)
-                    LiveTradeLogStore.log(
-                        sellTradeKey, ts.mint, ts.symbol, "SELL",
-                        LiveTradeLogStore.Phase.WARNING,
-                        "⏳ SELL finality pending retry: RPC empty-map after confirmed sig. No normal close until post-balance/proceeds proof arrives.",
-                        traderTag = "MEME",
-                    )
-                    try { com.lifecyclebot.engine.sell.CloseLease.recordRetry(ts.mint, "SELL_FINALITY_PENDING_RETRY_RPC_EMPTY_MAP") } catch (_: Throwable) {}
-                    try { com.lifecyclebot.engine.sell.SellReconciler.requestUrgentTick("SELL_FINALITY_PENDING_RETRY_RPC_EMPTY_MAP") } catch (_: Throwable) {}
-                    return SellResult.FAILED_RETRYABLE
-                } else if (originalTokens > 0 && remainingTokens > originalTokens * 0.01) {
-                    val remainingPct = (remainingTokens / originalTokens * 100).toInt()
-                    onLog("🚨 SELL INCOMPLETE: Still holding ${remainingPct}% of tokens!", tradeId.mint)
-                    onLog("   Original: $originalTokens | Remaining: $remainingTokens", tradeId.mint)
-                    LiveTradeLogStore.log(
-                        sellTradeKey, ts.mint, ts.symbol, "SELL",
-                        LiveTradeLogStore.Phase.SELL_FAILED,
-                        "🚨 Sell incomplete — ${remainingPct}% (${remainingTokens.fmt(4)}) still in wallet",
-                        tokenAmount = remainingTokens, traderTag = "MEME",
-                    )
-                    
-                    if (remainingTokens > 0.01) {
-                        onLog("🧹 DUST-BUSTER: Attempting to sell remaining $remainingTokens tokens...", tradeId.mint)
-                        try {
-                            val dustPlan = recalcSellPlanForProcessor(
-                                ts = ts,
-                                wallet = wallet,
-                                processor = "JUPITER_DUST_BUSTER",
-                                requestedUiQty = remainingTokens,
-                                sellTradeKey = sellTradeKey,
-                                traderTag = "MEME",
-                            ) ?: throw RuntimeException("Dust-buster balance proof unavailable")
-                            val dustQuote = getQuoteWithSlippageGuard(ts.mint, JupiterApi.SOL_MINT,
-                                                                       dustPlan.rawAmount, 1500, isBuy = false,
-                                                                       sellTaker = wallet.publicKeyB58)
-                            val dustTx = buildTxWithRetry(
-                                dustQuote, wallet.publicKeyB58,
-                                senderTipLamports = dustTip8378(c, ts),
-                            )
-                            val dustSig = sellSend8085(wallet, ts.mint, dustTx, c.jitoEnabled, effectiveJitoTipLamports(c, urgent = false),
-                                if (dustQuote.isUltra) dustTx.requestId else null, c).signature
-                            
-                            onLog("🧹 DUST-BUSTER SUCCESS: Sold remaining tokens | sig=${dustSig.take(20)}...", tradeId.mint)
-                            
-                            Thread.sleep(1500)
-                            val finalBalances = wallet.getTokenAccountsWithDecimalsBounded()
-                            val finalRemaining = finalBalances[ts.mint]?.first ?: 0.0
-                            onLog("🧹 DUST-BUSTER: Final balance = $finalRemaining tokens", tradeId.mint)
-                        } catch (dustEx: Exception) {
-                            onLog("⚠️ DUST-BUSTER FAILED: ${dustEx.message?.take(60)}", tradeId.mint)
-                            onNotify("🚨 Sell Incomplete!",
-                                "${ts.symbol}: ${remainingPct}% tokens still in wallet — sell queued for retry.",
-                                com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
-                            // V5.9.52: re-throw so position is NOT cleared and the sell is re-queued
-                            throw RuntimeException("Sell incomplete: $remainingPct% tokens remain after dust-buster failed (${dustEx.message?.take(40)})")
-                        }
-                    }
-                } else {
-                    onLog("✅ SELL VERIFIED: Token balance is now ${remainingTokens} (was $originalTokens)", tradeId.mint)
-                    LiveTradeLogStore.log(
-                        sellTradeKey, ts.mint, ts.symbol, "SELL",
-                        LiveTradeLogStore.Phase.SELL_VERIFY_TOKEN_GONE,
-                        "✅ Token left host wallet | remaining=${remainingTokens.fmt(4)} (was ${originalTokens.fmt(4)})",
-                        tokenAmount = remainingTokens, traderTag = "MEME",
-                    )
-                    // V5.9.767 — terminal LANDED state via legacy verify path.
-                    try { com.lifecyclebot.engine.sell.SellJobRegistry.markLanded(ts.mint, sig) } catch (_: Throwable) {}
-                    // Verify SOL returned by checking balance bump
-                    try {
-                        Thread.sleep(800)
-                        val newSol = wallet.getSolBalance()
-                        LiveTradeLogStore.log(
-                            sellTradeKey, ts.mint, ts.symbol, "SELL",
-                            LiveTradeLogStore.Phase.SELL_VERIFY_SOL_RETURNED,
-                            "💰 SOL balance after sell: ${newSol.fmt(4)} (was ${walletSol.fmt(4)})",
-                            solAmount = newSol, traderTag = "MEME",
-                        )
-                    } catch (_: Exception) {}
-                }
-                } // end else (verifierLanded == false → legacy path)
-            } catch (verifyEx: RuntimeException) {
-                throw verifyEx
-            } catch (e: Exception) {
-                onLog("⚠️ SELL VERIFICATION: Balance check failed (${e.message?.take(40)})", tradeId.mint)
-                
-                try {
-                    Thread.sleep(2000)
-                    val retryBalances = wallet.getTokenAccountsWithDecimalsBounded()
-                    val retryRemaining = retryBalances[ts.mint]?.first ?: 0.0
-                    
-                    if (retryRemaining > pos.qtyToken * 0.01) {
-                        val retryPct = (retryRemaining / pos.qtyToken * 100).toInt()
-                        onLog("🚨 SELL VERIFICATION RETRY: Still holding ${retryPct}% of tokens!", tradeId.mint)
-                        
-                        if (retryRemaining > 0.01) {
-                            onLog("🧹 DUST-BUSTER (retry): Attempting to sell remaining $retryRemaining tokens...", tradeId.mint)
-                            try {
-                                val retryDustPlan = recalcSellPlanForProcessor(
-                                    ts = ts,
-                                    wallet = wallet,
-                                    processor = "JUPITER_DUST_BUSTER_RETRY",
-                                    requestedUiQty = retryRemaining,
-                                    sellTradeKey = sellTradeKey,
-                                    traderTag = "MEME",
-                                ) ?: throw RuntimeException("Dust-buster retry balance proof unavailable")
-                                val dustQuote = getQuoteWithSlippageGuard(ts.mint, JupiterApi.SOL_MINT,
-                                                                           retryDustPlan.rawAmount, 2000, isBuy = false,
-                                                                           sellTaker = wallet.publicKeyB58)
-                                val dustTx = buildTxWithRetry(
-                                dustQuote, wallet.publicKeyB58,
-                                senderTipLamports = dustTip8378(c, ts),
-                            )
-                                val dustSig = sellSend8085(wallet, ts.mint, dustTx, c.jitoEnabled, effectiveJitoTipLamports(c, urgent = false),
-                                    if (dustQuote.isUltra) dustTx.requestId else null, c).signature
-                                onLog("🧹 DUST-BUSTER (retry) SUCCESS: sig=${dustSig.take(20)}...", tradeId.mint)
-                            } catch (dustEx: Exception) {
-                                onLog("⚠️ DUST-BUSTER (retry) FAILED: ${dustEx.message?.take(60)}", tradeId.mint)
-                            }
-                        }
-                        
-                        onNotify("🚨 Sell Incomplete!",
-                            "${ts.symbol}: ${retryPct}% tokens still in wallet after retry!",
-                            com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
-                        throw RuntimeException("Sell verification retry failed: still holding ${retryPct}% tokens")
-                    } else {
-                        onLog("✅ SELL VERIFIED on retry: Token balance is now ${retryRemaining}", tradeId.mint)
-                    }
-                } catch (retryEx: RuntimeException) {
-                    throw retryEx
-                } catch (retryE: Exception) {
-                    onLog("🚨 CRITICAL: Cannot verify sell completion - keeping position active!", tradeId.mint)
-                    onNotify("🚨 Sell Unverified!",
-                        "${ts.symbol}: Cannot verify on-chain. Position NOT cleared. Check manually!",
-                        com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
-                    onToast("🚨 SELL UNVERIFIED: ${ts.symbol}\nCannot confirm on-chain. Manual check required!")
-                    throw RuntimeException("Sell unverifiable: balance check failed twice (${retryE.message})")
-                }
+            // An unresolved signature owns this sale. Wallet tokens can belong to a
+            // manual purchase of the same mint. A second sell requires a proven
+            // remainder on this position after the original receipt is settled.
+            if (!verifierLanded) {
+                com.lifecyclebot.engine.sell.CloseLease.recordRetry(ts.mint, "FULL_SELL_RECEIPT_PENDING")
+                com.lifecyclebot.engine.sell.SellReconciler.requestUrgentTick("FULL_SELL_RECEIPT_PENDING")
+                return SellResult.FAILED_RETRYABLE
             }
-            
+
             val price   = getActualPrice(ts)
             // V5.9.196: Use actual on-chain SOL balance delta for PnL, not the quoted estimate.
             // Jupiter quote.outAmount is estimated output before MEV/slippage. We read the
@@ -29927,7 +29721,7 @@ class Executor(
                     reason = com.lifecyclebot.engine.sell.SellReasonClassifier.fullExitFromString(finalSellReason),
                     trigger = finalSellReason,
                     requestedFractionBps = 10_000,
-                    confirmedWalletRaw = preTokenRawFinal,
+                    confirmedWalletRaw = preTokenRawFinal.min(entryTokenRawFinal),
                     decimals = decFinal,
                     slippageBps = 0,
                     emergencyDrain = true,
