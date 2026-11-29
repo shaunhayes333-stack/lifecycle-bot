@@ -5191,3 +5191,7 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Every SAFETY_REFUSED_8136 admission keeps its `safety=` finding with the check's own numbers (5,000 coins, latest per
   coin); `RunnerCapture8017`'s funnel line carries `runnerSafety9081[mint +peak%: finding ; …]` for each runner a safety
   refusal lost.
+
+## §241 — V5.0.9082: 9081 rebuilt
+- 9081's release build failed on one type inference in `FilterLedger9078.readOf` (an empty pass list against an
+  `ArrayList` pair); the pair is now typed `Pair<List<Long>, List<Double>>`. Nothing else changes.

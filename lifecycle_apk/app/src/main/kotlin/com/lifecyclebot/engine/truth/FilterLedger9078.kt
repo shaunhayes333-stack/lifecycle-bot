@@ -103,7 +103,7 @@ object FilterLedger9078 {
         val r = refused["$rule@$lane"] ?: return null
         val p = passed[lane]
         val (rt, rn) = synchronized(r) { ArrayList(r.t) to ArrayList(r.net) }
-        val (pt, pn) = if (p == null) emptyList<Long>() to emptyList() else synchronized(p) { ArrayList(p.t) to ArrayList(p.net) }
+        val (pt, pn): Pair<List<Long>, List<Double>> = if (p == null) emptyList<Long>() to emptyList<Double>() else synchronized(p) { p.t.toList() to p.net.toList() }
         return read9078(rt, rn, pt, pn)
     }
 
