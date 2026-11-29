@@ -181,7 +181,7 @@ object DecimalIntegrityAuthority6405 {
      * event carrying its bonding-curve key) or seen graduating by a bonding-curve account read. The address suffix alone
      * is not provenance and never qualifies.
      */
-    fun pumpProgramMint8094(mint: String): Boolean = mint.length in 43..44 && mint.endsWith("pump") && try {
+    fun pumpProgramMint8094(mint: String): Boolean = mint.length in 43..44 && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && try {
         com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) != null || com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint)
     } catch (_: Throwable) { false }
 

@@ -362,7 +362,7 @@ object CrossAssetCortex7931 {
         return when {
             sym in setOf("WBTC", "WETH", "CBBTC", "TBTC") || sym.endsWith("SOL") && sym.length in 4..8 && sym != "SOL" -> "WRAPPED"
             sym in setOf("BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "AVAX", "TRX", "DOT", "LINK", "TON", "LTC", "BCH", "SUI") -> "MAJOR"
-            sec.contains("MEME") || mint.endsWith("pump", true) || mint.endsWith("bonk", true) -> "MEME"
+            sec.contains("MEME") || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || mint.endsWith("bonk", true) -> "MEME"
             sec.contains("DEFI") || sec.contains("DEX") || sec.contains("LEND") -> "DEFI"
             sec.split(Regex("[^A-Z0-9]+")).any { it == "AI" } || sec.contains("ARTIFICIAL") || sec.contains("AGENT") -> "AI"
             sec.contains("GAM") || sec.contains("NFT") || sec.contains("META") -> "GAMING"

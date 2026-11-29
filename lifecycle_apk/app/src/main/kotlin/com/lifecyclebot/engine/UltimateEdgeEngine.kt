@@ -127,7 +127,7 @@ object UltimateEdgeEngine {
                     sideEffectLight = true,
                     routeIntelligence = MemeExecutionRouteStack.RouteIntelligenceSnapshot(
                         pumpPortalSignal = safeSource.takeIf { it.contains("PUMP") } ?: "",
-                        pumpFunBondingSignal = mint.endsWith("pump", ignoreCase = true) || safeSource.contains("PUMP"),
+                        pumpFunBondingSignal = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || safeSource.contains("PUMP"),
                         recommendedVenues = listOf(safeSource).filter { it != "UNKNOWN" },
                     )
                 )

@@ -259,7 +259,7 @@ object SetupFeatureResolver8169 {
     /** Pure: why a coin has no launch tape (LaunchTape7921 keeps witnessed pump births for 45 minutes only). */
     fun launchTapeWhy8169(mint: String, ageMin: Double): String = when {
         ageMin.isFinite() && ageMin > 45.0 -> "PAST_LAUNCH_WINDOW"
-        !mint.endsWith("pump") -> "NOT_PUMP_LAUNCH"
+        !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) -> "NOT_PUMP_LAUNCH"
         else -> "NO_BIRTH_WITNESSED"
     }
 

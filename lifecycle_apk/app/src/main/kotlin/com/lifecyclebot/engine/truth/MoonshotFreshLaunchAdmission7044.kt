@@ -138,7 +138,7 @@ object MoonshotFreshLaunchAdmission7044 {
 
     /** V5.0.7323 — a pump.fun bonding-curve token whose create frame we saw. */
     private fun isObservedCurveToken(ts: TokenState): Boolean = try {
-        ts.mint.endsWith("pump", ignoreCase = true) &&
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
             com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(ts.mint) != null
     } catch (_: Throwable) { false }
 

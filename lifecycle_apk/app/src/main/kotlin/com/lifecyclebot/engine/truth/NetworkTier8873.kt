@@ -56,7 +56,7 @@ object NetworkTier8873 {
     fun note8873(mint: String, ageMin: Double, mcapUsd: Double, venueCode: Double, net: Double, filled: Boolean) {
         add(tiers, tierOf8873(ageMin, mcapUsd).name, net, filled)
         add(venues, venueName8873(venueCode), net, filled)
-        add(origins, if (mint.endsWith("pump")) "PUMP_MINT" else "OTHER_MINT", net, filled)
+        add(origins, if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) "PUMP_MINT" else "OTHER_MINT", net, filled)
     }
 
     private fun line(m: ConcurrentHashMap<String, Cell8873>): String {

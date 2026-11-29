@@ -550,7 +550,7 @@ object NetEdge8030 {
             }
         }
         if (lane in SWING_LANES_8054) {
-            val launchpad = ts.mint.endsWith("pump", true) || ts.mint.endsWith("bonk", true) ||
+            val launchpad = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) || ts.mint.endsWith("bonk", true) ||
                 (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(ts.mint) } catch (_: Throwable) { null }) != null
             val age = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts) } catch (_: Throwable) { null }
             val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }

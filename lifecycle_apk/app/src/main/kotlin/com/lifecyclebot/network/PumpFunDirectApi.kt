@@ -66,7 +66,7 @@ object PumpFunDirectApi {
      * Executor.kt; this helper is now informational only.
      */
     fun isPumpFunMint(mint: String): Boolean =
-        mint.endsWith("pump", ignoreCase = true)
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)
 
     data class BuiltTx(val txBase64: String, val pickedSlippagePct: Int)
 

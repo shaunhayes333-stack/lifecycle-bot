@@ -138,6 +138,28 @@ object OnChainDepth8038 {
         return sol.second to coin.second
     }
 
+    /**
+     * V5.0.9105 — pure: a two-vault pool of [mint] against any other mint but wSOL: (the other mint, its whole units in the
+     * pool, the coin's whole units in the pool), or null. wSOL pools are [sides8038]'s.
+     */
+    fun crossSides9105(mint: String, a: Pair<String, Double>?, b: Pair<String, Double>?): Triple<String, Double, Double>? {
+        if (a == null || b == null || a.first == b.first) return null
+        val coin = (if (a.first == mint) a else if (b.first == mint) b else null) ?: return null
+        val other = if (coin === a) b else a
+        if (other.first.isBlank() || other.first == WSOL) return null
+        if (!other.second.isFinite() || !coin.second.isFinite() || !(other.second > 0.0) || !(coin.second > 0.0)) return null
+        return Triple(other.first, other.second, coin.second)
+    }
+
+    /** V5.0.9105 — SOL per whole unit of a pool's quote-side mint (PumpSwapTape8307.quoteRate9100); settable in tests. */
+    @Volatile internal var rateFor9105: (String, String, Long) -> Double = { q, pool, at ->
+        try { com.lifecyclebot.network.PumpSwapTape8307.quoteRate9100(q, pool, at) } catch (_: Throwable) { Double.NaN }
+    }
+    private val crossReads9105 = AtomicLong(0)
+    private val crossUnpriced9105 = AtomicLong(0)
+    fun line9105(): String = "pairedDepth9105[reads=${crossReads9105.get()} quoteUnpriced=${crossUnpriced9105.get()} rule=a pool against " +
+        "another asset (USDC, a tokenized stock, another coin) is read in that asset's raw vault units and valued at its chain price in SOL]"
+
     fun depthUsd8038(quoteSol: Double, solUsd: Double): Double =
         if (quoteSol > 0.0 && solUsd > 0.0) 2.0 * quoteSol * solUsd else Double.NaN
 
@@ -206,8 +228,12 @@ object OnChainDepth8038 {
         (fresh(mint, nowMs) ?: depthOnlyReads8418[mint]?.takeIf { nowMs - it.atMs in 0L..FRESH_MS })
             ?.let { depthUsd8038(it.quoteSol, solUsd()) } ?: Double.NaN
 
+    /** V5.0.9105 — the pool pump.fun's migration created for [mint], whatever it is quoted in (chain-proven; never derived). */
+    private fun provenPairPool9105(mint: String): String? =
+        try { com.lifecyclebot.network.PumpSwapTape8307.canonicalPair9105(mint)?.first } catch (_: Throwable) { null }
+
     private fun pools(ts: TokenState): List<String> =
-        (listOf(ts.lastPricePoolAddr, ts.pairAddress, ts.tokenMap.poolAddress, ts.tokenMap.pairAddress) + listOfNotNull(derivedSolPool8489(ts.mint)))
+        (listOfNotNull(provenPairPool9105(ts.mint)) + listOf(ts.lastPricePoolAddr, ts.pairAddress, ts.tokenMap.poolAddress, ts.tokenMap.pairAddress) + listOfNotNull(derivedSolPool8489(ts.mint)))
             .map { it.trim() }.filter { BASE58.matches(it) && it != ts.mint }.distinct()
             .filter { p -> unsupported[p]?.let { System.currentTimeMillis() - it > UNSUPPORTED_RETRY_MS } ?: true }
 
@@ -218,9 +244,11 @@ object OnChainDepth8038 {
     private val derivedPool8489 = java.util.concurrent.ConcurrentHashMap<String, String>()
     private fun derivedSolPool8489(mint: String): String? {
         if (mint.isBlank()) return null
-        val pumpOrigin = mint.endsWith("pump", ignoreCase = true) ||
+        val pumpOrigin = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) ||
             (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) } catch (_: Throwable) { null }) != null
         if (!pumpOrigin) return null
+        // V5.0.9105 — a coin quoted in another asset has no coin / wSOL pool: its pool is the proven pair's (provenPairPool9105)
+        if (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }) return null
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
         val curveActive = !graduated && (try { CurveReserves7951.known7951(mint) } catch (_: Throwable) { false })
         if (curveActive) return null
@@ -329,6 +357,7 @@ object OnChainDepth8038 {
     private fun poolsForMint8540(mint: String): List<String> {
         val entry = try { com.lifecyclebot.AATEApp.appContextOrNull()?.let { com.lifecyclebot.engine.TokenMetaCache.get(it).lookup(mint) } } catch (_: Throwable) { null }
         val hints = listOfNotNull(
+            provenPairPool9105(mint),   // V5.0.9105
             try { com.lifecyclebot.network.DexPools8285.chosen8285(mint) } catch (_: Throwable) { null },
             entry?.pairAddress, entry?.lastPricePoolAddr, derivedSolPool8489(mint),
         )
@@ -467,6 +496,15 @@ object OnChainDepth8038 {
         return info.optString("mint") to amt
     }
 
+    /** V5.0.9105 — (mint, raw amount / 10^decimals): exact vault units (a Token-2022 scaled-UI multiplier never enters). */
+    private fun parsedRaw9105(acct: JSONObject?): Pair<String, Double>? {
+        val info = acct?.optJSONObject("data")?.optJSONObject("parsed")?.optJSONObject("info") ?: return null
+        val ta = info.optJSONObject("tokenAmount") ?: return null
+        val dec = ta.takeIf { it.has("decimals") }?.optInt("decimals", -1)?.takeIf { it in 0..18 } ?: return null
+        val raw = ta.optString("amount").toBigDecimalOrNull() ?: return parsedSide(acct)
+        return info.optString("mint") to raw.movePointLeft(dec).toDouble()
+    }
+
     private fun parsedDecimals8418(acct: JSONObject?): Int? =
         acct?.optJSONObject("data")?.optJSONObject("parsed")?.optJSONObject("info")?.optJSONObject("tokenAmount")
             ?.takeIf { it.has("decimals") }?.optInt("decimals", -1)?.takeIf { it in 0..18 }
@@ -489,14 +527,23 @@ object OnChainDepth8038 {
     }
 
     /** V5.0.8418 — what one answered vault read became. */
-    internal enum class Accept8418 { CONSTANT_PRODUCT, CONCENTRATED, NOT_COIN_SOL }
+    internal enum class Accept8418 { CONSTANT_PRODUCT, CONCENTRATED, NOT_COIN_SOL,
+        /** V5.0.9105 — the coin's pool against another asset whose SOL rate is not known yet (asked; read again). */
+        QUOTE_UNPRICED_9105 }
 
     /**
      * V5.0.8418 — accept one answered read of [p] (owner [owner8418]): the two vault accounts and, on a price-in-state
      * venue, the pool account. Shared by the blocking buy-door read and PoolBatch8418.
      */
     internal fun accept8418(mint: String, p: String, owner8418: String, acctA: JSONObject?, acctB: JSONObject?, poolAcct: JSONObject?, observedAt: Long): Accept8418 {
-        val sides = sides8038(mint, parsedSide(acctA), parsedSide(acctB))
+        // V5.0.9105 — a pool against another priced asset (a paired pump.fun coin's own pool; a tokenized stock's USDC pool):
+        //    read in that asset's raw vault units and valued in SOL at its chain rate. A rate not known yet is not a wrong
+        //    pool: the read is not kept and the pool is asked again.
+        val cross9105 = crossSides9105(mint, parsedRaw9105(acctA), parsedRaw9105(acctB))
+        val rate9105 = if (cross9105 == null) Double.NaN else rateFor9105(cross9105.first, p, observedAt)
+        if (cross9105 != null && !(rate9105.isFinite() && rate9105 > 0.0)) { crossUnpriced9105.incrementAndGet(); return Accept8418.QUOTE_UNPRICED_9105 }
+        val quoteAcct9105 = if (parsedSide(acctA)?.first == mint) acctB else acctA
+        val sides = sides8038(mint, parsedSide(acctA), parsedSide(acctB)) ?: cross9105?.let { it.second * rate9105 to it.third }
         if (sides == null) {
             unsupported[p] = System.currentTimeMillis()
             unsupportedByVenue8418.computeIfAbsent(venueName8418(owner8418) + "_NOT_COIN_SOL") { AtomicLong(0) }.incrementAndGet()
@@ -510,11 +557,21 @@ object OnChainDepth8038 {
             }
         } catch (_: Throwable) {}
         // V5.0.8952 — a PumpSwap pool prices on its effective quote (vault + virtual_quote_reserves, pump.fun 21 Jul 2026)
-        val quoteSol8952 = if (owner8418 == PUMP_AMM) com.lifecyclebot.network.PoolVirtualQuote8952.effectiveSol8952(p, sides.first) ?: run {
+        val quoteSol8952 = if (owner8418 == PUMP_AMM && cross9105 != null) {
+            // V5.0.9105 — the pool's virtual quote reserves are raw units of its own quote mint
+            val dec = parsedDecimals8418(quoteAcct9105)
+            val units = if (dec == null) null else com.lifecyclebot.network.PoolVirtualQuote8952.effectiveUnits9105(p, cross9105.second, dec)
+            if (units == null) {
+                unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_EFFECTIVE_QUOTE_NONPOSITIVE_8952") { AtomicLong(0) }.incrementAndGet()
+                return Accept8418.NOT_COIN_SOL
+            }
+            units * rate9105
+        } else if (owner8418 == PUMP_AMM) com.lifecyclebot.network.PoolVirtualQuote8952.effectiveSol8952(p, sides.first) ?: run {
             unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_EFFECTIVE_QUOTE_NONPOSITIVE_8952") { AtomicLong(0) }.incrementAndGet()
             return Accept8418.NOT_COIN_SOL
         } else sides.first
         val read = Read(p, quoteSol8952, sides.second, observedAt)
+        if (cross9105 != null) crossReads9105.incrementAndGet()
         if (concentrated8418(owner8418)) {
             // V5.0.8418 — the spot price from pool state (layout-proved; tagged with its source), never the vault ratio.
             if (priceInState8418(owner8418)) recordStatePrice8418(mint, p, owner8418, acctA, acctB, poolAcct, observedAt)
@@ -563,7 +620,11 @@ object OnChainDepth8038 {
             val decA = parsedDecimals8418(acctA) ?: return
             val decB = parsedDecimals8418(acctB) ?: return
             val coinIsA = sideA.first == mint
-            val px = ConcentratedPrice8418.decode8418(owner, data, mint, if (coinIsA) decA else decB, if (coinIsA) decB else decA) ?: run {
+            // V5.0.9105 — the pool's other mint is its reference: wSOL as before, else the asset's own SOL rate converts
+            val ref9105 = (if (coinIsA) parsedSide(acctB)?.first else sideA.first)?.takeIf { it.isNotBlank() } ?: return
+            val unit9105 = if (ref9105 == WSOL) 1.0 else rateFor9105(ref9105, pool, atMs)
+            if (!(unit9105.isFinite() && unit9105 > 0.0)) return
+            val px = ConcentratedPrice8418.decode8418(owner, data, mint, if (coinIsA) decA else decB, if (coinIsA) decB else decA, ref9105)?.let { it * unit9105 } ?: run {
                 PipelineHealthCollector.labelInc("ONCHAIN_STATE_PRICE_LAYOUT_UNPROVEN_8418_${venueName8418(owner)}")
                 return
             }
@@ -807,7 +868,7 @@ object OnChainDepth8038 {
         if (mint.isBlank()) return
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
         // V5.0.8062 — only coins that can have a pump.fun curve are queued: every other mint was a wasted key (NO_ACCOUNT).
-        val curveCoin = mint.endsWith("pump", ignoreCase = true) ||
+        val curveCoin = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) ||
             (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) } catch (_: Throwable) { null }) != null ||
             (try { CurveReserves7951.known7951(mint) } catch (_: Throwable) { false })
         if (!graduated && curveCoin) needCurve8039(mint, nowMs)
@@ -937,7 +998,7 @@ object OnChainDepth8038 {
     }
 
     /** A curve the bot can read on chain: a pump-suffixed mint or a known pump curve key. */
-    fun curveReadable8252(mint: String): Boolean = mint.endsWith("pump", ignoreCase = true) ||
+    fun curveReadable8252(mint: String): Boolean = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) ||
         (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) } catch (_: Throwable) { null }) != null
 
     private val launchCapStoodDownAt8094 = java.util.concurrent.ConcurrentHashMap<String, Long>()

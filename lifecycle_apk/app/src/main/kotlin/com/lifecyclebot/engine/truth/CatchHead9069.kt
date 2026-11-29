@@ -105,7 +105,7 @@ object CatchHead9069 {
     }
 
     /** Pure (V5.0.9071): a pump.fun launch mint, the same test the tree vector's isPump column makes. */
-    internal fun launchMint9071(mint: String): Boolean = mint.trim().endsWith("pump")
+    internal fun launchMint9071(mint: String): Boolean = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())
 
     /** Pure: a research line can carry an hour path (cheap text test before any parse). */
     internal fun hourPathLine9069(line: String): Boolean = line.contains(HOUR_KEY) && line.contains(PATH_KEY)

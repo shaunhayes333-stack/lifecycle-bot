@@ -28,7 +28,8 @@ object PumpCurveKeys7269 {
     private const val MAX_KEYS = 6_000
 
     /** V5.0.8658 — exclusive namespace for pump.fun curve *metrics*, not for PumpPortal transaction routing. */
-    fun isPumpMint8658(mint: String): Boolean = mint.trim().endsWith("pump", ignoreCase = true)
+    // V5.0.9105 — or the pump.fun program vouched for it (a suffix-less create_v2 coin, PumpMints9105)
+    fun isPumpMint8658(mint: String): Boolean = mint.trim().let { it.endsWith("pump", ignoreCase = true) || PumpMints9105.known9105(it) }
 
     private val keys = ConcurrentHashMap<String, String>()
 

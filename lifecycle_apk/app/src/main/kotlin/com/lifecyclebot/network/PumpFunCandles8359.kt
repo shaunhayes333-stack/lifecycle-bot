@@ -182,7 +182,7 @@ internal object PumpFunCandleStep8359 {
 
     fun forCurveCoin8359(mint: String, n: Int, nowMs: Long): List<Candle>? {
         val keys = PumpCurveKeys7269
-        val curveLike = !keys.isGraduated7392(mint) && (keys.keyFor(mint) != null || mint.endsWith("pump", ignoreCase = true))
+        val curveLike = !keys.isGraduated7392(mint) && (keys.keyFor(mint) != null || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint))
         if (!curveLike) return null
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: return null
         val refUsd = ts.lastPrice

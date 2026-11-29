@@ -83,8 +83,8 @@ object LearnerColumns8798 {
             s.contains("RAYDIUM") -> 3.0
             s.contains("METEORA") || s.contains("DBC") || s.contains("DLMM") || s.contains("DAMM") -> 4.0
             s.contains("ORCA") -> 5.0
-            mint.endsWith("pump") && migrated -> 1.0                                 // migrated, but venue unknown
-            mint.endsWith("pump") && !migrated -> 0.0                                    // curve only when no observed AMM venue
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && migrated -> 1.0                                 // migrated, but venue unknown
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && !migrated -> 0.0                                    // curve only when no observed AMM venue
             mint.endsWith("bonk") -> 2.0                                                 // V5.0.8873 — LetsBonk / LaunchLab mint, no venue read
             s.replace("UNKNOWN", "").replace("|", "").isBlank() -> Double.NaN
             else -> 6.0

@@ -67,7 +67,7 @@ object LaunchPrints8942 {
 
     /** TradeTape8100.launchEvidence8750: one witnessed, live-timed print of [mint] at [eventMs]. */
     fun onPrint8942(mint: String, eventMs: Long) {
-        if (!mint.trim().endsWith("pump", ignoreCase = true) || eventMs <= 0L) return
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim()) || eventMs <= 0L) return
         if (counts.size > MAX_TRACKED_8942) counts.entries.removeIf { eventMs - it.value.firstMs > WINDOW_MS_8942 }
         val c = counts.computeIfAbsent(mint) { Count8942(eventMs) }
         val n = synchronized(c) { c.n += 1; c.n }

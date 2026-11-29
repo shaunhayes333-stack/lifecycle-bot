@@ -479,6 +479,7 @@ object ChainLaunchFeed8179 {
         val actualKind = if (spl && dec >= 0) QuoteTruth8952.SPL_QUOTE else kind
         val priced = pxSol.isFinite() && pxSol > 0.0
         QuoteTruth8952.noteQuote8952(actualKind, priced)
+        QuoteTruth8952.noteQuoteMint9105(tail.quoteMint, mint, rate, dec in 0..18)   // V5.0.9105 — by the quote asset's own mint
         val unit = Math.pow(10.0, dec.coerceAtLeast(0).toDouble())
         val out = if (!priced) null else base.copy(
             sol = tail.quoteAmount / unit * pxSol,
@@ -532,6 +533,15 @@ object ChainLaunchFeed8179 {
     }
 
     /** Pure: a "Program data: <base64>" log line decoded as a TradeEvent, or null. */
+    /** V5.0.9105 — pure: the coin a pump.fun TradeEvent log line names (discriminator + mint only; null for any other line). */
+    fun tradeEventMint9105(line: String): String? {
+        if (!line.startsWith("Program data: vdt/007m")) return null   // the TradeEvent discriminator's first six bytes in base64
+        val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return null }
+        if (b.size < 40) return null
+        for (i in 0 until 8) if (b[i] != TRADE_EVENT_DISC_8179[i]) return null
+        return try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(8, 40)) } catch (_: Throwable) { null }
+    }
+
     fun decodeTradeEventLine8179(line: String): TradeEvent8179? {
         if (!line.startsWith("Program data: ")) return null
         val bytes = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return null }
@@ -1107,7 +1117,7 @@ object ChainLaunchFeed8179 {
             val tok = r.optJSONObject("token")
             val mint = tok?.optString("address", "").orEmpty()
             val createdSec = r.optLong("createdAt", 0L)
-            if (!HeliusSolanaScope7819.isSolanaMint7819(mint) || mint in QUOTE_MINTS_8179 || mint.endsWith("pump") || createdSec <= 0L) {
+            if (!HeliusSolanaScope7819.isSolanaMint7819(mint) || mint in QUOTE_MINTS_8179 || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || createdSec <= 0L) {
                 skipped?.incrementAndGet(); continue
             }
             val lp = tok?.optJSONObject("launchpad")

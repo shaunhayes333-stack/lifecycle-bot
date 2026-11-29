@@ -58,7 +58,7 @@ object PaperVenueCost7287 {
     private const val IMPACT_CAP_PCT = 15.0
 
     private fun isPumpMint(mint: String): Boolean =
-        mint.endsWith("pump") || try {
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || try {
             com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) != null
         } catch (_: Throwable) { false }
 

@@ -262,7 +262,7 @@ object LaunchFacts8840 {
     /** Every witnessed pump.fun print (TradeTape8100.launchEvidence8750). */
     fun onPrint8840(mint: String, eventMs: Long, priceSol: Double, sol: Double, isBuy: Boolean, wallet: String, sig: String,
                     nowMs: Long = System.currentTimeMillis()) {
-        if (!mint.endsWith("pump") || eventMs <= 0L) return
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || eventMs <= 0L) return
         if (printsSeen.incrementAndGet() % 2_000L == 0L) sweep8840(nowMs)   // launches past their hour retire into their creator's history
         var l = live[mint]
         if (l == null) {

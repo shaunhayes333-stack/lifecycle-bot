@@ -103,7 +103,7 @@ object DiscoveryCapture8400 {
         // supply. Without observed reserves x verified supply or price x verified supply the cap stays UNKNOWN (chain read queued).
         if (how == UNRESOLVED) {
             try { OnChainDepth8038.needDepth8047(ts) } catch (_: Throwable) {}
-            how = if (activeCurve8400(ts.mint) || ts.mint.endsWith("pump", ignoreCase = true)) CHAIN_READ_QUEUED else UNRESOLVED
+            how = if (activeCurve8400(ts.mint) || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) CHAIN_READ_QUEUED else UNRESOLVED
         }
         when (how) {
             CHAIN_READ_QUEUED -> queued.incrementAndGet()

@@ -2398,7 +2398,7 @@ object DynamicAltTokenRegistry {
     // ─── Helpers ─────────────────────────────────────────────────────────────
 
     /** Pure (V5.0.8019): a pump.fun mint (curve or graduate). */
-    fun pumpMint8019(mint: String): Boolean = mint.trim().endsWith("pump")
+    fun pumpMint8019(mint: String): Boolean = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())
 
     /**
      * V5.0.8789 §THE_CRYPTO_TRADER_TRADES_WHAT_IT_WANTS — owner: "its meant to be trading what ever it wants. including tokens

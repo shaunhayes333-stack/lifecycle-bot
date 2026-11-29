@@ -234,7 +234,7 @@ object TokenBirthHydrator7441 {
 
     /** pump.fun's coin record for a pump mint: its created_timestamp IS the create event. True when it resolved the birth. */
     private fun pumpRecord8144(mint: String): Boolean {
-        if (!mint.endsWith("pump")) return false
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return false
         val now = System.currentTimeMillis()
         val asked = pumpRecordAskedAt8144[mint]
         if (asked != null && now - asked < PUMP_RECORD_RETRY_MS_8144) return false

@@ -1222,11 +1222,11 @@ object ForwardReturnLabeler7731 {
             curveActive -> "CURVE"
             "BONK" in d || m.endsWith("bonk") -> "BONK"
             "PUMPSWAP" in d || "PUMP_SWAP" in d || "PUMP_AMM" in d -> "PUMPSWAP"
-            "PUMP" in d -> if (m.endsWith("pump") && !d.contains("FUN")) "PUMPSWAP" else "CURVE"
+            "PUMP" in d -> if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(m) && !d.contains("FUN")) "PUMPSWAP" else "CURVE"
             "RAYDIUM" in d -> "RAYDIUM"
             "METEORA" in d -> "METEORA"
             "ORCA" in d || "WHIRLPOOL" in d -> "ORCA"
-            m.endsWith("pump") -> "PUMPSWAP"
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(m) -> "PUMPSWAP"
             else -> "OTHER"
         }
     }
@@ -2903,7 +2903,7 @@ object ForwardReturnLabeler7731 {
     fun venueOf8474(mint: String, onActiveCurve: Boolean, graduated: Boolean): String = when {
         onActiveCurve -> "PUMP_CURVE"
         graduated -> "PUMP_GRADUATED"
-        mint.endsWith("pump", ignoreCase = true) -> "PUMP_UNREAD"
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) -> "PUMP_UNREAD"
         mint.endsWith("bonk", ignoreCase = true) -> "LAUNCHLAB"
         else -> "OTHER"
     }

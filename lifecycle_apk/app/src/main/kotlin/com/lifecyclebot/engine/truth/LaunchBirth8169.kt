@@ -35,7 +35,7 @@ object LaunchBirth8169 {
     /** Pure: pump.fun's vanity suffix on a Solana mint (32..44 chars ending in "pump"). */
     fun pumpMint8169(mint: String): Boolean {
         val m = mint.trim()
-        return m.length in 32..44 && m.endsWith("pump")
+        return m.length in 32..44 && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(m)
     }
 
     /**

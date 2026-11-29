@@ -88,8 +88,10 @@ object ConcentratedPrice8418 {
      * Pure: the coin's spot price in SOL from a concentrated pool account [data] owned by [owner], or null. [coin] and
      * [coinDecimals] / [solDecimals] come from the jsonParsed vault accounts (the same read).
      */
-    fun decode8418(owner: String, data: ByteArray, coin: String, coinDecimals: Int, solDecimals: Int): Double? {
-        val wsol = OnChainDepth8038.WSOL
+    fun decode8418(owner: String, data: ByteArray, coin: String, coinDecimals: Int, solDecimals: Int,
+                   /** V5.0.9105 — the pool's other mint (default wSOL): the price returned is in whole units of it per whole coin. */
+                   ref9105: String = OnChainDepth8038.WSOL): Double? {
+        val wsol = ref9105
         return when (owner) {
             OnChainDepth8038.RAYDIUM_CLMM_8418 -> {
                 val m0 = key(data, 73) ?: return null

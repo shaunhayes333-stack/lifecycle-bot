@@ -128,7 +128,7 @@ object MemeExecutionRouteStack {
 
     object PumpFunDirectProvider : DeclaredProvider("PumpFunDirect") {
         override fun supports(context: ExecutionRouteContext): Support = mintUnsupported(context)
-            ?: Support(context.routeIntelligence.pumpFunBondingSignal || context.mint.endsWith("pump", true), "requires pump.fun bonding signal")
+            ?: Support(context.routeIntelligence.pumpFunBondingSignal || com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(context.mint), "requires pump.fun bonding signal")
     }
 
     object PumpPortalProvider : DeclaredProvider("PumpPortal") {

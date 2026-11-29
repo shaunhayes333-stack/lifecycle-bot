@@ -41,6 +41,26 @@ object PumpSwapPools8750 {
         SharedHttpClient.builder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(6, TimeUnit.SECONDS).callTimeout(8, TimeUnit.SECONDS).build()
     }
 
+    private val migratedNoSuffix9105 = AtomicLong()
+
+    /** Pure (V5.0.9105): the pool's index (u16 LE at byte 9) and creator (bytes 11..43). */
+    internal fun indexAndCreator9105(data: ByteArray): Pair<Int, String>? {
+        if (data.size < 43) return null
+        return try {
+            ((data[9].toInt() and 0xff) or ((data[10].toInt() and 0xff) shl 8)) to
+                io.github.novacrypto.base58.Base58.base58Encode(data.copyOfRange(11, 43))
+        } catch (_: Throwable) { null }
+    }
+
+    /** V5.0.9105: was this PumpSwap pool created by pump.fun's migration of [base] (index 0, the program's pool authority)? */
+    internal fun pumpMigratedPool9105(data: ByteArray, base: String): Boolean {
+        val (index, creator) = indexAndCreator9105(data) ?: return false
+        if (index != 0) return false
+        val baseKey = try { io.github.novacrypto.base58.Base58.base58Decode(base) } catch (_: Throwable) { return false }
+        val authority = PumpCurveKeys7269.findProgramAddress7392(listOf("pool-authority".toByteArray(), baseKey), HeliusCurveTape8354.PUMP_PROGRAM_8354)
+        return authority != null && authority == creator
+    }
+
     /** Pure: the (base mint, quote mint) a PumpSwap pool account's bytes name, or null when too short. */
     fun mintsOf8750(data: ByteArray): Pair<String, String>? {
         if (data.size < QUOTE_MINT_AT + 32) return null
@@ -86,6 +106,12 @@ object PumpSwapPools8750 {
             if (com.lifecyclebot.engine.truth.OnChainDepth8038.pumpVirtualQuote8986(bytes) == null) continue
             val (base, quote) = mintsOf8750(bytes) ?: continue
             // the swap decoder reads the base at 6 decimals (pump.fun's); another token's decimals would scale its price
+            // V5.0.9105 — a pool pump.fun's own migration created (index 0, creator = the pump.fun program's pool-authority
+            //    PDA of its base) vouches for a base without the "pump" suffix
+            if (!PumpCurveKeys7269.isPumpMint8658(base) && pumpMigratedPool9105(bytes, base)) {
+                try { PumpMints9105.confirm9105(base, "PUMPSWAP_MIGRATED_POOL") } catch (_: Throwable) {}
+                migratedNoSuffix9105.incrementAndGet()
+            }
             if (!PumpCurveKeys7269.isPumpMint8658(base)) { unusable.add(pool); nonPumpBase.incrementAndGet(); continue }
             if (quote == PoolBalanceSwap8734.WSOL_8734) {
                 PumpSwapTape8307.notePoolMint8307(pool, base, verifiedSolQuote8751 = true)
@@ -93,6 +119,14 @@ object PumpSwapPools8750 {
                 PumpSwapTape8307.noteVerifiedPair9100(pool, base, quote)
                 nonSolQuote.incrementAndGet()
             }
+            // V5.0.9105 — the pool pump.fun's migration created is the coin's own pool, whatever it is quoted in
+            try {
+                if (pumpMigratedPool9105(bytes, base)) {
+                    PumpSwapTape8307.noteCanonical9105(base, pool, quote)
+                    // its curve was quoted in the same asset: the 30-SOL curve math never applies to this coin
+                    if (quote != PoolBalanceSwap8734.WSOL_8734) QuoteTruth8952.noteNonSol8952(base, QuoteTruth8952.kind8952(quote), Double.NaN)
+                }
+            } catch (_: Throwable) {}
             mapped.incrementAndGet()
         }
         if (unusable.size > 20_000) unusable.clear()
@@ -100,5 +134,5 @@ object PumpSwapPools8750 {
     }
 
     fun statusLine8750(): String = "pumpSwapPools8750[asked=${asked.get()} mapped=${mapped.get()} notPumpSwap=${notPumpSwap.get()} " +
-        "nonSolQuote=${nonSolQuote.get()} nonPumpBase=${nonPumpBase.get()} failedCalls=${failedCalls.get()} pending=${pending.size}]"
+        "nonSolQuote=${nonSolQuote.get()} nonPumpBase=${nonPumpBase.get()} migratedNoSuffix9105=${migratedNoSuffix9105.get()} failedCalls=${failedCalls.get()} pending=${pending.size}]"
 }

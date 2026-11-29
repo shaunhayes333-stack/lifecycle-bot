@@ -394,7 +394,7 @@ object MayhemMode7943 {
     /** LiveEdgeGate7877: the live refusal for a mayhem coin, or null. */
     /** V5.0.7979 — is this a mayhem-mode coin? Cached supply or the mcap/price-implied supply; no side effects. */
     fun isMayhem7979(ts: TokenState): Boolean {
-        if (!ts.mint.endsWith("pump")) return false
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) return false
         val onChain = try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.supplyOf7075(ts.mint) } catch (_: Throwable) { 0.0 }
         if (onChain > 0.0) return mayhemSupply(onChain)
         val implied = if (ts.lastMcap > 0.0 && ts.lastPrice > 0.0) ts.lastMcap / ts.lastPrice else 0.0
@@ -404,7 +404,7 @@ object MayhemMode7943 {
     private val goodPassed7979 = java.util.concurrent.atomic.AtomicLong(0)
 
     fun liveRefusal(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
-        if (!ts.mint.endsWith("pump")) return null
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint)) return null
         val onChain = try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.supplyOf7075(ts.mint) } catch (_: Throwable) { 0.0 }
         if (onChain <= 0.0) try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.requestAsync7075(ts.mint) } catch (_: Throwable) {}
         val implied = if (ts.lastMcap > 0.0 && ts.lastPrice > 0.0) ts.lastMcap / ts.lastPrice else 0.0

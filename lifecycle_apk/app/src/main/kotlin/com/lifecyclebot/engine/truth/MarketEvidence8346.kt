@@ -164,7 +164,7 @@ object MarketEvidence8346 {
     fun requestTape8346(mint: String, tapeWhy: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
         val m = mint.trim()
         if (m.length !in 32..44) return false
-        val pump = try { com.lifecyclebot.network.PumpFunDirectApi.isPumpFunMint(m) } catch (_: Throwable) { m.endsWith("pump") }
+        val pump = try { com.lifecyclebot.network.PumpFunDirectApi.isPumpFunMint(m) } catch (_: Throwable) { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(m) }
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(m) } catch (_: Throwable) { false }
         if (!tapeWanted8346(pump, graduated, tapeWhy, tapeAskedAt[m], nowMs)) return false
         if (tapeAskedAt.size >= TAPE_ASK_CAP_8346) tapeAskedAt.entries.removeIf { nowMs - it.value > TAPE_ASK_GAP_MS_8346 }

@@ -72,7 +72,7 @@ object SourceTruth8633 {
 
     /** Pure: the coin's venue from its mint (same rule as PumpFunDirectApi.isPumpFunMint); "" when unknown. */
     fun venueFromMint8633(mint: String): String =
-        if (mint.trim().endsWith("pump", ignoreCase = true)) VENUE_PUMP_FUN_8633 else ""
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())) VENUE_PUMP_FUN_8633 else ""
 
     /** Pure: the coin's venue tag when one of its feeds is venue-agnostic (and the mint names a venue); else empty. */
     fun venueTags8633(source: String, sources: Collection<String>, mint: String): Set<String> {

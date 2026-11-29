@@ -5232,3 +5232,30 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 ## §246 — V5.0.9090: 9087's journal pins follow 9088
 - `Aate9087ExecTraceTest.wired` pinned the journal header and row before 9088 appended the after-exit columns; the pins
   now read the 9088 lines. Nothing else changes.
+
+## §247 — V5.0.9105: a pump.fun coin is known by its program, and a paired pool is read in its own asset
+- Owner, 30 Nov 05:09: "4uA8HhXaoi9AAPa6QWWsSX9AaAsdmssLJQBfNYEXZKXZ — the bot cant see it at all"; 05:12: "it needs to be
+  able to read the paired pools". pump.fun Custom Pairs (9 Sep 2026; ~150 Supported Pair Assets: tokenized stocks, wrapped
+  majors, metals, and since 9 Oct other pump.fun coins) are created through `create_v2` by pump.fun and by other launch
+  front ends, and those coins need not carry the `pump` address suffix.
+- `PumpMints9105`: a coin is pump.fun's when its address ends in `pump` OR the program vouched for it — a TradeEvent or
+  CreateEvent emitted while the pump.fun program was on top of that transaction's log stack
+  (`HeliusCurveTape8354.pumpEmitted9105`; walked only for a coin not already known), or a PumpSwap pool pump.fun's own
+  migration created for it (`PumpSwapPools8750.pumpMigratedPool9105`: index 0, creator = the program's `pool-authority`
+  PDA of the base). A trade whose quote has no price yet still vouches (`ChainLaunchFeed8179.tradeEventMint9105`).
+  `PumpCurveKeys7269.isPumpMint8658` is the one test; the 57 direct suffix tests call it. Saved in `pump_mints_9105.txt`.
+- Quote asset price: `PumpSwapTape8307.quoteRate9100` read only a quote asset's own SOL pool. An asset whose whole pair
+  list has no SOL pool is now read from its deepest USDC / USDT pool (`independentStablePools9105`) and converted with
+  SOL/USD. `OnChainDepth8038.accept8418` reads a pool against any other mint in that mint's raw vault units
+  (`crossSides9105`, `parsedRaw9105`) valued at its SOL rate (`rateFor9105`); `ConcentratedPrice8418.decode8418` takes the
+  pool's other mint (`ref9105`). A rate not known yet answers `QUOTE_UNPRICED_9105` (asked again; the pool is not
+  written off for 30 minutes as a wrong pool).
+- Paired pool depth: the pool pump.fun's migration created is kept per coin whatever its quote
+  (`PumpSwapTape8307.canonicalPair9105`) and is the depth reader's first pool; a PumpSwap pool's virtual quote reserves
+  are raw units of its own quote mint (`PoolVirtualQuote8952.effectiveUnits9105`). A coin whose migrated pool is not
+  wSOL-quoted is marked non-SOL (`QuoteTruth8952.noteNonSol8952`); no coin / wSOL pool address is derived for it.
+- Report: "Pump.fun coins by program", "Paired quote assets" (`QuoteTruth8952.pairedLine9105`: each quote asset by mint —
+  coins, converted / unconverted events, last SOL rate and its age) and "Paired pool depth" (`OnChainDepth8038.line9105`).
+- Not in this build: the buy door's curve check, the held-position vault follower (GradTicks8018) and the curve reserve
+  store (CurveReserves7951) still read SOL curves only; a paired coin still on its curve is taped and counted, not bought.
+

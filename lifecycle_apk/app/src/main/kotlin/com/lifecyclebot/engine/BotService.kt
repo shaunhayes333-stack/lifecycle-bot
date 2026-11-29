@@ -26793,7 +26793,7 @@ if (hotExitHandledSweep) {
             // cannot be drained to zero, so an observed curve token keeps its
             // last positive figure when the poll has none.
             val curveKeep7323 = pair.liquidity <= 0.0 && ts.lastLiquidityUsd > 0.0 &&
-                ts.mint.endsWith("pump", ignoreCase = true) &&
+                com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
                 try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(ts.mint) != null } catch (_: Throwable) { false }
             // V5.0.8345 — the poll's figure is written through the hydration hook (a first fill resumes the deferred hand-off task).
             HydrationReeval8343.pollLiquidity8345(ts, pair.liquidity, curveKeep7323, "CURVE_LIQUIDITY_KEPT_ON_ZERO_POLL_7323")

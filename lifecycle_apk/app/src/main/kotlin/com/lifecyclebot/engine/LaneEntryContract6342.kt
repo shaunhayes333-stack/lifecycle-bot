@@ -67,7 +67,7 @@ object LaneEntryContract6342 {
 
     /** Pump.fun mints always end with "pump" (canonical Pump.fun suffix). */
     private fun isPumpFunMint(mint: String): Boolean =
-        mint.isNotBlank() && mint.endsWith("pump", ignoreCase = true)
+        mint.isNotBlank() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)
 
     /**
      * V5.0.7252 — pure lane-identity predicate for the owner-election boundary.

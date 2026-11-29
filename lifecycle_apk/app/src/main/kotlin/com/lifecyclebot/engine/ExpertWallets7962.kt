@@ -780,9 +780,9 @@ object ExpertWallets7962 {
 
     /** pump.fun 1m candles for a pump mint: swap-api first, then the v3 route (from creation). */
     private fun pumpBars(mint: String): List<Bar7950> {
-        if (!(mint.endsWith("pump") || mint.endsWith("bonk"))) return emptyList()
+        if (!(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || mint.endsWith("bonk"))) return emptyList()
         // V5.0.7968 — the documented route (advanced-api-v2, createdTs required) first.
-        val c = if (mint.endsWith("pump")) createdMs(mint, emptyList()) else 0L
+        val c = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) createdMs(mint, emptyList()) else 0L
         if (c > 0L) httpGet("https://advanced-api-v2.pump.fun/v2/coins/$mint/candles?interval=1m&limit=1000&currency=USD&createdTs=$c")
             ?.let { try { ChartParsers7955.pumpFun7955(candleArray(it)) } catch (_: Throwable) { null } }
             ?.let { if (it.size > ChartMotif7950.WINDOW) return it }
@@ -797,13 +797,13 @@ object ExpertWallets7962 {
     private fun createdMs(mint: String, bars: List<Bar7950>): Long {
         createdCache[mint]?.let { return it }
         var at = -1L
-        if (mint.endsWith("pump")) {
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) {
             httpGet("https://frontend-api-v3.pump.fun/coins/$mint")?.let { b ->
                 val ts = try { JSONObject(b).optLong("created_timestamp", 0L) } catch (_: Throwable) { 0L }
                 if (ts > 0L) at = if (ts < 100_000_000_000L) ts * 1000L else ts
             }
         }
-        if (at <= 0L && bars.isNotEmpty() && mint.endsWith("pump")) at = bars.first().t
+        if (at <= 0L && bars.isNotEmpty() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) at = bars.first().t
         if (createdCache.size > 5_000) createdCache.clear()
         if (at > 0L) createdCache[mint] = at
         return at
@@ -1023,7 +1023,7 @@ object ExpertWallets7962 {
             val h = hists[a] ?: return@mapNotNull null
             val closed = reconstructRoundTrips7962(h.legs.toList()).filter { it.closed }
             if (closed.isEmpty()) null
-            else HeliusCadence8361.candidateOf8361(a, closed.map { it.realizedPct }, closed.count { it.mint.endsWith("pump") || it.mint.endsWith("bonk") })
+            else HeliusCadence8361.candidateOf8361(a, closed.map { it.realizedPct }, closed.count { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(it.mint) || it.mint.endsWith("bonk") })
         }
 
     /** Daily: backfill new members keyless, rank the top 25, keep them on the copy list, refresh the one subscription. */

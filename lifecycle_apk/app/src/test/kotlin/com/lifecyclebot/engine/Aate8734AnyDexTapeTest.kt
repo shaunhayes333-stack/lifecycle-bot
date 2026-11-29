@@ -56,7 +56,8 @@ class Aate8734AnyDexTapeTest {
         assertEquals(6, PumpSwapTape8307.nextTapeWidth8307(12, high + 1L, high, PumpSwapTape8307.tapeMax8734(high)))
         assertEquals(PumpSwapTape8307.TAPE_MAX_8307, PumpSwapTape8307.tapeMax8734(PumpSwapTape8307.tapeHighBytes8734(10_000.0)))
         val src = File("src/main/kotlin/com/lifecyclebot/network/PumpSwapTape8307.kt").readText()
-        assertTrue(src.contains("|| !it.trim().endsWith(\"pump\") }"))
+        // superseded by V5.0.9105 — a pump.fun coin is the suffix or the program's own word (PumpMints9105)
+        assertTrue(src.contains("|| !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(it.trim()) }"))
         assertTrue(src.contains("PoolBalanceSwap8734.swapOf8734(meta, it, signer8734) }"))
     }
 }

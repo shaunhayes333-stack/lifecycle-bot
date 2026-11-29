@@ -53,7 +53,7 @@ object LlmAnalyst8746 {
     /** Pure: the facts the analyst reads. */
     private fun facts8746(r: EdgeModel8537.Raw, mint: String): String = buildString {
         fun f(k: String, v: Double, d: Int = 1) { if (v.isFinite()) append("$k=").append("%.${d}f".format(v)).append("; ") }
-        append("lane=${r.lane}; launchpad=${if (mint.endsWith("pump")) "pump.fun" else "other"}; ")
+        append("lane=${r.lane}; launchpad=${if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) "pump.fun" else "other"}; ")
         append("forward_label_horizon_min=${targetMinutes8837(r.lane)}; ")
         f("age_min", r.ageMin); f("mcap_usd", r.mcap, 0); f("pool_liquidity_usd", r.liq, 0); f("run_from_hour_low_pct", r.runup)
         f("drawdown_from_peak_pct", r.dd); f("buy_share_pct", r.bp); f("change_5m_pct", r.chg5m); f("change_1h_pct", r.chg1h)

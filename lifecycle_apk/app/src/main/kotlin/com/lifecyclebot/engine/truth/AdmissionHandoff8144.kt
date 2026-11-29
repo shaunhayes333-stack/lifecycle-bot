@@ -127,7 +127,7 @@ object AdmissionHandoff8144 {
     private fun requestPendingLiquidity8650(mint: String, nowMs: Long) {
         val ts = try { com.lifecyclebot.engine.HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null } ?: return
         try { OnChainDepth8038.needDepth8047(ts, nowMs) } catch (_: Throwable) {}
-        val curveCoin = ts.mint.endsWith("pump", true) ||
+        val curveCoin = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) ||
             (try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(ts.mint) != null } catch (_: Throwable) { false }) ||
             (try { CurveReserves7951.known7951(ts.mint) } catch (_: Throwable) { false })
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint) } catch (_: Throwable) { false }

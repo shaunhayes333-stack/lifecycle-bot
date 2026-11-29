@@ -136,6 +136,49 @@ object QuoteTruth8952 {
         }
     }
 
+    // ── V5.0.9105 — every quote asset by its own mint (a Custom Pair coin is quoted in a tokenized stock, a wrapped major,
+    //    a metal or another pump.fun coin: ~150 assets on pump.fun's Supported Pair Assets list, 30 Nov 2026) ──
+    private class Quote9105 {
+        val coins: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        val priced = AtomicLong(0L); val unpriced = AtomicLong(0L); val noDecimals = AtomicLong(0L)
+        @Volatile var rate = Double.NaN
+        @Volatile var rateAt = 0L
+    }
+    private val byQuote9105 = ConcurrentHashMap<String, Quote9105>()
+    private val quoteOf9105 = ConcurrentHashMap<String, String>()   // base mint -> its quote mint
+
+    /**
+     * One decoded curve trade or pool swap of [baseMint] quoted in [quoteMint]: converted at [rateSol] SOL per whole quote
+     * unit, or counted as unpriced (no fresh rate / an old event) or as waiting for the quote mint's decimals.
+     */
+    fun noteQuoteMint9105(quoteMint: String, baseMint: String, rateSol: Double, decimalsKnown: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (quoteMint.isBlank() || baseMint.isBlank() || kind8952(quoteMint) == SOL) return
+        if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
+        quoteOf9105[baseMint] = quoteMint
+        if (byQuote9105.size >= 400 && !byQuote9105.containsKey(quoteMint)) return
+        val q = byQuote9105.computeIfAbsent(quoteMint) { Quote9105() }
+        if (q.coins.size < 2_000) q.coins.add(baseMint)
+        when {
+            !decimalsKnown -> q.noDecimals.incrementAndGet()
+            !(rateSol.isFinite() && rateSol > 0.0) -> q.unpriced.incrementAndGet()
+            else -> { q.priced.incrementAndGet(); q.rate = rateSol; q.rateAt = nowMs }
+        }
+    }
+
+    /** The quote mint a trade or swap of [baseMint] named (null: none heard, or SOL). */
+    fun quoteMintOf9105(baseMint: String): String? = quoteOf9105[baseMint.trim()]
+
+    /** Report: each quote asset by mint — its coins, its converted and unconverted events, its last SOL rate and that rate's age. */
+    fun pairedLine9105(nowMs: Long = System.currentTimeMillis()): String {
+        val rows = byQuote9105.entries.sortedByDescending { it.value.priced.get() + it.value.unpriced.get() + it.value.noDecimals.get() }
+        return "pairedQuotes9105[assets=${rows.size} coins=${quoteOf9105.size} " + rows.take(12).joinToString(" ") { (m, q) ->
+            val age = if (q.rateAt > 0L) "${(nowMs - q.rateAt) / 1000}s" else "-"
+            "${m.take(6)}..${m.takeLast(4)}{${kind8952(m)} coins=${q.coins.size} priced=${q.priced.get()} unpriced=${q.unpriced.get()} " +
+                "noDecimals=${q.noDecimals.get()} rate=${if (q.rate.isFinite()) "%.6g".format(java.util.Locale.US, q.rate) else "-"}SOL age=$age}"
+        }.ifBlank { "-" } + " rule=a paired coin's trades are converted at its quote asset's own chain price (its SOL pool, else its " +
+            "USDC / USDT pool x SOL/USD); unpriced = no rate under 60 s old or an event over 15 s old]"
+    }
+
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
@@ -145,5 +188,6 @@ object QuoteTruth8952 {
 
     internal fun resetForTest8952() {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
+        byQuote9105.clear(); quoteOf9105.clear()
     }
 }

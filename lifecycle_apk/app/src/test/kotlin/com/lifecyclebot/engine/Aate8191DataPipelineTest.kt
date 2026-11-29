@@ -162,7 +162,8 @@ class Aate8191DataPipelineTest {
         assertEquals(1_000.0, ev.tokens, 1e-9)
         assertNull(com.lifecyclebot.network.PumpSwapEvents8191.decode8191(pumpSwapBuy(1_000_000_000L, 100_000_000L, 1_000_000_000_000L, 900_000_000_000L)))
         assertNull(com.lifecyclebot.network.PumpSwapEvents8191.decode8191(ByteArray(100)))
-        assertTrue(src("network/HeliusWebSocket.kt").contains("if (mint.endsWith(\"pump\")) for (i in 0 until logs.length()) {"))
+        // superseded by V5.0.9105 — a pump.fun coin is the suffix or the program's own word (PumpMints9105)
+        assertTrue(src("network/HeliusWebSocket.kt").contains("if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) for (i in 0 until logs.length()) {"))
     }
 
     @Test fun accountSubscribeGoesToTheKeyedHeliusSocketFirstAndAMethodMissingEndpointIsBenched() {

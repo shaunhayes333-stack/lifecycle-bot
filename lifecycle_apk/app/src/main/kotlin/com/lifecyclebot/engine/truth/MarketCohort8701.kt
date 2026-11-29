@@ -27,7 +27,7 @@ object MarketCohort8701 {
     private val lastFiled8701 = ConcurrentHashMap<String, Long>()
 
     /** Pure: where the coin was minted. pump.fun mints its coins with addresses ending "pump", on its curve and after it. */
-    fun origin8701(mint: String): String = if (mint.trim().endsWith("pump")) "PUMP" else "OTHER"
+    fun origin8701(mint: String): String = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())) "PUMP" else "OTHER"
 
     /** Pure: the pool-depth band of [liqUsd]. An unread depth is its own band, never the thinnest one. */
     fun poolBand8701(liqUsd: Double): String = when {

@@ -80,7 +80,7 @@ object TreeRanker8737 {
     fun vectorOf(raw: EdgeModel8537.Raw, mint: String): DoubleArray {
         val core = doubleArrayOf(
             raw.liq, raw.mcap, raw.ageMin, raw.runup, raw.dd, raw.bp, raw.chg5m, raw.chg1h, raw.top, raw.txVel, raw.turnover,
-            raw.curve, raw.pxPeak, raw.costPct, raw.volAccel, if (mint.trim().endsWith("pump")) 1.0 else 0.0, laneIndex(raw.lane),
+            raw.curve, raw.pxPeak, raw.costPct, raw.volAccel, if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())) 1.0 else 0.0, laneIndex(raw.lane),
             raw.holderVel, raw.newBuyers15s8666)
         val ext = if (raw.ext.size == LearnerColumns8798.SIZE) raw.ext else DoubleArray(LearnerColumns8798.SIZE) { Double.NaN }
         return core + ext
@@ -273,7 +273,7 @@ object TreeRanker8737 {
         fun d(k: String) = EdgeModel8537.column8801(o, k)   // V5.0.8801 — old rows' price shape reads unknown
         return doubleArrayOf(d("liq"), d("mcap"), d("age"), d("runup"), d("dd"), d("bp"), d("chg5m"), d("chg1h"), d("top"),
             d("txVel"), d("turnover"), d("curve"), d("pxPeak"), d("cost"), d("volAccel"),
-            if (mint.trim().endsWith("pump")) 1.0 else 0.0, laneIndex(lane), d("holderVel"), d("newBuyers15s8666")) +
+            if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim())) 1.0 else 0.0, laneIndex(lane), d("holderVel"), d("newBuyers15s8666")) +
             LearnerColumns8798.fromRow(o)
     }
 

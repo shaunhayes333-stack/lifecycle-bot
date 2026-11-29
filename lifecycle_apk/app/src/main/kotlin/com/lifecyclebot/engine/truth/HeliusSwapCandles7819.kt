@@ -128,7 +128,7 @@ object HeliusSwapCandles7819 {
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
         val pool = historyPool8961(ts)
         val remembered = try { com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) } catch (_: Throwable) { null }
-        val pumpCurve = if (!graduated && (mint.endsWith("pump", ignoreCase = true) || remembered != null)) {
+        val pumpCurve = if (!graduated && (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || remembered != null)) {
             try { com.lifecyclebot.network.PumpCurveKeys7269.canonicalCurveKey7392(mint) } catch (_: Throwable) { null }
                 ?: remembered
         } else null

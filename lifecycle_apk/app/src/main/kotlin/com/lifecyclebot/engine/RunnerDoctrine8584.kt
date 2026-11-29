@@ -247,7 +247,7 @@ object RunnerDoctrine8584 {
 
     /** Pure (V5.0.8941): is a position on [mint] bought [entryAgeMs] after the coin's chain birth a launch rider? */
     fun launchRider8941(mint: String, entryAgeMs: Long?): Boolean =
-        mint.trim().endsWith("pump", ignoreCase = true) && entryAgeMs != null && entryAgeMs in 0L..LAUNCH_ENTRY_MAX_MS_8941
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint.trim()) && entryAgeMs != null && entryAgeMs in 0L..LAUNCH_ENTRY_MAX_MS_8941
 
     /** V5.0.8941 — [ts]'s open position: is it a launch rider (its entry age read from the resolved chain birth)? */
     fun launchRider8941(ts: com.lifecyclebot.data.TokenState, nowMs: Long = System.currentTimeMillis()): Boolean = try {

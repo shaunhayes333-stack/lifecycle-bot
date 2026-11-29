@@ -558,6 +558,10 @@ object HeliusCurveTape8354 {
             // the CreateEvent discriminator's first six bytes are "G3KpTd7r" in base64: no other line is decoded
             if (!line.startsWith(CREATE_LINE_PREFIX_8840)) continue
             val ev = try { ChainLaunchFeed8179.decodeCreateEventLine8840(line) } catch (_: Throwable) { null } ?: continue
+            // V5.0.9105 — a CreateEvent the pump.fun program emitted is a pump.fun coin whatever its address (the log stack is
+            //    walked only for a coin not already known: the suffixed majority costs nothing)
+            if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && logs.indexOf(line).let { it >= 0 && it in pumpEmitted9105(logs) })
+                try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_CREATE") } catch (_: Throwable) {}
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint)) continue
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
@@ -574,9 +578,42 @@ object HeliusCurveTape8354 {
     /** Pure: the TradeEvents in one transaction's log lines. */
     internal fun tradesInLogs8354(logs: List<String>): List<ChainLaunchFeed8179.TradeEvent8179> {
         val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(2)
-        for (line in logs) {
-            val ev = try { ChainLaunchFeed8179.decodeTradeEventLine8179(line) } catch (_: Throwable) { null } ?: continue
+        // V5.0.9105 — the log stack is walked once, and only when a line names a coin not already known as pump.fun's
+        val emitted by lazy(LazyThreadSafetyMode.NONE) { pumpEmitted9105(logs) }
+        for ((i, line) in logs.withIndex()) {
+            val ev = try { ChainLaunchFeed8179.decodeTradeEventLine8179(line) } catch (_: Throwable) { null }
+            if (ev == null) {
+                // a trade whose quote asset has no price yet is not taped, but the program still named its coin
+                val m = try { ChainLaunchFeed8179.tradeEventMint9105(line) } catch (_: Throwable) { null } ?: continue
+                if (!PumpCurveKeys7269.isPumpMint8658(m) && i in emitted) try { PumpMints9105.confirm9105(m, "PROGRAM_TRADE") } catch (_: Throwable) {}
+                continue
+            }
+            if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && i in emitted) try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_TRADE") } catch (_: Throwable) {}
             out.add(ev)
+        }
+        return out
+    }
+
+    /**
+     * V5.0.9105 — Pure: the indexes of the `Program data:` lines the pump.fun bonding-curve program itself emitted, read from
+     * the log's invoke stack ("Program <id> invoke [n]" pushes, "Program <id> success" / "failed" pops; a data line belongs
+     * to the program on top). A line is never vouched for when the stack cannot say (a truncated log).
+     */
+    internal fun pumpEmitted9105(logs: List<String>): Set<Int> {
+        val stack = ArrayList<String>(4)
+        val out = HashSet<Int>(2)
+        for ((i, raw) in logs.withIndex()) {
+            val l = raw.trim()
+            when {
+                l.startsWith("Program data:") -> if (stack.lastOrNull() == PUMP_PROGRAM_8354) out.add(i)
+                l.startsWith("Program ") && l.contains(" invoke [") -> stack.add(l.removePrefix("Program ").substringBefore(' '))
+                l.startsWith("Program ") && (l.endsWith(" success") || l.contains(" failed")) -> {
+                    val id = l.removePrefix("Program ").substringBefore(' ')
+                    val at = stack.lastIndexOf(id)
+                    if (at >= 0) while (stack.size > at) stack.removeAt(stack.size - 1)
+                }
+                l.startsWith("Log truncated") -> stack.clear()
+            }
         }
         return out
     }

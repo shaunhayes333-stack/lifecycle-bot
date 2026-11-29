@@ -404,7 +404,7 @@ object TokenFacts {
         }
         if (f.chg5m.isFinite()) writeSnapshot(ts, Field.CHANGE_5M_PCT, f.chg5m, "DEX_PAIR", Rank.PROVIDER, at)
         if (f.chg1h.isFinite()) writeSnapshot(ts, Field.CHANGE_1H_PCT, f.chg1h, "DEX_PAIR", Rank.PROVIDER, at)
-        val activeCurve = mint.endsWith("pump", ignoreCase = true) &&
+        val activeCurve = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
             !(try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false })
         if (!activeCurve && isReading(f.liquidityUsd)) writeLiquidity(ts, f.liquidityUsd, "DEX_PAIR", Rank.PROVIDER, at)
     }
@@ -415,7 +415,7 @@ object TokenFacts {
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[mint.trim()] } catch (_: Throwable) { null } ?: return
         if (chg5m.isFinite()) writeSnapshot(ts, Field.CHANGE_5M_PCT, chg5m, "MARKET_SWEEP", Rank.AGGREGATE, observedAtMs)
         if (chg1h.isFinite()) writeSnapshot(ts, Field.CHANGE_1H_PCT, chg1h, "MARKET_SWEEP", Rank.AGGREGATE, observedAtMs)
-        val activeCurve = mint.endsWith("pump", ignoreCase = true) &&
+        val activeCurve = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
             !(try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false })
         if (!activeCurve && isReading(liquidityUsd)) writeLiquidity(ts, liquidityUsd, "MARKET_SWEEP", Rank.AGGREGATE, observedAtMs)
     }

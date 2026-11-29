@@ -1351,6 +1351,8 @@ object PumpFunWS {
 
     internal fun pumpCurveFrame8657(pool: String, mint: String): Boolean {
         val p = pool.trim().lowercase()
+        // V5.0.9105 — a suffix-less coin passes once the pump.fun program itself vouched for it (PumpMints9105, from the
+        //    program tape's own events); PumpPortal's pool label alone does not (8657: it streams other launchpads too)
         return (p.isEmpty() || p == "pump") && PumpCurveKeys7269.isPumpMint8658(mint)
     }
 

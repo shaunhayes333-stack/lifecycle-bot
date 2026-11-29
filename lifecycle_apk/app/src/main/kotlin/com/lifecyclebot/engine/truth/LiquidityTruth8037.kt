@@ -155,7 +155,7 @@ object LiquidityTruth8037 {
      */
     fun curveCapUsd8317(mint: String, trustedCapUsd: Double, lastPriceUsd: Double): Double = when {
         trustedCapUsd.isFinite() && trustedCapUsd > 0.0 -> trustedCapUsd
-        mint.endsWith("pump", ignoreCase = true) && lastPriceUsd.isFinite() && lastPriceUsd > 0.0 -> lastPriceUsd * TrustedMcap8019.PUMP_SUPPLY_8019
+        com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) && lastPriceUsd.isFinite() && lastPriceUsd > 0.0 -> lastPriceUsd * TrustedMcap8019.PUMP_SUPPLY_8019
         else -> Double.NaN
     }
 

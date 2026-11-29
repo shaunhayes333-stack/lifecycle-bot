@@ -113,6 +113,17 @@ object PumpSwapTape8307 {
 
     private val provenMints8801 = ConcurrentHashMap.newKeySet<String>()
 
+    // V5.0.9105 — the pool pump.fun's own migration created for a coin (index 0, the program's pool authority), whatever
+    // its quote: the depth reader's pool for a paired coin (a paired coin's pool is not the coin / wSOL address).
+    private val canonical9105 = ConcurrentHashMap<String, Pair<String, String>>()   // base -> (pool, quote)
+    internal fun noteCanonical9105(base: String, pool: String, quote: String) {
+        if (!realPool8307(pool) || base.isBlank() || quote.isBlank()) return
+        if (canonical9105.size > POOL_CAP_8307) canonical9105.clear()
+        canonical9105.putIfAbsent(base, pool to quote)
+    }
+    /** The (pool, quote mint) of [mint]'s pump.fun-migrated PumpSwap pool, once chain proved it. */
+    fun canonicalPair9105(mint: String): Pair<String, String>? = canonical9105[mint.trim()]
+
     /** V5.0.8801 — chain proved [mint] a wSOL PumpSwap pool: its curve, migrated or not yet marked so, is no price reference. */
     fun hasProvenPool8801(mint: String): Boolean = mint in provenMints8801
 
@@ -129,8 +140,10 @@ object PumpSwapTape8307 {
         if (ms <= 0 || nowMs - ms !in 0L..15_000L) return null
         val baseDecimals = QuoteTruth8952.mintDecimals9101(pair.base) ?: return null
         val stable = pair.quote == ChainLaunchFeed8179.USDC_8179 || pair.quote == ChainLaunchFeed8179.USDT_8179
-        val quoteDecimals = if (stable) 6 else QuoteTruth8952.mintDecimals9101(pair.quote) ?: return null
+        val quoteDecimals = if (stable) 6 else QuoteTruth8952.mintDecimals9101(pair.quote)
+            ?: run { QuoteTruth8952.noteQuoteMint9105(pair.quote, pair.base, Double.NaN, false, nowMs); return null }
         val rate = quoteRate9100(pair.quote, ev.pool, nowMs)
+        QuoteTruth8952.noteQuoteMint9105(pair.quote, pair.base, rate, true, nowMs)   // V5.0.9105
         return ev.inSol9100(baseDecimals, quoteDecimals, rate)
     }
 
@@ -168,6 +181,22 @@ object PumpSwapTape8307 {
             it.pairAddress != excludedPool && it.liquidityUsd.isFinite() && it.liquidityUsd > 0
     }.sortedByDescending { it.liquidityUsd }.take(2).map { it.pairAddress }
 
+    /**
+     * V5.0.9105 — pure: [quote]'s own USDC / USDT pools, deepest first. A tokenized stock or a metal trades against dollars,
+     * not SOL: its chain price is its stable pool's price over SOL/USD (OnChainDepth8038.accept8418 converts the read).
+     */
+    internal fun independentStablePools9105(
+        quote: String, excludedPool: String, rows: List<DexPools8285.PoolRow8285>,
+    ): List<String> = rows.filter {
+        it.mint == quote && (it.quote == ChainLaunchFeed8179.USDC_8179 || it.quote == ChainLaunchFeed8179.USDT_8179) &&
+            it.pairAddress != excludedPool && it.liquidityUsd.isFinite() && it.liquidityUsd > 0
+    }.sortedByDescending { it.liquidityUsd }.take(2).map { it.pairAddress }
+
+    /** V5.0.9105 — quote assets whose whole pair list (the indexer's every-pair answer) held no SOL pool: quote -> when learned. */
+    private val stableOnly9105 = ConcurrentHashMap<String, Long>()
+    private const val STABLE_ONLY_RECHECK_MS_9105 = 10L * 60_000L
+    private val stableMarketAsks9105 = AtomicLong(0L)
+
     /** Resolve the quote asset's own SOL market. The indexer supplies addresses, the pool read supplies price. */
     private fun requestQuoteMarket9101(quote: String, excludedPool: String, now: Long) {
         synchronized(quoteRequests) {
@@ -175,10 +204,20 @@ object PumpSwapTape8307 {
             quoteRequests[quote] = now
             while (quoteRequests.size > 512) quoteRequests.remove(quoteRequests.keys.first())
         }
-        val pools = independentSolPools9104(quote, excludedPool, DexPools8285.poolsOf8285(quote))
+        val known9105 = DexPools8285.poolsOf8285(quote)
+        val pools = independentSolPools9104(quote, excludedPool, known9105)
         if (pools.isNotEmpty()) {
             com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, pools)
             return
+        }
+        // V5.0.9105 — every pair of this asset was listed and none is SOL-quoted: its dollar pool is its market
+        if (stableOnly9105[quote]?.let { now - it in 0L until STABLE_ONLY_RECHECK_MS_9105 } == true) {
+            val stable = independentStablePools9105(quote, excludedPool, known9105)
+            if (stable.isNotEmpty()) {
+                stableMarketAsks9105.incrementAndGet()
+                com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, stable)
+                return
+            }
         }
         // The batch endpoint can return only a parent's dominant USDC pair. Look up every pair on a cache miss.
         synchronized(parentIndexAttempts) {
@@ -190,7 +229,15 @@ object PumpSwapTape8307 {
             parentIndexWorker.execute {
                 val candidates = parentIndex.solanaPoolHints9104(quote)
                 val addresses = independentSolPools9104(quote, excludedPool, candidates)
-                if (addresses.isNotEmpty()) com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, addresses)
+                // V5.0.9105 — the whole pair list has no SOL pool: the asset's dollar pool prices it
+                val stable9105 = if (addresses.isEmpty() && candidates.isNotEmpty()) independentStablePools9105(quote, excludedPool, candidates) else emptyList()
+                if (addresses.isNotEmpty()) { stableOnly9105.remove(quote); com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, addresses) }
+                else if (stable9105.isNotEmpty()) {
+                    if (stableOnly9105.size > 512) stableOnly9105.clear()
+                    stableOnly9105[quote] = System.currentTimeMillis()
+                    stableMarketAsks9105.incrementAndGet()
+                    com.lifecyclebot.engine.truth.PoolBatch8418.enqueue8418(quote, stable9105)
+                }
                 else com.lifecyclebot.engine.truth.OnChainDepth8038.requestMints8543(listOf(quote), 60_000L)
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
@@ -282,7 +329,7 @@ object PumpSwapTape8307 {
 
     /** The Helius focus order: a migrated coin PumpPortal refuses PumpSwap data for, and (8734) any non-pump.fun coin PumpPortal cannot stream at all, gets a Helius slot first. */
     fun migratedFirst8307(mints: List<String>): List<String> =
-        migratedFirst8307(mints) { (PumpFunWS.pumpSwapMint8307(it) && !PumpFunWS.tradeStreamCoversMint8136(it)) || !it.trim().endsWith("pump") }
+        migratedFirst8307(mints) { (PumpFunWS.pumpSwapMint8307(it) && !PumpFunWS.tradeStreamCoversMint8136(it)) || !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(it.trim()) }
 
     // ── V5.0.8307 §ONE_PARSED_STREAM_FOR_THE_COINS_THAT_MATTER (owner: "use all the data Helius is sending, don't go stupid") ──
     //
@@ -483,11 +530,12 @@ object PumpSwapTape8307 {
         "pumpSwapTape8307[decodedPerMint=${decoded.get()} pooledPrints=${joined.get()} programSwaps=${programSwaps.get()} " +
             "programTaped=${programTaped.get()} unknownPool=${programUnknownPool.get()} knownPools=${poolMint.size} hints8801=${poolHints8801.get()} hintConflicts8801=${poolHintConflicts8801.get()} ${PumpSwapPools8750.statusLine8750()} " +
             "unknownBuffer{pools=${synchronized(unknownPoolLock8751) { unknownPoolPrints8751.size }},saved=${unknownBuffered8751.get()},replayed=${unknownReplayed8751.get()},evicted=${unknownEvicted8751.get()}} " +
-            "focusPromoted=${focusPromoted.get()}] " + heliusLine8307()
+            "focusPromoted=${focusPromoted.get()} canonicalPairs9105=${canonical9105.size} stableQuoteMarkets9105=${stableOnly9105.size} stableMarketAsks9105=${stableMarketAsks9105.get()}] " + heliusLine8307()
 
     internal fun clearForTest8307() {
         bySig.clear(); poolMint.clear(); provenMints8801.clear(); poolHints8801.set(0); poolHintConflicts8801.set(0); decoded.set(0); joined.set(0); programSwaps.set(0); programTaped.set(0)
         programUnknownPool.set(0); focusPromoted.set(0)
+        canonical9105.clear(); stableOnly9105.clear(); stableMarketAsks9105.set(0)
         unknownBuffered8751.set(0); unknownReplayed8751.set(0); unknownEvicted8751.set(0)
         synchronized(unknownPoolLock8751) { unknownPoolPrints8751.clear() }
     }

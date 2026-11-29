@@ -49,6 +49,20 @@ object PoolVirtualQuote8952 {
         return e
     }
 
+    /**
+     * V5.0.9105 — a pool quoted in another asset: its effective quote in whole units of that asset, for a [vaultUnits] vault
+     * read and the quote mint's [decimals] (the pool's virtual quote reserves are raw units of its own quote mint). Null when
+     * not positive.
+     */
+    fun effectiveUnits9105(pool: String, vaultUnits: Double, decimals: Int): Double? {
+        val v = byPool[pool]?.first
+        if (v == null) { unknown.incrementAndGet(); return vaultUnits }
+        val e = vaultUnits + v / Math.pow(10.0, decimals.toDouble())
+        if (!(e.isFinite() && e > 0.0)) { refused.incrementAndGet(); return null }
+        if (v != 0.0) applied.incrementAndGet()
+        return e
+    }
+
     /** V5.0.8963 — has a swap event of [pool] named its virtual quote reserves (its vault price is then exact)? */
     fun known8952(pool: String): Boolean = byPool.containsKey(pool)
 

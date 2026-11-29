@@ -152,7 +152,7 @@ object DataDeferFetch8180 {
     fun request8180(ts: TokenState, missing: List<String>, nowMs: Long = System.currentTimeMillis()) {
         val inputs = inputsFor8180(missing)
         if (inputs.isEmpty()) return
-        if (streamInputNeeded8211(inputs) && ts.mint.endsWith("pump") &&
+        if (streamInputNeeded8211(inputs) && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
             (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })) {
             val attempt8211 = synchronized(urgentStreamAt8211) {
                 val prev = urgentStreamAt8211[ts.mint] ?: 0L

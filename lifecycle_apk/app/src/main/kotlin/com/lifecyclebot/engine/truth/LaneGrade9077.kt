@@ -116,13 +116,13 @@ object LaneGrade9077 {
                     // V5.0.9080 — an admitted pump.fun launch by its age at the decision (the 12:18 paths: 70 % of admitted
                     // launch entries came after 60 s, and they did not pay on the lanes' own exits)
                     val age = if (o.isNull("age")) Double.NaN else o.optDouble("age", Double.NaN)
-                    if (admitted && age.isFinite() && mint.endsWith("pump")) {
+                    if (admitted && age.isFinite() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) {
                         val band = if (age < 1.0) b.young else b.old
                         band.addLast(g.net); while (band.size > KEEP_9077) band.removeFirst()
                     }
                     // V5.0.9088 — an admitted pump.fun coin by its market cap at the decision
                     val mcap = if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN)
-                    if (admitted && mcap.isFinite() && mcap > 0.0 && mint.endsWith("pump")) {
+                    if (admitted && mcap.isFinite() && mcap > 0.0 && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) {
                         val q = b.caps.getOrPut(capBand9088(mcap)) { ArrayDeque() }
                         q.addLast(g.net); while (q.size > KEEP_9077) q.removeFirst()
                     }

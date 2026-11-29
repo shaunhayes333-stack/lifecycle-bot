@@ -901,7 +901,7 @@ class HeliusWebSocket(
         // V5.0.8801 — a route through several pools carries several events; only the pool chain proved is this mint's
         // (PumpSwapTape8307.mintForPool8307). Any other pool is a hint that asks chain, never a print of this mint.
         var pumpSwapSeen8801 = false
-        if (mint.endsWith("pump")) for (i in 0 until logs.length()) {
+        if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) for (i in 0 until logs.length()) {
             val line = logs.optString(i, "")
             if (!line.startsWith("Program data: ")) continue
             val b = try { android.util.Base64.decode(line.removePrefix("Program data: ").trim(), android.util.Base64.DEFAULT) } catch (_: Throwable) { continue }
