@@ -621,6 +621,7 @@ data class TokenState(
     // consensus evaluation. Populated post-BrainConsensusGate.evaluate.
     var lastConsensusObjections: List<String> = emptyList(),
 ) {
+    @Volatile var decisionCharts9097: com.lifecyclebot.engine.truth.DecisionCharts9097? = null
     /** V5.0.8418 — what this mint's ACCOUNT said (supply in base units, decimals, slot, observed at); null = not yet read. */
     @Volatile var mintSupply8418: com.lifecyclebot.engine.truth.MintSupply8418.Supply8418? = null
     /**

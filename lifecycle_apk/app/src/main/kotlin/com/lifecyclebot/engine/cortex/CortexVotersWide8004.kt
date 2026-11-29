@@ -112,7 +112,7 @@ internal object CortexVotersWide8004 {
     }
 
     /** The existing chart detectors get measured seats in every lane, including each held-position sample. */
-    private fun chartVoters8521(): List<Voter> = listOf(Frame8521.M1, Frame8521.M5, Frame8521.H1, Frame8521.H4).flatMap { frame ->
+    private fun chartVoters8521(): List<Voter> = listOf(Frame8521.M1, Frame8521.M5, Frame8521.H1, Frame8521.H4, Frame8521.M15).flatMap { frame ->
         fun chart(suffix: String, bins: DoubleArray, read: (LifecycleStrategy.ChartFrame8521) -> Double?): Voter =
             v("CHART_${frame.label.uppercase()}_${suffix}_8521", "CHART", bins, "chart_${frame.label}_8521") { ts, _, now ->
                 charts8521(ts, now)[frame]?.let(read)
@@ -519,5 +519,10 @@ internal object CortexVotersWide8004 {
         v("SHEET_FAVOUR_CASHGEN", "SHEET", SHEET_8323, "sheet8323_CASHGEN") { ts, _, now -> LaneCheatSheet8323.vote8323(ts, "CASHGEN", now) },
         v("SHEET_FAVOUR_CYCLIC", "SHEET", SHEET_8323, "sheet8323_CYCLIC") { ts, _, now -> LaneCheatSheet8323.vote8323(ts, "CYCLIC", now) },
         v("SHEET_FAVOUR_CORE", "SHEET", SHEET_8323, "sheet8323_CORE") { ts, _, now -> LaneCheatSheet8323.vote8323(ts, "CORE", now) },
-    ) + chartVoters8521()
+    ) + chartVoters8521() + listOf(
+        Voter("HIGHER_LOWS_1M_5M_15M", "CHART", e(0.5, 1.5, 2.5),
+            setOf("chart_1m_8521", "chart_5m_8521", "chart_15m_8521")) { ts, _, now ->
+            com.lifecyclebot.engine.truth.DecisionCharts9097.alignedFrames(charts8521(ts, now), now)?.toDouble()
+        }
+    )
 }

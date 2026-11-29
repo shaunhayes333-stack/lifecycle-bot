@@ -2120,6 +2120,9 @@ class LifecycleStrategy(
         val volumeScore: Double?,
         val volumeDivergence: Boolean?,
         val movePct: Double?,
+        val lastThreeLows: List<Double>,
+        val lastClose: Double,
+        val pool: String,
     )
 
     companion object {
@@ -2146,7 +2149,10 @@ class LifecycleStrategy(
     internal fun chartFrames8521(ts: TokenState, nowMs: Long): Map<Frame8521, ChartFrame8521> =
         Frame8521.values().mapNotNull { frame ->
             chartFrame8521(MultiTimeframeCharts8521.snapshot8521(ts, frame, nowMs))?.let { frame to it }
-        }.toMap()
+        }.toMap().also { frames ->
+            ts.decisionCharts9097 = com.lifecyclebot.engine.truth.DecisionCharts9097(
+                ts.mint, nowMs, System.currentTimeMillis(), frames)
+        }
 
     internal fun chartFrame8521(candles: List<Candle>): ChartFrame8521? {
         if (candles.size < 3) return null
@@ -2167,7 +2173,9 @@ class LifecycleStrategy(
             if (prices.size >= 15) detectChartPattern(prices, observed) else null,
             if (measuredVolume) volumeScore(observed) else null,
             if (measuredVolume && prices.size >= 6) volumeDivergence(observed, prices) else null,
-            (prices.last() / prices.takeLast(22).first() - 1.0) * 100.0)
+            (prices.last() / prices.takeLast(22).first() - 1.0) * 100.0,
+            observed.takeLast(3).map { it.lowUsd },
+            prices.last(), latestPool.takeIf { p -> p.isNotEmpty() && pools.takeLast(3).all { it == p } }.orEmpty())
     }
 
     /** Macro context is a bounded score, never an admission veto or a substitute for execution/rug truth. */

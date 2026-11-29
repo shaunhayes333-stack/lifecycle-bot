@@ -231,7 +231,7 @@ object ResearchRows8877 {
      * Full asset identity is retained here (older research rows truncated asset IDs).
      * Legacy/missing features remain absent, and the flow source time is explicit.
      */
-    internal fun precursor9049(mint: String, lane: String, atMs: Long, snap: EdgeModel8537.Snap?, flow: String): String {
+    internal fun precursor9049(mint: String, lane: String, atMs: Long, snap: EdgeModel8537.Snap?, flow: String, charts: DecisionCharts9097? = null): String {
         val o = org.json.JSONObject().put("v", 1).put("assetId", mint).put("lane", lane).put("atMs", atMs)
         val s = snap?.takeIf { it.mint == mint && it.raw.lane == lane && it.atMs == atMs }
         o.put("rawPresent", s != null)
@@ -256,14 +256,15 @@ object ResearchRows8877 {
                 if (atMs - b.optLong("asOfMs") in 0L..20_000L) o.put("flow",b)
             }
         } catch (_: Exception) {}
-        val frozen = o.toString().takeIf { it.length <= 2048 }.orEmpty()
+        charts?.atDecision(mint, atMs)?.let { o.put("charts9097", it) }
+        val frozen = o.toString().takeIf { it.length <= 4096 }.orEmpty()
         if (frozen.isEmpty()) return frozen
         try { SharedRunnerLab9051.prediction(o)?.let { o.put("shadow9051",it) } } catch (_: Exception) {}
-        return o.toString().takeIf { it.length <= 2048 } ?: frozen
+        return o.toString().takeIf { it.length <= 4096 } ?: frozen
     }
 
     internal fun validPrecursor9049(raw: String, mint: String, lane: String, atMs: Long): String {
-        if (raw.isBlank() || raw.length > 2048) return ""
+        if (raw.isBlank() || raw.length > 4096) return ""
         return try {
             val o = org.json.JSONObject(raw)
             raw.takeIf { o.optInt("v") == 1 && o.optString("assetId") == mint &&

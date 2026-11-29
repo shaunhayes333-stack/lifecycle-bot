@@ -13,7 +13,7 @@ import org.junit.Test
 
 class Aate8521MultiTimeframeLearningTest {
     private val now = 1_800_000_000_000L
-    private val frames = listOf(Frame8521.M1, Frame8521.M5, Frame8521.H1, Frame8521.H4)
+    private val frames = listOf(Frame8521.M1, Frame8521.M5, Frame8521.H1, Frame8521.H4, Frame8521.M15)
     private val lanes = listOf("BLUECHIP", "CASHGEN", "QUALITY", "CYCLIC", "SHITCOIN", "MOONSHOT",
         "TREASURY", "CORE", "EXPRESS", "DIP_HUNTER", "PROJECT_SNIPER", "MANIPULATED")
 
@@ -47,13 +47,35 @@ class Aate8521MultiTimeframeLearningTest {
             install(ts, frame, bars(frame, List(30) { 100.0 + sign * it }))
         }
         val registered = CortexVoters7885.ALL.filter { it.id.startsWith("CHART_") && it.id.endsWith("_8521") }
-        assertEquals(28, registered.size)
+        assertEquals(35, registered.size)
         for ((i, frame) in frames.withIndex()) {
             val raw = requireNotNull(vote(frame, "MOVE").read(ts, "QUALITY", now))
             assertTrue(frame.label, if (i % 2 == 0) raw > 0.0 else raw < 0.0)
             val group = registered.filter { it.id.startsWith("CHART_${frame.label.uppercase()}_") }
             assertEquals(1, group.map { it.evidence }.distinct().size)
         }
+    }
+
+    @Test fun threeFrameHigherLowsRequireCurrentBarsFromOneVenueAndFreezeBeforeTheDecision() {
+        val token = TokenState("three-frame-test")
+        val intervals = listOf(Frame8521.M1, Frame8521.M5, Frame8521.M15)
+        for (frame in intervals) install(token, frame, bars(frame, listOf(101.0, 102.0, 103.0, 104.0)))
+        val framesAtEntry = LifecycleStrategy.chartFrames8521(token, now)
+        val chart = com.lifecyclebot.engine.truth.DecisionCharts9097
+        assertEquals(3, chart.alignedFrames(framesAtEntry, now))
+        assertNull(chart.alignedFrames(framesAtEntry - Frame8521.M15, now))
+        val fifteen = framesAtEntry.getValue(Frame8521.M15)
+        fun changed(frame: LifecycleStrategy.ChartFrame8521) = framesAtEntry + (Frame8521.M15 to frame)
+        assertNull(chart.alignedFrames(changed(fifteen.copy(pool = "other")), now))
+        assertNull(chart.alignedFrames(changed(fifteen.copy(observedThroughMs = now + 1)), now))
+        assertEquals(2, chart.alignedFrames(changed(fifteen.copy(lastThreeLows = listOf(5.0, 4.0, 3.0))), now))
+        val memory = com.lifecyclebot.engine.truth.DecisionCharts9097(token.mint, now, now + 3, framesAtEntry)
+        assertNull(memory.atDecision(token.mint, now))
+        assertNull(memory.atDecision("different", now + 3))
+        assertNull(memory.atDecision(token.mint, now + 60_001))
+        val saved = memory.atDecision(token.mint, now + 3)!!.getJSONObject("15m")
+        assertEquals(3, saved.getJSONArray("lows").length())
+        assertFalse(saved.has("pattern"))
     }
 
     @Test fun aYoungFourHourChartCanSupplyObservedMoveWithoutInventingAnEmaOrPattern() {
@@ -129,7 +151,7 @@ class Aate8521MultiTimeframeLearningTest {
         }
     }
 
-    @Test fun allLanesLearnAllFourFrozenChartMovesAndAChangedHeldChartCannotRewriteThem() {
+    @Test fun allLanesLearnAllFiveFrozenChartMovesAndAChangedHeldChartCannotRewriteThem() {
         val positive = TokenState("positive-chart8521")
         val negative = TokenState("negative-chart8521")
         for (frame in frames) {
