@@ -5569,3 +5569,11 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   `pocket9125{seen -> admitted -> fdgAllowed -> ticket -> executed, stops{...}}` over the last 6 h. Measurement only.
 - `EpisodeTrace8395.stageClock9114(attemptId, mint)`: when the ticket is not bound to an episode (the 18:38 JENSEN buy's
   clock was blank), the coin's newest LIVE episode is used.
+
+## §268 — V5.0.9126: the UI balance read never scans receipts under its lock
+- CI runtime smoke on 5.0.9125: ANR in MainActivity.updateUi — the main thread waited on UnifiedAccountSnapshot6635 while the
+  bot loop held it inside read() computing ForensicReconciliation6635.healthLine6635 (deltas6647 ->
+  CanonicalEconomicEvent6635.incompleteReceipts8253, a scan of every receipt). 8559 had moved the reconcile off this lock;
+  the health line stayed inline.
+- `healthLine9126()`: the line is refreshed on its own daemon thread ("health-6635-9126") at most every 3 s; read() only
+  reads the cached value (empty until the first refresh = WARMUP, as before the first reconcile).

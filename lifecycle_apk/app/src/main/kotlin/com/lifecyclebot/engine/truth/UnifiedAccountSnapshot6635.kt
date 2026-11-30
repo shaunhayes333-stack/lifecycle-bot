@@ -106,6 +106,31 @@ object UnifiedAccountSnapshot6635 {
         } catch (_: Throwable) { reconcileInFlight7302.set(false) }
     }
 
+    /*
+     * V5.0.9126 §THE_BALANCE_READ_NEVER_SCANS_UNDER_ITS_LOCK — CI runtime smoke on 5.0.9125 (30 Nov): ANR in MainActivity.updateUi,
+     * the main thread "waiting to lock" this object while the bot loop held it inside read() computing
+     * ForensicReconciliation6635.healthLine6635 -> deltas6647 -> CanonicalEconomicEvent6635.incompleteReceipts8253 (a scan of
+     * every receipt). 8559 moved the reconcile itself off this lock; the health line stayed inline. It is now served from a
+     * cache refreshed on its own thread at most every [HEALTH_REFRESH_MS_9126]; read() only reads the cached line (empty
+     * until the first refresh finishes, which reads as WARMUP, as before the first reconcile).
+     */
+    internal const val HEALTH_REFRESH_MS_9126 = 3_000L
+    @Volatile private var healthLine9126: String = ""
+    private val healthAtMs9126 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val healthInFlight9126 = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun healthLine9126(nowMs: Long = System.currentTimeMillis()): String {
+        if (nowMs - healthAtMs9126.get() >= HEALTH_REFRESH_MS_9126 && healthInFlight9126.compareAndSet(false, true)) {
+            try {
+                Thread({
+                    try { healthLine9126 = ForensicReconciliation6635.healthLine6635(); healthAtMs9126.set(System.currentTimeMillis()) } catch (_: Throwable) {}
+                    finally { healthInFlight9126.set(false) }
+                }, "health-6635-9126").apply { isDaemon = true }.start()
+            } catch (_: Throwable) { healthInFlight9126.set(false) }
+        }
+        return healthLine9126
+    }
+
     @Synchronized
     fun read(surface: String, mode: String = "paper"): Snapshot {
         reads.incrementAndGet()
@@ -132,7 +157,7 @@ object UnifiedAccountSnapshot6635 {
             it.totalEquitySol - it.availableCashSol - it.openMarketValueSol
         }?.coerceAtLeast(0.0) ?: 0.0)
 
-        val forensicLine = try { ForensicReconciliation6635.healthLine6635() } catch (_: Throwable) { "" }
+        val forensicLine = healthLine9126()   // V5.0.9126 — never computed under this lock (see [healthLine9126])
         val status = when {
             forensicLine.contains("status=RECONCILED") -> Status.RECONCILED
             forensicLine.contains("status=FAILED") -> Status.FAILED
