@@ -5619,3 +5619,12 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   20 s (rpc reached its 40/s ceiling ~11 min after every start). 30 Nov: provider429=0 in all three reports; refusedLocal
   0.5 % at 94 min (5.0.9110) vs 8.3 % at 8.5 min (5.0.9126, rate 34/s), behind the proof reads the buy door waited on
   (poolLock8895 rpcFailed 45/84, pumpFunLp9032 46/80). Both buckets now start at their ceiling; a real 429 still halves.
+
+## §270 — V5.0.9128: an off-pump coin is not bought thin; the DBC buy proves its sell
+- Off-pump thin liquidity (owner, 23:37: "the money was lost to shit trades you insisted we unlocked"). Journal 30 Nov: four
+  live buys never closed, 0.1735 SOL: ZEECASH (16:50, liq $542, research min -99.997 % in the hour), DUCK AGcQAmcJ (16:51,
+  $504), 9fHHaQEX (20:29, $1,070, local DBC buy), PEPER (23:23, local DBC buy); all off pump.fun, minutes old, just over the
+  $500 exit floor. 26-30 Nov research rows (1 h, one per coin): off-pump < 10 min old under $8.7k n=216 mean net -8..-18 %,
+  +25 % reached 11-26 %; >= $8.7k n=375 mean +26.6 %, 54 %. `PreTradeHardGate.offPumpThinLiq9127`: an off-pump coin whose
+  liquidity reads under $8,700 is refused live (OFF_PUMP_THIN_LIQUIDITY_9127); pump.fun coins keep their rules.
+- The local DBC buy now proves its sell before signing (BuyRouteSafety8522.requireSellable8736, as every Jupiter buy).

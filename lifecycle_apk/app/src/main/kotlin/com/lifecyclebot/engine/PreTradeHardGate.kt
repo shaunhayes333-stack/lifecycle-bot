@@ -29,6 +29,25 @@ object PreTradeHardGate {
     // trade thin variance) cannot exit safely from a sub-$500 pool. Soft
     // MIN_LIVE_LIQ_USD penalty above this remains for size-shaping.
     private const val MIN_LIVE_LIQ_HARD_FLOOR_USD = 500.0
+
+    /**
+     * V5.0.9128 §AN_OFF_PUMP_COIN_IS_NOT_BOUGHT_THIN — owner, 30 Nov 23:37: "the money was lost to shit trades you insisted
+     * we unlocked". Journal 30 Nov (Brisbane): four live buys never closed, 0.1735 SOL — ZEECASH (JAGHWwwT, 16:50, liquidity
+     * $542, research row min -99.997 % inside the hour), DUCK (AGcQAmcJ, 16:51, $504), 9fHHaQEX (20:29, $1,070, local Meteora
+     * DBC buy) and PEPER (BtjdLvXi, 23:23, local Meteora DBC buy): every one an off-pump.fun coin minutes old with liquidity
+     * just over the $500 exit floor. The 26-30 Nov research rows (1 h horizon, one row per coin): off-pump coins under 10 min
+     * old under $8.7k liquidity n=216, mean net -8 % to -18 % per band, +25 % reached by 11-26 %; at $8.7k and over n=375,
+     * mean net +26.6 %, +25 % reached by 54 % (the same line as the winning pocket, PocketFunnel9125). An off-pump coin whose
+     * liquidity reads under [OFF_PUMP_MIN_LIQ_USD_9127] is refused live (paper and shadow still watch it); pump.fun coins
+     * keep their rules.
+     */
+    internal const val OFF_PUMP_MIN_LIQ_USD_9127 = 8_700.0
+    internal const val OFF_PUMP_THIN_LIQ_9127 = "OFF_PUMP_THIN_LIQUIDITY_9127"
+
+    /** Pure: the refusal detail for an off-pump coin at [liqUsd] (unread or zero = not judged here), or null. */
+    internal fun offPumpThinLiq9127(isPump: Boolean, liqUsd: Double): String? =
+        if (!isPump && liqUsd.isFinite() && liqUsd > 0.0 && liqUsd < OFF_PUMP_MIN_LIQ_USD_9127)
+            "liq=\$${liqUsd.toInt()} min=\$${OFF_PUMP_MIN_LIQ_USD_9127.toInt()} (off pump.fun)" else null
     private const val TOP_HOLDER_FATAL_PCT = 35.0
     private const val TOP10_HOLDER_FATAL_PCT = 50.0
     private const val SAFETY_FRESH_MS = 120_000L
@@ -431,6 +450,9 @@ object PreTradeHardGate {
             // -0.146 SOL single-trade loss). No lane survives this safely.
             return block(ts, "LIQUIDITY_BELOW_EXIT_SAFE_FLOOR", "liq=\$${liquidityUsd8522.toInt()} pool=$selectedPool8522 min=\$${MIN_LIVE_LIQ_HARD_FLOOR_USD.toInt()}")
         }
+        // V5.0.9128 — an off-pump.fun coin is not bought live under the measured liquidity line (offPumpThinLiq9127)
+        offPumpThinLiq9127(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
+            if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)?.let { return block(ts, OFF_PUMP_THIN_LIQ_9127, it) }
         if (liquidityUsd8522 > 0.0 && liquidityUsd8522 < MIN_LIVE_LIQ_USD) {
             pendingProofs.add("LOW_LIQUIDITY_SIZE_REDUCED:liq=$liquidityUsd8522 min=$MIN_LIVE_LIQ_USD")
             if (!probing8705()) try { ForensicLogger.lifecycle("BUY_GATE_DECISION", "mint=${ts.mint.take(10)} symbol=${ts.symbol} decision=PENALTY_ONLY reason=LOW_LIQUIDITY_SIZE_REDUCED source=PreTradeHardGate liveEligible=true") } catch (_: Throwable) {}

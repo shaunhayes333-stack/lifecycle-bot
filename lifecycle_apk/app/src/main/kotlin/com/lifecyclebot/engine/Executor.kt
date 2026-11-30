@@ -32435,6 +32435,10 @@ class Executor(
                 "METEORA DBC local buy ${"%.4f".format(solAmount)}◎ | simulated out=$out min=$minOut | sender=${if (env != null) "HELIUS" else "RPC"}", traderTag = "MEME")
             BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, quoteStarted,
                 listOf(custody.pool), "METEORA_DBC_LOCAL_9119"), "METEORA_DBC_FINAL_SIGN")
+            // V5.0.9128 — NO BUY WITHOUT A SELL (8736), as on every Jupiter buy: the simulated amount must quote back to SOL
+            //    now for at least half the spend. 9119 sent the DBC buy without it (9fHHaQEX 20:29, PEPER 23:23: never sold).
+            BuyRouteSafety8522.requireSellable8736(ts, com.lifecyclebot.network.SwapQuote(org.json.JSONObject(), outAmount = out, priceImpactPct = 0.0, inAmount = lamports),
+                { raw -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "METEORA_DBC_FINAL_SIGN")
             com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "METEORA_DBC"))
             sent9127 = true
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
