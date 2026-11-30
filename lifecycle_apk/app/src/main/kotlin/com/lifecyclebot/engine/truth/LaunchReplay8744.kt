@@ -546,6 +546,10 @@ object LaunchReplay8744 {
                 // and it was neither measured nor in the batch turn (§9033). It is now both: it runs when no other batch job
                 // does, and its cost is on the job-cost line. Its thread was already at the lowest priority.
                 com.lifecyclebot.engine.JobCost8813.measureBackground8817("launchReplay") {
+                    // V5.0.9133 — the engines this replay feeds run on it only when armed / proven, or while charging and the
+                    // loop keeps up (EngineBudget9133); the runner model (armed) and the lane exit grade always run
+                    val budget = com.lifecyclebot.engine.EngineBudget9133
+                    val ageOn9133 = budget.mayRun9133("launchAge9073"); val shapeOn9133 = budget.mayRun9133("colourShape8807")
                     val set = ArrayList<Path8748>()
                     val mints8888 = ArrayList<String>()   // V5.0.8888 — the launch each path is, for the lane exit grade
                     var spikes = 0L; var liveN = 0
@@ -558,9 +562,9 @@ object LaunchReplay8744 {
                         // V5.0.8861 — a launch that crossed the floor and whose hold window is over becomes one kept row of the runner model
                         try { RunnerModel8861.onLaunch8861(r, solUsd, nowMs) } catch (_: Throwable) {}
                         // V5.0.9073 — and, at each early age of its life, rows of the launch-age head
-                        try { LaunchAge9073.onLaunch9073(r, x, nowMs) } catch (_: Throwable) {}
+                        if (ageOn9133) try { LaunchAge9073.onLaunch9073(r, x, nowMs) } catch (_: Throwable) {}
                         // V5.0.8822 — every completed launch hour is also one chart for the colour/shape setup learner
-                        try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
+                        if (shapeOn9133) try { com.lifecyclebot.engine.chart.ColourShape8807.learnLaunch8822(r.mint, r.bornMs, x.t, x.p, x.sol, nowMs) } catch (_: Throwable) {}
                     }
                     val cost = FieldManual7715.roundTripCostPct7766(SIZE_SOL_8748, SIZE_SOL_8748 * solUsd, 2.0 * CURVE_SOL_8748 * solUsd)
                     val need = try { LaunchSniper8748.requiredDelayMs8749() } catch (_: Throwable) { ARM_MIN_DELAY_MS_8748 }
@@ -577,11 +581,11 @@ object LaunchReplay8744 {
                     (watched ?: res.firstOrNull { it.n >= MIN_N })?.rule?.let { base ->
                         try { paired = pairedLadders8788(set, base, solUsd, cost); pairedBase = base } catch (_: Throwable) {}
                     }
-                    try { BaseFamily8754.evaluate8754(set, solUsd, cost, need) } catch (_: Throwable) {}   // V5.0.8754 the base family, same paths
-                    try { SmartMoney8756.evaluate8756(set, walletNames, cost, need) } catch (_: Throwable) {}            // V5.0.8756 the wallets, same paths
-                    try { SignalReplay8828.evaluate8828(set, solUsd, cost, need) } catch (_: Throwable) {}              // V5.0.8828 the owner's signals, same paths
+                    if (budget.mayRun9133("baseFamily8754")) try { BaseFamily8754.evaluate8754(set, solUsd, cost, need) } catch (_: Throwable) {}   // V5.0.8754 the base family, same paths
+                    if (budget.mayRun9133("smartMoney8756")) try { SmartMoney8756.evaluate8756(set, walletNames, cost, need) } catch (_: Throwable) {}            // V5.0.8756 the wallets, same paths
+                    if (budget.mayRun9133("signalReplay8828")) try { SignalReplay8828.evaluate8828(set, solUsd, cost, need) } catch (_: Throwable) {}              // V5.0.8828 the owner's signals, same paths
                     try { RunnerModel8861.evaluate8861(cost, need, nowMs) } catch (_: Throwable) {}                       // V5.0.8861 the runner model, the same launches on their whole tape
-                    try { LaunchAge9073.evaluate9073(solUsd, cost, need, nowMs) } catch (_: Throwable) {}                 // V5.0.9073 the launch-age head, same launches at fixed ages
+                    if (ageOn9133) try { LaunchAge9073.evaluate9073(solUsd, cost, need, nowMs) } catch (_: Throwable) {}                 // V5.0.9073 the launch-age head, same launches at fixed ages
                     try { LaneExitGrade8888.evaluate8888(set, mints8888, LaunchHour8628.firstDecisions8888(nowMs, mints8888), nowMs) } catch (_: Throwable) {}  // V5.0.8888 each doctrine lane's give-back, same launches (8894: read by mint)
                     paths8755 = set; solUsd8755 = solUsd; cost8755 = cost
                     val births = try { LaunchHour8628.births8749(nowMs) } catch (_: Throwable) { -1 }

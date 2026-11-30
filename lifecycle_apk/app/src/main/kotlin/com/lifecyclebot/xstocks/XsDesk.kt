@@ -69,6 +69,8 @@ object XsDesk {
     @Volatile private var universe: List<Sym> = emptyList()
     @Volatile private var excluded: Map<String, String> = emptyMap()
     @Volatile private var evaluation: HlBrain.Evaluation? = null
+    /** V5.0.9133 — the desk's brain is armed, or it holds a live xStock. */
+    internal fun armed9133(): Boolean = evaluation?.armed == true || heldSymbols().isNotEmpty()
     @Volatile private var panelSyms: List<String> = emptyList()
     @Volatile private var targets: Map<String, Double> = emptyMap()
     @Volatile private var lastEvalDay = -1L
@@ -138,6 +140,11 @@ object XsDesk {
         if (universe.isEmpty()) universe = universeOf(PerpsMarket.values().toList()) { TokenizedAssetRegistry.mintFor(it) }
         val today = epochDay(now)
         serviceLiveRisk8957()
+        // V5.0.9133 — an unarmed desk with nothing held researches only while charging (EngineBudget9133); live risk ran above
+        if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("xsDesk")) {
+            status = "idle: engineBudget9133 (brain not armed, nothing held; researches while charging)"
+            return
+        }
         if (now - quotesAt >= QUOTE_EVERY_MS) refreshQuotes(now)
         if (today != lastEvalDay && now - today * DAY_MS >= SETTLE_MS && now >= historyRetryAt8810) daily(now, today)
         retryPocketResearch8961()

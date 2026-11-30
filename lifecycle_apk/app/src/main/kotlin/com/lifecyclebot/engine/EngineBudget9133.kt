@@ -1,0 +1,102 @@
+package com.lifecyclebot.engine
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9133 §A_RESEARCH_ENGINE_EARNS_ITS_RUN — owner, 1 Dec 02:51: "we have to start making the paper trader shadow traders
+ * etc actually worth them being there at all. if they aren't helping with tuning trade timing, pockets, entries zones, holds,
+ * anything of actual value to the live trader. otherwise its just a nice idea and burns data and battery"; 02:53, asked how
+ * engines that serve nothing should run: "Earn a budget".
+ *
+ * The 1 Dec 02:30 report (5.0.9128, 74 min up): background jobs allocated up to ~158 GB (launch replay 47 GB in 3 runs, one
+ * 21 GB / 540 s; strategy lab 7.5 GB; catch head 4.1 GB), heap peak 100 % with 54 hard trims, the lab process killed for
+ * low memory 4 times, the last crash an OutOfMemoryError in the launch replay, the decision loop 7.4 s a cycle (budget 5 s).
+ * Against that: base replay 1,440 rules proven none, signal replay 24 signals proven none, smart money armed 0 / served 0,
+ * colour-shape proven none / served 0, strategy lab live cells 0, launch age SHADOW (test -10.1 %), catch head unfit, the
+ * Hyperliquid desk paper -$107 over 406 trips, xStocks paper -$35 and BRAIN_NOT_ARMED, the multi-chain lane NO_GAS on 7
+ * chains.
+ *
+ * Rule: an engine whose own record is ARMED / PROVEN (its live output can reach a live decision) runs on its normal
+ * schedule. An engine that is not runs only while the phone is charging AND the decision loop is not behind (recent cycle
+ * within [CYCLE_BUDGET_MS_9133] and memory pressure not HARD / CRITICAL). The moment its record proves, the next check runs
+ * it on its normal schedule again. Nothing is deleted; an engine's state, files and status lines are untouched; a desk's
+ * live-position risk handling always runs.
+ */
+object EngineBudget9133 {
+    internal const val CYCLE_BUDGET_MS_9133 = 5_000L
+
+    private class Row(val armed: () -> Boolean) {
+        val ranArmed = AtomicLong(); val ranCharging = AtomicLong(); val skipped = AtomicLong()
+        @Volatile var lastArmed: Boolean = false
+    }
+    private val rows = ConcurrentHashMap<String, Row>()
+
+    /** The engines bound by this rule and the record that arms each (its output reaches a live decision when true). */
+    private val PROBES_9133: Map<String, () -> Boolean> = mapOf(
+        "strategyLab" to { com.lifecyclebot.engine.lab.StrategyLab8755.armed9133() },
+        "catchHead9069" to { com.lifecyclebot.engine.truth.CatchHead9069.armed9133() },
+        "launchAge9073" to { com.lifecyclebot.engine.truth.LaunchAge9073.armed9133() },
+        "colourShape8807" to { com.lifecyclebot.engine.chart.ColourShape8807.hasProven8816(System.currentTimeMillis()) },
+        "baseFamily8754" to { com.lifecyclebot.engine.truth.BaseFamily8754.proven8754() != null },
+        "smartMoney8756" to { com.lifecyclebot.engine.truth.SmartMoney8756.armed9133() },
+        "signalReplay8828" to { com.lifecyclebot.engine.truth.SignalReplay8828.proven8828() != null },
+        "hlDesk" to { com.lifecyclebot.hyperliquid.HlDesk.armed9133() },
+        "xsDesk" to { com.lifecyclebot.xstocks.XsDesk.armed9133() },
+        "multiChainLane" to { com.lifecyclebot.perps.crypto.MultiChainMemeLane7962.armed9133() },
+    )
+    internal fun boundNames9133(): Set<String> = PROBES_9133.keys
+
+    @Volatile internal var chargingForTest9133: Boolean? = null
+    @Volatile internal var behindForTest9133: Boolean? = null
+
+    /** [name]'s live record: true when its output is armed / proven to reach a live decision. Re-registering replaces it. */
+    fun register9133(name: String, armed: () -> Boolean) {
+        rows.compute(name) { _, old -> Row(armed).also { r -> old?.let { r.ranArmed.set(it.ranArmed.get()); r.ranCharging.set(it.ranCharging.get()); r.skipped.set(it.skipped.get()) } } }
+    }
+
+    /** Pure: may an engine run now? */
+    internal fun decide9133(armed: Boolean, charging: Boolean, behind: Boolean): Boolean = armed || (charging && !behind)
+
+    /** Pure: is the decision loop behind (recent mean cycle past the budget, or memory pressure HARD / CRITICAL)? */
+    internal fun behind9133(recentCycleMs: Long, pressure: String): Boolean =
+        recentCycleMs > CYCLE_BUDGET_MS_9133 || pressure.equals("HARD", true) || pressure.equals("CRITICAL", true)
+
+    /** Charging now; with no app context (no device to spare: a JVM test) the rule does not bind. */
+    private fun charging(): Boolean {
+        chargingForTest9133?.let { return it }
+        return try {
+            val ctx = com.lifecyclebot.AATEApp.appContextOrNull() ?: return true
+            val bm = ctx.getSystemService(android.content.Context.BATTERY_SERVICE) as? android.os.BatteryManager
+            bm?.isCharging ?: false
+        } catch (_: Throwable) { false }
+    }
+
+    private fun behind(): Boolean = behindForTest9133 ?: try {
+        behind9133(PipelineHealthCollector.recentAvgCycleMs8448(), MemoryGuard7977.pressure8144().name)
+    } catch (_: Throwable) { false }
+
+    /**
+     * May [name] run now? An unregistered name always may (the rule binds only engines registered here). Each answer is
+     * counted: armed runs, idle runs while charging, skipped.
+     */
+    fun mayRun9133(name: String): Boolean {
+        val row = rows[name] ?: PROBES_9133[name]?.let { p -> rows.computeIfAbsent(name) { Row(p) } } ?: return true
+        val armed = try { row.armed() } catch (_: Throwable) { false }
+        row.lastArmed = armed
+        val ok = decide9133(armed, if (armed) false else charging(), if (armed) false else behind())
+        when {
+            armed -> row.ranArmed.incrementAndGet()
+            ok -> row.ranCharging.incrementAndGet()
+            else -> row.skipped.incrementAndGet()
+        }
+        return ok
+    }
+
+    fun statusLine9133(): String = "engineBudget9133{" + rows.entries.sortedBy { it.key }.joinToString(" ") { (n, r) ->
+        "$n:${if (r.lastArmed) "ARMED" else "IDLE"}[ran=${r.ranArmed.get()} charging=${r.ranCharging.get()} skipped=${r.skipped.get()}]"
+    }.ifBlank { "-" } + " rule=an engine not armed / proven runs only while charging and the decision loop is within ${CYCLE_BUDGET_MS_9133 / 1000}s and " +
+        "memory is not HARD/CRITICAL; proven runs on its schedule; a desk's live risk always runs}"
+
+    internal fun resetForTests9133() { rows.clear(); chargingForTest9133 = null; behindForTest9133 = null }
+}

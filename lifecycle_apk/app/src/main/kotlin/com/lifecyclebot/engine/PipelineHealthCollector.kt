@@ -1626,6 +1626,7 @@ object PipelineHealthCollector {
         sb.append("  Hyperliquid (§8795): ").append(try { com.lifecyclebot.hyperliquid.HlDesk.statusLine() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Manual read (§8806): ").append(try { com.lifecyclebot.engine.truth.ManualRead8806.statusLine8806() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Job cost (§8813): ").append(try { JobCost8813.statusLine8813() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Engine budget (§9133): ").append(try { EngineBudget9133.statusLine9133() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  CPU sample (§8815): ").append(try { CpuSample8815.statusLine8815() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Error log writes (§8818): ").append(try { ErrorLogger.statusLine8818() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Forensic log (§8863): ").append(try { ForensicLogger.statusLine8863() } catch (_: Throwable) { "unavailable" }).append("\n")

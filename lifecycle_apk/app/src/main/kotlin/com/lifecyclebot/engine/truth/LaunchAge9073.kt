@@ -202,6 +202,8 @@ object LaunchAge9073 {
     private var loaded = false
     @Volatile private var policy: Policy9073? = null
     @Volatile private var armed = false
+    /** V5.0.9133 — the head is armed (its fires reach a live decision). */
+    internal fun armed9133(): Boolean = armed
     @Volatile private var status = "not-run"
 
     /** LaunchReplay8744's read: one stored launch, kept for this run when its hour is complete and it has no rows yet. */

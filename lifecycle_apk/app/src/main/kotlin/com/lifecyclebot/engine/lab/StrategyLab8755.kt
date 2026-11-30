@@ -217,6 +217,8 @@ object StrategyLab8755 {
     @Volatile private var liveRunner: Pair<LabStrategy, Spec>? = null
     @Volatile private var liveLaunch: LaunchReplay8744.Result? = null
     @Volatile private var liveBase: BaseFamily8754.Graded? = null
+    /** V5.0.9133 — the lab's record reaches a live decision: a promoted cell, runner, launch or base rule is live. */
+    internal fun armed9133(): Boolean = liveCells.isNotEmpty() || liveRunner != null || liveLaunch != null || liveBase != null
     @Volatile private var sourceFactor: Map<String, Double> = emptyMap()
     @Volatile private var brief = ""
     @Volatile private var status = "not-run"
@@ -262,6 +264,10 @@ object StrategyLab8755 {
     /** LlmLabEngine.tick: run the grading cycle in the background when due. Never blocks. */
     fun maybeRun8755(nowMs: Long = System.currentTimeMillis()) {
         maybeCheckpoint9061()
+        // V5.0.9133 — a lab with nothing live runs only while charging and the loop keeps up (EngineBudget9133)
+        if (nowMs - lastRunMs >= RUN_EVERY_MS && !running.get() && !com.lifecyclebot.engine.EngineBudget9133.mayRun9133("strategyLab")) {
+            status = "idle: engineBudget9133 (nothing live; runs while charging)"; return
+        }
         // V5.0.9033 — 26 Nov 23:38: the second run took 16 minutes of wall for 28 s of its own CPU, in a heap at its limit.
         // Its hour is not spent while memory is HARD/CRITICAL. Small journal checkpoints
         // continue independently; a one-hour timeout must not force a heap-exhausting pass.

@@ -57,6 +57,8 @@ object HlDesk {
     @Volatile private var universe: List<String> = emptyList()
     @Volatile private var excluded: Map<String, String> = emptyMap()
     @Volatile private var evaluation: HlBrain.Evaluation? = null
+    /** V5.0.9133 — the desk's brain is armed, or it holds a live position. */
+    internal fun armed9133(): Boolean = evaluation?.armed == true || livePositions8804.isNotEmpty()
     @Volatile private var panelCoins: List<String> = emptyList()
     @Volatile private var targets: Map<String, Double> = emptyMap()
     @Volatile private var vols: Map<String, Double> = emptyMap()
@@ -103,6 +105,12 @@ object HlDesk {
 
     private fun tick(now: Long) {
         val today = epochDay(now)
+        // V5.0.9133 — an unarmed desk with nothing held researches only while charging (EngineBudget9133); live risk always runs
+        if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("hlDesk")) {
+            if (now - riskAt >= RISK_EVERY_MS) { riskAt = now; liveRisk(now, today) }
+            status = "idle: engineBudget9133 (brain not armed, nothing held; researches while charging)"
+            return
+        }
         if (now - marksAt >= MARK_EVERY_MS) refreshMarks(now, today)
         if (now - booksAt >= BOOK_EVERY_MS && universe.isNotEmpty() && marks.isNotEmpty()) refreshBooks(now)
         if (today != lastEvalDay && now - today * DAY_MS >= SETTLE_MS && marks.isNotEmpty()) daily(now, today)

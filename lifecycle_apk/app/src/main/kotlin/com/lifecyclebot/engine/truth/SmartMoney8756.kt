@@ -174,6 +174,8 @@ object SmartMoney8756 {
     @Volatile private var chosen: Variant? = null
     @Volatile private var test: Graded? = null
     @Volatile private var armed = false
+    /** V5.0.9133 — the wallet list is armed (its fires reach a live decision). */
+    internal fun armed9133(): Boolean = armed
     @Volatile private var live: Set<String> = emptySet()
     @Volatile private var status = "not-run"
     @Volatile private var restored = false

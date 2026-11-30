@@ -356,6 +356,9 @@ object MultiChainMemeLane7962 {
     }
 
     private val chains = ConcurrentHashMap<String, ChainState>()
+    /** V5.0.9133 — a chain is live (signer, gas, proven cell) or a position is open. */
+    internal fun armed9133(): Boolean = chains.values.any { it.gate.live } || positions.values.any { it.state != "CLOSED" }
+    @Volatile private var idleChainCheckMs9133 = 0L
     private val marks = ConcurrentHashMap<String, Pair<Double, Long>>()        // key -> (usd, at)
     private val markAskedAt = ConcurrentHashMap<String, Long>()
     private val pairOf = ConcurrentHashMap<String, String>()                    // key -> pair address
@@ -435,6 +438,12 @@ object MultiChainMemeLane7962 {
 
     private suspend fun tick() {
         val now = System.currentTimeMillis()
+        // V5.0.9133 — no chain live and nothing open: shadow research only while charging (EngineBudget9133); the chains'
+        // gas / signer read still runs every 30 min so a funded chain is noticed and arms the lane
+        if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("multiChainLane")) {
+            if (now - idleChainCheckMs9133 >= 30L * 60_000L) { idleChainCheckMs9133 = now; refreshChains(now) }
+            return
+        }
         refreshChains(now)
         refreshMarks(now)
         managePositions(now)

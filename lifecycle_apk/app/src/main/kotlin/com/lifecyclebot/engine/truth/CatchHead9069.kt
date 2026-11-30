@@ -199,6 +199,8 @@ object CatchHead9069 {
     // ── the run (its own worker, one batch turn) ──
 
     @Volatile private var policy: Fit9069? = null
+    /** V5.0.9133 — the head's record reaches a live decision. */
+    internal fun armed9133(): Boolean = policy?.armed == true
     @Volatile private var status = "not-run"
     @Volatile private var lastRunMs = 0L
     private val running = AtomicBoolean(false)
@@ -237,7 +239,10 @@ object CatchHead9069 {
 
     /** Starts a run on the head's own worker when one is due (cheap when not). */
     private fun maybeRun9069(nowMs: Long) {
-        if (nowMs - lastRunMs < RUN_EVERY_MS || !running.compareAndSet(false, true)) return
+        if (nowMs - lastRunMs < RUN_EVERY_MS) return
+        // V5.0.9133 — an unarmed head runs only while charging and the loop keeps up (EngineBudget9133)
+        if (!com.lifecyclebot.engine.EngineBudget9133.mayRun9133("catchHead9069")) return
+        if (!running.compareAndSet(false, true)) return
         lastRunMs = nowMs
         exec.execute {
             try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("catchHead9069") { runOnce9069(nowMs) } }

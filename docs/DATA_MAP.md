@@ -5698,3 +5698,23 @@ zones but volume and metrics have to support it". Journal 1 Dec 01:24-02:31 (5.0
 - Corrected reading of the "150 s stall": ExecTrace9087 collapses repeated stage labels, so LIVE_BUY_ENTRY+13.1s
   TOKEN_MAP_START+162.9s (MUTTS) is ~150 s of re-attempts ending at the lease backoff after the 01:33:34 refusal, then a
   new ticket; not a block inside liveBuy.
+
+## §274 — V5.0.9133: a research engine earns its run
+Owner, 1 Dec 02:51: "we have to start making the paper trader shadow traders etc actually worth them being there at all ...
+otherwise its just a nice idea and burns data and battery"; 02:53: engines that serve nothing should "earn a budget".
+1 Dec 02:30 report (5.0.9128, 74 min up): background jobs allocated up to ~158 GB (launch replay 47 GB in 3 runs, one
+21 GB / 540 s; strategy lab 7.5 GB; catch head 4.1 GB), heap peak 100 %, 54 hard trims, the lab process killed for low
+memory 4 times, the last crash an OOM in the launch replay, the loop 7.4 s a cycle (5 s budget). What they gave the live
+trader: base replay proven none, signal replay proven none, smart money armed 0 / served 0, colour-shape proven none,
+strategy lab live cells 0, launch age SHADOW (test -10.1 %), catch head unfit, Hyperliquid paper -$107 (406 trips),
+xStocks BRAIN_NOT_ARMED, the multi-chain lane NO_GAS on 7 chains.
+- `EngineBudget9133`: an engine whose own record is armed / proven runs on its schedule; one that is not runs only while
+  the phone charges AND the loop is within 5 s a cycle AND memory pressure is not HARD/CRITICAL. It is re-checked every
+  time the engine would run, so the first proven result restores the schedule. Bound: strategyLab, catchHead9069,
+  launchAge9073, colourShape8807 (launch learning), baseFamily8754, smartMoney8756, signalReplay8828 (inside the launch
+  replay), hlDesk, xsDesk, multiChainLane. Not bound: the runner model (armed, served 1,568 times) and the lane exit grade
+  inside the launch replay; the dataset seed, tree and edge replay (decision inputs); the forward labeler and research rows.
+- A desk's live-position risk always runs (HlDesk.liveRisk, XsDesk.serviceLiveRisk8957); the multi-chain lane still reads
+  its chains' gas / signer every 30 min so a funded chain arms it.
+- Report: `Engine budget (§9133): engineBudget9133{name:ARMED|IDLE[ran charging skipped] ...}` beside the job cost line.
+- Next (owner: "all"): wire the measured records into the live trader's holds / exits, entry cells and entry timing.
