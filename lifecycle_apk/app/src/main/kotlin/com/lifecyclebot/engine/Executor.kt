@@ -32386,7 +32386,8 @@ class Executor(
             if (sig.isBlank()) return null
             proof.inc("sent")
             try { com.lifecyclebot.engine.WalletAccountCache.bustNow() } catch (_: Throwable) {}
-            val qty = out.toDouble() / Math.pow(10.0, ts.tokenMap.decimals.coerceIn(0, 18).toDouble())
+            // provisional UI quantity from the simulated raw amount; unknown decimals leave it to the wallet reconcile (0.0, as Raydium)
+            val qty = ts.tokenMap.decimals?.let { dec -> out.toDouble() / Math.pow(10.0, dec.coerceIn(0, 18).toDouble()) } ?: 0.0
             try { PendingReconcileQueue.registerBuy(sig = sig, mint = ts.mint, symbol = ts.symbol, tradeKey = tradeKey, traderTag = "MEME", wallet = wallet) } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("LOCAL_DBC_BUY_CONFIRMED_9119") } catch (_: Throwable) {}
             Pair(sig, qty)
