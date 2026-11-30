@@ -184,7 +184,8 @@ class Aate9105SuffixlessPumpTest {
     @Test fun thePairedPoolIsWired() {
         val depth = src("engine/truth/OnChainDepth8038.kt")
         assertTrue(depth.contains("val sides = sides8038(mint, parsedSide(acctA), parsedSide(acctB)) ?: cross9105?.let { it.second * rate9105 to it.third }"))
-        assertTrue(depth.contains("(listOfNotNull(provenPairPool9105(ts.mint)) + listOf(ts.lastPricePoolAddr"))
+        // superseded by V5.0.9130 — the chain launch feed's pool joins the proven pair; was "(listOfNotNull(provenPairPool9105(ts.mint)) + ..."
+        assertTrue(depth.contains("(listOfNotNull(provenPairPool9105(ts.mint), chainLaunchPool9130(ts.mint)) + listOf(ts.lastPricePoolAddr"))
         val pools = src("network/PumpSwapPools8750.kt")
         assertTrue(pools.contains("PumpSwapTape8307.noteCanonical9105(base, pool, quote)"))
         val tape = src("network/PumpSwapTape8307.kt")

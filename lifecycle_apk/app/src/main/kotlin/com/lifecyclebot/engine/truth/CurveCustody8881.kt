@@ -62,6 +62,8 @@ object CurveCustody8881 {
     internal val DBC_DISC_8881 = intArrayOf(213, 224, 5, 209, 98, 69, 119, 92)
     internal val LAUNCHLAB_DISC_8881 = intArrayOf(247, 237, 227, 245, 215, 195, 222, 70)
     private const val DBC_SIZE_8881 = 8 + 416
+    /** V5.0.9130 — the same VirtualPool size, for ConcentratedPrice8418's DBC price decode. */
+    internal const val DBC_SIZE_9130 = DBC_SIZE_8881
     private const val LAUNCHLAB_MIN_SIZE_8881 = 365
     private const val PROOF_MS_8881 = 30_000L
     private const val REREAD_MS_8881 = 10_000L

@@ -5635,3 +5635,39 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   Now a confirmed, error-free sell whose receipt shows the tokens consumed, no SOL beyond fee dust and no other token of the
   owner's grown (`TxParse.otherTokenGain9128`), read the same on two polls, is LANDED at what it returned
   (`ZeroProceedsSale9128`); settlement books it at 0 SOL and the finalizer settles it. Brief: `zeroProceedsSales9128{proven=}`.
+
+## §271 — V5.0.9129: a lost hour keeps the path it observed
+Owner, 1 Dec 02:10: "the lost mark is another regression". Research rows, share of hour decisions written LOSTMARK8983:
+24 Nov 25 %; 25 Nov ~41 %; 27-30 Nov 32-95 % by hour of day (not today's builds; it rises with load). 1 Dec 01:45 report:
+lost{noSource=7, late=58} (marks seen, none inside the 60-70 min window), lostByVenue OTHER 47 late; offWatch7737
+missed 8,426 vs priced 12,780, one batch 199 s.
+- `ForwardReturnLabeler7731.lostHour8983` now hands the hour it DID observe to the hour read (`ResearchFollow8884.Observed9129`:
+  high, low, path9013 = the low before the high / when the high came), only when a mark was accepted. The wait carries it
+  (`Wait8884.observedPath9129`, persisted as `op9129`); the high / low seed the row's path as 8973 does for booked hours and
+  path9013 is written on the row. Brief: `lostHour8983{... withObservedPath9129=}`.
+- Not yet fixed: why the hour mark misses its window (the off-watch pricer's stalls and misses under load).
+
+## §272 — V5.0.9130: Meteora coins are priced on chain from their pool state
+Owner, 1 Dec 02:13: "ping them on chain at the time intervals to fill the data prices charts ... look for edge data we
+aren't capturing thats already streamed". The interval pings already exist (horizon pricer 8583: every open 1 / 5 / 15 /
+60-minute window is asked every 15 s, chain vault read first). What the chain rung could not do was price a Meteora coin:
+1 Dec 01:45, 47 of 58 late hour marks were venue OTHER (not pump curve, not graduated pump, not LaunchLab).
+- `OnChainDepth8038` read a DAMM v2 pool as depth only (vault ratio is not its price) and a DBC pool not at all (no vault
+  layout: every read was ONCHAIN_DEPTH_UNKNOWN_VENUE_8418_OTHER). Both now price from the pool account read in the same
+  getMultipleAccounts (`priceInState8418`): DAMM v2 sqrt_price u128 @456 (damm-v2 state/pool.rs, Pool INIT_SPACE 1104; both
+  mints @168 / @200 must be {coin, quote}); DBC VirtualPool (`METEORA_DBC_9130`, vaults @168 / @200) sqrt_price u128 @280,
+  base_mint @136 = coin, discriminator, is_migrated @305 = 0 and migration_progress @308 = 0, quote mint proved by the pool's
+  own quote vault in the same read (`quoteProven9130`). Q64.64 in both (constants.rs MAX_SQRT_PRICE ~ 2^96). The decode goes
+  through `ConcentratedPrice8418` like CLMM / Whirlpool / DLMM, so it reaches the label chain rung (`stateMark8989`,
+  `chainPriceUsd8540`), the coin's CHAIN price (ChainPrice8963) and the buy door's 40 % price-collapse check. Depth from these
+  reads stays depth only (never a constant-product sell-out). Labels: ONCHAIN_STATE_PRICE_8418_MeteoraDAMMv2 / _MeteoraDBC.
+- The held-pool feed (`GradTicks8018.followable8419`) follows DAMM v2 pool state; not DBC (it assumes wSOL and the DBC pool
+  does not name its quote).
+- A pool the chain launch feed saw created (`ValidatorMarket8506.poolFor9130`, chain-proven, wSOL quote) is now a pool hint
+  for every chain read (`chainLaunchPool9130`); before, a Meteora / Raydium launch had no pool until an indexer listed it.
+  Shown as `chainLaunchPool9130=` beside derivedSolPool8489.
+- Streamed but not decodable from the log streams: DAMM v2 `EvtSwap2` and DBC `EvtSwap*` are emitted with emit_cpi (a
+  self-CPI inner instruction, damm-v2 ix_p_swap.rs p_emit_cpi), not "Program data:" log lines, so ChainLaunchFeed8179's
+  logsSubscribe frames (MET_DLMM 1,115, MET_DAMM_V2 888, MET_DBC 212 heard) carry no price; reading them needs the
+  transaction. The pool-state read above prices the same coins without it.
+- Not covered: Raydium LaunchLab curve price (its curve type lives in the global config; not decoded yet).

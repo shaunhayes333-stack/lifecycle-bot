@@ -118,7 +118,9 @@ object GradTicks8018 {
 
     /** V5.0.8419 — pure: can this feed follow a pool owned by [owner] at all? Decided before any further RPC read. */
     fun followable8419(owner: String): Boolean =
-        owner == PUMP_AMM || com.lifecyclebot.engine.truth.OnChainDepth8038.priceInState8418(owner) || vaultRatioPrices8419(owner)
+        owner == PUMP_AMM || vaultRatioPrices8419(owner) ||
+            // V5.0.9130 — a DBC pool's quote mint is not in its account, so this feed (wSOL assumed) cannot prove its price
+            (com.lifecyclebot.engine.truth.OnChainDepth8038.priceInState8418(owner) && owner != com.lifecyclebot.engine.truth.OnChainDepth8038.METEORA_DBC_9130)
 
     /** V5.0.8419 — pure: the dex label a tick's source carries into TokenState.lastPriceDex (copied to tokenMap.dexId / venue). */
     fun dexFor8419(source: String): String =

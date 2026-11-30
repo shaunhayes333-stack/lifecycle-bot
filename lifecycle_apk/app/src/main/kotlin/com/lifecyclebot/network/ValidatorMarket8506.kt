@@ -15,6 +15,9 @@ internal object ValidatorMarket8506 {
         if (launch.chainProven && HeliusSolanaScope7819.isSolanaMint7819(launch.pool) && launch.quoteMint == SolanaSwapEvidence8506.WSOL)
             synchronized(pools) { pools[launch.pool] = launch.mint }
     }
+    /** V5.0.9130 — the newest chain-proven wSOL pool created for [mint] (a DBC launch, then the DAMM v2 pool it migrates to), or null. */
+    fun poolFor9130(mint: String): String? =
+        if (mint.isBlank()) null else synchronized(pools) { pools.entries.lastOrNull { it.value == mint }?.key }
     private val ray = ChainLaunchFeed8179.TARGETS_8179.filter { it.venue == ChainLaunchFeed8179.Venue8179.RAYDIUM }.map { it.programId }.toSet()
     fun launches(tx: JSONObject, logs: List<String>, sig: String): List<ChainLaunchFeed8179.Launch8179> {
         val owners = SolanaSwapEvidence8506.ownedLogs(logs)

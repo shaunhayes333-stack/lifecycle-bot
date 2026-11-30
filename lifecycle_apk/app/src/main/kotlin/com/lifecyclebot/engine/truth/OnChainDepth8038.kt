@@ -52,7 +52,13 @@ object OnChainDepth8038 {
     const val ORCA_WHIRLPOOL_8418 = "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
     /** DAMM v1 holds its reserves as shares of Meteora dynamic vaults (not two token accounts): depth stays UNKNOWN. */
     const val METEORA_DAMM_V1_8418 = "Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB"
-    private val CONCENTRATED_8418 = setOf(RAYDIUM_CLMM_8418, METEORA_DLMM_8418, METEORA_DAMM_V2_8418, ORCA_WHIRLPOOL_8418)
+    /**
+     * V5.0.9130 — Meteora Dynamic Bonding Curve (MeteoraAg/dynamic-bonding-curve lib.rs declare_id). Its base vault holds the
+     * unsold supply and its quote vault the raised SOL, so the vault ratio is not the price (depth only); the price is the
+     * pool's sqrt_price (ConcentratedPrice8418). Before 9130 every DBC pool fell to OTHER: no vault layout, no chain price.
+     */
+    const val METEORA_DBC_9130 = "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN"
+    private val CONCENTRATED_8418 = setOf(RAYDIUM_CLMM_8418, METEORA_DLMM_8418, METEORA_DAMM_V2_8418, ORCA_WHIRLPOOL_8418, METEORA_DBC_9130)
     private const val CONTRADICTION_MULT_8038 = 4.0
     private const val PRICE_DROP_TOLERANCE_8038 = 0.40
     private const val FRESH_MS = 90_000L
@@ -99,6 +105,8 @@ object OnChainDepth8038 {
         // V5.0.8418 — disc 8, config 32, bump u8, tick_spacing u16, fee seed [u8;2], fee_rate u16, protocol_fee_rate u16,
         // liquidity u128, sqrt_price u128, tick i32, fees owed 2x u64, mint_a (101), vault_a (133), fee_growth_a u128, mint_b (181), vault_b (213)
         ORCA_WHIRLPOOL_8418 -> 133 to 213
+        // V5.0.9130 — DBC VirtualPool: disc 8, volatility_tracker 64, config, creator, base_mint @136, base_vault @168, quote_vault @200
+        METEORA_DBC_9130 -> 168 to 200
         else -> null
     }
 
@@ -115,6 +123,7 @@ object OnChainDepth8038 {
         METEORA_DAMM_V2_8418 -> "MeteoraDAMMv2"
         METEORA_DAMM_V1_8418 -> "MeteoraDAMMv1"
         ORCA_WHIRLPOOL_8418 -> "OrcaWhirlpool"
+        METEORA_DBC_9130 -> "MeteoraDBC"
         "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P" -> "PumpCurve"
         else -> "OTHER"
     }
@@ -229,11 +238,23 @@ object OnChainDepth8038 {
             ?.let { depthUsd8038(it.quoteSol, solUsd()) } ?: Double.NaN
 
     /** V5.0.9105 — the pool pump.fun's migration created for [mint], whatever it is quoted in (chain-proven; never derived). */
+    /**
+     * V5.0.9130 — the pool the chain launch feed saw created for [mint] (ValidatorMarket8506: the creation transaction named
+     * pool and mint, wSOL quote). A Meteora / Raydium launch heard on chain had no pool hint until an indexer listed it, so
+     * its label marks fell to DexScreener alone. Counted when it is the only hint the reader would otherwise lack.
+     */
+    private fun chainLaunchPool9130(mint: String): String? {
+        val p = try { com.lifecyclebot.network.ValidatorMarket8506.poolFor9130(mint) } catch (_: Throwable) { null } ?: return null
+        chainLaunchHints9130.incrementAndGet()
+        return p
+    }
+    private val chainLaunchHints9130 = AtomicLong(0)
+
     private fun provenPairPool9105(mint: String): String? =
         try { com.lifecyclebot.network.PumpSwapTape8307.canonicalPair9105(mint)?.first } catch (_: Throwable) { null }
 
     private fun pools(ts: TokenState): List<String> =
-        (listOfNotNull(provenPairPool9105(ts.mint)) + listOf(ts.lastPricePoolAddr, ts.pairAddress, ts.tokenMap.poolAddress, ts.tokenMap.pairAddress) + listOfNotNull(derivedSolPool8489(ts.mint)))
+        (listOfNotNull(provenPairPool9105(ts.mint), chainLaunchPool9130(ts.mint)) + listOf(ts.lastPricePoolAddr, ts.pairAddress, ts.tokenMap.poolAddress, ts.tokenMap.pairAddress) + listOfNotNull(derivedSolPool8489(ts.mint)))
             .map { it.trim() }.filter { BASE58.matches(it) && it != ts.mint }.distinct()
             .filter { p -> unsupported[p]?.let { System.currentTimeMillis() - it > UNSUPPORTED_RETRY_MS } ?: true }
 
@@ -260,7 +281,7 @@ object OnChainDepth8038 {
         return p
     }
     private val derivedPools8489 = AtomicLong(0)
-    fun derivedPoolLine8489(): String = "derivedSolPool8489=${derivedPools8489.get()}"
+    fun derivedPoolLine8489(): String = "derivedSolPool8489=${derivedPools8489.get()} chainLaunchPool9130=${chainLaunchHints9130.get()}"
 
     /** Ask for a read of [ts]'s pool in the background (LiveEdgeGate, exits). Returns immediately. */
     fun request8038(ts: TokenState, maxAgeMs: Long = FRESH_MS) {
@@ -358,6 +379,7 @@ object OnChainDepth8038 {
         val entry = try { com.lifecyclebot.AATEApp.appContextOrNull()?.let { com.lifecyclebot.engine.TokenMetaCache.get(it).lookup(mint) } } catch (_: Throwable) { null }
         val hints = listOfNotNull(
             provenPairPool9105(mint),   // V5.0.9105
+            chainLaunchPool9130(mint),   // V5.0.9130
             try { com.lifecyclebot.network.DexPools8285.chosen8285(mint) } catch (_: Throwable) { null },
             entry?.pairAddress, entry?.lastPricePoolAddr, derivedSolPool8489(mint),
         )
@@ -439,9 +461,14 @@ object OnChainDepth8038 {
         "rule=a PumpSwap vault read carries its pool account (virtual_quote_reserves @245, pump_amm IDL) so every read prices on effective reserves; " +
         "a CLMM / Whirlpool / DLMM pool's decoded state price is written as the coin's price (CHAIN rank, the read's time)]"
 
-    /** V5.0.8418 — venues whose spot price is decoded from the pool account (CLMM sqrt, Whirlpool sqrt, DLMM bin). */
+    /**
+     * V5.0.8418 — venues whose spot price is decoded from the pool account (CLMM sqrt, Whirlpool sqrt, DLMM bin).
+     * V5.0.9130 — and Meteora DAMM v2 (sqrt_price @456) and Meteora DBC (sqrt_price @280): 1 Dec 01:45, lost hour marks
+     * {noSource 7, late 58}, 47 of them venue OTHER — coins whose pool the chain rung read as depth only or not at all.
+     */
     internal fun priceInState8418(owner: String): Boolean =
-        owner == RAYDIUM_CLMM_8418 || owner == ORCA_WHIRLPOOL_8418 || owner == METEORA_DLMM_8418
+        owner == RAYDIUM_CLMM_8418 || owner == ORCA_WHIRLPOOL_8418 || owner == METEORA_DLMM_8418 ||
+            owner == METEORA_DAMM_V2_8418 || owner == METEORA_DBC_9130
 
     private val pool: java.util.concurrent.ThreadPoolExecutor by lazy {
         java.util.concurrent.ThreadPoolExecutor(
@@ -624,7 +651,8 @@ object OnChainDepth8038 {
             val ref9105 = (if (coinIsA) parsedSide(acctB)?.first else sideA.first)?.takeIf { it.isNotBlank() } ?: return
             val unit9105 = if (ref9105 == WSOL) 1.0 else rateFor9105(ref9105, pool, atMs)
             if (!(unit9105.isFinite() && unit9105 > 0.0)) return
-            val px = ConcentratedPrice8418.decode8418(owner, data, mint, if (coinIsA) decA else decB, if (coinIsA) decB else decA, ref9105)?.let { it * unit9105 } ?: run {
+            // V5.0.9130 — [ref9105] is the mint of the pool's own other vault, read in this same call: a DBC quote is proven
+            val px = ConcentratedPrice8418.decode8418(owner, data, mint, if (coinIsA) decA else decB, if (coinIsA) decB else decA, ref9105, quoteProven9130 = true)?.let { it * unit9105 } ?: run {
                 PipelineHealthCollector.labelInc("ONCHAIN_STATE_PRICE_LAYOUT_UNPROVEN_8418_${venueName8418(owner)}")
                 return
             }

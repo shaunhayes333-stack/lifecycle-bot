@@ -28,6 +28,8 @@ import java.util.concurrent.ConcurrentHashMap
  * price, which these reads do not fetch. It stays UNKNOWN.
  */
 object ConcentratedPrice8418 {
+    /** V5.0.9130 — byte offset of a DAMM v2 Pool's sqrt_price (see decode8418). */
+    internal const val DAMM_V2_SQRT_9130 = 456
     private val TWO_64: java.math.BigDecimal = java.math.BigDecimal(BigInteger.ONE.shiftLeft(64))
 
     /** A chain price: SOL per one whole coin, the program it was decoded from, and when it was observed. */
@@ -90,7 +92,12 @@ object ConcentratedPrice8418 {
      */
     fun decode8418(owner: String, data: ByteArray, coin: String, coinDecimals: Int, solDecimals: Int,
                    /** V5.0.9105 — the pool's other mint (default wSOL): the price returned is in whole units of it per whole coin. */
-                   ref9105: String = OnChainDepth8038.WSOL): Double? {
+                   ref9105: String = OnChainDepth8038.WSOL,
+                   /**
+                    * V5.0.9130 — a Meteora DBC pool does not store its quote mint (it lives in the config account): the caller
+                    * proves [ref9105] by reading the pool's own quote vault (OnChainDepth8038.accept8418). Unproven, no price.
+                    */
+                   quoteProven9130: Boolean = false): Double? {
         val wsol = ref9105
         return when (owner) {
             OnChainDepth8038.RAYDIUM_CLMM_8418 -> {
@@ -125,6 +132,34 @@ object ConcentratedPrice8418 {
                 val raw = rawPriceFromBin8418(i32le8418(data, 76) ?: return null, u16le8418(data, 80) ?: return null) ?: return null
                 solPerCoin8418(raw, dx, dy, coinIsX)
             }
+            // V5.0.9130 — MeteoraAg/damm-v2 programs/cp-amm/src/state/pool.rs Pool (zero-copy, INIT_SPACE 1104): disc 8,
+            // pool_fees 160, token_a_mint @168, token_b_mint @200, vaults @232 / @264, whitelisted_vault @296, padding_0
+            // @328, liquidity u128 @360, padding_1 u128 @376, protocol fees + dead-liquidity checkpoint 3x u64 @392, padding_2
+            // @416, sqrt_min_price @424, sqrt_max_price @440, sqrt_price u128 @456. Q64.64 (constants.rs MAX_SQRT_PRICE ~
+            // 2^96); every swap writes it (state/pool.rs apply_swap), compounding pools included. price(b per a) = (sqrt/2^64)^2.
+            OnChainDepth8038.METEORA_DAMM_V2_8418 -> {
+                if (data.size < DAMM_V2_SQRT_9130 + 16) return null
+                val ma = key(data, 168) ?: return null
+                val mb = key(data, 200) ?: return null
+                if (setOf(ma, mb) != setOf(coin, wsol) || ma == mb) return null
+                val coinIsA = ma == coin
+                val da = if (coinIsA) coinDecimals else solDecimals
+                val db = if (coinIsA) solDecimals else coinDecimals
+                val raw = rawPriceFromSqrtX64_8418(u128le8418(data, DAMM_V2_SQRT_9130) ?: return null) ?: return null
+                solPerCoin8418(raw, da, db, coinIsA)
+            }
+            // V5.0.9130 — MeteoraAg/dynamic-bonding-curve state/virtual_pool.rs VirtualPool (zero-copy, 416 after the
+            // discriminator; layout also in CurveCustody8881): base_mint @136, sqrt_price u128 @280 (Q64.64, quote per base:
+            // curve.rs get_delta_amount_quote = L x dSqrt), is_migrated @305, migration_progress @308. Only a curve still
+            // trading (both 0) prices the coin; a completed curve's price is the pool it migrated to.
+            OnChainDepth8038.METEORA_DBC_9130 -> {
+                if (!quoteProven9130 || data.size < CurveCustody8881.DBC_SIZE_9130) return null
+                if (!CurveCustody8881.DBC_DISC_8881.indices.all { (data[it].toInt() and 0xFF) == CurveCustody8881.DBC_DISC_8881[it] }) return null
+                if (key(data, 136) != coin || coin == wsol) return null
+                if ((data[305].toInt() and 0xFF) != 0 || (data[308].toInt() and 0xFF) != 0) return null
+                val raw = rawPriceFromSqrtX64_8418(u128le8418(data, 280) ?: return null) ?: return null
+                solPerCoin8418(raw, coinDecimals, solDecimals, true)
+            }
             else -> null
         }
     }
@@ -134,6 +169,8 @@ object ConcentratedPrice8418 {
         OnChainDepth8038.RAYDIUM_CLMM_8418 -> "CHAIN_RAYDIUM_CLMM_SQRT_8418"
         OnChainDepth8038.ORCA_WHIRLPOOL_8418 -> "CHAIN_ORCA_WHIRLPOOL_SQRT_8418"
         OnChainDepth8038.METEORA_DLMM_8418 -> "CHAIN_METEORA_DLMM_BIN_8418"
+        OnChainDepth8038.METEORA_DAMM_V2_8418 -> "CHAIN_METEORA_DAMM_V2_SQRT_9130"
+        OnChainDepth8038.METEORA_DBC_9130 -> "CHAIN_METEORA_DBC_SQRT_9130"
         else -> "CHAIN_UNKNOWN_8418"
     }
 

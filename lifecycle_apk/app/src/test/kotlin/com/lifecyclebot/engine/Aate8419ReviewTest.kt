@@ -105,7 +105,8 @@ class Aate8419ReviewTest {
         // what the resolver may follow at all — decided before any mint / vault read
         assertTrue(GradTicks8018.followable8419(OnChainDepth8038.RAYDIUM_CLMM_8418))
         assertTrue(GradTicks8018.followable8419(OnChainDepth8038.PUMP_AMM))
-        assertFalse(GradTicks8018.followable8419(OnChainDepth8038.METEORA_DAMM_V2_8418))
+        // superseded by V5.0.9130 — a DAMM v2 pool's state (sqrt_price, both mints proved) is followed; was assertFalse
+        assertTrue(GradTicks8018.followable8419(OnChainDepth8038.METEORA_DAMM_V2_8418))
         assertFalse("the pump bonding-curve program is CurveTicks7968's, not this feed's", GradTicks8018.followable8419("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"))
         // the row's dex label names the tick's venue (8418 wrote PUMPSWAP for every pool)
         assertEquals("RAYDIUMV4", GradTicks8018.dexFor8419("POOL_VAULT_WS_8418_RaydiumV4"))

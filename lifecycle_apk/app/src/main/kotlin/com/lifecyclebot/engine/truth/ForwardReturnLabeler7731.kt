@@ -1671,7 +1671,11 @@ object ForwardReturnLabeler7731 {
         try {
             ResearchFollow8884.noteLostHour8983(o.atMs, o.mint, o.lane, o.admitted, o.stage, o.setup7955, o.pred8855, o.v38877,
                 o.entryMcap, o.liqUsd8539, o.costPct, o.entryPrice, o.reason7967,
-                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty())
+                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty(),
+                // V5.0.9129 — the path the hour DID observe (its high, low, the low before the high, when the high came)
+                observed9129 = if (o.lastAcceptedMark8395 == null && o.peakAtMs7955 <= o.atMs) null   // nothing was observed: no path
+                    else ResearchFollow8884.observed9129(o.peakPct, o.minPct7962,
+                    ResearchRows8877.pathJson9013(o.dipBeforePeak7962, if (o.peakAtMs7955 > o.atMs) o.peakAtMs7955 - o.atMs else 0L, o.giveback5_7955)))
         } catch (_: Throwable) {}
     }
 

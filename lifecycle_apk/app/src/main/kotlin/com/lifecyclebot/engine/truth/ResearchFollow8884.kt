@@ -53,6 +53,8 @@ object ResearchFollow8884 {
         @Volatile var sampledAtMs8973: Long = 0L
         @Volatile var precursor9049: String = ""
         @Volatile var runnerPath9049: String = ""
+        /** V5.0.9129 — the hour path the labeler observed before the mark was lost (path9013 JSON), hour reads only. */
+        @Volatile var observedPath9129: String = ""
         fun carry8973(to: Wait8884): Wait8884 {
             to.hiUsd8973 = hiUsd8973; to.loUsd8973 = loUsd8973; to.sampledAtMs8973 = sampledAtMs8973
             to.precursor9049 = precursor9049
@@ -122,17 +124,38 @@ object ResearchFollow8884 {
      * ForwardReturnLabeler7731: a decision whose mark was lost (no hour row) is read at the hour by Jupiter, then at 4 h and
      * 24 h. A coin Jupiter prices writes its real hour row; one it cannot price is asked of the chain once (8993), then writes NO_PRICE (unknown, 8992).
      */
-    fun noteLostHour8983(atMs: Long, mint: String, lane: String, admitted: Boolean, stage: String, setup: String, pred: Double, v3: Double,
+    internal fun noteLostHour8983(atMs: Long, mint: String, lane: String, admitted: Boolean, stage: String, setup: String, pred: Double, v3: Double,
                          mcap: Double, liq: Double, cost: Double, entryUsd: Double, reason: String,
-                         precursor9049: String = "", runnerPath9049: String = "") {
+                         precursor9049: String = "", runnerPath9049: String = "", observed9129: Observed9129? = null) {
         lostHourNoted8983.incrementAndGet()
-        note8884(atMs, mint, lane, admitted, stage, setup, pred, v3, mcap, liq, cost, entryUsd, reason, hour8983 = true,
-            precursor9049 = precursor9049, runnerPath9049 = runnerPath9049)
+        if (observed9129 != null) lostHourWithPath9129.incrementAndGet()
+        // V5.0.9129 — the labeler's own high and low seed the row's path (they were dropped: the row read as endpoint-only)
+        note8884(atMs, mint, lane, admitted, stage, setup, pred, v3, mcap, liq, cost, entryUsd, reason,
+            peakPct8973 = observed9129?.peakPct ?: Double.NaN, minPct8973 = observed9129?.minPct ?: Double.NaN, hour8983 = true,
+            precursor9049 = precursor9049, runnerPath9049 = runnerPath9049, observedPath9129 = observed9129?.path.orEmpty())
     }
+
+    /**
+     * V5.0.9129 §A_LOST_HOUR_KEEPS_WHAT_IT_SAW — owner, 1 Dec 02:10: "the lost mark is another regression". Research rows
+     * 24 Nov: 25 % of hour decisions LOSTMARK; 25 Nov ~41 %; 27-30 Nov 32-95 % by hour of day. A decision whose hour mark
+     * did not land inside its 60-70 min window (1 Dec 01:45 report: lost{noSource=7, late=58}: marks were seen, none
+     * inside the window) was handed to the hour read with nothing but its entry: the high, the low, the low before the high
+     * and the time of the high that the labeler had watched for up to an hour were dropped, so the row read as endpoint-only
+     * and every reader skipped or mis-read it. They now ride the wait: the high / low seed the row's path (as 8973 does for
+     * booked hours) and the hour path it observed (path9013: the low before the high, when the high came) is written on the row.
+     */
+    internal class Observed9129(val peakPct: Double, val minPct: Double, val path: String)
+
+    /** Pure: what the labeler observed of the hour, or null when it observed nothing usable. */
+    internal fun observed9129(peakPct: Double, minPct: Double, path: String): Observed9129? =
+        if (!peakPct.isFinite() && !minPct.isFinite() && path.isBlank()) null
+        else Observed9129(peakPct, minPct, path.takeIf { it.startsWith("{") && it.endsWith("}") && it.length <= 256 }.orEmpty())
+
+    private val lostHourWithPath9129 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** Brief: the lost marks sent to the hour read and what the read found. */
     internal fun lostHourLine8983(): String = "lostHour8983{noted=${lostHourNoted8983.get()} priced=${lostHourPriced8983.get()} " +
-        "unpriced=${lostHourUnpriced8983.get()}}"
+        "unpriced=${lostHourUnpriced8983.get()} withObservedPath9129=${lostHourWithPath9129.get()}}"
 
     // ── pure ──
 
@@ -156,7 +179,7 @@ object ResearchFollow8884 {
         .put("st", w.stage).put("su", w.setup).put("p", num(w.pred)).put("v", num(w.v3)).put("mc", num(w.mcap)).put("lq", num(w.liq))
         .put("c", num(w.cost)).put("e", w.entryUsd).put("r", w.reason).put("n", w.next)
         .put("hi", num(w.hiUsd8973)).put("lo", num(w.loUsd8973)).put("ps", w.sampledAtMs8973).put("h1", w.hour8983)
-        .put("precursor9049", w.precursor9049).put("runnerPath9049", w.runnerPath9049).toString()
+        .put("precursor9049", w.precursor9049).put("runnerPath9049", w.runnerPath9049).put("op9129", w.observedPath9129).toString()
 
     private fun num(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
 
@@ -169,6 +192,7 @@ object ResearchFollow8884 {
         w.hiUsd8973 = d("hi"); w.loUsd8973 = d("lo"); w.sampledAtMs8973 = o.optLong("ps", 0L)   // V5.0.8973 (absent before: NaN / 0)
         w.precursor9049 = ResearchRows8877.validPrecursor9049(o.optString("precursor9049"),w.mint,w.lane,w.atMs)
         w.runnerPath9049 = o.optString("runnerPath9049").takeIf { w.hour8983 && it.length <= 1024 && it.startsWith("{") && it.endsWith("}") }.orEmpty()
+        w.observedPath9129 = o.optString("op9129").takeIf { w.hour8983 && it.length <= 256 && it.startsWith("{") && it.endsWith("}") }.orEmpty()   // V5.0.9129
         w.takeIf { it.mint.isNotBlank() && it.entryUsd > 0.0 && it.next in HORIZONS_8884.indices }
     } catch (_: Throwable) { null }
 
@@ -178,7 +202,7 @@ object ResearchFollow8884 {
     fun note8884(atMs: Long, mint: String, lane: String, admitted: Boolean, stage: String, setup: String, pred: Double, v3: Double,
                  mcap: Double, liq: Double, cost: Double, entryUsd: Double, reason: String,
                  peakPct8973: Double = Double.NaN, minPct8973: Double = Double.NaN, hour8983: Boolean = false,
-                 precursor9049: String = "", runnerPath9049: String = "") {
+                 precursor9049: String = "", runnerPath9049: String = "", observedPath9129: String = "") {
         if (mint.isBlank() || !entryUsd.isFinite() || entryUsd <= 0.0) return
         if (!tradeable8923(liq)) { untradeable8923.incrementAndGet(); return }   // V5.0.8923
         ensureStarted8884()
@@ -186,6 +210,7 @@ object ResearchFollow8884 {
             word8945(if (hour8983) LOST_TAG_8983 + reason.take(64) else reason.take(80)), 0, hour8983)
         w.precursor9049 = ResearchRows8877.validPrecursor9049(precursor9049,mint,lane,atMs)
         if (hour8983) w.runnerPath9049 = runnerPath9049.takeIf { it.length <= 1024 && it.startsWith("{") && it.endsWith("}") }.orEmpty()
+        if (hour8983) w.observedPath9129 = observedPath9129.takeIf { it.length <= 256 && it.startsWith("{") && it.endsWith("}") }.orEmpty()   // V5.0.9129
         // V5.0.8973 — the labeler's own high and low since the decision seed the path (gross % -> USD)
         if (peakPct8973.isFinite()) w.see8973(entryUsd * (1.0 + peakPct8973 / 100.0), System.currentTimeMillis())
         if (minPct8973.isFinite()) w.see8973(entryUsd * (1.0 + minPct8973 / 100.0), System.currentTimeMillis())
@@ -279,6 +304,7 @@ object ResearchFollow8884 {
                             w.pred, w.v3, w.mcap, w.liq, w.cost, r?.first ?: Double.NaN, r?.second ?: Double.NaN,
                             if (r != null) peak8973 else Double.NaN, Double.NaN,
                             if (r != null) low8973 else Double.NaN, why,
+                            path = if (w.hour8983) w.observedPath9129 else "",   // V5.0.9129 — the hour path it observed before the mark was lost
                             precursor9049 = w.precursor9049, runnerPath9049 = if (w.hour8983) w.runnerPath9049 else "")
                         // V5.0.8993 — a read Jupiter could not price carries what the chain's answer needs to finish it
                         emit8978(if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993, nowMs)

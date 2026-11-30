@@ -126,7 +126,8 @@ class Aate8418PoolPriceBatchTest {
         assertEquals(listOf("vA", "vB", "P"), OnChainDepth8038.readKeys8418("vA" to "vB", "P", OnChainDepth8038.PUMP_AMM))
         assertEquals(listOf("vA", "vB"), OnChainDepth8038.readKeys8418("vA" to "vB", "P", OnChainDepth8038.RAYDIUM_CPMM))
         assertTrue(OnChainDepth8038.priceInState8418(OnChainDepth8038.METEORA_DLMM_8418))
-        assertFalse("DAMM v2 stays depth only", OnChainDepth8038.priceInState8418(OnChainDepth8038.METEORA_DAMM_V2_8418))
+        // superseded by V5.0.9130 — DAMM v2's price is its pool's sqrt_price (@456), decoded and layout-proved; was assertFalse
+        assertTrue(OnChainDepth8038.priceInState8418(OnChainDepth8038.METEORA_DAMM_V2_8418))
     }
 
     @Test fun aConstantProductReadIsStillTheVaultRatioAndAWrongPairIsRefused() {
