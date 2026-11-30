@@ -5523,3 +5523,14 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   grades every `sc9121` scorer plus v3, pred, liq, mcap, txVel, holderVel, bp, runup, pxPeak, chg5m, volAccel against the
   decision's own net, per scorer and horizon (3,000-pair ring): Spearman rank IC, top / bottom fifth mean net, top fifth's
   +25 % hit rate vs all (n >= 60). `icOf9121` is the read the Cortex rebuild weights from. Brief line `scorers9121{...}`.
+
+## §264 — V5.0.9122: the Cortex rebuilt as a measured combiner (beside the retired voter graph's books)
+- `CortexCombiner9122.score9122(precursor)`: every feature of the decision record (ScoreLedger9121.features9121: unified
+  components, V4, old Cortex edge, v3, pred, market features) is ranked against the newest 2,000 values that feature showed
+  at decisions (percentile) and weighted by `weight9122`: its measured 4 h rank IC shrunk onto a prior
+  ((60 x prior + n x ic) / (60 + n)); a stack scorer with a non-positive blend gets 0 (no say while it ranks backwards), a
+  market feature may be negative, anything under 0.03 is 0. Priors (26-30 Nov edge data): liq .12, txVel .10, v3 .10,
+  pred .10, mcap .06, holderVel .03. Output in -1..1, written to the precursor as `cortex9122`.
+- It is graded by ScoreLedger9121 at every horizon like any scorer; `proven9122` = its own 4 h rank IC >= 0.10 over >= 200
+  graded decisions. This build gives it no authority: it records and proves; authority is wired only on that proof.
+  Brief line `cortex9122{own4h, n, proven, weights[...], silencedInverted}`.

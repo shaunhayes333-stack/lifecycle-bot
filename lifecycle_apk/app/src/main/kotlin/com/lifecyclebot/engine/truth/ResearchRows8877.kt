@@ -259,6 +259,8 @@ object ResearchRows8877 {
         charts?.atDecision(mint, atMs)?.let { o.put("charts9097", it) }
         // V5.0.9121 — the whole scoring stack at the decision (unified components, V4, Cortex), within the frozen size
         try { ScoreLedger9121.snapshot9121(mint)?.let { sc -> if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc) } } catch (_: Throwable) {}
+        // V5.0.9122 — the rebuilt Cortex's read of this same record (graded with the rest at every horizon)
+        try { com.lifecyclebot.engine.cortex.CortexCombiner9122.score9122(o)?.let { o.put("cortex9122", it) } } catch (_: Throwable) {}
         val frozen = o.toString().takeIf { it.length <= 4096 }.orEmpty()
         if (frozen.isEmpty()) return frozen
         try { SharedRunnerLab9051.prediction(o)?.let { o.put("shadow9051",it) } } catch (_: Exception) {}

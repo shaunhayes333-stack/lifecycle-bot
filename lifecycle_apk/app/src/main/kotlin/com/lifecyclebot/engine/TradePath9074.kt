@@ -54,6 +54,7 @@ object TradePath9074 {
         // V5.0.9115 — owner, 30 Nov 17:33: a buy or sell decision that cleared the checks is confirmed on chain within 5 s
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
         sb.append("               ").append(try { com.lifecyclebot.engine.truth.ScoreLedger9121.statusLine9121() } catch (_: Throwable) { "scorers9121{read failed}" }).append('\n')   // V5.0.9121
+        sb.append("               ").append(try { com.lifecyclebot.engine.cortex.CortexCombiner9122.statusLine9122() } catch (_: Throwable) { "cortex9122{read failed}" }).append('\n')   // V5.0.9122
         for (side9115 in listOf("BUY", "SELL")) if (try { com.lifecyclebot.engine.truth.ExecTrace9087.budgetMissed9115(side9115) } catch (_: Throwable) { false })
             fixes += DiagnosisBrief8438.Fix8438(9_790.0, "FAULT", "Owner acceptance missed: live $side9115 decision -> confirmed on chain p90 is past 5 s -> " +
                 "the exec5s9115 line names the slow segment and each 'last live legs' row's path{} names the slow step")

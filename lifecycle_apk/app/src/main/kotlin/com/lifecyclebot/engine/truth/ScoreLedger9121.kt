@@ -49,6 +49,7 @@ object ScoreLedger9121 {
     internal fun features9121(precursor: JSONObject): Map<String, Double> {
         val out = HashMap<String, Double>()
         precursor.optJSONObject("sc9121")?.let { sc -> sc.keys().forEach { k -> sc.optDouble(k).takeIf { it.isFinite() }?.let { out[k] = it } } }
+        precursor.optDouble("cortex9122").takeIf { it.isFinite() }?.let { out["cortex9122"] = it }   // V5.0.9122 — the rebuilt Cortex is graded like any scorer
         for (k in listOf("v3", "pred", "liq", "mcap", "txVel", "holderVel", "bp", "runup", "pxPeak", "chg5m", "volAccel"))
             precursor.optDouble(k).takeIf { it.isFinite() }?.let { out[k] = it }
         return out
@@ -101,6 +102,13 @@ object ScoreLedger9121 {
         val f = k.substringBeforeLast('|'); val h = k.substringAfterLast('|').toLongOrNull() ?: return@mapNotNull null
         skillOf9121(f, h, synchronized(ring) { ring.toList() })
     }
+
+    /** V5.0.9122 — the graded values of [feature] at [horizonMs] (the combiner ranks a new value against them). */
+    fun valuesOf9122(feature: String, horizonMs: Long): DoubleArray =
+        pairs["$feature|$horizonMs"]?.let { r -> synchronized(r) { DoubleArray(r.size) { i -> r[i][0] } } } ?: DoubleArray(0)
+
+    /** V5.0.9122 — every feature graded (or being graded) at [horizonMs]. */
+    fun featuresAt9122(horizonMs: Long): List<String> = pairs.keys.filter { it.endsWith("|$horizonMs") }.map { it.substringBeforeLast('|') }
 
     /** The Cortex rebuild's read: [feature]'s rank IC at [horizonMs], or null when not yet graded. */
     fun icOf9121(feature: String, horizonMs: Long): Double? = pairs["$feature|$horizonMs"]?.let { r ->
