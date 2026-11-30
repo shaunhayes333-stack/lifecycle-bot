@@ -27,7 +27,7 @@ class Aate8693PumpPortalOnlyOnCurveTest {
 
     @Test fun buysAndTopUpsAskTheCurveNotTheDiscoverySource() {
         val e = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue(e.contains("val pumpPortalAutoEligible4559 = !deepUnsupportedAmm4559 && onActivePumpCurve8693(ts.mint)"))
+        assertTrue(e.contains("val pumpPortalAutoEligible4559 = !deepUnsupportedAmm4559 && (onActivePumpCurve8693(ts.mint) || localPumpPool9118(ts.mint))"   /* superseded by V5.0.9118 — + a pump pool, built locally */))
         assertTrue(e.contains("val pumpTopUpPlan = if (!onActivePumpCurve8693(ts.mint) || costAggregatorFirst8151(ts, wallet)) null"))
         assertFalse(e.contains("srcUpperForRoute.contains(\"PUMPSWAP\")"))
     }

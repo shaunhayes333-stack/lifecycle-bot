@@ -58,6 +58,6 @@ class Aate8476TicketToBuyTest {
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("Costs8369.pumpBuysLanding8418(), degraded8476)"))
         assertTrue("an active-curve coin is PumpPortal-routable whatever found it",
-            ex.contains("val pumpPortalAutoEligible4559 = !deepUnsupportedAmm4559 && onActivePumpCurve8693(ts.mint)"))   // V5.0.8693 — and ONLY an active-curve coin
+            ex.contains("val pumpPortalAutoEligible4559 = !deepUnsupportedAmm4559 && (onActivePumpCurve8693(ts.mint) || localPumpPool9118(ts.mint))"   /* superseded by V5.0.9118 — + a pump pool, built locally */))   // V5.0.8693 — and ONLY an active-curve coin
     }
 }

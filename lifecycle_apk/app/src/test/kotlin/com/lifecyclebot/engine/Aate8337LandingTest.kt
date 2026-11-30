@@ -64,7 +64,8 @@ class Aate8337LandingTest {
 
     @Test fun pumpportal_buy_reads_the_blockhash_in_parallel_and_skips_the_sim_when_not_ordinary() {
         val exec = src("engine/Executor.kt")
-        val build = exec.indexOf("val built = com.lifecyclebot.network.PumpFunDirectApi.buildBuyTx(")
+        // superseded by V5.0.9117 — the local curve build comes first; PumpPortal's build is its fallback on the same line
+        val build = exec.indexOf("val built = local9117 ?: com.lifecyclebot.network.PumpFunDirectApi.buildBuyTx(")
         val prefetch = exec.indexOf("PumpLanding8288.prefetchBlockhash8337(wallet)")
         val freshen = exec.indexOf("val pumpTx8288 = PumpLanding8288.freshen8288(wallet, built.txBase64)")
         assertTrue(build > 0 && prefetch > 0 && freshen > 0)
