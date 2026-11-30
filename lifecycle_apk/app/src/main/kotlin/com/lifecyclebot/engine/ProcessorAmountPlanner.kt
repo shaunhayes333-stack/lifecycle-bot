@@ -241,7 +241,10 @@ object ProcessorAmountPlanner {
         // (Altai's partial at +42.6% among them) on a single failed or empty RPC read.
         val accounts = if (first8020 == null || first8020.isEmpty() || first8020[ts.mint] == null) {
             try { PipelineHealthCollector.labelInc("SELL_BALANCE_REREAD_8020") } catch (_: Throwable) {}
-            (try { wallet.getTokenAccountsWithDecimalsBounded(3_000L) } catch (_: Exception) { null })
+            val one = if (fraction != null || processor.contains("PARTIAL", ignoreCase = true)) try {
+                com.lifecyclebot.engine.sell.StopLatencyWiring8153.partialHolding9136(wallet, ts.mint)
+            } catch (_: Exception) { null } else null
+            one?.let { mapOf(ts.mint to it) } ?: (try { wallet.getTokenAccountsWithDecimalsBounded(3_000L) } catch (_: Exception) { null })
                 ?.takeIf { it.isNotEmpty() && it[ts.mint] != null } ?: first8020
         } else first8020
 
@@ -256,7 +259,7 @@ object ProcessorAmountPlanner {
         }
 
         if (accounts == null || accounts.isEmpty()) {
-            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor)
+            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction)
                 ?: run {
                     LiveTradeLogStore.log(
                         sellTradeKey ?: LiveTradeLogStore.keyFor(ts.mint, ts.position.entryTime),
@@ -270,7 +273,7 @@ object ProcessorAmountPlanner {
 
         val entry = accounts[ts.mint]
         if (entry == null) {
-            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor)
+            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction)
                 ?: run {
                     LiveTradeLogStore.log(
                         sellTradeKey ?: LiveTradeLogStore.keyFor(ts.mint, ts.position.entryTime),
@@ -312,6 +315,7 @@ object ProcessorAmountPlanner {
         requestedUiQty: Double,
         reason: String,
         processor: String,
+        fraction: Double?,
     ): ConfirmedSellAmount? {
         val recovered = try { com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason) } catch (_: Throwable) { null }
         val c = recovered as? com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Confirmed ?: return null
@@ -320,9 +324,9 @@ object ProcessorAmountPlanner {
         val canonical = canonicalSellPosition8527(ts, reason) ?: return null
         if (canonical.quantityScale != decimals || canonical.remainingQtyRaw.signum() <= 0) return null
         val availableRaw = canonical.remainingQtyRaw.min(walletRaw)
-        val partial8079 = processor.contains("PARTIAL", ignoreCase = true)
+        val partial8079 = fraction != null || processor.contains("PARTIAL", ignoreCase = true)
         val requestedRaw = if (partial8079)
-            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, null) ?: return null
+            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction) ?: return null
         else availableRaw
         if (requestedRaw.signum() <= 0 || (partial8079 && requestedRaw >= availableRaw)) {
             try { ForensicLogger.lifecycle("PARTIAL_FALLBACK_FULL_WALLET_BLOCKED_8079", "mint=${ts.mint.take(10)} processor=$processor") } catch (_: Throwable) {}

@@ -26,7 +26,7 @@ class Aate9098RunnerWindowsTest {
         val results=w.drain().associate { it.row.asset to it.row }
         val runner=results.getValue("runner")
         assertEquals(at+8000,runner.available)
-        assertArrayEquals(intArrayOf(1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0),runner.labels)
+        assertArrayEquals(intArrayOf(1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,1,0,0),runner.labels)
         assertTrue(results.getValue("loser").labels.all { it==0 })
         assertTrue(w.drain().isEmpty())
     }
@@ -40,7 +40,7 @@ class Aate9098RunnerWindowsTest {
         w.expire(at+70000)
         val row=w.drain().single().row
         assertEquals("gap",row.asset)
-        assertArrayEquals(intArrayOf(1,1,-1,-1,-1,-1,1,1,-1,-1,-1,-1,1,1,-1,-1,-1,-1),row.labels)
+        assertArrayEquals(intArrayOf(1,1,-1,-1,-1,-1,1,1,-1,-1,-1,-1,1,1,-1,-1,-1,-1,1,-1,-1,1,-1,-1,1,-1,-1),row.labels)
         assertFalse(w.active("neverFilled"))
     }
 }

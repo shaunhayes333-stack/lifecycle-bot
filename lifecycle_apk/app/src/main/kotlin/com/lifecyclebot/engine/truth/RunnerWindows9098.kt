@@ -58,7 +58,7 @@ internal class RunnerWindows9098 {
                 if (!gross.isFinite()) continue
                 w.path?.observe(m.event,gross)
                 w.last = m.event
-                if (gross <= -w.d.stop || gross-w.d.cost >= RunnerBarrierLearning9051.targets.last() ||
+                if (gross <= -w.d.stop || gross-w.d.cost >= RunnerBarrierLearning9051.extendedTargets.last() ||
                     m.event == w.d.at + RunnerBarrierLearning9051.HOUR) {
                     finish(w,now); iter.remove()
                 }

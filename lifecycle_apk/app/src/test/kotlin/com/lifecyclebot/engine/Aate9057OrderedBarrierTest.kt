@@ -38,14 +38,14 @@ class Aate9057OrderedBarrierTest {
         p.observe(e+1000,34.0);p.observe(e+2000,-21.0);p.observe(e+30000,203.0)
         val packed=p.pack()
         val parts=packed.split('|')
-        assertEquals("2",parts[0]);assertEquals(e+2000,parts[15].toLong());assertEquals(2,parts[16].toInt())
+        assertEquals("3",parts[0]);assertEquals(e+2000,parts[18].toLong());assertEquals(2,parts[19].toInt())
         val restored=RunnerTargetPath9049.unpack(packed,d,e)!!
         assertEquals(packed,restored.pack())
         restored.observe(e+31000,500.0)
-        assertEquals(e+2000,restored.pack().split('|')[15].toLong())
+        assertEquals(e+2000,restored.pack().split('|')[18].toLong())
         val old=parts.take(15).toMutableList().also{it[0]="1"}.joinToString("|")
         assertEquals(e,RunnerTargetPath9049.unpack(old,d,e)!!.pack().split('|')[15].toLong())
-        val forged=parts.toMutableList().also{it[15]=(e+30000).toString()}.joinToString("|")
+        val forged=parts.toMutableList().also{it[18]=(e+30000).toString()}.joinToString("|")
         assertNull(RunnerTargetPath9049.unpack(forged,d,e))
     }
 

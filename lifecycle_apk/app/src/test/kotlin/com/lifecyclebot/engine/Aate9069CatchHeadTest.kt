@@ -35,7 +35,7 @@ class Aate9069CatchHeadTest {
         assertNull("a sampled endpoint has no path", h.pathOf9069(org.json.JSONObject(research.replace("NATIVE_MCAP_TOO_LOW", "JUP_8884:x"))))
         // caught: +83.7 % with the low before the peak at -4 %; valued at the target, net of cost
         assertEquals(true, h.caught9069(p!!, 15.0))
-        assertEquals(25.0 - 2.8, h.value9069(p, 15.0)!!, 1e-9)
+        assertEquals(25.0, h.value9069(p, 15.0)!!, 1e-9)
     }
 
     @Test fun theStopFirstReadsAsStopped() {
@@ -44,7 +44,7 @@ class Aate9069CatchHeadTest {
         assertEquals(false, h.caught9069(dipFirst, 15.0))
         assertEquals(-18.0, h.value9069(dipFirst, 15.0)!!, 1e-9)
         assertEquals(true, h.caught9069(dipFirst, 25.0))
-        assertEquals(22.0, h.value9069(dipFirst, 25.0)!!, 1e-9)
+        assertEquals(25.0, h.value9069(dipFirst, 25.0)!!, 1e-9)
         // neither: the hour's close, never under the stop
         val flat = CatchHead9069.Path9069(peak = 12.0, min = -8.0, dip = -8.0, gross = 4.0, cost = 3.0)
         assertEquals(false, h.caught9069(flat, 25.0))

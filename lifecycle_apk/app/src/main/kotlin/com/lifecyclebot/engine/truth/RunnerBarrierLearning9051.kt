@@ -11,7 +11,26 @@ internal object RunnerBarrierLearning9051 {
     const val GAP = 15_000L
     val horizons = longArrayOf(300_000L, 900_000L, HOUR)
     val targets = intArrayOf(30, 50, 100, 200, 500, 1000)
-    const val HEADS = 18
+    const val HEADS = 18 // legacy and native-zone model width
+    val extendedTargets = targets + intArrayOf(25, 10_000, 20_000)
+    val extendedHeads = horizons.size * extendedTargets.size
+    private val extendedOrder = extendedTargets.indices.sortedBy { extendedTargets[it] }
+
+    // Preserve all historical probability and label indices. Append the extra three targets per horizon.
+    fun headIndex(h: Int, i: Int): Int = if (i < targets.size) h * targets.size + i
+        else HEADS + h * (extendedTargets.size - targets.size) + i - targets.size
+
+    fun validTargetOrder(stamps: LongArray): Boolean {
+        if (stamps.size != targets.size && stamps.size != extendedTargets.size) return false
+        var previous = 0L
+        for (i in extendedOrder) {
+            if (i >= stamps.size) continue
+            val stamp = stamps[i]
+            if (previous == Long.MAX_VALUE && stamp != 0L || stamp != 0L && stamp < previous) return false
+            previous = if (stamp == 0L) Long.MAX_VALUE else stamp
+        }
+        return true
+    }
 
     private fun entryReachable(decision: Long, entry: Long, delay: Long): Boolean =
         decision > 0 && delay in 1L..60_000L && entry >= decision && entry - decision in delay..60_000L
@@ -29,21 +48,19 @@ internal object RunnerBarrierLearning9051 {
     /** Legacy v1 summaries retain their original conservative grading. */
     fun labels(decision: Long, entry: Long, delay: Long, last: Long, maxGap: Long,
                observations: Int, firstStop: Long, firstTargets: LongArray): IntArray {
-        val out = IntArray(HEADS) { -1 }
+        val out = IntArray(if (firstTargets.size == extendedTargets.size) extendedHeads else HEADS) { -1 }
         if (!entryReachable(decision, entry, delay) || decision > Long.MAX_VALUE - HOUR ||
             last <= entry || last > decision + HOUR || maxGap !in 1L..GAP || observations <= 0 ||
-            firstTargets.size != targets.size || (last - entry) / observations > maxGap) return out
+            !validTargetOrder(firstTargets) || (last - entry) / observations > maxGap) return out
         fun valid(t: Long) = t == 0L || (t > entry && t <= last)
         if (!valid(firstStop) || firstTargets.any { !valid(it) }) return out
-        for (i in 1 until firstTargets.size) if (firstTargets[i] != 0L &&
-            (firstTargets[i-1] == 0L || firstTargets[i] < firstTargets[i-1])) return out
         for (h in horizons.indices) {
             val end = decision + horizons[h]
             if (last < end - 5_000L) continue
-            for (i in targets.indices) {
+            for (i in firstTargets.indices) {
                 val t = firstTargets[i]
                 if (t != 0L && t == firstStop) continue
-                out[h * targets.size + i] = if (t in 1L..end && (firstStop == 0L || t < firstStop)) 1 else 0
+                out[headIndex(h,i)] = if (t in 1L..end && (firstStop == 0L || t < firstStop)) 1 else 0
             }
         }
         return out
@@ -55,18 +72,16 @@ internal object RunnerBarrierLearning9051 {
     internal fun prefixLabels9057(decision: Long, entry: Long, delay: Long, last: Long, maxGap: Long,
                                   observations: Int, firstStop: Long, firstTargets: LongArray,
                                   prefix: Long, prefixN: Int): IntArray {
-        val out = IntArray(HEADS) { -1 }
+        val out = IntArray(if (firstTargets.size == extendedTargets.size) extendedHeads else HEADS) { -1 }
         if (!entryReachable(decision,entry,delay) || decision > Long.MAX_VALUE-HOUR || last > decision+HOUR ||
             !validPrefix9057(entry,last,maxGap,observations,prefix,prefixN) || prefixN == 0 ||
-            firstTargets.size != targets.size) return out
+            !validTargetOrder(firstTargets)) return out
         fun valid(t:Long) = t == 0L || t in (entry+1)..last
         if (!valid(firstStop) || firstTargets.any { !valid(it) }) return out
-        for(i in 1 until firstTargets.size) if(firstTargets[i]!=0L &&
-            (firstTargets[i-1]==0L || firstTargets[i]<firstTargets[i-1])) return out
         for(h in horizons.indices) {
             val end = decision+horizons[h]
             val through = minOf(prefix,end)
-            for(i in targets.indices) {
+            for(i in firstTargets.indices) {
                 val hit = firstTargets[i]
                 val targetSeen = hit in (entry+1)..through
                 val stopSeen = firstStop in (entry+1)..through
@@ -80,7 +95,7 @@ internal object RunnerBarrierLearning9051 {
                     prefix >= end-5_000L -> 0
                     else -> -1
                 }
-                out[h*targets.size+i]=label
+                out[headIndex(h,i)]=label
             }
         }
         return out
@@ -88,14 +103,14 @@ internal object RunnerBarrierLearning9051 {
 
     data class Sample(val asset: String, val decision: Long, val available: Long,
                       val features: DoubleArray, val labels: IntArray)
-    data class Split(val train: List<Sample>, val valid: List<Sample>, val test: List<Sample>)
+    data class Split(val train: List<Sample>, val valid: List<Sample>, val test: List<Sample>, val labelCount: Int = HEADS)
 
     /** Assign whole assets by their earliest retained decision, before inspecting outcomes.
      * Keep subsequent decisions within that asset's assigned time partition; embargo
      * labels at their actual availability and never move a repeat asset into holdout. */
-    fun split(input: List<Sample>): Split {
+    fun split(input: List<Sample>, labelCount: Int = HEADS): Split {
         val groups = input.filter { it.asset.isNotBlank() && it.decision > 0 && it.decision <= Long.MAX_VALUE-HOUR &&
-            it.available >= it.decision && it.labels.size == HEADS && it.labels.all { y -> y in -1..1 } }
+            it.available >= it.decision && it.labels.size == labelCount && it.labels.all { y -> y in -1..1 } }
             .sortedWith(compareBy<Sample> { it.decision }.thenBy { it.asset }.thenBy { it.available })
             .groupBy { it.asset }.values.toList()
         if (groups.size < 3) return Split(emptyList(), emptyList(), emptyList())
@@ -105,7 +120,7 @@ internal object RunnerBarrierLearning9051 {
         fun mature(r: Sample, cut: Long) = r.available < cut && r.decision + HOUR < cut
         return Split(groups.subList(0,a).flatten().filter { mature(it,v) },
             groups.subList(a,b).flatten().filter { mature(it,t) && it.decision >= v },
-            groups.subList(b,groups.size).flatten().filter { it.decision >= t })
+            groups.subList(b,groups.size).flatten().filter { it.decision >= t }, labelCount)
     }
 
     /** Choose at most eight separated decision windows per asset and head, solely
@@ -114,9 +129,9 @@ internal object RunnerBarrierLearning9051 {
     private const val MAX_WINDOWS_9055 = 8
     private const val WINDOW_MS_9055 = 15_000L
     internal data class Weighted9055(val sample: Sample, val weight: Double)
-    internal fun windows9055(rows: List<Sample>, head: Int): List<Weighted9055> {
-        if (head !in 0 until HEADS) return emptyList()
-        return rows.filter { it.labels.size == HEADS && it.labels[head] in 0..1 }
+    internal fun windows9055(rows: List<Sample>, head: Int, labelCount: Int = HEADS): List<Weighted9055> {
+        if (head !in 0 until labelCount) return emptyList()
+        return rows.filter { it.labels.size == labelCount && it.labels[head] in 0..1 }
             .groupBy { it.asset }.values.flatMap { group ->
                 val spaced = ArrayList<Sample>()
                 for (r in group.sortedWith(compareBy<Sample> { it.decision }.thenBy { it.available })) {
@@ -153,13 +168,13 @@ internal object RunnerBarrierLearning9051 {
 
     /** Fixed hyperparameters. Asset-balanced train, validation and untouched holdout. */
     fun fit(split: Split, head: Int, yield: () -> Unit = {}): Fit? {
-        if (head !in 0 until HEADS) return null
+        if (head !in 0 until split.labelCount) return null
         // Validate identity on the entire partition, before censoring per-head rows.
         val trainAssets = split.train.map { it.asset }.toSet()
         val validAssets = split.valid.map { it.asset }.toSet()
         val testAssets = split.test.map { it.asset }.toSet()
         if (trainAssets.any { it in validAssets || it in testAssets } || validAssets.any { it in testAssets }) return null
-        val tr=windows9055(split.train,head); val va=windows9055(split.valid,head); val te=windows9055(split.test,head)
+        val tr=windows9055(split.train,head,split.labelCount); val va=windows9055(split.valid,head,split.labelCount); val te=windows9055(split.test,head,split.labelCount)
         fun assets(rs: List<Weighted9055>) = rs.map { it.sample.asset }.toSet()
         val ta=assets(tr); val vaa=assets(va); val ea=assets(te)
         if (ta.any { it in vaa || it in ea } || vaa.any { it in ea }) return null

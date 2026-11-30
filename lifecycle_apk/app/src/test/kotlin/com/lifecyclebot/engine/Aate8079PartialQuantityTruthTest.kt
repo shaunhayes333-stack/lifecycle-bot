@@ -77,7 +77,8 @@ class Aate8079PartialQuantityTruthTest {
     @Test fun regressionSourceIncludesRpcAndRecoveredPartialSizing() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/ProcessorAmountPlanner.kt").readText()
         assertTrue(src.contains("partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction)"))
-        assertTrue(src.contains("partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, null)"))
+        assertTrue(src.substringAfter("private fun recoverFromSellAmountAuthorityOrNull(").contains(
+            "partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction)"))
         assertTrue(src.contains("PARTIAL_FULL_WALLET_BLOCKED_8079"))
     }
 }

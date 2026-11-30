@@ -147,7 +147,7 @@ internal object SharedRunnerLab9051 {
         val proof=o.getJSONObject("priceProof9043")
         val available=maxOf(t+RunnerBarrierLearning9051.HOUR,proof.getJSONObject("outcome").getLong("read"),
             proof.getJSONObject("entry").getLong("read"),proof.optJSONObject("peak")?.optLong("read") ?: 0L)
-        return Scoped(lane,RunnerBarrierLearning9051.Sample(asset,t,available,features(p) ?: return null,y))
+        return Scoped(lane,RunnerBarrierLearning9051.Sample(asset,t,available,features(p) ?: return null,expandedLabels(y) ?: return null))
     }
 
     /** Called during the existing background seed and research-file scan. Restarts never append duplicate history. */
@@ -191,7 +191,7 @@ internal object SharedRunnerLab9051 {
         val recipe=ForwardLabelRecipe9043.decode9043(o.optJSONObject("labelRecipe9043")) ?: return unknown
         val path=o.optJSONObject("runnerPath9049") ?: return unknown
         val pathVersion=path.optInt("v")
-        if(recipe.decidedAtMs!=t || pathVersion !in 1..2 || path.optString("kind")!="OBSERVED_MARK_ORDER_ONLY" ||
+        if(recipe.decidedAtMs!=t || pathVersion !in 1..3 || path.optString("kind")!="OBSERVED_MARK_ORDER_ONLY" ||
             path.optBoolean("liveAuthority",true) || path.optLong("decisionMs")!=t ||
             path.optLong("horizonMs")!=RunnerBarrierLearning9051.HOUR ||
             abs(path.optDouble("stopPct",Double.NaN)-recipe.decision.stopPct)>1e-8 ||
@@ -208,8 +208,9 @@ internal object SharedRunnerLab9051 {
             !LabelEvidence8386.extremePairProven9043(entry,outcome,proof.optBoolean("provenMigration"))) return unknown
         val stamps=path.optJSONArray("firstTargetMs") ?: return unknown
         val targetIds=path.optJSONArray("targetsNetPct") ?: return unknown
-        if(stamps.length()!=RunnerBarrierLearning9051.targets.size || targetIds.length()!=stamps.length())return unknown
-        for(i in RunnerBarrierLearning9051.targets.indices)if(targetIds.optDouble(i)!=RunnerBarrierLearning9051.targets[i].toDouble())return unknown
+        val thresholds = if (pathVersion == 3) RunnerBarrierLearning9051.extendedTargets else RunnerBarrierLearning9051.targets
+        if(stamps.length()!=thresholds.size || targetIds.length()!=stamps.length())return unknown
+        for(i in thresholds.indices)if(targetIds.optDouble(i)!=thresholds[i].toDouble())return unknown
         val hits=LongArray(stamps.length()){if(stamps.isNull(it))0L else stamps.optLong(it,-1L)}
         val entryMs=path.optLong("entryMs")
         val last=path.optLong("lastMs")
@@ -217,7 +218,7 @@ internal object SharedRunnerLab9051 {
         val n=path.optInt("n",-1)
         val stop=if(path.isNull("firstStopMs"))0L else path.optLong("firstStopMs",-1)
         // Legacy rows retain their conservative grading. No prefix inferred across a historical gap.
-        return if (pathVersion==2) RunnerBarrierLearning9051.prefixLabels9057(t,entryMs,recipe.entryLatencyMs,last,gap,n,stop,hits,
+        return if (pathVersion>=2) RunnerBarrierLearning9051.prefixLabels9057(t,entryMs,recipe.entryLatencyMs,last,gap,n,stop,hits,
             path.optLong("prefixLast9057",-1),path.optInt("prefixN9057",-1))
         else RunnerBarrierLearning9051.labels(t,entryMs,recipe.entryLatencyMs,last,gap,n,stop,hits)
     }
@@ -237,18 +238,25 @@ internal object SharedRunnerLab9051 {
     private data class Scoped(val lane:String,val row:RunnerBarrierLearning9051.Sample) {
         fun key() = Triple(lane,row.asset,row.decision)
     }
+    private fun expandedLabels(stored: IntArray): IntArray? = when (stored.size) {
+        RunnerBarrierLearning9051.HEADS -> IntArray(RunnerBarrierLearning9051.extendedHeads) { stored.getOrElse(it) { -1 } }
+        RunnerBarrierLearning9051.extendedHeads -> stored
+        else -> null
+    }
+
     private fun decode(line:String): Scoped? { return try {
         if(line.length>4096)return null
         val c=line.split('\t')
         if(c.size!=6 && !(c.size==7 && c[6] in setOf(FEATURE_SCHEMA_9056,FEATURE_SCHEMA_9058,SCHEMA)))return null
         val lane=scope(c[0]) ?: return null
-        val y=c[5].split(',').map{it.toInt()}.toIntArray()
-        if (y.size!=RunnerBarrierLearning9051.HEADS || y.none { it>=0 } || y.any { it !in -1..1 }) return null
+        val storedLabels=c[5].split(',').map{it.toInt()}.toIntArray()
+        val y = expandedLabels(storedLabels) ?: return null
+        if (y.size!=RunnerBarrierLearning9051.extendedHeads || y.none { it>=0 } || y.any { it !in -1..1 }) return null
         val raw=c[4].split(',').map{it.toDouble()}.toDoubleArray()
         val x=if(c.size==6 || c[6]==FEATURE_SCHEMA_9056) upgradeLegacy9056(raw) ?: return null
             else if (c[6]==FEATURE_SCHEMA_9058 && raw.size==flowWidth) DoubleArray(width){ if (it<flowWidth) raw[it] else Double.NaN }
             else if (c[6]==SCHEMA) raw else return null
-        if(x.size!=width || y.size!=RunnerBarrierLearning9051.HEADS || y.any{it !in -1..1})null
+        if(x.size!=width || y.size!=RunnerBarrierLearning9051.extendedHeads || y.any{it !in -1..1})null
         else Scoped(lane,RunnerBarrierLearning9051.Sample(c[1],c[2].toLong(),c[3].toLong(),x,y))
     } catch (_:Exception){null} }
 
@@ -276,9 +284,9 @@ internal object SharedRunnerLab9051 {
         if(eligible.isEmpty()){status="waiting rows="+tail.size+" scopes="+by.size;return}
         val lane=eligible[Math.floorMod(cursor++,eligible.size)]
         val rs=by.getValue(lane).map{it.row}.sortedBy{it.decision}.takeLast(SCOPE_ROWS)
-        val split=RunnerBarrierLearning9051.split(rs)
+        val split=RunnerBarrierLearning9051.split(rs, RunnerBarrierLearning9051.extendedHeads)
         val heads=LinkedHashMap<Int,RunnerBarrierLearning9051.Fit>()
-        for(h in 0 until RunnerBarrierLearning9051.HEADS){
+        for(h in 0 until RunnerBarrierLearning9051.extendedHeads){
             JobCost8813.cooperate9043()
             RunnerBarrierLearning9051.fit(split,h,JobCost8813::cooperate9043)?.let{heads[h]=it}
         }
@@ -288,14 +296,21 @@ internal object SharedRunnerLab9051 {
         while(next.size>16)next.remove(next.minByOrNull{it.value.published}!!.key)
         models=next.toMap()
         status="lane="+lane+" retained="+rs.size+" split="+split.train.size+"/"+split.valid.size+"/"+split.test.size+
-            " distinct="+rs.map{it.asset}.toSet().size+" heads="+heads.size+"/"+RunnerBarrierLearning9051.HEADS+" [MARK_PROXY_SHADOW] assetBalanced9055=true "+
+            " distinct="+rs.map{it.asset}.toSet().size+" heads="+heads.size+"/"+RunnerBarrierLearning9051.extendedHeads+" [MARK_PROXY_SHADOW] assetBalanced9055=true "+
             heads.entries.joinToString(" "){(h,fit)->
                 val m=fit.metrics
-                (RunnerBarrierLearning9051.horizons[h/6]/60000).toString()+"m+"+RunnerBarrierLearning9051.targets[h%6]+
+                headName(h)+
                     ":windows"+m.n+"/assets"+m.assets+"/posWindows"+m.positives+"/AP"+round(m.averagePrecision)+"/base"+round(m.baseRate)+
                     "/Brier"+round(m.brier)+"/const"+round(m.constantBrier)
             }
     }
+    private fun headName(head: Int): String {
+        for ((h, horizon) in RunnerBarrierLearning9051.horizons.withIndex())
+            for ((i, target) in RunnerBarrierLearning9051.extendedTargets.withIndex())
+                if (RunnerBarrierLearning9051.headIndex(h, i) == head) return "${horizon / 60_000}m+$target"
+        error("Unknown runner head $head")
+    }
+
     private fun round(x:Double)=Math.round(x*10000.0)/10000.0
 
     /** Freeze a shadow prediction at decision time using the same feature contract as training. */
@@ -308,9 +323,9 @@ internal object SharedRunnerLab9051 {
         if(at-model.published !in 0L..MODEL_TTL || p.optDouble("agePrice",Double.NaN) !in 0.0..5.0)return null
         val x=features(p) ?: return null
         val a=JSONArray()
-        for(h in 0 until RunnerBarrierLearning9051.HEADS)a.put(model.heads[h]?.let{round(it.model.predict(x))} ?: JSONObject.NULL)
+        for(h in 0 until RunnerBarrierLearning9051.extendedHeads)a.put(model.heads[h]?.let{round(it.model.predict(x))} ?: JSONObject.NULL)
         predicted.incrementAndGet()
-        return JSONObject().put("kind","MARK_PROXY_SHADOW").put("modelPublishedMs",model.published).put("p",a).put("liveAuthority",false)
+        return JSONObject().put("kind","MARK_PROXY_SHADOW").put("modelPublishedMs",model.published).put("p",a).put("headSchema",3).put("liveAuthority",false)
     }
 
     fun statusLine()="sharedRunner9051["+status+" stored="+appended.get()+" censored="+censored.get()+

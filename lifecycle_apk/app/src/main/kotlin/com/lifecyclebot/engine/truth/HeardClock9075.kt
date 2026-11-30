@@ -69,11 +69,10 @@ object HeardClock9075 {
     }
 
     // V5.0.9079 — a coin still undecided after one second is run through the pipeline once more (BotService wires this to
-    //    the fast lane, its own key per coin): at most [NUDGES_PER_SWEEP_9079] a sweep, only while it is under 30 s old.
+    //    the fast lane, its own key per coin): at most two a sweep, only while it is under 30 s old.
     @Volatile var nudge9079: ((String) -> Unit)? = null
     private val nudged9079 = ConcurrentHashMap.newKeySet<String>()
     private val nudges9079 = AtomicLong(0L)
-    private const val NUDGES_PER_SWEEP_9079 = 2
 
     /** Pure: is a coin heard [ageMs] ago due its one nudge? */
     internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
@@ -83,16 +82,31 @@ object HeardClock9075 {
         val last = lastSweep.get()
         if (!force && nowMs - last < SWEEP_EVERY_MS_9075) return
         if (!lastSweep.compareAndSet(last, nowMs)) return
-        var nudges = 0
+        var timely: Map.Entry<String, Heard>? = null
+        var oldest: Map.Entry<String, Heard>? = null
+        var nextOldest: Map.Entry<String, Heard>? = null
         val listener = nudge9079
-        for ((m, h) in open) {
+        for (entry in open.entries) {
+            val (m, h) = entry
             val age = nowMs - h.atMs
             if (age >= EXPIRE_MS_9075 && open.remove(m, h)) { resolved[m] = nowMs; neverN.incrementAndGet(); add9075(h.src, NEVER_9075); continue }
-            if (listener != null && nudges < NUDGES_PER_SWEEP_9079 && nudgeDue9079(age) && nudged9079.add(m)) {
-                nudges++; nudges9079.incrementAndGet()
-                try { listener(m) } catch (_: Throwable) {}
-            }
+            if (listener == null || !nudgeDue9079(age) || m in nudged9079) continue
+            if (age <= TARGET_MS_9075 && h.atMs < (timely?.value?.atMs ?: Long.MAX_VALUE)) timely = entry
+            if (h.atMs < (oldest?.value?.atMs ?: Long.MAX_VALUE)) {
+                nextOldest = oldest
+                oldest = entry
+            } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
         }
+        // One chance before the five-second deadline and one for the oldest eligible waiting mint.
+        // Both slots serve the backlog when there is no new mint. Recheck after concurrent decisions.
+        fun dispatch(entry: Map.Entry<String, Heard>?) {
+            if (entry == null || listener == null || open[entry.key] !== entry.value || !nudged9079.add(entry.key)) return
+            nudges9079.incrementAndGet()
+            try { listener(entry.key) } catch (_: Throwable) {}
+        }
+        val first = timely ?: oldest
+        dispatch(first)
+        dispatch(if (first?.key == oldest?.key) nextOldest else oldest)
         if (nudged9079.size > 20_000) nudged9079.clear()
         if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
         if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value[1] > 2 * 3_600_000L }

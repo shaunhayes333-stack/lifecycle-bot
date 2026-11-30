@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicLong
  *    share it buys ([QUANTILES_9069]) are chosen the way RunnerModel8861 chooses: fitted on the coins first seen in the
  *    oldest 60 %, chosen on the next 20 % (mean less one SE, [MIN_VALID_PICKS_9069]+ picks), and read on the newest 20 %,
  *    each cut embargoed by the hour the label needs.
- *  - VALUE of a pick, net of its cost: the stop when the stop came first; +[TARGET_PCT_9069] % when the target came
+ *  - VALUE of a pick, net of its cost: the stop when the stop came first; +[TARGET_PCT_9069] % net when the gross price covered the target and costs
  *    (the runner above it is not credited); else the hour's close, never under the stop. One pick per coin: the first
  *    read the model flags.
  *  - ARMED only on that held-out record: [MIN_TEST_PICKS_9069]+ picks, mean two SE above zero, still positive without
@@ -123,14 +123,14 @@ object CatchHead9069 {
 
     /** Pure: did the target come with the stop untouched? null when the row cannot say. */
     internal fun caught9069(p: Path9069, stopPct: Double, targetPct: Double = TARGET_PCT_9069): Boolean? =
-        ResearchRows8877.stopFirst9013(p.dip, p.peak, p.min, stopPct, targetPct)?.let { stopFirst -> !stopFirst && p.peak >= targetPct }
+        ResearchRows8877.stopFirst9013(p.dip, p.peak, p.min, stopPct, targetPct + p.cost)?.let { stopFirst -> !stopFirst && p.peak >= targetPct + p.cost }
 
     /** Pure: the pick's value net of cost (%): the stop, the target, or the hour's close never under the stop; null when unknown. */
     internal fun value9069(p: Path9069, stopPct: Double, targetPct: Double = TARGET_PCT_9069): Double? {
-        val stopFirst = ResearchRows8877.stopFirst9013(p.dip, p.peak, p.min, stopPct, targetPct) ?: return null
+        val stopFirst = ResearchRows8877.stopFirst9013(p.dip, p.peak, p.min, stopPct, targetPct + p.cost) ?: return null
         return when {
             stopFirst -> -stopPct - p.cost
-            p.peak >= targetPct -> targetPct - p.cost
+            p.peak >= targetPct + p.cost -> targetPct
             else -> (if (p.gross.isFinite()) maxOf(p.gross, -stopPct) else -stopPct) - p.cost
         }
     }
@@ -140,8 +140,8 @@ object CatchHead9069 {
         val r = Record9069(); val seen = HashSet<String>()
         for (i in rows.indices) {
             if (!(scores[i] >= theta) || rows[i].mint in seen) continue
-            val v = value9069(rows[i].p, stopPct) ?: continue
             seen.add(rows[i].mint)
+            val v = value9069(rows[i].p, stopPct) ?: continue
             r.add(v, caught9069(rows[i].p, stopPct) == true, rows[i].p.peak >= 100.0)
         }
         return r
@@ -208,29 +208,32 @@ object CatchHead9069 {
 
     /** Reads the hour paths, then only the dataset lines that hold their decisions; newest [MAX_ROWS_9069] joined rows. */
     internal fun rowsOf9069(research: Sequence<String>, dataset: Sequence<String>, epochMs: Long): List<Row9069> {
-        val paths = HashMap<String, Path9069>()
+        val paths = HashMap<String, MutableMap<String, Path9069>>()
         for (line in research) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             if (!hourPathLine9069(line)) continue
             val key = keyOf9069(line) ?: continue
             if (LearningEpoch8164.preEpoch8164((key.substringAfterLast('|').toLongOrNull() ?: 0L) + HOUR_MS_9069, epochMs)) continue
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
-            pathOf9069(o)?.let { paths[key] = it }
+            pathOf9069(o)?.let { paths.getOrPut(key) { HashMap() }[o.optString("lane")] = it }
         }
         val out = ArrayList<Row9069>()
-        val taken = HashSet<String>()
+        val taken = HashSet<Pair<String, String>>()
         for (line in dataset) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
             val key = keyOf9069(line) ?: continue
-            val p = paths[key] ?: continue
-            if (key in taken || launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
+            val byLane = paths[key] ?: continue
+            if (launchMint9071(key.substringBeforeLast('|'))) continue   // V5.0.9071 — not for launches
             val o = try { org.json.JSONObject(line) } catch (_: Throwable) { continue }
             val lane = o.optString("lane", "")
+            val decision = key to lane
+            val p = byLane[lane] ?: continue
+            if (decision in taken) continue
             if (lane.trim().uppercase() !in EdgeModel8537.LANES || !o.optDouble("mcap", Double.NaN).isFinite()) continue
             val mint = ResearchAsset9085.identity(o)
             // the venue-price provenance gate every learner of the dataset applies (EdgeModel8537.venueScopedForLearning8663)
             if (!EdgeModel8537.venueScopedForLearning8663(mint, if (o.has("modelEpoch")) o.optInt("modelEpoch") else null)) continue
-            taken.add(key)
+            taken.add(decision)
             out.add(Row9069(mint, o.optLong("t", 0L), TreeRanker8737.rowVector9069(o, mint, lane), p))
         }
         out.sortBy { it.t }
@@ -323,7 +326,7 @@ object CatchHead9069 {
         val p = policy
         return "catchHead9069[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every coin ${p.base.line()}} cut=${"%.3f".format(java.util.Locale.US, p.theta)} ") +
             "live{flagged=${flagged.get()} shadow=${shadow.get()} lateRead=${late.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
-            "rule=non-pump hour research rows joined to their decision's features -> reached +${TARGET_PCT_9069.toInt()}% before the stop; stop and share chosen on " +
+            "rule=non-pump hour research rows joined to their decision's features -> reached +${TARGET_PCT_9069.toInt()}% net before the stop; stop and share chosen on " +
             "the next 20% of coins, armed on the newest 20% only (n>=$MIN_TEST_PICKS_9069, mean-2SE>0, positive without its best); first flagged read per coin]"
     }
 }
