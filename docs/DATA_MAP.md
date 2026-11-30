@@ -5459,3 +5459,25 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   3 failures in a row turn the local build off for the session (`localPump9117{...}` on the brief's exec5s9115 line).
 - `costAggregatorFirst8151`: a live pump.fun curve goes venue-first (`BUY_LOCAL_PUMP_FIRST_9117`) while the local build is on
   (no Jupiter quote/build/simulate, no PumpPortal fee). Sells are unchanged in this build.
+
+## §260 — V5.0.9118: Cashback, paired, curve-completing, PumpSwap-pool buys and every pump sell are built locally
+- Source: pump-fun/pump-public-docs (idl/pump_amm.json, MULTI_HOP_SWAP.md, SYNTHETIC_MIGRATION.md, PUMP_SWAP_TRADE_V2.md,
+  BLOCK0_TAX.md; 28 Nov 2026). `PumpRoute9118.multiHopTx9118` builds one PumpSwap `multi_hop_swap` (disc 2b644913e9f66f94;
+  amount_in, min_amount_out; 16 fixed accounts + 5 per hop) from SOL through 1-3 bonding curves / canonical pump pools.
+  It creates the wrapped-SOL account (and funds + SyncNatives it when the SOL hop is a pool), creates the coin account on a
+  buy, and closes the wrapped-SOL account at the end. A one-hop route pays exactly a v3 curve / v2 pool trade.
+- Route (`resolve9118`, our RPC): the coin's curve PDA and mint (token program = mint owner); a live curve is a curve hop
+  (its base-token balance read for a synthetic-migration quote, pump Global for pool_migration_fee @146 and block0_tax_bps
+  @1096, cached 60 s), else the canonical pool `["pool", 0u16, pool-authority PDA of base, base, quote]` under pAMMBay6 with
+  both vaults read. A quote that is a pump coin adds its own hop in front (SOL -> A -> B); a non-pump quote (USDC, xStock)
+  has no pump hop from SOL and is not built here.
+- Quotes (`buyOut9118` / `sellOut9118` / `minOut9118`): constant product per hop after a fee bound (curve 125 bps + creator
+  bps + block0 tax; pool 150 bps + creator bps), pools against vault + `Pool.virtual_quote_reserves` (i128 @245, signed); a
+  curve hop that buys past its end prices the rest per SYNTHETIC_MIGRATION.md "Quoting it off-chain"; the slippage once.
+- Refused (`refusal9118`): Mayhem curves / pools as hops (6108 / 6080), a Cashback coin anywhere but next to our SOL, routes
+  over 3 hops, a route not starting from SOL. A Mayhem SOL curve keeps the v3 buy (9117) and sells with `sellV3Tx9118`.
+- Executor: `localPumpBuild9117` tries v3 first, then the route (`LocalPump9118` carries the last hop's curve / pool);
+  `localPumpPool9118` lets a graduated pump coin into the pump buy path and the safety route is that pool
+  (`PUMPSWAP_LOCAL_9118`); `localPumpSell9118` replaces PumpPortal's sell build; `SellRouteEndpoint8144.routeOrder8144`
+  puts the local pump route first for a PUMPSWAP-venue sell while the local build is on. Every local build, buy or sell,
+  goes through `PumpLocalProof9117` (simulated until 3 clean in a row; 3 failures in a row turn it off).

@@ -218,9 +218,12 @@ object SellRouteEndpoint8144 {
      * other venue (a graduated PumpSwap pool, an unconfirmed venue) sells through Jupiter + Helius Sender first, which
      * charges no trade fee, and keeps PumpPortal only as the last rescue. (Was: PUMPSWAP and UNKNOWN PumpPortal-first.)
      */
-    fun routeOrder8144(venue: Venue8144): List<Route8144> = when (venue) {
+    fun routeOrder8144(venue: Venue8144, localPump9118: Boolean = false): List<Route8144> = when (venue) {
         Venue8144.PUMP_CURVE -> listOf(Route8144.PUMPPORTAL, Route8144.JUPITER, Route8144.RAYDIUM)
-        Venue8144.PUMPSWAP, Venue8144.UNKNOWN -> listOf(Route8144.JUPITER, Route8144.RAYDIUM, Route8144.PUMPPORTAL)
+        // V5.0.9118 — a pump pool sell is built locally (PumpRoute9118 multi_hop_swap, no PumpPortal call or fee) while that build is on
+        Venue8144.PUMPSWAP -> if (localPump9118) listOf(Route8144.PUMPPORTAL, Route8144.JUPITER, Route8144.RAYDIUM)
+            else listOf(Route8144.JUPITER, Route8144.RAYDIUM, Route8144.PUMPPORTAL)
+        Venue8144.UNKNOWN -> listOf(Route8144.JUPITER, Route8144.RAYDIUM, Route8144.PUMPPORTAL)
         Venue8144.RAYDIUM -> listOf(Route8144.RAYDIUM, Route8144.JUPITER, Route8144.PUMPPORTAL)
         Venue8144.AGGREGATOR_ONLY -> listOf(Route8144.JUPITER, Route8144.RAYDIUM, Route8144.PUMPPORTAL)
     }
@@ -279,7 +282,7 @@ object SellRouteEndpoint8144 {
 
     /** [routeOrder8144] for [venue] with today's measured non-landing routes behind the ones that land. */
     private fun liveOrder8529(venue: Venue8144, nowMs: Long = System.currentTimeMillis()): List<Route8144> =
-        reorder8529(routeOrder8144(venue), liveDemoted8529(nowMs))
+        reorder8529(routeOrder8144(venue, localPump9118 = try { com.lifecyclebot.network.PumpLocalProof9117.enabled9117() } catch (_: Throwable) { false }), liveDemoted8529(nowMs))
 
     /** The first route of [venue]'s order that is admissible now and not in [exclude], or null. */
     fun nextRoute8144(mint: String, venue: Venue8144, nowMs: Long, exclude: Set<Route8144> = emptySet()): Route8144? =

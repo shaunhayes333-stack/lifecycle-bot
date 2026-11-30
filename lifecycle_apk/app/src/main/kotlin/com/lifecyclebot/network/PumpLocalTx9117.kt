@@ -55,7 +55,7 @@ object PumpLocalTx9117 {
 
     /** The bonding-curve fields this builder reads (idl/pump.json BondingCurve; an older, shorter account reads defaults). */
     internal class Curve9117(val virtualTokens: Long, val virtualQuote: Long, val realTokens: Long, val complete: Boolean,
-                    val mayhem: Boolean, val cashback: Boolean, val quoteMint: String, val creatorFeeBps: Long)
+                    val mayhem: Boolean, val cashback: Boolean, val quoteMint: String, val creatorFeeBps: Long, val realQuote: Long = 0L)
 
     /** Pure: the bonding-curve account [data], or null when it is not one. */
     internal fun decodeCurve9117(data: ByteArray): Curve9117? {
@@ -64,7 +64,7 @@ object PumpLocalTx9117 {
         fun bool(o: Int) = o < data.size && data[o].toInt() != 0
         val quote = if (data.size >= 115) data.copyOfRange(83, 115) else ByteArray(32)
         return Curve9117(u64(8), u64(16), u64(24), bool(48), bool(81), bool(82),
-            if (quote.all { it.toInt() == 0 }) WSOL_9117 else b58(quote), if (data.size >= 123) u64(115) else 0L)
+            if (quote.all { it.toInt() == 0 }) WSOL_9117 else b58(quote), if (data.size >= 123) u64(115) else 0L, u64(32))
     }
 
     /** Pure: why this builder will not build a buy on [c] spending [lamports], or null when it will. */
