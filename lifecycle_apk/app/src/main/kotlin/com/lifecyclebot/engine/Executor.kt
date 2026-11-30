@@ -2791,6 +2791,13 @@ class Executor(
             try { Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
             return false
         }
+        // V5.0.9117 — a live pump.fun curve is bought venue-first while the local curve build is on: it is built here from
+        //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
+        if (!graduatedPool8369 && com.lifecyclebot.network.PumpLocalProof9117.enabled9117() &&
+            try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) {
+            try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
+            return false
+        }
         val jupiterFirst8369 = Costs8369.jupiterFirstForBuy8369(venue, quotes8369, CostMeter8151.aggregatorTriedRecently8151(ts.mint), Costs8369.jupiterBuysFailing8369(), Costs8369.pumpBuysLanding8418(), degraded8476)
         try { Costs8369.noteBuyRoute8369(ts.mint, if (jupiterFirst8369) "JUPITER" else "PUMPPORTAL") } catch (_: Throwable) {}
         if (!jupiterFirst8369) return false
@@ -32383,6 +32390,42 @@ class Executor(
         }
     }
 
+    /**
+     * V5.0.9117 — the SOL-paired pump.fun curve buy of [buySol] built locally (PumpLocalTx9117) from one RPC read of the
+     * bonding-curve and mint accounts, with the same priority fee the PumpPortal build would set; null when the local
+     * builder is off or refuses this curve (paired, cashback, complete, near completion), so PumpPortal builds it.
+     */
+    private fun localPumpBuild9117(ts: TokenState, wallet: SolanaWallet, buySol: Double, slipPct: Int, priorityFeeSol: Double):
+        com.lifecyclebot.network.PumpFunDirectApi.BuiltTx? {
+        val proof = com.lifecyclebot.network.PumpLocalProof9117
+        if (!proof.enabled9117()) return null
+        val tx = com.lifecyclebot.network.PumpLocalTx9117
+        val curveKey = com.lifecyclebot.network.PumpCurveKeys7269.findProgramAddress7392(
+            listOf("bonding-curve".toByteArray(), io.github.novacrypto.base58.Base58.base58Decode(ts.mint)), tx.PUMP_PROGRAM_9117) ?: return null
+        val read = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))
+            .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
+        val vals = read.optJSONObject("result")?.optJSONArray("value") ?: return null
+        val curveData = vals.optJSONObject(0)?.optJSONArray("data")?.optString(0)?.let { java.util.Base64.getDecoder().decode(it) }
+        val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
+        val lamports = kotlin.math.round(buySol * 1_000_000_000.0).toLong()
+        val curve = curveData?.let { tx.decodeCurve9117(it) }
+        tx.refusal9117(curve, lamports)?.let { why ->
+            proof.inc9117("refused")
+            try { PipelineHealthCollector.labelInc(why) } catch (_: Throwable) {}
+            return null
+        }
+        if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
+        val ordinary = entryOrdinary8151(ts.mint) || Costs8369.entryCapActive8369(true, RunnerGrab7967.isGrabbed7980(ts.mint))
+        val feeSol = if (ordinary) com.lifecyclebot.network.PriorityFee8009.ordinaryPumpPortalSol8151(priorityFeeSol.coerceAtLeast(0.0002), buySol)
+            else com.lifecyclebot.network.PriorityFee8009.pumpPortalSol(priorityFeeSol.coerceAtLeast(0.0002))
+        val micro = (feeSol * 1e15 / tx.CU_LIMIT_9117).toLong().coerceAtLeast(1L)
+        val minOut = tx.minTokensOut9117(curve!!, lamports, slipPct)
+        if (minOut <= 0L) { proof.inc9117("refused"); return null }
+        proof.inc9117("built")
+        try { PipelineHealthCollector.labelInc("LOCAL_PUMP_BUY_BUILT_9117") } catch (_: Throwable) {}
+        return com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(tx.buyTx9117(wallet.publicKeyB58, ts.mint, baseProgram, lamports, minOut, micro), slipPct)
+    }
+
     private fun tryPumpPortalBuy(
         ts: TokenState,
         wallet: SolanaWallet,
@@ -32480,7 +32523,10 @@ class Executor(
             }
             PumpLanding8288.prefetchBlockhash8337(wallet)  // V5.0.8337 — our fresh blockhash is read in parallel with the PumpPortal build (2 s cache; freshen8288 below uses it)
             val pumpBuildStarted8522 = System.currentTimeMillis()
-            val built = com.lifecyclebot.network.PumpFunDirectApi.buildBuyTx(
+            // V5.0.9117 — the curve buy is built here from the curve account (PumpLocalTx9117: no PumpPortal call, no
+            //    PumpPortal fee); PumpPortal's build is the fallback when the local build refuses or is off.
+            val local9117 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
+            val built = local9117 ?: com.lifecyclebot.network.PumpFunDirectApi.buildBuyTx(
                 publicKeyB58    = wallet.publicKeyB58,
                 mint            = ts.mint,
                 solAmount       = buySol,
@@ -32497,6 +32543,26 @@ class Executor(
             )
             if (entryOrdinary8151(ts.mint) && costPumpBuySimRefused8151(ts, built.txBase64, wallet, tradeKey)) return null  // V5.0.8151 — never pay for a doomed buy; V5.0.8337 — no 900 ms preflight in front of an entry that pays to land
             val pumpTx8288 = PumpLanding8288.freshen8288(wallet, built.txBase64)  // V5.0.8288 — our fresh blockhash, not PumpPortal's build-time one
+            // V5.0.9117 — a local build carries no blockhash of its own: unwritten, it is not sent (the quoted route takes the ticket);
+            //    until proven, it is simulated on chain first and a failure falls back the same way.
+            if (local9117 != null) {
+                if (pumpTx8288 == built.txBase64) {
+                    com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback")
+                    try { PipelineHealthCollector.labelInc("LOCAL_PUMP_NO_BLOCKHASH_FALLBACK_9117") } catch (_: Throwable) {}
+                    return null
+                }
+                if (com.lifecyclebot.network.PumpLocalProof9117.mustSimulate9117()) {
+                    val simErr9117 = try { jupiter.simulateSwap(pumpTx8288, wallet.rpcUrl) } catch (e: Throwable) { "simulate threw ${e.javaClass.simpleName}" }
+                    com.lifecyclebot.network.PumpLocalProof9117.noteSim9117(simErr9117)
+                    if (simErr9117 != null) {
+                        com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback")
+                        LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
+                            "LOCAL PUMP build simulation failed — quoted route takes the ticket: ${simErr9117.take(120)}", traderTag = traderTag)
+                        return null
+                    }
+                }
+                com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")
+            }
             try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_BROADCAST", "mint=${ts.mint.take(10)} symbol=${ts.symbol} route=PUMP_FIRST sol=$buySol slip=$slipPct") } catch (_: Throwable) {}
             // V5.9.602 — Pump-first must NOT treat a submitted signature as
             // a completed buy. sendTransaction/Jito acceptance can still expire

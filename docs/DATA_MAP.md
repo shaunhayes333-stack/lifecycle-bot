@@ -5437,3 +5437,25 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Route choice is unchanged: Jupiter first for a curve coin Jupiter quotes (8369: landed 18/18 vs PumpPortal 3/17), PumpPortal
   first when Jupiter is slow / degraded or has no route; Helius Sender -> Jito -> RPC remains the send order for built
   transactions. DexScreener is a market-data source and has no trade endpoint.
+
+## §259 — V5.0.9117: a SOL-paired pump.fun curve buy is built locally and sent through Helius Sender
+- Owner, 30 Nov 17:51: quote from what we use, not Jupiter. Helius has no swap quote or swap builder (RPC + Sender), so the
+  curve buy is built here: one `getMultipleAccounts` (bonding curve PDA + mint, our RPC) gives the reserves, the flags and the
+  mint's token program; the minimum out is the curve's constant product after a fee bound (125 bps + the curve's own
+  `creator_fee_bps`) less the caller's slippage (`PumpLocalTx9117.minTokensOut9117`).
+- `PumpLocalTx9117.buyTx9117`: an unsigned v0 message, no lookup tables — SetComputeUnitLimit 200k, SetComputeUnitPrice (the
+  PumpPortal path's own priority fee in SOL / 200k CU), CreateIdempotent of the buyer's token account, then
+  `buy_exact_quote_in_v3` (disc e1f7501ed5b38488; spendable lamports, min tokens, partial_fill false) with the 17 accounts of
+  pump.fun's published IDL (pump-fun/pump-public-docs, idl/pump.json refreshed 28 Nov 2026; TRADE_V3.md). fee_config
+  8Wf5TiAh…, global 4wTV1Ymi… and event authority Ce6TQqeH… are derived by PumpCurveKeys7269.findProgramAddress7392 and
+  tested against the published addresses; the buyback recipient is one of the 8 in FEE_RECIPIENTS.md.
+- Not built here (the existing PumpPortal build or the quoted route takes them): curves that are complete, Cashback coins
+  (v3 refuses them, 6094), paired coins (quote mint not wSOL), and a buy over half of what the curve can still take
+  (it would become a synthetic migration). Labels `LOCAL_PUMP_*_9117`.
+- In `Executor.tryPumpPortalBuy` the local build replaces the PumpPortal trade-local call; `PumpLanding8288.freshen8288`
+  writes our blockhash (unwritten = not sent), `HeliusSenderEnvelope7250` adds the Sender tip, and the existing final
+  economics, LP / route safety, signed-ledger intent, send and verify run unchanged. `PumpLocalProof9117`: every local build is
+  simulated on chain until 3 in a row simulate clean; a failed simulation falls back to the quoted route and re-arms the proof;
+  3 failures in a row turn the local build off for the session (`localPump9117{...}` on the brief's exec5s9115 line).
+- `costAggregatorFirst8151`: a live pump.fun curve goes venue-first (`BUY_LOCAL_PUMP_FIRST_9117`) while the local build is on
+  (no Jupiter quote/build/simulate, no PumpPortal fee). Sells are unchanged in this build.

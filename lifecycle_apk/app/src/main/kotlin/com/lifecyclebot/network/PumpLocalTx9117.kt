@@ -1,0 +1,213 @@
+package com.lifecyclebot.network
+
+import io.github.novacrypto.base58.Base58
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+
+/**
+ * V5.0.9117 §THE_CURVE_BUY_IS_BUILT_HERE — owner, 30 Nov 17:51: "wouldn't we quote off what we use as a priority? Jupiter
+ * is slow always helius is not". Helius gives no swap quotes or swap transactions (it is our RPC and the Sender
+ * transport), but a pump.fun bonding-curve buy needs neither Jupiter nor PumpPortal: the price is the curve's own
+ * constant product, read from the bonding-curve account through our RPC, and the instruction is public. A curve buy was
+ * built by PumpPortal's trade-local HTTP call (a 0.5 % fee per side and a round trip) or quoted, built and simulated
+ * through Jupiter (17:08: QUOTE_TRY->QUOTE_OK avg 1427 ms, 8 of 12 quotes failed). This builds the same buy locally.
+ *
+ * The instruction is `buy_exact_quote_in_v3` from pump.fun's published IDL (pump-fun/pump-public-docs idl/pump.json,
+ * refreshed 28 Nov 2026; docs/instructions/TRADE_V3.md): 17 fixed accounts, the fee kept on the curve, valid for SOL-,
+ * USDC- and pump-coin-paired coins and Mayhem coins; Cashback coins are refused by the program (6094) and are left to
+ * the existing route. This builder takes SOL-paired, non-cashback, incomplete curves only. The transaction is a v0
+ * message without lookup tables: SetComputeUnitLimit, SetComputeUnitPrice, the buyer's token account created
+ * idempotently (the v3 buy requires it to exist), then the buy. Its blockhash is left zero for PumpLanding8288.freshen8288
+ * to write ours; the Helius Sender tip is appended by HeliusSenderEnvelope7250 exactly as for a PumpPortal build.
+ */
+object PumpLocalTx9117 {
+    const val PUMP_PROGRAM_9117 = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
+    /** Pump Fees PDA [b"fee_config", pump program] under pfeeUxB6…; the published address (TRADE_V3.md) — a test derives it. */
+    const val FEE_CONFIG_9117 = "8Wf5TiAheLUqBrKXeYg2JtAFFMWtKdG2BSFgqUcPVwTt"
+    internal const val FEE_PROGRAM_9117 = "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ"
+    const val WSOL_9117 = "So11111111111111111111111111111111111111112"
+    const val TOKEN_PROGRAM_9117 = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+    const val TOKEN_2022_9117 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+    private const val ATA_PROGRAM_9117 = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+    private const val SYSTEM_9117 = "11111111111111111111111111111111"
+    private const val COMPUTE_BUDGET_9117 = "ComputeBudget111111111111111111111111111111"
+
+    /** docs/FEE_RECIPIENTS.md "Buyback Fee Recipients" (any one, for any coin). */
+    internal val BUYBACK_9117 = listOf(
+        "5YxQFdt3Tr9zJLvkFccqXVUwhdTWJQc1fFg2YPbxvxeD", "9M4giFFMxmFGXtc3feFzRai56WbBqehoSeRE5GK7gf7",
+        "GXPFM2caqTtQYC2cJ5yJRi9VDkpsYZXzYdwYpGnLmtDL", "3BpXnfJaUTiwXnJNe7Ej1rcbzqTTQUvLShZaWazebsVR",
+        "5cjcW9wExnJJiqgLjq7DEG75Pm6JBgE1hNv4B2vHXUW6", "EHAAiTxcdDwQ3U4bU6YcMsQGaekdzLS3B5SmYo46kJtL",
+        "5eHhjP8JaYkz83CWwvGU2uMUXefd3AazWGx4gpcuEEYD", "A7hAgCzFw14fejgCp387JUJRMNyz4j89JKnhtKU8piqW",
+    )
+
+    /** idl/pump.json discriminators. */
+    internal val DISC_BUY_EXACT_QUOTE_IN_V3_9117 = hex("e1f7501ed5b38488")
+    internal val DISC_BONDING_CURVE_9117 = hex("17b7f83760d8ac60")
+
+    /** The buy's compute limit: buy + idempotent token-account create (LandingMeter8169 never sets a pump buy below 200k). */
+    const val CU_LIMIT_9117 = 200_000
+    /** Fee bound used for the minimum-out (protocol + default creator 1.25 % on the curve) — over-stating it only lowers the floor. */
+    internal const val BASE_FEE_BPS_9117 = 125L
+
+    private fun hex(s: String) = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun key(b58: String): ByteArray = Base58.base58Decode(b58).also { require(it.size == 32) { "bad key $b58" } }
+    private fun b58(b: ByteArray): String = Base58.base58Encode(b)
+
+    /** The bonding-curve fields this builder reads (idl/pump.json BondingCurve; an older, shorter account reads defaults). */
+    internal class Curve9117(val virtualTokens: Long, val virtualQuote: Long, val realTokens: Long, val complete: Boolean,
+                    val mayhem: Boolean, val cashback: Boolean, val quoteMint: String, val creatorFeeBps: Long)
+
+    /** Pure: the bonding-curve account [data], or null when it is not one. */
+    internal fun decodeCurve9117(data: ByteArray): Curve9117? {
+        if (data.size < 49 || !data.copyOfRange(0, 8).contentEquals(DISC_BONDING_CURVE_9117)) return null
+        fun u64(o: Int): Long { var v = 0L; for (i in 7 downTo 0) v = (v shl 8) or (data[o + i].toLong() and 0xff); return v }
+        fun bool(o: Int) = o < data.size && data[o].toInt() != 0
+        val quote = if (data.size >= 115) data.copyOfRange(83, 115) else ByteArray(32)
+        return Curve9117(u64(8), u64(16), u64(24), bool(48), bool(81), bool(82),
+            if (quote.all { it.toInt() == 0 }) WSOL_9117 else b58(quote), if (data.size >= 123) u64(115) else 0L)
+    }
+
+    /** Pure: why this builder will not build a buy on [c] spending [lamports], or null when it will. */
+    internal fun refusal9117(c: Curve9117?, lamports: Long): String? = when {
+        c == null -> "LOCAL_PUMP_NO_CURVE_9117"
+        c.complete -> "LOCAL_PUMP_CURVE_COMPLETE_9117"
+        c.cashback -> "LOCAL_PUMP_CASHBACK_COIN_9117"           // v3 refuses cashback coins (6094)
+        c.quoteMint != WSOL_9117 -> "LOCAL_PUMP_PAIRED_COIN_9117"
+        c.virtualTokens <= 0L || c.virtualQuote <= 0L || c.realTokens <= 0L || lamports <= 0L -> "LOCAL_PUMP_CURVE_EMPTY_9117"
+        // a buy near the curve's end becomes a synthetic migration (SYNTHETIC_MIGRATION.md); its quote is not the curve's
+        lamports * 2 > maxCurveQuote9117(c) -> "LOCAL_PUMP_NEAR_COMPLETION_9117"
+        else -> null
+    }
+
+    /** Pure: the quote the curve can still take before its real tokens are gone (constant product). */
+    internal fun maxCurveQuote9117(c: Curve9117): Long {
+        val left = c.virtualTokens - c.realTokens
+        if (left <= 0L) return 0L
+        return (java.math.BigInteger.valueOf(c.virtualQuote) * java.math.BigInteger.valueOf(c.realTokens) / java.math.BigInteger.valueOf(left)).toLong()
+    }
+
+    /** Pure: the fewest tokens [lamports] buys on [c] after a fee bound and [slipPct] % slippage (constant product, floored). */
+    internal fun minTokensOut9117(c: Curve9117, lamports: Long, slipPct: Int): Long {
+        val feeBps = BASE_FEE_BPS_9117 + c.creatorFeeBps.coerceIn(0L, 1_000L)
+        val net = java.math.BigInteger.valueOf(lamports) * java.math.BigInteger.valueOf(10_000L) / java.math.BigInteger.valueOf(10_000L + feeBps)
+        val out = java.math.BigInteger.valueOf(c.virtualTokens) * net / (java.math.BigInteger.valueOf(c.virtualQuote) + net)
+        return (out * java.math.BigInteger.valueOf((100L - slipPct.coerceIn(1, 99)).toLong()) / java.math.BigInteger.valueOf(100L)).toLong()
+    }
+
+    private fun pda(seeds: List<ByteArray>, program: String): ByteArray =
+        key(PumpCurveKeys7269.findProgramAddress7392(seeds, program) ?: error("no PDA"))
+
+    /** The associated token account of [owner] for [mint] under [tokenProgram]. */
+    fun ata9117(owner: String, mint: String, tokenProgram: String): String =
+        b58(pda(listOf(key(owner), key(tokenProgram), key(mint)), ATA_PROGRAM_9117))
+
+    private class Meta(val key: ByteArray, val signer: Boolean, val writable: Boolean)
+    private class Ix(val program: ByteArray, val metas: List<Meta>, val data: ByteArray)
+
+    /**
+     * The unsigned v0 transaction (base64, one empty signature, zero blockhash) of a SOL-paired curve buy spending
+     * exactly [lamports] for at least [minTokens] of [mint], by [user], with [microLamports] per compute unit.
+     */
+    fun buyTx9117(user: String, mint: String, baseTokenProgram: String, lamports: Long, minTokens: Long, microLamports: Long): String {
+        require(baseTokenProgram == TOKEN_PROGRAM_9117 || baseTokenProgram == TOKEN_2022_9117) { "base token program" }
+        val pump = key(PUMP_PROGRAM_9117)
+        val u = key(user); val m = key(mint); val tp = key(baseTokenProgram); val qtp = key(TOKEN_PROGRAM_9117); val wsol = key(WSOL_9117)
+        val curve = pda(listOf("bonding-curve".toByteArray(), m), PUMP_PROGRAM_9117)
+        val curveB58 = b58(curve)
+        val userBase = key(ata9117(user, mint, baseTokenProgram))
+        val buyback = key(BUYBACK_9117[(m[0].toInt() and 0xff) % BUYBACK_9117.size])
+        val buyMetas = listOf(
+            Meta(pda(listOf("global".toByteArray()), PUMP_PROGRAM_9117), false, false),
+            Meta(m, false, false), Meta(wsol, false, false), Meta(tp, false, false), Meta(qtp, false, false),
+            Meta(curve, false, true),
+            Meta(key(ata9117(curveB58, mint, baseTokenProgram)), false, true),
+            Meta(key(ata9117(curveB58, WSOL_9117, TOKEN_PROGRAM_9117)), false, true),
+            Meta(u, true, true), Meta(userBase, false, true),
+            Meta(key(ata9117(user, WSOL_9117, TOKEN_PROGRAM_9117)), false, true),
+            Meta(pda(listOf("user_volume_accumulator".toByteArray(), u), PUMP_PROGRAM_9117), false, true),
+            Meta(key(FEE_CONFIG_9117), false, false),
+            Meta(buyback, false, true),
+            Meta(key(SYSTEM_9117), false, false),
+            Meta(pda(listOf("__event_authority".toByteArray()), PUMP_PROGRAM_9117), false, false),
+            Meta(pump, false, false),
+        )
+        val buyData = ByteArrayOutputStream().apply {
+            write(DISC_BUY_EXACT_QUOTE_IN_V3_9117); write(le64(lamports)); write(le64(minTokens)); write(0)   // partial_fill: OptionBool(false)
+        }.toByteArray()
+        val cb = key(COMPUTE_BUDGET_9117)
+        val ixs = listOf(
+            Ix(cb, emptyList(), byteArrayOf(2) + le32(CU_LIMIT_9117)),
+            Ix(cb, emptyList(), byteArrayOf(3) + le64(microLamports.coerceAtLeast(1L))),
+            Ix(key(ATA_PROGRAM_9117), listOf(Meta(u, true, true), Meta(userBase, false, true), Meta(u, false, false),
+                Meta(m, false, false), Meta(key(SYSTEM_9117), false, false), Meta(tp, false, false)), byteArrayOf(1)),   // CreateIdempotent
+            Ix(pump, buyMetas, buyData),
+        )
+        return Base64.getEncoder().encodeToString(byteArrayOf(1) + ByteArray(64) + compileV0(u, ixs))
+    }
+
+    /** Pure: a v0 message (no lookup tables, zero blockhash) for [payer] and [ixs]. */
+    private fun compileV0(payer: ByteArray, ixs: List<Ix>): ByteArray {
+        val keys = LinkedHashMap<String, BooleanArray>()   // b58 -> [signer, writable]
+        fun add(k: ByteArray, s: Boolean, w: Boolean) { val e = keys.getOrPut(b58(k)) { BooleanArray(2) }; e[0] = e[0] || s; e[1] = e[1] || w }
+        add(payer, true, true)
+        for (ix in ixs) { ix.metas.forEach { add(it.key, it.signer, it.writable) }; add(ix.program, false, false) }
+        val payerB58 = b58(payer)
+        val ordered = keys.entries.sortedWith(compareBy({ it.key != payerB58 }, { !it.value[0] }, { !it.value[1] })).map { it.key to it.value }
+        val index = ordered.withIndex().associate { it.value.first to it.index }
+        val signers = ordered.count { it.second[0] }
+        val roSigned = ordered.count { it.second[0] && !it.second[1] }
+        val roUnsigned = ordered.count { !it.second[0] && !it.second[1] }
+        val out = ByteArrayOutputStream()
+        out.write(0x80); out.write(signers); out.write(roSigned); out.write(roUnsigned)
+        shortVec(out, ordered.size); ordered.forEach { out.write(key(it.first)) }
+        out.write(ByteArray(32))   // recent blockhash: written by PumpLanding8288.freshen8288
+        shortVec(out, ixs.size)
+        for (ix in ixs) {
+            out.write(index.getValue(b58(ix.program)))
+            shortVec(out, ix.metas.size); ix.metas.forEach { out.write(index.getValue(b58(it.key))) }
+            shortVec(out, ix.data.size); out.write(ix.data)
+        }
+        shortVec(out, 0)   // no address table lookups
+        return out.toByteArray()
+    }
+
+    private fun shortVec(out: ByteArrayOutputStream, value: Int) {
+        var v = value
+        while (true) { val b = v and 0x7f; v = v ushr 7; if (v == 0) { out.write(b); return }; out.write(b or 0x80) }
+    }
+    private fun le64(v: Long) = ByteArray(8) { ((v ushr (8 * it)) and 0xff).toByte() }
+    private fun le32(v: Int) = ByteArray(4) { ((v ushr (8 * it)) and 0xff).toByte() }
+
+    /** Pure: the base58 keys of [txBase64]'s v0 message, in order (for tests and the build log). */
+    internal fun keysOf9117(txBase64: String): List<String> {
+        val b = Base64.getDecoder().decode(txBase64)
+        var p = 1 + 64 + 1 + 3
+        val n = b[p].toInt() and 0xff; p++
+        return List(n) { b58(b.copyOfRange(p + 32 * it, p + 32 * it + 32)) }
+    }
+}
+
+/**
+ * V5.0.9117 — the local curve buy's proof and its counters. Until [PROVEN_AFTER_9117] local builds in a row have simulated
+ * clean on chain (simulateTransaction, our RPC), every local build is simulated before it is signed and a failure falls
+ * back to the existing route; [OFF_AFTER_9117] failed simulations in a row turn the local build off for the session.
+ */
+object PumpLocalProof9117 {
+    const val PROVEN_AFTER_9117 = 3
+    const val OFF_AFTER_9117 = 3
+    private val cleanInRow = java.util.concurrent.atomic.AtomicInteger(0)
+    private val failedInRow = java.util.concurrent.atomic.AtomicInteger(0)
+    private val counts = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    @Volatile private var lastError = ""
+    fun inc9117(k: String) { counts.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet() }
+    fun enabled9117(): Boolean = failedInRow.get() < OFF_AFTER_9117
+    fun mustSimulate9117(): Boolean = cleanInRow.get() < PROVEN_AFTER_9117
+    fun noteSim9117(error: String?) {
+        if (error == null) { cleanInRow.incrementAndGet(); failedInRow.set(0); inc9117("simClean") }
+        else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = error.take(120); inc9117("simFailed") }
+    }
+    fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "refused", "fallback")
+        .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
+        (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
+    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = "" }
+}

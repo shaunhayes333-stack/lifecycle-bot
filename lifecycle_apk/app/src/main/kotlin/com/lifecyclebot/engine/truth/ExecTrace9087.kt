@@ -233,7 +233,8 @@ object ExecTrace9087 {
         val legs = synchronized(done) { done.toList() }.takeLast(n)
         return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
-            try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" }
+            try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
+            try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" }
     }
 
     /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */
