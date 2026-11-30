@@ -826,6 +826,10 @@ object Cortex7885 {
     private const val PENDING_CAP_CRITICAL_8524 = 1_200
 
     fun assessCacheCount8144(): Int = assessCache.size
+
+    /** V5.0.9121 — ScoreLedger9121: Cortex's latest calibrated edge for [mint] across its lanes, or null. */
+    fun cachedEdge9121(mint: String): Double? = assessCache.entries.filter { it.key.startsWith("$mint|") }
+        .mapNotNull { it.value.calibratedEdge.takeIf { e -> e.isFinite() } }.maxOrNull()
     fun entryReadCount8144(): Int = entryReads.size
     fun gradedCount8144(): Int = synchronized(this) { graded8006.size }
     fun evicted8144(): Long = assessEvicted8144.get() + deadPendingEvicted8144.get() + pressureEvictedPending8524.get()

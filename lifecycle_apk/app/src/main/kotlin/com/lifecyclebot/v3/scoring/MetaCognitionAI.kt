@@ -419,6 +419,8 @@ object MetaCognitionAI {
 
     fun recordFromScoreCard(mint: String, symbol: String, components: List<ScoreComponent>, mode8535: String = currentMode8535()) {
         recordForecast8527(mint, symbol, predictionsFromComponents8527(components), mode8535)
+        // V5.0.9121 — every unified component is kept for the decision record, so each one is graded at every horizon
+        try { com.lifecyclebot.engine.truth.ScoreLedger9121.note9121(mint, components.associate { it.name to it.value.toDouble() }) } catch (_: Throwable) {}
     }
 
     internal fun mapComponentToLayer(name: String): AILayer? {

@@ -5511,3 +5511,15 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   transaction: pump `claim_cashback_v2` (7af3cc415e741d37, wrapped SOL as quote = legacy SOL cashback to the wallet) and /
   or PumpSwap `claim_cashback` (253a237ebe35e4c5) into our wrapped-SOL account, created first and closed last. Our
   blockhash (PumpLanding8288.freshen8288), the ordinary signed send. `cashback9120{...}` on the exec5s9115 line.
+
+## §263 — V5.0.9121: every scorer (unified components, V4, Cortex) is recorded on the decision and graded at every horizon
+- Owner 30 Nov 18:54: "its not just v3 tho theres v4 and the unified full lot". The research precursor carried only `v3`
+  (the unified total, `ts.lastV3Score`) and `pred`; no unified component, no V4, no Cortex number, so none could be graded.
+- `ScoreLedger9121.note9121` (from MetaCognitionAI.recordFromScoreCard, called by every UnifiedScorer path) keeps each
+  coin's latest components; `snapshot9121` adds `sc9121` to `ResearchRows8877.precursor9049`: `u.<component>`,
+  `v4.fragility` (LiquidityFragilityAI.getFragilityScoreFor), `cortex.edge` (Cortex7885.cachedEdge9121) — only within the
+  frozen 4 KB precursor.
+- `observe9121` (ResearchFollow8884, each priced, on-time, plausible follow-up read: the 1 h lost-mark read, 4 h, 24 h)
+  grades every `sc9121` scorer plus v3, pred, liq, mcap, txVel, holderVel, bp, runup, pxPeak, chg5m, volAccel against the
+  decision's own net, per scorer and horizon (3,000-pair ring): Spearman rank IC, top / bottom fifth mean net, top fifth's
+  +25 % hit rate vs all (n >= 60). `icOf9121` is the read the Cortex rebuild weights from. Brief line `scorers9121{...}`.

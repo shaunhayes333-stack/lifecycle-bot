@@ -283,6 +283,8 @@ object ResearchFollow8884 {
                         // V5.0.8993 — a read Jupiter could not price carries what the chain's answer needs to finish it
                         emit8978(if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993, nowMs)
                         written.incrementAndGet()
+                        // V5.0.9121 — every scorer the decision carried is graded against this horizon's own net
+                        if (r != null && !tooLate && !implausible) try { ScoreLedger9121.observe9121(w.precursor9049, horizon, r.first) } catch (_: Throwable) {}
                     } catch (_: Throwable) { failed.incrementAndGet() }
                     done += w
                     // V5.0.8983 — a lost mark's hour read is followed by its 4 h and 24 h reads like every other decision
