@@ -26,7 +26,7 @@ class Aate9121ScoreLedgerTest {
             assertEquals(1.0, ScoreLedger9121.icOf9121("v3", 14_400_000L)!!, 1e-9)
             assertNull("another horizon is graded on its own", ScoreLedger9121.icOf9121("u.good", 86_400_000L))
             val s = ScoreLedger9121.skills9121().first { it.feature == "u.good" }
-            assertEquals(40.0, s.topNet, 1e-9); assertEquals(-40.0, s.botNet, 1e-9)
+            assertEquals(39.5, s.topNet, 1e-9); assertEquals(-40.5, s.botNet, 1e-9)   // top fifth i=80..99 -> +30..+49; bottom i=0..19 -> -50..-31
             assertTrue(ScoreLedger9121.statusLine9121().contains("240m best[") && ScoreLedger9121.statusLine9121().contains("inverted="))
         } finally { ScoreLedger9121.resetForTest9121() }
     }
