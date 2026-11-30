@@ -166,7 +166,7 @@ class Aate9031RunningCodeTest {
         assertTrue(leg.contains("if (pumpNotTried9031.get() == true) {"))
         // the pinned order of the live buy is untouched
         assertTrue(ex.contains("prepareJupiterBuy8090(ts, wallet, sol, effectiveSol, tradeKey, c, ::buyTerminalFail, sealedIntent7835, submission8397)"))
-        assertTrue(ex.contains("pumpNotTried9031.set(pumpBuyPlan == null || pumpMarkStale9127)"))   // superseded by V5.0.9127
+        assertTrue(ex.contains("pumpNotTried9031.set(pumpBuyPlan == null)"))
         // superseded by V5.0.9119 — a local Meteora DBC fill names its own venue
         assertTrue(ex.contains("val directVenue7325 = if (pumpFirstResult != null || prepared8090?.pumpFill9031 == true) pumpVenue else if (prepared8090?.dbcFill9119 == true) \"meteora-dbc-local\" else \"raydium\""))
     }

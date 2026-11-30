@@ -22,6 +22,7 @@ class Aate9127RegressionFixTest {
         assertEquals("a ticket that never resumed has no clearance of its own", 0L, TicketRetry8327.clearedAt9127("never-resumed-9127"))
         val ex = src("engine/Executor.kt")
         assertFalse("no buy is refused for the age of its ticket", ex.contains("\"TICKET_OLDER_THAN_5S_9115\""))
+        assertTrue("only a call context older than 15 s is rescored (4151 / 4165)", ex.contains("return nowMs - contextAtMs > 15_000L"))
         assertTrue(ex.contains("PipelineHealthCollector.labelInc(\"BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127\")"))
         val tr = src("engine/TicketRetry8327.kt")
         val i = tr.indexOf("cleared9127[h.attemptId] = System.currentTimeMillis()")
@@ -67,8 +68,8 @@ class Aate9127RegressionFixTest {
     @Test fun aStalePumpMarkTakesTheQuotedRouteInsteadOfEndingTheBuy() {
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("if (r != \"BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE\") return r"))
-        assertTrue("a moved price is still terminal", ex.contains("if (pumpMark9127 != null && pumpMark9127 != PUMP_MARK_QUOTED_ROUTE_9127) { buyTerminalFail(pumpMark9127); return false }"))
-        assertTrue(ex.contains("if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy("))
+        assertTrue("a moved price is still terminal", ex.contains("pumpMarkTerminal9127(ts, sealedIntent7835, pumpBuyPlan.solAmount)?.let { buyTerminalFail(it); return false }"))
+        assertTrue("the quoted route takes a stale-mark ticket", ex.contains("if (pumpMarkStale9127.remove(ts.mint)) return null"))
     }
 
     @Test fun aTicketSealedWithoutAMarkIsMeasuredAgainstThePriceItsDecisionSaw() {

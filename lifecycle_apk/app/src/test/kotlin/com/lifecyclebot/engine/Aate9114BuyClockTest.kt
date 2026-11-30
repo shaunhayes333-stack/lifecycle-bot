@@ -87,7 +87,7 @@ class Aate9114BuyClockTest {
         val i = ex.indexOf("val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)")
         val j = ex.indexOf("ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),")
         assertTrue("the buy leg starts after its ticket is read", i in 0 until j)
-        assertTrue(ex.contains("ticketAtMs9114 = clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId),"))   // superseded by V5.0.9127 — a resumed ticket is timed from its resume
+        assertTrue(ex.contains("ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,"))   // superseded by V5.0.9127 — a resumed ticket is timed from its resume
         assertTrue(ex.contains("EpisodeTrace8395.stageClock9114(attemptId, ts.mint)"))   // superseded by V5.0.9125 — the coin's latest LIVE episode when the ticket is unbound
         assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("finding9114 = d.trace.firstOrNull { it.startsWith(\"safety=\") }?.removePrefix(\"safety=\").orEmpty()"))
         assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("?: traces[r.mint]?.safety9114?.takeIf { it.isNotBlank() } ?: \"finding not kept\""))

@@ -18087,26 +18087,33 @@ class Executor(
     }
 
     /** V5.0.8330 — the wallet-spend mutex release is the resume event for mutex-held tickets (TicketRetry8327 dispatcher). */
-    /** V5.0.9127 — when a buy last cleared its checks: its ticket's seal or, for a held ticket, its resume (TicketRetry8327). */
-    private fun clearanceAtMs9127(sealedAtMs: Long, attemptId: String): Long =
-        maxOf(sealedAtMs.coerceAtLeast(0L), try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L })
-
-    /** V5.0.9127 — counts a buy called more than 5 s after its clearance (measured, never refused for it). */
-    private fun notePastBudget9127(nowMs: Long, clearedAtMs: Long, contextAtMs: Long) {
-        val ageMs = nowMs - (clearedAtMs.takeIf { it in 1L..nowMs } ?: contextAtMs)
-        if (ageMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)
+    /**
+     * V5.0.9127 — liveBuy's stale-decision test. Counts a buy called more than 5 s after its latest clearance (the ticket's
+     * seal, or a held ticket's resume: TicketRetry8327.clearedAt9127) — measured, never refused for it — and answers true
+     * only for the 4151 / 4165 rule: the call's own execution context older than 15 s is cancelled and rescored.
+     */
+    private fun staleContext9127(nowMs: Long, sealedAtMs: Long, contextAtMs: Long, attemptId: String): Boolean {
+        val cleared = maxOf(sealedAtMs.coerceAtLeast(0L), try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L })
+        if (nowMs - (cleared.takeIf { it in 1L..nowMs } ?: contextAtMs) > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)
             try { PipelineHealthCollector.labelInc("BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127") } catch (_: Throwable) {}
+        return nowMs - contextAtMs > 15_000L
     }
 
+    /** V5.0.9127 — mints whose pump-first mark was older than the ticket's: tryPumpPortalBuy hands them to the quoted route. */
+    private val pumpMarkStale9127: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     /**
-     * V5.0.9127 — the pump-first route's mark check (EntryEconomics8329.markRefusal8329): null = go; [PUMP_MARK_QUOTED_ROUTE_9127]
-     * = the mark is older than the ticket's, take the quoted route; anything else = the terminal refusal it names.
+     * V5.0.9127 — the pump-first route's mark check (EntryEconomics8329.markRefusal8329) with the stale-mark case taken out:
+     * null = go (a stale mark is noted for tryPumpPortalBuy, which then returns the ticket to the quoted route); else the
+     * terminal refusal it names (a price that moved too far), as before.
      */
-    private fun pumpMarkVerdict9127(ts: TokenState, intent: ExecutableOpenGate.ExecutionIntent, sizeSol: Double): String? {
+    private fun pumpMarkTerminal9127(ts: TokenState, intent: ExecutableOpenGate.ExecutionIntent, sizeSol: Double): String? {
+        pumpMarkStale9127.remove(ts.mint)
         val r = com.lifecyclebot.engine.truth.EntryEconomics8329.markRefusal8329(ts, intent, sizeSol) ?: return null
         if (r != "BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE") return r
         try { PipelineHealthCollector.labelInc("PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127") } catch (_: Throwable) {}
-        return PUMP_MARK_QUOTED_ROUTE_9127
+        pumpMarkStale9127.add(ts.mint)
+        return null
     }
 
     private fun releaseBuyMutex8330(acquired: Boolean) {
@@ -18952,7 +18959,7 @@ class Executor(
         val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)
         // V5.0.9087; 9114 — the buy's clock starts from its own sealed ticket (the final gate's allow), not the coin's first lane decision
         try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),
-            ticketAtMs9114 = clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId),   // V5.0.9127 — a resumed ticket from its resume
+            ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,
             stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId, ts.mint) } catch (_: Throwable) { "" }) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
@@ -19210,16 +19217,16 @@ class Executor(
             //    age: the clock counts from the latest clearance (the resume, TicketRetry8327.clearedAt9127, else the seal) and a
             //    buy past 5 s is counted, not refused; the signing door's own checks against the decision price
             //    (EntryContinuity8418, EntryEconomics8329, TradePlan7739.preBroadcastStageRefusal8850) still refuse a moved price.
-            //    (kept in clearanceAtMs9127 / notePastBudget9127: liveBuy sits at ART's verifier limits, see 7257)
-            notePastBudget9127(nowLease, clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId), execCtx.createdAtMs)
-            // V5.0.4151 / 4165 — the call's own execution context older than 15 s is cancelled and rescored (restored as it
-            //    stood before 9115: the context a caller passed, not the ticket's first seal)
-            val contextAgeMs9127 = nowLease - execCtx.createdAtMs
-            if (contextAgeMs9127 > 15_000L) {
+            //    (kept in staleContext9127: liveBuy sits at ART's verifier limits, 7257 — this block keeps 9126's exact shape)
+            val decisionAgeMs = nowLease - (sealedIntent7835?.createdAt?.takeIf { it in 1L..nowLease } ?: execCtx.createdAtMs)
+            if (staleContext9127(nowLease, sealedIntent7835?.createdAt ?: 0L, execCtx.createdAtMs, attemptId)) {
+                try { PipelineHealthCollector.labelInc("BUY_CONTEXT_OLDER_THAN_15S_RESCORED_9127") } catch (_: Throwable) {}
+                // the stale ticket is released (nothing was bought), so the coin's next final-gate allow seals a fresh one
+                sealedIntent7835?.let { si -> try { ExecutableOpenGate.releaseFailedBuy8475(si.attemptId, ts.mint, "CONTEXT_OLDER_THAN_15S_9127") } catch (_: Throwable) {} }
                 try { PipelineHealthCollector.labelInc("BUY_DECISION_EXPIRED_RESCORE") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("BUY_STALE_LEASE_CANCELLED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("BUY_TIMEOUT_NOT_STRATEGY_FAILURE") } catch (_: Throwable) {}
-                liveBuyDeferred(ts, sol, "BUY_DECISION_EXPIRED_RESCORE", "ageMs=$contextAgeMs9127 lane=$layerTag attempt=${execCtx.attemptId}")
+                liveBuyDeferred(ts, sol, "BUY_DECISION_EXPIRED_RESCORE", "ageMs=$decisionAgeMs lane=$layerTag attempt=${execCtx.attemptId}")
                 return false
             }
             val routeProofAtMs = maxOf(ts.tokenMap.updatedAtMs, ts.lastPriceUpdate)
@@ -21135,21 +21142,16 @@ class Executor(
                 } catch (_: Throwable) {}
             }
             // V5.0.8329 — the curve mark against the decision price before the PumpPortal send (this route has no quote): a consumed edge is not bought.
-            // V5.0.9127 — a mark older than the ticket's is not a reason to END the buy: it only means this unquoted route has
-            //    nothing current to compare. Since 9117 every pump coin goes this route first (before, a curve buy went Jupiter
-            //    first whenever Jupiter quoted it), so the terminal stop here ended buys the quoted route used to take. Now a
-            //    stale mark sends the buy to the quoted route (which judges its own fresh quote, jupiterQuoteRefusal8329); a price
-            //    that has moved too far is still terminal, as before.
-            val pumpMark9127 = if (pumpBuyPlan != null) pumpMarkVerdict9127(ts, sealedIntent7835, pumpBuyPlan.solAmount) else null
-            if (pumpMark9127 != null && pumpMark9127 != PUMP_MARK_QUOTED_ROUTE_9127) { buyTerminalFail(pumpMark9127); return false }
-            val pumpMarkStale9127 = pumpMark9127 != null
+            // V5.0.9127 — a mark older than the ticket's no longer ENDS the buy: pumpMarkTerminal9127 answers null for it and
+            //    tryPumpPortalBuy then hands the ticket to the quoted route (a moved price is still terminal, as before).
+            if (pumpBuyPlan != null) pumpMarkTerminal9127(ts, sealedIntent7835, pumpBuyPlan.solAmount)?.let { buyTerminalFail(it); return false }
             // V5.0.8397 — evidence reads do not spend an exception. Reserve the sealed attempt
             // before any route (including preparation's direct Raydium path) can submit it.
             com.lifecyclebot.engine.truth.EvidenceHold8336.reserveEntry8397(ts, sealedIntent7835)?.let {
                 buyTerminalFail(it)
                 return false
             }
-            val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy(
+            val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null) null else tryPumpPortalBuy(
                 ts = ts,
                 wallet = wallet,
                 solAmount = pumpBuyPlan.solAmount,
@@ -21169,7 +21171,7 @@ class Executor(
             // (TX fees), tokens never arrive. Now we escalate 200→350→500 bps just
             // like liveSell does, so memes actually fill instead of phantoming.
             val buyBaseSlippage = c.slippageBps.coerceAtLeast(200)
-            pumpNotTried9031.set(pumpBuyPlan == null || pumpMarkStale9127)   // V5.0.9031 — read once by the Jupiter leg's no-quote branch
+            pumpNotTried9031.set(pumpBuyPlan == null)   // V5.0.9031 — read once by the Jupiter leg's no-quote branch
             val prepared8090 = if (pumpFirstResult == null) {
                 prepareJupiterBuy8090(ts, wallet, sol, effectiveSol, tradeKey, c, ::buyTerminalFail, sealedIntent7835, submission8397)
                     ?: return false
@@ -32702,6 +32704,7 @@ class Executor(
     ): Pair<String, Double>? {
         var submittedSig8397: String? = null
         var localSent9127 = false   // V5.0.9127 — a local build was sent: its chain outcome reaches PumpLocalProof9117
+        if (pumpMarkStale9127.remove(ts.mint)) return null   // V5.0.9127 — a stale pump mark: the quoted route takes the ticket
         return try {
             // The local API returns a transaction without an AMM quote/pool identity. Use its
             // explicit curve selector only with actual fresh curve-account evidence. Ordinary
@@ -33131,7 +33134,6 @@ class Executor(
         }
     }
 }
-private const val PUMP_MARK_QUOTED_ROUTE_9127 = "PUMP_MARK_QUOTED_ROUTE_9127"
 private fun Double.fmtSol(): String = when {
     !this.isFinite() -> "0.000000"
     kotlin.math.abs(this) >= 1.0 -> "%.4f".format(this)
