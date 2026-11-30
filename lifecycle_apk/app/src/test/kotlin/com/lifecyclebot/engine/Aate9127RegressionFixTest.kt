@@ -71,6 +71,21 @@ class Aate9127RegressionFixTest {
         assertTrue(ex.contains("if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy("))
     }
 
+    @Test fun aTicketSealedWithoutAMarkIsMeasuredAgainstThePriceItsDecisionSaw() {
+        val e = com.lifecyclebot.engine.truth.EntryEconomics8329
+        val now = 1_800_000_000_000L
+        assertEquals("the seal's own price when there is no mark and no admission price", 0.002 to now - 4_000L,
+            e.decisionRef9019(0.0, 0L, null, now, 0.002 to now - 4_000L))
+        assertEquals("a mark still wins", 0.003 to now - 1_000L, e.decisionRef9019(0.003, now - 1_000L, null, now, 0.002 to now - 4_000L))
+        assertEquals("the admission price still wins over the seal", 0.001 to now - 9_000L,
+            e.decisionRef9019(0.0, 0L, 0.001 to now - 9_000L, now, 0.002 to now - 4_000L))
+        assertEquals(null, e.decisionRef9019(0.0, 0L, null, now, 0.0 to 0L))
+        assertEquals("a ticket with a mark takes no seal price", 0L, e.sealRef9127("any9127", hasMark = true).atMs)
+        val g = src("engine/ExecutableOpenGate.kt")
+        assertTrue(g.contains("val seal9127 = com.lifecyclebot.engine.truth.EntryEconomics8329.sealRef9127(mint, entryMark7096 != null)"))
+        assertTrue(g.contains("sealPriceUsd9127 = seal9127.priceUsd, sealPriceAtMs9127 = seal9127.atMs,"))
+    }
+
     @Test fun exitsKeepTheirBudgetAndLocalCurveBuysSkipTheProbe() {
         assertTrue(src("network/JupiterApi.kt").contains("deadlineMs = left9116 ?: QuoteHedge9116.DEADLINE_MS_9116,"))
         val ex = src("engine/Executor.kt")

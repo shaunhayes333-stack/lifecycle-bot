@@ -265,7 +265,8 @@ object EntryEconomics8329 {
         val book = chase8329.computeIfAbsent(lane) { ChaseBook8329() }
         // V5.0.9019 — the decision's own price reference: the ticket's mark, else (a ticket may be sealed without one, 7096)
         // the price its admission read; a stamp seen after this clock was read is fresh, never "stale" (PriceAge8549).
-        val ref9019 = decisionRef9019(intent.executableMarkPriceUsd6613, intent.executableMarkTimestampMs6613, boundAdmissionPrice9067(intent), nowMs)
+        val ref9019 = decisionRef9019(intent.executableMarkPriceUsd6613, intent.executableMarkTimestampMs6613, boundAdmissionPrice9067(intent), nowMs,
+            (intent.sealPriceUsd9127 to intent.sealPriceAtMs9127).takeIf { intent.sealPriceAtMs9127 > 0L })   // V5.0.9127
         val decisionPx = ref9019?.first ?: intent.executableMarkPriceUsd6613
         val observedAt = ref9019?.second ?: intent.executableMarkTimestampMs6613
         if (ref9019 != null && !(intent.executableMarkPriceUsd6613 > 0.0 && intent.executableMarkTimestampMs6613 > 0L)) admissionPriceUsed9019.incrementAndGet()
@@ -363,12 +364,38 @@ object EntryEconomics8329 {
      * ticket sealed without a mark takes the price its admission read ([admission]); none when neither exists. A stamp
      * seen after [nowMs] was read counts as observed now.
      */
-    internal fun decisionRef9019(markPx: Double, markAtMs: Long, admission: Pair<Double, Long>?, nowMs: Long): Pair<Double, Long>? {
+    internal fun decisionRef9019(markPx: Double, markAtMs: Long, admission: Pair<Double, Long>?, nowMs: Long,
+                                 seal9127: Pair<Double, Long>? = null): Pair<Double, Long>? {
         fun at(t: Long) = if (t > nowMs && t - nowMs <= PriceAge8549.AHEAD_MAX_MS_9019) nowMs else t
         if (markPx.isFinite() && markPx > 0.0 && markAtMs > 0L) return markPx to at(markAtMs)
         if (admission != null && admission.first.isFinite() && admission.first > 0.0 && admission.second > 0L)
             return admission.first to at(admission.second)
+        // V5.0.9127 — neither: the coin's own price the decision saw when its ticket was sealed (sealRef9127)
+        if (seal9127 != null && seal9127.first.isFinite() && seal9127.first > 0.0 && seal9127.second > 0L)
+            return seal9127.first to at(seal9127.second)
         return null
+    }
+
+    /** V5.0.9127 — the coin's own price at a ticket's seal ([priceUsd] 0 when not taken). */
+    internal class SealRef9127(val priceUsd: Double, val atMs: Long)
+
+    internal const val SEAL_PRICE_MAX_AGE_MS_9127 = 60_000L
+
+    /**
+     * V5.0.9127 §A_TICKET_WITHOUT_A_MARK_KEEPS_THE_PRICE_ITS_DECISION_SAW — 30 Nov 21:49 report (5.0.9126, 8.5 min): 5 tickets,
+     * 0 bought; 2 of them (SHITCOIN, EXPRESS) ended BUY_TERMINAL_ENTRY_CHASE_DECISION_STALE with decisionStale9019
+     * NO_DECISION_PRICE=2: sealed without a registry mark (CanonicalPriceMarkRegistry6522 had none) and with no chain-ranked
+     * admission price, so the send had nothing to measure the move against and ended the ticket. The final gate decided on
+     * the coin's own price; when no mark is sealed, that price (its own observed time, at most [SEAL_PRICE_MAX_AGE_MS_9127]
+     * old at the seal) is kept on the ticket and is the reference the send measures the move against — the move rule itself
+     * is unchanged. A ticket with a mark is sealed exactly as before.
+     */
+    internal fun sealRef9127(mint: String, hasMark: Boolean, nowMs: Long = System.currentTimeMillis()): SealRef9127 {
+        if (hasMark) return SealRef9127(0.0, 0L)
+        val ts = try { com.lifecyclebot.engine.HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null } ?: return SealRef9127(0.0, 0L)
+        val px = ts.lastPrice; val at = ts.lastPriceUpdate
+        return if (px.isFinite() && px > 0.0 && at > 0L && nowMs - at in 0L..SEAL_PRICE_MAX_AGE_MS_9127) SealRef9127(px, at)
+            else SealRef9127(0.0, 0L)
     }
 
     /** Pure: why a send is refused as a stale decision, or null when it is not: the one refusal had four causes and no name. */
