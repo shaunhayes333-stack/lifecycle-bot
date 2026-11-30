@@ -5419,3 +5419,21 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - `SellProof9115`: the final sign's sell-back proof (`BuyRouteSafety8522.requireSellable8736`) is quoted the moment the buy
   quote is known and runs while the transaction is built and simulated; the final sign takes it when fresh (8 s) and within
   10 % of the final token amount (scaled to it), else quotes as before. The 50 % round-trip rule is unchanged.
+
+## §258 — V5.0.9116: trade quotes are hedged across Jupiter v6 and Ultra; the buy wallet mutex ends at confirmation
+- 17:08 capture: jupiterLatency8489 n=12 fail=8 medianOkMs=386; QUOTE_TRY->QUOTE_OK avg 1427 ms / max 3320 ms. A trade quote
+  (liveBuy and every exit run it inside `ExitHttpScope7314`) asked v6 (with its own GET retry), then the Ultra binding order
+  twice, one after another, each hop on a 4.5 s call clock.
+- `QuoteHedge9116.race9116`: v6 first; the Ultra binding order beside it once v6 failed or is `HEDGE_AFTER_MS_9116` (800 ms,
+  about twice the good-quote median) old; the first good answer is used; the whole quote is bounded at `DEADLINE_MS_9116`
+  (3 s) or the exit's remaining `ExitQuoteBudget7863` budget (`leftMs9116`), whichever is shorter. Each worker carries the
+  caller's execution scope and exit budget. Labels `BUY|EXIT_QUOTE_HEDGE_{V6,ULTRA}_WON_9116`; counters `quoteHedge9116{...}`
+  on the brief's exec5s9115 line. Observation quotes (`observationOnly7397`) keep their own path.
+- `MEME_LIVE_BUY_MUTEX` (one wallet spend at a time) was held from the wallet-spend boundary to the end of `liveBuy`,
+  including the token-arrival poll (CONFIRMED->VERIFY_POLL avg 2.1 s, VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so every other
+  cleared buy in that window was deferred (MUTEX_BUSY_DEFERRED) and resumed later on an older ticket. It is now released the
+  moment the buy's transaction is confirmed (Jupiter send and the PumpPortal / Raydium direct fill); the `finally` release
+  still covers every other exit (it releases only when still held).
+- Route choice is unchanged: Jupiter first for a curve coin Jupiter quotes (8369: landed 18/18 vs PumpPortal 3/17), PumpPortal
+  first when Jupiter is slow / degraded or has no route; Helius Sender -> Jito -> RPC remains the send order for built
+  transactions. DexScreener is a market-data source and has no trade endpoint.

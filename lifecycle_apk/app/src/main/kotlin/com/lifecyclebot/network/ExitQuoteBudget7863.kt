@@ -19,6 +19,14 @@ internal object ExitQuoteBudget7863 {
         if (left <= 0L) throw java.net.SocketTimeoutException("Exit quote budget exhausted")
         return left.coerceAtMost(HOP_CAP_MS)
     }
+    /** V5.0.9116 — the whole budget left on this thread (not hop-capped), so a hedged quote can carry it to its workers. */
+    fun leftMs9116(nowNanos: Long = System.nanoTime()): Long? {
+        val end = deadline.get() ?: return null
+        val left = (end - nowNanos) / 1_000_000L
+        if (left <= 0L) throw java.net.SocketTimeoutException("Exit quote budget exhausted")
+        return left
+    }
+
     /**
      * Scope for imperative callers with early returns (the live sell quote ladder).
      * Nested callers may shorten, never restart or extend, the current thread's deadline.

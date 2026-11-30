@@ -294,6 +294,30 @@ class JupiterApi(
         require(amountRaw > 0L) { "amountRaw must be > 0" }
         require(taker.isNotBlank()) { "taker blank" }
 
+        // V5.0.9116 — a trade quote (buy or exit) is hedged (QuoteHedge9116): v6 first — the order both already had in the
+        //    execution scope (liveBuy and every exit run here inside ExitHttpScope7314) — and the Ultra binding order beside it
+        //    once v6 failed or is 800 ms old; the first good answer is used and the whole quote is bounded at 3 s (or the
+        //    exit's remaining quote budget, if shorter). It was v6 with its own retry, then Ultra twice, one after another.
+        //    Each worker carries this thread's execution scope and exit budget.
+        if (!observationOnly7397) {
+            val scoped9116 = ExitHttpScope7314.active()
+            val left9116 = ExitQuoteBudget7863.leftMs9116()
+            fun <T> carried9116(f: () -> T): T {
+                val budget = left9116?.let { ExitQuoteBudget7863.begin(budgetMs = it.coerceIn(1L, 60_000L)) }
+                try { return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }
+            }
+            val won = QuoteHedge9116.race9116(
+                primary = { carried9116 { getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps) } },
+                secondary = { carried9116 { getUltraOrder(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, taker = taker) } },
+                deadlineMs = minOf(QuoteHedge9116.DEADLINE_MS_9116, left9116 ?: Long.MAX_VALUE),
+            )
+            try {
+                com.lifecyclebot.engine.PipelineHealthCollector.labelInc((if (left9116 != null) "EXIT" else "BUY") +
+                    (if (won.secondary) "_QUOTE_HEDGE_ULTRA_WON_9116" else "_QUOTE_HEDGE_V6_WON_9116"))
+            } catch (_: Throwable) {}
+            return won.value
+        }
+
         // V5.0.7314 — EXITS GO v6 + HELIUS SENDER FIRST. A v6 swap is built by
         // our own builder with the CU price + Helius tip envelope, so the sell
         // is broadcast Helius Sender first (then Jito / RPC). Ultra orders are

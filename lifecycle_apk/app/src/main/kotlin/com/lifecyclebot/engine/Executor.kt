@@ -21136,6 +21136,10 @@ class Executor(
                 sig = directFill7325.first
                 broadcastSig7733 = sig
                 qty = directFill7325.second
+                // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
+                //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
+                //    VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so the next cleared buy is not deferred behind them.
+                releaseBuyMutex8330(liveBuyMutexAcquired); liveBuyMutexAcquired = false
                 buyPhase("TX_SIGNED")
                 try { ForensicLogger.lifecycle("BUY_TX_SUBMITTED", "attemptId=${execCtx.attemptId} mint=${ts.mint.take(10)} symbol=${ts.symbol} route=$directVenue7325 sig=${sig.take(16)}") } catch (_: Throwable) {}
                 liveStage("TX_SUBMITTED", "route=$directVenue7325 signature=${sig.take(16)}")
@@ -21183,6 +21187,10 @@ class Executor(
                 liveStage("TX_SUBMIT_START", "route=${q.router}")
                 sig = buySend8085(wallet, ts, tx, useJito, jitoTip, ultraReqId, c, submission8397)
                 broadcastSig7733 = sig
+                // V5.0.9116 — the wallet spend is confirmed on chain: the one-buy-at-a-time wallet mutex is released NOW, not
+                //    after this buy's token-arrival poll, journal and book work (17:08: CONFIRMED->VERIFY_POLL avg 2.1 s,
+                //    VERIFY_POLL->VERIFIED_LANDED avg 3.7 s), so the next cleared buy is not deferred behind them.
+                releaseBuyMutex8330(liveBuyMutexAcquired); liveBuyMutexAcquired = false
                 buyPhase("TX_SIGNED")
                 try { ForensicLogger.lifecycle("BUY_TX_SUBMITTED", "attemptId=${execCtx.attemptId} mint=${ts.mint.take(10)} symbol=${ts.symbol} route=${q.router} sig=${sig.take(16)}") } catch (_: Throwable) {}
                 liveStage("TX_SUBMITTED", "route=${q.router} signature=${sig.take(16)}")
