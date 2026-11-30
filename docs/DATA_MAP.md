@@ -5671,3 +5671,25 @@ aren't capturing thats already streamed". The interval pings already exist (hori
   logsSubscribe frames (MET_DLMM 1,115, MET_DAMM_V2 888, MET_DBC 212 heard) carry no price; reading them needs the
   transaction. The pool-state read above prices the same coins without it.
 - Not covered: Raydium LaunchLab curve price (its curve type lives in the global config; not decoded yet).
+
+## §273 — V5.0.9131: the two measured loss cells of the 1 Dec session
+Owner, 1 Dec 02:39: "focus on actual trade performance because its losing money". Journal 1 Dec 01:24-02:31 (5.0.9128,
+Brisbane): 14 buys, 12 closed (one more at shutdown), 2 wins, realised -0.0826 SOL.
+- Crack (Btp94b4R, pump.fun, about 7 min old, liquidity $13.7k, EXPRESS): fill 02:25:43, -96.5 % 33 s later,
+  DEEP_CATASTROPHE_NET -97.6 % = -0.0427 SOL, 52 % of the session. Research rows 28 Nov-1 Dec (1 h, one per coin per 15 min,
+  LOSTMARK excluded): pump.fun coins 1-30 min old at >= $8.7k n=160, median -35.4 %, 43 % fell 80 %+ in the hour, median
+  negative every day; admitted n=49 -43.6 +- 8.6 % (-43.0 +- 8.5 % under a -10 % stop that fills at the low on an 80 % gap).
+  Off pump.fun the same cell is the paying one (n=398, +15.7 +- 3.4 %); pump.fun coins under 1 min or under $8.7k are not
+  separated from zero by the data. `PreTradeHardGate.youngPumpGraduate9131` refuses this cell live (YOUNG_PUMP_GRADUATE_9131).
+- fuck, MUTTS, INFINITE (-0.0115 SOL together): each refused minutes earlier because its entry had run past its edge
+  (ENTRY_CHASE_CONSUMED_8329 x3; PRE_BROADCAST_IMPACT_BEYOND_SEALED_BUDGET_8153; PRE_BROADCAST_NET_EV_NONPOSITIVE_8153),
+  then bought higher by a later ticket (+11.65 %, +7.17 % over the first decision; INFINITE by another lane 4 s later).
+  The lease backoff binds only the lane that failed, and a new ticket re-decides from scratch. `RefusalAnchor9131` keeps
+  the lowest price a coin was refused at (ExecutionAttemptLease.terminalFail); for 10 min a live buy of that coin by any
+  lane must be below it (PRICE_NOT_BELOW_REFUSED_ENTRY_9131). Brief: `refusalAnchor9131{noted refused open}`.
+- Not changed, because the data does not support it: DUMPING / PEAK_EXHAUSTION / FRESH_LAUNCH / chg5m >= 50 % / pump curve
+  coins under $8.7k. Held to the hour they lose (medians -13 % to -35 %), but under a -10 % stop their mean is positive
+  (fat right tail; 24 % reach +25 %), so a refusal there is not earned.
+- Corrected reading of the "150 s stall": ExecTrace9087 collapses repeated stage labels, so LIVE_BUY_ENTRY+13.1s
+  TOKEN_MAP_START+162.9s (MUTTS) is ~150 s of re-attempts ending at the lease backoff after the 01:33:34 refusal, then a
+  new ticket; not a block inside liveBuy.

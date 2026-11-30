@@ -227,6 +227,11 @@ object ExecutionAttemptLease {
             return
         }
         if (side.equals("BUY", true)) { count8702(buyFails8702, reason); noteBuyTerminal8726(n, mint, symbol, processor, reason) }
+        // V5.0.9131 — a chase / pre-broadcast economics refusal keeps the price it was refused at (RefusalAnchor9131)
+        if (side.equals("BUY", true)) try {
+            com.lifecyclebot.engine.truth.RefusalAnchor9131.note9131(mint, reason,
+                com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastPrice ?: Double.NaN, n)
+        } catch (_: Throwable) {}
         // V5.0.9041 §MISSING_DATA_IS_NOT_A_FAILED_COIN — 9039 (27 Nov 02:51): six DEFERRED_DATA_SAFETY_PROOF_8270 and four
         // DEFERRED_DATA_TOKEN_MAP_8080 endings set this backoff (failures 4, 296 s left on 2mp24h), and the backoff then ended
         // 30 later sealed tickets on the same coins (backoffEndedTicketAfter8702: 18 + 12) — of 27 SHITCOIN and 7 EXPRESS
