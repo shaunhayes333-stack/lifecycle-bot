@@ -40,7 +40,9 @@ class Aate9074WiringAuditTest {
         } finally { r.resetForTest9074() }
         val t = src("engine/TokenSafetyChecker.kt")
         assertTrue(t.contains("if (RugcheckScore8399.backingOff9074(startedAt7819)) return null"))
-        assertTrue(t.contains("if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis(), requestStartedMs)) return null"))
+        // superseded by V5.0.9111 — a run of server failures asks the summary instead of returning nothing
+        assertTrue(t.contains("if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis(), requestStartedMs))"))
+        assertTrue(t.contains("return if (RugcheckScore8399.serverFailure9111(code8471)) fetchRugcheckSummary9111(mint) else null"))
     }
 
     @Test fun theFireWindowHoldsAtTheFinalGateButNotInADangerStage() {

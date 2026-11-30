@@ -1260,6 +1260,8 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         if (RugcheckScore8399.notIndexedRecently8471(mint, startedAt7819)) return null
         // V5.0.9074 — no call while a rate limit's back-off stands (RugcheckScore8399.backingOff9074)
         if (RugcheckScore8399.backingOff9074(startedAt7819)) return null
+        // V5.0.9111 — the full report is failing on the server: its summary carries the score and findings the door reads
+        if (RugcheckScore8399.reportDown9111(startedAt7819)) return fetchRugcheckSummary9111(mint)
 
         repeat(maxRetries) { attempt ->
             if (attempt > 0 && rugcheckBudgetSpent7819(startedAt7819)) {
@@ -1273,7 +1275,9 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 val parsed9074 = code8471 in 200..299 && raw8471 != null &&
                     (raw8471.contains("\"score\"") || raw8471.contains("\"score_normalised\""))
                 // V5.0.9074 — every answer counted by outcome; a 429 is not retried inside this check
-                if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis(), requestStartedMs)) return null
+                // V5.0.9111 — nor a run of server failures: the summary is asked once instead
+                if (RugcheckScore8399.noteCall9074(code8471, parsed9074, System.currentTimeMillis(), requestStartedMs))
+                    return if (RugcheckScore8399.serverFailure9111(code8471)) fetchRugcheckSummary9111(mint) else null
                 if (RugcheckScore8399.notIndexed8471(code8471, raw8471)) {
                     RugcheckScore8399.noteNotIndexed8471(mint, System.currentTimeMillis())
                     return null
@@ -1308,6 +1312,23 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
 
         ErrorLogger.warn(TAG, "Rugcheck exhausted $maxRetries retries for ${mint.take(12)}")
         return null
+    }
+
+    /**
+     * V5.0.9111 — RugCheck's summary of [mint] (score, normalised score, risk list, LP lock share), asked once when the full
+     * report is failing on the server. Null when it is backed off, fails or carries no score. The door reads it exactly as
+     * it reads a full report: RugcheckScore8399.reportSafety8418 and LiquidityOwnership8522.parse use the same fields, and
+     * a report without holders or markets leaves those proofs to their own chain reads.
+     */
+    private fun fetchRugcheckSummary9111(mint: String): JSONObject? {
+        val now = System.currentTimeMillis()
+        if (RugcheckScore8399.summaryDown9111(now)) return null
+        val (code, raw) = getWithCode8471("https://api.rugcheck.xyz/v1/tokens/$mint/report/summary")
+        val parsed = code in 200..299 && raw != null && (raw.contains("\"score\"") || raw.contains("\"score_normalised\""))
+        RugcheckScore8399.noteSummary9111(code, parsed, System.currentTimeMillis())
+        if (RugcheckScore8399.notIndexed8471(code, raw)) { RugcheckScore8399.noteNotIndexed8471(mint, System.currentTimeMillis()); return null }
+        if (!parsed) return null
+        return try { JSONObject(raw!!).takeIf { it.has("score") || it.has("score_normalised") } } catch (_: Throwable) { null }
     }
 
     private fun checkMintFreezeViaRpc(mint: String): Pair<Boolean?, Boolean?> {

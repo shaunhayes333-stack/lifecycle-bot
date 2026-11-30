@@ -202,6 +202,50 @@ object RugcheckScore8399 {
     internal fun backoffMs9074(streak: Int): Long =
         if (streak <= 0) 0L else minOf(BACKOFF_MAX_MS_9074, BACKOFF_BASE_MS_9074 shl minOf(streak - 1, 10))
 
+    // ── V5.0.9111 §A_FAILING_PROVIDER_IS_NOT_ASKED_170_TIMES_A_MINUTE — owner, 30 Nov 13:02: "the pump tokens paired with
+    //    another token like groktimus continue to run while we ignore them completely". The 30 Nov 12:52 report (5.0.9110,
+    //    94 min): rugcheckCalls9074{5XX=15980,TRANSPORT=145}, reports=0 — RugCheck's full report has answered 5XX on every
+    //    call since 29 Nov afternoon (29 Nov 12:18, 5.0.9068: 2,565 reports; 15:03, 5.0.9073: 0). Only a 429 backed off, so
+    //    each safety pass sent the report request up to three times with 500 ms sleeps inside the decision worker, about 170
+    //    a minute, for nothing; every live buy waited on RUGCHECK_PENDING_OR_UNKNOWN until the chain substitute
+    //    (PreTradeHardGate.chainProvenRugcheckSubstitute8471) could stand in, and the run's buys were sent 17 to 46 minutes
+    //    after their decisions. Now: [SERVER_STREAK_9111] consecutive server failures (5XX / no answer) start a back-off of
+    //    their own (30 s doubling to 10 min) and are not retried inside a check; while the full report fails, RugCheck's
+    //    summary endpoint is asked once instead (the same score, normalised score and risk list the door reads) under its
+    //    own outcome count and back-off. Nothing about what the door requires changes. ──
+    internal const val SERVER_STREAK_9111 = 10
+    internal const val SERVER_BACKOFF_BASE_MS_9111 = 30_000L
+    internal const val SERVER_BACKOFF_MAX_MS_9111 = 10L * 60_000L
+    @Volatile private var serverStreak9111 = 0
+    @Volatile private var serverBackoffUntilMs9111 = 0L
+    private val summaryOutcomes9111 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    @Volatile private var summaryStreak9111 = 0
+    @Volatile private var summaryBackoffUntilMs9111 = 0L
+
+    /** Pure: the server-failure back-off after [streak] consecutive failures (none under [SERVER_STREAK_9111]). */
+    internal fun serverBackoffMs9111(streak: Int): Long =
+        if (streak < SERVER_STREAK_9111) 0L
+        else minOf(SERVER_BACKOFF_MAX_MS_9111, SERVER_BACKOFF_BASE_MS_9111 shl minOf(streak - SERVER_STREAK_9111, 10))
+
+    /** Pure: is this answer a server failure (5XX, or no HTTP answer at all)? */
+    internal fun serverFailure9111(code: Int): Boolean = code == -1 || code in 500..599
+
+    /** TokenSafetyChecker.fetchRugcheck: true while the full report's server failures stand it down (the summary is asked). */
+    fun reportDown9111(nowMs: Long): Boolean = nowMs < serverBackoffUntilMs9111
+
+    /** TokenSafetyChecker.fetchRugcheck: true while the summary endpoint's own server failures stand it down. */
+    fun summaryDown9111(nowMs: Long): Boolean = nowMs < summaryBackoffUntilMs9111
+
+    /** One answer of the summary endpoint, counted by outcome; a run of server failures backs it off. */
+    @Synchronized fun noteSummary9111(code: Int, reportParsed: Boolean, nowMs: Long) {
+        summaryOutcomes9111.computeIfAbsent(bucket9074(code, reportParsed)) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+        if (serverFailure9111(code) || code == 429) {
+            summaryStreak9111 += 1
+            val wait = if (code == 429) backoffMs9074(1) else serverBackoffMs9111(summaryStreak9111)
+            if (wait > 0L) summaryBackoffUntilMs9111 = nowMs + wait
+        } else summaryStreak9111 = 0
+    }
+
     /** TokenSafetyChecker.fetchRugcheck: true while a rate limit's back-off stands (no call is sent; counted). */
     fun backingOff9074(nowMs: Long): Boolean {
         val on = nowMs < backoffUntilMs9074
@@ -223,7 +267,13 @@ object RugcheckScore8399 {
             backoffUntilMs9074 = nowMs + backoffMs9074(limitedStreak9074)
             return true
         }
-        if (b == "OK" || b == "OK_NO_REPORT" || code == 400 || code == 404) limitedStreak9074 = 0
+        if (b == "OK" || b == "OK_NO_REPORT" || code == 400 || code == 404) { limitedStreak9074 = 0; serverStreak9111 = 0 }
+        // V5.0.9111 — a run of server failures stands the full report down (the summary is asked meanwhile)
+        if (serverFailure9111(code)) {
+            serverStreak9111 += 1
+            val wait = serverBackoffMs9111(serverStreak9111)
+            if (wait > 0L) { serverBackoffUntilMs9111 = nowMs + wait; return true }
+        }
         return false
     }
 
@@ -233,12 +283,17 @@ object RugcheckScore8399 {
     /** Pure: RugCheck is silent — 10+ calls this run and not one report. */
     internal fun silent9074(outcomes: Map<String, Long>): Boolean = outcomes.values.sum() >= 10L && (outcomes["OK"] ?: 0L) == 0L
 
-    internal fun resetForTest9074() { outcomes9074.clear(); limitedStreak9074 = 0; backoffUntilMs9074 = 0L; skipped9074.set(0L); last9074 = ""; lastAtMs9074 = 0L }
+    internal fun resetForTest9074() {
+        outcomes9074.clear(); limitedStreak9074 = 0; backoffUntilMs9074 = 0L; skipped9074.set(0L); last9074 = ""; lastAtMs9074 = 0L
+        serverStreak9111 = 0; serverBackoffUntilMs9111 = 0L; summaryOutcomes9111.clear(); summaryStreak9111 = 0; summaryBackoffUntilMs9111 = 0L
+    }
 
     fun callsLine9074(nowMs: Long): String {
         val o = outcomes9074.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val wait = (backoffUntilMs9074 - nowMs).coerceAtLeast(0L) / 1000
         return "rugcheckCalls9074{$o} last=${last9074.ifBlank { "-" }}${if (lastAtMs9074 > 0L) "@${(nowMs - lastAtMs9074) / 1000}sAgo" else ""} " +
-            "backoffS=$wait skippedInBackoff=${skipped9074.get()}"
+            "backoffS=$wait skippedInBackoff=${skipped9074.get()} serverBackoffS=${(serverBackoffUntilMs9111 - nowMs).coerceAtLeast(0L) / 1000} " +
+            "summary9111{${summaryOutcomes9111.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }} " +
+            "backoffS=${(summaryBackoffUntilMs9111 - nowMs).coerceAtLeast(0L) / 1000}}"
     }
 }

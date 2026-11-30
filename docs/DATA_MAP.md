@@ -5345,3 +5345,20 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Still shared across markets: the Cortex voter grades and the lanes' own scoring; their per-market results show in the
   lane grade (`mkt:` per lane) and the forward-label cohorts (ORIGIN8701_PUMP_PAIRED_*).
 
+## §253 — V5.0.9111: a failing RugCheck report is backed off and its summary is asked instead
+- 30 Nov 12:52 report (5.0.9110, 94 min): rugcheckCalls9074{5XX=15980,TRANSPORT=145}, rugcheck8471 reports=0. RugCheck's
+  full report (`/v1/tokens/{mint}/report`) has answered 5XX on every call since 29 Nov afternoon (29 Nov 12:18, 5.0.9068:
+  2,565 reports; 29 Nov 15:03, 5.0.9073: 0); no client change between those builds touches RugCheck. Only a 429 backed off,
+  so each safety pass sent the request up to three times with 500 ms sleeps inside the decision worker (~170 a minute).
+  The run: evidence coins 3,708 -> admitted 220 -> final gate 100 -> ticket 68 -> bought 2; buy door waits
+  RUGCHECK_PENDING_OR_UNKNOWN 6,044; buys sent 17-46 minutes after their decisions.
+- `RugcheckScore8399`: 10 consecutive server failures (5XX or no answer, `serverFailure9111`) back the full report off
+  (`serverBackoffMs9111`: 30 s doubling to 10 min, `reportDown9111`) and stop the in-check retries; a good answer (or a
+  400 / 404) clears the run. The 429 back-off (9074) is unchanged.
+- `TokenSafetyChecker.fetchRugcheckSummary9111`: while the report is down, or on the failure that stands it down,
+  `/v1/tokens/{mint}/report/summary` is asked once (score, score_normalised, risks, lpLockedPct — the fields
+  RugcheckScore8399.reportSafety8418 and LiquidityOwnership8522.parse read; holders and markets stay with their own chain
+  reads). Its outcomes and back-off are counted apart (`summary9111{..}` on the rugcheckCalls9074 line).
+- What the buy door requires is unchanged: RugCheck stays a critical proof, and the chain substitute (8471) still needs
+  mint revoked, a fresh holder read under the limit, an executable exit and a proven LP.
+
