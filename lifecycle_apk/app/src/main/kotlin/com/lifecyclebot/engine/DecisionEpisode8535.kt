@@ -59,6 +59,7 @@ object DecisionEpisode8535 {
 
     @Synchronized fun noteAdmission8535(lane: String, mint: String, version: Long, terminal: String, reason: String, setup: String?, trace: List<String>, nowMs: Long = System.currentTimeMillis(),
                                        evidence8876: String = "") {
+        try { com.lifecyclebot.engine.truth.PocketFunnel9125.admission9125(mint, terminal, reason) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         e.admission = "$terminal:$reason"
         if (evidence8876.isNotBlank()) e.evidence = evidence8876.take(32)
@@ -79,6 +80,7 @@ object DecisionEpisode8535 {
     }
 
     @Synchronized fun noteFdg8535(lane: String, mint: String, version: Long, allow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis()) {
+        try { com.lifecyclebot.engine.truth.PocketFunnel9125.fdg9125(mint, allow, reason) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         e.fdg = (if (allow) "ALLOW" else "BLOCK") + (reason?.takeIf { it.isNotBlank() }?.let { ":${it.take(48)}" } ?: "")
         reach8876(e, if (allow) "FDG_ALLOW" else "FDG_BLOCK", if (allow) null else reason)
@@ -86,6 +88,7 @@ object DecisionEpisode8535 {
     }
 
     @Synchronized fun noteStage8535(lane: String, mint: String, version: Long, stage: String, nowMs: Long = System.currentTimeMillis()) {
+        try { com.lifecyclebot.engine.truth.PocketFunnel9125.stage9125(mint, stage) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         if (!e.stages.split(',').contains(stage)) e.stages = if (e.stages.isBlank()) stage else e.stages + "," + stage
         if (stage in FUNNEL_STAGES_8876) reach8876(e, stage)

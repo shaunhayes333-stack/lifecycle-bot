@@ -1525,6 +1525,8 @@ object ForwardReturnLabeler7731 {
                 it.trajectoryVenueEpoch8851 = it.edge8537?.modelEpoch
                 it.pred8855 = it.edge8537?.pred ?: Double.NaN   // V5.0.8855 — kept after the label consumes the snapshot
                 it.v38877 = it.edge8537?.raw?.v3 ?: Double.NaN   // V5.0.8877 — for the hour's research row
+                // V5.0.9125 — a decision inside the measured winning pocket is followed through the funnel
+                try { it.edge8537?.let { e -> PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.v3, e.pred, nowMs) } } catch (_: Throwable) {}
                 it.age9002 = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
                 it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }
                 it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097) } catch (_: Throwable) { "" }

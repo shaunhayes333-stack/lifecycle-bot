@@ -390,8 +390,12 @@ object EpisodeTrace8395 {
      * the election). The 17:08 report's live buys read 96-813 s from the coin's first lane decision to the buy call; this
      * says which stage held them. "" when the ticket is not bound to an episode.
      */
-    internal fun stageClock9114(attemptId: String): String {
-        val ep = byAttempt[attemptId]?.let { episodes[it] } ?: return ""
+    internal fun stageClock9114(attemptId: String, mint9125: String = ""): String {
+        // V5.0.9125 — the 18:38 JENSEN buy printed no clock: its ticket was not bound to an episode (onTicket unbound). The
+        //    coin's latest LIVE episode is then the buy's (the newest election of that mint), not nothing.
+        val ep = byAttempt[attemptId]?.let { episodes[it] }
+            ?: mint9125.takeIf { it.isNotBlank() }?.let { m -> episodes.values.filter { it.mint == m && it.mode == "LIVE" }.maxByOrNull { it.electedAtMs } }
+            ?: return ""
         return stageClockOf9114(ep.electedAtMs, ep.snapshot())
     }
 

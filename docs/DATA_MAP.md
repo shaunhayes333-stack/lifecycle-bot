@@ -5560,3 +5560,12 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - `Executor.localPairedBuild9124` runs when PumpLocalTx9117 refuses LOCAL_PUMP_PAIRED_COIN_9117 and PumpRoute9118 cannot
   route the quote. Refused: unreadable quote-mint program, a buy over half of what the curve can take, a transaction over
   1,190 bytes before the Sender tip. Then our blockhash, Sender tip, proof gate, send, as every local pump build.
+
+## §267 — V5.0.9125: the winning pocket's funnel, and the buy stage clock for an unbound ticket
+- `PocketFunnel9125`: a decision observed by ForwardReturnLabeler7731 whose edge snapshot reads liq >= $8.7k, v3 >= 35 and
+  pred >= 2.1 (26-30 Nov: +25 % in 15 min for 41 % vs 8.8 % of all) marks the coin; DecisionEpisode8535's admission
+  (ADMIT -> admitted), final gate (allow -> fdgAllowed) and chain stages (TICKET -> ticket, EXEC / CLOSE -> executed) move
+  it along; the first refusal that held it is kept (`ADMISSION:<terminal>:<reason>` / `FDG:<reason head>`). Brief line
+  `pocket9125{seen -> admitted -> fdgAllowed -> ticket -> executed, stops{...}}` over the last 6 h. Measurement only.
+- `EpisodeTrace8395.stageClock9114(attemptId, mint)`: when the ticket is not bound to an episode (the 18:38 JENSEN buy's
+  clock was blank), the coin's newest LIVE episode is used.
