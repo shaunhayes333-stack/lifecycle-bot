@@ -5613,3 +5613,7 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   without a chain-ranked admission price). `EntryEconomics8329.sealRef9127`: such a ticket keeps the coin's own price at the
   seal (observed at most 60 s before), `ExecutionIntent.sealPriceUsd9127 / sealPriceAtMs9127`; `decisionRef9019` uses it
   after the mark and the admission price. The move rule is unchanged.
+- Helius pacing after a start: HeliusRateGate8191's buckets started at 8 / 2 requests a second and climbed one per quiet
+  20 s (rpc reached its 40/s ceiling ~11 min after every start). 30 Nov: provider429=0 in all three reports; refusedLocal
+  0.5 % at 94 min (5.0.9110) vs 8.3 % at 8.5 min (5.0.9126, rate 34/s), behind the proof reads the buy door waited on
+  (poolLock8895 rpcFailed 45/84, pumpFunLp9032 46/80). Both buckets now start at their ceiling; a real 429 still halves.

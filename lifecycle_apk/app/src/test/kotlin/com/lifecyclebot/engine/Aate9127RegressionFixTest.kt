@@ -86,6 +86,15 @@ class Aate9127RegressionFixTest {
         assertTrue(g.contains("sealPriceUsd9127 = seal9127.priceUsd, sealPriceAtMs9127 = seal9127.atMs,"))
     }
 
+    @Test fun theHeliusBucketsStartAtTheirCeilingAndStillHalveOnARealLimit() {
+        val g = src("network/HeliusRateGate8191.kt")
+        assertTrue(g.contains("val rpc8191 = Bucket8191(\"rpc\", initialRate = 40.0, minRate = 2.0, maxRate = 40.0)"))
+        assertTrue(g.contains("val enhanced8191 = Bucket8191(\"enhanced\", initialRate = 10.0, minRate = 1.0, maxRate = 10.0)"))
+        val b = com.lifecyclebot.network.HeliusRateGate8191.Bucket8191("t9127", initialRate = 40.0, minRate = 2.0, maxRate = 40.0)
+        b.onRateLimited8191(1_000_000L, null)
+        assertEquals("a real 429 still halves", 20.0, b.rate8191(), 0.0)
+    }
+
     @Test fun exitsKeepTheirBudgetAndLocalCurveBuysSkipTheProbe() {
         assertTrue(src("network/JupiterApi.kt").contains("deadlineMs = left9116 ?: QuoteHedge9116.DEADLINE_MS_9116,"))
         val ex = src("engine/Executor.kt")

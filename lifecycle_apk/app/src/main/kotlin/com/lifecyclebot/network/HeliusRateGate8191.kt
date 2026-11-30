@@ -123,8 +123,14 @@ object HeliusRateGate8191 {
             b.contains("exceeded its com") || b.contains("insufficient credits")
     }
 
-    val rpc8191 = Bucket8191("rpc", initialRate = 8.0, minRate = 2.0, maxRate = 40.0)
-    val enhanced8191 = Bucket8191("enhanced", initialRate = 2.0, minRate = 1.0, maxRate = 10.0)
+    // V5.0.9127 §A_RESTART_DOES_NOT_STARVE_THE_READS — the buckets started at 8 and 2 requests a second and climbed one per
+    //    quiet 20 s, so after every start the rpc bucket took about 11 minutes to reach its ceiling while the decisions it
+    //    feeds were already running. 30 Nov reports: provider429=0 in all three (the key never once answered a real 429);
+    //    refusedLocal 193 of 39,295 calls (0.5 %) at 94 min (5.0.9110) but 399 of 4,830 (8.3 %, rate 34/s) at 8.5 min
+    //    (5.0.9126), the reads behind the LP / curve / pool-lock proofs (poolLock8895 rpcFailed 45 of 84, pumpFunLp9032 46 of
+    //    80) the buy door was waiting on. Each bucket now starts at its ceiling; a real 429 still halves it and pauses it.
+    val rpc8191 = Bucket8191("rpc", initialRate = 40.0, minRate = 2.0, maxRate = 40.0)
+    val enhanced8191 = Bucket8191("enhanced", initialRate = 10.0, minRate = 1.0, maxRate = 10.0)
 
     private val waited = AtomicLong(0L)
     private val waitedMs = AtomicLong(0L)
