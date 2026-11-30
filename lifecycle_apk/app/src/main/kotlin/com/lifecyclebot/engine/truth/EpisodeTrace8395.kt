@@ -384,5 +384,28 @@ object EpisodeTrace8395 {
     internal fun episodeFor(key: String): Episode? = episodes[key]
     internal fun episodeForPosition(positionId: String): Episode? = byPosition[positionId]?.let { episodes[it] }
 
+    /**
+     * V5.0.9114 §WHERE_THE_BUY_MINUTES_WENT — ExecTrace9087: the stage clock of the buy ticket [attemptId] — each decision
+     * stage's first time, in seconds from the coin's first recorded event of this episode (its buffered pre-election reads or
+     * the election). The 17:08 report's live buys read 96-813 s from the coin's first lane decision to the buy call; this
+     * says which stage held them. "" when the ticket is not bound to an episode.
+     */
+    internal fun stageClock9114(attemptId: String): String {
+        val ep = byAttempt[attemptId]?.let { episodes[it] } ?: return ""
+        return stageClockOf9114(ep.electedAtMs, ep.snapshot())
+    }
+
+    /** Pure (V5.0.9114): "ELECTION+0.0s ADMISSION+12.3s FDG+40.1s TICKET+41.0s" from the first event at or before [electedAtMs]. */
+    internal fun stageClockOf9114(electedAtMs: Long, events: List<Event>): String {
+        val timed = events.filter { it.atMs > 0L }
+        val t0 = (timed.minOfOrNull { it.atMs } ?: electedAtMs).let { if (electedAtMs > 0L) minOf(it, electedAtMs) else it }
+        if (t0 <= 0L) return ""
+        val firsts = LinkedHashMap<Stage, Long>()
+        if (electedAtMs > 0L) firsts[Stage.ELECTION] = electedAtMs
+        for (e in timed.sortedBy { it.atMs }) if (e.stage in CLOCK_STAGES_9114 && !firsts.containsKey(e.stage)) firsts[e.stage] = e.atMs
+        return firsts.entries.sortedBy { it.value }.joinToString(" ") { (st, at) -> "${st.name}+${"%.1f".format(java.util.Locale.US, (at - t0) / 1000.0)}s" }
+    }
+    private val CLOCK_STAGES_9114 = setOf(Stage.NATIVE_SCOPE, Stage.RECEIVER, Stage.ELECTION, Stage.ADMISSION, Stage.FDG, Stage.ECONOMICS, Stage.TICKET)
+
     internal fun resetForTest() { replayCache8395 = null; episodes.clear(); byAttempt.clear(); byPosition.clear(); pre.clear(); counters.clear() }
 }

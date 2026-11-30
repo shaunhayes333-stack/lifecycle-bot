@@ -27,10 +27,16 @@ object ExecTrace9087 {
         @Volatile var confirmMs = 0L
         @Volatile var route = ""
         @Volatile var submits = 0
+        /** V5.0.9114 — a BUY's coin's FIRST lane decision (HeardClock9075). Until 9114 this was the BUY's [decidedMs], so a
+         * buy's decision->call read the coin's whole watch time; [decidedMs] is now the buy's own sealed ticket. */
+        @Volatile var firstDecidedMs = 0L
+        /** V5.0.9114 — the buy ticket's stage clock (EpisodeTrace8395.stageClock9114); "" for a sell or an unbound ticket. */
+        @Volatile var stages9114 = ""
         fun json(): String = JSONObject().apply {
             put("side", side); put("mint", mint); put("sym", symbol); put("reason", reason.take(80)); put("callMs", callMs)
             put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
+            put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
         }.toString()
     }
 
@@ -61,15 +67,20 @@ object ExecTrace9087 {
             decidedMs = trig?.first ?: nowMs, heardMs = 0L)
     }
 
-    /** Executor.liveBuy: the buy call for [mint] at [px] (written [pxAtMs]); the decision and heard times from HeardClock9075. */
-    fun buyStart9087(mint: String, symbol: String, lane: String, px: Double, pxAtMs: Long, nowMs: Long) {
+    /**
+     * Executor.liveBuy: the buy call for [mint] at [px] (written [pxAtMs]). V5.0.9114 — the buy's decision is its own sealed
+     * ticket ([ticketAtMs9114], ExecutableOpenGate's ExecutionIntent.createdAt: the final gate's allow); the coin's first lane
+     * decision and heard times (HeardClock9075) are kept beside it. No ticket = decision unknown (0), never the first decision.
+     */
+    fun buyStart9087(mint: String, symbol: String, lane: String, px: Double, pxAtMs: Long, nowMs: Long, ticketAtMs9114: Long = 0L,
+                     stages9114: String = "") {
         if (mint.isBlank()) return
         val key = "BUY|$mint"
         val cur = open[key]
         if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return
         val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
         open[key] = Leg9087("BUY", mint, symbol, lane, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
-            decidedMs = t?.get(1) ?: 0L, heardMs = t?.get(0) ?: 0L)
+            decidedMs = ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L, heardMs = t?.get(0) ?: 0L).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200) }
     }
 
     /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
@@ -107,8 +118,13 @@ object ExecTrace9087 {
             val legs = f.readLines().takeLast(KEEP_9087).mapNotNull { l ->
                 try {
                     val o = JSONObject(l)
+                    // V5.0.9114 — a BUY leg written before 9114 (no firstDecidedMs) carried the coin's first lane decision as its
+                    //    decision: it is read back as that, and the buy's own decision as unknown.
+                    val legacyBuy = o.getString("side") == "BUY" && !o.has("firstDecidedMs")
                     Leg9087(o.getString("side"), o.getString("mint"), o.optString("sym"), o.optString("reason"), o.getLong("callMs"),
-                        o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
+                        o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), if (legacyBuy) 0L else o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
+                        it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
+                        it.stages9114 = o.optString("stages9114", "")
                         it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
                         it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
                     }
@@ -134,7 +150,7 @@ object ExecTrace9087 {
         return listOf(
             if (leg.decisionPx > 0.0) "%.12f".format(java.util.Locale.US, leg.decisionPx) else "",
             if (leg.pxAgeMs >= 0L) leg.pxAgeMs.toString() else "",
-            ms(leg.heardMs, leg.decidedMs),
+            ms(leg.heardMs, leg.firstDecidedMs.takeIf { it > 0L } ?: leg.decidedMs),   // V5.0.9114 — heard -> the coin's first lane decision
             ms(leg.decidedMs, leg.callMs),
             ms(leg.callMs, leg.submitMs),
             ms(leg.submitMs, leg.confirmMs),
@@ -143,11 +159,14 @@ object ExecTrace9087 {
             leg.route,
             leg.submits.toString(),
             leg.reason.replace(",", ";"),
+            ms(leg.firstDecidedMs, leg.decidedMs),   // V5.0.9114 — how long the coin was watched before its buy ticket
+            leg.stages9114.replace(",", ";"),
         )
     }
 
     val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
-        "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason")
+        "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason",
+        "First Lane Decision->Ticket (ms)", "Buy Stage Clock")   // V5.0.9114
 
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {
@@ -156,7 +175,8 @@ object ExecTrace9087 {
         return synchronized(done) { done.toList() }.takeLast(n).reversed().map { l ->
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
                 "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (l.pxAgeMs >= 0) "%.1fs".format(java.util.Locale.US, l.pxAgeMs / 1000.0) else "-"} " +
-                "route=${l.route.ifBlank { "-" }} sends=${l.submits}"
+                "route=${l.route.ifBlank { "-" }} sends=${l.submits}" +
+                (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "")   // V5.0.9114
         }
     }
 

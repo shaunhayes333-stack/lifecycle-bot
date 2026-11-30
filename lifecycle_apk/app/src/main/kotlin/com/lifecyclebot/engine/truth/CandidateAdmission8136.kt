@@ -1591,7 +1591,8 @@ object CandidateAdmission8136 {
         if (d.admitted && d.trace.any { it.startsWith("nativeOptionalCleared8213=") }) try {
             PipelineHealthCollector.labelInc("ADMISSION_NATIVE_OPTIONAL_DATA_ADMITTED_8213_${candidate.lane}")
         } catch (_: Throwable) {}
-        try { AdmissionRunnerTrace8144.noteAdmission8144(mint, laneRaw, d.terminal.name, d.reason) } catch (_: Throwable) {}
+        try { AdmissionRunnerTrace8144.noteAdmission8144(mint, laneRaw, d.terminal.name, d.reason,
+            finding9114 = d.trace.firstOrNull { it.startsWith("safety=") }?.removePrefix("safety=").orEmpty()) } catch (_: Throwable) {}   // V5.0.9114
         try { noteFunnel8283(candidate, d) } catch (_: Throwable) {}  // V5.0.8283 — unique-candidate feature funnel
         try { AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067) } catch (_: Throwable) {}  // V5.0.8180 / 8198 — this lane's own proof, sizers read it
         // V5.0.8169 — a loss refusal that decayed to neutral on its epoch, counted once per fresh decision.

@@ -34,7 +34,7 @@ class Aate9087ExecTraceTest {
             val cols = x.columns9087(leg, 0.62)
             assertEquals(ExecTrace9087.COLUMNS_9087.size, cols.size)
             // price, its age, heard->decision (none for a sell), decision->call, call->send, send->confirmed, total, fill vs decision
-            assertEquals(listOf("1.000000000000", "3900", "", "900", "1100", "4500", "6500", "-38.00", "JUPITER", "2", "RAPID_CATASTROPHE_STOP"), cols)
+            assertEquals(listOf("1.000000000000", "3900", "", "900", "1100", "4500", "6500", "-38.00", "JUPITER", "2", "RAPID_CATASTROPHE_STOP", "", ""), cols)   // superseded by V5.0.9114 — + first lane decision->ticket (none for a sell)
             assertNull("a row far from the leg is not it", x.legFor9087("MintS", "SELL", t0 + 600_000L))
             assertTrue(x.recentLines9087().first().startsWith("SELL SYM RAPID_CATASTROPHE_STOP: decided->call 0.9s call->send 1.1s send->confirmed 4.5s total 6.5s"))
         } finally { x.resetForTest9087() }
@@ -46,11 +46,11 @@ class Aate9087ExecTraceTest {
             val m = "BuyLeg${"0".repeat(34)}"
             HeardClock9075.heard9075(m, t0, "CREATE")
             HeardClock9075.decided9075(m, t0 + 2_000L, 0L)
-            x.buyStart9087(m, "B", "MOONSHOT", 2.0, t0 + 2_500L, t0 + 3_000L)
+            x.buyStart9087(m, "B", "MOONSHOT", 2.0, t0 + 2_500L, t0 + 3_000L, ticketAtMs9114 = t0 + 2_000L)   // superseded by V5.0.9114 — the buy's own ticket
             x.onTx9087(m, "BUY", "SUBMIT_ATTEMPTED", "PUMPPORTAL", t0 + 3_400L)
             x.onTx9087(m, "BUY", "CONFIRMED", "PUMPPORTAL", t0 + 4_400L)
             val cols = x.columns9087(x.legFor9087(m, "BUY", t0 + 4_500L), 2.1)
-            assertEquals(listOf("2.000000000000", "500", "2000", "1000", "400", "1000", "2400", "5.00", "PUMPPORTAL", "1", "MOONSHOT"), cols)
+            assertEquals(listOf("2.000000000000", "500", "2000", "1000", "400", "1000", "2400", "5.00", "PUMPPORTAL", "1", "MOONSHOT", "0", ""), cols)
             assertEquals("an untraced row is blank", List(ExecTrace9087.COLUMNS_9087.size) { "" }, x.columns9087(null, 1.0))
         } finally { x.resetForTest9087(); HeardClock9075.resetForTest9075() }
     }
@@ -60,7 +60,8 @@ class Aate9087ExecTraceTest {
         assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs)"))
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
-        assertTrue(ex.contains("ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
+        // superseded by V5.0.9114 — the buy call carries its sealed ticket's time
+        assertTrue(ex.contains("ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),"))
         val j = src("engine/TradeJournal.kt")
         // superseded by V5.0.9088 — the after-exit columns follow the exec columns on the header and on every row
         assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))

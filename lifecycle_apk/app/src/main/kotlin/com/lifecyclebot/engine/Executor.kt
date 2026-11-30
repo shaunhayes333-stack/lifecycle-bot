@@ -18908,8 +18908,11 @@ class Executor(
         // locally with the normalized value.
         @Suppress("NAME_SHADOWING")
         val layerTag: String = LaneAlias.normalize(layerTag).ifBlank { layerTag }
-        try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis()) } catch (_: Throwable) {}   // V5.0.9087
         val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)
+        // V5.0.9087; 9114 — the buy's clock starts from its own sealed ticket (the final gate's allow), not the coin's first lane decision
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),
+            ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,
+            stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId) } catch (_: Throwable) { "" }) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
         try { ForensicLogger.lifecycle("EXECUTOR_ENTERED",

@@ -78,6 +78,9 @@ object AdmissionRunnerTrace8144 {
         val exitDepthUsd: Double = Double.NaN,
         val expectedNetPct: Double = Double.NaN,
         val hardSafetyPassed: Boolean = false,
+        /** V5.0.9114 — the hard safety finding (with the check's own numbers) that refused this coin at admission; "" = none.
+         * Kept on the persisted trace so a runner refused before an app restart still names its finding. */
+        val safety9114: String = "",
     )
 
     // ── (b) replay: pure ──
@@ -209,6 +212,7 @@ object AdmissionRunnerTrace8144 {
         .put("windowCostMeasured", t.windowCostMeasured).put("route", t.route).put("held", t.held)
         .put("binding", t.binding).put("bindingEvidence", t.bindingEvidence).put("identity", t.identity)
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
+        .put("safety9114", t.safety9114)  // V5.0.9114
 
     private fun fin8144(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
 
@@ -226,6 +230,7 @@ object AdmissionRunnerTrace8144 {
         binding = o.optString("binding", ""), bindingEvidence = o.optString("bindingEvidence", ""), identity = o.optString("identity", ""),
         exitDepthUsd = o.optDouble("exitDepthUsd", Double.NaN), expectedNetPct = o.optDouble("expectedNetPct", Double.NaN),
         hardSafetyPassed = o.optBoolean("hardSafetyPassed", false),  // V5.0.8331
+        safety9114 = o.optString("safety9114", ""),  // V5.0.9114
     )
 
     /** Pure: an exported JSONL file's traces (malformed lines skipped). */
@@ -262,6 +267,7 @@ object AdmissionRunnerTrace8144 {
         @Volatile var exitDepthUsd = Double.NaN
         @Volatile var expectedNetPct = Double.NaN
         @Volatile var hardSafetyPassed = false
+        @Volatile var safety9114 = ""   // V5.0.9114 — the latest admission safety finding
     }
 
     private val early = ConcurrentHashMap<String, Early8144>()
@@ -336,9 +342,12 @@ object AdmissionRunnerTrace8144 {
     }
 
     /** CandidateAdmission8136.assess8136: the first terminal admission (a later one replaces only a data deferral). */
-    fun noteAdmission8144(mint: String, lane: String, terminal: String, reason: String) {
+    fun noteAdmission8144(mint: String, lane: String, terminal: String, reason: String, finding9114: String = "") {
         EpisodeTrace8395.latestSafe8395(mint, lane, EpisodeTrace8395.Stage.ADMISSION, terminal, reason)
         val e = earlyFor8144(mint, System.currentTimeMillis()) ?: return
+        // V5.0.9114 — a safety refusal's finding rides the persisted trace (the 17:08 report: 10 of 10 refused runners
+        //    printed "finding not kept" — the in-memory finding did not survive the OOM restart 25 min earlier)
+        if (finding9114.isNotBlank() && reason == "SAFETY_REFUSED_8136") e.safety9114 = finding9114.take(160)
         if (e.admission.isBlank() || e.admission.startsWith(CandidateAdmission8136.Terminal8136.DEFER_DATA.name)) {
             e.admission = "$terminal:$reason@$lane".take(90)
         }
@@ -439,6 +448,7 @@ object AdmissionRunnerTrace8144 {
             binding = e?.binding.orEmpty(), bindingEvidence = e?.bindingEvidence.orEmpty(), identity = e?.identity.orEmpty(),
             exitDepthUsd = e?.exitDepthUsd ?: Double.NaN, expectedNetPct = e?.expectedNetPct ?: Double.NaN,
             hardSafetyPassed = e?.hardSafetyPassed ?: false,  // V5.0.8331
+            safety9114 = e?.safety9114.orEmpty(),  // V5.0.9114
         )
         if (traces.size >= MAX_TRACES_8144) traces.entries.minByOrNull { it.value.detectedAtMs }?.key?.let { traces.remove(it) }
         traces[mint] = t

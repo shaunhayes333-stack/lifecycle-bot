@@ -231,7 +231,8 @@ object RunnerCapture8017 {
         val list = recent.map { attribution8297(it, traces[it.mint]) }
         // V5.0.9081 — each runner a safety refusal lost, with the finding and the check's own numbers (DecisionEpisode8535)
         val safety9081 = recent.zip(list).filter { it.second.stage == RunnerFunnel8297.Stage8297.SAFETY }.take(10).joinToString(" ; ") { (r, _) ->
-            "${r.mint.take(8)} +${"%.0f".format(r.peakPct)}%: " + (try { com.lifecyclebot.engine.DecisionEpisode8535.safetyFinding9081(r.mint) } catch (_: Throwable) { null } ?: "finding not kept")
+            "${r.mint.take(8)} +${"%.0f".format(r.peakPct)}%: " + (try { com.lifecyclebot.engine.DecisionEpisode8535.safetyFinding9081(r.mint) } catch (_: Throwable) { null }
+                ?: traces[r.mint]?.safety9114?.takeIf { it.isNotBlank() } ?: "finding not kept")   // V5.0.9114 — the persisted trace's finding
         }
         return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
     }

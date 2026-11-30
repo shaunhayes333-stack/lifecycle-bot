@@ -377,6 +377,7 @@ class Aate8144AdmissionTest {
         val rc = src("engine/truth/RunnerCapture8017.kt")
         assertTrue(rc.contains("AdmissionRunnerTrace8144.capture8144(mint, symbol, lane, startPx, peakPct, r.refusedBy, downstream8047[mint], r.held, nowMs)"))
         assertTrue(rc.contains("AdmissionRunnerTrace8144.statusLine8144()"))
-        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("AdmissionRunnerTrace8144.noteAdmission8144(mint, laneRaw, d.terminal.name, d.reason)"))
+        // superseded by V5.0.9114 — the safety finding rides the call
+        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("AdmissionRunnerTrace8144.noteAdmission8144(mint, laneRaw, d.terminal.name, d.reason,"))
     }
 }

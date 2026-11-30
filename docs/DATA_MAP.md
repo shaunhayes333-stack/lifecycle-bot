@@ -5387,3 +5387,17 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - The rows are now built once per tab (or when the tab's market list changes) and each refresh sets the price and 24 h
   change texts in place, only when they changed. Same layout, same text, same colours.
 
+
+## §256 — V5.0.9114: a live buy is timed from its own ticket; a refused runner keeps its safety finding across a restart
+- The brief's "last live legs" and the journal's exec columns timed a BUY from the coin's FIRST lane decision
+  (HeardClock9075), so "decided->call 813 s" was the coin's whole watch, not the buy's delay. A BUY leg's decision is now its
+  sealed ticket (`ExecutableOpenGate.ExecutionIntent.createdAt`, the final gate's allow) — `Executor.liveBuy` starts the leg
+  after reading the ticket. The first lane decision is kept as `firstDecidedMs` (journal "First Lane Decision->Ticket (ms)",
+  brief "watched->ticket"), and the ticket's episode stage clock (`EpisodeTrace8395.stageClock9114`: each decision stage's
+  first time from the episode's first event) rides the leg (journal "Buy Stage Clock", brief `[...]`).
+- Legs written before 9114 (no `firstDecidedMs`) are read back with their old decision as the first decision and the buy's own
+  decision unknown, so old rows stop showing the watch as the buy's delay.
+- `runnerSafety9081` printed "finding not kept" for 10 of 10 refused runners on the 17:08 capture: the finding lived only in
+  memory and the app had restarted 25 min earlier. The admission's `safety=` finding is now kept on the persisted runner trace
+  (`AdmissionRunnerTrace8144.Trace8144.safety9114`, JSON `safety9114`) and the ledger falls back to it.
+- Measurement only: no gate, size or exit changes.
