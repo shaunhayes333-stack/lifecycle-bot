@@ -32558,7 +32558,11 @@ class Executor(
             }
         }
         // V5.0.9118 — the multi-hop route (one to three curves / pump pools from SOL)
-        val (coinProgram, hops) = route.resolve9118(wallet, ts.mint) ?: run {
+        val resolved9118 = route.resolve9118(wallet, ts.mint)
+        // V5.0.9124 — a curve paired with a NON-pump token (USDC, an xStock): Jupiter's SOL -> quote swap and the v3 buy in one transaction
+        if (resolved9118 == null && why == "LOCAL_PUMP_PAIRED_COIN_9117" && curve != null)
+            try { localPairedBuild9124(ts, wallet, curve, baseProgram, lamports, slipPct, priorityFeeSol, buySol, curveKey) } catch (_: Throwable) { null }?.let { return it }
+        val (coinProgram, hops) = resolved9118 ?: run {
             proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(why ?: "LOCAL_ROUTE_UNRESOLVED_9118") } catch (_: Throwable) {}; return null }
         route.refusal9118(hops)?.let { r -> proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(r) } catch (_: Throwable) {}; return null }
         val minOut = route.minOut9118(hops, lamports, sell = false, slipPct = slipPct)
@@ -32570,6 +32574,43 @@ class Executor(
         return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.multiHopTx9118(wallet.publicKeyB58, hops, false, ts.mint, coinProgram,
             lamports, minOut, localMicro9118(ts.mint, priorityFeeSol, buySol, cu)), slipPct),
             (last as? com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)?.pool ?: curveKey, last is com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)
+    }
+
+    /**
+     * V5.0.9124 — PairedBuy9124: a coin on a curve paired with a non-pump token, bought with SOL in ONE transaction — Jupiter's
+     * SOL -> quote swap (v6 quote + /swap-instructions, its lookup tables read from our RPC) and `buy_exact_quote_in_v3`
+     * spending exactly the swap's guaranteed minimum. Null (the quoted route takes the ticket) when the quote mint's program
+     * is unreadable, the buy would cross the curve's end, or the transaction would not fit.
+     */
+    private fun localPairedBuild9124(ts: TokenState, wallet: SolanaWallet, curve: com.lifecyclebot.network.PumpLocalTx9117.Curve9117,
+                                     baseProgram: String, lamports: Long, slipPct: Int, priorityFeeSol: Double, buySol: Double, curveKey: String): LocalPump9118? {
+        val tx = com.lifecyclebot.network.PumpLocalTx9117
+        val paired = com.lifecyclebot.network.PairedBuy9124
+        fun accounts(keys: List<String>): org.json.JSONArray? = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray()
+            .put(org.json.JSONArray().apply { keys.forEach { put(it) } }).put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
+            .optJSONObject("result")?.optJSONArray("value")
+        val quoteProgram = accounts(listOf(curve.quoteMint))?.optJSONObject(0)?.optString("owner").orEmpty()
+            .takeIf { it == tx.TOKEN_PROGRAM_9117 || it == tx.TOKEN_2022_9117 } ?: return null
+        val (q, ixs) = jupiter.quoteAndInstructions9124(com.lifecyclebot.network.JupiterApi.SOL_MINT, curve.quoteMint, lamports,
+            (slipPct * 100).coerceIn(50, 2_000), wallet.publicKeyB58)
+        val spendable = q.raw.optString("otherAmountThreshold").toLongOrNull()?.takeIf { it > 0L } ?: return null
+        if (spendable * 2 > tx.maxCurveQuote9117(curve)) return null   // a curve-completing paired buy keeps the quoted route
+        val minTokens = tx.minTokensOut9117(curve, spendable, slipPct).takeIf { it > 0L } ?: return null
+        val tableKeys = ixs.optJSONArray("addressLookupTableAddresses")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+        val tableVals = if (tableKeys.isEmpty()) null else accounts(tableKeys)
+        val tables = tableKeys.mapIndexedNotNull { i, t ->
+            tableVals?.optJSONObject(i)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }
+                ?.let { t to paired.lookupAddresses9124(java.util.Base64.getDecoder().decode(it)) }
+        }.toMap()
+        val unsigned = paired.pairedTx9124(wallet.publicKeyB58, ts.mint, baseProgram, curve.quoteMint, quoteProgram, ixs, spendable, minTokens,
+            localMicro9118(ts.mint, priorityFeeSol, buySol, paired.CU_LIMIT_9124), tables)
+        if (java.util.Base64.getDecoder().decode(unsigned).size > 1_190) {   // room for the Sender tip key
+            try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_TX_TOO_LARGE_9124") } catch (_: Throwable) {}
+            return null
+        }
+        com.lifecyclebot.network.PumpLocalProof9117.inc9117("built")
+        try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_BUY_BUILT_9124") } catch (_: Throwable) {}
+        return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(unsigned, slipPct), curveKey, false)
     }
 
     /**

@@ -5544,3 +5544,19 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   (FieldManual7715.laneStopPct8392 of the folded lane; the config stop when unreadable), the doctrine line from the trail arm
   (lineWithStop8719 at TRAIL_ARM_PEAK_PCT_8630), no take-profit cap, and a 60-minute time exit only for a position whose
   peak never reached +50 % (the doctrine holds the clock above it). Other lanes: exitReason7948 unchanged.
+
+## §266 — V5.0.9124: a coin paired with a non-pump token is bought with SOL in one transaction
+- Owner 30 Nov 19:02: pump.fun's app swaps SOL into the pair itself. A curve paired with USDC / an xStock / a wrapped major
+  has no pump hop from SOL (PumpRoute9118 refuses it); PumpPortal's documented trade API takes SOL amounts and a pool
+  selector only.
+- `JupiterApi.quoteAndInstructions9124`: a v6 quote SOL -> quote token and `/swap-instructions` (setup creates the wallet's
+  quote-token account and wraps SOL; swap; cleanup unwraps; address lookup tables).
+- `PairedBuy9124.pairedTx9124`: our compute budget (400k CU, the pump path's own priority fee), Jupiter's setup / swap /
+  cleanup, CreateIdempotent of the coin account and of the buyback recipient's quote-token account (TRADE_V3.md: token-paired
+  coins pay the buyback to that account; created once per quote mint), then `buy_exact_quote_in_v3` with the coin's quote
+  mint / program, spending exactly Jupiter's `otherAmountThreshold`, minimum tokens from the curve's quote-unit constant
+  product (fee bound, slippage). v0 message with the lookup tables (`compileV0WithLookups9124`: signers and invoked programs
+  static; other table keys loaded, writable then readonly). Atomic: both land or neither.
+- `Executor.localPairedBuild9124` runs when PumpLocalTx9117 refuses LOCAL_PUMP_PAIRED_COIN_9117 and PumpRoute9118 cannot
+  route the quote. Refused: unreadable quote-mint program, a buy over half of what the curve can take, a transaction over
+  1,190 bytes before the Sender tip. Then our blockhash, Sender tip, proof gate, send, as every local pump build.

@@ -1,0 +1,146 @@
+package com.lifecyclebot.network
+
+import io.github.novacrypto.base58.Base58
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+
+/**
+ * V5.0.9124 §A_PAIRED_COIN_IS_BOUGHT_WITH_SOL_IN_ONE_TRANSACTION — owner, 30 Nov 19:02: "pumpfun automatically swaps the coin
+ * to the pair on their app". A coin on a pump curve paired with a token that is NOT a pump coin (USDC, an xStock such as
+ * GROKTIMUS's TSLAx, a wrapped major) has no pump hop from SOL (PumpRoute9118 refuses it), and PumpPortal's documented
+ * trade API takes SOL amounts and a pool selector only. pump.fun's custom-pairs doc says such a trade "may be routed
+ * through more than one pool". This does it as ONE atomic transaction:
+ *
+ *   1. Jupiter's own SOL -> quote-token swap, as instructions (JupiterApi.quoteAndInstructions9124: setup creates the
+ *      wallet's quote-token account and wraps SOL; the swap; cleanup unwraps), with its address lookup tables;
+ *   2. pump `buy_exact_quote_in_v3` (TRADE_V3.md, 17 accounts) on the coin's curve, spending EXACTLY the swap's guaranteed
+ *      minimum (Jupiter `otherAmountThreshold`), with the minimum tokens from the curve's constant product (fee bound,
+ *      slippage) — PumpLocalTx9117.minTokensOut9117 on the curve's own quote-unit reserves.
+ *
+ * Both land or neither does: the wallet never holds the quote token except the swap's out above its guaranteed minimum
+ * (up to the slippage, left in the wallet). The buyback recipient for a token-paired coin is that wallet's quote-token
+ * account (TRADE_V3.md); it is created idempotently first (once per quote mint, its rent paid by us). The message is v0
+ * with Jupiter's lookup tables ([compileV0WithLookups9124]); our blockhash, the Sender tip and the proof gate apply as for
+ * every local pump build.
+ */
+object PairedBuy9124 {
+    private const val ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+    private const val SYSTEM = "11111111111111111111111111111111"
+    private const val COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111"
+    internal val DISC_BUY_EXACT_QUOTE_IN_V3 = PumpLocalTx9117.DISC_BUY_EXACT_QUOTE_IN_V3_9117
+    const val CU_LIMIT_9124 = 400_000
+
+    internal class Meta(val key: String, val signer: Boolean, val writable: Boolean)
+    internal class Ix(val program: String, val metas: List<Meta>, val data: ByteArray)
+
+    private fun le64(v: Long) = ByteArray(8) { ((v ushr (8 * it)) and 0xff).toByte() }
+    private fun le32(v: Int) = ByteArray(4) { ((v ushr (8 * it)) and 0xff).toByte() }
+    private fun pda(seeds: List<ByteArray>, program: String) = PumpCurveKeys7269.findProgramAddress7392(seeds, program) ?: error("no PDA")
+
+    /** Pure: one Jupiter instruction JSON ({programId, accounts[{pubkey,isSigner,isWritable}], data base64}). */
+    internal fun jupiterIx9124(o: JSONObject): Ix {
+        val accs = o.optJSONArray("accounts") ?: JSONArray()
+        return Ix(o.getString("programId"), List(accs.length()) { i -> accs.getJSONObject(i).let { Meta(it.getString("pubkey"), it.optBoolean("isSigner"), it.optBoolean("isWritable")) } },
+            Base64.getDecoder().decode(o.optString("data", "")))
+    }
+
+    /** Pure: Jupiter's setup + swap + cleanup instructions (its compute-budget instructions are replaced by ours). */
+    internal fun jupiterIxs9124(r: JSONObject): List<Ix> {
+        val out = ArrayList<Ix>()
+        r.optJSONArray("setupInstructions")?.let { a -> for (i in 0 until a.length()) out += jupiterIx9124(a.getJSONObject(i)) }
+        out += jupiterIx9124(r.getJSONObject("swapInstruction"))
+        r.optJSONObject("cleanupInstruction")?.let { out += jupiterIx9124(it) }
+        return out
+    }
+
+    /** Pure: the addresses an address-lookup-table account holds (56-byte header, then 32-byte keys). */
+    internal fun lookupAddresses9124(data: ByteArray): List<String> =
+        if (data.size < 56) emptyList() else List((data.size - 56) / 32) { i -> Base58.base58Encode(data.copyOfRange(56 + i * 32, 88 + i * 32)) }
+
+    /** The v3 paired buy instruction: [mint] (token program [baseProgram]) bought with [spendable] of [quoteMint] ([quoteProgram]). */
+    internal fun pairedBuyIx9124(user: String, mint: String, baseProgram: String, quoteMint: String, quoteProgram: String,
+                                 spendable: Long, minTokens: Long): Pair<Ix, Ix> {
+        val pump = PumpLocalTx9117.PUMP_PROGRAM_9117
+        val curve = PumpRoute9118.curveOf9118(mint)
+        val buybackWallet = PumpLocalTx9117.BUYBACK_9117[(Base58.base58Decode(mint)[0].toInt() and 0xff) % PumpLocalTx9117.BUYBACK_9117.size]
+        val buybackAta = PumpLocalTx9117.ata9117(buybackWallet, quoteMint, quoteProgram)
+        val createBuyback = Ix(ATA_PROGRAM, listOf(Meta(user, true, true), Meta(buybackAta, false, true), Meta(buybackWallet, false, false),
+            Meta(quoteMint, false, false), Meta(SYSTEM, false, false), Meta(quoteProgram, false, false)), byteArrayOf(1))
+        val metas = listOf(
+            Meta(PumpRoute9118.PUMP_GLOBAL_9118, false, false), Meta(mint, false, false), Meta(quoteMint, false, false),
+            Meta(baseProgram, false, false), Meta(quoteProgram, false, false),
+            Meta(curve, false, true), Meta(PumpLocalTx9117.ata9117(curve, mint, baseProgram), false, true),
+            Meta(PumpLocalTx9117.ata9117(curve, quoteMint, quoteProgram), false, true),
+            Meta(user, true, true), Meta(PumpLocalTx9117.ata9117(user, mint, baseProgram), false, true),
+            Meta(PumpLocalTx9117.ata9117(user, quoteMint, quoteProgram), false, true),
+            Meta(pda(listOf("user_volume_accumulator".toByteArray(), Base58.base58Decode(user)), pump), false, true),
+            Meta(PumpLocalTx9117.FEE_CONFIG_9117, false, false), Meta(buybackAta, false, true), Meta(SYSTEM, false, false),
+            Meta(PumpRoute9118.PUMP_EVENT_AUTHORITY_9118, false, false), Meta(pump, false, false),
+        )
+        return createBuyback to Ix(pump, metas, DISC_BUY_EXACT_QUOTE_IN_V3 + le64(spendable) + le64(minTokens) + byteArrayOf(0))
+    }
+
+    /** The whole unsigned transaction: our compute budget, Jupiter's SOL -> quote swap, the coin account, the buyback account, the buy. */
+    internal fun pairedTx9124(user: String, mint: String, baseProgram: String, quoteMint: String, quoteProgram: String,
+                              jupiter: JSONObject, spendable: Long, minTokens: Long, microLamports: Long,
+                              tables: Map<String, List<String>>): String {
+        val (createBuyback, buy) = pairedBuyIx9124(user, mint, baseProgram, quoteMint, quoteProgram, spendable, minTokens)
+        val coinAta = Ix(ATA_PROGRAM, listOf(Meta(user, true, true), Meta(PumpLocalTx9117.ata9117(user, mint, baseProgram), false, true),
+            Meta(user, false, false), Meta(mint, false, false), Meta(SYSTEM, false, false), Meta(baseProgram, false, false)), byteArrayOf(1))
+        val ixs = ArrayList<Ix>()
+        ixs += Ix(COMPUTE_BUDGET, emptyList(), byteArrayOf(2) + le32(CU_LIMIT_9124))
+        ixs += Ix(COMPUTE_BUDGET, emptyList(), byteArrayOf(3) + le64(microLamports.coerceAtLeast(1L)))
+        ixs += jupiterIxs9124(jupiter)
+        ixs += coinAta; ixs += createBuyback; ixs += buy
+        return compileV0WithLookups9124(user, ixs, tables)
+    }
+
+    /**
+     * Pure: a v0 message for [payer] and [ixs] using the lookup [tables] (address -> its keys): signers and invoked programs
+     * stay static; every other key found in a table is loaded from it (writable indexes, then readonly, per table in order).
+     */
+    internal fun compileV0WithLookups9124(payer: String, ixs: List<Ix>, tables: Map<String, List<String>>): String {
+        val flags = LinkedHashMap<String, BooleanArray>()   // key -> [signer, writable]
+        fun add(k: String, s: Boolean, w: Boolean) { val e = flags.getOrPut(k) { BooleanArray(2) }; e[0] = e[0] || s; e[1] = e[1] || w }
+        add(payer, true, true)
+        val programs = HashSet<String>()
+        for (ix in ixs) { ix.metas.forEach { add(it.key, it.signer, it.writable) }; add(ix.program, false, false); programs += ix.program }
+        val tableOf = HashMap<String, Pair<String, Int>>()   // key -> (table, index)
+        for ((t, keys) in tables) keys.forEachIndexed { i, k -> if (k !in tableOf) tableOf[k] = t to i }
+        val loadable = flags.filter { (k, f) -> !f[0] && k !in programs && k in tableOf }.keys
+        val static = flags.entries.filter { it.key !in loadable }
+            .sortedWith(compareBy({ it.key != payer }, { !it.value[0] }, { !it.value[1] })).map { it.key to it.value }
+        val usedTables = tables.keys.filter { t -> loadable.any { tableOf[it]?.first == t } }
+        val loadedW = ArrayList<String>(); val loadedR = ArrayList<String>()
+        val perTable = usedTables.map { t ->
+            val w = loadable.filter { tableOf[it]!!.first == t && flags[it]!![1] }
+            val r = loadable.filter { tableOf[it]!!.first == t && !flags[it]!![1] }
+            loadedW += w; loadedR += r
+            Triple(t, w.map { tableOf[it]!!.second }, r.map { tableOf[it]!!.second })
+        }
+        val order = static.map { it.first } + loadedW + loadedR
+        val index = order.withIndex().associate { it.value to it.index }
+        val out = ByteArrayOutputStream()
+        out.write(0x80); out.write(static.count { it.second[0] }); out.write(static.count { it.second[0] && !it.second[1] })
+        out.write(static.count { !it.second[0] && !it.second[1] })
+        sv(out, static.size); static.forEach { out.write(Base58.base58Decode(it.first)) }
+        out.write(ByteArray(32))   // blockhash: PumpLanding8288.freshen8288 writes ours
+        sv(out, ixs.size)
+        for (ix in ixs) {
+            out.write(index.getValue(ix.program)); sv(out, ix.metas.size); ix.metas.forEach { out.write(index.getValue(it.key)) }
+            sv(out, ix.data.size); out.write(ix.data)
+        }
+        sv(out, perTable.size)
+        for ((t, w, r) in perTable) {
+            out.write(Base58.base58Decode(t)); sv(out, w.size); w.forEach { out.write(it) }; sv(out, r.size); r.forEach { out.write(it) }
+        }
+        return Base64.getEncoder().encodeToString(byteArrayOf(1) + ByteArray(64) + out.toByteArray())
+    }
+
+    private fun sv(out: ByteArrayOutputStream, value: Int) {
+        var v = value
+        while (true) { val b = v and 0x7f; v = v ushr 7; if (v == 0) { out.write(b); return }; out.write(b or 0x80) }
+    }
+}

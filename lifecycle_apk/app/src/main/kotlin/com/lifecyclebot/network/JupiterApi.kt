@@ -1089,6 +1089,22 @@ class JupiterApi(
     // ─────────────────────────────────────────────────────────────────────────────
 
     /** V5.0.7397 — keyed host first when a key is configured, keyless lite as fallback. */
+    /**
+     * V5.0.9124 — PairedBuy9124: a v6 (Metis) quote of [amountRaw] [inputMint] -> [outputMint] and Jupiter's swap as separate
+     * INSTRUCTIONS (`/swap-instructions`: computeBudget, setup, swap, cleanup, address lookup tables), so the swap can share
+     * one transaction with the pump curve buy it pays for. Wrapped SOL in and out is handled by Jupiter's own setup / cleanup.
+     */
+    internal fun quoteAndInstructions9124(inputMint: String, outputMint: String, amountRaw: Long, slippageBps: Int, userPublicKey: String): Pair<SwapQuote, JSONObject> {
+        val quote = getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
+        val payload = JSONObject().put("quoteResponse", quote.raw).put("userPublicKey", userPublicKey).put("wrapAndUnwrapSol", true)
+            .put("dynamicComputeUnitLimit", false)
+        var err: Exception? = null
+        for (base in v6Hosts7397()) {
+            try { return quote to JSONObject(postOrThrow("$base/swap-instructions", payload.toString())) } catch (e: Exception) { err = e }
+        }
+        throw err ?: RuntimeException("Jupiter swap-instructions failed")
+    }
+
     private fun v6Hosts7397(): List<String> =
         if (apiKey.isNotBlank()) listOf(KEYED_V6_7397, BASE_V6) else listOf(BASE_V6)
 
