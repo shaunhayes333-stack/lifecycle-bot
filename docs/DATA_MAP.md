@@ -5481,3 +5481,23 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   (`PUMPSWAP_LOCAL_9118`); `localPumpSell9118` replaces PumpPortal's sell build; `SellRouteEndpoint8144.routeOrder8144`
   puts the local pump route first for a PUMPSWAP-venue sell while the local build is on. Every local build, buy or sell,
   goes through `PumpLocalProof9117` (simulated until 3 clean in a row; 3 failures in a row turn it off).
+
+## §261 — V5.0.9119: a Meteora DBC curve buy is built locally and quoted by simulation
+- Source: MeteoraAg/dynamic-bonding-curve (local copy 19 Nov 2026): `swap` (disc = sha256("global:swap")[0..8] =
+  f8c69e91e17587c8; amount_in, minimum_amount_out), SwapCtx accounts (pool authority FhVo3mqL…, config, pool, input,
+  output, base / quote vaults, base / quote mints, payer, base / quote token programs, referral = program id for None),
+  #[event_cpi] (event authority PDA, program), and the instructions sysvar as the one allowed remaining account.
+- `MeteoraDbc9119.decodePool9119`: config @72, base_mint @136, base_vault @168, quote_vault @200, pool_type @304
+  (1 = Token-2022 base), is_migrated @305 / migration_progress @308 (the offsets CurveCustody8881 already reads live);
+  config quote_mint @8. SOL-quoted pools only.
+- Quote by simulation (`quoteBySimulation9119`): the swap is built with minimum 1 and simulated on our RPC
+  (replaceRecentBlockhash, sigVerify off, the buyer's coin account returned); the exact out less the configured slippage
+  (200-2,000 bps) is the real minimum. DBC's fee scheduler (anti-sniper fees at launch), rate limiter and volatility fee are
+  inside that number. The transaction wraps SOL (create, transfer, SyncNative), creates the coin account, swaps, and closes
+  the wrapped-SOL account.
+- `Executor.tryMeteoraDbcBuy9119` runs first in `prepareJupiterBuy8090` for a coin with a fresh CurveCustody8881 METEORA_DBC
+  proof; it applies the Raydium builder's last-second steps (continuity, pre-broadcast and net-of-cost economics on the
+  simulated and minimum amounts, stage refusal, `BuyRouteSafety8522` on the pool `METEORA_DBC_LOCAL_9119`, ledger intent)
+  then our blockhash, the Sender tip and the confirmed send; the fill is labelled `METEORA_DBC_LOCAL_9119`.
+- `LocalProof9119`: a per-venue switch (`localDbc9119{...}` on the exec5s9115 line); 3 failed simulations in a row turn
+  the DBC build off without touching the pump builder. Meteora sells, DAMM v2 and DLMM keep their existing routes.

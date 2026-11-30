@@ -21136,7 +21136,7 @@ class Executor(
             val routerLabel: String
             // V5.0.7325 — a Raydium fill takes the same confirmed-buy path as Pump.
             val directFill7325 = pumpFirstResult ?: raydiumBuy7325
-            val directVenue7325 = if (pumpFirstResult != null || prepared8090?.pumpFill9031 == true) pumpVenue else "raydium"
+            val directVenue7325 = if (pumpFirstResult != null || prepared8090?.pumpFill9031 == true) pumpVenue else if (prepared8090?.dbcFill9119 == true) "meteora-dbc-local" else "raydium"
             if (directFill7325 != null) {
                 liveStage("TX_SUBMIT_START", "route=$directVenue7325")
                 // V5.9.495 — PUMP-FIRST landed; skip the entire Jupiter pipeline.
@@ -21180,7 +21180,7 @@ class Executor(
                     try { ForensicLogger.lifecycle("HOST_BUY_PENDING_AT_TX_CONFIRMED", "mint=${ts.mint.take(10)} symbol=${ts.symbol} route=PUMPPORTAL sig=${sig.take(16)}") } catch (_: Throwable) {}
                 } catch (_: Throwable) {}
                 priceImpactPct = 0.0  // PumpPortal does not surface impact
-                routerLabel = if (pumpFirstResult != null) "PUMP_DIRECT [$pumpVenue]" else "RAYDIUM_7325"
+                routerLabel = if (pumpFirstResult != null) "PUMP_DIRECT [$pumpVenue]" else if (prepared8090?.dbcFill9119 == true) "METEORA_DBC_LOCAL_9119" else "RAYDIUM_7325"
                 onLog("LIVE BUY (PUMP-FIRST): ${ts.symbol} | sig=${sig.take(16)}…", tradeId.mint)
             } else {
                 val q = quote!!
@@ -31103,6 +31103,7 @@ class Executor(
         val useJito: Boolean = false,
         val jitoTip: Long = 0L,
         val pumpFill9031: Boolean = false,   // V5.0.9031 — [directFill] came from the pump.fun curve route after Jupiter had no quote
+        val dbcFill9119: Boolean = false,    // V5.0.9119 — [directFill] came from the local Meteora DBC route
     )
 
     /** V5.0.9031 — this thread's live buy reached the Jupiter leg without the pump.fun curve route having been tried. */
@@ -31161,6 +31162,10 @@ class Executor(
         var jitoTip = 0L
         // V5.0.7325 — Raydium is the third buy builder (see tryRaydiumBuy7325).
         var raydiumBuy7325: Pair<String, Double>? = null
+        // V5.0.9119 — a coin on a proven Meteora DBC curve is built and sent locally first (no Jupiter quote / build / simulate)
+        tryMeteoraDbcBuy9119(ts, wallet, sol, tradeKey, c, submission8397, intent8198)?.let {
+            return JupiterBuyPreparation8090(directFill = it, dbcFill9119 = true)
+        }
 
         // V5.0.7327 — the Jupiter quote lives inside this block so it smart-casts; the outer `quote` is published at the end.
         var jq7325: com.lifecyclebot.network.SwapQuote? = null
@@ -32310,6 +32315,97 @@ class Executor(
      * unproven delta is handed to PendingReconcileQueue exactly as Pump does.
      */
     private class RouteEconomicsRefused(val refusal: String) : Exception(refusal)
+
+    /**
+     * V5.0.9119 — a buy on the coin's proven Meteora DBC curve (CurveCustody8881), built locally (MeteoraDbc9119) and quoted
+     * by simulation: the swap is simulated with minimum 1 and its exact amount out, less the configured slippage, is the
+     * real transaction's minimum. The same last-second economics, stage, LP-route and ledger steps as the Raydium builder,
+     * then our blockhash, the Helius Sender tip and the confirmed send. Null when the route does not apply (no proven DBC
+     * curve, migrated, off after 3 failures) or the simulation failed — the quoted route then takes the ticket.
+     */
+    private fun tryMeteoraDbcBuy9119(ts: TokenState, wallet: SolanaWallet, solAmount: Double, tradeKey: String, c: com.lifecyclebot.data.BotConfig,
+                                     submission8397: BuySubmissionReceipt8397, intent8198: ExecutableOpenGate.ExecutionIntent): Pair<String, Double>? {
+        val proof = com.lifecyclebot.network.LocalProof9119.DBC_9119
+        if (!proof.enabled()) return null
+        val custody = try { com.lifecyclebot.engine.truth.CurveCustody8881.custody8881(ts.mint) } catch (_: Throwable) { null }
+            ?.takeIf { it.venue == com.lifecyclebot.engine.truth.CurveCustody8881.VENUE_DBC_8881 } ?: return null
+        val dbc = com.lifecyclebot.network.MeteoraDbc9119
+        var submittedSig: String? = null
+        return try {
+            val lamports = (solAmount * 1_000_000_000.0).toLong()
+            if (lamports <= 0L) return null
+            fun read(keys: List<String>): List<ByteArray?> {
+                val v = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().apply { keys.forEach { put(it) } })
+                    .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed"))).optJSONObject("result")?.optJSONArray("value")
+                return keys.indices.map { i -> v?.optJSONObject(i)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) } }
+            }
+            val pool = read(listOf(custody.pool)).firstOrNull()?.let { dbc.decodePool9119(it) }?.takeIf { it.baseMint == ts.mint && !it.migrated }
+                ?: run { proof.inc("refused"); return null }
+            val baseProgram = if (pool.token2022Base) com.lifecyclebot.network.PumpLocalTx9117.TOKEN_2022_9117 else com.lifecyclebot.network.PumpLocalTx9117.TOKEN_PROGRAM_9117
+            val userBase = com.lifecyclebot.network.PumpLocalTx9117.ata9117(wallet.publicKeyB58, ts.mint, baseProgram)
+            val (configData, baseData) = read(listOf(pool.config, userBase)).let { it[0] to it[1] }
+            val quoteMint = dbc.configQuote9119(configData)?.takeIf { it == com.lifecyclebot.network.PumpLocalTx9117.WSOL_9117 }
+                ?: run { proof.inc("refused"); try { PipelineHealthCollector.labelInc("LOCAL_DBC_NOT_SOL_QUOTE_9119") } catch (_: Throwable) {}; return null }
+            val before = com.lifecyclebot.network.PumpRoute9118.tokenAmount9118(baseData).coerceAtLeast(0L)
+            val micro = localMicro9118(ts.mint, 0.0001, solAmount, dbc.CU_LIMIT_9119)
+            val quoteStarted = System.currentTimeMillis()
+            val (out, simErr) = dbc.quoteBySimulation9119(wallet, dbc.swapTx9119(wallet.publicKeyB58, custody.pool, pool, quoteMint, false, lamports, 1L, micro), userBase, before)
+            proof.note(simErr)
+            if (simErr != null || out <= 0L) {
+                try { ForensicLogger.lifecycle("LOCAL_DBC_SIM_REFUSED_9119", "mint=${ts.mint.take(10)} err=${simErr ?: "no amount"}") } catch (_: Throwable) {}
+                return null
+            }
+            val slipBps = c.slippageBps.coerceIn(200, 2_000)
+            val minOut = out * (10_000L - slipBps) / 10_000L
+            val price = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(solAmount, out, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())
+            val current = ExecutableOpenGate.ticketForAttempt(submission8397.attemptId)
+            (EntryContinuity8418.refusal8418(intent8198, current, ts.mint, lamports, price, null, null)
+                ?: com.lifecyclebot.engine.truth.EntryEconomics8329.preBroadcastRefusal8329(ts, intent8198, solAmount, price, 0.0, "METEORA_DBC"))
+                ?.let { throw RouteEconomicsRefused(it) }
+            if (!ExecutableEntryFloor8521.fresh8521(quoteStarted, System.currentTimeMillis())) throw RouteEconomicsRefused("ENTRY_EXECUTABLE_QUOTE_STALE_8521")
+            val floorPrice = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(solAmount, minOut, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())
+            val tip = costSenderTip8151(c, urgent = RunnerGrab7967.isGrabbed7980(ts.mint), ordinary = false, entry = true, ticketSol8369 = solAmount, mint8369 = ts.mint)
+            val fixed = (RoundTrip8418.plannedLegFeeLamports8418(micro, 0L, dbc.CU_LIMIT_9119.toLong()) + tip).toDouble() / 1_000_000_000.0
+            com.lifecyclebot.engine.truth.EntryEconomics8329.executableNetRefusal8521(ts, intent8198, solAmount, floorPrice, fixed, "METEORA_DBC_MIN_OUT")?.let { throw RouteEconomicsRefused(it) }
+            com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(ts, maxOf(intent8198.createdAt, intent8198.executableMarkTimestampMs6613))
+                ?.let { throw RouteEconomicsRefused(it) }
+            val unsigned = dbc.swapTx9119(wallet.publicKeyB58, custody.pool, pool, quoteMint, false, lamports, minOut, micro)
+            val fresh = PumpLanding8288.freshen8288(wallet, unsigned)
+            if (fresh == unsigned) return null
+            val env = try { com.lifecyclebot.network.HeliusSenderEnvelope7250.build(fresh, wallet.publicKeyB58, tip) } catch (_: Throwable) { null }
+            proof.inc("built")
+            LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_BROADCAST,
+                "METEORA DBC local buy ${"%.4f".format(solAmount)}◎ | simulated out=$out min=$minOut | sender=${if (env != null) "HELIUS" else "RPC"}", traderTag = "MEME")
+            BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, quoteStarted,
+                listOf(custody.pool), "METEORA_DBC_LOCAL_9119"), "METEORA_DBC_FINAL_SIGN")
+            com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "METEORA_DBC"))
+            val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
+                wallet.signSendAndConfirm(env?.txBase64 ?: fresh, false, 0L, senderCompatible = env != null)
+            }
+            submittedSig = sig.takeIf { it.isNotBlank() }
+            if (sig.isBlank()) return null
+            proof.inc("sent")
+            try { com.lifecyclebot.engine.WalletAccountCache.bustNow() } catch (_: Throwable) {}
+            val qty = out.toDouble() / Math.pow(10.0, ts.tokenMap.decimals.coerceIn(0, 18).toDouble())
+            try { PendingReconcileQueue.registerBuy(sig = sig, mint = ts.mint, symbol = ts.symbol, tradeKey = tradeKey, traderTag = "MEME", wallet = wallet) } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("LOCAL_DBC_BUY_CONFIRMED_9119") } catch (_: Throwable) {}
+            Pair(sig, qty)
+        } catch (e: BuyRouteSafety8522.Refused) {
+            submittedSig?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
+            throw e
+        } catch (e: RouteEconomicsRefused) {
+            throw e
+        } catch (e: SolanaWallet.SentButUnconfirmed7733) {
+            throw e
+        } catch (e: SolanaWallet.DuplicateOrderPrevented8085) {
+            throw e
+        } catch (e: Throwable) {
+            submittedSig?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            try { PipelineHealthCollector.labelInc("LOCAL_DBC_BUY_FAILED_9119") } catch (_: Throwable) {}
+            null
+        }
+    }
 
     private fun tryRaydiumBuy7325(ts: TokenState, wallet: SolanaWallet, solAmount: Double, tradeKey: String,
                                  submission8397: BuySubmissionReceipt8397, intent8198: ExecutableOpenGate.ExecutionIntent): Pair<String, Double>? {
