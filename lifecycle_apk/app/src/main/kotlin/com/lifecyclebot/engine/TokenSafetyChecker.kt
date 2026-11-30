@@ -506,7 +506,10 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         }
 
         // ── 1. Rugcheck
-        val rugcheck = fetchRugcheck(mint)?.takeIf {
+        // V5.0.9112 — RugCheck gave nothing: the mint account's own checks and GoPlus form the report (SafetyOpinion9112)
+        val rugcheck = (fetchRugcheck(mint) ?: try {
+            SafetyOpinion9112.opinion9112(mint, liveWaiting = !isPaperMode && SafetyProofPriority8310.heliusFirst8310(mint))
+        } catch (_: Throwable) { null })?.takeIf {
             val echoed = it.optString("mint", "")
             echoed.isBlank() || echoed == mint
         }

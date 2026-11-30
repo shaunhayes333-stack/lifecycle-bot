@@ -5362,3 +5362,22 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - What the buy door requires is unchanged: RugCheck stays a critical proof, and the chain substitute (8471) still needs
   mint revoked, a fresh holder read under the limit, an executable exit and a proven LP.
 
+## §254 — V5.0.9112: when RugCheck gives nothing, the mint account and GoPlus form the safety report
+- Owner, 30 Nov 14:01: "cant we use something else other than rug check?"; 14:03: "also add on chain checks".
+- `SafetyOpinion9112.opinion9112` (TokenSafetyChecker, after fetchRugcheck — the report and the 9111 summary — returns
+  nothing): a report in RugCheck's shape (`mint`, `score_normalised` 0, `risks`, `source9112` CHAIN / CHAIN+GOPLUS), so
+  RugcheckScore8399.reportSafety8418, the risk ladder, LiquidityOwnership8522.parse and rugcheckReportComplete8374 read it
+  unchanged. The findings alone cap the score (findingsSafety8471).
+- On chain (required; no chain answer = no report): OnChainMintAuthorityProof7248 on the mint account — mint authority,
+  freeze authority (danger while live), a Token-2022 extension that can trap holders (danger), an extension a live
+  authority can still change (warn), a transfer fee (warn).
+- GoPlus Security, `api.gopluslabs.io/api/v1/solana/token_security?contract_addresses=<mint>` (keyless), only for a live
+  coin whose buy is waiting on proof (SafetyProofPriority8310.heliusFirst8310), at most one ask every 2 s, cached 90 s,
+  60 s back-off on 429 / 5XX / code 4029: mintable, freezable, balance-mutable authority, closable, non-transferable,
+  frozen default account state, malicious transfer hook or creator (danger); transfer hook present, fee or hook
+  upgradable, mutable metadata, a fee (warn; over 10 % danger).
+- Holder concentration is not restated (the 35 % / 5 % holder rule reads its own chain holder read) and the LP rule keeps
+  its own proofs (pump.fun by construction, chain-read locks, the 70 % rule off pump.fun).
+- Report: "Safety without RugCheck (§9112)": formed, chain+GoPlus, chain only, no chain answer, with a danger finding,
+  GoPlus outcomes and back-off.
+
