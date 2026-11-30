@@ -839,6 +839,7 @@ class BotService : Service() {
         } catch (_: Throwable) {}
         // V5.0.8418 — the mark loop's supervision no longer depends on the bot loop cycling.
         try { HotExitWatchdog8418.start8418 { hotExitWatchdogTick8418() } } catch (_: Throwable) {}
+        try { CashbackClaim9120.start9120() } catch (_: Throwable) {}   // V5.0.9120 — claim our own cashback (Cashback coins pay the trader the creator fee)
     }
 
     /**

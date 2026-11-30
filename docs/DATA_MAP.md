@@ -5501,3 +5501,13 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   then our blockhash, the Sender tip and the confirmed send; the fill is labelled `METEORA_DBC_LOCAL_9119`.
 - `LocalProof9119`: a per-venue switch (`localDbc9119{...}` on the exec5s9115 line); 3 failed simulations in a row turn
   the DBC build off without touching the pump builder. Meteora sells, DAMM v2 and DLMM keep their existing routes.
+
+## §262 — V5.0.9120: the wallet's own cashback is claimed
+- pump-public-docs PUMP_CASHBACK_README.md / CLAIM_CASHBACK.md: on a Cashback coin the creator fee of each trade is paid to
+  the trader into the trader's volume accumulator (creation deprecated; existing coins keep accruing; claimable).
+- `CashbackClaim9120` (started beside HotExitWatchdog8418, live wallet only, every 30 min after a 5 min delay): reads the
+  pump accumulator `["user_volume_accumulator", user]` under 6EF8… (lamports above the rent-exempt minimum,
+  (128 + data) x 6,960) and PumpSwap's accumulator wrapped-SOL account (its token balance). At >= 0.001 SOL together, one
+  transaction: pump `claim_cashback_v2` (7af3cc415e741d37, wrapped SOL as quote = legacy SOL cashback to the wallet) and /
+  or PumpSwap `claim_cashback` (253a237ebe35e4c5) into our wrapped-SOL account, created first and closed last. Our
+  blockhash (PumpLanding8288.freshen8288), the ordinary signed send. `cashback9120{...}` on the exec5s9115 line.
