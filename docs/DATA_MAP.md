@@ -5726,3 +5726,16 @@ The doors that refuse a partial counted only SPIKE_CAPTURE_7943 rungs, and the d
 not in the report. `RungRefusal9134`: each refused door (Executor.spikeRefused8337, now also RUNNER_DOCTRINE_8584) is named
 on the selling thread; BotService.sellIntoSpike7943 records every live rung sale not applied with that door (else the
 receipt's result). Brief: `rungRefusals9134{by{door=n} last=[time sym rung door]}`. Telemetry only; the fix follows from it.
+
+## §276 — V5.0.9135: the live doctrine keeps the give-back its lane's exit grade proved
+Owner, 1 Dec 03:14: "go on all 4 issues now". LaneExitGrade8888 (launch replay, every 30 min) runs each doctrine lane's live
+exit on every stored launch's own prints and pairs the doctrine's 45 % give-back of a 2x+ peak (keep 55 %) against keeping
+70 % / 40 %, family-deflated, n >= 100. 1 Dec 02:30: SHITCOIN keep-70 % +1.5 +- 0.6 BETTER (n623), EXPRESS +1.3 +- 0.6
+BETTER (n620), MANIPULATED +1.5 +- 0.6 BETTER (n618); MOONSHOT / PROJECT_SNIPER / DIP_HUNTER SAME. It was never read live.
+`RunnerDoctrine8584.liveKeep9135(lane)` = the lane's proven share, else KEEP_8584; the live trail (trailDue8759 ->
+trailBreached8630) and the live profit-exit hold (Executor.runnerDoctrineHolds8584 -> holds8584) pass it; every other caller
+(the grade's own baseline, shadows, paper) keeps KEEP_8584 by default.
+Correction to the 03:0x exit read: the meme lanes' live ladder is the doctrine's (TIERS_7967: 25 % at +100 %, 18 % at
++400 %, ... + the doctrine line from +25 %), not SpikeCapture7943's 60 % at +40 %; that one applies to non-doctrine lanes.
+Entry zones are already read live (ManagedBands8719 via LaneAgeLiquidityTruth8140 / LaneHunter7297; PayingCell8723 and
+LanePocket8934 via CandidateAdmission8136 / LaneAuthority8577); this session they opened nothing.

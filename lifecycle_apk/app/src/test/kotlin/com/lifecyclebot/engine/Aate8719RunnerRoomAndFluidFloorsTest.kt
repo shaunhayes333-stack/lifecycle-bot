@@ -68,7 +68,8 @@ class Aate8719RunnerRoomAndFluidFloorsTest {
         assertTrue(src("engine/market/LaneHunter7297.kt").contains("ManagedBands8719.capFloor8719(lane, byCloses, MAX_EDGE_STEPS)"))
         assertTrue(src("v3/scoring/ShitCoinExpress.kt").contains("LaneHunter7297.floorFor(\"EXPRESS\", MIN_MARKET_CAP_USD)"))
         val d = src("engine/RunnerDoctrine8584.kt")
-        assertTrue(d.contains("return 1.0 + pnlPct / 100.0 <= lineWithStop8719(1.0 + peakPct / 100.0, stopPct)"))
-        assertTrue(d.contains("return now > lineWithStop8719(peak, stopPct)"))
+        // superseded by V5.0.9135 — the line takes the lane's graded keep (default KEEP_8584); was "...(…, stopPct)"
+        assertTrue(d.contains("return 1.0 + pnlPct / 100.0 <= lineWithStop8719(1.0 + peakPct / 100.0, stopPct, keep)"))
+        assertTrue(d.contains("return now > lineWithStop8719(peak, stopPct, keep)"))
     }
 }

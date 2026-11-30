@@ -25383,7 +25383,8 @@ class Executor(
         val rider8941 = RunnerDoctrine8584.launchRider8941(ts)
         DegenHarvest9011.noteRider9011(ts.position.positionId, rider8941)
         val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, ts.position.peakGainPct, rider8941 = rider8941,
-            heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L)
+            heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L,
+            keep = RunnerDoctrine8584.liveKeep9135(lane8630))   // V5.0.9135
         if (held && door != null) {
             RunnerDoctrine8584.noteHeld8584(door, lane8630, reason)
             if (door == "FULL") com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId)

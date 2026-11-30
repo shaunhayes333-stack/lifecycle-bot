@@ -67,9 +67,25 @@ object RunnerDoctrine8584 {
 
     /** Pure: has a doctrine position at [pnlPct] after a peak of [peakPct] fallen to its line? */
     fun trailBreached8630(lane: String?, pnlPct: Double, peakPct: Double, stopPct: Double = stopFor8719(lane),
-                          armPct: Double = TRAIL_ARM_PEAK_PCT_8630): Boolean {   // V5.0.8941 — a launch rider arms at 10x
+                          armPct: Double = TRAIL_ARM_PEAK_PCT_8630,   // V5.0.8941 — a launch rider arms at 10x
+                          keep: Double = KEEP_8584): Boolean {        // V5.0.9135 — the live trail passes the lane's graded keep
         if (!rides8584(lane) || !pnlPct.isFinite() || !peakPct.isFinite() || peakPct < armPct) return false
-        return 1.0 + pnlPct / 100.0 <= lineWithStop8719(1.0 + peakPct / 100.0, stopPct)
+        return 1.0 + pnlPct / 100.0 <= lineWithStop8719(1.0 + peakPct / 100.0, stopPct, keep)
+    }
+
+    /**
+     * V5.0.9135 §THE_LANE_KEEPS_WHAT_ITS_OWN_GRADE_PROVED — owner, 1 Dec 02:51: the shadow side must be "helping with tuning
+     * ... holds"; 03:14: "go on all 4 issues now". LaneExitGrade8888 runs every doctrine lane's live exit on each stored launch's
+     * own prints and pairs the doctrine's 45 % give-back of a 2x+ peak (keep 55 %) against keeping 70 % / 40 %; a share that
+     * clears its family-deflated margin on n >= 100 paired decisions is BETTER. 1 Dec 02:30 report: SHITCOIN keep-70 % +1.5 +- 0.6
+     * BETTER (n623), EXPRESS +1.3 +- 0.6 BETTER (n620), MANIPULATED +1.5 +- 0.6 BETTER (n618); MOONSHOT, PROJECT_SNIPER,
+     * DIP_HUNTER SAME. Its own note said "live unchanged": the proven share never reached a live position. The live trail
+     * (trailDue8759) and the live profit-exit hold (Executor.runnerDoctrineHolds8584) now use the lane's proven share; a lane
+     * with none, or before the grade has run since start, keeps [KEEP_8584].
+     */
+    fun liveKeep9135(lane: String?): Double {
+        val proven = try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenKeep8888(foldLane8630(lane.orEmpty())) } catch (_: Throwable) { null }
+        return proven?.takeIf { it.isFinite() && it > 0.0 && it < 1.0 } ?: KEEP_8584
     }
 
     /**
@@ -103,7 +119,7 @@ object RunnerDoctrine8584 {
             s.prevMarkAt = markAtMs
             if (!paired) return false
             val peak = if (storedPeakPct.isFinite()) minOf(storedPeakPct, s.peak) else s.peak
-            return trailBreached8630(lane, pnlPct, peak, armPct = armPct) && trailBreached8630(lane, prev, peak, armPct = armPct)
+            return trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane)) && trailBreached8630(lane, prev, peak, armPct = armPct, keep = liveKeep9135(lane))
         }
     }
 
@@ -202,7 +218,8 @@ object RunnerDoctrine8584 {
      * ladder rungs (SPIKE_CAPTURE_7943) and every never-held exit pass; nothing at or below the line is held.
      */
     fun holds8584(lane: String?, reason: String?, pnlPct: Double, peakPct: Double, stopPct: Double = stopFor8719(lane),
-                  rider8941: Boolean = false, heldMs8941: Long = 0L): Boolean {
+                  rider8941: Boolean = false, heldMs8941: Long = 0L,
+                  keep: Double = KEEP_8584): Boolean {   // V5.0.9135 — the live hold passes the lane's graded keep (liveKeep9135)
         if (!rides8584(lane) || reason.isNullOrBlank() || !pnlPct.isFinite()) return false
         if (ownExit8630(reason)) return false
         val r = reason.uppercase()
@@ -219,7 +236,7 @@ object RunnerDoctrine8584 {
             if (heldMs8941 >= LAUNCH_HOUR_MS_8941 && TIME_EXIT_8584.any { r.contains(it) }) return false
             return now > 1.0 - stopPct.coerceAtMost(95.0) / 100.0
         }
-        return now > lineWithStop8719(peak, stopPct)
+        return now > lineWithStop8719(peak, stopPct, keep)
     }
 
     /**
