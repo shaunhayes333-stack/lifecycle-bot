@@ -50,27 +50,44 @@ object PreTradeHardGate {
             "liq=\$${liqUsd.toInt()} min=\$${OFF_PUMP_MIN_LIQ_USD_9127.toInt()} (off pump.fun)" else null
 
     /**
-     * V5.0.9131 §A_PUMP_COIN_LIQUID_IN_ITS_FIRST_HALF_HOUR_IS_DUMPED — owner, 1 Dec 02:39: "focus on actual trade performance
-     * because its losing money". 1 Dec 02:25:43 Crack (Btp94b4R, pump.fun, about 7 min old, liquidity $13.7k, EXPRESS) was
-     * bought and was -96.5 % 33 s after the fill (DEEP_CATASTROPHE_NET, -97.6 %, -0.0427 SOL: 52 % of the session's -0.0826).
-     * Research rows 28 Nov-1 Dec (1 h horizon, one row per coin per 15 min, LOSTMARK rows excluded): pump.fun coins 1-30 min
-     * old with liquidity >= $8.7k n=160, median net -35.4 %, 43 % fell 80 %+ inside the hour; the median was negative on every
-     * day (28 Nov -25.8 %, 29 Nov -32.9 %, 30 Nov -44.0 %, 1 Dec -96.8 %); the admitted ones n=49 mean -43.6 +- 8.6 %, and under a
-     * -10 % stop that fills at the low when the coin gaps past -80 % still -43.0 +- 8.5 %. Off pump.fun the same age and
-     * liquidity is the paying cell (n=398, +15.7 +- 3.4 % under that stop), and pump.fun coins under a minute old or under
-     * $8.7k are not this cell (the data does not separate them from zero). A pump.fun coin [YOUNG_PUMP_MIN_AGE_MS_9131] to
-     * [YOUNG_PUMP_MAX_AGE_MS_9131] old whose liquidity reads at or over [OFF_PUMP_MIN_LIQ_USD_9127] is refused live; an
-     * unknown age is not judged here.
+     * V5.0.9131 §A_YOUNG_LIQUID_PUMP_COIN_IS_BOUGHT_ON_ITS_LAUNCH_READ — owner, 1 Dec 02:59: "it still needs to buy in those
+     * zones but volume and metrics have to support it". 1 Dec 02:25:43 Crack (Btp94b4R, pump.fun, ~7 min old, liquidity $13.7k)
+     * was -96.5 % 33 s after its fill (-97.6 %, -0.0427 SOL, 52 % of the session's loss). Its launch read at decision: bundle
+     * 0.287 % of supply.
+     * Zone: a pump.fun coin 1-30 min old with liquidity >= $8.7k. Research rows 28 Nov-1 Dec, first decision per coin, 1 h:
+     * 145 coins, median -33.2 %, 43 % fell 80 %+, yet 12 % doubled (mean -3.4 +- 29.5: the zone itself is not proven to lose).
+     * Joined to the edge dataset's launch facts at decision (LaunchFacts8840: % of the 1e9 supply, from witnessed prints):
+     *  - dump signature (sniper share > [YP_SNIPER_MAX_PCT_9131], or bundle > [YP_BUNDLE_MAX_PCT_9131], or top-5 holders >
+     *    [YP_TOP5_MAX_PCT_9131]): 39 coins, median -91.9 %, mean -61.1 +- 7.5 % (at the terciles' half these lines: 59 coins
+     *    -45.5 +- 7.8 %, older / newer half -46.7 / -43.9 %) -> not bought live;
+     *  - launch read missing: 58 coins, mean -24.1 +- 7.5 % (older / newer -12.3 / -33.1 %) -> the buy waits for the read;
+     *  - clean: bought as before, through every other door (62 coins, median -18.2 %, mean +51.8 +- 68.0: not yet proven to
+     *    pay; which volume read makes it pay is for the entry-cell record to prove, not this door).
+     * Coins under a minute old, from 30 minutes on, under $8.7k or off pump.fun are not judged here; an unknown age is not judged.
      */
     internal const val YOUNG_PUMP_MIN_AGE_MS_9131 = 60_000L
     internal const val YOUNG_PUMP_MAX_AGE_MS_9131 = 30L * 60_000L
-    internal const val YOUNG_PUMP_GRADUATE_9131 = "YOUNG_PUMP_GRADUATE_9131"
+    internal const val YP_SNIPER_MAX_PCT_9131 = 1.474
+    internal const val YP_BUNDLE_MAX_PCT_9131 = 0.282
+    internal const val YP_TOP5_MAX_PCT_9131 = 5.76
+    internal const val YOUNG_PUMP_DUMP_SIGNATURE_9131 = "YOUNG_PUMP_DUMP_SIGNATURE_9131"
+    internal const val YOUNG_PUMP_LAUNCH_READ_PENDING_9131 = "YOUNG_PUMP_LAUNCH_READ_PENDING_9131"
 
-    /** Pure: the refusal detail for a coin of [ageMs] at [liqUsd] (unread age or depth = not judged here), or null. */
-    internal fun youngPumpGraduate9131(isPump: Boolean, ageMs: Long?, liqUsd: Double): String? =
-        if (isPump && ageMs != null && ageMs >= YOUNG_PUMP_MIN_AGE_MS_9131 && ageMs < YOUNG_PUMP_MAX_AGE_MS_9131 &&
-            liqUsd.isFinite() && liqUsd >= OFF_PUMP_MIN_LIQ_USD_9127)
-            "age=${ageMs / 60_000L}m liq=\$${liqUsd.toInt()} (pump.fun coin liquid in its first 30 min)" else null
+    /** Pure: is a coin of [ageMs] at [liqUsd] in the young liquid pump.fun zone (unread age or depth = not judged)? */
+    internal fun youngPumpZone9131(isPump: Boolean, ageMs: Long?, liqUsd: Double): Boolean =
+        isPump && ageMs != null && ageMs >= YOUNG_PUMP_MIN_AGE_MS_9131 && ageMs < YOUNG_PUMP_MAX_AGE_MS_9131 &&
+            liqUsd.isFinite() && liqUsd >= OFF_PUMP_MIN_LIQ_USD_9127
+
+    /** Pure: the dump-signature detail from a launch read (sniper / bundle / top-5 % of supply), "" when clean, null when unread. */
+    internal fun dumpSignature9131(sniperPct: Double, bundlePct: Double, top5Pct: Double): String? {
+        if (!sniperPct.isFinite() || !bundlePct.isFinite() || !top5Pct.isFinite()) return null
+        val why = listOfNotNull(
+            if (sniperPct > YP_SNIPER_MAX_PCT_9131) "snipers=${"%.2f".format(java.util.Locale.US, sniperPct)}%>$YP_SNIPER_MAX_PCT_9131" else null,
+            if (bundlePct > YP_BUNDLE_MAX_PCT_9131) "bundle=${"%.3f".format(java.util.Locale.US, bundlePct)}%>$YP_BUNDLE_MAX_PCT_9131" else null,
+            if (top5Pct > YP_TOP5_MAX_PCT_9131) "top5=${"%.2f".format(java.util.Locale.US, top5Pct)}%>$YP_TOP5_MAX_PCT_9131" else null)
+        return why.joinToString(" ")
+    }
+
     private const val TOP_HOLDER_FATAL_PCT = 35.0
     private const val TOP10_HOLDER_FATAL_PCT = 50.0
     private const val SAFETY_FRESH_MS = 120_000L
@@ -348,9 +365,8 @@ object PreTradeHardGate {
         // (chart BUY, specialist hand-off, runner ticket, top-up) re-buys a coin that just lost or is dumping.
         // V5.0.8771 — code audit (static 2): a lockout check that throws refuses; it allowed the buy.
         (try { RebuyLockout8019.refusal8019(mint, now) } catch (_: Throwable) { "REBUY_LOCKOUT_CHECK_FAILED_8771" })?.let { return block(ts, it, "site=$callSite") }
-        // V5.0.9131 — a coin refused because its entry had already run is bought only back below the price it was refused at
-        (try { com.lifecyclebot.engine.truth.RefusalAnchor9131.refusal9131(mint, ts.lastPrice, now) } catch (_: Throwable) { null })
-            ?.let { return block(ts, com.lifecyclebot.engine.truth.RefusalAnchor9131.REASON_9131, "$it site=$callSite") }
+        // V5.0.9131 — a coin bought above the price its own entry was refused at is recorded (not refused) until its record decides
+        try { com.lifecyclebot.engine.truth.RefusalAnchor9131.observe9131(mint, ts.symbol, ts.lastPrice, now, callSite) } catch (_: Throwable) {}
 
         // 8269: lastSafetyCheck is a scheduler timestamp, not proof that
         // the exact report used at broadcast is current. Never let an
@@ -479,10 +495,15 @@ object PreTradeHardGate {
         // V5.0.9128 — an off-pump.fun coin is not bought live under the measured liquidity line (offPumpThinLiq9127)
         offPumpThinLiq9127(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
             if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)?.let { return block(ts, OFF_PUMP_THIN_LIQ_9127, it) }
-        // V5.0.9131 — a pump.fun coin already liquid in its first half hour is the fast-graduate dump cell (youngPumpGraduate9131)
-        youngPumpGraduate9131(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
-            try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now) } catch (_: Throwable) { null },
-            if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)?.let { return block(ts, YOUNG_PUMP_GRADUATE_9131, it) }
+        // V5.0.9131 — a young liquid pump.fun coin is bought on its launch read: dump signature refused, unread waits, clean passes
+        if (youngPumpZone9131(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
+                try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts, now) } catch (_: Throwable) { null },
+                if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)) {
+            val facts9131 = try { com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first } catch (_: Throwable) { null }
+            val sig9131 = facts9131?.let { dumpSignature9131(it.sniperPct, it.bundlePct, it.top5Pct) }
+            if (sig9131 == null) return deferSafetyProof(ts, YOUNG_PUMP_LAUNCH_READ_PENDING_9131, listOf("LAUNCH_FACTS_8840_UNREAD"), callSite)
+            if (sig9131.isNotEmpty()) return block(ts, YOUNG_PUMP_DUMP_SIGNATURE_9131, sig9131)
+        }
         if (liquidityUsd8522 > 0.0 && liquidityUsd8522 < MIN_LIVE_LIQ_USD) {
             pendingProofs.add("LOW_LIQUIDITY_SIZE_REDUCED:liq=$liquidityUsd8522 min=$MIN_LIVE_LIQ_USD")
             if (!probing8705()) try { ForensicLogger.lifecycle("BUY_GATE_DECISION", "mint=${ts.mint.take(10)} symbol=${ts.symbol} decision=PENALTY_ONLY reason=LOW_LIQUIDITY_SIZE_REDUCED source=PreTradeHardGate liveEligible=true") } catch (_: Throwable) {}

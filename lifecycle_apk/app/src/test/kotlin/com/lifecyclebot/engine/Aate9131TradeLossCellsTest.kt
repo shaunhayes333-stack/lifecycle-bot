@@ -11,8 +11,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * V5.0.9131 — the two measured loss cells of the 1 Dec session: a pump.fun coin liquid in its first half hour (Crack,
- * -97.6 %), and a coin bought higher after its own entry was refused as too late (fuck, MUTTS, INFINITE).
+ * V5.0.9131 — a young liquid pump.fun coin is bought on its launch read (Crack, -97.6 %, carried the bundle signature), and
+ * a rebuy above the price its own entry was refused at is recorded, not refused (fuck, MUTTS, INFINITE: 3 trades).
  */
 class Aate9131TradeLossCellsTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
@@ -20,22 +20,28 @@ class Aate9131TradeLossCellsTest {
     @Before fun reset() { RefusalAnchor9131.resetForTests9131() }
     @After fun clean() { RefusalAnchor9131.resetForTests9131() }
 
-    @Test fun aPumpCoinLiquidInItsFirstHalfHourIsRefused() {
-        // Crack: pump.fun, about 7 min old, $13.7k
-        assertNotNull(PreTradeHardGate.youngPumpGraduate9131(true, 7L * 60_000L, 13_700.0))
-        assertNotNull("the liquidity line is inclusive", PreTradeHardGate.youngPumpGraduate9131(true, 60_000L, 8_700.0))
-        assertNull("under a minute is not this cell", PreTradeHardGate.youngPumpGraduate9131(true, 59_000L, 13_700.0))
-        assertNull("from 30 minutes on is not this cell", PreTradeHardGate.youngPumpGraduate9131(true, 30L * 60_000L, 13_700.0))
-        assertNull("a curve coin under the line is not this cell", PreTradeHardGate.youngPumpGraduate9131(true, 7L * 60_000L, 8_699.0))
-        assertNull("off pump.fun the same cell pays", PreTradeHardGate.youngPumpGraduate9131(false, 7L * 60_000L, 13_700.0))
-        assertNull("an unknown age is not judged", PreTradeHardGate.youngPumpGraduate9131(true, null, 13_700.0))
-        assertNull("an unread depth is not judged", PreTradeHardGate.youngPumpGraduate9131(true, 7L * 60_000L, Double.NaN))
+    @Test fun aYoungLiquidPumpCoinIsBoughtOnItsLaunchRead() {
+        // the zone: pump.fun, 1-30 min, liquidity >= $8.7k
+        assertTrue(PreTradeHardGate.youngPumpZone9131(true, 7L * 60_000L, 13_700.0))
+        assertTrue("the liquidity line is inclusive", PreTradeHardGate.youngPumpZone9131(true, 60_000L, 8_700.0))
+        assertTrue(!PreTradeHardGate.youngPumpZone9131(true, 59_000L, 13_700.0))
+        assertTrue(!PreTradeHardGate.youngPumpZone9131(true, 30L * 60_000L, 13_700.0))
+        assertTrue(!PreTradeHardGate.youngPumpZone9131(true, 7L * 60_000L, 8_699.0))
+        assertTrue("off pump.fun is not this zone", !PreTradeHardGate.youngPumpZone9131(false, 7L * 60_000L, 13_700.0))
+        assertTrue("an unknown age is not judged", !PreTradeHardGate.youngPumpZone9131(true, null, 13_700.0))
+        // Crack's launch read at decision: snipers 0.287 %, bundle 0.287 %, top-5 2.66 % -> the bundle line
+        assertEquals("bundle=0.287%>0.282", PreTradeHardGate.dumpSignature9131(0.28725, 0.28725, 2.66))
+        assertEquals("clean is bought as before", "", PreTradeHardGate.dumpSignature9131(1.474, 0.282, 5.76))
+        assertTrue(PreTradeHardGate.dumpSignature9131(2.0, 0.0, 0.0)!!.startsWith("snipers="))
+        assertTrue(PreTradeHardGate.dumpSignature9131(0.0, 0.0, 6.0)!!.startsWith("top5="))
+        assertNull("unread waits", PreTradeHardGate.dumpSignature9131(Double.NaN, 0.0, 0.0))
         val gate = src("engine/PreTradeHardGate.kt")
-        assertTrue(gate.contains("?.let { return block(ts, YOUNG_PUMP_GRADUATE_9131, it) }"))
-        assertTrue("after the off-pump line", gate.indexOf("YOUNG_PUMP_GRADUATE_9131, it)") > gate.indexOf("OFF_PUMP_THIN_LIQ_9127, it)"))
+        assertTrue(gate.contains("if (sig9131 == null) return deferSafetyProof(ts, YOUNG_PUMP_LAUNCH_READ_PENDING_9131, listOf(\"LAUNCH_FACTS_8840_UNREAD\"), callSite)"))
+        assertTrue(gate.contains("if (sig9131.isNotEmpty()) return block(ts, YOUNG_PUMP_DUMP_SIGNATURE_9131, sig9131)"))
+        assertTrue("after the off-pump line", gate.indexOf("youngPumpZone9131(com.lifecyclebot") > gate.indexOf("OFF_PUMP_THIN_LIQ_9127, it)"))
     }
 
-    @Test fun aRefusedEntryIsBoughtOnlyBackBelowItsPrice() {
+    @Test fun aRebuyAboveARefusedPriceIsRecordedNotRefused() {
         assertTrue(RefusalAnchor9131.anchors9131("BUY_TERMINAL_ENTRY_CHASE_CONSUMED_8329_EXPRESS"))
         assertTrue(RefusalAnchor9131.anchors9131("BUY_TERMINAL_PRE_BROADCAST_ECONOMICS:PRE_BROADCAST_NET_EV_NONPOSITIVE_8153"))
         assertTrue("a route failure says nothing about the price", !RefusalAnchor9131.anchors9131("BUY_TERMINAL_ROUTE_FAIL:NO_QUOTE"))
@@ -44,24 +50,25 @@ class Aate9131TradeLossCellsTest {
         RefusalAnchor9131.note9131(m, "BUY_TERMINAL_ENTRY_CHASE_CONSUMED_8329_EXPRESS", 2.80e-4, 1_000L)
         RefusalAnchor9131.note9131(m, "BUY_TERMINAL_ENTRY_CHASE_CONSUMED_8329_EXPRESS", 2.88e-4, 37_000L)
         RefusalAnchor9131.note9131(m, "BUY_TERMINAL_ENTRY_CHASE_CONSUMED_8329_EXPRESS", 2.95e-4, 56_000L)
-        assertNotNull("bought higher 1 min later: refused", RefusalAnchor9131.refusal9131(m, 2.94e-4, 114_000L))
-        assertNotNull("at the refused price: refused", RefusalAnchor9131.refusal9131(m, 2.80e-4, 114_000L))
-        assertNull("back below it: bought as before", RefusalAnchor9131.refusal9131(m, 2.79e-4, 114_000L))
-        assertNull("after the window: as before", RefusalAnchor9131.refusal9131(m, 2.94e-4, 56_000L + RefusalAnchor9131.WINDOW_MS_9131 + 1L))
-        assertNull("another coin", RefusalAnchor9131.refusal9131("Other9131", 1.0, 114_000L))
+        RefusalAnchor9131.observe9131(m, "fuck", 2.94e-4, 114_000L, "ADMISSION_PROBE_8705")   // a probe is not the door
+        RefusalAnchor9131.observe9131(m, "fuck", 2.79e-4, 114_000L, "liveBuy.main")           // back below: nothing to record
+        RefusalAnchor9131.observe9131(m, "fuck", 2.94e-4, 114_000L, "liveBuy.main")           // above: recorded
+        RefusalAnchor9131.observe9131(m, "fuck", 2.99e-4, 115_000L, "liveBuy.main")           // once per refusal window
+        assertTrue(RefusalAnchor9131.statusLine9131().contains("buyDoorAboveRefusedPrice=1"))
+        assertTrue(RefusalAnchor9131.statusLine9131().contains("fuck"))
+        assertNull("after the window: nothing", RefusalAnchor9131.refusalOf9131(2.80e-4 to 56_000L, 2.94e-4, 56_000L + RefusalAnchor9131.WINDOW_MS_9131 + 1L))
+        assertNotNull(RefusalAnchor9131.refusalOf9131(2.80e-4 to 56_000L, 2.80e-4, 114_000L))
         val merged = RefusalAnchor9131.merge9131(2.0 to 1_000L, 3.0, 2_000L)
         assertEquals(2.0, merged.first, 0.0); assertEquals(2_000L, merged.second)
         assertEquals("an expired anchor restarts", 3.0, RefusalAnchor9131.merge9131(2.0 to 1_000L, 3.0, 1_000L + RefusalAnchor9131.WINDOW_MS_9131 + 1L).first, 0.0)
-        assertTrue(RefusalAnchor9131.statusLine9131().contains("refused=2"))
     }
 
     @Test fun theRefusalPriceIsRecordedAtTheTerminalAndReadAtTheDoor() {
         val lease = src("engine/ExecutionAttemptLease.kt")
         assertTrue(lease.contains("com.lifecyclebot.engine.truth.RefusalAnchor9131.note9131(mint, reason,"))
         val gate = src("engine/PreTradeHardGate.kt")
-        assertTrue(gate.contains("com.lifecyclebot.engine.truth.RefusalAnchor9131.refusal9131(mint, ts.lastPrice, now)"))
-        assertTrue("checked with the rebuy lockout, before the proofs",
-            gate.indexOf("RefusalAnchor9131.refusal9131") > gate.indexOf("RebuyLockout8019.refusal8019(mint, now)"))
+        assertTrue(gate.contains("com.lifecyclebot.engine.truth.RefusalAnchor9131.observe9131(mint, ts.symbol, ts.lastPrice, now, callSite)"))
+        assertTrue("never a refusal", !gate.contains("RefusalAnchor9131.refusal9131"))
         assertTrue(src("engine/truth/ExecTrace9087.kt").contains("RefusalAnchor9131.statusLine9131()"))
     }
 }

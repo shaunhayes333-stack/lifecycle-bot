@@ -15,13 +15,13 @@ import java.util.concurrent.atomic.AtomicLong
  *    closed -11.35 %.
  * The lease backoff that follows a failed buy binds only the lane that failed (ExecutionAttemptLease: lastProcessor), and
  * once it ends a new ticket is decided "from scratch on a fresh read" (8545), so the price the refusal judged too late was
- * forgotten. The refusal's price is now kept: for [WINDOW_MS_9131] after a chase or pre-broadcast economics refusal, a live
- * buy of that coin by any lane must be below the lowest price it was refused at. A coin that comes back under it is bought
- * as before; one still above it is the move the refusal already priced out.
+ * forgotten. Three trades are not a record (owner, 1 Dec 02:56: "does that even make sense"), so nothing is refused here:
+ * the refusal's lowest price is kept for [WINDOW_MS_9131], and a live buy door reached on that coin at or above it is
+ * RECORDED (coin, time, how far above) once per refusal window, so each case can be graded trade by trade from the journal.
+ * It becomes a refusal only when that record proves these buys lose.
  */
 object RefusalAnchor9131 {
     const val WINDOW_MS_9131 = 10L * 60_000L
-    const val REASON_9131 = "PRICE_NOT_BELOW_REFUSED_ENTRY_9131"
 
     /** (lowest refused price USD, time of the latest refusal) per mint. */
     private val anchors = ConcurrentHashMap<String, Pair<Double, Long>>()
@@ -54,15 +54,27 @@ object RefusalAnchor9131 {
         if (anchors.size > 2_000) anchors.entries.removeIf { nowMs - it.value.second > WINDOW_MS_9131 }
     }
 
-    /** The buy door: the refusal detail when [mint] at [priceUsd] is not below the price it was refused at, else null. */
-    fun refusal9131(mint: String, priceUsd: Double, nowMs: Long = System.currentTimeMillis()): String? {
-        val r = refusalOf9131(anchors[mint], priceUsd, nowMs) ?: return null
+    private val observed = java.util.ArrayDeque<String>()
+    private val observedKeys = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * The live buy door (callSite liveBuy.main) reached [mint] at [priceUsd]: when it is at or above the price the coin was
+     * refused at inside the window, the case is recorded once per refusal window. Never refuses.
+     */
+    fun observe9131(mint: String, symbol: String, priceUsd: Double, nowMs: Long, callSite: String) {
+        if (callSite != "liveBuy.main") return
+        val anchor = anchors[mint] ?: return
+        val detail = refusalOf9131(anchor, priceUsd, nowMs) ?: return
+        if (!observedKeys.add("$mint|${anchor.second}")) return
         refused.incrementAndGet()
-        return r
+        val line = "${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(nowMs))} ${mint.take(8)} ${symbol.take(10)} $detail"
+        synchronized(observed) { observed.addLast(line); while (observed.size > 20) observed.removeFirst() }
+        if (observedKeys.size > 2_000) observedKeys.clear()
     }
 
-    fun statusLine9131(): String = "refusalAnchor9131{noted=${noted.get()} refused=${refused.get()} open=${anchors.size} " +
-        "rule=for 10 min after a chase or pre-broadcast economics refusal, a coin is bought live only below the lowest price it was refused at}"
+    fun statusLine9131(): String = "refusalAnchor9131{noted=${noted.get()} buyDoorAboveRefusedPrice=${refused.get()} open=${anchors.size} " +
+        "last=[${synchronized(observed) { observed.joinToString(" | ") }}] rule=recorded only: a live buy door reached within 10 min of a chase / " +
+        "pre-broadcast economics refusal at or above the price refused; graded from the journal before it may ever refuse}"
 
-    internal fun resetForTests9131() { anchors.clear(); noted.set(0L); refused.set(0L) }
+    internal fun resetForTests9131() { anchors.clear(); noted.set(0L); refused.set(0L); observedKeys.clear(); synchronized(observed) { observed.clear() } }
 }
