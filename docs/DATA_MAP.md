@@ -5628,3 +5628,10 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   +25 % reached 11-26 %; >= $8.7k n=375 mean +26.6 %, 54 %. `PreTradeHardGate.offPumpThinLiq9127`: an off-pump coin whose
   liquidity reads under $8,700 is refused live (OFF_PUMP_THIN_LIQUIDITY_9127); pump.fun coins keep their rules.
 - The local DBC buy now proves its sell before signing (BuyRouteSafety8522.requireSellable8736, as every Jupiter buy).
+- A sale for nothing is booked (owner, 23:52: "the bot dealt with them. the sells never recorded but im pretty sure they
+  rugged to 0"). Every settlement step required SOL back: TradeVerifier.verifySell called a sell LANDED only when the
+  wallet's SOL rose > 5,000 lamports, Settlement8418.sellProceedsSol8418 answered pending for zero, TxMetaSellFinalizer held
+  MISSING_PROCEEDS_OR_ROUTE_SETTLEMENT — a sale into a drained pool never closed, never journaled, never reached learning.
+  Now a confirmed, error-free sell whose receipt shows the tokens consumed, no SOL beyond fee dust and no other token of the
+  owner's grown (`TxParse.otherTokenGain9128`), read the same on two polls, is LANDED at what it returned
+  (`ZeroProceedsSale9128`); settlement books it at 0 SOL and the finalizer settles it. Brief: `zeroProceedsSales9128{proven=}`.

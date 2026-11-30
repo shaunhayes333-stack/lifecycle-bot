@@ -141,7 +141,7 @@ object TxMetaSellFinalizer {
                 finality = SellFinalityResult.FailedWithProof("TOKEN_DELTA_EXCEEDS_PREVIOUS_QTY", sig, mint),
             )
         }
-        if (solReceivedLamports <= 0L && !routedQuoteSettlementProof) return pending("MISSING_PROCEEDS_OR_ROUTE_SETTLEMENT")
+        if (solReceivedLamports <= 0L && !routedQuoteSettlementProof && !ZeroProceedsSale9128.proven9128(sig)) return pending("MISSING_PROCEEDS_OR_ROUTE_SETTLEMENT")   // V5.0.9128 — a proven sale for nothing settles
 
         val mixed = previousRawQty.signum() > 0 && preTokenBalanceRaw > previousRawQty
         val remaining = if (mixed) {

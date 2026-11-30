@@ -43,6 +43,9 @@ object Settlement8418 {
 
     /** Pure: SOL a sell's own receipt proves it returned, or null (PENDING). */
     fun sellProceedsSol8418(r: TradeVerifier.SellResult?): Double? {
+        // V5.0.9128 — a proven sale for nothing (ZeroProceedsSale9128) is booked at what it returned, not left pending
+        if (r != null && r.outcome == TradeVerifier.Outcome.LANDED && r.solReceivedLamports <= 0L && r.rawTokenConsumed.signum() > 0 &&
+            com.lifecyclebot.engine.sell.ZeroProceedsSale9128.proven9128(r.sig)) return 0.0
         if (r == null || r.outcome != TradeVerifier.Outcome.LANDED || r.solReceivedLamports <= 0L) return null
         return r.solReceivedLamports.toDouble() / 1_000_000_000.0
     }

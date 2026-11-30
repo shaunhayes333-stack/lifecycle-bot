@@ -236,7 +236,8 @@ object ExecTrace9087 {
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
             try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" } + " " +
             try { com.lifecyclebot.network.LocalProof9119.DBC_9119.statusLine() } catch (_: Throwable) { "localDbc9119{-}" } + " " +
-            try { com.lifecyclebot.engine.CashbackClaim9120.statusLine9120() } catch (_: Throwable) { "cashback9120{-}" }
+            try { com.lifecyclebot.engine.CashbackClaim9120.statusLine9120() } catch (_: Throwable) { "cashback9120{-}" } + " " +
+            try { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.statusLine9128() } catch (_: Throwable) { "zeroProceedsSales9128{-}" }
     }
 
     /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */

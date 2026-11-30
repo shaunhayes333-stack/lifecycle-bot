@@ -179,6 +179,7 @@ object TradeVerifier {
         }
         val deadline = System.currentTimeMillis() + timeoutMs
         var sleepMs = 2_000L
+        var zeroSeen9128: BigInteger? = null   // V5.0.9128 — the consumed amount of a zero-proceeds read, confirmed by the next read
         while (System.currentTimeMillis() < deadline) {
             val (statusKnown, statusErr) = pollStatus(wallet, sig)
             if (statusKnown && statusErr != null) {
@@ -205,7 +206,19 @@ object TradeVerifier {
                 // settling within this same tx is impossible, but we may
                 // be reading the partial pre/post snapshot mid-confirm).
                 val solRealised = (parsed.solAfter - parsed.solBefore) > 5_000L
-                if (tokensCleared && solRealised) {
+                // V5.0.9128 — a confirmed sale that consumed the tokens and returned no SOL (a drained pool) is still a sale:
+                //    seen the same on two reads it is LANDED with what it returned (ZeroProceedsSale9128); before, it stayed
+                //    pending until the poll ran out and the loss was never booked.
+                val zeroProceeds9128 = rawConsumed > BigInteger.ZERO && (!solRealised || solReceived <= 0L) && !parsed.otherTokenGain9128
+                if (zeroProceeds9128 && zeroSeen9128 == rawConsumed) {
+                    com.lifecyclebot.engine.sell.ZeroProceedsSale9128.note9128(sig)
+                    WalletAccountCache.bustNow()
+                    val ui0 = if (parsed.decimals > 0) rawConsumed.toBigDecimal().movePointLeft(parsed.decimals).toDouble() else rawConsumed.toLong().toDouble()
+                    return SellResult(Outcome.LANDED, sig, mint, rawConsumed, ui0, parsed.decimals, solReceived.coerceAtLeast(0L), tokenAccountClosed, null,
+                        preTokenRaw7835 = parsed.rawBefore, postTokenRaw7835 = parsed.rawAfter)
+                }
+                zeroSeen9128 = if (zeroProceeds9128) rawConsumed else null
+                if (tokensCleared && solRealised && !zeroProceeds9128) {
                     WalletAccountCache.bustNow()
                     try { CostMeter8151.noteLeg8151(parsed.feeLamports, 0L, parsed.closedRentLamports) } catch (_: Throwable) {}  // V5.0.8151
                     try { RealisedSlip8418.noteSellFill8418(mint, rawConsumed, solReceived, parsed.feeLamports, CostMeter8151.lastSellTipLamports8418()) } catch (_: Throwable) {}  // V5.0.8418
@@ -270,6 +283,8 @@ object TradeVerifier {
         val feeLamports: Long,
         val ataRentLamports: Long = 0L,
         val closedRentLamports: Long = 0L,
+        /** V5.0.9128 — the owner's balance of some OTHER token rose in this tx (proceeds paid in USDC, wSOL or a pair token). */
+        val otherTokenGain9128: Boolean = false,
     )
 
     /** V5.0.7928 — SOL a sell realised for its tokens: the owner delta less a closed account's rent refund. */
@@ -357,6 +372,19 @@ object TradeVerifier {
             val pre  = findOwnerEntry(preTok)
             val post = findOwnerEntry(postTok)
             val decimals = if (post.dec > 0) post.dec else pre.dec
+            // V5.0.9128 — any other token of the owner's that grew here is proceeds this SOL reading cannot see
+            fun ownerOthers(arr: JSONArray): Map<String, BigInteger> {
+                val m = HashMap<String, BigInteger>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    if (o.optString("owner") != owner || o.optString("mint") == mint) continue
+                    val amt = runCatching { BigInteger(o.optJSONObject("uiTokenAmount")?.optString("amount", "0") ?: "0") }.getOrElse { BigInteger.ZERO }
+                    m[o.optString("mint")] = (m[o.optString("mint")] ?: BigInteger.ZERO) + amt
+                }
+                return m
+            }
+            val othersPre9128 = ownerOthers(preTok); val othersPost9128 = ownerOthers(postTok)
+            val otherGain9128 = othersPost9128.any { (k, v) -> v > (othersPre9128[k] ?: BigInteger.ZERO) }
 
             TxParse(
                 metaErr  = metaErr,
@@ -376,6 +404,7 @@ object TradeVerifier {
                 closedRentLamports = if (pre.existed && !post.existed && pre.accountIndex in 0 until preBalArr.length() &&
                     pre.accountIndex in 0 until postBalArr.length() && postBalArr.optLong(pre.accountIndex, 0L) == 0L
                 ) preBalArr.optLong(pre.accountIndex, 0L).coerceIn(0L, 10_000_000L) else 0L,
+                otherTokenGain9128 = otherGain9128,
             )
         } catch (_: Throwable) { null }
     }
