@@ -66,8 +66,8 @@ class Aate9127RegressionFixTest {
 
     @Test fun aStalePumpMarkTakesTheQuotedRouteInsteadOfEndingTheBuy() {
         val ex = src("engine/Executor.kt")
-        assertTrue(ex.contains("if (r == \"BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE\") { try { PipelineHealthCollector.labelInc(\"PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127\") }"))
-        assertTrue("a moved price is still terminal", ex.contains("else { buyTerminalFail(r); return false }"))
+        assertTrue(ex.contains("if (r != \"BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE\") return r"))
+        assertTrue("a moved price is still terminal", ex.contains("if (pumpMark9127 != null && pumpMark9127 != PUMP_MARK_QUOTED_ROUTE_9127) { buyTerminalFail(pumpMark9127); return false }"))
         assertTrue(ex.contains("if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy("))
     }
 

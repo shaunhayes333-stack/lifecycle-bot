@@ -18087,6 +18087,28 @@ class Executor(
     }
 
     /** V5.0.8330 — the wallet-spend mutex release is the resume event for mutex-held tickets (TicketRetry8327 dispatcher). */
+    /** V5.0.9127 — when a buy last cleared its checks: its ticket's seal or, for a held ticket, its resume (TicketRetry8327). */
+    private fun clearanceAtMs9127(sealedAtMs: Long, attemptId: String): Long =
+        maxOf(sealedAtMs.coerceAtLeast(0L), try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L })
+
+    /** V5.0.9127 — counts a buy called more than 5 s after its clearance (measured, never refused for it). */
+    private fun notePastBudget9127(nowMs: Long, clearedAtMs: Long, contextAtMs: Long) {
+        val ageMs = nowMs - (clearedAtMs.takeIf { it in 1L..nowMs } ?: contextAtMs)
+        if (ageMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)
+            try { PipelineHealthCollector.labelInc("BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127") } catch (_: Throwable) {}
+    }
+
+    /**
+     * V5.0.9127 — the pump-first route's mark check (EntryEconomics8329.markRefusal8329): null = go; [PUMP_MARK_QUOTED_ROUTE_9127]
+     * = the mark is older than the ticket's, take the quoted route; anything else = the terminal refusal it names.
+     */
+    private fun pumpMarkVerdict9127(ts: TokenState, intent: ExecutableOpenGate.ExecutionIntent, sizeSol: Double): String? {
+        val r = com.lifecyclebot.engine.truth.EntryEconomics8329.markRefusal8329(ts, intent, sizeSol) ?: return null
+        if (r != "BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE") return r
+        try { PipelineHealthCollector.labelInc("PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127") } catch (_: Throwable) {}
+        return PUMP_MARK_QUOTED_ROUTE_9127
+    }
+
     private fun releaseBuyMutex8330(acquired: Boolean) {
         if (!acquired) return
         try { MEME_LIVE_BUY_MUTEX.release() } catch (_: Throwable) {}
@@ -18930,7 +18952,7 @@ class Executor(
         val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)
         // V5.0.9087; 9114 — the buy's clock starts from its own sealed ticket (the final gate's allow), not the coin's first lane decision
         try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),
-            ticketAtMs9114 = maxOf(sealedIntent7835?.createdAt ?: 0L, try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L }),   // V5.0.9127 — a resumed ticket from its resume
+            ticketAtMs9114 = clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId),   // V5.0.9127 — a resumed ticket from its resume
             stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId, ts.mint) } catch (_: Throwable) { "" }) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
@@ -19188,11 +19210,18 @@ class Executor(
             //    age: the clock counts from the latest clearance (the resume, TicketRetry8327.clearedAt9127, else the seal) and a
             //    buy past 5 s is counted, not refused; the signing door's own checks against the decision price
             //    (EntryContinuity8418, EntryEconomics8329, TradePlan7739.preBroadcastStageRefusal8850) still refuse a moved price.
-            val clearedAt9127 = maxOf(sealedIntent7835?.createdAt?.takeIf { it in 1L..nowLease } ?: 0L,
-                try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L })
-            val decisionAgeMs = nowLease - (clearedAt9127.takeIf { it > 0L } ?: execCtx.createdAtMs)
-            if (decisionAgeMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)
-                try { PipelineHealthCollector.labelInc("BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127") } catch (_: Throwable) {}
+            //    (kept in clearanceAtMs9127 / notePastBudget9127: liveBuy sits at ART's verifier limits, see 7257)
+            notePastBudget9127(nowLease, clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId), execCtx.createdAtMs)
+            // V5.0.4151 / 4165 — the call's own execution context older than 15 s is cancelled and rescored (restored as it
+            //    stood before 9115: the context a caller passed, not the ticket's first seal)
+            val contextAgeMs9127 = nowLease - execCtx.createdAtMs
+            if (contextAgeMs9127 > 15_000L) {
+                try { PipelineHealthCollector.labelInc("BUY_DECISION_EXPIRED_RESCORE") } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("BUY_STALE_LEASE_CANCELLED") } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("BUY_TIMEOUT_NOT_STRATEGY_FAILURE") } catch (_: Throwable) {}
+                liveBuyDeferred(ts, sol, "BUY_DECISION_EXPIRED_RESCORE", "ageMs=$contextAgeMs9127 lane=$layerTag attempt=${execCtx.attemptId}")
+                return false
+            }
             val routeProofAtMs = maxOf(ts.tokenMap.updatedAtMs, ts.lastPriceUpdate)
             if (routeProofAtMs > 0L && nowLease - routeProofAtMs > 8_000L) {
                 try { RouteTruthHydrator.hydrate(ts) } catch (_: Throwable) {}
@@ -21111,10 +21140,9 @@ class Executor(
             //    first whenever Jupiter quoted it), so the terminal stop here ended buys the quoted route used to take. Now a
             //    stale mark sends the buy to the quoted route (which judges its own fresh quote, jupiterQuoteRefusal8329); a price
             //    that has moved too far is still terminal, as before.
-            val pumpMarkStale9127 = pumpBuyPlan != null && com.lifecyclebot.engine.truth.EntryEconomics8329.markRefusal8329(ts, sealedIntent7835, pumpBuyPlan.solAmount)?.let { r ->
-                if (r == "BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE") { try { PipelineHealthCollector.labelInc("PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127") } catch (_: Throwable) {}; true }
-                else { buyTerminalFail(r); return false }
-            } == true
+            val pumpMark9127 = if (pumpBuyPlan != null) pumpMarkVerdict9127(ts, sealedIntent7835, pumpBuyPlan.solAmount) else null
+            if (pumpMark9127 != null && pumpMark9127 != PUMP_MARK_QUOTED_ROUTE_9127) { buyTerminalFail(pumpMark9127); return false }
+            val pumpMarkStale9127 = pumpMark9127 != null
             // V5.0.8397 — evidence reads do not spend an exception. Reserve the sealed attempt
             // before any route (including preparation's direct Raydium path) can submit it.
             com.lifecyclebot.engine.truth.EvidenceHold8336.reserveEntry8397(ts, sealedIntent7835)?.let {
@@ -33103,6 +33131,7 @@ class Executor(
         }
     }
 }
+private const val PUMP_MARK_QUOTED_ROUTE_9127 = "PUMP_MARK_QUOTED_ROUTE_9127"
 private fun Double.fmtSol(): String = when {
     !this.isFinite() -> "0.000000"
     kotlin.math.abs(this) >= 1.0 -> "%.4f".format(this)

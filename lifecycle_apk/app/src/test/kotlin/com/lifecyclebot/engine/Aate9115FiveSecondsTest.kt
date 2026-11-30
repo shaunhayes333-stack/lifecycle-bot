@@ -87,8 +87,8 @@ class Aate9115FiveSecondsTest {
     @Test fun wired() {
         val ex = src("engine/Executor.kt")
         // superseded by V5.0.9127 — a ticket that waited is timed from its latest clearance and is never refused for its age
-        assertTrue(ex.contains("val decisionAgeMs = nowLease - (clearedAt9127.takeIf { it > 0L } ?: execCtx.createdAtMs)"))
-        assertTrue(ex.contains("if (decisionAgeMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)"))
+        assertTrue(ex.contains("notePastBudget9127(nowLease, clearanceAtMs9127(sealedIntent7835?.createdAt ?: 0L, attemptId), execCtx.createdAtMs)"))
+        assertTrue(ex.contains("if (ageMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)"))
         assertFalse(ex.contains("ExecutableOpenGate.releaseFailedBuy8475(si.attemptId, ts.mint, \"TICKET_OLDER_THAN_5S_9115\")"))
         assertTrue(ex.contains("ExecTrace9087.mark9115(ts.mint, \"BUY\", stage)"))
         assertTrue(ex.contains("SellProof9115.start9115(ts.mint, jq7325?.outAmount ?: 0L, { raw -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) })"))

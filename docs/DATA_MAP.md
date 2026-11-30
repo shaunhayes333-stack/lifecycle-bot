@@ -5605,3 +5605,6 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   so this unquoted-route check rarely ran; since 9117 every pump coin goes this route first. A stale mark now sends the buy to
   the quoted route (`PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127`), which judges its own fresh quote; a price that moved too far
   is still terminal.
+- The 4151 / 4165 rescore of a call whose own execution context is older than 15 s stands as it was before 9115.
+- CI smoke on the first 9127 commits: ART rejected Executor (VerifyError in liveBuy, which sits at the verifier's limits,
+  7257). The new logic lives in small methods outside liveBuy: `clearanceAtMs9127`, `notePastBudget9127`, `pumpMarkVerdict9127`.
