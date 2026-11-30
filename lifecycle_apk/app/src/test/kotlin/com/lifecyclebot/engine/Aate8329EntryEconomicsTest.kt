@@ -122,7 +122,7 @@ class Aate8329EntryEconomicsTest {
         val broadcast = exec.indexOf("return JupiterBuyPreparation8090(quote, txResult, raydiumBuy7325, useJito, jitoTip)")
         assertTrue("the quote that survived simulation is checked", refresh in 1 until jup && jup < broadcast)
         val pump = exec.indexOf("EntryEconomics8329.markRefusal8329(ts, sealedIntent7835, pumpBuyPlan.solAmount)")
-        val pumpSend = exec.indexOf("val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null) null else tryPumpPortalBuy(")
+        val pumpSend = exec.indexOf("val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy(")   // superseded by V5.0.9127 — a stale mark takes the quoted route
         assertTrue("the PumpPortal route is checked on the curve mark before its send", pump in 1 until pumpSend)
         val econ = src("engine/truth/EntryEconomics8329.kt")
         assertTrue("the remaining move is judged at the pre-trade cost truth", econ.contains("NetEdge8030.preTradeCostPct8329(lane, sizeSol, liq, ts.mint, ts.lastMcap)"))

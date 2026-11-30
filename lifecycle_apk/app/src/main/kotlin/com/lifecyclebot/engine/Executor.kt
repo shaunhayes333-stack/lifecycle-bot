@@ -21106,14 +21106,22 @@ class Executor(
                 } catch (_: Throwable) {}
             }
             // V5.0.8329 — the curve mark against the decision price before the PumpPortal send (this route has no quote): a consumed edge is not bought.
-            if (pumpBuyPlan != null) com.lifecyclebot.engine.truth.EntryEconomics8329.markRefusal8329(ts, sealedIntent7835, pumpBuyPlan.solAmount)?.let { buyTerminalFail(it); return false }
+            // V5.0.9127 — a mark older than the ticket's is not a reason to END the buy: it only means this unquoted route has
+            //    nothing current to compare. Since 9117 every pump coin goes this route first (before, a curve buy went Jupiter
+            //    first whenever Jupiter quoted it), so the terminal stop here ended buys the quoted route used to take. Now a
+            //    stale mark sends the buy to the quoted route (which judges its own fresh quote, jupiterQuoteRefusal8329); a price
+            //    that has moved too far is still terminal, as before.
+            val pumpMarkStale9127 = pumpBuyPlan != null && com.lifecyclebot.engine.truth.EntryEconomics8329.markRefusal8329(ts, sealedIntent7835, pumpBuyPlan.solAmount)?.let { r ->
+                if (r == "BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE") { try { PipelineHealthCollector.labelInc("PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127") } catch (_: Throwable) {}; true }
+                else { buyTerminalFail(r); return false }
+            } == true
             // V5.0.8397 — evidence reads do not spend an exception. Reserve the sealed attempt
             // before any route (including preparation's direct Raydium path) can submit it.
             com.lifecyclebot.engine.truth.EvidenceHold8336.reserveEntry8397(ts, sealedIntent7835)?.let {
                 buyTerminalFail(it)
                 return false
             }
-            val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null) null else tryPumpPortalBuy(
+            val pumpFirstResult: Pair<String, Double>? = if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy(
                 ts = ts,
                 wallet = wallet,
                 solAmount = pumpBuyPlan.solAmount,
@@ -21133,7 +21141,7 @@ class Executor(
             // (TX fees), tokens never arrive. Now we escalate 200→350→500 bps just
             // like liveSell does, so memes actually fill instead of phantoming.
             val buyBaseSlippage = c.slippageBps.coerceAtLeast(200)
-            pumpNotTried9031.set(pumpBuyPlan == null)   // V5.0.9031 — read once by the Jupiter leg's no-quote branch
+            pumpNotTried9031.set(pumpBuyPlan == null || pumpMarkStale9127)   // V5.0.9031 — read once by the Jupiter leg's no-quote branch
             val prepared8090 = if (pumpFirstResult == null) {
                 prepareJupiterBuy8090(ts, wallet, sol, effectiveSol, tradeKey, c, ::buyTerminalFail, sealedIntent7835, submission8397)
                     ?: return false

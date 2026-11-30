@@ -64,6 +64,13 @@ class Aate9127RegressionFixTest {
         } finally { PumpLocalProof9117.resetForTest9117(); SellRouteEndpoint8144.resetForTest8144() }
     }
 
+    @Test fun aStalePumpMarkTakesTheQuotedRouteInsteadOfEndingTheBuy() {
+        val ex = src("engine/Executor.kt")
+        assertTrue(ex.contains("if (r == \"BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE\") { try { PipelineHealthCollector.labelInc(\"PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127\") }"))
+        assertTrue("a moved price is still terminal", ex.contains("else { buyTerminalFail(r); return false }"))
+        assertTrue(ex.contains("if (pumpBuyPlan == null || pumpMarkStale9127) null else tryPumpPortalBuy("))
+    }
+
     @Test fun exitsKeepTheirBudgetAndLocalCurveBuysSkipTheProbe() {
         assertTrue(src("network/JupiterApi.kt").contains("deadlineMs = left9116 ?: QuoteHedge9116.DEADLINE_MS_9116,"))
         val ex = src("engine/Executor.kt")

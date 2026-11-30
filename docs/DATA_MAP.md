@@ -5600,3 +5600,8 @@ Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41
   pump coin (PumpCurveKeys7269.isPumpMint8658) sells local-first there.
 - Local curve buy (9117): the local-first decision sat after costJupiterQuotes8369's probe (up to 1.2 s), which it never
   reads; it is now taken before it.
+- Pump-first mark (9117): liveBuy ended a pump-first buy terminally (BUY_TERMINAL_ENTRY_CHASE_PUMP_MARK_STALE) when the
+  coin's price had not updated since the ticket's mark. Before 9117 a curve buy went Jupiter-first whenever Jupiter quoted it,
+  so this unquoted-route check rarely ran; since 9117 every pump coin goes this route first. A stale mark now sends the buy to
+  the quoted route (`PUMP_FIRST_MARK_STALE_QUOTED_ROUTE_9127`), which judges its own fresh quote; a price that moved too far
+  is still terminal.
