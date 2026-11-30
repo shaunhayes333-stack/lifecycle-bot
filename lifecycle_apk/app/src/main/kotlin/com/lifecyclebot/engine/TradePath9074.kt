@@ -51,6 +51,11 @@ object TradePath9074 {
             .append(rate9075("heard", clock.heardTotal9075(), upMs)).append(" · ").append(rate9075("decided", clock.decidedTotal9075(), upMs))
             .append(" · research rows/coins ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.witnessLine9075() } catch (_: Throwable) { "-" })
             .append(" · ").append(try { clock.fillLine9080() } catch (_: Throwable) { "liveFill9080{-}" }).append('\n')   // V5.0.9080
+        // V5.0.9115 — owner, 30 Nov 17:33: a buy or sell decision that cleared the checks is confirmed on chain within 5 s
+        sb.append("               ").append(try { com.lifecyclebot.engine.truth.ExecTrace9087.line9115() } catch (_: Throwable) { "exec5s9115{read failed}" }).append('\n')
+        for (side9115 in listOf("BUY", "SELL")) if (try { com.lifecyclebot.engine.truth.ExecTrace9087.budgetMissed9115(side9115) } catch (_: Throwable) { false })
+            fixes += DiagnosisBrief8438.Fix8438(9_790.0, "FAULT", "Owner acceptance missed: live $side9115 decision -> confirmed on chain p90 is past 5 s -> " +
+                "the exec5s9115 line names the slow segment and each 'last live legs' row's path{} names the slow step")
         val p90 = try { clock.p90Ms9075(nowMs) } catch (_: Throwable) { -1L }
         val timed = try { clock.coins9075(nowMs) } catch (_: Throwable) { 0 }
         if (acceptanceMissed9075(timed, p90)) fixes += DiagnosisBrief8438.Fix8438(9_800.0, "FAULT",

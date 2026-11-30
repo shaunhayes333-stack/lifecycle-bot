@@ -34,7 +34,7 @@ class Aate9087ExecTraceTest {
             val cols = x.columns9087(leg, 0.62)
             assertEquals(ExecTrace9087.COLUMNS_9087.size, cols.size)
             // price, its age, heard->decision (none for a sell), decision->call, call->send, send->confirmed, total, fill vs decision
-            assertEquals(listOf("1.000000000000", "3900", "", "900", "1100", "4500", "6500", "-38.00", "JUPITER", "2", "RAPID_CATASTROPHE_STOP", "", ""), cols)   // superseded by V5.0.9114 — + first lane decision->ticket (none for a sell)
+            assertEquals(listOf("1.000000000000", "3900", "", "900", "1100", "4500", "6500", "-38.00", "JUPITER", "2", "RAPID_CATASTROPHE_STOP", "", "", ""), cols)   // superseded by V5.0.9114 — + first lane decision->ticket (none for a sell)
             assertNull("a row far from the leg is not it", x.legFor9087("MintS", "SELL", t0 + 600_000L))
             assertTrue(x.recentLines9087().first().startsWith("SELL SYM RAPID_CATASTROPHE_STOP: decided->call 0.9s call->send 1.1s send->confirmed 4.5s total 6.5s"))
         } finally { x.resetForTest9087() }
@@ -50,7 +50,7 @@ class Aate9087ExecTraceTest {
             x.onTx9087(m, "BUY", "SUBMIT_ATTEMPTED", "PUMPPORTAL", t0 + 3_400L)
             x.onTx9087(m, "BUY", "CONFIRMED", "PUMPPORTAL", t0 + 4_400L)
             val cols = x.columns9087(x.legFor9087(m, "BUY", t0 + 4_500L), 2.1)
-            assertEquals(listOf("2.000000000000", "500", "2000", "1000", "400", "1000", "2400", "5.00", "PUMPPORTAL", "1", "MOONSHOT", "0", ""), cols)
+            assertEquals(listOf("2.000000000000", "500", "2000", "1000", "400", "1000", "2400", "5.00", "PUMPPORTAL", "1", "MOONSHOT", "0", "", ""), cols)   // superseded by V5.0.9115 — + exec path
             assertEquals("an untraced row is blank", List(ExecTrace9087.COLUMNS_9087.size) { "" }, x.columns9087(null, 1.0))
         } finally { x.resetForTest9087(); HeardClock9075.resetForTest9075() }
     }

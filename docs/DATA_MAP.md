@@ -5401,3 +5401,21 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   memory and the app had restarted 25 min earlier. The admission's `safety=` finding is now kept on the persisted runner trace
   (`AdmissionRunnerTrace8144.Trace8144.safety9114`, JSON `safety9114`) and the ledger falls back to it.
 - Measurement only: no gate, size or exit changes.
+
+## §257 — V5.0.9115: a cleared decision is confirmed on chain within 5 s, and every leg says which step took the time
+- Owner, 30 Nov 17:33: "if a buy decision is made it has to arrive on chain as a confirmed buy within 5 seconds. same as
+  sells. we can watch the coin as long as we like but if a decision to buy or sell clears safeties it has to be completed
+  within 5 seconds". The decision is the BUY's sealed ticket (9114) and the SELL's first actionable trigger.
+- `ExecTrace9087.Leg9087.path9115` (JSON `path9115`, journal "Exec Path", brief `path{...}`): every `Executor.liveBuy`
+  `liveStage` and every live BUY / SELL `LiveTradeLogStore` phase the leg passed, in seconds from its call (24 steps max).
+- `ExecTrace9087.line9115()` — brief line `exec5s9115{BUY{n within5s p50 p90 ticket->call call->send send->confirmed}
+  SELL{... trigger->call ...}}` over the newest 200 legs, plus `sellProof9115{...}`; a FAULT when a side's p90
+  decision->confirmed is past 5 s (`budgetMissed9115`, at least 3 timed legs).
+- The live buy's decision-age check read `execCtx.createdAtMs`, and every live buy builds that context inside the call, so
+  its age was ~0 ms and the 15 s check never fired. It now reads the sealed ticket's `createdAt`; a ticket older than
+  `BUDGET_MS_9115` (5 s) when the call starts is released (`releaseFailedBuy8475`, reason `TICKET_OLDER_THAN_5S_9115`,
+  label `BUY_TICKET_OLDER_THAN_5S_REDECIDED_9115`) and the coin is decided again on a fresh read (the existing
+  `BUY_DECISION_EXPIRED_RESCORE` deferral).
+- `SellProof9115`: the final sign's sell-back proof (`BuyRouteSafety8522.requireSellable8736`) is quoted the moment the buy
+  quote is known and runs while the transaction is built and simulated; the final sign takes it when fresh (8 s) and within
+  10 % of the final token amount (scaled to it), else quotes as before. The 50 % round-trip rule is unchanged.

@@ -32,11 +32,24 @@ object ExecTrace9087 {
         @Volatile var firstDecidedMs = 0L
         /** V5.0.9114 — the buy ticket's stage clock (EpisodeTrace8395.stageClock9114); "" for a sell or an unbound ticket. */
         @Volatile var stages9114 = ""
+        /** V5.0.9115 — every execution step this leg passed after its call ("TOKEN_MAP_OK+0.4s BUY_QUOTE_OK+1.9s ..."). */
+        @Volatile var path9115 = ""
+        private var marks9115 = 0
+        private var lastMark9115 = ""
+        /** One execution step at [atMs] (a repeat of the last step, or past [MAX_MARKS_9115], is not kept). */
+        @Synchronized fun mark9115(label: String, atMs: Long) {
+            val l = label.trim().take(40)
+            if (l.isBlank() || l == lastMark9115 || marks9115 >= ExecTrace9087.MAX_MARKS_9115 || atMs < callMs) return
+            lastMark9115 = l; marks9115++
+            val step = "$l+${"%.1f".format(java.util.Locale.US, (atMs - callMs) / 1000.0)}s"
+            path9115 = if (path9115.isBlank()) step else "$path9115 $step"
+        }
         fun json(): String = JSONObject().apply {
             put("side", side); put("mint", mint); put("sym", symbol); put("reason", reason.take(80)); put("callMs", callMs)
             put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
+            put("path9115", path9115)   // V5.0.9115
         }.toString()
     }
 
@@ -125,6 +138,7 @@ object ExecTrace9087 {
                         o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), if (legacyBuy) 0L else o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
                         it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
                         it.stages9114 = o.optString("stages9114", "")
+                        it.path9115 = o.optString("path9115", "")
                         it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
                         it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
                     }
@@ -161,12 +175,13 @@ object ExecTrace9087 {
             leg.reason.replace(",", ";"),
             ms(leg.firstDecidedMs, leg.decidedMs),   // V5.0.9114 — how long the coin was watched before its buy ticket
             leg.stages9114.replace(",", ";"),
+            leg.path9115.replace(",", ";"),   // V5.0.9115
         )
     }
 
     val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
         "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason",
-        "First Lane Decision->Ticket (ms)", "Buy Stage Clock")   // V5.0.9114
+        "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path")   // V5.0.9114; 9115
 
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {
@@ -176,8 +191,57 @@ object ExecTrace9087 {
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
                 "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (l.pxAgeMs >= 0) "%.1fs".format(java.util.Locale.US, l.pxAgeMs / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits}" +
-                (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "")   // V5.0.9114
+                (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
+                (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115
         }
+    }
+
+    // ── V5.0.9115 §FIVE_SECONDS_DECISION_TO_CHAIN — owner, 30 Nov 17:33: "if a buy decision is made it has to arrive on
+    //    chain as a confirmed buy within 5 seconds. same as sells. we can watch the coin as long as we like but if a
+    //    decision to buy or sell clears safeties it has to be completed within 5 seconds". The decision is the BUY's sealed
+    //    ticket (9114) and the SELL's first actionable trigger; every leg is judged against 5 s to its confirmation, and
+    //    each execution step it passed is kept on the leg so the slow one is named per trade. ──
+    internal const val MAX_MARKS_9115 = 24
+    const val BUDGET_MS_9115 = 5_000L
+
+    /** Executor.liveBuy's stages and LiveTradeLogStore's live BUY / SELL phases: [label] reached by [mint]'s open [side] leg. */
+    fun mark9115(mint: String, side: String, label: String, nowMs: Long = System.currentTimeMillis()) {
+        if (mint.isBlank()) return
+        open["${if (side.uppercase().contains("SELL")) "SELL" else "BUY"}|$mint"]?.mark9115(label, nowMs)
+    }
+
+    /** Pure: [side]'s 5-second record over [legs] — n timed, within 5 s, p50 / p90 decision->confirmed and each segment's p50. */
+    internal fun budget9115(legs: List<Leg9087>, side: String): String {
+        val l = legs.filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
+        if (l.isEmpty()) return "$side{n=0}"
+        fun q(xs: List<Long>, p: Double): String {
+            if (xs.isEmpty()) return "-"
+            val sorted = xs.sorted()
+            return "%.1fs".format(java.util.Locale.US, sorted[kotlin.math.ceil((sorted.size - 1) * p).toInt()] / 1000.0)
+        }
+        val total = l.map { it.confirmMs - it.decidedMs }
+        fun seg(a: (Leg9087) -> Long, b: (Leg9087) -> Long): List<Long> = l.filter { a(it) > 0L && b(it) >= a(it) }.map { b(it) - a(it) }
+        val first = if (side == "BUY") "ticket->call" else "trigger->call"
+        return "$side{n=${l.size} within5s=${total.count { it <= BUDGET_MS_9115 }} p50=${q(total, 0.5)} p90=${q(total, 0.9)} " +
+            "$first=${q(seg({ it.decidedMs }, { it.callMs }), 0.5)} call->send=${q(seg({ it.callMs }, { it.submitMs }), 0.5)} " +
+            "send->confirmed=${q(seg({ it.submitMs }, { it.confirmMs }), 0.5)}}"
+    }
+
+    /** Brief: the 5-second record of the newest live legs (both sides). */
+    fun line9115(n: Int = 200): String {
+        ensureLoaded9087()
+        val legs = synchronized(done) { done.toList() }.takeLast(n)
+        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
+            try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" }
+    }
+
+    /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */
+    fun budgetMissed9115(side: String, n: Int = 200): Boolean {
+        ensureLoaded9087()
+        val l = synchronized(done) { done.toList() }.takeLast(n).filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
+        if (l.size < 3) return false
+        val sorted = l.map { it.confirmMs - it.decidedMs }.sorted()
+        return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
     }
 
     internal fun resetForTest9087() { triggers.clear(); open.clear(); synchronized(done) { done.clear() }; loaded.set(true) }

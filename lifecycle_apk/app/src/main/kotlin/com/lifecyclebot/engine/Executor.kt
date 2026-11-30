@@ -2425,7 +2425,7 @@ class Executor(
                             submission8397: BuySubmissionReceipt8397? = null, owner8418: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null): String {
         BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.jupiter(tx.executionQuote8521), "JUPITER_FINAL_SIGN")
         BuyRouteSafety8522.requireSellable8736(ts, tx.executionQuote8521,
-            { raw -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "JUPITER_FINAL_SIGN")
+            { raw -> com.lifecyclebot.engine.truth.SellProof9115.take9115(ts.mint, raw) ?: jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof
         com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = if (ultraReqId != null) "JUPITER_ULTRA" else "JUPITER"))
         return BuySubmissionReceipt8397.observe8397(submission8397) {
             wallet.signSendAndConfirm(tx.txBase64, useJito, jitoTip, ultraReqId, c.jupiterApiKey, tx.isRfqRoute, tx.senderCompatible)
@@ -19157,8 +19157,15 @@ class Executor(
         // Statistical timeout/defer is not a strategy loss.
         run {
             val nowLease = System.currentTimeMillis()
-            val decisionAgeMs = nowLease - execCtx.createdAtMs
-            if (decisionAgeMs > 15_000L) {
+            // V5.0.9115 — the decision's age is its sealed ticket's (the final gate's allow). execCtx is made inside this
+            //    call when no context is passed (every live buy), so its age read ~0 ms and a ticket minutes old was never
+            //    stopped. Owner, 30 Nov: a decision that cleared the checks is confirmed on chain within 5 s — one already
+            //    older than that whole budget when its call starts is not sent; the coin is decided again on a fresh read.
+            val decisionAgeMs = nowLease - (sealedIntent7835?.createdAt?.takeIf { it in 1L..nowLease } ?: execCtx.createdAtMs)
+            if (decisionAgeMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115) {
+                try { PipelineHealthCollector.labelInc("BUY_TICKET_OLDER_THAN_5S_REDECIDED_9115") } catch (_: Throwable) {}
+                // the stale ticket is released (nothing was bought), so the coin's next final-gate allow seals a fresh one
+                sealedIntent7835?.let { si -> try { ExecutableOpenGate.releaseFailedBuy8475(si.attemptId, ts.mint, "TICKET_OLDER_THAN_5S_9115") } catch (_: Throwable) {} }
                 try { PipelineHealthCollector.labelInc("BUY_DECISION_EXPIRED_RESCORE") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("BUY_STALE_LEASE_CANCELLED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("BUY_TIMEOUT_NOT_STRATEGY_FAILURE") } catch (_: Throwable) {}
@@ -19397,6 +19404,7 @@ class Executor(
         var liveBuyLastStage = "LIVE_BUY_ENTRY"
         fun liveStage(stage: String, detail: String = "") {
             liveBuyLastStage = stage
+            try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(ts.mint, "BUY", stage) } catch (_: Throwable) {}   // V5.0.9115 — the step, on this buy's clock
             // V5.0.8259 — every staged abort / defer names the stop the ticket terminal will carry (8257: QUALITY's five
             // LIVE_BUY_NOT_OPENED_7948 tickets named nothing because these returns bypass emitLiveBuyFail).
             if (stage.startsWith("LIVE_BUY_ABORTED") || stage.startsWith("LIVE_BUY_DEFERRED") || stage.startsWith("LIVE_BUY_REFUSED")) {
@@ -31192,6 +31200,8 @@ class Executor(
                 if (jq7325 != null) {
                     if (slip != buyBaseSlippage) onLog("BUY: quote OK at ${slip}bps slippage", ts.mint)
                     buyPhase("QUOTE_OK")
+                    // V5.0.9115 — the final sign's sell-back proof starts now and runs beside the build and simulation
+                    try { com.lifecyclebot.engine.truth.SellProof9115.start9115(ts.mint, jq7325?.outAmount ?: 0L, { raw -> jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }) } catch (_: Throwable) {}
                     LiveTradeLogStore.log(
                         tradeKey, ts.mint, ts.symbol, "BUY",
                         LiveTradeLogStore.Phase.BUY_QUOTE_OK,
