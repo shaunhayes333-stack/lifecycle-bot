@@ -5381,3 +5381,9 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - Report: "Safety without RugCheck (§9112)": formed, chain+GoPlus, chain only, no chain answer, with a danger finding,
   GoPlus outcomes and back-off.
 
+## §255 — V5.0.9113: the markets screen does not rebuild its asset rows on every refresh
+- The 9112 runtime smoke run failed on an ANR in MultiAssetActivity (input dispatching timed out 5 s): the main thread was
+  inside `updateAvailableAssets`, which every refresh removed and rebuilt three TextViews per market of the open tab.
+- The rows are now built once per tab (or when the tab's market list changes) and each refresh sets the price and 24 h
+  change texts in place, only when they changed. Same layout, same text, same colours.
+

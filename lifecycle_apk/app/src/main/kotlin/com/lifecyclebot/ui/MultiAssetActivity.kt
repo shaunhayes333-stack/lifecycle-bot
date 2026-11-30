@@ -2191,9 +2191,13 @@ class MultiAssetActivity : AppCompatActivity() {
     // AVAILABLE ASSETS
     // ═══════════════════════════════════════════════════════════════════════════
 
+    // V5.0.9112 — the 9112 smoke run's ANR (MultiAssetActivity, input dispatching timed out) had the main thread inside this
+    // method constructing TextViews: every refresh removed and rebuilt three views per market of the tab. The rows are now
+    // built once per tab and their price and change texts are set in place on each refresh (same text, same colours).
+    private var assetRowsTab9112: AssetTab? = null
+    private val assetRows9112 = ArrayList<Triple<PerpsMarket, TextView, TextView>>()
+
     private fun updateAvailableAssets() {
-        (tvNoAssets.parent as? android.view.ViewGroup)?.removeView(tvNoAssets)
-        assetsContainer.removeAllViews()
         val markets = when (currentTab) {
             AssetTab.STOCKS -> PerpsMarket.values().filter { it.isStock }
             AssetTab.COMMODITIES -> PerpsMarket.values().filter { it.isCommodity }
@@ -2202,47 +2206,58 @@ class MultiAssetActivity : AppCompatActivity() {
                 AssetTab.CRYPTO -> PerpsMarket.values().filter { it.isCrypto && !it.isSolPerp }
             AssetTab.PERPS -> PerpsMarket.values().filter { it.isSolPerp }
         }
-        if (markets.isEmpty()) {
-            assetsContainer.addView(tvNoAssets)
-            return
-        }
-        markets.forEach { market ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(0, 7, 0, 7)
+        val rebuild = assetRowsTab9112 != currentTab || assetRows9112.map { it.first } != markets
+        if (rebuild) {
+            (tvNoAssets.parent as? android.view.ViewGroup)?.removeView(tvNoAssets)
+            assetsContainer.removeAllViews()
+            assetRows9112.clear()
+            assetRowsTab9112 = currentTab
+            if (markets.isEmpty()) {
+                assetsContainer.addView(tvNoAssets)
+                return
             }
+            markets.forEach { market ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(0, 7, 0, 7)
+                }
+                row.addView(TextView(this).apply {
+                    text = "${getAssetLogo(market.symbol)} ${market.symbol}"
+                    setTextColor(AateUi.TEXT)
+                    textSize = 13f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                val priceView = TextView(this).apply {
+                    setTextColor(AateUi.TEXT)
+                    textSize = 12f
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = 12 }
+                }
+                val changeView = TextView(this).apply { textSize = 11f }
+                row.addView(priceView)
+                row.addView(changeView)
+                assetsContainer.addView(row)
+                assetRows9112.add(Triple(market, priceView, changeView))
+            }
+        }
+        for ((market, priceView, changeView) in assetRows9112) {
             val cachedData = try { PerpsMarketDataFetcher.getCachedPrice(market) } catch (_: Exception) { null }
             val price = cachedData?.price ?: 0.0
             val change = cachedData?.priceChange24hPct ?: 0.0
-            row.addView(TextView(this).apply {
-                text = "${getAssetLogo(market.symbol)} ${market.symbol}"
-                setTextColor(AateUi.TEXT)
-                textSize = 13f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
             val priceText = when {
                 price <= 0 -> "—"
                 price >= 1000 -> "\$${"%,.0f".format(price)}"
                 price >= 1 -> "\$${"%.2f".format(price)}"
                 else -> "\$${"%.4f".format(price)}"
             }
-            row.addView(TextView(this).apply {
-                text = priceText
-                setTextColor(AateUi.TEXT)
-                textSize = 12f
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = 12 }
-            })
-            row.addView(TextView(this).apply {
-                text = if (price <= 0) "" else "${if (change >= 0) "+" else ""}${"%.2f".format(change)}%"
-                setTextColor(if (change >= 0) AateUi.GREEN else AateUi.RED)
-                textSize = 11f
-            })
-            assetsContainer.addView(row)
+            if (priceView.text.toString() != priceText) priceView.text = priceText
+            val changeText = if (price <= 0) "" else "${if (change >= 0) "+" else ""}${"%.2f".format(change)}%"
+            if (changeView.text.toString() != changeText) changeView.text = changeText
+            changeView.setTextColor(if (change >= 0) AateUi.GREEN else AateUi.RED)
         }
     }
 
