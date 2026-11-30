@@ -138,7 +138,8 @@ class Aate7948AccountingTest {
         assertTrue(leg.contains("canonicalConsumedRaw = settled7835.actualConsumedRaw"))
         assertTrue(leg.contains("remainingRawQty = settled7835.remainingRaw"))
         assertTrue(leg.contains("soldQtyToken = proof7835.uiTokenConsumed"))
-        assertTrue(src("engine/BotService.kt").contains("executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal).applied"))
+        // superseded by V5.0.9134 — the receipt is kept to name a refusal's door; was "...(ts, fraction, reason, wallet, bal).applied"
+        assertTrue(src("engine/BotService.kt").contains("val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)"))
     }
 
     // ── historical residue is labelled as such ────────────────────────────────

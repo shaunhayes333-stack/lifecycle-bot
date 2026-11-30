@@ -59,7 +59,9 @@ class Aate8331RunnerTest {
         assertTrue(rungSell.indexOf("val offer8397") in 0 until rungSell.indexOf("scope.launch(Dispatchers.IO)"))
         assertTrue(rungSell.contains("RungDispatch8397.dispatch8397(ts, reason, offer8397) {"))
         assertTrue(rungSell.contains("if (ts.position.entryTime != offer8397.entryTime) false"))
-        assertTrue(rungSell.contains("else executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal).applied"))
+        // superseded by V5.0.9134 — the receipt is kept to name a refusal's door; was "else executor.requestPartialSellConfirmed6566(...).applied"
+        assertTrue(rungSell.contains("val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)"))
+        assertTrue(rungSell.contains("receipt9134.applied"))
         val settledCall = "val settled7835 = commitVerifiedLiveSlice7835(ts, proof7835, reason, partialCompletion8527) ?: return"
         val partial = exec.substringAfter("private fun requestPartialSellWithDelivery8527(", "")
         val proof = partial.indexOf("val proof7835 = verifiedSlice7835 ?: return")

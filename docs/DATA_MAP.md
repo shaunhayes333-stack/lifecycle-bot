@@ -5718,3 +5718,11 @@ xStocks BRAIN_NOT_ARMED, the multi-chain lane NO_GAS on 7 chains.
   its chains' gas / signer every 30 min so a funded chain arms it.
 - Report: `Engine budget (§9133): engineBudget9133{name:ARMED|IDLE[ran charging skipped] ...}` beside the job cost line.
 - Next (owner: "all"): wire the measured records into the live trader's holds / exits, entry cells and entry timing.
+
+## §275 — V5.0.9134: every refused profit rung names its door
+1 Dec 02:30 report: bank8153 rungs[req=8 ticket=8 bcast=0 rejected=8], runnerFunnel8331 blockedWhy{SELL_NOT_APPLIED=8}:
+no profit rung the live positions asked for was sold; positions reached a mean +10.6 % and closed at -2.8 % (arbiter8144).
+The doors that refuse a partial counted only SPIKE_CAPTURE_7943 rungs, and the doctrine hold counted none, so the cause was
+not in the report. `RungRefusal9134`: each refused door (Executor.spikeRefused8337, now also RUNNER_DOCTRINE_8584) is named
+on the selling thread; BotService.sellIntoSpike7943 records every live rung sale not applied with that door (else the
+receipt's result). Brief: `rungRefusals9134{by{door=n} last=[time sym rung door]}`. Telemetry only; the fix follows from it.

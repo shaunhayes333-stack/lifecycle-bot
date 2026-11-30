@@ -24399,6 +24399,7 @@ class Executor(
     /** V5.0.8337 — a spike-capture rung refused at an exit door is counted by the door (SPIKE_REFUSED_8337_<DOOR>). */
     private fun spikeRefused8337(reason: String, door: String) {
         if (reason.contains("SPIKE_CAPTURE_7943")) try { PipelineHealthCollector.labelInc("SPIKE_REFUSED_8337_$door") } catch (_: Throwable) {}
+        try { RungRefusal9134.door9134(door) } catch (_: Throwable) {}   // V5.0.9134 — every rung's refusing door, by name
     }
 
     fun requestPartialSell(
@@ -24442,7 +24443,7 @@ class Executor(
         // requestSell, whose own doors (the doctrine's FULL gate, basis, net edge, finality) are the ones a full exit answers to.
         if (requested8337 >= 1.0 - 1e-9) { fullExitFromPartialDoor8769(ts, reason, wallet, walletBalance, delivery8527, receipt6566); return }
         // V5.0.8584 — a meme winner sells slices only on the doctrine ladder (+100 / +400 / +900 %) or below its line.
-        if (runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { receipt6566?.invoke(PartialSellReceipt6566(false)); return }
+        if (runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { spikeRefused8337(reason, "RUNNER_DOCTRINE_8584"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }
         // V5.0.8030 — a partial take-profit is profit-taking too: none below the round trip + 1%.
         if (try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = true) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "NET_PROFIT_PARTIAL_8030", reason) } catch (_: Throwable) {}

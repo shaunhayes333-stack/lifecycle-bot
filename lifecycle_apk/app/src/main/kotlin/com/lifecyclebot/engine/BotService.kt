@@ -25974,7 +25974,13 @@ if (hotExitHandledSweep) {
                     val wallet = if (paper) null else WalletManager.getWallet()
                     val bal = try { status.getEffectiveBalance(paper) } catch (_: Throwable) { 0.0 }
                     if (ts.position.entryTime != offer8397.entryTime) false
-                    else executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal).applied
+                    else {
+                        // V5.0.9134 — a rung sale that is not applied names the door that refused it (RungRefusal9134)
+                        try { RungRefusal9134.begin9134() } catch (_: Throwable) {}
+                        val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)
+                        if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult) } catch (_: Throwable) {}
+                        receipt9134.applied
+                    }
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
