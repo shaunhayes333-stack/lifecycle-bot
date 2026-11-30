@@ -5534,3 +5534,13 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
 - It is graded by ScoreLedger9121 at every horizon like any scorer; `proven9122` = its own 4 h rank IC >= 0.10 over >= 200
   graded decisions. This build gives it no authority: it records and proves; authority is wired only on that proof.
   Brief line `cortex9122{own4h, n, proven, weights[...], silencedInverted}`.
+
+## §265 — V5.0.9123: the shadow book exits as the live lane does
+- The shadow book (Executor.runShadowPaperBuy / checkShadowPositions) opens on the live trader's own attempts, but exited
+  on ShadowBookExit7948.exitReason7948 only: the config stop, +50 % take-profit, 15-minute timeout (17:08: 65 opens, 4 wins,
+  53 losses). `ShadowPosition.lane9123` keeps the live entry lane (RunnerDoctrine8584.entryLane8630); `shadowPeak9123`
+  keeps each position's peak %.
+- `ShadowBookExit7948.liveExitReason9123`: on a doctrine lane (RunnerDoctrine8584.rides8584) — the lane's stop
+  (FieldManual7715.laneStopPct8392 of the folded lane; the config stop when unreadable), the doctrine line from the trail arm
+  (lineWithStop8719 at TRAIL_ARM_PEAK_PCT_8630), no take-profit cap, and a 60-minute time exit only for a position whose
+  peak never reached +50 % (the doctrine holds the clock above it). Other lanes: exitReason7948 unchanged.

@@ -574,7 +574,10 @@ class Executor(
         val quality: String,
         val entryScore: Double,
         val source: String,
+        val lane9123: String = "",   // V5.0.9123 — the live entry lane, so the shadow exits as that lane does live
     )
+    // V5.0.9123 — each shadow position's peak % (the doctrine line trails it)
+    private val shadowPeak9123 = java.util.concurrent.ConcurrentHashMap<String, Double>()
     // V5.0.8450 — concurrent: opens, the shadow check and the report read it from different threads.
     private val shadowPositions = java.util.concurrent.ConcurrentHashMap<String, ShadowPosition>()
     private val MAX_SHADOW_POSITIONS = 60  // V5.0.7320: 20 -> 60 (8 small fields each)
@@ -14896,8 +14899,10 @@ class Executor(
                 quality = quality,
                 entryScore = score,
                 source = ts.source,
+                lane9123 = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { "" },
             )
             shadowPositions[ts.mint] = shadowPos
+            shadowPeak9123.remove(ts.mint)
             try {
                 com.lifecyclebot.engine.truth.ShadowBookTelemetry7215.onOpen7215(
                     reason = reason, openCount = shadowPositions.size, cap = MAX_SHADOW_POSITIONS,
@@ -14949,8 +14954,13 @@ class Executor(
             val pnlPct = currentPrice?.let { OpenPnlSanity.inspect(shadow.entryPrice, it, context = "Executor.shadow_position_6038/${shadow.mint.take(8)}", emit = true).takeIf { v -> v.ok }?.pnlPct }
             val holdTimeMin = (nowShadow7948 - shadow.entryTime) / 60000
 
-            val shouldExit = com.lifecyclebot.engine.truth.ShadowBookExit7948.exitReason7948(
-                if (freshPrice7948 != null) pnlPct else null, holdTimeMin, stopLossPct,
+            // V5.0.9123 — a doctrine lane's shadow exits as that lane does live (lane stop, doctrine trail, the clock held above +50 %)
+            val livePnl9123 = if (freshPrice7948 != null) pnlPct else null
+            if (livePnl9123 != null && livePnl9123.isFinite()) shadowPeak9123.merge(mint, livePnl9123) { a, b -> maxOf(a, b) }
+            val shouldExit = com.lifecyclebot.engine.truth.ShadowBookExit7948.liveExitReason9123(
+                shadow.lane9123, livePnl9123, shadowPeak9123[mint] ?: Double.NaN, holdTimeMin, stopLossPct,
+                try { com.lifecyclebot.engine.truth.FieldManual7715.laneStopPct8392(RunnerDoctrine8584.foldLane8630(shadow.lane9123)) } catch (_: Throwable) { Double.NaN },
+                try { RunnerDoctrine8584.rides8584(shadow.lane9123) } catch (_: Throwable) { false },
             )
 
             if (shouldExit != null) {
@@ -14963,7 +14973,7 @@ class Executor(
             }
         }
         
-        toRemove.forEach { shadowPositions.remove(it); shadowLastMark7320.remove(it) }
+        toRemove.forEach { shadowPositions.remove(it); shadowLastMark7320.remove(it); shadowPeak9123.remove(it) }
         rebases8239.forEach { if (it.mint !in toRemove) shadowPositions[it.mint] = it }
     }
 
