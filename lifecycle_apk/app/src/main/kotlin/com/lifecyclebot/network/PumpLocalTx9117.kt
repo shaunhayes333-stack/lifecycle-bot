@@ -206,7 +206,18 @@ object PumpLocalProof9117 {
         if (error == null) { cleanInRow.incrementAndGet(); failedInRow.set(0); inc9117("simClean") }
         else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = error.take(120); inc9117("simFailed") }
     }
-    fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "refused", "fallback")
+    /**
+     * V5.0.9127 — a SENT local build's outcome on chain. Before, only simulations counted: once three ran clean, every later
+     * build was sent unsimulated and a failure on chain (the send threw) never reached this switch, so a build that broke
+     * after proof kept paying fees and falling back on every buy. A failure on chain now counts toward the off switch
+     * exactly as a failed simulation does and drops the proof (the next builds simulate first again); a landed one resets
+     * the failure run.
+     */
+    fun noteChain9127(error: String?) {
+        if (error == null) { failedInRow.set(0); inc9117("chainOk") }
+        else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = "chain: " + error.take(110); inc9117("chainFailed") }
+    }
+    fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused", "fallback")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
         (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
     internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = "" }

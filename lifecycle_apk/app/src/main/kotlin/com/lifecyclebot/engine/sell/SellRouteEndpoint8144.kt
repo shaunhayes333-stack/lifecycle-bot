@@ -281,19 +281,23 @@ object SellRouteEndpoint8144 {
     }
 
     /** [routeOrder8144] for [venue] with today's measured non-landing routes behind the ones that land. */
-    private fun liveOrder8529(venue: Venue8144, nowMs: Long = System.currentTimeMillis()): List<Route8144> =
-        reorder8529(routeOrder8144(venue, localPump9118 = try { com.lifecyclebot.network.PumpLocalProof9117.enabled9117() } catch (_: Throwable) { false }), liveDemoted8529(nowMs))
+    // V5.0.9127 — the local pump sell goes first on a PumpSwap venue only for a PUMP coin: anyone can open a PumpSwap pool for
+    //    any token, and for a non-pump coin the local route cannot be built, so 9118 sent those sells to PumpPortal's own
+    //    build (its 0.5 % fee, one more HTTP round trip) ahead of Jupiter, where they sold before.
+    private fun liveOrder8529(venue: Venue8144, nowMs: Long = System.currentTimeMillis(), mint: String = ""): List<Route8144> =
+        reorder8529(routeOrder8144(venue, localPump9118 = try { com.lifecyclebot.network.PumpLocalProof9117.enabled9117() &&
+            com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }), liveDemoted8529(nowMs))
 
     /** The first route of [venue]'s order that is admissible now and not in [exclude], or null. */
     fun nextRoute8144(mint: String, venue: Venue8144, nowMs: Long, exclude: Set<Route8144> = emptySet()): Route8144? =
-        liveOrder8529(venue, nowMs).firstOrNull { it !in exclude && peek8144(mint, it, nowMs, venue.name) == Admit8144.ALLOWED }
+        liveOrder8529(venue, nowMs, mint).firstOrNull { it !in exclude && peek8144(mint, it, nowMs, venue.name) == Admit8144.ALLOWED }
 
     /**
      * May the FIRST attempt go to PumpPortal: it is admissible and the confirmed venue does not put the aggregator
      * ahead of it (a mint with no pump curve sells through Jupiter first; PumpPortal stays available as the rescue).
      */
     fun pumpPortalFirst8144(mint: String, venue: Venue8144, nowMs: Long): Boolean =
-        liveOrder8529(venue, nowMs).first() == Route8144.PUMPPORTAL &&
+        liveOrder8529(venue, nowMs, mint).first() == Route8144.PUMPPORTAL &&
             peek8144(mint, Route8144.PUMPPORTAL, nowMs, venue.name) == Admit8144.ALLOWED
 
     /**

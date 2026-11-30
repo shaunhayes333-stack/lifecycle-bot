@@ -5577,3 +5577,26 @@ LP_OWNERSHIP_PROOF_PENDING_8522 4,455; `rugcheck8471[reports=0]` (5.0.9068: 2,56
   the health line stayed inline.
 - `healthLine9126()`: the line is refreshed on its own daemon thread ("health-6635-9126") at most every 3 s; read() only
   reads the cached value (empty until the first refresh = WARMUP, as before the first reconcile).
+
+## §269 — V5.0.9127: the regressions found in 9114-9126
+Owner, 30 Nov 21:11: "earlier today it was ripping now its dead". Journal (18:41 export): six live buys 16:47-16:57 on
+5.0.9113, one (JENSEN 18:38) in the hour after 5.0.9115.
+- Stale ticket (9115): liveBuy refused every buy whose ticket was sealed more than 5 s before the call and sent the coin to
+  be decided again. A ticket waits only when a transient stop HOLDS it (TicketRetry8327: safety proof, route, wallet mutex)
+  and it resumes once the cause clears and its resume checks pass, or the next tick's final-gate allow re-drives the same
+  sealed intent; both carry the first seal's time, so essentially every buy that waited on anything was stopped (the 4165
+  note in liveBuy records the same failure at a 5 s lease). Now: no buy is refused for its ticket's age. The clock counts
+  from the latest clearance (`TicketRetry8327.clearedAt9127`, stamped after the resume checks, before the re-run; else the
+  seal); `BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127` counts one past 5 s. The signing door's checks against the decision price
+  (EntryContinuity8418, EntryEconomics8329, TradePlan7739.preBroadcastStageRefusal8850) are unchanged.
+- Local builds (9117 / 9118 / 9119): only simulations reached the switch; after three clean ones every build was sent
+  unsimulated and a failure on chain was never counted. `PumpLocalProof9117.noteChain9127` / `LocalProof9119.noteChain9127`:
+  a sent local buy or sell that fails on chain counts toward the off switch and drops the proof (simulate again); a landed one
+  resets the run. Status lines gain chainOk / chainFailed.
+- Exit quotes (9116): the hedge capped every trade quote at 3 s; an exit now keeps its whole remaining exit budget
+  (ExitQuoteBudget7863, 6 s per ladder) as before 9116. A buy keeps 3 s.
+- PumpSwap sells (9118): PUMPPORTAL went first for every PUMPSWAP venue while the local build was on; any token can have a
+  PumpSwap pool and a non-pump coin cannot be built locally, so it went to PumpPortal's own build ahead of Jupiter. Now only a
+  pump coin (PumpCurveKeys7269.isPumpMint8658) sells local-first there.
+- Local curve buy (9117): the local-first decision sat after costJupiterQuotes8369's probe (up to 1.2 s), which it never
+  reads; it is now taken before it.

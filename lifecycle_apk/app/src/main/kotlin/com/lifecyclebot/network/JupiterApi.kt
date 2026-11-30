@@ -309,7 +309,10 @@ class JupiterApi(
             val won = QuoteHedge9116.race9116(
                 primary = { carried9116 { getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps) } },
                 secondary = { carried9116 { getUltraOrder(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, taker = taker) } },
-                deadlineMs = minOf(QuoteHedge9116.DEADLINE_MS_9116, left9116 ?: Long.MAX_VALUE),
+                // V5.0.9127 — an exit's quote keeps its whole remaining exit budget (ExitQuoteBudget7863, 6 s per ladder) as it
+                //    had before 9116; the 3 s cap cut off a slow-but-good quote in the moments a coin is dumping (17:08 report:
+                //    good quotes up to 3.3 s) and the sell fell to a slower route. A buy keeps the 3 s bound.
+                deadlineMs = left9116 ?: QuoteHedge9116.DEADLINE_MS_9116,
             )
             try {
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc((if (left9116 != null) "EXIT" else "BUY") +

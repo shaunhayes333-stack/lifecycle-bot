@@ -2779,6 +2779,15 @@ class Executor(
         // PumpPortal (0.5 %/side, landed 3/17) while Jupiter routes the pump.fun curve fee-free and landed 18/18: a curve buy
         // goes Jupiter first whenever Jupiter quotes the mint; PumpPortal only when it has no route (Costs8369).
         val graduatedPool8369 = venue == "PUMPSWAP" || venue == "RAYDIUM"
+        // V5.0.9127 — decided BEFORE the Jupiter route probe below (up to 1.2 s, cached 60 s), which it never reads: 9117
+        //    placed it after, so every local curve buy first waited on a Jupiter quote it then ignored.
+        // V5.0.9117 — a live pump.fun curve is bought venue-first while the local curve build is on: it is built here from
+        //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
+        if (com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && ((!graduatedPool8369 &&
+            try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
+            try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
+            return false
+        }
         val quotes8369 = if (graduatedPool8369) null else costJupiterQuotes8369(ts)
         // V5.0.8476 — a degraded Jupiter builder sends a curve coin's buy PumpPortal-first (built locally, sent via Helius Sender).
         val degraded8476 = try {
@@ -2792,13 +2801,6 @@ class Executor(
         if (try { com.lifecyclebot.network.JupiterLatency.slow() } catch (_: Throwable) { false }) {
             try { PipelineHealthCollector.labelInc("BUY_VENUE_FIRST_JUPITER_SLOW_8489") } catch (_: Throwable) {}
             try { Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
-            return false
-        }
-        // V5.0.9117 — a live pump.fun curve is bought venue-first while the local curve build is on: it is built here from
-        //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
-        if (com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && ((!graduatedPool8369 &&
-            try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
-            try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
             return false
         }
         val jupiterFirst8369 = Costs8369.jupiterFirstForBuy8369(venue, quotes8369, CostMeter8151.aggregatorTriedRecently8151(ts.mint), Costs8369.jupiterBuysFailing8369(), Costs8369.pumpBuysLanding8418(), degraded8476)
@@ -18928,7 +18930,7 @@ class Executor(
         val sealedIntent7835 = ExecutableOpenGate.ticketForAttempt(attemptId)
         // V5.0.9087; 9114 — the buy's clock starts from its own sealed ticket (the final gate's allow), not the coin's first lane decision
         try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),
-            ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,
+            ticketAtMs9114 = maxOf(sealedIntent7835?.createdAt ?: 0L, try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L }),   // V5.0.9127 — a resumed ticket from its resume
             stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId, ts.mint) } catch (_: Throwable) { "" }) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
@@ -19175,20 +19177,22 @@ class Executor(
         run {
             val nowLease = System.currentTimeMillis()
             // V5.0.9115 — the decision's age is its sealed ticket's (the final gate's allow). execCtx is made inside this
-            //    call when no context is passed (every live buy), so its age read ~0 ms and a ticket minutes old was never
-            //    stopped. Owner, 30 Nov: a decision that cleared the checks is confirmed on chain within 5 s — one already
-            //    older than that whole budget when its call starts is not sent; the coin is decided again on a fresh read.
-            val decisionAgeMs = nowLease - (sealedIntent7835?.createdAt?.takeIf { it in 1L..nowLease } ?: execCtx.createdAtMs)
-            if (decisionAgeMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115) {
-                try { PipelineHealthCollector.labelInc("BUY_TICKET_OLDER_THAN_5S_REDECIDED_9115") } catch (_: Throwable) {}
-                // the stale ticket is released (nothing was bought), so the coin's next final-gate allow seals a fresh one
-                sealedIntent7835?.let { si -> try { ExecutableOpenGate.releaseFailedBuy8475(si.attemptId, ts.mint, "TICKET_OLDER_THAN_5S_9115") } catch (_: Throwable) {} }
-                try { PipelineHealthCollector.labelInc("BUY_DECISION_EXPIRED_RESCORE") } catch (_: Throwable) {}
-                try { PipelineHealthCollector.labelInc("BUY_STALE_LEASE_CANCELLED") } catch (_: Throwable) {}
-                try { PipelineHealthCollector.labelInc("BUY_TIMEOUT_NOT_STRATEGY_FAILURE") } catch (_: Throwable) {}
-                liveBuyDeferred(ts, sol, "BUY_DECISION_EXPIRED_RESCORE", "ageMs=$decisionAgeMs lane=$layerTag attempt=${execCtx.attemptId}")
-                return false
-            }
+            //    call when no context is passed (every live buy), so its age read ~0 ms and a ticket minutes old was never seen.
+            // superseded by V5.0.9127 — 9115 refused every buy whose ticket was sealed more than 5 s before this call and sent
+            //    the coin back to be decided again. But a ticket that waited is a ticket that had NOT cleared: a transient stop
+            //    (safety proof landing, route, the wallet mutex) HOLDS it (TicketRetry8327) and it resumes only once that clears
+            //    and its resume checks pass (price not above the decision, the proof in), or the next tick's fresh final-gate
+            //    allow re-drives the same sealed intent. Both are a fresh clearance carrying the first seal's time, so 9115
+            //    stopped essentially every buy that waited on anything (journal: six live buys 16:47-16:57 on 5.0.9113, one in
+            //    the hour after 5.0.9115). The 4165 note above is the same failure at a 5 s lease. Now nothing is stopped for
+            //    age: the clock counts from the latest clearance (the resume, TicketRetry8327.clearedAt9127, else the seal) and a
+            //    buy past 5 s is counted, not refused; the signing door's own checks against the decision price
+            //    (EntryContinuity8418, EntryEconomics8329, TradePlan7739.preBroadcastStageRefusal8850) still refuse a moved price.
+            val clearedAt9127 = maxOf(sealedIntent7835?.createdAt?.takeIf { it in 1L..nowLease } ?: 0L,
+                try { TicketRetry8327.clearedAt9127(attemptId) } catch (_: Throwable) { 0L })
+            val decisionAgeMs = nowLease - (clearedAt9127.takeIf { it > 0L } ?: execCtx.createdAtMs)
+            if (decisionAgeMs > com.lifecyclebot.engine.truth.ExecTrace9087.BUDGET_MS_9115)
+                try { PipelineHealthCollector.labelInc("BUY_CALLED_PAST_5S_FROM_CLEARANCE_9127") } catch (_: Throwable) {}
             val routeProofAtMs = maxOf(ts.tokenMap.updatedAtMs, ts.lastPriceUpdate)
             if (routeProofAtMs > 0L && nowLease - routeProofAtMs > 8_000L) {
                 try { RouteTruthHydrator.hydrate(ts) } catch (_: Throwable) {}
@@ -31892,6 +31896,7 @@ class Executor(
         if (!ProfitExitTruth8163.preflight(ts, exitReason8168, tokenUnits ?: 0L, jupiter, releaseLocks = false)) return null
         // V5.0.8144 — the confirmed venue (curve account / complete flag / pool) and the endpoint's memory of this mint.
         var venue8144 = com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Venue8144.UNKNOWN
+        var localSellSent9127 = false   // V5.0.9127 — a local sell was sent: its chain outcome reaches PumpLocalProof9117
         return try {
             venue8144 = com.lifecyclebot.engine.sell.SellRouteVenueProbe8144.resolveForExit8153(wallet, ts.mint)  // V5.0.8153 — prewarmed / last-confirmed venue, no 1.5 s read per attempt
             com.lifecyclebot.engine.sell.SellRouteSpine8144.mark8144(ts.mint, com.lifecyclebot.engine.sell.SellRouteSpine8144.Stage8144.VENUE_RESOLVE)
@@ -32118,6 +32123,7 @@ class Executor(
                     if (simErr9118 != null) { com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback"); return null }
                 }
                 com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")
+                localSellSent9127 = true
             }
             val pumpEnv7311 = try {
                 com.lifecyclebot.network.HeliusSenderEnvelope7250.build(
@@ -32143,6 +32149,7 @@ class Executor(
                 adoptSellUnknown8085(ts.mint, e.existingSignature, "PUMPPORTAL", sellTradeKey, "DUPLICATE_PREVENTED")
             }
             val sig = res8087.signature
+            if (localSellSent9127 && res8087.confirmed) com.lifecyclebot.network.PumpLocalProof9117.noteChain9127(null)
             if (sig.isBlank()) {
                 LiveTradeLogStore.log(
                     sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -32280,6 +32287,7 @@ class Executor(
             null
         } catch (pumpEx: Exception) {
             val safe = security.sanitiseForLog(pumpEx.message ?: "unknown")
+            if (localSellSent9127) com.lifecyclebot.network.PumpLocalProof9117.noteChain9127(safe.ifBlank { pumpEx.javaClass.simpleName })   // V5.0.9127
             if (com.lifecyclebot.engine.sell.ExitProviderHealth.isProviderClassFailure(pumpEx.message)) {
                 try { com.lifecyclebot.engine.sell.ExitProviderHealth.recordPumpProviderFailure(safe) } catch (_: Throwable) {}
             }
@@ -32341,6 +32349,7 @@ class Executor(
             ?.takeIf { it.venue == com.lifecyclebot.engine.truth.CurveCustody8881.VENUE_DBC_8881 } ?: return null
         val dbc = com.lifecyclebot.network.MeteoraDbc9119
         var submittedSig: String? = null
+        var sent9127 = false   // V5.0.9127 — the local build was sent: its chain outcome reaches the switch
         return try {
             val lamports = (solAmount * 1_000_000_000.0).toLong()
             if (lamports <= 0L) return null
@@ -32389,12 +32398,13 @@ class Executor(
             BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, quoteStarted,
                 listOf(custody.pool), "METEORA_DBC_LOCAL_9119"), "METEORA_DBC_FINAL_SIGN")
             com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "METEORA_DBC"))
+            sent9127 = true
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
                 wallet.signSendAndConfirm(env?.txBase64 ?: fresh, false, 0L, senderCompatible = env != null)
             }
             submittedSig = sig.takeIf { it.isNotBlank() }
             if (sig.isBlank()) return null
-            proof.inc("sent")
+            proof.inc("sent"); proof.noteChain9127(null)
             try { com.lifecyclebot.engine.WalletAccountCache.bustNow() } catch (_: Throwable) {}
             // provisional UI quantity from the simulated raw amount; unknown decimals leave it to the wallet reconcile (0.0, as Raydium)
             val qty = ts.tokenMap.decimals?.let { dec -> out.toDouble() / Math.pow(10.0, dec.coerceIn(0, 18).toDouble()) } ?: 0.0
@@ -32413,6 +32423,7 @@ class Executor(
         } catch (e: Throwable) {
             submittedSig?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             if (e is kotlinx.coroutines.CancellationException) throw e
+            if (sent9127) proof.noteChain9127(e.message?.take(110) ?: e.javaClass.simpleName)   // V5.0.9127
             try { PipelineHealthCollector.labelInc("LOCAL_DBC_BUY_FAILED_9119") } catch (_: Throwable) {}
             null
         }
@@ -32654,6 +32665,7 @@ class Executor(
         owner8418: com.lifecyclebot.network.SignedTxLedger8085.Intent? = null,
     ): Pair<String, Double>? {
         var submittedSig8397: String? = null
+        var localSent9127 = false   // V5.0.9127 — a local build was sent: its chain outcome reaches PumpLocalProof9117
         return try {
             // The local API returns a transaction without an AMM quote/pool identity. Use its
             // explicit curve selector only with actual fresh curve-account evidence. Ordinary
@@ -32780,6 +32792,7 @@ class Executor(
                     }
                 }
                 com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")
+                localSent9127 = true
             }
             try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_BROADCAST", "mint=${ts.mint.take(10)} symbol=${ts.symbol} route=PUMP_FIRST sol=$buySol slip=$slipPct") } catch (_: Throwable) {}
             // V5.9.602 — Pump-first must NOT treat a submitted signature as
@@ -32854,6 +32867,7 @@ class Executor(
                 )
             }
             submittedSig8397 = sig.takeIf { it.isNotBlank() }
+            if (localSent9127 && sig.isNotBlank()) com.lifecyclebot.network.PumpLocalProof9117.noteChain9127(null)
             // Sanity: signSendAndConfirm throws on RPC/on-chain failure, but defensively
             // verify the returned sig is non-blank before trusting it.
             if (sig.isBlank()) {
@@ -33021,6 +33035,7 @@ class Executor(
             submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, pumpEx) }
             if (pumpEx is kotlinx.coroutines.CancellationException) throw pumpEx
             val safe = security.sanitiseForLog(pumpEx.message ?: "unknown")
+            if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.noteChain9127(safe.ifBlank { pumpEx.javaClass.simpleName })   // V5.0.9127
             // V5.9.778 — EMERGENT MEME-ONLY: classify TLS / cert errors.
             // Operator forensics 5.0.2709 showed
             //   PUMP-FIRST BUY failed: java.security.cert.CertPathValidatorException:

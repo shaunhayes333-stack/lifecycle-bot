@@ -119,7 +119,7 @@ object TicketRetry8327 {
 
     /** TicketExec8304.onStage8304 EXEC: a held ticket executed. */
     fun onExec8327(attemptId: String) {
-        reserveWaits8385.remove(attemptId)
+        reserveWaits8385.remove(attemptId); cleared9127.remove(attemptId)
         resumes8330.remove(attemptId); armed8330.remove(attemptId)  // V5.0.8330
         val h = held8327.remove(attemptId) ?: return
         count8327(h.lane, "exec")
@@ -127,7 +127,18 @@ object TicketRetry8327 {
     }
 
     /** TicketExec8304.onDrop8304: a held ticket ended by another name (reseal, a non-transient stop, the sweep). */
-    fun onTerminal8327(attemptId: String) { reserveWaits8385.remove(attemptId); held8327.remove(attemptId); resumes8330.remove(attemptId); armed8330.remove(attemptId) }
+    fun onTerminal8327(attemptId: String) { reserveWaits8385.remove(attemptId); held8327.remove(attemptId); resumes8330.remove(attemptId); armed8330.remove(attemptId); cleared9127.remove(attemptId) }
+
+    /**
+     * V5.0.9127 §A_RESUMED_TICKET_IS_TIMED_FROM_ITS_CLEARANCE — a held ticket resumes only once its cause cleared and its
+     * resume checks passed (price not above the decision, the proof landed, no position or buy in flight): that moment is
+     * when the buy cleared its checks, so the 5-second decision-to-chain clock (ExecTrace9087) counts from it, not from the
+     * ticket's first seal before the hold. 5.0.9115 counted from the seal and stopped every resumed buy as "older than 5 s".
+     */
+    private val cleared9127 = ConcurrentHashMap<String, Long>()
+
+    /** When [attemptId] last cleared its resume checks (0 when it never resumed). */
+    fun clearedAt9127(attemptId: String): Long = cleared9127[attemptId] ?: 0L
 
     // ── V5.0.8330 — event-driven dispatcher: a held ticket resumes the moment its cause clears ──
     //
@@ -349,6 +360,8 @@ object TicketRetry8327 {
                 return
             }
             try { ForensicLogger.lifecycle("TICKET_RESUMED_8330", "attemptId=${h.attemptId.take(28)} lane=${r.lane} mint=${r.mint.take(10)} cause=${h.cause} trigger=$trigger holds=${h.holds}/$MAX_HOLDS_8327 action=rerun_same_wrapper_same_attempt") } catch (_: Throwable) {}
+            if (cleared9127.size > 2_000) cleared9127.clear()
+            cleared9127[h.attemptId] = System.currentTimeMillis()   // V5.0.9127 — the buy's checks cleared now
             val opened = try { r.run() } catch (_: Throwable) { false }
             if (opened) count8330(r.lane, "executed")
             // not opened: the wrapper's unexecutedTicket7948 re-held (re-armed) or ended the ticket by name.
@@ -446,7 +459,7 @@ object TicketRetry8327 {
         return "PRESEAL_MINT_REENTRY_COOLDOWN_6312_8327"
     }
 
-    internal fun resetForTests8327() { reserveWaits8385.clear(); held8327.clear(); counts8327.clear(); lastSweepMs8327 = 0L; resumes8330.clear(); armed8330.clear(); resumeCounts8330.clear() }
+    internal fun resetForTests8327() { reserveWaits8385.clear(); held8327.clear(); counts8327.clear(); lastSweepMs8327 = 0L; resumes8330.clear(); armed8330.clear(); resumeCounts8330.clear(); cleared9127.clear() }
 
     /** Tests (V5.0.8330): the hold's armed count and whether a resume closure is registered. */
     internal fun armedHolds8330(attemptId: String): Int? = armed8330[attemptId]

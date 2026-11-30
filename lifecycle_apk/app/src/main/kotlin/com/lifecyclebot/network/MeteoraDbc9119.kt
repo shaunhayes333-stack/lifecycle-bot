@@ -162,7 +162,11 @@ class LocalProof9119(private val venue: String) {
     fun note(error: String?) {
         if (error == null) { failedInRow.set(0); inc("simClean") } else { failedInRow.incrementAndGet(); lastError = error.take(120); inc("simFailed") }
     }
-    fun statusLine(): String = "$venue{" + listOf("built", "simClean", "simFailed", "sent", "refused")
+    /** V5.0.9127 — a sent build's outcome on chain counts toward the switch as a simulation does (PumpLocalProof9117.noteChain9127). */
+    fun noteChain9127(error: String?) {
+        if (error == null) { failedInRow.set(0); inc("chainOk") } else { failedInRow.incrementAndGet(); lastError = "chain: " + error.take(110); inc("chainFailed") }
+    }
+    fun statusLine(): String = "$venue{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " on=${enabled()}" + (if (lastError.isNotBlank()) " lastError=$lastError" else "") + "}"
     internal fun resetForTest() { failedInRow.set(0); counts.clear(); lastError = "" }
     companion object {
