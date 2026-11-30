@@ -58,7 +58,7 @@ class Aate9128OffPumpThinLiquidityTest {
             assertEquals("a proven sale for nothing books 0 SOL back", 0.0, Settlement8418.sellProceedsSol8418(landed0)!!, 0.0)
             val fin = com.lifecyclebot.engine.sell.TxMetaSellFinalizer.finalize(mint, "sig9128", BigInteger.valueOf(1_000_000L),
                 BigInteger.valueOf(1_000_000L), BigInteger.ZERO, BigInteger.ZERO, 0L, 123L)
-            assertTrue("the finalizer settles it", fin.finality !is com.lifecyclebot.engine.sell.SellFinalityResult.PendingRetry)
+            assertTrue("the finalizer settles it", fin.finality !is com.lifecyclebot.engine.sell.TxMetaSellFinalizer.SellFinalityResult.PendingRetry)
             val ver = src("engine/TradeVerifier.kt")
             assertTrue(ver.contains("if (zeroProceeds9128 && zeroSeen9128 == rawConsumed) {"))
         } finally { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.resetForTest9128() }
