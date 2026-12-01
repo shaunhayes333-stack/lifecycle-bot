@@ -78,7 +78,8 @@ class Aate9161ReadyPocketTest {
         assertTrue(replay.contains("{ o -> ReadyPocket9161.seedRow8863(o) }"))
         assertTrue(replay.contains("ReadyPocket9161.readSeed9043(input)") && replay.contains("ReadyPocket9161.writeSeed9043(out)") &&
             replay.contains("ReadyPocket9161.clearSeed9043()"))
-        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9161\""))
+        // superseded by V5.0.9176 — a seventh ledger (RepeatReady9176) joined the policy; was ";ledgers=9161\""
+        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9161,9176\""))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("ReadyPocket9161.statusLine9161()"))
     }
 }

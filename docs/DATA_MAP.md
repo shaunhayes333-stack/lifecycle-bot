@@ -5882,3 +5882,13 @@ deferred and uses the general curve, and it keeps no moonbag. At or over +16 %, 
 stops, rug and catastrophe exits are unchanged. A lane whose own replay proves the sliding lock (9169) now runs it unclamped
 too, and that replay grades the real lock (it graded the runner trail). Status: `exitStyle9175[...]`.
 Also: my 9171 test reached a nested class and an enum through value aliases and did not compile (9171-9174 CI); names spelled out.
+
+## §291 — V5.0.9176: the first READY is the trade; a repeat on a proven-losing record is refused
+The bank (20 Nov - 2 Dec, meme lanes, READY decisions 15 min+ apart, 1-hour outcome after the 6.4 % round trip), by the
+coin's n-th READY: forecast < +16 %: first n7,453 -4.3 % (sliding lock +2.5 to +7.3), second n1,252 -10.8, third n737 -10.2,
+fourth+ n3,144 -9.5 (the sliding lock still -6 to -8); forecast >= +16 %: first n1,046 +39.0, second n22 -7.5. Both halves.
+`RepeatReady9176` keeps, per meme lane and forecast side (under / at or over +16 %), a decaying record of READY labels whose
+coin had a READY 15 min+ earlier (EdgeModel8537.learn; seeded from the device's dataset by DatasetReplay8863, in its
+checkpoint, policy `;ledgers=9161,9176`). A LIVE candidate the native specialist made READY 15 min+ after the coin's first
+live READY, in a lane whose repeat record is proven losing (n >= 30, mean + 2SE < 0), is refused `REPEAT_READY_LOSING_9176`
+— a verified-record door (binds only on its own record). A first READY is never refused here. Status: `repeatReady9176{...}`.

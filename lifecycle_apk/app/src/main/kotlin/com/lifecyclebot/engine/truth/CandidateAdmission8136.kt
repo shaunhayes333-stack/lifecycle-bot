@@ -203,6 +203,8 @@ object CandidateAdmission8136 {
         val marketCell8723: Evidence8136? = null,
         /** V5.0.8546 — LIVE, Solana meme lane, and MemeRegime8546 reads COLD (every source losing). */
         val regimeCold8546: Boolean = false,
+        /** V5.0.9176 — LIVE: a repeat READY (15 min+ after the coin's first) in a lane whose repeat record is proven losing. */
+        val repeatReady9176: String? = null,
         /** V5.0.9001 — LIVE: points the coin's own age band runs below the lane's pooled admitted labels (AgeProof9001). */
         val ageGap9001: Double = 0.0,
         /** Source fire captured with this candidate; policy and telemetry read the same immutable evidence. */
@@ -566,6 +568,11 @@ object CandidateAdmission8136 {
             trace += "regimeCold8546"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${LIVE_REGIME_COLD_8546}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, LIVE_REGIME_COLD_8546, false, c.selectedSetup)
+        }
+        // V5.0.9176 — a repeat READY in a lane whose own repeat record is proven losing (RepeatReady9176; a verified-record door)
+        if (c.live && c.repeatReady9176 != null && doorBinds8393(RepeatReady9176.REASON_9176)) {
+            trace += "repeatReady9176 ${c.repeatReady9176}"
+            return done(Terminal8136.REFUSE, RepeatReady9176.REASON_9176, true, c.selectedSetup)
         }
         // V5.0.8221 §P0d — a FRESH_LAUNCH statistical refusal (learned negative
         // setup record from FreshLaunchSelector7737) is NOT a hard structural
@@ -1126,6 +1133,7 @@ object CandidateAdmission8136 {
         // V5.0.8865 — a forecast loss beyond the lane's one position is the same model verdict, bound by the same rule
         "EDGE_FORECAST_LOSS_SLOT_TAKEN_8865",
         "EDGE_FORECAST_LOSS_LIVE_9140",   // V5.0.9140
+        RepeatReady9176.REASON_9176,   // V5.0.9176 — a repeat READY on its lane's proven-losing repeat record
     )
     internal fun verifiedRecordDoor8650(reason: String): Boolean = reason in VERIFIED_RECORD_DOORS_8650
 
@@ -2348,6 +2356,8 @@ object CandidateAdmission8136 {
                 if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),
+            repeatReady9176 = if (live8290 && (nativeOpinionId8650 != null || nativeSetupBook8217 != null))
+                RepeatReady9176.liveCheck9176(ts.mint, lane, edge8874?.predPct, nowMs) else null,   // V5.0.9176
             regimeCold8546 = live8290 && MemePaperTrader8544.memeLane8544(lane) &&
                 (try { MemeRegime8546.regime8546(nowMs) == MemeRegime8546.Regime8546.COLD } catch (_: Throwable) { false }),
             regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" },
