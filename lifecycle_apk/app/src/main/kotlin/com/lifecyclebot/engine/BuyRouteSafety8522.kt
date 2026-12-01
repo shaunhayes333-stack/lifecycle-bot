@@ -135,9 +135,10 @@ object BuyRouteSafety8522 {
         val pools = if (route.rfq) listOf("") else route.pools
         var accepted: LiquidityOwnership8522.Result? = null
         for (pool in pools) {
-            val proof = LiquidityOwnership8522.assess(report, pool, activeCurve, whitelisted,
+            val proof = com.lifecyclebot.engine.truth.LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(report, pool, activeCurve, whitelisted,
                 curveAddress, nowMs, expectedMint = mint,
-                chainLock8895 = try { com.lifecyclebot.engine.truth.PoolLock8895.proof8895(mint, pool, nowMs) } catch (_: Throwable) { null })   // V5.0.8895
+                chainLock8895 = try { com.lifecyclebot.engine.truth.PoolLock8895.proof8895(mint, pool, nowMs) } catch (_: Throwable) { null }),   // V5.0.8895
+                mint, nowMs)   // V5.0.9163 — the same LP record answer the door gave
             if (proof.status != LiquidityOwnership8522.Status.PROVEN) {
                 // V5.0.8735 — 8734 live: the one explore buy (ExploreLive8733) passed the buy door and was refused here,
                 // because this route check asked the same unread LP ownership to be PROVEN again. When the door's own

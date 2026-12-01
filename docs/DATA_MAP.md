@@ -5770,3 +5770,19 @@ checkpoint once) and filed from EdgeModel8537.learn when the decision was READY.
 market-cell evidence (after LanePocket8934); it joins POCKET_KINDS_8971 and LaneAuthority8577's PRIOR_ANSWERING_KINDS_8874 like
 the other proven pockets. Hard safety, structure, fresh price, executable economics, the coin's own loss patterns, the buy door
 and LiveDiscipline8985 (its own door book, ...|READY_POCKET_9161) still decide. Brief: `readyPocket9161{...}`.
+
+## §279 — V5.0.9163: the LP rule binds on its own record; a price tick is not changed pre-buy evidence
+Owner, 2 Dec 02:57: "buys are meant to be landing within 5 secinds"; 03:01: "you must fix all the issues you have found".
+1. LpStateRecord8725 was built to say whether the paying-cell coins the LP rule turns away pay or drain. 02:50 (5.0.9162)
+   device record: LP_BLOCKED n558 +29.0 % +- 3.5 (runners 30 %), PROVEN n916 -9.8 %, PENDING n920 +1.9 % +- 2.5; research
+   first per coin: LP_BLOCKED n222 +23.8 % +- 4.8, median +15.7, rug80 12 % (inside the mean), both halves and every day
+   positive; PROVEN n635 -15.4 %. `LpStateRecord8725.answer9163` answers a lock BLOCKED (LP_UNLOCKED_CONFIRMED_8522 /
+   LP_LOCK_BELOW_REQUIRED_8522) PROVEN for a coin the admission reached with market-cell evidence in the last 10 min while
+   that record proves (n >= 30, mean > 2 SE); at the door (PreTradeHardGate, not for its own probe, which files the record)
+   and the route check (BuyRouteSafety8522); TokenSafetyChecker's LIVE <30 % / <70 % bands become the paper penalty for
+   the same coins. Authorities, hard safety, holders, exit depth (>= $500) unchanged; PENDING not lifted (unproven).
+   Brief: `lpBind9163{...}`.
+2. pDoge's buy entered 7 times in 7.7 s, each ending after TOKEN_MAP_OK with no terminal: EVIDENCE_CHANGED_DURING_PREBUY_7432
+   (the key held the price and its time, which tick faster than the snapshot builds twice). The defer now needs a change in
+   `structuralKey9163` (the key without price / liquidity ticks); the cache still keys on the full evidence, the price is
+   re-quoted and held to the 2 % band at send. Label COMMON_SENSE_PREBUY_PRICE_TICK_ACCEPTED_9163.

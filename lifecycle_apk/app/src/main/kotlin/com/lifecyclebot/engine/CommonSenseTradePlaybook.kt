@@ -72,6 +72,21 @@ object CommonSenseTradePlaybook {
 
     // A mint is shared by specialist desks. Cached conclusions must never
     // cross lane, generation, score, safety or price evidence boundaries.
+    /**
+     * V5.0.9163 §A_PRICE_TICK_IS_NOT_CHANGED_EVIDENCE — owner, 2 Dec 02:57: "buys are meant to be landing within 5 secinds".
+     * 02:50 (5.0.9162): pDoge's buy entered 7 times in 7.7 s, each pass ending right after TOKEN_MAP_OK with no terminal
+     * (the only non-terminal return there is EVIDENCE_CHANGED_DURING_PREBUY_7432); a hot coin's price updates faster than the
+     * pre-buy snapshot is built twice, so the key below changed "twice during construction" on every pass. This key is
+     * [evidenceKey7432] without the price / liquidity tick fields; the cache still keys on the full one.
+     */
+    internal fun structuralKey9163(ts: TokenState, lane: String, style: String, score: Double): String =
+        listOf(ts.mint, canon(lane), style, score,
+            LaneExecutionCoordinator.candidateVersionFor(ts.mint),
+            ts.phase, ts.signal, ts.source,
+            ts.lastSafetyCheck, ts.safety.checkedAt, ts.safety.tier,
+            ts.safety.isBlocked, ts.safety.hardBlockReasons,
+            ts.tokenMap.routeStatus, ts.tokenMap.hydrationComplete).joinToString("|")
+
     private fun evidenceKey7432(ts: TokenState, lane: String, style: String, score: Double): String =
         listOf(ts.mint, canon(lane), style, score,
             LaneExecutionCoordinator.candidateVersionFor(ts.mint),
@@ -134,15 +149,22 @@ object CommonSenseTradePlaybook {
     ): Verdict {
         val now = System.currentTimeMillis()
         var key7432 = evidenceKey7432(ts, lane, style, score)
+        var structural9163 = structuralKey9163(ts, lane, style, score)
         val cached = cache[ts.mint]
         var snap = if (cached != null && cached.evidenceKey7432 == key7432 &&
             now - cached.capturedAtMs in 0..CACHE_TTL_MS) cached
             else buildSnapshot(ts, lane, style, score).copy(evidenceKey7432 = key7432)
         if (evidenceKey7432(ts, lane, style, score) != key7432) {
             key7432 = evidenceKey7432(ts, lane, style, score)
+            structural9163 = structuralKey9163(ts, lane, style, score)
             snap = buildSnapshot(ts, lane, style, score).copy(evidenceKey7432 = key7432)
         }
-        if (evidenceKey7432(ts, lane, style, score) != key7432) {
+        // V5.0.9163 — a price / liquidity tick during construction is not changed evidence: the snapshot just built read the
+        // newest one, and the price is re-quoted and held to the 2 % decision band at send (DecisionWindow9145 / 9158). Only a
+        // change of safety, token map, phase, signal, lane version or source still defers.
+        if (evidenceKey7432(ts, lane, style, score) != key7432 && structuralKey9163(ts, lane, style, score) == structural9163)
+            try { PipelineHealthCollector.labelInc("COMMON_SENSE_PREBUY_PRICE_TICK_ACCEPTED_9163") } catch (_: Throwable) {}
+        if (evidenceKey7432(ts, lane, style, score) != key7432 && structuralKey9163(ts, lane, style, score) != structural9163) {
             // Mutable market/safety state changed twice during construction.
             // Executor releases this attempt as a nonterminal evidence deferral.
             try { PipelineHealthCollector.labelInc("COMMON_SENSE_PREBUY_INPUT_STALE_7432") } catch (_: Throwable) {}

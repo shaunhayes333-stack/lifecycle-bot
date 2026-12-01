@@ -36,6 +36,8 @@ object LpStateRecord8725 {
     /** CandidateAdmission8136.assess8136 (LIVE, the coin is in its lane's paying cell): probe the buy door and file the label. */
     fun note8725(ts: TokenState, nowMs: Long = System.currentTimeMillis()) {
         try {
+            cellCoin9163[ts.mint] = nowMs   // V5.0.9163 — the coin is in the population this record measures
+            if (cellCoin9163.size > 6_000) cellCoin9163.entries.removeIf { nowMs - it.value > CELL_MS_9163 }
             val last = lastFiled[ts.mint]
             if (last != null && nowMs >= last && nowMs - last < REFILE_MS) return
             if (lastFiled.size > 6_000) lastFiled.entries.removeIf { nowMs - it.value > REFILE_MS }
@@ -270,4 +272,67 @@ object LpStateRecord8725 {
         st + "=" + (if (s == null || s.n60 <= 0) "n0" else "n${s.n60}/${"%+.1f".format(s.meanNet60Pct)}%±${"%.1f".format(s.stderr60Pct)}/run${"%.0f".format(100.0 * s.runnerRate60)}%")
     } + " intakeLpBlocked8937{${top8732(blocked8937)}} " + rugLine9070() +
         " rule=paying-cell coins by what the live buy door said, forward net; from 8937 LP_BLOCKED also follows every LIVE coin only the LP rule refused at intake; the door is unchanged]"
+
+    // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    // V5.0.9163 §THE_LP_RULE_BINDS_ON_ITS_OWN_RECORD — owner, 2 Dec 02:57: "buys are meant to be landing within 5 secinds";
+    // 03:01: "you must fix all the issues you have found". This record was built (8725) to answer the one question the LP
+    // rule's bind should rest on — do the paying-cell coins it turns away pay or drain — and "the door is unchanged" until it
+    // did. It has answered. 2 Dec 02:50 (5.0.9162), on the device: LP_BLOCKED n558 +29.0 % +- 3.5, runners 30 %; PROVEN n916
+    // -9.8 %; PENDING n920 +1.9 % +- 2.5. Research rows to 2 Dec 02:35, first per coin: LP_BLOCKED n222 +23.8 % +- 4.8, median
+    // +15.7, +25 % hit 51 %, rug80 12 % (inside that mean), both halves positive (+18.7 / +28.8), every day positive; PROVEN
+    // n635 -15.4 %. The buy door also waited LP_OWNERSHIP_PROOF_PENDING_8522 521 times in 28 min (02:50).
+    //
+    // Rule: for a LIVE coin in its lane's paying cell (it reached this record through CandidateAdmission8136 within
+    // [CELL_MS_9163]), an LP answer of BLOCKED for the lock itself (provider-reported unlocked, or under the required lock) is
+    // answered by this record while the record proves those coins pay (n >= 30 and mean above zero by two standard errors on
+    // the hour net). Authorities, hard safety, holders, sellability, the exit-depth floor and every other proof still decide;
+    // the door's own probe (which files this record) still sees the raw LP answer, so the record keeps measuring, and the
+    // bind returns by itself the moment the record stops proving. PENDING is not lifted: its record (+1.9 % +- 2.5) is unproven.
+    // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+    internal const val CELL_MS_9163 = 10L * 60_000L
+    internal const val LIFTED_REASON_9163 = "LP_RECORD_PAYS_9163"
+    private val cellCoin9163 = ConcurrentHashMap<String, Long>()
+    private val lifted9163 = AtomicLong(0L)
+    private val keptBlocked9163 = AtomicLong(0L)
+    private val LOCK_REASONS_9163 = setOf("LP_UNLOCKED_CONFIRMED_8522", "LP_LOCK_BELOW_REQUIRED_8522")
+
+    /** Pure: does a record of [n] labels, [meanPct], standard error [sePct] prove the coins pay? */
+    internal fun proves9163(n: Int, meanPct: Double, sePct: Double): Boolean =
+        n >= 30 && meanPct.isFinite() && sePct.isFinite() && meanPct - 2.0 * sePct > 0.0
+
+    /** Is the LP_BLOCKED record proven to pay now? */
+    internal fun blockedPays9163(): Boolean = try {
+        val s = ForwardReturnLabeler7731.laneStatFor7737("${PREFIX_8725}LP_BLOCKED")
+        s != null && proves9163(s.n60, s.meanNet60Pct, s.stderr60Pct)
+    } catch (_: Throwable) { false }
+
+    /** Is [mint] a coin in the population this record measures (a LIVE paying-cell candidate within [CELL_MS_9163])? */
+    fun carriesCell9163(mint: String, nowMs: Long): Boolean =
+        cellCoin9163[mint]?.let { nowMs - it in 0L..CELL_MS_9163 } == true
+
+    /** Pure: the LP answer for a coin [inCell] given the record [pays]; only a lock BLOCKED changes. */
+    internal fun lift9163(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, inCell: Boolean, pays: Boolean): com.lifecyclebot.engine.LiquidityOwnership8522.Result =
+        if (r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.BLOCKED || r.reason !in LOCK_REASONS_9163 || !inCell || !pays) r
+        else com.lifecyclebot.engine.LiquidityOwnership8522.Result(com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN,
+            LIFTED_REASON_9163, "LP record pays (lpState8725 LP_BLOCKED); was ${r.reason}: ${r.detail.take(120)}")
+
+    /** PreTradeHardGate / BuyRouteSafety8522: the LP answer for a live buy of [mint]. A door probe ([probing]) sees it raw. */
+    fun answer9163(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, mint: String, nowMs: Long, probing: Boolean = false): com.lifecyclebot.engine.LiquidityOwnership8522.Result {
+        if (probing || r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.BLOCKED || r.reason !in LOCK_REASONS_9163) return r
+        val out = lift9163(r, carriesCell9163(mint, nowMs), blockedPays9163())
+        if (out !== r) lifted9163.incrementAndGet() else keptBlocked9163.incrementAndGet()
+        return out
+    }
+
+    /** TokenSafetyChecker (LIVE): may the LP lock band be a penalty rather than a hard block for [mint] now? */
+    fun safetyBandLifted9163(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        carriesCell9163(mint, nowMs) && blockedPays9163()
+
+    fun statusLine9163(): String = "lpBind9163{recordPays=${blockedPays9163()} lifted=${lifted9163.get()} keptBlocked=${keptBlocked9163.get()} " +
+        "cellCoins=${cellCoin9163.size} rule=a paying-cell coin's LP lock block is answered by lpState8725 LP_BLOCKED while that record proves " +
+        "(n>=30, mean>2SE); authorities, safety, holders, exit depth unchanged; pending not lifted}"
+
+    internal fun resetForTests9163() { cellCoin9163.clear(); lifted9163.set(0L); keptBlocked9163.set(0L) }
+    internal fun markCellForTest9163(mint: String, atMs: Long) { cellCoin9163[mint] = atMs }
+
 }

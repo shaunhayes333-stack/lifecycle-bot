@@ -456,12 +456,13 @@ object PreTradeHardGate {
             else LiquidityOwnership8522.pumpCurveCustody9021(mint, ts.tokenMap.migratedOrGraduated, now)
         if (!curveExitSafe8319 && custody9021.first)
             try { com.lifecyclebot.engine.truth.ChainConfirm8950.confirm8950(ts, listOf("DEPTH"), "DECISION", now) } catch (_: Throwable) {}
-        val ownership8522 = LiquidityOwnership8522.assess(
+        // V5.0.9163 — a paying-cell coin's LP lock block is answered by the LP record while it proves (LpStateRecord8725)
+        val ownership8522 = com.lifecyclebot.engine.truth.LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(
             safety, selectedPool8522, custody9021.first, TokenSafetyChecker.isWhitelisted(mint), custody9021.second, now,
             expectedMint = mint,
             // V5.0.8895 — the selected pool's lock as read from its own accounts (only an unread LP proof can change)
             chainLock8895 = try { com.lifecyclebot.engine.truth.PoolLock8895.proof8895(mint, selectedPool8522, now) } catch (_: Throwable) { null },
-        )
+        ), mint, now, probing = probing8705())
         // V5.0.8881 — a pool the LP rule could not prove may be a Meteora DBC / Raydium LaunchLab curve: read its custody (async)
         if (ownership8522.status != LiquidityOwnership8522.Status.PROVEN && selectedPool8522.isNotBlank())
             try { com.lifecyclebot.engine.truth.CurveCustody8881.request8881(mint, selectedPool8522, now) } catch (_: Throwable) {}

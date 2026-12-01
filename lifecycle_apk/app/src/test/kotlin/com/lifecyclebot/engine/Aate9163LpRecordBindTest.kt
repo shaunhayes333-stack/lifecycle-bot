@@ -1,0 +1,78 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.LpStateRecord8725
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+
+/**
+ * V5.0.9163 — the LP rule binds on its own record: a paying-cell coin's LP lock block is answered while lpState8725 proves
+ * those coins pay (2 Dec 02:50: LP_BLOCKED n558 +29.0 % +- 3.5; PROVEN n916 -9.8 %).
+ */
+class Aate9163LpRecordBindTest {
+    private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
+    private val S = LiquidityOwnership8522.Status
+    private fun r(st: LiquidityOwnership8522.Status, reason: String) = LiquidityOwnership8522.Result(st, reason, "d")
+
+    @Before fun reset() { LpStateRecord8725.resetForTests9163() }
+    @After fun clean() { LpStateRecord8725.resetForTests9163() }
+
+    @Test fun theRecordProves() {
+        assertTrue("the device's 02:50 record", LpStateRecord8725.proves9163(558, 29.0, 3.5))
+        assertFalse("PENDING +1.9 +- 2.5 is not proven", LpStateRecord8725.proves9163(920, 1.9, 2.5))
+        assertFalse("too few", LpStateRecord8725.proves9163(29, 29.0, 3.5))
+        assertFalse(LpStateRecord8725.proves9163(916, -9.8, 1.8))
+    }
+
+    @Test fun onlyALockBlockOnACellCoinIsLiftedWhileTheRecordPays() {
+        val unlocked = r(S.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
+        val lifted = LpStateRecord8725.lift9163(unlocked, inCell = true, pays = true)
+        assertEquals(S.PROVEN, lifted.status)
+        assertEquals(LpStateRecord8725.LIFTED_REASON_9163, lifted.reason)
+        assertEquals(S.PROVEN, LpStateRecord8725.lift9163(r(S.BLOCKED, "LP_LOCK_BELOW_REQUIRED_8522"), true, true).status)
+        assertSame("not a cell coin", unlocked, LpStateRecord8725.lift9163(unlocked, inCell = false, pays = true))
+        assertSame("record not proven", unlocked, LpStateRecord8725.lift9163(unlocked, inCell = true, pays = false))
+        val pending = r(S.PENDING, "LP_OWNERSHIP_PROOF_PENDING_8522")
+        assertSame("pending is not lifted", pending, LpStateRecord8725.lift9163(pending, true, true))
+        val auth = r(S.BLOCKED, "BUY_FINAL_AUTHORITY_ACTIVE_8522")
+        assertSame("authorities are never lifted", auth, LpStateRecord8725.lift9163(auth, true, true))
+        val hard = r(S.BLOCKED, "SAFETY_HARD_BLOCK")
+        assertSame(hard, LpStateRecord8725.lift9163(hard, true, true))
+    }
+
+    @Test fun aCellCoinIsOneTheAdmissionReachedWithinTenMinutes() {
+        val m = "4tE4fQb2C4pFRG4H3SrfjKY3kUkEWUqN5GETbrrLpump"
+        assertFalse(LpStateRecord8725.carriesCell9163(m, 1_000_000L))
+        LpStateRecord8725.markCellForTest9163(m, 1_000_000L)
+        assertTrue(LpStateRecord8725.carriesCell9163(m, 1_000_000L + LpStateRecord8725.CELL_MS_9163))
+        assertFalse(LpStateRecord8725.carriesCell9163(m, 1_000_001L + LpStateRecord8725.CELL_MS_9163))
+        // the door probe always sees the raw answer, so the record keeps measuring
+        val unlocked = r(S.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
+        assertSame(unlocked, LpStateRecord8725.answer9163(unlocked, m, 1_000_000L, probing = true))
+    }
+
+    @Test fun theDoorTheRouteAndTheSafetyBandAllAskTheRecord() {
+        assertTrue(src("engine/PreTradeHardGate.kt").contains("LpStateRecord8725.answer9163(LiquidityOwnership8522.assess("))
+        assertTrue(src("engine/PreTradeHardGate.kt").contains("), mint, now, probing = probing8705())"))
+        assertTrue(src("engine/BuyRouteSafety8522.kt").contains("LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(report, pool,"))
+        val tsc = src("engine/TokenSafetyChecker.kt")
+        assertEquals(2, Regex("""\} else if \(lpBand9163\(mint, lpLockPct.toInt\(\), [0-9]+, soft\)\) \{ penalty \+= [0-9]+ \} else \{""").findAll(tsc).count())
+        assertTrue(src("engine/truth/LpStateRecord8725.kt").contains("cellCoin9163[ts.mint] = nowMs"))
+        assertTrue(src("engine/DiagnosisBrief8438.kt").contains("LpStateRecord8725.statusLine9163()"))
+    }
+
+    @Test fun aPriceTickDuringThePreBuyIsNotChangedEvidence() {
+        val pb = src("engine/CommonSenseTradePlaybook.kt")
+        val structural = pb.substringAfter("internal fun structuralKey9163(").substringBefore("joinToString")
+        assertFalse("no price tick in the structural key", structural.contains("lastPrice"))
+        assertFalse(structural.contains("lastLiquidityUsd"))
+        assertTrue(structural.contains("ts.safety.hardBlockReasons") && structural.contains("ts.tokenMap.routeStatus"))
+        assertTrue(pb.contains("if (evidenceKey7432(ts, lane, style, score) != key7432 && structuralKey9163(ts, lane, style, score) != structural9163) {"))
+        assertTrue("the cache still keys on the full evidence", pb.contains("cached.evidenceKey7432 == key7432"))
+    }
+}

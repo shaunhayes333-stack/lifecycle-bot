@@ -962,7 +962,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                     soft.add("LP only ${lpLockPct.toInt()}% locked (paper soft, learning data)" to 40)
                     penalty += 40
                     ErrorLogger.info(TAG, "⚠️ LP_LOCK_SOFT (paper): $symbol ${lpLockPct.toInt()}% locked → +40 penalty, routing upstream for qualification")
-                } else {
+                } else if (lpBand9163(mint, lpLockPct.toInt(), 40, soft)) { penalty += 40 } else {   // V5.0.9163 — LP record pays
                     hard.add("LP only ${lpLockPct.toInt()}% locked — EXTREME RUG RISK, devs can pull liquidity instantly")
                     ErrorLogger.error(TAG, "🚫 LP HARD BLOCK (live): $symbol only ${lpLockPct.toInt()}% locked — blocking to prevent rug")
                 }
@@ -972,7 +972,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 if (isPaperMode) {
                     soft.add("LP only ${lpLockPct.toInt()}% locked (HIGH rug risk)" to 25)
                     penalty += 25
-                } else {
+                } else if (lpBand9163(mint, lpLockPct.toInt(), 25, soft)) { penalty += 25 } else {   // V5.0.9163 — LP record pays
                     hard.add("LP only ${lpLockPct.toInt()}% locked — needs ≥70% locked for live buy")
                     ErrorLogger.error(TAG, "🚫 LP HARD BLOCK (live): $symbol ${lpLockPct.toInt()}% < 70% threshold")
                 }
@@ -1469,6 +1469,12 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     } catch (_: Exception) {
         null
     }
+    /** V5.0.9163 — LIVE: the LP lock band is a penalty for a paying-cell coin while its LP record proves (LpStateRecord8725). */
+    private fun lpBand9163(mint: String, lockedPct: Int, penalty: Int, soft: MutableList<Pair<String, Int>>): Boolean = try {
+        com.lifecyclebot.engine.truth.LpStateRecord8725.safetyBandLifted9163(mint).also {
+            if (it) { soft.add("LP only $lockedPct% locked (LP record pays, 9163)" to penalty); PipelineHealthCollector.labelInc("LP_BAND_LIFTED_BY_RECORD_9163") }
+        }
+    } catch (_: Throwable) { false }
 }
 
 /**
