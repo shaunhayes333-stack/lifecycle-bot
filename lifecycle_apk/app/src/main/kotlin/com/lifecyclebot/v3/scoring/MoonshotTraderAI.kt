@@ -1217,10 +1217,21 @@ object MoonshotTraderAI {
         // tick-path -10% that contradicted checkExit's -20 floor and cut STRONG coins on the dip before their run.
         // V5.0.8169 — the position's own ordinary stop (StopAuthority7887: lane doctrine, round trip + measured 1m noise), 15..25%.
         if (holdMinutes <= 12) stop = maxOf(stop, -com.lifecyclebot.engine.ExitDoctrine8169.earlyRunnerStopMag8169(mint))
-        val inBreatherWindow = holdMinutes <= 12 && pos.stopLossPct > -10.0
-        if (!inBreatherWindow && pos.stopLossPct < 0.0) stop = maxOf(stop, pos.stopLossPct)
+        // V5.0.9137 — the position's mode stop (ORBITAL -10, LUNAR -12 x tuner) waits for the 12-minute hold to end.
+        if (modeStopActive9137(holdMinutes) && pos.stopLossPct < 0.0) stop = maxOf(stop, pos.stopLossPct)
         return stop
     }
+
+    /**
+     * V5.0.9137 §MOONSHOT_FIRST_12_MINUTES_HOLD_THE_RUNNER_STOP — owner live CSV 2026-12-01: three MOONSHOT entries were cut at
+     * TICK_HARD_FLOOR_-10PCT 1.4 to 3.3 minutes in (realised -6.6 / -11.4 / -12.1 %); two of them then ran +101 % and +40 %
+     * within the hour. 8030 / 8298 hold the first 12 minutes at the runner stop (15 %), but the breather only skipped a
+     * mode stop tighter than -10 %, so ORBITAL's -10 and LUNAR's -12 x tuner still tightened [stopFor] and [checkExit] to -10..-12
+     * inside that window. Pure: does the position's own mode stop apply at [holdMinutes]? Only once the 12-minute hold ends.
+     */
+    fun modeStopActive9137(holdMinutes: Long): Boolean = holdMinutes > EARLY_HOLD_MINUTES_9137
+
+    const val EARLY_HOLD_MINUTES_9137 = 12L
 
     fun restorePosition(position: MoonshotPosition) {
         synchronized(activePositions) { activePositions[position.mint] = position }
@@ -1725,8 +1736,8 @@ object MoonshotTraderAI {
         // above) remain the active risk backstops. After 12min, normal fluid
         // stop resumes unchanged. This only ever WIDENS the leash within the
         // already-permitted early window — the -15% hard floor is untouched.
-        val inBreatherWindow = holdMinutes <= 12 && pos.stopLossPct > -10.0
-        if (!inBreatherWindow && pnlPct <= pos.stopLossPct) {
+        // V5.0.9137 — inside the first 12 minutes no mode stop fires; the hard floor above bounds the dip.
+        if (modeStopActive9137(holdMinutes) && pnlPct <= pos.stopLossPct) {
             ErrorLogger.info(TAG, "🛑 SL HIT: ${pos.symbol} | ${pnlPct.fmt(1)}%")
             return ExitSignal.STOP_LOSS
         }
