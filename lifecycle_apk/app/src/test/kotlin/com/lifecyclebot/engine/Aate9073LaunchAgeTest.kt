@@ -100,7 +100,8 @@ class Aate9073LaunchAgeTest {
         assertTrue(src("engine/truth/TradeTape8100.kt").contains("LaunchAge9073.onPrint9073(mint, eventMs, recvMs, stored, sol, isBuy, wallet)"))
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         assertTrue(adm.contains("LaunchAge9073.evidence9073(ts.mint, nowMs)") && adm.contains("LaunchAge9073.noteAdmission9073(ts.mint, k, it.terminal.name, nowMs)"))
-        assertTrue(adm.contains("LaunchAge9073.KIND_9073)   // V5.0.9073"))
+        // superseded by V5.0.9161: the set continues with ReadyPocket9161.KIND_9161, so this entry now ends in a comma
+        assertTrue(adm.contains("LaunchAge9073.KIND_9073,   // V5.0.9073"))
         assertTrue(LaneAuthority8577.answersPriors8874(LaunchAge9073.KIND_9073))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("dispatchArmed9054(mint, \"LAUNCH_AGE_9073\", fireKey)"))

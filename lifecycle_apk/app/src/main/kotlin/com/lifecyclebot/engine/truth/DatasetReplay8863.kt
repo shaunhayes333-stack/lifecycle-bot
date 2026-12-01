@@ -91,6 +91,7 @@ object DatasetReplay8863 {
         { o -> ManagedBands8719.seedRow8863(o) },
         { o -> AgreementPocket8874.seedRow8863(o) },   // V5.0.8874 — the agreement pocket's per-lane records
         { o -> LlmBands8875.seedRow8863(o) },   // V5.0.8875 — the analyst's answer bands (rows from 8875 on carry "llmP")
+        { o -> ReadyPocket9161.seedRow8863(o) },   // V5.0.9161 — the READY pocket's per-lane records
     )
 
     /**
@@ -162,11 +163,12 @@ object DatasetReplay8863 {
                 val stop = try { FieldManual7715.laneStopPct8392(lane) } catch (_: Throwable) { Double.NaN }
                 "$lane:${FrozenEdgeTarget9043.effectiveStop9043(stop)}"
             }
-            val policy = "edge=${EdgeModel8537.MODEL_EPOCH_8642};venue=${EdgeModel8537.VENUE_SCOPE_EPOCH_8660};epoch=${LearningEpoch8164.epochMs8164()};target=9043;legacyStops=$legacyStops"
+            val policy = "edge=${EdgeModel8537.MODEL_EPOCH_8642};venue=${EdgeModel8537.VENUE_SCOPE_EPOCH_8660};epoch=${LearningEpoch8164.epochMs8164()};target=9043;legacyStops=$legacyStops;ledgers=9161"   // V5.0.9161 — a sixth ledger: an older checkpoint is rebuilt once
             try {
                 val restored = DatasetSeedCheckpoint9043.restore(checkpoint, file, policy) { input ->
                     PocketLedger8610.readSeed9043(input); PayingCell8723.readSeed9043(input)
                     ManagedBands8719.readSeed9043(input); AgreementPocket8874.readSeed9043(input); LlmBands8875.readSeed9043(input)
+                    ReadyPocket9161.readSeed9043(input)
                 }
                 if (restored != null) {
                     offset9043 = restored.offset; counts.lines = restored.lines; counts.refusedUnparsed = restored.refused
@@ -206,6 +208,7 @@ object DatasetReplay8863 {
                     DatasetSeedCheckpoint9043.Cursor(offset9043, counts.lines, counts.refusedUnparsed, counts.parsed, counts.accepted)) { out ->
                     PocketLedger8610.writeSeed9043(out); PayingCell8723.writeSeed9043(out)
                     ManagedBands8719.writeSeed9043(out); AgreementPocket8874.writeSeed9043(out); LlmBands8875.writeSeed9043(out)
+                    ReadyPocket9161.writeSeed9043(out)
                 }
                 checkpointState9043 += "/saved"
             } catch (e: Exception) {
@@ -222,7 +225,7 @@ object DatasetReplay8863 {
 
     private fun clearSeed9043() {
         PocketLedger8610.clearSeed9043(); PayingCell8723.clearSeed9043(); ManagedBands8719.clearSeed9043()
-        AgreementPocket8874.clearSeed9043(); LlmBands8875.clearSeed9043()
+        AgreementPocket8874.clearSeed9043(); LlmBands8875.clearSeed9043(); ReadyPocket9161.clearSeed9043()
         counts.lines = 0L; counts.refusedUnparsed = 0L; counts.parsed = 0L; counts.accepted = 0L
         offset9043 = 0L; restoredLines9043 = 0L; tailLines9043 = 0L
     }

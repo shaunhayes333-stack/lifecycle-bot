@@ -1836,7 +1836,8 @@ object CandidateAdmission8136 {
     internal val POCKET_KINDS_8971: Set<String> = setOf(AgreementPocket8874.KIND_8874, BasePocket8904.KIND_8904, LanePocket8934.KIND_8934,
         LaunchSniper8748.KIND_8748, BaseBreakout8995.KIND_8995,   // V5.0.8999: the armed launch rule and the armed base breakout too
         CatchHead9069.KIND_9069,   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
-        LaunchAge9073.KIND_9073)   // V5.0.9073: the launch-age head, armed on its held-out launches
+        LaunchAge9073.KIND_9073,   // V5.0.9073: the launch-age head, armed on its held-out launches
+        ReadyPocket9161.KIND_9161)   // V5.0.9161: the READY pocket, proven per lane on its own labels
 
     /*
      * V5.0.8999 §A_PROVEN_LAUNCH_RULE_ANSWERS_THE_CELL_PRIOR — owner, 25 Nov 14:54, on runners of +1,000 % to +22,000 % the bot
@@ -2123,6 +2124,7 @@ object CandidateAdmission8136 {
             if (mode == "LIVE" && candidate.marketCell8723 != null && !FdgGate8365.shadowOnly8393()) LpStateRecord8725.noteAdmission8732(it.terminal.name, it.reason, it.trace)
             // V5.0.8874 — and a coin that carried the agreement pocket is counted by what the admission decided of it
             if (mode == "LIVE" && candidate.marketCell8723?.kind == AgreementPocket8874.KIND_8874 && !FdgGate8365.shadowOnly8393()) AgreementPocket8874.noteAdmission8874(it.terminal.name, it.reason)
+            if (mode == "LIVE" && candidate.marketCell8723?.kind == ReadyPocket9161.KIND_9161 && !FdgGate8365.shadowOnly8393()) ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)   // V5.0.9161
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.entries.removeIf { e -> nowMs - e.value.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
@@ -2342,6 +2344,7 @@ object CandidateAdmission8136 {
                 yield(AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs))
                 yield(BasePocket8904.evidence8904(ts, lane, nowMs))
                 yield(LanePocket8934.evidence8934(ts, lane, edge8874?.predPct, nowMs, nativeSetup9061=selected.orEmpty()))
+                yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),
             regimeCold8546 = live8290 && MemePaperTrader8544.memeLane8544(lane) &&

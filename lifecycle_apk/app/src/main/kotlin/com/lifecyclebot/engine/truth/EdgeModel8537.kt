@@ -727,6 +727,7 @@ object EdgeModel8537 {
             decisionKey9043 = s.mint + "|" + s.atMs + "|" + s.raw.lane.trim().uppercase() + "|" + s.horizonMs) } catch (_: Throwable) {}
         try { PayingCell8723.learn8723(s.mint, s.raw.lane, s.raw.ageMin, s.raw.liq, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8723
         try { AgreementPocket8874.learn8874(s.mint, s.raw.lane, s.raw.mcap, s.raw.v3, s.pred, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8874
+        try { ReadyPocket9161.learn9161(s.mint, s.raw.lane, s.raw.liq, s.raw.v3, s.pred, s.admitted, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.9161
         try { LlmBands8875.learn8875(s.mint, s.raw.lane, llmP8875, netPct, s.atMs) } catch (_: Throwable) {}   // V5.0.8875
         if (k % SAVE_EVERY == 0L) saveAsync()
         try { PipelineHealthCollector.labelInc("EDGE_MODEL_LEARNED_8537") } catch (_: Throwable) {}

@@ -5755,3 +5755,18 @@ Measure on the next report: seenAfterClock9019 > 0, unknown8870 down, wait{PRICE
 V5.0.9160: 9159's CI build failed in the Cortex standalone JVM regressions (ci/cortex-jvm/run.sh compiles
 ObservedPriceIdentity8871.kt without PriceAge8549: "unresolved reference"). The limit is now the file's own
 `AHEAD_MAX_MS_9159 = 60_000L`, pinned equal to PriceAge8549.AHEAD_MAX_MS_9019 by Aate9159. Behaviour unchanged.
+
+## §278 — V5.0.9161: the READY pocket admits on its own proven lane record
+Owner, 1 Dec 21:12: "its still not hitting the good trade entry pockets". The pocket PocketFunnel9125 measures (liq >= $8.7k,
+V3 >= 35, edge forecast >= +2.1 %), on meme decisions their native specialist made READY ("admitted" in the labels):
+15-minute labels to 1 Dec 22:20 n511 +34.0 % +- 2.2, median +20.7 (MOONSHOT n159 +34.6, EXPRESS n147 +34.7, SHITCOIN n146
++38.0, CORE n59 +20.1; every day positive; filled only n304 +32.1); hour research, first decision per coin n253 +20.5 % +- 3.7,
+median +16.8, +25 % hit 50 %, both halves positive (+13.3 / +27.6). Not READY: n205 -0.9 %. Ready with a forecast below 0:
+n2,493 -10.9 / -5.6 % (EDGE_MODEL_NEGATIVE_8537 is right). Live: pocket9125 seen 21 -> executed 0 (6 h to 20:57); 22:24 on
+5.0.9158: seen 2 -> admitted 0, admission ADMIT 11 of 1,090 (CANDIDATE_ADMISSION_8136 "no supported edge" 709).
+`ReadyPocket9161` = AgreementPocket8874's machinery on this pocket: per-lane decaying record (PayingCell8723.outcome8723),
+proven at n >= 30 with mean > 2 SE, seeded through DatasetReplay8863 (sixth ledger; policy `;ledgers=9161` rebuilds an older
+checkpoint once) and filed from EdgeModel8537.learn when the decision was READY. CandidateAdmission8136 yields it as
+market-cell evidence (after LanePocket8934); it joins POCKET_KINDS_8971 and LaneAuthority8577's PRIOR_ANSWERING_KINDS_8874 like
+the other proven pockets. Hard safety, structure, fresh price, executable economics, the coin's own loss patterns, the buy door
+and LiveDiscipline8985 (its own door book, ...|READY_POCKET_9161) still decide. Brief: `readyPocket9161{...}`.

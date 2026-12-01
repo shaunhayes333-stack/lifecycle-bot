@@ -178,7 +178,8 @@ object LaneAuthority8577 {
         RunnerModel8861.KIND_8861,  // V5.0.8987: the runner model's armed pick (the note below)
         BaseBreakout8995.KIND_8995, // V5.0.8995: the base breakout armed on its own forward record for the coin's venue class
         CatchHead9069.KIND_9069,    // V5.0.9069: the catch head armed on its held-out record (+25% before its stop)
-        LaunchAge9073.KIND_9073)    // V5.0.9073: the launch-age head armed on its held-out launches
+        LaunchAge9073.KIND_9073,    // V5.0.9073: the launch-age head armed on its held-out launches
+        ReadyPocket9161.KIND_9161)  // V5.0.9161: the READY pocket (liq >= $8.7k, V3 >= 35, forecast >= +2.1 %), proven per lane
 
     /*
      * V5.0.8987 §THE_ARMED_RUNNER_PICK_ANSWERS_THE_LANE_PRIORS — owner, 24 Nov 22:14: "where's the runner capture gone????
