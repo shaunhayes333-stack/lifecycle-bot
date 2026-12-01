@@ -8,33 +8,46 @@ import java.util.concurrent.atomic.AtomicLong
  * or within 2%". Live 1 Dec: buy decision -> confirmed p50 14.8 s / p90 123 s; LMSM sent 520 s after its decision; fills
  * ran -15.3 % to +11.65 % against the decision price; CZK6hER6 bought 172 s late, -70.7 % five minutes later. The final
  * pre-send check (EntryContinuity8418, both the Jupiter and the PumpPortal route) refused only a price more than 15 %
- * ABOVE the approved mark, with no lower bound and no clock, and a held ticket resumed while the price was within +5 %.
+ * ABOVE the approved mark, with no lower bound and no clock.
  *
- * Rule, at the final pre-send check of every live buy (one rule, both routes):
- *   - the sealed ticket (the final gate's allow, ExecutionIntent.createdAt) is at most [WINDOW_MS_9145] old, and
- *   - the execution price (the route's own quote, or the curve mark on the PumpPortal route) is within [BAND_FRAC_9145]
- *     of the decision price (EntryEconomics8329.approvedPrice9067), above or below.
- * Otherwise the buy is not sent: the ticket ends and the coin is decided afresh on its next cycle. The swap's own slippage
- * is capped at the same band ([MAX_BUY_SLIPPAGE_BPS_9145] / [MAX_BUY_SLIP_PCT_9145]) so a sent buy cannot land outside it.
+ * V5.0.9158 §THE_PRICE_IS_THE_RULE_THE_CLOCK_IS_ITS_CEILING — owner, 1 Dec 20:57 on 5.0.9157: "still stupidly choked to the
+ * point of 0 buys at all". decisionWindow9145[sent=1 late=4 moved=2]: with call->send at p50 12.6 s, a 5 s clock refused
+ * buys whose price had not moved (late 6.6 / 12.7 / 21.1 s), and the band read the quote's own price impact and pool fee
+ * (a $3 buy on a thin pool starts 1-2 % above the mid-price mark) as the market moving. Now:
+ *   - the price band binds every buy: the execution price, net of the quote's own reported impact, within
+ *     [BAND_FRAC_9145] of the decision price, above or below;
+ *   - inside the band a buy is sent up to [MAX_AGE_MS_9158] after its sealed decision ("at the same price or within 2 %");
+ *     past [WINDOW_MS_9145] it is counted as lateInBand, so the speed work stays measured;
+ *   - past [MAX_AGE_MS_9158] it is never sent (the 520 s / 172 s buys stay impossible).
+ * The swap's own slippage is still capped at the band ([MAX_BUY_SLIPPAGE_BPS_9145] / [MAX_BUY_SLIP_PCT_9145]).
  */
 object DecisionWindow9145 {
     const val WINDOW_MS_9145 = 5_000L
+    const val MAX_AGE_MS_9158 = 30_000L
     const val BAND_FRAC_9145 = 0.02
+    /** The most of a quote's own reported impact the band nets out (beyond it the order itself is too large for the pool). */
+    const val MAX_IMPACT_NETTED_PCT_9158 = 3.0
     const val MAX_BUY_SLIPPAGE_BPS_9145 = 200
     const val MAX_BUY_SLIP_PCT_9145 = 2
-    const val LATE_9145 = "DECISION_OLDER_THAN_5S_9145"
+    const val LATE_9145 = "DECISION_OLDER_THAN_30S_9158"
     const val MOVED_9145 = "PRICE_OUTSIDE_2PCT_9145"
 
     private val passed = AtomicLong(0L)
+    private val lateInBand = AtomicLong(0L)
     private val late = AtomicLong(0L)
     private val moved = AtomicLong(0L)
     private val lateMs = ConcurrentHashMap<String, Long>()
 
-    /** Pure: why a buy sealed at [createdAtMs] at decision price [decisionPx] may not be sent at [nowMs] at [execPx], or null. */
-    fun refusal9145(createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double): String? {
-        if (createdAtMs <= 0L || nowMs - createdAtMs > WINDOW_MS_9145) return LATE_9145
+    /**
+     * Pure: why a buy sealed at [createdAtMs] at decision price [decisionPx] may not be sent at [nowMs] at [execPx], or null.
+     * [impactPct] is the quote's own reported price impact (NaN / unknown = none netted).
+     */
+    fun refusal9145(createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
+        if (createdAtMs <= 0L || nowMs - createdAtMs > MAX_AGE_MS_9158) return LATE_9145
         if (!(execPx.isFinite() && execPx > 0.0 && decisionPx.isFinite() && decisionPx > 0.0)) return MOVED_9145
-        if (kotlin.math.abs(execPx / decisionPx - 1.0) > BAND_FRAC_9145) return MOVED_9145
+        val impact = if (impactPct.isFinite()) impactPct.coerceIn(0.0, MAX_IMPACT_NETTED_PCT_9158) / 100.0 else 0.0
+        val move = execPx / (decisionPx * (1.0 + impact)) - 1.0
+        if (kotlin.math.abs(move) > BAND_FRAC_9145) return MOVED_9145
         return null
     }
 
@@ -45,19 +58,21 @@ object DecisionWindow9145 {
     fun buyLadder9145(baseBps: Int): List<Int> = listOf(buySlippageBps9145(baseBps))
 
     /** EntryContinuity8418.check8418: counted. */
-    fun check9145(mint: String, createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double): String? {
-        val r = refusal9145(createdAtMs, nowMs, execPx, decisionPx)
+    fun check9145(mint: String, createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
+        val r = refusal9145(createdAtMs, nowMs, execPx, decisionPx, impactPct)
         when (r) {
-            null -> passed.incrementAndGet()
-            LATE_9145 -> { late.incrementAndGet(); if (lateMs.size < 200) lateMs[mint.take(8)] = nowMs - createdAtMs }
+            null -> { passed.incrementAndGet(); if (nowMs - createdAtMs > WINDOW_MS_9145) { lateInBand.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) } }
+            LATE_9145 -> { late.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) }
             else -> moved.incrementAndGet()
         }
         if (r != null) try { PipelineHealthCollector.labelInc("BUY_NOT_SENT_$r") } catch (_: Throwable) {}
         return r
     }
 
+    private fun noteLate(mint: String, ageMs: Long) { if (lateMs.size < 200) lateMs[mint.take(8)] = ageMs }
+
     fun line9145(): String =
-        "decisionWindow9145[sent=${passed.get()} late=${late.get()} moved=${moved.get()} lastLateMs{" +
+        "decisionWindow9145[sent=${passed.get()} lateInBand=${lateInBand.get()} tooOld=${late.get()} moved=${moved.get()} lastLateMs{" +
             lateMs.entries.toList().takeLast(6).joinToString(",") { "${it.key}=${it.value}" }.ifBlank { "-" } +
-            "} rule=a live buy is sent only within ${WINDOW_MS_9145 / 1000}s of its sealed decision and within ${(BAND_FRAC_9145 * 100).toInt()}% of the decision price; buy slippage capped at ${MAX_BUY_SLIPPAGE_BPS_9145}bps / ${MAX_BUY_SLIP_PCT_9145}%]"
+            "} rule=a live buy is sent only within ${(BAND_FRAC_9145 * 100).toInt()}% of its decision price (net of the quote's own impact) and within ${MAX_AGE_MS_9158 / 1000}s of its sealed decision; target ${WINDOW_MS_9145 / 1000}s; buy slippage capped at ${MAX_BUY_SLIPPAGE_BPS_9145}bps / ${MAX_BUY_SLIP_PCT_9145}%]"
 }

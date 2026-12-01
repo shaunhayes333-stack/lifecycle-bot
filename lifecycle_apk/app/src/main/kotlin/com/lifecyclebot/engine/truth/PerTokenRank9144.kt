@@ -40,13 +40,15 @@ object PerTokenRank9144 {
     const val STRONG_PCT_9144 = 0.80
     const val WEAK_PCT_9144 = 0.50
     const val WINDOW_9144 = 1_500
-    const val MIN_WINDOW_9144 = 200
+    // V5.0.9158 — 200 was never reached: 5.0.9157 ran 41 min with 13-30 decisions per lane window (unranked=5,799), so no
+    //    token was ever judged STRONG. 40 decisions rank a token against its lane's spread; the window still holds 1,500.
+    const val MIN_WINDOW_9144 = 40
     const val LEAGUE_N_9144 = 600
     const val MIN_LEAGUE_N_9144 = 200
     const val TRACE_9144 = "perTokenStrong9144"
     const val ADMIT_STRONG_9144 = "PER_TOKEN_STRONG_9144"
     const val REFUSE_WEAK_9144 = "PER_TOKEN_RANK_LOW_9144"
-    private const val RECORD_EVERY_MS_9144 = 5L * 60_000L
+    private const val RECORD_EVERY_MS_9144 = 60_000L   // V5.0.9158 — was 5 min: each coin's own re-decisions fill the window too
 
     enum class Scorer9144 { BLEND, V3, MODEL, BLEND_AGE }   // V5.0.9152 — + the blend with the coin's age
 
@@ -213,7 +215,7 @@ object PerTokenRank9144 {
         if (lastRecorded.size > 20_000) lastRecorded.entries.removeIf { nowMs - it.value > RECORD_EVERY_MS_9144 }
         if (predPct.isFinite()) modelWin.computeIfAbsent(l) { Window9144() }.add(predPct)
         if (v3.isFinite()) v3Win.computeIfAbsent(l) { Window9144() }.add(v3)
-        if (recordsSincePersist.incrementAndGet() >= 200L) { recordsSincePersist.set(0L); persist9144() }
+        if (recordsSincePersist.incrementAndGet() >= 25L) { recordsSincePersist.set(0L); persist9144() }   // V5.0.9158 — was 200: a restart kept nothing
     }
 
     /** ForwardReturnLabeler7731 (a graded meme label): the decision's model forecast and V3 score against its net. */

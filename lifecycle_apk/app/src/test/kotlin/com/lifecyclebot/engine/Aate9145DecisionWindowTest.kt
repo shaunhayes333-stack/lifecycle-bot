@@ -13,6 +13,11 @@ class Aate9145DecisionWindowTest {
     @Test fun clock_and_band() {
         assertNull(DecisionWindow9145.refusal9145(t0, t0 + 4_900L, 1.019, 1.0))
         assertNull(DecisionWindow9145.refusal9145(t0, t0 + 1_000L, 0.981, 1.0))
+        // superseded by V5.0.9158 — a late buy whose price held is sent up to 30 s; was: LATE at any age past 5 s
+        assertNull("12.7 s late, price unchanged", DecisionWindow9145.refusal9145(t0, t0 + 12_700L, 1.0, 1.0))
+        assertNull("its own 1.5 % impact is not the market moving", DecisionWindow9145.refusal9145(t0, t0 + 1_000L, 1.03, 1.0, 1.5))
+        assertEquals(DecisionWindow9145.MOVED_9145, DecisionWindow9145.refusal9145(t0, t0 + 1_000L, 1.03, 1.0))
+        assertEquals(DecisionWindow9145.LATE_9145, DecisionWindow9145.refusal9145(t0, t0 + DecisionWindow9145.MAX_AGE_MS_9158 + 1, 1.0, 1.0))
         assertEquals("LMSM sent 520 s late", DecisionWindow9145.LATE_9145, DecisionWindow9145.refusal9145(t0, t0 + 520_000L, 1.0, 1.0))
         assertEquals("4tE4fQb2 filled +11.65 %", DecisionWindow9145.MOVED_9145, DecisionWindow9145.refusal9145(t0, t0 + 1_000L, 1.1165, 1.0))
         assertEquals("8JDn5TSG filled -15.27 %", DecisionWindow9145.MOVED_9145, DecisionWindow9145.refusal9145(t0, t0 + 1_000L, 0.8473, 1.0))
@@ -35,6 +40,8 @@ class Aate9145DecisionWindowTest {
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("val slippageLadder = DecisionWindow9145.buyLadder9145(buyBaseSlippage)"))
         assertTrue(DecisionWindow9145.line9145().startsWith("decisionWindow9145[sent="))
+        assertTrue(DecisionWindow9145.line9145().contains("lateInBand="))
+        assertEquals(3.0, DecisionWindow9145.MAX_IMPACT_NETTED_PCT_9158, 0.0)
         assertNull(DecisionWindow9145.check9145("m", t0, t0 + 10L, 1.0, 1.0))
     }
 }
