@@ -1,0 +1,298 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.PipelineHealthCollector
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9144 §EACH_TOKEN_IS_JUDGED_ON_ITSELF — owner, 1 Dec: "stop grading and rating on aggregate scores its meant to be per
+ * token"; "if v3 shows better forward trading success then that logic should roll to the top and failing logic go further
+ * down the chain or have to re earn priority"; "remove ... things stopping good trades getting thru".
+ *
+ * Measured on the owner's edge dataset (29 Nov 02:45 - 1 Dec 07:30 UTC, fillable meme decisions). Each token was ranked
+ * against its lane's EARLIER decisions only (no look-ahead) on the model forecast and on the V3 score:
+ *   top 20 % by blend (mean of the two ranks): 1,884 tokens, runners (>= +50 %) 10.4 %, mean +16.1 %; the rest 2.4 %.
+ *     It held in both halves (12.5 / 8.4 %) and in every meme lane (9.1-12.6 % against 1.9-3.1 %).
+ *     The scorer order on top-20 % runner rate: blend 10.4 % > V3 9.6 % > model 7.3 %.
+ *   top 20 % with a forecast >= 0: 1,019 tokens, 15.9 % runners, 6.1 % >= +100 %, median +1.5 %.
+ *     With a forecast < 0: 90 tokens, 1.1 %. The forecast-loss refusals (8537 / 8865 / 9140) stay binding.
+ *   The gate wall refused 1,268 of the 1,884 top-20 % tokens (8.0 % runners, mean +15.1 %, and 0.63 % >= +500 % against
+ *     0.16 % for those it admitted). It admitted 1,850 bottom-half tokens (2.1-2.7 % runners, median -6 to -13 %, 42-54 %
+ *     stopped).
+ *
+ * Rules, LIVE meme lanes:
+ *   - The lane's scorer order (the league) is graded on its own forward labels: the rank IC of the model, V3 and their
+ *     blend over the newest [LEAGUE_N_9144] graded labels per lane. The best leads; the others re-earn it. The prior is the
+ *     blend until [MIN_LEAGUE_N_9144] labels.
+ *   - A token's rank is the percentile of its lead score among its lane's last [WINDOW_9144] decisions.
+ *   - STRONG: rank >= [STRONG_PCT_9144] and forecast >= 0. A refusal that rests on an AGGREGATE record ([aggregate9144]:
+ *     lane / cell / setup / stage / timing / source / door records, the lane's realised probe, no supported record) does
+ *     not stop it. Safety, data, LP / holder / rug proofs, the forecast loss, structural risk, this coin's own big loss,
+ *     economics at its size, the kill switch and sizing still bind.
+ *   - WEAK: rank < [WEAK_PCT_9144]. An admission is refused ([REFUSE_WEAK_9144]).
+ *   - Too few decisions in the window to rank: unchanged.
+ * Paper is not changed; paper and live decisions both fill the windows.
+ */
+object PerTokenRank9144 {
+    const val STRONG_PCT_9144 = 0.80
+    const val WEAK_PCT_9144 = 0.50
+    const val WINDOW_9144 = 1_500
+    const val MIN_WINDOW_9144 = 200
+    const val LEAGUE_N_9144 = 600
+    const val MIN_LEAGUE_N_9144 = 200
+    const val TRACE_9144 = "perTokenStrong9144"
+    const val ADMIT_STRONG_9144 = "PER_TOKEN_STRONG_9144"
+    const val REFUSE_WEAK_9144 = "PER_TOKEN_RANK_LOW_9144"
+    private const val RECORD_EVERY_MS_9144 = 5L * 60_000L
+
+    enum class Scorer9144 { BLEND, V3, MODEL }
+    enum class Verdict9144 { STRONG, MIDDLE, WEAK, UNRANKED }
+
+    private val MEME_9144 = setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "CORE", "MANIPULATED", "PROJECT_SNIPER")
+
+    /** Refusals resting on an aggregate record, not on this token. */
+    private val AGGREGATE_9144 = listOf(
+        "SHEET_AVOID_8323", "CELL_PROVEN_LOSING_8136", "SETUP_RECORD_LOSING_8136", "LIVE_SETUP_LOSES_8714", "LIVE_STAGE_LOSES_8626",
+        "TIMING_ADVERSE_8136", "TIMING_RECORD_NEGATIVE_8094", "PICKED_SETUP_RECORD_NEGATIVE_8094", "TACTIC_RECORD_LOSING_8094",
+        "LANE_REALISED_LOSING_PROBE_OCCUPIED_8424", "LANE_REALISED_LOSING_PROVEN_PROBE_WAIT_8424", "CELL_PROOF_NEGATIVE_7731",
+        "STAGE_PROVEN_LOSING_7928", "LIVE_SOURCE_PROVEN_LOSING_8536", "LIVE_NON_POSITIVE_EXPECTANCY_7828",
+        "LIVE_DOOR_PROVEN_LOSING_8985", "NO_SUPPORTED_EDGE_8136", "LIVE_UNPROVEN_EDGE_8536",
+    )
+    /** Never passed, whatever the token's rank. */
+    private val NEVER_9144 = listOf("SAFETY", "RUG", "HONEYPOT", "DATA_", "STALE", "LP_", "HOLDER", "KILL_SWITCH", "MEME_BUYS_THE_HIGH",
+        "EDGE_FORECAST_LOSS", "EDGE_MODEL_NEGATIVE", "MICRO_CAP", "BIG_LOSER", "STRUCTURAL", "EXECUTION_", "COST_", "WALLET", "HALT")
+
+    /** Pure: does [reason] rest on an aggregate record (and on nothing a token rank may pass)? */
+    fun aggregate9144(reason: String?): Boolean {
+        if (reason.isNullOrBlank()) return false
+        val r = reason.uppercase()
+        return NEVER_9144.none { r.contains(it) } && AGGREGATE_9144.any { r.contains(it) }
+    }
+
+    /** Pure: the verdict for a token at [rank] (0..1, NaN = unranked) with forecast [predPct] (NaN = none). */
+    fun verdict9144(rank: Double, predPct: Double): Verdict9144 = when {
+        !rank.isFinite() -> Verdict9144.UNRANKED
+        rank >= STRONG_PCT_9144 && !(predPct.isFinite() && predPct < 0.0) -> Verdict9144.STRONG
+        rank < WEAK_PCT_9144 -> Verdict9144.WEAK
+        else -> Verdict9144.MIDDLE
+    }
+
+    /** Pure: the token's rank under [lead] from its model rank [pModel] and V3 rank [pV3] (NaN = unread). */
+    fun rankUnder9144(lead: Scorer9144, pModel: Double, pV3: Double): Double {
+        val m = pModel.takeIf { it.isFinite() }; val v = pV3.takeIf { it.isFinite() }
+        return when (lead) {
+            Scorer9144.MODEL -> m ?: v
+            Scorer9144.V3 -> v ?: m
+            Scorer9144.BLEND -> if (m != null && v != null) (m + v) / 2.0 else m ?: v
+        } ?: Double.NaN
+    }
+
+    /** Pure: Spearman rank correlation of [a] and [b] (NaN under 30 pairs or no variance). */
+    fun spearman9144(a: DoubleArray, b: DoubleArray): Double {
+        val n = minOf(a.size, b.size)
+        if (n < 30) return Double.NaN
+        fun ranks(x: DoubleArray): DoubleArray {
+            val idx = (0 until n).sortedBy { x[it] }
+            val r = DoubleArray(n); var i = 0
+            while (i < n) {
+                var j = i
+                while (j + 1 < n && x[idx[j + 1]] == x[idx[i]]) j++
+                val avg = (i + j) / 2.0
+                for (k in i..j) r[idx[k]] = avg
+                i = j + 1
+            }
+            return r
+        }
+        val ra = ranks(a); val rb = ranks(b)
+        val ma = ra.average(); val mb = rb.average()
+        var num = 0.0; var da = 0.0; var db = 0.0
+        for (i in 0 until n) { val x = ra[i] - ma; val y = rb[i] - mb; num += x * y; da += x * x; db += y * y }
+        return if (da > 0.0 && db > 0.0) num / kotlin.math.sqrt(da * db) else Double.NaN
+    }
+
+    // ── per-lane decision windows (sorted copy beside the arrival order) ──
+    private class Window9144 {
+        val fifo = ArrayDeque<Double>()
+        val sorted = ArrayList<Double>()
+        @Synchronized fun add(v: Double) {
+            fifo.addLast(v)
+            val at = sorted.binarySearch(v).let { if (it < 0) -it - 1 else it }
+            sorted.add(at, v)
+            if (fifo.size > WINDOW_9144) {
+                val old = fifo.removeFirst()
+                val i = sorted.binarySearch(old)
+                if (i >= 0) sorted.removeAt(i)
+            }
+        }
+        @Synchronized fun pct(v: Double): Double {
+            if (sorted.size < MIN_WINDOW_9144) return Double.NaN
+            val at = sorted.binarySearch(v).let { if (it < 0) -it - 1 else it }
+            return at.toDouble() / sorted.size
+        }
+        @Synchronized fun values(): List<Double> = fifo.toList()
+    }
+    private val modelWin = ConcurrentHashMap<String, Window9144>()
+    private val v3Win = ConcurrentHashMap<String, Window9144>()
+    private val lastRecorded = ConcurrentHashMap<String, Long>()
+
+    // ── the league: graded (model, v3, net) per lane ──
+    private class League9144 {
+        val rows = ArrayDeque<DoubleArray>()
+        @Volatile var lead = Scorer9144.BLEND
+        @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL
+        var sinceSolve = 0
+    }
+    private val leagues = ConcurrentHashMap<String, League9144>()
+
+    private val strongPassed = AtomicLong(0L)
+    private val strongMarked = AtomicLong(0L)
+    private val weakRefused = AtomicLong(0L)
+    private val unranked = AtomicLong(0L)
+    @Volatile private var prefs9144: android.content.SharedPreferences? = null
+    private val recordsSincePersist = AtomicLong(0L)
+
+    private fun lane(raw: String): String = raw.trim().uppercase()
+
+    /** The lane's current lead scorer. */
+    fun lead9144(laneRaw: String): Scorer9144 = leagues[lane(laneRaw)]?.lead ?: Scorer9144.BLEND
+
+    /** Pure-ish: the token's rank in [laneRaw] now (before it is recorded). */
+    private fun rankOf9144(laneRaw: String, predPct: Double, v3: Double): Double {
+        val l = lane(laneRaw)
+        val pm = if (predPct.isFinite()) modelWin[l]?.pct(predPct) ?: Double.NaN else Double.NaN
+        val pv = if (v3.isFinite()) v3Win[l]?.pct(v3) ?: Double.NaN else Double.NaN
+        return rankUnder9144(lead9144(l), pm, pv)
+    }
+
+    private fun record9144(l: String, mint: String, predPct: Double, v3: Double, nowMs: Long) {
+        val key = "$l|$mint"
+        val last = lastRecorded[key]
+        if (last != null && nowMs - last in 0L until RECORD_EVERY_MS_9144) return
+        lastRecorded[key] = nowMs
+        if (lastRecorded.size > 20_000) lastRecorded.entries.removeIf { nowMs - it.value > RECORD_EVERY_MS_9144 }
+        if (predPct.isFinite()) modelWin.computeIfAbsent(l) { Window9144() }.add(predPct)
+        if (v3.isFinite()) v3Win.computeIfAbsent(l) { Window9144() }.add(v3)
+        if (recordsSincePersist.incrementAndGet() >= 200L) { recordsSincePersist.set(0L); persist9144() }
+    }
+
+    /** ForwardReturnLabeler7731 (a graded meme label): the decision's model forecast and V3 score against its net. */
+    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double) {
+        val l = lane(laneRaw)
+        if (l !in MEME_9144 || !netPct.isFinite() || !(predPct.isFinite() || v3.isFinite())) return
+        val g = leagues.computeIfAbsent(l) { League9144() }
+        synchronized(g) {
+            g.rows.addLast(doubleArrayOf(predPct, v3, netPct))
+            while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
+            if (++g.sinceSolve >= 25) { g.sinceSolve = 0; solve9144(g) }
+        }
+    }
+
+    private fun solve9144(g: League9144) {
+        val both = g.rows.filter { it[0].isFinite() && it[1].isFinite() }
+        if (both.size < 30) return
+        val m = DoubleArray(both.size) { both[it][0] }
+        val v = DoubleArray(both.size) { both[it][1] }
+        val y = DoubleArray(both.size) { both[it][2] }
+        fun pctRanks(x: DoubleArray): DoubleArray { val s = x.sortedArray(); return DoubleArray(x.size) { i -> s.binarySearch(x[i]).let { if (it < 0) -it - 1 else it }.toDouble() / x.size } }
+        val pm = pctRanks(m); val pv = pctRanks(v)
+        val blend = DoubleArray(both.size) { (pm[it] + pv[it]) / 2.0 }
+        val ic = doubleArrayOf(spearman9144(blend, y), spearman9144(v, y), spearman9144(m, y))
+        g.ic = ic
+        if (both.size < MIN_LEAGUE_N_9144) { g.lead = Scorer9144.BLEND; return }
+        val best = (0..2).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
+        g.lead = Scorer9144.values()[best]
+    }
+
+    /**
+     * CandidateAdmission8136.assess8136, after LiveDiscipline8985 and before MicroCapHolders9138: ranks the token, records
+     * the decision, and applies the per-token rules to a LIVE meme candidate.
+     */
+    fun gate9144(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                 nowMs: Long): CandidateAdmission8136.Decision8136 {
+        val l = lane(c.lane)
+        if (l !in MEME_9144) return d
+        if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
+        val pred = c.edge8537?.predPct ?: Double.NaN
+        val v3 = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs).v3 } catch (_: Throwable) { Double.NaN }
+        val rank = rankOf9144(l, pred, v3)
+        record9144(l, c.mint, pred, v3, nowMs)
+        if (!c.live) return d
+        val v = verdict9144(rank, pred)
+        val line = "$TRACE_9144 verdict=$v rank=${if (rank.isFinite()) "%.2f".format(java.util.Locale.US, rank) else "-"} lead=${lead9144(l)}"
+        return when (v) {
+            Verdict9144.UNRANKED -> { unranked.incrementAndGet(); d }
+            Verdict9144.MIDDLE -> d
+            Verdict9144.STRONG -> when {
+                d.admitted -> { strongMarked.incrementAndGet(); d.copy(trace = d.trace + line) }
+                d.terminal == CandidateAdmission8136.Terminal8136.REFUSE && aggregate9144(d.reason) -> {
+                    strongPassed.incrementAndGet()
+                    try { PipelineHealthCollector.labelInc("PER_TOKEN_STRONG_PASSED_9144_${d.reason.take(48)}") } catch (_: Throwable) {}
+                    d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = ADMIT_STRONG_9144, specific = true,
+                        trace = d.trace + "$line passed=${d.reason}")
+                }
+                else -> d
+            }
+            Verdict9144.WEAK -> if (d.admitted) {
+                weakRefused.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_WEAK_9144, specific = true, trace = d.trace + line)
+            } else d
+        }
+    }
+
+    /** LaneAuthority8577.advisoryAtGate8577: an aggregate refusal at the gate does not stop an admitted STRONG token. */
+    fun passesAtGate9144(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
+        admission != null && admission.admitted && admission.trace.any { it.startsWith(TRACE_9144) && it.contains("verdict=STRONG") } &&
+            aggregate9144(reason)
+
+    // ── persistence (windows and league survive restarts) ──
+    fun load9144(ctx: android.content.Context) {
+        val p = try { ctx.applicationContext.getSharedPreferences("aate_per_token_rank_9144", android.content.Context.MODE_PRIVATE) } catch (_: Throwable) { return }
+        prefs9144 = p
+        try {
+            val o = JSONObject(p.getString("state", null) ?: return)
+            fun loadWins(key: String, into: ConcurrentHashMap<String, Window9144>) {
+                val w = o.optJSONObject(key) ?: return
+                for (l in w.keys()) { val a = w.getJSONArray(l); val win = into.computeIfAbsent(l) { Window9144() }; for (i in 0 until a.length()) win.add(a.getDouble(i)) }
+            }
+            loadWins("model", modelWin); loadWins("v3", v3Win)
+            val lg = o.optJSONObject("league")
+            if (lg != null) for (l in lg.keys()) {
+                val a = lg.getJSONArray(l); val g = leagues.computeIfAbsent(l) { League9144() }
+                synchronized(g) {
+                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2))) }
+                    while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
+                    solve9144(g)
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    private fun persist9144() {
+        val p = prefs9144 ?: return
+        try {
+            val o = JSONObject()
+            fun wins(m: ConcurrentHashMap<String, Window9144>) = JSONObject().apply { for ((l, w) in m) put(l, JSONArray(w.values())) }
+            o.put("model", wins(modelWin)); o.put("v3", wins(v3Win))
+            o.put("league", JSONObject().apply {
+                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(JSONArray().put(r[0]).put(r[1]).put(r[2])) } })
+            })
+            p.edit().putString("state", o.toString()).apply()
+        } catch (_: Throwable) {}
+    }
+
+    /** DiagnosisBrief8438: the league and what the rules did. */
+    fun line9144(): String {
+        val lg = leagues.entries.sortedBy { it.key }.joinToString(" ") { (l, g) ->
+            fun f(x: Double) = if (x.isFinite()) "%+.2f".format(java.util.Locale.US, x) else "-"
+            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])}]}"
+        }.ifBlank { "-" }
+        return "perTokenRank9144[strongPassedAggregate=${strongPassed.get()} strongAdmitted=${strongMarked.get()} weakRefused=${weakRefused.get()} " +
+            "unranked=${unranked.get()} windows=${modelWin.keys.size}/${v3Win.keys.size} league{$lg} rule=LIVE meme: a token in its lane's top " +
+            "${((1 - STRONG_PCT_9144) * 100).toInt()}% on the lead scorer (forecast >= 0) is not stopped by an aggregate record; one in the bottom " +
+            "${(WEAK_PCT_9144 * 100).toInt()}% is not bought; the lead scorer is the one with the best forward rank IC on the lane's own labels]"
+    }
+}

@@ -610,7 +610,7 @@ object LaneAuthority8577 {
     fun advisoryAtGate8577(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
         enabled8577 && admission?.admitted == true && !reason.isNullOrBlank() &&
             (!binding8577(reason) || PaperMirror8757.passesAtGate8757(reason, admission) || pickPassesAtGate9022(reason, admission) ||
-                firePassesAtGate9025(reason, admission))   // V5.0.8757, V5.0.9022, V5.0.9025
+                firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission))   // V5.0.8757, V5.0.9022, V5.0.9025, V5.0.9144
 
     private val advisory8577 = ConcurrentHashMap<String, AtomicLong>()
     private val admittedByLane8577 = ConcurrentHashMap<String, AtomicLong>()

@@ -2186,6 +2186,7 @@ object ForwardReturnLabeler7731 {
         // BasePocket8904.doctrineNet8910 over this observation's own low and held peak), so EDGE_MODEL_NEGATIVE refuses what loses
         // as traded, not what loses held. Every other book keeps the held net. Crypto and other lanes learn the held net, as before.
         val edgeNet8915 = edgeTarget8915(o.lane, gross, o.minPct7962, o.heldPeak8071, o.costPct, net, o.labelRecipe9043) { stop -> edgeStopFill9139(o, stop) }
+        o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
         o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
         try { TradeShapeLearner7883.onLabel60(o.mint, o.lane, net, gross, o.atMs) } catch (_: Throwable) {}
         try { FallingHourCohort8418.onLabel60(o.mint, o.lane, net, gross) } catch (_: Throwable) {}
