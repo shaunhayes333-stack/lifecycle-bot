@@ -403,7 +403,9 @@ class TradeJournal(private val ctx: Context) {
             else sellAmounts?.costBasis ?: 0.0
         val proceedsSol = sellAmounts?.grossProceeds ?: 0.0
         val gainLossSol = sellAmounts?.grossGain ?: 0.0
-        val feeSol = sellAmounts?.fee ?: 0.0
+        // V5.0.9157 — a BUY row shows the fee its buy recorded (the 0.5 % app fee); it was written 0 on every buy. Informational:
+        //    net totals are read from sell rows only, so nothing is counted twice.
+        val feeSol = sellAmounts?.fee ?: (if (isBuy) e.feeSol.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0 else 0.0)
         val netGainSol = sellAmounts?.netGain ?: 0.0
 
         val costBasisUsd = costBasisSol * solUsd

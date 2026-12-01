@@ -214,12 +214,20 @@ object HeapMap8866 {
         val build9033 = try { com.lifecyclebot.BuildConfig.VERSION_NAME } catch (_: Throwable) { "" }
         val prefs9033 = try { app.getSharedPreferences("heap_map_auto_9033", android.content.Context.MODE_PRIVATE) } catch (_: Throwable) { null }
         if (autoTakenForBuild9033(prefs9033?.getString("build", null), build9033)) { autoTaken8982.set(true); return }
+        // V5.0.9157 — never with live money open: the dump stops every thread (70.6 s on 26 Nov; 11.2 s on 1 Dec), exits included.
+        //    The trigger comes again on a later hard trim; the owner's own map is unchanged.
+        if (liveOpen9157()) { try { PipelineHealthCollector.labelInc("HEAP_MAP_AUTO_SKIPPED_LIVE_OPEN_9157") } catch (_: Throwable) {}; return }
         if (!autoTaken8982.compareAndSet(false, true)) return
         try { prefs9033?.edit()?.putString("build", build9033)?.apply() } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("HEAP_MAP_AUTO_8982") } catch (_: Throwable) {}
         // saved to Downloads/AATE like the owner's map (only class names, field names and sizes)
         start8866(app, "auto-pressure", save = { file, name -> com.lifecyclebot.ui.ReportCopyDialog8198.saveDataset(app, file, name) }, auto8982 = true)
     }
+
+    /** V5.0.9157 — is any LIVE position open (unknown = open: never risk the freeze)? */
+    private fun liveOpen9157(): Boolean = try {
+        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().any { it.mode.equals("LIVE", ignoreCase = true) && it.remainingQtyRaw.signum() > 0 }
+    } catch (_: Throwable) { true }
 
     /** Brief: the automatic map's state. */
     fun autoLine8982(): String = "heapMapAuto8982[taken=${autoTaken8982.get()} readInLab=${readInLab8982.get()} " +

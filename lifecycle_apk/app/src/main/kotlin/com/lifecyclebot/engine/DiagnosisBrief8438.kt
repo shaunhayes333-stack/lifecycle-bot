@@ -288,6 +288,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.MicroCapHolders9138.line9138() } catch (_: Throwable) { "microCapHolders9138[read failed]" }).append('\n')  // V5.0.9138
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.PerTokenRank9144.line9144() } catch (_: Throwable) { "perTokenRank9144[read failed]" }).append('\n')  // V5.0.9144
             sb.append("               ").append(try { DecisionWindow9145.line9145() } catch (_: Throwable) { "decisionWindow9145[read failed]" }).append('\n')  // V5.0.9145
+            sb.append("               ").append(try { com.lifecyclebot.network.CachedDns9157.line9157() } catch (_: Throwable) { "dnsCache9157[read failed]" }).append('\n')  // V5.0.9157
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.OnChainDepth8038.line8986() } catch (_: Throwable) { "chainReprice8986[read failed]" }).append('\n')  // V5.0.8986
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.seedLine8990() } catch (_: Throwable) { "researchSeed8990[read failed]" }).append('\n')  // V5.0.8990
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.unpricedLine8992() } catch (_: Throwable) { "researchUnpriced8992[read failed]" }).append('\n')  // V5.0.8992
