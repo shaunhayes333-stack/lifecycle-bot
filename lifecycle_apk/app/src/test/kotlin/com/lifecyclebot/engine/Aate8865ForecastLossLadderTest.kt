@@ -97,11 +97,11 @@ class Aate8865ForecastLossLadderTest {
 
     @Test fun liveBuysAnUnearnedForecastLossOnlyAsTheLanesOnePosition() {
         val door = CandidateAdmission8136.EDGE_FORECAST_LOSS_SLOT_TAKEN_8865
-        // the lane holds nothing live: bought, and counted as the lane's one position
+        // superseded by V5.0.9140 — with the lane empty live now refuses too; was: assertNull(...live(-6.2, slotOpen = true)...)
+        //    with trace "forecastLoss8865=lanesOnePosition" and letThrough "UNEARNED_LIVE_ONE_A_LANE:MOONSHOT="
         val t1 = mutableListOf<String>()
-        assertNull(CandidateAdmission8136.edgeModelRefusal8537(live(-6.2, slotOpen = true), null, t1))
-        assertTrue(t1.toString(), t1.any { it == "forecastLoss8865=lanesOnePosition" })
-        assertTrue(CandidateAdmission8136.edgeLetThrough8827().contains("UNEARNED_LIVE_ONE_A_LANE:MOONSHOT="))
+        assertEquals(CandidateAdmission8136.EDGE_FORECAST_LOSS_LIVE_9140, CandidateAdmission8136.edgeModelRefusal8537(live(-6.2, slotOpen = true), null, t1))
+        assertTrue(t1.toString(), t1.any { it == "forecastLoss9140=refusedLaneEmpty" })
         // the lane already holds one (the second MOONSHOT buy of 08:52): refused
         val t2 = mutableListOf<String>()
         assertEquals(door, CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false), null, t2))

@@ -1125,6 +1125,7 @@ object CandidateAdmission8136 {
         "SHEET_AVOID_8323", "EDGE_MODEL_NEGATIVE_8537",
         // V5.0.8865 — a forecast loss beyond the lane's one position is the same model verdict, bound by the same rule
         "EDGE_FORECAST_LOSS_SLOT_TAKEN_8865",
+        "EDGE_FORECAST_LOSS_LIVE_9140",   // V5.0.9140
     )
     internal fun verifiedRecordDoor8650(reason: String): Boolean = reason in VERIFIED_RECORD_DOORS_8650
 
@@ -1136,6 +1137,21 @@ object CandidateAdmission8136 {
     const val EDGE_MODEL_NEGATIVE_8537 = "EDGE_MODEL_NEGATIVE_8537"
     const val EDGE_MODEL_PROVEN_8537 = "EDGE_MODEL_PROVEN_8537"
     const val EDGE_FORECAST_LOSS_SLOT_TAKEN_8865 = "EDGE_FORECAST_LOSS_SLOT_TAKEN_8865"
+
+    /**
+     * V5.0.9140 §A_FORECAST_LOSS_IS_NOT_BOUGHT_LIVE — deep dive, 1 Dec. 8865 let a LIVE coin the edge model forecast to lose
+     * be bought as its lane's one position (LANE_SLOT), and its own note measured those admits at -7.6 % +/- 2.4 on 305
+     * coins. The owner's 29 Nov - 1 Dec edge dataset reads the same, one vote per coin and lane among admitted meme
+     * decisions: forecast < 0, 2,028 coins, runners (>= +50 %) 3.3 %, median -10.6 %, 50 % stopped; forecast >= 0, 1,188
+     * coins, runners 10.1 %, median -4.0 % — in both halves of the window (2.4 vs 12.5 %, 4.1 vs 7.3 % runners) and in every
+     * meme lane but PROJECT_SNIPER (n35). The live 1 Dec rug Gj226gvq (EXPRESS, -87.7 %) was bought on a -3.5 forecast.
+     * LIVE now refuses an unearned forecast loss with the lane empty too. Unchanged: paper tries it; the record that pays
+     * (RECORD_PAYS) and the candidate's own supported proof (SPECIFIC_PROOF) still let it through; the door binds as a
+     * verified record (VERIFIED_RECORD_DOORS_8650) and stands aside by the one selection-gate rule once the coins it refused
+     * are proven to win (GateOutcome8418.selectionGateRetired8696).
+     */
+    const val EDGE_FORECAST_LOSS_LIVE_9140 = "EDGE_FORECAST_LOSS_LIVE_9140"
+    private val refusedLaneEmpty9140 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /**
      * V5.0.8537 — the learned edge model (EdgeModel8537) refuses, in paper and live, a coin it expects to lose after cost once
@@ -1224,7 +1240,16 @@ object CandidateAdmission8136 {
                 trace += "forecastLoss8865=specificProof ${proof?.compact ?: "-"}"
                 letThrough8827("SPECIFIC_PROOF_${proof?.kind ?: "-"}", c.lane); null
             }
-            ForecastLossPass8865.LANE_SLOT -> { trace += "forecastLoss8865=lanesOnePosition"; letThrough8827("UNEARNED_LIVE_ONE_A_LANE", c.lane); null }
+            // V5.0.9140 — the lane's empty slot no longer buys a forecast loss (see [EDGE_FORECAST_LOSS_LIVE_9140])
+            ForecastLossPass8865.LANE_SLOT ->
+                if (try { GateOutcome8418.selectionGateRetired8696("CANDIDATE_ADMISSION_8136_$EDGE_FORECAST_LOSS_LIVE_9140", c.lane) } catch (_: Throwable) { false }) {
+                    trace += "forecastLoss8865=lanesOnePosition doorRetired9140"; letThrough8827("UNEARNED_LIVE_ONE_A_LANE", c.lane); null
+                } else {
+                    trace += "forecastLoss9140=refusedLaneEmpty"
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${EDGE_FORECAST_LOSS_LIVE_9140}_${c.lane.uppercase()}") } catch (_: Throwable) {}
+                    refusedLaneEmpty9140.incrementAndGet()
+                    EDGE_FORECAST_LOSS_LIVE_9140
+                }
             ForecastLossPass8865.NONE ->
                 // the one rule for every selection gate (8696): it stands aside once the coins it refused are proven to win
                 if (try { GateOutcome8418.selectionGateRetired8696("CANDIDATE_ADMISSION_8136_$EDGE_FORECAST_LOSS_SLOT_TAKEN_8865", c.lane) } catch (_: Throwable) { false }) {
@@ -1259,10 +1284,10 @@ object CandidateAdmission8136 {
     }
 
     /** V5.0.8827 — the report: refusals made, and negative predictions let through by why. */
-    fun edgeLetThrough8827(): String = "edgeRefusal8827[refused=${refusedBy8827.get()} liveSlotTaken8865=${slotTaken8865.get()} letThrough{" +
+    fun edgeLetThrough8827(): String = "edgeRefusal8827[refused=${refusedBy8827.get()} liveSlotTaken8865=${slotTaken8865.get()} liveLaneEmpty9140=${refusedLaneEmpty9140.get()} letThrough{" +
         letThroughCounts8827.entries.sortedByDescending { it.value.get() }.take(12).joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
         "} rule=one refusal rule for paper and live once the lane's refusal record is earned; a forecast loss short of that is traded on paper and " +
-        "takes the lane's one live position (8865); refused coins are still labelled]"
+        "is refused live with the lane empty too (9140); refused coins are still labelled]"
     const val LIVE_UNPROVEN_EDGE_8536 = "LIVE_UNPROVEN_EDGE_8536"
     const val SHEET_FAVOUR_8323 = "FAVOUR"
     const val SHEET_AVOID_8323 = "AVOID"
