@@ -129,6 +129,10 @@ object EntryContinuity8418 {
                           approvedQuote: Quote8418?, executedQuote: Quote8418?): String? {
         val current = if (intent == null) null else try { ExecutableOpenGate.ticketForAttempt(intent.attemptId) } catch (_: Throwable) { null }
         val r = try { refusal8418(intent, current, mint, spentLamports, priceUsd, approvedQuote, executedQuote) } catch (_: Throwable) { PREFIX + "CHECK_FAULT" }
+            ?: intent?.let { i ->   // V5.0.9145 — within 5 s of the sealed decision and 2 % of its price, or not sent
+                DecisionWindow9145.check9145(mint, i.createdAt, System.currentTimeMillis(), priceUsd,
+                    com.lifecyclebot.engine.truth.EntryEconomics8329.approvedPrice9067(i) ?: Double.NaN)?.let { PREFIX + it }
+            }
         if (intent != null) {
             val rec = Record8418(intent.attemptId, mint, intent.canonicalLane, intent.resolvedSize, spentLamports / 1_000_000_000.0,
                 spentLamports, com.lifecyclebot.engine.truth.EntryEconomics8329.approvedPrice9067(intent) ?: 0.0, priceUsd,

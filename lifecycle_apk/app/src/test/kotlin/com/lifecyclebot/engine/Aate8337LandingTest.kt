@@ -23,7 +23,8 @@ class Aate8337LandingTest {
         assertTrue(exec.contains("private fun entryOrdinary8151(mint: String): Boolean = false"))
         assertFalse("no mint is ordinary any more", exec.contains("private fun entryOrdinary8151(mint: String): Boolean = try {"))
         // the 8151 consumers stay wired to it, so URGENT tip / 10 % PumpPortal slip / high priority follow from the one switch
-        assertTrue(exec.contains("if (!entryOrdinary8151(ts.mint)) return 10"))
+        // superseded by V5.0.9145 — owner: a buy lands within 2 % of its decision; was: "if (!entryOrdinary8151(ts.mint)) return 10"
+        assertTrue(exec.contains("if (!entryOrdinary8151(ts.mint)) return DecisionWindow9145.MAX_BUY_SLIP_PCT_9145"))
         assertTrue(exec.contains("ordinary8151    = entryOrdinary8151(ts.mint)"))
         assertTrue(exec.contains("ordinary = entryOrdinary8151(ts.mint), entry = true"))
     }

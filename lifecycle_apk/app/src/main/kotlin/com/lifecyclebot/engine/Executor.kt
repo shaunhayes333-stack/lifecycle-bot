@@ -2731,11 +2731,11 @@ class Executor(
 
     /** V5.0.8151 — an ordinary PumpPortal buy's slippage from the pool impact model (PaperVenueCost7287); urgent keeps 10%. */
     private fun costPumpBuySlip8151(ts: TokenState, sol: Double): Int {
-        if (!entryOrdinary8151(ts.mint)) return 10
+        if (!entryOrdinary8151(ts.mint)) return DecisionWindow9145.MAX_BUY_SLIP_PCT_9145   // V5.0.9145 — was 10
         val impact = try {
             com.lifecyclebot.engine.truth.PaperVenueCost7287.impactPct(ts.mint, sol, ts.lastLiquidityUsd, WalletManager.lastKnownSolPrice)
         } catch (_: Throwable) { Double.NaN }
-        return CostTrim8151.ordinaryPumpBuySlipPct8151(impact, 10)
+        return minOf(CostTrim8151.ordinaryPumpBuySlipPct8151(impact, 10), DecisionWindow9145.MAX_BUY_SLIP_PCT_9145)   // V5.0.9145
     }
 
     /**
@@ -21170,7 +21170,7 @@ class Executor(
             // Jupiter swap reverts internally on price impact, SOL leaves the wallet
             // (TX fees), tokens never arrive. Now we escalate 200→350→500 bps just
             // like liveSell does, so memes actually fill instead of phantoming.
-            val buyBaseSlippage = c.slippageBps.coerceAtLeast(200)
+            val buyBaseSlippage = DecisionWindow9145.buySlippageBps9145(c.slippageBps)   // V5.0.9145 — within the 2 % decision band
             pumpNotTried9031.set(pumpBuyPlan == null)   // V5.0.9031 — read once by the Jupiter leg's no-quote branch
             val prepared8090 = if (pumpFirstResult == null) {
                 prepareJupiterBuy8090(ts, wallet, sol, effectiveSol, tradeKey, c, ::buyTerminalFail, sealedIntent7835, submission8397)
@@ -31207,8 +31207,8 @@ class Executor(
         intent8198: ExecutableOpenGate.ExecutionIntent,
         submission8397: BuySubmissionReceipt8397,
     ): JupiterBuyPreparation8090? {
-        val buyBaseSlippage = c.slippageBps.coerceAtLeast(200)
-        val slippageLadder = listOf(buyBaseSlippage, 350, 500).distinct()
+        val buyBaseSlippage = DecisionWindow9145.buySlippageBps9145(c.slippageBps)   // V5.0.9145 — within the 2 % decision band
+        val slippageLadder = DecisionWindow9145.buyLadder9145(buyBaseSlippage)
         var quote: com.lifecyclebot.network.SwapQuote? = null
         var lastQuoteError: Exception? = null
         var txResult: com.lifecyclebot.network.SwapTxResult? = null
