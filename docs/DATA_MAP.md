@@ -5841,3 +5841,8 @@ Owner, 2 Dec 04:03 / 04:16: the bot learns in real time from trade 1; reading th
 My 9133 budget held engines not yet armed to charging-only. 2 Dec 02:50: launchAge9073 (decides at 20/30/60/90/120 s of a
 launch, own fast lane) "not-run", scored 0; catchHead9069 skipped 17,761 times — neither can arm without running. They are now
 `LIVE_LEARNERS_9171`: they run on their schedule whatever their record, held only under HARD / CRITICAL memory pressure.
+
+## §287 — V5.0.9172: the launch-age head chooses its training target by banked profit
+LaunchAge9073 (decides at 20/30/60/90/120 s) fitted "doubled before the stop" only. Its validation launches now choose the
+target (DOUBLED or BANKED = the row's net at that stop, clipped -100..+500 %) with the stop and the share, by what the picks
+banked (mean - SE), as RunnerModel8861 does from 9166. Status: `target9172=`.

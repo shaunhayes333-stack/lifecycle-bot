@@ -149,10 +149,24 @@ object LaunchAge9073 {
     /** Pure: is the forward record losing on enough picks to disarm? */
     internal fun forwardLosing9073(r: Rec9073): Boolean = r.n >= LaunchReplay8744.PROVEN_MIN_N_8748 && r.mean.isFinite() && r.mean <= 0.0
 
-    private fun fit(rows: List<Row9073>, s: Int, atMs: Long): TreeRanker8737.Model? {
+    /**
+     * V5.0.9172 — as RunnerModel8861 (9166): the trees may learn "doubled before the stop" or what the row BANKED (its net
+     * under the live ladder at that stop, clipped to [RunnerModel8861.BANKED_LO_9167] .. [RunnerModel8861.BANKED_HI_9167] %);
+     * the validation launches choose the target with the stop and the share, by what the picks banked (mean less one SE).
+     */
+    @Volatile internal var target9172: RunnerModel8861.Target9167 = RunnerModel8861.Target9167.DOUBLED
+
+    /** Pure: the training target of [r] at stop [s] under [t]. */
+    internal fun y9172(r: Row9073, s: Int, t: RunnerModel8861.Target9167): Double = when (t) {
+        RunnerModel8861.Target9167.DOUBLED -> if (r.doubled[s]) 1.0 else 0.0
+        RunnerModel8861.Target9167.BANKED -> (r.net[s].takeIf { it.isFinite() } ?: RunnerModel8861.BANKED_LO_9167)
+            .coerceIn(RunnerModel8861.BANKED_LO_9167, RunnerModel8861.BANKED_HI_9167) / 100.0
+    }
+
+    private fun fit(rows: List<Row9073>, s: Int, atMs: Long, t: RunnerModel8861.Target9167 = RunnerModel8861.Target9167.DOUBLED): TreeRanker8737.Model? {
         if (rows.size < MIN_TRAIN_ROWS_9073) return null
         val per = rows.groupingBy { it.mint }.eachCount()
-        return TreeRanker8737.train8737(rows.map { it.x }, rows.map { if (it.doubled[s]) 1.0 else 0.0 }, rows.map { 1.0 / (per[it.mint] ?: 1) },
+        return TreeRanker8737.train8737(rows.map { it.x }, rows.map { y9172(it, s, t) }, rows.map { 1.0 / (per[it.mint] ?: 1) },
             atMs, trees = TREES_9073, rowFrac = 0.5, colFrac = 0.5)
     }
 
@@ -168,22 +182,23 @@ object LaunchAge9073 {
         val valid = rows.filter { it.bornMs >= validStart && RunnerResearchContract9050.maturedBefore(it.bornMs, HOUR, testStart) }
         val test = rows.filter { it.bornMs >= testStart }
         val testTrain = rows.filter { RunnerResearchContract9050.maturedBefore(it.bornMs, HOUR, testStart) }
-        var best: Pair<Int, Double>? = null; var bestLower = Double.NEGATIVE_INFINITY
-        for (s in STOPS_9073.indices) {
-            val m = fit(train, s, atMs) ?: continue
+        var best: Triple<Int, Double, RunnerModel8861.Target9167>? = null; var bestLower = Double.NEGATIVE_INFINITY
+        for (tg in RunnerModel8861.Target9167.values()) for (s in STOPS_9073.indices) {   // V5.0.9172 — the target is chosen too
+            val m = fit(train, s, atMs, tg) ?: continue
             val fitted = scores(m, train); val vs = scores(m, valid)
             for (q in QUANTILES_9073) {
                 val rec = picks9073(valid, vs, RunnerModel8861.quantile8861(fitted, q), s)
                 if (rec.n < MIN_VALID_PICKS || !rec.se.isFinite()) continue
                 val lower = rec.mean - rec.se
-                if (lower > bestLower + 1e-9) { bestLower = lower; best = s to q }   // a tie keeps the larger share
+                if (lower > bestLower + 1e-9) { bestLower = lower; best = Triple(s, q, tg) }   // a tie keeps the larger share
             }
         }
-        val (s, q) = best ?: return null
-        val mt = fit(testTrain, s, atMs) ?: return null
+        val (s, q, tg) = best ?: return null
+        target9172 = tg
+        val mt = fit(testTrain, s, atMs, tg) ?: return null
         val rec = picks9073(test, scores(mt, test), RunnerModel8861.quantile8861(scores(mt, testTrain), q), s)
         val base = picks9073(test, DoubleArray(test.size) { 0.0 }, 0.0, s)
-        val m = fit(rows, s, atMs) ?: return null
+        val m = fit(rows, s, atMs, tg) ?: return null
         return Policy9073(m, RunnerModel8861.quantile8861(scores(m, rows), q), s, q, rec, base, atMs, rows.last().bornMs)
     }
 
@@ -407,7 +422,7 @@ object LaunchAge9073 {
         return "launchAge9073[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every launch ${p.base.line()}} ") +
             "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} " +
             "live{scored=${scoredLive.get()} shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
-            "rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop under the live ladder at the bot's delay; " +
+            "target9172=$target9172 rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop (or the banked net, 9172) under the live ladder at the bot's delay; " +
             "stop and share chosen on the next 20% of launches, armed on the newest 20% (n>=$MIN_TEST_PICKS_9073, mean-2SE>0, positive without its best) while the forward record is not losing]"
     }
 }
