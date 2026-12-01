@@ -5954,3 +5954,8 @@ Dead members found while tracing the buy path are removed: `CandidateAdmission81
 9177 rule acting. Execution: the 9162 paths show clean buys at 4-9 s call->send; the slow ones were pre-broadcast cancels
 (fixed for pocket coins by 9177's sealed lower bound) and pre-buy restarts / token-account reads (9163). The next report's
 `exec5s9115` decides whether the plan->quote gap needs the balance read moved out of `Executor.liveBuy` (at the ART limit).
+
+## §295 — V5.0.9180: the chase pin follows 9177
+CI on 5.0.9177: `Aate8468LaneDesignTest.aRunnerLanePastItsLaunchWindowRefusesATighterChase` pinned
+`if (!spike8065 && !runner8468) return null`; 9177 counts the 5-minute spike arms before that return
+(`chase5mSpikeRecorded9177`). The pin is superseded to the new block; behaviour of the near-the-high arms is unchanged.

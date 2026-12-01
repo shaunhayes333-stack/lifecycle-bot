@@ -204,7 +204,8 @@ class Aate8468LaneDesignTest {
 
         val chase = src("engine/truth/LiveEdgeGate7877.kt").substringAfter("internal fun chaseRefusal8397(").substringBefore("    /**")
         assertTrue(chase.contains("&& !followsWallet8468(lane)"))
-        assertTrue(chase.contains("if (!spike8065 && !runner8468) return null"))
+        // superseded by V5.0.9177 — the 5-minute spike arms are counted before the return; was "if (!spike8065 && !runner8468) return null"
+        assertTrue(chase.contains("if (!spike8065 && !runner8468) {") && chase.contains("spikeRecorded9177.incrementAndGet()"))
         assertTrue("one chase terminal, counted apart", chase.contains("if (runner8468) \"CHASING_RUNUP_8468_${'$'}lane\" else \"CHASING_SPIKE_8065_${'$'}lane\""))
     }
 }
