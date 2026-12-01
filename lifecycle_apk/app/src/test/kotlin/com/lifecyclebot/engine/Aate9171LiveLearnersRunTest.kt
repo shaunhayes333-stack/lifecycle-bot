@@ -1,5 +1,7 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.truth.LaunchAge9073
+import com.lifecyclebot.engine.truth.RunnerModel8861
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,13 +25,12 @@ class Aate9171LiveLearnersRunTest {
 
     /** V5.0.9172 — the launch-age head may learn what its rows banked, as the runner model does (9166). */
     @Test fun theLaunchAgeHeadCanLearnWhatARowBanked() {
-        val h = com.lifecyclebot.engine.truth.LaunchAge9073
-        val x = DoubleArray(h.FEATURES_9073.size)
-        val r = h.Row9073("A", 1L, 20, x, booleanArrayOf(true, true), doubleArrayOf(-12.0, 900.0))
-        val T = com.lifecyclebot.engine.truth.RunnerModel8861.Target9167
-        assertTrue(h.y9172(r, 0, T.DOUBLED) == 1.0)
-        assertTrue(h.y9172(r, 0, T.BANKED) == -0.12)
-        assertTrue("clipped at +500 %", h.y9172(r, 1, T.BANKED) == 5.0)
+        // V5.0.9175 — names spelled out: an object's nested class and an enum class cannot be reached through a value alias
+        val x = DoubleArray(LaunchAge9073.FEATURES_9073.size)
+        val r = LaunchAge9073.Row9073("A", 1L, 20, x, booleanArrayOf(true, true), doubleArrayOf(-12.0, 900.0))
+        assertTrue(LaunchAge9073.y9172(r, 0, RunnerModel8861.Target9167.DOUBLED) == 1.0)
+        assertTrue(LaunchAge9073.y9172(r, 0, RunnerModel8861.Target9167.BANKED) == -0.12)
+        assertTrue("clipped at +500 %", LaunchAge9073.y9172(r, 1, RunnerModel8861.Target9167.BANKED) == 5.0)
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt").readText()
         assertTrue(src.contains("for (tg in RunnerModel8861.Target9167.values()) for (s in STOPS_9073.indices)"))
         assertTrue(src.contains("val m = fit(rows, s, atMs, tg) ?: return null"))

@@ -578,7 +578,7 @@ object ManipulatedTraderAI {
         }
         // V5.9.169 — continuous fluid profit floor (shared engine).
         val _holdSec = (System.currentTimeMillis() - pos.entryTime) / 1000.0  // V5.9.835
-        val profitFloor = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "MANIPULATED")
+        val profitFloor = com.lifecyclebot.engine.ExitStyle9175.floor9175(mint, com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "MANIPULATED"), pos.peakPnlPct, _holdSec, "MANIPULATED")   // V5.0.9175
         if ((holdSeconds >= 60L || pos.peakPnlPct >= TRAILING_STOP_ACTIVATION_PCT) && pnlPct < profitFloor) return ManipExitSignal.TRAILING_STOP
 
         // V5.9.437 — LIVE HOLD-BUCKET GATE. Cut flat stale Manipulated bags

@@ -197,6 +197,14 @@ object RunnerDoctrine8584 {
      * (fresh-launch quick take 60 % at +50 %, capital recovery at 1.5-3x, wallet-growth harvest, PROFIT_LOCK_5X, ultra bank)
      * and Executor.checkPartialSell (milestones +50 / +150 / +1000 %) never consulted the doctrine (audit_exits_now §0.2).
      */
+    /**
+     * V5.0.9175 — the lane the doctrine's profit ownership is read on for the position [ts]: its entry lane, or none (so the
+     * doctrine does not own its profit taking) when the position's entry forecast routes it to the sliding lock
+     * (ExitStyle9175.slides9175). Attribution keeps [entryLane8630].
+     */
+    fun doctrineLane9175(ts: com.lifecyclebot.data.TokenState): String =
+        if (ExitStyle9175.slides9175(ts.mint)) "" else entryLane8630(ts)
+
     // V5.0.9169 — not where the lane's own record proved the sliding lock banks more (LaneExitGrade8888.provenSliding9169)
     fun profitTakingOwned8630(lane: String?): Boolean = rides8584(lane) &&
         !(try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenSliding9169(lane?.let { foldLane8630(it) }) } catch (_: Throwable) { false })

@@ -1645,10 +1645,12 @@ object MoonshotTraderAI {
         // few points each against -60%..-99% rug losses. Under the runner bar
         // those three give-back locks wait; the -15% floor and rug exits don't.
         val runnerGiveBackDeferred7335 = try {
-            com.lifecyclebot.engine.RunnerExitProfile7277.deferGiveBackLock("MOONSHOT", pos.peakPnlPct)
+            com.lifecyclebot.engine.RunnerExitProfile7277.deferGiveBackLock("MOONSHOT", pos.peakPnlPct) &&
+                !com.lifecyclebot.engine.ExitStyle9175.slides9175(mint)   // V5.0.9175
         } catch (_: Throwable) { false }
         if (!runnerGiveBackDeferred7335 &&
-            com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "MOONSHOT")) {
+            (if (com.lifecyclebot.engine.ExitStyle9175.slides9175(mint)) com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "")   // V5.0.9175
+                else com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "MOONSHOT"))) {
             ErrorLogger.warn(TAG, "🚀🔒🛑 PEAK-DRAWDOWN LOCK: ${pos.symbol} | " +
                 "peak +${pos.peakPnlPct.toInt()}% → now +${pnlPct.fmt(1)}% " +
                 "(gave back ≥${(com.lifecyclebot.engine.PeakDrawdownLock.DRAWDOWN_TRIGGER_FRAC * 100).toInt()}% of peak)")
@@ -1759,7 +1761,7 @@ object MoonshotTraderAI {
 
         // V5.9.169 — continuous fluid profit floor (shared engine).
         val _holdSec = (System.currentTimeMillis() - pos.entryTime) / 1000.0  // V5.9.835
-        val profitFloor = FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "MOONSHOT")
+        val profitFloor = com.lifecyclebot.engine.ExitStyle9175.floor9175(mint, FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "MOONSHOT"), pos.peakPnlPct, _holdSec, "MOONSHOT")   // V5.0.9175
         if (!runnerGiveBackDeferred7335 && pnlPct < profitFloor) {
             ErrorLogger.info(TAG, "🔒 FLOOR LOCK: ${pos.symbol} | peak +${pos.peakPnlPct.toInt()}% → now +${pnlPct.fmt(1)}% < floor +${profitFloor.toInt()}%")
             return ExitSignal.TRAILING_STOP

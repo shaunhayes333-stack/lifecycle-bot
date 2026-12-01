@@ -111,7 +111,7 @@ object LaneExitGrade8888 {
         for (k in e + 1 until t.size) {
             val g = gross(k)
             if (g > peak) peak = g
-            val floor = if (peak >= 5.0) (try { com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(peak, 50.0, (t[k] - t[e]) / 1000.0, lane) } catch (_: Throwable) { Double.NEGATIVE_INFINITY }) else Double.NEGATIVE_INFINITY
+            val floor = if (peak >= 5.0) (try { com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(peak, 50.0, (t[k] - t[e]) / 1000.0, lane, unclamped9175 = true) } catch (_: Throwable) { Double.NEGATIVE_INFINITY }) else Double.NEGATIVE_INFINITY
             val level = maxOf(-stopPct, floor)
             val breached = g <= level
             if (!breached) breachAt = -1L else if (breachAt < 0L) breachAt = t[k]

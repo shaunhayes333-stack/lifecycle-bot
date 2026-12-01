@@ -1580,7 +1580,7 @@ object FluidLearningAI {
         } catch (_: Throwable) { 1.0 }
     }
 
-    fun fluidProfitFloor(peakPnlPct: Double, volatility: Double = 50.0, holdSeconds: Double = 0.0, lane: String = ""): Double {
+    fun fluidProfitFloor(peakPnlPct: Double, volatility: Double = 50.0, holdSeconds: Double = 0.0, lane: String = "", unclamped9175: Boolean = false): Double {
         val bandMult7267 = exitBandMultiplier7267(lane)
         // V5.9.190: TIGHTER profit floor — give back POINTS not PERCENTAGE.
         // Old formula: floor = peak * 0.50 → at peak=38%, lock=19%, give_back=19pts. TOO LOOSE.
@@ -1652,6 +1652,8 @@ object FluidLearningAI {
         // Only meaningful below the proportional band — above it, it would undo the
         // scaling above.
         val out = if (peakPnlPct >= 100.0) floor else kotlin.math.max(floor, peakPnlPct * 0.70)
+        // V5.0.9175 — the sliding lock's own level (ExitStyle9175: a position whose entry forecast routes it here, the replay)
+        if (unclamped9175) return out
         // V5.0.8419 — on a runner lane this profit floor never sits inside the owner's runner trail (RunnerTrail8419).
         return com.lifecyclebot.engine.RunnerTrail8419.tickLockLevel8419(lane, peakPnlPct, out)
     }

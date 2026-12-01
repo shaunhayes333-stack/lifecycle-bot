@@ -77,6 +77,7 @@ object EntryReceipt8500 {
     /** The landed fill commits the evidence captured for this exact execution attempt. */
     @Synchronized
     fun onLiveBuy8500(ts: TokenState, receipt: Receipt8500?, positionId: String = "") {
+        try { com.lifecyclebot.engine.ExitStyle9175.lockAtBuy9175(ts.mint, System.currentTimeMillis()) } catch (_: Throwable) {}   // V5.0.9175
         if (receipt == null) return
         try {
             restore8500()

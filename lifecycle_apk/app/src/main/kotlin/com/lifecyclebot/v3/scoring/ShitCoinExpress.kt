@@ -773,7 +773,7 @@ object ShitCoinExpress {
         if (pnlPct > ride.peakPnlPct) ride.peakPnlPct = pnlPct
 
         // V5.9.696 — PeakDrawdownLock (was missing from Express).
-        if (com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(ride.peakPnlPct, pnlPct, "EXPRESS")) { // V5.0.7385 lane-aware
+        if (if (com.lifecyclebot.engine.ExitStyle9175.slides9175(mint)) com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(ride.peakPnlPct, pnlPct, "") else com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(ride.peakPnlPct, pnlPct, "EXPRESS")) { // V5.0.7385 lane-aware; V5.0.9175 a sliding position locks on the general curve
             ErrorLogger.warn(TAG, "💩🔒🛑 EXPRESS PEAK-DRAWDOWN LOCK: ${ride.symbol} | " +
                 "peak +${ride.peakPnlPct.toInt()}% → now +${pnlPct.fmt(1)}%")
             return ExitSignal.TRAILING_STOP
@@ -804,7 +804,7 @@ object ShitCoinExpress {
         // the runner gives back below its locked-in tier. Biggest wins.
         // V5.9.169 — continuous fluid profit floor (shared engine).
         val _holdSec = (System.currentTimeMillis() - ride.entryTime) / 1000.0  // V5.9.835
-        val profitFloor = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(ride.peakPnlPct, holdSeconds = _holdSec, lane = "EXPRESS")
+        val profitFloor = com.lifecyclebot.engine.ExitStyle9175.floor9175(mint, com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(ride.peakPnlPct, holdSeconds = _holdSec, lane = "EXPRESS"), ride.peakPnlPct, _holdSec, "EXPRESS")   // V5.0.9175
         if (pnlPct < profitFloor) {
             ErrorLogger.info(TAG, "💩🔒 FLOOR LOCK: $mint | peak +${ride.peakPnlPct.toInt()}% → +${pnlPct.toInt()}% < +${profitFloor.toInt()}%")
             return ExitSignal.TRAILING_STOP

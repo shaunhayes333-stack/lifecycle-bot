@@ -11,7 +11,8 @@ class Aate9146DoctrineNotSweptTest {
         assertTrue(RunnerDoctrine8584.profitTakingOwned8630("EXPRESS"))
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         val sweep = ex.substringAfter("private fun trySweepTakeProfitExit(").substringBefore("val tpPct = when {")
-        assertTrue(sweep.contains("RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts))"))
+        // superseded by V5.0.9175 — read on the position's doctrine lane (ExitStyle9175); was entryLane8630(ts)
+        assertTrue(sweep.contains("RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts))"))
         assertTrue(sweep.contains("SWEEP_TP_DEFERRED_TO_DOCTRINE_9146"))
     }
 }

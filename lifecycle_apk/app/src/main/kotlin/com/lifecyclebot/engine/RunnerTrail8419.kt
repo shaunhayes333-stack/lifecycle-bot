@@ -42,8 +42,9 @@ object RunnerTrail8419 {
     /** The existing lane/peak contract also follows an earned promotion of this exact position across later reads. */
     fun runnerPosition8521(ts: TokenState, mode: String? = ts.position.tradingMode,
                            owner: String? = HeldPositionPivotArbiter.entryOwner8384(ts)): Boolean =
-        runnerLaneAt8468(mode, owner, ts.position.peakGainPct) ||
-            RunnerLive8153.basis8153(ts) == RunnerExitContract8136.RunnerBasis8136.PROVEN_PROMOTION
+        (runnerLaneAt8468(mode, owner, ts.position.peakGainPct) ||
+            RunnerLive8153.basis8153(ts) == RunnerExitContract8136.RunnerBasis8136.PROVEN_PROMOTION) &&
+            !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175 — a position admitted under the forecast split slides
 
     /** Pure: the trail level (gross %) at [peakPct]: 65 % of the peak price. NaN for no peak. */
     fun trailLevelPct8419(peakPct: Double): Double =
@@ -110,6 +111,8 @@ object RunnerTrail8419 {
      */
     fun tickLockLevel8419(lane: String?, peakPct: Double, levelPct: Double): Double {
         if (!RunnerExitProfile7277.runnerExits8468(lane, peakPct)) return levelPct   // V5.0.8468 — promoted runners only
+        // V5.0.9175 — a lane whose own replay proves the sliding lock pays more than the doctrine (9169) runs that lock as it is
+        if (try { com.lifecyclebot.engine.truth.LaneExitGrade8888.provenSliding9169(lane?.let { RunnerDoctrine8584.foldLane8630(it) }) } catch (_: Throwable) { false }) return levelPct
         val floor = exitLevelPct8419(peakPct, Double.NaN)
         if (!floor.isFinite()) return levelPct
         val out = if (levelPct.isFinite()) minOf(levelPct, floor) else floor

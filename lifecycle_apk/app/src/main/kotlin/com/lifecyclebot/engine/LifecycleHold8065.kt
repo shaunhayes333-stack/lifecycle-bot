@@ -305,7 +305,7 @@ object LifecycleHold8065 {
      * door, and the hold takes no profit slices of its own (its floors, give-backs and stops stay).
      */
     fun doctrineLadder8769(ts: TokenState): Boolean =
-        try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
+        try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) } catch (_: Throwable) { false }
 
     /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a lifecycle hold. */
     fun partialHeld8065(ts: TokenState, reason: String): Boolean {

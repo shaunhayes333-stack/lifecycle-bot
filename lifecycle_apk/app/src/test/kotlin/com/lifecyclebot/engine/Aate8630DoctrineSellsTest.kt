@@ -51,7 +51,8 @@ class Aate8630DoctrineSellsTest {
         val ex = src("Executor.kt")
         for (head in listOf("fun checkProfitLock(ts: TokenState, wallet: SolanaWallet?, walletSol: Double): Boolean {",
                 "fun checkPartialSell(ts: TokenState, wallet: SolanaWallet?, walletSol: Double): Boolean {"))
-            assertTrue(head, ex.substringAfter(head).take(200).contains("RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts))) return false"))
+            // superseded by V5.0.9175 — the ownership is read on the position's doctrine lane (none when it slides); was entryLane8630(ts)
+            assertTrue(head, ex.substringAfter(head).take(200).contains("RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts))) return false"))
         val gate = ex.substringAfter("private fun moonbagGate7322(").substringBefore("\n    }\n")
         assertTrue(gate.indexOf("RunnerDoctrine8584.ownExit8630(requestReason)) return null") in 0 until gate.indexOf("tailBagGate8034("))
         // V5.0.8941 — the same call, with the launch rider's hold (Aate8941)

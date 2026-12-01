@@ -1078,7 +1078,7 @@ class BotService : Service() {
         val raw = com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(modeDefaultStop, currentPnlPct, peakPnlPct, holdTimeSeconds, volatility, lane)
         // V5.0.7935 — a runner under its give-back arm peak keeps its room, but a
         // winner that cleared the round trip by a margin never closes red.
-        val laneDeferred = try { RunnerExitProfile7277.deferGiveBackLock(lane, peakPnlPct) } catch (_: Throwable) { false }
+        val laneDeferred = try { RunnerExitProfile7277.deferGiveBackLock(lane, peakPnlPct) && !ExitStyle9175.slides9175(ts.mint) } catch (_: Throwable) { false }   // V5.0.9175
         // V5.0.7955 — the position's learned exit plan: a runner setup holds like DIAMOND_HANDS
         // in any lane, a pop-and-fade setup never waits, and the lock trails at the learned width.
         val plan7955 = try { ExitProfile7955.planFor7955(ts) } catch (_: Throwable) { null }
@@ -12438,7 +12438,7 @@ class BotService : Service() {
                         // V5.0.7346 — deferral is decided first; a deferred runner's
                         // floor was computed every 500ms and then discarded.
                         val runnerDefer7322 = try {
-                            RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakPnlPct)
+                            RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakPnlPct) && !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175
                         } catch (_: Throwable) { false }
                         // V5.0.7358 — PEAK CAPTURE ACTS. PeakCaptureAuthority6390's
                         // verdict above was only logged: 5.0.7354 printed TRAIL_EXIT
@@ -12455,7 +12455,7 @@ class BotService : Service() {
                         // RunnerDoctrine8584 now owns the ladder and trail. Real whale/distribution safety
                         // continues to bypass the doctrine; ordinary profit exits cannot race it.
                         val doctrineOwnsProfit8642 = RunnerDoctrine8584.profitTakingOwned8630(
-                            RunnerDoctrine8584.entryLane8630(ts))
+                            RunnerDoctrine8584.doctrineLane9175(ts))
                         val peakExit7358 = peakDecision?.takeIf {
                             (!doctrineOwnsProfit8642 || it.verdict == com.lifecyclebot.engine.truth.PeakCaptureAuthority6390.Verdict.DISTRIBUTION_EXIT) &&
                             it.sellFraction >= 0.999 && it.verdict in setOf(
@@ -12483,9 +12483,9 @@ class BotService : Service() {
                             runnerDefer7322 -> Double.NEGATIVE_INFINITY
                             peakPnlPct >= 20.0 -> try {
                                 // V5.0.7267 — the lane's learned give-back band shapes this lock.
-                                com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(
+                                ExitStyle9175.floor9175(ts.mint, com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(
                                     peakPnlPct, volatility, holdTimeSecs, lane = ts.position.tradingMode,
-                                )
+                                ), peakPnlPct, holdTimeSecs, ts.position.tradingMode)   // V5.0.9175
                             } catch (_: Throwable) { peakPnlPct - 8.0 }
                             else -> Double.NEGATIVE_INFINITY
                         }
@@ -13558,7 +13558,7 @@ class BotService : Service() {
                                     // V5.0.8769 — code audit (exits F11): 8642 handed doctrine-lane profit to RunnerDoctrine8584 in the 500 ms
                                     // monitor but missed this 1 Hz lock, which arms on +8..+25 % peaks (where the trail is not armed) and, gapped,
                                     // sold a doctrine winner whole on one tick mark at pnl <= 0 (8622 984e63: lock "-5 %", fill +11 %).
-                                    val doctrineOwns8769 = try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
+                                    val doctrineOwns8769 = try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) } catch (_: Throwable) { false }
                                     val runnerLockDeferred7277 = planTrailsRemainder7935(ts) || doctrineOwns8769
                                     val lockedFloor0 = if (runnerLockDeferred7277) Double.NaN else try {
                                         fluidStop7928(ts,
@@ -19654,9 +19654,9 @@ class BotService : Service() {
         // the peak-lock breach and the tick profit lock both honour, and it runs
         // first — so every sub-bar peak on MOONSHOT/PROJECT_SNIPER was sold here.
         val runnerDefer7366 = try {
-            RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakGainPct)
+            RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakGainPct) && !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175
         } catch (_: Throwable) { false }
-        val giveBackTrigger = !RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts)) &&
+        val giveBackTrigger = !RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) &&
             peakGainPct >= 20.0 && pnlPct > 0.0 && !runnerDefer7366 &&
             drawdownFromPeak >= requiredGiveBackPts6836
 

@@ -1744,7 +1744,7 @@ object ShitCoinTraderAI {
         // Reported: Kenny moonshot peaked +326%, lock computed at +314%,
         // position stayed open all the way down to +108% because the
         // partial-take return short-circuited the floor check.
-        if (com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "SHITCOIN")) { // V5.0.7385 lane-aware
+        if (if (com.lifecyclebot.engine.ExitStyle9175.slides9175(mint)) com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "") else com.lifecyclebot.engine.PeakDrawdownLock.shouldLock(pos.peakPnlPct, pnlPct, "SHITCOIN")) { // V5.0.7385 lane-aware; V5.0.9175 a sliding position locks on the general curve
             ErrorLogger.warn(TAG, "💩🔒🛑 PEAK-DRAWDOWN LOCK: ${pos.symbol} | " +
                 "peak +${pos.peakPnlPct.toInt()}% → now +${pnlPct.fmt(1)}% " +
                 "(gave back ≥${(com.lifecyclebot.engine.PeakDrawdownLock.DRAWDOWN_TRIGGER_FRAC * 100).toInt()}% of peak)")
@@ -1768,7 +1768,7 @@ object ShitCoinTraderAI {
             val dynamicTrailPct = FluidLearningAI.fluidTrailPct(pnlPct)
             pos.trailingStop = currentPrice * (1 - dynamicTrailPct / 100)
         }
-        if (com.lifecyclebot.engine.RunnerExitProfile7277.runnerExits8468("SHITCOIN", pos.peakPnlPct)) {
+        if (com.lifecyclebot.engine.RunnerExitProfile7277.runnerExits8468("SHITCOIN", pos.peakPnlPct) && !com.lifecyclebot.engine.ExitStyle9175.slides9175(mint)) {   // V5.0.9175
             val level = com.lifecyclebot.engine.RunnerTrail8419.exitLevelPct8419(pos.peakPnlPct, Double.NaN)
             if (level.isFinite()) pos.trailingStop = pos.entryPrice * (1.0 + level / 100.0)
         }
@@ -1868,7 +1868,7 @@ object ShitCoinTraderAI {
 
         // V5.9.169 — continuous fluid profit floor (shared engine).
         val _holdSec = (System.currentTimeMillis() - pos.entryTime) / 1000.0  // V5.9.835
-        val profitFloor = FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "SHITCOIN")
+        val profitFloor = com.lifecyclebot.engine.ExitStyle9175.floor9175(mint, FluidLearningAI.fluidProfitFloor(pos.peakPnlPct, holdSeconds = _holdSec, lane = "SHITCOIN"), pos.peakPnlPct, _holdSec, "SHITCOIN")   // V5.0.9175
         if (pnlPct < profitFloor) {
             ErrorLogger.info(TAG, "💩🔒 FLOOR LOCK: ${pos.symbol} | peak +${pos.peakPnlPct.toInt()}% → now +${pnlPct.fmt(1)}% < floor +${profitFloor.toInt()}%")
             return ExitSignal.TRAILING_STOP

@@ -5863,3 +5863,22 @@ Never exported: shared_prefs/ and the cache (never walked); names reading like s
 (`BankExport9174.refusal9174`); any file holding one of the app's real secrets byte for byte (the config's private keys, API
 keys and tokens, the vault mnemonic and key, the Hyperliquid agent key — `holdsSecret9174`, scanned across read boundaries);
 an unreadable file counts as holding one. Status: `bankExport9174[...]`.
+
+## §290 — V5.0.9175: the sliding lock runs where the entry forecast says it pays
+Owner, 2 Dec: "the sliding profits locks fluid stops etc aren't running live" / "where the profit locks etc help". On every
+runner lane (MOONSHOT, SHITCOIN, EXPRESS once promoted, CORE, MANIPULATED, PROJECT_SNIPER) the fluid floor was held down to
+the runner trail (`RunnerTrail8419.tickLockLevel8419`: +40 % peak -> +16 % instead of ~+32 %), the give-back lock was deferred
+under the runner arm and the doctrine owned profit taking, whatever the position's prospects.
+The bank (all exports, 9 Nov - 2 Dec; READY decisions, one per coin per lane, 1-hour outcomes, 6.4 % round trip, both halves),
+sliding lock at its LOWER bound minus the runner doctrine, per trade: forecast < +16 %: CORE +7.5 +- 0.6 (n2,488), EXPRESS
++7.3 +- 0.5 (n5,516), MOONSHOT +6.1 +- 0.5 (n4,468), SHITCOIN +5.6 +- 0.8 (n2,837); forecast >= +16 %: -4.6 to -5.9 (the
+doctrine keeps the tail there; the lock's upper bound is ~+6 over it).
+`ExitStyle9175`: the edge forecast at each LIVE admission is filed (`noteAdmit9175`) and frozen when the buy lands
+(`lockAtBuy9175`, from `EntryReceipt8500.onLiveBuy8500`). A runner-lane position under +16 % slides: not a runner position
+(`runnerPosition8521`), the doctrine does not own its profit (`RunnerDoctrine8584.doctrineLane9175(ts)` at every
+`profitTakingOwned8630` read), its fluid floor is its own (`ExitStyle9175.floor9175` at the BotService, LifecycleStrategy and
+Moonshot / ShitCoin / Express / Manipulated reads; `fluidProfitFloor(..., unclamped9175 = true)`), its give-back lock is not
+deferred and uses the general curve, and it keeps no moonbag. At or over +16 %, or with no forecast, nothing changes. Hard
+stops, rug and catastrophe exits are unchanged. A lane whose own replay proves the sliding lock (9169) now runs it unclamped
+too, and that replay grades the real lock (it graded the runner trail). Status: `exitStyle9175[...]`.
+Also: my 9171 test reached a nested class and an enum through value aliases and did not compile (9171-9174 CI); names spelled out.

@@ -3132,8 +3132,8 @@ class LifecycleStrategy(
                 val _holdSecLs = try {
                     (System.currentTimeMillis() - ts.position.entryTime) / 1000.0
                 } catch (_: Throwable) { 0.0 }
-                val nativeProfitFloor8527 = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(
-                    peakGain, holdSeconds = _holdSecLs, lane = entryOwner8527)
+                val nativeProfitFloor8527 = ExitStyle9175.floor9175(ts.mint, com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(
+                    peakGain, holdSeconds = _holdSecLs, lane = entryOwner8527), peakGain, _holdSecLs, entryOwner8527)   // V5.0.9175
                 val profitFloor = runnerLevel8527?.let { minOf(nativeProfitFloor8527, it.levelPct) }
                     ?: nativeProfitFloor8527
                 val paperEarlyExit8527 = PaperExitOrder8527.choose8527(

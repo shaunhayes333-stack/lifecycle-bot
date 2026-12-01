@@ -6818,7 +6818,7 @@ class Executor(
     }
     
     fun checkProfitLock(ts: TokenState, wallet: SolanaWallet?, walletSol: Double): Boolean {
-        if (RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts))) return false  // V5.0.8630 — ladder + trail own it
+        if (RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts))) return false  // V5.0.8630 — ladder + trail own it
         val c = cfg()
         normalizePositionScaleIfNeeded(ts)
         val prePricePos = ts.position
@@ -8604,7 +8604,7 @@ class Executor(
         // 1 Dec AQw3rE6C (SHITCOIN) SWEEP_TAKE_PROFIT_38 at +26 %, then +91 % within the hour. On a doctrine lane
         // (RunnerDoctrine8584: SHITCOIN, MOONSHOT, EXPRESS, PROJECT_SNIPER, MANIPULATED, DIP_HUNTER) profit is taken by the
         // doctrine's ladder and its line (half the gain below 2x, 55 % of the multiple from 2x); the stops are unchanged.
-        if (try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }) {
+        if (try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) } catch (_: Throwable) { false }) {
             try { PipelineHealthCollector.labelInc("SWEEP_TP_DEFERRED_TO_DOCTRINE_9146") } catch (_: Throwable) {}
             return false
         }
@@ -9979,7 +9979,7 @@ class Executor(
             val peakPnlPct: Double = try { ts.position.peakGainPct.coerceAtLeast(curPnlPct) } catch (_: Throwable) { curPnlPct }
             // V5.0.7335 — runner lanes wait for their +50% arming bar here too.
             val settleRunnerDefer7335 = try {
-                RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakPnlPct)
+                RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakPnlPct) && !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175
             } catch (_: Throwable) { false }
             if (!settleRunnerDefer7335 && PeakDrawdownLock.shouldFloorLock(peakPnlPct, curPnlPct)) {
                 try {
@@ -10262,7 +10262,7 @@ class Executor(
     private val exitAiPendingPartial6922 = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     fun checkPartialSell(ts: TokenState, wallet: SolanaWallet?, walletSol: Double): Boolean {
-        if (RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts))) return false  // V5.0.8630 — ladder + trail own it
+        if (RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts))) return false  // V5.0.8630 — ladder + trail own it
         val c   = cfg()
         normalizePositionScaleIfNeeded(ts)
         val pos = ts.position
@@ -25409,6 +25409,7 @@ class Executor(
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
         val pnl = if (ts.position.entryPrice > 0.0) ((px - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
         val peak = maxOf(ts.position.peakGainPct, if (pnl.isFinite()) pnl else 0.0)
+        !ExitStyle9175.slides9175(ts.mint) &&   // V5.0.9175 — a sliding position keeps no moonbag
         MoonbagRunner7322.decide(ts.position.tradingMode, reason, pnl, peak, MoonbagRunner7322.bankedPeakFor8769(ts)) !=
             MoonbagRunner7322.Action.PASS
         }
