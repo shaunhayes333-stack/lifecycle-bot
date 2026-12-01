@@ -163,6 +163,28 @@ object PerTokenRank9144 {
     }
     private val leagues = ConcurrentHashMap<String, League9144>()
 
+    /**
+     * V5.0.9153 — owner, 1 Dec ("do all of it": bet bigger on strong tokens). FinalDecisionGate.resolveExecutableSize7835 asks
+     * [strongNow9153]: a LIVE STRONG token's proposal is multiplied by [STRONG_SIZE_MULT_9153] and its wallet-share ceiling
+     * lifted to [STRONG_WALLET_SHARE_9153] (the configured 18 % baseline; 25 % for a PROVEN record). Every other cap still binds:
+     * lane risk budget, pool depth, curve, route floor, kill switch. On a 0.2 SOL wallet the route minimum (~0.044 SOL,
+     * ~22 %) already binds, so this mostly engages as the wallet grows.
+     */
+    const val STRONG_SIZE_MULT_9153 = 1.5
+    const val STRONG_WALLET_SHARE_9153 = 0.30
+    private const val STRONG_TTL_MS_9153 = 120_000L
+    private val strongAt9153 = ConcurrentHashMap<String, Long>()
+
+    /** Was [mint] judged STRONG in [laneRaw] on a LIVE decision within the last two minutes? */
+    fun strongNow9153(mint: String, laneRaw: String, nowMs: Long): Boolean =
+        strongAt9153["${lane(laneRaw)}|$mint"]?.let { nowMs - it in 0L..STRONG_TTL_MS_9153 } == true
+
+    /** Pure: the size multiplier for a token that is [strong]. */
+    fun sizeMult9153(strong: Boolean): Double = if (strong) STRONG_SIZE_MULT_9153 else 1.0
+
+    /** Pure: the wallet-share ceiling for a token that is [strong] given the ordinary ceiling [base]. */
+    fun walletShare9153(base: Double, strong: Boolean): Double = if (strong) maxOf(base, STRONG_WALLET_SHARE_9153) else base
+
     private val strongPassed = AtomicLong(0L)
     private val strongMarked = AtomicLong(0L)
     private val weakRefused = AtomicLong(0L)
@@ -243,7 +265,10 @@ object PerTokenRank9144 {
         return when (v) {
             Verdict9144.UNRANKED -> { unranked.incrementAndGet(); d }
             Verdict9144.MIDDLE -> d
-            Verdict9144.STRONG -> when {
+            Verdict9144.STRONG -> {
+                strongAt9153["$l|${c.mint}"] = nowMs
+                if (strongAt9153.size > 2_000) strongAt9153.entries.removeIf { nowMs - it.value > STRONG_TTL_MS_9153 }
+                when {
                 d.admitted -> { strongMarked.incrementAndGet(); d.copy(trace = d.trace + line) }
                 d.terminal == CandidateAdmission8136.Terminal8136.REFUSE && aggregate9144(d.reason) -> {
                     strongPassed.incrementAndGet()
@@ -252,7 +277,7 @@ object PerTokenRank9144 {
                         trace = d.trace + "$line passed=${d.reason}")
                 }
                 else -> d
-            }
+            } }
             Verdict9144.WEAK -> if (d.admitted) {
                 weakRefused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
