@@ -45,9 +45,13 @@ class Aate9022ModelPickTest {
     }
 
     @Test fun whatProtectsTheWalletStillStopsAPick() {
-        // superseded by V5.0.9023: STRUCTURAL_RISK_8136 (stage RUG_PRONE, a selection judgement) is advisory for a pick
-        assertTrue(LaneAuthority8577.pickAdvisory9022("STRUCTURAL_RISK_8136"))
-        assertTrue(LaneAuthority8577.pickDecision9022(cand(30.0), refused("STRUCTURAL_RISK_8136")).admitted)
+        // superseded by V5.0.9151 — the coin's own rug-prone stage and big loss stop a pick again; was (9023):
+        //    assertTrue(pickAdvisory9022("STRUCTURAL_RISK_8136")) and the pick admitted past it
+        for (r in listOf("STRUCTURAL_RISK_8136", "BIG_LOSER_8130")) {
+            assertFalse(r, LaneAuthority8577.pickAdvisory9022(r))
+            assertFalse(r, LaneAuthority8577.pickDecision9022(cand(30.0), refused(r)).admitted)
+            assertFalse(r, LaneAuthority8577.fireAdvisory9025(r))
+        }
         for (r in listOf("SAFETY_REFUSED_8136", "RUGCHECK_PENDING_OR_UNKNOWN", "MEME_BUYS_THE_HIGH_8582", "DATA_INCOMPLETE_DEFER_8136",
             "EDGE_MODEL_NEGATIVE_8537", "KILL_SWITCH_7835:MAX_DRAWDOWN", "LP_LOCK_BELOW_REQUIRED_8522", "TOP_HOLDER_CONCENTRATION")) {
             assertFalse(r, LaneAuthority8577.pickAdvisory9022(r))

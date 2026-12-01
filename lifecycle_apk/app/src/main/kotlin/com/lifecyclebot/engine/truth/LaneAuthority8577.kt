@@ -410,10 +410,10 @@ object LaneAuthority8577 {
         "NET_EDGE_COIN_TOO_SLOW_8035", "NET_EDGE_SCALP_COIN_TOO_FLAT_8054", "LANE_REALISED_LOSING_PROBE_OCCUPIED_8424",
         "LANE_REALISED_LOSING_PROVEN_PROBE_WAIT_8424", "WATCH_FIRST_7994", "CELL_PROOF_NEGATIVE_7731",
         "STAGE_PROVEN_LOSING_7928", "LIVE_SOURCE_PROVEN_LOSING_8536", "CHASING_SPIKE_8065", "LIVE_NON_POSITIVE_EXPECTANCY_7828",
-        "BIG_LOSER_8130", "EDGE_7877",
-        // V5.0.9023 — the structural-risk judgement (stage RUG_PRONE: a selection judgement, the largest wrong refusal of
-        // runners on the 5.0.9020 trace) is advisory for a pick; "STAGE_RUG_PRONE" is its own why-text, not a RugCheck result.
-        "STRUCTURAL_RISK_8136",
+        "EDGE_7877",
+        // superseded by V5.0.9151 — owner, 1 Dec ("do all of it", deep dive recommendation): a pick no longer passes this
+        //    coin's own big loss (BIG_LOSER_8130: the mint lost big minutes ago) or its rug-prone stage (STRUCTURAL_RISK_8136,
+        //    9023); both are per-token facts, not aggregate records. Was: "BIG_LOSER_8130", ... "STRUCTURAL_RISK_8136".
     )
     private val PICK_NEVER_9022 = listOf("SAFETY", "MEME_BUYS_THE_HIGH", "DATA_INCOMPLETE", "RUGCHECK", "RUG_DRAIN", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH")
 
