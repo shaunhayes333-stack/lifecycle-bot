@@ -33,8 +33,9 @@ class Aate8915LearnAsTradedTest {
         assertTrue(l.contains("EdgeModel8537.learn(it, edgeNet8915, witness)"))
         val target = l.substringAfter("internal fun edgeTarget8915(").substringBefore("fun edgeTargetLine8915()")
         assertTrue("new observations use the frozen doctrine; only legacy observations use the current lane fallback",
-            target.contains("recipe9043?.edgeNet9043(gross, minPct, heldPeakPct, costPct, net)") &&
-                target.contains("?: BasePocket8904.doctrineNet8910(lane, gross, minPct, heldPeakPct, costPct, net)"))
+            // superseded by V5.0.9139 — both now take the path's honest stop fill; was: "(gross, minPct, heldPeakPct, costPct, net)"
+            target.contains("recipe9043?.edgeNet9043(gross, minPct, heldPeakPct, costPct, net, stopFill9139)") &&
+                target.contains("?: BasePocket8904.doctrineNet8910(lane, gross, minPct, heldPeakPct, costPct, net, stopFill9139)"))
         val extreme = l.substring(l.indexOf("if (status8386 == \"OBSERVED_ONLY_UNWITNESSED_EXTREME\") {"))
         val block = extreme.substring(0, extreme.indexOf("continue"))
         assertFalse("the observation is kept", block.contains("pending.remove(key, o)"))

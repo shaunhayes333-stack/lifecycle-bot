@@ -31,9 +31,11 @@ data class ForwardLabelRecipe9043(
         .put("windowFloorPct", windowFloorPct).put("edgeStopPct", edgeStopPct).put("doctrineKeep", doctrineKeep)
 
     /** Versioned copy of the existing 8910/8784 paper-doctrine arithmetic, with its decision-time stop and keep. */
-    fun edgeNet9043(grossPct: Double, minPct: Double, heldPeakPct: Double, costPct: Double, netPct: Double): Double {
+    /** V5.0.9139 — [stopFill]: the gross a stop of the given magnitude really filled at on this path (NaN = no recorded path). */
+    fun edgeNet9043(grossPct: Double, minPct: Double, heldPeakPct: Double, costPct: Double, netPct: Double,
+                    stopFill: (Double) -> Double = { Double.NaN }): Double {
         if (!meme || !netPct.isFinite() || !grossPct.isFinite() || !minPct.isFinite() || !heldPeakPct.isFinite() || !costPct.isFinite()) return netPct
-        if (minPct <= -edgeStopPct) return -edgeStopPct - costPct
+        if (minPct <= -edgeStopPct) return BasePocket8904.stoppedAt9139(edgeStopPct, stopFill(edgeStopPct)) - costPct
         if (heldPeakPct >= 10.0) return maxOf(grossPct, (line9043(1.0 + heldPeakPct / 100.0) - 1.0) * 100.0) - costPct
         return grossPct - costPct
     }

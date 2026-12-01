@@ -1784,6 +1784,20 @@ object ForwardReturnLabeler7731 {
     // ── V5.0.8366 §HONEST_LABELS (HonestExit8366) ──
     private val honestStops8366 = AtomicLong(0)
 
+    /**
+     * V5.0.9139 — the gross the edge target's stop of [stopMag] filled at on [o]'s recorded path (the same honest fill as
+     * [playGross8366]; past the lows cap, the lowest mark seen). NaN for an observation with no honest path.
+     */
+    private fun edgeStopFill9139(o: Obs, stopMag: Double): Double {
+        if (!o.honest8366 || !(stopMag > 0.0)) return Double.NaN
+        val fill = synchronized(o.recent8071) { HonestExit8366.stopFill8366(o.lows8366, stopMag, labelSellLatency9043(o)) }
+        val out = if (fill.isFinite() || o.minPct7962 > -stopMag) fill else o.minPct7962
+        if (out.isFinite() && out < -stopMag) edgeGapStops9139.incrementAndGet()
+        return out
+    }
+
+    private val edgeGapStops9139 = AtomicLong(0)
+
     /** The lane play on [o]'s path with a stop of [stopMag]: an honest observation fills at its first mark past the stop. */
     private fun playGross8366(o: Obs, stopMag: Double, gross: Double, ladder: (Double, Double) -> Double): Double {
         if (!o.honest8366) return com.lifecyclebot.engine.LaneParticipation8029.playGross8029(stopMag, o.peakPct, o.dipBeforePeak7962, o.minPct7962, gross, ladder)
@@ -2171,7 +2185,7 @@ object ForwardReturnLabeler7731 {
         // peak, on the doctrine line. The edge model learns that outcome (stop first, the order worst for the coin:
         // BasePocket8904.doctrineNet8910 over this observation's own low and held peak), so EDGE_MODEL_NEGATIVE refuses what loses
         // as traded, not what loses held. Every other book keeps the held net. Crypto and other lanes learn the held net, as before.
-        val edgeNet8915 = edgeTarget8915(o.lane, gross, o.minPct7962, o.heldPeak8071, o.costPct, net, o.labelRecipe9043)
+        val edgeNet8915 = edgeTarget8915(o.lane, gross, o.minPct7962, o.heldPeak8071, o.costPct, net, o.labelRecipe9043) { stop -> edgeStopFill9139(o, stop) }
         o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
         try { TradeShapeLearner7883.onLabel60(o.mint, o.lane, net, gross, o.atMs) } catch (_: Throwable) {}
         try { FallingHourCohort8418.onLabel60(o.mint, o.lane, net, gross) } catch (_: Throwable) {}
@@ -2692,17 +2706,17 @@ object ForwardReturnLabeler7731 {
      * capped as the held net is; otherwise the held [net]. Counted when the exits changed it.
      */
     internal fun edgeTarget8915(lane: String, gross: Double, minPct: Double, heldPeakPct: Double, costPct: Double, net: Double,
-                                recipe9043: ForwardLabelRecipe9043? = null): Double {
+                                recipe9043: ForwardLabelRecipe9043? = null, stopFill9139: (Double) -> Double = { Double.NaN }): Double {
         if (!(recipe9043?.meme ?: MemePaperTrader8544.memeLane8544(lane)) || !net.isFinite()) return net
-        val y = (recipe9043?.edgeNet9043(gross, minPct, heldPeakPct, costPct, net)
-            ?: BasePocket8904.doctrineNet8910(lane, gross, minPct, heldPeakPct, costPct, net)).coerceAtMost(NET_CEILING_PCT_7738)
+        val y = (recipe9043?.edgeNet9043(gross, minPct, heldPeakPct, costPct, net, stopFill9139)
+            ?: BasePocket8904.doctrineNet8910(lane, gross, minPct, heldPeakPct, costPct, net, stopFill9139)).coerceAtMost(NET_CEILING_PCT_7738)
         edgeTargetsTotal8915.incrementAndGet()
         if (kotlin.math.abs(y - net) > 1e-9) edgeTargetsExit8915.incrementAndGet()
         return if (y.isFinite()) y else net
     }
 
     /** Brief: how many meme labels the edge model learned under the lane's exits, and how many of them the exits changed. */
-    fun edgeTargetLine8915(): String = "edgeTarget8915[memeLabels=${edgeTargetsTotal8915.get()} changedByExits=${edgeTargetsExit8915.get()} " +
+    fun edgeTargetLine8915(): String = "edgeTarget8915[memeLabels=${edgeTargetsTotal8915.get()} changedByExits=${edgeTargetsExit8915.get()} gapStops9139=${edgeGapStops9139.get()} " +
         "unwitnessed10xKept=${unwitnessedKept8915.get()} rule=the edge model learns a meme label under the lane's own exits (stop first, then the doctrine line from +10 %); other books keep the held net; an unwitnessed 10x mark is skipped, its observation kept]"
 
     // ── V5.0.8475 — the mints with a forward label pending (for the Helius program tape's care filter) and the tape mark ──
