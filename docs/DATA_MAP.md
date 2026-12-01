@@ -5835,3 +5835,9 @@ Owner, 2 Dec 04:16: "if youve been reading the data wrong ... training and codin
 and waited it while unread — built on a mean read of 145 coins. Launch tape 30 Nov 02:53 - 2 Dec 02:53, facts at <= 60 s:
 the signature flagged 70 of 130 launches that went 11x (54 %) against 3,345 of 5,811 launches (58 %): no separation. It now
 only counts (`youngPumpRead9170{CLEAN, SIGNATURE, UNREAD}`); it neither refuses nor waits.
+
+## §286 — V5.0.9171: the live entry learners always run
+Owner, 2 Dec 04:03 / 04:16: the bot learns in real time from trade 1; reading the data wrong means the code is wrong, fix it.
+My 9133 budget held engines not yet armed to charging-only. 2 Dec 02:50: launchAge9073 (decides at 20/30/60/90/120 s of a
+launch, own fast lane) "not-run", scored 0; catchHead9069 skipped 17,761 times — neither can arm without running. They are now
+`LIVE_LEARNERS_9171`: they run on their schedule whatever their record, held only under HARD / CRITICAL memory pressure.

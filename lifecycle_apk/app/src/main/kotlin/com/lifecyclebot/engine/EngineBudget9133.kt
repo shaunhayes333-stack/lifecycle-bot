@@ -47,6 +47,17 @@ object EngineBudget9133 {
     )
     internal fun boundNames9133(): Set<String> = PROBES_9133.keys
 
+    /**
+     * V5.0.9171 §A_LEARNER_THAT_ARMS_BY_RUNNING_ALWAYS_RUNS — owner, 2 Dec 04:03: "the bot is supposed to be doing this
+     * itself in real time. from trade 1"; 04:16: "if youve been reading the data wrong ... coding the bot wrong too. fix
+     * it". 2 Dec 02:50 (5.0.9162): launchAge9073 — the head that decides on a launch at 20/30/60/90/120 s of its life, with
+     * its own fast lane — was "not-run", scored 0; catchHead9069 skipped 17,761 times: this rule held them for not being
+     * armed, while the only way either can arm is to run and grade its own launches. Those two learn the live entry models
+     * from the tape, so they run on their schedule whatever their record, held back only when memory pressure is HARD or
+     * CRITICAL. The desks, the lab and the replay evaluators stay under the rule.
+     */
+    internal val LIVE_LEARNERS_9171: Set<String> = setOf("launchAge9073", "catchHead9069")
+
     @Volatile internal var chargingForTest9133: Boolean? = null
     @Volatile internal var behindForTest9133: Boolean? = null
 
@@ -84,6 +95,11 @@ object EngineBudget9133 {
         val row = rows[name] ?: PROBES_9133[name]?.let { p -> rows.computeIfAbsent(name) { Row(p) } } ?: return true
         val armed = try { row.armed() } catch (_: Throwable) { false }
         row.lastArmed = armed
+        if (name in LIVE_LEARNERS_9171 && !armed) {   // V5.0.9171 — a live learner arms only by running
+            val memHard = behindForTest9133 ?: try { MemoryGuard7977.pressure8144().name.let { it.equals("HARD", true) || it.equals("CRITICAL", true) } } catch (_: Throwable) { false }
+            if (memHard) row.skipped.incrementAndGet() else row.ranCharging.incrementAndGet()
+            return !memHard
+        }
         val ok = decide9133(armed, if (armed) false else charging(), if (armed) false else behind())
         when {
             armed -> row.ranArmed.incrementAndGet()
@@ -96,7 +112,7 @@ object EngineBudget9133 {
     fun statusLine9133(): String = "engineBudget9133{" + rows.entries.sortedBy { it.key }.joinToString(" ") { (n, r) ->
         "$n:${if (r.lastArmed) "ARMED" else "IDLE"}[ran=${r.ranArmed.get()} charging=${r.ranCharging.get()} skipped=${r.skipped.get()}]"
     }.ifBlank { "-" } + " rule=an engine not armed / proven runs only while charging and the decision loop is within ${CYCLE_BUDGET_MS_9133 / 1000}s and " +
-        "memory is not HARD/CRITICAL; proven runs on its schedule; a desk's live risk always runs}"
+        "memory is not HARD/CRITICAL; proven runs on its schedule; a desk's live risk always runs; the live learners ${LIVE_LEARNERS_9171.joinToString("/")} always run unless memory is HARD/CRITICAL (9171)}"
 
     internal fun resetForTests9133() { rows.clear(); chargingForTest9133 = null; behindForTest9133 = null }
 }
