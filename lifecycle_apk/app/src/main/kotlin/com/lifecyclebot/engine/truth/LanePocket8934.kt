@@ -214,6 +214,8 @@ object LanePocket8934 {
         if (k == 0) return emptyList<Cell8934>() to Survey9012(0, 0, 0, null, "")
         val z = maxOf(2.0, try { com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k) } catch (_: Throwable) { 3.0 })
         val out = ArrayList<Cell8934>()
+        // V5.0.9154 — the lane's own runner rate, the base a cell's runner proof is measured against
+        val laneRate9154 = RunnerProof9154.rate9154(coins.map { it.net })
         var losing9012 = 0; var near9012: Cell8934? = null; var nearWhy9012 = ""; var nearScore9012 = Double.NEGATIVE_INFINITY
         for ((cell, v) in byCell) {
             if (v.size < MIN_COINS_8934) continue
@@ -229,6 +231,9 @@ object LanePocket8934 {
             val halvesOk = !halfThin && first.sum() > 0.0 && second.sum() > 0.0
             val c9012 = Cell8934(cell, n, mean, se, exTop3, z, v.count { it.net >= 100.0 }.toDouble() / n)
             if (halvesOk && exTop3 > z * se) { out += c9012; continue }
+            // V5.0.9154 — or it runs more often than its lane by the same margin (both halves' means positive)
+            if (!halfThin && RunnerProof9154.proves9154(RunnerProof9154.runners9154(v.map { it.net }), n, laneRate9154, z,
+                    first.average(), second.average())) { out += c9012; continue }
             // V5.0.9012 — the survey: a cell losing on both halves with its mean under zero by the same margin, and the
             // unproven cell nearest its bar, with the test it fails
             if (!halfThin && first.sum() < 0.0 && second.sum() < 0.0 && mean + z * se < 0.0) losing9012++

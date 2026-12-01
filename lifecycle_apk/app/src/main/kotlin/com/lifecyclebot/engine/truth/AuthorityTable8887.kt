@@ -128,7 +128,7 @@ object AuthorityTable8887 {
      * counted as a total loss ([TOTAL_LOSS_8887]); LOSES on the priced reads alone. Mean and median are of the priced reads.
      */
     internal fun grade8887(horizonMs: Long, lane: String, factor: String, value: String, nets: List<Double>, z: Double,
-                          quarantined9043: Int = 0): Cell8887 {
+                          quarantined9043: Int = 0, laneRunnerRate9154: Double = Double.NaN): Cell8887 {
         val n = nets.size
         val priced = nets.filter { it.isFinite() }
         val worst = nets.map { if (it.isFinite()) it else TOTAL_LOSS_8887 }
@@ -143,6 +143,8 @@ object AuthorityTable8887 {
         val p = moments8887(priced)
         val verdict = when {
             n >= MIN_N_8887 && w[1].isFinite() && exTop3.isFinite() && exTop3 - z * w[1] > 0.0 && w[2] > 0.0 && w[3] > 0.0 -> Verdict8887.PAYS
+            // V5.0.9154 — or its runner rate beats the lane's by the same margin, both halves positive (unpriced = total loss)
+            n >= MIN_N_8887 && factor != "lane" && RunnerProof9154.proves9154(RunnerProof9154.runners9154(worst), n, laneRunnerRate9154, z, w[2], w[3]) -> Verdict8887.PAYS
             priced.size >= MIN_N_8887 && p[1].isFinite() && p[0] + z * p[1] < 0.0 && p[2] < 0.0 && p[3] < 0.0 -> Verdict8887.LOSES
             else -> Verdict8887.UNPROVEN
         }
@@ -181,8 +183,11 @@ object AuthorityTable8887 {
         }
         val k = byCell.values.count { it.size >= MIN_N_8887 }
         val z = com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k)
+        // V5.0.9154 — each lane's own runner rate, the base its cells' runner proof is measured against
+        val laneRate9154 = byCell.filterKeys { it.second == "lane" }.mapKeys { it.key.first }.mapValues { (_, nets) ->
+            RunnerProof9154.rate9154(nets.map { if (it.isFinite()) it else TOTAL_LOSS_8887 }) }
         return byCell.map { (key, nets) -> grade8887(horizonMs, key.first, key.second, key.third, nets, z,
-            quarantined[key] ?: 0) } to cutsOut
+            quarantined[key] ?: 0, laneRate9154[key.first] ?: Double.NaN) } to cutsOut
     }
 
     // ── state ──
@@ -297,7 +302,7 @@ object AuthorityTable8887 {
         }
         val ago = if (lastRunMs > 0L) (now - lastRunMs) / 60_000L else -1L
         return "authority8887[$status runs=${runs.get()} failed=${failures.get()} agoMin=$ago $per rule=48 h of the device's decision reads per horizon, " +
-            "embargoed; PAYS = ex-top-3 mean > z SE and both halves > 0 with every unpriced read a total loss, LOSES = mean < -z SE and both halves < 0 on the priced reads; z deflated across the cells graded; the export keeps observed, coverage and worst case apart (9038)]"
+            "embargoed; PAYS = (ex-top-3 mean > z SE, or runner rate (>= +50 %) above the lane's by z binomial SE: 9154) and both halves > 0 with every unpriced read a total loss, LOSES = mean < -z SE and both halves < 0 on the priced reads; z deflated across the cells graded; the export keeps observed, coverage and worst case apart (9038)]"
     }
 
     internal fun runForTest8887(nowMs: Long) = run8887(nowMs)
