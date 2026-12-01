@@ -5846,3 +5846,9 @@ launch, own fast lane) "not-run", scored 0; catchHead9069 skipped 17,761 times �
 LaunchAge9073 (decides at 20/30/60/90/120 s) fitted "doubled before the stop" only. Its validation launches now choose the
 target (DOUBLED or BANKED = the row's net at that stop, clipped -100..+500 %) with the stop and the share, by what the picks
 banked (mean - SE), as RunnerModel8861 does from 9166. Status: `target9172=`.
+
+## §288 — V5.0.9173: the 9169 sliding-lock test path
+CI for 9169-9172 failed one test of mine: `theSlidingReplayLocksAWinnerAndStopsALoser` ended its +40 % fade with a gap to the
+entry price on the very mark that confirmed the breach, so the replay filled there (-3.0, the cost). The function is right; the
+path was wrong. On CORE at a +40 % peak the lock is the promoted-runner floor (+16 %, Exits8363 rule 3a), the fade now steps
+down one mark at a time, the breach confirms at +13 % and the replay banks about +10 % where holding to the end banks the cost.

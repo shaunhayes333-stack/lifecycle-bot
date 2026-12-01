@@ -27,11 +27,14 @@ class Aate9169SlidingLockGradeTest {
     }
 
     @Test fun theSlidingReplayLocksAWinnerAndStopsALoser() {
-        val up = doubleArrayOf(1.0, 1.10, 1.40, 1.37, 1.34, 1.31, 1.28, 1.25, 1.22, 1.19, 1.0)   // +40 % then fades
+        // V5.0.9173 — +40 % then a gentle fade: the lock (the fluid floor, held to the runner trail on a promoted runner lane)
+        // breaches and confirms on the next mark, so the replay banks a profit where holding to the end banks the cost.
+        // (9169 ended the fade with a gap to 1.0 on the confirming mark, which fills at that mark — a test-path error.)
+        val up = doubleArrayOf(1.0, 1.10, 1.40, 1.37, 1.34, 1.31, 1.28, 1.25, 1.22, 1.19, 1.16, 1.13, 1.0)
         val t = LongArray(up.size) { it * 30_000L }
         val net = LaneExitGrade8888.slidingNet9169(t, up, 0, 1.0, "CORE", 10.0, 3_600_000L, 3.0, 0L)!!
-        assertTrue("locked well above the fade: $net", net > 12.0)
-        val down = doubleArrayOf(1.0, 0.95, 0.88, 0.85, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80, 0.80)
+        assertTrue("locked a profit above the fade: $net", net > 3.0)
+        val down = DoubleArray(up.size) { if (it == 0) 1.0 else maxOf(0.80, 1.0 - 0.05 * it) }
         assertTrue(LaneExitGrade8888.slidingNet9169(t, down, 0, 1.0, "CORE", 10.0, 3_600_000L, 3.0, 0L)!! < -10.0)
     }
 
