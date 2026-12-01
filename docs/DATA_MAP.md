@@ -5945,3 +5945,12 @@ live as on paper. Bank: forecast-loss READY coins n5,024 -8.5 % +- 1.1 (halves -
 bought forecasts of -15..+4 % this way, 1 win in 11, and those closes are what LiveDiscipline8985's coarse door then held
 against every coin of the lane. Live, the record no longer outranks the forecast (`liveSpecificProof9178`); the model's own
 forecast-loss record paying still lets a coin through; paper is unchanged.
+
+## §294 — V5.0.9179: audit cleanup
+Dead members found while tracing the buy path are removed: `CandidateAdmission8136.stdErr8136` (never called),
+`PreTradeHardGate.TOP10_HOLDER_FATAL_PCT` (never read; the top-10 limits are `TOP_HOLDER_FATAL_PCT` and
+`TOP10_SPREAD_FATAL_PCT_9019`); 9177 already removed `PocketFunnel9125.inPocket9125`, `V3_MIN_9125`, `PRED_MIN_9125`.
+`liveDiscipline8985[... ownDoorOnly9177=n ...]` counts the admissions judged on their own door, so the next report shows the
+9177 rule acting. Execution: the 9162 paths show clean buys at 4-9 s call->send; the slow ones were pre-broadcast cancels
+(fixed for pocket coins by 9177's sealed lower bound) and pre-buy restarts / token-account reads (9163). The next report's
+`exec5s9115` decides whether the plan->quote gap needs the balance read moved out of `Executor.liveBuy` (at the ART limit).

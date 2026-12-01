@@ -50,6 +50,8 @@ object LiveDiscipline8985 {
     private val held = ConcurrentHashMap<String, String>()
     private val probes = AtomicLong(0)
     private val refused = AtomicLong(0)
+    /** V5.0.9179 — admissions judged on their own door only ([ownDoorOnly9177]), so the report shows the rule acting. */
+    private val ownDoor9177 = AtomicLong(0)
     private val filed = AtomicLong(0)
     private val unattributed = AtomicLong(0)
     private val subscribed = AtomicBoolean(false)
@@ -123,7 +125,7 @@ object LiveDiscipline8985 {
         reconcileHeld9162(nowMs)
         val fine = fine8985(c.lane, d.reason, c.marketCell8723?.kind)
         val coarse = coarse8985(c.lane, d.reason)
-        val judged = if (ownDoorOnly9177(c.marketCell8723?.kind)) fine else judgedKey8985(fine, coarse, nowMs)   // V5.0.9177
+        val judged = if (ownDoorOnly9177(c.marketCell8723?.kind)) fine.also { ownDoor9177.incrementAndGet() } else judgedKey8985(fine, coarse, nowMs)   // V5.0.9177
         val xs = windowOf(judged, nowMs)
         if (provenLosing8985(xs) && openThrough8985(judged) > 0) {
             refused.incrementAndGet()
@@ -275,7 +277,7 @@ object LiveDiscipline8985 {
             val tag = when { provenLosing8985(xs) -> " PROVEN_LOSING open=${openThrough8985(k)}"; provenPaying8985(xs) -> " PAYING"; else -> "" }
             "$k{n${xs.size} w${xs.count { it > 0.0 }} ${"%+.1f".format(ms.first)}%${if (ms.second.isFinite()) "±${"%.1f".format(ms.second)}" else ""}$tag}"
         }.ifBlank { "-" }
-        return "liveDiscipline8985[filed=${filed.get()} unattributed=${unattributed.get()} held=${held.size} probes=${probes.get()} refused=${refused.get()} " +
+        return "liveDiscipline8985[filed=${filed.get()} unattributed=${unattributed.get()} held=${held.size} probes=${probes.get()} refused=${refused.get()} ownDoorOnly9177=${ownDoor9177.get()} " +
             "doors{$body} rule=each LIVE admission is filed under its door (reason + evidence carried); a door whose last $WINDOW_N_8985 live closes " +
             "(72 h, n>=$MIN_N_8985) are mean+SE<0 keeps one probe position open at a time, the rest refused until its record stops proving a loss]"
     }

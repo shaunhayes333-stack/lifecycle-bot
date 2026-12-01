@@ -95,7 +95,6 @@ object PreTradeHardGate {
     }
 
     private const val TOP_HOLDER_FATAL_PCT = 35.0
-    private const val TOP10_HOLDER_FATAL_PCT = 50.0
     private const val SAFETY_FRESH_MS = 120_000L
 
     private fun block(ts: TokenState, reason: String, detail: String): Verdict {

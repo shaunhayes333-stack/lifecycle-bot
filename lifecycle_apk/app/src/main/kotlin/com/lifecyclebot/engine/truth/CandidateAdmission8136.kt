@@ -2051,9 +2051,6 @@ object CandidateAdmission8136 {
 
     // ── live adapter: the record from the bot's own stores (read-only peeks; no fetch, no synthetic data) ──
 
-    private fun stdErr8136(variance: Double, n: Double): Double =
-        if (n > 1.0 && variance.isFinite() && variance >= 0.0) kotlin.math.sqrt(variance / n) else Double.POSITIVE_INFINITY
-
     /** The admission record for [ts] in [laneRaw] now, decided. Null only on an internal failure. */
     fun assess8136(
         ts: TokenState, laneRaw: String, nowMs: Long = System.currentTimeMillis(), candidateVersion: Long = 0L,

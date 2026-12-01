@@ -110,7 +110,8 @@ class Aate9177MeasuredPocketAuthorityTest {
         assertTrue(door.contains("ReadyPocket9161.answersTop10_9177(ts.mint, holderBlock9019(0.0, single9019), probing8705())"))
         assertTrue(door.contains("val fatal = fatalNeedle9177(text, fatalNeedles,"))
         assertTrue(src("engine/truth/MicroCapHolders9138.kt").contains("if (pocketAnswers9177(c.marketCell8723?.kind, v)) {"))
-        assertTrue(src("engine/truth/LiveDiscipline8985.kt").contains("if (ownDoorOnly9177(c.marketCell8723?.kind)) fine else judgedKey8985(fine, coarse, nowMs)"))
+        // superseded by V5.0.9179 — the own-door judgment is counted; was "...) fine else judgedKey8985(fine, coarse, nowMs)"
+        assertTrue(src("engine/truth/LiveDiscipline8985.kt").contains("if (ownDoorOnly9177(c.marketCell8723?.kind)) fine.also { ownDoor9177.incrementAndGet() } else judgedKey8985(fine, coarse, nowMs)"))
         assertTrue(src("engine/truth/ReadyPocket9161.kt").contains("inPocket9161(mint, d(\"liq\"), d(\"age\"), d(\"pred\"))"))
     }
 }
