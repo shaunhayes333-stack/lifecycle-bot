@@ -39,6 +39,15 @@ class Aate9144PerTokenRankTest {
         assertFalse(PerTokenRank9144.aggregate9144(null))
     }
 
+    @Test fun age_band_joins_the_blend() {
+        assertEquals(1.0, PerTokenRank9144.ageScore9152(2.0), 0.0)
+        assertEquals(0.6, PerTokenRank9144.ageScore9152(30.0), 0.0)
+        assertEquals(0.2, PerTokenRank9144.ageScore9152(500.0), 0.0)
+        assertTrue(PerTokenRank9144.ageScore9152(Double.NaN).isNaN())
+        assertEquals(0.75, PerTokenRank9144.rankUnder9144(Scorer9144.BLEND_AGE, 0.4, 0.6, 2.0), 1e-9)
+        assertEquals("no age: the blend", 0.5, PerTokenRank9144.rankUnder9144(Scorer9144.BLEND_AGE, 0.4, 0.6), 1e-9)
+    }
+
     @Test fun spearman() {
         val a = DoubleArray(40) { it.toDouble() }
         assertEquals(1.0, PerTokenRank9144.spearman9144(a, DoubleArray(40) { it * 2.0 }), 1e-9)
@@ -49,7 +58,8 @@ class Aate9144PerTokenRankTest {
     @Test fun league_grades_and_line() {
         repeat(240) { i -> PerTokenRank9144.grade9144("EXPRESS", (i % 7).toDouble(), i.toDouble(), i * 0.5) }
         assertEquals("V3 ranks the outcomes perfectly here, so it leads", Scorer9144.V3, PerTokenRank9144.lead9144("EXPRESS"))
-        assertEquals("an ungraded lane starts on the blend", Scorer9144.BLEND, PerTokenRank9144.lead9144("CORE"))
+        // V5.0.9152 — an ungraded lane starts on the blend with age (was: Scorer9144.BLEND)
+        assertEquals("an ungraded lane starts on the blend with age", Scorer9144.BLEND_AGE, PerTokenRank9144.lead9144("CORE"))
         assertTrue(PerTokenRank9144.line9144().startsWith("perTokenRank9144[strongPassedAggregate="))
     }
 
@@ -59,7 +69,7 @@ class Aate9144PerTokenRankTest {
         assertTrue(adm.indexOf("LiveDiscipline8985.discipline8985(candidate, it, nowMs)") < adm.indexOf("PerTokenRank9144.gate9144(ts, candidate, it, nowMs)"))
         assertTrue(adm.indexOf("PerTokenRank9144.gate9144(ts, candidate, it, nowMs)") < adm.indexOf("MicroCapHolders9138.gate9138(ts, candidate, it, nowMs)"))
         assertTrue(File(main + "truth/LaneAuthority8577.kt").readText().contains("PerTokenRank9144.passesAtGate9144(reason, admission)"))
-        assertTrue(File(main + "truth/ForwardReturnLabeler7731.kt").readText().contains("PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915)"))
+        assertTrue(File(main + "truth/ForwardReturnLabeler7731.kt").readText().contains("PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin)"))
         assertTrue(File(main + "truth/LearningResetSweep7781.kt").readText().contains("PerTokenRank9144.load9144(app)"))
         assertEquals(0.80, PerTokenRank9144.STRONG_PCT_9144, 0.0)
         assertEquals(0.50, PerTokenRank9144.WEAK_PCT_9144, 0.0)

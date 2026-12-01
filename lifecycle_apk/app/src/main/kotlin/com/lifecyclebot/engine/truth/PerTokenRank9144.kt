@@ -48,7 +48,21 @@ object PerTokenRank9144 {
     const val REFUSE_WEAK_9144 = "PER_TOKEN_RANK_LOW_9144"
     private const val RECORD_EVERY_MS_9144 = 5L * 60_000L
 
-    enum class Scorer9144 { BLEND, V3, MODEL }
+    enum class Scorer9144 { BLEND, V3, MODEL, BLEND_AGE }   // V5.0.9152 — + the blend with the coin's age
+
+    /**
+     * V5.0.9152 — owner, 1 Dec ("do all of it": the facts that predict runners as per-token terms). On the 29 Nov - 1 Dec edge
+     * dataset (fillable meme decisions, earlier-decision ranks, top 20 % with a forecast >= 0) the blend picked 8.5 % runners;
+     * the blend averaged with the coin's age band picked 10.7 % (both halves: 9.8 -> 12.8 %, 7.3 -> 8.7 %; >= +100 % 3.5 ->
+     * 4.8 %), at the same mean. Market-cap band and buyer crowd added nothing once age was in. Coins 1-3 minutes old ran most
+     * (6.4-7.0 % runners), over two hours almost never (0-0.2 %). Pure: the age band's score for a coin [ageMin] minutes old.
+     */
+    fun ageScore9152(ageMin: Double): Double = when {
+        !ageMin.isFinite() || ageMin < 0.0 -> Double.NaN
+        ageMin in 0.95..3.3 -> 1.0
+        ageMin in 0.3..60.0 -> 0.6
+        else -> 0.2
+    }
     enum class Verdict9144 { STRONG, MIDDLE, WEAK, UNRANKED }
 
     private val MEME_9144 = setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "CORE", "MANIPULATED", "PROJECT_SNIPER")
@@ -81,12 +95,14 @@ object PerTokenRank9144 {
     }
 
     /** Pure: the token's rank under [lead] from its model rank [pModel] and V3 rank [pV3] (NaN = unread). */
-    fun rankUnder9144(lead: Scorer9144, pModel: Double, pV3: Double): Double {
+    fun rankUnder9144(lead: Scorer9144, pModel: Double, pV3: Double, ageMin: Double = Double.NaN): Double {
         val m = pModel.takeIf { it.isFinite() }; val v = pV3.takeIf { it.isFinite() }
+        val blend = if (m != null && v != null) (m + v) / 2.0 else m ?: v
         return when (lead) {
             Scorer9144.MODEL -> m ?: v
             Scorer9144.V3 -> v ?: m
-            Scorer9144.BLEND -> if (m != null && v != null) (m + v) / 2.0 else m ?: v
+            Scorer9144.BLEND -> blend
+            Scorer9144.BLEND_AGE -> blend?.let { b -> ageScore9152(ageMin).let { a -> if (a.isFinite()) (b + a) / 2.0 else b } }
         } ?: Double.NaN
     }
 
@@ -141,8 +157,8 @@ object PerTokenRank9144 {
     // ── the league: graded (model, v3, net) per lane ──
     private class League9144 {
         val rows = ArrayDeque<DoubleArray>()
-        @Volatile var lead = Scorer9144.BLEND
-        @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL
+        @Volatile var lead = Scorer9144.BLEND_AGE
+        @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL, BLEND_AGE
         var sinceSolve = 0
     }
     private val leagues = ConcurrentHashMap<String, League9144>()
@@ -157,14 +173,14 @@ object PerTokenRank9144 {
     private fun lane(raw: String): String = raw.trim().uppercase()
 
     /** The lane's current lead scorer. */
-    fun lead9144(laneRaw: String): Scorer9144 = leagues[lane(laneRaw)]?.lead ?: Scorer9144.BLEND
+    fun lead9144(laneRaw: String): Scorer9144 = leagues[lane(laneRaw)]?.lead ?: Scorer9144.BLEND_AGE
 
     /** Pure-ish: the token's rank in [laneRaw] now (before it is recorded). */
-    private fun rankOf9144(laneRaw: String, predPct: Double, v3: Double): Double {
+    private fun rankOf9144(laneRaw: String, predPct: Double, v3: Double, ageMin: Double): Double {
         val l = lane(laneRaw)
         val pm = if (predPct.isFinite()) modelWin[l]?.pct(predPct) ?: Double.NaN else Double.NaN
         val pv = if (v3.isFinite()) v3Win[l]?.pct(v3) ?: Double.NaN else Double.NaN
-        return rankUnder9144(lead9144(l), pm, pv)
+        return rankUnder9144(lead9144(l), pm, pv, ageMin)
     }
 
     private fun record9144(l: String, mint: String, predPct: Double, v3: Double, nowMs: Long) {
@@ -179,12 +195,12 @@ object PerTokenRank9144 {
     }
 
     /** ForwardReturnLabeler7731 (a graded meme label): the decision's model forecast and V3 score against its net. */
-    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double) {
+    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double, ageMin: Double = Double.NaN) {
         val l = lane(laneRaw)
         if (l !in MEME_9144 || !netPct.isFinite() || !(predPct.isFinite() || v3.isFinite())) return
         val g = leagues.computeIfAbsent(l) { League9144() }
         synchronized(g) {
-            g.rows.addLast(doubleArrayOf(predPct, v3, netPct))
+            g.rows.addLast(doubleArrayOf(predPct, v3, netPct, ageMin))
             while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
             if (++g.sinceSolve >= 25) { g.sinceSolve = 0; solve9144(g) }
         }
@@ -199,10 +215,11 @@ object PerTokenRank9144 {
         fun pctRanks(x: DoubleArray): DoubleArray { val s = x.sortedArray(); return DoubleArray(x.size) { i -> s.binarySearch(x[i]).let { if (it < 0) -it - 1 else it }.toDouble() / x.size } }
         val pm = pctRanks(m); val pv = pctRanks(v)
         val blend = DoubleArray(both.size) { (pm[it] + pv[it]) / 2.0 }
-        val ic = doubleArrayOf(spearman9144(blend, y), spearman9144(v, y), spearman9144(m, y))
+        val blendAge = DoubleArray(both.size) { i -> ageScore9152(both[i].getOrElse(3) { Double.NaN }).let { a -> if (a.isFinite()) (blend[i] + a) / 2.0 else blend[i] } }
+        val ic = doubleArrayOf(spearman9144(blend, y), spearman9144(v, y), spearman9144(m, y), spearman9144(blendAge, y))
         g.ic = ic
-        if (both.size < MIN_LEAGUE_N_9144) { g.lead = Scorer9144.BLEND; return }
-        val best = (0..2).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
+        if (both.size < MIN_LEAGUE_N_9144) { g.lead = Scorer9144.BLEND_AGE; return }
+        val best = (0..3).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
         g.lead = Scorer9144.values()[best]
     }
 
@@ -217,7 +234,8 @@ object PerTokenRank9144 {
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
         val pred = c.edge8537?.predPct ?: Double.NaN
         val v3 = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs).v3 } catch (_: Throwable) { Double.NaN }
-        val rank = rankOf9144(l, pred, v3)
+        val age9152 = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN }
+        val rank = rankOf9144(l, pred, v3, age9152)
         record9144(l, c.mint, pred, v3, nowMs)
         if (!c.live) return d
         val v = verdict9144(rank, pred)
@@ -263,7 +281,7 @@ object PerTokenRank9144 {
             if (lg != null) for (l in lg.keys()) {
                 val a = lg.getJSONArray(l); val g = leagues.computeIfAbsent(l) { League9144() }
                 synchronized(g) {
-                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2))) }
+                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2), r.optDouble(3))) }
                     while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
                     solve9144(g)
                 }
@@ -278,7 +296,7 @@ object PerTokenRank9144 {
             fun wins(m: ConcurrentHashMap<String, Window9144>) = JSONObject().apply { for ((l, w) in m) put(l, JSONArray(w.values())) }
             o.put("model", wins(modelWin)); o.put("v3", wins(v3Win))
             o.put("league", JSONObject().apply {
-                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(JSONArray().put(r[0]).put(r[1]).put(r[2])) } })
+                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(JSONArray().put(r[0]).put(r[1]).put(r[2]).put(r.getOrElse(3) { Double.NaN })) } })
             })
             p.edit().putString("state", o.toString()).apply()
         } catch (_: Throwable) {}
@@ -288,7 +306,7 @@ object PerTokenRank9144 {
     fun line9144(): String {
         val lg = leagues.entries.sortedBy { it.key }.joinToString(" ") { (l, g) ->
             fun f(x: Double) = if (x.isFinite()) "%+.2f".format(java.util.Locale.US, x) else "-"
-            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])}]}"
+            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])} blendAge=${f(g.ic.getOrElse(3) { Double.NaN })}]}"
         }.ifBlank { "-" }
         return "perTokenRank9144[strongPassedAggregate=${strongPassed.get()} strongAdmitted=${strongMarked.get()} weakRefused=${weakRefused.get()} " +
             "unranked=${unranked.get()} windows=${modelWin.keys.size}/${v3Win.keys.size} league{$lg} rule=LIVE meme: a token in its lane's top " +
