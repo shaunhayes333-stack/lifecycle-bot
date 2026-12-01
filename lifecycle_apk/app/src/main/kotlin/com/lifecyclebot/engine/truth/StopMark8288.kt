@@ -38,6 +38,19 @@ object StopMark8288 {
             Regex("(?:^|_)SL(?:_|$)").containsMatchIn(reasonUpper)
     }
 
+    /**
+     * V5.0.9141 §A_TRAIL_UNDER_WATER_IS_A_STOP — deep dive (exits), owner's 1 Dec live Btp94b4R: the first exit trigger,
+     * FALLBACK_SHITCOIN_TRAILING_STOP, reached no sell call for 187 s; the sell that finally ran was DEEP_CATASTROPHE_NET at
+     * -97.6 %. MissingMarkExitVeto6835 holds every price-based exit on a stale or frozen feed mark for 10-20 minutes and this
+     * tape release covered [stopFamily8288] only, which excludes TRAIL. ShitCoinTraderAI's TRAILING_STOP starts at
+     * entry x (1 - |SL|) and so fires at a loss. Pure: is [reasonUpper] a trail exit (never a take-profit / lock / target)?
+     * [tapeConfirmsStop8288] releases it only when the executed print itself has the position at or below
+     * [CONFIRM_LOSS_PCT_8288] — a trail in profit is never released here.
+     */
+    fun trailFamily9141(reasonUpper: String): Boolean =
+        reasonUpper.contains("TRAIL") && !reasonUpper.contains("TAKE_PROFIT") && !reasonUpper.contains("PROFIT_LOCK") &&
+            !reasonUpper.contains("PEAK_LOCK") && !reasonUpper.contains("TARGET_HIT")
+
     /** Pure: entry SOL per (ui) token of a position that cost [entryCostSol] for [originalRaw] at [scale]. */
     fun entrySolPerToken8288(entryCostSol: Double, originalRaw: BigInteger, scale: Int): Double {
         if (!entryCostSol.isFinite() || entryCostSol <= 0.0 || originalRaw.signum() <= 0 || scale !in 0..18) return Double.NaN
@@ -84,7 +97,8 @@ object StopMark8288 {
 
     /** MissingMarkExitVeto6835: may the stale-mark hold of [exitReason] on [mint] be released on the tape's newest print? */
     fun tapeConfirmsStop8288(mint: String, exitReason: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (mint.isBlank() || !stopFamily8288(exitReason.uppercase())) return false
+        val r9141 = exitReason.uppercase()
+        if (mint.isBlank() || !(stopFamily8288(r9141) || trailFamily9141(r9141))) return false   // V5.0.9141 — a trail under water too
         return try {
             val pos = CanonicalPositionAuthority6441.openPositions().filter { it.mint == mint }.maxByOrNull { it.lastMutationMs } ?: return false
             val print = TradeTape8100.prints8128(mint, nowMs, PRINT_WINDOW_MS_8288).maxByOrNull { it.atMs } ?: return false
