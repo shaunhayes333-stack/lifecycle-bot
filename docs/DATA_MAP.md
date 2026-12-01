@@ -5794,3 +5794,7 @@ after the broadcast. `PreBuyRead9163` starts it on its own thread at the same po
 is 0.0 as before. Also measured: WEIRDCORE's sim-OK buy was refused PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (not a delay); its
 later buy took 3.3 s entry->broadcast + 1.0 s confirm. Buy stage timing when a buy goes: start->broadcast avg 1.7 s,
 broadcast->confirmed avg 1.2 s. Brief: `preBuyRead9163{...}`.
+
+## §281 — V5.0.9165: Aate9163's test compiles (an enum class has no companion to alias)
+9163 and 9164 failed CI at compileReleaseUnitTestKotlin: Aate9163LpRecordBindTest aliased LiquidityOwnership8522.Status as a
+value. The test names the enum in full. No production change.

@@ -16,7 +16,6 @@ import java.io.File
  */
 class Aate9163LpRecordBindTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-    private val S = LiquidityOwnership8522.Status
     private fun r(st: LiquidityOwnership8522.Status, reason: String) = LiquidityOwnership8522.Result(st, reason, "d")
 
     @Before fun reset() { LpStateRecord8725.resetForTests9163() }
@@ -30,18 +29,18 @@ class Aate9163LpRecordBindTest {
     }
 
     @Test fun onlyALockBlockOnACellCoinIsLiftedWhileTheRecordPays() {
-        val unlocked = r(S.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
+        val unlocked = r(LiquidityOwnership8522.Status.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
         val lifted = LpStateRecord8725.lift9163(unlocked, inCell = true, pays = true)
-        assertEquals(S.PROVEN, lifted.status)
+        assertEquals(LiquidityOwnership8522.Status.PROVEN, lifted.status)
         assertEquals(LpStateRecord8725.LIFTED_REASON_9163, lifted.reason)
-        assertEquals(S.PROVEN, LpStateRecord8725.lift9163(r(S.BLOCKED, "LP_LOCK_BELOW_REQUIRED_8522"), true, true).status)
+        assertEquals(LiquidityOwnership8522.Status.PROVEN, LpStateRecord8725.lift9163(r(LiquidityOwnership8522.Status.BLOCKED, "LP_LOCK_BELOW_REQUIRED_8522"), true, true).status)
         assertSame("not a cell coin", unlocked, LpStateRecord8725.lift9163(unlocked, inCell = false, pays = true))
         assertSame("record not proven", unlocked, LpStateRecord8725.lift9163(unlocked, inCell = true, pays = false))
-        val pending = r(S.PENDING, "LP_OWNERSHIP_PROOF_PENDING_8522")
+        val pending = r(LiquidityOwnership8522.Status.PENDING, "LP_OWNERSHIP_PROOF_PENDING_8522")
         assertSame("pending is not lifted", pending, LpStateRecord8725.lift9163(pending, true, true))
-        val auth = r(S.BLOCKED, "BUY_FINAL_AUTHORITY_ACTIVE_8522")
+        val auth = r(LiquidityOwnership8522.Status.BLOCKED, "BUY_FINAL_AUTHORITY_ACTIVE_8522")
         assertSame("authorities are never lifted", auth, LpStateRecord8725.lift9163(auth, true, true))
-        val hard = r(S.BLOCKED, "SAFETY_HARD_BLOCK")
+        val hard = r(LiquidityOwnership8522.Status.BLOCKED, "SAFETY_HARD_BLOCK")
         assertSame(hard, LpStateRecord8725.lift9163(hard, true, true))
     }
 
@@ -52,7 +51,7 @@ class Aate9163LpRecordBindTest {
         assertTrue(LpStateRecord8725.carriesCell9163(m, 1_000_000L + LpStateRecord8725.CELL_MS_9163))
         assertFalse(LpStateRecord8725.carriesCell9163(m, 1_000_001L + LpStateRecord8725.CELL_MS_9163))
         // the door probe always sees the raw answer, so the record keeps measuring
-        val unlocked = r(S.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
+        val unlocked = r(LiquidityOwnership8522.Status.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
         assertSame(unlocked, LpStateRecord8725.answer9163(unlocked, m, 1_000_000L, probing = true))
     }
 
