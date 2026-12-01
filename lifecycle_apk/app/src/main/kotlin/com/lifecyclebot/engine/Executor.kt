@@ -24865,6 +24865,7 @@ class Executor(
                     val pos = ts.position
                     val requestedSellQty = pos.qtyToken * pct
                     val sellTradeKey = LiveTradeLogStore.keyFor(ts.mint, pos.entryTime)
+                    var plannerRefusal9162: String? = null
                     val partialPlan = ProcessorAmountPlanner.planSell(
                         ts = ts,
                         wallet = activeWallet,
@@ -24874,10 +24875,11 @@ class Executor(
                         fraction = pct,
                         sellTradeKey = sellTradeKey,
                         traderTag = "MEME",
+                        onRefusal = { plannerRefusal9162 = it },
                     ) ?: run {
                         com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
-                        onLog("🛑 PARTIAL SELL BLOCKED: ${ts.symbol} BALANCE_UNKNOWN — refusing cached qty broadcast", ts.mint)
-                        spikeRefused8337(reason, "BALANCE_UNKNOWN_8502")
+                        onLog("🛑 PARTIAL SELL BLOCKED: ${ts.symbol} ${plannerRefusal9162 ?: "BALANCE_UNKNOWN_8502"}", ts.mint)
+                        spikeRefused8337(reason, plannerRefusal9162 ?: "BALANCE_UNKNOWN_8502")
                         return
                     }
                     val sellQty = partialPlan.uiAmount

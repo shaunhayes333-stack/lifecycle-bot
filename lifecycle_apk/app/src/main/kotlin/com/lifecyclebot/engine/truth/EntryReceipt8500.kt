@@ -16,7 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object EntryReceipt8500 {
     data class Receipt8500(val lane: String, val door: String, val setup: String, val stage: String,
-                           val runupPct: Double, val vsPeak: Double, val chg5mPct: Double, val ageMin: Double, val atMs: Long)
+                           val runupPct: Double, val vsPeak: Double, val chg5mPct: Double, val ageMin: Double, val atMs: Long,
+                           val marketKind9162: String = "")
 
     private const val PERSIST_KEY_8500 = "ENTRY_RECEIPT_8500"
     private val open = ConcurrentHashMap<String, Receipt8500>()
@@ -70,7 +71,7 @@ object EntryReceipt8500 {
         val ticket = try { com.lifecyclebot.engine.RunnerPlay8018.ticketActive8018(ts.mint, nowMs) } catch (_: Exception) { false }
         val door = (proof?.reason ?: "NO_LIVE_ADMISSION_RECORD") + (if (grab) "+GRAB" else "") + (if (ticket) "+TICKET" else "")
         return Receipt8500(lane, door, proof?.chosenSetup.orEmpty(), s.stage.name, s.runupFromLocalLowPct, s.currentVsPeak,
-            move, s.ageMin, nowMs)
+            move, s.ageMin, nowMs, proof?.marketKind9162.orEmpty())
     }
 
     /** The landed fill commits the evidence captured for this exact execution attempt. */
@@ -87,7 +88,7 @@ object EntryReceipt8500 {
             val key = if (positionId.isNotBlank()) PID_8510 + positionId else mint
             if (terminals8522[key]?.disposition == "GRADED") return
             open.putIfAbsent(key, receipt) // a replay cannot replace the landed attempt's original evidence
-            try { LiveDiscipline8985.onLiveBuy8985(mint, receipt.lane, receipt.door, nowMs) } catch (_: Throwable) {}   // V5.0.8985
+            try { LiveDiscipline8985.onLiveBuy8985(mint, receipt.lane, receipt.door, nowMs, positionId, receipt.marketKind9162) } catch (_: Throwable) {}   // V5.0.8985
             if (epochMs8510 <= 0L || nowMs < epochMs8510) epochMs8510 = nowMs
             if (open.size > 500) open.entries.removeIf { nowMs - it.value.atMs > 7 * 24 * 3_600_000L }
             PipelineHealthCollector.labelInc("ENTRY_RECEIPT_8500_CUT")
@@ -239,7 +240,7 @@ object EntryReceipt8500 {
         val ag = org.json.JSONObject(); agg.forEach { (k, a) -> ag.put(k, org.json.JSONArray(a.toList())) }
         val op = org.json.JSONObject(); open.forEach { (m, r) -> op.put(m, org.json.JSONArray(listOf(r.lane, r.door, r.setup, r.stage,
             r.runupPct.takeIf { it.isFinite() } ?: -1.0, r.vsPeak.takeIf { it.isFinite() } ?: -1.0,
-            r.chg5mPct.takeIf { it.isFinite() } ?: 0.0, r.ageMin.takeIf { it.isFinite() } ?: -1.0, r.atMs))) }
+            r.chg5mPct.takeIf { it.isFinite() } ?: 0.0, r.ageMin.takeIf { it.isFinite() } ?: -1.0, r.atMs, r.marketKind9162))) }
         val closed = org.json.JSONObject()
         terminals8522.forEach { (id, value) -> closed.put(id, org.json.JSONArray(listOf(value.disposition, value.atMs))) }
         return o.put("agg", ag).put("open", op).put("epoch8510", epochMs8510)
@@ -262,9 +263,9 @@ object EntryReceipt8500 {
         o.optJSONObject("agg")?.let { ag -> for (k in ag.keys()) ag.optJSONArray(k)?.let { arr ->
             if (arr.length() == 5) agg[k] = DoubleArray(5) { arr.optDouble(it, 0.0) } } }
         o.optJSONObject("open")?.let { op -> for (m in op.keys()) op.optJSONArray(m)?.let { a ->
-            if (a.length() == 9) {
+            if (a.length() >= 9) {
                 val receipt = Receipt8500(a.optString(0), a.optString(1), a.optString(2), a.optString(3),
-                    a.optDouble(4), a.optDouble(5), a.optDouble(6), a.optDouble(7), a.optLong(8))
+                    a.optDouble(4), a.optDouble(5), a.optDouble(6), a.optDouble(7), a.optLong(8), a.optString(9, ""))
                 // A callback before the store was ready may have staged this same position again. The durable
                 // canonical receipt owns its original entry evidence; unrelated new position IDs remain staged.
                 if (m.startsWith(PID_8510)) open[m] = receipt else open.putIfAbsent(m, receipt)

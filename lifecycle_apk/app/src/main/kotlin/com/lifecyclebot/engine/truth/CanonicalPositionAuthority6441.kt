@@ -1091,6 +1091,11 @@ object CanonicalPositionAuthority6441 {
         } finally { lock.unlock() }
     }
 
+    /** Resolve a pre-9162 mint-only receipt only when a single canonical live entry matches its entry clock. */
+    internal fun uniqueLivePositionNear9162(mint: String, entryAt: Long): String? =
+        positions.ofMint9036(mint).singleOrNull { it.mode.equals("live", true) &&
+            it.openedAtMs > 0L && it.openedAtMs - entryAt in -60_000L..60_000L }?.positionId
+
     fun getPosition(positionId: String): Position? = positions[positionId]
 
     /** Shared mint tracking may retire only after this PAPER lot is terminal and no other liability owns it. */

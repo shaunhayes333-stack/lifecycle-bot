@@ -35,7 +35,8 @@ object LiveDiscipline8985 {
     const val WINDOW_N_8985 = 20
     private const val WINDOW_MS_8985 = 72L * 60L * 60_000L
     private const val PENDING_TTL_MS_8985 = 6L * 60L * 60_000L
-    private const val HELD_TTL_MS_8985 = 7L * 24L * 60L * 60_000L
+    private const val POSITION_PREFIX = "pid:"
+    private var lastRecoveryMs = 0L
     private const val MAX_KEYS_8985 = 400
     private const val MAX_PENDING_8985 = 600
     private const val KEY_8985 = "LIVE_DISCIPLINE_8985"
@@ -110,6 +111,7 @@ object LiveDiscipline8985 {
         if (!c.live || !d.admitted) return d
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
         ensure8985()
+        reconcileHeld9162(nowMs)
         val fine = fine8985(c.lane, d.reason, c.marketCell8723?.kind)
         val coarse = coarse8985(c.lane, d.reason)
         val judged = judgedKey8985(fine, coarse, nowMs)
@@ -125,13 +127,14 @@ object LiveDiscipline8985 {
             probes.incrementAndGet()
             try { PipelineHealthCollector.labelInc("LIVE_DOOR_PROBE_8985_${judged.take(80)}") } catch (_: Throwable) {}
         }
-        notePending8985(c.mint, fine, coarse, nowMs)
+        notePending8985("${c.lane.trim().uppercase()}|${c.mint}", fine, coarse, nowMs)
         return d
     }
 
     /** V5.0.8988 — is the door that [mint]'s newest LIVE admission was noted under proven PAYING on its own live closes? */
-    fun doorPaying8988(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
-        val p = pending[mint]?.split('\u0001') ?: return false
+    fun doorPaying8988(mint: String, lane: String = "", nowMs: Long = System.currentTimeMillis()): Boolean {
+        val p = pending["${lane.trim().uppercase()}|$mint"]?.split('\u0001') ?: return false
+        if (nowMs - (p.getOrNull(2)?.toLongOrNull() ?: return false) !in 0L..PENDING_TTL_MS_8985) return false
         val fine = p.getOrNull(0) ?: return false
         val coarse = p.getOrNull(1) ?: return false
         return provenPaying8985(windowOf(judgedKey8985(fine, coarse, nowMs), nowMs))
@@ -144,21 +147,58 @@ object LiveDiscipline8985 {
     }
 
     /** EntryReceipt8500.onLiveBuy8500: a landed LIVE buy holds the door its admission was noted under (or its receipt's door). */
-    fun onLiveBuy8985(mint: String, lane: String, receiptDoor: String?, nowMs: Long = System.currentTimeMillis()) {
+    @Synchronized fun onLiveBuy8985(mint: String, lane: String, receiptDoor: String?, nowMs: Long = System.currentTimeMillis(),
+                                    positionId: String = "", marketKind: String = "") {
         if (mint.isBlank()) return
         ensure8985()
-        val p = pending.remove(mint)?.takeIf { nowMs - (it.substringAfterLast('\u0001').toLongOrNull() ?: 0L) in 0L..PENDING_TTL_MS_8985 }
-        held[mint] = p?.let { it.substringBeforeLast('\u0001') + "\u0001$nowMs" }
-            ?: "${fine8985(lane, receiptDoor, null)}\u0001${coarse8985(lane, receiptDoor)}\u0001$nowMs"
-        if (held.size > MAX_PENDING_8985) held.entries.removeIf { nowMs - (it.value.substringAfterLast('\u0001').toLongOrNull() ?: 0L) > HELD_TTL_MS_8985 }
+        val key = if (positionId.isBlank()) mint else POSITION_PREFIX + positionId
+        if (held.containsKey(key)) return
+        if (positionId.isNotBlank() && CanonicalFinalityPersistence6486.durableEventForPosition7459(positionId)?.let {
+                it.mint == mint && confirmed9162(it)
+            } == true) return
+        val fine = fine8985(lane, receiptDoor, marketKind.takeIf { it.isNotBlank() })
+        val coarse = coarse8985(lane, receiptDoor)
+        held[key] = "$fine\u0001$coarse\u0001$nowMs\u0001$mint"
         persist8985()
     }
 
-    /** The canonical finalized close of a LIVE position: its realised net is filed under the door it filled through. */
-    internal fun onLiveClose8985(mint: String, netPct: Double, atMs: Long) {
+    private fun confirmed9162(e: CanonicalTradeFinalizedBus6450.Event): Boolean =
+        e.mode.equals("live", true) && CanonicalTradeFinalizedBus6450.chainFinalized8419(e.economicFinality)
+
+    // Restore only from an exact, durable terminal. An empty wallet view or elapsed TTL is insufficient.
+    @Synchronized private fun reconcileHeld9162(nowMs: Long) {
+        if (held.isEmpty() || !CanonicalFinalityPersistence6486.isReady8076() || nowMs - lastRecoveryMs in 0L until 15_000L) return
+        lastRecoveryMs = nowMs
+        recoverHeld9162(CanonicalPositionAuthority6441::uniqueLivePositionNear9162,
+            CanonicalFinalityPersistence6486::durableEventForPosition7459)
+    }
+
+    @Synchronized internal fun recoverHeld9162(legacyPosition: (String, Long) -> String?,
+                                                 terminal: (String) -> CanonicalTradeFinalizedBus6450.Event?) {
+        for ((key, value) in held.entries.toList()) {
+            val id = if (key.startsWith(POSITION_PREFIX)) key.removePrefix(POSITION_PREFIX) else {
+                val at = value.split('\u0001').getOrNull(2)?.toLongOrNull() ?: continue
+                legacyPosition(key, at) ?: continue
+            }
+            val event = terminal(id) ?: continue
+            if (!confirmed9162(event) || event.positionId != id || !LiveTruth8064.honestEra8070(event.producedByVersion7103)) continue
+            if (key.startsWith(POSITION_PREFIX)) {
+                onLiveClose8985(event.mint, event.netReturnPct, event.settledAtMs, id)
+            } else if (event.mint == key && held.remove(key, value)) {
+                // Legacy books could be attributed to another lane. Release the proven terminal without teaching it.
+                persist8985()
+            }
+        }
+    }
+
+    @Synchronized internal fun onLiveClose8985(mint: String, netPct: Double, atMs: Long, positionId: String = "") {
         if (mint.isBlank() || !netPct.isFinite()) return
-        val h = held.remove(mint)
+        val key = if (positionId.isBlank()) mint else POSITION_PREFIX + positionId
+        val h = held[key]
         if (h == null) { unattributed.incrementAndGet(); return }
+        val boundMint = h.split('\u0001').getOrNull(3)
+        if (boundMint != null && boundMint != mint) return
+        if (!held.remove(key, h)) return
         val parts = h.split('\u0001')
         val t = if (atMs > 0L) atMs else System.currentTimeMillis()
         synchronized(this) {
@@ -174,8 +214,8 @@ object LiveDiscipline8985 {
     private fun ensure8985() {
         if (subscribed.compareAndSet(false, true)) try {
             CanonicalTradeFinalizedBus6450.subscribe { e ->
-                if (e.mode.equals("live", ignoreCase = true) && LiveTruth8064.honestEra8070(e.producedByVersion7103))
-                    onLiveClose8985(e.mint, e.netReturnPct, e.settledAtMs)
+                if (confirmed9162(e) && LiveTruth8064.honestEra8070(e.producedByVersion7103))
+                    onLiveClose8985(e.mint, e.netReturnPct, e.settledAtMs, e.positionId)
             }
         } catch (_: Throwable) { subscribed.set(false) }
         if (loaded || !(try { LearningPersistence.ready() } catch (_: Throwable) { false })) return
@@ -233,6 +273,7 @@ object LiveDiscipline8985 {
 
     internal fun resetForTest8985() {
         synchronized(this) { books.clear() }
+        lastRecoveryMs = 0L
         pending.clear(); held.clear(); probes.set(0); refused.set(0); filed.set(0); unattributed.set(0); loaded = true
         subscribed.set(true)
     }

@@ -127,7 +127,9 @@ object ProcessorAmountPlanner {
         fraction: Double? = null,
         sellTradeKey: String? = null,
         traderTag: String = "MEME",
+        onRefusal: ((String) -> Unit)? = null,
     ): SellPlan? {
+        var refusal = "BALANCE_UNKNOWN_8502"
         val confirmed = resolveConfirmedSellAmountOrNull(
             ts = ts,
             wallet = wallet,
@@ -137,9 +139,11 @@ object ProcessorAmountPlanner {
             traderTag = traderTag,
             reason = exitReason,
             processor = processor,
+            denied = { detail -> refusal = detail; null },
         ) ?: run {
-            ExecutionRootCauseTrace.authority("SELL", "PROCESSOR_AMOUNT_RECALC_BLOCKED", ts, "processor=$processor exitReason=$exitReason requestedUi=$requestedUiQty reason=BALANCE_UNKNOWN")
-            try { ForensicLogger.lifecycle("PROCESSOR_AMOUNT_RECALC_BLOCKED", "processor=$processor mint=${ts.mint.take(10)} reason=BALANCE_UNKNOWN") } catch (_: Throwable) {}
+            onRefusal?.invoke(refusal)
+            ExecutionRootCauseTrace.authority("SELL", "PROCESSOR_AMOUNT_RECALC_BLOCKED", ts, "processor=$processor exitReason=$exitReason requestedUi=$requestedUiQty reason=$refusal")
+            try { ForensicLogger.lifecycle("PROCESSOR_AMOUNT_RECALC_BLOCKED", "processor=$processor mint=${ts.mint.take(10)} reason=$refusal") } catch (_: Throwable) {}
             return null
         }
         return planSellFromConfirmed(
@@ -218,8 +222,9 @@ object ProcessorAmountPlanner {
         traderTag: String = "MEME",
         reason: String = "UNKNOWN",
         processor: String = "DIRECT",
+        denied: (String) -> Nothing?,
     ): ConfirmedSellAmount? {
-        if (!requestedUiQty.isFinite() || requestedUiQty <= 0.0) return null
+        if (!requestedUiQty.isFinite() || requestedUiQty <= 0.0) return denied("INVALID_REQUESTED_QUANTITY_9162")
         // V5.0.8237 — one balance proof per exit attempt, reused across route retries while fresh (invalidated on any
         // registered / ended sell for the mint). Same read, same downstream checks; not repeated per retry.
         // V5.0.8488 — the warm proven holding (StopLatencyWiring8153: a wallet read of this mint younger than its TTL, spent by
@@ -259,7 +264,7 @@ object ProcessorAmountPlanner {
         }
 
         if (accounts == null || accounts.isEmpty()) {
-            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction)
+            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction, denied)
                 ?: run {
                     LiveTradeLogStore.log(
                         sellTradeKey ?: LiveTradeLogStore.keyFor(ts.mint, ts.position.entryTime),
@@ -273,7 +278,7 @@ object ProcessorAmountPlanner {
 
         val entry = accounts[ts.mint]
         if (entry == null) {
-            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction)
+            return recoverFromSellAmountAuthorityOrNull(ts, wallet, requestedUiQty, reason, processor, fraction, denied)
                 ?: run {
                     LiveTradeLogStore.log(
                         sellTradeKey ?: LiveTradeLogStore.keyFor(ts.mint, ts.position.entryTime),
@@ -288,22 +293,23 @@ object ProcessorAmountPlanner {
         val walletRaw = entry.raw
         val decimals = entry.decimals
         val walletUi = entry.uiDoubleForDisplay()
-        if (walletRaw.signum() <= 0) return null
-        val canonical = canonicalSellPosition8527(ts, reason) ?: return null
-        if (canonical.quantityScale != decimals || canonical.remainingQtyRaw.signum() <= 0) {
+        if (walletRaw.signum() <= 0) return denied("WALLET_BALANCE_ZERO_9162")
+        val canonical = canonicalSellPosition8527(ts, reason) ?: return denied("CANONICAL_POSITION_UNAVAILABLE_9162")
+        if (canonical.remainingQtyRaw.signum() <= 0) return denied("CANONICAL_QUANTITY_ZERO_9162")
+        if (canonical.quantityScale != decimals) {
             try { PipelineHealthCollector.labelInc("SELL_BLOCKED_CANONICAL_DECIMAL_SKEW_6522") } catch (_: Throwable) {}
-            return null
+            return denied("CANONICAL_DECIMAL_MISMATCH_9162")
         }
         val availableRaw = canonical.remainingQtyRaw.min(walletRaw)
         val partial8079 = fraction != null || processor.contains("PARTIAL", ignoreCase = true)
         val requestedRaw = if (partial8079)
-            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction) ?: return null
+            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction) ?: return denied("PARTIAL_QUANTITY_UNSELLABLE_9162")
         else availableRaw
         // Never convert a partial into an unrequested full-wallet drain after
         // an external balance change. Revalidate the trade contract instead.
         if (processor.contains("PARTIAL", ignoreCase = true) && requestedRaw >= availableRaw) {
             try { ForensicLogger.lifecycle("PARTIAL_FULL_WALLET_BLOCKED_8079", "mint=${ts.mint.take(10)} processor=$processor raw=$requestedRaw") } catch (_: Throwable) {}
-            return null
+            return denied("PARTIAL_WOULD_DRAIN_HOLDING_9162")
         }
         val requestedUi = com.lifecyclebot.engine.truth.CanonicalTokenAmount(requestedRaw, decimals).uiDoubleForDisplay()
         return ConfirmedSellAmount(requestedRaw, requestedUi, walletRaw, walletUi, decimals)
@@ -316,21 +322,23 @@ object ProcessorAmountPlanner {
         reason: String,
         processor: String,
         fraction: Double?,
+        denied: (String) -> Nothing?,
     ): ConfirmedSellAmount? {
         val recovered = try { com.lifecyclebot.engine.sell.SellAmountAuthority.resolveForExit(ts.mint, wallet, reason) } catch (_: Throwable) { null }
         val c = recovered as? com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Confirmed ?: return null
         val walletRaw = if (c.rawAmount.signum() < 0) BigInteger.ZERO else c.rawAmount
         val decimals = c.decimals.coerceAtLeast(0)
-        val canonical = canonicalSellPosition8527(ts, reason) ?: return null
-        if (canonical.quantityScale != decimals || canonical.remainingQtyRaw.signum() <= 0) return null
+        val canonical = canonicalSellPosition8527(ts, reason) ?: return denied("CANONICAL_POSITION_UNAVAILABLE_9162")
+        if (canonical.quantityScale != decimals) return denied("CANONICAL_DECIMAL_MISMATCH_9162")
+        if (canonical.remainingQtyRaw.signum() <= 0) return denied("CANONICAL_QUANTITY_ZERO_9162")
         val availableRaw = canonical.remainingQtyRaw.min(walletRaw)
         val partial8079 = fraction != null || processor.contains("PARTIAL", ignoreCase = true)
         val requestedRaw = if (partial8079)
-            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction) ?: return null
+            partialRequestedRaw8079(availableRaw, requestedUiQty, decimals, fraction) ?: return denied("PARTIAL_QUANTITY_UNSELLABLE_9162")
         else availableRaw
         if (requestedRaw.signum() <= 0 || (partial8079 && requestedRaw >= availableRaw)) {
             try { ForensicLogger.lifecycle("PARTIAL_FALLBACK_FULL_WALLET_BLOCKED_8079", "mint=${ts.mint.take(10)} processor=$processor") } catch (_: Throwable) {}
-            return null
+            return denied("PARTIAL_WOULD_DRAIN_HOLDING_9162")
         }
         val requestedUi = com.lifecyclebot.engine.truth.CanonicalTokenAmount(requestedRaw, decimals).uiDoubleForDisplay()
         val walletUi = com.lifecyclebot.engine.truth.CanonicalTokenAmount(walletRaw, decimals).uiDoubleForDisplay()

@@ -104,7 +104,7 @@ class Aate8985LiveDisciplineTest {
         // superseded by V5.0.9138 — MicroCapHolders9138 runs after the discipline door; was: ".let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }.also {"
         assertTrue(adm.contains(".let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryReceipt8500.kt").readText()
-            .contains("LiveDiscipline8985.onLiveBuy8985(mint, receipt.lane, receipt.door, nowMs)"))
+            .contains("LiveDiscipline8985.onLiveBuy8985(mint, receipt.lane, receipt.door, nowMs, positionId, receipt.marketKind9162)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt").readText().contains("LiveDiscipline8985.line8985()"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt").readText().contains("saveGzip8985(app, src, name)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 170. The door answers for its live money (8985)"))

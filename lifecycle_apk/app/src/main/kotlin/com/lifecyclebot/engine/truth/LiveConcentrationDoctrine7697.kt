@@ -276,7 +276,7 @@ object LiveConcentrationDoctrine7697 {
             if (!com.lifecyclebot.engine.TokenMetricStageRouter.memeEntry8506(lane.trim().uppercase(), mint)) return sizeSol
             val t = liveTradeableSol()
             val base = positionSol(t, routableMinNow7706(t))
-            val paying = LiveDiscipline8985.doorPaying8988(mint)
+            val paying = LiveDiscipline8985.doorPaying8988(mint, lane)
             val out = baseFloorFor8988(sizeSol, base, paying, t, ceilingSol)
             if (out > sizeSol + 1e-9) {
                 baseLifted8988.incrementAndGet()

@@ -60,7 +60,7 @@ object PerTokenRank9144 {
      * (6.4-7.0 % runners), over two hours almost never (0-0.2 %). Pure: the age band's score for a coin [ageMin] minutes old.
      */
     fun ageScore9152(ageMin: Double): Double = when {
-        !ageMin.isFinite() || ageMin < 0.0 -> Double.NaN
+        !ageMin.isFinite() || ageMin < 0.3 -> Double.NaN
         ageMin in 0.95..3.3 -> 1.0
         ageMin in 0.3..60.0 -> 0.6
         else -> 0.2
@@ -161,6 +161,7 @@ object PerTokenRank9144 {
         val rows = ArrayDeque<DoubleArray>()
         @Volatile var lead = Scorer9144.BLEND_AGE
         @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL, BLEND_AGE
+        @Volatile var calibrated = false
         var sinceSolve = 0
     }
     private val leagues = ConcurrentHashMap<String, League9144>()
@@ -174,13 +175,6 @@ object PerTokenRank9144 {
      */
     const val STRONG_SIZE_MULT_9153 = 1.5
     const val STRONG_WALLET_SHARE_9153 = 0.30
-    private const val STRONG_TTL_MS_9153 = 120_000L
-    private val strongAt9153 = ConcurrentHashMap<String, Long>()
-
-    /** Was [mint] judged STRONG in [laneRaw] on a LIVE decision within the last two minutes? */
-    fun strongNow9153(mint: String, laneRaw: String, nowMs: Long): Boolean =
-        strongAt9153["${lane(laneRaw)}|$mint"]?.let { nowMs - it in 0L..STRONG_TTL_MS_9153 } == true
-
     /** Pure: the size multiplier for a token that is [strong]. */
     fun sizeMult9153(strong: Boolean): Double = if (strong) STRONG_SIZE_MULT_9153 else 1.0
 
@@ -232,6 +226,7 @@ object PerTokenRank9144 {
 
     private fun solve9144(g: League9144) {
         val both = g.rows.filter { it[0].isFinite() && it[1].isFinite() }
+        g.calibrated = false
         if (both.size < 30) return
         val m = DoubleArray(both.size) { both[it][0] }
         val v = DoubleArray(both.size) { both[it][1] }
@@ -245,6 +240,7 @@ object PerTokenRank9144 {
         if (both.size < MIN_LEAGUE_N_9144) { g.lead = Scorer9144.BLEND_AGE; return }
         val best = (0..3).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
         g.lead = Scorer9144.values()[best]
+        g.calibrated = ic[best] > 0.0
     }
 
     /**
@@ -257,19 +253,22 @@ object PerTokenRank9144 {
         if (l !in MEME_9144) return d
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
         val pred = c.edge8537?.predPct ?: Double.NaN
-        val v3 = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs).v3 } catch (_: Throwable) { Double.NaN }
-        val age9152 = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN }
+        val raw = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs) } catch (_: Throwable) { null }
+        val v3 = raw?.v3 ?: Double.NaN
+        val age9152 = raw?.ageMin ?: Double.NaN
         val rank = rankOf9144(l, pred, v3, age9152)
         record9144(l, c.mint, pred, v3, nowMs)
         if (!c.live) return d
         val v = verdict9144(rank, pred)
+        // Before a lane has its own positive forward rank evidence, cold weak ranks are observations.
+        // The first 18s also have no calibrated age band; do not use that omission to promote a buy.
+        val calibrated = leagues[l]?.calibrated == true
+        if (!calibrated && (v == Verdict9144.WEAK || (v == Verdict9144.STRONG && age9152 >= 0.0 && age9152 < 0.3))) return d
         val line = "$TRACE_9144 verdict=$v rank=${if (rank.isFinite()) "%.2f".format(java.util.Locale.US, rank) else "-"} lead=${lead9144(l)}"
         return when (v) {
             Verdict9144.UNRANKED -> { unranked.incrementAndGet(); d }
             Verdict9144.MIDDLE -> d
             Verdict9144.STRONG -> {
-                strongAt9153["$l|${c.mint}"] = nowMs
-                if (strongAt9153.size > 2_000) strongAt9153.entries.removeIf { nowMs - it.value > STRONG_TTL_MS_9153 }
                 when {
                 d.admitted -> { strongMarked.incrementAndGet(); d.copy(trace = d.trace + line) }
                 d.terminal == CandidateAdmission8136.Terminal8136.REFUSE && aggregate9144(d.reason) -> {
@@ -294,7 +293,8 @@ object PerTokenRank9144 {
             aggregate9144(reason)
 
     // ── persistence (windows and league survive restarts) ──
-    fun load9144(ctx: android.content.Context) {
+    @Synchronized fun load9144(ctx: android.content.Context) {
+        if (prefs9144 != null) return
         val p = try { ctx.applicationContext.getSharedPreferences("aate_per_token_rank_9144", android.content.Context.MODE_PRIVATE) } catch (_: Throwable) { return }
         prefs9144 = p
         try {
@@ -316,6 +316,10 @@ object PerTokenRank9144 {
         } catch (_: Throwable) {}
     }
 
+    internal fun encodeGrade9162(row: DoubleArray): JSONArray = JSONArray().apply {
+        for (value in row) if (value.isFinite()) put(value) else put(JSONObject.NULL)
+    }
+
     private fun persist9144() {
         val p = prefs9144 ?: return
         try {
@@ -323,10 +327,10 @@ object PerTokenRank9144 {
             fun wins(m: ConcurrentHashMap<String, Window9144>) = JSONObject().apply { for ((l, w) in m) put(l, JSONArray(w.values())) }
             o.put("model", wins(modelWin)); o.put("v3", wins(v3Win))
             o.put("league", JSONObject().apply {
-                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(JSONArray().put(r[0]).put(r[1]).put(r[2]).put(r.getOrElse(3) { Double.NaN })) } })
+                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(encodeGrade9162(r)) } })
             })
             p.edit().putString("state", o.toString()).apply()
-        } catch (_: Throwable) {}
+        } catch (_: Exception) { PipelineHealthCollector.labelInc("PER_TOKEN_RANK_CHECKPOINT_FAILED_9162") }
     }
 
     /** DiagnosisBrief8438: the league and what the rules did. */

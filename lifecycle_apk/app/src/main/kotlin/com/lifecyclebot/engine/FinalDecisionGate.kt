@@ -6436,7 +6436,7 @@ object FinalDecisionGate {
         // V5.0.8716 — the ceiling admits the cost-clearing base ticket (LiveConcentrationDoctrine7697.share, 8714): the fixed 18 %
         // wallet share clamped that ticket back to 0.046 SOL on a 0.256 SOL wallet, so 8714's larger base never reached a fill.
         // V5.0.9153 — a LIVE token in its lane's top 20 % (PerTokenRank9144) gets a larger proposal and wallet-share ceiling.
-        val strong9153 = !config.paperMode && try { com.lifecyclebot.engine.truth.PerTokenRank9144.strongNow9153(ts.mint, lane, System.currentTimeMillis()) } catch (_: Throwable) { false }
+        val strong9153 = !config.paperMode && try { com.lifecyclebot.engine.truth.AdmissionEdge8180.proof8198("LIVE", ts.mint, lane, candidateVersion8198)?.strong9162 == true } catch (_: Throwable) { false }
         val walletShare8094 = com.lifecyclebot.engine.truth.LiveSizeTarget8094.ceilingWithBaseTicket8716(
             com.lifecyclebot.engine.truth.LiveSizeTarget8094.walletShareCeiling8094(tier8094, config.maxWalletRiskPerTradePct),
             if (config.paperMode) 0.0 else try { com.lifecyclebot.engine.truth.LiveConcentrationDoctrine7697.share(tradeable8079) } catch (_: Throwable) { 0.0 })
