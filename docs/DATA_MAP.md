@@ -5809,3 +5809,10 @@ admitted 0 (first refusals: top-holder door 17, SHADOW_NOT_PRIMARY_8029 7, EDGE_
 `RunnerModel8861.choose9167` fits both targets — DOUBLED, and BANKED = the row's realised net clipped to [-100, +500] % — on
 the same time-ordered split and keeps the (share, target) whose validation picks banked most (mean - SE). The test fit and the
 live model use the chosen target; the forward record and arming are unchanged. Status: `model=fitted target=<T> buys top N%`.
+
+## §283 — V5.0.9167: the runner learner arms only on a record graded at one latency
+RunnerModel8861's forward record mixes rows graded at every latency the replay has used (its own line: "historical forward
+record remains mixed-latency"; 02:50: +13.4 % +- 3.8 n3200, while its picks replayed at a 5 s buy with the live exits lost
+10.4 %). `note9167` keeps a second forward record holding only rows graded at the current run's latency, restarted when the
+latency changes and kept across restarts (LearningPersistence `runner_forward_9167`); `armed = proves8861(picks9167)`.
+Status: `forward9167{at Ns picks ... of every cross ... arms on this record only}`.

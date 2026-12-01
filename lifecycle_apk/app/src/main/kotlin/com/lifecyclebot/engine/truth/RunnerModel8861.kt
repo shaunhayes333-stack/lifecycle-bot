@@ -346,15 +346,15 @@ object RunnerModel8861 {
         val newestSeen = rows.maxOfOrNull { it.bornMs } ?: 0L
         for (r in fresh) {
             if (!r.mine) fromHive++
-            else if (m0 != null && th0.isFinite() && RunnerResearchContract9050.causalForward(policy9050?.publishedAtMs ?: 0L, newestSeen, HOLD_MS_8861, r.bornMs)) { everyCross.add(r.net); if (m0.predict(r.x) >= th0) picks.add(r.net) }
+            else if (m0 != null && th0.isFinite() && RunnerResearchContract9050.causalForward(policy9050?.publishedAtMs ?: 0L, newestSeen, HOLD_MS_8861, r.bornMs)) { everyCross.add(r.net); val pk9167 = m0.predict(r.x) >= th0; if (pk9167) picks.add(r.net); note9167(delay, r.net, pk9167) }
             else if (m0 != null) lateRows++
             if (r.pastHour) pastHourRows++
             rows.add(r); known.add(r.mint)
         }
         if (rows.size > MAX_ROWS) { rows.sortBy { it.bornMs }; val drop = rows.size - MAX_ROWS; repeat(drop) { known.remove(rows[it].mint) }; rows.subList(0, drop).clear() }
         refit(nowMs)
-        armed = proves8861(picks)
-        if (fresh.isNotEmpty()) save()
+        armed = proves8861(picks9167)   // V5.0.9167 — armed only on the record graded at one latency, the live one
+        if (fresh.isNotEmpty()) { save(); saveRecord9167() }
         status = "ran rows=${rows.size} new=${fresh.size} doubledBeforeStop=${rows.count { it.doubled }} delay=${delay / 1000}s"
     }
 
@@ -513,9 +513,56 @@ object RunnerModel8861 {
             val got = DataInputStream(f.inputStream().buffered()).use { read8861(it) } ?: return
             rows.clear(); rows.addAll(got.first); known.clear(); got.first.forEach { known.add(it.mint) }
             copy(got.second, picks); copy(got.third, everyCross)
+            loadRecord9167()
             pastHourRows = rows.count { it.pastHour }.toLong(); fromHive = rows.count { !it.mine }.toLong()
         } catch (_: Throwable) {}
     }
+
+    // ── V5.0.9167 §THE_ARMING_RECORD_IS_GRADED_AT_ONE_LATENCY — the forward record above holds picks graded at every latency
+    //    the replay has used ("causal9050=embargoed; historical forward record remains mixed-latency"; 2 Dec 02:50: forward
+    //    picks +13.4 % +- 3.8 n3200, while the same picks replayed at a 5 s buy with the live exits lost 10.4 %). Arming now
+    //    reads a second record that holds only rows graded at the latency of the current run ([note9167]); a run at another
+    //    latency starts it again. It is kept across restarts (LearningPersistence) with its latency. ──
+    private val picks9167 = Record(); private val every9167 = Record()
+    @Volatile private var delay9167 = -1L
+    private const val KEY_9167 = "runner_forward_9167"
+
+    /** A forward row graded at [delayMs]: the record restarts when the latency changes. */
+    internal fun note9167(delayMs: Long, net: Double, picked: Boolean) {
+        if (!net.isFinite()) return
+        if (delayMs != delay9167) { copy(Record(), picks9167); copy(Record(), every9167); delay9167 = delayMs }
+        every9167.add(net); if (picked) picks9167.add(net)
+    }
+
+    /** Pure: "delay|n,sum,sq,best,wins,twoX|n,sum,sq,best,wins,twoX". */
+    internal fun enc9167(delayMs: Long, p: Record, a: Record): String {
+        fun e(r: Record) = "${r.n},${r.sum},${r.sq},${r.best},${r.wins},${r.twoX}"
+        return "$delayMs|${e(p)}|${e(a)}"
+    }
+
+    /** Pure: the latency and both records, or null when malformed. */
+    internal fun dec9167(s: String?): Triple<Long, Record, Record>? {
+        return try {
+            val f = s!!.split('|'); require(f.size == 3)
+            Triple(f[0].toLong(), rec9167(f[1]), rec9167(f[2]))
+        } catch (_: Throwable) { null }
+    }
+
+    private fun rec9167(x: String): Record {
+        val v = x.split(','); require(v.size == 6)
+        return Record().also { it.n = v[0].toInt(); it.sum = v[1].toDouble(); it.sq = v[2].toDouble(); it.best = v[3].toDouble(); it.wins = v[4].toInt(); it.twoX = v[5].toInt() }
+    }
+
+    private fun loadRecord9167() {
+        val got = dec9167(try { com.lifecyclebot.engine.LearningPersistence.load(KEY_9167) } catch (_: Throwable) { null }) ?: return
+        delay9167 = got.first; copy(got.second, picks9167); copy(got.third, every9167)
+    }
+
+    private fun saveRecord9167() {
+        try { com.lifecyclebot.engine.LearningPersistence.save(KEY_9167, enc9167(delay9167, picks9167, every9167)) } catch (_: Throwable) {}
+    }
+
+    internal fun forwardLine9167(): String = "forward9167{at ${if (delay9167 >= 0) "${delay9167 / 1000}s" else "-"} picks ${line(picks9167)} of every cross ${line(every9167)} arms on this record only}"
 
     private fun copy(from: Record, to: Record) { to.n = from.n; to.sum = from.sum; to.sq = from.sq; to.best = from.best; to.wins = from.wins; to.twoX = from.twoX }
 
@@ -542,7 +589,7 @@ object RunnerModel8861 {
     fun statusLine8861(): String {
         val (pl, al, rowsN) = synchronized(this) { Triple(line(picks), line(everyCross), rows.size) }
         return "runnerModel8861[$status ${if (armed) "ARMED" else "SHADOW"} model=${if (model != null) "fitted target=$target9167 buys top ${((1.0 - quantile) * 100).toInt()}%" else "waiting ${waitingFor8865(rowsN)}"} " +
-            "newestFifth{$testLine} forward{picks $pl of every cross $al} rowsGradedPastTheHour=$pastHourRows rowsFromOtherInstalls8862=$fromHive " +
+            "newestFifth{$testLine} forward{picks $pl of every cross $al} ${forwardLine9167()} rowsGradedPastTheHour=$pastHourRows rowsFromOtherInstalls8862=$fromHive " +
             "live{crosses=${liveCrosses.get()} shadowPicks=${shadowPicks.get()} armedPicks=${armedPicks.get()} overflow=${liveOverflow.get()} evidenceServed=${served.get()}} " +
             "parity{same=$paritySame differ=$parityDiffer otherCrossPrint=$parityOtherCross} skipped{crossWasSpike=$spikeCross overflow=$overflow lateRows=$lateRows} " +
             "rule=tape features at the \$${FloorWatch8856.FLOOR_CAP_USD_8856.toInt()} cross -> doubled before a ${STOP_PCT_8861.toInt()}% stop; armed on the forward record only " +
@@ -552,6 +599,7 @@ object RunnerModel8861 {
     @Synchronized
     internal fun resetForTest8861() {
         rows.clear(); known.clear(); candidates.clear(); copy(Record(), picks); copy(Record(), everyCross); loaded = true
+        copy(Record(), picks9167); copy(Record(), every9167); delay9167 = -1L
         model = null; livePolicy9050 = null; theta = Double.NaN; quantile = Double.NaN; armed = false; status = "not-run"; testLine = "-"
         bufs.clear(); fires.clear(); liveSeen.clear()
         lateRows = 0; spikeCross = 0; overflow = 0; pastHourRows = 0; paritySame = 0; parityDiffer = 0; parityOtherCross = 0
@@ -564,6 +612,7 @@ object RunnerModel8861 {
     internal fun seedForTest8861(rs: List<Row>, pick: List<Double>, all: List<Double>, nowMs: Long) {
         rows.clear(); rows.addAll(rs); known.clear(); rs.forEach { known.add(it.mint) }
         copy(Record(), picks); copy(Record(), everyCross); pick.forEach(picks::add); all.forEach(everyCross::add)
-        refit(nowMs); armed = proves8861(picks)
+        copy(Record(), picks9167); copy(Record(), every9167); pick.forEach(picks9167::add); all.forEach(every9167::add)
+        refit(nowMs); armed = proves8861(picks9167)
     }
 }

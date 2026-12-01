@@ -45,4 +45,22 @@ class Aate9167RunnerTargetTest {
         assertTrue(src.contains("val mt = fit9167(testTrain, nowMs, target9167)"))
         assertTrue(src.contains("val m = fit9167(rows, nowMs, target9167)"))
     }
+
+    @Test fun armingReadsOnlyTheRecordGradedAtOneLatency() {
+        M.resetForTest8861()
+        repeat(3) { M.note9167(28_000L, 50.0, true) }
+        M.note9167(28_000L, -20.0, false)
+        assertTrue(M.forwardLine9167().contains("at 28s picks n3/+50.0"))
+        M.note9167(15_000L, -10.0, true)   // a run at another latency starts the record again
+        assertTrue(M.forwardLine9167(), M.forwardLine9167().contains("at 15s picks n1/-10.0"))
+        val p = RunnerModel8861.Record().also { it.add(12.5); it.add(-3.0) }
+        val a = RunnerModel8861.Record().also { it.add(1.0) }
+        val back = M.dec9167(M.enc9167(15_000L, p, a))!!
+        assertEquals(15_000L, back.first); assertEquals(2, back.second.n); assertEquals(9.5, back.second.sum, 1e-12); assertEquals(1, back.third.n)
+        assertEquals(null, M.dec9167("garbage"))
+        val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerModel8861.kt").readText()
+        assertTrue(src.contains("armed = proves8861(picks9167)   // V5.0.9167"))
+        assertTrue(src.contains("note9167(delay, r.net, pk9167)"))
+        M.resetForTest8861()
+    }
 }
