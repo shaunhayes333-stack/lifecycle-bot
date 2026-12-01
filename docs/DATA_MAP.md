@@ -5852,3 +5852,14 @@ CI for 9169-9172 failed one test of mine: `theSlidingReplayLocksAWinnerAndStopsA
 entry price on the very mark that confirmed the breach, so the replay filled there (-3.0, the cost). The function is right; the
 path was wrong. On CORE at a +40 % peak the lock is the promoted-runner floor (+16 %, Exits8363 rule 3a), the fade now steps
 down one mark at a time, the breach confirms at +13 % and the replay banks about +10 % where holding to the end banks the cost.
+
+## §289 — V5.0.9174: export every data store (the offline bank)
+Owner, 2 Dec 04:40: compile all the app's data into one bank. The conversation's exports held 22 days (9 Nov - 2 Dec); the
+trade journal, every learner's store and anything older stayed on the phone. Long-press **Copy** on the report screen ->
+"Export everything" -> every data store under files/, databases/ and no_backup/ (`.jsonl .bin .json .txt .db .csv .gz .dat`)
+is written to Downloads/AATE as `aate_bank_9174_<ms>_partN.zip` (parts close after the file that crosses 150 MB; each part is
+a standalone zip; the last holds `manifest_9174.txt`: every file in, every file skipped and why).
+Never exported: shared_prefs/ and the cache (never walked); names reading like settings, credentials, wallets or keys
+(`BankExport9174.refusal9174`); any file holding one of the app's real secrets byte for byte (the config's private keys, API
+keys and tokens, the vault mnemonic and key, the Hyperliquid agent key — `holdsSecret9174`, scanned across read boundaries);
+an unreadable file counts as holding one. Status: `bankExport9174[...]`.

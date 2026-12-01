@@ -166,6 +166,8 @@ class PipelineHealthActivity : AppCompatActivity() {
             findViewById<ImageButton>(R.id.backButton).setOnClickListener { finish() }
 
             findViewById<Button>(R.id.copyButton).setOnClickListener { copyToClipboardAsync() }
+            // V5.0.9174 — long-press Copy: export every data store (the offline bank), on the owner's tap only
+            findViewById<Button>(R.id.copyButton).setOnLongClickListener { offerBankExport9174(); true }
 
             findViewById<Button>(R.id.refreshButton).setOnClickListener { renderSnapshotAsync(forceFull = false, manualRefresh = true) }
             prevSectionButton.setOnClickListener { moveSection(-1) }
@@ -555,6 +557,26 @@ class PipelineHealthActivity : AppCompatActivity() {
     }
 
     // V5.0.6281 — Self-Healing LLM Advisor UI: tap → run → dialog → accept/dismiss.
+    /** V5.0.9174 — confirm, then write every data store to Downloads/AATE (BankExport9174); a toast says where. */
+    private fun offerBankExport9174() {
+        if (isFinishing || isDestroyed) return
+        if (com.lifecyclebot.engine.BankExport9174.isRunning9174()) { android.widget.Toast.makeText(this, "Bank export already running", android.widget.Toast.LENGTH_SHORT).show(); return }
+        val app = applicationContext
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Export everything")
+            .setMessage(com.lifecyclebot.engine.BankExport9174.offer9174())
+            .setPositiveButton("Export") { _, _ ->
+                android.widget.Toast.makeText(app, "Exporting every data store to Downloads/AATE. Trading continues.", android.widget.Toast.LENGTH_LONG).show()
+                com.lifecyclebot.engine.BankExport9174.start9174(app) { line ->
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        try { android.widget.Toast.makeText(app, "Bank export: $line", android.widget.Toast.LENGTH_LONG).show() } catch (_: Throwable) {}
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun onAdvisorButtonTapped() {
         if (com.lifecyclebot.engine.SelfHealingAdvisor.isRunning()) {
             Toast.makeText(this, "Advisor is already running…", Toast.LENGTH_SHORT).show()

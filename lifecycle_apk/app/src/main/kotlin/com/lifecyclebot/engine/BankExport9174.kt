@@ -1,0 +1,194 @@
+package com.lifecyclebot.engine
+
+import android.content.ContentValues
+import android.content.Context
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
+import java.io.FilterOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * V5.0.9174 §EXPORT_THE_WHOLE_BANK — owner, 2 Dec 04:40: "we have literally 11 months of data in this app ... can we not
+ * compile all of that and build a super bank of pockets edge entries trades etc." The exports in the conversation held 22
+ * days (9 Nov - 2 Dec: the edge dataset, research rows, launch hour, runner study); the trade journal, every learner's own
+ * store and anything older stayed on the phone. This writes them all, on the owner's tap, so the bank can hold everything.
+ *
+ * What leaves the phone: the app's own data files (files/, databases/, no_backup/) whose names are data stores
+ * ([DATA_EXT_9174]) — the trade journal, learner rows, models, ledgers, datasets. What never does:
+ *  - shared_prefs/ (never walked: settings and the encrypted key store live there) and the cache (the raw heap dump);
+ *  - any file whose name reads like settings, credentials, a wallet or a key ([NAME_DENY_9174]);
+ *  - any file holding one of the app's real secrets byte for byte (the wallet and treasury private keys, the vault
+ *    mnemonic and key, the Hyperliquid agent key, every API key and token in the config): each candidate is scanned for
+ *    each secret before it is written, and a hit is skipped and named in the manifest without its contents.
+ * The archive is written as zip parts of at most [PART_BYTES_9174] (a part closes after the file that crosses it) to
+ * Downloads/AATE, each standalone, with a manifest of what went in and what was skipped and why.
+ */
+object BankExport9174 {
+    private const val PART_BYTES_9174 = 150L * 1024L * 1024L
+    private const val MIN_SECRET_LEN_9174 = 16
+    private val DATA_EXT_9174 = Regex("(?i).*\\.(jsonl|jsonl\\.gz|bin|json|txt|db|csv|gz|dat)$")
+    private val NAME_DENY_9174 = Regex(
+        "(?i).*(pref|offload|cred|secret|secure|private|keystore|mnemonic|signed_tx|wallet|vault|config|settings|auth|cookie|api|" +
+            "session|voices|heapmap|tts_|\\.mp3|\\.wav|-journal|-wal|-shm|\\.tmp|\\.lock).*")
+
+    @Volatile private var running = false
+    @Volatile private var last9174 = "none taken"
+
+    fun isRunning9174(): Boolean = running
+
+    /** Pure: why a file named [name] is not a data store to export, or null when it is one. */
+    internal fun refusal9174(name: String): String? = when {
+        NAME_DENY_9174.matches(name) -> "NAME_SENSITIVE"
+        !DATA_EXT_9174.matches(name) -> "NOT_A_DATA_STORE"
+        else -> null
+    }
+
+    /** Pure: does [input] contain any of [secrets] byte for byte? Reads in chunks with an overlap of the longest secret. */
+    internal fun holdsSecret9174(input: InputStream, secrets: List<ByteArray>): Boolean {
+        val keys = secrets.filter { it.size >= MIN_SECRET_LEN_9174 }
+        if (keys.isEmpty()) return false
+        val keep = keys.maxOf { it.size } - 1
+        val buf = ByteArray(1 shl 20)
+        var carry = ByteArray(0)
+        while (true) {
+            val n = input.read(buf)
+            if (n <= 0) return false
+            val window = carry + buf.copyOf(n)
+            if (keys.any { indexOf9174(window, it) >= 0 }) return true
+            carry = if (window.size > keep) window.copyOfRange(window.size - keep, window.size) else window
+        }
+    }
+
+    /** Pure: the first index of [needle] in [hay], or -1. */
+    internal fun indexOf9174(hay: ByteArray, needle: ByteArray): Int {
+        if (needle.isEmpty() || hay.size < needle.size) return -1
+        val first = needle[0]
+        var i = 0
+        val last = hay.size - needle.size
+        while (i <= last) {
+            if (hay[i] == first) {
+                var k = 1
+                while (k < needle.size && hay[i + k] == needle[k]) k++
+                if (k == needle.size) return i
+            }
+            i++
+        }
+        return -1
+    }
+
+    /** The app's real secrets, as UTF-8 bytes: every config string field named like a key / token / secret, the vault, HL. */
+    private fun secrets9174(app: Context): List<ByteArray> {
+        val out = ArrayList<String>()
+        try {
+            val cfg = com.lifecyclebot.data.ConfigStore.load(app)
+            for (f in cfg.javaClass.declaredFields) {
+                if (f.type != String::class.java) continue
+                val n = f.name
+                if (n == "activeToken" || !Regex("(?i).*(key|secret|token|password|mnemonic|seed|b58).*").matches(n)) continue
+                try { f.isAccessible = true; (f.get(cfg) as? String)?.let { out.add(it) } } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
+        try { MultiChainWalletVault6546.load(app)?.let { out.add(it.mnemonic); out.add(it.solanaPrivateKeyB58) } } catch (_: Throwable) {}
+        try { com.lifecyclebot.hyperliquid.HlSettings.read(app)?.let { out.add(it.agentKey) } } catch (_: Throwable) {}
+        return out.map { it.trim() }.filter { it.length >= MIN_SECRET_LEN_9174 }.distinct().map { it.toByteArray(Charsets.UTF_8) }
+    }
+
+    private fun roots9174(app: Context): List<Pair<String, File>> = listOfNotNull(
+        "files" to app.filesDir,
+        try { app.getDatabasePath("x").parentFile?.let { "databases" to it } } catch (_: Throwable) { null },
+        try { "no_backup" to app.noBackupFilesDir } catch (_: Throwable) { null },
+    )
+
+    private class Counting(out: OutputStream) : FilterOutputStream(out) {
+        var bytes = 0L
+        override fun write(b: Int) { out.write(b); bytes++ }
+        override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); bytes += len }
+    }
+
+    private class Part(val name: String, val counting: Counting, val zip: ZipOutputStream)
+
+    private fun openPart9174(app: Context, stamp: Long, index: Int): Part {
+        val name = "aate_bank_9174_${stamp}_part${index}.zip"
+        val raw: OutputStream = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AATE")
+            }
+            val uri = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no Downloads entry")
+            app.contentResolver.openOutputStream(uri) ?: error("no stream")
+        } else {
+            val dir = File(app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "AATE").apply { mkdirs() }
+            File(dir, name).outputStream()
+        }
+        val counting = Counting(raw.buffered(1 shl 16))
+        return Part(name, counting, ZipOutputStream(counting))
+    }
+
+    /** Owner's tap: write every data store to Downloads/AATE; [done] gets a one-line result. Runs on its own thread. */
+    fun start9174(app: Context, done: (String) -> Unit) {
+        if (running) { done("already running"); return }
+        running = true
+        Thread({
+            val line = try { export9174(app) } catch (t: Throwable) { "FAILED: ${t.javaClass.simpleName}" } finally { running = false }
+            last9174 = line
+            try { PipelineHealthCollector.labelInc(if (line.startsWith("FAILED")) "BANK_EXPORT_FAIL_9174" else "BANK_EXPORT_OK_9174") } catch (_: Throwable) {}
+            try { done(line) } catch (_: Throwable) {}
+        }, "AATE-BankExport-9174").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+    }
+
+    private fun export9174(app: Context): String {
+        val secrets = secrets9174(app)
+        val stamp = System.currentTimeMillis()
+        val manifest = StringBuilder("AATE bank export 9174 at $stamp; secrets checked=${secrets.size}\n")
+        val parts = ArrayList<String>()
+        var part = openPart9174(app, stamp, 1).also { parts.add(it.name) }
+        var files = 0; var bytes = 0L; var skipped = 0
+        for ((label, root) in roots9174(app)) {
+            val all = root.walkTopDown().onEnter { it.name != "shared_prefs" && it.name != "cache" }.filter { it.isFile }.toList()
+            for (f in all) {
+                val rel = "$label/" + f.relativeTo(root).path
+                val why = refusal9174(f.name) ?: (if (try { f.inputStream().use { holdsSecret9174(it, secrets) } } catch (_: Throwable) { true }) "HOLDS_A_SECRET_OR_UNREADABLE" else null)
+                if (why != null) { skipped++; manifest.append("SKIP ").append(rel).append(' ').append(why).append('\n'); continue }
+                if (part.counting.bytes >= PART_BYTES_9174) { closePart9174(part, null); part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) } }
+                val ok = try {
+                    part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
+                    f.inputStream().use { it.copyTo(part.zip, 1 shl 16) }
+                    part.zip.closeEntry(); true
+                } catch (_: Throwable) { false }
+                if (ok) { files++; bytes += f.length(); manifest.append("FILE ").append(rel).append(' ').append(f.length()).append('\n') }
+                else { skipped++; manifest.append("SKIP ").append(rel).append(" COPY_FAILED\n") }
+            }
+        }
+        manifest.append("parts=").append(parts.joinToString(",")).append(" files=").append(files).append(" bytes=").append(bytes).append(" skipped=").append(skipped).append('\n')
+        closePart9174(part, manifest.toString())
+        return "saved $files files (${bytes shr 20} MB raw) in ${parts.size} part(s) to Downloads/AATE: ${parts.joinToString(", ")}; skipped $skipped (manifest inside)"
+    }
+
+    private fun closePart9174(part: Part, manifest: String?) {
+        try {
+            if (manifest != null) {
+                part.zip.putNextEntry(ZipEntry("manifest_9174.txt"))
+                part.zip.write(manifest.toByteArray(Charsets.UTF_8))
+                part.zip.closeEntry()
+            }
+            part.zip.finish()
+            part.zip.flush()
+        } finally { try { part.zip.close() } catch (_: Throwable) {} }
+    }
+
+    /** Pure (V5.0.9174): what the export offer says. */
+    internal fun offer9174(): String =
+        "Saves every data store the bot keeps (the trade journal, every learner's rows and models, the datasets and ledgers) " +
+            "to Downloads/AATE as zip parts of at most ${PART_BYTES_9174 shr 20} MB, for the offline bank.\n\n" +
+            "Settings, keys and anything named like a wallet or credential are never included, and every file is checked " +
+            "against the app's real keys and API keys before it is written: a file holding one is skipped and listed in the " +
+            "manifest. Trading continues while it runs."
+
+    fun statusLine9174(): String = "bankExport9174[${if (running) "running" else last9174}] rule=on the owner's tap only (long-press Copy on the report screen)"
+}

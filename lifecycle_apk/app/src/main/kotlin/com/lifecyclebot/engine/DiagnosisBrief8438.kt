@@ -298,6 +298,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.LpStateRecord8725.statusLine9163() } catch (_: Throwable) { "lpBind9163{read failed}" }).append('\n')  // V5.0.9163
             sb.append("               ").append(try { PreBuyRead9163.statusLine9163() } catch (_: Throwable) { "preBuyRead9163{read failed}" }).append('\n')  // V5.0.9163
             sb.append("               ").append(try { PreTradeHardGate.statusLine9170() } catch (_: Throwable) { "youngPumpRead9170{read failed}" }).append('\n')  // V5.0.9170
+            sb.append("               ").append(try { BankExport9174.statusLine9174() } catch (_: Throwable) { "bankExport9174[read failed]" }).append('\n')  // V5.0.9174
             sb.append("               ").append(try { com.lifecyclebot.perps.CryptoTwin8883.strategyLine8910() } catch (_: Throwable) { "twinStrategies8910[read failed]" }).append('\n')  // V5.0.8910
             sb.append("               ").append(try { com.lifecyclebot.perps.CryptoTwin8883.holdLine8924() } catch (_: Throwable) { "holdCap8924[read failed]" }).append('\n')  // V5.0.8924
             sb.append("               ").append(try { ScannerSourceCircuitBreaker6363.line8924() } catch (_: Throwable) { "sourceTimeouts8924[read failed]" }).append('\n')  // V5.0.8924
