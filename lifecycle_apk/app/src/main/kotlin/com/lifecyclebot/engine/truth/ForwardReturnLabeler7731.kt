@@ -96,7 +96,9 @@ object ForwardReturnLabeler7731 {
     private const val PERSIST_EVERY_BOOKINGS_7731 = 25
     private const val PREFS_7731 = "forward_return_labeler_7731"
     /** Routable-minimum ticket, the size every cell is costed at. */
-    internal const val COST_SIZE_USD_7731 = 5.0
+    // V5.0.9156 — the live ticket: every live buy fills at the route minimum (~0.044 SOL, ~$3.2 on 1 Dec; the routable minimum is
+    //    the larger of $3 and the fee floor), so labels cost at $3, not $5 (the fixed legs are a larger share at the real size).
+    internal const val COST_SIZE_USD_7731 = 3.0
     /** A gross move at the read (spike tiers credited) above this is a runner. */
     private const val RUNNER_PCT_7731 = 50.0
     /** V5.0.7735 — oldest decision-time price a label may start from. */
@@ -2547,6 +2549,30 @@ object ForwardReturnLabeler7731 {
     }
 
     private val vanishedDead7944 = AtomicLong(0)
+
+    /**
+     * V5.0.9156 §A_COLLAPSE_THEN_SILENCE_STILL_STOPPED_THE_LANE — deep dive (labels): a coin last seen at -60 % or worse that
+     * then went silent ends "unavailable" (no -100 % is ever invented) and so never taught the edge model anything: the
+     * collapses that cost live money most were the ones the models never saw. The lane does not need the silence priced: its
+     * stop fired on the OBSERVED path at the first recorded mark past it (HonestExit8366, [edgeStopFill9139]). That target —
+     * the honest stop fill less the round trip — is learned by the edge model and the scorer league (PerTokenRank9144). The
+     * general label stays unavailable, as before.
+     */
+    private fun learnVanishedStop9156(o: Obs) {
+        val snap = o.edge8537 ?: return
+        if (!entryFill8521(o) || !o.costPct.isFinite()) return
+        if (!(o.labelRecipe9043?.meme ?: MemePaperTrader8544.memeLane8544(o.lane))) return
+        val stop = o.labelRecipe9043?.edgeStopPct
+            ?: (try { FieldManual7715.stopPctQuiet8830(o.lane, o.costPct) } catch (_: Throwable) { 10.0 }).coerceIn(3.0, 40.0)
+        if (!(o.minPct7962.isFinite() && o.minPct7962 <= -stop)) return
+        val y = ForwardLabelRecipe9043.stoppedAt9139(stop, edgeStopFill9139(o, stop)) - o.costPct
+        if (!y.isFinite()) return
+        o.edge8537 = null
+        try { PerTokenRank9144.grade9144(snap.raw.lane, snap.pred, snap.raw.v3, y, snap.raw.ageMin) } catch (_: Throwable) {}
+        try { EdgeModel8537.learn(snap, y, false) } catch (_: Throwable) {}
+        vanishedStopLearned9156.incrementAndGet()
+    }
+    private val vanishedStopLearned9156 = AtomicLong(0)
     private val vanishedLastMark7944 = AtomicLong(0)
 
     /** A price for [mint] from the loop's token states, else the canonical mark registry when fresh. */
@@ -2717,7 +2743,7 @@ object ForwardReturnLabeler7731 {
     }
 
     /** Brief: how many meme labels the edge model learned under the lane's exits, and how many of them the exits changed. */
-    fun edgeTargetLine8915(): String = "edgeTarget8915[memeLabels=${edgeTargetsTotal8915.get()} changedByExits=${edgeTargetsExit8915.get()} gapStops9139=${edgeGapStops9139.get()} " +
+    fun edgeTargetLine8915(): String = "edgeTarget8915[memeLabels=${edgeTargetsTotal8915.get()} changedByExits=${edgeTargetsExit8915.get()} gapStops9139=${edgeGapStops9139.get()} vanishedStopLearned9156=${vanishedStopLearned9156.get()} " +
         "unwitnessed10xKept=${unwitnessedKept8915.get()} rule=the edge model learns a meme label under the lane's own exits (stop first, then the doctrine line from +10 %); other books keep the held net; an unwitnessed 10x mark is skipped, its observation kept]"
 
     // ── V5.0.8475 — the mints with a forward label pending (for the Helius program tape's care filter) and the tape mark ──
@@ -3642,6 +3668,7 @@ object ForwardReturnLabeler7731 {
             val lastGross=if (lastAt > 0L && o.lastPx > 0.0 && o.entryPrice > 0.0) (o.lastPx/o.entryPrice-1.0)*100.0 else Double.NaN
             if (classifyVanished7944(lastGross, if (lastAt > 0L) lastAt-o.atMs else 0L, horizonMs) == Vanished7944.DEAD) {
                 vanishedDead7944.incrementAndGet()
+                learnVanishedStop9156(o)   // V5.0.9156 — the lane's stop fired on the observed path: the edge model learns it
                 try { PipelineHealthCollector.labelInc("FORWARD_LABEL_VANISHED_DEAD_7944") } catch (_: Throwable) {}
                 unavailable8395(key, o, "OBSERVATION_DEADLINE_AFTER_OBSERVED_COLLAPSE_8521", nowMs,
                     DowntimeRecovery8430.downtime8430(deadline, bootMs8430))
