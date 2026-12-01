@@ -52,7 +52,9 @@ class Aate8871FrozenPriceIdentityTest {
         assertTrue(cortex.contains("readCompletedMs8522 - priceAt8871"))
         assertFalse(cortex.contains("maxOf(ts.lastPriceUpdate, registryAt)"))
         val admission = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(admission.contains("val observedAt = com.lifecyclebot.engine.ObservedPriceIdentity8871.observedAt("))
+        // superseded by V5.0.9159: the admission reads the live price, so it dates it with observedAtLiveRead9159 (same identity
+        // rule; an observation seen up to 60 s after the cycle clock keeps its time). The Cortex frozen reads keep observedAt.
+        assertTrue(admission.contains("val observedAt = com.lifecyclebot.engine.ObservedPriceIdentity8871.observedAtLiveRead9159("))
         assertFalse(admission.contains("maxOf(localAt, canonicalPrice?.timestampMs"))
     }
 }

@@ -5739,3 +5739,16 @@ Correction to the 03:0x exit read: the meme lanes' live ladder is the doctrine's
 +400 %, ... + the doctrine line from +25 %), not SpikeCapture7943's 60 % at +40 %; that one applies to non-doctrine lanes.
 Entry zones are already read live (ManagedBands8719 via LaneAgeLiquidityTruth8140 / LaneHunter7297; PayingCell8723 and
 LanePocket8934 via CandidateAdmission8136 / LaneAuthority8577); this session they opened nothing.
+
+## §277 — V5.0.9159: a price read after the cycle's clock is fresh, not unknown
+Owner, 1 Dec 21:17: "its meant to chain ping on stale price to validate". 1 Dec 20:57 (5.0.9157): the ping runs —
+chainPrice8963 wrote 20,675 chain prices and woke 3,655 stale coins — yet admission still deferred DATA_INCOMPLETE_DEFER
+wait{PRICE_STALE=196}, evidenceWait8948 expired{PRICE_STALE=56}, pocket9125 DEFER_DATA 5 of 21. decisionPriceAge8549: every
+olderOrUnknown decision was UNKNOWN (MOONSHOT 262/262, EXPRESS 249/249, SHITCOIN 147/147, CORE 125/125) and
+seenAfterClock9019 = 0 of 10,413. Cause: candidateFor8136 reads ts.lastPrice now but dated it with
+ObservedPriceIdentity8871.observedAt (the Cortex frozen-snapshot rule), which drops any observation stamped after the cycle's
+clock (read up to ~7 s earlier) to 0 = unknown = stale; the chain answer that had just landed was the one refused.
+`ObservedPriceIdentity8871.observedAtLiveRead9159` keeps the identity rule (same asset, same value) and keeps an
+observation's time up to PriceAge8549.AHEAD_MAX_MS_9019 after the clock, so ageCounted9019 dates it 0 s and counts it.
+admissionPrice9067's 5 s chain-price check uses PriceAge8549.ageMs9019 the same way. The Cortex frozen reads are unchanged.
+Measure on the next report: seenAfterClock9019 > 0, unknown8870 down, wait{PRICE_STALE} down.

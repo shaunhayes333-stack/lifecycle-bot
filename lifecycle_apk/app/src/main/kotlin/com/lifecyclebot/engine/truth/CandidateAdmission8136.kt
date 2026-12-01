@@ -2301,7 +2301,8 @@ object CandidateAdmission8136 {
             ts.mint, CanonicalMarkPurpose6570.EXECUTABLE_ENTRY_QUOTE, nowMs)
         val inputPrice9067 = ts.lastPrice
         val inputTime9067 = ts.lastPriceUpdate
-        val observedAt = com.lifecyclebot.engine.ObservedPriceIdentity8871.observedAt(
+        // V5.0.9159 — the price read now is dated by its own time even when it was seen after this cycle's clock (0 s old).
+        val observedAt = com.lifecyclebot.engine.ObservedPriceIdentity8871.observedAtLiveRead9159(
             com.lifecyclebot.engine.ObservedPriceIdentity8871.Observation(ts.mint, inputPrice9067, inputTime9067),
             nowMs,
             canonicalPrice?.takeIf { it.priceUnits7424 == "USD_PER_TOKEN" }?.let {
@@ -2353,7 +2354,7 @@ object CandidateAdmission8136 {
             priceAgeMs = priceAge,
             admissionPrice9067 = TokenFacts.priceFact(ts)?.takeIf {
                 live8290 && it.rank == TokenFacts.Rank.CHAIN && it.value == inputPrice9067 &&
-                    it.observedAtMs == inputTime9067 && inputTime9067 > 0L && nowMs - inputTime9067 in 0L..5_000L
+                    it.observedAtMs == inputTime9067 && inputTime9067 > 0L && PriceAge8549.ageMs9019(inputTime9067, nowMs) in 0L..5_000L   // V5.0.9159 — a chain read landed after the clock is 0 s old
             },
             // V5.0.8283 — the lifecycle split (dataIncomplete8136's binding inputs; the too-young history recorded apart).
             missingInputs = resolvedMissingInputs(
