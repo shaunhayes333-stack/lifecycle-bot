@@ -13,7 +13,8 @@ class Aate9179AuditCleanupTest {
         assertFalse("never read", src("engine/truth/CandidateAdmission8136.kt").contains("fun stdErr8136("))
         assertFalse("never read", src("engine/PreTradeHardGate.kt").contains("TOP10_HOLDER_FATAL_PCT"))
         val funnel = src("engine/truth/PocketFunnel9125.kt")
-        assertFalse(funnel.contains("internal fun inPocket9125(") || funnel.contains("V3_MIN_9125 =") || funnel.contains("PRED_MIN_9125 ="))
+        // the declarations are gone (the 9177 doc still names them as removed)
+        assertFalse(funnel.contains("internal fun inPocket9125(") || funnel.contains("const val V3_MIN_9125") || funnel.contains("const val PRED_MIN_9125"))
     }
 
     @Test fun theOwnDoorRuleIsCounted() {

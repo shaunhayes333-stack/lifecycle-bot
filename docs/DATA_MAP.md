@@ -5959,3 +5959,5 @@ Dead members found while tracing the buy path are removed: `CandidateAdmission81
 CI on 5.0.9177: `Aate8468LaneDesignTest.aRunnerLanePastItsLaunchWindowRefusesATighterChase` pinned
 `if (!spike8065 && !runner8468) return null`; 9177 counts the 5-minute spike arms before that return
 (`chase5mSpikeRecorded9177`). The pin is superseded to the new block; behaviour of the near-the-high arms is unchanged.
+5.0.9181: CI on 9180 — `Aate9179AuditCleanupTest.deadMembersRemoved` matched the 9177 doc line that names the removed
+constants; it now checks the declarations (`const val V3_MIN_9125`, `const val PRED_MIN_9125`, `internal fun inPocket9125(`).
