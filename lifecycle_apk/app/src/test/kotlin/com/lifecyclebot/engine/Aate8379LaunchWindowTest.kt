@@ -38,7 +38,11 @@ class Aate8379LaunchWindowTest {
                 "EMERGENCY_LIQUIDATE", "OPPORTUNITY_ROTATION_8098_x", "LIFECYCLE_FLOOR_8065")) {
             assertNotNull(r, w.releaseCause8379(r, -20.0, false))
         }
-        assertEquals("PROFIT_PROTECTION", w.releaseCause8379("TRAIL_STOP", -2.0, false))
+        // superseded by V5.0.9150 — a trail under water is a loss exit and is held; was: assertEquals("PROFIT_PROTECTION", ...)
+        assertNull(w.releaseCause8379("TRAIL_STOP", -2.0, false))
+        assertNull(w.releaseCause8379("FALLBACK_SHITCOIN_TRAILING_STOP", -11.0, false))
+        assertEquals("FLOOR", w.releaseCause8379("FALLBACK_SHITCOIN_TRAILING_STOP", -36.0, false))
+        assertEquals("PROFIT_SIDE", w.releaseCause8379("TRAIL_STOP", 2.0, false))
     }
 
     @Test fun lanesAreTheLaunchLanes() {

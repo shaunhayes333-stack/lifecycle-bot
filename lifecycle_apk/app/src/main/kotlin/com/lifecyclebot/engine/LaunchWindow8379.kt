@@ -115,7 +115,10 @@ object LaunchWindow8379 {
         return when (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.of(r)) {
             com.lifecyclebot.engine.sell.ProtectiveExitClass7807.Priority.STRUCTURAL_EMERGENCY -> "STRUCTURAL"
             com.lifecyclebot.engine.sell.ProtectiveExitClass7807.Priority.CAPITAL_PRESERVATION -> if (priceCatastrophe8379(r)) null else "CAPITAL_PRESERVATION"
-            com.lifecyclebot.engine.sell.ProtectiveExitClass7807.Priority.PROFIT_PROTECTION -> "PROFIT_PROTECTION"
+            // V5.0.9150 — under water a "profit" exit protects no profit: ShitCoinTraderAI's TRAILING_STOP starts at
+            //    entry x (1 - |SL|), so the name released a LOSS exit inside the window that holds every other one to the floor
+            //    (deep dive, exits). grossPct < 0 here (PROFIT_SIDE returned above): held like any loss exit.
+            com.lifecyclebot.engine.sell.ProtectiveExitClass7807.Priority.PROFIT_PROTECTION -> null
             else -> null
         }
     }
