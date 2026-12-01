@@ -101,7 +101,8 @@ class Aate8985LiveDisciplineTest {
 
     @Test fun wired() {
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(adm.contains(".let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }.also {"))
+        // superseded by V5.0.9138 — MicroCapHolders9138 runs after the discipline door; was: ".let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }.also {"
+        assertTrue(adm.contains(".let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryReceipt8500.kt").readText()
             .contains("LiveDiscipline8985.onLiveBuy8985(mint, receipt.lane, receipt.door, nowMs)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt").readText().contains("LiveDiscipline8985.line8985()"))

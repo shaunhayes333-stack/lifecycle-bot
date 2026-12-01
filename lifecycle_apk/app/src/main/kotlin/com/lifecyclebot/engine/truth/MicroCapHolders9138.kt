@@ -1,0 +1,81 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.PipelineHealthCollector
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9138 §MICRO_CAPS_BOUGHT_ONLY_WHEN_THEIR_HOLDERS_ARE_SPREAD — owner, 1 Dec: "we need to keep them but be smarter about
+ * what we buy into" (the sub-$20k coins). Live CSV 1 Dec: 8 meme buys under $20k market cap, 0 wins, -0.1125 SOL of the
+ * day's -0.182 (CZK6hER6 -70.7 %, Gj226gvq -87.7 %, both with their top-10 wallets at 37 %).
+ *
+ * Measured on the edge dataset (29 Nov 02:45 - 1 Dec 07:30 UTC; first fillable 15-minute decision per coin, meme lanes,
+ * market cap under $20k, 3,794 coins), with the decision's own observation (EdgeModel8537.rawFor8610):
+ *   top-10 wallet share under 19 % and liquidity at least $1,000: 279 coins, 3.9 % rugs, 16.1 % runners (>= +50 %), mean +33 %;
+ *   every other micro-cap: 3,515 coins, 7.8 % rugs, 2.8 % runners, mean +1.3 %; unknown holders: 9.4 % rugs, mean -5.3 %.
+ * The split held in each third of the window (runners 14.1 / 17.9 / 16.7 % in, 3.0 / 2.4 / 3.0 % out). Above $20k it does
+ * not separate (and above $100k a spread top-10 read slightly worse), so the rule binds only under [MAX_MCAP_USD_9138].
+ *
+ * The top-10 share is OnChainHolderConcentration7379 / rugcheck top10Pct: curve, pool and burn accounts are not holders.
+ * A LIVE admitted meme candidate under the cap is refused on concentrated holders or thin liquidity, and waits (DEFER_DATA)
+ * while its holders are unread. Paper and every coin at or above the cap are untouched.
+ */
+object MicroCapHolders9138 {
+    const val MAX_MCAP_USD_9138 = 20_000.0
+    const val MAX_TOP10_PCT_9138 = 19.0
+    const val MIN_LIQ_USD_9138 = 1_000.0
+    const val REFUSE_REASON_9138 = "MICRO_CAP_HOLDERS_9138"
+    const val WAIT_REASON_9138 = "MICRO_CAP_HOLDERS_UNREAD_9138"
+
+    /** The lanes the measurement covered. */
+    private val MEME_LANES_9138 = setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "CORE", "MANIPULATED", "PROJECT_SNIPER")
+
+    enum class Verdict9138 { NOT_MICRO, PASS, CONCENTRATED, THIN, UNREAD }
+
+    private val passed = AtomicLong(0L)
+    private val refused = AtomicLong(0L)
+    private val waited = AtomicLong(0L)
+
+    /** Pure: a coin at [mcapUsd] with [liqUsd] liquidity and [top10Pct] of its supply in its top-10 wallets (NaN = unread). */
+    fun verdict9138(mcapUsd: Double, liqUsd: Double, top10Pct: Double): Verdict9138 = when {
+        !(mcapUsd.isFinite() && mcapUsd > 0.0 && mcapUsd < MAX_MCAP_USD_9138) -> Verdict9138.NOT_MICRO
+        !(top10Pct.isFinite() && top10Pct >= 0.0) -> Verdict9138.UNREAD
+        top10Pct >= MAX_TOP10_PCT_9138 -> Verdict9138.CONCENTRATED
+        !(liqUsd.isFinite() && liqUsd >= MIN_LIQ_USD_9138) -> Verdict9138.THIN
+        else -> Verdict9138.PASS
+    }
+
+    /** Pure: does the rule bind [lane]? */
+    fun binds9138(lane: String): Boolean = lane.trim().uppercase() in MEME_LANES_9138
+
+    /** CandidateAdmission8136.assess8136, after LiveDiscipline8985: the LIVE admitted meme candidate under $20k answers for its holders. */
+    fun gate9138(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                 nowMs: Long): CandidateAdmission8136.Decision8136 {
+        if (!c.live || !d.admitted || !binds9138(c.lane)) return d
+        if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
+        val raw = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs) } catch (_: Throwable) { null }
+        val v = verdict9138(raw?.mcap ?: Double.NaN, raw?.liq ?: Double.NaN, raw?.top ?: Double.NaN)
+        val line = "microCapHolders9138 verdict=$v mcap=${fmt(raw?.mcap)} liq=${fmt(raw?.liq)} top10=${fmt(raw?.top)}%"
+        return when (v) {
+            Verdict9138.NOT_MICRO -> d
+            Verdict9138.PASS -> { passed.incrementAndGet(); d.copy(trace = d.trace + line) }
+            Verdict9138.UNREAD -> {
+                waited.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("${WAIT_REASON_9138}_${c.lane}") } catch (_: Throwable) {}
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = WAIT_REASON_9138, specific = false, trace = d.trace + line)
+            }
+            else -> {
+                refused.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("${REFUSE_REASON_9138}_${v}_${c.lane}") } catch (_: Throwable) {}
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_REASON_9138, specific = true, trace = d.trace + line)
+            }
+        }
+    }
+
+    private fun fmt(x: Double?): String = if (x != null && x.isFinite()) "%.0f".format(java.util.Locale.US, x) else "-"
+
+    /** DiagnosisBrief8438: what the rule did this run. */
+    fun line9138(): String =
+        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} " +
+            "rule=LIVE meme buy under \$${MAX_MCAP_USD_9138.toInt()} mcap needs top-10 wallets < ${MAX_TOP10_PCT_9138.toInt()}% and liquidity >= \$${MIN_LIQ_USD_9138.toInt()}]"
+}
