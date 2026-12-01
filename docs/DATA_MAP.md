@@ -5892,3 +5892,36 @@ coin had a READY 15 min+ earlier (EdgeModel8537.learn; seeded from the device's 
 checkpoint, policy `;ledgers=9161,9176`). A LIVE candidate the native specialist made READY 15 min+ after the coin's first
 live READY, in a lane whose repeat record is proven losing (n >= 30, mean + 2SE < 0), is refused `REPEAT_READY_LOSING_9176`
 — a verified-record door (binds only on its own record). A first READY is never refused here. Status: `repeatReady9176{...}`.
+
+## §292 — V5.0.9177: the measured READY pocket carries its measured authority
+Owner, 2 Dec 05:24: "read thru the last few logs to determine what was killing buys vs the dataset we have created vs the
+actual code … a scoring system that is defensive but has been created of the mis read and mistrained data". The 9162 run
+(28 min): FDG allowed 11 of 3,691; evidence coins 965 -> admitted 48 -> bought 2. Each door that stopped the pocket's coins
+was graded against the bank (9 Nov - 2 Dec, the native specialist's READY decisions, first per coin, the hour after, 35 %
+trail exit, 6.4 % round trip, both halves):
+- The pocket itself was misread. 9125 / 9161 used 15-minute labels: liq >= $8.7k, V3 >= 35, forecast >= +2.1 (n944 +35.1 %).
+  On the hour the edge is venue and age: off pump.fun, liq >= $8.7k, forecast >= 0, launch age <= 10 min n1,196 +41.0 % +- 2.6
+  (halves +45.0 / +37.9; forecast 0-16 n295 +27.1, >= 16 n901 +45.6; ~720 a week). V3 < 35 at forecast >= 16 off pump.fun
+  was left out (n208 +65.2 %); pump.fun coins were let in (forecast >= 16, liq >= $8.7k n50 +4.9 % +- 12.2); past 10 min the
+  same coins lose (forecast 0-16 n128 -3.8 %). `PocketFunnel9125.inPocket9177` is the one definition; `inPocket9125`,
+  `V3_MIN_9125`, `PRED_MIN_9125` are removed. `ReadyPocket9161` learns and seeds on it (row key `age`), checkpoint policy
+  `;ledgers=9177,9176` so the old records are rebuilt once.
+- LIVE_DOOR_PROVEN_LOSING_8985 (675 refusals): a carried coin was judged on the lane's COARSE door until its own door had 6
+  closes; the coarse closes were other coins (9128b live buys forecast -15..+4 at $1.4-3.9k liquidity, 1 win of 11). A coin
+  carrying the pocket is judged on its own door only (`LiveDiscipline8985.ownDoorOnly9177`).
+- EXECUTION_ECONOMICS_8136 (720) and PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (WEIRDCORE: clean sim at +7.7 s, aborted, bought
+  124 s later): the gross was StrategyMove8153's hand-built move; the record's lower bound was read only when that move was
+  missing. Its "spent move" premise is backwards on READY coins (run from the low 100-300 % n717 +8.4 %; under 50 % -6.3 to
+  -8.6 %). The pocket's after-cost lower bound (past the live shortfall) answers a weaker move
+  (`CandidateAdmission8136.pocketGross9177`); the admission proof carries it to the sizer and the broadcast seal.
+- TOP_HOLDER_CONCENTRATION (top-10 arm), MICRO_CAP_HOLDERS_9138 (concentrated and unread), the top-10 risk text: inside the
+  pocket the refused coins earned MORE — top-10 n54 +61.3 % vs +35.3 %, micro-cap concentrated n59 +67.8 vs +34.9, holders
+  unread n103 +60.1 vs +34.4 (both halves each). A carried coin is recorded, not refused, on them
+  (`ReadyPocket9161.answerHolder9177` at admission, `answersTop10_9177` at the buy door, `fatalNeedle9177` for the restated
+  text with a fresh numeric reading, `MicroCapHolders9138.pocketAnswers9177`). One wallet at 5 %+ still refuses; hard
+  safety, structure, price, the falling hour (chg1h < 0 past 15 min: -14.6 % in the pocket) are unchanged.
+- CHASING_SPIKE_8065's 5-minute arm (chg5m >= 100; runner >= 60): the coins it refuses pay more on every READY coin
+  (>= 100 n1,692 +7.9 % vs -0.6 %; >= 60 n2,323 +5.4 vs -0.6; pocket n86 +43.2 vs +40.9). Recorded (`chase5mSpikeRecorded9177`),
+  never refused; the run-off-the-low-near-the-high arms bind.
+The pocket's record is read first among the market evidence. Every answer binds only while the coin carries its lane's proven
+pocket record (n >= 30, mean > 2 SE on the device's labels), so it withdraws by itself. Status: `readyPocket9161{... answered9177{...}}`.

@@ -11,17 +11,23 @@ import java.io.File
 class Aate9125PocketFunnelTest {
     private val f = PocketFunnel9125
 
+    // superseded by V5.0.9177 — the pocket the hour measured (inPocket9177: off pump.fun, liq, launch age <= 10 min, forecast >= 0)
+    private val coin = "So1anaCoin9177xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
     @Test fun thePocketIsTheMeasuredOne() {
-        assertTrue(f.inPocket9125(8_700.0, 35.0, 2.1))
-        assertFalse(f.inPocket9125(8_699.0, 35.0, 2.1)); assertFalse(f.inPocket9125(9_000.0, 34.9, 3.0)); assertFalse(f.inPocket9125(9_000.0, 40.0, Double.NaN))
+        assertTrue(f.inPocket9177(coin, 8_700.0, 10.0, 0.0))
+        assertFalse(f.inPocket9177(coin, 8_699.0, 2.0, 3.0)); assertFalse(f.inPocket9177(coin, 9_000.0, 11.0, 3.0))
+        assertFalse(f.inPocket9177(coin, 9_000.0, 2.0, Double.NaN)); assertFalse(f.inPocket9177(coin, 9_000.0, Double.NaN, 3.0))
+        assertFalse("pump.fun", f.inPocket9177("So1anaCoin9177xxxxxxxxxxxxxxxxxxxxxxxxxxpump", 9_000.0, 2.0, 30.0))
     }
 
     @Test fun eachCoinIsCountedAtEveryStepItReachedAndItsFirstStopKept() {
         f.resetForTest9125()
         try {
             val t = System.currentTimeMillis()
-            f.decision9125("A", 20_000.0, 50.0, 3.0, t); f.decision9125("B", 20_000.0, 50.0, 3.0, t); f.decision9125("C", 20_000.0, 50.0, 3.0, t)
-            f.decision9125("OUT", 100.0, 50.0, 3.0, t)
+            // superseded by V5.0.9177 — the third argument is the launch age in minutes (was v3 50.0)
+            f.decision9125("A", 20_000.0, 5.0, 3.0, t); f.decision9125("B", 20_000.0, 5.0, 3.0, t); f.decision9125("C", 20_000.0, 5.0, 3.0, t)
+            f.decision9125("OUT", 100.0, 5.0, 3.0, t)
             f.admission9125("A", "ADMIT", "OK"); f.fdg9125("A", true, null); f.stage9125("A", "TICKET"); f.stage9125("A", "EXEC")
             f.admission9125("B", "ADMIT", "OK"); f.fdg9125("B", false, "CORTEX_THIN:x"); f.fdg9125("B", false, "LATER")
             f.admission9125("C", "REFUSE", "SAFETY_REFUSED_8136")
@@ -35,7 +41,8 @@ class Aate9125PocketFunnelTest {
 
     @Test fun wired() {
         fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-        assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.v3, e.pred, nowMs)"))
+        // superseded by V5.0.9177 — the launch age, not v3; was "...e.raw.liq, e.raw.v3, e.pred..."
+        assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.ageMin, e.pred, nowMs)"))
         val d = src("engine/DecisionEpisode8535.kt")
         assertTrue(d.contains("PocketFunnel9125.admission9125(mint, terminal, reason)") && d.contains("PocketFunnel9125.fdg9125(mint, allow, reason)") && d.contains("PocketFunnel9125.stage9125(mint, stage)"))
         assertTrue(src("engine/TradePath9074.kt").contains("PocketFunnel9125.statusLine9125()"))

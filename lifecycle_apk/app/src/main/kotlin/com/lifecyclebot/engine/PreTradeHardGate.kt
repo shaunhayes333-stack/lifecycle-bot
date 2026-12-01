@@ -275,6 +275,20 @@ object PreTradeHardGate {
         return judged
     }
 
+    /** V5.0.9177 — the single-wallet arm of [holderBlock9019] alone for [mint] (a carried READY-pocket coin answers the top-10 arm). */
+    internal fun singleWalletBlock9177(mint: String): String? = holderBlock9019(0.0, singleHolderPct9019(mint))
+
+    /**
+     * V5.0.9177 — the wallet-risk text that restates the top-10 share. When a fresh numeric top-10 reading was judged and the coin
+     * carries the measured READY pocket (ReadyPocket9161.answersTop10_9177), the text is the same fact and does not refuse twice.
+     */
+    private val TOP10_TEXT_9177 = setOf("HIGH OWNERSHIP", "HIGH_OWNERSHIP", "TOP 10", "TOP10", "TOP_10", "TOP 10 HOLDERS", "TOP10 HOLDERS",
+        "TOP10HOLDER", "TOP 10 USERS HOLD")
+
+    /** Pure: the first fatal needle in [text], skipping the top-10 restatements when [top10Answered]. */
+    internal fun fatalNeedle9177(text: String, needles: List<String>, top10Answered: Boolean): String? =
+        needles.firstOrNull { text.contains(it) && !(top10Answered && it in TOP10_TEXT_9177) }
+
     /** Pure: the holder block for a top-10 share [top10Pct] and the largest single wallet's share [singlePct] (NaN = not read). */
     internal fun holderBlock9019(top10Pct: Double, singlePct: Double): String? {
         val single = singlePct.takeIf { it.isFinite() && it >= 0.0 }
@@ -536,7 +550,11 @@ object PreTradeHardGate {
         // FREEZE_AUTHORITY_UNKNOWN marker before deferring other missing proofs.
         val single9019 = singleHolderPct9019(ts.mint)   // V5.0.9019 — one wallet over the limit, or ten wallets over theirs
         val top10J9020 = top10JudgedFor9020(topHolder, ts.mint)   // V5.0.9020 — net of the owner's named traders
-        if (holderBlock9019(top10J9020, single9019) != null) {
+        // V5.0.9177 — a coin carrying the measured READY pocket answers the top-10 arm (bank: refused pocket coins n54 +61.3 % vs
+        // +35.3 % passed); the single-wallet arm still refuses it (singleWalletBlock9177).
+        val top10Answered9177 = holderBlock9019(top10J9020, single9019) != null &&
+            com.lifecyclebot.engine.truth.ReadyPocket9161.answersTop10_9177(ts.mint, holderBlock9019(0.0, single9019), probing8705())
+        if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177) {
             return block(ts, "TOP_HOLDER_CONCENTRATION", "topHolderPct=$topHolder unnamedTop10=$top10J9020 singleUnnamedPct=$single9019 " +
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
         }
@@ -565,7 +583,8 @@ object PreTradeHardGate {
             "TOP 10", "TOP10", "TOP_10", "UNVERIFIED TOKEN", "UNVERIFIED_TOKEN",
             "TOP 10 HOLDERS", "TOP10 HOLDERS", "TOP10HOLDER", "TOP 10 USERS HOLD"
         )
-        val fatal = fatalNeedles.firstOrNull { text.contains(it) }
+        val fatal = fatalNeedle9177(text, fatalNeedles, holder8522.freshPct != null && holderBlock9019(0.0, single9019) == null &&
+            com.lifecyclebot.engine.truth.ReadyPocket9161.carries9177(ts.mint))   // V5.0.9177
         if (fatal != null) return block(ts, "FATAL_WALLET_RISK_TEXT", fatal)
 
         // V5.0.8471 — owner: "trade whatever we can trade safely using the safety tools we have built".

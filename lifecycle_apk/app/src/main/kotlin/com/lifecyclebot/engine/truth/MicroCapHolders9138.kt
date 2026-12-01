@@ -19,6 +19,12 @@ import java.util.concurrent.atomic.AtomicLong
  * The top-10 share is OnChainHolderConcentration7379 / rugcheck top10Pct: curve, pool and burn accounts are not holders.
  * A LIVE admitted meme candidate under the cap is refused on concentrated holders or thin liquidity, and waits (DEFER_DATA)
  * while its holders are unread. Paper and every coin at or above the cap are untouched.
+ *
+ * V5.0.9177 — the measurement above was 15-minute labels. On the hour (owner's bank, READY first per coin) the rule holds
+ * across READY coins (refused -3.3 % vs passed +3.0 %) and is backwards inside the measured READY pocket (ReadyPocket9161:
+ * off pump.fun, liq >= $8.7k, forecast >= 0, age <= 10 min): concentrated n59 +67.8 % +- 14.1 vs +34.9 % passed, holders
+ * unread n103 +60.1 % vs +34.4 %, both halves each. A candidate carrying that pocket's proven record is recorded, not
+ * refused or held ([pocketAnswers9177]); every other micro-cap is judged exactly as before.
  */
 object MicroCapHolders9138 {
     const val MAX_MCAP_USD_9138 = 20_000.0
@@ -45,6 +51,12 @@ object MicroCapHolders9138 {
         else -> Verdict9138.PASS
     }
 
+    private val answered9177 = AtomicLong(0L)
+
+    /** Pure (V5.0.9177): does a candidate carrying market evidence of [kind] answer verdict [v]? */
+    fun pocketAnswers9177(kind: String?, v: Verdict9138): Boolean =
+        kind == ReadyPocket9161.KIND_9161 && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
+
     /** Pure: does the rule bind [lane]? */
     fun binds9138(lane: String): Boolean = lane.trim().uppercase() in MEME_LANES_9138
 
@@ -56,6 +68,11 @@ object MicroCapHolders9138 {
         val raw = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs) } catch (_: Throwable) { null }
         val v = verdict9138(raw?.mcap ?: Double.NaN, raw?.liq ?: Double.NaN, raw?.top ?: Double.NaN)
         val line = "microCapHolders9138 verdict=$v mcap=${fmt(raw?.mcap)} liq=${fmt(raw?.liq)} top10=${fmt(raw?.top)}%"
+        if (pocketAnswers9177(c.marketCell8723?.kind, v)) {
+            answered9177.incrementAndGet()
+            ReadyPocket9161.noteAnswered9177("MICRO_CAP_$v")
+            return d.copy(trace = d.trace + "$line answeredByReadyPocket9177")
+        }
         return when (v) {
             Verdict9138.NOT_MICRO -> d
             Verdict9138.PASS -> { passed.incrementAndGet(); d.copy(trace = d.trace + line) }
@@ -76,6 +93,6 @@ object MicroCapHolders9138 {
 
     /** DiagnosisBrief8438: what the rule did this run. */
     fun line9138(): String =
-        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} " +
+        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} readyPocketAnswered9177=${answered9177.get()} " +
             "rule=LIVE meme buy under \$${MAX_MCAP_USD_9138.toInt()} mcap needs top-10 wallets < ${MAX_TOP10_PCT_9138.toInt()}% and liquidity >= \$${MIN_LIQ_USD_9138.toInt()}]"
 }

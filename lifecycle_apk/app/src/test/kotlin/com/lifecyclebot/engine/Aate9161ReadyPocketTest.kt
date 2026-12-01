@@ -21,17 +21,21 @@ import java.io.File
  */
 class Aate9161ReadyPocketTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-    private val mint = "4tE4fQb2C4pFRG4H3SrfjKY3kUkEWUqN5GETbrrLpump"
+    // superseded by V5.0.9177 — the pocket is off pump.fun (PocketFunnel9125.inPocket9177); was "4tE4fQb2C4pFRG4H3SrfjKY3kUkEWUqN5GETbrrLpump"
+    private val mint = "4tE4fQb2C4pFRG4H3SrfjKY3kUkEWUqN5GETbrrLmeta"
 
     @Before fun reset() { ReadyPocket9161.resetForTests9161() }
     @After fun clean() { ReadyPocket9161.resetForTests9161() }
 
     @Test fun thePocket() {
-        assertTrue(ReadyPocket9161.inPocket9161(mint, 8_700.0, 35.0, 2.1))
-        assertFalse(ReadyPocket9161.inPocket9161(mint, 8_699.0, 35.0, 2.1))
-        assertFalse(ReadyPocket9161.inPocket9161(mint, 8_700.0, 34.9, 2.1))
-        assertFalse("a forecast below +2.1 %", ReadyPocket9161.inPocket9161(mint, 20_000.0, 60.0, 2.0))
-        assertFalse("an EVM desk coin", ReadyPocket9161.inPocket9161("bsc|0xabc", 20_000.0, 60.0, 5.0))
+        // superseded by V5.0.9177 — (mint, liq, launch age min, forecast): off pump.fun, liq >= 8.7k, age <= 10, forecast >= 0
+        assertTrue(ReadyPocket9161.inPocket9161(mint, 8_700.0, 10.0, 0.0))
+        assertFalse(ReadyPocket9161.inPocket9161(mint, 8_699.0, 5.0, 20.0))
+        assertFalse("past 10 minutes", ReadyPocket9161.inPocket9161(mint, 20_000.0, 10.1, 20.0))
+        assertFalse("an unknown age", ReadyPocket9161.inPocket9161(mint, 20_000.0, Double.NaN, 20.0))
+        assertFalse("a negative forecast", ReadyPocket9161.inPocket9161(mint, 20_000.0, 3.0, -0.1))
+        assertFalse("a pump.fun coin", ReadyPocket9161.inPocket9161("4tE4fQb2C4pFRG4H3SrfjKY3kUkEWUqN5GETbrrLpump", 20_000.0, 3.0, 20.0))
+        assertFalse("an EVM desk coin", ReadyPocket9161.inPocket9161("bsc|0xabc", 20_000.0, 3.0, 5.0))
         assertEquals("MOONSHOT_READY9161", ReadyPocket9161.key9161("moonshot"))
         assertNull("not a meme lane", ReadyPocket9161.key9161("CRYPTO_MOONSHOT"))
     }
@@ -55,8 +59,9 @@ class Aate9161ReadyPocketTest {
     }
 
     @Test fun theSeedFilesOnlyReadyPocketRows() {
+        // superseded by V5.0.9177 — the row's launch age ("age", minutes) decides, not its v3
         fun row(admitted: Boolean, liq: Double, t: Long) = JSONObject().put("t", t).put("mint", mint).put("lane", "MOONSHOT")
-            .put("liq", liq).put("v3", 50.0).put("pred", 4.0).put("admitted", admitted).put("net", 30.0)
+            .put("liq", liq).put("age", 4.0).put("pred", 4.0).put("admitted", admitted).put("net", 30.0)
         ReadyPocket9161.seedRow8863(row(false, 20_000.0, 1L))
         assertNull("not READY", ReadyPocket9161.recordForTest9161("MOONSHOT"))
         ReadyPocket9161.seedRow8863(row(true, 5_000.0, 2L))
@@ -73,13 +78,15 @@ class Aate9161ReadyPocketTest {
         assertTrue(LaneAuthority8577.answersPriors8874(ReadyPocket9161.KIND_9161))
         assertTrue(adm.contains("ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)"))
         val edge = src("engine/truth/EdgeModel8537.kt")
-        assertTrue(edge.contains("ReadyPocket9161.learn9161(s.mint, s.raw.lane, s.raw.liq, s.raw.v3, s.pred, s.admitted, netPct, s.atMs)"))
+        // superseded by V5.0.9177 — the learner files the launch age; was "... s.raw.liq, s.raw.v3, s.pred ..."
+        assertTrue(edge.contains("ReadyPocket9161.learn9161(s.mint, s.raw.lane, s.raw.liq, s.raw.ageMin, s.pred, s.admitted, netPct, s.atMs)"))
         val replay = src("engine/truth/DatasetReplay8863.kt")
         assertTrue(replay.contains("{ o -> ReadyPocket9161.seedRow8863(o) }"))
         assertTrue(replay.contains("ReadyPocket9161.readSeed9043(input)") && replay.contains("ReadyPocket9161.writeSeed9043(out)") &&
             replay.contains("ReadyPocket9161.clearSeed9043()"))
         // superseded by V5.0.9176 — a seventh ledger (RepeatReady9176) joined the policy; was ";ledgers=9161\""
-        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9161,9176\""))
+        // superseded by V5.0.9177 — the READY pocket is re-seeded on its measured definition; was ";ledgers=9161,9176\""
+        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9177,9176\""))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("ReadyPocket9161.statusLine9161()"))
     }
 }

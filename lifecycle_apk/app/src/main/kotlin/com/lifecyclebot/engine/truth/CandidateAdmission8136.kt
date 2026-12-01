@@ -325,6 +325,20 @@ object CandidateAdmission8136 {
     internal fun selectMarketEvidence8961(records: List<Evidence8136>, shortfall: Double, cost: Double): Evidence8136? =
         selectMarketEvidence8961(records.asSequence(), shortfall, cost)
 
+    /**
+     * Pure (V5.0.9177): the gross a coin carrying the measured READY pocket ([market] of ReadyPocket9161.KIND_9161, read past the
+     * live shortfall) is judged on when its hand-built move [gross] is weaker than the pocket's after-cost lower bound plus the
+     * round trip [costPct]; null when the move stands (no pocket, no proven positive bound, unknown cost, a missing move — the
+     * 8965 fallback owns that — or a move already at or above the bound).
+     */
+    internal fun pocketGross9177(market: Evidence8136?, gross: Double, costPct: Double): Double? {
+        if (market == null || market.kind != ReadyPocket9161.KIND_9161 || !gross.isFinite()) return null
+        val lower = market.lowerPct
+        if (!lower.isFinite() || lower <= 0.0 || !costPct.isFinite() || costPct < 0.0) return null
+        val g = if (market.netOfCost) lower + costPct else lower
+        return g.takeIf { it > gross }
+    }
+
     /** Read each provider at most once and stop at the first supported proof. Later readers may load books and count reads. */
     internal fun selectMarketEvidence8961(records: Sequence<Evidence8136?>, shortfall: Double, cost: Double): Evidence8136? {
         var first: Evidence8136? = null
@@ -913,6 +927,15 @@ object CandidateAdmission8136 {
             return done(Terminal8136.DEFER_DATA, FALLING_HOUR_DEFER_8418, false, chosen)
             }
             }
+        }
+
+        // V5.0.9177 — the measured READY pocket's after-cost lower bound answers a weaker hand-built move (ReadyPocket9161 doc).
+        val pocket9177 = pocketGross9177(market8723, decisionGross, c.costPct)
+        if (pocket9177 != null) {
+            trace += "grossFromReadyPocket9177=${fmt8136(pocket9177)} over=${fmt8136(decisionGross)} lower=${fmt8136(market8723?.lowerPct ?: Double.NaN)} cost=${fmt8136(c.costPct)}"
+            decisionGross = pocket9177
+            net = pocket9177 - c.costPct
+            ReadyPocket9161.noteAnswered9177("ECONOMICS", quiet = !c.live)
         }
 
         // 4. execution economics: the expected executable move must clear NetEdge8030.EDGE_MULT x the round trip.
@@ -2340,6 +2363,8 @@ object CandidateAdmission8136 {
             // V5.0.8748 — a coin the armed launch sniper fired on carries the replay rule's record as its market evidence
             // V5.0.8756 — then the graded smart-money signal (a proven wallet's / two converging wallets' buy, armed on its test record)
             marketCell8723 = selectMarketEvidence8961(sequence {
+                // V5.0.9177 — the measured READY pocket is read first: a carried coin is judged on the record the hour measured
+                if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(PayingCell8723.evidence8723(ts, lane, nowMs))
                 yield(LaunchSniper8748.evidence8748(ts.mint, nowMs, launchFire9043))
                 yield(ManualRead8806.evidence8806(ts.mint, nowMs))
@@ -2353,7 +2378,6 @@ object CandidateAdmission8136 {
                 yield(AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs))
                 yield(BasePocket8904.evidence8904(ts, lane, nowMs))
                 yield(LanePocket8934.evidence8934(ts, lane, edge8874?.predPct, nowMs, nativeSetup9061=selected.orEmpty()))
-                if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),
             repeatReady9176 = if (live8290 && (nativeOpinionId8650 != null || nativeSetupBook8217 != null))
@@ -2395,7 +2419,7 @@ object CandidateAdmission8136 {
             stageRecord = stageRecord,
             losingTactic = try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, lane, selected ?: nativeIdentity8650) } catch (_: Throwable) { null },
             hotLaunch = launch != null && launch.verdict != FreshLaunchSelector7737.LaunchVerdict.NOT_FRESH,
-            safetyRefusal = safety,
+            safetyRefusal = ReadyPocket9161.answerHolder9177(safety, ts.mint, nowMs),   // V5.0.9177 — read after marketCell8723 (argument order)
             structuralRisk = if (fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE)
                 "STAGE_RUG_PRONE" + ((try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).reason } catch (_: Throwable) { "" }).substringAfter("why8500=", "").substringBefore(' ').takeIf { it.isNotBlank() }?.let { "_$it" } ?: "")   // V5.0.8500 — names its trigger
                 else launch?.takeIf { it.verdict == FreshLaunchSelector7737.LaunchVerdict.REFUSED }?.why,

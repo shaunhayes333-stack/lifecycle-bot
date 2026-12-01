@@ -942,6 +942,7 @@ object LiveEdgeGate7877 {
 
     private val kindProven8063 = AtomicLong(0)
     private val chaseRefused8065 = AtomicLong(0)
+    private val spikeRecorded9177 = AtomicLong(0)
 
     /** Pure (V5.0.8065): is a buy here chasing a spike (extended off its low and at its high, or a 5-minute rip)? */
     fun chasing8065(runupPct: Double, currentVsPeak: Double, change5mPct: Double): Boolean =
@@ -1080,12 +1081,24 @@ object LiveEdgeGate7877 {
         nowMs: Long, admittedJudged: Boolean = false,
     ): String? {
         // V5.0.8468 — a runner lane past its launch window also refuses the tighter 40 % / 8 % / +60 %-in-5m bound (chasingRunner8468).
-        val spike8065 = chasing8065(runupFromLowPct, currentVsPeak, ts.lastPriceChange5m)
-        val runner8468 = !spike8065 && runnerChaseApplies8468(
+        // V5.0.9177 §THE_5_MINUTE_SPIKE_IS_NOT_A_TOP — the arms that refuse on the 5-minute change alone (+100 %, runner +60 %) are
+        // recorded, never refused: the owner's bank (READY first per coin, the hour after, 35 % trail, 6.4 % round trip) has the
+        // coins they refuse paying more than the ones they pass — chg5m >= 100 n1,692 +7.9 % +- 3.2 vs -0.6 %; >= 60 n2,323 +5.4 %
+        // vs -0.6 %, both halves; in the measured READY pocket n86 +43.2 % vs +40.9 %. The run-off-the-low-near-the-high arms bind.
+        val runnerApplies9177 = runnerChaseApplies8468(
             (try { com.lifecyclebot.engine.RunnerExitProfile7277.isRunnerLane(lane) } catch (_: Throwable) { false }) && !followsWallet8468(lane),
             try { CanonicalTokenBirthTime7440.launchAgeMs7767(ts, nowMs) } catch (_: Throwable) { null },
-        ) && chasingRunner8468(runupFromLowPct, currentVsPeak, ts.lastPriceChange5m)
-        if (!spike8065 && !runner8468) return null
+        )
+        val spike8065 = chasing8065(runupFromLowPct, currentVsPeak, Double.NaN)
+        val runner8468 = !spike8065 && runnerApplies9177 && chasingRunner8468(runupFromLowPct, currentVsPeak, Double.NaN)
+        if (!spike8065 && !runner8468) {
+            if (chasing8065(runupFromLowPct, currentVsPeak, ts.lastPriceChange5m) ||
+                (runnerApplies9177 && chasingRunner8468(runupFromLowPct, currentVsPeak, ts.lastPriceChange5m))) {
+                spikeRecorded9177.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("CHASE_5M_SPIKE_RECORDED_9177_$lane") } catch (_: Throwable) {}
+            }
+            return null
+        }
         // superseded by V5.0.8418 — an active RunnerPlay8018 re-entry ticket no longer exempts the coin from the chase rule
         // (8373 / 8397 restored the 8114 exemption): DIRECTIVE_LEDGER #10 (owner fix block 8337 FIX 6b) keeps the chase
         // exemption for an EARLY run that is also a grab only. A re-entry ticket is +100% over its decision price by
@@ -1384,7 +1397,7 @@ object LiveEdgeGate7877 {
     /** V5.0.8468 — the lanes whose own-trigger record the watch line reports. */
     private val TRIGGER_LANES_8468 = listOf("MOONSHOT", "SHITCOIN", "EXPRESS", "MANIPULATED", "PROJECT_SNIPER", "DIP_HUNTER", "CORE", "CASHGEN", "QUALITY", "BLUECHIP")
 
-    fun watchLine7994(): String = "watched=${watched7994.get()} cleared=${cleared7994.get()} planWaitSkipped7995=${planSkips7995.get()} auditStoodDown8006=${standDown8006.get()} cortexCleared8016=${cortexCleared8016.get()} provenSetupCleared8056=${provenSetupCleared8056.get()} provenOnly8059[admitted=${provenOnlyAdmitted8059.get()} viaMeasuredEdge8060=${measuredEdgeAdmitted8060.get()} kindProven8063=${kindProven8063.get()} bootRecovery8074[${try { LiveBootRecovery8074.statusLine() } catch (_: Throwable) { "-" }}] chaseRefused8065=${chaseRefused8065.get()} liveTruth8064[${try { LiveTruth8064.statusLine() } catch (_: Throwable) { "-" }}] refused=${provenOnlyRefused8059.get()}] ${try { LaneTrigger8468.statusLine8468(TRIGGER_LANES_8468) } catch (_: Throwable) { "laneTrigger8468[-]" }} bandRefused8019=${bandRefused8019.get()} priorsCleared8019=${priorsCleared8019.get()} bar=n>=$WATCH_MIN_N_7994,mean>=0"
+    fun watchLine7994(): String = "watched=${watched7994.get()} cleared=${cleared7994.get()} planWaitSkipped7995=${planSkips7995.get()} auditStoodDown8006=${standDown8006.get()} cortexCleared8016=${cortexCleared8016.get()} provenSetupCleared8056=${provenSetupCleared8056.get()} provenOnly8059[admitted=${provenOnlyAdmitted8059.get()} viaMeasuredEdge8060=${measuredEdgeAdmitted8060.get()} kindProven8063=${kindProven8063.get()} bootRecovery8074[${try { LiveBootRecovery8074.statusLine() } catch (_: Throwable) { "-" }}] chaseRefused8065=${chaseRefused8065.get()} chase5mSpikeRecorded9177=${spikeRecorded9177.get()} liveTruth8064[${try { LiveTruth8064.statusLine() } catch (_: Throwable) { "-" }}] refused=${provenOnlyRefused8059.get()}] ${try { LaneTrigger8468.statusLine8468(TRIGGER_LANES_8468) } catch (_: Throwable) { "laneTrigger8468[-]" }} bandRefused8019=${bandRefused8019.get()} priorsCleared8019=${priorsCleared8019.get()} bar=n>=$WATCH_MIN_N_7994,mean>=0"
 
     private fun liveRefusalCore7970(ts: TokenState, lane: String, paper: Boolean, nowMs: Long,
                                     candidateSpecificAdmission8136: Boolean = false, genericNative8211: Boolean = false,

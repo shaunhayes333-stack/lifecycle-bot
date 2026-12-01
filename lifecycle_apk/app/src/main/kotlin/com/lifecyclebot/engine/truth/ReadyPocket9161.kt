@@ -32,6 +32,25 @@ import java.util.concurrent.atomic.AtomicLong
  * patterns and every live-money door after admission still outrank it. Its admissions are their own door in
  * LiveDiscipline8985 (fine key ...|READY_POCKET_9161), so the lane's other losing doors do not hold it and its own live
  * closes do. A lane whose pocket stops paying stops admitting by itself.
+ *
+ * V5.0.9177 §THE_MEASURED_POCKET_CARRIES_ITS_MEASURED_AUTHORITY — owner, 2 Dec 05:24: "a scoring system that is defensive but has
+ * been created of the mis read and mistrained data". The pocket is now the one the hour measured (PocketFunnel9125.inPocket9177:
+ * off pump.fun, liq >= $8.7k, forecast >= 0, launch age <= 10 min; bank n1,196 +41.0 % +- 2.6, both halves). The 9162 run
+ * (28 min) showed where its coins died, and the bank graded each door's premise ON THIS POCKET (READY, first per coin, hour):
+ *  - LIVE_DOOR_PROVEN_LOSING_8985 (675 refusals): [LiveDiscipline8985] judged a carried coin on the lane's COARSE door until its
+ *    own door held 6 closes — the coarse door's closes were forecast -15..+4 coins at $1.4-3.9k liquidity (9128b: 1 win of
+ *    11), so the pocket's own door could never earn its closes. A carried coin is judged on its own door only.
+ *  - EXECUTION_ECONOMICS_8136 (720) and PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (WEIRDCORE, 124 s lost after a clean sim): the
+ *    gross was StrategyMove8153's hand-built move (lane mandate, minus the run from the hour's low); the record's after-cost
+ *    lower bound was read only when that move was missing. On READY coins the "spent move" premise is backwards (runup from
+ *    the low 100-300 %: +8.4 % n717; under 50 %: -6.3 .. -8.6 %). The pocket's lower bound now answers a weaker hand-built
+ *    move ([CandidateAdmission8136.pocketGross9177]); the admission proof carries it to the sizer and the broadcast seal.
+ *  - TOP_HOLDER_CONCENTRATION (top-10 arm), MICRO_CAP_HOLDERS_9138, the top-10 risk text: refused pocket coins earned more
+ *    than the ones passed — top-10 rule n54 +61.3 % +- 12.7 vs +35.3 %; micro-cap concentrated n59 +67.8 % vs +34.9 %;
+ *    micro-cap holders unread n103 +60.1 % vs +34.4 % (both halves each). A carried coin is not refused on them
+ *    ([answerHolder9177], [answersTop10_9177]); one wallet at 5 % or more still refuses (no pocket coin carried the reading).
+ * The answers bind only while the coin carries the lane's proven pocket record, so a lane whose pocket stops paying on the
+ * device's own labels loses them by itself. Counted per door: `answered9177{...}` in the status line.
  */
 object ReadyPocket9161 {
     const val KIND_9161 = "READY_POCKET_9161"
@@ -47,11 +66,17 @@ object ReadyPocket9161 {
     private val learned = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
     private val admission = ConcurrentHashMap<String, AtomicLong>()
+    /** V5.0.9177 — mint -> when it last carried a proven pocket record as admission evidence (any lane). */
+    private val carried = ConcurrentHashMap<String, Long>()
+    private val answered = ConcurrentHashMap<String, AtomicLong>()
+    private const val CARRY_TTL_MS_9177 = 10L * 60_000L
+    /** The holder door's refusal (PreTradeHardGate.holderBlock9019) a carried coin answers on its top-10 arm. */
+    internal const val HOLDER_9177 = "TOP_HOLDER_CONCENTRATION"
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "readyPocket9161").apply { isDaemon = true } }
 
-    /** Pure: is a Solana coin [mint] with [liq] / [v3] / [predPct] in the pocket? */
-    internal fun inPocket9161(mint: String, liq: Double, v3: Double, predPct: Double): Boolean =
-        com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint) && PocketFunnel9125.inPocket9125(liq, v3, predPct)
+    /** Pure: is a Solana coin [mint] with [liq] / launch age [ageMin] / [predPct] in the pocket (V5.0.9177: PocketFunnel9125.inPocket9177)? */
+    internal fun inPocket9161(mint: String, liq: Double, ageMin: Double, predPct: Double): Boolean =
+        com.lifecyclebot.network.HeliusSolanaScope7819.isSolanaMint7819(mint) && PocketFunnel9125.inPocket9177(mint, liq, ageMin, predPct)
 
     /** Pure: the record [lane]'s pocket coins are filed under; null off the meme lanes. */
     internal fun key9161(lane: String): String? =
@@ -72,8 +97,8 @@ object ReadyPocket9161 {
     }
 
     /** EdgeModel8537.learn: file one labelled decision when it was READY and its coin was in the pocket at the decision. */
-    fun learn9161(mint: String, lane: String, liq: Double, v3: Double, predPct: Double, admitted: Boolean, net: Double, atMs: Long) {
-        if (!admitted || !net.isFinite() || !inPocket9161(mint, liq, v3, predPct)) return
+    fun learn9161(mint: String, lane: String, liq: Double, ageMin: Double, predPct: Double, admitted: Boolean, net: Double, atMs: Long) {
+        if (!admitted || !net.isFinite() || !inPocket9161(mint, liq, ageMin, predPct)) return
         val key = key9161(lane) ?: return
         ensureLoaded()
         io.execute { try { DatasetReplay8863.afterSeed9043 { ready = true; add(mint, key, atMs, net) } } catch (_: Throwable) {} }
@@ -99,13 +124,47 @@ object ReadyPocket9161 {
      */
     fun evidence9161(ts: TokenState, lane: String, predPct: Double?, nowMs: Long = System.currentTimeMillis()): CandidateAdmission8136.Evidence8136? = try {
         val pred = predPct ?: Double.NaN
-        if (!pred.isFinite() || pred < PocketFunnel9125.PRED_MIN_9125) null else {
+        if (!pred.isFinite() || pred < PocketFunnel9125.PRED_MIN_9177) null else {
             val raw = EdgeModel8537.rawFor8610(ts, lane, nowMs)
             val key = key9161(raw.lane)
-            if (key == null || !inPocket9161(ts.mint, raw.liq, raw.v3, pred)) null
-            else evidenceOf9161(key, recordOf(key))?.also { e -> served.computeIfAbsent(e.id) { AtomicLong(0L) }.incrementAndGet() }
+            if (key == null || !inPocket9161(ts.mint, raw.liq, raw.ageMin, pred)) null
+            else evidenceOf9161(key, recordOf(key))?.also { e ->
+                served.computeIfAbsent(e.id) { AtomicLong(0L) }.incrementAndGet()
+                carried[ts.mint] = nowMs   // V5.0.9177 — the buy door and the holder rules read it ([carries9177])
+                if (carried.size > 5_000) carried.entries.removeIf { nowMs - it.value > CARRY_TTL_MS_9177 }
+            }
         }
     } catch (_: Throwable) { null }
+
+    /** V5.0.9177 — did [mint] carry a proven pocket record as admission evidence in the last [CARRY_TTL_MS_9177]? */
+    fun carries9177(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        carried[mint]?.let { nowMs - it in 0L..CARRY_TTL_MS_9177 } ?: false
+
+    /** V5.0.9177 — a door this pocket answered for a carried coin (counted; [quiet] for the admission's own probe of the buy door). */
+    fun noteAnswered9177(door: String, quiet: Boolean = false) {
+        if (quiet) return
+        if (answered.size < 32 || answered.containsKey(door)) answered.computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("READY_POCKET_ANSWERED_9177_$door") } catch (_: Throwable) {}
+    }
+
+    /**
+     * Pure (V5.0.9177): does a carried coin answer the holder door's TOP-10 arm? Only when it carries the pocket
+     * ([carriedNow]) and the single-wallet arm would not refuse it on its own ([singleWalletBlock] null).
+     */
+    internal fun answersTop10Pure9177(carriedNow: Boolean, singleWalletBlock: String?): Boolean = carriedNow && singleWalletBlock == null
+
+    /** PreTradeHardGate (the buy door): may [mint]'s top-10 concentration pass? [singleWalletBlock] = the single-wallet arm alone. */
+    fun answersTop10_9177(mint: String, singleWalletBlock: String?, quiet: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean =
+        answersTop10Pure9177(carries9177(mint, nowMs), singleWalletBlock).also { if (it) noteAnswered9177("BUY_DOOR_TOP10", quiet) }
+
+    /** CandidateAdmission8136.candidateFor8136: the admission's holder refusal [refusal] for [mint], answered on its top-10 arm. */
+    fun answerHolder9177(refusal: String?, mint: String, nowMs: Long = System.currentTimeMillis()): String? {
+        if (refusal != HOLDER_9177) return refusal
+        val single = try { com.lifecyclebot.engine.PreTradeHardGate.singleWalletBlock9177(mint) } catch (_: Throwable) { HOLDER_9177 }
+        if (!answersTop10Pure9177(carries9177(mint, nowMs), single)) return refusal
+        noteAnswered9177("ADMISSION_TOP10")
+        return null
+    }
 
     /** CandidateAdmission8136 (LIVE): what the admission decided of a coin that carried the pocket — counted, never acted on. */
     fun noteAdmission9161(terminal: String, reason: String) {
@@ -132,7 +191,7 @@ object ReadyPocket9161 {
         if (!o.optBoolean("admitted", false)) return
         val net = d("net"); if (!net.isFinite()) return
         val mint = ResearchAsset9085.identity(o)
-        if (!inPocket9161(mint, d("liq"), d("v3"), d("pred"))) return
+        if (!inPocket9161(mint, d("liq"), d("age"), d("pred"))) return
         val key = key9161(o.optString("lane")) ?: return
         add(mint, key, o.optLong("t", 0L), net)
     }
@@ -145,9 +204,12 @@ object ReadyPocket9161 {
             .ifBlank { "-" }
         val used = served.entries.sortedBy { it.key }.joinToString(",") { "${it.key.removeSuffix("_READY9161")}=${it.value.get()}" }.ifBlank { "-" }
         val adm = admission.entries.sortedByDescending { it.value.get() }.take(8).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} lanes{$recs} served{$used} liveAdmission{$adm} " +
-            "rule=a READY meme coin with liq>=\$8.7k, V3>=35, forecast>=+2.1% carries its lane's pocket record as admission evidence once that " +
-            "record is proven (n>=30, mean>2SE, decaying); hard safety, structure, price, economics and the live-money doors still outrank it}"
+        val ans = answered.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
+        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} lanes{$recs} served{$used} liveAdmission{$adm} answered9177{$ans} " +
+            "rule=a READY meme coin off pump.fun with liq>=\$8.7k, forecast>=0, launch age<=10 min (V5.0.9177) carries its lane's pocket record as " +
+            "admission evidence once that record is proven (n>=30, mean>2SE, decaying); it is judged on its own live door, its lower bound answers a " +
+            "weaker hand-built move, and its top-10 holder share / micro-cap holder reads do not refuse it; hard safety, one wallet >=5%, " +
+            "structure, price and the falling hour still do}"
     }
 
     internal fun writeSeed9043(out: java.io.DataOutputStream) {
@@ -180,7 +242,8 @@ object ReadyPocket9161 {
 
     internal fun clearSeed9043() { cells.clear(); learned.set(0L); lastFiled.clear() }
 
-    internal fun resetForTests9161() { clearSeed9043(); served.clear(); admission.clear(); ready = true; loading = false }
+    internal fun resetForTests9161() { clearSeed9043(); served.clear(); admission.clear(); carried.clear(); answered.clear(); ready = true; loading = false }
+    internal fun carryForTest9177(mint: String, atMs: Long) { carried[mint] = atMs }
     internal fun addForTest9161(mint: String, lane: String, atMs: Long, net: Double) { key9161(lane)?.let { add(mint, it, atMs, net) } }
     internal fun recordForTest9161(lane: String): DoubleArray? = key9161(lane)?.let { recordOf(it) }
 }

@@ -124,7 +124,8 @@ class Aate9020NamedTradersTest {
         assertEquals(y.top1Pct, y.top1UnnamedPct, 1e-9); assertEquals(0.0, y.namedTop10Pct, 0.0)
         val gate = src("engine/PreTradeHardGate.kt")
         assertTrue(gate.contains("holderBlockFor9020(holderProof8960(ts, ts.safety, nowMs).adversePct, ts.mint)"))
-        assertTrue(gate.contains("if (holderBlock9019(top10J9020, single9019) != null) {"))
+        // superseded by V5.0.9177 — a coin carrying the measured READY pocket answers the top-10 arm; was "...!= null) {"
+        assertTrue(gate.contains("if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177) {"))
         assertEquals("the thresholds are the owner's, unchanged", 5.0, g.SINGLE_HOLDER_FATAL_PCT_9019, 0.0)
     }
 

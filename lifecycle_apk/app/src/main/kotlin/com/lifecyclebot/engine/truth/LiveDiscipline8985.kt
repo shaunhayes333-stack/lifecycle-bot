@@ -99,6 +99,15 @@ object LiveDiscipline8985 {
     private fun judgedKey8985(fine: String, coarse: String, nowMs: Long): String =
         if (windowOf(fine, nowMs).size >= MIN_N_8985) fine else coarse
 
+    /**
+     * Pure (V5.0.9177 §A_CARRIED_POCKET_ANSWERS_ON_ITS_OWN_DOOR): which book judges an admission carrying market evidence of
+     * [kind]. The measured READY pocket (ReadyPocket9161) is judged on its own door only: until that door held 6 closes the
+     * coarse door judged it, and the coarse door's closes were other coins (9128b: forecast -15..+4 at $1.4-3.9k liquidity,
+     * 1 win of 11), so 9162 refused 675 admissions LIVE_DOOR_PROVEN_LOSING_8985 and the pocket's own door never earned a close.
+     * Every other door keeps the fine-then-coarse rule.
+     */
+    fun ownDoorOnly9177(kind: String?): Boolean = kind == ReadyPocket9161.KIND_9161
+
     /** Live positions open now that filled through [key] (fine or coarse). */
     private fun openThrough8985(key: String): Int = held.values.count { v -> v.split('\u0001').let { it.getOrNull(0) == key || it.getOrNull(1) == key } }
 
@@ -114,7 +123,7 @@ object LiveDiscipline8985 {
         reconcileHeld9162(nowMs)
         val fine = fine8985(c.lane, d.reason, c.marketCell8723?.kind)
         val coarse = coarse8985(c.lane, d.reason)
-        val judged = judgedKey8985(fine, coarse, nowMs)
+        val judged = if (ownDoorOnly9177(c.marketCell8723?.kind)) fine else judgedKey8985(fine, coarse, nowMs)   // V5.0.9177
         val xs = windowOf(judged, nowMs)
         if (provenLosing8985(xs) && openThrough8985(judged) > 0) {
             refused.incrementAndGet()
