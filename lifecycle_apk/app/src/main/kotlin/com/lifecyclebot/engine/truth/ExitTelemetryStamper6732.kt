@@ -207,6 +207,7 @@ object ExitTelemetryStamper6732 {
     fun clearTrigger7807(mint: String) {
         if (mint.isBlank()) return
         try { triggers7807.remove(mint) } catch (_: Throwable) {}
+        try { ExecTrace9087.withdrawTrigger9142(mint) } catch (_: Throwable) {}   // V5.0.9142
         // A confirmed terminal outcome/cancellation releases the in-flight
         // submission latch so a genuinely new position on the same mint can
         // establish its own trigger and broadcast latency sample.
@@ -250,6 +251,7 @@ object ExitTelemetryStamper6732 {
             // V5.0.7948 — ExitStageTiming7876 kept the deferred trigger, so the queue
             // stage (trigger -> first SELL_START) timed the whole hold. Withdraw it too.
             if (mint.isNotBlank() && !emergencyKept7809) ExitStageTiming7876.withdrawUndispatched7948(mint)
+            if (mint.isNotBlank() && !emergencyKept7809) ExecTrace9087.withdrawTrigger9142(mint)   // V5.0.9142 — the trade's own clock too
         } catch (_: Throwable) {}
     }
 

@@ -69,6 +69,17 @@ object ExecTrace9087 {
         triggers.merge(mint, atMs to reason) { old, new -> if (new.first - old.first > LEG_MAX_MS_9087 || new.first < old.first) new else old }
     }
 
+    /**
+     * V5.0.9142 §A_WITHDRAWN_TRIGGER_IS_NOT_THE_SELLS_DECISION — deep dive (exits): [sellTrigger9087] kept the earliest trigger
+     * for [LEG_MAX_MS_9087], but ExitTelemetryStamper6732 withdraws a deferred (held) trigger and clears a cancelled one in
+     * its own maps only. Every deliberate hold then read as decided->call latency, and a later different exit inherited the
+     * first trigger's reason (owner's 1 Dec Btp94b4R: "FALLBACK_SHITCOIN_TRAILING_STOP" with decided->call 187 s on a
+     * DEEP_CATASTROPHE_NET sell). The stamper now withdraws this trace's trigger with its own.
+     */
+    fun withdrawTrigger9142(mint: String) {
+        if (mint.isNotBlank()) triggers.remove(mint)
+    }
+
     /** Executor.liveSell: the sell call for [mint], deciding at [px] (written [pxAtMs]). */
     fun sellStart9087(mint: String, symbol: String, reason: String, px: Double, pxAtMs: Long, nowMs: Long) {
         if (mint.isBlank()) return
