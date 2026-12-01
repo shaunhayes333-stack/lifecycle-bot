@@ -69,7 +69,7 @@ class Aate8555LaneSweepTest {
     }
 
     @Test fun paperExitsDoNotBankNetLosses() {
-        assertEquals(30L to -3.5, ShitCoinTraderAI.neverGreenCut8555())
+        assertEquals(90L to -8.0, ShitCoinTraderAI.neverGreenCut8555())   // superseded by V5.0.9155; was: 30L to -3.5
         assertEquals(-15, ShitCoinTraderAI.momentumScore8555(-6.01))
         assertFalse(LaneSweep8555.profitExitAllowed(0.5))
         assertFalse(LaneSweep8555.profitExitAllowed(2.0))

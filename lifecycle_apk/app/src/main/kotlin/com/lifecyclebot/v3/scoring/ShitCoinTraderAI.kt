@@ -53,7 +53,11 @@ import kotlin.math.max
  */
 object ShitCoinTraderAI {
     // Apply the live risk limit in both books so paper measures the same hold policy.
-    fun neverGreenCut8555(): Pair<Long, Double> = 30L to -3.5
+    // V5.0.9155 — owner, 1 Dec ("do all of it": one loss authority, not doors inside the lane's own stop). 8555 measured that
+    //    30 s / -3.5 % sits inside the 2.5-5 % round trip + noise (FieldManual8392: a stop never inside the round trip) and gave
+    //    paper 90 s / -8 % "until proven", but the code returned 30 s / -3.5 % for both books. Live 1 Dec SHITCOIN cuts at
+    //    -8.9..-15.7 % then printed +25..+214 % within the hour (8JDn5TSG -13.7 %, never lower, then +214 %). Both books: 90 s / -8 %.
+    fun neverGreenCut8555(): Pair<Long, Double> = 90L to -8.0
 
     fun momentumScore8555(momentum: Double): Int = when {
         momentum > 20.0 -> -10
@@ -1925,8 +1929,9 @@ object ShitCoinTraderAI {
         val scratchStreakSc4160 = com.lifecyclebot.engine.ScratchStreakRegistry.streakFor("SHITCOIN")
         val scratchMult4160 = if (scratchStreakSc4160 >= com.lifecyclebot.engine.ScratchStreakRegistry.TRAP_STREAK_THRESHOLD) 2.0 else 1.0
         // V5.0.8555 — PAPER (until proven): -5 % / -6 % time cuts sit inside cost + noise; paper cuts at -10 % after 10 min
-        val timeExitEarlyBad  = if (pos.isPaper) holdMinutes >= 10 && pnlPct < -10.0 else holdMinutes >= 7 && pnlPct < -5.0
-        val timeExitDeepLoss  = if (pos.isPaper) holdMinutes >= 10 && pnlPct < -10.0 else holdMinutes >= 5 && pnlPct < -6.0
+        // V5.0.9155 — LIVE takes the paper cuts too (was 7 min / -5 %, 5 min / -6 %: inside the round trip + noise)
+        val timeExitEarlyBad  = holdMinutes >= 10 && pnlPct < -10.0
+        val timeExitDeepLoss  = holdMinutes >= 10 && pnlPct < -10.0
         // V5.9.618 — WR-killer relaxation: was 35min/-0.5% which converted ~30-40%
         // of would-be small winners into locked-in small losses (memes routinely chop
         // -2% to +5% for 30-40min before the real move). Relaxed to 60min/-3% so the

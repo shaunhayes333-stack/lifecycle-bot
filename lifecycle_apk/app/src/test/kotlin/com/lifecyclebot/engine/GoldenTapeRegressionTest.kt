@@ -254,7 +254,7 @@ class GoldenTapeRegressionTest {
     fun wr_recovery_tuning_tightens_shitcoin_never_green_and_express_floor() {
         val shit = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt").readText()
         val exp = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinExpress.kt").readText()
-        assertTrue(shit.contains("fun neverGreenCut8555(): Pair<Long, Double> = 30L to -3.5")) // superseded by V5.0.8555 §LANE_SWEEP: LIVE keeps 30 s / -3.5 %, PAPER 90 s / -8 % until proven
+        assertTrue(shit.contains("fun neverGreenCut8555(): Pair<Long, Double> = 90L to -8.0")) // superseded by V5.0.9155 — both books 90 s / -8 %; was: "= 30L to -3.5" (8555)
         assertTrue(shit.contains("if (ageSec >= ngSec8555 && pos.peakPnlPct <= 0.0 && pnlPct < ngPct8555)"))
         assertTrue(exp.contains("EXPRESS_SCORE_BOOTSTRAP = 10"))
         assertTrue(exp.contains("coerceIn(0.01, MAX_POSITION_SOL)"))
