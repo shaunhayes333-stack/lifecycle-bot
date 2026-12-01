@@ -165,8 +165,54 @@ object RunnerModel8861 {
     internal fun proves8861(r: Record): Boolean = r.n >= LaunchReplay8744.PROVEN_MIN_N_8748 && r.mean.isFinite() && r.se.isFinite() &&
         r.mean - LaunchReplay8744.FORWARD_Z_8856 * r.se > 0.0 && r.exBest > 0.0
 
-    private fun fit(rows: List<Row>, atMs: Long): TreeRanker8737.Model =
-        TreeRanker8737.train8737(rows.map { it.x }, rows.map { if (it.doubled) 1.0 else 0.0 }, rows.map { 1.0 }, atMs)
+    private fun fit(rows: List<Row>, atMs: Long): TreeRanker8737.Model = fit9167(rows, atMs, Target9167.DOUBLED)
+
+    /**
+     * V5.0.9167 §THE_LEARNER_LEARNS_WHAT_A_TRADE_BANKS — owner, 2 Dec 04:03: "the bot is supposed to be doing this itself in
+     * real time. from trade 1"; 03:48: "when I say winners over 1000% I mean the returned profits". The trees were fitted to
+     * one question — did the coin double before the stop — while the share bought was chosen on what the picks BANKED
+     * ([Row.net]: entry after the bot's latency, the live DOCTRINE ladder, the stop, cost). A coin that doubles then gives it
+     * back, and a coin that runs 30x, are the same "1" to that target. Replay of the 822 crosses this model selected (launch
+     * tape 30 Nov 02:53 - 2 Dec 02:53, buy 5 s after the cross, live exits, 6.4 % cost): -10.4 % average, median -36 %; the
+     * crosses it passed: -8.5 %. The 2 Dec 02:50 test line: picks +2.8 % +- 4.8 vs all -0.4 % +- 3.2.
+     *
+     * Now the device fits BOTH targets on the same time-ordered split and keeps the one whose validation picks banked more
+     * (mean less one SE, the existing chooser): DOUBLED as before, or BANKED = the row's own realised net, clipped to
+     * [[BANKED_LO_9167], [BANKED_HI_9167]] % so one 100x coin cannot be the whole fit. Nothing hand-set decides: the
+     * device's own rows pick the target, every refit, from the first rows it holds; the forward record and arming rules are
+     * unchanged and read whichever model is live.
+     */
+    enum class Target9167 { DOUBLED, BANKED }
+    internal const val BANKED_LO_9167 = -100.0
+    internal const val BANKED_HI_9167 = 500.0
+    @Volatile private var target9167: Target9167 = Target9167.DOUBLED
+
+    /** Pure: the training target of [r] under [t]. */
+    internal fun y9167(r: Row, t: Target9167): Double = when (t) {
+        Target9167.DOUBLED -> if (r.doubled) 1.0 else 0.0
+        Target9167.BANKED -> (if (r.net.isFinite()) r.net else BANKED_LO_9167).coerceIn(BANKED_LO_9167, BANKED_HI_9167) / 100.0
+    }
+
+    private fun fit9167(rows: List<Row>, atMs: Long, t: Target9167): TreeRanker8737.Model =
+        TreeRanker8737.train8737(rows.map { it.x }, rows.map { y9167(it, t) }, rows.map { 1.0 }, atMs)
+
+    /** Pure: the (share, target) whose validation picks banked the most, mean less one SE; null when none has enough picks. */
+    internal fun choose9167(train: List<Row>, valid: List<Row>, atMs: Long): Pair<Double, Target9167>? {
+        if (train.size < MIN_TRAIN_ROWS_8861 || valid.isEmpty()) return null
+        var best: Pair<Double, Target9167>? = null; var bestLower = Double.NEGATIVE_INFINITY
+        for (t in Target9167.values()) {
+            val m = fit9167(train, atMs, t)
+            val fitted = DoubleArray(train.size) { m.predict(train[it].x) }
+            for (q in QUANTILES_8861) {
+                val theta = quantile8861(fitted, q)
+                val rec = Record(); for (r in valid) if (m.predict(r.x) >= theta) rec.add(r.net)
+                if (rec.n < MIN_N_VALID || !rec.se.isFinite()) continue
+                val lower = rec.mean - rec.se
+                if (lower > bestLower) { bestLower = lower; best = q to t }
+            }
+        }
+        return best
+    }
 
     /**
      * Pure: the quantile to buy above, chosen on [valid] from a model fitted on [train] (time-ordered): the one whose picks'
@@ -326,16 +372,18 @@ object RunnerModel8861 {
         val train = rows.subList(0, a).filter { RunnerResearchContract9050.maturedBefore(it.bornMs, HOLD_MS_8861, valStart) }
         val valid = rows.subList(a, b).filter { RunnerResearchContract9050.maturedBefore(it.bornMs, HOLD_MS_8861, testStart) }
         val testTrain = rows.subList(0, b).filter { RunnerResearchContract9050.maturedBefore(it.bornMs, HOLD_MS_8861, testStart) }
-        val q = try { choose8861(train, valid, nowMs) } catch (_: Throwable) { null }
+        val qt = try { choose9167(train, valid, nowMs) } catch (_: Throwable) { null }   // V5.0.9167 — the share AND the target
+        val q = qt?.first
+        if (qt != null) target9167 = qt.second
         testLine = if (q == null || testTrain.size < MIN_TRAIN_ROWS_8861) "-" else try {
-            val mt = fit(testTrain, nowMs)
+            val mt = fit9167(testTrain, nowMs, target9167)
             val th = quantile8861(DoubleArray(testTrain.size) { mt.predict(testTrain[it].x) }, q)
             val pick = Record(); val all = Record()
             for (r in rows.subList(b, rows.size)) { all.add(r.net); if (mt.predict(r.x) >= th) pick.add(r.net) }
             "picks ${line(pick)} of all ${line(all)}"
         } catch (_: Throwable) { "-" }
         if (q == null) { model = null; livePolicy9050 = null; theta = Double.NaN; quantile = Double.NaN; return }
-        val m = fit(rows, nowMs)
+        val m = fit9167(rows, nowMs, target9167)
         model = m; quantile = q; theta = quantile8861(DoubleArray(rows.size) { m.predict(rows[it].x) }, q)
         livePolicy9050 = LivePolicy9050(m, theta, System.currentTimeMillis())
     }
@@ -493,7 +541,7 @@ object RunnerModel8861 {
 
     fun statusLine8861(): String {
         val (pl, al, rowsN) = synchronized(this) { Triple(line(picks), line(everyCross), rows.size) }
-        return "runnerModel8861[$status ${if (armed) "ARMED" else "SHADOW"} model=${if (model != null) "fitted buys top ${((1.0 - quantile) * 100).toInt()}%" else "waiting ${waitingFor8865(rowsN)}"} " +
+        return "runnerModel8861[$status ${if (armed) "ARMED" else "SHADOW"} model=${if (model != null) "fitted target=$target9167 buys top ${((1.0 - quantile) * 100).toInt()}%" else "waiting ${waitingFor8865(rowsN)}"} " +
             "newestFifth{$testLine} forward{picks $pl of every cross $al} rowsGradedPastTheHour=$pastHourRows rowsFromOtherInstalls8862=$fromHive " +
             "live{crosses=${liveCrosses.get()} shadowPicks=${shadowPicks.get()} armedPicks=${armedPicks.get()} overflow=${liveOverflow.get()} evidenceServed=${served.get()}} " +
             "parity{same=$paritySame differ=$parityDiffer otherCrossPrint=$parityOtherCross} skipped{crossWasSpike=$spikeCross overflow=$overflow lateRows=$lateRows} " +

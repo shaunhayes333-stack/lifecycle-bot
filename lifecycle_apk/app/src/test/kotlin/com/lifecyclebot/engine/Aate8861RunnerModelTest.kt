@@ -104,7 +104,8 @@ class Aate8861RunnerModelTest {
         assertNull("too few rows to grow a tree", M.choose8861(r.subList(0, 100), r.subList(100, 200), 0L))
         M.seedForTest8861(r, emptyList(), emptyList(), 0L)
         val line = M.statusLine8861()
-        assertTrue(line, line.contains(" SHADOW model=fitted buys top 30% newestFifth{picks n40/+100.0±0.0%/win100%/2x+100% of all n100/+28.0±5.9%/win40%/2x+40%}"))
+        // superseded by V5.0.9167: the line names the training target the device chose (DOUBLED wins this tie)
+        assertTrue(line, line.contains(" SHADOW model=fitted target=DOUBLED buys top 30% newestFifth{picks n40/+100.0±0.0%/win100%/2x+100% of all n100/+28.0±5.9%/win40%/2x+40%}"))
         assertTrue(line, line.contains("forward{picks n0 of every cross n0}"))
         assertTrue(line.contains("armed on the forward record only (n>=100, mean-2SE>0, positive without its best)]"))
     }

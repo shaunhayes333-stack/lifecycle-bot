@@ -5798,3 +5798,14 @@ broadcast->confirmed avg 1.2 s. Brief: `preBuyRead9163{...}`.
 ## §281 — V5.0.9165: Aate9163's test compiles (an enum class has no companion to alias)
 9163 and 9164 failed CI at compileReleaseUnitTestKotlin: Aate9163LpRecordBindTest aliased LiquidityOwnership8522.Status as a
 value. The test names the enum in full. No production change.
+
+## §282 — V5.0.9166: the runner learner chooses its training target by what its picks banked
+Owner, 2 Dec 04:03: "the bot is supposed to be doing this itself in real time. from trade 1"; 03:48: winners over 1000 % means
+the returned profits. RunnerModel8861 (the on-device learner over every pump.fun launch, LaunchHour8628 tape, FloorWatch8856
+cross, TreeRanker8737 trees) fitted "doubled before the 20 % stop" while choosing its share on the picks' banked net. Replay of
+its 822 selected crosses (launch tape 30 Nov 02:53 - 2 Dec 02:53, buy 5 s after the cross, live exits, 6.4 % cost): -10.4 %,
+median -36 %; unselected -8.5 %. Device 02:50: newestFifth picks +2.8 % +- 4.8 vs all -0.4 % +- 3.2; floorWatch8856 crossed 38,
+admitted 0 (first refusals: top-holder door 17, SHADOW_NOT_PRIMARY_8029 7, EDGE_MODEL_NEGATIVE_8537 4).
+`RunnerModel8861.choose9167` fits both targets — DOUBLED, and BANKED = the row's realised net clipped to [-100, +500] % — on
+the same time-ordered split and keeps the (share, target) whose validation picks banked most (mean - SE). The test fit and the
+live model use the chosen target; the forward record and arming are unchanged. Status: `model=fitted target=<T> buys top N%`.
