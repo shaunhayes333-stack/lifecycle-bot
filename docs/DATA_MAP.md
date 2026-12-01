@@ -5828,3 +5828,10 @@ decision with that sliding lock (no rungs; lane stop; from a +5 % peak the fluid
 latency, cost) and grades it against the doctrine per lane with the kept shares (family-deflated margin, n >= the replay's
 minimum). `provenSliding9169(lane)` true -> RunnerDoctrine8584.profitTakingOwned8630 is false for that lane, which turns the
 live sliding lock, lifecycle give-back and profit-lock exits back on there. Brief: `laneExits8888[... slide=+x±y/VERDICT ...]`.
+
+## §285 — V5.0.9170: my 9131 young-pump refusal is recorded, not refused
+Owner, 2 Dec 04:16: "if youve been reading the data wrong ... training and coding the bot wrong too. fix it." 9131 refused a
+1-30 min pump.fun coin with liquidity >= $8.7k on a launch-read signature (snipers > 1.474 %, bundle > 0.282 %, top-5 > 5.76 %)
+and waited it while unread — built on a mean read of 145 coins. Launch tape 30 Nov 02:53 - 2 Dec 02:53, facts at <= 60 s:
+the signature flagged 70 of 130 launches that went 11x (54 %) against 3,345 of 5,811 launches (58 %): no separation. It now
+only counts (`youngPumpRead9170{CLEAN, SIGNATURE, UNREAD}`); it neither refuses nor waits.

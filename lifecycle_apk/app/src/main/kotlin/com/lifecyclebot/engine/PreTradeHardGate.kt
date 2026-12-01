@@ -74,6 +74,12 @@ object PreTradeHardGate {
     internal const val YOUNG_PUMP_LAUNCH_READ_PENDING_9131 = "YOUNG_PUMP_LAUNCH_READ_PENDING_9131"
 
     /** Pure: is a coin of [ageMs] at [liqUsd] in the young liquid pump.fun zone (unread age or depth = not judged)? */
+    private val seen9170 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    /** V5.0.9170 — the young-pump launch read, counted (CLEAN / SIGNATURE / UNREAD); it no longer refuses or waits. */
+    internal fun note9170(k: String) { if (!probing8705()) seen9170.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet() }
+    fun statusLine9170(): String = "youngPumpRead9170{" + seen9170.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" } +
+        " rule=recorded only: the 9131 dump signature flagged 54 % of 11x launches vs 58 % of all, so it does not refuse}"
+
     internal fun youngPumpZone9131(isPump: Boolean, ageMs: Long?, liqUsd: Double): Boolean =
         isPump && ageMs != null && ageMs >= YOUNG_PUMP_MIN_AGE_MS_9131 && ageMs < YOUNG_PUMP_MAX_AGE_MS_9131 &&
             liqUsd.isFinite() && liqUsd >= OFF_PUMP_MIN_LIQ_USD_9127
@@ -502,8 +508,11 @@ object PreTradeHardGate {
                 if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)) {
             val facts9131 = try { com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first } catch (_: Throwable) { null }
             val sig9131 = facts9131?.let { dumpSignature9131(it.sniperPct, it.bundlePct, it.top5Pct) }
-            if (sig9131 == null) return deferSafetyProof(ts, YOUNG_PUMP_LAUNCH_READ_PENDING_9131, listOf("LAUNCH_FACTS_8840_UNREAD"), callSite)
-            if (sig9131.isNotEmpty()) return block(ts, YOUNG_PUMP_DUMP_SIGNATURE_9131, sig9131)
+            // superseded by V5.0.9170 — recorded, never refused or waited: on the 48 h launch tape (30 Nov 02:53 - 2 Dec 02:53)
+            // this signature flagged 70 of the 130 launches that went 11x (54 %) against 58 % of all 5,811 launches with facts —
+            // it does not separate a runner from a dump, so it no longer holds a buy (owner 2 Dec 04:16: reading the data wrong
+            // means the code built on it is wrong; fix it).
+            note9170(if (sig9131 == null) "UNREAD" else if (sig9131.isEmpty()) "CLEAN" else "SIGNATURE")
         }
         if (liquidityUsd8522 > 0.0 && liquidityUsd8522 < MIN_LIVE_LIQ_USD) {
             pendingProofs.add("LOW_LIQUIDITY_SIZE_REDUCED:liq=$liquidityUsd8522 min=$MIN_LIVE_LIQ_USD")

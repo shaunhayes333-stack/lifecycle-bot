@@ -36,8 +36,9 @@ class Aate9131TradeLossCellsTest {
         assertTrue(PreTradeHardGate.dumpSignature9131(0.0, 0.0, 6.0)!!.startsWith("top5="))
         assertNull("unread waits", PreTradeHardGate.dumpSignature9131(Double.NaN, 0.0, 0.0))
         val gate = src("engine/PreTradeHardGate.kt")
-        assertTrue(gate.contains("if (sig9131 == null) return deferSafetyProof(ts, YOUNG_PUMP_LAUNCH_READ_PENDING_9131, listOf(\"LAUNCH_FACTS_8840_UNREAD\"), callSite)"))
-        assertTrue(gate.contains("if (sig9131.isNotEmpty()) return block(ts, YOUNG_PUMP_DUMP_SIGNATURE_9131, sig9131)"))
+        // superseded by V5.0.9170: the signature flagged 54 % of 11x launches vs 58 % of all, so it is recorded, never refused
+        assertTrue(!gate.contains("return block(ts, YOUNG_PUMP_DUMP_SIGNATURE_9131, sig9131)"))
+        assertTrue(gate.contains("note9170(if (sig9131 == null) \"UNREAD\" else if (sig9131.isEmpty()) \"CLEAN\" else \"SIGNATURE\")"))
         assertTrue("after the off-pump line", gate.indexOf("youngPumpZone9131(com.lifecyclebot") > gate.indexOf("OFF_PUMP_THIN_LIQ_9127, it)"))
     }
 
