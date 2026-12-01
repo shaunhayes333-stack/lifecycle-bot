@@ -8599,6 +8599,15 @@ class Executor(
             try { PipelineHealthCollector.labelInc("SWEEP_TP_DEFERRED_TO_PLAN_7759") } catch (_: Throwable) {}
             return false
         }
+        // V5.0.9146 §A_DOCTRINE_RUNNER_IS_NOT_SWEPT — owner, 1 Dec: "it has had no issue hitting 600% winners and even 1100%".
+        // This sweep sold 100 % at its fluid TP on every lane but MOONSHOT / sniper / planned, through doSell directly: live
+        // 1 Dec AQw3rE6C (SHITCOIN) SWEEP_TAKE_PROFIT_38 at +26 %, then +91 % within the hour. On a doctrine lane
+        // (RunnerDoctrine8584: SHITCOIN, MOONSHOT, EXPRESS, PROJECT_SNIPER, MANIPULATED, DIP_HUNTER) profit is taken by the
+        // doctrine's ladder and its line (half the gain below 2x, 55 % of the multiple from 2x); the stops are unchanged.
+        if (try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }) {
+            try { PipelineHealthCollector.labelInc("SWEEP_TP_DEFERRED_TO_DOCTRINE_9146") } catch (_: Throwable) {}
+            return false
+        }
         val tpPct = when {
             // V5.0.4125 — style-adjusted TP takes PRIORITY over lane-specific TPs.
             ts.position.entryTakeProfitPct > 0.0 ->
