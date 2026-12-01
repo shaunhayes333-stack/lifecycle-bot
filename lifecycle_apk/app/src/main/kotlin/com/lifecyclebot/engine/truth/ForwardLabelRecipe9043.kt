@@ -35,7 +35,7 @@ data class ForwardLabelRecipe9043(
     fun edgeNet9043(grossPct: Double, minPct: Double, heldPeakPct: Double, costPct: Double, netPct: Double,
                     stopFill: (Double) -> Double = { Double.NaN }): Double {
         if (!meme || !netPct.isFinite() || !grossPct.isFinite() || !minPct.isFinite() || !heldPeakPct.isFinite() || !costPct.isFinite()) return netPct
-        if (minPct <= -edgeStopPct) return BasePocket8904.stoppedAt9139(edgeStopPct, stopFill(edgeStopPct)) - costPct
+        if (minPct <= -edgeStopPct) return stoppedAt9139(edgeStopPct, stopFill(edgeStopPct)) - costPct
         if (heldPeakPct >= 10.0) return maxOf(grossPct, (line9043(1.0 + heldPeakPct / 100.0) - 1.0) * 100.0) - costPct
         return grossPct - costPct
     }
@@ -54,6 +54,16 @@ data class ForwardLabelRecipe9043(
     companion object {
         const val RECIPE = "FORWARD_8366_EDGE_8910_V1"
         const val LEGACY = "LEGACY_DYNAMIC_OR_EXTERNAL"
+
+        /**
+         * V5.0.9139 §A_RUG_IS_LEARNED_AT_WHAT_IT_COST — the edge target graded every meme stop-out at EXACTLY -(stop + cost): the
+         * owner's 1 Dec live rugs CZK6hER6 (-70.7 %) and Gj226gvq (-87.7 %) were learned as -17.8 % and -12.7 %, so no model
+         * could see what a gap through the stop costs. Pure: the gross a stop of [stopMag] closes at — the path's honest fill
+         * [stopFillPct] (HonestExit8366: first recorded mark past the stop, less the sell latency's drift), never better than
+         * -stop; a path with no recorded fill keeps -stop.
+         */
+        fun stoppedAt9139(stopMag: Double, stopFillPct: Double): Double =
+            if (stopFillPct.isFinite()) minOf(stopFillPct, -stopMag).coerceAtLeast(-100.0) else -stopMag
 
         /** No current policy is consulted during restore. Unknown recipes are not treated as legacy. */
         fun decode9043(row: JSONObject?): ForwardLabelRecipe9043? {

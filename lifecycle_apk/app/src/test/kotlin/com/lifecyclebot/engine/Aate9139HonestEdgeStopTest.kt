@@ -1,6 +1,6 @@
 package com.lifecyclebot.engine
 
-import com.lifecyclebot.engine.truth.BasePocket8904
+import com.lifecyclebot.engine.truth.ForwardLabelRecipe9043
 import com.lifecyclebot.engine.truth.ForwardReturnLabeler7731
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,10 +11,10 @@ import java.io.File
 class Aate9139HonestEdgeStopTest {
     @Test fun a_gap_through_the_stop_is_learned_as_the_gap() {
         // CZK6hER6: 15 % stop, path gapped to -69 % (live -70.7 %); learned -17.8 before this build.
-        assertEquals(-69.0, BasePocket8904.stoppedAt9139(15.0, -69.0), 1e-9)
-        assertEquals("a fill above the stop never grades better than the stop", -15.0, BasePocket8904.stoppedAt9139(15.0, -12.0), 1e-9)
-        assertEquals("no recorded path keeps -stop", -15.0, BasePocket8904.stoppedAt9139(15.0, Double.NaN), 1e-9)
-        assertEquals(-100.0, BasePocket8904.stoppedAt9139(15.0, -140.0), 1e-9)
+        assertEquals(-69.0, ForwardLabelRecipe9043.stoppedAt9139(15.0, -69.0), 1e-9)
+        assertEquals("a fill above the stop never grades better than the stop", -15.0, ForwardLabelRecipe9043.stoppedAt9139(15.0, -12.0), 1e-9)
+        assertEquals("no recorded path keeps -stop", -15.0, ForwardLabelRecipe9043.stoppedAt9139(15.0, Double.NaN), 1e-9)
+        assertEquals(-100.0, ForwardLabelRecipe9043.stoppedAt9139(15.0, -140.0), 1e-9)
     }
 
     @Test fun the_edge_target_carries_the_fill() {

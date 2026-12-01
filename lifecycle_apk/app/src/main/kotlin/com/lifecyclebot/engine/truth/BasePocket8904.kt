@@ -89,20 +89,10 @@ object BasePocket8904 {
                                  stopFill: (Double) -> Double = { Double.NaN }): Double {
         if (!grossPct.isFinite() || !minPct.isFinite() || !heldPeakPct.isFinite() || !costPct.isFinite()) return netPct
         val stop = (try { FieldManual7715.stopPctQuiet8830(lane, costPct) } catch (_: Throwable) { 10.0 }).coerceIn(3.0, 40.0)
-        if (minPct <= -stop) return stoppedAt9139(stop, stopFill(stop)) - costPct
+        if (minPct <= -stop) return ForwardLabelRecipe9043.stoppedAt9139(stop, stopFill(stop)) - costPct
         if (heldPeakPct >= 10.0) return maxOf(grossPct, com.lifecyclebot.engine.RunnerDoctrine8584.paperStopLevel8584(stop, heldPeakPct)) - costPct
         return grossPct - costPct
     }
-
-    /**
-     * V5.0.9139 §A_RUG_IS_LEARNED_AT_WHAT_IT_COST — the edge target graded every meme stop-out at EXACTLY -(stop + cost): the
-     * owner's 1 Dec live rugs CZK6hER6 (-70.7 %) and Gj226gvq (-87.7 %) were learned as -17.8 % and -12.7 %, so no model
-     * could see what a gap through the stop costs. Pure: the gross a stop of [stopMag] closes at — the path's honest fill
-     * [stopFillPct] (HonestExit8366: first recorded mark past the stop, less the sell latency's drift), never better than
-     * -stop; a path with no recorded fill keeps -stop.
-     */
-    fun stoppedAt9139(stopMag: Double, stopFillPct: Double): Double =
-        if (stopFillPct.isFinite()) minOf(stopFillPct, -stopMag).coerceAtLeast(-100.0) else -stopMag
 
     /** V5.0.8904 — how long a coin that could base into the pocket stays on the hot watchlist (both stale demotions skip it). */
     internal const val BASE_WATCH_MS_8904 = 6L * 3_600_000L
