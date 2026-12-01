@@ -84,6 +84,43 @@ object LaneExitGrade8888 {
         return banked - (if (costPct.isFinite()) costPct else 0.0)
     }
 
+    /**
+     * V5.0.9169 §THE_SLIDING_LOCK_IS_GRADED_AND_RUNS_WHERE_IT_PAYS — owner, 2 Dec 04:14: "not all lanes or trades are runner
+     * lanes. some should be trying to hit the hundreds of 25-200% weekly winners ... the sliding profits locks fluid stops etc
+     * aren't running live either"; 04:16: "if youve been reading the data wrong ... fix it". 1 Dec live: 30 exits, every one
+     * a stop or a clock (TICK_HARD_FLOOR 4, RAPID_FLUID_STOP 3, catastrophe 4, fallback stop 3 ...), one take-profit, none a
+     * profit lock: on the six doctrine lanes BotService's sliding lock (FluidLearningAI.fluidProfitFloor: peak less a few
+     * points) is switched off because "the doctrine trail owns this winner", and the doctrine arms nothing under a +25 % peak.
+     *
+     * The same decision is now also run on its own prints with that sliding lock instead of the doctrine ladder and line: no
+     * rungs; out at the lane stop, or once the peak clears +5 % at the fluid floor of the peak; the same clock, fills, sell
+     * latency and round trip. Graded per lane against the doctrine like the kept shares ([SLIDING_KEEP_9169] marks it), so a
+     * lane where it banks more by the family-deflated margin is [provenSliding9169] — and there the doctrine stops owning
+     * the lane's profit taking (RunnerDoctrine8584.profitTakingOwned8630), which turns the live sliding lock, the lifecycle
+     * give-back and the profit-lock exits back on for that lane. The record decides, per lane, by itself, every pass.
+     */
+    internal const val SLIDING_KEEP_9169 = -1.0
+
+    internal fun slidingNet9169(t: LongArray, p: DoubleArray, e: Int, entryPx: Double, lane: String, stopPct: Double,
+                                timeoutMs: Long, costPct: Double, sellDelayMs: Long): Double? {
+        if (!(entryPx > 0.0) || e !in t.indices) return null
+        fun gross(k: Int) = (p[k] / entryPx - 1.0) * 100.0
+        fun fill(k: Int) = ShadowFill8364.exitGrossPct8364(gross(stateAt(t, k, t[k] + sellDelayMs)))
+        var peak = 0.0
+        var breachAt = -1L
+        for (k in e + 1 until t.size) {
+            val g = gross(k)
+            if (g > peak) peak = g
+            val floor = if (peak >= 5.0) (try { com.lifecyclebot.v3.scoring.FluidLearningAI.fluidProfitFloor(peak, 50.0, (t[k] - t[e]) / 1000.0, lane) } catch (_: Throwable) { Double.NEGATIVE_INFINITY }) else Double.NEGATIVE_INFINITY
+            val level = maxOf(-stopPct, floor)
+            val breached = g <= level
+            if (!breached) breachAt = -1L else if (breachAt < 0L) breachAt = t[k]
+            if (breached && MemePaperTrader8544.paperStopConfirmed8683(breachAt, t[k], g)) return fill(k) - (if (costPct.isFinite()) costPct else 0.0)
+            if (t[k] - t[e] >= timeoutMs && peak < 5.0) return fill(k) - (if (costPct.isFinite()) costPct else 0.0)
+        }
+        return ShadowFill8364.exitGrossPct8364(gross(t.size - 1)) - (if (costPct.isFinite()) costPct else 0.0)
+    }
+
     /** Pure: (mean, sample SE) of [x]; NaN SE under two values. */
     private fun meanSe(x: List<Double>): Pair<Double, Double> {
         if (x.isEmpty()) return Double.NaN to Double.NaN
@@ -94,14 +131,15 @@ object LaneExitGrade8888 {
     }
 
     /** One graded decision: its lane, admitted flag and the net under each of [KEEPS_8888] (same order). */
-    internal class Graded8888(val lane: String, val admitted: Boolean, val nets: DoubleArray)
+    internal class Graded8888(val lane: String, val admitted: Boolean, val nets: DoubleArray, val sliding9169: Double = Double.NaN)
 
     /** Pure: the per-lane grades of [rows], deflated across every lane x non-doctrine share holding [minN]+ decisions. */
     internal fun grade8888(rows: List<Graded8888>, minN: Int = LaunchReplay8744.PROVEN_MIN_N_8748): List<Lane8888> {
         // (floating-point arrays have no indexOf in this Kotlin: the doctrine's share is found by exact comparison)
         val doctrineIdx = KEEPS_8888.indexOfFirst { it == com.lifecyclebot.engine.RunnerDoctrine8584.KEEP_8584 }
         val byLane = rows.groupBy { it.lane }
-        val k = byLane.values.count { it.size >= minN } * (KEEPS_8888.size - 1)
+        val k = byLane.values.count { it.size >= minN } * (KEEPS_8888.size - 1) +
+            byLane.values.count { rs -> rs.size >= minN && rs.any { it.sliding9169.isFinite() } }   // V5.0.9169 — + the sliding lock where graded
         val z = com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k)
         return byLane.map { (lane, rs) ->
             val doc = rs.map { it.nets[doctrineIdx] }
@@ -118,7 +156,17 @@ object LaneExitGrade8888 {
                     else -> Verdict8888.SAME
                 }
                 Diff8888(KEEPS_8888[i], rs.size, d.count { kotlin.math.abs(it) > 1e-9 }, m, se, verdict)
-            }
+            } + listOfNotNull(rs.filter { it.sliding9169.isFinite() }.takeIf { it.isNotEmpty() }?.let { sr ->
+                val d = sr.map { it.sliding9169 - it.nets[doctrineIdx] }
+                val (m, se) = meanSe(d)
+                val verdict = when {
+                    sr.size < minN || !se.isFinite() -> Verdict8888.SAME
+                    m - z * se > 0.0 -> Verdict8888.BETTER
+                    m + z * se < 0.0 -> Verdict8888.WORSE
+                    else -> Verdict8888.SAME
+                }
+                Diff8888(SLIDING_KEEP_9169, sr.size, d.count { kotlin.math.abs(it) > 1e-9 }, m, se, verdict)
+            })
             Lane8888(lane, rs.size, rs.count { it.admitted }, doc.average(), median, exTop3, diffs)
         }.sortedByDescending { it.n }
     }
@@ -159,7 +207,8 @@ object LaneExitGrade8888 {
                     if (n == null) { ok = false; break }
                     nets[j] = n
                 }
-                if (ok) rows += Graded8888(CanonicalLaneIdentity6506.desk8392(d.lane), d.admitted, nets)
+                val slide9169 = slidingNet9169(x.t, x.p, e, entryPx, d.lane, stop, timeout, cost, sellMs) ?: Double.NaN
+                if (ok) rows += Graded8888(CanonicalLaneIdentity6506.desk8392(d.lane), d.admitted, nets, slide9169)
             }
         }
         last = grade8888(rows)
@@ -170,13 +219,20 @@ object LaneExitGrade8888 {
     /** The kept share a [lane]'s launches proved better than the doctrine's (the best by its lower bound); null otherwise. */
     fun provenKeep8888(lane: String): Double? {
         val l = last.firstOrNull { it.lane.equals(lane.trim(), ignoreCase = true) } ?: return null
-        return l.diffs.filter { it.verdict == Verdict8888.BETTER }.maxByOrNull { it.meanDiff - it.se }?.keep
+        return l.diffs.filter { it.verdict == Verdict8888.BETTER && it.keep > 0.0 }.maxByOrNull { it.meanDiff - it.se }?.keep
+    }
+
+    /** V5.0.9169 — has [lane]'s own record proved the sliding lock banks more than the doctrine? */
+    fun provenSliding9169(lane: String?): Boolean {
+        if (lane.isNullOrBlank()) return false
+        val l = last.firstOrNull { it.lane.equals(lane.trim(), ignoreCase = true) } ?: return false
+        return l.diffs.any { it.keep == SLIDING_KEEP_9169 && it.verdict == Verdict8888.BETTER }
     }
 
     /** Brief: per lane, the doctrine's net on its decisions and each other share's paired difference. */
     fun statusLine8888(): String {
         val lanes = last.joinToString(" ") { l ->
-            val d = l.diffs.joinToString(",") { "gb${((1.0 - it.keep) * 100).toInt()}=${"%+.1f".format(it.meanDiff)}±${"%.1f".format(it.se)}/${it.verdict}(diff${it.differing})" }
+            val d = l.diffs.joinToString(",") { "${if (it.keep == SLIDING_KEEP_9169) "slide" else "gb${((1.0 - it.keep) * 100).toInt()}"}=${"%+.1f".format(it.meanDiff)}±${"%.1f".format(it.se)}/${it.verdict}(diff${it.differing})" }
             "${l.lane}{n${l.n} a${l.admitted} doctrine=${"%+.1f".format(l.doctrineMean)}% ex3=${"%+.1f".format(l.doctrineExTop3)} med=${"%+.1f".format(l.doctrineMedian)} $d}"
         }.ifBlank { "-" }
         val ago = if (lastRunMs > 0L) (System.currentTimeMillis() - lastRunMs) / 60_000L else -1L

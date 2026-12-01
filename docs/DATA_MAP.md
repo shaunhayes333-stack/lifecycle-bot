@@ -5818,3 +5818,13 @@ latency changes and kept across restarts (LearningPersistence `runner_forward_91
 Status: `forward9167{at Ns picks ... of every cross ... arms on this record only}`.
 
 V5.0.9168: the armed runner pick's admission evidence (evidence8861) carries the one-latency record (picks9167), the record arming reads.
+
+## §284 — V5.0.9169: the sliding profit lock is graded per lane and runs live where its record proves it
+Owner, 2 Dec 04:14: not every lane is a runner lane — some must bank the hundreds of +25-200 % winners; the sliding profit
+locks and fluid stops are not running live. 1 Dec live journal: 30 exits, all stops or clocks, one take-profit, no profit
+lock — on the six doctrine lanes BotService's sliding lock (FluidLearningAI.fluidProfitFloor) is off because the doctrine
+"owns this winner", and the doctrine arms nothing under a +25 % peak. LaneExitGrade8888 now also replays each doctrine-lane
+decision with that sliding lock (no rungs; lane stop; from a +5 % peak the fluid floor of the peak; same clock, fills, sell
+latency, cost) and grades it against the doctrine per lane with the kept shares (family-deflated margin, n >= the replay's
+minimum). `provenSliding9169(lane)` true -> RunnerDoctrine8584.profitTakingOwned8630 is false for that lane, which turns the
+live sliding lock, lifecycle give-back and profit-lock exits back on there. Brief: `laneExits8888[... slide=+x±y/VERDICT ...]`.
