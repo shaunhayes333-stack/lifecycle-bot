@@ -4,6 +4,13 @@ package com.lifecyclebot.engine
 internal object ObservedPriceIdentity8871 {
     data class Observation(val assetId: String, val priceUsd: Double, val observedAtMs: Long)
 
+    /**
+     * V5.0.9159 — the furthest after the clock an observation keeps its time in [observedAtLiveRead9159]: equal to
+     * PriceAge8549.AHEAD_MAX_MS_9019 (pinned by Aate9159), held here because this file compiles standalone in the Cortex
+     * JVM regressions (ci/cortex-jvm/run.sh), which do not carry PriceAge8549.
+     */
+    const val AHEAD_MAX_MS_9159 = 60_000L
+
     fun observedAt(input: Observation, inputAtMs: Long, corroboration: Observation? = null): Long {
         if (input.assetId.isBlank() || !input.priceUsd.isFinite() || input.priceUsd <= 0.0) return 0L
         val ownAt = input.observedAtMs.takeIf { it > 0L && it <= inputAtMs } ?: 0L
@@ -31,7 +38,7 @@ internal object ObservedPriceIdentity8871 {
      */
     fun observedAtLiveRead9159(input: Observation, inputAtMs: Long, corroboration: Observation? = null): Long {
         if (input.assetId.isBlank() || !input.priceUsd.isFinite() || input.priceUsd <= 0.0) return 0L
-        val limit = inputAtMs + com.lifecyclebot.engine.truth.PriceAge8549.AHEAD_MAX_MS_9019
+        val limit = inputAtMs + AHEAD_MAX_MS_9159
         val ownAt = input.observedAtMs.takeIf { it > 0L && it <= limit } ?: 0L
         val matchingAt = corroboration?.takeIf {
             it.assetId == input.assetId && it.priceUsd == input.priceUsd &&

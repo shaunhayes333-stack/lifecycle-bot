@@ -42,6 +42,10 @@ class Aate9159PriceReadAfterClockTest {
         assertEquals(0L, ObservedPriceIdentity8871.observedAtLiveRead9159(obs(1.0, 0L), clock))
     }
 
+    @Test fun theAheadLimitIsPriceAgesOwn() {
+        assertEquals(PriceAge8549.AHEAD_MAX_MS_9019, ObservedPriceIdentity8871.AHEAD_MAX_MS_9159)
+    }
+
     @Test fun theAdmissionUsesTheLiveReadRule() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(src.contains("val observedAt = com.lifecyclebot.engine.ObservedPriceIdentity8871.observedAtLiveRead9159("))

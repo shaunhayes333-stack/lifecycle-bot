@@ -5752,3 +5752,6 @@ clock (read up to ~7 s earlier) to 0 = unknown = stale; the chain answer that ha
 observation's time up to PriceAge8549.AHEAD_MAX_MS_9019 after the clock, so ageCounted9019 dates it 0 s and counts it.
 admissionPrice9067's 5 s chain-price check uses PriceAge8549.ageMs9019 the same way. The Cortex frozen reads are unchanged.
 Measure on the next report: seenAfterClock9019 > 0, unknown8870 down, wait{PRICE_STALE} down.
+V5.0.9160: 9159's CI build failed in the Cortex standalone JVM regressions (ci/cortex-jvm/run.sh compiles
+ObservedPriceIdentity8871.kt without PriceAge8549: "unresolved reference"). The limit is now the file's own
+`AHEAD_MAX_MS_9159 = 60_000L`, pinned equal to PriceAge8549.AHEAD_MAX_MS_9019 by Aate9159. Behaviour unchanged.
