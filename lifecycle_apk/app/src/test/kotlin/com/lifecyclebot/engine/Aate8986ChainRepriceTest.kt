@@ -59,8 +59,9 @@ class Aate8986ChainRepriceTest {
 
     @Test fun aDecisionsPriceIsRereadInsideItsBar() {
         val c = ChainConfirm8950
-        assertEquals(10_000L, c.gapFor8986(ChainConfirm8950.Input8950.PRICE_DEPTH, "evidence"))
-        assertEquals(10_000L, c.gapFor8986(ChainConfirm8950.Input8950.PRICE_DEPTH, "DECISION"))
+        // superseded by V5.0.9147 — re-read inside the 5 s buy window (DecisionWindow9145); was: assertEquals(10_000L, ...) x2
+        assertEquals(4_000L, c.gapFor8986(ChainConfirm8950.Input8950.PRICE_DEPTH, "evidence"))
+        assertEquals(4_000L, c.gapFor8986(ChainConfirm8950.Input8950.PRICE_DEPTH, "DECISION"))
         assertEquals(20_000L, c.gapFor8986(ChainConfirm8950.Input8950.PRICE_DEPTH, "STAGE"))
         assertEquals(20_000L, c.gapFor8986(ChainConfirm8950.Input8950.HOLDERS, "DECISION"))
         assertTrue(c.due8950(1_000L, 11_000L, 10_000L)); assertFalse(c.due8950(1_000L, 10_999L, 10_000L))
