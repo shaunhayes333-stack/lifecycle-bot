@@ -166,6 +166,55 @@ object ReadyPocket9161 {
         return null
     }
 
+    /*
+     * V5.0.9178 §THE_POCKET_S_LP_IS_ITS_OWN_RECORD — the LP rule (LiquidityOwnership8522: an ordinary pool needs 70 %+ of its LP
+     * locked, proven, before a live buy) was built for the general case. The pocket is off pump.fun by definition, so it is the
+     * whole of the rule's reach; the bank (READY first per coin in the pocket, the hour after, 35 % trail, 6.4 % round trip):
+     *   LP read 0 % locked            n569  +37.7 % +- 2.9  (halves +38.7 / +37.1)
+     *   LP not read                   n613  +44.8 % +- 4.2  (halves +51.8 / +38.7)
+     *   LP read 100 % locked          n13   +9.5 %
+     * Rugs are inside those means: 4.1 % of pocket coins fell 80 %+ within the hour, and 99.4 % of the pocket's decisions in
+     * the research span carry an outcome (no survivor bias). The 9162 run: the door waited LP_OWNERSHIP_PROOF_PENDING_8522
+     * 521 times in 28 min. For a coin carrying the pocket's proven record ([carries9177]) the LP lock answer (BLOCKED for the
+     * lock, or PENDING for an unproven ownership) is PROVEN by that record ([answerLp9178]); the pool's exit depth, the
+     * liquidity floors, authorities, holders, sellability and RugCheck still decide. The safety checker's live LP band is a
+     * penalty for a coin of the pocket's shape ([pocketShape9178]) so the door, not intake, decides; and an admission whose
+     * only hard-safety reasons are that band is answered the same way ([answerLpBand9178]).
+     */
+    private val LP_ANSWERED_9178 = setOf("LP_UNLOCKED_CONFIRMED_8522", "LP_LOCK_BELOW_REQUIRED_8522", "LP_OWNERSHIP_PROOF_PENDING_8522")
+    const val LP_REASON_9178 = "READY_POCKET_LP_9178"
+
+    /** Pure: does a carried coin ([carriedNow]) answer the LP result [r]? Only the lock and the ownership proof. */
+    internal fun answersLpPure9178(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, carriedNow: Boolean): Boolean =
+        carriedNow && r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN && r.reason in LP_ANSWERED_9178
+
+    /** PreTradeHardGate / BuyRouteSafety8522: the LP answer for [mint]; [raw] = the LP-state record's own probe (files it unanswered). */
+    fun answerLp9178(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, mint: String, nowMs: Long, raw: Boolean, quiet: Boolean = false): com.lifecyclebot.engine.LiquidityOwnership8522.Result {
+        if (raw || !answersLpPure9178(r, carries9177(mint, nowMs))) return r
+        noteAnswered9177("LP_${r.status.name}", quiet)
+        return com.lifecyclebot.engine.LiquidityOwnership8522.Result(com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN, LP_REASON_9178,
+            "measured READY pocket carried; was ${r.reason}: ${r.detail.take(120)}")
+    }
+
+    /** Pure: is every hard-safety reason in [hardReasons] the safety checker's live LP band ("LP only N% locked ...")? */
+    internal fun lpBandOnly9178(hardReasons: List<String>): Boolean = hardReasons.isNotEmpty() && hardReasons.all { it.startsWith("LP only ") }
+
+    /** CandidateAdmission8136.candidateFor8136: a HARD_BLOCK [refusal] whose only reasons are the LP band, answered for a carried coin. */
+    fun answerLpBand9178(refusal: String?, hardReasons: List<String>, mint: String, nowMs: Long = System.currentTimeMillis()): String? {
+        if (refusal == null || !refusal.startsWith("HARD_BLOCK:") || !lpBandOnly9178(hardReasons) || !carries9177(mint, nowMs)) return refusal
+        noteAnswered9177("ADMISSION_LP_BAND")
+        return null
+    }
+
+    /** TokenSafetyChecker (LIVE): is [mint] of the pocket's observable shape (off pump.fun, liq >= $8.7k, launch age <= 10 min)? */
+    fun pocketShape9178(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean = try {
+        val ts = com.lifecyclebot.engine.BotService.status.tokens[mint]
+        if (ts == null) false else {
+            val raw = EdgeModel8537.rawFor8610(ts, "", nowMs)
+            inPocket9161(mint, raw.liq, raw.ageMin, PocketFunnel9125.PRED_MIN_9177)
+        }
+    } catch (_: Throwable) { false }
+
     /** CandidateAdmission8136 (LIVE): what the admission decided of a coin that carried the pocket — counted, never acted on. */
     fun noteAdmission9161(terminal: String, reason: String) {
         val k = "$terminal:${reason.take(48)}"

@@ -1211,7 +1211,7 @@ object CandidateAdmission8136 {
         // That compares different estimands, not two competing estimates of this setup's edge. The specific record has
         // to pass the same earned, outlier-aware test as the admission decision. Safety, sellability, stale data, timing,
         // structural loss and EXECUTION_ECONOMICS remain earlier independent authorities; none is bypassed here.
-        val localProof8843 = specificProof8843(c, edge)
+        val localProof8843 = liveSpecificProof9178(c.live, specificProof8843(c, edge), trace)
         if (localProof8843 != null) {
             trace += "edge8537AggregateNegativeOutrankedBySpecific8843=${localProof8843.compact}"
             letThrough8827("SPECIFIC_PROOF_${localProof8843.kind}", c.lane)
@@ -1220,6 +1220,22 @@ object CandidateAdmission8136 {
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${EDGE_MODEL_NEGATIVE_8537}_${c.lane.uppercase()}") } catch (_: Throwable) {}
         refusedBy8827.incrementAndGet()
         return EDGE_MODEL_NEGATIVE_8537
+    }
+
+    /**
+     * V5.0.9178 §A_LABEL_RECORD_DOES_NOT_OUTRANK_A_FORECAST_LOSS_LIVE — 8843 / 8865 let a candidate's "specific" record (a setup,
+     * cell, cohort or pocket record graded on 15-minute labels) outrank the model's forecast of a loss, live as on paper. The
+     * owner's bank (READY first per coin, the hour after, 35 % trail, 6.4 % round trip) has the forecast-loss coins losing in
+     * every lane and both halves: n5,024 -8.5 % +- 1.1 (CORE -14.1, EXPRESS -7.5, MOONSHOT -7.8, SHITCOIN -8.9); live 9128 bought
+     * forecasts of -15..+4 % this way and closed 1 win in 11, and those closes are the ones LiveDiscipline8985's coarse door
+     * then held against every coin of the lane. Live, the record no longer outranks the forecast: an earned forecast loss
+     * refuses (EDGE_MODEL_NEGATIVE_8537), an unearned one takes the 8865 / 9140 path without the specific-proof pass (the
+     * model's own forecast-loss record paying still lets it through). Paper is unchanged: it is where those records are tried.
+     */
+    internal fun liveSpecificProof9178(live: Boolean, proof: Evidence8136?, trace: MutableList<String>? = null): Evidence8136? {
+        if (!live || proof == null) return proof
+        trace?.add("specificProofNotLive9178=${proof.compact}")
+        return null
     }
 
     /** V5.0.8843 — the candidate's own record, supported after cost on its own sample (or a supported runner grab). */
@@ -1264,7 +1280,7 @@ object CandidateAdmission8136 {
      */
     private fun unearnedForecastLoss8865(c: Candidate8136, v: EdgeModel8537.Verdict, edge: Evidence8136?, trace: MutableList<String>): String? {
         if (!c.live) { letThrough8827("UNEARNED_PAPER", c.lane); return null }
-        val proof = specificProof8843(c, edge)
+        val proof = liveSpecificProof9178(c.live, specificProof8843(c, edge), trace)
         return when (forecastLossPass8865(v.lossPays8865, proof != null, c.recordProbe8429)) {
             ForecastLossPass8865.RECORD_PAYS -> { trace += "forecastLoss8865=recordPays"; letThrough8827("RECORD_PAYS_LIVE", c.lane); null }
             ForecastLossPass8865.SPECIFIC_PROOF -> {
@@ -2419,7 +2435,7 @@ object CandidateAdmission8136 {
             stageRecord = stageRecord,
             losingTactic = try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, lane, selected ?: nativeIdentity8650) } catch (_: Throwable) { null },
             hotLaunch = launch != null && launch.verdict != FreshLaunchSelector7737.LaunchVerdict.NOT_FRESH,
-            safetyRefusal = ReadyPocket9161.answerHolder9177(safety, ts.mint, nowMs),   // V5.0.9177 — read after marketCell8723 (argument order)
+            safetyRefusal = ReadyPocket9161.answerHolder9177(ReadyPocket9161.answerLpBand9178(safety, ts.safety.hardBlockReasons, ts.mint, nowMs), ts.mint, nowMs),   // V5.0.9177 / 9178 — read after marketCell8723 (argument order)
             structuralRisk = if (fit?.stage == com.lifecyclebot.engine.TokenMetricStageRouter.Stage.RUG_PRONE)
                 "STAGE_RUG_PRONE" + ((try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).reason } catch (_: Throwable) { "" }).substringAfter("why8500=", "").substringBefore(' ').takeIf { it.isNotBlank() }?.let { "_$it" } ?: "")   // V5.0.8500 — names its trigger
                 else launch?.takeIf { it.verdict == FreshLaunchSelector7737.LaunchVerdict.REFUSED }?.why,

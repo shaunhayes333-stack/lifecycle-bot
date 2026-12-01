@@ -331,6 +331,20 @@ object PreTradeHardGate {
     private val probe8705 = ThreadLocal<Boolean>()
     private fun probing8705(): Boolean = probe8705.get() == true
 
+    /**
+     * V5.0.9178 — set only by the LP-state record's own probe (LpStateRecord8725.note8725), which files the RAW LP answer. 9163
+     * passed every probe the raw answer, so the admission's probe of the door (awaitBuyDoorProof8703) refused or held a coin
+     * whose LP the record answers before the real door could ever answer it.
+     */
+    private val rawLp9178 = ThreadLocal<Boolean>()
+    internal fun rawLpRead9178(): Boolean = rawLp9178.get() == true
+
+    /** The door probed for the LP-state record: as [probeDoor8717], with the LP answer unanswered. */
+    fun probeDoorRaw9178(ts: TokenState): Verdict? {
+        rawLp9178.set(true)
+        return try { probeDoor8717(ts) } finally { rawLp9178.remove() }
+    }
+
     /** Pure (V5.0.8703): a report past half its freshness is refreshed while the candidate is still being judged. */
     internal fun proofAgeing8703(checkedAtMs: Long, nowMs: Long): Boolean = checkedAtMs > 0L && nowMs - checkedAtMs > SAFETY_FRESH_MS / 2
 
@@ -477,12 +491,14 @@ object PreTradeHardGate {
         if (!curveExitSafe8319 && custody9021.first)
             try { com.lifecyclebot.engine.truth.ChainConfirm8950.confirm8950(ts, listOf("DEPTH"), "DECISION", now) } catch (_: Throwable) {}
         // V5.0.9163 — a paying-cell coin's LP lock block is answered by the LP record while it proves (LpStateRecord8725)
-        val ownership8522 = com.lifecyclebot.engine.truth.LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(
+        // V5.0.9178 — only the LP-state record's own probe sees it raw (rawLpRead9178); a coin carrying the measured READY pocket
+        // has its LP lock / ownership answered by the pocket's record (ReadyPocket9161.answerLp9178)
+        val ownership8522 = com.lifecyclebot.engine.truth.ReadyPocket9161.answerLp9178(com.lifecyclebot.engine.truth.LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(
             safety, selectedPool8522, custody9021.first, TokenSafetyChecker.isWhitelisted(mint), custody9021.second, now,
             expectedMint = mint,
             // V5.0.8895 — the selected pool's lock as read from its own accounts (only an unread LP proof can change)
             chainLock8895 = try { com.lifecyclebot.engine.truth.PoolLock8895.proof8895(mint, selectedPool8522, now) } catch (_: Throwable) { null },
-        ), mint, now, probing = probing8705())
+        ), mint, now, probing = rawLpRead9178()), mint, now, rawLpRead9178(), probing8705())
         // V5.0.8881 — a pool the LP rule could not prove may be a Meteora DBC / Raydium LaunchLab curve: read its custody (async)
         if (ownership8522.status != LiquidityOwnership8522.Status.PROVEN && selectedPool8522.isNotBlank())
             try { com.lifecyclebot.engine.truth.CurveCustody8881.request8881(mint, selectedPool8522, now) } catch (_: Throwable) {}

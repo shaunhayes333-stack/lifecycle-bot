@@ -1473,8 +1473,14 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
     private fun lpBand9163(mint: String, lockedPct: Int, penalty: Int, soft: MutableList<Pair<String, Int>>): Boolean = try {
         com.lifecyclebot.engine.truth.LpStateRecord8725.safetyBandLifted9163(mint).also {
             if (it) { soft.add("LP only $lockedPct% locked (LP record pays, 9163)" to penalty); PipelineHealthCollector.labelInc("LP_BAND_LIFTED_BY_RECORD_9163") }
-        }
+        } || lpBandPocket9178(mint, lockedPct, penalty, soft)
     } catch (_: Throwable) { false }
+
+    /** V5.0.9178 — a coin of the measured READY pocket's shape: the band is a penalty; the buy door's LP rule decides (ReadyPocket9161). */
+    private fun lpBandPocket9178(mint: String, lockedPct: Int, penalty: Int, soft: MutableList<Pair<String, Int>>): Boolean =
+        com.lifecyclebot.engine.truth.ReadyPocket9161.pocketShape9178(mint).also {
+            if (it) { soft.add("LP only $lockedPct% locked (pocket shape: the buy door decides, 9178)" to penalty); PipelineHealthCollector.labelInc("LP_BAND_DEFERRED_TO_DOOR_9178") }
+        }
 }
 
 /**

@@ -42,7 +42,7 @@ object LpStateRecord8725 {
             if (last != null && nowMs >= last && nowMs - last < REFILE_MS) return
             if (lastFiled.size > 6_000) lastFiled.entries.removeIf { nowMs - it.value > REFILE_MS }
             lastFiled[ts.mint] = nowMs
-            val v = PreTradeHardGate.probeDoor8717(ts) ?: return
+            val v = PreTradeHardGate.probeDoorRaw9178(ts) ?: return   // V5.0.9178 — this record files the raw LP answer
             val state = stateOf8725(v.allowed, PreTradeHardGate.doorBlockOf8717(v), PreTradeHardGate.proofWaitOf8705(v))
             // V5.0.8732 — a pending door names WHICH proof it waits on, so the record says what keeps the paying cell unbought.
             if (state == "PENDING") proofFamilies8732(v.detail).forEach { count8732(waits8732, it) }

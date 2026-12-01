@@ -101,7 +101,8 @@ class Aate9177MeasuredPocketAuthorityTest {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         val pocketAt = adm.indexOf("yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))")
         assertTrue("the measured pocket is read first", pocketAt > 0 && pocketAt < adm.indexOf("yield(PayingCell8723.evidence8723(ts, lane, nowMs))"))
-        assertTrue(adm.contains("safetyRefusal = ReadyPocket9161.answerHolder9177(safety, ts.mint, nowMs)"))
+        // V5.0.9178 — the LP band answer is read inside it
+        assertTrue(adm.contains("safetyRefusal = ReadyPocket9161.answerHolder9177(ReadyPocket9161.answerLpBand9178(safety, ts.safety.hardBlockReasons, ts.mint, nowMs), ts.mint, nowMs)"))
         assertTrue("after the market evidence (argument order)", adm.indexOf("safetyRefusal = ReadyPocket9161.answerHolder9177") > adm.indexOf("marketCell8723 = selectMarketEvidence8961(sequence {"))
         assertTrue(adm.contains("val pocket9177 = pocketGross9177(market8723, decisionGross, c.costPct)"))
         assertTrue("before the economics test", adm.indexOf("val pocket9177 = pocketGross9177") < adm.indexOf("// 4. execution economics"))

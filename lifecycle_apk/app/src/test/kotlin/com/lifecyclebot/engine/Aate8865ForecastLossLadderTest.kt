@@ -129,8 +129,12 @@ class Aate8865ForecastLossLadderTest {
         assertTrue(CandidateAdmission8136.edgeLetThrough8827().contains("RECORD_PAYS_LIVE:MOONSHOT="))
         val supported = CandidateAdmission8136.Evidence8136(CandidateAdmission8136.KIND_SETUP, "PULLBACK", 60, 9.0, 1.0)
         val proof = mutableListOf<String>()
-        assertNull(CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false), supported, proof))
-        assertTrue(proof.toString(), proof.any { it.startsWith("forecastLoss8865=specificProof ") })
+        // superseded by V5.0.9178 — live, a label record no longer outranks the forecast loss (bank: forecast-loss READY coins
+        // n5,024 -8.5 %); was assertNull(...) with "forecastLoss8865=specificProof ". Paper takes it as before (UNEARNED_PAPER).
+        assertEquals(CandidateAdmission8136.EDGE_FORECAST_LOSS_SLOT_TAKEN_8865,
+            CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false), supported, proof))
+        assertTrue(proof.toString(), proof.any { it.startsWith("specificProofNotLive9178=") })
+        assertNull(CandidateAdmission8136.edgeModelRefusal8537(live(-6.6, slotOpen = false).copy(live = false), supported, mutableListOf()))
         // evidence that is thin, outlier-suspect or itself losing is not proof
         val kind = CandidateAdmission8136.KIND_SETUP
         for (e in listOf(CandidateAdmission8136.Evidence8136(kind, "PULLBACK", 2, 60.0, 1.0),
@@ -167,7 +171,8 @@ class Aate8865ForecastLossLadderTest {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         val refusal = adm.substringAfter("internal fun edgeModelRefusal8537(").substringBefore("private fun specificProof8843(")
         assertTrue(refusal.contains("return if (v.predPct.isFinite() && v.predPct < 0.0) unearnedForecastLoss8865(c, v, edge, trace) else null"))
-        assertTrue(refusal.contains("val localProof8843 = specificProof8843(c, edge)"))
+        // superseded by V5.0.9178 — live, the specific record no longer outranks the forecast; was "val localProof8843 = specificProof8843(c, edge)"
+        assertTrue(refusal.contains("val localProof8843 = liveSpecificProof9178(c.live, specificProof8843(c, edge), trace)"))
     }
 
     @Test fun theDoorStandsAsideOnceTheCoinsItRefusedAreProvenToWin() {

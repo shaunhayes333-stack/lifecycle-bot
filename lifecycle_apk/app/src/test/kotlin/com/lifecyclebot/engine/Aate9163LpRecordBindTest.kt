@@ -57,7 +57,9 @@ class Aate9163LpRecordBindTest {
 
     @Test fun theDoorTheRouteAndTheSafetyBandAllAskTheRecord() {
         assertTrue(src("engine/PreTradeHardGate.kt").contains("LpStateRecord8725.answer9163(LiquidityOwnership8522.assess("))
-        assertTrue(src("engine/PreTradeHardGate.kt").contains("), mint, now, probing = probing8705())"))
+        // superseded by V5.0.9178 — only the LP-state record's own probe sees the raw answer (the admission's probe sees the
+        // answered one), and the measured READY pocket answers next; was "), mint, now, probing = probing8705())"
+        assertTrue(src("engine/PreTradeHardGate.kt").contains("), mint, now, probing = rawLpRead9178()), mint, now, rawLpRead9178(), probing8705())"))
         assertTrue(src("engine/BuyRouteSafety8522.kt").contains("LpStateRecord8725.answer9163(LiquidityOwnership8522.assess(report, pool,"))
         val tsc = src("engine/TokenSafetyChecker.kt")
         assertEquals(2, Regex("""\} else if \(lpBand9163\(mint, lpLockPct.toInt\(\), [0-9]+, soft\)\) \{ penalty \+= [0-9]+ \} else \{""").findAll(tsc).count())

@@ -5925,3 +5925,23 @@ trail exit, 6.4 % round trip, both halves):
   never refused; the run-off-the-low-near-the-high arms bind.
 The pocket's record is read first among the market evidence. Every answer binds only while the coin carries its lane's proven
 pocket record (n >= 30, mean > 2 SE on the device's labels), so it withdraws by itself. Status: `readyPocket9161{... answered9177{...}}`.
+
+## §293 — V5.0.9178: the pocket's LP is its own record; a label record no longer outranks a forecast loss live
+LP rule (`LiquidityOwnership8522`: an ordinary pool needs 70 %+ of its LP locked, proven, before a live buy). The pocket is
+off pump.fun by definition, so it is the whole of the rule's reach. Bank, pocket READY first per coin, the hour after: LP read
+0 % locked n569 +37.7 % +- 2.9 (halves +38.7 / +37.1); LP not read n613 +44.8 % +- 4.2 (+51.8 / +38.7); LP read 100 % n13
++9.5 %. Rugs are inside those means (4.1 % of pocket coins fell 80 %+ in the hour) and 99.4 % of the pocket's decisions in
+the research span carry an outcome. 9162 run: LP_OWNERSHIP_PROOF_PENDING_8522 521 waits in 28 min. For a coin carrying the
+pocket's proven record the lock BLOCKED and the ownership PENDING answers are PROVEN `READY_POCKET_LP_9178`
+(`ReadyPocket9161.answerLp9178`, at the buy door and the final route check); depth, floors, authorities, holders,
+sellability and RugCheck still decide. The checker's live LP band is a penalty for a coin of the pocket's shape
+(`pocketShape9178`) so intake does not drop it before the door can judge it, and an admission whose only hard reasons are
+that band is answered (`answerLpBand9178`).
+Bug in 9163: every door probe saw the raw LP answer, so the admission's probe (`awaitBuyDoorProof8703`) refused or held a coin
+the LP record answers before the real door could answer it. Now only the LP-state record's own probe is raw
+(`PreTradeHardGate.probeDoorRaw9178`, `rawLpRead9178`).
+Forecast loss. 8843 / 8865 let a 15-minute label record (setup, cell, cohort, pocket) outrank the model's forecast of a loss,
+live as on paper. Bank: forecast-loss READY coins n5,024 -8.5 % +- 1.1 (halves -9.9 / -7.2; every lane negative). 9128 live
+bought forecasts of -15..+4 % this way, 1 win in 11, and those closes are what LiveDiscipline8985's coarse door then held
+against every coin of the lane. Live, the record no longer outranks the forecast (`liveSpecificProof9178`); the model's own
+forecast-loss record paying still lets a coin through; paper is unchanged.
