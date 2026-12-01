@@ -66,7 +66,8 @@ class Aate9025LaunchSecondsTest {
         assertTrue(LaneAuthority8577.fireLine9025().startsWith("launchFires9025[{"))
         val auth = src("engine/truth/LaneAuthority8577.kt")
         assertTrue(auth.contains("val d = fireDecision9025(c, pickDecision9022(c, d0))"))
-        assertTrue(auth.contains("firePassesAtGate9025(reason, admission))"))
+        // superseded by V5.0.9144 — the per-token pass follows the fire's; was: "firePassesAtGate9025(reason, admission))"
+        assertTrue(auth.contains("firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission))"))
     }
 
     @Test fun everyArmedFiresSecondsAreKept() {
