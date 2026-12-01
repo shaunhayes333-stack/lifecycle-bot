@@ -99,7 +99,11 @@ object ChainConfirm8950 {
      * (DECISION / LANE / EVIDENCE / EXEC) may now be asked every [PRICE_GAP_MS_8986], under the shortest bar; the vault
      * read itself is skipped while one under 5 s old exists (OnChainDepth8038.PRICE_SYNC_MAX_MS_8847). Other inputs keep 20 s.
      */
-    internal const val PRICE_GAP_MS_8986 = 10_000L
+    // V5.0.9147 — owner, 1 Dec: a buy lands within 5 s of its decision (DecisionWindow9145), and Helius is a paid stream. The
+    //    17:34 report read 63 % of live meme decisions on a price older than 5 s (decisionPriceAge8549 MOONSHOT 2,585 <= 5 s of
+    //    6,752). A decision-path coin's price / depth is now re-read every 4 s (was 10 s); the vault read is still skipped while
+    //    a reading under OnChainDepth8038.PRICE_SYNC_MAX_MS_8847 exists.
+    internal const val PRICE_GAP_MS_8986 = 4_000L
     internal fun gapFor8986(input: Input8950, use: String): Long =
         if (input == Input8950.PRICE_DEPTH && use.uppercase() in RERUN_USES_8957) PRICE_GAP_MS_8986 else GAP_MS_8950
 
