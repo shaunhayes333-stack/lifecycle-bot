@@ -5786,3 +5786,11 @@ Owner, 2 Dec 02:57: "buys are meant to be landing within 5 secinds"; 03:01: "you
    (the key held the price and its time, which tick faster than the snapshot builds twice). The defer now needs a change in
    `structuralKey9163` (the key without price / liquidity ticks); the cache still keys on the full evidence, the price is
    re-quoted and held to the 2 % band at send. Label COMMON_SENSE_PREBUY_PRICE_TICK_ACCEPTED_9163.
+
+## §280 — V5.0.9164: the pre-buy token read runs beside the buy
+02:50 (5.0.9162) WEIRDCORE: LIVE BUY START +0.1 s, the pump leg's PRE-BUY mark +4.0 s. Between them the leg read the wallet's
+whole token-account set (getTokenAccountsWithDecimalsBounded, up to 5 s) to know the coin's pre-buy holding, a number used only
+after the broadcast. `PreBuyRead9163` starts it on its own thread at the same point and awaits it where it is used; a failure
+is 0.0 as before. Also measured: WEIRDCORE's sim-OK buy was refused PRE_BROADCAST_NET_EV_NONPOSITIVE_8153 (not a delay); its
+later buy took 3.3 s entry->broadcast + 1.0 s confirm. Buy stage timing when a buy goes: start->broadcast avg 1.7 s,
+broadcast->confirmed avg 1.2 s. Brief: `preBuyRead9163{...}`.

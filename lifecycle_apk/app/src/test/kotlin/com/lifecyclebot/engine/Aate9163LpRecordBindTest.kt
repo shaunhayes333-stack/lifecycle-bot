@@ -75,4 +75,15 @@ class Aate9163LpRecordBindTest {
         assertTrue(pb.contains("if (evidenceKey7432(ts, lane, style, score) != key7432 && structuralKey9163(ts, lane, style, score) != structural9163) {"))
         assertTrue("the cache still keys on the full evidence", pb.contains("cached.evidenceKey7432 == key7432"))
     }
+
+    @Test fun thePreBuyTokenReadRunsBesideTheBuy() {
+        val slow = PreBuyRead9163.start { Thread.sleep(300); 7.0 }
+        assertEquals("pending", PreBuyRead9163.peek(slow))
+        assertEquals(7.0, PreBuyRead9163.await(slow), 0.0)
+        assertEquals("a failed read is 0, as before", 0.0, PreBuyRead9163.await(PreBuyRead9163.start { throw RuntimeException("rpc") }), 0.0)
+        val exec = src("engine/Executor.kt")
+        assertTrue(exec.contains("val preTokenRead9163 = PreBuyRead9163.start { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 }"))
+        assertTrue(exec.contains("val preTokenQty: Double by lazy { PreBuyRead9163.await(preTokenRead9163) }"))
+        assertTrue(src("engine/DiagnosisBrief8438.kt").contains("PreBuyRead9163.statusLine9163()"))
+    }
 }

@@ -32744,13 +32744,13 @@ class Executor(
             // V5.0.8094 — the cached wallet balance when present (no RPC round trip in front of the buy); RPC otherwise.
             val preWalletSol: Double = WalletManager.cachedSolBalance().takeIf { it > 0.0 }
                 ?: try { wallet.getSolBalance() } catch (_: Throwable) { -1.0 }
-            val preTokenQty: Double = try {
-                wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0
-            } catch (_: Throwable) { 0.0 }
+            // V5.0.9163 — the pre-buy token read runs beside the buy (it was up to 5 s in front of it); awaited after the send
+            val preTokenRead9163 = PreBuyRead9163.start { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 }
+            val preTokenQty: Double by lazy { PreBuyRead9163.await(preTokenRead9163) }
             LiveTradeLogStore.log(
                 tradeKey, ts.mint, ts.symbol, "BUY",
                 LiveTradeLogStore.Phase.BUY_QUOTE_TRY,
-                "📋 PRE-BUY: walletSol=${"%.4f".format(preWalletSol)} | preTokenBal=${"%.4f".format(preTokenQty)} | venue=$pumpVenue",
+                "📋 PRE-BUY: walletSol=${"%.4f".format(preWalletSol)} | preTokenBal=${PreBuyRead9163.peek(preTokenRead9163)} | venue=$pumpVenue",
                 solAmount = solAmount, traderTag = traderTag,
             )
 
