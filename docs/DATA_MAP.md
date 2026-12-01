@@ -5816,3 +5816,5 @@ record remains mixed-latency"; 02:50: +13.4 % +- 3.8 n3200, while its picks repl
 10.4 %). `note9167` keeps a second forward record holding only rows graded at the current run's latency, restarted when the
 latency changes and kept across restarts (LearningPersistence `runner_forward_9167`); `armed = proves8861(picks9167)`.
 Status: `forward9167{at Ns picks ... of every cross ... arms on this record only}`.
+
+V5.0.9168: the armed runner pick's admission evidence (evidence8861) carries the one-latency record (picks9167), the record arming reads.

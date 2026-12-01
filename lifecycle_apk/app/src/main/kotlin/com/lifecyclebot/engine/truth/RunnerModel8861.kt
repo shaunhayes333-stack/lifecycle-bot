@@ -467,7 +467,8 @@ object RunnerModel8861 {
     /** CandidateAdmission8136: the armed pick on [mint] as market-cell evidence — the forward record without its best pick — or null. */
     fun evidence8861(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         fires[mint]?.takeIf { nowMs - it.atMs in 0L..EVIDENCE_TTL_MS } ?: return null
-        val rec = synchronized(this) { if (!armed) return null; Triple(picks.n, picks.exBest, picks.se) to picks.twoX.toDouble() / maxOf(1, picks.n) }
+        // V5.0.9167 — the evidence carries the record arming read (one latency), not the mixed-latency one
+        val rec = synchronized(this) { if (!armed) return null; Triple(picks9167.n, picks9167.exBest, picks9167.se) to picks9167.twoX.toDouble() / maxOf(1, picks9167.n) }
         served.incrementAndGet()
         return CandidateAdmission8136.Evidence8136(KIND_8861, "floor cross, score in the top ${((1.0 - quantile) * 100).toInt()}%",
             rec.first.first, rec.first.second, rec.first.third, runnerRate = rec.second, netOfCost = true)

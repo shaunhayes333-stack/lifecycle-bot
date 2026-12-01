@@ -61,6 +61,7 @@ class Aate9167RunnerTargetTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerModel8861.kt").readText()
         assertTrue(src.contains("armed = proves8861(picks9167)   // V5.0.9167"))
         assertTrue(src.contains("note9167(delay, r.net, pk9167)"))
+        assertTrue("the evidence carries the one-latency record", src.contains("Triple(picks9167.n, picks9167.exBest, picks9167.se)"))
         M.resetForTest8861()
     }
 }
