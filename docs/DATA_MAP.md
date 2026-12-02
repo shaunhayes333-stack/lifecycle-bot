@@ -6051,3 +6051,18 @@ the next fix (open).
 - `ReadyPocket9161.carriesLp9184`: the pocket answers the LP door (`answerLp9178`, `answerLpBand9178`, and the safety
   checker's LP band via `pocketShape9178`) only for a coin whose venue (`LearnerColumns8798.venueOf`) is read and is not
   PumpSwap (1.0). `readyPocket9161[... lpVenueRefused9184=n ...]`.
+
+## §299 — V5.0.9185: no safety door is answered by a record
+Owner, 2 Dec 13:22 on 5.0.9181: "its now buying complete fucking bullshit. ive been rugged three times... I cant even trade
+any more". His screens: "Bonk" (copycat of BONK's symbol, unverified) flat at $0.0000417 since 13:04 and "The Bat" flat at
+$0.0000144 since 12:50, market cap and liquidity unreadable; the wallet app's risk read of Bonk: large amount of LP unlocked,
+top 10 holders over 70 %, single holder ownership, high ownership over 80 %, low liquidity, copycat. Today's 9181 live buys:
+Warren, 巴菲特 and 5mCTXjeV (after our exit) went to -92..-100 % inside their hour; Bonk and The Bat stopped trading.
+Those holder / LP doors were answered by records read on the hour labels that keep the last mark before a price vanishes
+(§298): 9177 (top-10, micro-cap concentration; answered9177 ADMISSION_TOP10=208, MICRO_CAP_CONCENTRATED=23), 9178 (LP lock /
+ownership / band; LP_PENDING=29) and 9163 (lpBind9163 lifted=573 LP lock blocks on the LP_BLOCKED record).
+- `ReadyPocket9161.SAFETY_ANSWERED_9185 = false`: `answersTop10Pure9177`, `answersLpPure9178`, `carriesLp9184`,
+  `pocketShape9178` and `MicroCapHolders9138.pocketAnswers9177` answer nothing; `LpStateRecord8725.answer9163` returns the
+  door's own verdict and `safetyBandLifted9163` is false. Every holder, LP and concentration door decides as before 9163.
+- Kept: the pocket's admission evidence, its own-door judgment (9177), its lower-bound pricing, 9184's loss booking.
+- Next: the labeler books a vanished price as the crash; every record is re-read before any door may be answered again.

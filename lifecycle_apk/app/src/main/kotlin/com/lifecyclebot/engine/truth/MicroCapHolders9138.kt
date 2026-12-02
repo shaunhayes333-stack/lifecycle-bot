@@ -55,7 +55,7 @@ object MicroCapHolders9138 {
 
     /** Pure (V5.0.9177): does a candidate carrying market evidence of [kind] answer verdict [v]? */
     fun pocketAnswers9177(kind: String?, v: Verdict9138): Boolean =
-        kind == ReadyPocket9161.KIND_9161 && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
+        ReadyPocket9161.SAFETY_ANSWERED_9185 && kind == ReadyPocket9161.KIND_9161   // V5.0.9185 — the concentration door stands && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
 
     /** Pure: does the rule bind [lane]? */
     fun binds9138(lane: String): Boolean = lane.trim().uppercase() in MEME_LANES_9138

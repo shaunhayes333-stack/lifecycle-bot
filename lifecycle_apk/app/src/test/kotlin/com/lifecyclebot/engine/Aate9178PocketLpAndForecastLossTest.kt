@@ -29,8 +29,9 @@ class Aate9178PocketLpAndForecastLossTest {
         val lock = r(LiquidityOwnership8522.Status.BLOCKED, "LP_LOCK_BELOW_REQUIRED_8522")
         val unlocked = r(LiquidityOwnership8522.Status.BLOCKED, "LP_UNLOCKED_CONFIRMED_8522")
         val pending = r(LiquidityOwnership8522.Status.PENDING, "LP_OWNERSHIP_PROOF_PENDING_8522")
+        // superseded by V5.0.9185 — the pocket answers no LP door; was assertTrue(answersLpPure9178(x, true))
         for (x in listOf(lock, unlocked, pending)) {
-            assertTrue(ReadyPocket9161.answersLpPure9178(x, true))
+            assertFalse(ReadyPocket9161.answersLpPure9178(x, true))
             assertFalse("not carried", ReadyPocket9161.answersLpPure9178(x, false))
         }
         assertFalse("an authority is never answered", ReadyPocket9161.answersLpPure9178(r(LiquidityOwnership8522.Status.BLOCKED, "BUY_FINAL_AUTHORITY_ACTIVE_8522"), true))
@@ -40,10 +41,9 @@ class Aate9178PocketLpAndForecastLossTest {
         ReadyPocket9161.carryForTest9177(coin, now)
         ReadyPocket9161.venueForTest9184(coin, 4.0)   // V5.0.9184 — the LP is answered on a venue other than PumpSwap
         assertSame("the LP-state record's own probe files it raw", lock, ReadyPocket9161.answerLp9178(lock, coin, now, raw = true))
-        val answered = ReadyPocket9161.answerLp9178(pending, coin, now, raw = false)
-        assertEquals(LiquidityOwnership8522.Status.PROVEN, answered.status)
-        assertEquals(ReadyPocket9161.LP_REASON_9178, answered.reason)
-        assertTrue(ReadyPocket9161.statusLine9161().contains("LP_PENDING=1"))
+        // superseded by V5.0.9185 — was PROVEN / LP_REASON_9178 / LP_PENDING=1
+        assertSame("carried: the LP door stands", pending, ReadyPocket9161.answerLp9178(pending, coin, now, raw = false))
+        assertFalse(ReadyPocket9161.statusLine9161().contains("LP_PENDING="))
     }
 
     @Test fun anAdmissionHeldOnlyByTheLpBandIsAnswered() {
@@ -56,7 +56,7 @@ class Aate9178PocketLpAndForecastLossTest {
         assertEquals("not carried", refusal, ReadyPocket9161.answerLpBand9178(refusal, band, coin, now))
         ReadyPocket9161.carryForTest9177(coin, now)
         ReadyPocket9161.venueForTest9184(coin, 4.0)   // V5.0.9184 — the LP is answered on a venue other than PumpSwap
-        assertNull(ReadyPocket9161.answerLpBand9178(refusal, band, coin, now))
+        assertEquals("superseded by V5.0.9185 — carried: the LP band stands (was assertNull)", refusal, ReadyPocket9161.answerLpBand9178(refusal, band, coin, now))
         assertEquals("another hard reason still refuses", refusal, ReadyPocket9161.answerLpBand9178(refusal, band + "Mint authority active", coin, now))
         assertEquals("TOP_HOLDER_CONCENTRATION", ReadyPocket9161.answerLpBand9178("TOP_HOLDER_CONCENTRATION", band, coin, now))
         assertNull(ReadyPocket9161.answerLpBand9178(null, band, coin, now))

@@ -61,9 +61,9 @@ class Aate9184ZeroUnattributedTest {
                 ReadyPocket9161.answerLp9178(pending, coin, now, raw = false).status)
             val band = listOf("LP only 0% locked — EXTREME RUG RISK")
             assertEquals("HARD_BLOCK:LP only 0%", ReadyPocket9161.answerLpBand9178("HARD_BLOCK:LP only 0%", band, coin, now))
-            assertTrue(ReadyPocket9161.statusLine9161().contains("lpVenueRefused9184=2"))
+            // superseded by V5.0.9185 — no venue answers the LP door now; was lpVenueRefused9184=2 and Meteora -> PROVEN
             ReadyPocket9161.venueForTest9184(coin, 4.0)
-            assertEquals(LiquidityOwnership8522.Status.PROVEN, ReadyPocket9161.answerLp9178(pending, coin, now, raw = false).status)
+            assertEquals(LiquidityOwnership8522.Status.PENDING, ReadyPocket9161.answerLp9178(pending, coin, now, raw = false).status)
         } finally { ReadyPocket9161.resetForTests9161() }
     }
 

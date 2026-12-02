@@ -151,7 +151,24 @@ object ReadyPocket9161 {
      * Pure (V5.0.9177): does a carried coin answer the holder door's TOP-10 arm? Only when it carries the pocket
      * ([carriedNow]) and the single-wallet arm would not refuse it on its own ([singleWalletBlock] null).
      */
-    internal fun answersTop10Pure9177(carriedNow: Boolean, singleWalletBlock: String?): Boolean = carriedNow && singleWalletBlock == null
+    internal fun answersTop10Pure9177(carriedNow: Boolean, singleWalletBlock: String?): Boolean =
+        SAFETY_ANSWERED_9185 && carriedNow && singleWalletBlock == null   // V5.0.9185 — the holder door stands
+
+    /**
+     * V5.0.9185 §THE_POCKET_ANSWERS_NO_SAFETY_DOOR — owner, 2 Dec 13:22 on 5.0.9181: "its now buying complete fucking bullshit.
+     * ive been rugged three times". His screens of the two newest holds: "Bonk" (a copycat of BONK's symbol) and "The Bat",
+     * both flat since 13:04 / 12:50 with market cap and liquidity unreadable (pools pulled); the wallet app's risk read of the
+     * first: large amount of LP unlocked, top 10 holders over 70 %, single holder ownership, high ownership over 80 %, low
+     * liquidity, copycat. Those are the doors 9177 (top-10 / micro-cap concentration) and 9178 (LP lock / ownership / band)
+     * let the pocket answer. The pocket's record that justified it was read on hour labels that keep the last mark before a
+     * price disappears (2 Dec export: 巴菲特 label +2.4 % / low 0.0 vs live -97 %; Warren label +3.6 % / low 0.0 vs a 1e-13
+     * sell quote; 63-76 % of the bank's pocket rows record a low of exactly 0). 9181's live buys today: Warren, 巴菲特 and
+     * 5mCTXjeV (after our exit) went to -92..-100 % inside their hour, Bonk and The Bat stopped trading; Coin and BUFFETT did
+     * not. The pocket keeps its admission evidence,
+     * its own-door judgment and its lower-bound pricing; it no longer answers any safety door (holder concentration, LP lock /
+     * ownership, the LP band, micro-cap concentration) until the labels book a vanished price as the crash it was.
+     */
+    internal const val SAFETY_ANSWERED_9185 = false
 
     /** PreTradeHardGate (the buy door): may [mint]'s top-10 concentration pass? [singleWalletBlock] = the single-wallet arm alone. */
     fun answersTop10_9177(mint: String, singleWalletBlock: String?, quiet: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -186,7 +203,7 @@ object ReadyPocket9161 {
 
     /** Pure: does a carried coin ([carriedNow]) answer the LP result [r]? Only the lock and the ownership proof. */
     internal fun answersLpPure9178(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, carriedNow: Boolean): Boolean =
-        carriedNow && r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN && r.reason in LP_ANSWERED_9178
+        SAFETY_ANSWERED_9185 && carriedNow && r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN && r.reason in LP_ANSWERED_9178
 
     /**
      * V5.0.9184 §THE_POCKET_ANSWERS_THE_LP_ONLY_WHERE_ITS_RECORD_HAS_NO_RUGS — 2 Dec, 5.0.9181: the pocket's four live buys were
@@ -218,7 +235,7 @@ object ReadyPocket9161 {
 
     /** A carried coin whose LP the pocket may answer: carried, and on a venue [lpVenueAnswered9184] admits (counted when not). */
     internal fun carriesLp9184(mint: String, nowMs: Long): Boolean {
-        if (!carries9177(mint, nowMs)) return false
+        if (!SAFETY_ANSWERED_9185 || !carries9177(mint, nowMs)) return false   // V5.0.9185
         if (lpVenueAnswered9184(venueCode9184(mint))) return true
         lpVenueRefused9184.incrementAndGet()
         return false
@@ -248,7 +265,7 @@ object ReadyPocket9161 {
         val ts = com.lifecyclebot.engine.BotService.status.tokens[mint]
         if (ts == null) false else {
             val raw = EdgeModel8537.rawFor8610(ts, "", nowMs)
-            inPocket9161(mint, raw.liq, raw.ageMin, PocketFunnel9125.PRED_MIN_9177) && lpVenueAnswered9184(venueCode9184(mint))   // V5.0.9184
+            SAFETY_ANSWERED_9185 && inPocket9161(mint, raw.liq, raw.ageMin, PocketFunnel9125.PRED_MIN_9177) && lpVenueAnswered9184(venueCode9184(mint))   // V5.0.9184 / 9185
         }
     } catch (_: Throwable) { false }
 

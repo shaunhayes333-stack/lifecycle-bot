@@ -318,6 +318,9 @@ object LpStateRecord8725 {
 
     /** PreTradeHardGate / BuyRouteSafety8522: the LP answer for a live buy of [mint]. A door probe ([probing]) sees it raw. */
     fun answer9163(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, mint: String, nowMs: Long, probing: Boolean = false): com.lifecyclebot.engine.LiquidityOwnership8522.Result {
+        // V5.0.9185 — the LP_BLOCKED record is read on the same hour labels that keep the last mark before a price vanishes
+        //    (ReadyPocket9161.SAFETY_ANSWERED_9185); 9181 lifted 573 LP lock blocks on it (lpBind9163 lifted=573). Not lifted now.
+        if (!ReadyPocket9161.SAFETY_ANSWERED_9185) return r
         if (probing || r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.BLOCKED || r.reason !in LOCK_REASONS_9163) return r
         val out = lift9163(r, carriesCell9163(mint, nowMs), blockedPays9163())
         if (out !== r) lifted9163.incrementAndGet() else keptBlocked9163.incrementAndGet()
@@ -326,7 +329,7 @@ object LpStateRecord8725 {
 
     /** TokenSafetyChecker (LIVE): may the LP lock band be a penalty rather than a hard block for [mint] now? */
     fun safetyBandLifted9163(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        carriesCell9163(mint, nowMs) && blockedPays9163()
+        ReadyPocket9161.SAFETY_ANSWERED_9185 && carriesCell9163(mint, nowMs) && blockedPays9163()   // V5.0.9185
 
     fun statusLine9163(): String = "lpBind9163{recordPays=${blockedPays9163()} lifted=${lifted9163.get()} keptBlocked=${keptBlocked9163.get()} " +
         "cellCoins=${cellCoin9163.size} rule=a paying-cell coin's LP lock block is answered by lpState8725 LP_BLOCKED while that record proves " +

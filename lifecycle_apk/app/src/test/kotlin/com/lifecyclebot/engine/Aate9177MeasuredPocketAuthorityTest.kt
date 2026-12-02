@@ -50,18 +50,20 @@ class Aate9177MeasuredPocketAuthorityTest {
             CandidateAdmission8136.pocketGross9177(pocket.copy(netOfCost = false), 12.0, 6.4)!!, 1e-9)
     }
 
+    // superseded by V5.0.9185 — the pocket answers no safety door; was: a carried coin answered the top-10 arm
     @Test fun aCarriedCoinAnswersTheTop10ArmButNotTheSingleWallet() {
-        assertTrue(ReadyPocket9161.answersTop10Pure9177(true, null))
+        assertFalse(ReadyPocket9161.SAFETY_ANSWERED_9185)
+        assertFalse(ReadyPocket9161.answersTop10Pure9177(true, null))
         assertFalse(ReadyPocket9161.answersTop10Pure9177(true, "TOP_HOLDER_CONCENTRATION"))
         assertFalse(ReadyPocket9161.answersTop10Pure9177(false, null))
         val now = System.currentTimeMillis()
         assertEquals("not carried: refused", "TOP_HOLDER_CONCENTRATION", ReadyPocket9161.answerHolder9177("TOP_HOLDER_CONCENTRATION", coin, now))
         ReadyPocket9161.carryForTest9177(coin, now)
         assertTrue(ReadyPocket9161.carries9177(coin, now))
-        assertNull("carried, no single-wallet reading", ReadyPocket9161.answerHolder9177("TOP_HOLDER_CONCENTRATION", coin, now))
+        assertEquals("carried: still refused", "TOP_HOLDER_CONCENTRATION", ReadyPocket9161.answerHolder9177("TOP_HOLDER_CONCENTRATION", coin, now))
         assertEquals("hard safety is never answered", "HARD_BLOCK:x", ReadyPocket9161.answerHolder9177("HARD_BLOCK:x", coin, now))
         assertFalse("the carry lapses after 10 min", ReadyPocket9161.carries9177(coin, now + 10L * 60_000L + 1L))
-        assertTrue(ReadyPocket9161.statusLine9161().contains("answered9177{ADMISSION_TOP10=1}"))
+        assertTrue(ReadyPocket9161.statusLine9161().contains("answered9177{-}"))
     }
 
     @Test fun theTop10RiskTextIsTheSameFact() {
@@ -76,8 +78,9 @@ class Aate9177MeasuredPocketAuthorityTest {
 
     @Test fun microCapHoldersAndTheLiveDoor() {
         val k = ReadyPocket9161.KIND_9161
-        assertTrue(MicroCapHolders9138.pocketAnswers9177(k, MicroCapHolders9138.Verdict9138.CONCENTRATED))
-        assertTrue(MicroCapHolders9138.pocketAnswers9177(k, MicroCapHolders9138.Verdict9138.UNREAD))
+        // superseded by V5.0.9185 — the concentration door stands for the pocket too; was assertTrue for CONCENTRATED / UNREAD
+        assertFalse(MicroCapHolders9138.pocketAnswers9177(k, MicroCapHolders9138.Verdict9138.CONCENTRATED))
+        assertFalse(MicroCapHolders9138.pocketAnswers9177(k, MicroCapHolders9138.Verdict9138.UNREAD))
         assertFalse(MicroCapHolders9138.pocketAnswers9177(k, MicroCapHolders9138.Verdict9138.THIN))
         assertFalse(MicroCapHolders9138.pocketAnswers9177("LANE_POCKET_8934", MicroCapHolders9138.Verdict9138.CONCENTRATED))
         assertFalse(MicroCapHolders9138.pocketAnswers9177(null, MicroCapHolders9138.Verdict9138.UNREAD))
