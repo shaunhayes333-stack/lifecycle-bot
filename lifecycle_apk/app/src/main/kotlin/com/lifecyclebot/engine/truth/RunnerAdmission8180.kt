@@ -232,8 +232,27 @@ object AdmissionEdge8180 {
  * corroborated from launch scale, and never above a $1M entry). Such a mark now leaves the label LOST (GAP), unbooked.
  */
 object LabelBasis8180 {
-    /** Pure: may a vanished observation be booked at [markPx] against [entryPx]? (same rule as the main mark loop) */
+    /** May a vanished observation be booked at [markPx] against [entryPx]? (same rule as the main mark loop) */
     fun bookable8180(entryPx: Double, markPx: Double, entryMcap: Double, nowMcap: Double, solUsd: Double): Boolean =
         !ForwardReturnLabeler7731.basisSuspect7738(entryPx, markPx) ||
-            ForwardReturnLabeler7731.runCorroborated7769(entryPx, markPx, entryMcap, nowMcap, solUsd)
+            ForwardReturnLabeler7731.runCorroborated7769(entryPx, markPx, entryMcap, nowMcap, solUsd) ||
+            collapseBookable9186(entryPx, markPx, solUsd).also { if (it) collapsesBooked9186.incrementAndGet() }   // V5.0.9186
+
+    /**
+     * V5.0.9186 §A_COLLAPSE_IS_NOT_A_BASIS_ERROR — the 20x guard (7738) refuses a fall past 1/20 of the entry as well as a rise
+     * past 20x, and its run corroboration (7769) only admits rises. So an hour whose horizon read is a pulled pool (2 Dec,
+     * 5.0.9181: Warren's sell quote 1.028e-13 against a 4.73e-6 entry) could not be booked on that read and fell back to an
+     * earlier one, while LabelEvidence8386 (8418 §EXTREME_MOVES_TRAIN) books every <= 0.1x move: "dropping the downside taught
+     * the books that rugs never happen". The owner's 2 Dec exports: 巴菲特 label +2.4 % / low 0.0 vs live -97.07 %; Warren
+     * label +3.6 % / low 0.0 vs a total loss; 63-76 % of the bank's pocket rows with a low of exactly 0. A fall is booked now
+     * unless its ratio sits on the SOL/USD unit factor (within 25 %), the one 7738 mix-up a fall can be. Pure.
+     */
+    fun collapseBookable9186(entryPx: Double, markPx: Double, solUsd: Double): Boolean {
+        if (!entryPx.isFinite() || !markPx.isFinite() || entryPx <= 0.0 || markPx <= 0.0 || markPx >= entryPx) return false
+        if (!solUsd.isFinite() || solUsd <= 0.0) return false
+        return kotlin.math.abs(markPx / entryPx * solUsd - 1.0) >= 0.25
+    }
+
+    private val collapsesBooked9186 = java.util.concurrent.atomic.AtomicLong(0L)
+    fun line9186(): String = "collapseBooked9186=${collapsesBooked9186.get()}"
 }

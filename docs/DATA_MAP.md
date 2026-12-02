@@ -6066,3 +6066,15 @@ ownership / band; LP_PENDING=29) and 9163 (lpBind9163 lifted=573 LP lock blocks 
   door's own verdict and `safetyBandLifted9163` is false. Every holder, LP and concentration door decides as before 9163.
 - Kept: the pocket's admission evidence, its own-door judgment (9177), its lower-bound pricing, 9184's loss booking.
 - Next: the labeler books a vanished price as the crash; every record is re-read before any door may be answered again.
+
+## §300 — V5.0.9186: a collapse at the horizon is not a basis error
+The hour label's vanished-mark path (ForwardReturnLabeler7731.expired8395 -> recoverable8435) books a recovered horizon mark
+only through `LabelBasis8180.bookable8180` = not `basisSuspect7738` (a ratio past 20x either way) or `runCorroborated7769`
+(rises only, from launch scale). A fall past 1/20 of the entry (a pulled pool) was therefore refused as a basis error, while
+`LabelEvidence8386.status` books every <= 0.1x move (8418 §EXTREME_MOVES_TRAIN). Measured cases (§298): Warren's horizon
+reads were his held sell quote (1.028e-13 at 11:26 vs a 4.73e-6 entry) and the hour booked +3.6 % / low 0.0.
+- `LabelBasis8180.collapseBookable9186`: a fall is bookable unless markPx / entryPx x SOL/USD is within 25 % of 1 (the 7738
+  unit mix-up); `bookable8180` admits it; counted `collapseBooked9186=n` in the labeler's status line.
+- Not explained by this rule: 巴菲特's hour (3 accepted TICK marks, booked in-window at +2.4 %, low 0.0). The next report's
+  collapseBooked9186, the owner's trade export and the research export are compared coin by coin before any record answers
+  a door again (SAFETY_ANSWERED_9185 stays false).
