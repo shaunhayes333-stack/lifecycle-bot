@@ -104,11 +104,26 @@ object ExecTrace9087 {
         if (mint.isBlank()) return
         val key = "BUY|$mint"
         val cur = open[key]
-        if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return
+        // superseded by V5.0.9201 — a call on a NEW sealed ticket is a new decision and opens its own leg; was
+        //   "if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return" for every call
+        if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L &&
+            sameDecision9201(cur.decidedMs, ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L)) return
+        if (cur != null && cur.confirmMs == 0L) refusedLegs9201.incrementAndGet()
         val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
         open[key] = Leg9087("BUY", mint, symbol, lane, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
             decidedMs = ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L, heardMs = t?.get(0) ?: 0L).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200) }
     }
+
+    /**
+     * Pure (V5.0.9201): does a new buy call on ticket [newTicketMs] continue the open leg decided at [legTicketMs]? The owner's
+     * 12:49 export: DRWcFkXp's leg ran 529 s "call->send" across four tickets (two refused, LIVE_BUY_ABORTED +66.6 s and
+     * +168.8 s, before the one that filled at +15.84 % over the FIRST decision's price) and BUFFETT/WEIRDCORE/3giek4YM the
+     * same; each later ticket is its own final-gate allow with its own price. A retry of the same ticket (TicketRetry8327)
+     * or a call with no ticket clock still continues the leg.
+     */
+    internal fun sameDecision9201(legTicketMs: Long, newTicketMs: Long): Boolean =
+        legTicketMs <= 0L || newTicketMs <= 0L || legTicketMs == newTicketMs
+    private val refusedLegs9201 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
     fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long) {
@@ -325,7 +340,7 @@ object ExecTrace9087 {
     fun line9115(n: Int = 200): String {
         ensureLoaded9087()
         val legs = synchronized(done) { done.toList() }.takeLast(n)
-        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
+        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
             try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" } + " " +

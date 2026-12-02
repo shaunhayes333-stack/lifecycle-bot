@@ -36,4 +36,12 @@ class Aate9201BuyPathTimeTest {
         val sim = ex.indexOf("var simErr = jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl)")
         assertTrue(start in 0 until build && build < read && read < sim)
     }
+
+    @Test fun aNewTicketIsANewLeg() {
+        val x = com.lifecyclebot.engine.truth.ExecTrace9087
+        assertTrue("same ticket: a retry", x.sameDecision9201(1_000L, 1_000L))
+        assertTrue("no ticket clock: continues", x.sameDecision9201(1_000L, 0L) && x.sameDecision9201(0L, 2_000L))
+        assertTrue("a new final-gate allow is a new decision", !x.sameDecision9201(1_000L, 2_000L))
+        assertTrue(src("engine/truth/ExecTrace9087.kt").contains("unfilledBuyLegs9201="))
+    }
 }

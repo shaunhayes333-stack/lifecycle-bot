@@ -6188,3 +6188,8 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   quote lands and read after `buildBuyTxOrRaydium8089`, before the simulation; its verdict and fail-soft are unchanged.
 - Not changed here: the re-entries (a refused ticket re-approved later is a new decision that the 9087 leg still joins to
   the first one within 10 min) — next.
+- 5.0.9202 (§309, the re-entries): `ExecTrace9087.buyStart9087` opens a new BUY leg when the call carries a different sealed
+  ticket (`sameDecision9201`); a retry of the same ticket or a call without a ticket clock still continues the leg. The
+  12:06 report's 16 BUY_TERMINAL_FAIL are the 2 % band (PRICE_OUTSIDE_2PCT_9145 3), DECISION_OLDER_THAN_30S_9158 3,
+  pre-broadcast economics 3, chase consumed 3 and others: each refused ticket was folded into the next ticket's leg, so
+  "call->send" read up to 529 s (DRWcFkXp). The exec5s9115 line gains `unfilledBuyLegs9201=` (legs a new ticket replaced).
