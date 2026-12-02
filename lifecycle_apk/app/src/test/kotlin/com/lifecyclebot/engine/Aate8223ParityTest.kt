@@ -95,7 +95,8 @@ class Aate8223ParityTest {
     @Test fun thePaperSellChargesImpactOnTheExecutableMarkAndTheSpineFeedsTheMeasurement() {
         val e = src("engine/Executor.kt")
         assertTrue(e.contains("PaperExitLatency8223.paperFill8223(ts.mint, price, reason)"))
-        assertTrue(e.contains("var effectivePrice = executablePrice8223 * slippageMultiplier"))
+        // superseded by V5.0.9189 — the model prices a paper sell only without a real quote; was "var effectivePrice = executablePrice8223 * slippageMultiplier"
+        assertTrue(e.contains("?: (executablePrice8223 * slippageMultiplier)"))
         val spine = src("engine/sell/SellRouteSpine8144.kt")
         assertTrue(spine.contains("PaperExitLatency8223.noteLive8223(t.emergency, t.triggerToBroadcastMs())"))
     }

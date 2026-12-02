@@ -6124,3 +6124,5 @@ PumpSwap pocket rows by accepted marks: 0-3 +44.1 % rug 11.8 % (n17); 4-10 +12.9
   pockets / PayingCell / ReadyPocket / scorer league). A row without a diag (the shipped seed) and an observation restored
   across a restart (its count is unknown, written as -1) are read as before. Counted: researchUnpriced8992[...
   underObserved9191...] and the labeler's underObservedHours9191.
+5.0.9192: CI on 9189-9191 — `Aate8223ParityTest` pinned the paper sell's `var effectivePrice = executablePrice8223 *
+slippageMultiplier`; 9189 prices a paper sell at its quote first, so the pin now reads the model as the fallback.
