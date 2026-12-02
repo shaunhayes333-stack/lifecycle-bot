@@ -194,7 +194,7 @@ object EntryStrategySnapshot6450 {
             val evidence8093 = j.toString()
             // V5.0.8332 — idempotent: an identical durable copy is not rewritten (a re-seal of the same entry is a no-op).
             val stored8332 = try { LearningPersistence.loadImmutableExecutionEvidence8093(snap.positionId) } catch (_: Throwable) { null }
-            if (!EntrySnapPersist8332.needsWrite8332(stored8332, evidence8093)) { EntrySnapPersist8332.noteWritten(); return }
+            if (!EntrySnapPersist8332.needsWrite8332(stored8332, evidence8093)) { EntrySnapPersist8332.noteWritten(); durable9193.add(snap.positionId); return }
             if (!durableWrite8332(snap.positionId, evidence8093)) {
                 try { PipelineHealthCollector.labelInc("ENTRY_EVIDENCE_DURABLE_WRITE_FAILED_8093") } catch (_: Throwable) {}
                 // V5.0.8332 — neither store could take the seal (no context yet / store not open): queued, retried on the next
@@ -202,9 +202,43 @@ object EntryStrategySnapshot6450 {
                 EntrySnapPersist8332.queue8332(snap.positionId, evidence8093)
             } else {
                 EntrySnapPersist8332.noteWritten()
+                durable9193.add(snap.positionId)   // V5.0.9193
             }
         } catch (_: Throwable) {}
     }
+
+    // ── V5.0.9193 §A_CLOSED_ENTRY_LIVES_ON_DISK — 2 Dec 12:27 automatic heap map (5.0.9181, 114 min, 511 / 512 MB, 425 MB traced):
+    //    EntryStrategySnapshot6450.snapshots held 10.6 MB, the largest single static owner; the report's entry snapshot line
+    //    counted positions=2,805 — every position ever entered, open or long closed, kept resident. Each entry is written to
+    //    both durable stores at its seal and [restore6567] reads it back on a miss. A memory-guard trim now drops from memory
+    //    the entries of positions that are closed (or quarantined), durably stored, and entered more than [RESIDENT_MS_9193]
+    //    ago (SOFT) / [RESIDENT_HARD_MS_9193] ago (HARD and above); an open, unknown or not-yet-durable position is never
+    //    dropped, and a later read restores it from disk exactly as a miss does today. ──
+    internal const val RESIDENT_MS_9193 = 2L * 60L * 60_000L
+    internal const val RESIDENT_HARD_MS_9193 = 30L * 60_000L
+    internal const val ENTRY_BYTES_9193 = 3_800L
+    private val durable9193: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val dropped9193 = AtomicLong(0L)
+
+    /** Pure: may an entry be dropped from memory — closed, durable, entered at [enteredAtMs] at least [residentMs] before [nowMs]? */
+    internal fun droppable9193(closed: Boolean, durable: Boolean, enteredAtMs: Long, nowMs: Long, residentMs: Long): Boolean =
+        closed && durable && enteredAtMs > 0L && nowMs - enteredAtMs >= residentMs
+
+    /** MemoryGuard7977 (census "entrySnapshots9193"): drop the closed, durable, old entries; returns how many were dropped. */
+    fun trim9193(hard: Boolean, nowMs: Long = System.currentTimeMillis()): Int {
+        val resident = if (hard) RESIDENT_HARD_MS_9193 else RESIDENT_MS_9193
+        var n = 0
+        for ((pid, s) in snapshots.entries) {
+            val lifecycle = try { CanonicalPositionAuthority6441.getPosition(pid)?.lifecycle } catch (_: Throwable) { null }
+            val closed = lifecycle == CanonicalPositionAuthority6441.Lifecycle.CLOSED || lifecycle == CanonicalPositionAuthority6441.Lifecycle.QUARANTINED
+            if (droppable9193(closed, pid in durable9193, s.entryTimestampMs, nowMs, resident) && snapshots.remove(pid, s)) n++
+        }
+        if (n > 0) dropped9193.addAndGet(n.toLong())
+        return n
+    }
+
+    fun residentCount9193(): Int = snapshots.size
+    fun line9193(): String = "entryResident9193[resident=${snapshots.size} durable=${durable9193.size} dropped=${dropped9193.get()}]"
 
     /** V5.0.8332 — both durable copies; true when at least one store took the seal (the reset-proof copy or the open learning store). */
     private fun durableWrite8332(positionId: String, raw: String): Boolean {
@@ -255,6 +289,7 @@ object EntryStrategySnapshot6450 {
             return null
         }
         missAt8867.remove(positionId)
+        durable9193.add(positionId)   // V5.0.9193 — read back from disk: durable by definition
         decodeSnapshot(raw, positionId).also { snapshots.putIfAbsent(positionId, it) }
     } catch (_: Throwable) { null }
     }

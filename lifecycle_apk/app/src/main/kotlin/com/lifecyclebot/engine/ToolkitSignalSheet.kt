@@ -56,8 +56,9 @@ object ToolkitSignalSheet {
             // causal/ticket/execution authorities still own economic idempotency.
             if (!deskStageOnce7481.replace(key, prior, now)) return false
         }
-        if (deskStageOnce7481.size > DESK_STAGE_SOFT_CAP_7481 &&
-            now - deskStagePruneAt7481.get() > 60_000L &&
+        // V5.0.9193 — an expired key answers exactly as an absent one (it is refreshed above), so expired keys are pruned every
+        //    minute, not only past the 48k soft cap: the 2 Dec 12:27 heap map (114 min) held 5.8 MB here (2.5 MB at 44 min on 9162).
+        if (now - deskStagePruneAt7481.get() > 60_000L &&
             deskStagePruneAt7481.compareAndSet(deskStagePruneAt7481.get(), now)
         ) {
             val cutoff = now - DESK_STAGE_TTL_MS_7481

@@ -358,6 +358,10 @@ object MemoryGuard7977 {
             val now = System.currentTimeMillis()
             com.lifecyclebot.engine.chart.StructureTracker7962.trimQuiet8144(if (hard(p)) 5L * 60_000L else 15L * 60_000L, now) { m -> tapeProtected8144(m, now) }
         }) { com.lifecyclebot.engine.chart.StructureTracker7962.tapeBytes8144() }
+        // V5.0.9193 — closed positions' entry snapshots live on disk (EntryStrategySnapshot6450.trim9193; 10.6 MB on 2 Dec 12:27)
+        r.register8144("entrySnapshots9193", com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.ENTRY_BYTES_9193,
+            { com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.residentCount9193() },
+            { p -> com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.trim9193(hard(p)) })
         r.register8144("candleColours", 96L, { com.lifecyclebot.engine.chart.CandleColors7968.size7977() }, { p -> com.lifecyclebot.engine.chart.CandleColors7968.trim7977(hard(p)) })
         r.register8144("memeMeta", 0L, { -1 }, { _ -> com.lifecyclebot.engine.market.MemeMeta7973.trim7977() })
         r.register8144("runnerGrab", 0L, { -1 }, { _ -> RunnerGrab7967.trim7977() })
@@ -771,6 +775,7 @@ object MemoryGuard7977 {
             "softTrims=${softTrims.get()} hardTrims=${hardTrims.get()} " +
             "pressure8136=$pressure8136 escalation8136=$escalation8136 pressurePruned8136=${pressurePruned8136.get()} " +
             "ineffectiveHardTrims8136=${ineffectiveHardTrims8136.get()} lastRecoveredMb8136=$lastRecoveredMb8136 tapesFreed8136=${tapesFreed8136.get()} " +
+            "${try { com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.line9193() } catch (_: Throwable) { "entryResident9193[-]" }} " +   // V5.0.9193
             "attributed8169=[censusMb=${MemoryRegistry8144.totalBytes8144(censusRows8144) / (1L shl 20)} unattributedMb=${unattributedMb8169(lastUsedMb, MemoryRegistry8144.totalBytes8144(censusRows8144))} " +
             "bundleRestored=${try { BundleDetector.restoredCount8169() } catch (_: Throwable) { -1L }}] ${sizes()} " +
             censusStatus8144 + " " + netLine8305() + " " + pssKinds8432() + " " + blobs8440()

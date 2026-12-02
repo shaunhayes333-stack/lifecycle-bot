@@ -6126,3 +6126,17 @@ PumpSwap pocket rows by accepted marks: 0-3 +44.1 % rug 11.8 % (n17); 4-10 +12.9
   underObserved9191...] and the labeler's underObservedHours9191.
 5.0.9192: CI on 9189-9191 — `Aate8223ParityTest` pinned the paper sell's `var effectivePrice = executablePrice8223 *
 slippageMultiplier`; 9189 prices a paper sell at its quote first, so the pin now reads the model as the fallback.
+
+## §306 — V5.0.9193: what holds the heap, measured; the first stores bounded
+2 Dec 12:27 automatic heap map (5.0.9181, 114 min, 511 / 512 MB, 425 MB traced in 11 levels): static owners 290.6 MB over ~100
+stores (each already count-capped; the caps together exceed the heap), running threads' locals 67.8 MB (357 threads live),
+garbage 6.5 MB. Largest: LanePlaybook7907 21.4 (episodes grades 8.8), Cortex7885 20.6 (gradeBook 7.9, graded 6.1),
+EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, resident), LanePocket8934 9.8, LaunchAge9073 rows
+7.4, SpecialistCausalFunnel6625 7.9, ToolkitSignalSheet.deskStageOnce7481 5.8 (2.5 at 44 min on 9162), FilterLedger9078.seen
+5.7 (cap 400k), EconomicEventSchema6464 snapshotCache 5.7, EdgeModel8537.byLane 5.6, ManagedBands8719.seen9043 5.3.
+- `EntryStrategySnapshot6450.trim9193` (census "entrySnapshots9193", ~3.8 KB an entry): a memory-guard trim drops the entries
+  of closed / quarantined positions that are durably stored (written or read back this run) and entered 2 h ago (SOFT) /
+  30 min ago (HARD+); `restore6567` reads one back on demand as on any miss. Open, unknown and not-yet-durable stay.
+- `ToolkitSignalSheet.firstDeskStage7481`: expired keys (they answer as absent) are pruned every minute, not only past 48k.
+- Not bounded here (learning ledgers and dedupe sets whose loss would re-count or forget learning): LanePlaybook / Cortex
+  grades, FilterLedger / ManagedBands seen. Each needs its own durable copy before it can leave memory.
