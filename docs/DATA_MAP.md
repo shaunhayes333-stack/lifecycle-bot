@@ -6078,3 +6078,15 @@ reads were his held sell quote (1.028e-13 at 11:26 vs a 4.73e-6 entry) and the h
 - Not explained by this rule: 巴菲特's hour (3 accepted TICK marks, booked in-window at +2.4 %, low 0.0). The next report's
   collapseBooked9186, the owner's trade export and the research export are compared coin by coin before any record answers
   a door again (SAFETY_ANSWERED_9185 stays false).
+
+## §301 — V5.0.9187: a paper buy pays the measured live fill drift
+Owner, 2 Dec 14:54-14:55: no SOL left after the rugs; paper is the only test bed, and paper trading like live has been asked
+for more than once. Live BUY fill vs decision (owner's 12:49 export): Warren +8.06 %, BUFFETT +15.84 %, Coin -0.50 %; 1 Dec
++2.60, +9.13, +1.55, +5.45, -0.69, +1.63, -4.04, -15.27, +7.78, +2.15, -5.84, ... Paper filled at the decision price plus its
+pool-impact model only; align8366 had paper ahead of live by +7.9 points (4 pairs).
+- `ExecTrace9087.paperDriftPct9187(lane)`: the mean of the last 30 live buys' fill vs decision (each confirmed BUY leg joined
+  to the canonical LIVE position of its mint opened within 3 min; per row bounded to -50..+100 %), the lane's own at n >= 8,
+  else every lane's; 0 until 8 are joined. `Executor.paperBuy`'s effective price = price x (1 + impact) x (1 + drift).
+  `paperFillDrift9187[...]` in exec5s9115's line.
+- Still open for paper = live: a paper position whose pool is pulled books its crash (no simulated exit at the stop), and a
+  replay of today's live trades in paper must land within a few points per coin before paper numbers are trusted.

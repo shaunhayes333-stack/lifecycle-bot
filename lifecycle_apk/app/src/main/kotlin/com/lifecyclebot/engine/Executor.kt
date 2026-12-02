@@ -16863,7 +16863,9 @@ class Executor(
             ts.mint, actualSol, ts.lastLiquidityUsd, solUsdForImpact7287,
         )
         val slippageMultiplier = 1.0 + (simulatedSlippagePct / 100.0)
-        val effectivePrice = price * slippageMultiplier
+        // V5.0.9187 — and the measured live fill drift: a live buy fills after its decision, at the price live actually got
+        val liveDrift9187 = try { com.lifecyclebot.engine.truth.ExecTrace9087.paperDriftPct9187(layerTag.ifBlank { ts.source }) } catch (_: Throwable) { 0.0 }
+        val effectivePrice = price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0)
         // V5.0.6911 §THE_FINGERPRINTS_WERE_POST_SLIPPAGE_AND_THE_GUARD_RAN_PRE_SLIPPAGE.
         //
         // OPERATOR EVIDENCE (5.0.6909 snapshot, last 30 paper buys):

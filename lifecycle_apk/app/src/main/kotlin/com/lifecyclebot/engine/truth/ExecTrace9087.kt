@@ -159,6 +159,67 @@ object ExecTrace9087 {
         } catch (_: Throwable) {}
     }
 
+    // ── V5.0.9187 §PAPER_BUYS_AT_THE_PRICE_LIVE_GOT — owner, 2 Dec 14:54-14:55: no SOL left, paper is the only test bed, and he
+    //    has asked more than once for paper to trade like live. The owner's 12:49 export: live BUY fill vs decision price
+    //    +8.06 % (Warren), +15.84 % (BUFFETT), -0.50 % (Coin), and on 1 Dec +2.60 / +9.13 / +1.55 / +5.45 / -0.69 / +1.63 /
+    //    -4.04 / -15.27 / ... ; paper filled at the decision price plus its pool-impact model only. The paper buy now also pays
+    //    the measured live drift: the mean fill-vs-decision of the last live buys (the lane's own when it has [MIN_N_9187],
+    //    else every lane's), each joined from its confirmed BUY leg to the canonical LIVE position it opened. ──
+    internal const val MIN_N_9187 = 8
+    internal const val LAST_N_9187 = 30
+    private const val DRIFT_CACHE_MS_9187 = 5L * 60_000L
+    @Volatile private var drift9187: Pair<Long, Map<String, Double>>? = null
+    @Volatile private var driftApplied9187 = 0L
+
+    /** Pure: one live buy's fill against its decision price, in %, bounded to [-50, +100]; null when either is not a price. */
+    internal fun drift9187(decisionPx: Double, fillPx: Double): Double? =
+        if (decisionPx.isFinite() && fillPx.isFinite() && decisionPx > 0.0 && fillPx > 0.0)
+            ((fillPx / decisionPx - 1.0) * 100.0).coerceIn(-50.0, 100.0) else null
+
+    /** Pure: each lane's mean of its last [LAST_N_9187] drifts with at least [MIN_N_9187], and "*" over every lane. */
+    internal fun laneMeans9187(rows: List<Pair<String, Double>>): Map<String, Double> {
+        val out = HashMap<String, Double>()
+        rows.groupBy { it.first }.forEach { (lane, xs) ->
+            val last = xs.takeLast(LAST_N_9187).map { it.second }
+            if (last.size >= MIN_N_9187) out[lane] = last.average()
+        }
+        val all = rows.takeLast(LAST_N_9187).map { it.second }
+        if (all.size >= MIN_N_9187) out["*"] = all.average()
+        return out
+    }
+
+    /** The live buys' (lane, drift %), oldest first: each confirmed BUY leg joined to the LIVE position of its mint opened within 3 min. */
+    private fun liveDrifts9187(): List<Pair<String, Double>> {
+        ensureLoaded9087()
+        val legs = synchronized(done) { done.filter { it.side == "BUY" && it.confirmMs > 0L && it.decisionPx > 0.0 } }
+        if (legs.isEmpty()) return emptyList()
+        val pos = try {
+            (CanonicalPositionAuthority6441.openPositions() + CanonicalPositionAuthority6441.closedPositions())
+                .filter { it.mode.equals("live", ignoreCase = true) && it.entryPriceUsd > 0.0 }.groupBy { it.mint }
+        } catch (_: Throwable) { emptyMap() }
+        return legs.sortedBy { it.confirmMs }.mapNotNull { l ->
+            val p = pos[l.mint]?.minByOrNull { kotlin.math.abs(it.openedAtMs - l.confirmMs) }
+                ?.takeIf { kotlin.math.abs(it.openedAtMs - l.confirmMs) <= 180_000L } ?: return@mapNotNull null
+            drift9187(l.decisionPx, p.entryPriceUsd)?.let { l.reason.trim().uppercase() to it }
+        }
+    }
+
+    /** Executor.paperBuy: the measured live fill drift (%) a paper buy in [lane] pays; 0 until enough live buys are joined. */
+    fun paperDriftPct9187(lane: String, nowMs: Long = System.currentTimeMillis()): Double {
+        val c = drift9187
+        val means = if (c != null && nowMs - c.first in 0L..DRIFT_CACHE_MS_9187) c.second
+            else (try { laneMeans9187(liveDrifts9187()) } catch (_: Throwable) { emptyMap() }).also { drift9187 = nowMs to it }
+        val d = means[lane.trim().uppercase()] ?: means["*"] ?: return 0.0
+        driftApplied9187++
+        return d
+    }
+
+    fun line9187(): String {
+        val m = drift9187?.second.orEmpty()
+        return "paperFillDrift9187[applied=$driftApplied9187 means{${m.entries.joinToString(",") { "${it.key}=${"%+.2f".format(java.util.Locale.US, it.value)}%" }.ifBlank { "-" }}} " +
+            "rule=a paper buy pays the mean live fill-vs-decision of the last $LAST_N_9187 live buys (lane's own at n>=$MIN_N_9187, else all lanes)]"
+    }
+
     /** TradeJournal: the leg of [mint]'s [side] whose confirmation lies nearest the journal row's [rowTs] (within 3 min). */
     fun legFor9087(mint: String, side: String, rowTs: Long): Leg9087? {
         ensureLoaded9087()
@@ -250,6 +311,7 @@ object ExecTrace9087 {
             try { com.lifecyclebot.engine.CashbackClaim9120.statusLine9120() } catch (_: Throwable) { "cashback9120{-}" } + " " +
             try { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.statusLine9128() } catch (_: Throwable) { "zeroProceedsSales9128{-}" } + " " +
             try { ZeroUnattributed9184.line9184() } catch (_: Throwable) { "zeroUnattributed9184[-]" } + " " +
+            try { line9187() } catch (_: Throwable) { "paperFillDrift9187[-]" } + " " +
             try { RefusalAnchor9131.statusLine9131() } catch (_: Throwable) { "refusalAnchor9131{-}" } + " " +
             try { com.lifecyclebot.engine.RungRefusal9134.statusLine9134() } catch (_: Throwable) { "rungRefusals9134{-}" }
     }
