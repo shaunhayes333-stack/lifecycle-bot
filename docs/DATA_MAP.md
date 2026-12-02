@@ -6172,3 +6172,19 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 - `ExecutionSpineAcceptance6647`: a pending buy joins `youngOpen8397` (the existing 8339 wait budget; a divergence that
   outlasts it still fails).
 5.0.9200: 9198 unit tests: Aate9187 pins that Executor no longer names liveDrift9187; 9197's supersede comment quoted the old line. The comment now describes it.
+
+## §309 V5.0.9201 — the buy path's two idle waits
+
+- Owner's 12:49 export, 37 LIVE BUY exec paths (1-2 Dec). Time by step: re-entries after a refusal dominate (SIM_OK ->
+  LIVE_BUY_ENTRY 369 s over 6, QUOTE_TRY -> LIVE_BUY_ENTRY 229 s over 9, FAILED -> LIVE_BUY_ENTRY 169 s over 7); then
+  QUOTE_TRY -> QUOTE_OK 117 s over 41 (p50 1.7 s, max 12.3 s); QUOTE_OK -> TX_BUILT 59 s over 36 (max 7.9 s); PumpPortal-first
+  QUOTE_TRY -> TX_BUILT 49.5 s over 17 (max 7.0 s) of which 12 were followed by BUY_FAILED and the Jupiter route.
+- `EntryEconomics8329.pumpPreBuildRefusal9201`: `pumpFinalRefusal8521`'s curve-sized net, before PumpPortal is asked to
+  build, at the lowest fixed cost the send can carry (priority fee + 5,000 lamports). `netWithFixedLegs8521` charges
+  max(modelled, planned) buy fixed, so a NONPOSITIVE net there is the final check's verdict too; only that verdict refuses
+  (unobserved / stale / unpriced curves go on to the build and the final check). `pumpPreBuild9201[refusedBeforeBuild=]`
+  on the exec line.
+- `Executor.sanityQuote9201`: the real-price-lock sanity quote (PUMP router, no surfaced impact) is started when the route's
+  quote lands and read after `buildBuyTxOrRaydium8089`, before the simulation; its verdict and fail-soft are unchanged.
+- Not changed here: the re-entries (a refused ticket re-approved later is a new decision that the 9087 leg still joins to
+  the first one within 10 min) — next.

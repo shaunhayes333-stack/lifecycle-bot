@@ -31257,6 +31257,27 @@ class Executor(
         return fill
     }
 
+    /**
+     * V5.0.9201 — the real-price-lock sanity quote (a Jupiter quote at 300 bps for a PUMP-router quote that surfaced no price
+     * impact), started when the route's quote lands so it runs beside the swap build. Null when the lock does not apply.
+     * 37 live buys 1-2 Dec: BUY_QUOTE_OK -> BUY_TX_BUILT p50 0.5 s, max 7.9 s (Warren), this quote sitting in that segment.
+     */
+    private fun sanityQuote9201(q: com.lifecyclebot.network.SwapQuote?, effectiveSol: Double, mint: String): java.util.concurrent.Future<com.lifecyclebot.network.SwapQuote?>? {
+        if (q == null) return null
+        val routerStr = try { q.router.uppercase() } catch (_: Throwable) { "" }
+        if (q.priceImpactPct != 0.0 || !routerStr.contains("PUMP")) return null
+        val lamports = try { (effectiveSol * 1_000_000_000L).toLong() } catch (_: Throwable) { 0L }
+        if (lamports <= 0L) return null
+        return try {
+            sanityPool9201.submit(java.util.concurrent.Callable<com.lifecyclebot.network.SwapQuote?> {
+                try { jupiter.getQuote(inputMint = JupiterApi.SOL_MINT, outputMint = mint, amountRaw = lamports, slippageBps = 300) } catch (_: Throwable) { null }
+            })
+        } catch (_: Throwable) { null }
+    }
+    private val sanityPool9201: java.util.concurrent.ExecutorService by lazy {
+        java.util.concurrent.Executors.newCachedThreadPool { r -> Thread(r, "buy-sanity-9201").apply { isDaemon = true } }
+    }
+
     private fun prepareJupiterBuy8090(
         ts: TokenState, wallet: SolanaWallet, sol: Double, effectiveSol: Double,
         tradeKey: String, c: com.lifecyclebot.data.BotConfig,
@@ -31415,21 +31436,17 @@ class Executor(
         // sanity quote on the same notional. If Jupiter (which DOES
         // surface impact) reports impact > 8% on the same buy, abort —
         // the pool liquidity is thinner than the bonding curve claims.
+        // V5.0.9201 — the real-price-lock sanity quote is asked beside the swap build, not before it (it was a second
+        //   sequential Jupiter quote between BUY_QUOTE_OK and BUY_TX_BUILT); its verdict still stands before the simulation.
+        val sanity9201 = sanityQuote9201(jq7325, effectiveSol, ts.mint)
+        var executionQuote7688 = requireNotNull(jq7325) { "JUPITER_QUOTE_MISSING_BEFORE_BUILD_7688" }
+        var txResultLocal = buildBuyTxOrRaydium8089(ts, wallet, sol, tradeKey, executionQuote7688, c, submission8397, intent8198) { raydiumBuy7325 = it }
+            ?: return JupiterBuyPreparation8090(directFill = raydiumBuy7325)  // V5.0.8089 — Jupiter /swap 5xx: the Raydium builder filled this buy instead
         run {
             val routerStr = try { jq7325?.router?.uppercase() ?: "" } catch (_: Throwable) { "" }
-            val impactUnsurfaced = (jq7325?.priceImpactPct ?: 0.0) == 0.0
-            val isPumpRouter = routerStr.contains("PUMP")
-            if (jq7325 != null && impactUnsurfaced && isPumpRouter) {
-                val lamports = try { (effectiveSol * 1_000_000_000L).toLong() } catch (_: Throwable) { 0L }
-                if (lamports > 0L) {
-                    val jupSanityQuote = try {
-                        jupiter.getQuote(
-                            inputMint = JupiterApi.SOL_MINT,
-                            outputMint = ts.mint,
-                            amountRaw = lamports,
-                            slippageBps = 300,
-                        )
-                    } catch (_: Throwable) { null }
+            if (sanity9201 != null) {
+                run {
+                    val jupSanityQuote = try { sanity9201.get() } catch (_: Throwable) { null }
                     if (jupSanityQuote != null) {
                         val jupImpact = jupSanityQuote.priceImpactPct
                         val pumpOut = (jq7325?.outAmount ?: 0L).toDouble()
@@ -31475,9 +31492,6 @@ class Executor(
             }
         }
 
-        var executionQuote7688 = requireNotNull(jq7325) { "JUPITER_QUOTE_MISSING_BEFORE_BUILD_7688" }
-        var txResultLocal = buildBuyTxOrRaydium8089(ts, wallet, sol, tradeKey, executionQuote7688, c, submission8397, intent8198) { raydiumBuy7325 = it }
-            ?: return JupiterBuyPreparation8090(directFill = raydiumBuy7325)  // V5.0.8089 — Jupiter /swap 5xx: the Raydium builder filled this buy instead
         executionQuote7688 = txResultLocal.executionQuote8521 ?: executionQuote7688
         txResult = txResultLocal
         buyPhase("SWAP_BUILT")
@@ -32836,6 +32850,13 @@ class Executor(
             if (submission8397 != null) EntryContinuity8418.pumpRefusal8418(ts, submission8397.attemptId, buySol)?.let {
                 LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
                     "PUMP-FIRST refused: $it — the Jupiter route re-checks the same ticket", solAmount = buySol, traderTag = traderTag)
+                return null
+            }
+            // V5.0.9201 — the final curve-sized net check, before the build, at the lowest fixed cost the send can carry
+            if (pumpApproved8521 != null) com.lifecyclebot.engine.truth.EntryEconomics8329.pumpPreBuildRefusal9201(
+                ts, pumpApproved8521, buySol, slipPct, priorityFeeSol.coerceAtLeast(0.0) + 5_000L / 1_000_000_000.0)?.let {
+                LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
+                    "PUMP-FIRST pre-build economics: $it — not built; the Jupiter route takes the same ticket", solAmount = buySol, traderTag = traderTag)
                 return null
             }
 

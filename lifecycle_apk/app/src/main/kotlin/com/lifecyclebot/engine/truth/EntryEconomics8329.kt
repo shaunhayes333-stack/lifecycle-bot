@@ -491,6 +491,34 @@ object EntryEconomics8329 {
         return executableNetRefusal8521(ts, intent, sizeSol, floorPx, plannedBuyFixedSol, "PUMP_CURVE_SIZED_MODEL")
     }
 
+    /**
+     * V5.0.9201 §THE_PUMP_ROUTE_IS_PRICED_BEFORE_IT_IS_BUILT — live buys 1-2 Dec (owner's 12:49 export, 37 LIVE BUY exec paths):
+     * 12 PumpPortal-first legs ran BUY_QUOTE_TRY -> BUY_TX_BUILT (p50 2.0 s, max 7.0 s) and then BUY_FAILED, and the quoted
+     * Jupiter route started only after (6dsryDSx +9.0 s -> +16.0 s, 8JDn5TSG +9.4 s -> +14.6 s, CyDgGBPa +8.2 s -> +14.1 s);
+     * 12:06 report: ENTRY_EXECUTABLE_NET_8521 6. [pumpFinalRefusal8521]'s curve-sized net needs nothing the build makes:
+     * the curve, the size and the slippage PumpPortal is asked for are known before the build, and the fixed cost is at
+     * least [minFixedSol] (net only falls as the fixed cost rises: ExecutableEntryFloor8521.netWithFixedLegs8521 charges
+     * the larger of the model's and the planned). A NONPOSITIVE net at that lowest cost is the final check's verdict too,
+     * so the route is not built. An unobserved, stale or unpriced curve is left to the final check after the build.
+     */
+    fun pumpPreBuildRefusal9201(ts: TokenState, intent: ExecutionIntent, sizeSol: Double, slippagePct: Int,
+                                minFixedSol: Double, nowMs: Long = System.currentTimeMillis()): String? {
+        val curve = CurveReserves7951.activeExitObservation(ts.mint, nowMs,
+            com.lifecyclebot.engine.ExecutableEntryFloor8521.MAX_MARK_AGE_MS) ?: return null
+        if (!com.lifecyclebot.engine.ExecutableEntryFloor8521.fresh8521(curve.observedAtMs, nowMs)) return null
+        val solUsd = WalletManager.freshSolPrice8163()
+        val venue = PaperVenueCost7287.venueFeePct(ts.mint, curve.realSol * solUsd, ts.lastMcap)
+        val floorPx = com.lifecyclebot.engine.ExecutableEntryFloor8521.curvePrice8521(
+            curve.virtualSol, curve.virtualTokens, sizeSol, solUsd,
+            venue + com.lifecyclebot.engine.CostTrim8151.PUMPPORTAL_FEE_PCT_PER_SIDE_8151, slippagePct.coerceIn(1, 99).toDouble())
+            ?: return null
+        val why = executableNetRefusal8521(ts, intent, sizeSol, floorPx, minFixedSol, "PUMP_CURVE_PRE_BUILD_9201")
+        return if (why == "ENTRY_EXECUTABLE_NET_NONPOSITIVE_8521") why.also { pumpPreBuildRefused9201.incrementAndGet() } else null
+    }
+    private val pumpPreBuildRefused9201 = AtomicLong(0L)
+    fun line9201(): String = "pumpPreBuild9201[refusedBeforeBuild=${pumpPreBuildRefused9201.get()} rule=a PumpPortal buy whose curve-sized net is " +
+        "not positive at the lowest fixed cost is not built; the quoted route takes the ticket at once]"
+
     internal fun executableNetRefusal8521(ts: TokenState, intent: ExecutionIntent, sizeSol: Double,
                                          floorPx: Double, plannedBuyFixedSol: Double, source: String): String? {
         val lane = CanonicalLaneIdentity6506.desk8392(intent.canonicalLane)
