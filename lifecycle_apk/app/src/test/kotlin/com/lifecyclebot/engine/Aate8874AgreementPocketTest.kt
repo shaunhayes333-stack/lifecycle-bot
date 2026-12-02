@@ -64,6 +64,7 @@ class Aate8874AgreementPocketTest {
     @Test fun theDevicesOwnDatasetSeedsIt() {
         fun row(mint: String, mcap: Double, v3: Double, pred: Double, net: Double?, t: Long) = JSONObject()
             .put("lane", "EXPRESS").put("mint", mint).put("mcap", mcap).put("v3", v3).put("pred", pred).put("net", net ?: JSONObject.NULL).put("t", t)
+            .put("sawLow9204", true)   // superseded by V5.0.9204 — a seed row files only when its label saw the coin
         AgreementPocket8874.seedRow8863(row(other, 9_000.0, 31.0, 22.0, 45.0, 10L))
         AgreementPocket8874.seedRow8863(row(pump, 9_000.0, 31.0, 22.0, 45.0, 20L))
         AgreementPocket8874.seedRow8863(row("X$other", 60_000.0, 31.0, 22.0, 45.0, 30L))

@@ -63,6 +63,10 @@ object AgreementPocket8874 {
     /** Pure: the record [lane]'s pocket coins are filed under; null for a blank lane. */
     fun key8874(lane: String): String? = lane.trim().uppercase().takeIf { it.isNotBlank() }?.let { "${it}_AGREE" }
 
+    /** V5.0.9204 — labels (live or seed rows) not filed because they never saw their coin (LabelSight9204). */
+    private val unseen9204 = AtomicLong(0L)
+    internal fun unseenLine9204(): String = "agreementUnseenNotFiled9204=${unseen9204.get()}"
+
     private fun add(mint: String, key: String, atMs: Long, net: Double) {
         val last = lastFiled["$mint|$key"]
         if (last != null && atMs >= last && atMs - last < REFILE_MS) return
@@ -82,6 +86,8 @@ object AgreementPocket8874 {
     fun learn8874(mint: String, lane: String, mcapUsd: Double, v3: Double, predPct: Double, net: Double, atMs: Long) {
         if (!net.isFinite() || !inPocket8874(mint, mcapUsd, v3, predPct)) return
         val key = key8874(lane) ?: return
+        // V5.0.9204 — the lane record and the coin record file only a label that saw its coin (LabelSight9204)
+        if (!LabelSight9204.seen9204()) { unseen9204.incrementAndGet(); return }
         ensureLoaded()
         io.execute { try { DatasetReplay8863.afterSeed9043 { ready = true; add(mint, key, atMs, net) } } catch (_: Throwable) {} }
     }
@@ -184,6 +190,7 @@ object AgreementPocket8874 {
     internal fun seedRow8863(o: JSONObject) {
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val net = d("net"); if (!net.isFinite()) return
+        if (!LabelSight9204.rowSeen9204(o)) { unseen9204.incrementAndGet(); return }   // V5.0.9204 — only a row that saw its coin
         val mint = ResearchAsset9085.identity(o)
         if (!inPocket8874(mint, d("mcap"), d("v3"), d("pred"))) return
         val key = key8874(o.optString("lane")) ?: return
@@ -201,7 +208,7 @@ object AgreementPocket8874 {
         val coin = coinRecord8895()
         val coinLine = if (coin[0] < 1.0) "n0" else "n${coin[0].toInt()}/${"%+.1f".format(coin[1] / coin[0])}%±${"%.1f".format(se8895(coin))}" +
             "/run${(100.0 * coin[3] / coin[0]).toInt()}%${if (PayingCell8723.paying8723(coin[0], coin[1], coin[2])) "*" else ""}"
-        return "agreement8874[ready=$ready learned=${learned.get()} coins8895{$coinLine} ${researchLine8929()} " +
+        return "agreement8874[ready=$ready learned=${learned.get()} ${unseenLine9204()} coins8895{$coinLine} ${researchLine8929()} " +
             "proof8947{coins=${ProofBar8947.line8947(coinValues8947())} research=${ProofBar8947.line8947(researchValues8947())}} lanes{$recs} carried{$used} liveAdmission{$adm} " +
             "rule=not pump.fun, cap \$5k-\$20k, V3>=${V3_MIN_8874.toInt()}, forecast>=+${FORECAST_MIN_PCT_8874.toInt()}%; per lane, one label per coin per 15 min, " +
             "* = n>=${MIN_N.toInt()} mean-${PROOF_SE.toInt()}SE>0 (admits as market-cell evidence); 8895: the last $COIN_WINDOW_8895 pocket coins, each at its " +

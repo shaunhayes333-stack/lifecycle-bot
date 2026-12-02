@@ -36,7 +36,7 @@ class Aate9043DecisionReadinessTest {
         val receipt = FrozenEdgeTarget9043.receipt9043(20.0, 15.0, 3.0, FrozenEdgeTarget9043.DECISION_FROZEN)!!
         return JSONObject("{\"mint\":\"$mint\",\"lane\":\"EXPRESS\",\"t\":${1_795_700_000_000L + i * 1_000L},\"horizonMs\":900000," +
             "\"net\":20,\"cost\":3,\"liq\":20000,\"mcap\":10000,\"age\":5,\"bp\":65,\"v3\":30,\"pred\":20,\"llmP\":0.8," +
-            "\"phase\":\"EXPANDING\"" + receipt.fields9043() + "}")
+            "\"phase\":\"EXPANDING\",\"sawLow9204\":true" + receipt.fields9043() + "}")   // V5.0.9204 — a seen label
     }
 
     @Test fun allFiveLedgersAndDeduplicationRestoreToTheSameTailResult() {

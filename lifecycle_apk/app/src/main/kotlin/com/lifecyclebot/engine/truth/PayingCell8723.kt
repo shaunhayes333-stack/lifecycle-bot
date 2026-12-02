@@ -51,6 +51,8 @@ object PayingCell8723 {
     private val learned = AtomicLong(0L)
     private val carried = ConcurrentHashMap<String, AtomicLong>()
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "payingCell8723").apply { isDaemon = true } }
+    /** V5.0.9204 — labels (live or seed rows) not filed because they never saw their coin (LabelSight9204). */
+    private val unseen9204 = AtomicLong(0L)
 
     /** Pure: [lane]'s cell of a coin minted at [mint], [ageMin] minutes old, with a pool of [liqUsd]; null when any is unread. */
     fun key8723(lane: String, mint: String, ageMin: Double, liqUsd: Double): String? {
@@ -89,6 +91,8 @@ object PayingCell8723 {
     fun learn8723(mint: String, lane: String, ageMin: Double, liqUsd: Double, net: Double, atMs: Long) {
         if (!net.isFinite()) return
         val key = key8723(lane, mint, ageMin, liqUsd) ?: return
+        // V5.0.9204 — a PAYS record files only a label that saw its coin (LabelSight9204)
+        if (!LabelSight9204.seen9204()) { unseen9204.incrementAndGet(); return }
         ensureLoaded()
         io.execute { try { DatasetReplay8863.afterSeed9043 { ready = true; add(mint, key, atMs, net) } } catch (_: Throwable) {} }
     }
@@ -142,6 +146,7 @@ object PayingCell8723 {
     internal fun seedRow8863(o: JSONObject) {
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val net = d("net"); if (!net.isFinite()) return
+        if (!LabelSight9204.rowSeen9204(o)) { unseen9204.incrementAndGet(); return }   // V5.0.9204 — only a row that saw its coin
         val mint = o.optString("mint")
         val key = key8723(o.optString("lane"), mint, d("age"), d("liq")) ?: return
         add(mint, key, o.optLong("t", 0L), net)
@@ -152,7 +157,7 @@ object PayingCell8723 {
         val paying = rows.filter { it.third }.sortedBy { it.first }.joinToString(",") { (k, r, _) ->
             "$k=n${r[0].toInt()}/${"%+.1f".format(r[1] / r[0])}%/run${(100.0 * r[3] / r[0]).toInt()}%" }.ifBlank { "-" }
         val used = carried.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "payingCell8723[ready=$ready cells=${rows.size} learned=${learned.get()} paying{$paying} carried{$used} rule=lane x origin x age x pool, one label per coin per 15 min, net as printed (no stop assumed), n>=${MIN_N.toInt()} mean-${PROOF_SE.toInt()}SE>0]"
+        return "payingCell8723[ready=$ready cells=${rows.size} learned=${learned.get()} unseenNotFiled9204=${unseen9204.get()} paying{$paying} carried{$used} rule=lane x origin x age x pool, one label per coin per 15 min, net as printed (no stop assumed), n>=${MIN_N.toInt()} mean-${PROOF_SE.toInt()}SE>0]"
     }
 
     internal fun resetForTest8723() { cells.clear(); lastFiled.clear(); carried.clear(); learned.set(0L); ready = true }

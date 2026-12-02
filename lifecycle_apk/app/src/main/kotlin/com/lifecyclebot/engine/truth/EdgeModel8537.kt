@@ -714,6 +714,9 @@ object EdgeModel8537 {
             if (s.modelEpoch != MODEL_EPOCH_8642) oldPredictionsIgnored8642.incrementAndGet()
             else if (s.pred.isFinite()) oos.getOrPut(recordKey(s.raw.lane, s.modelKey)) { Oos() }.add(s.pred, y)
             else skippedCold.incrementAndGet()
+            // V5.0.9204 — the pick / conviction authority files only a label that saw its coin (LabelSight9204)
+            if (s.modelEpoch == MODEL_EPOCH_8642 && s.pred.isFinite() && LabelSight9204.seen9204())
+                seen9204.getOrPut(recordKey(s.raw.lane, s.modelKey)) { Oos() }.add(s.pred, y)
             val x = if (s.modelEpoch == MODEL_EPOCH_8642 && s.x.size == DIM) s.x else vectorOf(s.raw)
             if (onceAcrossLanes8776(s.mint, s.atMs)) global.learn(x, y)   // V5.0.8776 — one coin decision, once
             ownModel8722(s.raw.lane)?.learn(x, y)
@@ -770,23 +773,27 @@ object EdgeModel8537 {
         val stagePays8865 = try { TrajectoryVerdict8855.forecastLossPays8865(raw.lane, stage8865) } catch (_: Throwable) { null }
         synchronized(this) {
             val o = oos[recordKey(raw.lane, key)]
-            val tier8868 = tierOf8868(p, o)
+            // V5.0.9204 — a POSITIVE call (the lane's pick authority, a conviction tier) rests only on labels that saw the coin;
+            //   the refusal records ([o]) keep every label (an optimistic label never acquits a loser)
+            val sv = seen9204[recordKey(raw.lane, key)]
+            val tier8868 = tierOf8868(p, sv)
             val trained = when (key) {
                 TreeRanker8737.KEY_8737 -> TreeRanker8737.trainedRows8737()
                 Mind8746.KEY_8746 -> TreeRanker8737.trainedRows8737()
                 raw.lane -> byLane[raw.lane]?.count ?: 0L
                 else -> global.count
             }
-            Verdict(p, p.isFinite() && o != null && authority(o.selN, o.selMean, o.selSe, o.allMean), key, trained,
-                o?.selN ?: 0, o?.selMean ?: Double.NaN, o?.selSe ?: Double.NaN, o?.allMean ?: Double.NaN,
+            // superseded by V5.0.9204 — authority and the pick record read [sv]; was "o != null && authority(o.selN, ...)" and o's picks
+            Verdict(p, p.isFinite() && sv != null && authority(sv.selN, sv.selMean, sv.selSe, sv.allMean), key, trained,
+                sv?.selN ?: 0, sv?.selMean ?: Double.NaN, sv?.selSe ?: Double.NaN, sv?.allMean ?: Double.NaN,
                 // V5.0.8855 — a lane-stage that has earned its own trajectory record decides the refusal there; the lane's
                 // single-read label record decides only until it has (TrajectoryVerdict8855.authority8855)
                 refuses8715 = p.isFinite() && (stageAuthority8855 ?: (o != null && refusalAuthority8715(o.refN, o.refMean, o.refSe, o.keepN, o.keepMean, o.keepSe))),
                 // V5.0.8865 — the same record, the other question: have the coins forecast to lose there paid?
                 lossPays8865 = p.isFinite() && (stagePays8865 ?: (o != null && forecastLossPays8865(o.refN, o.refMean, o.refSe))),
                 conviction8868 = tier8868,
-                convictionLower8868 = if (o == null || !tier8868.isFinite()) Double.NaN else
-                    convictionLower8868(tier8868, DoubleArray(o.tierN.size) { o.tierMean8868(it) }, DoubleArray(o.tierN.size) { o.tierSe8868(it) }))
+                convictionLower8868 = if (sv == null || !tier8868.isFinite()) Double.NaN else
+                    convictionLower8868(tier8868, DoubleArray(sv.tierN.size) { sv.tierMean8868(it) }, DoubleArray(sv.tierN.size) { sv.tierSe8868(it) }))
         }
     } catch (_: Throwable) { null }
 
@@ -844,6 +851,8 @@ object EdgeModel8537 {
                 // V5.0.9005 — the age record is memory only and the replay above runs only when the model is rebuilt
                 // ("replay8642=not-needed" on the 18:23 capture left it at 8 labels), so it is read from the dataset on its own
                 if (current) { val ds9005 = File(f.parentFile, DATASET_FILE); io.execute { seedAgeProof9005(ds9005) } } else AgeProof9001.noteSeed9005("replayed")
+                // V5.0.9204 — the seen-label authority is rebuilt from the dataset's "sawLow9204" rows on every load
+                com.lifecyclebot.engine.JobCost8813.measureBackground8817("edgeSeenSeed9204") { seedSeen9204(File(f.parentFile, DATASET_FILE)) }
                 loaded = true
                 if (!current || convictionSeed8868.startsWith("seeded")) saveNow()
             } catch (_: Throwable) {
@@ -854,7 +863,7 @@ object EdgeModel8537 {
     }
 
     private fun clearModel8642() {
-        global.clear8642(); byLane.clear(); oos.clear()
+        global.clear8642(); byLane.clear(); oos.clear(); seen9204.clear()
     }
 
     /** Only real, fillable, plausible labels at the lane's intended horizon can seed a prediction model. */
@@ -1080,6 +1089,36 @@ object EdgeModel8537 {
      * Pure (V5.0.8868): one dataset row as a tier outcome for the record key it was forecast under — (key, frozen forecast,
      * outcome in the model's unit) — or null: not accepted for learning, another model epoch, no frozen forecast.
      */
+    /**
+     * V5.0.9204 §THE_EDGE_MODEL_PROVES_A_PICK_ON_LABELS_THAT_SAW_THE_COIN — the pick authority and conviction tiers ([seen9204]),
+     * filed live from labels LabelSight9204 calls seen and rebuilt here from the dataset rows that carry that verdict. The
+     * 00:19 report's AUTHORITY (CORE, MANIPULATED) and every starred conviction tier (MOONSHOT 20: n46 +27.5 %, EXPRESS 20:
+     * n51 +22.0 %, SHITCOIN 20: n43 +24.2 %) were read on labels that never saw their coin; none of the rows before 9204
+     * carries the verdict, so the record starts empty and earns its bar (n30, mean - SE above zero and above the lane) anew.
+     */
+    private val seen9204 = HashMap<String, Oos>()
+    @Volatile private var seenSeed9204 = "not-read"
+    private fun seedSeen9204(file: File) {
+        if (!file.isFile) { seenSeed9204 = "no-dataset"; return }
+        val rows = ArrayList<Triple<String, Double, Double>>()
+        val seen = streamLatestDatasetRows8844(file) row@{ line ->
+            try {
+                if (!line.contains("\"" + LabelSight9204.FIELD_9204 + "\":true") || refusedUnparsed8863(line)) return@row
+                val o = org.json.JSONObject(line)
+                if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let { rows.add(it) }
+            } catch (_: Throwable) {}
+        }
+        synchronized(this) {
+            seen9204.clear()
+            for (r in rows) seen9204.getOrPut(r.first) { Oos() }.add(r.second, r.third)
+        }
+        seenSeed9204 = "seeded:${rows.size}/$seen"
+    }
+    internal fun seenLine9204(): String = synchronized(this) {
+        "seenAuthority9204[$seenSeed9204 records=${seen9204.size} picks=${seen9204.values.sumOf { it.selN }} " +
+            "rule=a POSITIVE call (pick authority, conviction tier) rests only on labels that saw the coin (>3 marks); refusals read every label]"
+    }
+
     internal fun tierSeedRow8868(o: org.json.JSONObject): Triple<String, Double, Double>? {
         if (!replayAccept8642(o)) return null
         if (o.optInt("modelEpoch", 0) != MODEL_EPOCH_8642) return null
@@ -1188,6 +1227,7 @@ object EdgeModel8537 {
             ",\"targetStopBasis9043\":" + org.json.JSONObject.quote(s.targetStopBasis9043) +
             (if (s.labelRecipe9043.isNotBlank()) ",\"labelRecipe9043\":" + s.labelRecipe9043 + ",\"labelRecipeOrigin9043\":\"DECISION_FROZEN\""
              else ",\"labelRecipeOrigin9043\":" + org.json.JSONObject.quote(ForwardLabelRecipe9043.LEGACY)) +
+            LabelSight9204.field9204() +   // V5.0.9204 — whether this label saw its coin
             LearnerColumns8798.toRow(r.ext) + "}"
     }
 
@@ -1259,7 +1299,7 @@ object EdgeModel8537 {
             val auth = o != null && authority(o.selN, o.selMean, o.selSe, o.allMean)
             "$l[by=$key8767 n${r?.count ?: 0} oosPicks=n${o?.selN ?: 0}/${pct(o?.selMean)}±${pct(o?.selSe)} all=${pct(o?.allMean)} avoid=${pct(o?.negMean)} refuse8715=n${o?.refN ?: 0}/${pct(o?.refMean)}±${pct(o?.refSe)}vsKept=n${o?.keepN ?: 0}/${pct(o?.keepMean)}±${pct(o?.keepSe)} conv8868=${convictionLine8868(o)} ${if (auth) "AUTHORITY" else if (o != null && refusalAuthority8715(o.refN, o.refMean, o.refSe, o.keepN, o.keepMean, o.keepSe)) "REFUSES" else "learning"}]"
         }
-        "edge8537[trained=${global.count} learned=${learned.get()} cold=${skippedCold.get()} implausible8617=${implausible8617.get()} noNewPrice8803=${noNewPriceCount8803.get()} oldPredIgnored8642=${oldPredictionsIgnored8642.get()} replay8642=$replayStatus8642 convSeed8868=$convictionSeed8868 target9043=decision:${decisionTargets9043.get()}/legacyLabelTime:${legacyTargets9043.get()}/invalid:${invalidTargets9043.get()} legacyReplay=LEGACY_RECOMPUTED minEdge=+${MIN_EDGE_PCT}% authBar=n$AUTH_MIN_N,mean-se>0,>lane] ${rows.ifBlank { "no labels yet" }}"
+        seenLine9204() + " " + "edge8537[trained=${global.count} learned=${learned.get()} cold=${skippedCold.get()} implausible8617=${implausible8617.get()} noNewPrice8803=${noNewPriceCount8803.get()} oldPredIgnored8642=${oldPredictionsIgnored8642.get()} replay8642=$replayStatus8642 convSeed8868=$convictionSeed8868 target9043=decision:${decisionTargets9043.get()}/legacyLabelTime:${legacyTargets9043.get()}/invalid:${invalidTargets9043.get()} legacyReplay=LEGACY_RECOMPUTED minEdge=+${MIN_EDGE_PCT}% authBar=n$AUTH_MIN_N,mean-se>0,>lane] ${rows.ifBlank { "no labels yet" }}"
     }
 
     private fun pct(v: Double?) = if (v != null && v.isFinite()) "%+.1f%%".format(v) else "-"
@@ -1271,7 +1311,7 @@ object EdgeModel8537 {
     }
 
     internal fun resetForTest8537() = synchronized(this) {
-        byLane.clear(); oos.clear(); learned.set(0); skippedCold.set(0); loaded = true
+        byLane.clear(); oos.clear(); seen9204.clear(); learned.set(0); skippedCold.set(0); loaded = true
         global.clear8642(); oldPredictionsIgnored8642.set(0); replayStatus8642 = "test"
     }
 

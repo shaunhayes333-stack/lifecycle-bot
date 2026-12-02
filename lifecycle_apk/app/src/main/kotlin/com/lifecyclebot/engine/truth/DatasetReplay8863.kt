@@ -164,7 +164,7 @@ object DatasetReplay8863 {
                 val stop = try { FieldManual7715.laneStopPct8392(lane) } catch (_: Throwable) { Double.NaN }
                 "$lane:${FrozenEdgeTarget9043.effectiveStop9043(stop)}"
             }
-            val policy = "edge=${EdgeModel8537.MODEL_EPOCH_8642};venue=${EdgeModel8537.VENUE_SCOPE_EPOCH_8660};epoch=${LearningEpoch8164.epochMs8164()};target=9043;legacyStops=$legacyStops;ledgers=9177,9176;readyPocket=9203"   /* V5.0.9203 — the READY pocket's seeded record (labels that never saw the coin) is dropped once */   // V5.0.9161 — a sixth ledger: an older checkpoint is rebuilt once (9177: the READY pocket is re-seeded on its measured definition)
+            val policy = "edge=${EdgeModel8537.MODEL_EPOCH_8642};venue=${EdgeModel8537.VENUE_SCOPE_EPOCH_8660};epoch=${LearningEpoch8164.epochMs8164()};target=9043;legacyStops=$legacyStops;ledgers=9177,9176;readyPocket=9203;paysSeen=9204"   /* V5.0.9203 — the READY pocket's seeded record (labels that never saw the coin) is dropped once */   // V5.0.9161 — a sixth ledger: an older checkpoint is rebuilt once (9177: the READY pocket is re-seeded on its measured definition)
             try {
                 val restored = DatasetSeedCheckpoint9043.restore(checkpoint, file, policy) { input ->
                     PocketLedger8610.readSeed9043(input); PayingCell8723.readSeed9043(input)

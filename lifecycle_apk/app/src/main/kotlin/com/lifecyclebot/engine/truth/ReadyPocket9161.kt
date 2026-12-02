@@ -62,8 +62,8 @@ import java.util.concurrent.atomic.AtomicLong
  * wallet's "top 10" risk text. Now:
  *  - the record is filed only from a live label that accepted more than [ResearchRows8877.MIN_ACCEPTED_9191] marks this run
  *    ([withLabelMarks9203]: a label restored across a restart has no count and is not filed);
- *  - the dataset seed files nothing (its rows carry no mark count), and the checkpoint policy changes so the bank's record is
- *    dropped once (DatasetReplay8863 "readyPocket=9203");
+ *  - the dataset seed files only rows that carry the verdict (V5.0.9204: "sawLow9204", written with each label), so every
+ *    row from before files nothing; the checkpoint policy changes so the bank's record is dropped once ("readyPocket=9203");
  *  - the "top 10" wallet risk text binds again ([SAFETY_ANSWERED_9185] gates PreTradeHardGate's reading of [carries9177]).
  * The pocket admits, answers economics and keeps its own door again only once a lane holds 30 such labels at a mean above two
  * standard errors (PayingCell8723.paying8723, unchanged).
@@ -116,21 +116,17 @@ object ReadyPocket9161 {
     fun learn9161(mint: String, lane: String, liq: Double, ageMin: Double, predPct: Double, admitted: Boolean, net: Double, atMs: Long) {
         if (!admitted || !net.isFinite() || !inPocket9161(mint, liq, ageMin, predPct)) return
         val key = key9161(lane) ?: return
-        if (labelSawLow9203.get() != true) { unseen9203.incrementAndGet(); return }   // V5.0.9203
+        if (!LabelSight9204.seen9204()) { unseen9203.incrementAndGet(); return }   // V5.0.9203
         ensureLoaded()
         io.execute { try { DatasetReplay8863.afterSeed9043 { ready = true; add(mint, key, atMs, net) } } catch (_: Throwable) {} }
     }
 
-    /** V5.0.9203 — the label being learned on this thread saw the coin (ForwardReturnLabeler7731 sets it around EdgeModel8537.learn). */
-    private val labelSawLow9203 = ThreadLocal<Boolean>()
     private val unseen9203 = AtomicLong(0L)
-    fun withLabelMarks9203(sawLow: Boolean, block: () -> Unit) {
-        labelSawLow9203.set(sawLow)
-        try { block() } finally { labelSawLow9203.remove() }
-    }
+    /** V5.0.9203 — learn one label with its verdict visible (V5.0.9204: LabelSight9204 holds it for every PAYS record). */
+    fun withLabelMarks9203(sawLow: Boolean, block: () -> Unit) = LabelSight9204.with9204(sawLow, block)
 
     /** Pure (V5.0.9203): a label saw its coin when it accepted more than 3 marks in this run (a restored label's count is unknown). */
-    internal fun sawLowPure9203(restored: Boolean, accepted: Int): Boolean = !restored && accepted > ResearchRows8877.MIN_ACCEPTED_9191
+    internal fun sawLowPure9203(restored: Boolean, accepted: Int): Boolean = LabelSight9204.sawLowPure(restored, accepted)
 
     private fun recordOf(key: String): DoubleArray? {
         if (!ready) { ensureLoaded(); return null }
@@ -318,9 +314,15 @@ object ReadyPocket9161 {
 
     /** DatasetReplay8863: one accepted row of the device's own labelled decisions, oldest first as they were written. */
     internal fun seedRow8863(o: JSONObject) {
-        // superseded by V5.0.9203 — a dataset row carries no mark count, so it cannot show it saw the coin's low; nothing is
-        //   seeded. Was: admitted, finite net, inPocket9161(liq, age, pred), key9161(lane) -> add(mint, key, t, net).
-        if (o.optBoolean("admitted", false) && o.has("net")) seedSkipped9203.incrementAndGet()
+        fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
+        if (!o.optBoolean("admitted", false)) return
+        val net = d("net"); if (!net.isFinite()) return
+        // V5.0.9203/9204 — only a row whose label saw the coin (LabelSight9204: "sawLow9204"); rows before 9204 carry no verdict
+        if (!LabelSight9204.rowSeen9204(o)) { seedSkipped9203.incrementAndGet(); return }
+        val mint = ResearchAsset9085.identity(o)
+        if (!inPocket9161(mint, d("liq"), d("age"), d("pred"))) return
+        val key = key9161(o.optString("lane")) ?: return
+        add(mint, key, o.optLong("t", 0L), net)
     }
     private val seedSkipped9203 = AtomicLong(0L)
 

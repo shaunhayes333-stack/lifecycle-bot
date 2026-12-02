@@ -88,7 +88,7 @@ class Aate9161ReadyPocketTest {
         // superseded by V5.0.9176 — a seventh ledger (RepeatReady9176) joined the policy; was ";ledgers=9161\""
         // superseded by V5.0.9177 — the READY pocket is re-seeded on its measured definition; was ";ledgers=9161,9176\""
         // superseded by V5.0.9203 — the seeded record is dropped once; was ";ledgers=9177,9176\""
-        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9177,9176;readyPocket=9203\""))
+        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9177,9176;readyPocket=9203"))   // V5.0.9204 — the policy continues (;paysSeen=9204)
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("ReadyPocket9161.statusLine9161()"))
     }
 }

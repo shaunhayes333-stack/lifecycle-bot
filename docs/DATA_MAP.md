@@ -6208,3 +6208,21 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   policy gains `;readyPocket=9203`, so the seeded record is dropped once (all ledgers re-seed from the dataset once).
 - The "top 10" wallet risk text binds again: `SAFETY_ANSWERED_9185 && carries9177`.
 - PocketFunnel9125's rule text no longer quotes the bank's +41.0 %.
+
+## §311 V5.0.9204 — a claim that a coin pays rests on labels that saw the coin
+
+- Owner, 3 Dec 00:47: "the whole app has been built on misinterpreted data". A label whose hour accepted <= 3 marks never saw
+  the coin's low: it is optimistic (misses losses, never invents them). A LOSES record stays sound on any label; a PAYS
+  record is sound only on seen labels.
+- `LabelSight9204` (new): `with9204(sawLow)` around each label's learning (ForwardReturnLabeler7731 via
+  `ReadyPocket9161.withLabelMarks9203`), `seen9204()`, `field9204()` (written into every dataset row as `"sawLow9204"`),
+  `rowSeen9204(row)` (rows before 9204 carry no verdict: unseen).
+- PAYS records now file only seen labels, live and seed: ReadyPocket9161 (9203), PayingCell8723, AgreementPocket8874 (its
+  lane and coin records); `unseenNotFiled9204=` on their lines. DatasetReplay8863 policy `;paysSeen=9204` drops their seeded
+  records once.
+- EdgeModel8537: a POSITIVE call (the lane's pick authority, a conviction tier) reads `seen9204` (filed live from seen labels,
+  rebuilt from the dataset's seen rows at every load, `seenAuthority9204[...]` before the edge8537 line); the refusal records
+  (`oos`: refuses8715, lossPays8865) keep every label. 00:19's AUTHORITY (CORE, MANIPULATED) and starred conviction tiers
+  were all read on unseen labels; the seen record starts empty and earns n30, mean - SE above zero and above the lane.
+- Kept as they were (they refuse, so an optimistic label never wrongly acquits a loser): PocketLedger8610, ManagedBands8719,
+  RepeatReady9176, the edge model's refusal records, CELL_PROVEN_LOSING_8136.
