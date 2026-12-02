@@ -306,6 +306,15 @@ class Executor(
     private val sounds: SoundManager? = null,
 ) {
     companion object {
+        // V5.0.9188 §A_PULLED_POOL_IS_A_TOTAL_LOSS_IN_PAPER_TOO — owner, 2 Dec 14:54-15:01: paper is his only test bed and must
+        //    trade like live ("full or nothing"). Live today: Warren (no sale, wallet emptied), 巴菲特 -97.07 %, Bonk and The Bat flat
+        //    with liquidity unreadable. Paper evicted a dead feed at its last mark — the price from before the pull.
+        internal const val POOL_GONE_9188 = "data_quality_pool_gone_9188_"
+        /** Pure: a paper dead-feed eviction is a pulled pool when no executable quote answered the refresh. */
+        internal fun poolGone9188(executableFresh: Boolean): Boolean = !executableFresh
+        /** Pure: the exit price of a pulled pool — one millionth of the entry (proceeds ~0, PnL -100 % after the clamp). */
+        internal fun poolGonePrice9188(entryPrice: Double): Double = if (entryPrice.isFinite() && entryPrice > 0.0) entryPrice * 1e-6 else 0.0
+
 
         /** V5.0.8259 — capital recovery fires by 3x at the latest; the learned +1000 % default rung no longer raises it. */
         const val CAPITAL_RECOVERY_MAX_MULTIPLE_8259 = 3.0
@@ -8904,7 +8913,12 @@ class Executor(
                         // Long-dead positions still close to free canonical
                         // inventory, but the terminal is explicitly a data-
                         // quality exit and is excluded from strategy WR/learning.
-                        doSell(ts, "data_quality_stale_feed_evict_feedAge${feedAgeMin}m_held${heldMin.toInt()}m", wallet, walletSol)
+                        // V5.0.9188 — paper: a dead feed with no executable quote either is a pool nothing can sell into (2 Dec:
+                        //    "Bonk" / "The Bat" flat with liquidity unreadable); it books as the total loss live took, not at the
+                        //    last pre-pull mark. Still a data-quality exit (excluded from strategy WR / learning as before).
+                        val poolGone9188 = isPaperRT() && poolGone9188(executableFresh6651)
+                        doSell(ts, (if (poolGone9188) "${POOL_GONE_9188}feedAge${feedAgeMin}m_held${heldMin.toInt()}m"
+                            else "data_quality_stale_feed_evict_feedAge${feedAgeMin}m_held${heldMin.toInt()}m"), wallet, walletSol)
                         return
                     }
                 }
@@ -26341,7 +26355,8 @@ class Executor(
         // Snapshot the projection before canonical repair; async consumers below
         // capture the repaired immutable reference, never a mutable boxed local.
         val initialProjection7858 = ts.position
-        val price = if (expectedPositionId8521 != null && reason == "bot_shutdown") ts.lastPrice else getActualPrice(ts)
+        val price = if (reason.startsWith(POOL_GONE_9188)) poolGonePrice9188(initialProjection7858.entryPrice)   // V5.0.9188
+            else if (expectedPositionId8521 != null && reason == "bot_shutdown") ts.lastPrice else getActualPrice(ts)
         if (!initialProjection7858.isOpen) {
             PaperPositionCloseAuthority.markClosed("PAPER", ts.mint, ts.symbol, "PAPER_SELL_NOT_OPEN:$reason")
             return SellResult.ALREADY_CLOSED

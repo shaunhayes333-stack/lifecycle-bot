@@ -6090,3 +6090,10 @@ pool-impact model only; align8366 had paper ahead of live by +7.9 points (4 pair
   `paperFillDrift9187[...]` in exec5s9115's line.
 - Still open for paper = live: a paper position whose pool is pulled books its crash (no simulated exit at the stop), and a
   replay of today's live trades in paper must land within a few points per coin before paper numbers are trusted.
+
+## §302 — V5.0.9188: a pulled pool is a total loss in paper too
+Paper evicted a dead feed (10 min silent, held 20 min) at its last mark: a pulled pool booked at the price from before the
+pull (live today: Warren no sale, 巴菲特 -97.07 %, Bonk / The Bat flat with liquidity unreadable).
+- `Executor.poolGone9188`: in paper, a dead-feed eviction with no executable quote answering the refresh (QuoteFreshnessGuard
+  6452, 60 s) is reason `data_quality_pool_gone_9188_...`; `paperSell` books it at `poolGonePrice9188` = entry x 1e-6
+  (-100 % after the clamp). Still a data-quality exit (excluded from strategy WR / learning as the eviction was).
