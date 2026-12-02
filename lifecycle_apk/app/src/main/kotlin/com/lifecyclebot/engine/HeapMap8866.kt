@@ -137,11 +137,13 @@ object HeapMap8866 {
                     phase = "reading the map in the lab process"
                     var result = try { LabProcess8906.heapMap8982(app, file, header) } catch (_: Throwable) { null }
                     if (result != null) readInLab8982.incrementAndGet()
+                    val inLab9183 = result != null
                     if (result == null && !auto8982) {
                         // the owner's map when the lab did not answer: read here, as before 8982
                         // the heap is on disk now: the caches may go, so the reader below has room in a heap that was full
                         try { MemoryGuard7977.emergencyTrim8305("HEAP_MAP_8866") } catch (_: Throwable) {}
-                        result = HeapMapCore8866.analyse8866(file, header, progress = { stage ->
+                        // V5.0.9183 — in the trading process the holder levels keep the 8955 budget (the lab's read paces them)
+                        result = HeapMapCore8866.analyse8866(file, header, levelsByPace9183 = false, progress = { stage ->
                             phase = stage
                             try { android.util.Log.i("AATE_HEAPMAP", "HEAP_MAP_PHASE_8866 $stage +${System.currentTimeMillis() - t0}ms") } catch (_: Throwable) {}
                         })
@@ -155,8 +157,10 @@ object HeapMap8866 {
                     }
                     val name = "aate_heapmap_8866_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(startedAt)) + ".txt"
                     val out = File(app.filesDir, LAST)
-                    out.writeText(result.text)
-                    lastText = result.text
+                    // V5.0.9183 — the map says where it was read (the lab's own heap, or the trading process after the lab's wait)
+                    val text9183 = readInLine9183(result.text, inLab9183)
+                    out.writeText(text9183)
+                    lastText = text9183
                     lastAtMs = startedAt
                     val saved = try { save(out, name) } catch (_: Throwable) { null }
                     line = (if (result.complete) "COMPLETE" else "STOPPED(" + result.stopped.take(80) + ")") +
@@ -222,6 +226,13 @@ object HeapMap8866 {
         try { PipelineHealthCollector.labelInc("HEAP_MAP_AUTO_8982") } catch (_: Throwable) {}
         // saved to Downloads/AATE like the owner's map (only class names, field names and sizes)
         start8866(app, "auto-pressure", save = { file, name -> com.lifecyclebot.ui.ReportCopyDialog8198.saveDataset(app, file, name) }, auto8982 = true)
+    }
+
+    /** Pure (V5.0.9183): [text] with " readIn9183=lab|trading" on its first line. */
+    internal fun readInLine9183(text: String, inLab: Boolean): String {
+        val tag = " readIn9183=" + (if (inLab) "lab" else "trading")
+        val nl = text.indexOf('\n')
+        return if (nl < 0) text + tag else text.substring(0, nl) + tag + text.substring(nl)
     }
 
     /** V5.0.9157 — is any LIVE position open (unknown = open: never risk the freeze)? */

@@ -252,11 +252,24 @@ object HeapMapCore8866 {
     /** V5.0.8955 — holder tracing stops starting new levels after this long (the class / size / sample passes always run). */
     internal const val HOLDER_BUDGET_MS_8955 = 180_000L
 
+    // V5.0.9183 §THE_HOLDER_LEVELS_GET_THEIR_OWN_TIME — the owner's map of 2 Dec 12:06 (5.0.9181, 92 min, 446 MB, the one taken
+    //    to find what keeps the heap's floor at 437 MB): passes=3 readMs=210,673 holderBudget8955=stoppedAtLevel1, "0.0MB traced
+    //    to a static field or a root" — the class, name and object passes alone ran ~70 s each on that phone (the 9162 auto map:
+    //    14 passes in 208 s), so the 180 s budget, counted from the start of the read, was spent before the first holder level
+    //    and the map named no owner. The holder levels are now timed from their own start: the 8955 budget, or
+    //    [MIN_LEVELS_9183] levels at the pace the object pass ran, at most [HOLDER_CAP_MS_9183]. A fast read is unchanged.
+    internal const val MIN_LEVELS_9183 = 8L
+    internal const val HOLDER_CAP_MS_9183 = 12L * 60_000L
+
+    /** Pure (V5.0.9183): how long holder tracing may run from its first level, given the object pass took [passMs]. */
+    internal fun holderBudget9183(budgetMs: Long, passMs: Long): Long =
+        maxOf(budgetMs, (passMs.coerceAtLeast(0L) * MIN_LEVELS_9183).coerceAtMost(HOLDER_CAP_MS_9183))
+
     /**
      * Reads [file] and returns the map. [header] is printed first (the caller's own facts: version, heap, timing).
      * Never throws: a file it cannot read to the end returns what was counted with [Result.stopped] naming the place.
      */
-    fun analyse8866(file: File, header: String, sampleTargets: Int = 20_000, maxPasses: Int = 18,
+    fun analyse8866(file: File, header: String, sampleTargets: Int = 20_000, maxPasses: Int = 18, levelsByPace9183: Boolean = true,
                     holderBudgetMs8955: Long = HOLDER_BUDGET_MS_8955, progress: (String) -> Unit = {}): Result {
         val t0 = System.currentTimeMillis()
         var stopped = ""
@@ -604,13 +617,17 @@ object HeapMapCore8866 {
             for (c in classes) c.outer = outerOf8867(c.name)?.let { byName[it] } ?: -1
             val sampleEvery = maxOf(4096L, file.length() / maxOf(1, sampleTargets))
             progress("objects")
+            val objectPassAt9183 = System.currentTimeMillis()
             pass(2, sampleEvery); passes++
+            val holderAt9183 = System.currentTimeMillis()
+            val levelBudget9183 = if (levelsByPace9183) holderBudget9183(holderBudgetMs8955, holderAt9183 - objectPassAt9183) else holderBudgetMs8955
             sampleCount = nodes
             frontierFrom = 0; frontierTo = nodes; level = 0
             while (frontierTo > frontierFrom && passes < maxPasses + 3) {
                 // V5.0.8955 — each holder level is one more read of the whole dump; past the budget the levels already traced
                 // stand (as at maxPasses) and the raw dump is deleted now rather than when CI's or the owner's wait runs out
-                if (System.currentTimeMillis() - t0 >= holderBudgetMs8955) { holderBudgetHitAt8955 = level + 1; break }
+                // superseded by V5.0.9183 — timed from the first holder level; was "System.currentTimeMillis() - t0 >= holderBudgetMs8955"
+                if (System.currentTimeMillis() - holderAt9183 >= levelBudget9183) { holderBudgetHitAt8955 = level + 1; break }
                 val n = frontierTo - frontierFrom
                 candRank = ByteArray(n) { 127 }; candHolder = LongArray(n); candClass = IntArray(n); candVia = IntArray(n); candTerm = IntArray(n)
                 frontier.clear()

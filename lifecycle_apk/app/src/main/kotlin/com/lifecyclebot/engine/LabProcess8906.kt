@@ -51,7 +51,9 @@ class LabProcess8906 : Service() {
         internal const val KIND_BASE_FAMILY_8906 = "BASE_FAMILY"
         internal const val KIND_FOLLOW_8978 = "FOLLOW_8978"
         internal const val KIND_HEAP_MAP_8982 = "HEAP_MAP_8982"
-        internal const val HEAP_WAIT_MS_8982 = 8L * 60_000L
+        // V5.0.9183 — 18 min (was 8): the lab's read may take its object passes plus HeapMapCore8866.HOLDER_CAP_MS_9183 of
+        //    holder levels on a slow phone (9181: ~70 s a pass); past this wait an owner's map is read in the trading process.
+        internal const val HEAP_WAIT_MS_8982 = 18L * 60_000L
         private const val EXTRA_IN_8906 = "in8906"
         internal const val FAMILY_WAIT_MS_8906 = 90_000L
         private const val EXTRA_KIND_8906 = "kind8906"

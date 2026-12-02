@@ -5993,3 +5993,23 @@ were all post-seal advisories (COMMON_SENSE_POST_SEAL_ADVISORY_7849 11): no buy 
 - Open: the heap's live set (363 MB floor, growing with uptime); the 9162 auto map (44 min, 456 MB) spreads it over Cortex
   ledgers, EntryStrategySnapshot6450, SpecialistCausalFunnel6625, LanePocket8934, LaunchReplay8744, NativeZoneLab9058 and
   110 MB of garbage per sample; the next map with the 9182 pace in place decides which store to bound.
+
+## §297 — V5.0.9183: the owner's memory map traces its owners on a slow phone
+2 Dec 12:06 report (5.0.9181, same run, 91.5 min): 3 live buys (BUFFETT DRWcFk 0.0443, Coin DKVhpz 0.0429, 巴菲特 Nu4Q4wsx
+0.0460); each final send was 6.1-6.4 s after its own re-sealed decision (decisionWindow9145 lastLateMs), after earlier tickets
+on the same coin were refused (BUFFETT: DECISION_OLDER_THAN_30S 11:52:02, PRICE_OUTSIDE_2PCT 11:54:58; first decision -> send
+529 s). Warren 7Ex6FtFM (bought 10:42, 0.0459 SOL) was marked 1.028e-13 at 11:26 (LATCHED_CATASTROPHE, liq 0) and is gone
+from the open positions and the wallet's mints at 12:06 with no sale journalled: money9040 UNRECONCILED -0.0465 SOL. The
+report does not carry how that position closed.
+Runtime: GC 5,064 s (blocking 4,843 s) in 5,490 s; allocated 207,734 MB (2.3 GB/min); heap floor 437 MB over 32 min with the
+census at 112 MB (at most 325 MB live outside it); hot frames: CachedDns9157.lookup 13.5 %, android_getaddrinfo 15.8 % (fixed
+in 9182), SQLite native 11.3 %, regex 5.4 %; AATE-HeldHotPath stalled 31 s on SQLiteConnectionPool.waitForConnection
+(tick_lock:DRWcFkXp).
+The owner's map of 12:06 (446 MB): passes=3 readMs=210,673 holderBudget8955=stoppedAtLevel1, 0.0 MB traced to an owner; the
+class table alone: byte[] 137.5 MB (2.0 M), double[] 41.8, String 30.7 (2.0 M), ConcurrentHashMap$Node 24.1 (1.05 M),
+LinkedHashMap$Entry 18.9, char[] 16.6, CortexLedger7885$Stat 10.5 (114,900).
+- `HeapMapCore8866.holderBudget9183`: holder levels are timed from their own start (not the read's), with the 8955 budget or
+  8 levels at the object pass's pace, at most 12 min; `analyse8866(levelsByPace9183 = false)` keeps the 8955 budget for an
+  owner's map read in the trading process.
+- `LabProcess8906.HEAP_WAIT_MS_8982` 8 -> 18 min, so the lab's paced read is not abandoned for an in-process one.
+- The map's first line carries `readIn9183=lab|trading`.
