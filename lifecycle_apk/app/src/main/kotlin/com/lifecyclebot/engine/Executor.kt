@@ -16896,7 +16896,7 @@ class Executor(
         )
         // V5.0.9189 — at the real Jupiter quote for this exact size.
         // superseded by V5.0.9197 — a paper buy with no quote is not bought (a live buy cannot send without one); was
-        //   "?: (price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0))" (the model + 9187's measured live drift).
+        //   the model price times 9187's measured live drift (see Aate9187PaperFillDriftTest for the old line).
         //   simulatedSlippagePct above stays as the model's impact, logged beside the quote.
         val quoted9197 = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)
         if (quoted9197 == null) {

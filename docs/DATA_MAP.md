@@ -6171,3 +6171,4 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   snapshot and before the stamps; `ledgerAhead8685 = pendingBuy9199 || …` (FORENSIC_RECONCILE_PENDING_BUY_9199).
 - `ExecutionSpineAcceptance6647`: a pending buy joins `youngOpen8397` (the existing 8339 wait budget; a divergence that
   outlasts it still fails).
+5.0.9200: 9198 unit tests: Aate9187 pins that Executor no longer names liveDrift9187; 9197's supersede comment quoted the old line. The comment now describes it.
