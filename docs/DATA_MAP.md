@@ -6159,3 +6159,15 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   first answer (`joinedMiss9197=` on the dnsCache9157 line). 17:57: hosts=75 lookups=94, CachedDns9157.lookup 8.9 % of
   running stacks, android_getaddrinfo 11.3 %.
 5.0.9198: §307's DNS single-flight (built on 9197).
+
+## §308 V5.0.9199 — a paper buy debited and not yet stamped is in flight
+
+- 5.0.9196's device run failed the execution-spine witness (CASH_DELTA|BASIS_DELTA|REALIZED_DELTA|QUANTITY_DELTA, as 9172,
+  9182 and 9194 did): `PAPER_LEDGER_VS_JOURNAL_DIVERGENCE_6619 delta=-0.109480` with `canonicalOnlyIds=PAPER:CKMnqS…:3`, and
+  CKMnqS's `PAPER_ATOMIC_COMMIT_OK_6632` 456 ms later. `Executor.paperBuy` debits at `PaperAccountLedger6430.onBuyPending9065`
+  and stamps the ledger (`PaperEconomicAtomicCommit6632.stampLedger`) only after the canonical open, fill-lot row and event;
+  a reconcile pass between the two saw neither `ledgerAheadOfJournal8685` nor any other in-flight mark.
+- `ForensicReconciliation6635`: `pendingBuy9199 = PaperAccountLedger6430.hasPendingBuy9065()` is read after the ledger
+  snapshot and before the stamps; `ledgerAhead8685 = pendingBuy9199 || …` (FORENSIC_RECONCILE_PENDING_BUY_9199).
+- `ExecutionSpineAcceptance6647`: a pending buy joins `youngOpen8397` (the existing 8339 wait budget; a divergence that
+  outlasts it still fails).

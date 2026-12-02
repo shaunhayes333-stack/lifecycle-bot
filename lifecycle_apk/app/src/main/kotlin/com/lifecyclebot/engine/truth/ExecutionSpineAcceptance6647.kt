@@ -478,7 +478,9 @@ object ExecutionSpineAcceptanceWindow6647 {
             // the existing 8339 budget; at expiry the same unreconciled sentinels below still fail every invariant.
             val youngOpen8397 = forensic?.reconciled != true &&
                 ((try { CanonicalEconomicEvent6635.onlyYoungOpen8322(nowMs, IN_FLIGHT_WAIT_GRACE_MS_8339) } catch (_: Throwable) { false }) ||
-                    (try { PaperEconomicAtomicCommit6632.onlyYoungUnpaired6632(nowMs, IN_FLIGHT_WAIT_GRACE_MS_8339) } catch (_: Throwable) { false }))
+                    (try { PaperEconomicAtomicCommit6632.onlyYoungUnpaired6632(nowMs, IN_FLIGHT_WAIT_GRACE_MS_8339) } catch (_: Throwable) { false }) ||
+                    // V5.0.9199 — a paper buy debited and not yet stamped is in flight too (bounded by the same 8339 budget)
+                    (try { PaperAccountLedger6430.hasPendingBuy9065() } catch (_: Throwable) { false }))
                 // V5.0.8644: a paper ADD's real ledger-only stamp is also an unlanded BUY receipt; the 6635 five-store
                 // registry does not track ADD. The existing bounded 30s retry waits for its journal side, never treats
                 // an unpaired or old stamp as reconciled, and still fails any persistent accounting divergence.

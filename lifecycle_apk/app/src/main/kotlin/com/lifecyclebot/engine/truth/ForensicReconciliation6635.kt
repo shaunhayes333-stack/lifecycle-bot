@@ -183,9 +183,15 @@ object ForensicReconciliation6635 {
         val ledger8685 = try { PaperAccountLedger6430.snapshotAtomic6643() } catch (_: Throwable) { null }
         // V5.0.8685 — a keyed fill already on the ledger whose journal row is still being written: this pass compares two
         // different instants, so it may record its figures but must not publish them as the account's settled state.
-        val ledgerAhead8685 = try {
+        // V5.0.9199 — and a paper buy debited but not yet stamped (PaperAccountLedger6430.onBuyPending9065 -> its canonical
+        //   open, fill-lot row and event -> stampLedger): 5.0.9196's device run read the ledger inside that span (CKMnqS, ledger
+        //   ahead 0.109480 SOL = 0.107333 cost + fee, its journal row 456 ms later) and published it as a divergence. Read after
+        //   the snapshot and before the stamps, the two cover the buy from its debit to its journal row without a gap.
+        val pendingBuy9199 = try { PaperAccountLedger6430.hasPendingBuy9065() } catch (_: Throwable) { false }
+        val ledgerAhead8685 = pendingBuy9199 || try {
             PaperEconomicAtomicCommit6632.ledgerAheadOfJournal8685(System.currentTimeMillis(), ExecutionSpineAcceptanceWindow6647.IN_FLIGHT_WAIT_GRACE_MS_8339)
         } catch (_: Throwable) { false }
+        if (pendingBuy9199) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_PENDING_BUY_9199") } catch (_: Throwable) {}
         if (ledgerAhead8685) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_LEDGER_AHEAD_OF_JOURNAL_8685") } catch (_: Throwable) {}
         val cashLedger = ledger8685?.let { ledgerCashWithTreasury8685(it) } ?: Double.NaN
         val replayFirst8358 = precomputedReplay6699 ?: try { JournalEconomicReplay6619.replay() } catch (_: Throwable) { null }
