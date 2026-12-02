@@ -6142,3 +6142,4 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   grades, FilterLedger / ManagedBands seen. Each needs its own durable copy before it can leave memory.
 5.0.9194: CI on 9190-9193 — `Aate9087ExecTraceTest` pinned the full column lists; 9190 appended "Fill vs Quote (%)", so each list gains its blank last column.
 5.0.9195: CI on 9193-9194 — `Aate8332LearningDataTest` pinned the idempotent seal line; 9193 notes the durable seal for the resident trim.
+5.0.9196: 9195 passed every unit test; its device run ended on a background ANR (Input dispatching timed out 5,002 ms for FocusEvent, no main-thread stack captured) — the same check 9183 failed and 9184-9190 passed with the same code underneath. Rebuilt to read the device checks again.
