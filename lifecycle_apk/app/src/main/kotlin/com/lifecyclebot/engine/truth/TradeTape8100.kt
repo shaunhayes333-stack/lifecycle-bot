@@ -505,11 +505,73 @@ object TradeTape8100 {
     /** V5.0.8128 — [mint]'s executed prints inside [windowMs] before [nowMs], oldest first (a copy; the tape is not changed). */
     fun prints8128(mint: String, nowMs: Long, windowMs: Long): List<Print8128> {
         val q = tapes[mint] ?: return emptyList()
-        val all8285 = synchronized(q) { q.toList() }
         // V5.0.8285 — the bars are built from ONE venue's executed prints (a second pool never blends into its OHLCV).
-        val exec = all8285.filter { !it.priceOnly }
-        return sameVenue8285(exec, venueOf8285(exec)).filter { nowMs - it.atMs in 0L..windowMs }
-            .map { Print8128(it.atMs, it.priceSol, it.sol, it.isBuy, it.source, it.pool) }
+        return synchronized(q) { printsOf9211(q, nowMs, windowMs) }   // V5.0.9211 — one pass, only the window's prints are built
+    }
+
+    /*
+     * V5.0.9211 §A_TAPE_READ_BUILDS_ONLY_WHAT_IT_RETURNS — owner, 3 Dec: "getting pretty annoyed with you knowing about
+     * stuff and not fixing it". The 3 Dec 03:08 report (5.0.9207, 626 s up): GC count=880 blocking=125 blockingMs=94587
+     * allocatedMB=85140 — 136 MB allocated a second, the collector the largest CPU user (HeapTaskDaemon 336 s). Every one of
+     * the six sessions whose blocking collections covered 75 %+ of the session had a median print lag of 8 s or more
+     * (docs/DATA_MAP.md section 317). The 00:46 heap map names `TradeTape8100$Print8128 < Object[] < ArrayList <
+     * ArrayList$Itr` among what is built and dropped: [prints8128], [observedPrints8287] and [executedCount8287] each copied
+     * the coin's WHOLE tape (up to MAX_TRADES) and then made up to three more lists of it before the window was applied,
+     * from 17 call sites, several a decision. They now read the tape once under its lock and build only the prints they
+     * return. Same venue rule ([venueOf8285] / [sameVenue8285]), same window, same order, same values.
+     */
+    /** Pure: [venueOf8285] read on the tape itself, newest first; [execOnly] = over its executed prints alone. */
+    internal fun venueLocked9211(q: ArrayDeque<Trade>, execOnly: Boolean): String {
+        var anyPool = ""
+        var i = q.size - 1
+        while (i >= 0) {
+            val t = q[i]
+            if (t.pool.isNotBlank()) {
+                if (!t.priceOnly) return t.pool
+                if (!execOnly && anyPool.isEmpty()) anyPool = t.pool
+            }
+            i--
+        }
+        return anyPool
+    }
+
+    /** Pure: [prints8128]'s answer for the tape [q]. */
+    internal fun printsOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): List<Print8128> {
+        val venue = venueLocked9211(q, true)
+        val out = ArrayList<Print8128>()
+        for (i in 0 until q.size) {
+            val t = q[i]
+            if (t.priceOnly || nowMs - t.atMs !in 0L..windowMs) continue
+            if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
+            out.add(Print8128(t.atMs, t.priceSol, t.sol, t.isBuy, t.source, t.pool))
+        }
+        return out
+    }
+
+    /** Pure: [observedPrints8287]'s answer for the tape [q]. */
+    internal fun observedOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): List<Print8128> {
+        val venue = venueLocked9211(q, false)
+        val out = ArrayList<Print8128>()
+        for (i in 0 until q.size) {
+            val t = q[i]
+            if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
+            if (nowMs - t.atMs !in 0L..windowMs || !t.priceSol.isFinite() || t.priceSol <= 0.0) continue
+            out.add(Print8128(t.atMs, t.priceSol, if (t.priceOnly) 0.0 else t.sol, t.isBuy && !t.priceOnly, t.source, t.pool, t.priceOnly))
+        }
+        return out
+    }
+
+    /** Pure: [executedCount8287]'s answer for the tape [q]. */
+    internal fun executedCountOf9211(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): Int {
+        val venue = venueLocked9211(q, true)
+        var n = 0
+        for (i in 0 until q.size) {
+            val t = q[i]
+            if (t.priceOnly || nowMs - t.atMs !in 0L..windowMs) continue
+            if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
+            n++
+        }
+        return n
     }
 
     /**
@@ -520,17 +582,13 @@ object TradeTape8100 {
      */
     fun observedPrints8287(mint: String, nowMs: Long, windowMs: Long): List<Print8128>? {
         val q = tapes[mint] ?: return null
-        val all = synchronized(q) { q.toList() }
-        return sameVenue8285(all, venueOf8285(all)).filter { nowMs - it.atMs in 0L..windowMs && it.priceSol.isFinite() && it.priceSol > 0.0 }
-            .map { Print8128(it.atMs, it.priceSol, if (it.priceOnly) 0.0 else it.sol, it.isBuy && !it.priceOnly, it.source, it.pool, it.priceOnly) }
+        return synchronized(q) { observedOf9211(q, nowMs, windowMs) }   // V5.0.9211
     }
 
     /** V5.0.8287 — executed prints of [mint] inside [windowMs] (one venue), or null when the tape has never seen the mint. */
     fun executedCount8287(mint: String, nowMs: Long, windowMs: Long): Int? {
         val q = tapes[mint] ?: return null
-        val all = synchronized(q) { q.toList() }
-        val exec = all.filter { !it.priceOnly }
-        return sameVenue8285(exec, venueOf8285(exec)).count { nowMs - it.atMs in 0L..windowMs }
+        return synchronized(q) { executedCountOf9211(q, nowMs, windowMs) }   // V5.0.9211
     }
 
     /**

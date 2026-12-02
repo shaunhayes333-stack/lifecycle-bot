@@ -6517,3 +6517,47 @@ Also in that report, not changed here:
   such fires, but they are not the first seconds of a launch, where section 314 found the result.
 - `heardToDecision9075` PRINT n=226 within5s=1 %, CREATE n=97 within5s=23 %, WATCHLIST n=402 within5s=80 %.
 - `exec5s9115` BUY n=58 within5s=5, call->send p50 15.9 s; SELL n=65 within5s=15 (kept across restarts: earlier builds' legs).
+
+## 317. A tape read builds only what it returns (9211)
+
+Owner, 3 Dec: "getting pretty annoyed with you knowing about stuff and not fixing it."
+
+The collector, from each report's own `GC` line (HEAP LOG) against its `sniper8748 tapeLag{p50 p75 p90}`:
+
+| report | up (s) | blocking collections (ms) | share of the session | allocated (MB) | lag p50 / p75 / p90 (s) |
+|---|---|---|---|---|---|
+| 26 Nov 00:20 | 518 | 295,935 | 57 % | 37,094 | 2 / 5 / 20 |
+| 26 Nov 21:03 | 805 | 235,441 | 29 % | 74,249 | 2 / 5 / 15 |
+| 26 Nov 23:38 | 4,578 | 3,642,631 | 80 % | 109,325 | 8 / 15 / 30 |
+| 27 Nov 02:51 | 899 | 294,262 | 33 % | 86,463 | 2 / 2 / 5 |
+| 29 Nov 12:18 | 5,287 | 2,476,863 | 47 % | 433,322 | 2 / 2 / 12 |
+| 30 Nov 12:52 | 5,634 | 4,893,745 | 87 % | 234,728 | 12 / 20 / 60 |
+| 1 Dec 00:51 | 3,182 | 1,832,326 | 58 % | 152,476 | 20 / 240 / 240 |
+| 1 Dec 02:30 | 4,435 | 2,703,696 | 61 % | 242,565 | 12 / 60 / 240 |
+| 1 Dec 20:57 | 2,474 | 1,898,926 | 77 % | 109,800 | 12 / 20 / 60 |
+| 1 Dec 22:24 | 1,296 | 977,511 | 75 % | 56,248 | 8 / 20 / 60 |
+| 2 Dec 02:50 | 1,674 | 894,213 | 53 % | 132,559 | 2 / 8 / 30 |
+| 2 Dec 11:26 | 3,104 | 2,626,252 | 85 % | 126,098 | 12 / 30 / 120 |
+| 2 Dec 12:06 | 5,490 | 4,842,955 | 88 % | 207,734 | 12 / 20 / 60 |
+| 2 Dec 18:42 | 2,901 | 1,613,355 | 56 % | 207,536 | 3 / 15 / 30 |
+| 3 Dec 03:08 | 626 | 94,587 | 15 % | 85,140 | 2 / 2 / 2 |
+
+Each of the six sessions at 75 % or more has a median lag of 8 s or more. Under 75 % the lag is mixed (1 Dec 00:51 is the
+worst lag at 58 %), so the collector is one cause, not the only one. 3 Dec 03:08: HeapTaskDaemon 336 s of CPU in 626 s,
+more than any thread family of the app; 136 MB allocated a second.
+
+What is built and dropped (heap map 3 Dec 00:46, 5.0.9202: 142.6 MB of 516.2 MB sampled was unreachable): outermost
+`ArrayList$Itr` 23.0 MB (of it `TradeTape8100$Print8128 < Object[] < ArrayList` 3.9 MB), `Object[]` 17.4 MB, `String`
+12.0 MB, `byte[]` 9.3 MB, `StringBuilder` 8.0 MB, `AbstractMap$SimpleImmutableEntry` 5.5 MB, `ConcurrentHashMap$MapEntry`
+4.5 MB, `ArrayList` 4.4 MB, `HashMap` 4.3 MB, `Double` 3.7 MB, `Long` 3.4 MB, `JSONStringer` 3.1 MB, `regex.Matcher` 3.1 MB.
+
+Changed: `TradeTape8100.prints8128`, `observedPrints8287` and `executedCount8287` (17 call sites of the first alone:
+TapeStage8316, TradePlan7739 twice, FlowRead8546, MemeStrategies8546 twice, StopMark8288 twice, CandleCoverage8284,
+V3Adapter, FlatChart8027, RunTape8293 three times, SmartMoney8756, HeliusSwapCandles7819, LocalTapeBars8128) copied the
+coin's whole tape (up to 800 prints) and then made up to three more lists of it before the window was applied. They read
+the tape once under its lock (`printsOf9211`, `observedOf9211`, `executedCountOf9211`, venue by `venueLocked9211`) and
+build only the prints they return. The test compares all three with the previous composition on 2,880 generated cases.
+
+Not changed here, still to do, from the same report: the stores growing fastest in nine minutes (cortexLedgers8309
++14.4 MB, entrySnapshots9193 +4.7 MB, cortex +4.1 MB, labeler +3.9 MB, tradeTape8289 +3.1 MB); the other garbage rows
+above have no owner named in the map.
