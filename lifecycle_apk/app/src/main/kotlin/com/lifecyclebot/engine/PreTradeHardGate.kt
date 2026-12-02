@@ -599,6 +599,7 @@ object PreTradeHardGate {
             "TOP 10 HOLDERS", "TOP10 HOLDERS", "TOP10HOLDER", "TOP 10 USERS HOLD"
         )
         val fatal = fatalNeedle9177(text, fatalNeedles, holder8522.freshPct != null && holderBlock9019(0.0, single9019) == null &&
+            com.lifecyclebot.engine.truth.ReadyPocket9161.SAFETY_ANSWERED_9185 &&   // V5.0.9203 — the "top 10" risk text binds again
             com.lifecyclebot.engine.truth.ReadyPocket9161.carries9177(ts.mint))   // V5.0.9177
         if (fatal != null) return block(ts, "FATAL_WALLET_RISK_TEXT", fatal)
 

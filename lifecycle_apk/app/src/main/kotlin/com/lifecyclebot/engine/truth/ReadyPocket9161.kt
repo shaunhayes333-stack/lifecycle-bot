@@ -51,6 +51,22 @@ import java.util.concurrent.atomic.AtomicLong
  *    ([answerHolder9177], [answersTop10_9177]); one wallet at 5 % or more still refuses (no pocket coin carried the reading).
  * The answers bind only while the coin carries the lane's proven pocket record, so a lane whose pocket stops paying on the
  * device's own labels loses them by itself. Counted per door: `answered9177{...}` in the status line.
+ *
+ * V5.0.9203 §THE_POCKET_RECORD_HOLDS_ONLY_LABELS_THAT_SAW_THE_COIN — owner, 3 Dec 00:43: "what have you done about correcting the
+ * bad code you've written in ready[pocket] because you were reading the data totally wrong". Every figure above came from
+ * labels that never saw the coin's low: 63 % (PumpSwap) and 76 % (Meteora) of the bank's rows record a low of exactly 0, and
+ * PumpSwap rows on 0-3 accepted marks read +44.1 % against +1.0 % at 31+ marks (rug 11.8 % vs 36.4 %); 巴菲特 was labelled
+ * +2.4 % on 3 marks and lost 97 % live. 9185 shut the safety doors this record opened; until now the record itself was still
+ * the bank's (EXPRESS n68 +31.2 %*, MOONSHOT n68 +32.9 %*, SHITCOIN n59 +33.6 %* on the 00:19 report) and still admitted a
+ * coin as evidence, answered a weaker economics move, kept its admissions off the lane's losing door and let it past the
+ * wallet's "top 10" risk text. Now:
+ *  - the record is filed only from a live label that accepted more than [ResearchRows8877.MIN_ACCEPTED_9191] marks this run
+ *    ([withLabelMarks9203]: a label restored across a restart has no count and is not filed);
+ *  - the dataset seed files nothing (its rows carry no mark count), and the checkpoint policy changes so the bank's record is
+ *    dropped once (DatasetReplay8863 "readyPocket=9203");
+ *  - the "top 10" wallet risk text binds again ([SAFETY_ANSWERED_9185] gates PreTradeHardGate's reading of [carries9177]).
+ * The pocket admits, answers economics and keeps its own door again only once a lane holds 30 such labels at a mean above two
+ * standard errors (PayingCell8723.paying8723, unchanged).
  */
 object ReadyPocket9161 {
     const val KIND_9161 = "READY_POCKET_9161"
@@ -100,9 +116,21 @@ object ReadyPocket9161 {
     fun learn9161(mint: String, lane: String, liq: Double, ageMin: Double, predPct: Double, admitted: Boolean, net: Double, atMs: Long) {
         if (!admitted || !net.isFinite() || !inPocket9161(mint, liq, ageMin, predPct)) return
         val key = key9161(lane) ?: return
+        if (labelSawLow9203.get() != true) { unseen9203.incrementAndGet(); return }   // V5.0.9203
         ensureLoaded()
         io.execute { try { DatasetReplay8863.afterSeed9043 { ready = true; add(mint, key, atMs, net) } } catch (_: Throwable) {} }
     }
+
+    /** V5.0.9203 — the label being learned on this thread saw the coin (ForwardReturnLabeler7731 sets it around EdgeModel8537.learn). */
+    private val labelSawLow9203 = ThreadLocal<Boolean>()
+    private val unseen9203 = AtomicLong(0L)
+    fun withLabelMarks9203(sawLow: Boolean, block: () -> Unit) {
+        labelSawLow9203.set(sawLow)
+        try { block() } finally { labelSawLow9203.remove() }
+    }
+
+    /** Pure (V5.0.9203): a label saw its coin when it accepted more than 3 marks in this run (a restored label's count is unknown). */
+    internal fun sawLowPure9203(restored: Boolean, accepted: Int): Boolean = !restored && accepted > ResearchRows8877.MIN_ACCEPTED_9191
 
     private fun recordOf(key: String): DoubleArray? {
         if (!ready) { ensureLoaded(); return null }
@@ -290,14 +318,11 @@ object ReadyPocket9161 {
 
     /** DatasetReplay8863: one accepted row of the device's own labelled decisions, oldest first as they were written. */
     internal fun seedRow8863(o: JSONObject) {
-        fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
-        if (!o.optBoolean("admitted", false)) return
-        val net = d("net"); if (!net.isFinite()) return
-        val mint = ResearchAsset9085.identity(o)
-        if (!inPocket9161(mint, d("liq"), d("age"), d("pred"))) return
-        val key = key9161(o.optString("lane")) ?: return
-        add(mint, key, o.optLong("t", 0L), net)
+        // superseded by V5.0.9203 — a dataset row carries no mark count, so it cannot show it saw the coin's low; nothing is
+        //   seeded. Was: admitted, finite net, inPocket9161(liq, age, pred), key9161(lane) -> add(mint, key, t, net).
+        if (o.optBoolean("admitted", false) && o.has("net")) seedSkipped9203.incrementAndGet()
     }
+    private val seedSkipped9203 = AtomicLong(0L)
 
     /** Brief: every lane's pocket record (* = proven), how often each served as evidence, and what the admission did with it. */
     fun statusLine9161(): String {
@@ -308,11 +333,11 @@ object ReadyPocket9161 {
         val used = served.entries.sortedBy { it.key }.joinToString(",") { "${it.key.removeSuffix("_READY9161")}=${it.value.get()}" }.ifBlank { "-" }
         val adm = admission.entries.sortedByDescending { it.value.get() }.take(8).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val ans = answered.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} lanes{$recs} served{$used} liveAdmission{$adm} answered9177{$ans} lpVenueRefused9184=${lpVenueRefused9184.get()} " +
+        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} unseenNotFiled9203=${unseen9203.get()} seedSkipped9203=${seedSkipped9203.get()} lanes{$recs} served{$used} liveAdmission{$adm} answered9177{$ans} lpVenueRefused9184=${lpVenueRefused9184.get()} " +
             "rule=a READY meme coin off pump.fun with liq>=\$8.7k, forecast>=0, launch age<=10 min (V5.0.9177) carries its lane's pocket record as " +
-            "admission evidence once that record is proven (n>=30, mean>2SE, decaying); it is judged on its own live door, its lower bound answers a " +
-            "weaker hand-built move, and its top-10 holder share / micro-cap holder reads do not refuse it; hard safety, one wallet >=5%, " +
-            "structure, price and the falling hour still do}"
+            "admission evidence once that record is proven (n>=30, mean>2SE, decaying) on labels that saw the coin (>3 marks this run, V5.0.9203; " +
+            "no dataset seed); then it is judged on its own live door and its lower bound answers a weaker hand-built move. Every safety door " +
+            "binds (V5.0.9185/9203)}"
     }
 
     internal fun writeSeed9043(out: java.io.DataOutputStream) {

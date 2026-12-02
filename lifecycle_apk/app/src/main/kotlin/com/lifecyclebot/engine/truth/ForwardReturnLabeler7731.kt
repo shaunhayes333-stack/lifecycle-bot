@@ -2195,7 +2195,10 @@ object ForwardReturnLabeler7731 {
         //    do not learn it (ResearchRows8877.underObserved9191; 巴菲特 booked +2.4 % on 3 marks against -97 % live)
         if (!o.restored9191 && ResearchRows8877.underObserved9191(o.accepted8891)) { o.edge8537 = null; underObservedHours9191.incrementAndGet() }
         o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
-        o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
+        // V5.0.9203 — the READY pocket files only labels that saw the coin (more than 3 accepted marks, counted this run)
+        ReadyPocket9161.withLabelMarks9203(ReadyPocket9161.sawLowPure9203(o.restored9191, o.accepted8891)) {
+            o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
+        }
         try { TradeShapeLearner7883.onLabel60(o.mint, o.lane, net, gross, o.atMs) } catch (_: Throwable) {}
         try { FallingHourCohort8418.onLabel60(o.mint, o.lane, net, gross) } catch (_: Throwable) {}
         teachForwardLearners8521(o, net, gross, nowMs)

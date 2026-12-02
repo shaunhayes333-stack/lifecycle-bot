@@ -6193,3 +6193,18 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   12:06 report's 16 BUY_TERMINAL_FAIL are the 2 % band (PRICE_OUTSIDE_2PCT_9145 3), DECISION_OLDER_THAN_30S_9158 3,
   pre-broadcast economics 3, chase consumed 3 and others: each refused ticket was folded into the next ticket's leg, so
   "call->send" read up to 529 s (DRWcFkXp). The exec5s9115 line gains `unfilledBuyLegs9201=` (legs a new ticket replaced).
+
+## §310 V5.0.9203 — the READY pocket's record holds only labels that saw the coin
+
+- 3 Dec 00:19 (5.0.9202, LIVE): `readyPocket9161` still carried the bank's record (EXPRESS n68 +31.2 %*, MOONSHOT n68
+  +32.9 %*, SHITCOIN n59 +33.6 %*), read on labels that never saw the coins' lows (63 % / 76 % of PumpSwap / Meteora rows
+  with a low of exactly 0; PumpSwap rows on 0-3 marks +44.1 % vs +1.0 % at 31+). 9185 shut the safety doors; the record
+  still admitted (evidence9161), answered economics (pocketGross9177), kept its own door (LiveDiscipline8985.ownDoorOnly9177)
+  and skipped the wallet's "top 10" risk text (PreTradeHardGate.fatalNeedle9177 on carries9177).
+- `ReadyPocket9161.learn9161` files only inside `withLabelMarks9203(sawLowPure9203(restored, accepted))`, set by
+  `ForwardReturnLabeler7731` around `EdgeModel8537.learn`: more than `MIN_ACCEPTED_9191` (3) marks accepted this run.
+  `unseenNotFiled9203=` on the status line.
+- `seedRow8863` files nothing (dataset rows carry no mark count; `seedSkipped9203=`); DatasetReplay8863's checkpoint
+  policy gains `;readyPocket=9203`, so the seeded record is dropped once (all ledgers re-seed from the dataset once).
+- The "top 10" wallet risk text binds again: `SAFETY_ANSWERED_9185 && carries9177`.
+- PocketFunnel9125's rule text no longer quotes the bank's +41.0 %.

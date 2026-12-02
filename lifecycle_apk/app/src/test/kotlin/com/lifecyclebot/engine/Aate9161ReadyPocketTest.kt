@@ -67,8 +67,9 @@ class Aate9161ReadyPocketTest {
         ReadyPocket9161.seedRow8863(row(true, 5_000.0, 2L))
         assertNull("outside the pocket", ReadyPocket9161.recordForTest9161("MOONSHOT"))
         ReadyPocket9161.seedRow8863(row(true, 20_000.0, 3L))
-        assertEquals(1.0, ReadyPocket9161.recordForTest9161("MOONSHOT")!![0], 1e-9)
-        assertTrue(ReadyPocket9161.statusLine9161().contains("MOONSHOT=n1/+30.0%"))
+        // superseded by V5.0.9203 — a dataset row carries no mark count, so nothing is seeded; was n1 / "MOONSHOT=n1/+30.0%"
+        assertNull("a seed row never files", ReadyPocket9161.recordForTest9161("MOONSHOT"))
+        assertTrue(ReadyPocket9161.statusLine9161().contains("seedSkipped9203="))
     }
 
     @Test fun itIsWiredLikeTheOtherProvenPockets() {
@@ -86,7 +87,8 @@ class Aate9161ReadyPocketTest {
             replay.contains("ReadyPocket9161.clearSeed9043()"))
         // superseded by V5.0.9176 — a seventh ledger (RepeatReady9176) joined the policy; was ";ledgers=9161\""
         // superseded by V5.0.9177 — the READY pocket is re-seeded on its measured definition; was ";ledgers=9161,9176\""
-        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9177,9176\""))
+        // superseded by V5.0.9203 — the seeded record is dropped once; was ";ledgers=9177,9176\""
+        assertTrue("an older checkpoint without this ledger is rebuilt", replay.contains(";ledgers=9177,9176;readyPocket=9203\""))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("ReadyPocket9161.statusLine9161()"))
     }
 }

@@ -79,7 +79,7 @@ object PocketFunnel9125 {
         val f = funnel9125(live.map { it.step })
         val stops = live.filter { it.step < 4 && it.stop.isNotBlank() }.groupingBy { it.stop }.eachCount().entries.sortedByDescending { it.value }.take(8)
         return "pocket9125{${STEPS_9125.indices.joinToString(" -> ") { "${STEPS_9125[it]} ${f[it]}" }} stops{${stops.joinToString(",") { "${it.key}=${it.value}" }.ifBlank { "-" }}} " +
-            "rule=coins off pump.fun with liq>=8.7k, forecast>=0, launch age<=10 min (bank 9 Nov-2 Dec, READY first per coin, hour: n1196 +41.0%), last 6 h; each stop is the first refusal that held the coin}"
+            "rule=coins off pump.fun with liq>=8.7k, forecast>=0, launch age<=10 min (the 9 Nov-2 Dec bank's +41.0% was read on labels that missed the coins' lows, V5.0.9203), last 6 h; each stop is the first refusal that held the coin}"
     }
 
     internal fun resetForTest9125() { coins.clear() }
