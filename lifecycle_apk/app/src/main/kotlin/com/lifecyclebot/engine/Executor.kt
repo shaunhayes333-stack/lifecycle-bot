@@ -17700,6 +17700,7 @@ class Executor(
         recordTrade(ts, trade)
         security.recordTrade(trade)
         try { PipelineHealthCollector.labelInc("PAPER_BUY_OPENED") } catch (_: Throwable) {}
+        try { ExitStyle9175.lockAtBuy9175(ts.mint, System.currentTimeMillis()) } catch (_: Throwable) {}   // V5.0.9214 — a paper position exits by the style live would
         // V5.0.6497 §2 — terminal OK in the entry finality authority.
         try { com.lifecyclebot.engine.truth.PaperEntryFinalityAuthority6497.markOk(entryFinalityId6497) } catch (_: Throwable) {}
 
@@ -25516,6 +25517,7 @@ class Executor(
         if (!ts.position.isPaperPosition &&
             com.lifecyclebot.engine.sell.ProtectiveExitClass7807.bypassesHolds(requestReason, ts.position.tradingMode)
         ) return null
+        if (ExitStyle9175.slides9175(ts.mint)) return null   // V5.0.9214 — live as paper (moonbagWouldAct7349): a sliding position keeps no moonbag
         val mbKey7322 = ts.position.positionId.ifBlank { ts.mint }
         val mbPx7322 = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
         val mbPnl7322 = if (ts.position.entryPrice > 0.0) ((mbPx7322 - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
@@ -25586,11 +25588,13 @@ class Executor(
         val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, ts.position.peakGainPct, rider8941 = rider8941,
             heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L,
             keep = RunnerDoctrine8584.liveKeep9135(lane8630))   // V5.0.9135
-        if (held && door != null) {
+        // V5.0.9214 — a position that slides (ExitStyle9175) is not the doctrine's to hold: its lock, trailing stop and takes sell
+        val stands9214 = RunnerDoctrine8584.holdStands9214(held, ExitStyle9175.slides9175(ts.mint), door, lane8630, reason)
+        if (stands9214 && door != null) {
             RunnerDoctrine8584.noteHeld8584(door, lane8630, reason)
             if (door == "FULL") com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId)
         }
-        held
+        stands9214
     } catch (_: Throwable) { false }
 
     private fun moonbagWouldAct7349(ts: TokenState, reason: String): Boolean = try {

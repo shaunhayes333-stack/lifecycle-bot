@@ -6639,3 +6639,59 @@ First live session on 5.0.9212 (3 Dec 04:42 - 04:51, 554 s):
   session, 143 MB allocated a second. 5.0.9211's tape-read change did not lower the rate.
 - `fireTrace9209[retained=1 heardAt p50=1.0s slot{notAsked=1} neverJudged{CYCLE_EXIT:RETURNED_BEFORE_LANES=1}]`,
   `lateFirstSight9212=9`.
+
+## 320. A sliding position sells at the door (9214)
+
+Owner, 3 Dec 05:10: "fluid stop loss, dynamic profit locks, sliding profit locks still aren't running on live trades".
+
+Measured, 3 Dec 04:51 (5.0.9212, 554 s, one live position: Mmmmm, SHITCOIN, bought 04:45:31):
+- `exitStyle9175[split=+16% held=1 styled{SLIDE=1} slideReads=1554]`: the position was routed to the sliding lock and the
+  requesters read that 1,554 times.
+- `runnerDoctrine8584[held=73 {FULL:SHITCOIN:RAPID=42, FULL:SHITCOIN:TICK=14, FULL:SHITCOIN:PEAK=10,
+  PARTIAL:SHITCOIN:FALLBACK=5, PARTIAL:SHITCOIN:SHITCOIN=2}]`: in the same 3.4 minutes the sell door held 73 of the exits
+  those requesters sent (`PEAK_CAPTURE_EXIT_REQUESTED_7358:10`, `TICK_PROFIT_LOCK_EXEC_PRICE_REBASE:52`).
+- `profitLockCanonical=0 profitLockLegacy=0`. The owner sold it by hand at 04:48:55, +23.37 %.
+- Same door, earlier journal rows: `SELL CHEESEBALL RAPID_TRAILING_STOP: decided->call 423.3s`.
+
+Cause: 5.0.9175 changed every requester (`RunnerTrail8419.runnerPosition8521`, the give-back deferral, the peak lock, the
+tick lock, `profitTakingOwned8630(doctrineLane9175(ts))`) and not the door. `Executor.runnerDoctrineHolds8584` read
+`RunnerDoctrine8584.entryLane8630(ts)` and held any profit exit above the doctrine line (below a 2x peak: the lower of half
+the peak gain and the peak less the stop distance).
+
+Change:
+- `RunnerDoctrine8584.holdStands9214(held, slides, door, lane, reason)`: the doctrine's hold does not stand for a position
+  that slides. `Executor.runnerDoctrineHolds8584` asks it at the FULL and PARTIAL doors and in the paper would-act read.
+  Counted per door / lane / reason: `slidePassed9214=n {...}` in the `runnerDoctrine8584[...]` line, label
+  `RUNNER_DOCTRINE_<door>_SLIDE_PASSED_9214`.
+- `Executor.moonbagGate7322`: a sliding position keeps no moonbag in live either (paper already: `moonbagWouldAct7349`).
+  The funded tail bag (`tailBagGate8034`) is unchanged.
+- The forecast is filed at each admission in PAPER too (was LIVE only) and locked at `Executor.paperBuy`, so a paper
+  position exits by the style a live one would.
+- Unchanged: a position riding the doctrine (forecast at or over +16 %, or unknown), every stop, safety exit and tier-1 exit.
+
+Since 5.0.9213 an armed launch fire is admitted past the edge model's refusal, so its forecast is under the split and it
+slides. Checked on the device's own launch paths (`aate_launch_hour` exports, 10 s bars, entry at the bar 10 s after birth,
+act on a bar's close, fill at the next bar's open, 25 % stop, 3 % cost; SLIDE = `fluidProfitFloor` unclamped from a +20 %
+peak; DOCTRINE = trail armed at +25 %; RIDER = profit exits held to a 2x peak, then the doctrine line). Coins above zero /
+coins, and the day's summed net %, entry price in the 60-90 band (the launch-timing population):
+
+| day | SLIDE | DOCTRINE | RIDER |
+|---|---|---|---|
+| 22 Nov | 3/17 -256 | 2/17 -420 | 3/17 -389 |
+| 23 Nov | 104/224 +546 | 77/224 +380 | 63/224 -700 |
+| 24 Nov | 108/226 +5666 | 91/226 +5520 | 80/226 +4838 |
+| 25 Nov | 81/167 +4635 | 68/167 +4467 | 56/167 +3628 |
+| 26 Nov | 78/138 +1982 | 50/138 +1862 | 45/138 +1539 |
+| 27 Nov | 61/170 +1689 | 43/170 -97 | 40/170 +305 |
+| 28 Nov | 174/455 +1314 | 135/455 +217 | 118/455 -520 |
+| 29 Nov | 147/341 +6679 | 120/341 +6056 | 114/341 +5805 |
+| 30 Nov | 170/468 +1917 | 134/468 -1384 | 127/468 -1418 |
+| 1 Dec | 174/539 +2000 | 141/539 +416 | 130/539 +493 |
+| 2 Dec | 111/318 +455 | 89/318 -734 | 79/318 -1230 |
+| 3 Dec | 16/72 -444 | 14/72 -348 | 15/72 +152 |
+
+SLIDE is the highest of the three on 11 of the 12 days (not 3 Dec, n72). Entry 30 s after birth, same band, all days:
+SLIDE +10,017, DOCTRINE +492, RIDER -3,883 (n2,298). Entry at 10 s in the 28-60 band (n10,610): SLIDE +70,592, DOCTRINE
++66,410, RIDER +68,752; RIDER is highest there on 22, 28 and 29 Nov, DOCTRINE on 23 Nov, SLIDE on the other eight days.
+Limits: 10 s bars cannot place an exit inside a bar; a stop or lock here fills one bar late, which is slower than the 3.6 s
+local sell measured on 3 Dec and faster than the 15 s-plus Jupiter sells in the journal.

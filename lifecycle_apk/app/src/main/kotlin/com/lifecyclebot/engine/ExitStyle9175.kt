@@ -24,8 +24,9 @@ import java.util.concurrent.atomic.AtomicLong
  * So a position whose entry forecast (the edge model's, at its admission) was under [SPLIT_PRED_PCT_9175] slides; one at or
  * over it rides the doctrine; an unknown forecast keeps today's runner contract. Non-runner lanes are untouched.
  *
- * The forecast is filed at each LIVE admission ([noteAdmit9175]) and frozen for the position when its buy lands
- * ([lockAtBuy9175], from EntryReceipt8500.onLiveBuy8500). Every runner-only exit read that has the position's mint asks
+ * The forecast is filed at each admission ([noteAdmit9175]; V5.0.9214: PAPER too, was LIVE only) and frozen for the position
+ * when its buy lands ([lockAtBuy9175], from EntryReceipt8500.onLiveBuy8500 and Executor.paperBuy). V5.0.9214: the sell door
+ * asks it too (RunnerDoctrine8584.holdStands9214) — until then the doctrine held every exit this style requested. Every runner-only exit read that has the position's mint asks
  * [slides9175]: RunnerTrail8419.runnerPosition8521, the doctrine's profit ownership (RunnerDoctrine8584.profitTakingOwnedTs9175),
  * the fluid floor's runner hold-down ([floor9175]) and the give-back deferral. Hard stops, rugs and catastrophe exits are
  * unchanged. A lane whose own replay proves the sliding lock (LaneExitGrade8888.provenSliding9169) runs it unclamped too.
@@ -48,14 +49,14 @@ object ExitStyle9175 {
         else -> "RUNNER"
     }
 
-    /** CandidateAdmission8136 (LIVE, admitted): the forecast this coin was admitted on, latest first. */
+    /** CandidateAdmission8136 (admitted): the forecast this coin was admitted on, latest first. */
     fun noteAdmit9175(mint: String, lane: String, predPct: Double, atMs: Long) {
         if (mint.isBlank()) return
         admitted[mint] = Entry(lane, predPct, atMs)
         if (admitted.size > 4_000) admitted.entries.removeIf { atMs - it.value.atMs > KEEP_MS_9175 }
     }
 
-    /** EntryReceipt8500.onLiveBuy8500: the position's style is the one its last admission carried when the buy landed. */
+    /** A landed buy (live: EntryReceipt8500.onLiveBuy8500; paper: Executor.paperBuy): the position's style is its last admission's. */
     fun lockAtBuy9175(mint: String, atMs: Long) {
         val e = admitted[mint] ?: return
         held[mint] = e

@@ -317,12 +317,47 @@ object RunnerDoctrine8584 {
 
     fun heldCount8584(): Long = held8584.values.sumOf { it.get() }
 
+    /**
+     * V5.0.9214 §A_SLIDING_POSITION_IS_NOT_HELD_AT_THE_SELL_DOOR — owner, 3 Dec 05:10: "fluid stop loss, dynamic profit locks,
+     * sliding profit locks still aren't running on live trades".
+     *
+     * 5.0.9175 routed a runner-lane position whose entry forecast is under +16 % to the sliding lock (ExitStyle9175), and every
+     * REQUESTER asks the style: the fluid floor is unclamped, the give-back lock is armed, the peak lock and the tick lock no
+     * longer defer to the doctrine. The sell DOOR did not: Executor.runnerDoctrineHolds8584 read the entry lane
+     * ([entryLane8630]) and held each of those exits while the price stood above the doctrine line. 3 Dec 04:51 (5.0.9212, one
+     * live position, Mmmmm SHITCOIN, bought 04:45:31): exitStyle9175 styled{SLIDE=1} slideReads=1554, and in the same 3.4
+     * minutes runnerDoctrine8584 held=73 {FULL:SHITCOIN:RAPID=42, FULL:SHITCOIN:TICK=14, FULL:SHITCOIN:PEAK=10,
+     * PARTIAL:SHITCOIN:FALLBACK=5, PARTIAL:SHITCOIN:SHITCOIN=2}; profitLockCanonical=0 profitLockLegacy=0; the owner sold it by
+     * hand at +23.37 %. The same door on 1-2 Dec: SELL CHEESEBALL RAPID_TRAILING_STOP decided->call 423.3 s.
+     *
+     * Pure: does the doctrine's hold [held] stand for a position that [slides]? Never: its lock, trailing stop and takes sell.
+     * A position that rides the doctrine (forecast at or over the split, or unknown) is held exactly as before, and nothing the
+     * doctrine never held (stops, safety, tier 1) is touched. [door] null is the paper would-act read (counted nowhere).
+     */
+    fun holdStands9214(held: Boolean, slides: Boolean, door: String?, lane: String?, reason: String): Boolean {
+        if (!held || !slides) return held
+        if (door != null) {
+            val key = "$door:${(lane ?: "?").trim().uppercase()}:${reason.substringBefore('_').take(24)}"
+            slidePassed9214.computeIfAbsent(key) { AtomicLong() }.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("RUNNER_DOCTRINE_${door}_SLIDE_PASSED_9214") } catch (_: Throwable) {}
+        }
+        return false
+    }
+
+    private val slidePassed9214 = ConcurrentHashMap<String, AtomicLong>()
+
+    fun slidePassedCount9214(): Long = slidePassed9214.values.sumOf { it.get() }
+
+    internal fun slidePassedLine9214(): String =
+        "slidePassed9214=${slidePassedCount9214()} {" + slidePassed9214.entries.sortedByDescending { it.value.get() }.take(6)
+            .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
+
     /** Brief: the exits the doctrine held this session, most often first. */
     fun statusLine8584(): String {
         val top = held8584.entries.sortedByDescending { it.value.get() }.take(8)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val ladder = RunnerGrab7967.TIERS_7967.joinToString("/") { (pct, f) -> "+${pct.toInt()}%:${(f * 100.0).toInt()}" }
-        return "runnerDoctrine8584[on=$enabled8584 held=${heldCount8584()} {$top} ladder=$ladder-of-remainder (8873) " +
+        return "runnerDoctrine8584[on=$enabled8584 held=${heldCount8584()} {$top} ${slidePassedLine9214()} ladder=$ladder-of-remainder (8873) " +
             "line<2x=lower of half the peak gain and peak less the stop distance (>=+5%, 8719) >=2x=45% give-back (>=1.5x); stops/safety pass; tuner never shrinks meme exits]"
     }
 }

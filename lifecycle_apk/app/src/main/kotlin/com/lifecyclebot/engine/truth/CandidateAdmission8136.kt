@@ -2170,7 +2170,8 @@ object CandidateAdmission8136 {
             // V5.0.8874 — and a coin that carried the agreement pocket is counted by what the admission decided of it
             if (mode == "LIVE" && candidate.marketCell8723?.kind == AgreementPocket8874.KIND_8874 && !FdgGate8365.shadowOnly8393()) AgreementPocket8874.noteAdmission8874(it.terminal.name, it.reason)
             if (mode == "LIVE" && candidate.marketCell8723?.kind == ReadyPocket9161.KIND_9161 && !FdgGate8365.shadowOnly8393()) ReadyPocket9161.noteAdmission9161(it.terminal.name, it.reason)   // V5.0.9161
-            if (mode == "LIVE" && it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
+            // V5.0.9214 — in either mode (was LIVE only): a paper position exits by the style a live one would
+            if (it.admitted) com.lifecyclebot.engine.ExitStyle9175.noteAdmit9175(ts.mint, candidate.lane, candidate.edge8537?.predPct ?: Double.NaN, nowMs)   // V5.0.9175
             if (mode == "LIVE" && !FdgGate8365.shadowOnly8393()) try { MemePaperTrader8544.consider8544(ts, candidate, nowMs) } catch (_: Throwable) {}
             if (memos8153.size > 4_000) memos8153.entries.removeIf { e -> nowMs - e.value.atMs > MEMO_MS_8153 }
             rememberMemo8870(key, identity, it, nowMs, evidenceRevision8870)
