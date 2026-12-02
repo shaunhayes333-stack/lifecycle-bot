@@ -6695,3 +6695,32 @@ SLIDE +10,017, DOCTRINE +492, RIDER -3,883 (n2,298). Entry at 10 s in the 28-60 
 +66,410, RIDER +68,752; RIDER is highest there on 22, 28 and 29 Nov, DOCTRINE on 23 Nov, SLIDE on the other eight days.
 Limits: 10 s bars cannot place an exit inside a bar; a stop or lock here fills one bar late, which is slower than the 3.6 s
 local sell measured on 3 Dec and faster than the 15 s-plus Jupiter sells in the journal.
+
+## 321. A restart does not disarm the launch-age head (9215)
+
+`LaunchAge9073` is the one pump.fun head with a held-out record (3 Dec 04:51: test picks n150 +66.0 ± 24.2 %, win 41 %, of
+every launch n1,665 +18.0 %). Its live counter by session, from each report's `live{scored=...}`:
+
+| build | session | launches on the tape | scored |
+|---|---|---|---|
+| 5.0.9158 | 1,296 s | 797 | 85 |
+| 5.0.9181 | 5,490 s | 2,715 | 455 |
+| 5.0.9194 | 2,901 s | 1,089 | 257 |
+| 5.0.9202 | 206 s | 149 | 7 |
+| 5.0.9207 | 626 s | 299 | 2 |
+| 5.0.9212 | 554 s | 596 (261 printed three times in 30 s) | 0 |
+
+Cause: the fitted policy was memory only. `load()` restored the rows and the forward record; `policy` stayed null until
+`LaunchReplay8744`'s first run after the restart reached `evaluate9073`. That run is one of the boot batch jobs
+(5.0.9212: `datasetSeed` 94 s, `launchReplay` 96 s, `catchHead9069` 60 s, `treeParse` 46 s, `treeTrain` 35 s, one at a time),
+and every age a launch passes while `policy` is null is skipped. Each install restarts the process.
+
+Change:
+- The store's header carries the policy's choices (`stopIdx,q,target,atMs`) and its held-out records.
+- On the first live print of a process `warm9215` starts one lowest-priority thread: `restore9215` fits the stored rows
+  once with those choices (the trainer is seeded and the rows are the rows that run fitted on, so the trees are the same)
+  and arms on the record that run proved, unless the forward record is losing. The next replay run replaces it as before.
+- `live{...}` now says why an age was not scored: `notScored9215{noPolicy under3prints noBirthPrints}`, and
+  `restoredMs9215` is the time the restore took (0 = not restored).
+
+Not changed: what the head needs to fire, admission, every door after it.

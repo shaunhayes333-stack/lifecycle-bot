@@ -253,7 +253,9 @@ object LaunchAge9073 {
         val p = try { fit9073(rows, nowMs) } catch (_: Throwable) { null }
         policy = p
         armed = p != null && proves9073(p.test) && !forwardLosing9073(forward)
-        if (fresh.isNotEmpty()) save()
+        val unsaved9215 = p != null && storedSpec9215 == null   // V5.0.9215 — the policy goes into the store with its rows
+        if (p != null) { storedSpec9215 = Spec9215(p.stopIdx, p.q, target9172, p.atMs); storedTest9215 = p.test; storedBase9215 = p.base }
+        if (fresh.isNotEmpty() || unsaved9215) save()
         status = if (p == null) "unfit rows=${rows.size} launches=${rows.map { it.mint }.toSet().size}"
             else "ran rows=${rows.size} new=${fresh.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${kotlin.math.round((1.0 - p.q) * 100).toInt()}% delay=${delay / 1000}s " +
                 (if (armed) "ARMED" else "SHADOW")
@@ -290,7 +292,9 @@ object LaunchAge9073 {
                 for ((i, line) in ls.withIndex()) {
                     if (i == 0 && line.startsWith("#")) {
                         val parts = line.removePrefix("#").split('|')
-                        forward = Rec9073.decode(parts.getOrNull(0)); forwardAll = Rec9073.decode(parts.getOrNull(1)); continue
+                        forward = Rec9073.decode(parts.getOrNull(0)); forwardAll = Rec9073.decode(parts.getOrNull(1))
+                        storedSpec9215 = decodeSpec9215(parts.getOrNull(2))   // V5.0.9215 — the last run's policy
+                        storedTest9215 = Rec9073.decode(parts.getOrNull(3)); storedBase9215 = Rec9073.decode(parts.getOrNull(4)); continue
                     }
                     decode9073(line)?.let { rows.add(it); known.add(it.mint) }
                 }
@@ -303,11 +307,93 @@ object LaunchAge9073 {
             val f = file() ?: return
             val tmp = File(f.parentFile, "$FILE.tmp")
             tmp.bufferedWriter().use { w ->
-                w.write("#${forward.encode()}|${forwardAll.encode()}\n")
+                w.write("#${forward.encode()}|${forwardAll.encode()}${headerSpec9215()}\n")
                 for (r in rows) { w.write(encode9073(r)); w.write("\n") }
             }
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         } catch (_: Throwable) {}
+    }
+
+    // ── V5.0.9215 the last run's policy is the head's policy from the first print of a restart ──
+
+    /**
+     * V5.0.9215 §A_RESTART_DOES_NOT_DISARM_THE_HEAD. The fitted policy lived only in memory: [load] restored the rows and the
+     * forward record, and [policy] stayed null until LaunchReplay8744's first run after the restart reached [evaluate9073].
+     * That run is one of the boot batch jobs (3 Dec 04:51, 5.0.9212: datasetSeed 94 s, launchReplay 96 s, catchHead 60 s, one at
+     * a time, yielding to the decision loop), and while [policy] is null every age a launch passes is skipped unscored.
+     * Measured on the head's own counter, live{scored}: 455 in 5,490 s (5.0.9181) and 257 in 2,901 s (5.0.9194), then 7 in
+     * 206 s (5.0.9202), 2 in 626 s (5.0.9207) and 0 in 554 s (5.0.9212) while 596 launches were on the tape and 261 of them
+     * printed three times in 30 s. Every install restarts the process, so the one pump.fun head with a held-out record
+     * (3 Dec: picks n150 +66.0 %, win 41 %, of every launch n1,665 +18.0 %) was blind for most of each short session.
+     *
+     * The store's header now carries the policy's choices (stop, share, target, fit time) and its held-out records. On the
+     * first live print of a process, one background fit on the stored rows rebuilds the same trees (the trainer is seeded,
+     * the rows are the rows that run fitted on) and the head is armed on the record that run proved. The next replay run
+     * replaces it as before.
+     */
+    internal class Spec9215(val stopIdx: Int, val q: Double, val target: RunnerModel8861.Target9167, val atMs: Long)
+    @Volatile private var storedSpec9215: Spec9215? = null
+    @Volatile private var storedTest9215 = Rec9073(); @Volatile private var storedBase9215 = Rec9073()
+    private val warmTryMs9215 = AtomicLong(0L)
+    @Volatile private var warmMs9215 = 0L
+    private const val WARM_RETRY_MS_9215 = 60_000L
+
+    internal fun encodeSpec9215(x: Spec9215): String = "${x.stopIdx},${x.q},${x.target.name},${x.atMs}"
+
+    /** Pure: the header's policy part, or null when it is absent (a store written before 5.0.9215) or unreadable. */
+    internal fun decodeSpec9215(s: String?): Spec9215? {
+        val v = s?.split(',') ?: return null
+        if (v.size != 4) return null
+        val stop = v[0].toIntOrNull()?.takeIf { it in STOPS_9073.indices } ?: return null
+        val q = v[1].toDoubleOrNull()?.takeIf { it > 0.0 && it < 1.0 } ?: return null
+        val target = RunnerModel8861.Target9167.values().firstOrNull { it.name == v[2] } ?: return null
+        val at = v[3].toLongOrNull()?.takeIf { it > 0L } ?: return null
+        return Spec9215(stop, q, target, at)
+    }
+
+    private fun headerSpec9215(): String {
+        val x = storedSpec9215 ?: return ""
+        return "|${encodeSpec9215(x)}|${storedTest9215.encode()}|${storedBase9215.encode()}"
+    }
+
+    /** Pure: the policy a run published, rebuilt from the rows it fitted on and its recorded choices (one fit, not the search). */
+    internal fun restore9215(all: List<Row9073>, spec: Spec9215, test: Rec9073, base: Rec9073): Policy9073? {
+        if (all.isEmpty()) return null
+        val rows = all.sortedWith(compareBy<Row9073> { it.bornMs }.thenBy { it.ageS })
+        val m = fit(rows, spec.stopIdx, spec.atMs, spec.target) ?: return null
+        return Policy9073(m, RunnerModel8861.quantile8861(scores(m, rows), spec.q), spec.stopIdx, spec.q, test, base, spec.atMs, rows.last().bornMs)
+    }
+
+    /** The first live prints of a process: start the restore once (retried a minute later while there is nothing to restore). */
+    private fun warm9215(nowMs: Long) {
+        val last = warmTryMs9215.get()
+        if (nowMs - last < WARM_RETRY_MS_9215 || !warmTryMs9215.compareAndSet(last, nowMs)) return
+        try {
+            Thread({ try { warmNow9215() } catch (_: Throwable) {} }, "launch-age-warm-9215").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        } catch (_: Throwable) {}
+    }
+
+    @Synchronized
+    internal fun warmNow9215() {
+        load()
+        if (policy != null) return
+        val spec = storedSpec9215 ?: return
+        val t0 = System.currentTimeMillis()
+        val p = restore9215(rows, spec, storedTest9215, storedBase9215) ?: return
+        target9172 = spec.target
+        policy = p
+        armed = proves9073(p.test) && !forwardLosing9073(forward)
+        warmMs9215 = (System.currentTimeMillis() - t0).coerceAtLeast(1L)
+        status = "restored rows=${rows.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${kotlin.math.round((1.0 - p.q) * 100).toInt()}% " + (if (armed) "ARMED" else "SHADOW")
+    }
+
+    // why an age a launch passed was not scored (the live{} part of the status line)
+    private val noPolicy9215 = AtomicLong(); private val thin9215 = AtomicLong(); private val noBirth9215 = AtomicLong()
+
+    /** Counted: may the age just passed be scored? (a SOL price, and 3 to the model's cap of live prints so far) */
+    private fun scorable9215(solUsd: Double, prints: Int): Boolean {
+        if (prints < MIN_LIVE_PRINTS) { thin9215.incrementAndGet(); return false }
+        return solUsd > 0.0 && prints <= RunnerModel8861.MAX_PRINTS_8861
     }
 
     // ── live ──
@@ -338,9 +424,11 @@ object LaunchAge9073 {
     fun onPrint9073(mint: String, eventMs: Long, recvMs: Long, priceSol: Double, sol: Double, isBuy: Boolean, wallet: String) {
         try {
             if (!(priceSol > 0.0) || !priceSol.isFinite() || recvMs - eventMs !in -5_000L..LaunchReplay8744.LIVE_LAG_MS_8748) return
+            if (policy == null) warm9215(recvMs)   // V5.0.9215 — a restart does not disarm the head
             val s: Buf = bufs[mint] ?: run {
                 if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return
-                val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: return
+                val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs)
+                if (born == null) { noBirth9215.incrementAndGet(); return }
                 if (eventMs - born !in 0L..MAX_AGE_MS_9073) return
                 if (bufs.size >= MAX_LIVE_MINTS) bufs.entries.removeIf { recvMs - it.value.bornMs > HOUR || recvMs - it.value.lastSeen > 5L * 60_000L }
                 if (bufs.size >= MAX_LIVE_MINTS) return
@@ -355,7 +443,8 @@ object LaunchAge9073 {
                 var fire: Fire9073? = null
                 while (s.next < AGES_S_9073.size && age > AGES_S_9073[s.next] * 1000L) {
                     val a = AGES_S_9073[s.next]; s.next++
-                    if (p == null || !(solUsd > 0.0) || s.n < MIN_LIVE_PRINTS || s.n > RunnerModel8861.MAX_PRINTS_8861) continue
+                    if (p == null) { noPolicy9215.incrementAndGet(); continue }   // V5.0.9215 — counted, and see warm9215
+                    if (!scorable9215(solUsd, s.n)) continue
                     val x = RunnerModel8861.features8861(s.t, s.p, s.v, s.b, s.w, s.n) + doubleArrayOf(a.toDouble(), s.p[s.n - 1] * LaunchReplay8744.SUPPLY * solUsd)
                     scoredLive.incrementAndGet()
                     if (p.model.predict(x) >= p.theta) { s.done = true; fire = Fire9073(recvMs, a, STOPS_9073[p.stopIdx], "$mint|9073|$a"); break }
@@ -421,7 +510,7 @@ object LaunchAge9073 {
         val p = policy
         return "launchAge9073[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every launch ${p.base.line()}} ") +
             "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} " +
-            "live{scored=${scoredLive.get()} shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
+            "live{scored=${scoredLive.get()} notScored9215{noPolicy=${noPolicy9215.get()} under3prints=${thin9215.get()} noBirthPrints=${noBirth9215.get()}} restoredMs9215=$warmMs9215 shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
             "target9172=$target9172 rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop (or the banked net, 9172) under the live ladder at the bot's delay; " +
             "stop and share chosen on the next 20% of launches, armed on the newest 20% (n>=$MIN_TEST_PICKS_9073, mean-2SE>0, positive without its best) while the forward record is not losing]"
     }
