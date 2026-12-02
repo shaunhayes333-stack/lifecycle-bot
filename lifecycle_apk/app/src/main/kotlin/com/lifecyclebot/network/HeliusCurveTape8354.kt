@@ -762,6 +762,51 @@ object HeliusCurveTape8354 {
         if (badWhy8952.size < 16 || badWhy8952.containsKey(why)) badWhy8952.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
     }
 
+    // ── V5.0.9208 §HOW_BUSY_IS_THE_THREAD_THAT_READS_THE_TAPE ──
+    // Measured, 2 Dec 12:06 (5.0.9181): LaunchSniper8748 tapeLag p50 12 s, p75 20 s, p90 60 s (1 Dec 02:30: 12 / 60 / 240 s) on
+    // 158,032 program frames in 91.5 min (29 a second, 8,302 bytes each); 28,108 of 69,672 prints late. A launch bought 10-20 s
+    // after birth paid on 9-11 of 11 days and the same coins lost by 40-60 s (docs/DATA_MAP.md section 314). Every frame is
+    // parsed and fanned out to the whole tape (TradeTape8100: the launch store, the runner model, launch facts, own bars,
+    // the sniper ...) on the websocket's ONE reader thread, and a print's receive time is stamped when that work starts: a
+    // reader that is busy all the time reads the next frame late, and the lateness shows as tape lag. This measures it —
+    // the share of wall time the reader spent inside program frames, and how long each took. Measurement only.
+    private val FRAME_EDGES_MS_9208 = longArrayOf(2, 5, 10, 20, 35, 100, 500)
+    private val frameHist9208 = java.util.concurrent.atomic.AtomicLongArray(FRAME_EDGES_MS_9208.size + 1)
+    private val frameNs9208 = AtomicLong(0L)
+    private val frameMaxNs9208 = AtomicLong(0L)
+    private val frameN9208 = AtomicLong(0L)
+    @Volatile private var frameSinceMs9208 = 0L
+
+    /** Pure: the share of [wallMs] spent working [workNs], percent (0 when the window is empty). */
+    internal fun busyPct9208(workNs: Long, wallMs: Long): Double =
+        if (wallMs <= 0L || workNs <= 0L) 0.0 else (workNs / 1_000_000.0 / wallMs * 100.0).coerceAtMost(100.0)
+
+    /** HeliusEnhancedWS.onMessage: one program frame took [ns] on the reader thread, from the frame's arrival to the end of its fan-out. */
+    fun noteFrameWork9208(ns: Long, nowMs: Long = System.currentTimeMillis()) {
+        if (ns < 0L) return
+        if (frameSinceMs9208 == 0L) frameSinceMs9208 = nowMs
+        frameN9208.incrementAndGet(); frameNs9208.addAndGet(ns)
+        if (ns > frameMaxNs9208.get()) frameMaxNs9208.set(ns)
+        val ms = ns / 1_000_000L
+        frameHist9208.incrementAndGet(FRAME_EDGES_MS_9208.indexOfFirst { ms < it }.let { if (it < 0) FRAME_EDGES_MS_9208.size else it })
+    }
+
+    fun readerLine9208(nowMs: Long = System.currentTimeMillis()): String {
+        val n = frameN9208.get()
+        val wall = if (frameSinceMs9208 > 0L) nowMs - frameSinceMs9208 else 0L
+        val hist = FRAME_EDGES_MS_9208.indices.joinToString(" ") { "<${FRAME_EDGES_MS_9208[it]}ms=${frameHist9208.get(it)}" } +
+            " >=${FRAME_EDGES_MS_9208.last()}ms=${frameHist9208.get(FRAME_EDGES_MS_9208.size)}"
+        return "tapeReader9208{programFrames=$n framesPerSec=${if (wall > 0L) "%.1f".format(n * 1000.0 / wall) else "-"} " +
+            "readerBusy=${"%.0f".format(busyPct9208(frameNs9208.get(), wall))}% perFrame{$hist} maxMs=${frameMaxNs9208.get() / 1_000_000L} " +
+            "rule=one thread reads every program frame and runs the whole tape on it; at 29 frames a second each has 34 ms; " +
+            "a reader busy near 100 % is reading late}"
+    }
+
+    internal fun resetReaderForTest9208() {
+        for (i in 0 until frameHist9208.length()) frameHist9208.set(i, 0L)
+        frameNs9208.set(0L); frameMaxNs9208.set(0L); frameN9208.set(0L); frameSinceMs9208 = 0L
+    }
+
     fun statusLine8354(nowMs: Long = System.currentTimeMillis()): String {
         val holdLeftS = ((fallbackUntilMs - nowMs) / 1000L).coerceAtLeast(0L)
         val bufferedMints = synchronized(precareLock8751) { precare8751.size }

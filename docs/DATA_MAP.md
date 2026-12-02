@@ -6319,3 +6319,52 @@ What 9207 adds to every research row's `precursor9049` (absent when unknown, nev
 
 Report line: `creator9207{deployers withTwoOrMoreCoins withAGraduate coinsNoted graduationsCredited rows{deployerKnown unknown}}`.
 Limits: the record is what this phone has seen; a graduation of a coin first seen before a restart is not credited.
+
+## 314. When the bot buys is what separates; how late it hears (9208)
+
+Measurement only. Full tables: research notes "How AATE identifies tokens" (3 Dec).
+
+Lane verdicts (research rows 30 Nov - 2 Dec, pump coins, `diag8891.accepted` >= 11, first decision per coin per day, bracket
++25 / -15 over the hour): coins admitted by at least one lane within 3 min RUN/STOP 35/67, 169/238, 47/56; admitted by none
+14/11, 59/102, 13/22. The four lanes that admit most (EXPRESS, MOONSHOT, CORE, SHITCOIN) have STOP >= RUN in their
+admitted set on every day except SHITCOIN on 2 Dec (15/6).
+
+Launch facts at 60 s (launch-hour exports, births 22 Nov - 2 Dec, 12,450 launches with >= 20 prints in their first minute,
++25 / -15 path-ordered on the 10 s bars): RUN 1,784, STOP 2,825, neither 2,244, no print after 60 s 5,597; STOP > RUN on 11
+of 11 days. No bucket of `devPriorLaunches`, `devPriorRunners`, `devPriorDumps`, dev init / held, bundle, sniper, top-1 /
+top-5, unique buyers, prints, buy SOL, change or distance from the high has RUN > STOP on most days.
+
+Timing (27,503 paths with every price inside the SOL curve's range, incl. launches that die at once; act on a bar close,
+fill at the next print, +25 / -15, 3 % cost, nothing counted above the curve end; total = sum of per-coin %):
+
+| entry | cap then (SOL) | coins | above zero | total | days > 0 | less each day's best 3 |
+|---|---|---|---|---|---|---|
+| 10 s | 60-90 | 3,018 | 1,231 | +26,736 | 11/11 | +15,061 |
+| 10 s, fill ~10 s later | 60-90 | 2,888 | 1,056 | +21,941 | 10/11 | +10,766 |
+| 20 s | 60-90 | 2,581 | 1,070 | +18,279 | 10/11 | +7,572 |
+| 30 s | 60-90 | 2,230 | 904 | +10,928 | 9/11 | +624 |
+| 40 s | 60-90 | 1,933 | 786 | +6,434 | 8/11 | -2,682 |
+| 60 s | 60-90 | 1,545 | 625 | +3,293 | 5/11 | -4,864 |
+| 10 s | 28-30 | 2,610 | 357 | +11,024 | 10/11 | +2,177 |
+| 60 s | 28-30 | 1,398 | 120 | -2,404 | 0/11 | -3,608 |
+| 60 s | 150-400 | 992 | 394 | -8,912 | 1/11 | -12,268 |
+
+Cap 60-90 SOL is about 14-24 SOL net in the curve. Not pre-registered; many cells were read; the decay with entry time is
+in every band. 16,970 of 44,473 paths carry a print under the SOL curve's floor (2.796e-8 SOL per token) and are excluded.
+Two earlier simulations (a fill assumed at the trail line; prices counted above the curve end) gave false four-figure
+results and were discarded.
+
+How late the bot is (its own lines): `sniper8748` 2 Dec 12:06 needDelay=28s tapeLag p50=12s p75=20s p90=60s, livePrints
+41,564 latePrints 28,108 (1 Dec 02:30: needDelay=68s, tapeLag 12 / 60 / 240 s); `fireClock9025` fires=128
+admittedInWindow=3 gateAllowInWindow=0 landed=0; `curveTape8354` 158,032 program frames in 91.5 min (29 a second, 8,302
+bytes each), pumpportal prints 0 (`pumpswap=REFUSED_MIN_BALANCE`); heap 477/512 MB, avgCycle 6,599 ms.
+
+Why the tape may be late, read in code: `HeliusEnhancedWS.onMessage` (the websocket's one reader thread) parses each
+program frame and calls `HeliusCurveTape8354.onEnhancedTx8354`, which stamps the receive time and runs the whole
+`TradeTape8100` fan-out (launch store, runner model, launch facts, own bars, sniper, base breakout, buyer flow) before the
+next frame is read. A reader that is busy all the time reads late, and the lateness is counted as tape lag.
+
+9208 measures it: `tapeReader9208{programFrames framesPerSec readerBusy% perFrame{<2ms <5ms <10ms <20ms <35ms <100ms
+<500ms >=500ms} maxMs}` (frame arrival on the reader thread -> end of its fan-out) and `tapeLagHist9208{...}` (every
+bucket of the print lag). The next change is decided by these two lines: a reader near 100 % busy means the fan-out must
+leave the reader thread (the sniper's trigger first); a reader mostly idle means the lag is the provider's or the network's.

@@ -469,6 +469,7 @@ object HeliusEnhancedWS {
 
         override fun onMessage(webSocket: WebSocket, text: String) {
             if (!socketOpen8795 || ws !== webSocket) return
+            val t9208 = System.nanoTime()   // V5.0.9208 — the reader thread's time in a program frame is measured from here
             // V5.0.8307 — the tape subscription's bytes are metered on their own stream (never the whale stream's share).
             val subId8354 = HeliusSocketShare8191.subscriptionId8191(text)
             val tape8307 = tapeSubId8307 >= 0 && subId8354 == tapeSubId8307
@@ -552,6 +553,7 @@ object HeliusEnhancedWS {
                 }
                 if (curveSubId8354 >= 0L && params.optLong("subscription", -2L) == curveSubId8354) {
                     HeliusCurveTape8354.onEnhancedTx8354(result)   // V5.0.8354 — the program tape: filtered, then the curve tape
+                    HeliusCurveTape8354.noteFrameWork9208(System.nanoTime() - t9208)   // V5.0.9208 — parse + the whole fan-out, on this thread
                     return
                 }
                 val sig = result.optString("signature", "")

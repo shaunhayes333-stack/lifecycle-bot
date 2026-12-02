@@ -141,6 +141,13 @@ object LaunchSniper8748 {
 
     private fun lagHistSnapshot(): LongArray = LongArray(lagHist.length()) { lagHist.get(it) }
 
+    /** V5.0.9208 — every bucket of the print lag (chain second -> receive), not three quantile edges: where the 12 s median sits. */
+    fun lagHistLine9208(): String {
+        val h = lagHistSnapshot()
+        return "tapeLagHist9208{" + LAG_EDGES_S.indices.joinToString(" ") { "<${LAG_EDGES_S[it]}s=${h[it]}" } +
+            " >=${LAG_EDGES_S.last()}s=${h[LAG_EDGES_S.size]} rule=prints by seconds between their chain time and their receipt here}"
+    }
+
     /** The delay (ms) a rule must be graded at to be traded: tape lag p75 + decide-and-send, or measured trigger->landed p75. */
     fun requiredDelayMs8749(): Long {
         val measured = synchronized(landed) { if (landed.size >= 3) landed.sorted()[(landed.size * 3) / 4] else null }
