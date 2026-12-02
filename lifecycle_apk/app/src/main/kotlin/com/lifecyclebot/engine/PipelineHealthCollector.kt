@@ -2527,7 +2527,7 @@ object PipelineHealthCollector {
             sb.append("  Safety-hold buy blocks:     ${c6312("LIVE_ENTRY_SAFETY_HOLD_BUY_BLOCKED")}\n")
             sb.append("  DNA early-veto (pre-lease): ${c6312("DNA_VETO_EARLY_APPLIED_6312")}\n")
             sb.append("  DNA weak-sample advisory:   ${c6312("DNA_VETO_WEAK_SAMPLE_ADVISORY_6312")}\n")
-            sb.append("  Mint re-entry cooldown:     ${c6312("MINT_REENTRY_BLOCKED_6312")} (active mints=${try { com.lifecyclebot.engine.MintReEntryCooldown.activeCount() } catch (_: Throwable) { -1 }})\n")
+            sb.append("  Mint re-entry cooldown:     ${c6312("MINT_REENTRY_BLOCKED_6312")} (active mints=${try { com.lifecyclebot.engine.MintReEntryCooldown.activeLine9197() } catch (_: Throwable) { -1 }})\n")
             sb.append("  Live entry allowed:         ${c6312("LIVE_ENTRY_AUTHORITY_ALLOWED_6312")}\n")
             sb.append("  Governor: baseline / tight / hold: ${c6312("LIVE_CONFIDENCE_GOVERNOR_BASELINE")} / ${c6312("LIVE_CONFIDENCE_GOVERNOR_TIGHTENED")} / ${c6312("LIVE_CONFIDENCE_GOVERNOR_HOLD")}\n")
 

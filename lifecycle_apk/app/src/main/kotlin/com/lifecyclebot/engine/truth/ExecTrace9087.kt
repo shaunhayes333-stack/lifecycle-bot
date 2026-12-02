@@ -173,7 +173,6 @@ object ExecTrace9087 {
     internal const val LAST_N_9187 = 30
     private const val DRIFT_CACHE_MS_9187 = 5L * 60_000L
     @Volatile private var drift9187: Pair<Long, Map<String, Double>>? = null
-    @Volatile private var driftApplied9187 = 0L
 
     /** Pure: one live buy's fill against its decision price, in %, bounded to [-50, +100]; null when either is not a price. */
     internal fun drift9187(decisionPx: Double, fillPx: Double): Double? =
@@ -208,20 +207,20 @@ object ExecTrace9087 {
         }
     }
 
-    /** Executor.paperBuy: the measured live fill drift (%) a paper buy in [lane] pays; 0 until enough live buys are joined. */
-    fun paperDriftPct9187(lane: String, nowMs: Long = System.currentTimeMillis()): Double {
+    /**
+     * The measured live fill drift (%) by lane, cached 5 min. superseded by V5.0.9197 — a paper buy fills at its own Jupiter
+     * quote or is not bought, so the drift is measured and shown, never charged; was "fun paperDriftPct9187(lane: String, ...)".
+     */
+    private fun means9187(nowMs: Long = System.currentTimeMillis()): Map<String, Double> {
         val c = drift9187
-        val means = if (c != null && nowMs - c.first in 0L..DRIFT_CACHE_MS_9187) c.second
+        return if (c != null && nowMs - c.first in 0L..DRIFT_CACHE_MS_9187) c.second
             else (try { laneMeans9187(liveDrifts9187()) } catch (_: Throwable) { emptyMap() }).also { drift9187 = nowMs to it }
-        val d = means[lane.trim().uppercase()] ?: means["*"] ?: return 0.0
-        driftApplied9187++
-        return d
     }
 
     fun line9187(): String {
-        val m = drift9187?.second.orEmpty()
-        return "paperFillDrift9187[applied=$driftApplied9187 means{${m.entries.joinToString(",") { "${it.key}=${"%+.2f".format(java.util.Locale.US, it.value)}%" }.ifBlank { "-" }}} " +
-            "rule=a paper buy pays the mean live fill-vs-decision of the last $LAST_N_9187 live buys (lane's own at n>=$MIN_N_9187, else all lanes)]"
+        val m = means9187()
+        return "liveFillDrift9187[means{${m.entries.joinToString(",") { "${it.key}=${"%+.2f".format(java.util.Locale.US, it.value)}%" }.ifBlank { "-" }}} " +
+            "rule=the mean live fill-vs-decision of the last $LAST_N_9187 live buys (lane's own at n>=$MIN_N_9187, else all lanes); paper fills at its own quote]"
     }
 
     /** TradeJournal: the leg of [mint]'s [side] whose confirmation lies nearest the journal row's [rowTs] (within 3 min). */

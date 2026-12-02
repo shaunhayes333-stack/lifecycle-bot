@@ -6143,3 +6143,15 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 5.0.9194: CI on 9190-9193 — `Aate9087ExecTraceTest` pinned the full column lists; 9190 appended "Fill vs Quote (%)", so each list gains its blank last column.
 5.0.9195: CI on 9193-9194 — `Aate8332LearningDataTest` pinned the idempotent seal line; 9193 notes the durable seal for the resident trim.
 5.0.9196: 9195 passed every unit test; its device run ended on a background ANR (Input dispatching timed out 5,002 ms for FocusEvent, no main-thread stack captured) — the same check 9183 failed and 9184-9190 passed with the same code underneath. Rebuilt to read the device checks again.
+
+## §307 V5.0.9197 — paper is cooled and quoted like live
+
+- 2 Dec 17:57 (5.0.9194, PAPER, 193 s): QUALITY bought 7wvvpZ 17:55:10, RAPID_CATASTROPHE_STOP -18 % 17:55:47, bought it
+  again 17:55:51, sold -6 % 17:57:08, bought again 17:57:21. `MintReEntryCooldown` armed and read for LIVE only.
+- `MintReEntryCooldown.onFinalisedClose(..., paper)` / `shouldBlockReEntry(mint, paper)`: the paper book is keyed
+  `paperKey9197` (`PAPER9197:<mint>`), so a paper close never holds a live buy. Armed by `Executor` on each PAPER_SIMULATED
+  SELL row; read before the seal (`TicketRetry8327.preSealCooldownRefusal8327`) and in `paperBuy` (PAPER_MINT_REENTRY_BLOCKED_9197).
+- A reason containing CATASTROPHE (RAPID_CATASTROPHE_STOP) is catastrophic (600 s and a held reclaim), live and paper.
+- 59 of 90 paper fills had no Jupiter quote (network8894 DEGRADED, jupiter 73 %). A paper buy with no quote is not bought
+  (`PaperQuote9189.NO_QUOTE_9197`); a sell still falls back to the model. 9187's drift is measured (`liveFillDrift9187`), not charged.
+- Report: `Mint re-entry cooldown: N (active mints=<live> paper=<paper> paperHeld9197=<n>)` (`activeLine9197`, was `activeCount`); `paperQuote9189[quoted noQuote (buysNotBought9197)]`.

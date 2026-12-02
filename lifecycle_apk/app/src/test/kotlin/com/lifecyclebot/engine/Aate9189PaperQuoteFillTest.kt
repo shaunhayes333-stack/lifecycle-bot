@@ -18,7 +18,8 @@ class Aate9189PaperQuoteFillTest {
 
     @Test fun wired() {
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue(ex.contains("val effectivePrice = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)"))
+        // superseded by V5.0.9197 — a buy without a quote is not bought; was "val effectivePrice = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ..."
+        assertTrue(ex.contains("val quoted9197 = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)"))
         assertTrue(ex.contains("else com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(ts.mint, pos.qtyToken, ts.tokenMap.decimals, solUsdForImpact7287))"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt").readText().contains("PaperQuote9189.line9189()"))
     }

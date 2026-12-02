@@ -18,8 +18,12 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * The check is O(1) and used by [LiveEntrySafetyHold]-style gates as an
  * advisory. Live callers must consult [shouldBlockReEntry] before
- * approving a fresh LIVE buy on the mint. Paper/shadow paths are NOT
- * cooled — this is a live-capital protection only.
+ * approving a fresh LIVE buy on the mint.
+ *
+ * V5.0.9197 — paper is cooled by the same rule, in its own book (the key [paperKey9197]), so a paper close never holds a
+ * live buy and paper trades like live. 2 Dec 17:55 (5.0.9194, PAPER): QUALITY bought 7wvvpZ 17:55:10, RAPID_CATASTROPHE
+ * -18 % at 17:55:47 and bought it again 4 s later (17:55:51), sold -6 % 17:57:08, bought again 13 s later — live would
+ * have held all of those for 600 s and a held reclaim.
  */
 object MintReEntryCooldown {
     private data class CooldownEntry(
@@ -48,11 +52,16 @@ object MintReEntryCooldown {
     // outlast the 45s scratch cooldown.
     private const val FLAT_CULL_COOLDOWN_MS: Long = 30L * 60_000L     // 30m
 
-    fun onFinalisedClose(mint: String, exitReason: String, pnlPct: Double) {
+    /** V5.0.9197 — the paper book's key for [mint]; live keys are the bare mint. */
+    internal fun paperKey9197(mint: String): String = "PAPER9197:$mint"
+    private fun key9197(mint: String, paper: Boolean): String = if (paper) paperKey9197(mint) else mint
+
+    fun onFinalisedClose(mint: String, exitReason: String, pnlPct: Double, paper: Boolean = false) {
         if (mint.isBlank()) return
+        val key = key9197(mint, paper)
         val reasonU = exitReason.uppercase()
         val catastrophic = pnlPct <= CATASTROPHIC_PNL_PCT ||
-            reasonU.contains("CATASTROPHIC") || reasonU.contains("RUG") ||
+            reasonU.contains("CATASTROPHIC") || reasonU.contains("CATASTROPHE") || reasonU.contains("RUG") ||  // V5.0.9197 — RAPID_CATASTROPHE_STOP
             reasonU.contains("HARD_BACKSTOP") || reasonU.contains("HARD_FLOOR")
         val flatCull7693 = reasonU.contains("STALE_FLAT_CULL") ||
             reasonU.contains("DEAD_MONEY_CULL") || reasonU.contains("DEAD_TOKEN_NO_PRICE")
@@ -64,12 +73,12 @@ object MintReEntryCooldown {
             else -> 0L
         }
         if (cooldownMs <= 0L) {
-            cooldowns.remove(mint)
+            cooldowns.remove(key)
             return
         }
         val now = System.currentTimeMillis()
         val isStop7807 = !flatCull7693 && (catastrophic || pnlPct <= -1.0)
-        cooldowns[mint] = CooldownEntry(
+        cooldowns[key] = CooldownEntry(
             armedAtMs = now,
             expiresAtMs = now + cooldownMs,
             exitReason = exitReason,
@@ -77,7 +86,7 @@ object MintReEntryCooldown {
             stopPrice = if (isStop7807) stopOutPrice7807(mint) else 0.0,
             isStop = isStop7807,
         )
-        reentryTheses7807.remove(mint)
+        reentryTheses7807.remove(key)
         try {
             val bucket = when {
                 catastrophic -> "CATASTROPHIC"
@@ -87,7 +96,7 @@ object MintReEntryCooldown {
             }
             ForensicLogger.lifecycle(
                 "MINT_REENTRY_COOLDOWN_ARMED",
-                "mint=${mint.take(10)} bucket=$bucket cooldownMs=$cooldownMs exitReason=$exitReason pnlPct=${"%.1f".format(pnlPct)}%",
+                "mint=${mint.take(10)} paper=$paper bucket=$bucket cooldownMs=$cooldownMs exitReason=$exitReason pnlPct=${"%.1f".format(pnlPct)}%",
             )
             PipelineHealthCollector.labelInc("MINT_REENTRY_COOLDOWN_ARMED")
             PipelineHealthCollector.labelInc("MINT_REENTRY_COOLDOWN_ARMED_$bucket")
@@ -95,13 +104,17 @@ object MintReEntryCooldown {
     }
 
     /** Returns null if re-entry is allowed, else a human-readable reason. */
-    fun shouldBlockReEntry(mint: String): String? {
+    fun shouldBlockReEntry(mint: String, paper: Boolean = false): String? =
+        block9197(mint, paper).also { if (paper && it != null) paperHeld9197.incrementAndGet() }
+
+    private fun block9197(mint: String, paper: Boolean): String? {
         if (mint.isBlank()) return null
-        val entry = cooldowns[mint] ?: return null
+        val key = key9197(mint, paper)
+        val entry = cooldowns[key] ?: return null
         val now = System.currentTimeMillis()
-        if (entry.isStop && entry.stopPrice > 0.0) return stopReentryBlock7807(mint, entry, now)
+        if (entry.isStop && entry.stopPrice > 0.0) return stopReentryBlock7807(mint, entry, now, key)
         if (now >= entry.expiresAtMs) {
-            cooldowns.remove(mint)
+            cooldowns.remove(key)
             return null
         }
         val remainingS = ((entry.expiresAtMs - now) / 1000L).coerceAtLeast(0L)
@@ -171,7 +184,7 @@ object MintReEntryCooldown {
         }
     } catch (_: Throwable) { 0.0 }
 
-    private fun stopReentryBlock7807(mint: String, entry: CooldownEntry, now: Long): String? {
+    private fun stopReentryBlock7807(mint: String, entry: CooldownEntry, now: Long, key: String = mint): String? {
         val elapsed = now - entry.armedAtMs
         val catastrophic = entry.expiresAtMs - entry.armedAtMs >= CATASTROPHIC_COOLDOWN_MS
         val minWait = if (catastrophic) CATASTROPHIC_COOLDOWN_MS else REENTRY_MIN_MS_7807
@@ -179,19 +192,19 @@ object MintReEntryCooldown {
             return "stop re-entry wait ${((minWait - elapsed) / 1000L).coerceAtLeast(0L)}s (last exit ${entry.exitReason} pnl=${"%.1f".format(entry.pnlPct)}%)"
         }
         if (elapsed > STOP_THESIS_TTL_MS_7807) {
-            cooldowns.remove(mint)
+            cooldowns.remove(key)
             return null
         }
         if (!heldReclaim7807(marksFor7807(mint), entry.stopPrice, entry.armedAtMs, now)) {
             try { PipelineHealthCollector.labelInc("REENTRY_AWAITING_HELD_RECLAIM_7807") } catch (_: Throwable) {}
             return "stop re-entry awaiting held reclaim above stopPx=${entry.stopPrice} (last exit ${entry.exitReason} pnl=${"%.1f".format(entry.pnlPct)}%)"
         }
-        cooldowns.remove(mint)
-        reentryTheses7807[mint] = ("exit=${entry.exitReason.take(60)} pnl=${"%.1f".format(entry.pnlPct)}% stopPx=${entry.stopPrice} " +
+        cooldowns.remove(key)
+        reentryTheses7807[key] = ("exit=${entry.exitReason.take(60)} pnl=${"%.1f".format(entry.pnlPct)}% stopPx=${entry.stopPrice} " +
             "stoppedAgoS=${elapsed / 1000L}") to now
         try {
             PipelineHealthCollector.labelInc("REENTRY_HELD_RECLAIM_CONFIRMED_7807")
-            ForensicLogger.lifecycle("REENTRY_HELD_RECLAIM_CONFIRMED_7807", "mint=${mint.take(10)} ${reentryTheses7807[mint]?.first}")
+            ForensicLogger.lifecycle("REENTRY_HELD_RECLAIM_CONFIRMED_7807", "mint=${mint.take(10)} ${reentryTheses7807[key]?.first}")
         } catch (_: Throwable) {}
         return null
     }
@@ -206,8 +219,15 @@ object MintReEntryCooldown {
         return e.first
     }
 
-    /** For visibility in Pipeline Health / debugging. */
-    fun activeCount(): Int = cooldowns.size
+    /**
+     * For visibility in Pipeline Health / debugging. superseded by V5.0.9197 — live and paper books apart, and how often a
+     * paper buy was held; was "fun activeCount(): Int = cooldowns.size".
+     */
+    fun activeLine9197(): String {
+        val paper = cooldowns.keys.count { it.startsWith("PAPER9197:") }
+        return "${cooldowns.size - paper} paper=$paper paperHeld9197=${paperHeld9197.get()}"
+    }
+    private val paperHeld9197 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** Manually clear (operator override or explicit structure-change flag). */
     fun clear(mint: String, reason: String) {

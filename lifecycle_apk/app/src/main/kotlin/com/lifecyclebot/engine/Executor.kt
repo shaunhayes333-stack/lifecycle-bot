@@ -5063,6 +5063,17 @@ class Executor(
                     )
                 } catch (_: Throwable) {}
             }
+            // V5.0.9197 — a paper full close arms the paper book's cooldown by the same rule (paper trades like live).
+            if (proofStateForJournal4502.equals("PAPER_SIMULATED", true) && tradeWithMint.side.equals("SELL", true)) {
+                try {
+                    MintReEntryCooldown.onFinalisedClose(
+                        mint = tradeWithMint.mint,
+                        exitReason = tradeWithMint.reason,
+                        pnlPct = tradeWithMint.pnlPct,
+                        paper = true,
+                    )
+                } catch (_: Throwable) {}
+            }
         }
 
 
@@ -16260,6 +16271,13 @@ class Executor(
             markPaperBuyNotOpened("LIVE_WALL_8223_$liveWall8223")
             return
         }
+        // V5.0.9197 — the mint re-entry cooldown liveBuy holds is held on paper too (its own book): paper trades like live.
+        val cooldown9197 = try { MintReEntryCooldown.shouldBlockReEntry(ts.mint, paper = true) } catch (_: Throwable) { null }
+        if (cooldown9197 != null) {
+            try { PipelineHealthCollector.labelInc("PAPER_MINT_REENTRY_BLOCKED_9197") } catch (_: Throwable) {}
+            markPaperBuyNotOpened("MINT_REENTRY_COOLDOWN_6312")
+            return
+        }
         val now6616 = System.currentTimeMillis()
         val WINDOW_MS_6616 = 300_000L
         val tokenMapFresh6616 = ts.tokenMap.updatedAtMs > 0L && now6616 - ts.tokenMap.updatedAtMs <= WINDOW_MS_6616
@@ -16876,12 +16894,16 @@ class Executor(
         val simulatedSlippagePct = com.lifecyclebot.engine.truth.PaperVenueCost7287.impactPct(
             ts.mint, actualSol, ts.lastLiquidityUsd, solUsdForImpact7287,
         )
-        val slippageMultiplier = 1.0 + (simulatedSlippagePct / 100.0)
-        // V5.0.9187 — and the measured live fill drift: a live buy fills after its decision, at the price live actually got
-        val liveDrift9187 = try { com.lifecyclebot.engine.truth.ExecTrace9087.paperDriftPct9187(layerTag.ifBlank { ts.source }) } catch (_: Throwable) { 0.0 }
-        // V5.0.9189 — at the real Jupiter quote for this exact size when one answers; the model above only without one
-        val effectivePrice = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)
-            ?: (price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0))
+        // V5.0.9189 — at the real Jupiter quote for this exact size.
+        // superseded by V5.0.9197 — a paper buy with no quote is not bought (a live buy cannot send without one); was
+        //   "?: (price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0))" (the model + 9187's measured live drift).
+        //   simulatedSlippagePct above stays as the model's impact, logged beside the quote.
+        val quoted9197 = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)
+        if (quoted9197 == null) {
+            markPaperBuyNotOpened(com.lifecyclebot.engine.truth.PaperQuote9189.NO_QUOTE_9197)
+            return
+        }
+        val effectivePrice = quoted9197
         // V5.0.6911 §THE_FINGERPRINTS_WERE_POST_SLIPPAGE_AND_THE_GUARD_RAN_PRE_SLIPPAGE.
         //
         // OPERATOR EVIDENCE (5.0.6909 snapshot, last 30 paper buys):

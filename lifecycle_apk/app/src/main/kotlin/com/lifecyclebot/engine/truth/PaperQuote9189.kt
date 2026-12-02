@@ -11,8 +11,14 @@ import java.util.concurrent.atomic.AtomicLong
  * route paid far less than its mark booked the mark. A paper buy and a paper sell now fill at a real Jupiter quote for their
  * exact size, asked when they execute: the price a send at that moment would get. Without an answer (no route, the quote
  * timed out) they fall back to the model as before, counted, so the report shows how often paper was quote-priced.
+ *
+ * V5.0.9197 — 2 Dec 17:57 (5.0.9194, PAPER, network DEGRADED: jupiter 73 % transport): 31 quoted, 59 model fallbacks. A live
+ * buy with no quote is never sent, so a paper buy with no quote is not bought (PAPER_NO_QUOTE_9197). A sell keeps the model
+ * fallback: a live exit retries until it lands, and a paper position must not be held forever by a quote outage.
  */
 object PaperQuote9189 {
+    const val NO_QUOTE_9197 = "PAPER_NO_QUOTE_9197"
+    private val buyRefused9197 = AtomicLong(0L)
     private const val SOL_MINT_9189 = "So11111111111111111111111111111111111111112"
     internal const val BUY_SLIP_BPS_9189 = 200
     internal const val SELL_SLIP_BPS_9189 = 500
@@ -40,7 +46,9 @@ object PaperQuote9189 {
                 EntryEconomics8329.quotePxUsd8329(sol, it.outAmount, decimals, solUsd)
             }
         } catch (_: Throwable) { null }
-        return note(px)
+        val ok = note(px)
+        if (ok == null) buyRefused9197.incrementAndGet()
+        return ok
     }
 
     /** Executor.paperSell: the price per token a sale of [qtyToken] of [mint] is quoted at now, or null (the model prices it). */
@@ -63,6 +71,6 @@ object PaperQuote9189 {
         return if (ok) px else null
     }
 
-    fun line9189(): String = "paperQuote9189[quoted=${quoted.get()} modelFallback=${fallback.get()} " +
-        "rule=a paper buy / sell fills at a real Jupiter quote for its exact size when it executes; the model only without one]"
+    fun line9189(): String = "paperQuote9189[quoted=${quoted.get()} noQuote=${fallback.get()} (buysNotBought9197=${buyRefused9197.get()}) " +
+        "rule=a paper buy / sell fills at a real Jupiter quote for its exact size when it executes; a buy without one is not bought, a sell without one is priced by the model]"
 }

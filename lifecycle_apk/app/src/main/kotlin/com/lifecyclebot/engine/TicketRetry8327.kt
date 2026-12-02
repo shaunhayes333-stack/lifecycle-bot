@@ -450,11 +450,12 @@ object TicketRetry8327 {
      * MINT_REENTRY_COOLDOWN_6312. The executor check stays as the backstop.
      */
     fun preSealCooldownRefusal8327(mint: String, paper: Boolean): String? {
-        if (paper || mint.isBlank()) return null
-        val why = try { MintReEntryCooldown.shouldBlockReEntry(mint) } catch (_: Throwable) { null } ?: return null
+        // superseded by V5.0.9197 — paper reads its own cooldown book (paper trades like live); was "if (paper || mint.isBlank()) return null"
+        if (mint.isBlank()) return null
+        val why = try { MintReEntryCooldown.shouldBlockReEntry(mint, paper) } catch (_: Throwable) { null } ?: return null
         try {
             PipelineHealthCollector.labelInc("PRESEAL_MINT_REENTRY_COOLDOWN_8327")
-            ForensicLogger.lifecycle("PRESEAL_MINT_REENTRY_COOLDOWN_8327", "mint=${mint.take(10)} detail=${why.take(120)} action=refuse_before_ticket")
+            ForensicLogger.lifecycle("PRESEAL_MINT_REENTRY_COOLDOWN_8327", "mint=${mint.take(10)} paper=$paper detail=${why.take(120)} action=refuse_before_ticket")
         } catch (_: Throwable) {}
         return "PRESEAL_MINT_REENTRY_COOLDOWN_6312_8327"
     }
