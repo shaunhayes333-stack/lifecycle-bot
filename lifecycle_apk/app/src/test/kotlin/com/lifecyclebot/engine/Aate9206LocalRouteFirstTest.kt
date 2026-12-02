@@ -13,9 +13,9 @@ import java.io.File
 
 /**
  * V5.0.9206 — owner, 3 Dec: "do the work here", "actually do things properly". Every live report 22 Nov - 3 Dec: the local
- * pump build sent 3 trades in total while the sessions logged 6-237 PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099 each (2 Dec 12:06:
- * 237, every listed leg route=JUPITER). The local build sat inside the PumpPortal functions, behind every rule written for
- * PumpPortal's own remote build. It is now its own route (PUMP_LOCAL), tried first for a pump coin's buy and sell.
+ * pump build sent 3 trades in total (1 Dec 02:30: 29 pump-route buy requests, built=1; 115 sell route choices, all Jupiter
+ * first). The local build sat inside the PumpPortal functions, behind every rule written for PumpPortal's own remote
+ * build. It is now its own route (PUMP_LOCAL), tried first for a pump coin's buy and sell.
  */
 class Aate9206LocalRouteFirstTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()

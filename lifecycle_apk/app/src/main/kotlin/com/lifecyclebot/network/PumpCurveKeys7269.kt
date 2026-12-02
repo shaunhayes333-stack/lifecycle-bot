@@ -65,6 +65,8 @@ object PumpCurveKeys7269 {
         if (graduated7392.size >= MAX_KEYS) graduated7392.clear()
         if (graduated7392.add(m)) {
             try { PipelineHealthCollector.labelInc("PUMP_CURVE_GRADUATED_SEEN_7392") } catch (_: Throwable) {}
+            // V5.0.9207 — the coin's deployer is credited with a graduate (recorded only)
+            try { com.lifecyclebot.engine.truth.CreatorRecord9207.noteGraduated9207(m) } catch (_: Throwable) {}
             // V5.0.8546 — when this process first saw it graduated (MemeStrategies8546 GRADUATION_RETEST window)
             if (graduatedAt8546.size >= MAX_KEYS) graduatedAt8546.clear()
             graduatedAt8546.putIfAbsent(m, System.currentTimeMillis())

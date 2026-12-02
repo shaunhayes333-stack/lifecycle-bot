@@ -301,6 +301,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { BankExport9174.statusLine9174() } catch (_: Throwable) { "bankExport9174[read failed]" }).append('\n')  // V5.0.9174
             sb.append("               ").append(try { ExitStyle9175.statusLine9175() } catch (_: Throwable) { "exitStyle9175[read failed]" }).append('\n')  // V5.0.9175
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.RepeatReady9176.statusLine9176() } catch (_: Throwable) { "repeatReady9176{read failed}" }).append('\n')  // V5.0.9176
+            sb.append("               ").append(try { com.lifecyclebot.engine.truth.CreatorRecord9207.statusLine9207() } catch (_: Throwable) { "creator9207{read failed}" }).append('\n')  // V5.0.9207
             sb.append("               ").append(try { com.lifecyclebot.perps.CryptoTwin8883.strategyLine8910() } catch (_: Throwable) { "twinStrategies8910[read failed]" }).append('\n')  // V5.0.8910
             sb.append("               ").append(try { com.lifecyclebot.perps.CryptoTwin8883.holdLine8924() } catch (_: Throwable) { "holdCap8924[read failed]" }).append('\n')  // V5.0.8924
             sb.append("               ").append(try { ScannerSourceCircuitBreaker6363.line8924() } catch (_: Throwable) { "sourceTimeouts8924[read failed]" }).append('\n')  // V5.0.8924

@@ -226,9 +226,9 @@ object PumpLocalProof9117 {
     internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear() }
 
     // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST ──
-    // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total while the same sessions logged 6-237
-    // PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099 a session (2 Dec 12:06: 237 skips, every listed leg route=JUPITER, Warren's buy
-    // BUY_QUOTE_TRY -> BUY_BROADCAST 20.6 s). The local build lived INSIDE the PumpPortal functions, so every rule written
+    // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total. 1 Dec 02:30: 29 pump-route buy requests,
+    // localPump9117 built=1, sellRoute8418{jupiterFirst=115,pumpFirst=0}, BUY within5s 2 of 22, SELL 7 of 34, every automatic
+    // leg route=JUPITER. The local build lived INSIDE the PumpPortal functions, so every rule written
     // for PumpPortal's own remote build stood in front of it: Jupiter-first for any mint Jupiter admits (8390, a fee the local
     // build never pays), PumpPortal's lifetime landing record (8288 / 8412: 21 of 29 pump-route buys routed away on 1 Dec
     // 02:30), its per-mint endpoint budget (8144) and its emergency avoid list (8308). The local route is now named for what

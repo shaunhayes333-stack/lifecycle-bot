@@ -27,6 +27,8 @@ object OperatorRegistry {
     fun set(mint: String, creatorWallet: String?) {
         if (mint.isBlank() || creatorWallet.isNullOrBlank()) return
         if (map.put(mint, creatorWallet) == null) {
+            // V5.0.9207 — every feed that learns a coin's deployer passes here: the deployer's record counts the coin (recorded only)
+            try { com.lifecyclebot.engine.truth.CreatorRecord9207.noteCoin9207(creatorWallet, mint) } catch (_: Throwable) {}
             insertOrder.addLast(mint)
             // Evict oldest if over cap
             while (map.size > MAX_ENTRIES) {

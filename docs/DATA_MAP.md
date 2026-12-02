@@ -6230,10 +6230,14 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 
 ## 312. The local pump route is its own route and it goes first (9206)
 
-Measured, every live report 22 Nov - 3 Dec (`localPump9117{...}`): the local pump build sent 3 trades in total. The same
-sessions logged `PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099` 6-237 times each (29 Nov 113, 30 Nov 120, 1 Dec 02:30 115, 2 Dec 12:06
-237) and every listed live leg was `route=JUPITER` / `JUPITER_ULTRA` (2 Dec 12:06: Warren BUY_QUOTE_TRY -> BUY_BROADCAST
-20.6 s; OSHI sell SELL_QUOTE_TRY -> SELL_QUOTE_OK 3.9 s; BOPZOP, CHEESEBALL sells call->send 3.9-148.9 s).
+Measured, every live report 22 Nov - 3 Dec (`localPump9117{...}`): the local pump build sent 3 trades in total.
+The session that shows why is 1 Dec 02:30 (5.0.9128): all 29 buy route requests were pump coins sent to the direct route
+(`route{jupiter=0,pumpportal=29}`, no `PUMP_DIRECT_SKIPPED_ROUTE_POLICY`), `localPump9117{built=1}`, and
+`sellRoute8418{jupiterFirst=115,pumpFirst=0}`; `exec5s9115` BUY n=22 within5s=2, SELL n=34 within5s=7; every automatic leg
+`route=JUPITER` (REP buy call->send 8.3 s, DELIA buy 26.2 s; "fuck" stop SELL_QUOTE_TRY+3.5 s -> SELL_BROADCAST+10.1 s).
+Correction (3 Dec): the 2 Dec 12:06 session's 237 `PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099` are NOT evidence for this change —
+that session bought off-pump coins (`route{jupiter=0,pumpportal=0}`, 21 of 21 buys `PUMP_DIRECT_SKIPPED_ROUTE_POLICY`), for
+which no local route exists; the counter does not split pump coins from other coins.
 
 Why the local build was not reached (code, not opinion):
 - SELL. 9118 put the local sell INSIDE `tryPumpPortalSell`. The four first-route decisions (`shouldTryPumpDirectFirst6099`
@@ -6272,3 +6276,46 @@ buyRemoteBuild sellProven heldOff}` beside `localPump9117{...}`; a leg's `route=
 Not proven by this build: a local SELL has never been sent on chain (the three local sends were buys). The first three
 are simulated before signing; `sellSimFailed` / `sellChainFailed` with `lastSimError` in the next live report say whether
 the sell instruction's account list is right. Until `sellProven=true` the cost model keeps the quoted route's sell fee.
+
+## 313. The deployer and the curve are on the row (9207)
+
+Recorded only. Nothing in this section admits, refuses, sizes or scores a trade.
+
+Measured on research rows 30 Nov - 2 Dec (Brisbane days), pump.fun coins (`mkt9107` PUMP_*), hour rows whose label saw
+the coin (`diag8891.accepted` >= 11), FIRST decision per coin per day. RUN = `peakPct` >= 25 with `path9013.dip` > -15
+(the low before the high); STOP = dip <= -15; FLAT = neither.
+
+| day | coins | RUN | STOP | FLAT |
+|---|---|---|---|---|
+| 30 Nov | 387 | 49 | 78 | 260 |
+| 1 Dec | 1,328 | 228 | 340 | 760 |
+| 2 Dec | 395 | 60 | 78 | 257 |
+
+- Every `precursor9049` field in buckets, then 2,775 pairs: two pairs had RUN >= 2 x STOP on all three days with n >= 12 a
+  day (age 60-180 min & txVel >= 10: 7/3, 12/6, 4/2; v3 >= 40 & txVel 2-10: 3/1, 12/6, 4/1) — the number chance gives.
+- Age under 2 min: RUN/STOP 20/53, 158/253, 34/46. The largest peaks are almost all in this band.
+- `sc9121` (the unified score's 35 inputs) on 13,951 of those rows: one value on every row for 14 (OperatorFingerprintAI,
+  TokenDNAClusteringAI, copytrade, insider_tracker, smartmoney, memory, suppression, volatility, SessionEdgeAI, NewsShockAI,
+  StablecoinFlowAI, FundingRateAwarenessAI, PeerAlphaVerificationAI = 0; regime = 1); one value on 94-99.5 % for 5
+  (CapitalEfficiencyAI, volume, holdtime, CorrelationHedgeAI, OrderbookImbalancePulseAI); on 66-82 % for 4
+  (DrawdownCircuitAI, LiquidityExitPathAI, COLLECTIVE_AI, orderflow); 12 vary and none splits RUN from STOP 2:1 on all days.
+- `OperatorFingerprintAI.recordOutcome` is called only from this bot's own trade closes and scores after five per
+  deployer, so it is 0 by construction.
+- Same coin, same minute, different labels: CMbT1kNx 30 Nov 23:14 — the row with 118 accepted marks reads peak +348 %; the
+  rows with no `diag8891` read peak -13 % to -18 %. Later rows' `mcap` ($2,779 -> $12,444 in 13 min) agree with +348 %.
+  Rows without `diag8891` are not used for any count here.
+
+Published measurements these follow (research notes, "Pump fun ecosystem and code"): curve velocity is the most
+informative single predictor of graduation and the deployer's record matters at the top (Marino et al., arXiv 2602.14860);
+buying graduates at migration lost 60.71 % within an hour on a random exit (MELT, arXiv 2602.13480); the one
+pre-registered model fell to chance out of sample.
+
+What 9207 adds to every research row's `precursor9049` (absent when unknown, never zero):
+- `crCoins`, `crGrad`, `crGapS` — the deployer's coins seen and graduates credited BEFORE this coin, and the seconds since
+  its previous coin, as they stood when this coin was first linked to its deployer (`CreatorRecord9207`, fed from
+  `OperatorRegistry.set` and `PumpCurveKeys7269.markGraduated7392`; kept across restarts in `creator_record_9207.tsv`,
+  at most 8,000 deployers).
+- `cvProg` — `CurveProgress9108.progress9108` at the decision (0..1); with `age` it is how fast the curve filled.
+
+Report line: `creator9207{deployers withTwoOrMoreCoins withAGraduate coinsNoted graduationsCredited rows{deployerKnown unknown}}`.
+Limits: the record is what this phone has seen; a graduation of a coin first seen before a restart is not credited.

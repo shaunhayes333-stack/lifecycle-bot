@@ -262,6 +262,12 @@ object ResearchRows8877 {
             n("bp",r.bp); n("chg5m",r.chg5m); n("chg1h",r.chg1h); n("volAccel",r.volAccel)
             n("holderVel",r.holderVel); n("txVel",r.txVel); n("top",r.top); n("turnover",r.turnover)
             n("newBuyers15s8666",r.newBuyers15s8666)
+            // V5.0.9207 — recorded only: the deployer's record as it stood when the coin was first seen, and the curve's
+            //    progress at this decision (with age: how fast it filled). Absent when not known; never a zero.
+            try {
+                CreatorRecord9207.forRow9207(mint)?.let { c -> o.put("crCoins", c.priorCoins).put("crGrad", c.priorGraduated); n("crGapS", c.gapS) }
+                n("cvProg", CurveProgress9108.progress9108(mint, atMs))
+            } catch (_: Throwable) {}
             for (k in listOf("agePrice","ageBp","ageChg","ageLiq","ageHolders","secsSincePrint",
                 "oppVolAccel","oppTxAccel","oppLiqDelta","buyTx15s","buyTxPrev15s","repeatBuyers60s"))
                 n(k, LearnerColumns8798.valueOf8873(r.ext, k))
