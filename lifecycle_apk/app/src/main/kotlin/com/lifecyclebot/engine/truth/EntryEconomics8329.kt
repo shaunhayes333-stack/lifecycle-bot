@@ -492,6 +492,28 @@ object EntryEconomics8329 {
     }
 
     /**
+     * V5.0.9210 §A_BUY_BUILT_HERE_IS_PRICED_ON_WHAT_IT_READ — the final check of a locally built buy. [pumpFinalRefusal8521]
+     * reads the bonding curve's stored reserves (CurveReserves7951.activeExitObservation: null for a graduated coin, so a
+     * buy built on a PumpSwap pool could never pass it) and charges PumpPortal's fee, which a local build does not pay.
+     * 3 Dec 03:04 (5.0.9207): AYqrdN, a graduated pump.fun coin an armed launch fire had been admitted and allowed on, was
+     * built here and simulated clean (localPump9117 built=1 simClean=1), was not sent, and the quoted route's quote was then
+     * refused PRE_BROADCAST_IMPACT_BEYOND_SEALED_BUDGET_8153. A local build's guaranteed minimum out ([minOutRaw], from the
+     * reserves it read at "processed" a moment before, its venue's fee inside it) is its executable floor on any venue. The
+     * same chase rule and the same net rule judge it.
+     */
+    fun localFinalRefusal9210(ts: TokenState, intent: ExecutionIntent, sizeSol: Double, minOutRaw: Long, slippagePct: Int,
+                              plannedBuyFixedSol: Double, nowMs: Long = System.currentTimeMillis()): String? {
+        val solUsd = WalletManager.freshSolPrice8163()
+        val floorPx = quotePxUsd8329(sizeSol, minOutRaw, ts.tokenMap.decimals ?: com.lifecyclebot.network.PumpLocalTx9117.TOKEN_DECIMALS_9210, solUsd)
+        if (!floorPx.isFinite() || floorPx <= 0.0) return "ENTRY_EXECUTABLE_LOCAL_PRICE_UNAVAILABLE_9210"
+        preBroadcastRefusal8329(ts, intent, sizeSol, floorPx * localSpotShare9210(slippagePct), 0.0, "LOCAL_BUILD_9210", nowMs)?.let { return it }
+        return executableNetRefusal8521(ts, intent, sizeSol, floorPx, plannedBuyFixedSol, "LOCAL_BUILD_MIN_OUT_9210")
+    }
+
+    /** Pure: the expected price as a share of the floor price — the local builds set the minimum out at (100 - slip) % of the expected out. */
+    internal fun localSpotShare9210(slippagePct: Int): Double = (100 - slippagePct.coerceIn(1, 99)) / 100.0
+
+    /**
      * V5.0.9201 §THE_PUMP_ROUTE_IS_PRICED_BEFORE_IT_IS_BUILT — live buys 1-2 Dec (owner's 12:49 export, 37 LIVE BUY exec paths):
      * 12 PumpPortal-first legs ran BUY_QUOTE_TRY -> BUY_TX_BUILT (p50 2.0 s, max 7.0 s) and then BUY_FAILED, and the quoted
      * Jupiter route started only after (6dsryDSx +9.0 s -> +16.0 s, 8JDn5TSG +9.4 s -> +14.6 s, CyDgGBPa +8.2 s -> +14.1 s);

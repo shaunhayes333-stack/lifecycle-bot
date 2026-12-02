@@ -6468,3 +6468,52 @@ Why the print lag is a queue and not a clock, measured:
 Not known until a report from this build: which step holds the reader (`tapeFanout9209`, with `tapeReader9208`), or that
 none does and the queue is before the phone; how many of the unjudged fires were slot starvation
 (`fireTrace9209 neverJudged`); what the safety refusals of launch fires are (`refusedWhy`).
+
+## 316. A buy built here is priced on what it read (9210)
+
+Owner's report 3 Dec 03:08 (5.0.9207, LIVE, uptime 626 s, wallet 0.1852 SOL).
+
+Trade by trade, that session:
+
+| time | coin | lane | what happened |
+|---|---|---|---|
+| 02:59:15, 02:59:46, 03:00:12 | 2ZbY9H | EXPRESS | not sent: PRETRADE_OFF_PUMP_THIN_LIQUIDITY_9127 (pool $1,089 - $1,288) |
+| 03:04:37 | AYqrdN | MOONSHOT | armed launch fire, admitted +1 s, gate ALLOW +1 s; built here and simulated clean; not sent; quoted route refused PRE_BROADCAST_IMPACT_BEYOND_SEALED_BUDGET_8153 (pool $48,435, cap $440,671, age 51 min) |
+| 03:05:41 | G4wWqs | CORE | bought 0.058 SOL at cap $173,457, route JUPITER, decision to confirmed 4.1 s (quote 1.4 s, build 0.3 s, simulate 0.3 s, confirmed 1.0 s) |
+| 03:08:38 | 2G7ywV DUMBSDAY | CORE | not sent: quote refused, price impact 4.82 % > 3.0 % |
+
+`localPump9117{built=1 simClean=1 sent=1 chainOk=0 chainFailed=0}`, no `BUY|PUMP_LOCAL` landing row.
+
+Read in code:
+
+- `Executor.tryPumpPortalBuy` counted `sent` when the simulation cleared, before the final doors (the ticket's continuity,
+  the final economics, the stage re-check, the route's LP proof). The count did not mean a broadcast.
+- The final economics in front of a local buy was `EntryEconomics8329.pumpFinalRefusal8521`, which reads
+  `CurveReserves7951.activeExitObservation`: null for a graduated coin (`isGraduated7392`), so it answers
+  ENTRY_EXECUTABLE_CURVE_UNOBSERVED_8521 and hands the ticket to the quoted route. A buy built on a PumpSwap pool
+  (`localPumpPool9118`: a graduated pump.fun coin is only bought here on its pool route) could not pass it. For a curve
+  coin it also charged PumpPortal's 0.5 % a side, which a local build does not pay.
+
+Changed:
+
+1. `EntryEconomics8329.localFinalRefusal9210`: a locally built buy (curve, pool or multi-hop) is judged on its own
+   guaranteed minimum out (`LocalPump9118.minOutRaw`, from the reserves the build read at "processed", the venue's fee
+   inside it): floor price = SOL in x SOL/USD / minimum tokens out; expected price = floor x (100 - slip) / 100. The same
+   chase rule (`preBroadcastRefusal8329`) and the same net rule (`executableNetRefusal8521`) decide. PumpPortal's own build
+   keeps `pumpFinalRefusal8521`.
+2. `sent` is counted at the broadcast. A build stopped between its simulation and its broadcast names the door:
+   `localRoute9206{... buyStoppedBeforeSend9210{<reason>=n}}`.
+
+Also in that report, not changed here:
+
+- `sniper8748 tapeLag{p50=2s p75=2s p90=2s}` (6,546 live prints, 108 late), needDelay=10s, with the tape on
+  `source=HELIUS_PER_MINT level=2 fallback=BYTES_OVER_3MB_MIN` (enhanced n9,456 at 7,854 B, logs n35,589 at 1,105 B), heap
+  368 of 512 MB, 10 minutes after start.
+- `fireClock9025` fires=6, first verdict p50=0s, admit p50=2s; `fastLane8962` LAUNCH_RULE_8949 ran 6, none without a slot.
+  Ended: EDGE_MODEL_NEGATIVE 3, GATE_ALLOWED_NOT_LANDED 1 (AYqrdN), NO_PLAN_WAIT 1, STRUCTURAL_RISK 1.
+- Four of the six fires were on coins 52 - 56 minutes old (AYqrdN 3,111 s at $395,927; Gq5eW7 3,201 s at $13,932; AvasxE
+  3,365 s at $16,395; 8svfEx 3,375 s at $326,006): after a restart the first three live buys the tracker sees of a coin
+  inside its first hour meet "cap $5k, 3 buys in 60 s". The replay grades the same trigger, so the armed record includes
+  such fires, but they are not the first seconds of a launch, where section 314 found the result.
+- `heardToDecision9075` PRINT n=226 within5s=1 %, CREATE n=97 within5s=23 %, WATCHLIST n=402 within5s=80 %.
+- `exec5s9115` BUY n=58 within5s=5, call->send p50 15.9 s; SELL n=65 within5s=15 (kept across restarts: earlier builds' legs).

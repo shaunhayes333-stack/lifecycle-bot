@@ -87,6 +87,9 @@ object PumpLocalTx9117 {
     }
 
     /** Pure: the fewest tokens [lamports] buys on [c] after a fee bound and [slipPct] % slippage (constant product, floored). */
+    /** V5.0.9210 — every mint the pump.fun program creates has six decimals (EntryEconomics8329.localFinalRefusal9210, when the token map has not read them). */
+    internal const val TOKEN_DECIMALS_9210 = 6
+
     internal fun minTokensOut9117(c: Curve9117, lamports: Long, slipPct: Int): Long {
         val feeBps = BASE_FEE_BPS_9117 + c.creatorFeeBps.coerceIn(0L, 1_000L)
         val net = java.math.BigInteger.valueOf(lamports) * java.math.BigInteger.valueOf(10_000L) / java.math.BigInteger.valueOf(10_000L + feeBps)
@@ -223,7 +226,7 @@ object PumpLocalProof9117 {
     fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused", "fallback")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
         (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
-    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear() }
+    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear(); buyStops9210.clear() }
 
     // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST ──
     // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total. 1 Dec 02:30: 29 pump-route buy requests,
@@ -281,9 +284,19 @@ object PumpLocalProof9117 {
         inc9117(if (noRoute) "sellNoRoute" else "sellMiss")
     }
 
+    // V5.0.9210 — why a built, clean local buy was not sent: the final doors between the simulation and the broadcast, by reason
+    private val buyStops9210 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    fun noteBuyStop9210(reason: String) {
+        val k = reason.take(56)
+        if (buyStops9210.size < 24 || buyStops9210.containsKey(k)) buyStops9210.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+    }
+    internal fun buyStopsLine9210(): String = buyStops9210.entries.sortedByDescending { it.value.get() }
+        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
+
     fun statusLine9206(): String = "localRoute9206{" + listOf("sellTried", "sellBuilt", "sellSimClean", "sellSimFailed", "sellSlipMiss", "sellSent",
         "sellChainOk", "sellChainFailed", "sellUnconfirmed", "sellSimUnavailable", "sellNoRoute", "sellMiss", "sellImpactHeld", "slipMiss", "buyNoRead", "buyThrew",
         "buySimUnavailable", "buyRemoteBuild")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " sellProven=${!mustSimulateSell9206()} heldOff=${sellNotBefore9206.size}" +
+        " buyStoppedBeforeSend9210{${buyStopsLine9210()}}" +
         " rule=a pump coin's buy and sell are built here from the curve / pool accounts and sent first (route $ROUTE_9206, no quote, no remote build, no route fee); the quoted routes follow a local miss}"
 }

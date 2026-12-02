@@ -32744,7 +32744,8 @@ class Executor(
     }
 
     /** V5.0.9118 — a locally built pump trade: the unsigned transaction and the curve / pool its last hop trades on. */
-    private class LocalPump9118(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx, val routeKey: String, val pool: Boolean)
+    private class LocalPump9118(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx, val routeKey: String, val pool: Boolean,
+                                val minOutRaw: Long = 0L)   // V5.0.9210 — the build's guaranteed minimum out: its own executable floor
 
     /** V5.0.9118 — a pump coin on its PumpSwap pool, traded through the local multi-hop route while the local build is on. */
     private fun localPumpPool9118(mint: String): Boolean = try {
@@ -32797,7 +32798,7 @@ class Executor(
                 proof.inc9117("built")
                 try { PipelineHealthCollector.labelInc("LOCAL_PUMP_BUY_BUILT_9117") } catch (_: Throwable) {}
                 return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(tx.buyTx9117(wallet.publicKeyB58, ts.mint, baseProgram, lamports, minOut,
-                    localMicro9118(ts.mint, priorityFeeSol, buySol, tx.CU_LIMIT_9117)), slipPct), curveKey, false)
+                    localMicro9118(ts.mint, priorityFeeSol, buySol, tx.CU_LIMIT_9117)), slipPct), curveKey, false, minOut)
             }
         }
         // V5.0.9118 — the multi-hop route (one to three curves / pump pools from SOL)
@@ -32816,7 +32817,7 @@ class Executor(
         try { PipelineHealthCollector.labelInc("LOCAL_PUMP_ROUTE_BUY_BUILT_9118_${hops.size}HOP") } catch (_: Throwable) {}
         return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.multiHopTx9118(wallet.publicKeyB58, hops, false, ts.mint, coinProgram,
             lamports, minOut, localMicro9118(ts.mint, priorityFeeSol, buySol, cu)), slipPct),
-            (last as? com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)?.pool ?: curveKey, last is com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)
+            (last as? com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool)?.pool ?: curveKey, last is com.lifecyclebot.network.PumpRoute9118.Hop9118.Pool, minOut)
     }
 
     /**
@@ -33056,8 +33057,7 @@ class Executor(
                         return null
                     }
                 }
-                com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")
-                localSent9127 = true
+                localSent9127 = true   // cleared to send; "sent" is counted at the broadcast itself (V5.0.9210: it was counted here, before the final doors)
             }
             try { com.lifecyclebot.engine.ForensicLogger.lifecycle("BUY_BROADCAST", "mint=${ts.mint.take(10)} symbol=${ts.symbol} route=PUMP_FIRST sol=$buySol slip=$slipPct") } catch (_: Throwable) {}
             // V5.9.602 — Pump-first must NOT treat a submitted signature as
@@ -33088,11 +33088,18 @@ class Executor(
                 val finalFixed8521 = priorityFeeSol.coerceAtLeast(0.0) + (5_000L + finalTip8521) / 1_000_000_000.0
                 val finalRefusal8521 = EntryContinuity8418.refusal8418(pumpApproved8521, finalIntent8521, ts.mint,
                     kotlin.math.round(buySol * 1_000_000_000.0).toLong(), ts.lastPrice, null, null)
-                    ?: if (finalIntent8521 == null) "ENTRY_EXECUTABLE_APPROVAL_GONE_8521" else
+                    ?: if (finalIntent8521 == null) "ENTRY_EXECUTABLE_APPROVAL_GONE_8521"
+                    // V5.0.9210 — a buy built here is priced on the reserves it read (its minimum out), on whatever venue its route ends:
+                    //    the curve-sized check below reads the bonding curve's stored reserves, which a graduated coin does not have
+                    else if (localSent9127 && (localRoute9118?.minOutRaw ?: 0L) > 0L)
+                        com.lifecyclebot.engine.truth.EntryEconomics8329.localFinalRefusal9210(
+                            ts, finalIntent8521, buySol, localRoute9118?.minOutRaw ?: 0L, built.pickedSlippagePct, finalFixed8521)
+                    else
                         com.lifecyclebot.engine.truth.EntryEconomics8329.pumpFinalRefusal8521(
                             ts, finalIntent8521, buySol, built.pickedSlippagePct, finalFixed8521)
                 if (finalRefusal8521 != null) {
                     PipelineHealthCollector.labelInc(finalRefusal8521)
+                    if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.noteBuyStop9210(finalRefusal8521)
                     LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
                         "PUMP-FIRST final economics: $finalRefusal8521 — retry same ticket on quoted route", traderTag = traderTag)
                     return null
@@ -33102,6 +33109,7 @@ class Executor(
                     com.lifecyclebot.engine.truth.TradePlan7739.preBroadcastStageRefusal8850(
                         ts, maxOf(sealed8850.createdAt, sealed8850.executableMarkTimestampMs6613))?.let {
                         PipelineHealthCollector.labelInc(it)
+                        if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.noteBuyStop9210(it)
                         LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
                             "PUMP-FIRST updated-stage wait: $it", traderTag = traderTag)
                         return null
@@ -33126,6 +33134,7 @@ class Executor(
             com.lifecyclebot.network.SignedTxLedger8085.intend(if (localSent9127) com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(),
                     intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
                 else com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL"))
+            if (localSent9127) com.lifecyclebot.network.PumpLocalProof9117.inc9117("sent")   // V5.0.9210 — counted where it is broadcast
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
                 wallet.signSendAndConfirm(
                     pumpEnv7311?.txBase64 ?: pumpTx8288,
