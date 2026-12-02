@@ -52,16 +52,26 @@ object CachedDns9157 : Dns {
             refreshBehind9182(hostname)
             return e.addresses
         }
-        misses.incrementAndGet()
-        return try {
-            Dns.SYSTEM.lookup(hostname).also { if (it.isNotEmpty()) {
-                if (cache.size > 512) cache.entries.removeIf { now - it.value.atMs > STALE_MS_9157 }
-                cache[hostname] = Entry(it, now)
-            } }
-        } catch (t: java.net.UnknownHostException) {
-            if (e != null && staleUsable9157(e.atMs, now)) { staleServed.incrementAndGet(); e.addresses } else throw t
+        // V5.0.9197 — one resolver call per host at a time: a cold host asked by many threads at once (5.0.9194 start, 17:57:
+        //   75 hosts took 94 lookups while the network was DEGRADED) waits on the first call's answer instead of each calling it.
+        synchronized(missLock9197(hostname)) {
+            val again = cache[hostname]
+            if (again != null && fresh9157(again.atMs, System.currentTimeMillis())) { joinedMiss9197.incrementAndGet(); return again.addresses }
+            misses.incrementAndGet()
+            return try {
+                Dns.SYSTEM.lookup(hostname).also { if (it.isNotEmpty()) {
+                    if (cache.size > 512) cache.entries.removeIf { now - it.value.atMs > STALE_MS_9157 }
+                    cache[hostname] = Entry(it, System.currentTimeMillis())
+                } }
+            } catch (t: java.net.UnknownHostException) {
+                if (e != null && staleUsable9157(e.atMs, now)) { staleServed.incrementAndGet(); e.addresses } else throw t
+            }
         }
     }
+
+    private val missLocks9197 = ConcurrentHashMap<String, Any>()
+    private val joinedMiss9197 = AtomicLong(0L)
+    private fun missLock9197(hostname: String): Any = missLocks9197.computeIfAbsent(hostname) { Any() }
 
     /** V5.0.9182 — one background refresh per host at a time; a failed refresh keeps the last good answer. */
     private fun refreshBehind9182(hostname: String) {
@@ -78,5 +88,5 @@ object CachedDns9157 : Dns {
     }
 
     fun line9157(): String = "dnsCache9157[hosts=${cache.size} hits=${hits.get()} lookups=${misses.get()} staleServed=${staleServed.get()} " +
-        "servedWhileRefreshing9182=${servedWhileRefreshing9182.get()} ttlS=${TTL_MS_9157 / 1000}]"
+        "servedWhileRefreshing9182=${servedWhileRefreshing9182.get()} joinedMiss9197=${joinedMiss9197.get()} ttlS=${TTL_MS_9157 / 1000}]"
 }

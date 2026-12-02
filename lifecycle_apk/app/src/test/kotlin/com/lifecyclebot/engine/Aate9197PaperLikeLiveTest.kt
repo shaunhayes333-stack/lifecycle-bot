@@ -40,5 +40,8 @@ class Aate9197PaperLikeLiveTest {
         assertTrue(src("engine/TicketRetry8327.kt").contains("MintReEntryCooldown.shouldBlockReEntry(mint, paper)"))
         assertEquals("PAPER_NO_QUOTE_9197", PaperQuote9189.NO_QUOTE_9197)
         assertTrue(PaperQuote9189.line9189().contains("buysNotBought9197="))
+        val dns = src("network/CachedDns9157.kt")
+        assertTrue("a cold host is resolved once at a time", dns.indexOf("synchronized(missLock9197(hostname)) {") < dns.indexOf("misses.incrementAndGet()"))
+        assertTrue(com.lifecyclebot.network.CachedDns9157.line9157().contains("joinedMiss9197="))
     }
 }

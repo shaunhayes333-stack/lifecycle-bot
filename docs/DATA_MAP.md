@@ -6155,3 +6155,7 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 - 59 of 90 paper fills had no Jupiter quote (network8894 DEGRADED, jupiter 73 %). A paper buy with no quote is not bought
   (`PaperQuote9189.NO_QUOTE_9197`); a sell still falls back to the model. 9187's drift is measured (`liveFillDrift9187`), not charged.
 - Report: `Mint re-entry cooldown: N (active mints=<live> paper=<paper> paperHeld9197=<n>)` (`activeLine9197`, was `activeCount`); `paperQuote9189[quoted noQuote (buysNotBought9197)]`.
+- `CachedDns9157.lookup`: a cold miss is resolved under a per-host lock (`missLock9197`); threads arriving meanwhile take the
+  first answer (`joinedMiss9197=` on the dnsCache9157 line). 17:57: hosts=75 lookups=94, CachedDns9157.lookup 8.9 % of
+  running stacks, android_getaddrinfo 11.3 %.
+5.0.9198: §307's DNS single-flight (built on 9197).
