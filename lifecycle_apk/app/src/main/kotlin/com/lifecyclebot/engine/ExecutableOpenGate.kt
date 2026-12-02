@@ -2448,7 +2448,9 @@ object ExecutableOpenGate {
                     }
                     val entryMark7096 = entryMarkResolution7465.mark
                     // V5.0.9127 — no mark: the coin's own fresh price at the seal is the decision's reference (EntryEconomics8329)
-                    val seal9127 = com.lifecyclebot.engine.truth.EntryEconomics8329.sealRef9127(mint, entryMark7096 != null)
+                    // V5.0.9182 — with a mark, the coin's own price when it is newer than the mark (sealNewer9182)
+                    val seal9127 = com.lifecyclebot.engine.truth.EntryEconomics8329.sealRef9127(mint, entryMark7096 != null,
+                        markAtMs9182 = entryMark7096?.timestampMs ?: 0L)
                     val admissionProof = com.lifecyclebot.engine.truth.AdmissionEdge8180.proof8198(
                         mode6512, mint, canonicalLane6519, winner.candidateVersion)
                     val chartAt9099 = System.currentTimeMillis()

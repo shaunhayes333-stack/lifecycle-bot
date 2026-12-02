@@ -5961,3 +5961,35 @@ CI on 5.0.9177: `Aate8468LaneDesignTest.aRunnerLanePastItsLaunchWindowRefusesATi
 (`chase5mSpikeRecorded9177`). The pin is superseded to the new block; behaviour of the near-the-high arms is unchanged.
 5.0.9181: CI on 9180 — `Aate9179AuditCleanupTest.deadMembersRemoved` matched the 9177 doc line that names the removed
 constants; it now checks the declarations (`const val V3_MIN_9125`, `const val PRED_MIN_9125`, `internal fun inPocket9125(`).
+
+## §296 — V5.0.9182: the send measures the move since the decision, on a runtime that answers
+Owner, 2 Dec 11:32 on 5.0.9181: "choked to absolute shit no buys getting thru nothing". 11:26 report (52 min, LIVE):
+evidence coins 862 -> admitted 220 -> final gate 33 -> ticket 17 -> bought 1 (pocket9125: 17 -> 16 -> 13 -> 13 -> 1). The
+admission now passes the measured pocket; the tickets died at the send. Failed live buys (§8726): ENTRY_CONTINUITY_8418 PRICE 3,
+PRICE_OUTSIDE_2PCT_9145 2, DECISION_OLDER_THAN_30S_9158 2 (46 s, 41 s), APPROVAL_GONE 1, CHASE_CONSUMED 2, PRE_BROADCAST 2,
+LIQUIDITY_BELOW_EXIT_SAFE_FLOOR 1 (liq read 0); LIVE_BUY_HELD_EXIT_STUCK_7310 8 (one Jupiter exit-breaker episode while a held
+exit failed). Timing: markToSeal8919 p50 36.5 s / p90 84.0 s; sealToSend8919 21.5 / 46.2 s (n11); BUY call->send p50 14.1 s
+(OSHI quote 14.3 s, Warren quote 8.1 s + build 7.9 s). Runtime: heap 100 % CRITICAL, GC blocking 2,626 thread-s in 3,104 s,
+heardToDecision within 5 s 10 % (1,028 of 2,028 heard never decided); CachedDns9157.lookup 17.0 % and android_getaddrinfo
+19.8 % of sampled running stacks; playbookCheckpoint8901 lastCostMs 56,527 under a 60 s ceiling. COMMON_SENSE_PREBUY_BLOCK 11
+were all post-seal advisories (COMMON_SENSE_POST_SEAL_ADVISORY_7849 11): no buy ended there.
+
+- `CachedDns9157`: an expired answer inside the 15-min stale window is returned at once and refreshed behind the call, one
+  refresh per host (`serveStale9182`, `refreshBehind9182`); only a host never resolved, or older than 15 min, waits on the
+  resolver. `dnsCache9157[... servedWhileRefreshing9182=n ...]`.
+- `EntryEconomics8329.sealNewer9182`: the coin's own price read at the seal (`sealRef9127`, at most 60 s old) is kept beside
+  the mark when it is newer (`ExecutableOpenGate` passes `markAtMs9182`), and is then the decision's price in
+  `decisionRef9019` (pre-broadcast) and `approvedPrice9067` (EntryContinuity8418's 15 % bound, DecisionWindow9145's 2 % band,
+  the executable net floor). A ticket with no mark and no admission price is measured against 9127's seal price instead of
+  ending PRICE_UNAPPROVED. The 2 % band, the 15 % bound and the 30 s rule are unchanged. `sendBoundary8918[...]`
+  `decisionStale9019[... sealNewer9182=n ...]`.
+- `preBroadcastRefusal8329` and `Executor.movedSinceDecisionRefused8094` read `LiveEdgeGate7877.chasing8065` without the
+  5-minute arm (NaN), as the live gate does since 9177; near-the-high after a big run still caps / refuses.
+- `LanePlaybook7907.checkpointWaitMs8901`: a save whose 19x pace is past 60 s waits that pace, at most 10 min
+  (`HEAVY_CEILING_MS_9182`); saves up to 3.15 s are paced exactly as before; a shutdown flush never waits.
+- Kept, with the reason: LIVE_BUY_HELD_EXIT_STUCK_7310 (a held position's exit failing while the Jupiter / Pump breaker is
+  open is a route outage — 7310's TTP stop); ENTRY_NO_RECLAIM_8506 (danger stages earn their wall, 9027's research);
+  CHASE_CONSUMED where the forecast is under cost (NEX Ai expected 1.64 % vs cost 7.03 %).
+- Open: the heap's live set (363 MB floor, growing with uptime); the 9162 auto map (44 min, 456 MB) spreads it over Cortex
+  ledgers, EntryStrategySnapshot6450, SpecialistCausalFunnel6625, LanePocket8934, LaunchReplay8744, NativeZoneLab9058 and
+  110 MB of garbage per sample; the next map with the 9182 pace in place decides which store to bound.

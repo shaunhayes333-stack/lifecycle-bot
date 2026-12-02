@@ -2845,6 +2845,13 @@ object LanePlaybook7907 {
     internal const val COST_MULT_8901 = 19L
     internal const val HEAVY_SAVE_MS_8966 = 100L
     internal const val MIN_HEAVY_PACE_MS_8966 = 30_000L
+    // V5.0.9182 §A_SAVE_LONGER_THAN_ITS_PACE_KEEPS_ITS_5_PERCENT — 2 Dec 11:26 report (5.0.9181, 52 min, heap 100 % CRITICAL,
+    //    GC blocking 2,626 thread-seconds in 3,104 s of uptime): playbookCheckpoint8901 saves=32 lastCostMs=56,527 — under the
+    //    60 s ceiling a 56.5 s save started again 3.5 s after it ended, so the book was being re-encoded 94 % of the time on a
+    //    heap already collecting most of each second. A save whose 19x pace is past [CHECKPOINT_PACE_MS_8901] now waits that
+    //    pace, at most [HEAVY_CEILING_MS_9182]; every save of up to 3.2 s (19x <= 60 s) is paced exactly as before, a shutdown
+    //    flush still skips the wait, and the producer still retains and re-delivers every unacknowledged outcome.
+    internal const val HEAVY_CEILING_MS_9182 = 600_000L
     @Volatile private var lastCheckpointCostMs8901 = 0L
     /** The longest pace's worth of the producer's pass ([FORWARD_BATCH_8871] per second): a paced save drains what a pace brings. */
     internal const val SAVE_BATCH_8901 = FORWARD_BATCH_8871 * 60   // a pace's worth: 60 = CHECKPOINT_PACE_MS_8901 in seconds (8966; was 10)
@@ -2861,7 +2868,8 @@ object LanePlaybook7907 {
         if (urgent || lastAtMs <= 0L || nowMs < lastAtMs) return 0L
         val cost = lastCostMs.coerceAtLeast(0L)
         val byCost = cost * COST_MULT_8901
-        val gap = (if (cost >= HEAVY_SAVE_MS_8966) maxOf(byCost, MIN_HEAVY_PACE_MS_8966) else byCost).coerceAtMost(CHECKPOINT_PACE_MS_8901)
+        val gap = (if (cost >= HEAVY_SAVE_MS_8966) maxOf(byCost, MIN_HEAVY_PACE_MS_8966) else byCost)
+            .coerceAtMost(if (byCost > CHECKPOINT_PACE_MS_8901) HEAVY_CEILING_MS_9182 else CHECKPOINT_PACE_MS_8901)   // V5.0.9182
         return (lastAtMs + gap - nowMs).coerceAtLeast(0L)
     }
 
@@ -2877,7 +2885,7 @@ object LanePlaybook7907 {
     /** V5.0.8901 — the brief: saves since start and the backlog waiting for the next one. */
     fun checkpointLine8901(): String =
         "playbookCheckpoint8901[saves=${checkpointSaves8901.get()} lastCostMs=$lastCheckpointCostMs8901 waiting=${independentWaiting8871.size} " +
-            "rule=next save waits ${COST_MULT_8901}x the last save's cost (a save of ${HEAVY_SAVE_MS_8966}ms+ at least ${MIN_HEAVY_PACE_MS_8966 / 1000}s), at most ${CHECKPOINT_PACE_MS_8901 / 1000}s; a shutdown flush never waits (8966)]"
+            "rule=next save waits ${COST_MULT_8901}x the last save's cost (a save of ${HEAVY_SAVE_MS_8966}ms+ at least ${MIN_HEAVY_PACE_MS_8966 / 1000}s), at most ${CHECKPOINT_PACE_MS_8901 / 1000}s, a save past that pace at most ${HEAVY_CEILING_MS_9182 / 1000}s (9182); a shutdown flush never waits (8966)]"
 
     /** One ordered batch: selected setup contributions and their receipts survive or roll back together. */
     private fun saveCheckpoint8871() {

@@ -4342,8 +4342,9 @@ class Executor(
         val snap = try { TokenMetricStageRouter.snapshot(ts) } catch (_: Throwable) { null }
         val moved = d != null && System.currentTimeMillis() - d.second in 0L..3L * 60_000L &&
             movedSinceDecision8094(d.first, ts.lastPrice, MOVED_MAX_PCT_8094)
+        // V5.0.9182 — without the 5-minute arm, as the live gate reads it since 9177: a 5-minute spike alone is not a chase
         val chasing = snap != null && com.lifecyclebot.engine.truth.LiveEdgeGate7877.chasing8065(
-            snap.runupFromLocalLowPct, snap.currentVsPeak, ts.lastPriceChange5m)
+            snap.runupFromLocalLowPct, snap.currentVsPeak, Double.NaN)
         if (moved || chasing) {
             val why = if (moved) "MOVED_SINCE_DECISION_8094" else "CHASING_AT_FILL_8094"
             PipelineHealthCollector.labelInc("${why}_${lane.uppercase().take(20)}")

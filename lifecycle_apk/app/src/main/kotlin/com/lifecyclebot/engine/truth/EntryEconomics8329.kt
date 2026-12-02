@@ -270,6 +270,7 @@ object EntryEconomics8329 {
         val decisionPx = ref9019?.first ?: intent.executableMarkPriceUsd6613
         val observedAt = ref9019?.second ?: intent.executableMarkTimestampMs6613
         if (ref9019 != null && !(intent.executableMarkPriceUsd6613 > 0.0 && intent.executableMarkTimestampMs6613 > 0L)) admissionPriceUsed9019.incrementAndGet()
+        if (ref9019 != null && intent.executableMarkTimestampMs6613 > 0L && intent.sealPriceAtMs9127 > intent.executableMarkTimestampMs6613) sealNewerUsed9182.incrementAndGet()
         staleCause9019(intent.mint != ts.mint, observedAt, intent.expiresAtMs6613, nowMs)?.let { cause ->
             staleByCause9019.computeIfAbsent(cause) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet()
             labelInc("ENTRY_CHASE_DECISION_STALE_9019_${cause}_$lane")
@@ -293,8 +294,10 @@ object EntryEconomics8329 {
             ?: try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, nowMs) } catch (_: Throwable) { null }
         val tactic = try { com.lifecyclebot.engine.learning.TacticSwitcher.seedTactic8049(lane, sel) } catch (_: Throwable) { null }
         val snap = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts) } catch (_: Throwable) { null }
+        // V5.0.9182 — read without the 5-minute arm, as the live gate does since 9177 (LiveEdgeGate7877.chaseRefusal8397): a
+        //    5-minute spike alone is recorded there, not refused; near the high after a big run from the low still caps here.
         val exhausted = snap != null &&
-            (try { LiveEdgeGate7877.chasing8065(snap.runupFromLocalLowPct, snap.currentVsPeak, ts.lastPriceChange5m) } catch (_: Throwable) { false })
+            (try { LiveEdgeGate7877.chasing8065(snap.runupFromLocalLowPct, snap.currentVsPeak, Double.NaN) } catch (_: Throwable) { false })
         val liq = try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd }
         val cost = try { NetEdge8030.preTradeCostPct8329(lane, sizeSol, liq, ts.mint, ts.lastMcap) } catch (_: Throwable) { Double.NaN }
         val expected = expectedGrossAtExecution8653(intent.admissionProof?.expectedGrossPct) {
@@ -341,10 +344,25 @@ object EntryEconomics8329 {
     // ── V5.0.9019 — the decision's reference at the send (see PriceAge8549.ageMs9019) ──
     private val staleByCause9019 = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
     private val admissionPriceUsed9019 = java.util.concurrent.atomic.AtomicLong()
+    private val sealNewerUsed9182 = java.util.concurrent.atomic.AtomicLong()
 
     /** The immutable entry basis shared by continuity and the executable net floor on every route. */
     internal fun approvedPrice9067(intent: ExecutionIntent): Double? =
-        intent.executableMarkPriceUsd6613.takeIf(TokenFacts::isReading) ?: boundAdmissionPrice9067(intent)?.first
+        sealNewer9182(intent.sealPriceUsd9127, intent.sealPriceAtMs9127, intent.executableMarkTimestampMs6613)
+            ?: intent.executableMarkPriceUsd6613.takeIf(TokenFacts::isReading) ?: boundAdmissionPrice9067(intent)?.first
+            ?: intent.sealPriceUsd9127.takeIf { intent.sealPriceAtMs9127 > 0L && TokenFacts.isReading(it) }   // V5.0.9182 — 9127's seal
+
+    /**
+     * V5.0.9182 §THE_DECISION_PRICE_IS_THE_NEWEST_ONE_AT_THE_SEAL — owner, 2 Dec 11:32 on 5.0.9181: "choked to absolute shit no
+     * buys getting thru". 11:26 report (52 min): 17 live tickets, 1 bought; 7 ended at the send's price checks
+     * (ENTRY_CONTINUITY_8418 PRICE 3, PRICE_OUTSIDE_2PCT_9145 2, DECISION_OLDER_THAN_30S_9158 2). The mark a ticket carried was
+     * already 36.5 s old at its seal (markToSeal8919 p50; p90 84.0 s, n11), so the 2 % band (DecisionWindow9145) and the 15 %
+     * bound (EntryContinuity8418) measured the coin's move BEFORE the decision as a move since it. The coin's own price read at
+     * the seal (sealRef9127, at most 60 s old) is now kept beside the mark when it is newer, and is then the decision's price;
+     * the band, the bound and the age rule are unchanged. Pure: the seal price, or null when it is not newer than the mark.
+     */
+    internal fun sealNewer9182(sealPx: Double, sealAtMs: Long, markAtMs: Long): Double? =
+        sealPx.takeIf { markAtMs > 0L && sealAtMs > markAtMs && TokenFacts.isReading(it) }
 
     /** A decision price qualifies only on the original LIVE candidate's own sealed proof. */
     fun boundAdmissionPrice9067(intent: ExecutionIntent): Pair<Double, Long>? {
@@ -367,7 +385,11 @@ object EntryEconomics8329 {
     internal fun decisionRef9019(markPx: Double, markAtMs: Long, admission: Pair<Double, Long>?, nowMs: Long,
                                  seal9127: Pair<Double, Long>? = null): Pair<Double, Long>? {
         fun at(t: Long) = if (t > nowMs && t - nowMs <= PriceAge8549.AHEAD_MAX_MS_9019) nowMs else t
-        if (markPx.isFinite() && markPx > 0.0 && markAtMs > 0L) return markPx to at(markAtMs)
+        if (markPx.isFinite() && markPx > 0.0 && markAtMs > 0L) {
+            // V5.0.9182 — the coin's own price read at the seal, when newer than the mark, is the decision's price (sealNewer9182)
+            if (seal9127 != null && sealNewer9182(seal9127.first, seal9127.second, markAtMs) != null) return seal9127.first to at(seal9127.second)
+            return markPx to at(markAtMs)
+        }
         if (admission != null && admission.first.isFinite() && admission.first > 0.0 && admission.second > 0L)
             return admission.first to at(admission.second)
         // V5.0.9127 — neither: the coin's own price the decision saw when its ticket was sealed (sealRef9127)
@@ -390,12 +412,14 @@ object EntryEconomics8329 {
      * old at the seal) is kept on the ticket and is the reference the send measures the move against — the move rule itself
      * is unchanged. A ticket with a mark is sealed exactly as before.
      */
-    internal fun sealRef9127(mint: String, hasMark: Boolean, nowMs: Long = System.currentTimeMillis()): SealRef9127 {
-        if (hasMark) return SealRef9127(0.0, 0L)
+    internal fun sealRef9127(mint: String, hasMark: Boolean, nowMs: Long = System.currentTimeMillis(),
+                             markAtMs9182: Long = Long.MAX_VALUE): SealRef9127 {
+        // V5.0.9182 — with a mark, the coin's own price is kept only when it is newer than the mark (sealNewer9182)
+        if (hasMark && markAtMs9182 == Long.MAX_VALUE) return SealRef9127(0.0, 0L)
         val ts = try { com.lifecyclebot.engine.HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null } ?: return SealRef9127(0.0, 0L)
         val px = ts.lastPrice; val at = ts.lastPriceUpdate
-        return if (px.isFinite() && px > 0.0 && at > 0L && nowMs - at in 0L..SEAL_PRICE_MAX_AGE_MS_9127) SealRef9127(px, at)
-            else SealRef9127(0.0, 0L)
+        return if (px.isFinite() && px > 0.0 && at > 0L && nowMs - at in 0L..SEAL_PRICE_MAX_AGE_MS_9127 && (!hasMark || at > markAtMs9182))
+            SealRef9127(px, at) else SealRef9127(0.0, 0L)
     }
 
     /** Pure: why a send is refused as a stale decision, or null when it is not: the one refusal had four causes and no name. */
@@ -410,7 +434,7 @@ object EntryEconomics8329 {
 
     fun staleLine9019(): String = "decisionStale9019[byCause{" +
         staleByCause9019.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-        "} admissionPriceUsed=${admissionPriceUsed9019.get()} rule=a price seen after the clock was read is 0 s old; a ticket sealed without a mark is measured against the price its admission read]"
+        "} admissionPriceUsed=${admissionPriceUsed9019.get()} sealNewer9182=${sealNewerUsed9182.get()} rule=a price seen after the clock was read is 0 s old; a ticket sealed without a mark is measured against the price its admission read]"
 
     /** The unquoted Pump route needs a current mark for its comparison. */
     fun markRefusal8329(ts: TokenState, intent: ExecutionIntent, sizeSol: Double): String? {

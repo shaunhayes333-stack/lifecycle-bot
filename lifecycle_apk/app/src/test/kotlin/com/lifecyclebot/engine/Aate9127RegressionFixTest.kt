@@ -83,7 +83,8 @@ class Aate9127RegressionFixTest {
         assertEquals(null, e.decisionRef9019(0.0, 0L, null, now, 0.0 to 0L))
         assertEquals("a ticket with a mark takes no seal price", 0L, e.sealRef9127("any9127", hasMark = true).atMs)
         val g = src("engine/ExecutableOpenGate.kt")
-        assertTrue(g.contains("val seal9127 = com.lifecyclebot.engine.truth.EntryEconomics8329.sealRef9127(mint, entryMark7096 != null)"))
+        // superseded by V5.0.9182 — the seal also keeps the coin's own price when it is newer than the mark; was "...sealRef9127(mint, entryMark7096 != null)"
+        assertTrue(g.contains("val seal9127 = com.lifecyclebot.engine.truth.EntryEconomics8329.sealRef9127(mint, entryMark7096 != null,"))
         assertTrue(g.contains("sealPriceUsd9127 = seal9127.priceUsd, sealPriceAtMs9127 = seal9127.atMs,"))
     }
 

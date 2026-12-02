@@ -20,7 +20,8 @@ class Aate8966SavePaceTest {
         assertEquals("the measured 724 ms save: 30 s, not 2.9 s", 30_000L, p.checkpointWaitMs8901(100_000L, 724L, 100_000L, false))
         assertEquals("a 2 s save: 19x = 38 s", 38_000L, p.checkpointWaitMs8901(100_000L, 2_000L, 100_000L, false))
         assertEquals("time already waited counts", 10_000L, p.checkpointWaitMs8901(100_000L, 724L, 120_000L, false))
-        assertEquals("never past the cap", 60_000L, p.checkpointWaitMs8901(100_000L, 5_000L, 100_000L, false))
+        // superseded by V5.0.9182 — a save past its 60 s pace keeps its 19x pace up to 10 min; was "never past the cap", 60_000L, (5_000L)
+        assertEquals("a 5 s save waits its 19x", 95_000L, p.checkpointWaitMs8901(100_000L, 5_000L, 100_000L, false))
     }
 
     @Test fun aLightSaveAndAFlushAreNotHeldBack() {
