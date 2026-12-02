@@ -6561,3 +6561,26 @@ build only the prints they return. The test compares all three with the previous
 Not changed here, still to do, from the same report: the stores growing fastest in nine minutes (cortexLedgers8309
 +14.4 MB, entrySnapshots9193 +4.7 MB, cortex +4.1 MB, labeler +3.9 MB, tradeTape8289 +3.1 MB); the other garbage rows
 above have no owner named in the map.
+
+## 318. A launch fire is a crossing this process saw (9212)
+
+3 Dec 03:08 report (5.0.9207, uptime 626 s), `fireClock9025 last{...}`, the six armed fires of "cap $5k, 3 buys in 60 s":
+
+| coin | age at the fire | cap at the fire | how it ended |
+|---|---|---|---|
+| 8gmpuS | 120 s | $5,260 | EDGE_MODEL_NEGATIVE |
+| HMo5Fi | 207 s | $37,006 | LIVE_DOOR_PROVEN_LOSING, then STRUCTURAL_RISK |
+| AYqrdN | 3,111 s | $395,927 | admitted, gate ALLOW, not sent (section 316) |
+| Gq5eW7 | 3,201 s | $13,932 | EDGE_FORECAST_LOSS_LIVE, then EDGE_MODEL_NEGATIVE |
+| AvasxE | 3,365 s | $16,395 | EDGE_MODEL_NEGATIVE |
+| 8svfEx | 3,375 s | $326,006 | (row cut in the report) |
+
+`LaunchSniper8748.onPrint8748` keeps a coin's state from the first print this process sees. After a restart the state is
+empty, so a coin 55 minutes old and far over the cap met the trigger on the first three live buys seen.
+
+Changed: a fire needs `crossingSeen9212`: a live print under the rule's cap seen before the trigger, or the coin first
+seen within `LaunchReplay8744.LIVE_LAG_MS_8748` (15 s) of its birth. A trigger without either is spent and counted
+(`sniper8748[... lateFirstSight9212=n]`), not fired. The attention trigger, the base family and the signals are unchanged.
+
+Not changed: `LaunchReplay8744.trigger8748` grades the same cap / buys trigger on stored paths, which begin at a launch's
+first stored print; a path stored only from mid-life can still trigger there. Live now fires a subset of what is graded.

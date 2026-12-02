@@ -99,6 +99,9 @@ object LaunchSniper8748 {
         var totalBuys = 0
         val sigs = ArrayDeque<String>()
         var fired = false
+        // V5.0.9212 — how old the coin was when this process first saw a print of it, and whether it has seen it under the rule's cap
+        var firstAgeMs9212 = -1L
+        var belowCap9212 = false
         var watched = false   // V5.0.8825 — put on the watchlist by the attention trigger
         var lastSeen = 0L
         // V5.0.8754 — the base family's trigger for this coin: the very code BaseFamily8754 graded, fed every print
@@ -187,6 +190,22 @@ object LaunchSniper8748 {
     private val st = ConcurrentHashMap<String, St>()
     private val fires = ConcurrentHashMap<String, Fire>()
     private val livePrints = AtomicLong(); private val latePrints = AtomicLong(); private val unborn = AtomicLong()
+
+    /*
+     * V5.0.9212 §A_LAUNCH_FIRE_IS_A_CROSSING_THIS_PROCESS_SAW — the 3 Dec 03:08 report (5.0.9207, 10 minutes after a restart):
+     * four of the six armed fires of "cap $5k, 3 buys in 60 s" were on coins 52-56 minutes old (AYqrdN 3,111 s at $395,927;
+     * Gq5eW7 3,201 s at $13,932; AvasxE 3,365 s at $16,395; 8svfEx 3,375 s at $326,006). The tracker starts empty: the first
+     * three live buys it sees of any coin inside its first hour met the trigger, though the coin had crossed the cap long
+     * before. The rule is the launch reaching its cap; the timing study (docs/DATA_MAP.md section 314) found the result in
+     * a launch's first seconds. A fire now needs the crossing to have been seen: a print under the rule's cap seen first, or
+     * the coin heard within LaunchReplay8744.LIVE_LAG_MS_8748 of its birth (a launch can open above the cap on its dev's
+     * own buy). A trigger without either is spent uncounted as a fire and counted here.
+     */
+    private val lateFirstSight9212 = AtomicLong()
+    /** Pure: did this process see the coin reach the cap ([sawBelowCap]), or hear it from its birth ([firstAgeMs])? */
+    internal fun crossingSeen9212(firstAgeMs: Long, sawBelowCap: Boolean): Boolean =
+        sawBelowCap || firstAgeMs in 0L..LaunchReplay8744.LIVE_LAG_MS_8748
+    internal fun lateFirstSightLine9212(): String = "lateFirstSight9212=${lateFirstSight9212.get()}"
     private val shadowFires = AtomicLong(); private val armedFires = AtomicLong(); private val watchAdds = AtomicLong()
     private val evidenceServed = AtomicLong()
     @Volatile private var lastFire: Fire? = null
@@ -240,6 +259,8 @@ object LaunchSniper8748 {
             synchronized(s) {
                 if (sig.isNotBlank()) { if (sig in s.sigs) return; s.sigs.addLast(sig); if (s.sigs.size > 16) s.sigs.removeFirst() }
                 s.lastSeen = recvMs
+                if (s.firstAgeMs9212 < 0L) s.firstAgeMs9212 = eventMs - s.bornMs   // V5.0.9212
+                if (live && result != null && cap < result.rule.capUsd) s.belowCap9212 = true
                 // the live buys (window and since first heard) feed both the launch rule and the attention trigger
                 if (live && ((result != null && !s.fired) || (attention != null && !s.watched))) {
                     if (isBuy) { s.buys.addLast(eventMs); s.totalBuys++ }
@@ -251,7 +272,9 @@ object LaunchSniper8748 {
                 if (live && result != null && !s.fired) {
                     if (triggers8748(result.rule, cap, s.buys.size, s.totalBuys)) {
                         s.fired = true
-                        fires.add(Fire(mint, recvMs, eventMs - s.bornMs, cap, result.rule.id, result.n, result.exTop3, result.exTop3Se, result.tenX,
+                        // V5.0.9212 — a coin first seen already over the cap, past its first seconds, did not launch in front of us
+                        if (!crossingSeen9212(s.firstAgeMs9212, s.belowCap9212)) lateFirstSight9212.incrementAndGet()
+                        else fires.add(Fire(mint, recvMs, eventMs - s.bornMs, cap, result.rule.id, result.n, result.exTop3, result.exTop3Se, result.tenX,
                             armed = proven != null, triggerEventMs = eventMs, gradedDelayMs8968 = result.rule.delayMs,
                             sourceEventId9043 = sig, receivedElapsedMs9043 = receivedElapsedMs9043, gradedStopPct9047 = result.rule.stopPct))
                     }
@@ -706,7 +729,7 @@ object LaunchSniper8748 {
         val lag = "p50=${quantileMs8749(h, LAG_EDGES_S, 0.5)?.div(1000) ?: "-"}s p75=${quantileMs8749(h, LAG_EDGES_S, 0.75)?.div(1000) ?: "-"}s " +
             "p90=${quantileMs8749(h, LAG_EDGES_S, 0.9)?.div(1000) ?: "-"}s"
         val landedLine = synchronized(landed) { if (landed.isEmpty()) "-" else "n${landed.size} p50=${landed.sorted()[landed.size / 2] / 1000}s" }
-        return "sniper8748[launch:$mode base:$baseMode needDelay=${need / 1000}s tapeLag{$lag} armedLanded{$landedLine} tracked=${st.size} livePrints=${livePrints.get()} latePrints=${latePrints.get()} noBirth=${unborn.get()} " +
+        return "sniper8748[launch:$mode base:$baseMode needDelay=${need / 1000}s tapeLag{$lag} armedLanded{$landedLine} tracked=${st.size} livePrints=${livePrints.get()} latePrints=${latePrints.get()} noBirth=${unborn.get()} ${lateFirstSightLine9212()} " +
             "fires{shadow=${shadowFires.get()} armed=${armedFires.get()}} runNow8949=${runs8949.get()} admitted8949=${admits8949.get()} heldOnRuleStop8949=${held8949.get()} watchAdds=${watchAdds.get()} evidenceServed=${evidenceServed.get()} " +
             "attention8825{on=${LaunchReplay8744.attention8825()?.rule?.id ?: "none"} fires=${attentionFires.get()} watchlistAdds=${attentionAdds.get()}} " +
             "signals8828{${SignalReplay8828.proven8828(need)?.let { "ARMED ${it.key}" } ?: SignalReplay8828.shadow8828()?.let { "SHADOW ${it.key}" } ?: "none"} " +
