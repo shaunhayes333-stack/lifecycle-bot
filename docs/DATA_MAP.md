@@ -6141,3 +6141,4 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 - Not bounded here (learning ledgers and dedupe sets whose loss would re-count or forget learning): LanePlaybook / Cortex
   grades, FilterLedger / ManagedBands seen. Each needs its own durable copy before it can leave memory.
 5.0.9194: CI on 9190-9193 — `Aate9087ExecTraceTest` pinned the full column lists; 9190 appended "Fill vs Quote (%)", so each list gains its blank last column.
+5.0.9195: CI on 9193-9194 — `Aate8332LearningDataTest` pinned the idempotent seal line; 9193 notes the durable seal for the resident trim.

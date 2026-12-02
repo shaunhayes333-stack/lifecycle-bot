@@ -210,7 +210,8 @@ class Aate8332LearningDataTest {
     @Test fun entrySnapshotSealIsDurableQueuedAndIdempotent() {
         val s = src("engine/truth/EntryStrategySnapshot6450.kt")
         assertTrue(s.contains("EntrySnapPersist8332.queue8332(snap.positionId, evidence8093)"))
-        assertTrue(s.contains("if (!EntrySnapPersist8332.needsWrite8332(stored8332, evidence8093)) { EntrySnapPersist8332.noteWritten(); return }"))
+        // superseded by V5.0.9193 — the durable seal is also noted for the resident trim; was "...noteWritten(); return }"
+        assertTrue(s.contains("if (!EntrySnapPersist8332.needsWrite8332(stored8332, evidence8093)) { EntrySnapPersist8332.noteWritten(); durable9193.add(snap.positionId); return }"))
         assertTrue(s.contains("if (prior == snap) { persist6567(snap); return false }"))
         assertTrue("a miss retries the queued seals before it is a miss", s.contains("flushPending8332()\n        val retried = lookup8332(positionId)"))
         assertTrue(s.contains("EntrySnapPersist8332.statusLine8332()"))
