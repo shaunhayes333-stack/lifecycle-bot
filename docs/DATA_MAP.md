@@ -6226,3 +6226,4 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
   were all read on unseen labels; the seen record starts empty and earns n30, mean - SE above zero and above the lane.
 - Kept as they were (they refuse, so an optimistic label never wrongly acquits a loser): PocketLedger8610, ManagedBands8719,
   RepeatReady9176, the edge model's refusal records, CELL_PROVEN_LOSING_8136.
+5.0.9205: 9204's unit tests — Aate8737 pinned the edge model's old pick-authority line; the pin now names the seen-label record (sv). No production change.

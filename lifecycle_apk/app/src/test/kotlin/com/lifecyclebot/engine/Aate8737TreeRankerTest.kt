@@ -35,6 +35,8 @@ class Aate8737TreeRankerTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt").readText()
         assertTrue(src.contains("tree != null -> tree to TreeRanker8737.KEY_8737"))   // V5.0.8746: the mind answers first once warm
         assertTrue(src.contains("val (p, key) = predict8737(raw, x, ts.mint, ts"))
-        assertTrue(src.contains("Verdict(p, p.isFinite() && o != null && authority(o.selN, o.selMean, o.selSe, o.allMean), key, trained,"))
+        // superseded by V5.0.9204 — the pick authority reads the seen-label record (sv); was
+        //   "Verdict(p, p.isFinite() && o != null && authority(o.selN, o.selMean, o.selSe, o.allMean), key, trained,"
+        assertTrue(src.contains("Verdict(p, p.isFinite() && sv != null && authority(sv.selN, sv.selMean, sv.selSe, sv.allMean), key, trained,"))
     }
 }
