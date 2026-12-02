@@ -38,6 +38,7 @@ class Aate9178PocketLpAndForecastLossTest {
         val now = System.currentTimeMillis()
         assertSame("not carried: unchanged", lock, ReadyPocket9161.answerLp9178(lock, coin, now, raw = false))
         ReadyPocket9161.carryForTest9177(coin, now)
+        ReadyPocket9161.venueForTest9184(coin, 4.0)   // V5.0.9184 — the LP is answered on a venue other than PumpSwap
         assertSame("the LP-state record's own probe files it raw", lock, ReadyPocket9161.answerLp9178(lock, coin, now, raw = true))
         val answered = ReadyPocket9161.answerLp9178(pending, coin, now, raw = false)
         assertEquals(LiquidityOwnership8522.Status.PROVEN, answered.status)
@@ -54,6 +55,7 @@ class Aate9178PocketLpAndForecastLossTest {
         val refusal = "HARD_BLOCK:LP only 0% locked — EXTREME RUG RISK"
         assertEquals("not carried", refusal, ReadyPocket9161.answerLpBand9178(refusal, band, coin, now))
         ReadyPocket9161.carryForTest9177(coin, now)
+        ReadyPocket9161.venueForTest9184(coin, 4.0)   // V5.0.9184 — the LP is answered on a venue other than PumpSwap
         assertNull(ReadyPocket9161.answerLpBand9178(refusal, band, coin, now))
         assertEquals("another hard reason still refuses", refusal, ReadyPocket9161.answerLpBand9178(refusal, band + "Mint authority active", coin, now))
         assertEquals("TOP_HOLDER_CONCENTRATION", ReadyPocket9161.answerLpBand9178("TOP_HOLDER_CONCENTRATION", band, coin, now))

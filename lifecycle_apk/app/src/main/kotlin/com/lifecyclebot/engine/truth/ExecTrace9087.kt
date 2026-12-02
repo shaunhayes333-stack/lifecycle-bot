@@ -249,6 +249,7 @@ object ExecTrace9087 {
             try { com.lifecyclebot.network.LocalProof9119.DBC_9119.statusLine() } catch (_: Throwable) { "localDbc9119{-}" } + " " +
             try { com.lifecyclebot.engine.CashbackClaim9120.statusLine9120() } catch (_: Throwable) { "cashback9120{-}" } + " " +
             try { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.statusLine9128() } catch (_: Throwable) { "zeroProceedsSales9128{-}" } + " " +
+            try { ZeroUnattributed9184.line9184() } catch (_: Throwable) { "zeroUnattributed9184[-]" } + " " +
             try { RefusalAnchor9131.statusLine9131() } catch (_: Throwable) { "refusalAnchor9131{-}" } + " " +
             try { com.lifecyclebot.engine.RungRefusal9134.statusLine9134() } catch (_: Throwable) { "rungRefusals9134{-}" }
     }

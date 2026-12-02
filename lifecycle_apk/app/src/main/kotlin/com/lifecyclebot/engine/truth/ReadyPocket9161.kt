@@ -188,9 +188,46 @@ object ReadyPocket9161 {
     internal fun answersLpPure9178(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, carriedNow: Boolean): Boolean =
         carriedNow && r.status != com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN && r.reason in LP_ANSWERED_9178
 
+    /**
+     * V5.0.9184 §THE_POCKET_ANSWERS_THE_LP_ONLY_WHERE_ITS_RECORD_HAS_NO_RUGS — 2 Dec, 5.0.9181: the pocket's four live buys were
+     * all PumpSwap-venue coins (research rows venue 1) and three of them went to -92..-100 % inside their hour (Warren, 5mCTXjeV,
+     * 巴菲特 Nu4Q4wsx: two of them pool pulls the LP answer had let through). The bank behind 9178's answer: PumpSwap pocket rows
+     * n353 with a low at or under -80 % in 12.2 %, and 32.6 % of the 132 whose hour recorded any low (63 % recorded none);
+     * Meteora n788: 0.1 % / 0.5 %. The owner's export of 2 Dec 12:18 (29 Nov - 2 Dec): PumpSwap pocket n92 rug 25 % (the
+     * best-observed labels, 31+ accepted marks, rug 36 % and mean net +1.0 %), Meteora n134 rug 0 %. The pocket's record still
+     * answers the LP door for a coin on a known venue other than PumpSwap; a PumpSwap or unread venue meets the LP door as before.
+     * Pure: is the coin's venue code ([LearnerColumns8798.venueOf]) one whose record lets the pocket answer its LP?
+     */
+    internal fun lpVenueAnswered9184(venueCode: Double): Boolean = venueCode.isFinite() && venueCode != VENUE_PUMPSWAP_9184
+    internal const val VENUE_PUMPSWAP_9184 = 1.0
+    private val lpVenueRefused9184 = AtomicLong(0L)
+
+    private val testVenues9184 = ConcurrentHashMap<String, Double>()
+    internal fun venueForTest9184(mint: String, code: Double) { testVenues9184[mint] = code }
+
+    /** The venue code of [mint]'s live token state, NaN when unread. */
+    internal fun venueCode9184(mint: String): Double {
+        testVenues9184[mint]?.let { return it }
+        return try {
+            val ts = com.lifecyclebot.engine.BotService.status.tokens[mint]
+            if (ts == null) Double.NaN
+            else LearnerColumns8798.venueOf(mint, ts.tokenMap.venue, ts.tokenMap.dexId, ts.lastPriceDex, ts.tokenMap.migratedOrGraduated,
+                poolDex = com.lifecyclebot.network.DexPools8285.dataPool8285(mint)?.dexId.orEmpty())
+        } catch (_: Throwable) { Double.NaN }
+    }
+
+    /** A carried coin whose LP the pocket may answer: carried, and on a venue [lpVenueAnswered9184] admits (counted when not). */
+    internal fun carriesLp9184(mint: String, nowMs: Long): Boolean {
+        if (!carries9177(mint, nowMs)) return false
+        if (lpVenueAnswered9184(venueCode9184(mint))) return true
+        lpVenueRefused9184.incrementAndGet()
+        return false
+    }
+
     /** PreTradeHardGate / BuyRouteSafety8522: the LP answer for [mint]; [raw] = the LP-state record's own probe (files it unanswered). */
     fun answerLp9178(r: com.lifecyclebot.engine.LiquidityOwnership8522.Result, mint: String, nowMs: Long, raw: Boolean, quiet: Boolean = false): com.lifecyclebot.engine.LiquidityOwnership8522.Result {
-        if (raw || !answersLpPure9178(r, carries9177(mint, nowMs))) return r
+        // superseded by V5.0.9184 — the venue is read too; was "!answersLpPure9178(r, carries9177(mint, nowMs))"
+        if (raw || !answersLpPure9178(r, carriesLp9184(mint, nowMs))) return r
         noteAnswered9177("LP_${r.status.name}", quiet)
         return com.lifecyclebot.engine.LiquidityOwnership8522.Result(com.lifecyclebot.engine.LiquidityOwnership8522.Status.PROVEN, LP_REASON_9178,
             "measured READY pocket carried; was ${r.reason}: ${r.detail.take(120)}")
@@ -201,7 +238,7 @@ object ReadyPocket9161 {
 
     /** CandidateAdmission8136.candidateFor8136: a HARD_BLOCK [refusal] whose only reasons are the LP band, answered for a carried coin. */
     fun answerLpBand9178(refusal: String?, hardReasons: List<String>, mint: String, nowMs: Long = System.currentTimeMillis()): String? {
-        if (refusal == null || !refusal.startsWith("HARD_BLOCK:") || !lpBandOnly9178(hardReasons) || !carries9177(mint, nowMs)) return refusal
+        if (refusal == null || !refusal.startsWith("HARD_BLOCK:") || !lpBandOnly9178(hardReasons) || !carriesLp9184(mint, nowMs)) return refusal   // V5.0.9184 — + venue
         noteAnswered9177("ADMISSION_LP_BAND")
         return null
     }
@@ -211,7 +248,7 @@ object ReadyPocket9161 {
         val ts = com.lifecyclebot.engine.BotService.status.tokens[mint]
         if (ts == null) false else {
             val raw = EdgeModel8537.rawFor8610(ts, "", nowMs)
-            inPocket9161(mint, raw.liq, raw.ageMin, PocketFunnel9125.PRED_MIN_9177)
+            inPocket9161(mint, raw.liq, raw.ageMin, PocketFunnel9125.PRED_MIN_9177) && lpVenueAnswered9184(venueCode9184(mint))   // V5.0.9184
         }
     } catch (_: Throwable) { false }
 
@@ -254,7 +291,7 @@ object ReadyPocket9161 {
         val used = served.entries.sortedBy { it.key }.joinToString(",") { "${it.key.removeSuffix("_READY9161")}=${it.value.get()}" }.ifBlank { "-" }
         val adm = admission.entries.sortedByDescending { it.value.get() }.take(8).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         val ans = answered.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} lanes{$recs} served{$used} liveAdmission{$adm} answered9177{$ans} " +
+        return "readyPocket9161{${if (ready) "ready" else "loading"} filed=${learned.get()} lanes{$recs} served{$used} liveAdmission{$adm} answered9177{$ans} lpVenueRefused9184=${lpVenueRefused9184.get()} " +
             "rule=a READY meme coin off pump.fun with liq>=\$8.7k, forecast>=0, launch age<=10 min (V5.0.9177) carries its lane's pocket record as " +
             "admission evidence once that record is proven (n>=30, mean>2SE, decaying); it is judged on its own live door, its lower bound answers a " +
             "weaker hand-built move, and its top-10 holder share / micro-cap holder reads do not refuse it; hard safety, one wallet >=5%, " +
@@ -291,7 +328,7 @@ object ReadyPocket9161 {
 
     internal fun clearSeed9043() { cells.clear(); learned.set(0L); lastFiled.clear() }
 
-    internal fun resetForTests9161() { clearSeed9043(); served.clear(); admission.clear(); carried.clear(); answered.clear(); ready = true; loading = false }
+    internal fun resetForTests9161() { clearSeed9043(); served.clear(); admission.clear(); carried.clear(); answered.clear(); testVenues9184.clear(); lpVenueRefused9184.set(0L); ready = true; loading = false }
     internal fun carryForTest9177(mint: String, atMs: Long) { carried[mint] = atMs }
     internal fun addForTest9161(mint: String, lane: String, atMs: Long, net: Double) { key9161(lane)?.let { add(mint, it, atMs, net) } }
     internal fun recordForTest9161(lane: String): DoubleArray? = key9161(lane)?.let { recordOf(it) }

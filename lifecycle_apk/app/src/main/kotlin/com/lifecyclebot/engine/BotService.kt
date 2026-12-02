@@ -3176,6 +3176,8 @@ class BotService : Service() {
         canon.forEach {
             try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.quarantine(it.positionId, "CONFIRMED_ZERO_NO_TRACKER_ROW_7736") } catch (_: Throwable) {}
         }
+        // V5.0.9184 — the holding is gone for nothing: its loss is booked as a close at proceeds 0 (no sale invented)
+        try { com.lifecyclebot.engine.truth.ZeroUnattributed9184.book9184(canon, symbol) } catch (_: Throwable) {}
         try {
             com.lifecyclebot.engine.sell.LivePositionCloseAuthority.finalizeClosed(
                 mint = mint, symbol = symbol, signature = null,

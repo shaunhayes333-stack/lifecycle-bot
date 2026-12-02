@@ -6013,3 +6013,41 @@ LinkedHashMap$Entry 18.9, char[] 16.6, CortexLedger7885$Stat 10.5 (114,900).
   owner's map read in the trading process.
 - `LabProcess8906.HEAP_WAIT_MS_8982` 8 -> 18 min, so the lab's paced read is not abandoned for an in-process one.
 - The map's first line carries `readIn9183=lab|trading`.
+
+## §298 — V5.0.9184: a holding proven gone is booked as the loss it was
+Owner's trade export 2 Dec 12:49 (Brisbane), trade by trade for the 5.0.9181 run (from 10:34):
+- Warren 7Ex6FtFM MOONSHOT BUY 10:42:14, 0.045928 SOL, fill +8.06 % over its decision price (decision->confirmed 23.2 s:
+  quote 8.1 s, build 7.9 s); no SELL row. Its research row: liq 79,007, mcap 43,995, age 1.4 min, pred +16.1, PumpSwap.
+- 5mCTXjeV MOONSHOT BUY 10:51:15 (no BUY row in the export), SELL 11:01:55 +0.22 % (PROFILE_MAX_HOLD_7955_4PCT); after the
+  exit its hour reached -92.5 % — the max-hold exit kept the money.
+- Coin DKVhpz SHITCOIN BUY 11:26:24, 0.042945, decision->confirmed 5.9 s, fill -0.50 %; open at the export.
+- 巴菲特 Nu4Q4wsx EXPRESS BUY 11:50:07 (no BUY row), SELL 12:07:27 -97.07 % (-0.044681 SOL, DEEP_CATASTROPHE_NET); research
+  row: liq 78,190, mcap 43,601, age 2.1 min, PumpSwap.
+- BUFFETT DRWcFk MOONSHOT BUY 11:58:45, 0.044344, fill +15.84 % over the FIRST decision's price (first decision -> send
+  529 s, the final send 6.4 s after its own re-sealed decision); owner's MANUAL SELL 12:08:35 +3.46 %; its hour then
+  reached +43.5 %.
+Warren's path (12:06 report): BALANCE_PROOF_ABSENT_COMPLETE_ZERO_READ_7733 1 -> INDEPENDENT_ZERO_BALANCE_PROOF ->
+ZERO_CONFIRMED_NO_TRACKER_ROW_QUARANTINED_7736 1 -> CANONICAL_POSITION_QUARANTINED_6441 1: quarantined with no terminal, so
+money9040 showed UNRECONCILED -0.0465 SOL and no reader of the live closes saw the -100 %.
+- `ZeroUnattributed9184.book9184` (called in BotService's 7736 path after the quarantine): each funded LIVE row is closed on
+  the bus at proceeds 0 for what it still held (its own realised part kept), proof `LIVE_ZERO_UNATTRIBUTED_9184`, exit
+  reason `CLOSED_BALANCE_ZERO_UNATTRIBUTED` (6387), excluded from the learning consumers, one terminal per position.
+  `zeroUnattributed9184[...]` in exec5s9115's line. 6389 S1 already lists WALLET_ZERO_RECONCILED as a legal close source.
+Bank check of the pocket's rugs (J1, READY first per coin, off pump.fun, liq >= 8.7k, pred >= 0, age <= 10 min, n1196):
+min <= -80 % in the hour 4.2 % (median low of those -99.8 %). The offline exit model booked them at the stop (-21.4 %);
+booked at their own low the pocket is +31.2 % +-2.0 (halves +33.7 / +29.3; was +35.2). By venue: PumpSwap n353 rug
+12.2 %, +26.8 +-5.2 (+27.2 / +26.5); Meteora n788 rug 0.1 %, +33.7 +-1.8. liq/mcap does not separate the rugs (>= 1.5:
+3.8 %, < 1.5: 5.9 %); no recorded column does (mintRevoked / freezeRevoked 1 and devRugger 0 on every PumpSwap row). The
+pocket stays positive with rugs at full loss on these labels; but 3 of this run's 4 pocket buys (all PumpSwap) went to
+-92..-100 % inside their hour (p ~= 0.007 at 12.2 %), and the labels themselves under-record lows (below).
+
+The bot's own hour labels disagree with the live tape where the price vanished: 巴菲特 Nu4Q4wsx label net +2.4 / low 0.0
+(3 accepted marks) vs live -97.07 %; Warren label net +3.6 / low 0.0 vs a sell quote of 1e-13; BUFFETT label low 0.0 on
+1 accepted mark. In the bank's pocket 63 % of PumpSwap rows and 76 % of Meteora rows record a low of exactly 0 (SLB +47.6
+/ +38.9); the rows with any recorded low: PumpSwap n132 SLB +22.7 rug 32.6 %, Meteora n193 +18.3 rug 0.5 %. In the 12:18
+export the PumpSwap pocket's best-observed labels (31+ accepted marks) are the worst: rug 36 %, mean net +1.0 %. The
+pocket's +41 % is read on labels that keep the last mark before a price disappears; the labeler's lost-price booking is
+the next fix (open).
+- `ReadyPocket9161.carriesLp9184`: the pocket answers the LP door (`answerLp9178`, `answerLpBand9178`, and the safety
+  checker's LP band via `pocketShape9178`) only for a coin whose venue (`LearnerColumns8798.venueOf`) is read and is not
+  PumpSwap (1.0). `readyPocket9161[... lpVenueRefused9184=n ...]`.
