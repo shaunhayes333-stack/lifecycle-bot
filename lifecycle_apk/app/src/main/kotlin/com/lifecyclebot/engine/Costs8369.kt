@@ -178,6 +178,8 @@ object Costs8369 {
      */
     fun plannedBuyRoute8369(pumpMint: Boolean, venue: String, chosen: String?, jupiterShare: Double?, jupiterQuotes: Boolean? = null): String = when {
         !pumpMint -> "JUPITER"
+        // V5.0.9206 — a pump coin routed to the local build is priced on it: no route fee (it was priced as PumpPortal's, 0.5 % a side)
+        chosen == com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206 -> com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206
         venue == "PUMPSWAP" || venue == "RAYDIUM" -> "JUPITER"
         // V5.0.8418 — a curve mint whose cached Jupiter quote says "no route" is bought through PumpPortal, so it is priced so.
         jupiterQuotes == false -> "PUMPPORTAL"
@@ -280,7 +282,11 @@ object Costs8369 {
         val sell = plannedSellRoute8369(pump, venue, jupiterOk)
         // V5.0.8418 (review 6c100e26d) — a curve exit planned on Jupiter is priced on the route exits actually take: the
         // PumpPortal share of recent first-route exits (pumpFirst + rescues), the dearer of the two while unmeasured.
-        val sellFee = if (pump && sell == "JUPITER")
+        // V5.0.9206 — once local sells are proven (three clean simulations in a row) a pump coin's exit is priced on the route it
+        //    takes first: the local build, no route fee. Unproven, the quoted routes' fee stands.
+        val localSell9206 = pump && (try { com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(mint) &&
+            !com.lifecyclebot.network.PumpLocalProof9117.mustSimulateSell9206() } catch (_: Throwable) { false })
+        val sellFee = if (localSell9206) 0.0 else if (pump && sell == "JUPITER")
             sellLegFee8418(routeFee8391("JUPITER", mint, "SELL"), CostTrim8151.routeFeePctPerSide8151("PUMPPORTAL"),
                 pumpSellShare8418(), jupiterAdmitted = jupiterOk, jupiterQuotes = quotes8418)
             else routeFee8391(sell, mint, "SELL")
@@ -338,7 +344,8 @@ object Costs8369 {
      */
     fun capLandFailing8369(rows: List<PumpLanding8288.Row8288>, pumpRoute: Boolean, sinceMs: Long, nowMs: Long): Boolean {
         val mine = rows.filter {
-            it.side.equals("BUY", true) && it.route.equals("PUMPPORTAL", true) == pumpRoute &&
+            // V5.0.9206 — a locally built pump buy carries the same capped priority fee: it is the pump group's row, not Jupiter's
+            it.side.equals("BUY", true) && (it.route.equals("PUMPPORTAL", true) || it.route.equals(com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206, true)) == pumpRoute &&
                 it.createdAtMs >= sinceMs && nowMs - it.createdAtMs in 0L..CAP_WINDOW_MS_8369
         }
         val landed = mine.count { it.state == "CONFIRMED" }

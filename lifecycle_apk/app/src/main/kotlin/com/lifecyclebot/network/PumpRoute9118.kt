@@ -282,25 +282,53 @@ object PumpRoute9118 {
     /** [mint]'s token program (its owner) and the hop it trades on (live curve, else its canonical pool against [quoteGuess]). */
     private fun hopFor(wallet: SolanaWallet, mint: String, nowMs: Long): Pair<String, Hop9118>? {
         val curveKey = curveOf9118(mint)
-        val (curveAcc, mintAcc) = accounts(wallet, listOf(curveKey, mint)).let { it[0] to it[1] }
-        val program = mintAcc?.optString("owner").orEmpty().takeIf { it == PumpLocalTx9117.TOKEN_PROGRAM_9117 || it == PumpLocalTx9117.TOKEN_2022_9117 } ?: return null
-        val curve = data(curveAcc)?.let { PumpLocalTx9117.decodeCurve9117(it) }
+        // V5.0.9206 — one read answers a curve coin and names a migrated coin's pool (was two to three reads in a row in front
+        //    of every local build): the curve, the mint, the curve's token account under either token program, and the
+        //    canonical SOL pool the coin migrates to.
+        val wsol = PumpLocalTx9117.WSOL_9117
+        val solPool = canonicalPool9118(mint, wsol)
+        val first = accounts(wallet, listOf(curveKey, mint, PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_PROGRAM_9117),
+            PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool))
+        val program = first[1]?.optString("owner").orEmpty().takeIf { it == PumpLocalTx9117.TOKEN_PROGRAM_9117 || it == PumpLocalTx9117.TOKEN_2022_9117 } ?: return null
+        val curve = data(first[0])?.let { PumpLocalTx9117.decodeCurve9117(it) }
         if (curve != null && !curve.complete) {
-            val baseAmt = tokenAmount9118(data(accounts(wallet, listOf(PumpLocalTx9117.ata9117(curveKey, mint, program))).firstOrNull()))
+            val baseAmt = tokenAmount9118(data(first[if (program == PumpLocalTx9117.TOKEN_PROGRAM_9117) 2 else 3]))
             return program to Hop9118.Curve(mint, curve.quoteMint, curve, program, baseAmt, global(wallet, nowMs))
         }
         // migrated: the canonical pool against the curve's quote (wrapped SOL when unknown)
-        val quote = curve?.quoteMint ?: PumpLocalTx9117.WSOL_9117
-        val poolKey = canonicalPool9118(mint, quote)
-        val pool = data(accounts(wallet, listOf(poolKey)).firstOrNull())?.let { decodePool9118(it) } ?: return null
+        val quote = curve?.quoteMint ?: wsol
+        val poolKey = if (quote == wsol) solPool else canonicalPool9118(mint, quote)
+        val pool = data(if (quote == wsol) first[4] else accounts(wallet, listOf(poolKey)).firstOrNull())?.let { decodePool9118(it) }
+            ?: run { if (curve == null) noRoute9206.set(true); return null }   // the chain answered: no curve account and no canonical pool (a complete curve awaiting its pool is asked again)
         val vaults = accounts(wallet, listOf(pool.baseVault, pool.quoteVault))
         val base = tokenAmount9118(data(vaults[0])); val q = tokenAmount9118(data(vaults[1]))
         if (base <= 0L || q < 0L) return null
         return program to Hop9118.Pool(mint, pool.quoteMint, poolKey, pool, base, q, program)
     }
 
+    private val noRoute9206 = ThreadLocal<Boolean>()
+    /** V5.0.9206 — did this thread's last [resolve9118] end because the chain shows no live curve and no canonical pool for the coin? */
+    internal fun lastResolveNoRoute9206(): Boolean = noRoute9206.get() == true
+
+    /**
+     * Pure (V5.0.9206): the share of a sell's value the route's own depth takes (constant product, fees apart), percent —
+     * what a quote calls price impact. [hops] in sell order (coin side first).
+     */
+    internal fun sellImpactPct9206(hops: List<Hop9118>, amountIn: Long): Double {
+        var x = amountIn
+        var keep = 1.0
+        for (h in hops) {
+            val base = when (h) { is Hop9118.Curve -> h.curve.virtualTokens; is Hop9118.Pool -> h.baseReserve }
+            if (x <= 0L || base <= 0L) return 100.0
+            keep *= base.toDouble() / (base.toDouble() + x.toDouble())
+            x = sellOut9118(h, x)
+        }
+        return (1.0 - keep) * 100.0
+    }
+
     /** The route from SOL to [mint] (buy order, SOL side first), following pump-coin quotes up to [MAX_HOPS_9118]; with [mint]'s token program. */
     internal fun resolve9118(wallet: SolanaWallet, mint: String, nowMs: Long = System.currentTimeMillis()): Pair<String, List<Hop9118>>? {
+        noRoute9206.set(false)
         val (program, last) = hopFor(wallet, mint, nowMs) ?: return null
         val chain = ArrayList<Hop9118>(); chain += last
         while (chain.first().quote != PumpLocalTx9117.WSOL_9117 && chain.size < MAX_HOPS_9118) {

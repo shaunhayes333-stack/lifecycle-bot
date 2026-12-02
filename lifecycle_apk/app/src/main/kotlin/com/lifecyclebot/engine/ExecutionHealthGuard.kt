@@ -1,7 +1,5 @@
 package com.lifecyclebot.engine
 
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -24,12 +22,7 @@ import java.util.concurrent.atomic.AtomicLong
  *      acquire bags we cannot safely unwind. Self-resets the moment Jupiter
  *      logs ONE success — no permanent throttle on the meme trader.
  *
- *   2. [shouldDeferDirectRouteSell] — When Jupiter quote is unavailable
- *      AND the reason is NON-emergency, allow N short retries (5 ticks
- *      ≈ 30s) for Jupiter to recover before falling through to the direct
- *      route. Emergency reasons (RUG, HONEYPOT, CATASTROPHIC, STEALTH_MINT,
- *      STALE, MAX_HOLD, MUST_SELL, EMERGENCY, SHUTDOWN, PHANTOM) ALWAYS
- *      broadcast immediately — better a bad fill than a frozen rug.
+ *   2. (removed in V5.0.9206) the direct-route sell defer: a sell never waits on Jupiter (7979).
  *
  *   3. [recordSlippageOutcome] — Post-execution alarm: if realized SOL is
  *      worse than quoted by >20%, log `EXECUTION_SLIPPAGE_VIOLATION` so we
@@ -51,10 +44,6 @@ object ExecutionHealthGuard {
     /** Treat Jupiter as dead if no success within this many ms. */
     private const val JUPITER_FRESH_SUCCESS_WINDOW_MS = 60_000L
 
-    /** Cap on direct-route sell defers per mint; wall-clock cap is the real authority. */
-    private const val DIRECT_ROUTE_DEFER_MAX = 5
-    // V5.0.7807 — B1: non-emergency retry/defer windows are capped at 15s (was 30s).
-    private const val DIRECT_ROUTE_DEFER_MAX_MS = 15_000L
 
     // ─── Slippage alarm ──────────────────────────────────────────────────
     /** A realized-vs-quoted gap larger than this fraction triggers the alarm. */
@@ -127,41 +116,8 @@ object ExecutionHealthGuard {
      */
     fun shouldDeferBuy(): Boolean = !isJupiterHealthy()
 
-    private val directRouteDeferCounts = ConcurrentHashMap<String, AtomicInteger>()
-    private val directRouteFirstDeferMs = ConcurrentHashMap<String, Long>()
-
-    /**
-     * Sell-side gate. Returns true when we should defer a NON-emergency
-     * direct-route sell because Jupiter is dead. Caps at [DIRECT_ROUTE_DEFER_MAX]
-     * defers per mint so a genuinely-rugging position still gets liquidated.
-     *
-     * Emergency reasons (RUG / CATASTROPHIC / STEALTH_MINT / etc) always
-     * return false — they MUST broadcast at any cost.
-     */
-    /**
-     * V5.0.7979 — owner: "swap routing can go thru helius with no issue 100% of the time."
-     * The direct route (pump.fun / PumpSwap / Raydium built and broadcast through the Helius
-     * Sender) does not need Jupiter, so a dead Jupiter quote no longer holds a sell for up to
-     * 15 s waiting for it to recover: the sell goes direct now. Kept as the one call site's
-     * answer (always "do not defer"); the defer counters below stay for telemetry.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun shouldDeferDirectRouteSell(mint: String, reason: String): Boolean = false
-
-    /** Current defer count for telemetry / debug. */
-    fun directRouteDeferCount(mint: String): Int =
-        directRouteDeferCounts[mint]?.get() ?: 0
-
-    fun directRouteDeferAgeMs(mint: String): Long {
-        val first = directRouteFirstDeferMs[mint] ?: return 0L
-        return (System.currentTimeMillis() - first).coerceAtLeast(0L)
-    }
-
-    /** Clear the defer counter for a mint after a successful sell. */
-    fun clearDirectRouteDefer(mint: String) {
-        directRouteDeferCounts.remove(mint)
-        directRouteFirstDeferMs.remove(mint)
-    }
+    // V5.0.9206 — the direct-route sell defer (4161: counters, shouldDeferDirectRouteSell, its telemetry reads) is removed:
+    // it has answered "do not defer" for every sell since 7979 and its one call site in Executor's live sell is gone.
 
     // ─── Slippage violation alarm ────────────────────────────────────────
     private val slippageViolationCount = AtomicLong(0L)

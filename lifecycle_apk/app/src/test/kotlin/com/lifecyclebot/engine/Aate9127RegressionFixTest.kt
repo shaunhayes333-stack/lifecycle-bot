@@ -36,7 +36,8 @@ class Aate9127RegressionFixTest {
         try {
             repeat(PumpLocalProof9117.PROVEN_AFTER_9117) { PumpLocalProof9117.noteSim9117(null) }
             assertFalse("proven: sent unsimulated", PumpLocalProof9117.mustSimulate9117())
-            PumpLocalProof9117.noteChain9127("custom program error: 0x1772")
+            // superseded by V5.0.9206 — a slippage miss is the market, not the build (Aate9206); was noteChain9127 with the pump slippage code 6002
+            PumpLocalProof9117.noteChain9127("custom program error: 0x177b")
             assertTrue("a chain failure drops the proof", PumpLocalProof9117.mustSimulate9117())
             assertTrue(PumpLocalProof9117.enabled9117())
             PumpLocalProof9117.noteChain9127(null)

@@ -257,6 +257,13 @@ private fun sellRoutePriorityFromBuyRoute6099(ts: TokenState): SellRoutePriority
 }
 
 private fun shouldTryPumpDirectFirst6099(ts: TokenState, label: String): Boolean {
+    // V5.0.9206 — a pump coin's sell is built here first (PumpLocalProof9117.ROUTE_9206: no quote, no remote build, no route
+    //    fee); Executor.tryPumpPortalSell sends it before PumpPortal's own build and hands a miss back to the rule below.
+    //    The full exit ("EXIT") is sent local-first ahead of its quote ladder by Executor.localSellFirst9206 instead.
+    if (label != "EXIT" && com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) {
+        try { PipelineHealthCollector.labelInc("SELL_LOCAL_FIRST_9206_$label") } catch (_: Throwable) {}
+        return true
+    }
     val priority = sellRoutePriorityFromBuyRoute6099(ts)
     val pumpInvalid = try { com.lifecyclebot.engine.sell.MemeVenueRouter.isPumpRouteInvalid(ts.mint) } catch (_: Throwable) { false }
     // V5.0.8390 — PumpPortal charges 0.5 % of every sell it routes; Jupiter routes the pump curve / PumpSwap fee-free and
@@ -2338,7 +2345,10 @@ class Executor(
         val drain = drainExit8083(reason)
         val fast = drain || com.lifecyclebot.engine.sell.CloseLease.urgentProfitCapture7965(reason) ||
             reason.uppercase().startsWith("RUNNER_STRUCTURE_BREAK_7967") || reason.uppercase().startsWith("RUNNER_HARD_STOP_7967")
-        if (!com.lifecyclebot.engine.sell.SellRouteRace8083.urgent(reason, drain, fast)) null else {
+        // V5.0.9206 — the local route goes first: a pump coin's exit is built and sent here, ahead of the quote ladder and of
+        //    any race (this helper is the last step before the ladder; liveSellInScope7314 stays within its ART budget).
+        if (localSellFirst9206(ts, wallet, reason, confirmedSellUiQty, sellTradeKey, drain, fast)) null
+        else if (!com.lifecyclebot.engine.sell.SellRouteRace8083.urgent(reason, drain, fast)) null else {
             val raw = recalcSellPlanForProcessor(ts = ts, wallet = wallet, processor = "RAYDIUM_SELL_7311",
                 requestedUiQty = confirmedSellUiQty, sellTradeKey = sellTradeKey, traderTag = "MEME")?.rawAmount ?: 0L
             val slip = com.lifecyclebot.engine.sell.SellSafetyPolicy.assertWithinCap(reason, emergencyDirectSlipBps7807(ts, reason) ?: if (drain) 2_500 else 500)
@@ -2347,6 +2357,142 @@ class Executor(
             }, raw, slip, ts.mint)
         }
     } catch (_: Throwable) { null }
+
+    // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST (see PumpLocalProof9117) ──
+
+    /** A full exit's local sell that is out: mint -> signature, taken by liveSellInScope7314's route step ([localSigOrSkipNote9206]). */
+    private val localSellSig9206 = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * The full exit's first route. True = the local sell is out and its signature waits in [localSellSig9206]: the quote ladder
+     * is skipped ([skipQuoteLadder8009]), no race starts, and the route step adopts the signature; TradeVerifier then reads the
+     * transaction for what was actually received, as for every route. False = nothing was sent: the exit runs as before.
+     */
+    private fun localSellFirst9206(ts: TokenState, wallet: SolanaWallet, reason: String, confirmedSellUiQty: Double, sellTradeKey: String,
+                                   drain: Boolean, fast: Boolean): Boolean {
+        if (localSellSig9206.containsKey(ts.mint)) return true   // an earlier pass sent it and ended before its route step: that signature is the sell
+        if (!com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) return false
+        return try {
+            val raw = recalcSellPlanForProcessor(ts = ts, wallet = wallet, processor = "PUMP_LOCAL_EXIT_9206", requestedUiQty = confirmedSellUiQty,
+                exitReason = reason, sellTradeKey = sellTradeKey, traderTag = "MEME")?.rawAmount ?: return false
+            // the same first-attempt slippage the direct route used: an emergency's own rung, else the reason's policy floor (1-5 %)
+            val slipPct = emergencyDirectSlipBps7807(ts, reason)?.div(100)?.coerceIn(1, 50)
+                ?: (com.lifecyclebot.engine.sell.SellSafetyPolicy.initialSlippageBps(reason) / 100).coerceIn(1, 5)
+            val sig = tryLocalPumpSell9206(ts, wallet, raw, reason, slipPct, drain || fast || sellUnlanded8164(ts.mint), sellTradeKey, "MEME",
+                if (drain) "EXIT-DRAIN" else "EXIT", preflighted = false) ?: return false
+            localSellSig9206[ts.mint] = sig
+            true
+        } catch (_: Throwable) { false }
+    }
+
+    /** liveSellInScope7314's route step when PumpPortal's build is not first: the local sell's signature, else the skip is noted (was inline). */
+    private fun localSigOrSkipNote9206(ts: TokenState): String? {
+        localSellSig9206.remove(ts.mint)?.let { return it }
+        try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099",
+            "mint=${ts.mint.take(10)} symbol=${ts.symbol} label=EXIT priority=${sellRoutePriorityFromBuyRoute6099(ts)} action=jupiter_first") } catch (_: Throwable) {}
+        return null
+    }
+
+    /** liveSellInScope7314 with no Jupiter quote in hand: recorded as a provider miss only when Jupiter was asked (was inline). */
+    private fun noteNoJupiterQuote9206(ts: TokenState, sellTradeKey: String) {
+        if (localSellSig9206.containsKey(ts.mint)) return   // the local sell is out: the ladder was not asked
+        LiveTradeLogStore.log(
+            sellTradeKey, ts.mint, ts.symbol, "SELL",
+            LiveTradeLogStore.Phase.SELL_QUOTE_FAIL,
+            "SELL_PROVIDER_FAIL provider=JUPITER status=quote_unavailable action=rotate_not_exhaust → PUMP/HELIUS direct first",
+            traderTag = "MEME",
+        )
+        try {
+            ForensicLogger.lifecycle("SELL_PROVIDER_FAIL",
+                "provider=JUPITER status=quote_unavailable action=rotate_not_exhaust mint=${ts.mint.take(10)} symbol=${ts.symbol}")
+        } catch (_: Throwable) {}
+    }
+
+    /** A locally built sell: [amm] = a multi_hop_swap route (pool-program error codes), [minSol] its floor in lamports. */
+    private class LocalSell9206(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx?, val amm: Boolean, val minSol: Long, val noRoute: Boolean)
+
+    /**
+     * A pump coin's sell built here and sent first under its own route name: one account read (two for a pool), our own
+     * blockhash, the Helius Sender envelope. No Jupiter quote, no swap build, no PumpPortal call, no route fee. Until three
+     * local sells in a row have simulated clean it is simulated before it is signed. A non-emergency sell whose own depth
+     * would take more than SELL_SLIPPAGE_ABORT_PCT is left to the quoted route's impact rule. Null = nothing was sent and
+     * the coin is held off the local route (60 s; 10 min when it has no curve and no canonical pool): the caller's routes sell.
+     */
+    private fun tryLocalPumpSell9206(ts: TokenState, wallet: SolanaWallet, tokenUnits: Long, reason: String, slipPct: Int, urgent: Boolean,
+                                     sellTradeKey: String, traderTag: String, labelTag: String, preflighted: Boolean): String? {
+        val proof = com.lifecyclebot.network.PumpLocalProof9117
+        if (tokenUnits <= 0L || !proof.sellEligible9206(ts.mint)) return null
+        proof.inc9117("sellTried")
+        var sent = false
+        var amm = true
+        return try {
+            // 8168: a profit exit is not sold under its slice cost on any route
+            if (!preflighted && !ProfitExitTruth8163.preflight(ts, reason, tokenUnits, jupiter, releaseLocks = false)) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
+            val emergency = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason) || isEmergencySellReason(reason)
+            PumpLanding8288.prefetchBlockhash8337(wallet)
+            val b = localSellBuild9206(ts, wallet, tokenUnits, slipPct, if (urgent) 0.0005 else 0.0001, if (emergency) null else SELL_SLIPPAGE_ABORT_PCT)
+            val built = b?.built
+            if (b == null || built == null) { proof.noteSellMiss9206(ts.mint, noRoute = b?.noRoute == true); return null }
+            amm = b.amm
+            proof.inc9117("sellBuilt")
+            LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_TX_BUILT,
+                "Tx built | router=${proof.ROUTE_9206} [$labelTag] | slip=${slipPct}% | size=$tokenUnits | minSol=${b.minSol}lam", traderTag = traderTag)
+            val tx = PumpLanding8288.freshen8288(wallet, built.txBase64, "SELL")
+            if (tx == built.txBase64) { proof.inc9117("fallback"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null }   // no blockhash of ours: not sent
+            if (proof.mustSimulateSell9206()) {
+                val simErr = try { jupiter.simulateSwap(tx, wallet.rpcUrl) } catch (e: Throwable) { "RPC error: simulate threw ${e.javaClass.simpleName}" }
+                if (simErr != null && !CostTrim8151.simDefiniteReject8151(simErr)) {   // the simulator did not answer: unproven, so not sent
+                    proof.inc9117("sellSimUnavailable"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null
+                }
+                proof.noteSellSim9206(simErr, amm)
+                if (simErr != null) {
+                    LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_ROUTE_SKIPPED,
+                        "${proof.ROUTE_9206} [$labelTag] simulation refused — the quoted routes sell: ${security.sanitiseForLog(simErr).take(120)}", traderTag = traderTag)
+                    proof.noteSellMiss9206(ts.mint, noRoute = false)
+                    return null
+                }
+            }
+            val c = cfg()
+            val env = try {
+                com.lifecyclebot.network.HeliusSenderEnvelope7250.build(tx, wallet.publicKeyB58,
+                    costSenderTip8151(c, urgent = urgent, ordinary = ordinarySliceLabel8151(labelTag) && !urgent))
+            } catch (_: Throwable) { null }
+            try { PipelineHealthCollector.labelInc(if (env != null) "LOCAL_SELL_HELIUS_SENDER_9206" else "LOCAL_SELL_HELIUS_ENVELOPE_REFUSED_9206") } catch (_: Throwable) {}
+            com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "SELL", tokenUnits, route = proof.ROUTE_9206))
+            LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_BROADCAST,
+                "Broadcasting ${proof.ROUTE_9206} [$labelTag] @ ${slipPct}% | route=${if (env != null) "SENDER" else if (c.jitoEnabled) "JITO" else "RPC"}", traderTag = traderTag)
+            proof.inc9117("sellSent")
+            sent = true
+            val res = try {
+                com.lifecyclebot.engine.sell.TxResult8087.afterSend(wallet.signSendAndConfirm(
+                    env?.txBase64 ?: tx,
+                    c.jitoEnabled && env == null,
+                    maxOf(effectiveJitoTipLamports(c, urgent = urgent), 200_000L),
+                    senderCompatible = env != null,
+                ), ts.mint, "SELL", proof.ROUTE_9206, tokenUnits)
+            } catch (e: SolanaWallet.SentButUnconfirmed7733) {
+                adoptSellUnknown8085(ts.mint, e.signature, proof.ROUTE_9206, sellTradeKey, "SENT_UNCONFIRMED")
+            } catch (e: SolanaWallet.DuplicateOrderPrevented8085) {
+                adoptSellUnknown8085(ts.mint, e.existingSignature, proof.ROUTE_9206, sellTradeKey, "DUPLICATE_PREVENTED")
+            }
+            val sig = res.signature
+            if (sig.isBlank()) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
+            if (res.confirmed) {
+                proof.noteSellChain9206(null, amm)
+                LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_CONFIRMED,
+                    "✅ Tx confirmed via ${proof.ROUTE_9206} [$labelTag] @ ${slipPct}% slip", sig = sig, traderTag = traderTag)
+            } else proof.inc9117("sellUnconfirmed")   // adopted under its signature: the chain and the wallet decide, no competing sell
+            onLog("${if (res.confirmed) "✅" else "⏳"} LOCAL SELL [$labelTag] ${res.state}: sig=${sig.take(20)}…", ts.mint)
+            sig
+        } catch (e: Exception) {
+            val safe = security.sanitiseForLog(e.message ?: e.javaClass.simpleName)
+            if (sent) proof.noteSellChain9206(safe.ifBlank { e.javaClass.simpleName }, amm)
+            proof.noteSellMiss9206(ts.mint, noRoute = false)
+            LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_FAILED,
+                "${proof.ROUTE_9206} [$labelTag] failed: ${safe.take(200)} — the quoted routes sell", traderTag = traderTag)
+            null
+        }
+    }
 
     /** V5.0.7311 Raydium sell broadcast (moved out of liveSellInScope7314 in 8083 for the ART method budget): Helius Sender envelope first, else Jito/RPC. */
     private fun sendRaydiumBuilt8083(wallet: SolanaWallet, c: com.lifecyclebot.data.BotConfig,
@@ -2794,7 +2940,8 @@ class Executor(
         //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
         if (com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && ((!graduatedPool8369 &&
             try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
-            try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, "PUMPPORTAL") } catch (_: Throwable) {}
+            // superseded by V5.0.9206 — the local build was noted (and so priced, 0.5 % a side) as PumpPortal's route; was noteBuyRoute8369(ts.mint, "PUMPPORTAL")
+            try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206) } catch (_: Throwable) {}
             return false
         }
         val quotes8369 = if (graduatedPool8369) null else costJupiterQuotes8369(ts)
@@ -23749,6 +23896,7 @@ class Executor(
      * first attempt: it does not spend up to 6 s on aggregator quotes before its first broadcast.
      */
     private fun skipQuoteLadder8009(ts: TokenState, reason: String): Boolean {
+        if (localSellSig9206.containsKey(ts.mint)) return true   // V5.0.9206 — the local sell is already out: nothing to quote
         // V5.0.8308 — an emergency whose direct route (PumpPortal) is not landing, or just expired a sell of this mint,
         // keeps the aggregator quote ladder: skipping it left only the route that was expiring.
         if (com.lifecyclebot.engine.sell.EmergencySellRoute8308.keepAggregator8308(ts.mint, reason)) return false
@@ -23786,6 +23934,7 @@ class Executor(
 
     /** V5.0.8189 — liveSellInScope7314's PumpPortal-first decision: never ahead of the aggregator for a stop. */
     private fun exitPumpFirst8189(ts: TokenState, reason: String): Boolean {
+        if (localSellSig9206.containsKey(ts.mint)) return false   // V5.0.9206 — the local sell is out: the route step adopts it (uncounted: no route is chosen here)
         if (jupiterFirstFor8189(ts, reason)) { com.lifecyclebot.engine.sell.StopRoute8189.noteJupiterFirst8189(); Costs8369.noteSellFirstRoute8418(false); return false }
         return shouldTryPumpDirectFirst6099(ts, "EXIT").also { Costs8369.noteSellFirstRoute8418(it) }  // V5.0.8418 — counted
     }
@@ -28990,55 +29139,10 @@ class Executor(
             // position OPEN_TRACKING with its single pending sell intent (lease).
             val jupiterQuoteUnavailable = (quote == null)
             if (jupiterQuoteUnavailable) {
-                // V5.0.4161 — DIRECT-ROUTE SELL FREEZE for non-emergency reasons.
-                // ═════════════════════════════════════════════════════════
-                // Operator dump 2026-06-26 showed trades bleeding to -71% /
-                // -58% when Jupiter DNS died: quote came back null, the
-                // executor fell straight through to the PUMP/HELIUS direct
-                // route, which fills into dying liquidity with no slippage
-                // projection. For a STRICT_SL_-10 exit, that turned into
-                // -71% realized loss.
-                //
-                // Rule: when Jupiter is dead AND the reason is NOT a true
-                // emergency, defer for up to ~30s (5 ticks) hoping Jupiter
-                // recovers. The defer is per-mint and capped — after the
-                // cap, we MUST force-proceed (better a bad fill than a
-                // permanently stuck position).
-                //
-                // Emergency reasons (RUG, HONEYPOT, CATASTROPHIC,
-                // STEALTH_MINT, STALE, MAX_HOLD, MUST_SELL, EMERGENCY,
-                // SHUTDOWN, PHANTOM, DRAIN, PANIC, REFLEX, explicit LIQUIDITY_* emergencies) ALWAYS
-                // broadcast — they'd rather take a -50% fill than be
-                // stuck in a rug.
-                if (com.lifecyclebot.engine.ExecutionHealthGuard.shouldDeferDirectRouteSell(ts.mint, reason)) {
-                    val n = com.lifecyclebot.engine.ExecutionHealthGuard.directRouteDeferCount(ts.mint)
-                    val ageMs = com.lifecyclebot.engine.ExecutionHealthGuard.directRouteDeferAgeMs(ts.mint)
-                    onLog("🛑 SELL DEFERRED (jupiter dead, non-emergency): ${ts.symbol} reason='$reason' (defer ${n}/5 age=${ageMs}ms cap=15000ms) — re-queue, retry on next exit tick", ts.mint)
-                    try {
-                        LiveTradeLogStore.log(
-                            sellTradeKey, ts.mint, ts.symbol, "SELL",
-                            LiveTradeLogStore.Phase.SELL_QUOTE_FAIL,
-                            "SELL_DIRECT_ROUTE_FREEZE_4163 jupiter=dead reason='$reason' defer=$n/5 age=${ageMs}ms cap=15000ms — waiting briefly for jupiter recovery before broadcasting direct route",
-                            traderTag = "MEME",
-                        )
-                        ForensicLogger.lifecycle(
-                            "SELL_DIRECT_ROUTE_FREEZE",
-                            "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=${reason.take(40)} defer=$n/5 ageMs=$ageMs jupiter=dead action=defer_pending_recovery"
-                        )
-                        PipelineHealthCollector.labelInc("SELL_DIRECT_ROUTE_FREEZE_4163")
-                    } catch (_: Throwable) {}
-                    return SellResult.FAILED_RETRYABLE
-                }
-                LiveTradeLogStore.log(
-                    sellTradeKey, ts.mint, ts.symbol, "SELL",
-                    LiveTradeLogStore.Phase.SELL_QUOTE_FAIL,
-                    "SELL_PROVIDER_FAIL provider=JUPITER status=quote_unavailable action=rotate_not_exhaust → PUMP/HELIUS direct first",
-                    traderTag = "MEME",
-                )
-                try {
-                    ForensicLogger.lifecycle("SELL_PROVIDER_FAIL",
-                        "provider=JUPITER status=quote_unavailable action=rotate_not_exhaust mint=${ts.mint.take(10)} symbol=${ts.symbol}")
-                } catch (_: Throwable) {}
+                // V5.0.9206 — the 4161 direct-route freeze that stood here was dead (its ExecutionHealthGuard rule has answered
+                //    "do not defer" for every sell since 7979) and is removed with that rule; the provider-miss note is a helper
+                //    that stays silent when the local sell is already out (Jupiter was not asked).
+                noteNoJupiterQuote9206(ts, sellTradeKey)
             } else {
                 val qGuard = security.validateQuote(quote!!, isBuy = false, inputSol = pos.costSol)
                 if (qGuard is GuardResult.Block) {
@@ -29172,11 +29276,8 @@ class Executor(
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} jupiterQuote=${if (jupiterQuoteUnavailable) "unavailable" else "available_fallback"}")
             } catch (_: Throwable) {}
             val exitPumpFirst6099 = exitPumpFirst8189(ts, reason)
-            sig = if (!exitPumpFirst6099) {
-                try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099",
-                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} label=EXIT priority=${sellRoutePriorityFromBuyRoute6099(ts)} action=jupiter_first") } catch (_: Throwable) {}
-                null
-            } else tryPumpPortalSell(
+            sig = if (!exitPumpFirst6099) localSigOrSkipNote9206(ts)   // V5.0.9206 — the local sell sent before the ladder, else the skip is noted
+            else tryPumpPortalSell(
                 exitReason8168 = reason,
                 ts = ts,
                 wallet = wallet,
@@ -29794,8 +29895,6 @@ class Executor(
                 }
             } catch (_: Exception) {}
 
-            // V5.0.4161 — clear any direct-route defer state on confirmed sell.
-            try { com.lifecyclebot.engine.ExecutionHealthGuard.clearDirectRouteDefer(ts.mint) } catch (_: Throwable) {}
 
             // V5.9.72: clear retry counters on a genuine successful swap so
             // the mint starts fresh next time.
@@ -32005,6 +32104,15 @@ class Executor(
     ): String? {
         // 8168: direct-route retries must not bypass profit intent economics.
         if (!ProfitExitTruth8163.preflight(ts, exitReason8168, tokenUnits ?: 0L, jupiter, releaseLocks = false)) return null
+        // V5.0.9206 — a first-route slice / sweep of a pump coin is built and sent locally first; a miss holds the coin off the
+        //    local route, so the rule below then answers as it did before (PumpPortal's build only where it was this sell's
+        //    first route; otherwise the quoted route takes it). The full exit ("EXIT…") was already offered to the local
+        //    route before its quote ladder (localSellFirst9206); a rescue leg comes after the quoted routes.
+        if (!labelTag.contains("RESCUE") && !labelTag.startsWith("EXIT") && com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) {
+            tryLocalPumpSell9206(ts, wallet, tokenUnits ?: 0L, exitReason8168, slipPct, labelTag.contains("DRAIN"), sellTradeKey, traderTag, labelTag, preflighted = true)?.let { return it }
+            com.lifecyclebot.network.PumpLocalProof9117.noteSellMiss9206(ts.mint, noRoute = false)
+            if (!shouldTryPumpDirectFirst6099(ts, if (labelTag.startsWith("PARTIAL")) "PARTIAL" else labelTag)) return null
+        }
         // V5.0.8144 — the confirmed venue (curve account / complete flag / pool) and the endpoint's memory of this mint.
         var venue8144 = com.lifecyclebot.engine.sell.SellRouteEndpoint8144.Venue8144.UNKNOWN
         var localSellSent9127 = false   // V5.0.9127 — a local sell was sent: its chain outcome reaches PumpLocalProof9117
@@ -32659,7 +32767,16 @@ class Executor(
      * route (PumpRoute9118). Null when the local build is off or neither applies (a Mayhem curve near its end, a quote that
      * is not a pump coin): PumpPortal's build or the quoted route takes it.
      */
-    private fun localPumpBuild9117(ts: TokenState, wallet: SolanaWallet, buySol: Double, slipPct: Int, priorityFeeSol: Double): LocalPump9118? {
+    private fun localPumpBuild9117(ts: TokenState, wallet: SolanaWallet, buySol: Double, slipPct: Int, priorityFeeSol: Double): LocalPump9118? =
+        // V5.0.9206 — a build that threw was swallowed by its caller uncounted (localPump9117 showed nothing): it is counted
+        try { localPumpBuildInner9206(ts, wallet, buySol, slipPct, priorityFeeSol) }
+        catch (t: Throwable) {
+            com.lifecyclebot.network.PumpLocalProof9117.inc9117("buyThrew")
+            try { PipelineHealthCollector.labelInc("LOCAL_PUMP_BUY_THREW_9206_${t.javaClass.simpleName.take(24)}") } catch (_: Throwable) {}
+            null
+        }
+
+    private fun localPumpBuildInner9206(ts: TokenState, wallet: SolanaWallet, buySol: Double, slipPct: Int, priorityFeeSol: Double): LocalPump9118? {
         val proof = com.lifecyclebot.network.PumpLocalProof9117
         if (!proof.enabled9117()) return null
         val tx = com.lifecyclebot.network.PumpLocalTx9117
@@ -32668,7 +32785,7 @@ class Executor(
         val curveKey = route.curveOf9118(ts.mint)
         val read = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))
             .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
-        val vals = read.optJSONObject("result")?.optJSONArray("value") ?: return null
+        val vals = read.optJSONObject("result")?.optJSONArray("value") ?: run { proof.inc9117("buyNoRead"); return null }   // V5.0.9206 — counted (was a silent end)
         val curveData = vals.optJSONObject(0)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
         val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
         if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
@@ -32744,26 +32861,42 @@ class Executor(
      * `multi_hop_swap` route back to SOL (curve, pool, or through the pump coin it is paired with). Null = PumpPortal builds it.
      */
     private fun localPumpSell9118(ts: TokenState, wallet: SolanaWallet, raw: Long?, slipPct: Int, priorityFeeSol: Double): com.lifecyclebot.network.PumpFunDirectApi.BuiltTx? {
+        // V5.0.9206 — a coin held off the local route (its local sell just missed, or it has none) is not built locally again here
+        if (!com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) return null
+        return localSellBuild9206(ts, wallet, raw, slipPct, priorityFeeSol, null)?.built
+    }
+
+    /**
+     * V5.0.9206 — the 9118 local sell build, saying what it built: [LocalSell9206.amm] (which program's error codes are a
+     * slippage miss), its floor, and [LocalSell9206.noRoute] when the chain shows no live curve and no canonical pool.
+     * With [maxImpactPct] a sell whose own depth takes more than that share is not built (built == null).
+     */
+    private fun localSellBuild9206(ts: TokenState, wallet: SolanaWallet, raw: Long?, slipPct: Int, priorityFeeSol: Double, maxImpactPct: Double?): LocalSell9206? {
         val proof = com.lifecyclebot.network.PumpLocalProof9117
         if (!proof.enabled9117() || raw == null || raw <= 0L) return null
         val route = com.lifecyclebot.network.PumpRoute9118
-        val (coinProgram, buyHops) = route.resolve9118(wallet, ts.mint) ?: run { proof.inc9117("refused"); return null }
+        val (coinProgram, buyHops) = route.resolve9118(wallet, ts.mint) ?: run {
+            proof.inc9117("refused"); return LocalSell9206(null, true, 0L, route.lastResolveNoRoute9206()) }
         val first = buyHops.last()
+        val hops = buyHops.reversed()
+        if (maxImpactPct != null && route.sellImpactPct9206(hops, raw) > maxImpactPct) {
+            proof.inc9117("sellImpactHeld"); try { PipelineHealthCollector.labelInc("LOCAL_SELL_IMPACT_HELD_9206") } catch (_: Throwable) {}
+            return LocalSell9206(null, true, 0L, false)
+        }
         if (buyHops.size == 1 && first is com.lifecyclebot.network.PumpRoute9118.Hop9118.Curve && first.curve.mayhem && first.quote == com.lifecyclebot.network.PumpLocalTx9117.WSOL_9117) {
             val minSol = route.minOut9118(buyHops, raw, sell = true, slipPct = slipPct)
-            if (minSol <= 0L) return null
+            if (minSol <= 0L) return LocalSell9206(null, false, 0L, false)
             proof.inc9117("built")
-            return com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.sellV3Tx9118(wallet.publicKeyB58, ts.mint, coinProgram, raw, minSol,
-                localMicro9118(ts.mint, priorityFeeSol, 0.0, 140_000)), slipPct)
+            return LocalSell9206(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.sellV3Tx9118(wallet.publicKeyB58, ts.mint, coinProgram, raw, minSol,
+                localMicro9118(ts.mint, priorityFeeSol, 0.0, 140_000)), slipPct), false, minSol, false)
         }
-        route.refusal9118(buyHops)?.let { r -> proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(r) } catch (_: Throwable) {}; return null }
-        val hops = buyHops.reversed()
+        route.refusal9118(buyHops)?.let { r -> proof.inc9117("refused"); try { PipelineHealthCollector.labelInc(r) } catch (_: Throwable) {}; return LocalSell9206(null, true, 0L, false) }
         val minSol = route.minOut9118(hops, raw, sell = true, slipPct = slipPct)
-        if (minSol <= 0L) { proof.inc9117("refused"); return null }
+        if (minSol <= 0L) { proof.inc9117("refused"); return LocalSell9206(null, true, 0L, false) }
         proof.inc9117("built")
         try { PipelineHealthCollector.labelInc("LOCAL_PUMP_ROUTE_SELL_BUILT_9118_${hops.size}HOP") } catch (_: Throwable) {}
-        return com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.multiHopTx9118(wallet.publicKeyB58, hops, true, ts.mint, coinProgram, raw, minSol,
-            localMicro9118(ts.mint, priorityFeeSol, 0.0, 80_000 + 60_000 * hops.size)), slipPct)
+        return LocalSell9206(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(route.multiHopTx9118(wallet.publicKeyB58, hops, true, ts.mint, coinProgram, raw, minSol,
+            localMicro9118(ts.mint, priorityFeeSol, 0.0, 80_000 + 60_000 * hops.size)), slipPct), true, minSol, false)
     }
 
     private fun tryPumpPortalBuy(
@@ -32867,11 +33000,6 @@ class Executor(
                 "🚀 PUMP-FIRST BUY [$pumpVenue] ${"%.4f".format(buySol)}◎ @ ${slipPct}% | priorityFee=${priorityFeeSol}◎ | tip=${jitoTipLamports}lam",
                 solAmount = buySol, traderTag = traderTag,
             )
-            if (PumpLanding8288.skipPumpPortalBuy8288(ts.mint)) return null  // V5.0.8288 — PumpPortal's recent buys are not landing: Jupiter / Raydium (Sender first)
-            if (ExecutionEndpointHealth.isDisabled("PUMP_DIRECT_BUILD", ts.mint) || com.lifecyclebot.engine.sell.MemeVenueRouter.isPumpRouteInvalid(ts.mint)) {
-                try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_RERESOLVE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=endpoint_or_mint_route_disabled") } catch (_: Throwable) {}
-                return null
-            }
             PumpLanding8288.prefetchBlockhash8337(wallet)  // V5.0.8337 — our fresh blockhash is read in parallel with the PumpPortal build (2 s cache; freshen8288 below uses it)
             val pumpBuildStarted8522 = System.currentTimeMillis()
             // V5.0.9117 — the curve buy is built here from the curve account (PumpLocalTx9117: no PumpPortal call, no
@@ -32879,6 +33007,17 @@ class Executor(
             val localRoute9118 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
             val local9117 = localRoute9118?.built
             if (localPool9118 && localRoute9118?.pool != true) return null   // a pool coin is only bought here on its local pool route
+            // V5.0.9206 — PumpPortal's landing record (8288 / 8412: its lifetime rows) and its endpoint health judge PumpPortal's
+            //    OWN build. They stood in front of the local build too: 1 Dec 02:30, 21 of 29 pump-route buys were routed away
+            //    on PumpPortal's record before the local build was asked (localPump9117 built=1 that session).
+            if (local9117 == null) {
+                if (PumpLanding8288.skipPumpPortalBuy8288(ts.mint)) return null  // V5.0.8288 — PumpPortal's recent buys are not landing: Jupiter / Raydium (Sender first)
+                if (ExecutionEndpointHealth.isDisabled("PUMP_DIRECT_BUILD", ts.mint) || com.lifecyclebot.engine.sell.MemeVenueRouter.isPumpRouteInvalid(ts.mint)) {
+                    try { ForensicLogger.lifecycle("PUMP_DIRECT_SKIPPED_RERESOLVE", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=endpoint_or_mint_route_disabled") } catch (_: Throwable) {}
+                    return null
+                }
+                com.lifecyclebot.network.PumpLocalProof9117.inc9117("buyRemoteBuild")   // no local build for this coin: PumpPortal's build follows
+            }
             val built = local9117 ?: com.lifecyclebot.network.PumpFunDirectApi.buildBuyTx(
                 publicKeyB58    = wallet.publicKeyB58,
                 mint            = ts.mint,
@@ -32905,8 +33044,11 @@ class Executor(
                     return null
                 }
                 if (com.lifecyclebot.network.PumpLocalProof9117.mustSimulate9117()) {
-                    val simErr9117 = try { jupiter.simulateSwap(pumpTx8288, wallet.rpcUrl) } catch (e: Throwable) { "simulate threw ${e.javaClass.simpleName}" }
-                    com.lifecyclebot.network.PumpLocalProof9117.noteSim9117(simErr9117)
+                    val simErr9117 = try { jupiter.simulateSwap(pumpTx8288, wallet.rpcUrl) } catch (e: Throwable) { "RPC error: simulate threw ${e.javaClass.simpleName}" }
+                    // V5.0.9206 — a simulator that did not answer (an RPC error on every rung) proves nothing about the build: the
+                    //    buy is not sent unproven, and the miss no longer counts toward switching the local build off
+                    if (simErr9117 == null || CostTrim8151.simDefiniteReject8151(simErr9117)) com.lifecyclebot.network.PumpLocalProof9117.noteSim9117(simErr9117)
+                    else com.lifecyclebot.network.PumpLocalProof9117.inc9117("buySimUnavailable")
                     if (simErr9117 != null) {
                         com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback")
                         LiveTradeLogStore.log(tradeKey, ts.mint, ts.symbol, "BUY", LiveTradeLogStore.Phase.BUY_FAILED,
@@ -32980,7 +33122,10 @@ class Executor(
                 if (localRoute9118?.pool == true) BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, pumpBuildStarted8522,
                     listOf(localRoute9118.routeKey), "PUMPSWAP_LOCAL_9118")   // V5.0.9118 — the pool the route buys on proves its own LP
                 else BuyRouteSafety8522.pumpCurve(ts.mint, curve8522, pumpBuildStarted8522), "PUMP_CURVE_FINAL_SIGN")
-            com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL"))
+            // V5.0.9206 — a locally built buy is recorded under its own route: its landings and misses are its own record, not PumpPortal's
+            com.lifecyclebot.network.SignedTxLedger8085.intend(if (localSent9127) com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(),
+                    intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
+                else com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = "PUMPPORTAL"))
             val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
                 wallet.signSendAndConfirm(
                     pumpEnv7311?.txBase64 ?: pumpTx8288,

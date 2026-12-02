@@ -344,6 +344,7 @@ object ExecTrace9087 {
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
             try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" } + " " +
+            try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() } catch (_: Throwable) { "localRoute9206{-}" } + " " +   // V5.0.9206
             try { com.lifecyclebot.network.LocalProof9119.DBC_9119.statusLine() } catch (_: Throwable) { "localDbc9119{-}" } + " " +
             try { com.lifecyclebot.engine.CashbackClaim9120.statusLine9120() } catch (_: Throwable) { "cashback9120{-}" } + " " +
             try { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.statusLine9128() } catch (_: Throwable) { "zeroProceedsSales9128{-}" } + " " +

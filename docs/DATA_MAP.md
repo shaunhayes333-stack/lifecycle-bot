@@ -6227,3 +6227,48 @@ EntryStrategySnapshot6450.snapshots 10.6 (positions=2,805: every entry ever, res
 - Kept as they were (they refuse, so an optimistic label never wrongly acquits a loser): PocketLedger8610, ManagedBands8719,
   RepeatReady9176, the edge model's refusal records, CELL_PROVEN_LOSING_8136.
 5.0.9205: 9204's unit tests — Aate8737 pinned the edge model's old pick-authority line; the pin now names the seen-label record (sv). No production change.
+
+## 312. The local pump route is its own route and it goes first (9206)
+
+Measured, every live report 22 Nov - 3 Dec (`localPump9117{...}`): the local pump build sent 3 trades in total. The same
+sessions logged `PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099` 6-237 times each (29 Nov 113, 30 Nov 120, 1 Dec 02:30 115, 2 Dec 12:06
+237) and every listed live leg was `route=JUPITER` / `JUPITER_ULTRA` (2 Dec 12:06: Warren BUY_QUOTE_TRY -> BUY_BROADCAST
+20.6 s; OSHI sell SELL_QUOTE_TRY -> SELL_QUOTE_OK 3.9 s; BOPZOP, CHEESEBALL sells call->send 3.9-148.9 s).
+
+Why the local build was not reached (code, not opinion):
+- SELL. 9118 put the local sell INSIDE `tryPumpPortalSell`. The four first-route decisions (`shouldTryPumpDirectFirst6099`
+  for slices / sweep, `exitPumpFirst8189` for the full exit) send a sell there only when Jupiter does NOT admit the mint
+  (8390: PumpPortal's 0.5 % fee, which a local build never pays). Jupiter admits almost every mint, so the sell went to the
+  Jupiter quote ladder (6 s budget) and swap build first.
+- BUY. `tryPumpPortalBuy` returned at `PumpLanding8288.skipPumpPortalBuy8288` BEFORE the local build was asked: PumpPortal's
+  own lifetime landing record (8412) routed away 21 of 29 pump-route buys on 1 Dec 02:30 (`PUMP_BUY_ROUTED_AWAY_LOW_LAND_RATE_8288`).
+- A build that threw, or whose account read came back empty, ended uncounted.
+- A slippage miss on chain (pump 6002 / 6003 / 6042, pool 6004) counted as a broken build; three in a row switched it off.
+- The local build was noted to the cost model as PumpPortal's route and priced 0.5 % a side.
+
+What changed:
+- Route name `PUMP_LOCAL` (`PumpLocalProof9117.ROUTE_9206`) in the signed-transaction ledger, the landing families
+  (`EmergencySellRoute8308.family8308`), the fee table (no route fee) and the planned buy route (`Costs8369`).
+- BUY: the local build is asked first; PumpPortal's landing record and endpoint health gate only PumpPortal's own build.
+- SELL, full exit: `startSellRace8083` (the last helper before the quote ladder) calls `localSellFirst9206`. A pump coin's
+  exit is built from one account read (two for a pool), given our blockhash, wrapped for Helius Sender and sent. When it is
+  out, the quote ladder is skipped (`skipQuoteLadder8009`), no race starts, and the route step adopts the signature
+  (`localSigOrSkipNote9206`); `TradeVerifier.verifySell` reads the transaction for what was received, as for every route.
+- SELL, slices and sweep: `shouldTryPumpDirectFirst6099` answers "direct first" for an eligible pump coin and
+  `tryPumpPortalSell` sends the local sell before PumpPortal's build; a miss hands the sell back to the old rule.
+- A miss holds the coin off the local route for 60 s (10 min when the chain shows no live curve and no canonical pool),
+  so the quoted routes sell exactly as before.
+- Sells are proven by their own three clean simulations (`mustSimulateSell9206`); a simulator that does not answer sends
+  nothing and proves nothing; a slippage miss is counted as `slipMiss`, not as a build failure.
+- A non-emergency sell whose own depth takes more than 25 % (`sellImpactPct9206`) is left to the quoted route's impact rule.
+- `PumpRoute9118.hopFor`: one `getMultipleAccounts` answers a curve coin (was two to three reads in a row).
+- Removed: the 4161 direct-route sell freeze in `liveSellInScope7314` and its `ExecutionHealthGuard` rule and counters
+  (the rule has answered "do not defer" since 7979).
+
+Report line: `localRoute9206{sellTried sellBuilt sellSimClean sellSimFailed sellSlipMiss sellSent sellChainOk sellChainFailed
+sellUnconfirmed sellSimUnavailable sellNoRoute sellMiss sellImpactHeld slipMiss buyNoRead buyThrew buySimUnavailable
+buyRemoteBuild sellProven heldOff}` beside `localPump9117{...}`; a leg's `route=PUMP_LOCAL` in `exec5s9115`.
+
+Not proven by this build: a local SELL has never been sent on chain (the three local sends were buys). The first three
+are simulated before signing; `sellSimFailed` / `sellChainFailed` with `lastSimError` in the next live report say whether
+the sell instruction's account list is right. Until `sellProven=true` the cost model keeps the quoted route's sell fee.

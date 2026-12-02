@@ -215,10 +215,75 @@ object PumpLocalProof9117 {
      */
     fun noteChain9127(error: String?) {
         if (error == null) { failedInRow.set(0); inc9117("chainOk") }
+        // V5.0.9206 — the price moving past the floor between the read and the slot is the market, not the build: three
+        //    launches running away in a row switched the local build off for the session
+        else if (marketMiss9206(error, amm = true)) inc9117("slipMiss")
         else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = "chain: " + error.take(110); inc9117("chainFailed") }
     }
     fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused", "fallback")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
         (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
-    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = "" }
+    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear() }
+
+    // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST ──
+    // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total while the same sessions logged 6-237
+    // PUMP_DIRECT_SKIPPED_BUY_ROUTE_6099 a session (2 Dec 12:06: 237 skips, every listed leg route=JUPITER, Warren's buy
+    // BUY_QUOTE_TRY -> BUY_BROADCAST 20.6 s). The local build lived INSIDE the PumpPortal functions, so every rule written
+    // for PumpPortal's own remote build stood in front of it: Jupiter-first for any mint Jupiter admits (8390, a fee the local
+    // build never pays), PumpPortal's lifetime landing record (8288 / 8412: 21 of 29 pump-route buys routed away on 1 Dec
+    // 02:30), its per-mint endpoint budget (8144) and its emergency avoid list (8308). The local route is now named for what
+    // it is, tried first, and judged on its own record.
+
+    /** The ledger / landing / cost name of a locally built pump trade: no PumpPortal call, no PumpPortal fee. */
+    const val ROUTE_9206 = "PUMP_LOCAL"
+    /** A coin whose local sell did not go out is offered to the local route again after this long (the other routes sell meanwhile). */
+    const val SELL_RETRY_MS_9206 = 60_000L
+    /** A coin with no curve and no canonical pool has no local route: asked again after this long. */
+    const val NO_ROUTE_MS_9206 = 600_000L
+    private val sellClean9206 = java.util.concurrent.atomic.AtomicInteger(0)
+    private val sellNotBefore9206 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** A sell is a different instruction from a buy: it is proven by its own clean simulations, not by the buy's. */
+    fun mustSimulateSell9206(): Boolean = sellClean9206.get() < PROVEN_AFTER_9117
+
+    /**
+     * Pure: is [error] the price moving past the floor rather than a wrong build? pump 6002 / 6003 / 6042 (0x1772 / 0x1773 /
+     * 0x179a) are the curve's slippage errors; 6004 (0x1774) is the pool program's ExceededSlippage but the curve program's
+     * MintDoesNotMatchBondingCurve, so it counts only for a pool / multi-hop instruction ([amm]).
+     */
+    fun marketMiss9206(error: String?, amm: Boolean): Boolean {
+        val e = error?.lowercase() ?: return false
+        return e.contains("slippage") || e.contains("0x1772") || e.contains("0x1773") || e.contains("0x179a") || (amm && e.contains("0x1774"))
+    }
+
+    /** A local sell's simulation: a market miss proves nothing about the build either way; any other failure counts as one. */
+    fun noteSellSim9206(error: String?, amm: Boolean) {
+        val e = error ?: run { sellClean9206.incrementAndGet(); failedInRow.set(0); inc9117("sellSimClean"); return }
+        if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
+        sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell sim: " + e.take(105); inc9117("sellSimFailed")
+    }
+
+    /** A SENT local sell's outcome on chain (null = confirmed). */
+    fun noteSellChain9206(error: String?, amm: Boolean) {
+        val e = error ?: run { failedInRow.set(0); inc9117("sellChainOk"); return }
+        if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
+        sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell chain: " + e.take(103); inc9117("sellChainFailed")
+    }
+
+    /** Is [mint]'s sell offered to the local route first now: the build is on, it is a pump coin, and it is not being held off. */
+    fun sellEligible9206(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        enabled9117() && PumpCurveKeys7269.isPumpMint8658(mint) && nowMs >= (sellNotBefore9206[mint.trim()] ?: 0L)
+
+    /** [mint]'s local sell did not go out ([noRoute]: it has no curve and no canonical pool). */
+    fun noteSellMiss9206(mint: String, noRoute: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (sellNotBefore9206.size > 2_000) sellNotBefore9206.entries.removeIf { it.value <= nowMs }
+        sellNotBefore9206.merge(mint.trim(), nowMs + (if (noRoute) NO_ROUTE_MS_9206 else SELL_RETRY_MS_9206)) { a, b -> maxOf(a, b) }
+        inc9117(if (noRoute) "sellNoRoute" else "sellMiss")
+    }
+
+    fun statusLine9206(): String = "localRoute9206{" + listOf("sellTried", "sellBuilt", "sellSimClean", "sellSimFailed", "sellSlipMiss", "sellSent",
+        "sellChainOk", "sellChainFailed", "sellUnconfirmed", "sellSimUnavailable", "sellNoRoute", "sellMiss", "sellImpactHeld", "slipMiss", "buyNoRead", "buyThrew",
+        "buySimUnavailable", "buyRemoteBuild")
+        .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " sellProven=${!mustSimulateSell9206()} heldOff=${sellNotBefore9206.size}" +
+        " rule=a pump coin's buy and sell are built here from the curve / pool accounts and sent first (route $ROUTE_9206, no quote, no remote build, no route fee); the quoted routes follow a local miss}"
 }

@@ -50,6 +50,7 @@ object EmergencySellRoute8308 {
         val r = route.trim().uppercase()
         return when {
             r.startsWith("JUPITER") -> "JUPITER"
+            r.startsWith(com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206) -> r   // V5.0.9206 — the local build is its own route, not PumpPortal's record
             r.startsWith("PUMP") -> "PUMPPORTAL"
             r.startsWith("RAYDIUM") -> "RAYDIUM"
             r.isBlank() -> "UNKNOWN"

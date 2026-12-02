@@ -11,7 +11,9 @@ class Aate7979RoutingMayhemStorageTest {
     private fun src(rel: String) = File("src/main/kotlin/com/lifecyclebot/engine/$rel").readText()
 
     @Test fun directRouteSellsNeverWaitOnJupiter() {
-        assertFalse(ExecutionHealthGuard.shouldDeferDirectRouteSell("MINT_A_000000000000000000000000000", "TAKE_PROFIT"))
+        // superseded by V5.0.9206 — the rule that always answered "do not defer" is removed with its dead call site; was an assertFalse on it
+        assertFalse(src("ExecutionHealthGuard.kt").contains("fun shouldDeferDirectRouteSell"))
+        assertFalse(src("Executor.kt").contains("clearDirectRouteDefer"))
     }
 
     @Test fun onlyMayhemSpecialistsLetMayhemCoinsThrough() {
