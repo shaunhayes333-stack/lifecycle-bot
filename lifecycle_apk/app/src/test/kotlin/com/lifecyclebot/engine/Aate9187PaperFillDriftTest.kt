@@ -26,7 +26,8 @@ class Aate9187PaperFillDriftTest {
 
     @Test fun wired() {
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue(ex.contains("val effectivePrice = price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0)"))
+        // superseded by V5.0.9189 — the drift prices a paper buy only without a quote; was "val effectivePrice = price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0)"
+        assertTrue(ex.contains("?: (price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0))"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt").readText().contains("try { line9187() } catch"))
     }
 }

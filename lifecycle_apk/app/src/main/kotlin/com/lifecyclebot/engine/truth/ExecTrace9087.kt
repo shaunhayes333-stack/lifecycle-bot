@@ -312,6 +312,7 @@ object ExecTrace9087 {
             try { com.lifecyclebot.engine.sell.ZeroProceedsSale9128.statusLine9128() } catch (_: Throwable) { "zeroProceedsSales9128{-}" } + " " +
             try { ZeroUnattributed9184.line9184() } catch (_: Throwable) { "zeroUnattributed9184[-]" } + " " +
             try { line9187() } catch (_: Throwable) { "paperFillDrift9187[-]" } + " " +
+            try { PaperQuote9189.line9189() } catch (_: Throwable) { "paperQuote9189[-]" } + " " +
             try { RefusalAnchor9131.statusLine9131() } catch (_: Throwable) { "refusalAnchor9131{-}" } + " " +
             try { com.lifecyclebot.engine.RungRefusal9134.statusLine9134() } catch (_: Throwable) { "rungRefusals9134{-}" }
     }

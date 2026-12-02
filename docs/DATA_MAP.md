@@ -6097,3 +6097,12 @@ pull (live today: Warren no sale, 巴菲特 -97.07 %, Bonk / The Bat flat with l
 - `Executor.poolGone9188`: in paper, a dead-feed eviction with no executable quote answering the refresh (QuoteFreshnessGuard
   6452, 60 s) is reason `data_quality_pool_gone_9188_...`; `paperSell` books it at `poolGonePrice9188` = entry x 1e-6
   (-100 % after the clamp). Still a data-quality exit (excluded from strategy WR / learning as the eviction was).
+
+## §303 — V5.0.9189: paper fills at its quote
+Owner, 2 Dec 15:07: "all buys and sells need to land at the prices they are quoted at ... live and paper". Live sends on a fresh
+Jupiter quote with its minimum-out from that quote (buys 200 bps + the 2 % decision band; normal sells 350-500 bps
+(SellSafetyPolicy); automatic emergency exits up to ProtectiveExitClass7807's cap). Paper priced from the mark plus models.
+- `PaperQuote9189.buy9189` / `sell9189`: a paper buy / sell asks Jupiter for its exact size when it executes and fills at that
+  quote; the 9187 drift / 8223 latency / 7287 impact model prices it only when no quote answers; 9188's pulled pool keeps its
+  -100 %. `paperQuote9189[quoted=n modelFallback=n]` in exec5s9115's line.
+- Open (live): the per-trade "landed vs quoted" column, and the emergency-exit slippage measured before any tightening.

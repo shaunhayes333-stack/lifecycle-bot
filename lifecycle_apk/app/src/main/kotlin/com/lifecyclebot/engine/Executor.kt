@@ -16879,7 +16879,9 @@ class Executor(
         val slippageMultiplier = 1.0 + (simulatedSlippagePct / 100.0)
         // V5.0.9187 — and the measured live fill drift: a live buy fills after its decision, at the price live actually got
         val liveDrift9187 = try { com.lifecyclebot.engine.truth.ExecTrace9087.paperDriftPct9187(layerTag.ifBlank { ts.source }) } catch (_: Throwable) { 0.0 }
-        val effectivePrice = price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0)
+        // V5.0.9189 — at the real Jupiter quote for this exact size when one answers; the model above only without one
+        val effectivePrice = com.lifecyclebot.engine.truth.PaperQuote9189.buy9189(ts.mint, actualSol, ts.tokenMap.decimals, solUsdForImpact7287)
+            ?: (price * slippageMultiplier * (1.0 + liveDrift9187 / 100.0))
         // V5.0.6911 §THE_FINGERPRINTS_WERE_POST_SLIPPAGE_AND_THE_GUARD_RAN_PRE_SLIPPAGE.
         //
         // OPERATOR EVIDENCE (5.0.6909 snapshot, last 30 paper buys):
@@ -26562,7 +26564,10 @@ class Executor(
             ts.mint, exitClipSol7287, ts.lastLiquidityUsd, solUsdForImpact7287,
         )
         val slippageMultiplier = 1.0 - (simulatedSlippagePct / 100.0)
-        var effectivePrice = executablePrice8223 * slippageMultiplier
+        // V5.0.9189 — at the real Jupiter quote for the position's remaining size when one answers (a pulled pool keeps 9188's price)
+        var effectivePrice = (if (reason.startsWith(POOL_GONE_9188)) null
+            else com.lifecyclebot.engine.truth.PaperQuote9189.sell9189(ts.mint, pos.qtyToken, ts.tokenMap.decimals, solUsdForImpact7287))
+            ?: (executablePrice8223 * slippageMultiplier)
 
         // V5.0.6734 — a stop reason describes the decision, not an executable price.
         // Retired PAPER_EXIT_PRICE_CLAMPED / PAPER_EXIT_BAND_NO_ENTRY: they could
