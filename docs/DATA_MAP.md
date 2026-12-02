@@ -6584,3 +6584,58 @@ seen within `LaunchReplay8744.LIVE_LAG_MS_8748` (15 s) of its birth. A trigger w
 
 Not changed: `LaunchReplay8744.trigger8748` grades the same cap / buys trigger on stored paths, which begin at a launch's
 first stored print; a path stored only from mid-life can still trigger there. Live now fires a subset of what is graded.
+
+## 319. The edge model does not veto an armed fire (9213)
+
+Owner, 3 Dec 05:02: "the edge model needs to be rewritten there may be others that also need to be redesigned ... we should
+not be ignoring pump like we do. I keep proving to you that there is a fortune to be made there everyday".
+
+The edge model on pump.fun coins (edge dataset exported 3 Dec 04:51; 15-minute labels under the lane's exits; first decision
+per coin per day; coins ended up / down, and reached +25 % / fell to -15 % or worse):
+
+| day | coins | forecast > 0 / <= 0 | lowest fifth | 2nd | 3rd | 4th | highest fifth | top 5 % |
+|---|---|---|---|---|---|---|---|---|
+| 1 Dec | 2,328 | 554 / 1,774 | 37 / 428 | 44 / 422 | 56 / 409 | 39 / 427 | 46 / 420 (28 / 133) | 13 / 103 (12 / 48) |
+| 2 Dec | 1,073 | 13 / 1,060 | 8 / 206 | 13 / 202 | 22 / 192 | 15 / 200 | 41 / 174 (11 / 36) | 8 / 45 (1 / 9) |
+| 3 Dec | 225 | 2 / 223 | 3 / 42 | 2 / 43 | 5 / 40 | 7 / 38 | 4 / 41 (1 / 1) | 1 / 10 (0 / 1) |
+
+Rank correlation of forecast and outcome inside pump.fun: +0.06 (29 Nov), -0.02, +0.10, +0.43 (2 Dec), +0.55 (3 Dec); the
+last two come from the bottom (2 Dec lowest fifth: 142 of 214 at -30 % or worse), not from the top. Between 1 Dec and
+2 Dec the forecast range on pump.fun moved from -40..+30 to -92..+9. Off pump.fun the forecast separates (forecast >= +5:
+54 / 23, 78 / 44, 38 / 6 up / down on 30 Nov - 2 Dec).
+
+What is wrong with the model as built (EdgeModel8537), for the rewrite:
+1. Its target is the net at 15 minutes under the lane's exits. On pump.fun that is a pile at "cost paid, nothing happened"
+   (2 Dec: 205 coins at -3 %, 83 at -4 %) plus dead curves at -89 / -99: it learns how far losers fall.
+2. One model per lane, every market kind pooled; admission reads the SIGN of the forecast, so a level shift refuses a
+   whole market (2 Dec).
+3. It decides where the lanes decide. The live journal 1 - 3 Dec (44 buys): 3 under a $10k cap, 31 at $30k or more;
+   decision to confirmed within 5 s on 2, over 15 s on 23, over 60 s on 7; filled more than 2 % above the decision price
+   on 21. `heardToDecision9075` 3 Dec 04:51: PRINT n=406 within 5 s 1 %, p50 429 s; CREATE n=196, p50 309 s; heard
+   76.6 coins a minute, decided 20.5.
+
+Live journal by Brisbane day (closed positions, wins, net SOL; pump.fun mints apart): 1 Dec 35 / 6 / -0.2032 (pump 26 / 2 /
+-0.1904); 2 Dec 6 / 2 / -0.0661 (pump 2 / 0); 3 Dec 3 / 1 / -0.0091 (pump 2 / 1 / +0.0025). The owner's four manual sells:
+3 wins, +0.0183 SOL. Stops by hold time: RAPID_CATASTROPHE_STOP at 1, 1 and 0 minutes; TICK_HARD_FLOOR at 17, 3, 3, 1;
+FALLBACK_SHITCOIN_STOP_LOSS at 4, 2, 2.
+
+Changed here: inside an armed fire's graded window `EDGE_MODEL_NEGATIVE_8537` and `EDGE_FORECAST_LOSS_LIVE_9140` are
+advisory (`LaneAuthority8577.FIRE_ADVISORY_9025`), at the admission and at the gate, as the other learned short-term
+refusals already are. 3 Dec 03:08: `launchFires9025{STOPPED:EDGE_MODEL_NEGATIVE_8537=93, ADMITTED_PAST:EXECUTION_ECONOMICS
+=39, STOPPED:STRUCTURAL_RISK=28, STOPPED:EDGE_FORECAST_LOSS_LIVE=16, ADMITTED=14}`. The fire's own record decides
+(`LaunchReplay8744` at the bot's delay; `LaunchAge9073` held-out picks n167 +56.8 %); a model pick is unchanged.
+
+First live session on 5.0.9212 (3 Dec 04:42 - 04:51, 554 s):
+- Mmmmm (D3yefJ...pump, SHITCOIN): bought 04:45:31 route PUMP_LOCAL, decision to confirmed 11.9 s (pump attempt started
+  at +4.6 s, built +7.6 s, broadcast +9.5 s), fill +3.38 % over the decision price; sold by the owner 04:48:55 route
+  PUMP_LOCAL, 3.6 s, +23.37 %, +0.0101 SOL. `localPump9117{built=2 simClean=1 sent=1 chainOk=1}`,
+  `localRoute9206{sellTried=1 sellBuilt=1 sellSimClean=1 sellSent=1 sellChainOk=1}`: the first local buy and the first
+  local sell on chain.
+- `tapeLagHist9208{<1s=5420 <2s=6894 <3s=813 <5s=544 <8s=744 <12s=993 <15s=371 <20s=1011 >=120s=3}`: 12,314 of 16,793
+  prints inside 2 s, 3,119 between 5 and 20 s.
+- `tapeFanout9209`: 59.8 s on the reader thread in 554 s; marks 17.8 s (n12,394, longest 805 ms), launchHour 9.2 s, tape
+  8.3 s, witness 7.0 s, parse 3.9 s; unrelated steps each have a longest call of 400 - 800 ms.
+- `GC count=600 blocking=215 blockingMs=270000 allocatedMB=79524`: blocking collections in progress for 49 % of the
+  session, 143 MB allocated a second. 5.0.9211's tape-read change did not lower the rate.
+- `fireTrace9209[retained=1 heardAt p50=1.0s slot{notAsked=1} neverJudged{CYCLE_EXIT:RETURNED_BEFORE_LANES=1}]`,
+  `lateFirstSight9212=9`.

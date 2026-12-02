@@ -481,7 +481,18 @@ object LaneAuthority8577 {
     // RugCheck / LP / holder proofs, the kill switch), and sizing and the wallet after it. Outside the window nothing
     // changes: the coin is judged on its own record like any other (8968).
     const val FIRE_TRACE_9025 = "launchFire9025"
-    private val FIRE_ADVISORY_9025 = listOf("NO_PLAN_WAIT_7739", "CANONICAL_V3_SCORE_FLOOR_7243")
+    // V5.0.9213 §THE_EDGE_MODEL_DOES_NOT_VETO_AN_ARMED_FIRE — owner, 3 Dec: "the edge model needs to be rewritten ... we should
+    //    not be ignoring pump like we do". The edge model's refusal was the largest stopper of armed fires inside their own
+    //    window (3 Dec 03:08: launchFires9025 STOPPED:EDGE_MODEL_NEGATIVE_8537=93, STOPPED:EDGE_FORECAST_LOSS_LIVE_9140=16,
+    //    ADMITTED=14). On pump.fun coins (edge dataset, first 15-min decision per coin per day) it forecast negative for
+    //    1,060 of 1,073 on 2 Dec and 223 of 225 on 3 Dec, and its highest-ranked fifth ended up / down 46 / 420 (1 Dec),
+    //    41 / 174 (2 Dec), 4 / 41 (3 Dec): what it ranks is how far the losers fall, not which coins pay (docs/DATA_MAP.md
+    //    section 319). It is a learned short-term record like the others on the advisory list, and an armed fire carries its
+    //    own graded record (the replay at the bot's delay; the launch-age head's held-out picks). Inside the fire's window
+    //    the model's two refusals are advisory. The model's own pick is unchanged ([pickAdvisory9022]); safety, structure,
+    //    the high, critical data, the door's proofs, the kill switch and sizing bind as before.
+    private val FIRE_ADVISORY_9025 = listOf("NO_PLAN_WAIT_7739", "CANONICAL_V3_SCORE_FLOOR_7243",
+        "EDGE_MODEL_NEGATIVE_8537", "EDGE_FORECAST_LOSS_LIVE_9140")
 
     /** Pure: is [reason] a learned short-term refusal an armed fire inside its window is not stopped by? */
     fun fireAdvisory9025(reason: String?): Boolean {
