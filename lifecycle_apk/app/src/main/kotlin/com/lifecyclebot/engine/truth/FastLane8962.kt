@@ -23,8 +23,11 @@ object FastLane8962 {
     const val CHAIN_ANSWER_SLOTS_8962 = 2
     private const val MAX_ORIGINS_8962 = 48
 
+    /** V5.0.9209 — slots only an armed fire may take (FastLaneRetry9054): its window is 30-40 s and half of them found no slot. */
+    const val ARMED_SLOTS_9209 = 3
+    private const val ARMED_ORIGIN_9209 = "LAUNCH_RULE_8949"
     private val chainAnswerSlots = Semaphore(CHAIN_ANSWER_SLOTS_8962)
-    private val retry9054 = FastLaneRetry9054(chainAnswerSlots)
+    private val retry9054 = FastLaneRetry9054(chainAnswerSlots, Semaphore(ARMED_SLOTS_9209))
     private val ran = ConcurrentHashMap<String, AtomicLong>()
     private val refused = ConcurrentHashMap<String, AtomicLong>()
     private val yielded = AtomicLong(0L)
@@ -59,13 +62,26 @@ object FastLane8962 {
         book.computeIfAbsent(key8962(origin, book.keys)) { AtomicLong(0L) }.incrementAndGet()
     }
 
+    /** V5.0.9209 — BotService.fastLaneEvaluate7277: an armed launch-rule fire [key] got its slot, or found none (LaunchSniper8748's fire trace). */
+    fun noteFire9209(origin: String, key: String, gotSlot: Boolean) {
+        if (origin != ARMED_ORIGIN_9209) return
+        try { LaunchSniper8748.noteDispatch9209(key, if (gotSlot) LaunchSniper8748.STAGE_SLOT_9209 else LaunchSniper8748.STAGE_NO_SLOT_9209) } catch (_: Throwable) {}
+    }
+
+    /** V5.0.9209 — and its first full pass returned. */
+    fun notePassEnd9209(origin: String, key: String) {
+        if (origin != ARMED_ORIGIN_9209) return
+        try { LaunchSniper8748.noteDispatch9209(key, LaunchSniper8748.STAGE_PASS_END_9209) } catch (_: Throwable) {}
+    }
+
     internal fun chainAnswerSlotsFree8962(): Int = chainAnswerSlots.availablePermits()
 
     fun statusLine8962(): String {
         fun show(m: Map<String, AtomicLong>) = m.entries.sortedByDescending { it.value.get() }.take(12)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         return "fastLane8962[ran{${show(ran)}} noSlot{${show(refused)}} chainAnswerYielded=${yielded.get()} ${retry9054.line()} " +
-            "rule=six event slots; chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping]"
+            "rule=six event slots; chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping; " +
+            "$ARMED_SLOTS_9209 more slots are an armed fire's alone (9209)]"
     }
 
     internal fun resetForTest8962() {

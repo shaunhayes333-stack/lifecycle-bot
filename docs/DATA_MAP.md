@@ -6368,3 +6368,103 @@ next frame is read. A reader that is busy all the time reads late, and the laten
 <500ms >=500ms} maxMs}` (frame arrival on the reader thread -> end of its fan-out) and `tapeLagHist9208{...}` (every
 bucket of the print lag). The next change is decided by these two lines: a reader near 100 % busy means the fan-out must
 leave the reader thread (the sniper's trigger first); a reader mostly idle means the lag is the provider's or the network's.
+
+## 315. An armed fire has its own slots; where a fire's seconds and a print's steps go (9209)
+
+Owner, 3 Dec: "the bot sees the tokens sees the buys sees the sells sees the potential gains but isnt capitalising. we
+have to do a deep repair upgrade ... to get the full memestack working as per designed intent".
+
+What the 128 armed fires of 2 Dec 12:06 (5.0.9181) met, from that report's own lines:
+
+- `fireClock9025` fires=128 admittedInWindow=3 gateAllowInWindow=0 landed=0; retainedFirstVerdict p50=33s against a window
+  of 30-40 s; ended{NEVER_JUDGED=34, GATE:SAFETY_REFUSED_8136=31, GATE:EDGE_MODEL_NEGATIVE_8537=17,
+  GATE:STRUCTURAL_RISK_8136=14, GATE:DATA_INCOMPLETE_DEFER_8136=5, GATE:CELL_PROVEN_LOSING_8136=5,
+  ADM:REFUSE:EDGE_MODEL_NEGATIVE_8537=5, GATE:NO_PLAN_WAIT_7739=3, ADM:REFUSE:SAFETY_REFUSED_8136=3,
+  GATE:EXECUTION_ECONOMICS_8136=3}.
+- `fastLane8962` ran{LAUNCH_RULE_8949=46} noSlot{LAUNCH_RULE_8949=51}: of 97 fires that asked the fast lane, 51 found no
+  slot. The six shared slots (`BotService.fastLaneSemaphore7277`) ran CHAIN_ANSWER_8957 624 times, PUMP_PORTAL_WS 249,
+  HEARD_NUDGE_9079 143; `retry9054{queued=2648 recovered=654 expired=2023 full=62}`.
+- Inside a fire's window the learned short-term refusals are advisory (`LaneAuthority8577.fireDecision9025`); after it they
+  bind. A first verdict at 33 s is after the window for a 30 s rule: the edge-model, cell and structure refusals above are
+  the late path.
+- Last eight fires, coin by coin: CDu4hn fired at age 73 s, first verdict +83 s; 43kQP6 age 47 s, +99 s; DzFAZY age 215 s,
+  +33 s; Bku2Pk age 28 s, +38 s (all SAFETY_REFUSED or STAGE_UNREAD); 36UzTV age 0 s cap $11,270, +33 s
+  EDGE_MODEL_NEGATIVE (the run tape graded it +55 %); AaS4mf, 4tLeeP, CPTHgC (ages 17 / 4 / 4 s) never judged.
+
+Changed:
+
+1. `FastLaneRetry9054(chainSlots, armedSlots)`: `FastLane8962.ARMED_SLOTS_9209 = 3` slots only an armed fire
+   (LAUNCH_RULE_8949, LAUNCH_AGE_9073, BASE_BREAKOUT_8995) may take, tried before the six shared ones, which remain its
+   second chance. No other origin can take them. `armedReserve9209{inUse taken}` on the fast lane's line.
+2. `fireTrace9209[heardAt slot{got none notAsked} slotAt passEndAt neverJudged{NO_SLOT, NOT_DISPATCHED,
+   PASS_RAN_NO_CANDIDATE, PASS_NOT_FINISHED, CYCLE_EXIT:<gate>} refusedWhy{<reason>><cause>}]`: seconds from the trigger
+   print's chain time to its receipt, to the fast lane's slot and to the first pass's return; why an unjudged fire has no
+   verdict (the gate from `OwnershipChain8364.onCycleExit8869`); the cause inside the first refusal's trace (`safety=`,
+   `structure=`). Recorded only.
+3. `tapeFanout9209{...}` (`FanoutClock9209`): time in each step of a print's path, largest first (total / calls / longest
+   / calls >= 100 ms): parse, beforeWitness, witness, launchHour, runnerModel, launchAge, manualRead, ownBars, launchFacts,
+   sniper, baseBreakout, paperAndSmartMoney, careFilter, tape, marks. Measured only.
+
+Why the print lag is a queue and not a clock, measured:
+
+- Stored `RUNNER_CROSS_9050` rows (launch-hour exports; receipt minus chain time; rows exist only for prints under 15 s):
+
+| Brisbane day | rows | smallest | p10 | p25 | p50 | p75 | p90 |
+|---|---|---|---|---|---|---|---|
+| 28 Nov | 893 | 0.5 s | 1.1 | 1.5 | 3.6 | 8.0 | 12.5 |
+| 29 Nov | 864 | 0.3 s | 1.0 | 1.5 | 3.9 | 7.6 | 12.1 |
+| 30 Nov | 1,116 | 0.1 s | 0.7 | 1.2 | 3.3 | 6.9 | 11.0 |
+| 1 Dec | 1,388 | 0.0 s | 0.6 | 1.1 | 3.6 | 7.6 | 11.9 |
+| 2 Dec | 871 | 0.0 s | 0.8 | 1.4 | 4.1 | 7.8 | 12.4 |
+
+  A print can arrive inside a second, so the phone's clock and the chain's agree.
+
+- `sniper8748 tapeLag{p50 p75 p90}` session by session (each figure is the upper edge of its bucket: 2 = 1-2 s, 5 = 3-5 s,
+  8 = 5-8 s, 12 = 8-12 s; all prints):
+
+| report | build | p50 / p75 / p90 (s) | late of all prints | enhanced frame |
+|---|---|---|---|---|
+| 26 Nov 00:20 | 9020 | 2 / 5 / 20 | 619 of 5,927 | 3,682 B |
+| 26 Nov 03:49 | 9023 | 2 / 5 / 240 | 1,818 of 11,923 | 3,256 B |
+| 26 Nov 14:24 | 9026 | 8 / 12 / 30 | 1,207 of 7,523 | 3,515 B |
+| 26 Nov 21:03 | 9030 | 2 / 5 / 15 | 977 of 10,260 | 3,813 B |
+| 26 Nov 23:38 | 9031 | 8 / 15 / 30 | 10,350 of 43,940 | 4,301 B |
+| 27 Nov 02:51 | 9039 | 2 / 2 / 5 | 403 of 6,844 | 3,265 B |
+| 29 Nov 12:18 | 9068 | 2 / 2 / 12 | 3,892 of 55,125 | 3,685 B |
+| 29 Nov 15:03 | 9073 | 8 / 15 / 30 | 1,670 of 7,279 | 3,683 B |
+| 30 Nov 12:52 | 9110 | 12 / 20 / 60 | 14,747 of 49,532 | 9,114 B |
+| 30 Nov 17:08 | 9113 | 5 / 120 / 240 | 6,946 of 19,752 | 8,182 B |
+| 30 Nov 21:49 | 9126 | 8 / 20 / 30 | 304 of 1,047 | 7,535 B |
+| 1 Dec 00:51 | 9127 | 20 / 240 / 240 | 14,613 of 27,993 | 7,541 B |
+| 1 Dec 01:45 | 9128 | 15 / 120 / 240 | 10,176 of 22,186 | 8,071 B |
+| 1 Dec 02:30 | 9128 | 12 / 60 / 240 | 21,579 of 53,512 | 8,221 B |
+| 1 Dec 20:57 | 9157 | 12 / 20 / 60 | 10,818 of 36,362 | 8,352 B |
+| 1 Dec 22:24 | 9158 | 8 / 20 / 60 | 5,088 of 15,576 | 7,889 B |
+| 2 Dec 02:50 | 9162 | 2 / 8 / 30 | 3,402 of 20,730 | 8,027 B |
+| 2 Dec 11:26 | 9181 | 12 / 30 / 120 | 13,263 of 32,045 | 8,718 B |
+| 2 Dec 12:06 | 9181 | 12 / 20 / 60 | 28,108 of 69,672 | 8,302 B |
+| 2 Dec 17:57 | 9194 | 20 / 60 / 120 | 174 of 330 | 11,165 B |
+| 2 Dec 18:42 | 9194 | 3 / 15 / 30 | 5,949 of 28,393 | 8,639 B |
+| 3 Dec 00:19 | 9202 | 8 / 12 / 30 | 233 of 1,140 | 9,655 B |
+
+  A median in the 1-2 s bucket: 5 of the 7 sessions on 5.0.9068 and earlier, 1 of the 15 on 5.0.9073 and later (2 Dec
+  02:50). The 29 Nov 12:18
+  session took 51,233 live prints with heap at 508 of 512 MB and a 2 s median, so neither volume nor a full heap is by
+  itself the cause. From 5.0.9110 the enhanced frame is 7.5-9.7 KB (failed transactions are no longer sent).
+  `LaunchAge9073.onPrint9073` is the one step added to every print's path in 5.0.9069-9073; read in code it makes no
+  blocking call, and it is not shown to be the cause.
+- CPU samples (Brisbane 26 Nov 23:39, 5.0.9031, in a session with an 8 s median; 29 Nov 12:18, 5.0.9068, a 2 s median): the
+  Helius reader thread was in `socketRead0` for 25.7 of 30.0 s and 27.9 of 32.7 s. In the first, its 20 sampled
+  `onMessage` calls took 3.94 s of wall time and 0.20 s of CPU. A reader waiting on its socket is not behind on its own
+  work, so on that evidence the queue forms before the reader; a sampling profiler stops threads to sample them, and there
+  is no CPU sample from 5.0.9073 or later.
+- `HeliusSwapCandles7819.tapeBackfill8307` sends each backfilled history print through the same route with its own old chain
+  time and the present as its receipt (4,266 of the 69,672 prints on 2 Dec 12:06). They are counted as late prints and sit
+  in the lag histogram's tail, from which `requiredDelayMs8749` takes its p75.
+- Heap, 2 Dec 12:27 (5.0.9181): 511 of 512 MB, 10,571,209 objects; byte[] 154.9 MB in 2,080,294 arrays and 2,077,129
+  String objects (31.7 MB), double[] 48.9 MB; the largest single static holder is 10.6 MB (2.2 %). No one owner: it is the
+  sum of several hundred books.
+
+Not known until a report from this build: which step holds the reader (`tapeFanout9209`, with `tapeReader9208`), or that
+none does and the queue is before the phone; how many of the unjudged fires were slot starvation
+(`fireTrace9209 neverJudged`); what the safety refusals of launch fires are (`refusedWhy`).

@@ -490,6 +490,7 @@ object HeliusEnhancedWS {
             try {
                 // V5.0.8305 — oversize / out-of-heap frames are dropped (NetParseGuard8305), never fatal on the reader thread.
                 val msg = NetParseGuard8305.parseObject8305("SMART_MONEY_STREAM", text, NetParseGuard8305.FRAME_CAP_TX_8305) ?: return
+                val parsed9209 = System.nanoTime()   // V5.0.9209 — the parse is one timed step of a program frame
                 // Subscription confirmation
                 if (msg.has("result") && msg.opt("result") is Number) {
                     // V5.0.8307 — the tape subscription's ack is told apart by its request id.
@@ -552,6 +553,7 @@ object HeliusEnhancedWS {
                     return
                 }
                 if (curveSubId8354 >= 0L && params.optLong("subscription", -2L) == curveSubId8354) {
+                    com.lifecyclebot.engine.truth.FanoutClock9209.add(com.lifecyclebot.engine.truth.FanoutClock9209.PARSE, parsed9209 - t9208)
                     HeliusCurveTape8354.onEnhancedTx8354(result)   // V5.0.8354 — the program tape: filtered, then the curve tape
                     HeliusCurveTape8354.noteFrameWork9208(System.nanoTime() - t9208)   // V5.0.9208 — parse + the whole fan-out, on this thread
                     return

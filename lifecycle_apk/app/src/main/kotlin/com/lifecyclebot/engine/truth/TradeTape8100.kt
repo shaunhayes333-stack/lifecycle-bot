@@ -124,6 +124,7 @@ object TradeTape8100 {
                            eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = ""): PrintWitness8750.Verdict {
         // A future event is not a recent trade and must never seed the witness or launch path.
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
+        var lap9209 = System.nanoTime()   // V5.0.9209 — each step of this route is timed (FanoutClock9209); measured only
         val key8841 = launchKey8841(mint, sig, isBuy)
         var fresh8841 = key8841 == null
         var v = PrintWitness8750.Verdict.UNWITNESSED
@@ -144,6 +145,7 @@ object TradeTape8100 {
                 }
             }
         }
+        lap9209 = FanoutClock9209.lap(FanoutClock9209.WITNESS, lap9209)
         if ((v == PrintWitness8750.Verdict.RESERVES || v == PrintWitness8750.Verdict.WITNESSED) && eventMs in 1L..recvMs) {
           if (fresh8841) {
             launchPublishedCount8841.incrementAndGet()
@@ -155,21 +157,30 @@ object TradeTape8100 {
                 com.lifecyclebot.engine.market.BuyerFlow8666.noteBeforeWake9058(mint, wallet, sol, isBuy,
                     eventMs, sig, recvMs, available9058)
             LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet)
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_HOUR, lap9209)
             // V5.0.8861 — the runner model reads the print exactly as the tape stores it (the stored price, a signed print only)
             if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->
                 RunnerModel8861.onPrint8861(mint, eventMs, recvMs, stored, sol, isBuy, wallet)
+                lap9209 = FanoutClock9209.lap(FanoutClock9209.RUNNER_MODEL, lap9209)
                 LaunchAge9073.onPrint9073(mint, eventMs, recvMs, stored, sol, isBuy, wallet)   // V5.0.9073 — the same print, scored at fixed ages
             }
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_AGE, lap9209)
             ManualRead8806.onPrint8806(mint, eventMs, priceSol, isBuy, recvMs)   // V5.0.8806 — the owner's read, every witnessed print
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.MANUAL_READ, lap9209)
             com.lifecyclebot.engine.chart.OwnBars8816.onPrint8816(mint, eventMs, priceSol, sol, recvMs)   // V5.0.8816 — every coin's own chart
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.OWN_BARS, lap9209)
             LaunchFacts8840.onPrint8840(mint, eventMs, priceSol, sol, isBuy, wallet, sig, recvMs)   // V5.0.8840 — the launch's chain facts
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_FACTS, lap9209)
             LaunchSniper8748.onPrint8748(mint, eventMs, priceSol, isBuy, recvMs, sig, sol, wallet)   // V5.0.8748 / 8828 — live prints only (it checks the lag)
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.SNIPER, lap9209)
             BaseBreakout8995.onPrint8995(mint, eventMs, recvMs, priceSol, isBuy, sol)   // V5.0.8995 — the base breakout past the first hour, every venue
+            lap9209 = FanoutClock9209.lap(FanoutClock9209.BASE_BREAKOUT, lap9209)
             LaunchPrints8942.onPrint8942(mint, eventMs)   // V5.0.8942 — feature publication precedes the milestone wake
             // V5.0.8756 — a witnessed print is also the fast exit's tick (the paper book stops on the print, not the next sweep)
             // and, with its wallet, the graded smart-money signal's input.
             try { MemePaperTrader8544.onPrint8756(mint, priceSol, eventMs) } catch (_: Throwable) {}
             if (wallet.isNotBlank()) try { SmartMoney8756.onPrint8756(mint, wallet, eventMs, isBuy, sol, recvMs) } catch (_: Throwable) {}
+            FanoutClock9209.lap(FanoutClock9209.PAPER_AND_SMART, lap9209)
           }
         }
         return v

@@ -427,6 +427,16 @@ object LaunchSniper8748 {
         var admitMs = -1L
         var firstGate: Verdict9043? = null; var lastGate: Verdict9043? = null; var allowMs = -1L
         var landMs = -1L; var signature = ""; var landedOnFire9064 = false
+        // V5.0.9209 — what the fast lane did with this fire, the gate a pass returned at, and the cause under its first refusal
+        var slotMs9209 = -1L; var noSlot9209 = false; var passEndMs9209 = -1L; var exit9209 = ""; var why9209 = ""
+        fun noteStage9209(stage: String, ms: Long) {
+            if (stage == STAGE_SLOT_9209) { if (slotMs9209 < 0L) slotMs9209 = ms }
+            else if (stage == STAGE_NO_SLOT_9209) noSlot9209 = true
+            else if (stage == STAGE_PASS_END_9209) { if (passEndMs9209 < 0L) passEndMs9209 = ms }
+        }
+        fun noteExit9209(gate: String, ms: Long) {
+            if (firstAdm == null && exit9209.isEmpty() && ms in 0L..600_000L) exit9209 = gate.take(40)
+        }
         fun elapsed(nowMs: Long, elapsedMs: Long): Long = if (legacyClock) nowMs - t0
             else receivedMs - t0 + elapsedMs - receivedElapsedMs
         fun ending(): String = when {
@@ -502,7 +512,7 @@ object LaunchSniper8748 {
     /** CandidateAdmission (LIVE): identity was captured during construction, before another fire can replace the mint's latest. */
     fun noteAdmission9025(mint: String, terminal: String, reason: String?, nowMs: Long = System.currentTimeMillis(),
                           lane: String = "LEGACY", candidateVersion: Long = 0L, opportunityId: String = "",
-                          elapsedMs: Long = System.nanoTime() / 1_000_000L, fireDependent: Boolean = false) {
+                          elapsedMs: Long = System.nanoTime() / 1_000_000L, fireDependent: Boolean = false, detail: String = "") {
         synchronized(lineageLock9043) {
             val c = clocks9025[opportunityId] ?: clocks9025.values.singleOrNull { it.mint == mint && it.legacyClock && lane == "LEGACY" }
             if (c == null || c.mint != mint) { if (opportunityId.isNotBlank()) unmatchedAdmission9043.incrementAndGet(); return }
@@ -518,11 +528,85 @@ object LaunchSniper8748 {
                 val v = Verdict9043(ms, "$terminal:${clockWhy9025(reason)}", key.lane, candidateVersion)
                 if (c.firstAdm == null) c.firstAdm = v
                 c.lastAdm = v
+                if (c.why9209.isEmpty() && terminal != "ADMIT" && detail.isNotBlank()) c.why9209 = "${clockWhy9025(reason)}>${detail.take(48)}"   // V5.0.9209
                 if (terminal == "ADMIT" && c.admitMs < 0L) {
                     c.admitMs = ms; if (ms <= c.windowMs) admittedInWindow9043.incrementAndGet()
                 }
             }
         }
+    }
+
+    /*
+     * V5.0.9209 §WHERE_A_FIRE_S_SECONDS_GO_AND_WHAT_REFUSED_IT — owner, 3 Dec: "the bot sees the tokens sees the buys sees the
+     * sells sees the potential gains but isnt capitalising". 2 Dec 12:06 (5.0.9181): 128 armed fires, 3 admitted inside their
+     * window, none allowed by the gate in time, none landed; first verdict a median 33 s after the trigger's chain time
+     * against a 30-40 s window; 34 fires never judged; 31 ended SAFETY_REFUSED_8136 and 14 STRUCTURAL_RISK_8136 with the
+     * cause under those names not stated anywhere in the report. The same report's fast lane: 46 armed launch-rule fires
+     * ran, 51 found no slot. The clock gave one number for the whole path. This adds, per fire, each leg of it:
+     *   heardAt   the trigger print's receipt, seconds after its chain time (the feed's share);
+     *   slotAt    the fast lane's slot (FastLane8962.noteFire9209), or that none was free;
+     *   passEndAt the first full pass's return (the pipeline's share);
+     *   the gate a pass returned at before any lane ran (OwnershipChain8364.onCycleExit8869);
+     *   the cause inside the first refusal's own trace (the safety reason, the structural reason).
+     * RECORDED ONLY: nothing here admits, refuses or times a trade.
+     */
+    internal const val STAGE_SLOT_9209 = "SLOT"
+    internal const val STAGE_NO_SLOT_9209 = "NO_SLOT"
+    internal const val STAGE_PASS_END_9209 = "PASS_END"
+
+    /** Pure: the named cause inside an admission trace (the safety reason, the structural reason), or "". */
+    internal fun traceDetail9209(trace: List<String>): String =
+        trace.firstOrNull { it.startsWith("safety=") || it.startsWith("structure=") }?.substringAfter('=')?.trim()?.take(48).orEmpty()
+
+    /** Pure: why a fire whose window passed carries no verdict. */
+    internal fun neverWhy9209(slot: Boolean, noSlot: Boolean, passEnded: Boolean, exit: String): String = when {
+        exit.isNotEmpty() -> "CYCLE_EXIT:$exit"
+        slot && passEnded -> "PASS_RAN_NO_CANDIDATE"
+        slot -> "PASS_NOT_FINISHED"
+        noSlot -> "NO_SLOT"
+        else -> "NOT_DISPATCHED"
+    }
+
+    /** FastLane8962.noteFire9209 / notePassEnd9209: what the fast lane did with the fire [opportunityId]. */
+    fun noteDispatch9209(opportunityId: String, stage: String, nowMs: Long = System.currentTimeMillis(),
+                         elapsedMs: Long = System.nanoTime() / 1_000_000L) {
+        val c = clocks9025[opportunityId] ?: return
+        synchronized(c) { c.noteStage9209(stage, c.elapsed(nowMs, elapsedMs)) }
+    }
+
+    /** OwnershipChain8364.onCycleExit8869: a pass of [mint] returned before any lane ran, at [gate]. First one per unjudged fire. */
+    fun noteCycleExit9209(mint: String, gate: String, nowMs: Long = System.currentTimeMillis(),
+                          elapsedMs: Long = System.nanoTime() / 1_000_000L) {
+        if (clocks9025.isEmpty()) return
+        for (c in clocks9025.values) {
+            if (c.mint != mint) continue
+            synchronized(c) { c.noteExit9209(gate, c.elapsed(nowMs, elapsedMs)) }
+        }
+    }
+
+    fun traceLine9209(nowMs: Long = System.currentTimeMillis(), elapsedMs: Long = System.nanoTime() / 1_000_000L): String {
+        val all = clocks9025.values.toList()
+        var got = 0; var none = 0; var notAsked = 0
+        val never = HashMap<String, Int>(); val why = HashMap<String, Int>()
+        val heard = ArrayList<Long>(); val slotAt = ArrayList<Long>(); val passEnd = ArrayList<Long>()
+        for (c in all) {
+            synchronized(c) {
+                if (c.slotMs9209 >= 0L) { got++; slotAt.add(c.slotMs9209) } else if (c.noSlot9209) none++ else notAsked++
+                if (c.passEndMs9209 >= 0L) passEnd.add(c.passEndMs9209)
+                if (c.why9209.isNotEmpty()) why[c.why9209] = (why[c.why9209] ?: 0) + 1
+                val unjudged = c.firstAdm == null && c.landMs < 0L && c.elapsed(nowMs, elapsedMs) > c.windowMs
+                val k = if (unjudged) neverWhy9209(c.slotMs9209 >= 0L, c.noSlot9209, c.passEndMs9209 >= 0L, c.exit9209) else ""
+                if (k.isNotEmpty()) never[k] = (never[k] ?: 0) + 1
+                heard.add(c.receivedMs - c.t0)
+            }
+        }
+        fun q(xs: List<Long>, p: Double): String = if (xs.isEmpty()) "-" else "${"%.1f".format(xs.sorted()[minOf(xs.size - 1, (xs.size * p).toInt())] / 1000.0)}s"
+        fun legs(xs: List<Long>): String = "n=${xs.size} p50=${q(xs, 0.5)} p90=${q(xs, 0.9)}"
+        fun show(m: Map<String, Int>): String = m.entries.sortedByDescending { it.value }.take(12).joinToString(",") { "${it.key}=${it.value}" }.ifBlank { "-" }
+        return "fireTrace9209[retained=${all.size} heardAt{${legs(heard)}} slot{got=$got none=$none notAsked=$notAsked} slotAt{${legs(slotAt)}} " +
+            "passEndAt{${legs(passEnd)}} neverJudged{${show(never)}} refusedWhy{${show(why)}} " +
+            "rule=seconds from the trigger print's chain time: heard here, fast-lane slot, first full pass returned; why an unjudged fire " +
+            "has no verdict; the cause inside each fire's first refusal; recorded only]"
     }
 
     /** SpecialistOwnership: exact lane/version join, never whichever fire most recently happened on the same mint. */

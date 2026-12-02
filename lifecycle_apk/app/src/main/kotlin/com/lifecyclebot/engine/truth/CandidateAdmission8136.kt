@@ -2147,6 +2147,7 @@ object CandidateAdmission8136 {
                 if (mode == "LIVE") candidate.marketCell8723?.kind?.let { k -> try { LaunchAge9073.noteAdmission9073(ts.mint, k, it.terminal.name, nowMs) } catch (_: Throwable) {} }   // V5.0.9073
                 if (mode == "LIVE") try { LaunchSniper8748.noteAdmission9025(ts.mint, it.terminal.name, it.reason, nowMs,
                     candidate.lane, version, candidate.launchOpportunity9043?.first.orEmpty(),
+                    detail = LaunchSniper8748.traceDetail9209(it.trace),   // V5.0.9209 — the cause under a fire's first refusal
                     fireDependent = candidate.marketCell8723?.kind == LaunchSniper8748.KIND_8748 ||
                         it.trace.any { t -> t.startsWith(LaneAuthority8577.FIRE_TRACE_9025) }) } catch (_: Throwable) {}   // Launch evidence itself binds the dispatch deadline, even when another branch already admitted.
             }

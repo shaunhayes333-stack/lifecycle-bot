@@ -26181,6 +26181,7 @@ if (hotExitHandledSweep) {
                 val firstDeadline = minOf(deadline9054, System.nanoTime() + 3_000_000_000L)
                 val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
+                com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
                 if (!first) {
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
                     return@launch
@@ -26191,6 +26192,7 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                    com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(origin, fastLaneSemaphore7277)
                 }

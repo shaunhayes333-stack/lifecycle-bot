@@ -473,6 +473,7 @@ object HeliusCurveTape8354 {
      */
     fun onTradeEvent8354(ev: ChainLaunchFeed8179.TradeEvent8179, sig: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val mint = ev.mint
+        var lap9209 = System.nanoTime()   // V5.0.9209 — each step of a print's path on this thread is timed (FanoutClock9209); measured only
         // A decoded pump.fun-shaped event is not authority to apply its invariant to a non-pump launchpad.
         if (!PumpCurveKeys7269.isPumpMint8658(mint)) { dropped.incrementAndGet(); return false }
         if (mint.isBlank() || !(ev.sol.isFinite() && ev.sol > 0.0 && ev.tokens.isFinite() && ev.tokens > 0.0 &&
@@ -514,12 +515,14 @@ object HeliusCurveTape8354 {
         // V5.0.8750 — the program-wide stream's continuity: a quiet curve's last price stands only while it has no gap
         if (source == Source8354.HELIUS_PROGRAM) try { com.lifecyclebot.engine.truth.QuietCurve8750.noteProgramPrint8750(nowMs) } catch (_: Throwable) {}
         val eventMs8748 = PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs)
+        com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.PRE, lap9209)
         // V5.0.8748 / 8750 — every decoded pump.fun print, before the care filter, becomes launch evidence (history + sniper)
         // through the one witnessed route; the verdict travels with the print into the tape below.
         val witness8750 = try {
             com.lifecyclebot.engine.truth.TradeTape8100.launchEvidence8750(mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,
                 sig.trim(), eventMs8748, nowMs, com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, wallet = ev.user)
         } catch (_: Throwable) { com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.UNWITNESSED }
+        lap9209 = System.nanoTime()   // the witnessed route above times its own steps
         if (witness8750 == com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.OUT_OF_BAND) { bad8952("OUT_OF_BAND"); return false }
         if (source == Source8354.HELIUS_PROGRAM) lastProgramPrintAt8751 = nowMs
         if (!cares8354(mint, nowMs)) {
@@ -527,9 +530,11 @@ object HeliusCurveTape8354 {
             // learners and the launch promotion read it the moment a desk looks. Watched mints reach it via PumpFunWS only.
             try { com.lifecyclebot.engine.market.LaunchTape7921.onProgramPrint8798(mint, ev.user, ev.sol, ev.isBuy, priceSol, eventMs8748) } catch (_: Throwable) {}
             bufferPrecare8751(ev, sig.trim(), priceSol, eventMs8748, nowMs, witness8750)
+            com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.CARE, lap9209)
             dropped.incrementAndGet(); return false
         }
         replayPrecare8751(mint, nowMs)
+        lap9209 = com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.CARE, lap9209)
         val key = com.lifecyclebot.engine.truth.LaunchEvidence8136.dedupKey8136(mint, sig, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens)
         if (!com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) { duplicates.incrementAndGet(); return false }
         try { CurveFees9106.note9106(mint, ev.quote8952, ev.fees9106) } catch (_: Throwable) {}   // V5.0.9106 — the fee this trade states it paid
@@ -545,6 +550,7 @@ object HeliusCurveTape8354 {
                 priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, witness8750 = witness8750,
             )
         } catch (_: Throwable) { false }
+        lap9209 = com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.TAPE, lap9209)
         if (taped) {
             // No second scanner/decision price for a signed print the tape refused.
             // V5.0.8952 — a non-SOL curve's "SOL in the curve" is its real quote reserves in SOL over the 30-SOL convention the
@@ -555,6 +561,7 @@ object HeliusCurveTape8354 {
             heliusPrints.incrementAndGet()
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (ev.isBuy) "CURVE_TAPE_PRINT_BUY_8354" else "CURVE_TAPE_PRINT_SELL_8354") } catch (_: Throwable) {}
         }
+        com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.MARKS, lap9209)
         return taped
     }
 

@@ -4,8 +4,25 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.delay
 
-/** Bounded suspended wait for the existing two-part evaluation lease. No admission authority. */
-internal class FastLaneRetry9054(private val chainSlots: Semaphore) {
+/**
+ * Bounded suspended wait for the existing two-part evaluation lease. No admission authority.
+ *
+ * V5.0.9209 — [armedSlots]: slots only an armed fire (a proven launch rule, launch age, base breakout) may take, tried
+ * before the shared ones. 2 Dec 12:06 (5.0.9181): of 97 armed launch-rule fires that asked for a slot, 51 found none
+ * (fastLane8962 ran{LAUNCH_RULE_8949=46} noSlot{LAUNCH_RULE_8949=51}); the six shared slots were held by 624 chain-answer
+ * re-runs and ~900 other pings, each a network-bound pass, and a fire's window is 30-40 s. Null = no reserve (as before).
+ */
+internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val armedSlots: Semaphore? = null) {
+    private val armedHeld9209 = AtomicLong()
+    private val armedTaken9209 = AtomicLong()
+    /** One reserved slot is given back if any armed fire holds one (permits are interchangeable: only the counts matter). */
+    private fun giveBackArmed9209(): Boolean {
+        while (true) {
+            val v = armedHeld9209.get()
+            if (v <= 0L) return false
+            if (armedHeld9209.compareAndSet(v, v - 1L)) return true
+        }
+    }
     private val allWait = Semaphore(24)
     private val normalWait = Semaphore(16)
     private val chainWait = Semaphore(8)
@@ -23,7 +40,9 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore) {
         if (deadlineNs - System.nanoTime() <= 0L || !valid()) return false
         val c = chain(origin)
         if (c && !chainSlots.tryAcquire()) return false
-        if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
+        // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
+        if (armedSlots != null && launch(origin) && armedSlots.tryAcquire()) { armedHeld9209.incrementAndGet(); armedTaken9209.incrementAndGet() }
+        else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
         var keep = false
         try {
             keep = deadlineNs - System.nanoTime() > 0L && valid()
@@ -62,9 +81,10 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore) {
     }
 
     fun release(origin: String, slots: Semaphore) {
-        slots.release()
+        if (armedSlots != null && launch(origin) && giveBackArmed9209()) armedSlots.release() else slots.release()
         if (chain(origin)) chainSlots.release()
     }
 
-    fun line(): String = "retry9054{waiting=${24-allWait.availablePermits()} queued=${queued.get()} recovered=${recovered.get()} expired=${expired.get()} full=${full.get()}}"
+    fun line(): String = "retry9054{waiting=${24-allWait.availablePermits()} queued=${queued.get()} recovered=${recovered.get()} expired=${expired.get()} full=${full.get()}}" +
+        (if (armedSlots != null) " armedReserve9209{inUse=${armedHeld9209.get()} taken=${armedTaken9209.get()}}" else "")
 }

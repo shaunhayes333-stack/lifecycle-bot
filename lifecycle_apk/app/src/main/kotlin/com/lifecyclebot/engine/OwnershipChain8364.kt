@@ -342,6 +342,7 @@ object OwnershipChain8364 {
     fun onCycleExit8869(mint: String, gate: String) {
         try {
             if (mint.isBlank()) return
+            try { com.lifecyclebot.engine.truth.LaunchSniper8748.noteCycleExit9209(mint, gate) } catch (_: Throwable) {}   // V5.0.9209 — an unjudged armed fire names the gate its pass returned at
             var stranded = false
             synchronized(lock8364) {
                 for (lane in lanes8869) {
