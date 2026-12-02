@@ -61,11 +61,28 @@ object ResearchRows8877 {
         val read = ResearchEvidence9043.read9043(o)
         if (read.quality == ResearchEvidence9043.Quality.UNPRICED) unpricedSeen8992.incrementAndGet()
         if (read.quality == ResearchEvidence9043.Quality.QUARANTINED) quarantinedSeen9043.incrementAndGet()
+        // V5.0.9191 — an hour that accepted too few marks to see its own low is not a read
+        if (underObserved9191(o.optJSONObject("diag8891")?.let { if (it.has("accepted")) it.optInt("accepted", -1) else -1 } ?: -1)) {
+            underObservedSeen9191.incrementAndGet()
+            return Double.NaN
+        }
         return read.net
     }
 
+    /**
+     * V5.0.9191 §AN_HOUR_THAT_SAW_THREE_PRICES_DID_NOT_SEE_ITS_LOW — 2 Dec: 巴菲特's hour row accepted 3 marks and booked +2.4 %
+     * with a low of 0.0 while the live position lost 97.07 % inside that hour; BUFFETT's row accepted 1 mark (low 0.0). In the
+     * owner's 12:18 export the PumpSwap pocket's rows by accepted marks: 0-3 mean net +44.1 % rug 11.8 % (n17), 4-10 +12.9 %
+     * rug 31.2 % (n32), 11-30 +14.3 % rug 21.9 % (n32), 31+ +1.0 % rug 36.4 % (n11) — the fewer the marks, the rosier the row.
+     * A row whose label accepted [MIN_ACCEPTED_9191] marks or fewer is unknown to every pocket that reads rows through here
+     * (as an unpriced row is); a row with no diag (the shipped seed) is read as before. Pure.
+     */
+    internal const val MIN_ACCEPTED_9191 = 3
+    internal fun underObserved9191(accepted: Int): Boolean = accepted in 0..MIN_ACCEPTED_9191
+    private val underObservedSeen9191 = java.util.concurrent.atomic.AtomicLong(0L)
+
     /** One line: unpriced reads the pockets met and did not file (each mine pass re-reads the file, so this is a running tally). */
-    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} rule=UNKNOWN_NOT_MINUS_100]"
+    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} underObserved9191(<=${MIN_ACCEPTED_9191}marks)=${underObservedSeen9191.get()} rule=UNKNOWN_NOT_MINUS_100]"
 
     /**
      * V5.0.8990 §THE_PROVEN_POCKETS_SHIP_WITH_THE_BUILD — owner, 24 Nov 22:14: "the proven pockets. shouldn't they become from

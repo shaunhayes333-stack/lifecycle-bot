@@ -6114,3 +6114,13 @@ Jupiter quote with its minimum-out from that quote (buys 200 bps + the 2 % decis
   its quoted price, a sale's SOL received (cost basis + gain) against its quoted SOL out.
 - What bounds it today: buys 200 bps (+ the 2 % decision band), normal sells 350-500 bps, automatic emergency exits up to
   ProtectiveExitClass7807's cap. Those caps change only on this column's measured values.
+
+## §305 — V5.0.9191: an hour that saw three prices did not see its low
+巴菲特's hour accepted 3 marks and booked +2.4 % / low 0.0 against -97.07 % live; BUFFETT's accepted 1. Owner's 12:18 export,
+PumpSwap pocket rows by accepted marks: 0-3 +44.1 % rug 11.8 % (n17); 4-10 +12.9 % rug 31.2 % (n32); 11-30 +14.3 % rug 21.9 %
+(n32); 31+ +1.0 % rug 36.4 % (n11).
+- `ResearchRows8877.underObserved9191` (accepted 0..3): `rowNet8983` returns unknown for such a row (every row-reading pocket
+  skips it, as an unpriced row); `ForwardReturnLabeler7731` does not hand such an hour to the edge model (and through it the
+  pockets / PayingCell / ReadyPocket / scorer league). A row without a diag (the shipped seed) and an observation restored
+  across a restart (its count is unknown, written as -1) are read as before. Counted: researchUnpriced8992[...
+  underObserved9191...] and the labeler's underObservedHours9191.

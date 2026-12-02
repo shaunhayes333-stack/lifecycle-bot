@@ -485,6 +485,8 @@ object ForwardReturnLabeler7731 {
          */
         val skips8891 = IntArray(SKIP_COUNT_8891)   // a const: an observation restored while the object initialises needs no other field
         @Volatile var accepted8891 = 0
+        /** V5.0.9191 — restored from the snapshot: marks accepted before the restart are not counted, so the count is unknown. */
+        @Volatile var restored9191 = false
         @Volatile var lastSkip8891 = ""
         @Volatile var lastSkipVenue8891 = ""
         @Volatile var lastSkipSource8891 = ""
@@ -1139,6 +1141,7 @@ object ForwardReturnLabeler7731 {
                 o.entryLiq7997 = f[26].toDoubleOrNull() ?: 0.0
                 o.exitDeferred8006 = f[27] == "1"
                 o.minPct7962 = f[28].toDoubleOrNull() ?: 0.0
+                o.restored9191 = true   // V5.0.9191
                 o.dipBeforePeak7962 = f[29].toDoubleOrNull() ?: Double.NaN
                 o.feats7972 = f[30].split('\u0002').filter { it.isNotBlank() }
             }
@@ -2188,6 +2191,9 @@ object ForwardReturnLabeler7731 {
         // BasePocket8904.doctrineNet8910 over this observation's own low and held peak), so EDGE_MODEL_NEGATIVE refuses what loses
         // as traded, not what loses held. Every other book keeps the held net. Crypto and other lanes learn the held net, as before.
         val edgeNet8915 = edgeTarget8915(o.lane, gross, o.minPct7962, o.heldPeak8071, o.costPct, net, o.labelRecipe9043) { stop -> edgeStopFill9139(o, stop) }
+        // V5.0.9191 — an hour that accepted <= 3 marks did not see its own low: the edge model, its pockets and the scorer league
+        //    do not learn it (ResearchRows8877.underObserved9191; 巴菲特 booked +2.4 % on 3 marks against -97 % live)
+        if (!o.restored9191 && ResearchRows8877.underObserved9191(o.accepted8891)) { o.edge8537 = null; underObservedHours9191.incrementAndGet() }
         o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
         o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
         try { TradeShapeLearner7883.onLabel60(o.mint, o.lane, net, gross, o.atMs) } catch (_: Throwable) {}
@@ -2558,6 +2564,8 @@ object ForwardReturnLabeler7731 {
      * the honest stop fill less the round trip — is learned by the edge model and the scorer league (PerTokenRank9144). The
      * general label stays unavailable, as before.
      */
+    private val underObservedHours9191 = AtomicLong(0)
+
     private fun learnVanishedStop9156(o: Obs) {
         val snap = o.edge8537 ?: return
         if (!entryFill8521(o) || !o.costPct.isFinite()) return
@@ -3699,7 +3707,7 @@ object ForwardReturnLabeler7731 {
     }
 
     /** Pure-ish (V5.0.8891): an observation's path diagnostics as one JSON object for its research row. */
-    private fun diag8891(o: Obs, nowMs: Long): String = diagJson8891(o.skips8891, o.accepted8891, o.lastSkip8891,
+    private fun diag8891(o: Obs, nowMs: Long): String = diagJson8891(o.skips8891, if (o.restored9191) -1 else o.accepted8891, o.lastSkip8891,
         o.basis8386.mark.venue, o.basis8386.mark.source, o.lastSkipVenue8891, o.lastSkipSource8891,
         if (o.lastPxAtMs > 0L) (nowMs - o.lastPxAtMs) / 1000L else -1L, o.via8891)
 
@@ -4234,7 +4242,7 @@ object ForwardReturnLabeler7731 {
         val lanes = cells.keys.filter { it.startsWith("LANE|") }.map { it.removePrefix("LANE|") }.sorted()
             .mapNotNull { l -> laneStat(l)?.let { "$l[${fmtStat(it)}]" } }
         return "read=5m(slot60) early=1m late=60m pending=${pending.size} restored7735=${restoredPending7735.get()} observed=${observed.get()} booked15=${booked15.get()} booked60=${booked60.get()} booked240=${booked240.get()} " +
-            "lostMark=${lostMark.get()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
+            "lostMark=${lostMark.get()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} underObservedHours9191=${underObservedHours9191.get()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
             "      admitted60[${fmtStat(cellStat(AGG_ADMITTED))}] refused60[${fmtStat(cellStat(AGG_REFUSED))}]\n" +
             "      best60: ${best.joinToString(" · ") { "${it.key}[${fmtStat(it)}]" }.ifBlank { "none at n>=30" }}\n" +
             "      tail8303: ${best.joinToString(" · ") { CellTail8303.line8303(it.key, it.meanNet60Pct, it.winRate60, it.runnerRate60) }.ifBlank { "-" }}\n" +  // V5.0.8303
