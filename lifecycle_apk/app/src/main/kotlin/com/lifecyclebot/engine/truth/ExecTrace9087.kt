@@ -34,6 +34,8 @@ object ExecTrace9087 {
         @Volatile var stages9114 = ""
         /** V5.0.9115 — every execution step this leg passed after its call ("TOKEN_MAP_OK+0.4s BUY_QUOTE_OK+1.9s ..."). */
         @Volatile var path9115 = ""
+        /** V5.0.9190 — the last quote before the send: a BUY's implied USD price per token; a SELL's quoted SOL out. 0 = none. */
+        @Volatile var quote9190 = 0.0
         private var marks9115 = 0
         private var lastMark9115 = ""
         /** One execution step at [atMs] (a repeat of the last step, or past [MAX_MARKS_9115], is not kept). */
@@ -50,6 +52,7 @@ object ExecTrace9087 {
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
             put("path9115", path9115)   // V5.0.9115
+            put("quote9190", quote9190)   // V5.0.9190
         }.toString()
     }
 
@@ -152,6 +155,7 @@ object ExecTrace9087 {
                         it.path9115 = o.optString("path9115", "")
                         it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
                         it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
+                        it.quote9190 = o.optDouble("quote9190", 0.0)   // V5.0.9190
                     }
                 } catch (_: Throwable) { null }
             }
@@ -228,8 +232,26 @@ object ExecTrace9087 {
             .minByOrNull { kotlin.math.abs(it.confirmMs - rowTs) }
     }
 
-    /** Pure: the journal columns of [leg] against the row's own [fillPx]. */
-    internal fun columns9087(leg: Leg9087?, fillPx: Double): List<String> {
+    /**
+     * V5.0.9190 §EVERY_FILL_IS_READ_AGAINST_ITS_QUOTE — owner, 2 Dec 15:07: "all buys and sells need to land at the prices they
+     * are quoted at". Each live leg keeps the last quote before its send (a BUY's implied price from the pre-broadcast check,
+     * a SELL's quoted SOL out from its SELL_QUOTE_OK), and the journal row reads its fill against it.
+     */
+    fun noteQuote9190(mint: String, side: String, value: Double) {
+        if (mint.isBlank() || !(value > 0.0) || !value.isFinite()) return
+        open["${if (side.uppercase().contains("SELL")) "SELL" else "BUY"}|$mint"]?.quote9190 = value
+    }
+
+    /** Pure: a BUY's fill price against its quoted price, a SELL's SOL received against its quoted SOL out, in %; "" unknown. */
+    internal fun fillVsQuote9190(side: String, quote: Double, fillPx: Double, proceedsSol: Double): String {
+        if (!(quote > 0.0)) return ""
+        val v = if (side == "SELL") (if (proceedsSol.isFinite() && proceedsSol > 0.0) (proceedsSol / quote - 1.0) * 100.0 else return "")
+            else (if (fillPx.isFinite() && fillPx > 0.0) (fillPx / quote - 1.0) * 100.0 else return "")
+        return "%.2f".format(java.util.Locale.US, v)
+    }
+
+    /** Pure: the journal columns of [leg] against the row's own [fillPx] (a SELL's [proceedsSol] for its quote column). */
+    internal fun columns9087(leg: Leg9087?, fillPx: Double, proceedsSol: Double = Double.NaN): List<String> {
         if (leg == null) return List(COLUMNS_9087.size) { "" }
         fun ms(a: Long, b: Long) = if (a > 0L && b > 0L && b >= a) (b - a).toString() else ""
         val slip = if (leg.decisionPx > 0.0 && fillPx > 0.0) "%.2f".format(java.util.Locale.US, (fillPx / leg.decisionPx - 1.0) * 100.0) else ""
@@ -248,12 +270,13 @@ object ExecTrace9087 {
             ms(leg.firstDecidedMs, leg.decidedMs),   // V5.0.9114 — how long the coin was watched before its buy ticket
             leg.stages9114.replace(",", ";"),
             leg.path9115.replace(",", ";"),   // V5.0.9115
+            fillVsQuote9190(leg.side, leg.quote9190, fillPx, proceedsSol),   // V5.0.9190
         )
     }
 
     val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
         "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason",
-        "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path")   // V5.0.9114; 9115
+        "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path", "Fill vs Quote (%)")   // V5.0.9114; 9115; 9190
 
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {

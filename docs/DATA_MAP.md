@@ -6106,3 +6106,11 @@ Jupiter quote with its minimum-out from that quote (buys 200 bps + the 2 % decis
   quote; the 9187 drift / 8223 latency / 7287 impact model prices it only when no quote answers; 9188's pulled pool keeps its
   -100 %. `paperQuote9189[quoted=n modelFallback=n]` in exec5s9115's line.
 - Open (live): the per-trade "landed vs quoted" column, and the emergency-exit slippage measured before any tightening.
+
+## §304 — V5.0.9190: every live fill is read against its quote
+- `ExecTrace9087.noteQuote9190`: a live BUY leg keeps the implied price of its last quote before the send
+  (EntryEconomics8329.preBroadcastRefusal8329, every route); a live SELL leg keeps the quoted SOL out of its last
+  SELL_QUOTE_OK ("out=<lamports>", LiveTradeLogStore). The trade export gains "Fill vs Quote (%)": a buy's fill price against
+  its quoted price, a sale's SOL received (cost basis + gain) against its quoted SOL out.
+- What bounds it today: buys 200 bps (+ the 2 % decision band), normal sells 350-500 bps, automatic emergency exits up to
+  ProtectiveExitClass7807's cap. Those caps change only on this column's measured values.

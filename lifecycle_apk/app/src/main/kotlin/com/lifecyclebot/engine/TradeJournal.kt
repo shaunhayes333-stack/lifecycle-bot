@@ -113,7 +113,8 @@ class TradeJournal(private val ctx: Context) {
     private fun exec9087(e: JournalEntry): List<String> = try {
         val leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087? =
             if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.legFor9087(e.mint, e.side, e.ts) else null
-        com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice)
+        com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice,
+            if (isSellLike(e.side)) e.solAmount + e.pnlSol else Double.NaN)   // V5.0.9190 — a sale's SOL received
             .map { it.csvEscape() }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087.size) { "" } }
 

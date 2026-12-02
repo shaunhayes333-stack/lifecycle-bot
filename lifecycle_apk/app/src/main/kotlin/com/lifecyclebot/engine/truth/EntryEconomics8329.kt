@@ -283,6 +283,7 @@ object EntryEconomics8329 {
         if (nowMs >= intent.expiresAtMs6613) { lateSent8918.incrementAndGet(); labelInc("ENTRY_CHASE_LATE_SEND_8918_$lane") }
         noteTiming8919(observedAt, intent.createdAt, nowMs)
         val px = quotePxUsd
+        try { ExecTrace9087.noteQuote9190(ts.mint, "BUY", px) } catch (_: Throwable) {}   // V5.0.9190 — every route's last quote
         val move = quoteMovePct8329(decisionPx, px, impactPct) ?: return "ENTRY_CHASE_PRICE_INCOMPARABLE_$lane"
         if (consumedAt8329.containsKey(ts.mint) &&
             (try { com.lifecyclebot.engine.chart.StructureTracker7962.hlReclaim7962(ts.mint, nowMs) } catch (_: Throwable) { false })) {

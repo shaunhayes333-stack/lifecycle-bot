@@ -26,6 +26,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Read by LiveTradeLogActivity for the on-screen timeline UI.
  */
 object LiveTradeLogStore {
+    /** V5.0.9190 — the quoted SOL out on a SELL_QUOTE_OK line. */
+    private val QUOTE_OUT_9190 = Regex("out=(\\d+)")
 
     private const val PREFS_FILE = "live_trade_log_v1"
     private const val PREFS_KEY  = "events_json"
@@ -364,6 +366,12 @@ object LiveTradeLogStore {
         // V5.0.9115 — every live BUY / SELL phase is a step on that leg's own clock (ExecTrace9087 path, 5-second budget)
         if ((side == "BUY" || side == "SELL") && modeTag == "LIVE") {
             try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(mint, side, phase.name) } catch (_: Throwable) {}
+            // V5.0.9190 — a sell's quoted SOL out ("out=<lamports>" on every SELL_QUOTE_OK) is the leg's quote
+            if (phase == Phase.SELL_QUOTE_OK) try {
+                QUOTE_OUT_9190.find(message)?.groupValues?.get(1)?.toLongOrNull()?.let {
+                    com.lifecyclebot.engine.truth.ExecTrace9087.noteQuote9190(mint, "SELL", it / 1_000_000_000.0)
+                }
+            } catch (_: Throwable) {}
         }
         if (side == "SELL" && modeTag == "LIVE") {
             try { com.lifecyclebot.engine.truth.ExitStageTiming7876.onPhase(mint, phase.name) } catch (_: Throwable) {}
