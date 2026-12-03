@@ -7042,3 +7042,39 @@ fifth nets -3 to -4 % (the cost) with 0-3 % runners: they rank dead coins, not w
 them, so they are not league scorers. Within the model's top fifth, coins printing in the last 20 s averaged -3 to -41 % (wins 6-21 %).
 
 Not changed: CASHGEN, QUALITY, BLUECHIP, TREASURY, CYCLIC, DIP_HUNTER (their own cap roles); safety, data and LP proofs.
+
+## 332. The 8114 door, graded per coin (9227)
+
+Owner, 3 Dec 22:07: "the last version that actually traded with quality returns was around apk v5.0.8112 ... I don't want a
+full rewind but I want how it traded ... it was able to pick tokens that were running"; "hundreds of coins run past the first
+win target bracket of 25-200 % ... and hundreds into the thousands of percent".
+
+How 8113 / 8114 traded (379ad2fa0, 15 Oct; AUDIT_REGRESSION_8298 sections 1-2, TRADING_REGRESSION_8851): ~40 % wins,
+0.1952 -> 0.4339 SOL over 79 closes (PF 1.54); 8096 PF 2.15. A live coin bought through LIVE_PROVEN_SETUP_ONLY_8059: a fired
+setup proven in its lane (30+ labels, mean - SE > 0, `LanePlaybook7907.provenSetup8056`), a measured cell / kind, a runner
+ticket or a forming run (`runnerForming8113`). CandidateAdmission8136 (8136, after that build) now decides first, and its
+learned refusals stop a coin before its proven setup is read.
+
+Measured on the owner's 21:42 research rows (per coin, first decision, 1 h, labels that kept their mark), walk-forward:
+- lane setups proven on 1 Dec: CORE LAUNCH_CONTINUATION n107 +23.7 % / OPP_CONTINUATION n123 +9.5 %, EXPRESS
+  LAUNCH_CONTINUATION n162 +12.7 %, MANIPULATED IGNITION_5M n195 +12.2 %, MOONSHOT LAUNCH_LADDER_PROVEN n167 +14.3 %,
+  PROJECT_SNIPER LAUNCH_LADDER_PROVEN n117 +7.0 %, SHITCOIN LAUNCH_CONTINUATION n139 +11.7 %;
+- 2 Dec coins: all n920 -8.0 % (23 % win); in a proven setup n282 -6.2 % (33 %); and forecast >= 0 n60 +28.2 % (median
+  +12.3 %, 73 %); and under $100k n58 +30.5 % (median +13.8 %, 74 %). 2 Dec proved no setup, so the reverse test has no coins.
+- coin by coin the 58 include BM8ss5rz CORE +526 %, B8bWtxMT CORE +407 %, 8MnXbnJF CORE +137 %, EdkYjVRK SHITCOIN +102 %;
+  losers C8LRCRws MOONSHOT -88 % (DUMPING, now excluded), DLjQMJSb CORE -69 %, 3fSEKVyd -46 %.
+
+The 8114 exit, measured on the same coins (`LifecycleHold8065`: -40 % floor, half at 2x, 30 % of the rest at 5x / 10x,
+45 % give-back after +300 %), against a -15 % stop, both path orders (the rows carry peak / low / end, not their order):
+model top fifth under $100k, 1 h: hold +9.7 / +10.3 %, stop +17.9 %; 4 h: hold -6.5 / -0.0 %, stop +14.3 %; native-ready
+coins, 4 h: hold -13.0 / -8.2 %, stop +2.3 %. 21-22 % of these coins traded through -40 % within 1 h, 39-47 % within 4 h. The 8114 hold is
+not restored on these labels.
+
+Changed: `LaneAuthority8577.roleDecision9221` — when the lane's stage record does not prove, the coin's best proven fired
+setup does (`setupPick9227`: 30+ labels, mean - SE > 0, net of cost, not outlier-suspect, never at DUMPING / RUG_PRONE /
+PEAK_EXHAUSTION). A setup pick is a role pick: carried past the same advisory refusals, never past the never-list (safety,
+buy-the-high, data, RugCheck / LP / holder / authority proofs, kill switch), expected net = the setup's mean. Then 9225 keeps
+it only with a STRONG per-coin rank (lane top fifth, forecast >= 0) and 9226 only outside a losing cap band. Report:
+`rolePicks9221[... LANE:SETUP_ADMITTED_PAST:REASON ...]`.
+
+Not changed: the stage role picks, exits, sizing, paper.

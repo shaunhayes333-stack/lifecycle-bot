@@ -517,18 +517,49 @@ object LaneAuthority8577 {
                                   } catch (_: Throwable) { null },
     ): CandidateAdmission8136.Decision8136 {
         if (!c.live || !CandidateAdmission8136.specialistQualified8539(c)) return d
-        val rec = stageRecord?.let { roleRecord9221(c.stage, it.n60, it.meanNet60Pct, it.stderr60Pct) } ?: return d
+        val stageRec = stageRecord?.let { roleRecord9221(c.stage, it.n60, it.meanNet60Pct, it.stderr60Pct) }
+        val setup9227 = if (stageRec == null) setupPick9227(c) else null   // V5.0.9227 — the 8114 door: the coin's proven setup
+        val rec = stageRec ?: setup9227?.meanPct ?: return d
         val net = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, rec) else rec
-        val tag = "$ROLE_TRACE_9221 ${c.stage.trim().uppercase()} rec=${"%.1f".format(java.util.Locale.US, rec)}"
+        val what = if (stageRec != null) c.stage.trim().uppercase() else "$SETUP_TAG_9227${setup9227!!.id}"
+        val tag = "$ROLE_TRACE_9221 $what rec=${"%.1f".format(java.util.Locale.US, rec)}"
+        val k9227 = if (stageRec != null) "" else SETUP_TAG_9227.dropLast(1) + "_"   // V5.0.9227 — setup picks counted apart
         return when {
-            d.admitted -> { noteRole9221(c.lane, "ADMITTED", null); d.copy(trace = d.trace + tag) }
+            d.admitted -> { noteRole9221(c.lane, "${k9227}ADMITTED", null); d.copy(trace = d.trace + tag) }
             fireAdvisory9025(d.reason) -> {
-                noteRole9221(c.lane, "ADMITTED_PAST", d.reason)
+                noteRole9221(c.lane, "${k9227}ADMITTED_PAST", d.reason)
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = "SPECIFIC_EDGE_PROVEN_8136",
                     specific = true, expectedNetPct = net, trace = d.trace + "$tag advisory=${d.reason}")
             }
-            else -> { noteRole9221(c.lane, "STOPPED", d.reason); d }
+            else -> { noteRole9221(c.lane, "${k9227}STOPPED", d.reason); d }
         }
+    }
+
+    // ── V5.0.9227 §THE_8114_DOOR_GRADED_PER_COIN ──────────────────────────────────────────────────────────────
+    // Owner, 3 Dec 22:07: "the last version that actually traded with quality returns was around apk v5.0.8112 ... I want how
+    // it traded ... it was able to pick tokens that were running". 8113 / 8114 (379ad2fa0, 15 Oct: ~40 % wins, 0.195 -> 0.434
+    // SOL, AUDIT_REGRESSION_8298 section 2) bought through LIVE_PROVEN_SETUP_ONLY_8059: the coin fired a setup whose record in
+    // its lane was proven (30+ labels, mean - SE > 0; LanePlaybook7907.provenSetup8056). 8136 put CandidateAdmission in front
+    // of that door, and its learned refusals now stop a coin before its proven setup is read.
+    // Measured on the owner's 21:42 research rows, per coin, first decision, 1 h, clean labels, walk-forward: lane setups
+    // proven on 1 Dec (CORE LAUNCH_CONTINUATION / OPP_CONTINUATION, EXPRESS and SHITCOIN LAUNCH_CONTINUATION, MANIPULATED
+    // IGNITION_5M, MOONSHOT and PROJECT_SNIPER LAUNCH_LADDER_PROVEN) applied to 2 Dec coins: alone n282 -6.2 % (33 % win);
+    // with a forecast >= 0 n60 +28.2 %, median +12.3 %, 73 % win; and under $100k n58 +30.5 %, median +13.8 %, 74 % win
+    // (every coin on 2 Dec -8.0 %, 23 % win). So the door is the 8114 door and the coin is still graded on itself: a setup
+    // pick is a role pick (carried past the same advisory refusals, never past the never-list), then 9225 keeps it only when
+    // the per-coin rank makes it STRONG (lane top fifth, forecast >= 0) and 9226 only outside a losing cap band.
+    internal const val SETUP_MIN_N_9227 = 30
+    private const val SETUP_TAG_9227 = "SETUP:"
+
+    /** Pure: does [e] prove as the 8114 door read it (30+ labels, mean - SE > 0, net of cost, not outlier-suspect)? */
+    internal fun setupProves9227(e: CandidateAdmission8136.Evidence8136): Boolean =
+        !e.suspect8290 && e.netOfCost && e.n >= SETUP_MIN_N_9227 && e.lowerPct.isFinite() && e.lowerPct > 0.0
+
+    /** Pure: the coin's best proven fired setup in its lane (highest mean - SE), none at a danger stage. */
+    internal fun setupPick9227(c: CandidateAdmission8136.Candidate8136): CandidateAdmission8136.Evidence8136? {
+        val st = c.stage.trim().uppercase()
+        if (st.isNotBlank() && DANGER_STAGES_9074.any { st.contains(it) }) return null
+        return c.setups.filter { setupProves9227(it) }.maxByOrNull { it.lowerPct }
     }
 
     // ── V5.0.9225 §AN_AVERAGE_NEVER_BUYS_A_COIN_ON_ITS_OWN — owner, 3 Dec 21:42: "it's choked out buying the wrong waves
