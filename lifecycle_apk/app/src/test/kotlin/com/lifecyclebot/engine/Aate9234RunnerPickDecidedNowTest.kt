@@ -28,7 +28,7 @@ class Aate9234RunnerPickDecidedNowTest {
         assertTrue(bot.contains("RunnerHunter9230.dispatch9234 = { mint, pxSol ->"))
         assertTrue(bot.contains("pxSolOverride9234 = pxSol)"))
         assertTrue("priced at its own bar when the launch tape has none",
-            bot.contains(".takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 } ?: 0.0"))
+            bot.contains(".takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 }"))   // superseded by V5.0.9237: then the trade tape's last print
         assertTrue("not parked as cold dust or under pressure",
             bot.contains("!isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0") &&
                 bot.contains("pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint)"))

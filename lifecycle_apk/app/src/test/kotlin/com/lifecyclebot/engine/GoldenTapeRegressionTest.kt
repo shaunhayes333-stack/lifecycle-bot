@@ -1239,7 +1239,9 @@ class GoldenTapeRegressionTest {
 
         assertTrue(amountPlanningSurface.contains("PumpPortal") || amountPlanningSurface.contains("PUMPPORTAL"))
         assertTrue(amountPlanningSurface.contains("Jupiter Ultra") || amountPlanningSurface.contains("JUPITER_ULTRA"))
-        assertTrue("ProcessorAmountPlanner must refresh wallet SOL before senders quote/build", planner.contains("wallet.getSolBalance()"))
+        // superseded by V5.0.9235 — the planner reads the wallet's planning balance: the last read up to 30 s old, cleared by every send of ours, else a fresh getSolBalance()
+        assertTrue("ProcessorAmountPlanner must refresh wallet SOL before senders quote/build", planner.contains("wallet.planningSolBalance9235()") &&
+            java.io.File("src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt").readText().substringAfter("fun planningSolBalance9235(): Double {").substringBefore("\n    }").contains("return getSolBalance()"))
         assertFalse("PumpPortal buy builder must not receive stale caller solAmount", exec.contains("solAmount       = solAmount"))
         assertFalse("Jupiter live-buy quote must not use stale liveBuy lamports after PumpPortal fallback", exec.contains("JupiterApi.SOL_MINT, ts.mint, lamports"))
     }
@@ -3009,7 +3011,8 @@ class GoldenTapeRegressionTest {
         assertTrue("planner must expose synchronous sell amount authority", planner.contains("fun planSell("))
         assertTrue("sell planner must refresh owner-filtered token accounts", planner.contains("wallet.getTokenAccountsWithDecimalsBounded()"))
         assertTrue("sell planner must keep owner-delta rescue for critical exits", planner.contains("SellAmountAuthority.resolveForExit"))
-        assertTrue("buy planner must refresh wallet SOL before processor quote/build", planner.contains("wallet.getSolBalance()"))
+        // superseded by V5.0.9235 — see the planning-balance note above
+        assertTrue("buy planner must refresh wallet SOL before processor quote/build", planner.contains("wallet.planningSolBalance9235()"))
 
         assertTrue("Executor full-sell route ladder must still call the same wrapper", exec.contains("private fun recalcSellPlanForProcessor"))
         assertTrue("Executor buy route ladder must still call the same wrapper", exec.contains("private fun recalcBuyPlanForProcessor"))
