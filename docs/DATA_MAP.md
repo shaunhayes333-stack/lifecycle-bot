@@ -7374,3 +7374,11 @@ superseded with the current lines (`pick9234` in the park call; the pick's own s
 `wallet.getSolBalance()`; since 9235 it calls `wallet.planningSolBalance9235()` (the last read up to 30 s old, cleared by
 every send of ours, else `getSolBalance()`), so the pins read that and check its fallback. Aate9234's pin on the promotion
 price line is shortened (9237 appended the trade tape's last print). Aate8303's pins were superseded in 9242.
+
+## 349. CI fix (9244)
+
+5.0.9241 compiled; its suite (10,876 tests) had 6 failures: the four fixed in 9242 / 9243, and two more:
+`Aate8869ForecastAnswersTest` pins `return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869` (9238 had appended a stage mark
+to that return) — the line is restored and `cycleExit8869` itself now closes the pass stage as `EXIT_<gate>`, so every early
+exit is timed under its own name; `Aate8730PriceTruthTest` counts the quote readers of `JupiterImpact8730.pctPoints8730(json)`
+in JupiterApi — 4 since the /swap/v2/build quote (9239).

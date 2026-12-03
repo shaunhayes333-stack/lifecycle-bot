@@ -23,7 +23,8 @@ class Aate8730PriceTruthTest {
         assertTrue(JupiterImpact8730.pctPoints8730(JSONObject().put("priceImpactPct", "abc"), Double.NaN).isNaN())
         val api = File("src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt").readText()
         assertFalse("no raw read of the fraction is left", api.contains("parseDoubleSafely(json.opt(\"priceImpactPct\"))"))
-        assertEquals(3, Regex(Regex.escape("JupiterImpact8730.pctPoints8730(json)")).findAll(api).count())
+        // superseded by V5.0.9239 — the one-call /swap/v2/build quote reads its impact the same way (was 3)
+        assertEquals(4, Regex(Regex.escape("JupiterImpact8730.pctPoints8730(json)")).findAll(api).count())
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/RoundTrip8418.kt").readText()
             .contains("JupiterImpact8730.pctPoints8730(json, absent = Double.NaN)"))
     }

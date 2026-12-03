@@ -28593,7 +28593,7 @@ if (hotExitHandledSweep) {
             // CYCLIC remains owned by its ring; specialist lanes retain their own blocks below.
             cycleMark9238("V3_TO_NATIVE")   // V5.0.9238
             if (executeNativeCore8527(ts, cfg, wallet, lastSuccessfulPollMs, effectiveBalance,
-                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH").also { cycleMark9238("NATIVE_CORE") }   // V5.0.8869
+                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
             cycleMark9238("NATIVE_CORE")   // V5.0.9238
 
             // ═══════════════════════════════════════════════════════════════════
@@ -33947,7 +33947,7 @@ if (hotExitHandledSweep) {
     /** V5.0.9238 — closes the current pass's stage at this point (CycleClock9238). */
     private fun cycleMark9238(stage: String) { try { cycleTrace8869.get()?.pass9238?.mark(stage) } catch (_: Throwable) {} }
     private val cycleTrace8869 = ThreadLocal<CycleTrace8869?>()
-    private fun cycleExit8869(gate: String) { cycleTrace8869.get()?.gate = gate }
+    private fun cycleExit8869(gate: String) { cycleTrace8869.get()?.gate = gate; cycleMark9238("EXIT_$gate") }   // V5.0.9238 — an early exit closes its stage under its own name
     /** V5.0.9238 — set on the fast lane's thread around its first pass (no suspension inside), so the pass clock can tell it apart. */
     private val fastLanePass9238 = ThreadLocal<Boolean?>()
     private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
