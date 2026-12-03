@@ -20,12 +20,13 @@ class Aate9226EachCoinAtItsOwnSizeTest {
     @Test fun capBands() {
         assertEquals(-1, PerTokenRank9144.capBand9226(Double.NaN))
         assertEquals(-1, PerTokenRank9144.capBand9226(0.0))
-        assertEquals(0, PerTokenRank9144.capBand9226(29_999.0))
-        assertEquals(1, PerTokenRank9144.capBand9226(30_000.0))
-        assertEquals(1, PerTokenRank9144.capBand9226(74_800.0))
-        assertEquals(2, PerTokenRank9144.capBand9226(144_900.0))
-        assertEquals(3, PerTokenRank9144.capBand9226(300_000.0))
-        assertEquals(3, PerTokenRank9144.capBand9226(10_400_000.0))
+        // superseded by V5.0.9229 — the band under $30k is split at $10k: every index from $10k up moves up one
+        assertEquals(1, PerTokenRank9144.capBand9226(29_999.0))
+        assertEquals(2, PerTokenRank9144.capBand9226(30_000.0))
+        assertEquals(2, PerTokenRank9144.capBand9226(74_800.0))
+        assertEquals(3, PerTokenRank9144.capBand9226(144_900.0))
+        assertEquals(4, PerTokenRank9144.capBand9226(300_000.0))
+        assertEquals(4, PerTokenRank9144.capBand9226(10_400_000.0))
     }
 
     @Test fun aBandLosesOnItsOwnRecordOrOnTheMeasuredPrior() {
@@ -34,13 +35,15 @@ class Aate9226EachCoinAtItsOwnSizeTest {
         assertEquals(0, PerTokenRank9144.bandVerdict9226(40, -2.0, 2.0))
         assertEquals("too few to judge", 0, PerTokenRank9144.bandVerdict9226(29, -50.0, 1.0))
         // prior until the band has its own 30 top-fifth coins
-        assertTrue(PerTokenRank9144.bandLosesPure9226(2, 0, Double.NaN, Double.NaN))
-        assertTrue(PerTokenRank9144.bandLosesPure9226(3, 12, 5.0, 1.0))
+        // superseded by V5.0.9229 — the prior bands are 3 ($100k-$300k) and 4 ($300k+); 0, 1 and 2 are under $100k
+        assertTrue(PerTokenRank9144.bandLosesPure9226(3, 0, Double.NaN, Double.NaN))
+        assertTrue(PerTokenRank9144.bandLosesPure9226(4, 12, 5.0, 1.0))
         assertFalse(PerTokenRank9144.bandLosesPure9226(0, 0, Double.NaN, Double.NaN))
         assertFalse(PerTokenRank9144.bandLosesPure9226(1, 0, Double.NaN, Double.NaN))
+        assertFalse(PerTokenRank9144.bandLosesPure9226(2, 0, Double.NaN, Double.NaN))
         assertFalse(PerTokenRank9144.bandLosesPure9226(-1, 0, Double.NaN, Double.NaN))
         // its own record replaces the prior both ways
-        assertFalse("a large band whose own top fifth is not losing reopens", PerTokenRank9144.bandLosesPure9226(2, 40, 1.0, 2.0))
+        assertFalse("a large band whose own top fifth is not losing reopens", PerTokenRank9144.bandLosesPure9226(3, 40, 1.0, 2.0))   // superseded by V5.0.9229 — band 3
         assertTrue("a small band whose own top fifth loses closes", PerTokenRank9144.bandLosesPure9226(0, 40, -8.0, 2.0))
     }
 
@@ -48,9 +51,10 @@ class Aate9226EachCoinAtItsOwnSizeTest {
         // 200 coins: model score = i; small coins (even i) net +10, large coins (odd i) net -10
         val rows = (0 until 200).map { i -> doubleArrayOf(i.toDouble(), i.toDouble(), if (i % 2 == 0) 10.0 + (i % 3) else -10.0 - (i % 3), 5.0, if (i % 2 == 0) 20_000.0 else 150_000.0) }
         val st = PerTokenRank9144.bandStats9226(rows, Scorer9144.MODEL)
-        assertEquals(20, st[0][0].toInt()); assertEquals(20, st[2][0].toInt())
-        assertTrue(st[0][1] > 9.0); assertTrue(st[2][1] < -9.0)
-        assertEquals(0, st[1][0].toInt()); assertEquals(0, st[3][0].toInt())
+        // superseded by V5.0.9229 — $20k is band 1 ($10k-$30k), $150k band 3
+        assertEquals(20, st[1][0].toInt()); assertEquals(20, st[3][0].toInt())
+        assertTrue(st[1][1] > 9.0); assertTrue(st[3][1] < -9.0)
+        assertEquals(0, st[0][0].toInt()); assertEquals(0, st[2][0].toInt()); assertEquals(0, st[4][0].toInt())
         val unread = PerTokenRank9144.bandStats9226(listOf(doubleArrayOf(1.0, 1.0, 1.0, 1.0)), Scorer9144.MODEL)
         assertEquals("rows without a cap are left out", 0, unread.sumOf { it[0].toInt() })
     }

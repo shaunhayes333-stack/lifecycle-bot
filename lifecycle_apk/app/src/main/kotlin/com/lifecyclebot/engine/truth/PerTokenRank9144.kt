@@ -90,11 +90,20 @@ object PerTokenRank9144 {
     private const val BAND_MIN_N_9226 = 30
     private const val TRACE_9226 = "capBand9226"
     private const val REFUSE_BAND_9226 = "PER_TOKEN_CAP_BAND_LOSES_9226"
-    private val BAND_EDGES_9226 = doubleArrayOf(30_000.0, 100_000.0, 300_000.0)
-    private val BAND_NAMES_9226 = listOf("<30k", "30-100k", "100-300k", ">=300k")
-    private val PRIOR_LOSING_BANDS_9226 = setOf(2, 3)
+    // V5.0.9229 §THE_SMALLEST_BAND_IS_SPLIT_AT_10K — the under-$30k band held two different coin sets. The model's top fifth,
+    //    split at $10k (owner's 21:42 files): edge research 1 h, 1 / 2 Dec: $10k-$30k n494 +25.7 % (median +15.0 %, 69 % win) /
+    //    n252 +23.8 % (+11.0 %, 62 %); under $10k n431 +3.7 % (median -3.5 %, 26 %) / n148 +10.7 % (-3.5 %, 28 %); edge
+    //    dataset 15 min, 1-3 Dec: $10k-$30k +29.6 / +10.0 / +9.9 %, under $10k +4.6 / -5.2 / -1.1 % (13-18 % win). The 2 Dec
+    //    launch-hour export (10 s bars, every lane pick, first per lane per coin, -15 % stop / 20 % trail from +25 %): under
+    //    $10k CORE n1260 -6.9 %, EXPRESS n1921 -5.3 %, MOONSHOT n1508 -7.3 %, SHITCOIN n1055 -8.9 %, PROJECT_SNIPER n281 +0.7 %;
+    //    $10k-$30k +1.1 to +13.9 % (SNIPER -13.7 %). One band averaged them, so neither could be judged on its own. The prior
+    //    does not change (the owner opened the band under $10k on 22 Nov; its top fifth's mean is tail-driven, not proven
+    //    losing): each lane's own labels now judge under $10k apart from $10k-$30k.
+    private val BAND_EDGES_9226 = doubleArrayOf(10_000.0, 30_000.0, 100_000.0, 300_000.0)
+    private val BAND_NAMES_9226 = listOf("<10k", "10-30k", "30-100k", "100-300k", ">=300k")
+    private val PRIOR_LOSING_BANDS_9226 = setOf(3, 4)
 
-    /** Pure: the coin's cap band (0 under $30k, 1 to $100k, 2 to $300k, 3 above; -1 unread). */
+    /** Pure: the coin's cap band (0 under $10k, 1 to $30k, 2 to $100k, 3 to $300k, 4 above; -1 unread). V5.0.9229 — + $10k. */
     fun capBand9226(mcapUsd: Double): Int {
         if (!mcapUsd.isFinite() || mcapUsd <= 0.0) return -1
         val i = BAND_EDGES_9226.indexOfFirst { mcapUsd < it }

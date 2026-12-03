@@ -7100,3 +7100,25 @@ Report: `buyImpact9228[answeredByQuotePrice{3-5%=n,5-10%=n,10+%=n} stood=n]` on 
 Also: the local pump builds stopped twice at 21:33 on `ENTRY_CHASE_PRICE_INCOMPARABLE` (`buyStoppedBeforeSend9210`), a
 decision and executable price more than 5x apart, with no numbers filed. Each one now files them:
 `decisionStale9019[... priceIncomparable9228=n last9228[mint:source decisionPx quotePx ratio decimals mark sealPx markPx]]`.
+
+## 334. The smallest cap band is split at $10k (9229)
+
+The 9226 band under $30k held two coin sets. The model's top fifth (per lane, per day) split at $10k:
+- edge research, 1 h: 1 Dec $10k-$30k n494 +25.7 % (median +15.0 %, 69 % win), under $10k n431 +3.7 % (median -3.5 %, 26 %);
+  2 Dec n252 +23.8 % (62 %) against n148 +10.7 % (28 %).
+- edge dataset, 15 min: $10k-$30k +29.6 / +10.0 / +9.9 % on 1 / 2 / 3 Dec; under $10k +4.6 / -5.2 / -1.1 % (13-18 % win).
+
+Launch paths: the 2 Dec launch-hour export (`PATH_8741`, 10 s bars, 18,447 launches), every lane pick (`admitted=1`), first per
+lane per coin, entry at the bar close 5 s after the decision, exits on the bars to the launch hour's end, a stop read before a
+target inside a bar. 7,894 picks; after entry 2,716 went past +25 %, 1,136 past +100 %, 571 past +200 %, 49 past +1,000 %.
+- exit (mean): hold -14.9 %, -15 % stop -6.7 %, the 8114 lifecycle hold -11.1 %, -15 % stop and a 20 % trail from a +25 % peak
+  -3.6 % (best), the same with a 35 % trail -6.3 %; no grid point (stops 15-50 %, arm +25 / +50 / +100 %, trail 20 / 35 %)
+  makes all picks positive. Median about -18 %: most picks touch -15 % before they run.
+- by cap at entry (-15 % stop, 20 % trail from +25 %): under $10k CORE n1260 -6.9 %, EXPRESS n1921 -5.3 %, MOONSHOT n1508
+  -7.3 %, SHITCOIN n1055 -8.9 %, PROJECT_SNIPER n281 +0.7 %; $10k-$30k CORE +2.3, EXPRESS +3.4, MOONSHOT +1.1, SHITCOIN
+  +13.9, PROJECT_SNIPER -13.7 %; $30k-$100k CORE n71 +15.8, EXPRESS n77 +17.2, MOONSHOT n80 +25.6, SHITCOIN n90 +15.6 %.
+- decided within 2 min of birth (under $30k) n5,362 -6.8 %; later n2,141 +1.3 %.
+
+Changed: `PerTokenRank9144` band edges $10k / $30k / $100k / $300k (five bands). The prior is unchanged ($100k and over);
+the band under $10k is judged on each lane's own graded top fifth (the owner opened it on 22 Nov; its mean is tail-driven,
+not proven losing). Aate9226's band indices superseded. Report: `top5thByCap9226[<10k:... 10-30k:... ...]`.
