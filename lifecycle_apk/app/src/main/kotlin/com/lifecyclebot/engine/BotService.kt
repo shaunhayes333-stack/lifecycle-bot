@@ -26044,7 +26044,10 @@ if (hotExitHandledSweep) {
                 // promoted launch admitted with liq=0 and mcap=0 read as dust and was refused (INTAKE_LIQ_ZERO_REJECT).
                 val solUsd8165 = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
                 val pxSol8165 = (try { com.lifecyclebot.engine.market.LaunchTape7921.lastPriceSol8165(mint) } catch (_: Throwable) { 0.0 })
-                    .takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                    .takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 }
+                    // V5.0.9237 — a launch the launch tape has no record of still has its witnessed prints: the trade tape's last
+                    //    print (<= 30 s old, SOL curve) prices it, so it is not filed as liquidity-unread dust
+                    ?: tapePxSol9237(mint) ?: 0.0
                 val capUsd8165 = com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, pxSol8165) * solUsd8165   // V5.0.8418 — verified supply x print; NaN = unknown (was x 1e9)
                 // A non-pump launch obtains its depth from the actual venue, never the pump.fun invariant.
                 val liqUsd8165 = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint))
@@ -26192,6 +26195,17 @@ if (hotExitHandledSweep) {
     }
 
     // V5.0.8942 — [onceKey]: a print milestone keys its own fast lane (the create's 60 s key no longer swallows it)
+    /**
+     * V5.0.9237 — the last witnessed print of a SOL-curve pump.fun coin, SOL per token, when it is at most 30 s old. 01:35 report:
+     * INTAKE_LIQ_UNREAD_PROBATION_8418=1060, PROBATION_TIMEOUT_HELD_NO_EXECUTABLE_SIGNAL_6364=446, launchPrints8942
+     * notWatched=426 intakeAdmitted8945=9: promotions of coins the launch tape had no birth for were priced 0.
+     */
+    private fun tapePxSol9237(mint: String): Double? = try {
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) null
+        else com.lifecyclebot.engine.truth.TradeTape8100.lastPrint8360(mint)
+            ?.takeIf { it.first.isFinite() && it.first > 0.0 && System.currentTimeMillis() - it.second in 0L..30_000L }?.first
+    } catch (_: Throwable) { null }
+
     /** V5.0.9234 — is this intake a runner-hunter pick still inside its window? */
     private fun runnerPick9234(source: String, mint: String): Boolean =
         source == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 &&

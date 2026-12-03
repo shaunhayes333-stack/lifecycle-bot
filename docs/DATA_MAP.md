@@ -7290,3 +7290,14 @@ The trees were trained on the launch tape's own facts (LaunchFacts8840: top1 / t
 `PreTradeHardGate.launchSingleRead9219` now also answers for a live runner-hunter pick (`liveFire9230`): the largest
 unnamed wallet at 10 %+ refuses (TOP_HOLDER_CONCENTRATION), the top-10 arm and the holder-data wait do not apply; a pick
 with no tape facts is judged by the ordinary holder rules; `MicroCapHolders9138` still refuses liquidity under $1,000.
+
+## 342. A promoted launch is priced from its own prints (9237)
+
+01:35 report (60.8 min LIVE): heardToDecision9075 PRINT n706, 0 % within 5 s, never 448; CREATE p50 401 s;
+`INTAKE_LIQ_UNREAD_PROBATION_8418=1060`, `INTAKE_PROBATION_ONLY=440`, `PROBATION_TIMEOUT_HELD_NO_EXECUTABLE_SIGNAL_6364=446`;
+`launchPrints8942 notWatched=426 intakeAdmitted8945=9`. Trace: every promotion (LAUNCH_PRINTS_8942, LAUNCH_HEAT_7921,
+HEARD_NUDGE_9079, RUNNER_PICK_9230) goes through `BotService.promoteHotLaunchNow7921`, which priced the coin from
+`LaunchTape7921.lastPriceSol8165` only; a coin whose birth the launch tape had not recorded was admitted at 0 (cap and
+liquidity unread -> `intakeDustOrUnread8418` probation, held while it had no executable signal). The price now falls back
+to the runner pick's bar, then `TradeTape8100.lastPrint8360` (SOL-curve pump.fun coin, print <= 30 s old). Every
+intake gate (cold-pump, pressure, pump share, cap) applies to the priced coin as before.
