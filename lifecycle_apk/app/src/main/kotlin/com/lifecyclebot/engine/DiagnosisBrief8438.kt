@@ -131,6 +131,7 @@ object DiagnosisBrief8438 {
             "\n               " + (try { com.lifecyclebot.engine.truth.NamedTraders9020.statusLine9020() } catch (_: Throwable) { "namedTraders9020[?]" }) +   // V5.0.9020
             "\n               " + (try { com.lifecyclebot.engine.truth.LaneAuthority8577.pickLine9022() } catch (_: Throwable) { "modelPicks9022[?]" }) +   // V5.0.9022
             "\n               " + (try { com.lifecyclebot.engine.truth.LaneAuthority8577.fireLine9025() } catch (_: Throwable) { "launchFires9025[?]" }) +   // V5.0.9025
+            "\n               " + (try { com.lifecyclebot.engine.truth.LaneAuthority8577.roleLine9221() } catch (_: Throwable) { "rolePicks9221[?]" }) +   // V5.0.9221
             "\n               " + (try { com.lifecyclebot.engine.truth.LaunchSniper8748.clockLine9025() } catch (_: Throwable) { "fireClock9025[?]" }) +   // V5.0.9025
             "\n               " + (try { com.lifecyclebot.engine.truth.AdmissionEdge8180.waitLine9027() } catch (_: Throwable) { "entryWaitAfterGate9027[?]" }) +   // V5.0.9027
             "\n               " + (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.pickMemoLine9026() } catch (_: Throwable) { "pickMemo9026[?]" }) +   // V5.0.9026

@@ -6890,3 +6890,38 @@ served or counted). The answer is §325's: one unnamed wallet at 10 % or more re
 top-10 share and the holder-data waits are not asked; the launch must have been followed on the tape.
 
 Not changed: everything §325 left unchanged, and the rule's own trigger, delay, stop and exits.
+
+## 327. Each lane trades its own role (9221)
+
+Owner, 3 Dec 13:50 and 14:14: about 30 traders, lanes and specialists, each with its own role; the gates and vetoes
+stacked on top are what stopped a meme trader that used to make money; the wall comes back to what keeps money safe.
+
+Measured. Owner's exports of 3 Dec 10:16, research rows 30 Nov-3 Dec, first decision per lane per coin per Brisbane
+day, 11+ marks; RUN = +25 % before -15 %, STOP = the reverse (RUN / STOP, per day 30 Nov / 1 / 2 / 3 Dec, then total):
+
+| Lane | its own scorer admitted | its own scorer refused |
+|---|---|---|
+| SHITCOIN | 6/1, 83/59, 26/9, 10/2 = 125/71 | 208/266 |
+| MOONSHOT | 7/4, 136/110, 39/23, 22/17 = 204/154 | 133/191 |
+| EXPRESS | 9/6, 162/165, 44/37, 25/20 = 240/228 | 78/121 |
+| CORE | 4/3, 62/65, 18/11, 20/7 = 104/86 | 236/250 |
+
+By stage at first decision, every lane: BASE_START 79/14 (SHITCOIN), 78/14 (MOONSHOT), 79/16 (EXPRESS), 37/5
+(PROJECT_SNIPER), 79/16 (MANIPULATED), 81/14 (CORE), 41/5 (CYCLIC); FRESH_LAUNCH 52/74 .. 45/71; PEAK_EXHAUSTION
+50/60 .. 34/66; DUMPING 19/38 .. 23/45. The lanes see the same coins, so the lanes are not independent samples.
+
+12:50 report (5.0.9216, 7.8 min), lane table: `MOONSHOT qualified 122 fdg 4/81 ticket 4 exec 0`, `EXPRESS 99 0/70`,
+`SHITCOIN 64 0/50`, `CASHGEN 44 4/28`, `CORE 37 1/3`; stage records (`where it pays`): BASE `SHITCOIN n1166/+13.7%`,
+`MOONSHOT n1173/+14.9%`, `EXPRESS n1178/+13.4%`, `PROJECT_SNIPER n360/+16.9%`, `MANIPULATED n1161/+20.3%`,
+`DIP_HUNTER n595/-8.5%`; every LAUNCH, BREAKOUT, PULLBACK, PEAK and DUMP record negative for every lane.
+
+Changed: `LaneAuthority8577.roleDecision9221`. A LIVE candidate its own lane's scorer qualified
+(`specialistQualified8539`), at a read stage whose record in that lane proves (`stageStatFor7928`: n >= 60,
+mean - 2 SE > 0, not DUMPING / RUG_PRONE / PEAK_EXHAUSTION), is a role pick. The learned short-term refusals an armed fire
+passes (`fireAdvisory9025`, the edge model's included) are advisory at the admission, the edge gate
+(`rolePassesAtGate9221` in `advisoryAtGate8577`), the entry-state priors (`entryStateAdvisory9043`) and the final gate
+(`fireWindowAnswers9074`); its expected net is the stage record's mean. The never-list binds (safety, the high,
+critical data, RugCheck / LP / holder / authority proofs, the kill switch), then sizing and the wallet.
+Brief: `rolePicks9221[{LANE:OUTCOME:REASON=n} ...]`.
+
+Not changed: which coins each lane's scorer qualifies, the lanes' exits, a stage whose record does not prove, paper.

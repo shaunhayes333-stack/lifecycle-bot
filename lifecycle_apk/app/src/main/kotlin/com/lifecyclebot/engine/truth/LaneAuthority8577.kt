@@ -469,6 +469,79 @@ object LaneAuthority8577 {
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} last{" + lastPicks9022.joinToString(" ").ifBlank { "-" } +
             "} rule=a LIVE model pick is not stopped by a learned short-term refusal at the admission or the gate; safety, structure, the high, critical data, the door's proofs and sizing bind; counted per decision, not per coin]"
 
+    // ── V5.0.9221 §EACH_LANE_TRADES_ITS_OWN_ROLE ─────────────────────────────────────────────────────────────
+    // Owner, 3 Dec 13:50: "there are about 30 individual traders, lanes, specialists ... before I over complicated it with
+    // gates and vetoes it was making profitable trades across the full meme trader"; 14:14, confirmed: each lane trades its
+    // own role, and the veto wall comes back to what keeps money safe.
+    // Measured (owner's exports of 3 Dec 10:16, research rows 30 Nov-3 Dec, first decision per lane per coin per Brisbane
+    // day, 11+ marks; RUN = +25 % before -15 %, STOP = the reverse; DATA_MAP section 327):
+    //   coins a lane's own scorer admitted   SHITCOIN 125 / 71, MOONSHOT 204 / 154, EXPRESS 240 / 228, CORE 104 / 86
+    //   coins its own scorer refused         SHITCOIN 208 / 266, MOONSHOT 133 / 191, EXPRESS 78 / 121, CORE 236 / 250
+    //   by stage, every lane: BASE_START 79 / 14 (SHITCOIN) .. 81 / 14 (CORE); FRESH_LAUNCH 52 / 74; DUMPING 19 / 38
+    // and the 12:50 report (5.0.9216): MOONSHOT qualified 122, final gate 4 allowed / 81 blocked, 0 bought; EXPRESS 99, 0 / 70;
+    // SHITCOIN 64, 0 / 50; the lanes' own stage records BASE +13.4 % .. +20.3 % on n360 .. n1178, every other stage negative.
+    // A LIVE candidate its own lane's scorer qualified (CandidateAdmission8136.specialistQualified8539), at a read stage whose
+    // record in THAT lane is proven positive (n >= [ROLE_MIN_N_9221], mean - 2 SE > 0), is a role pick: the learned
+    // short-term refusals an armed fire passes ([fireAdvisory9025]: the coin's move against cost, setup / cell / timing /
+    // stage / source records, the probe slot, watch-first, the chase door, the plan wait, the V3 score floor, the edge
+    // model) are carried as advisory at the admission, the edge gate and the final gate, and its expected net is the stage
+    // record's mean. The never-list binds exactly as for a pick or a fire: safety, the buy-the-high refusal, critical data,
+    // RugCheck / LP / holder / authority proofs at the door, the kill switch; then sizing and the wallet. A danger stage
+    // (DUMPING / RUG_PRONE / PEAK_EXHAUSTION) is never a role pick. A stage whose record is not proven changes nothing.
+    const val ROLE_TRACE_9221 = "rolePick9221"
+    internal const val ROLE_MIN_N_9221 = 60
+
+    /** Pure: the lane's stage record as a role pick's expected net, or null when it does not prove (n, mean - 2 SE > 0, not a danger stage). */
+    internal fun roleRecord9221(stage: String, n: Int, meanPct: Double, sePct: Double): Double? {
+        if (stage.isBlank() || stageUnread8711(stage)) return null
+        val st = stage.trim().uppercase()
+        if (DANGER_STAGES_9074.any { st.contains(it) }) return null
+        return if (n >= ROLE_MIN_N_9221 && meanPct.isFinite() && sePct.isFinite() && sePct >= 0.0 && meanPct - 2.0 * sePct > 0.0) meanPct else null
+    }
+
+    private val roles9221 = ConcurrentHashMap<String, AtomicLong>()
+    private fun noteRole9221(lane: String, outcome: String, reason: String?) {
+        val why = (reason ?: "").removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':').take(40)
+        val k = lane.trim().uppercase() + ":" + (if (why.isBlank()) outcome else "$outcome:$why")
+        if (roles9221.size < 256 || roles9221.containsKey(k)) roles9221.computeIfAbsent(k) { AtomicLong() }.incrementAndGet()
+    }
+
+    /** The decision a LIVE role pick ([stageRecord]: the lane's own record at the candidate's stage) leaves the admission with. */
+    internal fun roleDecision9221(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                                  stageRecord: ForwardReturnLabeler7731.CellStat? = try {
+                                      if (c.stage.isBlank()) null else ForwardReturnLabeler7731.stageStatFor7928(c.lane, c.stage)
+                                  } catch (_: Throwable) { null },
+    ): CandidateAdmission8136.Decision8136 {
+        if (!c.live || !CandidateAdmission8136.specialistQualified8539(c)) return d
+        val rec = stageRecord?.let { roleRecord9221(c.stage, it.n60, it.meanNet60Pct, it.stderr60Pct) } ?: return d
+        val net = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, rec) else rec
+        val tag = "$ROLE_TRACE_9221 ${c.stage.trim().uppercase()} rec=${"%.1f".format(java.util.Locale.US, rec)}"
+        return when {
+            d.admitted -> { noteRole9221(c.lane, "ADMITTED", null); d.copy(trace = d.trace + tag) }
+            fireAdvisory9025(d.reason) -> {
+                noteRole9221(c.lane, "ADMITTED_PAST", d.reason)
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = "SPECIFIC_EDGE_PROVEN_8136",
+                    specific = true, expectedNetPct = net, trace = d.trace + "$tag advisory=${d.reason}")
+            }
+            else -> { noteRole9221(c.lane, "STOPPED", d.reason); d }
+        }
+    }
+
+    /** LiveEdgeGate7877 (through [advisoryAtGate8577]): the gate's learned refusal does not stop an admitted role pick; counted. */
+    fun rolePassesAtGate9221(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
+        if (!enabled8577 || admission == null || !admission.admitted || reason.isNullOrBlank() ||
+            admission.trace.none { it.startsWith(ROLE_TRACE_9221) }) return false
+        val pass = fireAdvisory9025(reason)
+        noteRole9221("ALL", if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
+        return pass
+    }
+
+    /** Brief: what each lane's role picks met this session, by lane, outcome and refusal. */
+    fun roleLine9221(): String =
+        "rolePicks9221[min n$ROLE_MIN_N_9221 {" + roles9221.entries.sortedByDescending { it.value.get() }.take(18)
+            .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+            "} rule=a LIVE candidate its own lane qualified, at a stage that lane's own record proves (mean-2SE>0), is not stopped by a learned short-term refusal at the admission or the gates; safety, the high, critical data, the door's proofs, a danger stage and sizing bind]"
+
     // ── V5.0.9025 §AN_ARMED_FIRE_IS_TRADED_AS_IT_WAS_GRADED ─────────────────────────────────────────────
     // The 03:49 capture's LAUNCH_RULE_8748 funnel (23 coins carrying an armed fire of the proven rule, forward n5913
     // +7.7 +-2.2 %): admitted 16, the gate allowed 2, bought 0. Apart from safety (9 — the holder rule, unchanged) the
@@ -550,7 +623,7 @@ object LaneAuthority8577 {
 
     /** Pure: may [reason] at the final gate pass an admission whose trace carries an armed fire? */
     internal fun fireWindowAnswers9074(reason: String?, admitted: Boolean, trace: List<String>): Boolean {
-        if (!admitted || reason.isNullOrBlank() || trace.none { it.startsWith(FIRE_TRACE_9025) }) return false
+        if (!admitted || reason.isNullOrBlank() || trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) }) return false   // V5.0.9221: a role pick too
         val r = reason.uppercase()
         return DANGER_STAGES_9074.none { r.contains(it) } && fireAdvisory9025(reason)
     }
@@ -569,9 +642,10 @@ object LaneAuthority8577 {
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
             "} rule=a LIVE candidate inside an armed fire's graded window is not stopped by a learned short-term refusal at the admission or the gate; safety, the high, critical data, the door's proofs and sizing bind; counted per decision, not per coin]"
 
-    private fun applyLane8577(c: CandidateAdmission8136.Candidate8136, d0: CandidateAdmission8136.Decision8136,
+    private fun applyLane8577(c: CandidateAdmission8136.Candidate8136, d0In9221: CandidateAdmission8136.Decision8136,
                               highRefusal8582: String?): CandidateAdmission8136.Decision8136 {
-        if (!enabled8577 || !c.live) return d0
+        if (!enabled8577 || !c.live) return d0In9221
+        val d0 = roleDecision9221(c, d0In9221)   // V5.0.9221 — the lane's own role at a stage its own record proves
         val d = fireDecision9025(c, pickDecision9022(c, d0))   // V5.0.9022, V5.0.9025
         val qualified = CandidateAdmission8136.specialistQualified8539(c)
         val costKnown = c.costPct.isFinite() && c.costPct >= 0.0
@@ -614,7 +688,8 @@ object LaneAuthority8577 {
     internal fun entryStateAdvisory9043(reason: String, admission: CandidateAdmission8136.Decision8136): Boolean =
         admission.admitted &&
             ((admission.trace.any { it.startsWith(PICK_TRACE_9022) } && pickAdvisory9022(reason)) ||
-                (admission.trace.any { it.startsWith(FIRE_TRACE_9025) } && fireAdvisory9025(reason)))
+                (admission.trace.any { it.startsWith(FIRE_TRACE_9025) } && fireAdvisory9025(reason)) ||
+                (admission.trace.any { it.startsWith(ROLE_TRACE_9221) } && fireAdvisory9025(reason)))   // V5.0.9221
 
     /** LiveEdgeGate7877.liveRefusal (LIVE): is the gate's refusal [reason] advisory for this lane-qualified candidate? */
     // V5.0.8604 — advisory for every ADMITTED LIVE candidate (the paper-equivalent admission), not only a specialist-qualified
@@ -622,7 +697,8 @@ object LaneAuthority8577 {
     fun advisoryAtGate8577(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
         enabled8577 && admission?.admitted == true && !reason.isNullOrBlank() &&
             (!binding8577(reason) || PaperMirror8757.passesAtGate8757(reason, admission) || pickPassesAtGate9022(reason, admission) ||
-                firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission))   // V5.0.8757, V5.0.9022, V5.0.9025, V5.0.9144
+                firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission)) ||   // V5.0.8757, V5.0.9022, V5.0.9025, V5.0.9144
+            rolePassesAtGate9221(reason, admission)   // V5.0.9221
 
     private val advisory8577 = ConcurrentHashMap<String, AtomicLong>()
     private val admittedByLane8577 = ConcurrentHashMap<String, AtomicLong>()
