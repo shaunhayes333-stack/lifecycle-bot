@@ -6871,3 +6871,22 @@ Changed (LIVE; a coin inside an ARMED launch-age fire's served window whose laun
 Not changed: every other coin (5 % single wallet, 35 / 50 % top-10, 19 % micro-cap); a fire whose launch was not
 followed; freeze and mint authority, sellability, the risk text, LP custody, depth, RugCheck findings, the structure
 refusals (SELL_DOMINANT_TAPE, ONE_WALLET_PUMP, CHASING_3X_FROM_CREATE) and sizing. The head's forward record is 3 picks.
+
+## 326. The proven launch rule's coins are read as launches too (9220)
+
+3 Dec 12:50 (5.0.9216, 7.8 min). `evidenceFunnel8876[... LAUNCH_RULE_8748{COINS=21 REFUSE=18 DEFER_DATA=3 FDG_BLOCK=14
+why{REFUSE:SAFETY_REFUSED_8136=17,...} wait{BUY_DOOR_PROOF_LIVE_CRITICAL_PROOF_PENDING_8373=3}
+safety8943{TOP_HOLDER_CONCENTRATION=17}} LAUNCH_AGE_9073{COINS=2 REFUSE=2 ... safety8943{TOP_HOLDER_CONCENTRATION=2}}`.
+The rule the evidence stands on, same report: `forward8856{cap$5k buys>=3 tp3x stop20% DOCTRINE +25s n14773
+mean+3.7±1.1% exBest+3.2% win19% 2x+6% PROVEN | ... +20s n14880 mean+3.8±1.2% ... PROVEN | ... +40s n14941
+mean+3.0±1.2% ... PROVEN}`: about 19-23 % of its entries win, the mean is after cost.
+
+So in that session the launch rule's coins outnumbered the launch-age head's ten to one and met the same refusal for the
+same reason (§325: at a $5k cap the curve's first buyers are its ten largest wallets).
+
+Changed: `PreTradeHardGate.launchSingleRead9219` also answers for a coin carrying the rule's live ARMED fire
+(`LaunchSniper8748.firing9220`: the fire `evidence8748` would serve, inside its own graded window, read without being
+served or counted). The answer is §325's: one unnamed wallet at 10 % or more refuses; the top-10 arms, the micro-cap
+top-10 share and the holder-data waits are not asked; the launch must have been followed on the tape.
+
+Not changed: everything §325 left unchanged, and the rule's own trigger, delay, stop and exits.

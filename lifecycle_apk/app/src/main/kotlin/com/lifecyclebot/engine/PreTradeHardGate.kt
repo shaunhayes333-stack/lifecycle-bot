@@ -252,9 +252,13 @@ object PreTradeHardGate {
     internal fun launchHolderBlock9219(singlePct: Double): String? =
         if (singlePct.isFinite() && singlePct >= LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219) "TOP_HOLDER_CONCENTRATION" else null
 
-    /** The largest unnamed wallet's share of an ARMED launch-age fire whose launch the tape followed; null for every other coin. */
+    /** The largest unnamed wallet's share of an ARMED launch fire (launch-age head or proven launch rule) whose launch the tape followed; null for every other coin. */
     internal fun launchSingleRead9219(mint: String, nowMs: Long): Double? {
-        val firing = try { com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) } catch (_: Throwable) { false }
+        // V5.0.9220 — and a coin carrying the proven launch rule's live armed fire (LaunchSniper8748): 12:50 on 5.0.9216,
+        // `LAUNCH_RULE_8748{COINS=21 REFUSE=18 DEFER_DATA=3 ... safety8943{TOP_HOLDER_CONCENTRATION=17}}` (DATA_MAP §326)
+        val firing = try {
+            com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) || com.lifecyclebot.engine.truth.LaunchSniper8748.firing9220(mint, nowMs)
+        } catch (_: Throwable) { false }
         return if (!firing) null else singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
     }
 
@@ -265,7 +269,7 @@ object PreTradeHardGate {
 
     /** DiagnosisBrief8438: what the launch read answered this run (admission looks; a coin is looked at more than once). */
     fun launchHoldersLine9219(): String = "launchHolders9219[passed=${launchPassed9219.get()} oneWalletRefused=${launchRefused9219.get()} " +
-        "rule=an armed launch-age fire whose launch the tape followed answers the holder rules from its own trades: one unnamed wallet at " +
+        "rule=an armed launch fire (launch-age head or proven launch rule) whose launch the tape followed answers the holder rules from its own trades: one unnamed wallet at " +
         "${LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219.toInt()}%+ refuses; no top-10 arm, no holder-data wait; every other coin as before]"
 
     /**

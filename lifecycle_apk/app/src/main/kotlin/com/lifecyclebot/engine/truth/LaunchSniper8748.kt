@@ -385,6 +385,9 @@ object LaunchSniper8748 {
 
     internal fun liveFire8959(f: Fire, nowMs: Long): Boolean = liveFireAtDelay9047(f, nowMs, requiredDelayMs8749())
 
+    /** V5.0.9220 — is [mint] carrying a live ARMED rule fire at [nowMs] (what [evidence8748] would serve)? A read only: nothing is served or counted. */
+    fun firing9220(mint: String, nowMs: Long): Boolean = fires[mint]?.let { it.mint == mint && liveFire8959(it, nowMs) } == true
+
     /** A slower current runtime cannot reuse a faster grade. Recovery never renews this fire's original deadline. */
     internal fun liveFireAtDelay9047(f: Fire, nowMs: Long, requiredDelayMs: Long): Boolean = f.armed &&
         latencyFits9047(minOf(f.proofDelayMs9047, window8968(f.gradedDelayMs8968)), requiredDelayMs) &&
