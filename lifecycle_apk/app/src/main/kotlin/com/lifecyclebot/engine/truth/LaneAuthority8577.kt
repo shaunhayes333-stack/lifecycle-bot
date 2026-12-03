@@ -623,7 +623,11 @@ object LaneAuthority8577 {
 
     /** Pure: may [reason] at the final gate pass an admission whose trace carries an armed fire? */
     internal fun fireWindowAnswers9074(reason: String?, admitted: Boolean, trace: List<String>): Boolean {
-        if (!admitted || reason.isNullOrBlank() || trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) }) return false   // V5.0.9221: a role pick too
+        // V5.0.9221: a role pick too. V5.0.9222: and the model's pick — 9022 made its learned refusals advisory "at the admission
+        // or the gate", but the final gate's plan wait and score floor asked only for a fire (14:36 on 5.0.9220: modelPicks9022
+        // ADMITTED=172 decisions, final gate NO_PLAN_WAIT_7739=265, CANONICAL_V3_SCORE_FLOOR_7243=23; DATA_MAP section 328)
+        if (!admitted || reason.isNullOrBlank() ||
+            trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) || it.startsWith(PICK_TRACE_9022) }) return false
         val r = reason.uppercase()
         return DANGER_STAGES_9074.none { r.contains(it) } && fireAdvisory9025(reason)
     }

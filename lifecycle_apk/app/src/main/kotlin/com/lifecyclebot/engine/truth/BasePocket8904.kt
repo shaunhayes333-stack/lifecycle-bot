@@ -183,6 +183,9 @@ object BasePocket8904 {
             val stage = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts).stage.name } catch (_: Throwable) { "" }
             val origin = pocketOf8910(ts.mint, stage, ts.lastLiquidityUsd)
             if (origin == null) null
+            // V5.0.9222 — LIVE: an off-pump.fun pool under the buy door's line (PreTradeHardGate.offPumpThinLiq9127) is never
+            // bought, so it carries no pocket evidence to be admitted and then refused (DATA_MAP section 328)
+            else if (liveDoorRefuses9222(origin, ts.lastLiquidityUsd)) { doorRefused9222.incrementAndGet(); null }
             else if (ProofBar8947.tier8947(values8947(if (origin == "PUMP") pumpCoins else coins)) != ProofBar8947.FULL_8947) null   // V5.0.8947
             else (if (origin == "PUMP") evidenceOf8904(lane, recordPump8910(), ID_PUMP_8910) else evidenceOf8904(lane, record8904()))?.also {
                 served.incrementAndGet()
@@ -190,6 +193,16 @@ object BasePocket8904 {
             }
         }
     } catch (_: Throwable) { null }
+
+    private val doorRefused9222 = java.util.concurrent.atomic.AtomicLong(0L)
+    fun doorRefusedCount9222(): Long = doorRefused9222.get()
+
+    /** Pure (V5.0.9222): would the LIVE buy door refuse this pocket coin on its pool ([origin] OTHER = off pump.fun)? */
+    internal fun doorRefuses9222(origin: String, liqUsd: Double, live: Boolean): Boolean =
+        live && origin == "OTHER" && com.lifecyclebot.engine.PreTradeHardGate.offPumpThinLiq9127(false, liqUsd) != null
+
+    private fun liveDoorRefuses9222(origin: String, liqUsd: Double): Boolean =
+        doorRefuses9222(origin, liqUsd, try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
 
     /** Seed once from the device's research file, oldest first (streamed). */
     private fun ensureLoaded() {

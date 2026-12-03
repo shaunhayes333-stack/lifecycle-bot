@@ -6925,3 +6925,28 @@ critical data, RugCheck / LP / holder / authority proofs, the kill switch), then
 Brief: `rolePicks9221[{LANE:OUTCOME:REASON=n} ...]`.
 
 Not changed: which coins each lane's scorer qualifies, the lanes' exits, a stage whose record does not prove, paper.
+
+## 328. A buy decision reaches the buy (9222)
+
+3 Dec 14:36 (5.0.9220, 11.4 min, 0 trades). `TRADE PATH evidence coins 217 -> admitted 50 -> final gate allowed 1 ->
+ticket 1 -> bought 0`; stops `REFUSE:PRETRADE_HARD_BLOCK_OFF_PUMP_THIN_LIQUID=69`, `FDG_BLOCK:...PRETRADE_HARD_B=55`;
+`evidenceFunnel8876[BASE_POCKET{COINS=139 ADMIT=47 ... REFUSE:PRETRADE_HARD_BLOCK_OFF_PUMP_THIN_LIQUID=49,
+FDG_BLOCK:...PRETRADE_HARD_B=39, FDG_BLOCK:NO_PLAN_WAIT_7739:CURRENT_STAGE_PULLBACK=19}`. Final gate:
+`FDG/NO_PLAN_WAIT_7739:CURRENT_STAGE_PULLBACK:265`, `FDG/CANONICAL_V3_SCORE_FLOOR_7243:23`;
+`modelPicks9022[{ADMITTED=172,STOPPED:DATA_INCOMPLETE_DEFER_8136=51,ADMITTED_PAST:EXECUTION_ECONOMICS_8136=14}]`.
+The two tickets: `PRE_BROADCAST_NET_EV_NONPOSITIVE_8153` (PQC, SHITCOIN) and `PRE_BROADCAST_IMPACT_BEYOND_SEALED_BUDGET_8153`
+(MOOHAN, EXPRESS: impact 1.82 % against a sealed 0.03 %, the quote 6.59 % above the sealed price).
+
+What each is in code:
+- The base pocket (`BasePocket8904.evidence8904`) admits a BASE_START coin with a $5k-$100k pool; the LIVE buy door refuses
+  an off-pump.fun pool under $8,700 (`PreTradeHardGate.offPumpThinLiq9127`, owner's rule). Admitted, then refused.
+- 9022 made a model pick's learned refusals advisory at the admission and the edge gate. The final gate's plan wait and
+  score floor (`fireWindowAnswers9074`) answered only a fire (9074) and, from 9221, a role pick.
+
+Changed:
+- `BasePocket8904.doorRefuses9222`: LIVE, an off-pump.fun pocket coin under the door's line carries no pocket evidence.
+  Paper unchanged; nothing the door refuses is opened.
+- `LaneAuthority8577.fireWindowAnswers9074` also answers an admitted model pick (`PICK_TRACE_9022`); the danger stages,
+  safety, the high, critical data and the door's proofs bind as before.
+
+Not changed: the door's off-pump line, the pre-broadcast economics, DATA_INCOMPLETE_DEFER_8136 (missing data binds).
