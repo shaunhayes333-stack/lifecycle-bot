@@ -315,11 +315,6 @@ object RunnerGrabLane8343 {
             verdict.candidateVersion8397 > 0L && verdict.candidateVersion8397 == LaneExecutionCoordinator.candidateVersionFor(mint)
     }
 
-    /**
-     * SpecialistBrainBridge7542.evaluate, after the native opinions are formed: (1) every UNHYDRATED_DEFER refusal is
-     * remembered for the hydration re-evaluation (HydrationReeval8343); (2) the first grab lane refused on a MANDATE is
-     * re-asked on the grab's own legs and, admitted, turns eligible; (3) a hydration-queued mint counts its evaluation.
-     */
     private val depthFires9224 = LinkedHashMap<String, Unit>()
 
     @Synchronized internal fun claimDepth9224(fireId: String): Boolean {
@@ -333,7 +328,7 @@ object RunnerGrabLane8343 {
     /** Verify a low native observation once within this launch opportunity. The market answer re-runs the full cycle. */
     private fun verifyLaunchDepth9224(ts: TokenState, opinions: Collection<SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
         if (!RuntimeModeAuthority.isLive() || opinions.none { it.authoritative && !it.eligible && lowDepth9224(it.reason) }) return
-        val rule = LaunchSniper8748.capturedFire9043(ts.mint)?.takeIf { LaunchSniper8748.liveFire8959(it, nowMs) }
+        val rule = LaunchSniper8748.capturedFire9043(ts.mint, nowMs)?.takeIf { LaunchSniper8748.liveFire8959(it, nowMs) }
         val id = rule?.opportunityId9043 ?: if (LaunchAge9073.firing9219(ts.mint, nowMs))
             LaunchAge9073.activeFireId9073(ts.mint, nowMs) else null
         if (id == null || !claimDepth9224(id)) return
@@ -342,6 +337,11 @@ object RunnerGrabLane8343 {
         ForensicLogger.lifecycle("ARMED_LOW_DEPTH_REQUEST_9224", "mint=${ts.mint} fire=$id tickUsd=${ts.lastLiquidityUsd}")
     }
 
+    /**
+     * SpecialistBrainBridge7542.evaluate, after the native opinions are formed: (1) every UNHYDRATED_DEFER refusal is
+     * remembered for the hydration re-evaluation (HydrationReeval8343); (2) the first grab lane refused on a MANDATE is
+     * re-asked on the grab's own legs and, admitted, turns eligible; (3) a hydration-queued mint counts its evaluation.
+     */
     fun reviewNative8343(ts: TokenState, out: MutableMap<String, SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
         verifyLaunchDepth9224(ts, out.values, nowMs)
         var version: Long? = null
