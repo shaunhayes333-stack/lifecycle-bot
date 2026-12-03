@@ -6760,3 +6760,28 @@ Changed:
 
 Not changed, still open: the growth of the stores listed above (about 45 MB per 27 min) and the allocation rate
 (63 MB/s this session). They are the cause of the 5.0.9212 crash and of the GC share; 9216 removes one large transient.
+
+## 323. A fire is judged from its own print (9217)
+
+3 Dec 10:11 (5.0.9215, 27.8 min, 0 trades). `fireTrace9209[retained=19 heardAt p50=2.9s slot{got=11 notAsked=8}
+slotAt p50=3.8s passEndAt p50=21.0s p90=52.6s neverJudged{CYCLE_EXIT:RETURNED_BEFORE_LANES=6, PASS_RAN_NO_CANDIDATE=1,
+NOT_DISPATCHED=1, CYCLE_EXIT:V3_FATAL=1} refusedWhy{SAFETY_REFUSED>TOP_HOLDER_CONCENTRATION=5,
+STRUCTURAL_RISK>SELL_DOMINANT_TAPE=2, ONE_WALLET_PUMP=1, CHASING_3X_FROM_CREATE=1}]`. Same report:
+`pre-V3 returns: 320 [NO_PAIR=270, HARD_RUG=50]`; `launchPrints8942 notWatched=602 intakeAdmitted8945=4`.
+
+What each number is in code:
+- `notAsked=8`: `dispatchArmed9054` sends a fire on a coin with no watch row through `promoteHotLaunchNow7921`; the intake
+  reads its cap as verified supply x print (`MintSupply8418`, NaN until an RPC read answers), an unread cap goes to
+  probation, and the fast lane requires a watch row.
+- `RETURNED_BEFORE_LANES`: an unnamed return of `processTokenCycle`. NO_PAIR is the one taken when the coin has no
+  hydrated pair and `synthesizeFallbackPair` has no `ts.lastPrice` to build a stand-in from.
+
+Changed:
+- `FirePrice9217.usd9217` + `BotService.seedPriceFromTape9217`: before a fast-lane pass, a pump.fun coin with no price
+  takes the tape's newest print (at most 15 s old, SOL-quoted only) as its price, rank CHAIN, at the print's time.
+  Label `FAST_LANE_PRICE_SEEDED_FROM_TAPE_9217`.
+- `AdmissionBirth8144.noteCreateFrame8144`: a create asks for the mint's supply at once (once per mint).
+- The stamped pre-lane returns carry their own gate: `NO_PAIR_9217`, `HARD_RUG_9217`, `DISTRIBUTION_FADE_9217`,
+  `BLACKLIST_9217`.
+
+Not changed: the 5 % wallet rule (TOP_HOLDER_CONCENTRATION, 5 of the 10 judged fires) and the structure refusals.

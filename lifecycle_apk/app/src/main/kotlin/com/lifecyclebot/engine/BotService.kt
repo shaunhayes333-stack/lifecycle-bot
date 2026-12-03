@@ -26153,6 +26153,19 @@ if (hotExitHandledSweep) {
         return c.copy(paperMode = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { c.paperMode })
     }
 
+    /** V5.0.9217 — FirePrice9217: a pump.fun coin with no price takes the tape's newest print (15 s at most) before its pass. */
+    private fun seedPriceFromTape9217(mint: String) {
+        try {
+            val ts = status.tokens[mint] ?: return
+            if (ts.lastPrice > 0.0 || !com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) ||
+                com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) return
+            val last = com.lifecyclebot.engine.truth.TradeTape8100.lastPrint8360(mint) ?: return
+            val usd = com.lifecyclebot.engine.truth.FirePrice9217.usd9217(last.first, WalletManager.lastKnownSolPrice, last.second, System.currentTimeMillis()) ?: return
+            synchronized(ts) { TokenFacts.writePrice(ts, usd, "TAPE_PRINT_SEED_9217", TokenFacts.Rank.CHAIN, last.second) }
+            PipelineHealthCollector.labelInc("FAST_LANE_PRICE_SEEDED_FROM_TAPE_9217")
+        } catch (_: Throwable) {}
+    }
+
     // V5.0.8942 — [onceKey]: a print milestone keys its own fast lane (the create's 60 s key no longer swallows it)
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint) {
         if (mint.isBlank() || !status.running) return
@@ -26191,6 +26204,7 @@ if (hotExitHandledSweep) {
                     ran9054 = true
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
+                    seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
@@ -26523,7 +26537,7 @@ if (hotExitHandledSweep) {
                             try { PipelineHealthCollector.labelInc("INTAKE_NO_PAIR_EXTENDED_HYDRATION_6277") } catch (_: Throwable) {}
                             try { ForensicLogger.lifecycle("INTAKE_NO_PAIR_EXTENDED_HYDRATION_6277", "mint=${mint.take(10)} symbol=${ts.symbol} src=${ts.source} pc=$processCount ageMs=$ageMs liq=${ts.lastLiquidityUsd.toInt()} action=keep_hot_extended") } catch (_: Throwable) {}
                             com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "NO_PAIR")
-                            return
+                            return cycleExit8869("NO_PAIR_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
                         }
                         if (!agedNoPair) {
                             try { PipelineHealthCollector.labelInc("INTAKE_NO_PAIR_HELD_HOT_FOR_HYDRATION") } catch (_: Throwable) {}
@@ -26533,7 +26547,7 @@ if (hotExitHandledSweep) {
                                 try { PipelineHealthCollector.labelInc("ENTRY_AUTHORITY_HELD_NO_PAIR_DEMOTE_REMOVE_BLOCKED_4550") } catch (_: Throwable) {}
                                 try { ForensicLogger.lifecycle("ENTRY_AUTHORITY_HELD_NO_PAIR_DEMOTE_REMOVE_BLOCKED_4550", "mint=${mint.take(10)} symbol=${ts.symbol} pc=$processCount ageMs=$ageMs action=keep_watchlist_and_registry") } catch (_: Throwable) {}
                                 com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "NO_PAIR")
-                                return
+                                return cycleExit8869("NO_PAIR_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
                             }
                             val demoted = try {
                                 com.lifecyclebot.engine.GlobalTradeRegistry.demoteWatchlistToProbation(
@@ -26553,7 +26567,7 @@ if (hotExitHandledSweep) {
                         }
                     }
                     com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "NO_PAIR")
-                    return
+                    return cycleExit8869("NO_PAIR_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
                 }
                 synth  // continue into the rest of the cycle with synthesized pair
             }
@@ -27319,7 +27333,7 @@ if (hotExitHandledSweep) {
             }
             // V5.0.6525 §PRE_V3_RETURN_TELEMETRY — stamp exit-before-V3 site.
             com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "HARD_RUG")
-            return  // Skip to next token (exit this coroutine)
+            return cycleExit8869("HARD_RUG_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
         }
     }
     
@@ -27376,7 +27390,7 @@ if (hotExitHandledSweep) {
         }
         // V5.0.6525 §PRE_V3_RETURN_TELEMETRY — stamp exit-before-V3 site.
         com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "DISTRIBUTION_FADE")
-        return  // Skip to next token (exit this coroutine)
+        return cycleExit8869("DISTRIBUTION_FADE_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
     }
     
     // ═══════════════════════════════════════════════════════════════════
@@ -27686,7 +27700,7 @@ if (hotExitHandledSweep) {
         }
         // V5.0.6525 §PRE_V3_RETURN_TELEMETRY — stamp exit-before-V3 site.
         com.lifecyclebot.engine.truth.PreV3ReturnTelemetry6525.stamp(ts, "BLACKLIST")
-        return
+        return cycleExit8869("BLACKLIST_9217")   // V5.0.9217 — named (was RETURNED_BEFORE_LANES)
     }
 
     // V5.0.6485 — AutoMode PAUSED is current-epoch caution, not a stale
