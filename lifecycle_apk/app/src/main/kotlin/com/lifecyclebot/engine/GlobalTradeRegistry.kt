@@ -299,6 +299,11 @@ object GlobalTradeRegistry {
      * sniper window, under its per-minute budget) is not diverted by the 35 % pump share. Called only when the share
      * would divert, so the counter is the number of creates it let through.
      */
+    /** V5.0.9234 — a runner-hunter pick inside its window (RunnerHunter9230.liveFire9230). */
+    private fun runnerPick9234(addedBy: String, source: String, mint: String): Boolean =
+        (addedBy == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 || source == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234) &&
+            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint) } catch (_: Throwable) { false })
+
     private fun freshCreatePumpShareExempt8631(mint: String, now: Long): Boolean {
         val exempt = try { FreshLaunchIntake8303.hotCreate8631(mint, now) } catch (_: Throwable) { false }
         if (exempt) try { PipelineHealthCollector.labelInc("PUMP_SHARE_EXEMPT_FRESH_CREATE_8631") } catch (_: Throwable) {}
@@ -514,8 +519,8 @@ object GlobalTradeRegistry {
         val alreadyProbationVetted6273 = addedBy.contains("PROBATION", ignoreCase = true) ||
             addedBy.contains("PROMOTED", ignoreCase = true) ||
             source.contains("PROBATION", ignoreCase = true)
-        if (!alreadyProbationVetted6273 && shouldDivertPumpToProbation(addedBy, source, initialMcap, laneAffinity, toolAffinity) &&
-            !freshCreatePumpShareExempt8631(mint, now)) {  // V5.0.8631 — a witnessed fresh create is not share-capped
+        if (!alreadyProbationVetted6273 && !runnerPick9234(addedBy, source, mint) && shouldDivertPumpToProbation(addedBy, source, initialMcap, laneAffinity, toolAffinity) &&
+            !freshCreatePumpShareExempt8631(mint, now)) {  // V5.0.8631 — a witnessed fresh create is not share-capped; V5.0.9234 — nor a live runner pick
             pumpPortalProbationDiversions.incrementAndGet()
             val current = pumpPortalConcurrentCount()
             val cap = pumpHotCapFor(watchlist.size + 1)
@@ -648,7 +653,8 @@ object GlobalTradeRegistry {
                 // it goes to probation, the lighter tier this registry already
                 // promotes from on confirmation. Operator-added mints keep the
                 // old behaviour.
-                val userAdded7735 = addedBy == "USER" || source.contains("USER_ADDED", ignoreCase = true)
+                // V5.0.9234 — a live runner pick (at most eight inside their 30 s windows) is seated over the cap like an operator's mint
+                val userAdded7735 = addedBy == "USER" || source.contains("USER_ADDED", ignoreCase = true) || runnerPick9234(addedBy, source, mint)
                 if (!userAdded7735) {
                     try {
                         PipelineHealthCollector.labelInc("WATCHLIST_OVER_CAP_ROUTED_TO_PROBATION_7735")

@@ -221,7 +221,23 @@ object RunnerHunter9230 {
         var picked = false
         var lastSeen = 0L
     }
-    class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double)
+    class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double) {
+        /** V5.0.9234 — the pick's bar close in SOL per token (its cap over the 1e9 pump supply). */
+        val priceSol9234: Double get() = capSol / SUPPLY
+    }
+
+    /**
+     * V5.0.9234 §A_PICK_IS_DECIDED_WHILE_IT_IS_A_PICK — 00:55 report: heardToDecision9075 PRINT p50 never (155 of 184 never
+     * decided), CREATE p50 239 s; launchPrints8942 notWatched=109 intakeAdmitted8945=2; INTAKE_LIQ_UNREAD_PROBATION_8418=334,
+     * WATCHLIST_OVER_CAP_ROUTED_TO_PROBATION_7735=93, PROBATION_TIMEOUT_HELD_NO_EXECUTABLE_SIGNAL_6364=179. Read-only trace:
+     * a pick was only seated in the registry (no TokenState), so it waited for DexScreener to list the pair and for the
+     * supervisor (a printing coin cycled at most every 15 s), past its 30 s window. The walk-forward record prices that wait:
+     * +21.8 % filled 10 s after the decision, +15.5 % at 20 s, +7.0 % at 30 s, -2.3 % at 70 s. BotService sets this hook.
+     */
+    const val ORIGIN_9234 = "RUNNER_PICK_9230"
+    @Volatile var dispatch9234: ((String, Double) -> Unit)? = null
+    private val dispatched9234 = AtomicLong()
+    private val undispatched9234 = AtomicLong()
 
     private val coins = ConcurrentHashMap<String, Coin>()
     private val picks = ConcurrentHashMap<String, Pick9230>()
@@ -335,6 +351,10 @@ object RunnerHunter9230 {
         seatedBy.computeIfAbsent(how.substringBefore(':')) { AtomicLong() }.incrementAndGet()
         try { com.lifecyclebot.network.HeliusCurveTape8354.ask8354(mint, p.atMs) } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("RUNNER_HUNTER_PICK_9230_T${p.thrIdx}") } catch (_: Throwable) {}
+        // V5.0.9234 — the pick is run through the full pipeline now (BotService: a row priced at the pick's own bar, then the
+        //    fast lane on the armed reserve); the registry seat alone left it waiting on the supervisor and DexScreener.
+        val go = dispatch9234
+        if (go != null) { dispatched9234.incrementAndGet(); try { go(mint, p.priceSol9234) } catch (_: Throwable) {} } else undispatched9234.incrementAndGet()
     }
 
     /** Closes bars the chain clock has passed and grades coins past their hour. Bounded by the tracked set. */
@@ -581,7 +601,8 @@ object RunnerHunter9230 {
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
             "live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} " +
-            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}}} " +
+            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " +
+            "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " +
             "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
             "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +

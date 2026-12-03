@@ -11018,6 +11018,19 @@ class BotService : Service() {
                 scope.launch(Dispatchers.IO) { promoteHotLaunchNow7921(mint, sym8945, name8945, streamGeneration, source8945 = "LAUNCH_PRINTS_8942", onceKey8945 = "$mint|8942|$n") }
             }
         }
+        // V5.0.9234 — a runner-hunter pick runs its full pipeline at once: a row priced at the pick's own bar when it has none
+        //    (no DexScreener wait), then the fast lane on the armed reserve (it may wait inside its 30 s window). Every gate stands.
+        com.lifecyclebot.engine.truth.RunnerHunter9230.dispatch9234 = { mint, pxSol ->
+            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                scope.launch(Dispatchers.IO) {
+                    if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                        val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                        promoteHotLaunchNow7921(mint, symbol, name, streamGeneration, com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234,
+                            "$mint|9234|${System.currentTimeMillis() / 30_000L}", pxSolOverride9234 = pxSol)
+                    }
+                }
+            }
+        }
         // V5.0.9079 — a coin heard 5 s ago and still undecided by every lane runs its full pipeline once more (HeardClock9075)
         com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { mint ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
@@ -16780,8 +16793,11 @@ class BotService : Service() {
             // V5.0.7384 — $1.5k, not $5k: a fresh pump.fun create at ~28 SOL is ~$4.8k,
             // so the $5k cut parked nearly every live launch in probation while paper
             // (lenient) took them straight in. Only dust launches wait now.
-            val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && volumeH1 <= 0.0 && liquidityUsd < 1_500.0
-            val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || sourceBrainProbationOnly, pressureDecision.probationOnly && !sourceBrainHotRescue, source, mint)  // V5.0.8303
+            // V5.0.9234 — a live runner-hunter pick is not cold dust: it is the signal, inside a 30 s window (no park, no pressure park)
+            val pick9234 = runnerPick9234(source, mint)
+            val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0
+            val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || (sourceBrainProbationOnly && !pick9234),
+                pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint)  // V5.0.8303
             if (sourceBrainProbationOnly || sourceBrainHotRescue) {
                 try {
                     ForensicLogger.lifecycle(
@@ -26018,14 +26034,17 @@ if (hotExitHandledSweep) {
     }
 
     private fun promoteHotLaunchNow7921(mint: String, symbol: String, name: String, streamGeneration: Long,
-                                        source8945: String = "LAUNCH_HEAT_7921", onceKey8945: String = mint) {
+                                        source8945: String = "LAUNCH_HEAT_7921", onceKey8945: String = mint,
+                                        /** V5.0.9234 — a runner pick's own bar close (SOL per token) when the launch tape holds no price. */
+                                        pxSolOverride9234: Double = 0.0) {
         try {
             val cfg = ConfigStore.load(applicationContext)
             if (!status.tokens.containsKey(mint)) {
                 // V5.0.8165 — the tape's own executed price is the cap (pump supply 1e9) and the curve gives the depth: a
                 // promoted launch admitted with liq=0 and mcap=0 read as dust and was refused (INTAKE_LIQ_ZERO_REJECT).
                 val solUsd8165 = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-                val pxSol8165 = try { com.lifecyclebot.engine.market.LaunchTape7921.lastPriceSol8165(mint) } catch (_: Throwable) { 0.0 }
+                val pxSol8165 = (try { com.lifecyclebot.engine.market.LaunchTape7921.lastPriceSol8165(mint) } catch (_: Throwable) { 0.0 })
+                    .takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
                 val capUsd8165 = com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, pxSol8165) * solUsd8165   // V5.0.8418 — verified supply x print; NaN = unknown (was x 1e9)
                 // A non-pump launch obtains its depth from the actual venue, never the pump.fun invariant.
                 val liqUsd8165 = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint))
@@ -26041,8 +26060,8 @@ if (hotExitHandledSweep) {
                     source = source8945,
                     marketCapUsd = capUsd8165,
                     liquidityUsd = liqUsd8165,
-                    confidence = 45,
-                    allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint),  // V5.0.8303 — a witnessed PumpPortal create is filed under its feed
+                    confidence = if (runnerPick9234(source8945, mint)) 60 else 45,   // V5.0.9234 — a live pick is not a low-confidence single source
+                    allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint) + (if (runnerPick9234(source8945, mint)) setOf(source8945) else emptySet()),  // V5.0.8303 — a witnessed PumpPortal create is filed under its feed
                     expectedRuntimeGeneration = streamGeneration,
                 )
             }
@@ -26173,6 +26192,11 @@ if (hotExitHandledSweep) {
     }
 
     // V5.0.8942 — [onceKey]: a print milestone keys its own fast lane (the create's 60 s key no longer swallows it)
+    /** V5.0.9234 — is this intake a runner-hunter pick still inside its window? */
+    private fun runnerPick9234(source: String, mint: String): Boolean =
+        source == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 &&
+            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint) } catch (_: Throwable) { false })
+
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint) {
         if (mint.isBlank() || !status.running) return
         val generation9054 = BotRuntimeController.currentGeneration()

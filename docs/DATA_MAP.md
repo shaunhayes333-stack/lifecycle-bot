@@ -7233,3 +7233,28 @@ Labels: `LOCAL_PUMP_OWN_READ_BUILT_9231`, `LOCAL_PUMP_OWN_READ_NOT_BUILT_9231`.
 5.0.9231 / 9232 failed `compileReleaseKotlin`: `CandidateAdmission8136.kt:2165` passed the decision's `trace: List<String>` to
 `StrongTrail9231.onAdmission9231(trace: String)`. It now passes `it.trace.joinToString(" ")`. The route choice's
 `try { … } catch { false } || localCurveCandidate9231(ts)` is parenthesised so it parses as one disjunction.
+
+## 339. A runner pick is decided while it is a pick (9234)
+
+00:55 report (20 min): `heardToDecision9075` ALL p50 72.5 s, PRINT within5s 0 % (155 of 184 never decided), CREATE p50
+239.2 s; `launchPrints8942 notWatched=109 intakeAdmitted8945=2`; `INTAKE_LIQ_UNREAD_PROBATION_8418=334`,
+`INTAKE_PROBATION_ONLY=225`, `WATCHLIST_OVER_CAP_ROUTED_TO_PROBATION_7735=93`,
+`PROBATION_TIMEOUT_HELD_NO_EXECUTABLE_SIGNAL_6364=179`, `SUPERVISOR_WORKER_TIMEOUT=184`; fast lane noSlot PUMP_PORTAL_WS 42 of
+84, HEARD_NUDGE_9079 43 of 87; `retry9054 expired=270`.
+Read-only trace: a runner-hunter pick was only seated in the registry (`seatFloorCross8856`, no TokenState); it then waited
+for the bot loop, the supervisor (a printing coin is cycled at most every 15 s, `DataOrchestrator.shouldPoll`) and
+DexScreener (`processTokenCycle` returns bare with no pair and no row) past its 30 s window. The walk-forward record of the
+picks by fill delay: +21.8 % at 10 s, +15.5 % at 20 s, +7.0 % at 30 s, -2.3 % at 70 s.
+
+Built:
+- `RunnerHunter9230.dispatch9234` (set by BotService) is called the moment a pick is stored, with the pick's bar close
+  (`Pick9230.priceSol9234` = cap / 1e9). Report: `dispatched9234`, `undispatched9234`.
+- BotService: `promoteHotLaunchNow7921(..., source = RUNNER_PICK_9230, pxSolOverride9234)` prices the row at the launch
+  tape's last print, else the pick's own bar; confidence 60 and the pick's source added for a live pick; then
+  `fastLaneEvaluate7277` with origin RUNNER_PICK_9230.
+- `FastLaneRetry9054.launch`: RUNNER_PICK_9230 takes the armed reserve first and may wait out its deadline.
+- `admitProtectedMemeIntake`: a live pick (`runnerPick9234`: source RUNNER_PICK_9230 and `liveFire9230`) is not cold-pump
+  parked, not source-brain parked, not pressure parked.
+- `GlobalTradeRegistry.addToWatchlist`: a live pick is not diverted by the pump share and is seated over the cap like an
+  operator's mint (at most eight picks are live at once).
+Every safety check, proof, the final gate and sizing apply as before.
