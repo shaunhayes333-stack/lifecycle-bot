@@ -7349,3 +7349,15 @@ the 500 %+ runs (+242 %) but paired over all picks +0.7 ± 1.1 points (26 picks 
 `RunnerGrabLane8343.evidenceLeg`: a live pick (`liveFire9230`) is forming-run evidence (`HUNTER_9230`), first; its expected
 gross is its own record plus the 3 % cost it was graded on. The grab lane re-asks a MOONSHOT / SHITCOIN / EXPRESS mandate
 refusal on its own legs (full safety, exit-safe venue, economics at the grab size, the chase cap, the evidence hold).
+
+## 346. The record goes past the hour (9241)
+
+Owner, 4 Dec 02:15: "the record has to go past an hour". `LaunchHour8628`'s trade table keeps every witnessed print for 48 h
+whatever the coin's age (TradeTape8100 -> `trade`, including post-migration PumpSwap swaps the Helius program stream tapes for
+a known pool, PumpSwapTape8307), but the export cut each launch's PATH_8741 at birth + 1 h. The launch-path tests (runner
+picks, exits, holds) therefore valued anything held past the hour at the hour's last print: 9 picks that ran +1,000 % in
+the hour banked a median +69 % under the 15 % trail, and no test could see the legs after the hour.
+Each exported launch now also carries `TAIL_9241` when it printed after its first hour: birth + 1 h to birth + 24 h (or the
+export time) in 1-minute bars [secFromBirth, open, high, low, close, buys, sells, buySol, sellSol], with `mkt9107` and
+`quoteMint`. `bars8741` takes the bar width (default 10 s, unchanged). Coverage after migration depends on the PumpSwap
+taping (the PumpPortal PumpSwap stream is refused below its balance requirement).

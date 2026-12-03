@@ -307,6 +307,33 @@ object LaunchHour8628 {
         return o.put("mkt9107", key).put("quoteMint", quote ?: "")
     }
 
+    /**
+     * V5.0.9241 §THE_RECORD_GOES_PAST_THE_HOUR — owner, 4 Dec 02:15: "the record has to go past an hour in keeping fucking
+     * saying this!!!!". The trade table already keeps every witnessed print for 48 h whatever the coin's age, but the export
+     * cut each launch's path at birth + 1 h, so a runner's +1,000 % to +10,000 % legs (and every hold / trail / ladder test on
+     * them) were invisible: the replay valued anything held past the hour at the hour's last print. Each exported launch now
+     * also carries TAIL_9241: its prints from birth + 1 h to birth + 24 h (or now) in 1-minute bars
+     * [secFromBirth, open, high, low, close, buys, sells, buySol, sellSol], with its market and quote mint.
+     */
+    internal const val TAIL_MS_9241 = 24L * HOUR
+    private const val TAIL_BAR_MS_9241 = 60_000L
+
+    private fun tailRow9241(db: SQLiteDatabase, mint: String, born: Long, from: Long, until: Long, maxRow: Long): JSONObject? {
+        if (until <= from) return null
+        val bars = java.util.TreeMap<Long, DoubleArray>()
+        db.rawQuery("SELECT t,p,side,v FROM trade WHERE rowid <= $maxRow AND m=? AND t > ? AND t <= ? ORDER BY t,s,side",
+            arrayOf(mint, from.toString(), until.toString())).use { c ->
+            while (c.moveToNext()) bars8741(bars, c.getLong(0) - born, c.getDouble(1), c.getInt(2) == 1,
+                if (c.isNull(3)) Double.NaN else c.getDouble(3), TAIL_BAR_MS_9241)
+        }
+        if (bars.isEmpty()) return null
+        val arr = org.json.JSONArray()
+        for ((k, b) in bars) arr.put(org.json.JSONArray().put(k * TAIL_BAR_MS_9241 / 1000L).put(b[0]).put(b[1]).put(b[2]).put(b[3])
+            .put(b[4].toLong()).put(b[5].toLong()).put(b[6]).put(b[7]))
+        return market9231(JSONObject().put("kind", "TAIL_9241").put("mint", mint).put("birthMs", born).put("fromMs", from).put("untilMs", until)
+            .put("barSec", TAIL_BAR_MS_9241 / 1000L).put("bars", arr), mint)
+    }
+
     /** V5.0.8840 — the cut-offs (seconds from birth) at which the export states each launch's facts. */
     internal val FACT_CUTS_8840 = longArrayOf(15, 30, 60, 120, 300, 600, 1_800)
 
@@ -340,9 +367,10 @@ object LaunchHour8628 {
     }
 
     /** Pure: fold one print at [offsetMs] from birth into its 10-second bar (open, high, low, close, buys, sells, buySol, sellSol). */
-    internal fun bars8741(bars: java.util.TreeMap<Long, DoubleArray>, offsetMs: Long, px: Double, buy: Boolean, sol: Double) {
+    internal fun bars8741(bars: java.util.TreeMap<Long, DoubleArray>, offsetMs: Long, px: Double, buy: Boolean, sol: Double,
+                          barMs: Long = BAR_MS_8741) {   // V5.0.9241 — the tail's 1-minute bars use the same fold
         if (!px.isFinite() || px <= 0.0 || offsetMs < 0L) return
-        val b = bars.getOrPut(offsetMs / BAR_MS_8741) { doubleArrayOf(px, px, px, px, 0.0, 0.0, 0.0, 0.0) }
+        val b = bars.getOrPut(offsetMs / barMs) { doubleArrayOf(px, px, px, px, 0.0, 0.0, 0.0, 0.0) }
         b[1] = maxOf(b[1], px); b[2] = minOf(b[2], px); b[3] = px
         if (buy) { b[4] += 1.0; if (sol.isFinite()) b[6] += sol } else { b[5] += 1.0; if (sol.isFinite()) b[7] += sol }
     }
@@ -444,6 +472,10 @@ object LaunchHour8628 {
                             // V5.0.8741 — the coin's first-hour PATH for an offline replay of entries and exits (owner: "see these
                             // developing at 10k ... even if it gets out at 40k 50k"): 10-second bars of every observed print.
                             if (prints.size >= PATH_MIN_PRINTS_8741) w.appendLine(pathRow8741(db, mint, born, minOf(now, end - 1L), limits[1]).toString())
+                            // V5.0.9241 — and the rest of its record past the first hour, up to 24 h, in 1-minute bars
+                            if (prints.size >= PATH_MIN_PRINTS_8741 && now > end) try {
+                                tailRow9241(db, mint, born, end, minOf(now, born + TAIL_MS_9241), limits[1])?.let { w.appendLine(it.toString()) }
+                            } catch (_: Exception) {}
                             // V5.0.8840 — the launch's chain facts (creator, dev, bundle, snipers, holders) at fixed seconds from birth
                             if (prints.size >= FACT_MIN_PRINTS_9050) try { factsRow8840(db, mint, born, minOf(now, end - 1L), limits[1])?.let { w.appendLine(it.toString()) } } catch (_: Exception) {}
                             db.rawQuery("SELECT t,l,k,a,c FROM decision d WHERE rowid <= ${limits[2]} AND m=? AND t BETWEEN ? AND ? AND (k!='UNATTRIBUTED' OR NOT EXISTS (SELECT 1 FROM decision x WHERE x.rowid <= ${limits[2]} AND x.m=d.m AND x.t=d.t AND x.l=d.l AND x.a=d.a AND x.k!='UNATTRIBUTED')) ORDER BY t", args).use { c ->
