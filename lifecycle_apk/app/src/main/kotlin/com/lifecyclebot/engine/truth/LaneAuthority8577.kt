@@ -179,7 +179,8 @@ object LaneAuthority8577 {
         BaseBreakout8995.KIND_8995, // V5.0.8995: the base breakout armed on its own forward record for the coin's venue class
         CatchHead9069.KIND_9069,    // V5.0.9069: the catch head armed on its held-out record (+25% before its stop)
         LaunchAge9073.KIND_9073,    // V5.0.9073: the launch-age head armed on its held-out launches
-        ReadyPocket9161.KIND_9161)  // V5.0.9161: the READY pocket (liq >= $8.7k, V3 >= 35, forecast >= +2.1 %), proven per lane
+        ReadyPocket9161.KIND_9161,  // V5.0.9161: the READY pocket (liq >= $8.7k, V3 >= 35, forecast >= +2.1 %), proven per lane
+        RunnerHunter9230.KIND_9230) // V5.0.9230: the runner hunter's pick
 
     /*
      * V5.0.8987 §THE_ARMED_RUNNER_PICK_ANSWERS_THE_LANE_PRIORS — owner, 24 Nov 22:14: "where's the runner capture gone????
@@ -656,6 +657,7 @@ object LaneAuthority8577 {
     ): CandidateAdmission8136.Decision8136 {
         // V5.0.9074 — a launch-age fire (9073) is an armed fire graded at the bot's own delay: its held-out record is its rule's
         val fire9074 = fireNetPct ?: c.marketCell8723?.takeIf { it.kind == LaunchAge9073.KIND_9073 }?.meanPct
+            ?: (try { RunnerHunter9230.fireRecord9230(c.mint) } catch (_: Throwable) { null })   // V5.0.9230 — a runner-hunter pick is an armed fire
         if (!c.live || fire9074 == null || !fire9074.isFinite() || fire9074 <= 0.0) return d
         val fireNetPct = fire9074
         if (d.trace.any { it.startsWith(PICK_TRACE_9022) }) return d   // already carried as the model's pick

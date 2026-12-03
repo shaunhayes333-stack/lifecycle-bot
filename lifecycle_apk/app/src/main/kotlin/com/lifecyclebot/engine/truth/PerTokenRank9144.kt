@@ -385,7 +385,8 @@ object PerTokenRank9144 {
                 }
                 else -> d
             } }
-            Verdict9144.WEAK -> if (d.admitted) {
+            // V5.0.9230 — a runner-hunter pick is graded by its own model on this coin: the edge model's rank does not refuse it
+            Verdict9144.WEAK -> if (d.admitted && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false })) {
                 weakRefused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_WEAK_9144, specific = true, trace = d.trace + line)

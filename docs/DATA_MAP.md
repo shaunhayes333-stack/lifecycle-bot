@@ -7122,3 +7122,58 @@ target inside a bar. 7,894 picks; after entry 2,716 went past +25 %, 1,136 past 
 Changed: `PerTokenRank9144` band edges $10k / $30k / $100k / $300k (five bands). The prior is unchanged ($100k and over);
 the band under $10k is judged on each lane's own graded top fifth (the owner opened it on 22 Nov; its mean is tail-driven,
 not proven losing). Aate9226's band indices superseded. Report: `top5thByCap9226[<10k:... 10-30k:... ...]`.
+
+## 335. The runner hunter (9230)
+
+Owner, 3 Dec 22:46: "I want an entire separate module built ... trained and wired specifically to identify, learn, isolate and
+push these profitable coins into the buy flow ... access the llm stack on board to classify and grade tokens ... it has to work
+seamlessly live"; "we have to fully rebuild the buy hold and stop sell logic obviously where it's failing".
+
+Trained offline on every launch-hour export the owner sent (11 files, 25 Nov - 3 Dec captures): 46,537 pump.fun launches with
+first-hour 10 s bars (`PATH_8741`), 18,311 with chain facts (`FACTS_8840`). Decision moment: a 10 s bar closing at or above a
+curve cap of 60 / 100 / 150 / 220 / 330 / 500 / 750 / 1,100 SOL (~$4k-$77k), each once: 24,406 moments. Inputs (45,
+`RunnerHunter9230.features9230`, the trainer's reference column for column): threshold, cap, age, returns over 10 s - 5 min,
+run-up from the low, distance from the high, max drawdown, 2-min volatility, buys / sells / buy SOL / sell SOL (all, 30 s, 60 s,
+120 s), flow shares, average buy, prints per minute, 60 s acceleration, active-bar share, gap, bars since the high, creator's
+prior launches / runners / dumps, bundle %, sniper %, unique buyers, bundle / sniper buyers, top-1 %, top-5 %, fact prints.
+Target: buy at the next bar's close, the module's exit (`simExit9230`: the -15 % stop; from a +25 % peak a 15 % fall from the
+peak; sold one bar after the trigger; else the hour's last price) less 3 %. Model: 150 gradient-boosted regression trees, 15
+leaves, exported node by node (`assets/runner_hunter_9230.json`, 4,350 nodes; the export reproduces the trainer exactly).
+
+Walk-forward by Brisbane day (each day scored by a model fitted on earlier days only), top tenth of scores, first pick per coin:
+- filled 10 s after the decision: n753 +21.8 % (median -3.6 %, 42 % win), days +21.8 / +17.5 / +17.5 / +25.7 / +25.9 %;
+- filled 20 s after: n683 +15.5 % +/- 4.1 (without the best +13.9 %), 43 % win, 25 % reach 2x, 50 % reach +25 %; days +22.0 /
+  +18.8 / +8.3 / +15.7 / +11.2 %. Every first cross, no model: n5,360 +1.9 % +/- 1.6.
+- 30 s +7.0 %, 40 s +8.3 %, 70 s -2.3 %: speed is the edge. Tape-only (no chain facts) +2.9 % at 20 s: the facts carry it.
+- fill price against the decision price: -10..-2 % +17.3 %, -2..+2 % +21.6 %, +2..+10 % +26.4 %, +10..+20 % +28.2 %,
+  +20..+40 % +17.9 %; outside -10..+40 % medians -11 to -13 %. The 2 % decision band would refuse 538 of 753 picks.
+- exits on the picks (entry and exit each 10 s late): stop 15 / 20 / 25 %, +25 % arm, 15 % fall: +12.9 / +12.9 / +15.2 %;
+  20 % fall +11.2 %; the 8114 -40 % hold loses to every stop on these paths.
+Published work agrees (arXiv 2602.14860: fast accumulation in few trades is the strongest predictor of graduation; 2602.13480:
+bundles, top-holder and early-buyer shares mark high-risk launches, tabular models best; 2601.08641: boosted trees highest AUC,
+an LLM multi-agent grader close and complementary).
+
+Live (`RunnerHunter9230`):
+- every witnessed pump.fun print (`TradeTape8100`, beside 8861 / 9073), SOL-quoted coins in their first hour: the same bars on
+  chain time, closed when the next bucket's print arrives or the chain clock passes; the chain facts snapshot at the export's
+  cuts (15 s - 30 min); a bar over a cap is scored at once; a score at or above the model's cut (its training top tenth) is a
+  pick;
+- a pick is seated on the watchlist (`GlobalTradeRegistry.seatFloorCross8856`) and heads the window and the cycle slice
+  (`HunterWindow8293`); for 30 s it is market-cell evidence `RUNNER_HUNTER_9230` read before every other record
+  (`CandidateAdmission8136`), answers the cell and entry-state priors (`POCKET_KINDS_8971`, `answersPriors8874`) and is an
+  armed fire (`LaneAuthority8577.fireDecision9025`): learned short-term refusals advisory; safety, data, RugCheck / LP /
+  holder / authority proofs, structure, the kill switch and sizing bind; the edge model's WEAK rank does not refuse it
+  (`PerTokenRank9144`);
+- its price band is its own (`bandAnswer9230`, -10 % .. +40 % from its decision price) at the three buy-path move guards
+  (`DecisionWindow9145`, `EntryEconomics8329` chase, `EntryContinuity8418` price); the 30 s clock stands;
+- its hold is its own (`BotService.doctrineTrail8630` first): the stops stand; from a +25 % peak it sells on a 15 % fall from
+  the peak on two distinct marks (`RUNNER_HUNTER_TRAIL_9230`);
+- graded forward: every scored moment of every coin on its own bars after the hour; picks beside every first cross; DISARMED
+  when its own picks are proven losing (60+, mean + 2 SE < 0); its evidence carries its own record from 60 picks;
+- LLM (`RunnerLlm9230`): the onboard council (KeylessLlmClient: the owner's Grok key routes to xAI, then Groq / Gemini /
+  OpenRouter) grades each launch at its first cap from name, ticker and chain facts (strict JSON grade 0-100, archetype,
+  flags), 120 an hour, in the background; graded against each pick's outcome; it filters picks (below the median grade) only
+  once 100+ graded picks prove the upper half beats the lower by 2 SE.
+Report: `Runner hunter (§9230): runnerHunter9230[ARMED model=150trees cut=14.9 shipped{...} forward{picks ... of every first
+cross ...} live{prints tracked scored picks seated evidenceServed admitted firstGate{...} band{in out} trailSells ...}
+runnerLlm9230[asked answered ... adopted]]`.

@@ -85,7 +85,8 @@ object EntryContinuity8418 {
         if (approved.executableMarkPriceUsd6613.toBits() != current.executableMarkPriceUsd6613.toBits() ||
             approved.admissionProof != current.admissionProof) return PREFIX + "STRATEGY"
         if (!executionPriceUsd.isFinite() || executionPriceUsd <= 0.0) return PREFIX + "PRICE_UNAVAILABLE"
-        if (executionPriceUsd > mark * (1.0 + CHASE_BOUND_FRAC_8418)) return PREFIX + "PRICE"
+        if (executionPriceUsd > mark * (1.0 + CHASE_BOUND_FRAC_8418) &&
+            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(mint, executionPriceUsd) } catch (_: Throwable) { null }) != true) return PREFIX + "PRICE"   // V5.0.9230
         return null
     }
 

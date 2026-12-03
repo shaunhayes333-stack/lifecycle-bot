@@ -1906,7 +1906,8 @@ object CandidateAdmission8136 {
         LaunchSniper8748.KIND_8748, BaseBreakout8995.KIND_8995,   // V5.0.8999: the armed launch rule and the armed base breakout too
         CatchHead9069.KIND_9069,   // V5.0.9069: the catch head, armed on its held-out coins (which the lane's cells also hold)
         LaunchAge9073.KIND_9073,   // V5.0.9073: the launch-age head, armed on its held-out launches
-        ReadyPocket9161.KIND_9161)   // V5.0.9161: the READY pocket, proven per lane on its own labels
+        ReadyPocket9161.KIND_9161,   // V5.0.9161: the READY pocket, proven per lane on its own labels
+        RunnerHunter9230.KIND_9230)  // V5.0.9230: the runner hunter's pick, walk-forward graded and disarmed on its own losing record
 
     /*
      * V5.0.8999 §A_PROVEN_LAUNCH_RULE_ANSWERS_THE_CELL_PRIOR — owner, 25 Nov 14:54, on runners of +1,000 % to +22,000 % the bot
@@ -2412,6 +2413,8 @@ object CandidateAdmission8136 {
             // V5.0.8748 — a coin the armed launch sniper fired on carries the replay rule's record as its market evidence
             // V5.0.8756 — then the graded smart-money signal (a proven wallet's / two converging wallets' buy, armed on its test record)
             marketCell8723 = selectMarketEvidence8961(sequence {
+                // V5.0.9230 — a runner-hunter pick inside its window is the most specific record a launch can carry
+                yield(try { RunnerHunter9230.evidence9230(ts.mint, nowMs) } catch (_: Throwable) { null })
                 // V5.0.9177 — the measured READY pocket is read first: a carried coin is judged on the record the hour measured
                 if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
                 yield(PayingCell8723.evidence8723(ts, lane, nowMs))

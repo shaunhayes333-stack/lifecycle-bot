@@ -59,7 +59,10 @@ object DecisionWindow9145 {
 
     /** EntryContinuity8418.check8418: counted. */
     fun check9145(mint: String, createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
-        val r = refusal9145(createdAtMs, nowMs, execPx, decisionPx, impactPct)
+        // V5.0.9230 — a runner-hunter pick is judged on its own measured band (-10 % .. +40 % from its decision); the clock stands
+        val band9230 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(mint, execPx, nowMs) } catch (_: Throwable) { null }
+        val r = if (band9230 == null) refusal9145(createdAtMs, nowMs, execPx, decisionPx, impactPct)
+            else if (createdAtMs <= 0L || nowMs - createdAtMs > MAX_AGE_MS_9158) LATE_9145 else if (band9230) null else MOVED_9145
         when (r) {
             null -> { passed.incrementAndGet(); if (nowMs - createdAtMs > WINDOW_MS_9145) { lateInBand.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) } }
             LATE_9145 -> { late.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) }

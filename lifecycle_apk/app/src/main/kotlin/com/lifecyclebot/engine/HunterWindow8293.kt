@@ -17,7 +17,7 @@ object HunterWindow8293 {
 
     /** BotService priority window: the hand-off targets plus the watched opportunity leaders among [all]. */
     fun windowTargets8293(all: Collection<String>, nowMs: Long = System.currentTimeMillis()): List<String> =
-        (HandoffPriority8190.windowTargets8190(all, nowMs) + floorCrossers8856(all, nowMs) + MovingTokenRecheck8847.targets8847(all, nowMs) +
+        (runnerPicks9230(all, nowMs) + HandoffPriority8190.windowTargets8190(all, nowMs) + floorCrossers8856(all, nowMs) + MovingTokenRecheck8847.targets8847(all, nowMs) +
             leaders8293(all, nowMs, 0L)).distinct()
 
     /** V5.0.8856 — the coins that just crossed the floor (FloorWatch8856) ride the window and head the cycle slice. */
@@ -32,8 +32,14 @@ object HunterWindow8293 {
         if (movers.isNotEmpty()) try { PipelineHealthCollector.labelAdd("MOVING_TOKEN_CYCLE_SLOT_8847", movers.size.toLong()) } catch (_: Throwable) {}
         val crossers = floorCrossers8856(otherMints, nowMs)
         if (crossers.isNotEmpty()) try { PipelineHealthCollector.labelAdd("FLOOR_CROSS_CYCLE_SLOT_8856", crossers.size.toLong()) } catch (_: Throwable) {}
-        return (HandoffPriority8190.dueTargets8190(otherMints, nowMs) + crossers + movers + leaders).distinct()
+        val runners9230 = runnerPicks9230(otherMints, nowMs)
+        if (runners9230.isNotEmpty()) try { PipelineHealthCollector.labelAdd("RUNNER_HUNTER_CYCLE_SLOT_9230", runners9230.size.toLong()) } catch (_: Throwable) {}
+        return (runners9230 + HandoffPriority8190.dueTargets8190(otherMints, nowMs) + crossers + movers + leaders).distinct()
     }
+
+    /** V5.0.9230 — a runner-hunter pick inside its window heads the window and the cycle slice (its edge decays in seconds). */
+    private fun runnerPicks9230(pool: Collection<String>, nowMs: Long): List<String> =
+        try { com.lifecyclebot.engine.truth.RunnerHunter9230.targets9230(pool, nowMs) } catch (_: Throwable) { emptyList() }
 
     /**
      * V5.0.8631 §NO_FORCED_LEADERS — DIAG_AND_BUILD_8629 Step 1.4 (audit_discovery_now D4): the opportunity "leaders" are

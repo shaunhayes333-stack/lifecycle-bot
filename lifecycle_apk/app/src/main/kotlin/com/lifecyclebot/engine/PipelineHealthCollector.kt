@@ -1617,6 +1617,7 @@ object PipelineHealthCollector {
         sb.append("  Curve continuity (§8859): ").append(try { com.lifecyclebot.engine.truth.CurveContinuity8859.statusLine8859() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Runner model (§8861): ").append(try { com.lifecyclebot.engine.truth.RunnerModel8861.statusLine8861() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Launch age (§9073): ").append(try { com.lifecyclebot.engine.truth.LaunchAge9073.statusLine9073() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Runner hunter (§9230): ").append(try { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Hive runner rows (§8862): ").append(try { com.lifecyclebot.engine.truth.HiveRunnerRows8862.statusLine8862() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paper book repair (§8855): ").append(try { com.lifecyclebot.engine.truth.MemePaperTrader8544.repairLine8855() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Strategy lab (§8755): ").append(try { com.lifecyclebot.engine.lab.StrategyLab8755.statusLine8755() } catch (_: Throwable) { "unavailable" }).append("\n")

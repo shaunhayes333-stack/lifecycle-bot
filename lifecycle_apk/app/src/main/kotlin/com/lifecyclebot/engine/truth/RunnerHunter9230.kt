@@ -1,0 +1,541 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.engine.PipelineHealthCollector
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9230 §THE_RUNNER_HUNTER — owner, 3 Dec 22:46: "I want an entire separate module ... built and trained and wired
+ * specifically to identify, learn, isolate and push these profitable coins into the buy flow ... access the llm stack on
+ * board to classify and grade tokens ... it has to work seamlessly live"; "we have to fully rebuild the buy hold and stop sell
+ * logic obviously where it's failing". The coins: of 7,894 lane picks on the 2 Dec launch-hour paths, 2,716 ran past +25 %,
+ * 1,136 past +100 %, 571 past +200 %, 49 past +1,000 % after entry (docs/DATA_MAP.md section 334).
+ *
+ * TRAINED (offline, on every launch-hour export the owner sent: 46,537 pump.fun launches with first-hour 10 s bars, 18,311
+ * with chain facts; 24,406 decision moments). A decision moment is a launch's 10 s bar closing at or above a curve cap of
+ * [THR_SOL_9230] (60 .. 1,100 SOL, about $4k - $77k), each once. [features9230] (45 columns: the tape — returns, run-up,
+ * drawdown, volatility, buys / sells / SOL by window, flow shares, acceleration — and the chain facts at the last fact cut:
+ * bundle / sniper / top-holder shares, unique buyers, the creator's prior launches / runners / dumps). Target: the net of
+ * buying at the next bar's close under this module's exit ([simExit9230]) less 3 % cost. Model: 150 gradient-boosted
+ * regression trees (asset runner_hunter_9230.json, exported node by node and checked equal to the trainer's predictions).
+ * Walk-forward by Brisbane day (each day scored by a model fitted on the days before it only), the top tenth of scores, first
+ * pick per coin: filled 20 s after the decision n683 +15.5 % +/- 4.1 (without the best pick +13.9 %, 43 % win, 25 % reach 2x)
+ * on every day (+22.0 / +18.8 / +8.3 / +15.7 / +11.2 %), against +1.9 % for every first cross; filled 10 s after +21.8 %;
+ * 30 s +7.0 %; 70 s -2.3 %. The chain facts carry most of it (tape-only +2.9 % at 20 s). Published work agrees: holder
+ * concentration, bundles, early-buyer share and how fast a launch accumulates are the predictors, and boosted trees the
+ * strongest model class (arXiv 2602.14860, 2602.13480, 2601.08641).
+ *
+ * LIVE (every witnessed pump.fun print, TradeTape8100, beside RunnerModel8861 / LaunchAge9073): the same 10 s bars are built
+ * from the prints by chain time, the chain facts are snapshot at the same cuts the export writes, and a bar that closes over
+ * a cap is scored at once. A score at or above the model's own cut (its training top tenth) is a PICK:
+ *  - it is seated on the watchlist and heads the decision cycle (GlobalTradeRegistry.seatFloorCross8856, [targets9230]);
+ *  - for [FIRE_WINDOW_MS_9230] it is market-cell evidence of kind [KIND_9230] (CandidateAdmission8136) and an armed fire
+ *    (LaneAuthority8577.fireDecision9025): the learned short-term refusals are advisory, the never-list (safety, data,
+ *    RugCheck / LP / holder / authority proofs, structure, the kill switch) and sizing still bind;
+ *  - its price band is its own ([bandAnswer9230]: -10 % .. +40 % from its decision price; measured: every move inside it
+ *    paid +17 .. +28 %, the 2 % band would have refused 538 of 753 picks);
+ *  - its hold is its own ([trailDue9230]): the lane's stops stand; from a +25 % peak it sells on a 15 % fall from the peak.
+ * GRADED: every scored moment is graded on its own coin's bars an hour after birth ([simExit9230], one bar late), picks and
+ * every cross side by side; the module DISARMS itself when its own picks are proven losing ([MIN_FORWARD_N_9230]+, mean +
+ * 2 SE < 0) and its evidence then carries its own record, never the shipped one.
+ * LLM: the onboard council (KeylessLlmClient: Grok / Groq / Gemini / ...) grades each launch that reaches the first cap from
+ * its name, symbol and chain facts ([RunnerLlm9230]); the grade rides with the pick and is graded against the pick's own
+ * outcome; it filters picks only once its own record proves the higher-graded half beats the lower ([llmAdopted9230]).
+ */
+object RunnerHunter9230 {
+    const val KIND_9230 = "RUNNER_HUNTER_9230"
+    const val TRAIL_REASON_9230 = "RUNNER_HUNTER_TRAIL_9230"
+    const val ASSET_9230 = "runner_hunter_9230.json"
+    internal val THR_SOL_9230 = doubleArrayOf(60.0, 100.0, 150.0, 220.0, 330.0, 500.0, 750.0, 1_100.0)
+    internal val CUTS_S_9230 = longArrayOf(15, 30, 60, 120, 300, 600, 1_800)
+    internal const val BAR_MS_9230 = 10_000L
+    private const val HOUR = 3_600_000L
+    const val FIRE_WINDOW_MS_9230 = 30_000L
+    const val RUNNER_POSITION_MS_9230 = 120_000L
+    internal const val BAND_LOW_9230 = -0.10
+    internal const val BAND_HIGH_9230 = 0.40
+    internal const val TRAIL_ARM_PCT_9230 = 25.0
+    internal const val TRAIL_GIVE_9230 = 0.15
+    internal const val STOP_FRAC_9230 = 0.15
+    internal const val COST_PCT_9230 = 3.0
+    const val MIN_FORWARD_N_9230 = 60
+    /** The shipped walk-forward record of the picks (filled 20 s after the decision): n, mean %, SE %, 2x share. */
+    internal const val SHIPPED_N_9230 = 683
+    const val SHIPPED_MEAN_9230 = 15.49
+    internal const val SHIPPED_SE_9230 = 4.13
+    internal const val SHIPPED_2X_9230 = 0.253
+    private const val MAX_COINS_9230 = 1_500
+    private const val SUPPLY = 1.0e9
+    @Volatile internal var enabled9230: Boolean = true
+
+    // ── the model ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** The trained trees, node arrays per tree. A missing input follows the trainer's missing branch. */
+    internal class Model9230(val names: List<String>, val base: Double, val cut: Double,
+                    private val feat: Array<IntArray>, private val thr: Array<DoubleArray>, private val missLeft: Array<BooleanArray>,
+                    private val left: Array<IntArray>, private val right: Array<IntArray>, private val leaf: Array<BooleanArray>,
+                    private val value: Array<DoubleArray>) {
+        val trees: Int get() = feat.size
+        fun predict(x: DoubleArray): Double {
+            var s = base
+            for (t in feat.indices) {
+                var k = 0
+                val f = feat[t]; val th = thr[t]; val ml = missLeft[t]; val l = left[t]; val r = right[t]; val lf = leaf[t]
+                while (!lf[k]) {
+                    val v = x[f[k]]
+                    k = if (v.isNaN()) (if (ml[k]) l[k] else r[k]) else (if (v <= th[k]) l[k] else r[k])
+                }
+                s += value[t][k]
+            }
+            return s
+        }
+    }
+
+    /** Pure: the model in [json] (the trainer's export: names, base, cut, trees of [feature, threshold, missLeft, left, right, leaf, value]). */
+    internal fun parseModel9230(json: String): Model9230 {
+        val o = JSONObject(json)
+        val names = o.getJSONArray("names").let { a -> List(a.length()) { a.getString(it) } }
+        val ts = o.getJSONArray("trees")
+        val n = ts.length()
+        val feat = Array(n) { IntArray(0) }; val thr = Array(n) { DoubleArray(0) }; val ml = Array(n) { BooleanArray(0) }
+        val l = Array(n) { IntArray(0) }; val r = Array(n) { IntArray(0) }; val lf = Array(n) { BooleanArray(0) }; val v = Array(n) { DoubleArray(0) }
+        for (t in 0 until n) {
+            val nodes = ts.getJSONArray(t); val m = nodes.length()
+            val ft = IntArray(m); val tt = DoubleArray(m); val mt = BooleanArray(m); val lt = IntArray(m); val rt = IntArray(m)
+            val leafT = BooleanArray(m); val vt = DoubleArray(m)
+            for (k in 0 until m) {
+                val nd = nodes.getJSONArray(k)
+                ft[k] = nd.getInt(0); tt[k] = nd.optDouble(1, Double.NaN); mt[k] = nd.getInt(2) == 1
+                lt[k] = nd.getInt(3); rt[k] = nd.getInt(4); leafT[k] = nd.getInt(5) == 1; vt[k] = nd.getDouble(6)
+            }
+            feat[t] = ft; thr[t] = tt; ml[t] = mt; l[t] = lt; r[t] = rt; lf[t] = leafT; v[t] = vt
+        }
+        return Model9230(names, o.getDouble("base"), o.getDouble("cut"), feat, thr, ml, l, r, lf, v)
+    }
+
+    @Volatile private var model: Model9230? = null
+    @Volatile private var modelTried = false
+    private val modelFailed = AtomicLong(0L)
+
+    /** The shipped model, read once from the app's assets; null when it cannot be read (the module then scores nothing). */
+    internal fun model9230(): Model9230? {
+        model?.let { return it }
+        if (modelTried) return null
+        synchronized(this) {
+            model?.let { return it }
+            if (modelTried) return null
+            modelTried = true
+            model = try {
+                val ctx = com.lifecyclebot.AATEApp.appContextOrNull() ?: run { modelTried = false; return null }
+                parseModel9230(ctx.assets.open(ASSET_9230).bufferedReader().use { it.readText() })
+            } catch (_: Throwable) { modelFailed.incrementAndGet(); null }
+            return model
+        }
+    }
+
+    internal fun installForTest9230(m: Model9230?) { model = m; modelTried = m != null }
+
+    // ── the features (pure; the trainer's reference, column for column) ─────────────────────────────────────
+
+    /** Bars: [startSec, open, high, low, close, buys, sells, buySol, sellSol]. */
+    internal const val FACT_COLS_9230 = 8
+
+    /** Pure: the facts columns of a fact snapshot, rounded as the export writes them. */
+    internal fun factRow9230(f: LaunchFacts8840.Facts): DoubleArray {
+        fun r3(v: Double) = if (v.isFinite()) Math.round(v * 1000.0) / 1000.0 else Double.NaN
+        return doubleArrayOf(r3(f.bundlePct), r3(f.sniperPct), f.uniqueBuyers.toDouble(), f.bundleBuyers.toDouble(), f.sniperBuyers.toDouble(),
+            r3(f.top1Pct), r3(f.top5Pct), f.prints.toDouble())
+    }
+
+    /**
+     * Pure: the 45 inputs at decision bar [i] of [bars] (finalized), for cap threshold [thrIdx]; [fact] = [factRow9230] at the
+     * last cut at or before the decision (null = none), [dev] = the creator's prior launches, runners, dumps (null = unknown).
+     */
+    fun features9230(bars: List<DoubleArray>, i: Int, thrIdx: Int, fact: DoubleArray?, dev: DoubleArray?): DoubleArray {
+        val b = bars[i]; val sec = b[0] + 10.0; val c = b[4]
+        fun win(w: Double): DoubleArray {
+            val s = DoubleArray(4)
+            for (k in 0..i) { val x = bars[k]; if (x[0] + 10.0 > sec - w) { s[0] += x[5]; s[1] += x[6]; s[2] += x[7]; s[3] += x[8] } }
+            return s
+        }
+        fun ret(w: Double): Double {
+            var p: DoubleArray? = null
+            for (k in 0..i) { val x = bars[k]; if (x[0] + 10.0 <= sec - w) p = x }
+            return if (p != null && p[4] > 0.0) c / p[4] - 1.0 else Double.NaN
+        }
+        val cum = DoubleArray(4); var lo = Double.POSITIVE_INFINITY; var hi = 0.0; var pk = 0.0; var dd = 0.0; var ih = 0
+        for (k in 0..i) {
+            val x = bars[k]
+            cum[0] += x[5]; cum[1] += x[6]; cum[2] += x[7]; cum[3] += x[8]
+            lo = minOf(lo, x[3])
+            if (x[2] > hi) { hi = x[2]; ih = k }
+            pk = maxOf(pk, x[2]); dd = maxOf(dd, 1.0 - x[3] / pk)
+        }
+        val w30 = win(30.0); val w60 = win(60.0); val w120 = win(120.0)
+        var pb = 0.0; var ps = 0.0
+        for (k in 0..i) { val e = bars[k][0] + 10.0; if (e > sec - 120.0 && e <= sec - 60.0) { pb += bars[k][5]; ps += bars[k][7] } }
+        val closes = ArrayList<Double>()
+        for (k in 0..i) if (bars[k][0] + 10.0 > sec - 120.0) closes.add(bars[k][4])
+        val rets = DoubleArray(maxOf(0, closes.size - 1)) { closes[it + 1] / closes[it] - 1.0 }
+        val vol = if (rets.size > 1) { val m = rets.average(); kotlin.math.sqrt(rets.sumOf { (it - m) * (it - m) } / rets.size) } else Double.NaN
+        val span = maxOf(sec, 10.0); val tot = cum[2] + cum[3]
+        val nan = Double.NaN
+        val f = doubleArrayOf(thrIdx.toDouble(), kotlin.math.ln(c * SUPPLY), sec, ret(10.0), ret(30.0), ret(60.0), ret(120.0), ret(300.0),
+            c / lo - 1.0, c / hi, dd, vol,
+            cum[0], cum[1], cum[2], cum[3], w30[0], w30[1], w30[2], w30[3], w60[0], w60[2], w60[3], w120[0], w120[2],
+            if (tot > 0.0) (cum[2] - cum[3]) / tot else nan, if (cum[0] + cum[1] > 0.0) cum[0] / (cum[0] + cum[1]) else nan,
+            if (cum[0] > 0.0) cum[2] / cum[0] else nan, (cum[0] + cum[1]) / span * 60.0,
+            (w60[0] - pb) / (pb + 1.0), (w60[2] - ps) / (ps + 0.1), (i + 1) / (span / 10.0),
+            if (i > 0) b[0] - bars[i - 1][0] else nan, (i - ih).toDouble())
+        val d = dev ?: doubleArrayOf(nan, nan, nan)
+        val fa = fact ?: DoubleArray(FACT_COLS_9230) { nan }
+        return f + d + fa
+    }
+
+    /** Pure: this module's exit on [bars] from entry bar [i0] at [entry]: the stop, then a 15 % fall from a +25 % peak, sold one bar late. */
+    fun simExit9230(bars: List<DoubleArray>, i0: Int, entry: Double): Double {
+        var peak = entry
+        for (j in i0 + 1 until bars.size) {
+            val b = bars[j]
+            var trig = b[3] <= entry * (1.0 - STOP_FRAC_9230)
+            if (!trig) { peak = maxOf(peak, b[2]); trig = peak / entry - 1.0 >= TRAIL_ARM_PCT_9230 / 100.0 && b[3] <= peak * (1.0 - TRAIL_GIVE_9230) }
+            if (trig) return (bars[minOf(j + 1, bars.size - 1)][4] / entry - 1.0) * 100.0
+        }
+        return (bars.last()[4] / entry - 1.0) * 100.0
+    }
+
+    // ── live state ──────────────────────────────────────────────────────────────────────────────────────────
+
+    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean)
+    private class Coin(val mint: String, val bornMs: Long) {
+        val bars = ArrayList<DoubleArray>()
+        var open: DoubleArray? = null
+        var openBucket = -1L
+        var crossed = 0
+        var cutIdx = 0
+        val cuts = arrayOfNulls<DoubleArray>(CUTS_S_9230.size)
+        var dev: DoubleArray? = null
+        val scored = ArrayList<Scored>(4)
+        var picked = false
+        var lastSeen = 0L
+    }
+    class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double)
+
+    private val coins = ConcurrentHashMap<String, Coin>()
+    private val picks = ConcurrentHashMap<String, Pick9230>()
+    @Volatile private var chainNowMs = 0L
+    @Volatile private var lastSweepMs = 0L
+
+    private val printsIn = AtomicLong(); private val notPump = AtomicLong(); private val nonSol = AtomicLong(); private val noBirth = AtomicLong()
+    private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val disarmedSkips = AtomicLong(); private val llmSkips = AtomicLong()
+    private val seatedBy = ConcurrentHashMap<String, AtomicLong>()
+
+    /** TradeTape8100, beside RunnerModel8861.onPrint8861: one witnessed pump.fun print, as the tape stores it. Never throws. */
+    fun onPrint9230(mint: String, eventMs: Long, recvMs: Long, priceSol: Double, sol: Double, isBuy: Boolean) {
+        if (!enabled9230) return
+        try {
+            if (!(priceSol > 0.0) || !priceSol.isFinite() || eventMs <= 0L) return
+            printsIn.incrementAndGet()
+            if (eventMs > chainNowMs) chainNowMs = eventMs
+            val c: Coin = coins[mint] ?: run {
+                if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) { notPump.incrementAndGet(); return }
+                if (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }) { nonSol.incrementAndGet(); return }
+                val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: run { noBirth.incrementAndGet(); return }
+                if (eventMs - born !in 0L..HOUR) return
+                if (coins.size >= MAX_COINS_9230) sweep9230(recvMs, force = true)
+                if (coins.size >= MAX_COINS_9230) return
+                coins.computeIfAbsent(mint) { Coin(mint, born) }
+            }
+            val finalized = synchronized(c) {
+                c.lastSeen = recvMs
+                val age = eventMs - c.bornMs
+                if (age !in 0L..HOUR) return
+                takeCuts(mint, c, age)
+                val bucket = age / BAR_MS_9230
+                var done: DoubleArray? = null
+                val open = c.open
+                if (open == null && bucket <= c.openBucket) return   // the bar was closed on the chain clock: a late print stands outside it
+                if (open == null || bucket > c.openBucket) {
+                    if (open != null) { c.bars.add(open); done = open }
+                    c.open = doubleArrayOf((bucket * BAR_MS_9230 / 1000L).toDouble(), priceSol, priceSol, priceSol, priceSol, 0.0, 0.0, 0.0, 0.0)
+                    c.openBucket = bucket
+                } else if (bucket < c.openBucket) return   // a late print for a closed bar: the closed bar stands
+                val b = c.open!!
+                b[2] = maxOf(b[2], priceSol); b[3] = minOf(b[3], priceSol); b[4] = priceSol
+                if (isBuy) { b[5] += 1.0; if (sol.isFinite()) b[7] += sol } else { b[6] += 1.0; if (sol.isFinite()) b[8] += sol }
+                done
+            }
+            if (finalized != null) onBarClosed(mint, c)
+            if (recvMs - lastSweepMs >= 1_000L) { lastSweepMs = recvMs; sweep9230(recvMs) }
+        } catch (_: Throwable) {}
+    }
+
+    /** The fact cuts the export writes: the snapshot at the first print past each cut. */
+    private fun takeCuts(mint: String, c: Coin, ageMs: Long) {
+        while (c.cutIdx < CUTS_S_9230.size && ageMs > CUTS_S_9230[c.cutIdx] * 1000L) {
+            val snap = try { LaunchFacts8840.snapshot8840(mint) } catch (_: Throwable) { null }
+            if (snap != null) {
+                c.cuts[c.cutIdx] = factRow9230(snap.first)
+                if (c.dev == null) c.dev = doubleArrayOf(snap.second.first.toDouble(), snap.second.second.toDouble(), snap.second.third.toDouble())
+            }
+            c.cutIdx++
+        }
+    }
+
+    /** Pure: the fact row at the last cut at or before [sec] seconds of life, or null. */
+    private fun factAt(c: Coin, sec: Double): DoubleArray? {
+        var out: DoubleArray? = null
+        for (k in CUTS_S_9230.indices) if (CUTS_S_9230[k] <= sec && c.cuts[k] != null) out = c.cuts[k]
+        return out
+    }
+
+    private fun onBarClosed(mint: String, c: Coin) {
+        val m = model9230() ?: return
+        var pick: Pick9230? = null
+        var firstCross = false
+        synchronized(c) {
+            val i = c.bars.size - 1
+            if (i < 0) return
+            val close = c.bars[i][4]
+            val cap = close * SUPPLY
+            for (t in THR_SOL_9230.indices) {
+                if (c.crossed and (1 shl t) != 0 || cap < THR_SOL_9230[t]) continue
+                c.crossed = c.crossed or (1 shl t)
+                if (t == 0) firstCross = true
+                val x = features9230(c.bars, i, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
+                val score = m.predict(x)
+                scoredN.incrementAndGet()
+                val isPick = score >= m.cut && !c.picked
+                c.scored.add(Scored(i, t, score, isPick))
+                if (isPick && pick == null) {
+                    c.picked = true
+                    val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+                    pick = Pick9230(System.currentTimeMillis(), close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap)
+                }
+            }
+        }
+        if (firstCross) RunnerLlm9230.request9230(mint, c.bornMs)
+        val p = pick ?: return
+        if (!armed9230()) { disarmedSkips.incrementAndGet(); return }
+        if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
+        picks[mint] = p
+        picksN.incrementAndGet()
+        if (picks.size > 5_000) picks.entries.removeIf { p.atMs - it.value.atMs > 6L * HOUR }
+        val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+        val how = try { com.lifecyclebot.engine.GlobalTradeRegistry.seatFloorCross8856(mint, p.capSol * maxOf(solUsd, 0.0), p.atMs) } catch (_: Throwable) { "ERROR" }
+        seatedBy.computeIfAbsent(how.substringBefore(':')) { AtomicLong() }.incrementAndGet()
+        try { com.lifecyclebot.network.HeliusCurveTape8354.ask8354(mint, p.atMs) } catch (_: Throwable) {}
+        try { PipelineHealthCollector.labelInc("RUNNER_HUNTER_PICK_9230_T${p.thrIdx}") } catch (_: Throwable) {}
+    }
+
+    /** Closes bars the chain clock has passed and grades coins past their hour. Bounded by the tracked set. */
+    internal fun sweep9230(nowMs: Long, force: Boolean = false) {
+        val chainNow = chainNowMs
+        for ((mint, c) in coins) {
+            var closed = false
+            var grade = false
+            synchronized(c) {
+                val o = c.open
+                if (o != null && chainNow > 0L && chainNow - c.bornMs >= (c.openBucket + 1) * BAR_MS_9230) {
+                    c.bars.add(o); c.open = null; closed = true
+                }
+                if (chainNow - c.bornMs > HOUR + BAR_MS_9230 || (force && nowMs - c.lastSeen > 10L * 60_000L)) grade = true
+            }
+            if (closed) onBarClosed(mint, c)
+            if (grade && coins.remove(mint, c)) grade9230(c)
+        }
+    }
+
+    // ── the forward record ──────────────────────────────────────────────────────────────────────────────────
+
+    internal class Rec9230 { var n = 0; var sum = 0.0; var sq = 0.0; var best = Double.NEGATIVE_INFINITY; var twoX = 0
+        fun add(v: Double, peak: Double) { n++; sum += v; sq += v * v; if (v > best) best = v; if (peak >= 1.0) twoX++ }
+        val mean: Double get() = if (n > 0) sum / n else Double.NaN
+        val se: Double get() = if (n > 1) kotlin.math.sqrt(((sq - n * mean * mean) / (n - 1)).coerceAtLeast(0.0) / n) else Double.NaN
+        val exBest: Double get() = if (n > 1) (sum - best) / (n - 1) else Double.NaN
+    }
+    private val pickRec = Rec9230()
+    private val allRec = Rec9230()
+
+    private fun grade9230(c: Coin) {
+        val graded = synchronized(c) {
+            c.scored.mapNotNull { s ->
+                val i0 = s.barIdx + 1
+                if (i0 >= c.bars.size - 1) return@mapNotNull null
+                val entry = c.bars[i0][4]
+                if (!(entry > 0.0)) return@mapNotNull null
+                var peak = entry; for (j in i0 + 1 until c.bars.size) peak = maxOf(peak, c.bars[j][2])
+                Triple(s, simExit9230(c.bars, i0, entry) - COST_PCT_9230, peak / entry - 1.0)
+            }
+        }
+        if (graded.isEmpty()) return
+        synchronized(this) {
+            graded.minByOrNull { it.first.thrIdx }?.let { allRec.add(it.second, it.third) }
+            graded.firstOrNull { it.first.pick }?.let { (_, net, peak) -> pickRec.add(net, peak); RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
+        }
+        persistSoon9230()
+    }
+
+    /** Armed unless its own picks are proven losing. */
+    fun armed9230(): Boolean = synchronized(this) { !(pickRec.n >= MIN_FORWARD_N_9230 && pickRec.mean + 2.0 * pickRec.se < 0.0) }
+
+    /** The record a pick carries: its own once it has [MIN_FORWARD_N_9230] picks, else the shipped walk-forward one. */
+    internal fun record9230(): DoubleArray = synchronized(this) {
+        if (pickRec.n >= MIN_FORWARD_N_9230) doubleArrayOf(pickRec.n.toDouble(), pickRec.mean, pickRec.se, pickRec.twoX.toDouble() / pickRec.n)
+        else doubleArrayOf(SHIPPED_N_9230.toDouble(), SHIPPED_MEAN_9230, SHIPPED_SE_9230, SHIPPED_2X_9230)
+    }
+
+    // ── the buy flow ────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Is [mint] inside a live pick's window at [nowMs]? */
+    fun liveFire9230(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        enabled9230 && picks[mint]?.let { nowMs - it.atMs in 0L..FIRE_WINDOW_MS_9230 } == true && armed9230()
+
+    /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
+    fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
+        if (!liveFire9230(mint, nowMs)) return null
+        return record9230()[1].takeIf { it.isFinite() && it > 0.0 }
+    }
+
+    private val served = AtomicLong()
+    /** CandidateAdmission8136: the live pick as market-cell evidence (its record: own once measured, else shipped), or null. */
+    fun evidence9230(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
+        if (!liveFire9230(mint, nowMs)) return null
+        val r = record9230()
+        served.incrementAndGet()
+        return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${picks[mint]?.thrIdx ?: -1}",
+            r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true)
+    }
+
+    /** HunterWindow8293: the live picks among [pool], newest first. */
+    fun targets9230(pool: Collection<String>, nowMs: Long = System.currentTimeMillis()): List<String> {
+        if (picks.isEmpty() || pool.isEmpty()) return emptyList()
+        val set = if (pool is Set<*>) pool else pool.toHashSet()
+        return picks.entries.filter { nowMs - it.value.atMs in 0L..FIRE_WINDOW_MS_9230 && it.key in set }
+            .sortedByDescending { it.value.atMs }.map { it.key }.take(8)
+    }
+
+    /** Pure: is a fill [move] (fraction from the pick's decision price) inside the pick's own band? */
+    private fun inBand9230(move: Double): Boolean = move.isFinite() && move >= BAND_LOW_9230 && move <= BAND_HIGH_9230
+
+    private val bandIn = AtomicLong(); private val bandOut = AtomicLong()
+    /**
+     * The buy path's price-move guards (DecisionWindow9145, EntryEconomics8329, EntryContinuity8418): null when [mint] carries
+     * no live pick (the guard decides as before); true when [execPxUsd] is inside the pick's band; false outside it.
+     */
+    fun bandAnswer9230(mint: String, execPxUsd: Double, nowMs: Long = System.currentTimeMillis()): Boolean? {
+        val p = picks[mint] ?: return null
+        if (!liveFire9230(mint, nowMs) || !(p.decisionPxUsd > 0.0) || !execPxUsd.isFinite()) return null
+        val ok = inBand9230(execPxUsd / p.decisionPxUsd - 1.0)
+        (if (ok) bandIn else bandOut).incrementAndGet()
+        return ok
+    }
+
+    // ── the hold ────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Is a position in [mint] entered at [entryMs] a runner-hunter entry? */
+    fun runnerEntry9230(mint: String, entryMs: Long): Boolean =
+        picks[mint]?.let { entryMs - it.atMs in 0L..RUNNER_POSITION_MS_9230 } == true
+
+    /** Pure: has a position at [pnlPct] after a [peakPct] peak fallen to its trail line? */
+    fun trailBreached9230(pnlPct: Double, peakPct: Double): Boolean =
+        pnlPct.isFinite() && peakPct.isFinite() && peakPct >= TRAIL_ARM_PCT_9230 &&
+            1.0 + pnlPct / 100.0 <= (1.0 + peakPct / 100.0) * (1.0 - TRAIL_GIVE_9230)
+
+    private class TwoMark(var prevPnl: Double, var prevAt: Long)
+    private val marks = ConcurrentHashMap<String, TwoMark>()
+    private val trails = AtomicLong()
+
+    /** BotService.doctrineTrail8630: a runner-hunter position's trail is due (two consecutive distinct marks under the line). */
+    fun trailDue9230(key: String, mint: String, entryMs: Long, pnlPct: Double, peakPct: Double, markAtMs: Long): Boolean {
+        if (!runnerEntry9230(mint, entryMs)) return false
+        if (marks.size > 2_000) marks.clear()
+        val s = marks.getOrPut(key) { TwoMark(Double.NaN, 0L) }
+        synchronized(s) {
+            if (markAtMs == s.prevAt) return false
+            val prev = s.prevPnl
+            val paired = prev.isFinite() && markAtMs - s.prevAt in 1L..30_000L
+            s.prevPnl = pnlPct; s.prevAt = markAtMs
+            val due = paired && trailBreached9230(pnlPct, peakPct) && trailBreached9230(prev, peakPct)
+            if (due) trails.incrementAndGet()
+            return due
+        }
+    }
+
+    // ── what met the picks ──────────────────────────────────────────────────────────────────────────────────
+
+    private val firstGate = ConcurrentHashMap<String, AtomicLong>()
+    private val decided = ConcurrentHashMap.newKeySet<String>()
+    private val admitted = AtomicLong()
+
+    /** ForwardReturnLabeler7731.observe: a decision on [mint]; the first one inside a pick's window is filed by its gate. */
+    fun onDecision9230(mint: String, admittedNow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis()) {
+        val p = picks[mint] ?: return
+        if (nowMs - p.atMs !in 0L..FIRE_WINDOW_MS_9230) return
+        if (!decided.add("$mint@${p.atMs}")) return
+        if (decided.size > 5_000) decided.clear()
+        if (admittedNow) admitted.incrementAndGet()
+        val k = if (admittedNow) "ADMITTED" else (reason ?: "-").removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':').take(44)
+        if (firstGate.size < 128 || firstGate.containsKey(k)) firstGate.computeIfAbsent(k) { AtomicLong() }.incrementAndGet()
+    }
+
+    // ── persistence of the forward record ───────────────────────────────────────────────────────────────────
+
+    @Volatile private var lastPersistMs = 0L
+    private fun persistSoon9230() {
+        val now = System.currentTimeMillis()
+        if (now - lastPersistMs < 60_000L) return
+        lastPersistMs = now
+        try {
+            val ctx = com.lifecyclebot.AATEApp.appContextOrNull() ?: return
+            val o = JSONObject()
+            synchronized(this) {
+                fun rec(r: Rec9230) = JSONArray().put(r.n).put(r.sum).put(r.sq).put(if (r.best.isFinite()) r.best else 0.0).put(r.twoX)
+                o.put("picks", rec(pickRec)); o.put("all", rec(allRec))
+            }
+            ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("rec", o.toString()).apply()
+        } catch (_: Throwable) {}
+    }
+
+    @Volatile private var loaded = false
+    /** LearningResetSweep7781 (startup): the forward record survives restarts. */
+    fun load9230(ctx: android.content.Context) {
+        if (loaded) return
+        loaded = true
+        try {
+            val o = JSONObject(ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE)
+                .getString("rec", null) ?: return)
+            fun into(r: Rec9230, a: JSONArray?) { if (a == null) return; r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4) }
+            synchronized(this) { into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all")) }
+        } catch (_: Throwable) {}
+        model9230()
+    }
+
+    internal fun resetForTest9230() {
+        coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear()
+        synchronized(this) { listOf(pickRec, allRec).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0 } }
+        chainNowMs = 0L; lastSweepMs = 0L
+    }
+
+    internal fun pickForTest9230(mint: String, p: Pick9230) { picks[mint] = p }
+    internal fun gradeForTest9230(net: Double, peak: Double) { synchronized(this) { pickRec.add(net, peak) } }
+
+    fun statusLine9230(): String {
+        val m = model
+        fun f(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
+        val (pr, ar) = synchronized(this) { Triple(pickRec.n, pickRec.mean, pickRec.se) to Triple(allRec.n, allRec.mean, allRec.se) }
+        val gates = firstGate.entries.sortedByDescending { it.value.get() }.take(10).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
+        return "runnerHunter9230[${if (armed9230()) "ARMED" else "DISARMED"} model=${if (m != null) "${m.trees}trees cut=${"%.1f".format(java.util.Locale.US, m.cut)}" else if (modelFailed.get() > 0) "UNREADABLE" else "NOT_LOADED"} " +
+            "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
+            "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
+            "live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
+            "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} " +
+            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} nonSol=${nonSol.get()} noBirth=${noBirth.get()}}} " +
+            "${RunnerLlm9230.line9230()} rule=pump.fun launches: a 10 s bar closing over a cap (60..1,100 SOL) is scored by trees trained on 46,537 launches' paths; " +
+            "a score in the model's top tenth is a pick: seated at the head of the cycle, an armed fire for ${FIRE_WINDOW_MS_9230 / 1000}s, its own price band " +
+            "(${(BAND_LOW_9230 * 100).toInt()}%..+${(BAND_HIGH_9230 * 100).toInt()}%) and its own trail (from +${TRAIL_ARM_PCT_9230.toInt()}% sells on a ${(TRAIL_GIVE_9230 * 100).toInt()}% fall); " +
+            "safety, proofs and sizing still bind; disarms on its own losing record]"
+    }
+}

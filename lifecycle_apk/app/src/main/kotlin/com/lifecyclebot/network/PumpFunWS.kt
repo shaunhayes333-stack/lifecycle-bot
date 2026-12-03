@@ -1210,6 +1210,7 @@ object PumpFunWS {
                                 mint, j.optString("traderPublicKey", "")
                             )
                         } catch (_: Throwable) {}
+                        try { com.lifecyclebot.engine.truth.RunnerLlm9230.onCreate9230(mint, name, symbol) } catch (_: Throwable) {}   // V5.0.9230 — the LLM grade's name and ticker
                         // V5.0.8840 — the same creator and create transaction into the launch's chain facts
                         try {
                             com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(

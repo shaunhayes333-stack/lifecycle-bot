@@ -1383,6 +1383,7 @@ object ForwardReturnLabeler7731 {
                 zoneSignal9059:NativeZoneContract9059.Signal?=null,zoneLevels9059:Pair<Double,Double>?=null) {
         val l = lane.trim().uppercase().ifBlank { "UNKNOWN" }
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
+        try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.9230 — what met each pick
         try { HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt) } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision
         try { VaultFollow9076.follow9076(ts.mint, l, nowMs) } catch (_: Throwable) {}   // V5.0.9076 — the coin is read on chain to its last horizon
         // Capture the decision even when the forward labeler cannot establish an entry mark.

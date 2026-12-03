@@ -163,6 +163,7 @@ object TradeTape8100 {
                 RunnerModel8861.onPrint8861(mint, eventMs, recvMs, stored, sol, isBuy, wallet)
                 lap9209 = FanoutClock9209.lap(FanoutClock9209.RUNNER_MODEL, lap9209)
                 LaunchAge9073.onPrint9073(mint, eventMs, recvMs, stored, sol, isBuy, wallet)   // V5.0.9073 — the same print, scored at fixed ages
+                RunnerHunter9230.onPrint9230(mint, eventMs, recvMs, stored, sol, isBuy)   // V5.0.9230 — the runner hunter's bars and caps
             }
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_AGE, lap9209)
             ManualRead8806.onPrint8806(mint, eventMs, priceSol, isBuy, recvMs)   // V5.0.8806 — the owner's read, every witnessed print
