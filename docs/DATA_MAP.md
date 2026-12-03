@@ -6724,3 +6724,39 @@ Change:
   `restoredMs9215` is the time the restore took (0 = not restored).
 
 Not changed: what the head needs to fire, admission, every door after it.
+
+## 322. A slow resolver and a 7.5 MB wallet response (9216)
+
+Session 3 Dec 09:43-10:11, 5.0.9215, 27.8 min, live, 0 trades. Heard 1,247 coins (44.9/min), decided 349 (12.6/min).
+
+What the report measured:
+- `hotFrames9031`: `CachedDns9157.refreshBehind9182` on top of 31.5 % of the sampled running stacks (about one thread inside
+  the system resolver for the whole session), `android_getaddrinfo` the library call on top of 43.3 %. Same build line on
+  3 Dec 03:08: 0.8 %; 04:51: absent.
+- `network8894 failingProviders=4`: jupiter 71 %, defillama 75 %, jupiter_price_keyed 68 %, api.mainnet-beta 47 %,
+  alchemy 32 % of calls unanswered. `birth walks launched=1973 resolved=156 noRpcAnswer=781` (04:51: noRpcAnswer=53).
+- `Wallet read refusedBlind=774`; trade path stops `DATA_INCOMPLETE_DEFER=210`, `WALLET_BLIND_8074=109` coins.
+- Launch heads: `launchAge9073 live{scored=121 notScored9215{noPolicy=46 under3prints=132 noBirthPrints=8044}}`, sniper
+  `noBirth=8724` of 12,729 live prints (04:51: 390 of 15,818): the births are RPC reads.
+- `GC count=1066 timeMs=1197576 blocking=341 blockingMs=667100 allocatedMB=104648` in 1,666 s: 40 % of the session inside
+  blocking GC; heap 457/512 MB (89 %), peak 100 %, 8 hard trims. Largest response body: `api.mainnet-beta.solana.com
+  7494KB`. Tape lag: p50 12 s (04:51: under 2 s), `tapeFanout9209 parse=183948ms max=7888ms`.
+- Last crash, 5.0.9212: `OutOfMemoryError` at 2 h 51 min uptime (07:33), growth limit 512 MB. Stores growing in this
+  session (27 min): cortexLedgers8309 +14.8 MB, exploreShadow8397 +10.5 MB, serviceQueues8309 +4.7 MB,
+  entrySnapshots9193 +4.5 MB, labeler +3.4 MB, tradeTape8289 +2.4 MB, cortex +2.2 MB.
+
+Changed:
+- `CachedDns9157`: a held answer, however old, is served at once and refreshed behind the call (was: past 15 min the
+  request itself waited on getaddrinfo). A system lookup that fails or takes 1.5 s marks the system resolver slow for 60 s;
+  while slow a refresh asks DNS over HTTPS first (`CloudflareDns.doh9216`: 1.1.1.1, 8.8.8.8, 9.9.9.9 by address), the
+  system resolver second; otherwise the reverse. A host with no answer is retried after 30 s. Four refresh threads.
+  `refresh9216{ok failed viaDoh systemSlowNow slowMarks systemMaxMs servedPastStale oldestServedS}` in the status line.
+  The caller's thread still asks only the system resolver for a host never resolved (7528), and that host is resolved
+  behind the call.
+- `JupiterApi` observation client: `CachedDns9157` (was `Dns.SYSTEM` on every new connection).
+- `TokenAccountsStream9216`: `InsiderWalletTracker`'s getTokenAccountsByOwner response is decoded from the socket stream
+  into (mint, uiAmount, decimals) per account; the body is never a String and no tree of the response is built.
+  `tokenAccountsStream9216[reads accounts withBalance largestWallet]` beside `bodyCap8305`.
+
+Not changed, still open: the growth of the stores listed above (about 45 MB per 27 min) and the allocation rate
+(63 MB/s this session). They are the cause of the 5.0.9212 crash and of the GC share; 9216 removes one large transient.

@@ -7,7 +7,8 @@ import org.junit.Test
 class Aate7528ObservationDnsBudgetTest {
     @Test fun observation_jupiter_does_not_use_serial_doh_chain() {
         val s = File("src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt").readText()
-        assertTrue(s.contains(".dns(if (observationOnly7397) Dns.SYSTEM else CloudflareDns.INSTANCE)"))
+        // superseded by V5.0.9216 — observation asks the cached resolver (a held answer at once, refreshed behind the call); was Dns.SYSTEM
+        assertTrue(s.contains(".dns(if (observationOnly7397) CachedDns9157 else CloudflareDns.INSTANCE)"))
         assertTrue(s.contains("OBS_CALL_TIMEOUT_MS_7528 = 1_800L"))
         assertTrue(s.contains(".retryOnConnectionFailure(!observationOnly7397)"))
     }

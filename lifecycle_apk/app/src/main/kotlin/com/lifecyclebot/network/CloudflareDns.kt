@@ -92,6 +92,17 @@ class CloudflareDns private constructor() : Dns {
         return resolved
     }
 
+    /**
+     * V5.0.9216 — the three DNS-over-HTTPS resolvers in turn (each reached by address, 3 s a call), no system fallback and no
+     * cache: CachedDns9157's refresh thread asks here when the system resolver is slow or names nothing. Empty = none answered.
+     */
+    fun doh9216(hostname: String): List<InetAddress> {
+        for (r in listOf(cloudflareDns, googleDns, quad9Dns)) {
+            try { val a = r.lookup(hostname); if (a.isNotEmpty()) return a } catch (_: Exception) {}
+        }
+        return emptyList()
+    }
+
     private fun resolveUncached(hostname: String): List<InetAddress> {
         log("🔍 DoH lookup: $hostname")
         

@@ -19,6 +19,22 @@ import java.util.concurrent.atomic.AtomicLong
  * included (QUOTE_TRY -> QUOTE_OK avg 3.2 s, max 6.8 s; Warren 8.1 s; jupiter HTTP_599 48). An expired answer still inside
  * [STALE_MS_9157] is now returned at once and refreshed behind the call, one refresh per host at a time
  * ([serveStale9182]); only a host never resolved (or older than [STALE_MS_9157]) waits on the resolver.
+ *
+ * V5.0.9216 §A_SLOW_SYSTEM_RESOLVER_DOES_NOT_STOP_THE_BOT — 3 Dec 10:11 on 5.0.9215 (27.8 min, 0 trades): the app method most
+ * often running was the refresh above (CachedDns9157.refreshBehind9182 31.5 % of the sampled running stacks, about one thread
+ * inside the system resolver the whole session) with android_getaddrinfo on top of 43.3 % of them; it was 0.8 % on 3 Dec
+ * 03:08 and absent at 04:51. In the same session: network8894 failingProviders=4 (jupiter 71 %, defillama 75 %,
+ * jupiter_price_keyed 68 %, api.mainnet-beta 47 %, alchemy 32 % of calls unanswered), birth walks launched=1973 resolved=156
+ * noRpcAnswer=781, MINT_AUTHORITY_PROOF_MISS InterruptedIOException=941, and the live buy refused 774 times on
+ * WALLET_BLIND_8074. Two refresh threads each wait as long as getaddrinfo takes, so with 72 hosts expiring every 120 s a
+ * resolver that answers in seconds leaves answers ageing; one older than [STALE_MS_9157] then made every request to its host
+ * wait on the resolver itself.
+ *  - A held answer, however old, is served at once and refreshed behind the call. Only a host never resolved waits.
+ *  - A system lookup that fails or takes [SYS_SLOW_MS_9216] marks the system resolver slow for [SYS_SLOW_HOLD_MS_9216];
+ *    while it is slow a refresh asks DNS over HTTPS first (CloudflareDns.doh9216: 1.1.1.1, 8.8.8.8, 9.9.9.9 by address, 3 s
+ *    each) and the system resolver second. Otherwise the system resolver first and DNS over HTTPS when it fails.
+ *  - A host whose refresh found nothing is not asked again for [RETRY_MS_9216].
+ *  - Four refresh threads (was two). The status line carries the refresh outcomes and the oldest answer served.
  */
 object CachedDns9157 : Dns {
     const val TTL_MS_9157 = 120_000L
@@ -27,11 +43,53 @@ object CachedDns9157 : Dns {
     private val cache = ConcurrentHashMap<String, Entry>()
     private val hits = AtomicLong(0L)
     private val misses = AtomicLong(0L)
-    private val staleServed = AtomicLong(0L)
     private val servedWhileRefreshing9182 = AtomicLong(0L)
     private val refreshing9182: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val refresher9182 by lazy {
-        java.util.concurrent.Executors.newFixedThreadPool(2) { r -> Thread(r, "dns-refresh-9182").apply { isDaemon = true } }
+        java.util.concurrent.Executors.newFixedThreadPool(REFRESH_THREADS_9216) { r -> Thread(r, "dns-refresh-9182").apply { isDaemon = true } }
+    }
+
+    // ── V5.0.9216 ──
+    const val REFRESH_THREADS_9216 = 4
+    const val SYS_SLOW_MS_9216 = 1_500L
+    const val SYS_SLOW_HOLD_MS_9216 = 60_000L
+    const val RETRY_MS_9216 = 30_000L
+    private val sysSlowUntilMs9216 = AtomicLong(0L)
+    private val sysMaxMs9216 = AtomicLong(0L)
+    private val retryAtMs9216 = ConcurrentHashMap<String, Long>()
+    private val servedPastStale9216 = AtomicLong(0L)
+    private val oldestServedMs9216 = AtomicLong(0L)
+    private val refreshOk9216 = AtomicLong(0L)
+    private val refreshFailed9216 = AtomicLong(0L)
+    private val viaDoh9216 = AtomicLong(0L)
+    private val sysSlowMarks9216 = AtomicLong(0L)
+
+    /** Pure: does a system lookup that took [tookMs] (or [failed]) mark the system resolver slow? */
+    fun slowLookup9216(tookMs: Long, failed: Boolean): Boolean = failed || tookMs >= SYS_SLOW_MS_9216
+
+    /** Pure: which resolver a refresh asks first. */
+    fun dohFirst9216(sysSlowUntilMs: Long, nowMs: Long): Boolean = nowMs < sysSlowUntilMs
+
+    private fun system9216(hostname: String): List<InetAddress>? {
+        val t0 = System.currentTimeMillis()
+        val a = try { Dns.SYSTEM.lookup(hostname) } catch (_: Throwable) { null }
+        val now = System.currentTimeMillis()
+        val took = now - t0
+        if (took > sysMaxMs9216.get()) sysMaxMs9216.set(took)
+        if (slowLookup9216(took, a.isNullOrEmpty())) { sysSlowUntilMs9216.set(now + SYS_SLOW_HOLD_MS_9216); sysSlowMarks9216.incrementAndGet() }
+        return a?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun doh9216(hostname: String): List<InetAddress>? =
+        try { CloudflareDns.INSTANCE.doh9216(hostname).takeIf { it.isNotEmpty() }?.also { viaDoh9216.incrementAndGet() } } catch (_: Throwable) { null }
+
+    /** One refresh: the faster resolver first, the other when it finds nothing; a miss is not asked again for [RETRY_MS_9216]. */
+    private fun refreshOnce9216(hostname: String) {
+        val found = if (dohFirst9216(sysSlowUntilMs9216.get(), System.currentTimeMillis())) doh9216(hostname) ?: system9216(hostname)
+                    else system9216(hostname) ?: doh9216(hostname)
+        val now = System.currentTimeMillis()
+        if (found != null) { cache[hostname] = Entry(found, now); retryAtMs9216.remove(hostname); refreshOk9216.incrementAndGet() }
+        else { retryAtMs9216[hostname] = now + RETRY_MS_9216; refreshFailed9216.incrementAndGet() }
     }
 
     /** Pure: is an answer cached at [atMs] fresh at [nowMs]? */
@@ -52,19 +110,31 @@ object CachedDns9157 : Dns {
             refreshBehind9182(hostname)
             return e.addresses
         }
+        if (e != null) {   // V5.0.9216 — a held answer, however old, is served while it is refreshed; only a host never resolved waits
+            servedPastStale9216.incrementAndGet()
+            val age = now - e.atMs
+            if (age > oldestServedMs9216.get()) oldestServedMs9216.set(age)
+            refreshBehind9182(hostname)
+            return e.addresses
+        }
         // V5.0.9197 — one resolver call per host at a time: a cold host asked by many threads at once (5.0.9194 start, 17:57:
         //   75 hosts took 94 lookups while the network was DEGRADED) waits on the first call's answer instead of each calling it.
         synchronized(missLock9197(hostname)) {
             val again = cache[hostname]
             if (again != null && fresh9157(again.atMs, System.currentTimeMillis())) { joinedMiss9197.incrementAndGet(); return again.addresses }
             misses.incrementAndGet()
+            // V5.0.9216 — the caller's thread asks the system resolver only (7528: DNS over HTTPS is not interruptible by a call
+            //   timeout); a host it cannot name is resolved behind the call, so the next request finds the answer
+            val t0 = System.currentTimeMillis()
             return try {
                 Dns.SYSTEM.lookup(hostname).also { if (it.isNotEmpty()) {
                     if (cache.size > 512) cache.entries.removeIf { now - it.value.atMs > STALE_MS_9157 }
                     cache[hostname] = Entry(it, System.currentTimeMillis())
-                } }
+                } }.also { noteColdLookup9216(System.currentTimeMillis() - t0, it.isEmpty()) }
             } catch (t: java.net.UnknownHostException) {
-                if (e != null && staleUsable9157(e.atMs, now)) { staleServed.incrementAndGet(); e.addresses } else throw t
+                noteColdLookup9216(System.currentTimeMillis() - t0, true)
+                refreshBehind9182(hostname)
+                throw t
             }
         }
     }
@@ -73,20 +143,28 @@ object CachedDns9157 : Dns {
     private val joinedMiss9197 = AtomicLong(0L)
     private fun missLock9197(hostname: String): Any = missLocks9197.computeIfAbsent(hostname) { Any() }
 
+    private fun noteColdLookup9216(tookMs: Long, failed: Boolean) {
+        if (tookMs > sysMaxMs9216.get()) sysMaxMs9216.set(tookMs)
+        if (slowLookup9216(tookMs, failed)) { sysSlowUntilMs9216.set(System.currentTimeMillis() + SYS_SLOW_HOLD_MS_9216); sysSlowMarks9216.incrementAndGet() }
+    }
+
     /** V5.0.9182 — one background refresh per host at a time; a failed refresh keeps the last good answer. */
     private fun refreshBehind9182(hostname: String) {
+        if ((retryAtMs9216[hostname] ?: 0L) > System.currentTimeMillis()) return   // V5.0.9216 — a miss is not asked again at once
         if (!refreshing9182.add(hostname)) return
         try {
             refresher9182.execute {
                 try {
-                    val a = Dns.SYSTEM.lookup(hostname)
-                    if (a.isNotEmpty()) cache[hostname] = Entry(a, System.currentTimeMillis())
+                    refreshOnce9216(hostname)
                 } catch (_: Throwable) {
                 } finally { refreshing9182.remove(hostname) }
             }
         } catch (_: Throwable) { refreshing9182.remove(hostname) }
     }
 
-    fun line9157(): String = "dnsCache9157[hosts=${cache.size} hits=${hits.get()} lookups=${misses.get()} staleServed=${staleServed.get()} " +
-        "servedWhileRefreshing9182=${servedWhileRefreshing9182.get()} joinedMiss9197=${joinedMiss9197.get()} ttlS=${TTL_MS_9157 / 1000}]"
+    fun line9157(): String = "dnsCache9157[hosts=${cache.size} hits=${hits.get()} lookups=${misses.get()} " +
+        "servedWhileRefreshing9182=${servedWhileRefreshing9182.get()} joinedMiss9197=${joinedMiss9197.get()} ttlS=${TTL_MS_9157 / 1000} " +
+        "refresh9216{ok=${refreshOk9216.get()} failed=${refreshFailed9216.get()} viaDoh=${viaDoh9216.get()} " +
+        "systemSlowNow=${dohFirst9216(sysSlowUntilMs9216.get(), System.currentTimeMillis())} slowMarks=${sysSlowMarks9216.get()} systemMaxMs=${sysMaxMs9216.get()} " +
+        "servedPastStale=${servedPastStale9216.get()} oldestServedS=${oldestServedMs9216.get() / 1000}}]"
 }

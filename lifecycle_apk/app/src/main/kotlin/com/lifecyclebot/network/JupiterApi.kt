@@ -169,7 +169,9 @@ class JupiterApi(
         // outer Future timeout and was captured wedged for ~31s in the held
         // mark/risk path. Observation is optional parallel evidence, so a fast
         // miss is safer than occupying a protective worker.
-        .dns(if (observationOnly7397) Dns.SYSTEM else CloudflareDns.INSTANCE)
+        // V5.0.9216 — observation asks the cached resolver (was the system resolver on every new connection): a held answer
+        //   is returned at once and refreshed behind the call, so a slow getaddrinfo no longer spends the 1.8 s budget
+        .dns(if (observationOnly7397) CachedDns9157 else CloudflareDns.INSTANCE)
         .connectTimeout(
             if (observationOnly7397) OBS_CONNECT_TIMEOUT_MS_7528 else CONNECT_TIMEOUT_MS,
             TimeUnit.MILLISECONDS,

@@ -806,6 +806,7 @@ object MemoryGuard7977 {
     fun netLine8305(): String =
         "net8305[${try { com.lifecyclebot.network.SharedHttpClient.dispatcherLine8305() } catch (_: Throwable) { "dispatcher8305[-]" }} " +
             "${try { com.lifecyclebot.network.HttpBodyCap8305.line8305() } catch (_: Throwable) { "bodyCap8305[-]" }} " +
+            "${try { com.lifecyclebot.network.TokenAccountsStream9216.line9216() } catch (_: Throwable) { "tokenAccountsStream9216[-]" }} " +   // V5.0.9216
             "${try { com.lifecyclebot.network.NetParseGuard8305.line8305() } catch (_: Throwable) { "frames8305[-]" }} " +
             "${try { com.lifecyclebot.perps.InsiderWalletTracker.scanLine8305() } catch (_: Throwable) { "insiderScan8305[-]" }} " +
             "emergencyTrims8305=${emergencyTrims8305.get()} coalesced=${emergencyCoalesced8305.get()} last=$emergencyLastReason8305] " +

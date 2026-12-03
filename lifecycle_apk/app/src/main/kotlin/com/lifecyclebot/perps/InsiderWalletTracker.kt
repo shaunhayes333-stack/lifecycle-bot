@@ -464,10 +464,9 @@ object InsiderWalletTracker {
             for (program in listOf(TOKEN_PROGRAM, TOKEN_2022_PROGRAM)) {
                 val tokenAccounts = rpcGetTokenAccounts(walletAddress, program)
                 tokenAccounts.forEach { account ->
-                    val mint = account.optString("mint", "")
-                    val amount = account.optJSONObject("tokenAmount")
-                    val uiAmount = amount?.optDouble("uiAmount", 0.0) ?: 0.0
-                    val decimals = amount?.optInt("decimals", 0) ?: 0
+                    val mint = account.mint       // V5.0.9216 — read from the response stream (TokenAccountsStream9216)
+                    val uiAmount = account.uiAmount
+                    val decimals = account.decimals
 
                     if (uiAmount > 0 && mint.isNotEmpty()) {
                         // Try to get price via Birdeye/DexScreener
@@ -757,8 +756,10 @@ object InsiderWalletTracker {
     // SOLANA RPC HELPERS
     // ===============================================================================
 
-    private suspend fun rpcGetTokenAccounts(owner: String, programId: String): List<JSONObject> = withContext(Dispatchers.IO) {
-        val results = mutableListOf<JSONObject>()
+    // V5.0.9216 — the response is decoded from the stream (was: the whole body as a String, then an org.json tree; 7.5 MB for one
+    //   wallet on 3 Dec). Only accounts holding a balance come back.
+    private suspend fun rpcGetTokenAccounts(owner: String, programId: String): List<com.lifecyclebot.network.TokenAccountsStream9216.Holding> = withContext(Dispatchers.IO) {
+        var results: List<com.lifecyclebot.network.TokenAccountsStream9216.Holding> = emptyList()
         try {
             val body = JSONObject().apply {
                 put("jsonrpc", "2.0")
@@ -776,27 +777,10 @@ object InsiderWalletTracker {
                 .post(body.toString().toRequestBody("application/json".toMediaType()))
                 .build()
 
-            val response = client.newCall(request).execute()
-            if (response.isSuccessful) {
-                val respBody = response.body?.string()
-                val json = JSONObject(respBody ?: "{}")
-                val result = json.optJSONObject("result")
-                val value = result?.optJSONArray("value")
-
-                if (value != null) {
-                    for (i in 0 until value.length()) {
-                        val account = value.getJSONObject(i)
-                        val parsed = account.optJSONObject("account")
-                            ?.optJSONObject("data")
-                            ?.optJSONObject("parsed")
-                            ?.optJSONObject("info")
-                        if (parsed != null) {
-                            results.add(parsed)
-                        }
-                    }
-                }
+            client.newCall(request).execute().use { response ->
+                val stream = if (response.isSuccessful) response.body?.byteStream() else null
+                if (stream != null) results = com.lifecyclebot.network.TokenAccountsStream9216.read9216(stream)
             }
-            response.close()
         } catch (e: Exception) {
             ErrorLogger.debug(TAG, "RPC getTokenAccountsByOwner error: ${e.message}")
         }
