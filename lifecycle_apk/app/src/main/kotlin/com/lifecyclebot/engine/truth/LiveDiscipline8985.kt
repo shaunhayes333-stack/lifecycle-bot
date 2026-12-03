@@ -1,5 +1,7 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.engine.WalletAccountCache
+import com.lifecyclebot.engine.WalletManager
 import com.lifecyclebot.engine.LearningPersistence
 import com.lifecyclebot.engine.PipelineHealthCollector
 import java.util.concurrent.ConcurrentHashMap
@@ -110,8 +112,45 @@ object LiveDiscipline8985 {
      */
     fun ownDoorOnly9177(kind: String?): Boolean = kind == ReadyPocket9161.KIND_9161
 
-    /** Live positions open now that filled through [key] (fine or coarse). */
-    private fun openThrough8985(key: String): Int = held.values.count { v -> v.split('\u0001').let { it.getOrNull(0) == key || it.getOrNull(1) == key } }
+    // A complete portfolio reconciliation can establish occupancy without supplying a realised return.
+    // Keep the original receipt available to the finality listener, including after a restart.
+    private data class ProbeCheck(val receipt: String, val mint: String, val reason: String)
+    private data class InventoryCheck(val owner: String, val checkedAt: Long, val rows: Map<String, ProbeCheck>)
+    @Volatile private var inventoryCheck = InventoryCheck("", 0L, emptyMap())
+
+    @Synchronized internal fun inventory9224(inputs: ReconcileClassifier8144.Inputs8144, matched: Boolean,
+            wallet: WalletAccountCache.Evidence?, owner: String, nowMs: Long) {
+        ensure8985()
+        val rows = held.mapValues { (key, receipt) ->
+            val parts = receipt.split('\u0001')
+            val mint = if (key.startsWith(POSITION_PREFIX)) parts.getOrNull(3).orEmpty() else key
+            val entryAt = parts.getOrNull(2)?.toLongOrNull() ?: 0L
+            val reason = when {
+                mint.isBlank() || entryAt <= 0L -> "RECEIPT_INCOMPLETE"
+                !matched || !inputs.chainComplete || inputs.chain == null || inputs.hostOpenMints == null -> "INVENTORY_UNVERIFIED"
+                wallet == null || !wallet.complete || owner.isBlank() || wallet.owner != owner -> "WALLET_UNVERIFIED"
+                wallet.observedAtMs <= entryAt || nowMs - wallet.observedAtMs !in 0L..360_000L -> "WALLET_CLOCK"
+                inputs.lots.any { it.mint == mint } || mint in inputs.hostOpenMints -> "OPEN_LOT"
+                mint in inputs.pendingMints || mint in inputs.frozenMints -> "PENDING_OR_FROZEN"
+                (inputs.chain[mint]?.signum() ?: 0) != 0 || (wallet.tokens[mint]?.raw?.signum() ?: 0) != 0 -> "WALLET_HOLDING"
+                else -> "FLAT_AWAITING_CLOSE"
+            }
+            ProbeCheck(receipt, mint, reason)
+        }
+        inventoryCheck = InventoryCheck(owner, nowMs, rows)
+    }
+
+    internal fun openThrough8985(key: String, owner: String = WalletManager.currentPubkey(),
+                                 nowMs: Long = System.currentTimeMillis()): Int {
+        val check = inventoryCheck
+        val current = owner.isNotBlank() && owner == check.owner && nowMs - check.checkedAt in 0L..360_000L
+        return held.entries.count { (id, receipt) ->
+            val parts = receipt.split('\u0001')
+            val proof = check.rows[id]
+            (parts.getOrNull(0) == key || parts.getOrNull(1) == key) &&
+                !(current && proof?.receipt == receipt && proof.reason == "FLAT_AWAITING_CLOSE")
+        }
+    }
 
     /**
      * CandidateAdmission8136, after the buy-door proof: a LIVE admit through a door proven losing on live closes keeps one
@@ -277,14 +316,21 @@ object LiveDiscipline8985 {
             val tag = when { provenLosing8985(xs) -> " PROVEN_LOSING open=${openThrough8985(k)}"; provenPaying8985(xs) -> " PAYING"; else -> "" }
             "$k{n${xs.size} w${xs.count { it > 0.0 }} ${"%+.1f".format(ms.first)}%${if (ms.second.isFinite()) "±${"%.1f".format(ms.second)}" else ""}$tag}"
         }.ifBlank { "-" }
+        val check = inventoryCheck
+        val probeRows = held.entries.take(12).joinToString(" ") { (id, receipt) ->
+            val row = check.rows[id]?.takeIf { it.receipt == receipt }
+            val mint = row?.mint ?: receipt.split('\u0001').getOrNull(3) ?: id
+            "$id/$mint=${row?.reason ?: "AWAITING_RECONCILE"}"
+        }
         return "liveDiscipline8985[filed=${filed.get()} unattributed=${unattributed.get()} held=${held.size} probes=${probes.get()} refused=${refused.get()} ownDoorOnly9177=${ownDoor9177.get()} " +
-            "doors{$body} rule=each LIVE admission is filed under its door (reason + evidence carried); a door whose last $WINDOW_N_8985 live closes " +
+            "inventoryAgeMs=${if (check.checkedAt > 0L) nowMs - check.checkedAt else -1L} probes9224{$probeRows} doors{$body} rule=each LIVE admission is filed under its door (reason + evidence carried); a door whose last $WINDOW_N_8985 live closes " +
             "(72 h, n>=$MIN_N_8985) are mean+SE<0 keeps one probe position open at a time, the rest refused until its record stops proving a loss]"
     }
 
     internal fun resetForTest8985() {
         synchronized(this) { books.clear() }
         lastRecoveryMs = 0L
+        inventoryCheck = InventoryCheck("", 0L, emptyMap())
         pending.clear(); held.clear(); probes.set(0); refused.set(0); filed.set(0); unattributed.set(0); loaded = true
         subscribed.set(true)
     }

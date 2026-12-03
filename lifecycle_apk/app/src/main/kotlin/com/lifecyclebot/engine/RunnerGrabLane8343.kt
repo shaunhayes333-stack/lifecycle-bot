@@ -1,6 +1,9 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.ChainConfirm8950
+import com.lifecyclebot.engine.truth.LaunchAge9073
+import com.lifecyclebot.engine.truth.LaunchSniper8748
 import com.lifecyclebot.engine.truth.EntryEconomics8329
 import com.lifecyclebot.engine.truth.NetEdge8030
 import java.util.concurrent.ConcurrentHashMap
@@ -317,7 +320,30 @@ object RunnerGrabLane8343 {
      * remembered for the hydration re-evaluation (HydrationReeval8343); (2) the first grab lane refused on a MANDATE is
      * re-asked on the grab's own legs and, admitted, turns eligible; (3) a hydration-queued mint counts its evaluation.
      */
+    private val depthFires9224 = LinkedHashMap<String, Unit>()
+
+    @Synchronized internal fun claimDepth9224(fireId: String): Boolean {
+        if (fireId.isBlank() || depthFires9224.put(fireId, Unit) != null) return false
+        if (depthFires9224.size > 512) depthFires9224.remove(depthFires9224.keys.first())
+        return true
+    }
+
+    internal fun lowDepth9224(reason: String): Boolean = reason.contains("LANE_LIQ_BELOW_FLOOR", ignoreCase = true)
+
+    /** Verify a low native observation once within this launch opportunity. The market answer re-runs the full cycle. */
+    private fun verifyLaunchDepth9224(ts: TokenState, opinions: Collection<SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
+        if (!RuntimeModeAuthority.isLive() || opinions.none { it.authoritative && !it.eligible && lowDepth9224(it.reason) }) return
+        val rule = LaunchSniper8748.capturedFire9043(ts.mint)?.takeIf { LaunchSniper8748.liveFire8959(it, nowMs) }
+        val id = rule?.opportunityId9043 ?: if (LaunchAge9073.firing9219(ts.mint, nowMs))
+            LaunchAge9073.activeFireId9073(ts.mint, nowMs) else null
+        if (id == null || !claimDepth9224(id)) return
+        ChainConfirm8950.confirm8950(ts, listOf("LIQUIDITY"), "DECISION", nowMs)
+        PipelineHealthCollector.labelInc("ARMED_LOW_DEPTH_REQUEST_9224")
+        ForensicLogger.lifecycle("ARMED_LOW_DEPTH_REQUEST_9224", "mint=${ts.mint} fire=$id tickUsd=${ts.lastLiquidityUsd}")
+    }
+
     fun reviewNative8343(ts: TokenState, out: MutableMap<String, SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
+        verifyLaunchDepth9224(ts, out.values, nowMs)
         var version: Long? = null
         for ((lane, o) in out) {
             if (!o.eligible && o.authoritative && ContinuationRead8348.dataDefer8348(o.reason)) {   // V5.0.8348 — the momentum deferral too

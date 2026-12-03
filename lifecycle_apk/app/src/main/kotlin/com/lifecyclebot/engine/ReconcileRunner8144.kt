@@ -38,6 +38,7 @@ object ReconcileRunner8144 {
     @Volatile private var lastError = ""
     @Volatile private var walletSnap8144: Map<String, CanonicalTokenAmount>? = null
     @Volatile private var walletSnapAtMs8144 = 0L
+    @Volatile private var probeWallet9224: WalletAccountCache.Evidence? = null
     @Volatile private var walletSnapComplete8144 = false
     // V5.0.8169 — unsigned journal buys given their local signature from SignedTxLedger8085 on the last pass.
     @Volatile private var sigRecovered8169 = 0
@@ -54,6 +55,9 @@ object ReconcileRunner8144 {
         // sold LIVE_FINALIZED lots CHAIN_UNREAD / fundedQuarantined forever (8302: FIRSTJET, CC). A failed read is still nothing.
         val provenEmpty8304 = walletMints.isEmpty() && TicketExec8304.completeEmptyWalletRead8304(walletMints)
         if (walletMints.isEmpty() && !provenEmpty8304) return
+        probeWallet9224 = WalletAccountCache.evidence()?.takeIf {
+            it.complete && it.owner == WalletManager.currentPubkey() && TicketExec8304.sameWalletTokens8304(it.tokens, walletMints)
+        }
         walletSnap8144 = walletMints
         walletSnapAtMs8144 = System.currentTimeMillis()
         walletSnapComplete8144 = provenEmpty8304 || try { !com.lifecyclebot.engine.truth.WalletSnapshotCompleteness7140.isLastPartial() } catch (_: Throwable) { false }
@@ -93,8 +97,11 @@ object ReconcileRunner8144 {
 
     /** One reconciliation pass. Off the main thread only. */
     internal fun runOnce8144(nowMs: Long = System.currentTimeMillis()): ReconcileClassifier8144.Report8144 {
+        val probeWallet = probeWallet9224
         val inputs = gather8144(nowMs)
         val report = ReconcileClassifier8144.classify8144(inputs)
+        com.lifecyclebot.engine.truth.LiveDiscipline8985.inventory9224(inputs, report.ok,
+            probeWallet, WalletManager.currentPubkey(), nowMs)
         last = report
         lastAtMs = nowMs
         lastError = ""

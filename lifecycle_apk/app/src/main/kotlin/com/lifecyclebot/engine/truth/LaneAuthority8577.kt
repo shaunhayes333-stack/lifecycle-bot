@@ -458,7 +458,11 @@ object LaneAuthority8577 {
             }
             else -> { notePick9022("STOPPED", d.reason); d }
         }
-        lastPicks9022.addLast("${c.mint.take(6)}|${c.lane}|${"%+.0f".format(pred)}|${if (out.admitted) "ADMIT" else d.reason.take(28)}")
+        val why = if (out.admitted) "ADMIT" else d.reason
+        val missing = if (out.terminal == CandidateAdmission8136.Terminal8136.DEFER_DATA)
+            CandidateAdmission8136.deferCauses8700(out.trace).take(6).joinToString(",") else ""
+        lastPicks9022.addLast("${c.mint}|${c.lane}|${"%+.0f".format(pred)}|$why" +
+            if (missing.isEmpty()) "" else "|missing=$missing")
         while (lastPicks9022.size > 8) lastPicks9022.pollFirst()
         return out
     }
