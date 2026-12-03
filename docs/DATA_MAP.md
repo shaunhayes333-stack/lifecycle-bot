@@ -7330,3 +7330,22 @@ took a v6 /quote, then a POST /swap per host (up to three tries with 1.5 s / 3 s
 - `buildSwapTx`: a /build quote's compiled transaction is used as built (no /swap call); the Helius Sender tip envelope is
   added exactly as for a v6 build; `otherAmountThreshold` is the executable floor.
 Report: `Jupiter one-call build (§9239): build9239{asked built usedForSend fellBackToV6}`.
+
+## 345. A runner pick is forming-run evidence (9240)
+
+Owner, 4 Dec 02:07: "there's coins running well over 1000% in gains some over 10,000% you just read the data wrong".
+Read per coin. The research rows' peaks over +1,000 % (147 coins, 30 Nov - 4 Dec) include unreliable marks
+(`LOSTMARK8983` labels; e.g. ETH "+3,031 %"; skAhvoRt labelled +9,412 % peaks +791 % on its own path), so the launch
+paths (PATH_8741, 10 s bars of the bot's tape) are the record. Per Brisbane day, coins crossing a 60 SOL cap and their peak
+within the hour after the next bar: 11-28 1,375 crossed / 358 +100 % / 41 +500 % / 11 +1,000 %; 11-29 1,172 / 295 / 38 / 11;
+11-30 1,550 / 370 / 47 / 13; 12-01 1,727 / 406 / 54 / 20 (1 +5,000 %); 12-02 1,251 / 295 / 45 / 13 (1 +5,000 %) — export
+windows only, first hour only. Decided ones the lanes refused at a mandate, e.g. 9dAgTkaZ (TREASURY role floor; dip -23 %,
+10x at 41 min, +2,259 %), Ew8iHYTN (TREASURY role floor; dip -46 %, +3,498 % at 2 min), BeE2fepA (MANIPULATED no evidence;
++1,974 %), 4tTERob8 (MANIPULATED; 2x at 50 s, +2,176 %), Fu1qKCAt (SHITCOIN threshold score; 2x at 40 s, +1,921 %),
+FFGYqqDd (EXPRESS no continuation; +1,732 %), 55Hq3Nm3 (CORE yield; +919 %).
+Runner-hunter walk-forward picks (n683, 20 s fill): 186 ran +100 % after the fill (their exit net mean +107 %), 31 ran
++500 % (+210 %), 9 ran +1,000 % (+302 %, median +69 %). A widening trail (25 % from +100 %, 35 % from +300 %) kept more of
+the 500 %+ runs (+242 %) but paired over all picks +0.7 ± 1.1 points (26 picks differ): not proven on hour-capped paths.
+`RunnerGrabLane8343.evidenceLeg`: a live pick (`liveFire9230`) is forming-run evidence (`HUNTER_9230`), first; its expected
+gross is its own record plus the 3 % cost it was graded on. The grab lane re-asks a MOONSHOT / SHITCOIN / EXPRESS mandate
+refusal on its own legs (full safety, exit-safe venue, economics at the grab size, the chase cap, the evidence hold).

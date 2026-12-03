@@ -72,6 +72,8 @@ object RunnerGrabLane8343 {
     const val VENUE_POOL_8343 = "POOL_EXIT_FLOOR_500"
     const val EVIDENCE_GRAB_8343 = "GRAB_7967"
     const val EVIDENCE_FORMING_8343 = "FORMING_8260"
+    /** V5.0.9240 — the forming-run evidence of a live runner-hunter pick. */
+    const val EVIDENCE_HUNTER_9240 = "HUNTER_9230"
     const val CORE_OWN_BAR_8343 = "CORE_OWN_ENSEMBLE_BELOW_BAR_8343"
 
     /** A refusal that is a token-wide wall, never a mandate the grab lane may look past. */
@@ -176,6 +178,10 @@ object RunnerGrabLane8343 {
     private fun canon(lane: String?): String = try { com.lifecyclebot.engine.truth.LiveRiskPolicy7807.canonicalLane(lane) } catch (_: Throwable) { lane.orEmpty().trim().uppercase() }
 
     private fun evidenceLeg(ts: TokenState, nowMs: Long): String? {
+        // V5.0.9240 — a live runner-hunter pick is forming-run evidence: its trees were graded walk-forward on every launch
+        //    whatever a lane's mandate said (picks n683 +15.5 % +/- 4.1 filled 20 s after); 01:35 report firstGate
+        //    NATIVE_THRESHOLD_FAIL_SCORE stopped one of its two judged picks at a lane mandate
+        if (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(ts.mint, nowMs) } catch (_: Throwable) { false }) return EVIDENCE_HUNTER_9240
         if (try { RunnerGrab7967.grab7967(ts.mint, nowMs) } catch (_: Throwable) { false }) return EVIDENCE_GRAB_8343
         return if ((try { RunnerGrab7967.formingNative8260(ts, nowMs) } catch (_: Throwable) { null }) != null) EVIDENCE_FORMING_8343 else null
     }
@@ -262,7 +268,10 @@ object RunnerGrabLane8343 {
         val size = grabSizeSol8343()
         val liq = try { com.lifecyclebot.engine.truth.LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd }
         val cost = try { NetEdge8030.preTradeCostPct8329(l, size, liq, mint, ts.lastMcap) } catch (_: Throwable) { Double.NaN }
-        val gross = try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) } catch (_: Throwable) { Double.NaN }
+        // V5.0.9240 — a pick's expected gross is its own record (net of the 3 % cost it was graded on) plus this size's cost
+        val gross = if (evidence == EVIDENCE_HUNTER_9240) (try { com.lifecyclebot.engine.truth.RunnerHunter9230.fireRecord9230(mint, nowMs) } catch (_: Throwable) { null })
+                ?.let { it + 3.0 }?.takeIf { it.isFinite() } ?: Double.NaN
+            else try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) } catch (_: Throwable) { Double.NaN }
         val legs = Legs8343(false, safety, mayhem, venue, evidence, gross, cost, movePct(ts, nowMs), openGrabs8343(nowMs, !live), null, NetEdge8030.margin8391(l, size, cost))
         var why = refusal8343(legs)
         if (why == "MOVE_UNVERIFIED") {
