@@ -7361,3 +7361,9 @@ Each exported launch now also carries `TAIL_9241` when it printed after its firs
 export time) in 1-minute bars [secFromBirth, open, high, low, close, buys, sells, buySol, sellSol], with `mkt9107` and
 `quoteMint`. `bars8741` takes the bar width (default 10 s, unchanged). Coverage after migration depends on the PumpSwap
 taping (the PumpPortal PumpSwap stream is refused below its balance requirement).
+
+## 347. CI fix (9242)
+
+5.0.9234's CI run failed one historical test (`Aate8303FreshLaunchTest.theWiringIsOneLineEach`, 10,861 tests, 1 failed): it
+pinned the intake's park call and heat-source line as they were before the runner-pick exemption (9234). The pins are
+superseded with the current lines (`pick9234` in the park call; the pick's own source added to the heat sources).

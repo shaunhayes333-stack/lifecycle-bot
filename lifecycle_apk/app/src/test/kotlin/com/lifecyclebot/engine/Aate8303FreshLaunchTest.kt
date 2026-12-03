@@ -93,9 +93,12 @@ class Aate8303FreshLaunchTest {
 
     @Test fun theWiringIsOneLineEach() {
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || sourceBrainProbationOnly, pressureDecision.probationOnly && !sourceBrainHotRescue, source, mint)"))
+        // superseded by V5.0.9234 — a live runner pick is neither cold-parked nor pressure-parked; the park stays one call
+        assertTrue(bot.contains("val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || (sourceBrainProbationOnly && !pick9234),"))
+        assertTrue(bot.contains("pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint)  // V5.0.8303"))
         assertFalse(bot.contains("val coldPump = coldPumpBase || sourceBrainProbationOnly ||"))
-        assertTrue(bot.contains("allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint),"))
+        // superseded by V5.0.9234 — a live runner pick adds its own source to the heat sources
+        assertTrue(bot.contains("allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint) + (if (runnerPick9234(source8945, mint)) setOf(source8945) else emptySet()),"))
         assertTrue(bot.contains("if (mint.isBlank() || FreshLaunchIntake8303.rowWatched8303(status.tokens.containsKey(mint), mint)) return"))
         assertTrue(bot.contains("val bornAt = FreshLaunchIntake8303.createBirthMs8303(mint) ?: return"))
         // The band entry's settlement is unchanged (8136).
