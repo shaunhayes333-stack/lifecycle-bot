@@ -67,6 +67,92 @@ object PerTokenRank9144 {
     }
     enum class Verdict9144 { STRONG, MIDDLE, WEAK, UNRANKED }
 
+    /**
+     * V5.0.9226 §EACH_COIN_IS_GRADED_AT_ITS_OWN_SIZE — owner, 3 Dec 21:42: "its choked out buying the wrong waves again ... not
+     * grading per coin still on averages"; 13:50: "your not considering the differing roles, market caps, token metrics".
+     *
+     * Measured on the owner's 21:42 files, token by token, the lane's best coins by the per-coin rank (the model's top fifth)
+     * split by the coin's own market cap at the decision:
+     *   edge research (1 h traded labels), 1 and 2 Dec, CORE / EXPRESS / MANIPULATED / MOONSHOT / SHITCOIN / PROJECT_SNIPER:
+     *     under $30k      mean +4 to +59 %, runners (peak >= +50 %) 18-27 %;
+     *     $30k-$100k      mean -5 to +23 %, wins 49-86 %;
+     *     $100k-$300k     mean -3 to -12 % on every lane-day with 20 or more coins, runners 0-10 %;
+     *     $300k and over  mean -2 to -14 % on every such lane-day, runners 0-3 %.
+     *   edge dataset (15 min), 1-3 Dec: $100k-$300k -2 to -6 % (one lane-day +2 %, one +1 %, n 16-17), $300k and over -1 to -5 %
+     *     (one +1 %), on every lane-day; under $100k mostly positive.
+     *   Live buys 18:29-21:13: EXPRESS at $145k, $154k and $171k (-4.8, -15.3, -11.1 %), MOONSHOT at $159k (-4.2 %).
+     * So a coin in its lane's top fifth is not a good buy at every size: the same rank wins small and loses large. The league
+     * now grades each lane's top fifth per cap band on the lane's own labels. A band whose top fifth is proven losing
+     * (n >= [BAND_MIN_N_9226], mean + 2 SE < 0) gives no STRONG verdict and no buy, paper and live alike (paper trades like live).
+     * Until a band has [BAND_MIN_N_9226] graded top-fifth coins of its own, the measurement above is its prior: $100k and over
+     * loses for these six lanes. Its own labels replace the prior as soon as they exist, in either direction.
+     */
+    private const val BAND_MIN_N_9226 = 30
+    private const val TRACE_9226 = "capBand9226"
+    private const val REFUSE_BAND_9226 = "PER_TOKEN_CAP_BAND_LOSES_9226"
+    private val BAND_EDGES_9226 = doubleArrayOf(30_000.0, 100_000.0, 300_000.0)
+    private val BAND_NAMES_9226 = listOf("<30k", "30-100k", "100-300k", ">=300k")
+    private val PRIOR_LOSING_BANDS_9226 = setOf(2, 3)
+
+    /** Pure: the coin's cap band (0 under $30k, 1 to $100k, 2 to $300k, 3 above; -1 unread). */
+    fun capBand9226(mcapUsd: Double): Int {
+        if (!mcapUsd.isFinite() || mcapUsd <= 0.0) return -1
+        val i = BAND_EDGES_9226.indexOfFirst { mcapUsd < it }
+        return if (i < 0) BAND_EDGES_9226.size else i
+    }
+
+    private fun bandName9226(band: Int): String = BAND_NAMES_9226.getOrElse(band) { "?" }
+
+    /** Pure: +1 proven winning, -1 proven losing, 0 neither, NaN-safe; [n] coins with mean [meanPct] and standard error [sePct]. */
+    fun bandVerdict9226(n: Int, meanPct: Double, sePct: Double): Int = when {
+        n < BAND_MIN_N_9226 || !meanPct.isFinite() || !sePct.isFinite() -> 0
+        meanPct + 2.0 * sePct < 0.0 -> -1
+        meanPct - 2.0 * sePct > 0.0 -> 1
+        else -> 0
+    }
+
+    /** Pure: does [band] lose, from its own top-fifth record ([n], [meanPct], [sePct]) or, under [BAND_MIN_N_9226], the prior? */
+    fun bandLosesPure9226(band: Int, n: Int, meanPct: Double, sePct: Double): Boolean = when {
+        band < 0 -> false
+        n >= BAND_MIN_N_9226 -> bandVerdict9226(n, meanPct, sePct) < 0
+        else -> band in PRIOR_LOSING_BANDS_9226
+    }
+
+    /**
+     * Pure: per cap band, the (n, mean, SE) of the net of the coins in the top fifth under [lead] among [rows] (each row
+     * model, v3, net, age, mcap). Rows without both scores, a net or a cap are left out.
+     */
+    fun bandStats9226(rows: List<DoubleArray>, lead: Scorer9144): Array<DoubleArray> {
+        val use = rows.filter { it.size > 4 && it[0].isFinite() && it[1].isFinite() && it[2].isFinite() }
+        val out = Array(BAND_NAMES_9226.size) { doubleArrayOf(0.0, Double.NaN, Double.NaN) }
+        if (use.isEmpty()) return out
+        fun pctRanks(x: DoubleArray): DoubleArray { val s = x.sortedArray(); return DoubleArray(x.size) { i -> s.binarySearch(x[i]).let { if (it < 0) -it - 1 else it }.toDouble() / x.size } }
+        val pm = pctRanks(DoubleArray(use.size) { use[it][0] }); val pv = pctRanks(DoubleArray(use.size) { use[it][1] })
+        val nets = Array(BAND_NAMES_9226.size) { ArrayList<Double>() }
+        for (i in use.indices) {
+            val r = rankUnder9144(lead, pm[i], pv[i], use[i][3])
+            val b = capBand9226(use[i][4])
+            if (b >= 0 && r.isFinite() && r >= STRONG_PCT_9144) nets[b].add(use[i][2])
+        }
+        for (b in nets.indices) {
+            val x = nets[b]; if (x.isEmpty()) continue
+            val m = x.average()
+            val se = if (x.size > 1) kotlin.math.sqrt(x.sumOf { (it - m) * (it - m) } / (x.size - 1) / x.size) else Double.NaN
+            out[b] = doubleArrayOf(x.size.toDouble(), m, se)
+        }
+        return out
+    }
+
+    /** The lane's band record now: true when a coin of [mcapUsd] sits in a band whose top fifth loses. */
+    fun bandLoses9226(laneRaw: String, mcapUsd: Double): Boolean {
+        val b = capBand9226(mcapUsd)
+        if (b < 0) return false
+        val st = leagues[lane(laneRaw)]?.bands?.getOrNull(b)
+        return bandLosesPure9226(b, st?.get(0)?.toInt() ?: 0, st?.get(1) ?: Double.NaN, st?.get(2) ?: Double.NaN)
+    }
+    private val bandRefused9226 = ConcurrentHashMap<String, AtomicLong>()
+    private val bandDemoted9226 = AtomicLong(0L)
+
     private val MEME_9144 = setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "CORE", "MANIPULATED", "PROJECT_SNIPER")
 
     /** Refusals resting on an aggregate record, not on this token. */
@@ -162,6 +248,7 @@ object PerTokenRank9144 {
         @Volatile var lead = Scorer9144.BLEND_AGE
         @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL, BLEND_AGE
         @Volatile var calibrated = false
+        @Volatile var bands: Array<DoubleArray> = emptyArray()   // V5.0.9226 — per cap band (n, mean, SE) of the top fifth
         var sinceSolve = 0
     }
     private val leagues = ConcurrentHashMap<String, League9144>()
@@ -213,12 +300,12 @@ object PerTokenRank9144 {
     }
 
     /** ForwardReturnLabeler7731 (a graded meme label): the decision's model forecast and V3 score against its net. */
-    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double, ageMin: Double = Double.NaN) {
+    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double, ageMin: Double = Double.NaN, mcapUsd: Double = Double.NaN) {
         val l = lane(laneRaw)
         if (l !in MEME_9144 || !netPct.isFinite() || !(predPct.isFinite() || v3.isFinite())) return
         val g = leagues.computeIfAbsent(l) { League9144() }
         synchronized(g) {
-            g.rows.addLast(doubleArrayOf(predPct, v3, netPct, ageMin))
+            g.rows.addLast(doubleArrayOf(predPct, v3, netPct, ageMin, mcapUsd))   // V5.0.9226 — + the coin's cap
             while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
             if (++g.sinceSolve >= 25) { g.sinceSolve = 0; solve9144(g) }
         }
@@ -241,6 +328,7 @@ object PerTokenRank9144 {
         val best = (0..3).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
         g.lead = Scorer9144.values()[best]
         g.calibrated = ic[best] > 0.0
+        g.bands = bandStats9226(g.rows.toList(), g.lead)   // V5.0.9226
     }
 
     /**
@@ -258,8 +346,17 @@ object PerTokenRank9144 {
         val age9152 = raw?.ageMin ?: Double.NaN
         val rank = rankOf9144(l, pred, v3, age9152)
         record9144(l, c.mint, pred, v3, nowMs)
+        // V5.0.9226 — the coin's own cap band: where its lane's top fifth loses, no buy (paper and live alike)
+        val mcap9226 = raw?.mcap?.takeIf { it.isFinite() && it > 0.0 } ?: ts.lastMcap
+        val bandLoses = bandLoses9226(l, mcap9226)
+        val bandLine = if (bandLoses) "$TRACE_9226 band=${bandName9226(capBand9226(mcap9226))} mcap=${mcap9226.toLong()} loses" else null
+        if (bandLoses && d.admitted) {
+            bandRefused9226.computeIfAbsent(l) { AtomicLong(0L) }.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("${REFUSE_BAND_9226}_${l}_${bandName9226(capBand9226(mcap9226))}") } catch (_: Throwable) {}
+            return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_BAND_9226, specific = true, trace = d.trace + bandLine!!)
+        }
         if (!c.live) return d
-        val v = verdict9144(rank, pred)
+        val v = verdict9144(rank, pred).let { if (bandLoses && it == Verdict9144.STRONG) { bandDemoted9226.incrementAndGet(); Verdict9144.MIDDLE } else it }
         // Before a lane has its own positive forward rank evidence, cold weak ranks are observations.
         // The first 18s also have no calibrated age band; do not use that omission to promote a buy.
         val calibrated = leagues[l]?.calibrated == true
@@ -308,7 +405,7 @@ object PerTokenRank9144 {
             if (lg != null) for (l in lg.keys()) {
                 val a = lg.getJSONArray(l); val g = leagues.computeIfAbsent(l) { League9144() }
                 synchronized(g) {
-                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2), r.optDouble(3))) }
+                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2), r.optDouble(3), r.optDouble(4))) }
                     while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
                     solve9144(g)
                 }
@@ -337,9 +434,13 @@ object PerTokenRank9144 {
     fun line9144(): String {
         val lg = leagues.entries.sortedBy { it.key }.joinToString(" ") { (l, g) ->
             fun f(x: Double) = if (x.isFinite()) "%+.2f".format(java.util.Locale.US, x) else "-"
-            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])} blendAge=${f(g.ic.getOrElse(3) { Double.NaN })}]}"
+            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])} blendAge=${f(g.ic.getOrElse(3) { Double.NaN })}] " +
+                "top5thByCap9226[${BAND_NAMES_9226.indices.joinToString(" ") { b -> val st = g.bands.getOrNull(b); val n = st?.get(0)?.toInt() ?: 0
+                    "${bandName9226(b)}:n$n${if (n > 0) "/" + f(st!![1]) else ""}${if (bandLosesPure9226(b, n, st?.get(1) ?: Double.NaN, st?.get(2) ?: Double.NaN)) (if (n >= BAND_MIN_N_9226) "!LOSES" else "!PRIOR_LOSES") else ""}" }}]}"
         }.ifBlank { "-" }
+        val band9226 = bandRefused9226.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "0" }
         return "perTokenRank9144[strongPassedAggregate=${strongPassed.get()} strongAdmitted=${strongMarked.get()} weakRefused=${weakRefused.get()} " +
+            "capBandRefused9226=$band9226 capBandNotStrong9226=${bandDemoted9226.get()} " +
             "unranked=${unranked.get()} windows=${modelWin.keys.size}/${v3Win.keys.size} league{$lg} rule=LIVE meme: a token in its lane's top " +
             "${((1 - STRONG_PCT_9144) * 100).toInt()}% on the lead scorer (forecast >= 0) is not stopped by an aggregate record; one in the bottom " +
             "${(WEAK_PCT_9144 * 100).toInt()}% is not bought; the lead scorer is the one with the best forward rank IC on the lane's own labels]"

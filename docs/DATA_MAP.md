@@ -7012,3 +7012,33 @@ carried past is restored (`ROLE_PICK_NOT_STRONG_PER_COIN_9225` for a priced move
 `LANE:NOT_STRONG_9225:REASON`.
 
 Not changed: admissions the admission made itself, model picks, launch fires, STRONG coins, paper.
+
+## 331. Each coin graded at its own size (9226)
+
+Owner, 3 Dec 21:42: "buying the wrong waves again ... not grading per coin still on averages"; 13:50: "market caps, token
+metrics".
+
+Measured on his 21:42 files, token by token. The lane's best coins by the per-coin rank (the model's top fifth, the lead
+scorer in five of six meme lanes at 21:33), split by the coin's own market cap at the decision:
+- edge research, 1 h traded labels, 1 and 2 Dec, CORE / EXPRESS / MANIPULATED / MOONSHOT / SHITCOIN / PROJECT_SNIPER:
+  under $30k mean +4 to +59 % (runners >= +50 % peak 18-27 %); $30k-$100k mean -5 to +23 % (wins 49-86 %); $100k-$300k
+  mean -3 to -12 % on every lane-day with 20+ coins (runners 0-10 %); $300k and over mean -2 to -14 % (runners 0-3 %).
+- edge dataset, 15 min, 1-3 Dec: $100k-$300k -2 to -6 % on every lane-day but two small ones (+2 %, +1 %, n 16-17);
+  $300k and over -1 to -5 % on every lane-day but one (+1 %).
+- live buys 18:29-21:13: EXPRESS $144.9k / $153.7k / $171.5k (-4.8 / -15.3 / -11.1 %), MOONSHOT $158.8k (-4.2 %).
+
+Changed: `PerTokenRank9144`. The league rows carry the coin's cap (`grade9144(..., mcapUsd)` from
+`ForwardReturnLabeler7731`); each solve grades the lane's top fifth per cap band (`bandStats9226`: n, mean, SE). In
+`gate9144`, before the paper return (paper trades like live): a coin in a band whose top fifth is proven losing (n >= 30,
+mean + 2 SE < 0) is refused when admitted (`PER_TOKEN_CAP_BAND_LOSES_9226`) and is never STRONG. Until a band has 30 graded
+top-fifth coins of its own, the measurement above is its prior ($100k and over loses for the six meme lanes); its own
+labels replace the prior in either direction. Report: `perTokenRank9144[... capBandRefused9226=LANE=n capBandNotStrong9226=n
+... top5thByCap9226[<30k:nN/mean 30-100k:... 100-300k:...!PRIOR_LOSES|!LOSES ...]]`.
+
+Tested and not shipped: a "flow" scorer (buy pressure, volume acceleration, tx and holder velocity, new buyers). Rank IC on
+the 15-min dataset about 0; every hot-flow read negative every day (buyers per minute -0.30 / -0.25 / -0.12, buy tx 15 s
+-0.30 / -0.21 / -0.17). Quiet reads (seconds since the last print, low tx velocity) score IC +0.2 to +0.4, but their top
+fifth nets -3 to -4 % (the cost) with 0-3 % runners: they rank dead coins, not winners. Rank IC alone would have promoted
+them, so they are not league scorers. Within the model's top fifth, coins printing in the last 20 s averaged -3 to -41 % (wins 6-21 %).
+
+Not changed: CASHGEN, QUALITY, BLUECHIP, TREASURY, CYCLIC, DIP_HUNTER (their own cap roles); safety, data and LP proofs.
