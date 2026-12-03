@@ -26249,7 +26249,8 @@ if (hotExitHandledSweep) {
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
-                    processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
+                    fastLanePass9238.set(true)   // V5.0.9238
+                    try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) } finally { fastLanePass9238.set(null) }
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(origin, fastLaneSemaphore7277)
@@ -26437,7 +26438,8 @@ if (hotExitHandledSweep) {
             // into the V3 / ShitCoin entry path. ShitCoin is *designed* for
             // exactly these tokens; without this synthesize step we choke the
             // entire pre-graduation meme lane the operator wants us to trade.
-            val pair = dex.getBestPair(mint) ?: run {
+            cycleMark9238("ENTRY_CHECKS")   // V5.0.9238
+            val pair = CycleClock9238.timed9238("DEX_PAIR_READ") { dex.getBestPair(mint) } ?: run {
                 val ts = status.tokens[mint] ?: return
                 // V5.9.656 — operator triage round 2: fast path for tokens
                 // that already have a usable lastPrice (set by the V5.9.655
@@ -28328,6 +28330,7 @@ if (hotExitHandledSweep) {
             // burns CU on it.
         } catch (_: Throwable) { /* fail-open — prefetch is purely advisory */ }
 
+        cycleMark9238("PAIR_TO_V3")   // V5.0.9238
         try {
             val v3Decision = com.lifecyclebot.v3.V3EngineManager.processToken(
                 ts = ts,
@@ -28588,8 +28591,10 @@ if (hotExitHandledSweep) {
             
             // CORE only receives this path when the current native election belongs to CORE.
             // CYCLIC remains owned by its ring; specialist lanes retain their own blocks below.
+            cycleMark9238("V3_TO_NATIVE")   // V5.0.9238
             if (executeNativeCore8527(ts, cfg, wallet, lastSuccessfulPollMs, effectiveBalance,
-                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH")   // V5.0.8869
+                    cyclePrimaryLane, cycleSheet8522, decision, canProposeEarly)) return cycleExit8869("NATIVE_CORE_PATH").also { cycleMark9238("NATIVE_CORE") }   // V5.0.8869
+            cycleMark9238("NATIVE_CORE")   // V5.0.9238
 
             // ═══════════════════════════════════════════════════════════════════
             // V3.3 FIX: Run Treasury Mode IMMEDIATELY after V3 decision
@@ -33938,14 +33943,19 @@ if (hotExitHandledSweep) {
     // named return) names its gate on every open, unjudged candidate of the token (onCycleExit8869). Bookkeeping only.
     // The trace lives in a wrapper, never in processTokenCycle itself (oversized_method_budget_7809: a named return
     // replaces its bare `return` with `return cycleExit8869(gate)`, nothing else is added to the method).
-    private class CycleTrace8869 { var lanesReached = false; var gate: String? = null }
+    private class CycleTrace8869 { var lanesReached = false; var gate: String? = null; val pass9238 = CycleClock9238.Pass9238() }
+    /** V5.0.9238 — closes the current pass's stage at this point (CycleClock9238). */
+    private fun cycleMark9238(stage: String) { try { cycleTrace8869.get()?.pass9238?.mark(stage) } catch (_: Throwable) {} }
     private val cycleTrace8869 = ThreadLocal<CycleTrace8869?>()
     private fun cycleExit8869(gate: String) { cycleTrace8869.get()?.gate = gate }
+    /** V5.0.9238 — set on the fast lane's thread around its first pass (no suspension inside), so the pass clock can tell it apart. */
+    private val fastLanePass9238 = ThreadLocal<Boolean?>()
     private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
         val prev = cycleTrace8869.get()
         val trace = CycleTrace8869()
         cycleTrace8869.set(trace)
         try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {
+            try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
             cycleTrace8869.set(prev)
             val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
             if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)

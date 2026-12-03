@@ -1621,6 +1621,7 @@ object PipelineHealthCollector {
         sb.append("  Strong coins' trail (§9231): ").append(try { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Jito tip (§9231): ").append(try { com.lifecyclebot.network.JitoTipFetcher.statusLine9231() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Buy simulation (§9235): ").append(try { BuySim9235.statusLine9235() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Pipeline pass stages (§9238): ").append(try { CycleClock9238.statusLine9238() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Hive runner rows (§8862): ").append(try { com.lifecyclebot.engine.truth.HiveRunnerRows8862.statusLine8862() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paper book repair (§8855): ").append(try { com.lifecyclebot.engine.truth.MemePaperTrader8544.repairLine8855() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Strategy lab (§8755): ").append(try { com.lifecyclebot.engine.lab.StrategyLab8755.statusLine8755() } catch (_: Throwable) { "unavailable" }).append("\n")

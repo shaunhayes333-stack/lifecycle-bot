@@ -7301,3 +7301,15 @@ HEARD_NUDGE_9079, RUNNER_PICK_9230) goes through `BotService.promoteHotLaunchNow
 liquidity unread -> `intakeDustOrUnread8418` probation, held while it had no executable signal). The price now falls back
 to the runner pick's bar, then `TradeTape8100.lastPrint8360` (SOL-curve pump.fun coin, print <= 30 s old). Every
 intake gate (cold-pump, pressure, pump share, cap) applies to the priced coin as before.
+
+## 343. Every pass says where its seconds went (9238)
+
+01:35 report (5.0.9230): `fireTrace9209[... slotAt{p50=5.1s p90=10.8s} passEndAt{n=6 p50=82.0s p90=132.1s}]` (an armed fire's
+first full pipeline pass returned ~77 s after its fast-lane slot); `avgCycle=9571ms`, max 87,846 ms; supervisor worker
+timeouts 656; Cortex assess p90 8,035 ms, lock wait max 28,555 ms; GC count 1,011, `blockingMs=2713308`, allocation
+~0.8-1.5 GB/min with spikes to 9.4 GB/min; heap 86 %. Nothing recorded which stage of `processTokenCycle` holds the time.
+`CycleClock9238`: each `processTokenCycleTraced8869` pass carries a `Pass9238`; `cycleMark9238` closes a stage at
+ENTRY_CHECKS (before the DexScreener read), PAIR_TO_V3 (the pair read, hydration and pre-V3 filters), V3_TO_NATIVE (V3),
+NATIVE_CORE (the native core path), and the rest as TAIL_LANES_AND_GATES; the DexScreener call is also timed alone
+(DEX_PAIR_READ). Per stage the last 600 durations (p50 / p90 / max), totals by origin (FAST_LANE first pass, OTHER), and
+the slowest pass's split. Report: `Pipeline pass stages (§9238)`. Measurement only.
