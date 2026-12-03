@@ -284,7 +284,13 @@ object EntryEconomics8329 {
         noteTiming8919(observedAt, intent.createdAt, nowMs)
         val px = quotePxUsd
         try { ExecTrace9087.noteQuote9190(ts.mint, "BUY", px) } catch (_: Throwable) {}   // V5.0.9190 — every route's last quote
-        val move = quoteMovePct8329(decisionPx, px, impactPct) ?: return "ENTRY_CHASE_PRICE_INCOMPARABLE_$lane"
+        // V5.0.9228 — an incomparable price files its own numbers (21:33: the local builds stopped twice here, numbers unread)
+        val move = quoteMovePct8329(decisionPx, px, impactPct) ?: run {
+            incomparable9228.incrementAndGet()
+            lastIncomparable9228 = "${ts.mint.take(8)}:$source decisionPx=$decisionPx quotePx=$px ratio=${if (decisionPx > 0.0) "%.3f".format(java.util.Locale.US, px / decisionPx) else "-"} " +
+                "decimals=${ts.tokenMap.decimals ?: "-"} mark=${ts.lastPrice} sealPx=${intent.sealPriceUsd9127} markPx=${intent.executableMarkPriceUsd6613}"
+            return "ENTRY_CHASE_PRICE_INCOMPARABLE_$lane"
+        }
         if (consumedAt8329.containsKey(ts.mint) &&
             (try { com.lifecyclebot.engine.chart.StructureTracker7962.hlReclaim7962(ts.mint, nowMs) } catch (_: Throwable) { false })) {
             consumedAt8329.remove(ts.mint)
@@ -433,9 +439,12 @@ object EntryEconomics8329 {
         else -> null
     }
 
+    private val incomparable9228 = AtomicLong(0)
+    @Volatile private var lastIncomparable9228 = "-"
+
     fun staleLine9019(): String = "decisionStale9019[byCause{" +
         staleByCause9019.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-        "} admissionPriceUsed=${admissionPriceUsed9019.get()} sealNewer9182=${sealNewerUsed9182.get()} rule=a price seen after the clock was read is 0 s old; a ticket sealed without a mark is measured against the price its admission read]"
+        "} admissionPriceUsed=${admissionPriceUsed9019.get()} sealNewer9182=${sealNewerUsed9182.get()} priceIncomparable9228=${incomparable9228.get()} last9228[$lastIncomparable9228] rule=a price seen after the clock was read is 0 s old; a ticket sealed without a mark is measured against the price its admission read]"
 
     /** The unquoted Pump route needs a current mark for its comparison. */
     fun markRefusal8329(ts: TokenState, intent: ExecutionIntent, sizeSol: Double): String? {

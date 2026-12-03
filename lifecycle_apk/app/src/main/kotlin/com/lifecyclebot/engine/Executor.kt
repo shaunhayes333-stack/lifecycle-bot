@@ -31509,7 +31509,7 @@ class Executor(
             return null
         }
 
-        val qGuard = security.validateQuote(jq7325, isBuy = true, inputSol = sol)
+        val qGuard = security.validateQuote(BuyImpact9228.forGuard9228(ts, jq7325, intent8198), isBuy = true, inputSol = sol)   // V5.0.9228
         if (qGuard is GuardResult.Block) {
             onLog("🚫 Quote rejected: ${qGuard.reason}", ts.mint)
             LiveTradeLogStore.log(
@@ -31623,7 +31623,7 @@ class Executor(
                 JupiterApi.SOL_MINT, ts.mint, executionQuote7688.inAmount,
                 slip7688, effectiveSol, buyTaker = wallet.publicKeyB58,
             ) ?: throw Exception("SLIPPAGE_REFRESH_NO_QUOTE_7688")
-            val guard7688 = security.validateQuote(fresh7688, isBuy = true, inputSol = effectiveSol)
+            val guard7688 = security.validateQuote(BuyImpact9228.forGuard9228(ts, fresh7688, intent8198), isBuy = true, inputSol = effectiveSol)   // V5.0.9228
             if (guard7688 is GuardResult.Block) throw Exception("SLIPPAGE_REFRESH_QUOTE_REJECTED_7688:${guard7688.reason}")
             executionQuote7688 = fresh7688
             txResultLocal = buildTxWithRetry(fresh7688, wallet.publicKeyB58,
@@ -31675,7 +31675,7 @@ class Executor(
         }
 
         security.enforceSignDelay()
-        val finalQuoteGuard8521 = security.validateQuote(executionQuote7688, isBuy = true, inputSol = effectiveSol)
+        val finalQuoteGuard8521 = security.validateQuote(BuyImpact9228.forGuard9228(ts, executionQuote7688, intent8198), isBuy = true, inputSol = effectiveSol)   // V5.0.9228
         if (finalQuoteGuard8521 is GuardResult.Block) { buyTerminalFail("BUY_TERMINAL_FINAL_QUOTE_REJECTED_8521:${finalQuoteGuard8521.reason}"); return null }
         SizingQuoteRecheck8153.preBroadcastQuoteRefusal8167(ts, sol, executionQuote7688, intent8198 = intent8198)?.let { buyTerminalFail("BUY_TERMINAL_PRE_BROADCAST_ECONOMICS:$it"); return null }  // V5.0.8167 — final quote economics
         com.lifecyclebot.engine.truth.EntryEconomics8329.jupiterQuoteRefusal8329(ts, intent8198, effectiveSol, executionQuote7688)?.let { buyTerminalFail(it); return null }

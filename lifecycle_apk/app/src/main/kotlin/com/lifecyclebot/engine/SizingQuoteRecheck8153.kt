@@ -205,5 +205,5 @@ object SizingQuoteRecheck8153 {
     }
 
     fun statusLine8153(): String =
-        "preBroadcastChecks=${checks.get()} refused=[${refusals.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "none" }}] sealed=${sealed.size} impactFieldContradictedByQuote8986=${contradicted8986.get()} lastRefusal8986[$lastRefusal8986]"
+        "preBroadcastChecks=${checks.get()} refused=[${refusals.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "none" }}] sealed=${sealed.size} impactFieldContradictedByQuote8986=${contradicted8986.get()} lastRefusal8986[$lastRefusal8986] " + BuyImpact9228.line9228()
 }

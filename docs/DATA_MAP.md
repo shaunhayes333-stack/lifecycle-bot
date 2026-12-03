@@ -7078,3 +7078,25 @@ it only with a STRONG per-coin rank (lane top fifth, forecast >= 0) and 9226 onl
 `rolePicks9221[... LANE:SETUP_ADMITTED_PAST:REASON ...]`.
 
 Not changed: the stage role picks, exits, sizing, paper.
+
+## 333. The buy guard reads the quote's own price (9228)
+
+Owner, 3 Dec: "it just ignores buy decisions"; 22:33 "keep going". 21:33 report (5.0.9224): MOONSHOT tickets 11, bought 1;
+`buyFails8702{BUY_TERMINAL_ROUTE_FAIL:QUOTE_REJECTED_Price_impact_too_high=8, NO_QUOTE=1}`, coin by coin: MEOWNERO $107k
+(pool $21.2k) 7.22 / 7.97 %, STONKINU $319k 7.14 %, BOPZOP $58k (pool $21.4k) 3.48 / 3.48 / 3.51 / 5.90 % (its same-size buy
+passed minutes later), DevedDeus $54k 5.61 %. Tickets 0.044-0.05 SOL at SOL $65 (~$3): a $3 buy moves a $21k constant-product
+pool ~0.03 %. Jupiter computes price impact as the route's quoted price against its own reference price (docs.jup.ag, "Price
+Impact Calculation": a 10 USDC reference quote per listed token), so on a moving coin the field carries the move since that
+reference, not the order's size. 5.0.8986 already answers that field with the quote's own amounts in the pre-broadcast
+recheck (`SizingQuoteRecheck8153.impactContradicted8986`); SecurityGuard's 3 % cap in front of it did not.
+
+Changed: `BuyImpact9228.forGuard9228` at the three LIVE buy quote guards in `Executor` (first quote, slippage re-quote, final
+quote): a field over 3 % is answered when the quote's own execution price (lamports in / tokens out at the fresh SOL price)
+is at most 3 % over the ticket's sealed decision price (`EntryEconomics8329.approvedPrice9067`); SecurityGuard then reads the
+rest of the quote as usual. No sealed price, unreadable amounts, or a quote more than 3 % over it: refused as before. The
+decision band (9145), pre-broadcast economics (8153 / 8329 / 8521) and continuity (8418) bind after it. Sells unchanged.
+Report: `buyImpact9228[answeredByQuotePrice{3-5%=n,5-10%=n,10+%=n} stood=n]` on the pre-broadcast line.
+
+Also: the local pump builds stopped twice at 21:33 on `ENTRY_CHASE_PRICE_INCOMPARABLE` (`buyStoppedBeforeSend9210`), a
+decision and executable price more than 5x apart, with no numbers filed. Each one now files them:
+`decisionStale9019[... priceIncomparable9228=n last9228[mint:source decisionPx quotePx ratio decimals mark sealPx markPx]]`.
