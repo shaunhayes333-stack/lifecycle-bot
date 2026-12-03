@@ -257,7 +257,11 @@ object PreTradeHardGate {
         // V5.0.9220 — and a coin carrying the proven launch rule's live armed fire (LaunchSniper8748): 12:50 on 5.0.9216,
         // `LAUNCH_RULE_8748{COINS=21 REFUSE=18 DEFER_DATA=3 ... safety8943{TOP_HOLDER_CONCENTRATION=17}}` (DATA_MAP §326)
         val firing = try {
-            com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) || com.lifecyclebot.engine.truth.LaunchSniper8748.firing9220(mint, nowMs)
+            com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) || com.lifecyclebot.engine.truth.LaunchSniper8748.firing9220(mint, nowMs) ||
+                // V5.0.9236 — a runner-hunter pick is read the same way: its model was trained on these tape facts. Walk-forward picks
+                //    (20 s fill): largest wallet >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %; 01:35 report: 6 of 7 pick refusals were
+                //    MICRO_CAP_HOLDERS_9138 on the top-10 read, which the picks were never graded on
+                com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)
         } catch (_: Throwable) { false }
         return if (!firing) null else singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
     }

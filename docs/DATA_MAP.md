@@ -7278,3 +7278,15 @@ the call -> send waits (Executor, SlippageGuard, ProcessorAmountPlanner, SolanaW
   else a fresh read.
 - `tryRaydiumBuy7325`: the pre-buy token read runs beside the build (`PreBuyRead9163`), awaited after the send (it was up
   to 5 s in front of the build); a failed read is NaN and books no quantity, as before.
+
+## 341. A runner pick's holders are read as a launch's (9236)
+
+01:35 report (5.0.9230, 60.8 min LIVE): `runnerHunter9230 picks=4 seated{WATCHED=4} evidenceServed=25 admitted=1`;
+evidence funnel `RUNNER_HUNTER_9230{COINS=7 REFUSE=7 … why{REFUSE:MICRO_CAP_HOLDERS_9138=6, FDG EDGE_MODEL_NEGA=3,
+DATA_INCOMPLETE=2}}`; `microCapHolders9138[passed=9 refused=91 … launchFireAnswered9219=0]`.
+The trees were trained on the launch tape's own facts (LaunchFacts8840: top1 / top5 at the fact cuts). Walk-forward picks
+(entry 20 s after the decision, the 9230 exit, 3 % cost): all n683 +15.5 % ± 4.1; largest wallet >= 10 % n15 -23.7 % ± 15.8;
+< 10 % n357 +16.5 % ± 5.7; top-5 unknown n311 +16.2 %; top-5 0-10 % n329 +17.4 %; 10-19 % n29 +6.9 %; 19-30 % n9 -20.0 %.
+`PreTradeHardGate.launchSingleRead9219` now also answers for a live runner-hunter pick (`liveFire9230`): the largest
+unnamed wallet at 10 %+ refuses (TOP_HOLDER_CONCENTRATION), the top-10 arm and the holder-data wait do not apply; a pick
+with no tape facts is judged by the ordinary holder rules; `MicroCapHolders9138` still refuses liquidity under $1,000.
