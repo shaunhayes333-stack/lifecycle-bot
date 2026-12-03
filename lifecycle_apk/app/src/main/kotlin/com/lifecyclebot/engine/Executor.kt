@@ -2939,7 +2939,7 @@ class Executor(
         // V5.0.9117 — a live pump.fun curve is bought venue-first while the local curve build is on: it is built here from
         //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
         if (com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && ((!graduatedPool8369 &&
-            (try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false } || localCurveCandidate9231(ts))) ||   // V5.0.9231 — the build reads its own curve
+            ((try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || localCurveCandidate9231(ts))) ||   // V5.0.9231 — the build reads its own curve
             (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
             // superseded by V5.0.9206 — the local build was noted (and so priced, 0.5 % a side) as PumpPortal's route; was noteBuyRoute8369(ts.mint, "PUMPPORTAL")
             try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206) } catch (_: Throwable) {}

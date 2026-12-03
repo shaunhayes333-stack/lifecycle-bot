@@ -7227,3 +7227,9 @@ Built:
   `CurveReserves7951.noteAccount7951` (virtual quote / 1e9, virtual tokens / 1e6, real quote / 1e9), the account reading the
   final-sign LP check (`activeCurve8881` -> `accountObservation8522`) reads.
 Labels: `LOCAL_PUMP_OWN_READ_BUILT_9231`, `LOCAL_PUMP_OWN_READ_NOT_BUILT_9231`.
+
+## 338. Compile fix for the strong trail (9233)
+
+5.0.9231 / 9232 failed `compileReleaseKotlin`: `CandidateAdmission8136.kt:2165` passed the decision's `trace: List<String>` to
+`StrongTrail9231.onAdmission9231(trace: String)`. It now passes `it.trace.joinToString(" ")`. The route choice's
+`try { … } catch { false } || localCurveCandidate9231(ts)` is parenthesised so it parses as one disjunction.

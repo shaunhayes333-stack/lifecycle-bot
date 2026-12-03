@@ -16,7 +16,7 @@ class Aate9232LocalCurveBuildTest {
     @Test fun theCurveCoinGoesToTheLocalBuild() {
         assertTrue(ex.contains("private fun localCurveCandidate9231(ts: TokenState): Boolean"))
         assertTrue("the route choice takes it local-first",
-            ex.contains("(try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false } || localCurveCandidate9231(ts))"))
+            ex.contains("((try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || localCurveCandidate9231(ts))"))
         assertTrue("the pump leg admits it on the build's own read",
             ex.contains("val ownRead9231 = curve8522.isBlank() && !localPool9118 && localCurveCandidate9231(ts)"))
         assertTrue("PumpPortal's remote build never sends on it",
