@@ -308,6 +308,18 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         }
     }
 
+    /**
+     * V5.0.9235 — the balance a buy's size is planned on: the last read up to 30 s old (every send clears it, so it never
+     * outlives a trade of ours), else a fresh read. The planner read the balance on every buy leg, each miss a round trip
+     * with 300 / 600 ms retry sleeps, in front of the quote. Only a deposit or a withdrawal made outside the bot in the last
+     * 30 s can leave it behind; an over-plan then fails on chain for its fee, never at a worse price.
+     */
+    fun planningSolBalance9235(): Double {
+        solBalance8009?.let { (at, v) -> if (System.currentTimeMillis() - at in 0L until PLAN_BALANCE_TTL_MS_9235 && v > 0.0) return v }
+        return getSolBalance()
+    }
+    private val PLAN_BALANCE_TTL_MS_9235 = 30_000L
+
     fun getSolBalance(): Double {
         // V5.9.771 — EMERGENT-MEME #5: ANR / main-thread guard.
         // Operator dump V5.9.770: ANR top blocking call sites

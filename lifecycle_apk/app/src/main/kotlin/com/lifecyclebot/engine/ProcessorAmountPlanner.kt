@@ -51,7 +51,7 @@ object ProcessorAmountPlanner {
             ExecutionRootCauseTrace.authority("BUY", "BUY_PLAN_BLOCK_INVALID_REQUEST", ts, "processor=$processor requestedSol=$requestedSol")
             return null
         }
-        val freshWalletSol = try { wallet.getSolBalance() } catch (e: Throwable) {
+        val freshWalletSol = try { wallet.planningSolBalance9235() } catch (e: Throwable) {   // V5.0.9235 — a read up to 30 s old (cleared by every send)
             try { ForensicLogger.lifecycle("BUY_PROCESSOR_AMOUNT_BLOCKED", "processor=$processor mint=${ts.mint.take(10)} reason=WALLET_SOL_UNKNOWN err=${e.message?.take(60)}") } catch (_: Throwable) {}
             return null
         }

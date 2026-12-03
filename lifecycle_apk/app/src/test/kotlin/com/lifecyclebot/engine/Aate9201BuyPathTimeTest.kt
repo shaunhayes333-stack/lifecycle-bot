@@ -33,7 +33,8 @@ class Aate9201BuyPathTimeTest {
         val start = ex.indexOf("val sanity9201 = sanityQuote9201(jq7325, effectiveSol, ts.mint)")
         val build = ex.indexOf("var txResultLocal = buildBuyTxOrRaydium8089(ts, wallet, sol, tradeKey, executionQuote7688, c, submission8397, intent8198)")
         val read = ex.indexOf("sanity9201.get()")
-        val sim = ex.indexOf("var simErr = jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl)")
+        // superseded by V5.0.9235 — the simulation is gated (BuySim9235); its place in the order is the same
+        val sim = ex.indexOf("var simErr: String? = if (sim9235) jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl) else null")
         assertTrue(start in 0 until build && build < read && read < sim)
     }
 

@@ -2901,6 +2901,7 @@ class Executor(
      */
     private fun costPumpBuySimRefused8151(ts: TokenState, txBase64: String, wallet: SolanaWallet, tradeKey: String): Boolean {
         if (!entryOrdinary8151(ts.mint)) return false
+        if (!BuySim9235.pumpPortalBuySim9235()) { BuySim9235.notePumpPortalSkipped9235(); return false }   // V5.0.9235 — no preflight in front of the entry
         val err = CostMeter8151.runBounded8151(900L) { jupiter.simulateSwap(txBase64, wallet.rpcUrl) }
         if (!CostTrim8151.simDefiniteReject8151(err)) return false
         try {
@@ -31606,7 +31607,10 @@ class Executor(
             traderTag = "MEME",
         )
 
-        var simErr = jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl)
+        // superseded by V5.0.9235 — was: var simErr = jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl) — owner, 4 Dec 01:44:
+        //    "remove it unless outright needed": the buy's minimum-out binds on chain; the simulation walked the RPC ladder serially
+        val sim9235 = BuySim9235.jupiterBuySim9235().also { BuySim9235.noteJupiter9235(it) }
+        var simErr: String? = if (sim9235) jupiter.simulateSwap(txResultLocal.txBase64, wallet.rpcUrl) else null
         var refresh7688 = 0
         while (JupiterApi.retryableSlippageSimulation7688(simErr) && refresh7688 < 2) {
             refresh7688++
@@ -31670,7 +31674,7 @@ class Executor(
             LiveTradeLogStore.log(
                 tradeKey, ts.mint, ts.symbol, "BUY",
                 LiveTradeLogStore.Phase.BUY_SIM_OK,
-                "Sim OK",
+                if (sim9235) "Sim OK" else "Sim skipped (V5.0.9235: minimum-out binds on chain; Jupiter buys are landing)",
                 traderTag = "MEME",
             )
         }
@@ -32664,7 +32668,9 @@ class Executor(
             val c = cfg()
             val lamports = (solAmount * 1_000_000_000.0).toLong()
             if (lamports <= 0L) return null
-            val preTokenQty = try { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 } catch (_: Exception) { null }
+            // V5.0.9235 — the pre-buy token read runs beside the build (it was up to 5 s in front of it); awaited after the send
+            val preRead9235 = PreBuyRead9163.start { try { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 } catch (_: Exception) { Double.NaN } }
+            val preTokenQty: Double by lazy { PreBuyRead9163.await(preRead9235) }   // NaN = the read failed
             val quoteStarted8521 = System.currentTimeMillis()
             val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, 500)
             val price = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(
@@ -32712,9 +32718,10 @@ class Executor(
             try { com.lifecyclebot.engine.WalletAccountCache.bustNow() } catch (_: Throwable) {}  // V5.0.8009
             // A confirmed signature keeps the pending liability even when the wallet index lags.
             // A failed pre-read cannot establish the prior quantity on a top-up.
-            val qty = if (preTokenQty == null) 0.0 else try {
+            val pre9235 = preTokenQty
+            val qty = if (!pre9235.isFinite()) 0.0 else try {
                 val after = wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0
-                (after - preTokenQty).takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                (after - pre9235).takeIf { it.isFinite() && it > 0.0 } ?: 0.0
             } catch (_: Exception) { 0.0 }
             if (qty == 0.0) {
                 try { PendingReconcileQueue.registerBuy(sig = sig, mint = ts.mint, symbol = ts.symbol, tradeKey = tradeKey, traderTag = "MEME", wallet = wallet) } catch (_: Throwable) {}

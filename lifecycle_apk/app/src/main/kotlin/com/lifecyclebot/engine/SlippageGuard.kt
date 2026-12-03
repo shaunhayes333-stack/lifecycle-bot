@@ -89,6 +89,11 @@ class SlippageGuard(private val jupiter: JupiterApi) {
         if (!buyTaker.isNullOrBlank() && q1.requestId.isNotBlank() && q1.swapTransaction.isNotBlank()) {
             return buildResult(q1, q1, inputSol)
         }
+        // V5.0.9235 §A_BUY_TAKES_ONE_QUOTE — every LIVE buy (buyTaker set) takes its first quote. The second quote 250 ms later
+        //    refused a buy whose price moved over 5 % between the two reads, i.e. a coin that was running; the runner picks'
+        //    walk-forward record pays across every fill move from -10 % to +40 % (+17 .. +28 %), and each 10 s of delay costs
+        //    6-8 points. The quote's minimum-out and the entry economics' price checks bind the fill. Sells keep both quotes.
+        if (!buyTaker.isNullOrBlank()) return buildResult(q1, q1, inputSol)
 
         // Wait — let market settle (reduced from 2s to 1s)
         Thread.sleep(QUOTE_DELAY_MS)
@@ -122,8 +127,11 @@ class SlippageGuard(private val jupiter: JupiterApi) {
         buyTaker: String? = null,
     ): SwapQuote? {
         var lastError: Exception? = null
-        val maxRetries = 3
-        val baseDelayMs = 1000L
+        // V5.0.9235 — a buy retries a network miss once, at once (the quote hedge already raced v6 and Ultra for 3 s); a sell
+        //    keeps three tries with 1 s / 2 s back-off. Was 3 tries for both: up to ~12 s per buy quote.
+        val buy9235 = !buyTaker.isNullOrBlank()
+        val maxRetries = if (buy9235) 2 else 3
+        val baseDelayMs = if (buy9235) 0L else 1000L
         
         for (attempt in 1..maxRetries) {
             try {
@@ -141,10 +149,10 @@ class SlippageGuard(private val jupiter: JupiterApi) {
                                      e.message?.contains("connect") == true
                 
                 if (isNetworkError && attempt < maxRetries) {
-                    val delay = baseDelayMs * attempt  // 1s, 2s, 3s
+                    val delay = baseDelayMs * attempt  // 1s, 2s, 3s (a buy: 0)
                     ErrorLogger.info("SlippageGuard", 
                         "⚠️ $label attempt $attempt failed (${e.message?.take(40)}), retrying in ${delay}ms...")
-                    Thread.sleep(delay)
+                    if (delay > 0L) Thread.sleep(delay)
                 } else {
                     // Non-network error or final retry - give up
                     ErrorLogger.error("SlippageGuard", "$label failed: ${e.message?.take(60)}")

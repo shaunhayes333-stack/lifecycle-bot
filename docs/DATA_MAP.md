@@ -7258,3 +7258,23 @@ Built:
 - `GlobalTradeRegistry.addToWatchlist`: a live pick is not diverted by the pump share and is seated over the cap like an
   operator's mint (at most eight picks are live at once).
 Every safety check, proof, the final gate and sizing apply as before.
+
+## 340. The buy waits on nothing it does not need (9235)
+
+Owner, 4 Dec 01:44: "yup remove it unless outright needed" (the pre-send simulation of a buy). Live legs (5.0.9230,
+01:35 report): BUY decision -> confirmed p50 15.5 s, call -> send p50 12.4 s, send -> confirmed 1.5 s. Read-only trace of
+the call -> send waits (Executor, SlippageGuard, ProcessorAmountPlanner, SolanaWallet, JupiterApi):
+- `BuySim9235`: the Jupiter-built buy is sent without `simulateSwap` (it walked caller RPC -> paid Helius -> every public
+  RPC serially, each up to a 12 s call, and up to two re-quote/re-build/re-simulate rounds on a slippage simulation) unless
+  that route's own recent buys are failing to land (`Costs8369.jupiterBuysFailing8369`); the PumpPortal ordinary-entry
+  preflight (900 ms) runs only while the pump route's buys are failing (`capLandFailing8369`). The local pump.fun builder still simulates until
+  `PumpLocalProof9117` marks it proven (a wrong account list would fail every trade). Report: `Buy simulation (§9235)`.
+- `JupiterApi.simulateSwapOnce`: an exception (timeout, dropped connection) returns `RPC error: simulate exception …`
+  (transient: the ladder moves on; with no answer anywhere the unproven build is not sent). It returned null = pass.
+- `SlippageGuard.validateQuote`: a LIVE buy (`buyTaker`) uses its first quote; the second quote 250 ms later and its 5 %
+  divergence refusal (a running coin) apply to sells only. A buy retries a network miss once, without a sleep (was three
+  tries, 1 s and 2 s sleeps, behind a 3 s hedge: up to ~12 s).
+- `SolanaWallet.planningSolBalance9235`: the buy planner reads the last balance up to 30 s old (every send clears it),
+  else a fresh read.
+- `tryRaydiumBuy7325`: the pre-buy token read runs beside the build (`PreBuyRead9163`), awaited after the send (it was up
+  to 5 s in front of the build); a failed read is NaN and books no quantity, as before.

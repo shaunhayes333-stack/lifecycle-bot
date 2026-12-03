@@ -1085,7 +1085,9 @@ class JupiterApi(
             }
         } catch (e: Exception) {
             log("⚠️ SIMULATE exception: ${e.javaClass.simpleName} - ${e.message?.take(80)}")
-            null
+            // superseded by V5.0.9235 — was null (a timeout or a dropped connection read as "simulation passed"): the simulator did
+            //    not answer, so the ladder moves on and, with no answer anywhere, the unproven build it guards is not sent
+            "RPC error: simulate exception ${e.javaClass.simpleName} (timeout / connection: unavailable)"
         }
     }
 
