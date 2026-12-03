@@ -57,6 +57,22 @@ object HeapLog8618 {
         return if (at < 0) null else usedMb[at] to (censusMb.getOrNull(at)?.takeIf { it.isFinite() } ?: 0.0)
     }
 
+    /**
+     * Pure (V5.0.9218): the lowest of [usedMb] as a share of [maxMb] — how much of the heap limit is live between
+     * collections; null with fewer than [minSamples] finite samples or without a limit (a floor is not read from one look).
+     */
+    fun floorFrac9218(usedMb: List<Double>, maxMb: Double, minSamples: Int = 5): Double? {
+        var n = 0; var low = Double.POSITIVE_INFINITY
+        for (v in usedMb) if (v.isFinite() && v >= 0.0) { n++; if (v < low) low = v }
+        return if (n < minSamples || !(maxMb > 0.0)) null else low / maxMb
+    }
+
+    /** The heap floor as a share of the limit across the samples kept (about 25 minutes); null before five samples. */
+    fun floorFracNow9218(): Double? = try {
+        val snap = synchronized(samples) { samples.toList() }
+        floorFrac9218(snap.map { it.usedMb }, snap.lastOrNull()?.maxMb ?: 0.0)
+    } catch (_: Throwable) { null }
+
     /** Pure: the stores ordered by growth from [from] to [to] (bytes), largest growth first. */
     fun growth8618(from: Map<String, Long>, to: Map<String, Long>, n: Int = 12): List<Pair<String, Long>> =
         to.map { (k, v) -> k to (v - (from[k] ?: 0L)) }.sortedByDescending { it.second }.take(n)

@@ -73,11 +73,38 @@ object AuthorityTable8887 {
 
     // ── pure ──
 
-    private val HEAD_8887 = Regex("^\\{\"t\":(\\d+),\"horizonMs\":(\\d+),")
+    private const val HEAD_T_8887 = "{\"t\":"
+    private const val HEAD_H_8887 = ",\"horizonMs\":"
 
-    /** Pure: (decision time, horizon) from a research line's head without parsing it; null when it is not a research row. */
-    internal fun head8887(line: String): Pair<Long, Long>? =
-        HEAD_8887.find(line)?.let { m -> m.groupValues[1].toLongOrNull()?.let { t -> m.groupValues[2].toLongOrNull()?.let { h -> t to h } } }
+    /**
+     * Pure: (decision time, horizon) from a research line's head without parsing it; null when it is not a research row.
+     * V5.0.9218: read by position (the head is `{"t":<digits>,"horizonMs":<digits>,`); it was a Regex find per line of a
+     * ~190 MB file, a matcher, a match and its group list for each (DATA_MAP §324).
+     */
+    internal fun head8887(line: String): Pair<Long, Long>? {
+        if (!line.startsWith(HEAD_T_8887)) return null
+        var i = HEAD_T_8887.length
+        val t0 = i
+        while (i < line.length && line[i] in '0'..'9') i++
+        if (i == t0 || !line.startsWith(HEAD_H_8887, i)) return null
+        val t = line.substring(t0, i).toLongOrNull() ?: return null
+        i += HEAD_H_8887.length
+        val h0 = i
+        while (i < line.length && line[i] in '0'..'9') i++
+        if (i == h0 || i >= line.length || line[i] != ',') return null
+        val h = line.substring(h0, i).toLongOrNull() ?: return null
+        return t to h
+    }
+
+    /**
+     * Pure (V5.0.9218): [r] with its four labels taken from [pool], so every row of a pass shares one String per distinct
+     * lane, stage, setup and reason. The owner's heap map of 2 Dec 00:38 (5.0.9161) caught a pass on its thread: 11.7 MB
+     * of rows and 23 MB of these four labels, a separate copy in every row (DATA_MAP §324).
+     */
+    internal fun pooled9218(r: Row8887, pool: HashMap<String, String>): Row8887 {
+        fun one(s: String) = pool.getOrPut(s) { s }
+        return r.copy(lane = one(r.lane), stage = one(r.stage), setup = one(r.setup), reason = one(r.reason))
+    }
 
     /** Pure: retain priced and explicitly unavailable outcomes in their original cohort; reject late or malformed reads. */
     internal fun row8887(o: JSONObject): Row8887? {
@@ -221,12 +248,13 @@ object AuthorityTable8887 {
             val f = ResearchRows8877.file8877()
             if (f == null || !f.exists()) { status = "no research rows yet"; return }
             val byHorizon = HashMap<Long, ArrayList<Row8887>>()
+            val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
             JobCost8813.measureBackground8817("authorityTable8887") {
                 f.forEachLine { line ->
                     val (t, h) = head8887(line) ?: return@forEachLine
                     if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
                     val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine
-                    if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(r)
+                    if (inWindow8887(r, nowMs)) byHorizon.getOrPut(h) { ArrayList() }.add(pooled9218(r, pool9218))
                 }
             }
             val built = HashMap<Long, Table>()

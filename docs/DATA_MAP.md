@@ -6785,3 +6785,48 @@ Changed:
   `BLACKLIST_9217`.
 
 Not changed: the 5 % wallet rule (TOP_HOLDER_CONCENTRATION, 5 of the 10 judged fires) and the structure refusals.
+
+## 324. The heap's peaks and what the heavy jobs build and drop (9218)
+
+3 Dec 12:50 (5.0.9216, 465 s up, 0 trades). `GC count=504 timeMs=358837 blocking=112 blockingMs=173062
+allocatedMB=57624`; heap 338 of 512 MB at the report, floor 276 MB (census 100 MB), first-minute allocation
+17,951 MB/min. 10:11 (5.0.9215, 1,666 s): `count=1066 timeMs=1197576 blockingMs=667100 allocatedMB=104648`, floor
+291 MB, heap 480 of 512 MB. 5.0.9212 ended in OutOfMemoryError after 2 h 51 min.
+
+Where the memory is, from the owner's heap maps (class and field names, counts and sizes only):
+- No single owner. 3 Dec 04:51 (9212, 580 s, 383 MB): 160 owner rows, the largest static owner 9.0 MB
+  (`LaunchAge9073.rows`); String text is 131.4 MB of `byte[]` over 1.90 M arrays plus 28.0 MB of String objects.
+- What a thread holds at a pressure dump (`ROOT JAVA_FRAME`): 29.6 MB (30 Nov 21:49, 9126), 66.1 MB (2 Dec 00:38,
+  9161), 64.5 MB (2 Dec 12:27, 9181, heap 511 of 512 MB at 1 h 54 min). In all three a whole-graph Cortex encode is
+  on its thread (the pending rows under `snapshotEncoder8386...$pend`; in the two 2 Dec maps the grades text
+  `$gradesEncoded8418`, 3.6 and 3.8 MB), beside `StringBuilder.value` buffers of 6.0-13.5 MB on thread frames. In the
+  00:38 map the authority pass is on its thread: `AuthorityTable8887$Row8887` 11.7 MB and its
+  four labels `reason` / `lane` / `stage` / `setup` 23 MB, a separate String in every row.
+- `FilterLedger9078.seen`: 5.3 MB (04:51) and 5.7 MB (2 Dec 12:27), `mint|lane|rule` Strings, ceiling 400,000 keys.
+
+What the jobs cost (`jobCost8813`, process MB allocated while each ran; other threads are in the number):
+12:50 `treeParse 7911MB/32582ms`, `treeTrain 7241MB/29365ms` (15,462 rows, 108 columns, 150 trees),
+`catchHead9069 11723MB/40826ms`, `cortexCloseCommit runs6 last=337MB/1472ms`, `cortexSnapshot runs3
+last=472MB/1464ms`; 10:11 `cortexSnapshot runs9`, `cortexCloseCommit runs16` in 27 min, `authorityTable8887
+8079MB/133589ms`, `snapshot8386[hold=7000ms encode=13796ms ... books=7756KB pending=10537KB grades=3593KB]`,
+`assessLockWait8324 max=11835ms`. `datasetSeed8863 lines=76249`; the tree fit reads the newest 25,000.
+
+Changed:
+- `Cortex7885.wholeGraphGapMs9218` + `HeapLog8618.floorFracNow9218`: while the heap floor (lowest use across the
+  samples kept, about 25 min) is at or over half the heap limit, a whole-graph encode starts no sooner than 120 s after
+  the last one ended — periodic snapshots (`CHECKPOINT_DEFERRED_HEAP_FLOOR_9218`) and close-commit batches (the same
+  remaining-time the cost pace already schedules by). A forced flush is not held. Under half, or before five heap
+  samples, the cost pace alone decides, as before. Status: `wholeGraph9218[heapFloor= gap= periodicHeld=]`.
+  Effect on durability: a close waits for its receipt up to that gap, graded in memory behind the uncommitted gate, as
+  it already does under the cost pace; a crash inside the gap loses the periodic state of that gap.
+- `AuthorityTable8887.pooled9218`: a pass holds one String per distinct lane, stage, setup and reason.
+  `head8887` reads the line head by position (was a Regex match per research line).
+- `TreeRanker8737`: the fit's residuals, row and column samples, node columns and each node's two row sets are
+  primitive arrays (`sample9218`, `edgesOf9218`); the draws are taken in the same order. The test holds the 5.0.9217
+  fit as a reference and requires equal predictions to the last bit.
+- `TailLines9218.tail9218`: the tree parse skips the lines before its newest 25,000 as bytes.
+- `HashedKeys9218`: `FilterLedger9078.seen` holds 64-bit hashes of (mint, lane, rule) in one `long[]`; no key String
+  is built to ask.
+
+Not changed: the whole-graph encode itself (one blob per book, three texts in memory at once), the live floor's long
+tail of stores, and the allocation outside these jobs (879-6,880 MB/min across the 10:11 timeline rows).

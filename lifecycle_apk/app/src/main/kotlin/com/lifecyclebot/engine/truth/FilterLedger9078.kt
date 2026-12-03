@@ -31,7 +31,7 @@ object FilterLedger9078 {
     private class Side { val t = ArrayList<Long>(); val net = ArrayList<Double>() }
     private val passed = ConcurrentHashMap<String, Side>()
     private val refused = ConcurrentHashMap<String, Side>()   // "RULE@LANE"
-    private val seen = ConcurrentHashMap.newKeySet<String>()
+    private val seen = HashedKeys9218()   // V5.0.9218 — was a set of `mint|lane|rule` Strings (5.3-5.7 MB held, 400,000-key ceiling)
     private val verdicts = ConcurrentHashMap<String, Pair<Long, Boolean>>()
     private val retired = ConcurrentHashMap<String, AtomicLong>()
     private val learned = AtomicLong(0L)
@@ -76,7 +76,7 @@ object FilterLedger9078 {
         val reason = ResearchEvidence9043.originalReason9043(o)
         val rule = if (o.optBoolean("admitted", false)) "PASS" else "NATIVE_" + com.lifecyclebot.engine.DecisionReasons8031.rule8031(reason.removePrefix("NATIVE_"))
         if (!reason.startsWith("NATIVE_")) return
-        if (seen.size >= 400_000 || !seen.add("$mint|$lane|$rule")) return
+        if (seen.size >= 400_000 || !seen.add(HashedKeys9218.hash9218(mint, lane, rule))) return
         if (rule == "PASS") add(passed, lane, t, net) else add(refused, "$rule@$lane", t, net)
         learned.incrementAndGet()
     }

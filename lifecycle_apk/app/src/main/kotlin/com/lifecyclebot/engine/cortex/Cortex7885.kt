@@ -659,7 +659,7 @@ object Cortex7885 {
 
     private fun assessWaitLine8324(): String {
         val n = assessWaitN8324.get()
-        return "snapshot8386[g=$snapshotGeneration8386 wait=${snapshotWaitMs8386}ms hold=${snapshotHoldMs8386}ms encode=${snapshotEncodeMs8386}ms db=${snapshotDbMs8386}ms parts8491=$snapshotParts8491 closeCommits8818{encoded=$closeCommitsEncoded8818 joined=$closeCommitsJoined8818 paced9031=$closeCommitsPaced9031 batches9031=$closeBatches9031/$closesInBatches9031}] assessLockWait8324[mean=${if (n > 0) "%.1f".format(assessWaitNanos8324.get() / n / 1e6) else "-"}ms max=${"%.0f".format(assessWaitMaxNanos8324.get() / 1e6)}ms n=$n]"
+        return "snapshot8386[g=$snapshotGeneration8386 wait=${snapshotWaitMs8386}ms hold=${snapshotHoldMs8386}ms encode=${snapshotEncodeMs8386}ms db=${snapshotDbMs8386}ms parts8491=$snapshotParts8491 closeCommits8818{encoded=$closeCommitsEncoded8818 joined=$closeCommitsJoined8818 paced9031=$closeCommitsPaced9031 batches9031=$closeBatches9031/$closesInBatches9031}] wholeGraph9218[heapFloor=${heapFloorFrac9218()?.let { "%.0f%%".format(it * 100) } ?: "unread"} gap=${wholeGraphGapMs9218(0L, heapFloorFrac9218()) / 1000}s periodicHeld=$wholeGraphHeld9218] assessLockWait8324[mean=${if (n > 0) "%.1f".format(assessWaitNanos8324.get() / n / 1e6) else "-"}ms max=${"%.0f".format(assessWaitMaxNanos8324.get() / 1e6)}ms n=$n]"
     }
 
     // ── V5.0.8291 §CORE_VOTERS — the voters seated in a lane are never abstained by the read budget ──
@@ -2670,12 +2670,43 @@ object Cortex7885 {
     internal fun closeCommitPaced9031(lastCostMs: Long, sinceLastEncodeMs: Long): Boolean =
         sinceLastEncodeMs >= 0L && sinceLastEncodeMs < closeCommitGapMs9031(lastCostMs)
 
+    // ── V5.0.9218 §A_WHOLE_GRAPH_WRITE_KEEPS_ITS_DISTANCE_IN_A_FULL_HEAP — owner's phone, 3 Dec (DATA_MAP §324). Every
+    //    snapshot and close commit encodes the whole graph: 22 MB of text (books 7.7 MB, pending 10.5 MB, grades 3.6 MB)
+    //    from a detached copy of the ledgers, pending graph and grade book. Measured alone on a quiet phone (5.0.9216,
+    //    12:50): 337 MB allocated in 1,472 ms and 472 MB in 1,464 ms. 10:11 (5.0.9215): 9 snapshots and 16 close commits
+    //    in 27 minutes, one about every 65 s, and three heap maps taken under pressure (30 Nov, 2 Dec x2) each caught an
+    //    encode on its thread holding 30-66 MB (its buffers, the grades text, the pending rows). The pace was only the
+    //    last encode's cost times four, so a fast encode on a full heap came straight back. While the heap's floor (the
+    //    lowest use across the last ~25 min of samples) is at or over half its limit, the next whole-graph encode now
+    //    starts no sooner than [WHOLE_GRAPH_GAP_MS_9218] after the last one ended. A close waiting for its receipt is
+    //    already graded in memory behind the uncommitted gate and is committed with the next batch, as under the cost
+    //    pace; a forced (shutdown) flush is not held; below half, and before five heap samples, nothing changes. ──
+    internal const val WHOLE_GRAPH_GAP_MS_9218 = 120_000L
+    internal const val HEAP_FLOOR_FRAC_9218 = 0.50
+    @Volatile private var wholeGraphHeld9218 = 0L
+
+    /** Pure: the wait after a whole-graph encode: the cost pace [costGapMs], and the floor gap while the heap floor is high. */
+    internal fun wholeGraphGapMs9218(costGapMs: Long, heapFloorFrac: Double?): Long =
+        if (heapFloorFrac != null && heapFloorFrac >= HEAP_FLOOR_FRAC_9218) maxOf(costGapMs, WHOLE_GRAPH_GAP_MS_9218) else costGapMs
+
+    private fun heapFloorFrac9218(): Double? = try { com.lifecyclebot.engine.HeapLog8618.floorFracNow9218() } catch (_: Throwable) { null }
+
+    /** A periodic snapshot inside the floor gap of the last whole-graph encode (counted). */
+    private fun periodicHeldByHeapFloor9218(nowNanos: Long = System.nanoTime()): Boolean {
+        val ended = lastFullEncodeEndNanos9045
+        if (ended == 0L) return false
+        val elapsedMs = ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
+        if (elapsedMs >= wholeGraphGapMs9218(0L, heapFloorFrac9218())) return false
+        wholeGraphHeld9218++
+        return true
+    }
+
     /** Runtime deadlines use a monotonic clock; changing wall time cannot strand a close retry. */
     private fun closeCommitRemainingMs9045(nowNanos: Long = System.nanoTime()): Long {
         val ended = lastFullEncodeEndNanos9045
         if (ended == 0L) return 0L
         val elapsedMs = ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
-        return (closeCommitGapMs9031(lastSaveCostMs8497()) - elapsedMs).coerceAtLeast(0L)
+        return (wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()) - elapsedMs).coerceAtLeast(0L)
     }
 
     private fun closeCommitPacedNow9031(): Boolean = closeCommitRemainingMs9045() > 0L
@@ -5741,6 +5772,8 @@ object Cortex7885 {
             periodicSnapshotCostDeferred8652(lastSaveCostMs8497(), now8429 - lastPeriodicSnapshotMs8429)) {
             inc("CHECKPOINT_DEFERRED_ENCODER_COST_8652"); return
         }
+        // V5.0.9218 — in a heap whose floor is over half its limit, a periodic snapshot keeps the floor gap from the last encode
+        if (!force8652 && periodicHeldByHeapFloor9218()) { inc("CHECKPOINT_DEFERRED_HEAP_FLOOR_9218"); return }
         try {
             // V5.0.8325 — one consistent snapshot under the Cortex lock (re-checked: no close grade awaiting its receipt), written
             // after it is released; [durableCloseCommit8198] takes [persistLock8325] too, so an older snapshot is never written

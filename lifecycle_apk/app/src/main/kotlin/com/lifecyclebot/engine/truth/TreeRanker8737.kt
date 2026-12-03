@@ -112,8 +112,8 @@ object TreeRanker8737 {
                 val rows = com.lifecyclebot.engine.JobCost8813.measureYielding8866("treeParse") {
                     val total = EdgeModel8537.countLines8863(dataset)
                     val skip = (total - MAX_LINES_8737).coerceAtLeast(0)
-                    var idx = 0
-                    dataset.useLines { seq -> rowsOf8737(seq.filter { idx++ >= skip }) }
+                    // V5.0.9218 — the lines before the newest MAX_LINES_8737 are skipped as bytes (TailLines9218), not built and dropped
+                    TailLines9218.tail9218(dataset, skip) { seq -> rowsOf8737(seq) }
                 }
                 if (rows.size < MIN_ROWS) { lastStatus = "waiting rows=${rows.size}/$MIN_ROWS"; return@execute }
                 val t0 = System.currentTimeMillis()
@@ -285,21 +285,27 @@ object TreeRanker8737 {
                   rowFrac: Double = 1.0, colFrac: Double = 1.0): Model {
         val n = xs.size
         val nf = xs.first().size
-        val edges = List(nf) { f -> edgesOf(xs.map { it[f] }) }
+        val edges = List(nf) { f -> edgesOf9218(xs, f) }
         val bins = Array(n) { i -> IntArray(nf) { f -> bin(xs[i][f], edges[f]) } }
         val w = ws.toDoubleArray()
+        val y = ys.toDoubleArray()
         val wSum = w.sum()
-        val base = (0 until n).sumOf { ys[it] * w[it] } / wSum
+        val base = (0 until n).sumOf { y[it] * w[it] } / wSum
         val f = DoubleArray(n) { base }
         val out = ArrayList<Tree>(trees)
         val idx = IntArray(n) { it }
         val allFeats = IntArray(nf) { it }
+        // V5.0.9218 §THE_FIT_DOES_NOT_BOX — a fit of 15,462 rows x 108 columns x 150 trees built, per tree, a boxed list of the
+        // sampled rows and two boxed lists of every node's rows, and per column a boxed list of every value (DATA_MAP §324).
+        // The residuals, the row sample, the column sample and each node's two row sets are primitive arrays now; the draws
+        // are taken in the same order (rows, then columns), so a fit is the same fit.
+        val g = DoubleArray(n)
         repeat(trees) { k ->
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
-            val g = DoubleArray(n) { ys[it] - f[it] }
+            for (i in 0 until n) g[i] = y[i] - f[i]
             val rnd = java.util.Random(8798L + k)
-            val rows = if (rowFrac >= 1.0) idx else idx.filter { rnd.nextDouble() < rowFrac }.toIntArray().takeIf { it.size >= 2 } ?: idx
-            val feats = if (colFrac >= 1.0) allFeats else allFeats.filter { rnd.nextDouble() < colFrac }.toIntArray().takeIf { it.isNotEmpty() } ?: allFeats
+            val rows = if (rowFrac >= 1.0) idx else sample9218(idx, rnd, rowFrac).takeIf { it.size >= 2 } ?: idx
+            val feats = if (colFrac >= 1.0) allFeats else sample9218(allFeats, rnd, colFrac).takeIf { it.isNotEmpty() } ?: allFeats
             val t = grow(bins, g, w, rows, feats)
             out.add(t)
             for (i in 0 until n) f[i] += t.eval(bins[i])
@@ -307,19 +313,27 @@ object TreeRanker8737 {
         return Model(base, edges, out, n, atMs)
     }
 
+    /** Pure (V5.0.9218): the entries of [src] kept by one draw each, in their order (the draws [List.filter] took), unboxed. */
+    internal fun sample9218(src: IntArray, rnd: java.util.Random, frac: Double): IntArray {
+        val out = IntArray(src.size); var k = 0
+        for (v in src) if (rnd.nextDouble() < frac) out[k++] = v
+        return if (k == src.size) out else out.copyOf(k)
+    }
+
     private fun grow(bins: Array<IntArray>, g: DoubleArray, w: DoubleArray, all: IntArray, feats: IntArray): Tree {
-        val feat = ArrayList<Int>(); val split = ArrayList<Int>(); val nanL = ArrayList<Boolean>()
-        val left = ArrayList<Int>(); val right = ArrayList<Int>(); val value = ArrayList<Double>()
-        fun newNode(): Int { feat.add(-1); split.add(0); nanL.add(false); left.add(-1); right.add(-1); value.add(0.0); return feat.size - 1 }
+        // V5.0.9218 — a tree of depth DEPTH holds fewer than MAX_NODES_8865 nodes: its columns are written in place
+        val feat = IntArray(MAX_NODES_8865) { -1 }; val split = IntArray(MAX_NODES_8865); val nanL = BooleanArray(MAX_NODES_8865)
+        val left = IntArray(MAX_NODES_8865) { -1 }; val right = IntArray(MAX_NODES_8865) { -1 }; val value = DoubleArray(MAX_NODES_8865)
+        val hg = DoubleArray(BINS + 1); val hw = DoubleArray(BINS + 1)   // one node's histograms; a node is done with them before its children start
+        var nodes = 0
         fun build(rows: IntArray, depth: Int): Int {
-            val node = newNode()
+            val node = nodes++
             var sg = 0.0; var sw = 0.0
             for (i in rows) { sg += g[i] * w[i]; sw += w[i] }
             value[node] = LR * sg / (sw + L2)
             if (depth >= DEPTH || sw < 2 * MIN_LEAF_W) return node
             val parent = sg * sg / (sw + L2)
             var bestGain = 0.0; var bf = -1; var bs = 0; var bNanLeft = false
-            val hg = DoubleArray(BINS + 1); val hw = DoubleArray(BINS + 1)
             for (fi in feats) {
                 com.lifecyclebot.engine.JobCost8813.cooperate9043()
                 java.util.Arrays.fill(hg, 0.0); java.util.Arrays.fill(hw, 0.0)
@@ -327,7 +341,8 @@ object TreeRanker8737 {
                 var lg = 0.0; var lw = 0.0
                 for (b in 0 until BINS - 1) {
                     lg += hg[b]; lw += hw[b]
-                    for (nanLeft in booleanArrayOf(false, true)) {
+                    for (side in 0..1) {   // unobserved values to the right, then to the left (the order the search always took)
+                        val nanLeft = side == 1
                         val lgg = lg + if (nanLeft) hg[BINS] else 0.0
                         val lww = lw + if (nanLeft) hw[BINS] else 0.0
                         val rgg = sg - lgg; val rww = sw - lww
@@ -338,22 +353,27 @@ object TreeRanker8737 {
                 }
             }
             if (bf < 0) return node
-            val goLeft = rows.filter { i -> val b = bins[i][bf]; if (b == BINS) bNanLeft else b <= bs }.toIntArray()
-            val goRight = rows.filter { i -> val b = bins[i][bf]; !(if (b == BINS) bNanLeft else b <= bs) }.toIntArray()
+            var nl = 0
+            for (i in rows) { val b = bins[i][bf]; if (if (b == BINS) bNanLeft else b <= bs) nl++ }
+            val goLeft = IntArray(nl); val goRight = IntArray(rows.size - nl)
+            var li = 0; var ri = 0
+            for (i in rows) { val b = bins[i][bf]; if (if (b == BINS) bNanLeft else b <= bs) goLeft[li++] = i else goRight[ri++] = i }
             feat[node] = bf; split[node] = bs; nanL[node] = bNanLeft
             val l = build(goLeft, depth + 1); val r = build(goRight, depth + 1)
             left[node] = l; right[node] = r
             return node
         }
         build(all, 0)
-        return Tree(feat.toIntArray(), split.toIntArray(), nanL.toBooleanArray(), left.toIntArray(), right.toIntArray(), value.toDoubleArray())
+        return Tree(feat.copyOf(nodes), split.copyOf(nodes), nanL.copyOf(nodes), left.copyOf(nodes), right.copyOf(nodes), value.copyOf(nodes))
     }
 
-    /** Pure: quantile cut points of the finite values (at most BINS - 1). */
-    private fun edgesOf(v: List<Double>): DoubleArray {
-        val s = v.filter { it.isFinite() }.sorted()
-        if (s.isEmpty()) return DoubleArray(0)
-        return (1 until BINS).map { q -> s[((s.size - 1) * q) / BINS] }.distinct().toDoubleArray()
+    /** Pure: quantile cut points of column [f]'s finite values (at most BINS - 1); V5.0.9218: sorted as one primitive array. */
+    private fun edgesOf9218(xs: List<DoubleArray>, f: Int): DoubleArray {
+        val s = DoubleArray(xs.size); var k = 0
+        for (x in xs) { val v = x[f]; if (v.isFinite()) s[k++] = v }
+        if (k == 0) return DoubleArray(0)
+        java.util.Arrays.sort(s, 0, k)
+        return (1 until BINS).map { q -> s[((k - 1) * q) / BINS] }.distinct().toDoubleArray()
     }
 
     /** Pure: the bin of [x] (BINS = unobserved). */
