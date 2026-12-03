@@ -7313,3 +7313,20 @@ ENTRY_CHECKS (before the DexScreener read), PAIR_TO_V3 (the pair read, hydration
 NATIVE_CORE (the native core path), and the rest as TAIL_LANES_AND_GATES; the DexScreener call is also timed alone
 (DEX_PAIR_READ). Per stage the last 600 durations (p50 / p90 / max), totals by origin (FAST_LANE first pass, OTHER), and
 the slowest pass's split. Report: `Pipeline pass stages (§9238)`. Measurement only.
+
+## 344. A buy is quoted and built in one Jupiter call (9239)
+
+Research (reports/Solana memecoin trade landing speed.md; developers.jup.ag Swap V2 docs): legacy Metis `/swap/v1/quote`,
+`/swap`, `/swap-instructions` are "no longer actively maintained"; `GET /swap/v2/build` is a "single call instead of two",
+returns the route (inAmount, outAmount, otherAmountThreshold, routePlan), `computeBudgetInstructions` (unit price only),
+`setupInstructions`, `swapInstruction`, `cleanupInstruction`, `otherInstructions`, `addressesByLookupTableAddress` and
+`blockhashWithMetadata {blockhash: number[], lastValidBlockHeight}`, takes `mode=fast` (no route splitting) and
+`computeUnitPricePercentile`, and carries no Jupiter swap fee (`/order` takes 50 bps on tokens under 24 h old). The live buy
+took a v6 /quote, then a POST /swap per host (up to three tries with 1.5 s / 3 s sleeps, 12 s call) before it could sign.
+- `JupiterApi.getBuildV2_9239`: a buy (SOL in, not an exit, keyed) asks /build first inside the existing quote hedge
+  (`mode=fast`, `maxAccounts=48`, `computeUnitPricePercentile=high`, the buy's slippage capped as before); the message is
+  compiled with `PairedBuy9124.compileV0WithLookups9124` (our 400k compute-unit limit, Jupiter's unit price and
+  instructions, its lookup tables as returned, its blockhash written). Any failure takes the v6 quote as before.
+- `buildSwapTx`: a /build quote's compiled transaction is used as built (no /swap call); the Helius Sender tip envelope is
+  added exactly as for a v6 build; `otherAmountThreshold` is the executable floor.
+Report: `Jupiter one-call build (§9239): build9239{asked built usedForSend fellBackToV6}`.

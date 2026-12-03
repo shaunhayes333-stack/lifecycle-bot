@@ -78,6 +78,54 @@ class JupiterApi(
     }
 
     companion object {
+        // ── V5.0.9239 §A_BUY_IS_BUILT_IN_ONE_CALL ─────────────────────────────────────────────────────────────────────────────
+        // Jupiter's Swap V2 docs (developers.jup.ag/docs/swap/build): GET /swap/v2/build returns the route (inAmount, outAmount,
+        // otherAmountThreshold, routePlan), computeBudgetInstructions (unit price only), setupInstructions, swapInstruction,
+        // cleanupInstruction, otherInstructions, addressesByLookupTableAddress and blockhashWithMetadata {blockhash: bytes,
+        // lastValidBlockHeight}; "single call instead of two" for Metis /quote + /swap-instructions; legacy /swap/v1 is "no longer
+        // actively maintained"; /build carries no Jupiter swap fee. The live buy took a v6 /quote, then a POST /swap per host (up
+        // to three tries with 1.5 s / 3 s sleeps on a 12 s call) before it could sign.
+        const val ROUTER_BUILD_9239 = "metis_build9239"
+        private const val BUILD_CU_LIMIT_9239 = 400_000
+        internal val build9239 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+        internal fun build9239Inc(k: String) { build9239.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet() }
+        fun statusLine9239(): String = "build9239{" + build9239.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+            " rule=a live buy is quoted and built by Jupiter /swap/v2/build in one call and compiled here; any failure takes the v6 quote}"
+
+        /** Pure: /build's blockhash (a byte array, or base58 text) as 32 bytes, or null. */
+        internal fun blockhash9239(o: JSONObject?): ByteArray? {
+            val v = o?.opt("blockhash") ?: return null
+            val b = when (v) {
+                is org.json.JSONArray -> ByteArray(v.length()) { v.optInt(it).toByte() }
+                is String -> try { io.github.novacrypto.base58.Base58.base58Decode(v) } catch (_: Throwable) { null }
+                else -> null
+            }
+            return b?.takeIf { it.size == 32 }
+        }
+
+        /** Pure: the /build response's instructions in order: our compute-unit limit, its unit price, setup, swap, cleanup, other. */
+        internal fun buildIxs9239(json: JSONObject): List<PairedBuy9124.Ix> {
+            val out = ArrayList<PairedBuy9124.Ix>()
+            out += PairedBuy9124.Ix("ComputeBudget111111111111111111111111111111", emptyList(),
+                byteArrayOf(2) + ByteArray(4) { ((BUILD_CU_LIMIT_9239 ushr (8 * it)) and 0xff).toByte() })
+            fun arr(k: String) { json.optJSONArray(k)?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { out += PairedBuy9124.jupiterIx9124(it) } } }
+            arr("computeBudgetInstructions")
+            arr("setupInstructions")
+            out += PairedBuy9124.jupiterIx9124(json.getJSONObject("swapInstruction"))
+            json.optJSONObject("cleanupInstruction")?.let { out += PairedBuy9124.jupiterIx9124(it) }
+            arr("otherInstructions")
+            return out
+        }
+
+        /** Pure: addressesByLookupTableAddress as table -> its keys. */
+        internal fun tables9239(json: JSONObject): Map<String, List<String>> {
+            val o = json.optJSONObject("addressesByLookupTableAddress") ?: return emptyMap()
+            val m = LinkedHashMap<String, List<String>>()
+            for (k in o.keys()) { val a = o.optJSONArray(k) ?: continue; m[k] = List(a.length()) { a.getString(it) } }
+            return m
+        }
+
+
         const val SOL_MINT = "So11111111111111111111111111111111111111112"
         /** V5.0.8045 — route account cap so the swap plus our CU-price / tip instructions fits one transaction. */
         const val MAX_ROUTE_ACCOUNTS_8045 = 48
@@ -309,7 +357,15 @@ class JupiterApi(
                 try { return if (scoped9116) ExitHttpScope7314.run { f() } else f() } finally { budget?.close() }
             }
             val won = QuoteHedge9116.race9116(
-                primary = { carried9116 { getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps) } },
+                // V5.0.9239 — a buy (SOL in, not an exit) asks Jupiter's one-call /swap/v2/build first: route, instructions, lookup
+                //    tables and a blockhash in one response, compiled here (no /swap build round trip, no Jupiter swap fee);
+                //    any failure falls back to the v6 quote exactly as before
+                primary = { carried9116 {
+                    if (inputMint == SOL_MINT && left9116 == null && apiKey.isNotBlank())
+                        (try { getBuildV2_9239(inputMint, outputMint, amountRaw, slippageBps, taker) } catch (e: Exception) { build9239Failed(e); null })
+                            ?: getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
+                    else getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
+                } },
                 secondary = { carried9116 { getUltraOrder(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, taker = taker) } },
                 // V5.0.9127 — an exit's quote keeps its whole remaining exit budget (ExitQuoteBudget7863, 6 s per ladder) as it
                 //    had before 9116; the 3 s cap cut off a slow-but-good quote in the moments a coin is dumping (17:08 report:
@@ -632,6 +688,31 @@ class JupiterApi(
         )
     }
 
+    private fun build9239Failed(e: Exception) {
+        build9239Inc("fellBackToV6")
+        log("⚠️ V2 BUILD failed, v6 quote follows: ${e.message?.take(100)}")
+    }
+
+    private fun getBuildV2_9239(inputMint: String, outputMint: String, amountRaw: Long, slippageBps: Int, taker: String): SwapQuote {
+        val t0 = System.currentTimeMillis()
+        build9239Inc("asked")
+        val url = "$BASE_URL/swap/v2/build?inputMint=$inputMint&outputMint=$outputMint&amount=$amountRaw&taker=$taker" +
+            "&slippageBps=${buyMaxSlippageBps8062(slippageBps).coerceIn(50, 2500)}&mode=fast&maxAccounts=$MAX_ROUTE_ACCOUNTS_8045" +
+            "&computeUnitPricePercentile=high"
+        val json = JSONObject(getOrThrow(url))
+        if (json.has("error")) throw RuntimeException("Jupiter v2 build error: ${json.optString("error", "unknown")}")
+        val outAmount = parseLongSafely(json.opt("outAmount"))
+        if (outAmount <= 0L) throw RuntimeException("Jupiter v2 build returned outAmount=0")
+        val hash = blockhash9239(json.optJSONObject("blockhashWithMetadata")) ?: throw RuntimeException("Jupiter v2 build returned no blockhash")
+        val tx = PairedBuy9124.compileV0WithLookups9124(taker, buildIxs9239(json), tables9239(json), hash)
+        build9239Inc("built")
+        log("✅ V2 BUILD OK: out=$outAmount txLen=${tx.length} (${System.currentTimeMillis() - t0}ms)")
+        com.lifecyclebot.engine.Costs8369.noteJupiterQuote8391(inputMint, outputMint, json, v2 = false)
+        return SwapQuote(raw = json, outAmount = outAmount, priceImpactPct = JupiterImpact8730.pctPoints8730(json),
+            swapTransaction = tx, isUltra = false, inputMint = inputMint, outputMint = outputMint, inAmount = amountRaw,
+            router = ROUTER_BUILD_9239, isRfqRoute = false)
+    }
+
     /**
      * Always rebuild a fresh taker-bound order for execution.
      * Do NOT trust stale prebuilt transactions for real execution.
@@ -655,7 +736,11 @@ class JupiterApi(
             return buildUltraTx(quote, userPublicKey)
         }
 
-        val v6 = buildSwapTxV6Detailed(
+        // V5.0.9239 — a /build quote already carries its compiled transaction (its own blockhash, CU limit and unit price)
+        val built9239 = quote.router == ROUTER_BUILD_9239 && quote.swapTransaction.isNotBlank() && quote.inputMint == SOL_MINT
+        if (built9239) build9239Inc("usedForSend")
+        val v6 = if (built9239) V6BuildDetails8521(quote.swapTransaction, -1, -1, parseLongSafely(quote.raw.opt("otherAmountThreshold")).takeIf { it > 0L })
+        else buildSwapTxV6Detailed(
             quote = quote,
             userPublicKey = userPublicKey,
             dynamicSlippageMaxBps = dynamicSlippageMaxBps,
@@ -689,7 +774,7 @@ class JupiterApi(
         return SwapTxResult(
             txBase64 = senderEnvelope?.txBase64 ?: v6.first,
             requestId = "",
-            router = "metis",
+            router = if (built9239) ROUTER_BUILD_9239 else "metis",
             isRfqRoute = false,
             dynSlipPickedBps = v6.second,
             dynSlipIncurredBps = v6.third,

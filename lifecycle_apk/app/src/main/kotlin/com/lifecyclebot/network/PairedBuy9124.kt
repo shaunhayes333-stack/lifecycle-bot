@@ -101,7 +101,9 @@ object PairedBuy9124 {
      * Pure: a v0 message for [payer] and [ixs] using the lookup [tables] (address -> its keys): signers and invoked programs
      * stay static; every other key found in a table is loaded from it (writable indexes, then readonly, per table in order).
      */
-    internal fun compileV0WithLookups9124(payer: String, ixs: List<Ix>, tables: Map<String, List<String>>): String {
+    internal fun compileV0WithLookups9124(payer: String, ixs: List<Ix>, tables: Map<String, List<String>>,
+                                          /** V5.0.9239 — a blockhash to write (Jupiter /build's own); null = zero, freshen8288 writes ours. */
+                                          blockhash: ByteArray? = null): String {
         val flags = LinkedHashMap<String, BooleanArray>()   // key -> [signer, writable]
         fun add(k: String, s: Boolean, w: Boolean) { val e = flags.getOrPut(k) { BooleanArray(2) }; e[0] = e[0] || s; e[1] = e[1] || w }
         add(payer, true, true)
@@ -126,7 +128,7 @@ object PairedBuy9124 {
         out.write(0x80); out.write(static.count { it.second[0] }); out.write(static.count { it.second[0] && !it.second[1] })
         out.write(static.count { !it.second[0] && !it.second[1] })
         sv(out, static.size); static.forEach { out.write(Base58.base58Decode(it.first)) }
-        out.write(ByteArray(32))   // blockhash: PumpLanding8288.freshen8288 writes ours
+        out.write(blockhash?.takeIf { it.size == 32 } ?: ByteArray(32))   // blockhash: /build's, else PumpLanding8288.freshen8288 writes ours
         sv(out, ixs.size)
         for (ix in ixs) {
             out.write(index.getValue(ix.program)); sv(out, ix.metas.size); ix.metas.forEach { out.write(index.getValue(it.key)) }
