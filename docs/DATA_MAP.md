@@ -7206,3 +7206,24 @@ Built:
 Report: `Runner hunter (§9230): … paired9231{SHADOW tracked shadowPicks forward{…} measured{…}}`,
 `Strong coins' trail (§9231): strongTrail9231[opened open bought lastStood{…} newest{…}]`,
 `Jito tip (§9231): jitoTip9231[tip age refreshOk refreshFail lastFetch servedWhileRefreshing]`.
+
+## 337. The local curve build reads its own curve (9232)
+
+00:55 report (5.0.9230): `localPump9117{built=0 simClean=0 sent=0 refused=0 … on=true}`, `localRoute9206{buyNoRead=0
+buyThrew=0 buyRemoteBuild=0}`: the local pump.fun curve builder (PumpLocalTx9117, `buy_exact_quote_in_v3`, pump-public-docs
+IDL refreshed 28 Nov 2026) was never called. Live buys: p50 15.5 s decision -> confirmed, call -> send 12.4 s, route JUPITER.
+Read-only trace: both doors in front of the builder (`costAggregatorFirst8151` local-first clause, `tryPumpPortalBuy`'s
+`curve8522`) required `LiquidityOwnership8522.pumpCurveLive9007` (a curve reading <= 30 s old), which most coins lack at
+ticket time, so the buy took the Jupiter quote / build / simulate path. The builder reads the curve account itself
+(`getMultipleAccounts [curve, mint]`, processed) and refuses complete, empty, cashback, paired and near-complete curves.
+
+Built:
+- `Executor.localCurveCandidate9231`: local build on, pump.fun mint, not graduated (registry or token map), not paired.
+- `costAggregatorFirst8151`: local-first when the curve reading is fresh OR the coin is such a candidate.
+- `tryPumpPortalBuy`: `ownRead9231` admits the candidate without a prior reading; only the local curve build may be sent
+  on it (a refused local build or a pool hop returns to the quoted route; PumpPortal's remote build still needs the
+  earlier reading). The final-sign route proof uses the canonical curve key (`curveSign9231`).
+- `localPumpBuildInner9206`: the build's decoded SOL curve (not complete, not Mayhem) is filed with
+  `CurveReserves7951.noteAccount7951` (virtual quote / 1e9, virtual tokens / 1e6, real quote / 1e9), the account reading the
+  final-sign LP check (`activeCurve8881` -> `accountObservation8522`) reads.
+Labels: `LOCAL_PUMP_OWN_READ_BUILT_9231`, `LOCAL_PUMP_OWN_READ_NOT_BUILT_9231`.

@@ -2939,7 +2939,8 @@ class Executor(
         // V5.0.9117 — a live pump.fun curve is bought venue-first while the local curve build is on: it is built here from
         //    the curve account (no Jupiter quote/build/simulate, no PumpPortal fee) and sent through Helius Sender.
         if (com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && ((!graduatedPool8369 &&
-            try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false }) || (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
+            (try { LiquidityOwnership8522.pumpCurveLive9007(ts.mint) } catch (_: Throwable) { false } || localCurveCandidate9231(ts))) ||   // V5.0.9231 — the build reads its own curve
+            (venue == "PUMPSWAP" && localPumpPool9118(ts.mint)))) {   // V5.0.9118 — + its pump pool
             // superseded by V5.0.9206 — the local build was noted (and so priced, 0.5 % a side) as PumpPortal's route; was noteBuyRoute8369(ts.mint, "PUMPPORTAL")
             try { PipelineHealthCollector.labelInc("BUY_LOCAL_PUMP_FIRST_9117"); Costs8369.noteBuyRoute8369(ts.mint, com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206) } catch (_: Throwable) {}
             return false
@@ -32751,6 +32752,22 @@ class Executor(
     private class LocalPump9118(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx, val routeKey: String, val pool: Boolean,
                                 val minOutRaw: Long = 0L)   // V5.0.9210 — the build's guaranteed minimum out: its own executable floor
 
+    /**
+     * V5.0.9231 §THE_LOCAL_BUILD_READS_ITS_OWN_CURVE — 00:55 report (5.0.9230): localPump9117{built=0 refused=0 buyNoRead=0
+     * on=true}: the local curve builder was never asked; 66 of the session's buys went through Jupiter (BUY p50 15.5 s, call ->
+     * send 12.4 s). Both doors in front of it (costAggregatorFirst8151, tryPumpPortalBuy) asked for a curve reading under 30 s
+     * old (pumpCurveLive9007), which most coins lack when their ticket arrives; yet the builder reads the curve account itself
+     * (getMultipleAccounts, processed) and refuses a complete, empty, cashback, paired or near-complete curve. A pump.fun
+     * coin not known graduated and not paired is now taken to the local build; its own read is filed as the account reading
+     * (CurveReserves7951.noteAccount7951), which the final-sign curve check then reads. PumpPortal's remote build still needs
+     * the earlier reading: without it a refused local build goes to the quoted route.
+     */
+    private fun localCurveCandidate9231(ts: TokenState): Boolean = try {
+        com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint) && !ts.tokenMap.migratedOrGraduated &&
+            !com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint)
+    } catch (_: Throwable) { false }
+
     /** V5.0.9118 — a pump coin on its PumpSwap pool, traded through the local multi-hop route while the local build is on. */
     private fun localPumpPool9118(mint: String): Boolean = try {
         com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
@@ -32795,6 +32812,10 @@ class Executor(
         val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
         if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
         val curve = curveData?.let { tx.decodeCurve9117(it) }
+        // V5.0.9231 — the build's own curve read is the coin's account reading (SOL curves only; a paired curve is in its quote's units)
+        if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof
+            com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)
+        } catch (_: Throwable) {}
         val why = tx.refusal9117(curve, lamports)
         if (why == null) {
             val minOut = tx.minTokensOut9117(curve!!, lamports, slipPct)
@@ -32929,7 +32950,9 @@ class Executor(
                 catch (_: Throwable) { "" } else ""
             // V5.0.9118 — a pump coin on its PumpSwap pool enters here too while the local build is on (its route is built locally)
             val localPool9118 = curve8522.isBlank() && localPumpPool9118(ts.mint)
-            if (curve8522.isBlank() && !localPool9118) {
+            // V5.0.9231 — no reading yet, but a pump.fun curve coin: the local build reads the curve itself (PumpPortal does not)
+            val ownRead9231 = curve8522.isBlank() && !localPool9118 && localCurveCandidate9231(ts)
+            if (curve8522.isBlank() && !localPool9118 && !ownRead9231) {
                 try { PipelineHealthCollector.labelInc("PUMP_BUY_NEEDS_QUOTED_POOL_8522") } catch (_: Throwable) {}
                 return null
             }
@@ -33012,6 +33035,14 @@ class Executor(
             val localRoute9118 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
             val local9117 = localRoute9118?.built
             if (localPool9118 && localRoute9118?.pool != true) return null   // a pool coin is only bought here on its local pool route
+            // V5.0.9231 — entered on the build's own read: only that build is sent here; the curve it read is the sign's proof
+            if (ownRead9231 && (local9117 == null || localRoute9118?.pool == true)) {
+                try { PipelineHealthCollector.labelInc("LOCAL_PUMP_OWN_READ_NOT_BUILT_9231") } catch (_: Throwable) {}
+                return null
+            }
+            val curveSign9231 = if (ownRead9231) (try { com.lifecyclebot.network.PumpCurveKeys7269.canonicalCurveKey7392(ts.mint).orEmpty() } catch (_: Throwable) { "" })
+                .ifBlank { localRoute9118?.routeKey.orEmpty() } else curve8522
+            if (ownRead9231) try { PipelineHealthCollector.labelInc("LOCAL_PUMP_OWN_READ_BUILT_9231") } catch (_: Throwable) {}
             // V5.0.9206 — PumpPortal's landing record (8288 / 8412: its lifetime rows) and its endpoint health judge PumpPortal's
             //    OWN build. They stood in front of the local build too: 1 Dec 02:30, 21 of 29 pump-route buys were routed away
             //    on PumpPortal's record before the local build was asked (localPump9117 built=1 that session).
@@ -33133,7 +33164,7 @@ class Executor(
             BuyRouteSafety8522.requireAllowed(ts,
                 if (localRoute9118?.pool == true) BuyRouteSafety8522.Route(com.lifecyclebot.network.JupiterApi.SOL_MINT, ts.mint, pumpBuildStarted8522,
                     listOf(localRoute9118.routeKey), "PUMPSWAP_LOCAL_9118")   // V5.0.9118 — the pool the route buys on proves its own LP
-                else BuyRouteSafety8522.pumpCurve(ts.mint, curve8522, pumpBuildStarted8522), "PUMP_CURVE_FINAL_SIGN")
+                else BuyRouteSafety8522.pumpCurve(ts.mint, curveSign9231, pumpBuildStarted8522), "PUMP_CURVE_FINAL_SIGN")
             // V5.0.9206 — a locally built buy is recorded under its own route: its landings and misses are its own record, not PumpPortal's
             com.lifecyclebot.network.SignedTxLedger8085.intend(if (localSent9127) com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(),
                     intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = com.lifecyclebot.network.PumpLocalProof9117.ROUTE_9206)
