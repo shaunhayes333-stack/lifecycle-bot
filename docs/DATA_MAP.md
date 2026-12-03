@@ -6950,3 +6950,32 @@ Changed:
   safety, the high, critical data and the door's proofs bind as before.
 
 Not changed: the door's off-pump line, the pre-broadcast economics, DATA_INCOMPLETE_DEFER_8136 (missing data binds).
+
+## 329. The waits that were not missing data (9223)
+
+3 Dec 14:36 (5.0.9220, 11.4 min). `FDG/DATA_INCOMPLETE_DEFER_8136:307`; `deferCause8700{MOONSHOT|FALLING_HOUR=460,
+MOONSHOT|MOVE_UNREAD=458, MOONSHOT|ENTRY_WAIT_STAGE_UNRESOLVED=178, SHITCOIN|FALLING_HOUR=162, MOONSHOT|PRICE_STALE=135,
+CASHGEN|BUY_DOOR_PROOF_LIVE_CRITICAL_PROOF_PENDING_8373=102, MOONSHOT|ENTRY_WAIT_FLOW_UNOBSERVED=99, EXPRESS|PRICE_STALE=72,
+SHITCOIN|MOVE_UNREAD=64, SHITCOIN|PRICE_STALE=58, SHITCOIN|MOVE_HISTORY_SPARSE=58, MOONSHOT|MOVE_HISTORY_SPARSE=53}`;
+`modelPicks9022[... STOPPED:DATA_INCOMPLETE_DEFER_8136=51]`.
+
+What each is in code (`CandidateAdmission8136.decide8136`):
+- MOVE_UNREAD: the chosen setup has no expected move (`decisionGross` NaN) and the cost is known. Nothing is fetched for it;
+  it defers until a record exists, so it returns every cycle.
+- FALLING_HOUR: the momentum lane's hour is falling, no setup supports a bounce, the falling-hour record is not proven
+  losing: it defers until the hour turns (`DATA_DEFER_FALLING_HOUR_8418`).
+- PRICE_STALE: the candidate's written price is over 30 s old (15 s for a hot launch). For a pump.fun coin the tape usually
+  holds a newer print; only the price feeds wrote the coin's price.
+- ENTRY_WAIT_STAGE_UNRESOLVED / FLOW_UNOBSERVED bind only for a coin no lane qualified (8539); BUY_DOOR_PROOF is the door's
+  own LP / holder proof read (unchanged).
+
+Changed:
+- `CandidateAdmission8136.roleLower9223`: a LIVE coin its own lane qualified, at a stage whose record in that lane proves
+  (`LaneAuthority8577.roleRecord9221`), takes that record's lower bound (mean - 2 SE, net of cost) as its move when it has
+  none. It then meets the economics check and the falling-hour block like a cell-priced move: a proven-losing hour still
+  refuses, an unproven one no longer waits (`roleStageProven9223`). Example: MOONSHOT BASE n1173 +14.9 %, lower ~+11 %.
+- `FirePrice9217.refreshFromTape9223`, called as each candidate is built: a pump.fun coin's newest tape print (at most 15 s
+  old, SOL-quoted) is written as its price (rank CHAIN, the print's own time) when it is newer than the written price.
+
+Not changed: a stage whose record does not prove, a coin no lane qualified, critical facts (liquidity, route,
+sellability, supply, depth, quote, wallet, cost), the buy door's proofs.

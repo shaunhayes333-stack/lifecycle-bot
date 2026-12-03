@@ -27,4 +27,28 @@ object FirePrice9217 {
         if (nowMs - printAtMs !in -5_000L..MAX_AGE_MS_9217) return null
         return priceSol * solUsd
     }
+
+    // ── V5.0.9223 §A_STALE_PRICE_IS_READ_FROM_THE_TAPE — 3 Dec 14:36 (5.0.9220): deferCause8700 MOONSHOT|PRICE_STALE=135,
+    //    EXPRESS|PRICE_STALE=72, SHITCOIN|PRICE_STALE=58; the base pocket's waits PRICE_STALE=30. A LIVE candidate's price may
+    //    be 30 s old (15 s for a hot launch); a pump.fun coin's own tape usually holds a newer print than the coin's written
+    //    price, which only the price feeds refresh. The candidate is now built after the tape's newest print is written, when
+    //    that print is newer than the written price and at most [MAX_AGE_MS_9217] old (DATA_MAP section 329). ──
+    private val tapeRefreshed9223 = java.util.concurrent.atomic.AtomicLong(0L)
+    fun tapeRefreshedCount9223(): Long = tapeRefreshed9223.get()
+
+    /** Pure: should a print at [printAtMs] replace a price written at [writtenAtMs] (0 = none)? */
+    internal fun newerPrint9223(printAtMs: Long, writtenAtMs: Long): Boolean = printAtMs > 0L && printAtMs > writtenAtMs
+
+    /** CandidateAdmission8136.candidateFor8136: a pump.fun coin's price from its tape when the tape is newer. True when written. */
+    fun refreshFromTape9223(ts: com.lifecyclebot.data.TokenState, nowMs: Long): Boolean = try {
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint)) false
+        else {
+            val last = TradeTape8100.lastPrint8360(ts.mint)
+            val usd = last?.takeIf { newerPrint9223(it.second, ts.lastPriceUpdate) }
+                ?.let { usd9217(it.first, com.lifecyclebot.engine.WalletManager.lastKnownSolPrice, it.second, nowMs) }
+            if (last == null || usd == null) false
+            else synchronized(ts) { TokenFacts.writePrice(ts, usd, "TAPE_PRINT_REFRESH_9223", TokenFacts.Rank.CHAIN, last.second) }
+                .also { if (it) tapeRefreshed9223.incrementAndGet() }
+        }
+    } catch (_: Throwable) { false }
 }

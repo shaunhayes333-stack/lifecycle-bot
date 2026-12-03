@@ -65,7 +65,8 @@ class Aate8965PocketMoveTest {
     @Test fun theFallingHoursProvenLosingRefusalStillBinds() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         val fallback = src.indexOf("var grossFromCell8965 = false")
-        val falling = src.indexOf("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418")
+        // superseded by V5.0.9223 — a role-priced move (grossFromRole9223) meets the same falling-hour block; was "... || grossFromCell8965) && ..."
+        val falling = src.indexOf("if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418")
         assertTrue(fallback > 0 && falling > fallback)
         assertTrue(src.indexOf("return done(Terminal8136.REFUSE, FALLING_HOUR_PROVEN_LOSING_8418, true, chosen)") > falling)
         assertTrue(src.indexOf("return done(Terminal8136.REFUSE, \"SAFETY_REFUSED_8136\", true, c.selectedSetup)") in 1 until fallback)

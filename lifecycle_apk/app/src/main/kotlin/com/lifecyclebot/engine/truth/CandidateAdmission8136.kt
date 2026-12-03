@@ -888,6 +888,26 @@ object CandidateAdmission8136 {
             noteCellGross8965(c.lane)
         }
 
+        // V5.0.9223 §A_ROLE_PICK_IS_PRICED_BY_ITS_LANES_STAGE_RECORD — 3 Dec 14:36 (5.0.9220): deferCause8700
+        //    MOONSHOT|FALLING_HOUR=460, MOONSHOT|MOVE_UNREAD=458, SHITCOIN|FALLING_HOUR=162, SHITCOIN|MOVE_UNREAD=64. Neither is a
+        //    fetch: an unread move is a setup with no expected-move record, and the falling hour waits for the hour to turn, so
+        //    both deferred again every cycle. A LIVE coin its own lane qualified, at a stage that lane's own record proves
+        //    (LaneAuthority8577.roleRecord9221: n >= 60, mean - 2 SE > 0), takes that record's lower bound (mean - 2 SE, a net of
+        //    cost) as its move, as a carrying market cell does (8965). A known move wins; the falling hour's proven-losing
+        //    refusal and every other door still bind (DATA_MAP section 329).
+        var grossFromRole9223 = false
+        if (!decisionGross.isFinite() && !c.expectedGrossPct.isFinite() && c.live && specialistQualified8539(c) &&
+            c.costPct.isFinite() && c.costPct >= 0.0) {
+            val lower9223 = roleLower9223(c.lane, c.stage)
+            if (lower9223 != null) {
+                decisionGross = lower9223 + c.costPct
+                net = lower9223
+                grossFromRole9223 = true
+                trace += "grossFromRoleStage9223=${fmt8136(lower9223)} stage=${c.stage} cost=${fmt8136(c.costPct)}"
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ROLE_STAGE_GROSS_9223_${c.lane.uppercase()}") } catch (_: Throwable) {}
+            }
+        }
+
         // V5.0.8418 — the selected setup's move is NaN because its momentum lane's hour is FALLING and nothing supports a
         //    bounce: that is the coin's own observation, refused here by name. 8416: MOONSHOT DATA_INCOMPLETE_DEFER 6,682 — a
         //    falling hour sat in "missing=economics", which no fetch answers, until the window reset and it deferred again.
@@ -897,7 +917,7 @@ object CandidateAdmission8136 {
         //    is re-judged when the hour turns (the hour is part of its identity, so a held defer is not reused across it).
         // V5.0.8868 — a move supplied by the model's proven call still meets the falling hour's own proven-losing refusal;
         //    only the unproven hour's wait (a defer, not evidence) gives way to it.
-        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
+        if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
             if (FallingHourCohort8418.provenLosing8418(proof8418) && !probe8429(c, trace, FALLING_HOUR_PROVEN_LOSING_8418)) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} noSupportedStrategy provenLosing=${proof8418?.compact} cost=${fmt8136(c.costPct)}"
@@ -906,6 +926,8 @@ object CandidateAdmission8136 {
             }
             if (grossFromModel8868) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} edgeModelProven8868"
+            } else if (grossFromRole9223) {   // V5.0.9223 — the lane's own stage record answers the unproven hour's wait
+                trace += "fallingHour8418 setup=${chosen ?: "-"} unproven=${proof8418?.compact ?: "n0"} roleStageProven9223"
             } else {
             if (carried8723) {
                 // V5.0.8918 — a proven market cell (8723: the base pocket, the agreement pocket) is a record of coins decided in
@@ -1916,6 +1938,16 @@ object CandidateAdmission8136 {
             "sparse, move unread) takes the cell's after-cost lower bound as its move; a known current move wins; the falling " +
             "hour's proven-losing refusal and every other door still bind]"
 
+    /** V5.0.9223 — the lower bound (mean - 2 SE, net of cost) of [lane]'s own record at [stage] when it proves; else null. */
+    internal fun roleLower9223(lane: String, stage: String,
+                               stat: ForwardReturnLabeler7731.CellStat? = try {
+                                   if (stage.isBlank()) null else ForwardReturnLabeler7731.stageStatFor7928(lane, stage)
+                               } catch (_: Throwable) { null }): Double? {
+        val st = stat ?: return null
+        LaneAuthority8577.roleRecord9221(stage, st.n60, st.meanNet60Pct, st.stderr60Pct) ?: return null
+        return st.meanNet60Pct - 2.0 * st.stderr60Pct
+    }
+
     /** Pure: the causes a DEFER_DATA decision's [trace] names. Optional gaps listed beside a cause are not causes. */
     internal fun deferCauses8700(trace: List<String>): List<String> {
         val out = ArrayList<String>(3)
@@ -2348,6 +2380,7 @@ object CandidateAdmission8136 {
             else null
         val canonicalPrice = CanonicalPriceMarkRegistry6522.getFresh6734(
             ts.mint, CanonicalMarkPurpose6570.EXECUTABLE_ENTRY_QUOTE, nowMs)
+        FirePrice9217.refreshFromTape9223(ts, nowMs)   // V5.0.9223 — a pump.fun coin's newer tape print first
         val inputPrice9067 = ts.lastPrice
         val inputTime9067 = ts.lastPriceUpdate
         // V5.0.9159 — the price read now is dated by its own time even when it was seen after this cycle's clock (0 s old).
