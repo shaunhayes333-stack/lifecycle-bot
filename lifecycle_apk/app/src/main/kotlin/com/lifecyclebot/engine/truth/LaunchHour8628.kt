@@ -291,7 +291,20 @@ object LaunchHour8628 {
         val arr = org.json.JSONArray()
         for ((k, b) in bars) arr.put(org.json.JSONArray().put(k * BAR_MS_8741 / 1000L).put(b[0]).put(b[1]).put(b[2]).put(b[3])
             .put(b[4].toLong()).put(b[5].toLong()).put(b[6]).put(b[7]))
-        return JSONObject().put("kind", "PATH_8741").put("mint", mint).put("birthMs", born).put("barSec", BAR_MS_8741 / 1000L).put("bars", arr)
+        return market9231(JSONObject().put("kind", "PATH_8741").put("mint", mint).put("birthMs", born).put("barSec", BAR_MS_8741 / 1000L).put("bars", arr), mint)
+    }
+
+    /**
+     * V5.0.9231 §EVERY_LAUNCH_SAYS_ITS_QUOTE — owner, 4 Dec 01:15: "the pump launched coins with a x stock pair … or token
+     * pairs. the rest of the pumpfun ecosystem basically". The paths never said which quote asset a launch traded in, so a
+     * Custom Pair coin (an xStock, wrapped BTC, another pump.fun coin, USDC) could only be told apart when a lane happened to
+     * decide on it (390 coins). Each PATH / FACTS row now carries its market (MarketKey9107) and its quote mint, so the
+     * paired market builds its own training set. The bars stay in SOL (the tape converts each print at its quote's rate).
+     */
+    private fun market9231(o: JSONObject, mint: String): JSONObject {
+        val key = try { com.lifecyclebot.network.MarketKey9107.of9107(mint) } catch (_: Throwable) { "" }
+        val quote = try { com.lifecyclebot.network.QuoteTruth8952.quoteMintOf9105(mint) } catch (_: Throwable) { null }
+        return o.put("mkt9107", key).put("quoteMint", quote ?: "")
     }
 
     /** V5.0.8840 — the cut-offs (seconds from birth) at which the export states each launch's facts. */
@@ -322,8 +335,8 @@ object LaunchHour8628 {
             }
         }
         while (k < FACT_CUTS_8840.size && until - born >= FACT_CUTS_8840[k] * 1000L) { cuts.put(FACT_CUTS_8840[k].toString(), LaunchFacts8840.toJson8840(fold.snapshot())); k++ }
-        return JSONObject().put("kind", "FACTS_8840").put("mint", mint).put("birthMs", born).put("creator", creator)
-            .put("devPriorLaunches", pl).put("devPriorRunners", pr).put("devPriorDumps", pd).put("cuts", cuts)
+        return market9231(JSONObject().put("kind", "FACTS_8840").put("mint", mint).put("birthMs", born).put("creator", creator)
+            .put("devPriorLaunches", pl).put("devPriorRunners", pr).put("devPriorDumps", pd).put("cuts", cuts), mint)
     }
 
     /** Pure: fold one print at [offsetMs] from birth into its 10-second bar (open, high, low, close, buys, sells, buySol, sellSol). */

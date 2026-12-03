@@ -209,7 +209,7 @@ object RunnerHunter9230 {
     // ── live state ──────────────────────────────────────────────────────────────────────────────────────────
 
     private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean)
-    private class Coin(val mint: String, val bornMs: Long) {
+    private class Coin(val mint: String, val bornMs: Long, @Volatile var paired: Boolean = false) {
         val bars = ArrayList<DoubleArray>()
         var open: DoubleArray? = null
         var openBucket = -1L
@@ -241,12 +241,15 @@ object RunnerHunter9230 {
             if (eventMs > chainNowMs) chainNowMs = eventMs
             val c: Coin = coins[mint] ?: run {
                 if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) { notPump.incrementAndGet(); return }
-                if (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }) { nonSol.incrementAndGet(); return }
+                // V5.0.9231 — superseded the skip: a Custom Pair coin (quoted in an xStock, wrapped BTC, another pump.fun coin,
+                // USDC) is tracked and scored on its own SOL-converted bars, its picks kept in shadow under the paired record.
+                val paired = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }
                 val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: run { noBirth.incrementAndGet(); return }
                 if (eventMs - born !in 0L..HOUR) return
                 if (coins.size >= MAX_COINS_9230) sweep9230(recvMs, force = true)
                 if (coins.size >= MAX_COINS_9230) return
-                coins.computeIfAbsent(mint) { Coin(mint, born) }
+                if (paired) nonSol.incrementAndGet()
+                coins.computeIfAbsent(mint) { Coin(mint, born, paired) }
             }
             val finalized = synchronized(c) {
                 c.lastSeen = recvMs
@@ -316,9 +319,13 @@ object RunnerHunter9230 {
                 }
             }
         }
-        if (firstCross) RunnerLlm9230.request9230(mint, c.bornMs)
+        if (firstCross && !c.paired) RunnerLlm9230.request9230(mint, c.bornMs)
         val p = pick ?: return
-        if (!armed9230()) { disarmedSkips.incrementAndGet(); return }
+        if (pairedNow9231(c)) {
+            if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
+            pairedPickMints.add(mint)
+            if (pairedPickMints.size > 5_000) pairedPickMints.clear()
+        } else if (!armed9230()) { disarmedSkips.incrementAndGet(); return }
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         picks[mint] = p
         picksN.incrementAndGet()
@@ -371,12 +378,41 @@ object RunnerHunter9230 {
             }
         }
         if (graded.isEmpty()) return
+        val paired = pairedNow9231(c)
         synchronized(this) {
-            graded.minByOrNull { it.first.thrIdx }?.let { allRec.add(it.second, it.third) }
-            graded.firstOrNull { it.first.pick }?.let { (_, net, peak) -> pickRec.add(net, peak); RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
+            graded.minByOrNull { it.first.thrIdx }?.let { (if (paired) pairedAllRec else allRec).add(it.second, it.third) }
+            graded.firstOrNull { it.first.pick }?.let { (_, net, peak) ->
+                if (paired) pairedPickRec.add(net, peak)
+                else { pickRec.add(net, peak); RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
+            }
         }
         persistSoon9230()
     }
+
+    // ── V5.0.9231 §THE_PAIRED_MARKET_EARNS_ITS_OWN_ARMING ──
+    // Measured before this build (4 Dec, walk-forward, 20 s fill, this exit): the trees' picks on SOL pump coins n166 +28.0 %
+    // ± 9.8; on coins paired with an asset n51 -13.3 % ± 5.6, every day negative; a model trained on paired coins alone also
+    // lost (-9 .. -22 %). So a paired coin's picks are graded in their own record and only reach the buy flow once that record
+    // is proven paying: [MIN_FORWARD_N_9230] picks with mean - 2 SE > 0. A coin first heard on a SOL tape and later named
+    // paired (its quote decoded after its first prints) is graded as paired.
+    private val pairedPickRec = Rec9230()
+    private val pairedAllRec = Rec9230()
+    private val pairedShadowPicks = AtomicLong()
+    private val pairedPickMints: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private fun pairedNow9231(c: Coin): Boolean {
+        if (!c.paired && (try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(c.mint) } catch (_: Throwable) { false })) c.paired = true
+        return c.paired
+    }
+
+    /** Pure: does a paired record of [n] picks at [mean] ± [se] arm the paired market? */
+    internal fun pairedProves9231(n: Int, mean: Double, se: Double): Boolean =
+        n >= MIN_FORWARD_N_9230 && mean.isFinite() && se.isFinite() && mean - 2.0 * se > 0.0
+
+    /** Paired coins' picks reach the buy flow only on their own proven record. */
+    fun pairedArmed9231(): Boolean = synchronized(this) { pairedProves9231(pairedPickRec.n, pairedPickRec.mean, pairedPickRec.se) }
+
+    internal fun gradePairedForTest9231(net: Double, peak: Double) { synchronized(this) { pairedPickRec.add(net, peak) } }
 
     /** Armed unless its own picks are proven losing. */
     fun armed9230(): Boolean = synchronized(this) { !(pickRec.n >= MIN_FORWARD_N_9230 && pickRec.mean + 2.0 * pickRec.se < 0.0) }
@@ -391,19 +427,26 @@ object RunnerHunter9230 {
 
     /** Is [mint] inside a live pick's window at [nowMs]? */
     fun liveFire9230(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        enabled9230 && picks[mint]?.let { nowMs - it.atMs in 0L..FIRE_WINDOW_MS_9230 } == true && armed9230()
+        enabled9230 && picks[mint]?.let { nowMs - it.atMs in 0L..FIRE_WINDOW_MS_9230 } == true &&
+            (if (mint in pairedPickMints) pairedArmed9231() else armed9230())
+
+    /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */
+    internal fun recordFor9231(mint: String): DoubleArray =
+        if (mint in pairedPickMints) synchronized(this) {
+            doubleArrayOf(pairedPickRec.n.toDouble(), pairedPickRec.mean, pairedPickRec.se, if (pairedPickRec.n > 0) pairedPickRec.twoX.toDouble() / pairedPickRec.n else 0.0)
+        } else record9230()
 
     /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
     fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
         if (!liveFire9230(mint, nowMs)) return null
-        return record9230()[1].takeIf { it.isFinite() && it > 0.0 }
+        return recordFor9231(mint)[1].takeIf { it.isFinite() && it > 0.0 }
     }
 
     private val served = AtomicLong()
     /** CandidateAdmission8136: the live pick as market-cell evidence (its record: own once measured, else shipped), or null. */
     fun evidence9230(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         if (!liveFire9230(mint, nowMs)) return null
-        val r = record9230()
+        val r = recordFor9231(mint)
         served.incrementAndGet()
         return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${picks[mint]?.thrIdx ?: -1}",
             r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true)
@@ -494,6 +537,7 @@ object RunnerHunter9230 {
             synchronized(this) {
                 fun rec(r: Rec9230) = JSONArray().put(r.n).put(r.sum).put(r.sq).put(if (r.best.isFinite()) r.best else 0.0).put(r.twoX)
                 o.put("picks", rec(pickRec)); o.put("all", rec(allRec))
+                o.put("pairedPicks", rec(pairedPickRec)); o.put("pairedAll", rec(pairedAllRec))
             }
             ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("rec", o.toString()).apply()
         } catch (_: Throwable) {}
@@ -508,31 +552,39 @@ object RunnerHunter9230 {
             val o = JSONObject(ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE)
                 .getString("rec", null) ?: return)
             fun into(r: Rec9230, a: JSONArray?) { if (a == null) return; r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4) }
-            synchronized(this) { into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all")) }
+            synchronized(this) {
+                into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all"))
+                into(pairedPickRec, o.optJSONArray("pairedPicks")); into(pairedAllRec, o.optJSONArray("pairedAll"))
+            }
         } catch (_: Throwable) {}
         model9230()
     }
 
     internal fun resetForTest9230() {
-        coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear()
-        synchronized(this) { listOf(pickRec, allRec).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0 } }
+        coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear(); pairedPickMints.clear()
+        synchronized(this) { listOf(pickRec, allRec, pairedPickRec, pairedAllRec).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0 } }
         chainNowMs = 0L; lastSweepMs = 0L
     }
 
     internal fun pickForTest9230(mint: String, p: Pick9230) { picks[mint] = p }
+    internal fun pairedPickForTest9231(mint: String, p: Pick9230) { picks[mint] = p; pairedPickMints.add(mint) }
     internal fun gradeForTest9230(net: Double, peak: Double) { synchronized(this) { pickRec.add(net, peak) } }
 
     fun statusLine9230(): String {
         val m = model
         fun f(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
         val (pr, ar) = synchronized(this) { Triple(pickRec.n, pickRec.mean, pickRec.se) to Triple(allRec.n, allRec.mean, allRec.se) }
+        val (ppr, par) = synchronized(this) { Triple(pairedPickRec.n, pairedPickRec.mean, pairedPickRec.se) to Triple(pairedAllRec.n, pairedAllRec.mean, pairedAllRec.se) }
         val gates = firstGate.entries.sortedByDescending { it.value.get() }.take(10).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         return "runnerHunter9230[${if (armed9230()) "ARMED" else "DISARMED"} model=${if (m != null) "${m.trees}trees cut=${"%.1f".format(java.util.Locale.US, m.cut)}" else if (modelFailed.get() > 0) "UNREADABLE" else "NOT_LOADED"} " +
             "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
             "live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} " +
-            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} nonSol=${nonSol.get()} noBirth=${noBirth.get()}}} " +
+            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}}} " +
+            "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
+            "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
+            "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +
             "${RunnerLlm9230.line9230()} rule=pump.fun launches: a 10 s bar closing over a cap (60..1,100 SOL) is scored by trees trained on 46,537 launches' paths; " +
             "a score in the model's top tenth is a pick: seated at the head of the cycle, an armed fire for ${FIRE_WINDOW_MS_9230 / 1000}s, its own price band " +
             "(${(BAND_LOW_9230 * 100).toInt()}%..+${(BAND_HIGH_9230 * 100).toInt()}%) and its own trail (from +${TRAIL_ARM_PCT_9230.toInt()}% sells on a ${(TRAIL_GIVE_9230 * 100).toInt()}% fall); " +

@@ -56,30 +56,60 @@ object JitoTipFetcher {
             return cached
         }
 
-        // Cache stale or empty — try to refresh, but only one in-flight at a time.
-        if (fetchInFlight.compareAndSet(0L, now)) {
-            try {
-                val fresh = fetchFromApi()
-                if (fresh > 0) {
-                    cachedTipLamports = fresh
-                    cacheTimestampMs = now
-                    if (cached <= 0 || kotlin.math.abs(fresh - cached) > 5000) {
-                        // Log only when value meaningfully changes (≥0.000005 SOL delta)
-                        // to keep the log feed quiet during stable periods.
-                        ErrorLogger.info(TAG, "🎯 Jito tip refreshed: ${fresh}lamp (~${fresh / 1_000_000_000.0} SOL) [75th pct, cached 30s]")
-                    }
-                    return fresh
-                }
-            } catch (e: Exception) {
-                ErrorLogger.warn(TAG, "⚠️ Jito tip fetch failed: ${e.message?.take(80)} — using static fallback ${staticFallback}lamp")
-            } finally {
-                fetchInFlight.set(0L)
-            }
-        }
-
-        // Fetch in-flight or just failed — return what we have, falling back to static.
+        // V5.0.9231 — superseded the synchronous refresh: the live buy path called this up to five times per buy (plan,
+        // ticket args, the Jupiter leg, the sign, the Sender tip) and a stale cache made each call a blocking GET of up to
+        // 4 s; a failed fetch never stamped the cache, so every later call blocked again. The refresh now runs off the
+        // caller's thread; the caller always gets the last landed tip (or its static fallback) at once.
+        refreshAsync9231(now)
+        servedStale9231.incrementAndGet()
         return if (cached > 0) cached else staticFallback
     }
+
+    // ── V5.0.9231 §A_BUY_NEVER_WAITS_ON_THE_TIP — the tip floor refreshes in the background; a failure backs off 15 s. ──
+    private const val FAIL_BACKOFF_MS_9231 = 15_000L
+    @Volatile private var failedAtMs9231 = 0L
+    private val servedStale9231 = AtomicLong(0L)
+    private val refreshOk9231 = AtomicLong(0L)
+    private val refreshFail9231 = AtomicLong(0L)
+    @Volatile private var lastMs9231 = -1L
+
+    /** Pure: may a refresh start at [nowMs] (the cache is stale, and the last failure is older than the back-off)? */
+    internal fun refreshDue9231(nowMs: Long, cacheAtMs: Long, failedAtMs: Long): Boolean =
+        nowMs - cacheAtMs >= CACHE_TTL_MS && nowMs - failedAtMs >= FAIL_BACKOFF_MS_9231
+
+    private fun refreshAsync9231(now: Long) {
+        if (!refreshDue9231(now, cacheTimestampMs, failedAtMs9231)) return
+        if (!fetchInFlight.compareAndSet(0L, now)) return
+        try {
+            Thread({
+                val t0 = System.currentTimeMillis()
+                try {
+                    val prev = cachedTipLamports
+                    val fresh = fetchFromApi()
+                    if (fresh > 0) {
+                        cachedTipLamports = fresh
+                        cacheTimestampMs = System.currentTimeMillis()
+                        refreshOk9231.incrementAndGet()
+                        if (prev <= 0 || kotlin.math.abs(fresh - prev) > 5000) {
+                            ErrorLogger.info(TAG, "🎯 Jito tip refreshed: ${fresh}lamp (~${fresh / 1_000_000_000.0} SOL) [75th pct, cached 30s]")
+                        }
+                    }
+                } catch (e: Exception) {
+                    failedAtMs9231 = System.currentTimeMillis()
+                    refreshFail9231.incrementAndGet()
+                    ErrorLogger.warn(TAG, "⚠️ Jito tip fetch failed: ${e.message?.take(80)} — serving the last tip; retry in 15 s")
+                } finally {
+                    lastMs9231 = System.currentTimeMillis() - t0
+                    fetchInFlight.set(0L)
+                }
+            }, "AATE-jito-tip-9231").apply { isDaemon = true }.start()
+        } catch (_: Throwable) { fetchInFlight.set(0L) }
+    }
+
+    fun statusLine9231(): String =
+        "jitoTip9231[tip=${cachedTipLamports}lamp age=${if (cacheTimestampMs > 0L) "${(System.currentTimeMillis() - cacheTimestampMs) / 1000}s" else "-"} " +
+            "refreshOk=${refreshOk9231.get()} refreshFail=${refreshFail9231.get()} lastFetch=${lastMs9231}ms servedWhileRefreshing=${servedStale9231.get()} " +
+            "rule=the tip floor refreshes off the buy thread; a buy never waits on it]"
 
     private fun fetchFromApi(): Long {
         val request = Request.Builder().url(URL_STR)

@@ -7177,3 +7177,32 @@ Live (`RunnerHunter9230`):
 Report: `Runner hunter (§9230): runnerHunter9230[ARMED model=150trees cut=14.9 shipped{...} forward{picks ... of every first
 cross ...} live{prints tracked scored picks seated evidenceServed admitted firstGate{...} band{in out} trailSells ...}
 runnerLlm9230[asked answered ... adopted]]`.
+
+## 336. The paired market, the tip and the strong trail (9231)
+
+Owner, 4 Dec 01:15 / 01:18: "we still aren't hitting the right coins on pump either. the pump launched coins with a x stock
+pair … or token pairs. the rest of the pumpfun ecosystem basically".
+
+Measured before building (research rows stamped `mkt9107`, 30 Nov - 4 Dec; launch-hour paths 23 Nov - 2 Dec):
+- 1 h hold, first decision per coin, by Brisbane day: PUMP_PAIRED_ASSET -21 / -16 / -23 / -5 % (n91 / 189 / 85 / 87);
+  PUMP_SOL -17 / -16 / -22 / -11 % (n564 / 1200 / 414 / 575). About 20 % of paired coins peak past +25 %, 5 % past +100 %.
+- Runner trees, walk-forward, 20 s fill, the 9230 exit: SOL pump picks n166 +28.0 % ± 9.8; paired-asset picks n51
+  -13.3 % ± 5.6 (every day negative); every first cap cross of a paired coin loses at every level (+0.1 % at 60 SOL to
+  -38 % at 750 SOL); a model trained on paired coins only lost walk-forward (-9 .. -22 %). The exports named no quote
+  asset, so only 390 paired coins (those a lane decided on) could be identified.
+
+Built:
+- `LaunchHour8628.market9231`: every PATH_8741 and FACTS_8840 row carries `mkt9107` and `quoteMint`.
+- `RunnerHunter9230`: paired coins are tracked and scored (no longer skipped); a coin is paired if its quote is non-SOL
+  when first heard or when graded. Their picks are kept in shadow and graded into `pairedPickRec` / `pairedAllRec`
+  (persisted). `pairedArmed9231` = 60+ paired picks with mean - 2 SE > 0; only then do paired picks reach the buy flow,
+  carrying the paired record (`recordFor9231`). SOL picks and their record are unchanged.
+- `JitoTipFetcher`: `getDynamicTip` never makes a network call on the caller's thread (it was a blocking GET of up to 4 s,
+  called up to five times per live buy, re-tried on every call after a failure). The refresh runs on a daemon thread; a
+  failure backs off 15 s; the caller gets the last landed tip or its static fallback. Prewarmed at start.
+- `StrongTrail9231` (measurement only): a LIVE admission carrying the per-token STRONG mark on a coin under $100k opens a
+  trail; the chain's terminal, every final-gate verdict, the authorizer and the buy's phases are appended with seconds
+  since the mark.
+Report: `Runner hunter (§9230): … paired9231{SHADOW tracked shadowPicks forward{…} measured{…}}`,
+`Strong coins' trail (§9231): strongTrail9231[opened open bought lastStood{…} newest{…}]`,
+`Jito tip (§9231): jitoTip9231[tip age refreshOk refreshFail lastFetch servedWhileRefreshing]`.

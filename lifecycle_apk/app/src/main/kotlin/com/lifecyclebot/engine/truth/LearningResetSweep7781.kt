@@ -136,6 +136,7 @@ object LearningResetSweep7781 {
         try { GovernorRecovery6388.load8770(app) } catch (_: Throwable) {}
         try { PerTokenRank9144.load9144(app) } catch (_: Throwable) {}   // V5.0.9144 — the token-rank windows and the scorer league
         try { RunnerHunter9230.load9230(app) } catch (_: Throwable) {}   // V5.0.9230 — the runner hunter's model and forward record
+        try { com.lifecyclebot.network.JitoTipFetcher.getDynamicTip(0L) } catch (_: Throwable) {}   // V5.0.9231 — the tip floor is fetched in the background before the first buy
         try { CryptoSpotPaperBacking8788.load8788(app) } catch (_: Throwable) {}   // V5.0.8788 — the backing's loss stop survives restarts   // V5.0.8770 — a probation earned by losses survives restarts   // V5.0.8761 — the mirror's loss stop survives restarts (not a learning store)
         val marker = try { app.getSharedPreferences(MARKER_PREFS, Context.MODE_PRIVATE) } catch (_: Throwable) { return }
         if (!marker.getBoolean(KEY_PENDING, false)) return

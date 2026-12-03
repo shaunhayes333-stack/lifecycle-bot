@@ -200,6 +200,7 @@ object FinalDecisionGate {
         fdgVerdictCache[key] = FdgVerdictCacheEntry(verdict, System.currentTimeMillis())
         // V5.0.7951 — a lane block ends before authorize(): name it; a capital-only block is still owner + intent.
         try { SpecialistOwnership7951.onFdgVerdict7951(verdict.mint, verdict.canonicalLane7835, verdict.candidateVersion7835, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.truth.StrongTrail9231.onFdg9231(verdict.mint, verdict.shouldTrade, verdict.blockReason) } catch (_: Throwable) {}   // V5.0.9231
         if (fdgVerdictCache.size > 4096) {
             val cutoff = System.currentTimeMillis() - FDG_VERDICT_CACHE_TTL_MS
             fdgVerdictCache.entries.removeIf { it.value.tsMs < cutoff }

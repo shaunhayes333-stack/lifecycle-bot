@@ -362,6 +362,7 @@ object LiveTradeLogStore {
         // V5.0.8488 — live buy timing per step (BuyStageTiming); measurement only.
         if (side == "BUY" && modeTag == "LIVE") {
             try { com.lifecyclebot.engine.truth.BuyStageTiming.onPhase(mint, phase.name) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.truth.StrongTrail9231.onBuyPhase9231(mint, phase.name, message) } catch (_: Throwable) {}   // V5.0.9231
         }
         // V5.0.9115 — every live BUY / SELL phase is a step on that leg's own clock (ExecTrace9087 path, 5-second budget)
         if ((side == "BUY" || side == "SELL") && modeTag == "LIVE") {

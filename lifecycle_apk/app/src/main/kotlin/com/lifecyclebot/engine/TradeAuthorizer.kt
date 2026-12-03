@@ -189,6 +189,8 @@ object TradeAuthorizer {
         return synchronized(admissionLocks7835[(mint.hashCode() and Int.MAX_VALUE) % admissionLocks7835.size]) {
             authorizeLocked7835(mint, symbol, score, confidence, quality, isPaperMode, requestedBook,
                 rugcheckScore, liquidity, isBanned, preResolvedSizeSol, attemptId, fdgDecision7835, tokenState7835)
+        }.also { r ->   // V5.0.9231 — a STRONG coin's trail records the authorizer's answer (measurement only)
+            if (!isPaperMode) try { com.lifecyclebot.engine.truth.StrongTrail9231.onAuth9231(mint, r.isExecutable(), r.reason) } catch (_: Throwable) {}
         }
     }
 
