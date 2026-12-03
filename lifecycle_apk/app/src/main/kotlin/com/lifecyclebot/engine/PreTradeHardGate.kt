@@ -220,8 +220,53 @@ object PreTradeHardGate {
      * 8680: PRETRADE_HARD_BLOCK_TOP_HOLDER_CONCENTRATION=24 — candidates admitted, FDG-allowed and ticketed, then refused here,
      * each one a dropped ticket and a lease backoff (BUY_LEASE_BACKOFF_ENDS_TICKET_8545). Same proof, same threshold.
      */
-    fun holderBlock8684(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? =
-        holderBlockFor9020(holderProof8960(ts, ts.safety, nowMs).adversePct, ts.mint)
+    fun holderBlock8684(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
+        // V5.0.9219 — an armed launch fire's holders are read as a launch's, from its own trades (launchSingleRead9219)
+        val launch9219 = launchSingleRead9219(ts.mint, nowMs)
+        if (launch9219 != null) return launchHolderBlock9219(launch9219).also { noteLaunchRead9219(it) }
+        return holderBlockFor9020(holderProof8960(ts, ts.safety, nowMs).adversePct, ts.mint)
+    }
+
+    // ── V5.0.9219 §A_LAUNCH_FIRE_IS_READ_AS_A_LAUNCH — owner's phone, 3 Dec 12:50 (5.0.9216): 25 launch-age fires, 9 judged,
+    //    8 of the 9 refused `SAFETY_REFUSED_8136>TOP_HOLDER_CONCENTRATION` (10:11: 5 of 10); the head ARMED on test picks
+    //    n182 +74.2 % +/- 22.4, admitted 0. The rule's top-10 arm (35 %, or 50 % with a single-wallet reading) refuses a
+    //    launch by arithmetic: at the fire's cap ($5.0-5.7k in that report, ~51 SOL of virtual reserve) a pump.fun curve
+    //    has sold about 44 % of supply, and its first buyers are its ten largest wallets.
+    //    Measured on the owner's exports of 3 Dec 10:16 (pump.fun coins, first decision per coin per Brisbane day,
+    //    30 Nov-3 Dec; RUN = +25 % before -15 %, STOP = the reverse), coins first decided at 2 minutes old or less:
+    //      top-10 share   under 35 %: 92 RUN / 205 STOP   35-50 %: 25 / 79   50 %+: 64 / 101
+    //      largest wallet under 5 %: 104 / 212   5-10 %: 25 / 45   10-20 %: 7 / 25   20 %+: 7 / 14
+    //    and of 305 pump coin-days refused on this reason with their dataset row, 177 were the top-10 arm and 119 the
+    //    single-wallet arm. Past 2 minutes the 5-10 % wallet band read 0 RUN / 9 STOP, so nothing changes there.
+    //    For a coin inside an ARMED launch-age fire's served window whose launch the tape followed (LaunchFacts8840 holds
+    //    its largest unnamed wallet), the holder question is answered from those trades: one wallet at
+    //    [LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219] (the upper end of the owner's "5% - 10%") or more refuses; the top-10 arm,
+    //    the holder-data waits and the unverified-distribution defer are not asked of it. Every other coin, and a fire
+    //    whose launch was not followed, is judged exactly as before. Freeze / mint authority, sellability, the risk
+    //    text, LP custody and depth are unchanged for every coin. ──
+    internal const val LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219 = 10.0
+    private val launchPassed9219 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val launchRefused9219 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure: a launch's holder answer: its largest unnamed wallet at the limit or over refuses. */
+    internal fun launchHolderBlock9219(singlePct: Double): String? =
+        if (singlePct.isFinite() && singlePct >= LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219) "TOP_HOLDER_CONCENTRATION" else null
+
+    /** The largest unnamed wallet's share of an ARMED launch-age fire whose launch the tape followed; null for every other coin. */
+    internal fun launchSingleRead9219(mint: String, nowMs: Long): Double? {
+        val firing = try { com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) } catch (_: Throwable) { false }
+        return if (!firing) null else singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
+    }
+
+    private fun noteLaunchRead9219(block: String?) {
+        (if (block == null) launchPassed9219 else launchRefused9219).incrementAndGet()
+        try { PipelineHealthCollector.labelInc(if (block == null) "LAUNCH_FIRE_HOLDERS_PASSED_9219" else "LAUNCH_FIRE_ONE_WALLET_REFUSED_9219") } catch (_: Throwable) {}
+    }
+
+    /** DiagnosisBrief8438: what the launch read answered this run (admission looks; a coin is looked at more than once). */
+    fun launchHoldersLine9219(): String = "launchHolders9219[passed=${launchPassed9219.get()} oneWalletRefused=${launchRefused9219.get()} " +
+        "rule=an armed launch-age fire whose launch the tape followed answers the holder rules from its own trades: one unnamed wallet at " +
+        "${LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219.toInt()}%+ refuses; no top-10 arm, no holder-data wait; every other coin as before]"
 
     /**
      * V5.0.9019 §NO_ONE_WALLET_OVER_THE_LIMIT — owner, 25 Nov 22:05: "general rule on pump is no one should own more than
@@ -564,11 +609,17 @@ object PreTradeHardGate {
         // Freeze is already fail-closed above; do not wait for an impossible
         // FREEZE_AUTHORITY_UNKNOWN marker before deferring other missing proofs.
         val single9019 = singleHolderPct9019(ts.mint)   // V5.0.9019 — one wallet over the limit, or ten wallets over theirs
+        // V5.0.9219 — an armed launch fire followed on the tape: its holders are known from its own trades (no data wait)
+        val launch9219 = launchSingleRead9219(ts.mint, now)
+        if (launch9219 != null) pendingProofs.removeAll { it == "HOLDER_DATA_PENDING" || it == "HOLDER_DATA_UNKNOWN" || it == "HOLDER_DISTRIBUTION_PENDING" }
         val top10J9020 = top10JudgedFor9020(topHolder, ts.mint)   // V5.0.9020 — net of the owner's named traders
         // V5.0.9177 — a coin carrying the measured READY pocket answers the top-10 arm (bank: refused pocket coins n54 +61.3 % vs
         // +35.3 % passed); the single-wallet arm still refuses it (singleWalletBlock9177).
         val top10Answered9177 = holderBlock9019(top10J9020, single9019) != null &&
             com.lifecyclebot.engine.truth.ReadyPocket9161.answersTop10_9177(ts.mint, holderBlock9019(0.0, single9019), probing8705())
+        if (launch9219 != null) {
+            launchHolderBlock9219(launch9219)?.let { return block(ts, it, "launchFire9219 singleUnnamedPct=$launch9219 max=$LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219") }
+        } else
         if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177) {
             return block(ts, "TOP_HOLDER_CONCENTRATION", "topHolderPct=$topHolder unnamedTop10=$top10J9020 singleUnnamedPct=$single9019 " +
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
@@ -576,7 +627,7 @@ object PreTradeHardGate {
         // If BOTH critical holder ownership and the provider report are blind,
         // or the pool is already thin, no new money is spent on unverified
         // distribution. Keep the candidate in refresh rather than blacklist it.
-        if (holder8522.freshPct == null &&
+        if (holder8522.freshPct == null && launch9219 == null &&   // V5.0.9219 — a followed launch fire's distribution is its own trades
             (rcStatus in setOf("UNKNOWN", "TIMEOUT", "PENDING", "PENDING_REVIEW", "ERROR", "") ||
                 (liquidityUsd8522 in 0.000001..MIN_LIVE_LIQ_USD && !curveCustody8522))) {   // V5.0.8319: a blind rugcheck still defers
             try { SafetyRefreshQueue.request(mint) } catch (_: Throwable) {}
@@ -612,7 +663,7 @@ object PreTradeHardGate {
         val explore8733 = ownership8522.status == LiquidityOwnership8522.Status.PENDING &&
             (try { com.lifecyclebot.engine.truth.ExploreLive8733.eligible8733(ts, now) } catch (_: Throwable) { false })
         val pending8471 = chainProvenRugcheckSubstitute8471(pendingProofs.distinct(), authorityMint8522 == true,
-            holder8522.freshPct ?: -1.0, executableExit8522,
+            launch9219 ?: (holder8522.freshPct ?: -1.0), executableExit8522,   // V5.0.9219 — a followed launch fire's holder reading is its largest wallet's share
             // V5.0.8928 — the explore path never stands in for RugCheck: only a PROVEN LP lets the chain substitute it
             ownership8522.status == LiquidityOwnership8522.Status.PROVEN)
         val pending8733 = if (explore8733) com.lifecyclebot.engine.truth.ExploreLive8733.relabel8733(pending8471) else pending8471

@@ -477,6 +477,10 @@ object LaunchAge9073 {
             r.n, r.exBest, r.se, runnerRate = if (r.n > 0) r.twoX.toDouble() / r.n else Double.NaN, netOfCost = true)
     }
 
+    /** V5.0.9219 — is [mint] inside an ARMED fire's served window at [nowMs]? A read only: nothing is counted or served. */
+    fun firing9219(mint: String, nowMs: Long): Boolean =
+        armed && policy != null && (fires[mint]?.let { nowMs - it.atMs in 0L..FIRE_TTL_MS_9073 } == true)
+
     /** CandidateAdmission8136 (LIVE): a coin admitted on this head's fire holds on the fire's graded stop once bought. */
     fun noteAdmission9073(mint: String, kind: String, terminal: String, nowMs: Long = System.currentTimeMillis()) {
         if (kind != KIND_9073 || terminal != "ADMIT" || mint.isBlank()) return

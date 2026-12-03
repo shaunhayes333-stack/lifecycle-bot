@@ -287,6 +287,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.ScalpExit8351.advisoryLine8984() } catch (_: Throwable) { "scalpAdvisory8984[read failed]" }).append('\n')  // V5.0.8984
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.LiveDiscipline8985.line8985() } catch (_: Throwable) { "liveDiscipline8985[read failed]" }).append('\n')  // V5.0.8985
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.MicroCapHolders9138.line9138() } catch (_: Throwable) { "microCapHolders9138[read failed]" }).append('\n')  // V5.0.9138
+            sb.append("               ").append(try { PreTradeHardGate.launchHoldersLine9219() } catch (_: Throwable) { "launchHolders9219[read failed]" }).append('\n')  // V5.0.9219
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.PerTokenRank9144.line9144() } catch (_: Throwable) { "perTokenRank9144[read failed]" }).append('\n')  // V5.0.9144
             sb.append("               ").append(try { DecisionWindow9145.line9145() } catch (_: Throwable) { "decisionWindow9145[read failed]" }).append('\n')  // V5.0.9145
             sb.append("               ").append(try { com.lifecyclebot.network.CachedDns9157.line9157() } catch (_: Throwable) { "dnsCache9157[read failed]" }).append('\n')  // V5.0.9157

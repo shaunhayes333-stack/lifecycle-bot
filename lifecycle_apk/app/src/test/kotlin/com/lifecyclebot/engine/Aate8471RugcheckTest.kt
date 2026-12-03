@@ -87,7 +87,8 @@ class Aate8471RugcheckTest {
         val gate = src("engine/PreTradeHardGate.kt")
         // superseded by V5.0.8733 — an UNREAD LP in a proven paying cell (owner "3 yes") also counts; unlocked stays BLOCKED
         // superseded by V5.0.8928 — the explore path never stands in for RugCheck: only a PROVEN LP lets the chain substitute it
-        assertTrue(gate.contains("chainProvenRugcheckSubstitute8471(pendingProofs.distinct(), authorityMint8522 == true,\n            holder8522.freshPct ?: -1.0, executableExit8522,"))
+        // superseded by V5.0.9219 — a followed launch fire's holder reading is its largest wallet's share; was "holder8522.freshPct ?: -1.0, executableExit8522,"
+        assertTrue(gate.contains("chainProvenRugcheckSubstitute8471(pendingProofs.distinct(), authorityMint8522 == true,\n            launch9219 ?: (holder8522.freshPct ?: -1.0), executableExit8522,"))
         assertTrue(gate.contains("            ownership8522.status == LiquidityOwnership8522.Status.PROVEN)"))
         assertTrue(gate.indexOf("FreezeAuthorityHardBlock7238.evaluateLive(ts)") in 0 until gate.indexOf("val pending8471 = chainProvenRugcheckSubstitute8471("))
         assertTrue(gate.indexOf("return block(ts, \"TOP_HOLDER_CONCENTRATION\"") in 0 until gate.indexOf("val pending8471 = chainProvenRugcheckSubstitute8471("))

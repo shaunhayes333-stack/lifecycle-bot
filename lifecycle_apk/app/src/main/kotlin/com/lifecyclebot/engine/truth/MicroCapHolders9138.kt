@@ -57,6 +57,13 @@ object MicroCapHolders9138 {
     fun pocketAnswers9177(kind: String?, v: Verdict9138): Boolean =
         ReadyPocket9161.SAFETY_ANSWERED_9185 && kind == ReadyPocket9161.KIND_9161   // V5.0.9185 — the concentration door stands && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
 
+    private val answeredFire9219 = AtomicLong(0L)
+
+    /** Pure (V5.0.9219): a followed launch fire ([launchSingle] read, under its own one-wallet limit) answers CONCENTRATED / UNREAD. */
+    fun launchFireAnswers9219(v: Verdict9138, launchSingle: Double?): Boolean =
+        launchSingle != null && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD) &&
+            com.lifecyclebot.engine.PreTradeHardGate.launchHolderBlock9219(launchSingle) == null
+
     /** Pure: does the rule bind [lane]? */
     fun binds9138(lane: String): Boolean = lane.trim().uppercase() in MEME_LANES_9138
 
@@ -72,6 +79,12 @@ object MicroCapHolders9138 {
             answered9177.incrementAndGet()
             ReadyPocket9161.noteAnswered9177("MICRO_CAP_$v")
             return d.copy(trace = d.trace + "$line answeredByReadyPocket9177")
+        }
+        // V5.0.9219 — an armed launch fire followed on the tape answers the top-10 share and an unread one from its own trades
+        // (PreTradeHardGate §A_LAUNCH_FIRE_IS_READ_AS_A_LAUNCH); thin liquidity still refuses
+        if (launchFireAnswers9219(v, try { com.lifecyclebot.engine.PreTradeHardGate.launchSingleRead9219(ts.mint, nowMs) } catch (_: Throwable) { null })) {
+            answeredFire9219.incrementAndGet()
+            return d.copy(trace = d.trace + "$line answeredByLaunchFire9219")
         }
         return when (v) {
             Verdict9138.NOT_MICRO -> d
@@ -93,6 +106,6 @@ object MicroCapHolders9138 {
 
     /** DiagnosisBrief8438: what the rule did this run. */
     fun line9138(): String =
-        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} readyPocketAnswered9177=${answered9177.get()} " +
+        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} readyPocketAnswered9177=${answered9177.get()} launchFireAnswered9219=${answeredFire9219.get()} " +
             "rule=LIVE meme buy under \$${MAX_MCAP_USD_9138.toInt()} mcap needs top-10 wallets < ${MAX_TOP10_PCT_9138.toInt()}% and liquidity >= \$${MIN_LIQ_USD_9138.toInt()}]"
 }

@@ -6830,3 +6830,44 @@ Changed:
 
 Not changed: the whole-graph encode itself (one blob per book, three texts in memory at once), the live floor's long
 tail of stores, and the allocation outside these jobs (879-6,880 MB/min across the 10:11 timeline rows).
+
+## 325. A launch fire's holders are read from its own trades (9219)
+
+3 Dec 12:50 (5.0.9216, 465 s). `fireTrace9209[retained=25 ... slot{got=8 none=0 notAsked=17} ...
+neverJudged{CYCLE_EXIT:RETURNED_BEFORE_LANES=7,NOT_DISPATCHED=2,CYCLE_EXIT:SYMBOL_FAMILY_DEDUP=1,CYCLE_EXIT:V3_FATAL=1}
+refusedWhy{SAFETY_REFUSED_8136>TOP_HOLDER_CONCENTRATION=8,STRUCTURAL_RISK_8136>SELL_DOMINANT_TAPE=1}]`;
+`launchAge9073[... ARMED test{picks n182/+74.2±22.4%/win45%/2x+14% of every launch n1774/+18.7±4.8%} forward{picks
+n3/-27.6±6.4%} live{... armedFires=11 evidenceServed=5 admitted=0}]`; `launchFires9025[{STOPPED:SAFETY_REFUSED_8136=65,
+...}]`; the door: `criticalProofPending9010{LP_OWNERSHIP_PROOF_PENDING_8522=399,HOLDER_DISTRIBUTION_PENDING=53,
+HOLDER_DATA_UNKNOWN=53,...}`. 10:11 (5.0.9215): `refusedWhy{SAFETY_REFUSED>TOP_HOLDER_CONCENTRATION=5, ...}` of 10 judged.
+
+Why the rule refuses a launch: fires in that report were at caps of $5,040-5,739. A pump.fun curve (30 virtual SOL,
+1.073 B virtual tokens) at an ~81 SOL cap has ~51 SOL of virtual reserve and has sold ~442 M tokens, about 44 % of
+supply; its first buyers are its ten largest wallets. `holderBlock9019` refuses a top-10 share of 35 % (50 % with a
+single-wallet reading). Behind it `MicroCapHolders9138` refuses a top-10 share of 19 % under a $20k cap, and the door
+waits on holder data a seconds-old coin does not have and needs a holder reading under 35 % to stand in for RugCheck.
+
+Measured on the exports of 3 Dec 10:16 (research rows joined to dataset rows; pump.fun coins, the first decision per
+coin per Brisbane day, 30 Nov-3 Dec; RUN = +25 % before -15 %, STOP = the reverse; RUN / STOP):
+
+| first decided at | top-10 < 35 % | 35-50 % | 50 %+ | largest wallet < 5 % | 5-10 % | 10-20 % | 20 %+ |
+|---|---|---|---|---|---|---|---|
+| 2 min old or less | 92 / 205 | 25 / 79 | 64 / 101 | 104 / 212 | 25 / 45 | 7 / 25 | 7 / 14 |
+| 2-15 min (top-10) / over 2 min (wallet) | 29 / 90 | 2 / 13 | 3 / 16 | 62 / 159 | 0 / 9 | 2 / 2 | 0 / 1 |
+| over 15 min | 71 / 122 | 4 / 3 | 2 / 1 | | | | |
+
+Of 305 pump coin-days refused on TOP_HOLDER_CONCENTRATION with their dataset row: 177 the top-10 arm (93 at 50 %+,
+84 at 35 %+ with no single-wallet reading), 119 the single-wallet arm (67 at 5-10 %, 52 at 10 %+), 9 neither.
+
+Changed (LIVE; a coin inside an ARMED launch-age fire's served window whose launch the tape followed, i.e.
+`LaunchAge9073.firing9219` and a `LaunchFacts8840` largest-unnamed-wallet reading):
+- `PreTradeHardGate.launchHolderBlock9219`: one unnamed wallet at 10 % or more refuses (the upper end of the owner's
+  "5% - 10%"); the top-10 arm is not asked. Read at the admission (`holderBlock8684`) and at the door.
+- The door does not wait on `HOLDER_DATA_PENDING` / `HOLDER_DATA_UNKNOWN` / `HOLDER_DISTRIBUTION_PENDING` or defer
+  `HOLDER_DISTRIBUTION_RISK_UNVERIFIED_8269` for it, and the RugCheck substitute reads its largest wallet's share.
+- `MicroCapHolders9138.launchFireAnswers9219`: its CONCENTRATED / UNREAD verdict is recorded, not refused or held.
+- Brief: `launchHolders9219[passed= oneWalletRefused=]`, `microCapHolders9138[... launchFireAnswered9219=]`.
+
+Not changed: every other coin (5 % single wallet, 35 / 50 % top-10, 19 % micro-cap); a fire whose launch was not
+followed; freeze and mint authority, sellability, the risk text, LP custody, depth, RugCheck findings, the structure
+refusals (SELL_DOMINANT_TAPE, ONE_WALLET_PUMP, CHASING_3X_FROM_CREATE) and sizing. The head's forward record is 3 picks.
