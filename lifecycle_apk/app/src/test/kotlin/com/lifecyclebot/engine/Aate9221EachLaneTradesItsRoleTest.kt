@@ -69,7 +69,8 @@ class Aate9221EachLaneTradesItsRoleTest {
         assertTrue(a.contains("val d0 = roleDecision9221(c, d0In9221)"))
         assertTrue(a.indexOf("val d0 = roleDecision9221(c, d0In9221)") < a.indexOf("val d = fireDecision9025(c, pickDecision9022(c, d0))"))
         assertTrue(a.contains("rolePassesAtGate9221(reason, admission)   // V5.0.9221"))
-        assertTrue(a.contains("trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) }"))
+        // superseded by V5.0.9222 — the final gate answers the model's pick too; was "...startsWith(ROLE_TRACE_9221) }"
+        assertTrue(a.contains("trace.none { it.startsWith(FIRE_TRACE_9025) || it.startsWith(ROLE_TRACE_9221) || it.startsWith(PICK_TRACE_9022) }"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("LaneAuthority8577.roleLine9221()"))
     }
 
