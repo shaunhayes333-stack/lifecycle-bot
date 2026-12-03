@@ -2155,6 +2155,7 @@ object CandidateAdmission8136 {
             .let { awaitBuyDoorProof8703(ts, candidate.live, it, nowMs, candidate.lane) }   // V5.0.8758 — the proof wait runs on the mirror's output
             .let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }   // V5.0.8985 — the door answers for its live money
             .let { PerTokenRank9144.gate9144(ts, candidate, it, nowMs) }   // V5.0.9144 — each token judged on its own rank
+            .let { LaneAuthority8577.rolePerCoin9225(candidate, it) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }.also {   // V5.0.9138 — a micro-cap buy needs spread holders
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {

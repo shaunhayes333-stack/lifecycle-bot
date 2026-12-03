@@ -531,6 +531,38 @@ object LaneAuthority8577 {
         }
     }
 
+    // ── V5.0.9225 §AN_AVERAGE_NEVER_BUYS_A_COIN_ON_ITS_OWN — owner, 3 Dec 21:42: "it's choked out buying the wrong waves
+    //    again ... not grading per coin, still on averages". 18:29-21:13 on 5.0.9223 / 9224: ten live buys, six closed, all
+    //    six losses (-0.032 SOL): EXPRESS at $145k / $153k / $171k caps (-4.8 %, -15.3 %, -11.1 %), MOONSHOT $83k / $158k
+    //    (-15.5 %, -4.2 %), SHITCOIN $75k (-13.7 %). 21:33 report: rolePicks9221 MOONSHOT:ADMITTED_PAST:EDGE_MODEL_NEGATIVE
+    //    =318, EXPRESS 86, SHITCOIN 63 + 76; the base pocket graded under the lanes' own exits on pump.fun coins:
+    //    UNPROVEN n102 +4.1 % +/- 4.5, held -14.2 %. 9221 / 9223 let a lane's 60-minute STAGE AVERAGE (n1173 +14.9 % for
+    //    MOONSHOT at BASE) carry every coin that lane qualified at that stage; the per-coin rank (PerTokenRank9144: the
+    //    lane's lead scorer, forward rank IC +0.25 .. +0.45 per lane) was asked only to refuse its bottom half.
+    //    A role pick admitted past a refusal, or a move priced from the stage record (grossFromRoleStage9223), now stands
+    //    only when the per-coin rank judged the coin STRONG (its lane's top 20 % on the lead scorer, forecast >= 0);
+    //    otherwise the refusal it was carried past is restored (DATA_MAP section 330). ──
+    private val roleNotStrong9225 = java.util.concurrent.atomic.AtomicLong(0L)
+    fun roleNotStrongCount9225(): Long = roleNotStrong9225.get()
+
+    /** Pure: does [trace] carry the stage average past a refusal (9221) or into the move (9223) without a STRONG per-coin rank? */
+    internal fun averageCarriedWithoutRank9225(trace: List<String>): Boolean {
+        val carried = trace.any { (it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=")) || it.startsWith("grossFromRoleStage9223") }
+        val strong = trace.any { it.startsWith(PerTokenRank9144.TRACE_9144) && it.contains("verdict=STRONG") }
+        return carried && !strong
+    }
+
+    /** CandidateAdmission8136, after the per-coin rank: an average-carried admission without a STRONG rank is refused again. */
+    fun rolePerCoin9225(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): CandidateAdmission8136.Decision8136 {
+        if (!c.live || !d.admitted || !averageCarriedWithoutRank9225(d.trace)) return d
+        roleNotStrong9225.incrementAndGet()
+        val was = d.trace.lastOrNull { it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=") }?.substringAfter("advisory=")?.trim()
+        noteRole9221(c.lane, "NOT_STRONG_9225", was)
+        return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = was?.takeIf { it.isNotBlank() } ?: ROLE_NOT_STRONG_9225,
+            specific = true, trace = d.trace + "roleNotStrong9225 restored=${was ?: ROLE_NOT_STRONG_9225}")
+    }
+    const val ROLE_NOT_STRONG_9225 = "ROLE_PICK_NOT_STRONG_PER_COIN_9225"
+
     /** LiveEdgeGate7877 (through [advisoryAtGate8577]): the gate's learned refusal does not stop an admitted role pick; counted. */
     fun rolePassesAtGate9221(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
         if (!enabled8577 || admission == null || !admission.admitted || reason.isNullOrBlank() ||

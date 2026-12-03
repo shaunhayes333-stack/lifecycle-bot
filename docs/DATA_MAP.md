@@ -6979,3 +6979,36 @@ Changed:
 
 Not changed: a stage whose record does not prove, a coin no lane qualified, critical facts (liquidity, route,
 sellability, supply, depth, quote, wallet, cost), the buy door's proofs.
+
+## 330. An average never buys a coin on its own (9225)
+
+Owner, 3 Dec 21:42: "it was making money now it's choked out buying the wrong waves again ... still totally ignoring
+pockets, signals and not grading per coin, still on averages".
+
+Live trades 18:29-21:13 (5.0.9223 / 9224), coin by coin (lane, entry cap, result):
+EdAN6VRQ SHITCOIN $74.8k -13.71 % (LANE_HARD_15PCT_SL); PgFtGGqu CASHGEN $10.4M -1.48 % (rotation);
+E34jN7HC EXPRESS $144.9k -4.80 % (rotation); 463SK47V CASHGEN $2.56M -0.88 % (chart stop); 958W85jQ EXPRESS $153.7k
+-15.31 % (fluid stop); Debu7uyA MOONSHOT $83.0k -15.49 % (hard floor); Ce2gx9KG CASHGEN $18.0M -0.67 % (flat cull);
+24wZwCMR MOONSHOT $158.8k -4.22 % (flat cull); 6aPXErch EXPRESS $171.5k -11.09 % (lane stop); 5jjJWZfT MOONSHOT $32.0k
+open. Summary: 6 losses, 0 wins, -0.031992 SOL realised.
+
+21:33 report (5.0.9224, 34.7 min): `rolePicks9221[MOONSHOT:ADMITTED_PAST:EDGE_MODEL_NEGATIVE_8537=318,
+EXPRESS:ADMITTED_PAST:EDGE_MODEL_NEGATIVE_8537=86, CASHGEN ...=81, SHITCOIN:ADMITTED_PAST:EDGE_FORECAST_LOSS_LIVE_9140=76,
+SHITCOIN:ADMITTED_PAST:EDGE_MODEL_NEGATIVE_8537=63, ...]`; `basePocket8904[PROVEN n200/+34.9%±4.3 ... pump8910{UNPROVEN
+n102/+4.1%±4.5/lower-4.9% hold=n102/-14.2%±6.0}]`; `pocketMap9012` p0 (no proven pocket) in every lane listed;
+`perTokenRank9144[strongPassedAggregate=484 strongAdmitted=105 weakRefused=92 ... league{MOONSHOT lead=MODEL
+ic[blend=+0.25 model=+0.32] SHITCOIN lead=MODEL ic[model=+0.37] EXPRESS lead=MODEL ic[model=+0.28] ...}]`.
+
+What 9221 / 9223 did: a lane's 60-minute stage record (an average over every decision that lane made at that stage,
+MOONSHOT BASE n1173 +14.9 %) carried every coin the lane qualified at that stage past the learned refusals and into the
+economics. Graded under the lanes' own exits, the pump.fun base pocket is unproven (+4.1 %, held -14.2 %). The per-coin
+rank, whose lead scorer ranks each lane's coins with forward rank IC +0.25 to +0.45, was asked only to refuse the bottom
+half; a middle-ranked coin rode the average.
+
+Changed: `LaneAuthority8577.rolePerCoin9225`, right after `PerTokenRank9144.gate9144`: an admission carried by the stage
+average (a 9221 role pick admitted past a refusal, or a 9223 move priced from the stage record) stands only when the
+per-coin rank judged the coin STRONG (top 20 % of its lane on the lead scorer, forecast >= 0); otherwise the refusal it was
+carried past is restored (`ROLE_PICK_NOT_STRONG_PER_COIN_9225` for a priced move). Counted in `rolePicks9221` as
+`LANE:NOT_STRONG_9225:REASON`.
+
+Not changed: admissions the admission made itself, model picks, launch fires, STRONG coins, paper.
