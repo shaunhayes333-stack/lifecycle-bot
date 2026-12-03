@@ -199,9 +199,35 @@ object FreshLaunchSelector7737 {
         val mult = multipleBucket(lp.createMultiple)
         val chg5m = ts.lastPriceChange5m.takeIf { it.isFinite() } ?: 0.0
         val key = "${lp.phase.name}|$flow|$conc|$mult"
-        val refusal = structuralRefusal(lp.devSellTx60s, chg5m, flow, conc, lp.createMultiple)
+        val refusal = structureStands9245(structuralRefusal(lp.devSellTx60s, chg5m, flow, conc, lp.createMultiple), armedFire9245(ts.mint, nowMs))
         return Setup(key, refusal, age, lp.reason)
     }
+
+    // ── V5.0.9245 §AN_ARMED_FIRE_IS_NOT_A_CHASE ─────────────────────────────────────────────────────────────────────
+    // Owner, 4 Dec 09:06 on 5.0.9244: "still blocks everything". launchFires9025 STOPPED:STRUCTURAL_RISK_8136=35 (the largest
+    // stop of the armed fires), RUNNER_HUNTER_9230 picks REFUSE:STRUCTURAL_RISK_8136=6 + FDG 3; the 3 Dec reports name the
+    // structure inside each fire's refusal: CHASING_3X_FROM_CREATE, SELL_DOMINANT_TAPE, ONE_WALLET_PUMP. An armed fire (the
+    // launch-age head, the proven launch rule, a runner-hunter pick) is graded on every launch at its trigger, those three
+    // shapes included. Walk-forward runner picks (5 Brisbane days, 20 s fill, the live trail, net of 3 %): at 3x+ from
+    // create n508 +15.3 % +/- 4.8 (50 ran +100 %) against n175 +16.0 % +/- 8.2 under it — the chase test refuses the record
+    // the fire was armed on. Sell-dominant last minute n192 +9.3 % +/- 8.2 (not proven either way) and the one-wallet shape
+    // (no wallet split on the 10 s bars) are not shown to pay, so they still refuse. Outside a live fire nothing changes.
+    internal const val CHASE_9245 = "CHASING_3X_FROM_CREATE"
+    private val chaseAnswered9245 = AtomicLong(0)
+
+    /** Is [mint] inside a live armed fire's window (launch-age head, proven launch rule, runner-hunter pick)? */
+    internal fun armedFire9245(mint: String, nowMs: Long): Boolean = try {
+        LaunchAge9073.firing9219(mint, nowMs) || LaunchSniper8748.firing9220(mint, nowMs) || RunnerHunter9230.liveFire9230(mint, nowMs)
+    } catch (_: Throwable) { false }
+
+    /** Pure: the structural refusal that stands — the chase test stands aside inside an armed fire's window. */
+    internal fun structureStands9245(refusal: String?, armedFire: Boolean): String? {
+        if (refusal == CHASE_9245 && armedFire) { chaseAnswered9245.incrementAndGet(); return null }
+        return refusal
+    }
+
+    fun chaseLine9245(): String = "armedFireChase9245[answeredReads=${chaseAnswered9245.get()} refusedStructural=${refusedStructural.get()} " +
+        "rule=a live armed fire (launch-age head / launch rule / runner pick) is not refused as CHASING_3X_FROM_CREATE; SELL_DOMINANT_TAPE and ONE_WALLET_PUMP still refuse]"
 
     /**
      * Pure: the watchlist age of a token with no resolved birth that came from

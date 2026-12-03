@@ -82,6 +82,9 @@ object TradePath9074 {
             { com.lifecyclebot.engine.truth.RunnerModel8861.brief9074() },
         ).joinToString(" · ") { f -> try { f() } catch (_: Throwable) { "-" } }
         sb.append("               models: ").append(models).append('\n')
+        // V5.0.9245 — the newest lines, where the report is read first: the 4 Dec 09:06 report reached the owner cut at 100 kB,
+        //    before the runner hunter / strong trail / pass stages / one-call build lines further down it.
+        newest9245().forEach { sb.append("               ").append(it).append('\n') }
         // V5.0.9087 — the last live legs, each with its own clock (decision -> call -> send -> confirmed) and price age
         val legs9087 = try { com.lifecyclebot.engine.truth.ExecTrace9087.recentLines9087() } catch (_: Throwable) { emptyList() }
         if (legs9087.isNotEmpty()) sb.append("               last live legs:\n").append(legs9087.joinToString("") { "                 $it\n" })
@@ -95,4 +98,18 @@ object TradePath9074 {
             "${steps["ADMIT"]} evidence coins admitted, none bought: the commonest stops after admission are ${stopsLine9074(why.filter { it.first.startsWith("FDG_BLOCK:") }, 3)}")
         return sb.toString()
     }
+
+    /** V5.0.9245: the 9230+ status lines, each clipped to [NEWEST_CLIP_9245] characters. */
+    internal fun newest9245(): List<String> = listOf(
+        { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() },
+        { com.lifecyclebot.engine.truth.FreshLaunchSelector7737.chaseLine9245() },
+        { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() },
+        { CycleClock9238.statusLine9238() },
+        { com.lifecyclebot.network.JupiterApi.statusLine9239() },
+        { BuySim9235.statusLine9235() },
+        { com.lifecyclebot.network.JitoTipFetcher.statusLine9231() },
+    ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
+
+    internal const val NEWEST_CLIP_9245 = 900
+    internal fun clip9245(line: String): String = if (line.length <= NEWEST_CLIP_9245) line else line.take(NEWEST_CLIP_9245 - 1) + "…"
 }

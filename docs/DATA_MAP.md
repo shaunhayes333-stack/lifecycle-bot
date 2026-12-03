@@ -7382,3 +7382,32 @@ price line is shortened (9237 appended the trade tape's last print). Aate8303's 
 to that return) — the line is restored and `cycleExit8869` itself now closes the pass stage as `EXIT_<gate>`, so every early
 exit is timed under its own name; `Aate8730PriceTruthTest` counts the quote readers of `JupiterImpact8730.pctPoints8730(json)`
 in JupiterApi — 4 since the /swap/v2/build quote (9239).
+
+## 350. An armed fire is not a chase (9245)
+
+Owner, 4 Dec 09:06 on 5.0.9244: "still blocks everything". The report: `launchFires9025{STOPPED:STRUCTURAL_RISK_8136=35,
+ADMITTED_PAST:EXECUTION_ECONOMICS_8136=22, ...}` — structure was the largest stop of the armed fires — and the runner-hunter
+picks `RUNNER_HUNTER_9230{COINS=11 REFUSE=11: STRUCTURAL_RISK_8136=6, BIG_LOSER_8130=4; FDG STRUCTURAL_RISK=3, BIG_LOSER=2}`.
+The 3 Dec reports' `fireTrace9209 refusedWhy` name the structure inside a fire's refusal: the fresh-launch selector's
+`CHASING_3X_FROM_CREATE`, `SELL_DOMINANT_TAPE`, `ONE_WALLET_PUMP` (FreshLaunchSelector7737.structuralRefusal).
+
+An armed fire is graded on every launch at its trigger, those shapes included. Walk-forward runner picks (5 Brisbane days,
+20 s fill, the live 15 % / 25 %-armed trail, net of 3 %):
+
+| picks | n | mean | ±SE | ran +100 % |
+|---|---|---|---|---|
+| all | 683 | +15.5 % | 4.1 | 72 |
+| 3x+ from create (the chase test refuses) | 508 | +15.3 % | 4.8 | 50 |
+| under 3x | 175 | +16.0 % | 8.2 | 22 |
+| sell-dominant last minute (sells >= 3, > buys) | 192 | +9.3 % | 8.2 | 15 |
+| not sell-dominant | 491 | +17.9 % | 4.8 | 57 |
+
+Inside a live armed fire's window (LaunchAge9073.firing9219, LaunchSniper8748.firing9220, RunnerHunter9230.liveFire9230)
+`CHASING_3X_FROM_CREATE` no longer refuses (FreshLaunchSelector7737.structureStands9245, read in setupFor so the admission's
+structural risk and the final gate's fresh-launch block agree). The sell-dominant shape is not proven to pay and the one-wallet
+shape cannot be split on 10 s bars, so both still refuse; RUG_PRONE, safety, the high, critical data, the door's proofs and
+sizing bind as before. BIG_LOSER_8130 (the bot's own -10 % close on the coin in 24 h) stays: re-picks after a -10 % loss on
+the same coin are n4 -8.6 %, nothing to stand on.
+
+The report's newest lines (runner hunter, this line, strong trail, pass stages, one-call build, buy simulation, Jito tip) are
+printed in the brief under `models:`, clipped at 900 characters: the 09:06 report reached the owner cut at 100 kB, before them.
