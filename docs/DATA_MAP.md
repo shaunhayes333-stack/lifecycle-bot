@@ -7733,3 +7733,18 @@ ExitRegret7752), shadow evidence 1.3 %; library tops: regex (MatcherNative 2.9 %
 upper-casing, TelegramScraper.parseTelegramHtml 1.3 %, SQLite cursors (9.7 %). `AllocMeter9261.begin9263 / end9263 / meter9263`
 meter those jobs by name in the same windows (same thread, non-negative delta): SHADOW_PROOF_7307, LABELER_7731,
 EXIT_REGRET_7752, SHADOW_EVIDENCE_8372, TOOLKIT_SHEET_REFRESH, TELEGRAM_PARSE. Brief: `allocMeter9261[... jobs{...}]`.
+
+## 369. Every decision carries its real path (9264)
+
+Owner, 5 Dec 00:51: "what does the data say? is it collecting the right data? is it improving?" 5.0.9263 run (48 min):
+heard 2,434 coins, decided 840, never decided 1,588; live decision -> fill p50 229.7 s (n7); live trade path: evidence coins
+2,093 -> admitted 417 -> final gate 36 -> ticket 29 -> bought 5; buy-door waits LP_OWNERSHIP_PROOF_PENDING_8522 10,003, holder
+data 483; perCoinTruth9256 first grades admitted n14 -11.9 % vs refused per door n0-36 (UNGRADED, n200 needed); runner hunter
+forward picks n50 +9.6 +- 16.6 % (without the best -4.2 %). Edge dataset export (80,248 rows, 1-5 Dec): witnessed 1,870 (2.3 %,
+a synchronous-curve check of the mark, so mostly runners); sampled labels admitted -9.91 +- 0.41 vs refused -13.25 +- 0.13 by
+day +4.59 / +3.20 / +7.21 / +4.40 / +3.48 in favour of admitted; witnessed admitted +177.7 +- 16.5 vs refused +231.9 +- 16.0
+(refused ahead, as on the true paths of section 361). The labels' frozen recipe is a ladder (stop 25, +100 / +400 / +900 ...).
+`TruePathLabel9264`: every dataset row (EdgeModel8537.appendDataset, on its IO thread) also carries tpNet9264 (managed net on
+the coin's own prints, EdgeTruth9248.managedNet9248), tpPeak9264 / tpLow9264 (60 min) and tpPrints9264, from
+LaunchHour8628.prints9248; absent when the phone has no print of the coin. Additive; the label, training and trading are
+unchanged. Brief: `truePathLabel9264{rows noTape}`. A day of exports gives every lane's admitted-vs-refused on real paths.

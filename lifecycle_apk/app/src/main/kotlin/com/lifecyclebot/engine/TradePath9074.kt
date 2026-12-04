@@ -122,7 +122,8 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.PerCoinTruth9256.statusLine9256() },   // V5.0.9256 — every record door graded on the coins it refused
         { com.lifecyclebot.network.HeliusCurveTape8354.hydrateLine9257() },   // V5.0.9257 — each coin's whole history in the lanes' tape
         { com.lifecyclebot.network.TradeRead9258.statusLine9258() },   // V5.0.9258 — the live trade's account read, hedged and timed
-        { com.lifecyclebot.engine.truth.OnChainDepth8038.openCurveLine9260() },   // V5.0.9260 — open curves trading now answer the amount
+        { com.lifecyclebot.engine.truth.OnChainDepth8038.openCurveLine9260() },
+        { com.lifecyclebot.engine.truth.TruePathLabel9264.statusLine9264() },   // V5.0.9264 — each decision's real path beside its label   // V5.0.9260 — open curves trading now answer the amount
         { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)
     ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
 
