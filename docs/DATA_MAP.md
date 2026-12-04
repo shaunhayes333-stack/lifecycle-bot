@@ -7520,3 +7520,16 @@ That zone (about $2,400-$5,400 of market cap) is under every lane's NATIVE_MCAP_
 runner-hunter pick the host's cap / age / liquidity floor is now a mandate the grab lane may look past
 (`RunnerGrabLane8343.pickMandate9249`, read by the host choice and by the lane's buy door); safety, missing data, zero
 liquidity and every grab leg bind as before.
+
+## 355. The whole network's real paths (9250)
+
+Owner, 4 Dec 18:06: "its meant to be the entire solana network". Section 354's table is pump.fun launches because the launch
+tape is the only record with every print; for every other coin the bot decides on (graduated PumpSwap, Raydium, LaunchLab,
+Meteora, Orca, established coins) the record was the labeler's sampled marks (section 353: 4.7 points under the real path).
+
+`VenueTruth9250`: the first decision on a coin outside its launch hour (once per coin per 24 h) is noted with lane, admitted,
+price, market cap, liquidity, venue code and pool; 24 h later the pool's own 5-minute candles (GeckoTerminal keyless OHLCV via
+`SolanaOhlcvFeed6916.fetchCandles6916`, one read a minute at most, behind the feed's slot and cooldown) are filed from 30 min
+before the decision to 24 h after as `VENUE_PATH_9250` rows: `bars [secFromDecision, open, high, low, close, volumeUsd]`,
+`barSec 300`. Noted decisions survive restarts (`venue_truth_pending_9250.jsonl`); filed paths are kept five days
+(`venue_truth_paths_9250.jsonl`) and appended to the launch-hour export. Measurement only.

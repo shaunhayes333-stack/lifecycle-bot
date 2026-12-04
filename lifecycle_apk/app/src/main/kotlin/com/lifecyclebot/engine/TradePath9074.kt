@@ -104,6 +104,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() },
         { com.lifecyclebot.engine.truth.FreshLaunchSelector7737.chaseLine9245() },
         { RunnerGrabLane8343.floorsLine9249() },
+        { com.lifecyclebot.engine.truth.VenueTruth9250.statusLine9250() },
         { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() },
         { CycleClock9238.statusLine9238() },
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },

@@ -88,6 +88,7 @@ object LaunchHour8628 {
     }
 
     fun observeDecision(ts: com.lifecyclebot.data.TokenState, lane: String, admit: Boolean, at: Long) {
+        try { VenueTruth9250.observe9250(ts, lane, admit, at) } catch (_: Throwable) {}   // V5.0.9250 — coins outside a launch hour: their real path is filed 24 h on
         val born = CanonicalTokenBirthTime7440.peekBirthMs8418(ts.mint, at) ?: return
         if (at - born !in 0L..HOUR) return
         birth(ts.mint, born)
@@ -500,6 +501,8 @@ object LaunchHour8628 {
                             }
                         }
                     }
+                    // V5.0.9250 — the real paths of the coins outside a launch hour (every venue, every market cap): VENUE_PATH_9250 rows
+                    try { VenueTruth9250.appendTo9250(w) } catch (_: Exception) {}
                 }
 
             }
