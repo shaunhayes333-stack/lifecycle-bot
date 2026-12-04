@@ -13,16 +13,17 @@ import java.io.File
  * n1,099 (122 a day) +13.0 % +/- 3.5 on the old levels.
  */
 class Aate9251HunterLevelsTest {
-    @Test fun theLevelsStartAtThirtyFive() {
-        assertArrayEquals(doubleArrayOf(35.0, 45.0, 60.0, 100.0, 150.0, 220.0, 330.0, 500.0, 750.0, 1_100.0), RunnerHunter9230.THR_SOL_9230, 0.0)
-        assertEquals(12.76, RunnerHunter9230.SHIPPED_MEAN_9230, 0.0)
+    @Test fun theLevelsStartAtTheFirstBar() {
+        // superseded by V5.0.9252 — level 0.0 (the launch's first closed bar, the minimum cap) leads the list; was 35.0 first
+        assertArrayEquals(doubleArrayOf(0.0, 35.0, 45.0, 60.0, 100.0, 150.0, 220.0, 330.0, 500.0, 750.0, 1_100.0), RunnerHunter9230.THR_SOL_9230, 0.0)
+        assertEquals(15.35, RunnerHunter9230.SHIPPED_MEAN_9230, 0.0)
         val m = RunnerHunter9230.parseModel9230(File("src/main/assets/${RunnerHunter9230.ASSET_9230}").readText())
         assertEquals(150, m.trees)
-        assertEquals(13.38, m.cut, 0.01)
-        assertTrue(File("src/main/assets/${RunnerHunter9230.ASSET_9230}").readText().contains("cap levels 35..1100 SOL"))
+        assertEquals(12.75, m.cut, 0.01)
+        assertTrue(File("src/main/assets/${RunnerHunter9230.ASSET_9230}").readText().contains("first bar and cap levels 35..1100 SOL"))
     }
 
     @Test fun theDataMapCarriesTheChange() {
-        assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 356. The hunter's levels start where the money is (9251)"))
+        assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 356. The hunter's levels start where the money is (9251)") && File("../../docs/DATA_MAP.md").readText().contains("## 357. From the first bar (9252)"))
     }
 }

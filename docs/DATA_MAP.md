@@ -7550,3 +7550,20 @@ from +25, net 3 %:
 The same edge on 46 % more picks. `THR_SOL_9230` = 35, 45, 60, 100, 150, 220, 330, 500, 750, 1,100; the asset
 `runner_hunter_9230.json` (150 trees, cut 13.38) and its parity fixture are the retrained ones; the shipped record constants
 read n1,605 / +12.76 / 2.87 / 23.5 % reach 2x.
+
+## 357. From the first bar (9252)
+
+Owner, 4 Dec 18:16: "the Hunter needs to start at the min market cap". A launch bought at its first closed 10 s bar whatever
+its cap (first-print cap p25 28 SOL, median 35, p75 60), unselected, stop 15 / trail 15 from +25, net 3 %: n24,673 (1,898 a
+day) +11.8 % +/- 0.8, 13 of 13 days; 52.5 % reach +25 %, 27.1 % +100 %, 6.0 % +400 %. First close over 28.5-33 SOL: +8.3 .. +8.9 %.
+
+`THR_SOL_9230` gains level 0.0 (the first bar). Retrained on 89,539 crossings (`run13i`), walk-forward 9 days, one pick per coin:
+
+| levels | fill | picks | a day | mean | ±SE | days positive |
+|---|---|---|---|---|---|---|
+| 35..1,100 (9251) | +20 s | 1,605 | 178 | +12.8 % | 2.9 | 8 of 9 |
+| first bar + 35..1,100 | +20 s | 1,914 | 213 | +15.3 % | 2.8 | 9 of 9 |
+| first bar + 35..1,100 | +30 s | 1,716 | 191 | +11.4 % | 2.9 | 9 of 9 |
+
+Asset and parity fixture retrained (150 trees, cut 12.75); shipped record n1,914 / +15.35 / 2.85 / 25.2 % reach 2x. The LLM is
+still asked at the 60 SOL cross (it would otherwise be asked about every launch).
