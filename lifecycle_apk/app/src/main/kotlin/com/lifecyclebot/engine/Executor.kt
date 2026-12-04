@@ -15485,6 +15485,13 @@ class Executor(
         if (!laneDemand && !book8103) return false
         val lane = if (book8103) com.lifecyclebot.engine.truth.OpportunityRotation8098.BOOK_8103 else ts.position.tradingMode
         val now = System.currentTimeMillis()
+        // V5.0.9262 — a held position is sold only for a successor whose measured record pays the victim's forfeit and the cost
+        val succ9262 = com.lifecyclebot.engine.truth.OpportunityRotation8098.successorOf9262(lane, now) ?: return false
+        val lower9262 = if (com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(succ9262, now))
+            com.lifecyclebot.engine.truth.RunnerHunter9230.recordFor9231(succ9262).let { it[1] - 2.0 * it[2] } else Double.NaN
+        if (!com.lifecyclebot.engine.truth.OpportunityRotation8098.rotationPays9262(lower9262)) {
+            com.lifecyclebot.engine.truth.OpportunityRotation8098.noteNotWorth9262(); return false
+        }
         val canon = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.canonicalLane(ts.position.tradingMode)
         val all8098: List<TokenState> = try {
             synchronized(BotService.status.tokens) { BotService.status.tokens.values.toList() }

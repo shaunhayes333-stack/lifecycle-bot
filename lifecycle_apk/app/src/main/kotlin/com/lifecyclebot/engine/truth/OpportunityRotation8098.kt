@@ -79,6 +79,34 @@ object OpportunityRotation8098 {
     fun hasDemand8098(laneRaw: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         demandByLane[lane(laneRaw)]?.let { nowMs - it.atMs in 0L..DEMAND_TTL_MS } == true
 
+    // ── V5.0.9262 §A_ROTATION_PAYS_ONLY_FOR_A_MEASURED_BETTER_TRADE ─────────────────────────────────────────────────────
+    // Owner 4 Dec 23:06 report (5.0.9261 live, trade by trade): CBUCKS sold OPPORTUNITY_ROTATION_8098 at -1.97 %, AI at
+    // -8.35 %. Measured on the true paths (run13, 29,842 lane decisions; fair exits, 10 s delay, 3 % cost): of the 3,155
+    // positions that became rotation victims (3+ min old, under +10 %, never +20 %; median age 240 s), selling at that moment
+    // averaged -4.51 %; holding under R10 (stop 15 / trail 15 from +25) averaged +0.48 % — the sale forfeits +4.99 +- 1.73
+    // points (120 of them went on to +100 %+), and the successor pays the 3 % round trip again. An average lane pick is
+    // worth ~+2 %, so rotating for it loses. The rotation stands when the successor's own measured record clears both:
+    // its lower bound (mean - 2 SE) above [VICTIM_FORFEIT_PCT_9262] + [ROUND_TRIP_PCT_9262] — today only a live runner-hunter
+    // pick (walk-forward n1,914 +15.35 +- 2.85 %: lower bound +9.65). Every other demand waits for a slot to free itself.
+    internal const val VICTIM_FORFEIT_PCT_9262 = 4.99
+    internal const val ROUND_TRIP_PCT_9262 = 3.0
+    private val notWorth9262 = AtomicLong(0)
+
+    /** Pure (V5.0.9262): a successor whose measured lower bound [successorLowerPct] (%) pays for the victim's forfeit and the cost. */
+    fun rotationPays9262(successorLowerPct: Double): Boolean =
+        successorLowerPct.isFinite() && successorLowerPct > VICTIM_FORFEIT_PCT_9262 + ROUND_TRIP_PCT_9262
+
+    /** V5.0.9262 — the mint waiting on [laneRaw]'s demand (BOOK_8103 for the whole book), or null when none is live. */
+    fun successorOf9262(laneRaw: String, nowMs: Long = System.currentTimeMillis()): String? {
+        val l = if (laneRaw == BOOK_8103) BOOK_8103 else lane(laneRaw)
+        return demandByLane[l]?.takeIf { nowMs - it.atMs in 0L..DEMAND_TTL_MS }?.mint
+    }
+
+    fun noteNotWorth9262() {
+        notWorth9262.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("OPPORTUNITY_ROTATION_SUCCESSOR_NOT_WORTH_9262") } catch (_: Throwable) {}
+    }
+
     /** Pure: may a held position be rotated out at all? */
     fun victimEligible8098(pnlPct: Double, peakPct: Double, ageMs: Long, isTail: Boolean, markFresh: Boolean): Boolean =
         !isTail && markFresh && pnlPct.isFinite() && pnlPct < MAX_VICTIM_PNL_PCT &&
@@ -171,6 +199,6 @@ object OpportunityRotation8098 {
         expire8270(nowMs)
         return "demands=${demands.get()} reserved=${reservations8270.get()} rotations=${rotations.get()} retries=${retries8270.get()} expired=${expired8270.get()} " +
             "active=${active8270.values.joinToString(",") { "${it.victim.take(6)}>${it.successor.take(6)}:${it.state}" }.ifBlank { "-" }} " +
-            "waiting=${demandByLane.keys.joinToString(",").ifBlank { "-" }}"
+            "waiting=${demandByLane.keys.joinToString(",").ifBlank { "-" }} successorNotWorth9262=${notWorth9262.get()}"
     }
 }

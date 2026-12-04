@@ -384,6 +384,31 @@
           "approval": "4 Dec 19:35 'both'"
         }
       ]
+    },
+    {
+      "id": "R16_ROTATION_FOR_A_MEASURED_BETTER_TRADE",
+      "rule": "A held position is rotated out only for a successor whose measured lower bound (mean - 2 SE) exceeds the victim's average forfeit (4.99 points) plus the 3 % round trip.",
+      "owner": "Nov 'force sell the poorest performing held trade' for a better opportunity; 4 Dec 23:06 report",
+      "evidence": "3,155 eligible victims: sold -4.51 %, held under R10 +0.48 % (+4.99 +- 1.73)",
+      "datamap": "## 367. A rotation pays only for a measured better trade (9262)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OpportunityRotation8098.kt",
+          "contains": "successorLowerPct.isFinite() && successorLowerPct > VICTIM_FORFEIT_PCT_9262 + ROUND_TRIP_PCT_9262"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!com.lifecyclebot.engine.truth.OpportunityRotation8098.rotationPays9262(lower9262)) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9262",
+          "change": "locked",
+          "datamap": "## 367. A rotation pays only for a measured better trade (9262)",
+          "approval": "4 Dec 'lock in things as rules and standards'; owner's rotation directive (Nov)"
+        }
+      ]
     }
   ]
 }

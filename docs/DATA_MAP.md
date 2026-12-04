@@ -7701,3 +7701,25 @@ not who builds it, so no cut is made on it.
 records the bytes its thread allocated per stage; the window's app-wide total from the runtime's 64-bit
 `art.gc.bytes-allocated`. Brief: `allocMeter9261[counters windows meteredPasses passBytes global=MB/min stages{...}]`. The next
 report names the allocating stages and their share of the total; the cut follows from it.
+
+## 367. A rotation pays only for a measured better trade (9262)
+
+Owner's 23:06 upload (5.0.9261, 31 min). Trade by trade, live 22:36-22:57: Decembear EXPRESS +15.7 % trail (ran +8.7 % more in
+the hour after); CBUCKS CASHGEN -1.97 % OPPORTUNITY_ROTATION_8098; AI MOONSHOT -8.35 % OPPORTUNITY_ROTATION_8098 (Jupiter Ultra
+call->send 23.8 s); Suzy HLXa8 CORE -15.0 % RAPID_FLUID_STOP at 3 min (then +44 %); Firtz SHITCOIN +13.5 % trail (then +37 %);
+MRV MOONSHOT -23.4 % SWEEP_FLUID_FLOOR_-15 (then +14.9 %); SQI QUALITY -7.0 % STRICT_SL_-4; SUZY AUjM4 QUALITY -3.1 %
+PEAK_CAPTURE_TRAIL armed at +4 % (then +46 %). Open: B5tV MOONSHOT.
+Exit shapes on the lanes' own decisions (`ci/lane_exit_harness_9262.py`, run13 true paths n29,842, fair exits, 10 s delay, 3 %
+cost), points vs R10 (stop 15 / arm 25 / give 15, 60 min, -0.58 %): arm 10 give 8 +1.00 +- 0.17; the lanes' arm 4 give 5
++0.80 +- 0.23; stop 10 arm 15 give 10 +0.79 +- 0.14; R10 for 4 h +0.41 +- 0.13; strict stop 4 +0.06; stop 20 arm 40 give 20
+-0.59 +- 0.19; out at 10 min (a time exit) -4.55 +- 0.55, 2 of 13 days positive. The trail shapes sit within a point of each
+other; the after-exit peaks above are real but wider trails do not capture them on average. The time exit is the loss.
+Rotation victims (3,155 decisions that became eligible: 3+ min old, under +10 %, never +20 %; median age 240 s): sold there
+-4.51 %, held under R10 +0.48 % — the sale forfeits +4.99 +- 1.73 points (120 held went to +100 %+) and the successor pays the
+3 % round trip again. `OpportunityRotation8098.rotationPays9262`: the successor's measured lower bound (mean - 2 SE) must
+exceed 4.99 + 3.0; the executor's rotation reads the demand's successor (`successorOf9262`) and its record — a live
+runner-hunter pick (RunnerHunter9230.recordFor9231, shipped n1,914 +15.35 +- 2.85, lower bound +9.65) qualifies; any other
+demand waits for a slot to free itself (`successorNotWorth9262` in the rotation line). Kept: the rotation itself (owner, Nov).
+Memory (allocMeter9261, one 2-min window): global 5,494 MB/min; pipeline passes 3,344 MB in the window (about 30 %): lanes and
+gates 2.7 MB/pass, native core 1.8 MB/pass, V3 -> native 0.7, pair -> V3 0.47; 654 passes. The other ~70 % is outside the
+passes (not yet metered by thread) — next.
