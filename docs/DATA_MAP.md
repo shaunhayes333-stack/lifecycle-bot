@@ -7642,3 +7642,17 @@ lanes' features read (swaps, buy pressure, change, shape, the M1 chart via Heliu
   passes in PAPER; each pass is filed and played on its own prints (PerCoinTruth9256 `FORMING_RUN_PASS_9257`); LIVE takes the
   pass once those passes paid (n >= 100, mean - 2 SE > 0 after 3 % cost). Brief: `FORMING_RUN_PASS_9257{passed= live=}`.
 - CI fix: 5.0.9253-9256 failed Aate8343RunnerGrabTest's `open=0/3` pin (twelve grabs since 9253); superseded to `open=0/12`.
+
+## 363. A live trade's account read is hedged (9258)
+
+Owner's rule: decision -> confirmed on chain within 5 s (30 Nov), every buy and sell processed rapidly (29 Nov). exec5s9115
+(persisted, last ~77 buys): BUY within5s 12 of 77, p50 14.6 s, call->send p50 10.1 s; SELL call->send 4.4 s. Trade by trade
+(owner's trades CSV 3-4 Dec, Exec Path): Jupiter buys after 9235 (no pre-send simulation) call->send ~1.1 s; local pump buys
+BUY_QUOTE_TRY -> BUY_TX_BUILT 9.0 s (AUjM 16:56), 11.8 s (E34j 18:33), 2.6 s (Debu), 2.3 s (24wZ); TX_BUILT -> BROADCAST 5.4 /
+3.3 / 3.3 s on unproven local builds (the pre-send simulation; 9248 keeps the proof across restarts). The local build's account
+read (Executor.localPumpBuildInner9206 getMultipleAccounts; the paired build's reads; PumpRoute9118.accounts for routes and
+local sells) went through SolanaWallet.rpc: endpoints one at a time, connect 10 s / read 15 s, two attempts, 1 s sleep.
+`SolanaWallet.tradeRead9258`: the first three RPC candidates (paid first, RuntimeProviderAuthority6685), the first asked at once,
+the next 500 ms later while none has answered; the first reply with a result and no error wins and the others are cancelled;
+whole read 2.5 s, then the full ladder as before. Not changed: the Meteora DBC read (no Meteora buying, owner 3 Dec).
+Brief: `tradeRead9258{n p50 p90 answeredByHedge fullLadder}` — the next report states the read's own time per trade.

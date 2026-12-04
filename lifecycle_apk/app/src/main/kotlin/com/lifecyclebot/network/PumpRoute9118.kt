@@ -265,7 +265,7 @@ object PumpRoute9118 {
     @Volatile private var global9118: Pair<Long, Global9118>? = null
 
     private fun accounts(wallet: SolanaWallet, keys: List<String>): List<org.json.JSONObject?> {
-        val r = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().apply { keys.forEach { put(it) } })
+        val r = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().apply { keys.forEach { put(it) } })   // V5.0.9258 — hedged
             .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
         val v = r.optJSONObject("result")?.optJSONArray("value") ?: return keys.map { null }
         return keys.indices.map { v.optJSONObject(it) }

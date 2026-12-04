@@ -71,6 +71,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private val idGen   = AtomicLong(1)
 
     companion object {
+        const val TRADE_BUDGET_MS_9258 = 2_500L
+        const val TRADE_HEDGE_MS_9258 = 500L
         /** V5.0.8085 — one durable ledger wiring per process; one bounded finality-read pool shared by every wallet. */
         @Volatile private var ledgerWired8085 = false
         private val resolver8085 = java.util.concurrent.ScheduledThreadPoolExecutor(2) { r ->
@@ -1141,6 +1143,60 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
 
     /** V5.9.495y — public wrapper for TradeVerifier (which needs raw RPC access). */
     fun rpcCall(method: String, params: JSONArray): JSONObject = rpc(method, params)
+
+    // ── V5.0.9258 §A_TRADE_READ_IS_HEDGED ────────────────────────────────────────────────────────────────────────────────
+    // Owner, 29 Nov: every buy and sell must process rapidly; 30 Nov: decision -> confirmed on chain within 5 s. The live
+    // buys of 3-4 Dec (trade-by-trade, Exec Path): local pump builds BUY_QUOTE_TRY -> BUY_TX_BUILT 9.0 s (AUjM 16:56), 11.8 s
+    // (E34j), 2.6 s (Debu), 2.3 s (24wZ); the build's one getMultipleAccounts went through [rpc]: each endpoint in turn,
+    // connect 10 s / read 15 s, two attempts with a 1 s sleep. A trade read now asks the first endpoint at once and the next
+    // [TRADE_HEDGE_MS_9258] later while none has answered (three at most), takes the first sound answer and stops the rest,
+    // inside [TRADE_BUDGET_MS_9258]; only then does it fall back to the full ladder. Timed: TradeRead9258.
+    private val tradeHttp9258 by lazy {
+        http.newBuilder().connectTimeout(1_200, TimeUnit.MILLISECONDS).readTimeout(2_000, TimeUnit.MILLISECONDS)
+            .callTimeout(TRADE_BUDGET_MS_9258, TimeUnit.MILLISECONDS).build()
+    }
+
+    fun tradeRead9258(method: String, params: JSONArray): JSONObject {
+        val started = System.currentTimeMillis()
+        val fast = try { hedged9258(method, params) } catch (_: Throwable) { null }
+        val ms = System.currentTimeMillis() - started
+        if (fast != null) { TradeRead9258.note9258(ms, fast.second, fallback = false); return fast.first }
+        TradeRead9258.note9258(ms, -1, fallback = true)
+        return rpc(method, params)
+    }
+
+    private fun hedged9258(method: String, params: JSONArray): Pair<JSONObject, Int>? {
+        val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl).take(3)
+        if (endpoints.isEmpty()) return null
+        val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", method).put("params", params).toString()
+        val answers = java.util.concurrent.LinkedBlockingQueue<Pair<JSONObject, Int>>()
+        val calls = ArrayList<okhttp3.Call>(3)
+        val deadline = System.currentTimeMillis() + TRADE_BUDGET_MS_9258
+        try {
+            for ((i, endpoint) in endpoints.withIndex()) {
+                if (i > 0) answers.poll(TRADE_HEDGE_MS_9258, TimeUnit.MILLISECONDS)?.let { return it }
+                val req = Request.Builder().url(endpoint).header("Content-Type", "application/json")
+                    .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1")
+                    .post(body.toRequestBody(JSON_MT)).build()
+                val call = tradeHttp9258.newCall(req)
+                calls.add(call)
+                call.enqueue(object : okhttp3.Callback {
+                    override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {}
+                    override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                        try {
+                            val text = response.use { r -> if (r.code == 200) r.body?.string() else null } ?: return
+                            val json = JSONObject(text)
+                            if (TradeRead9258.sound9258(json)) answers.offer(json to i)
+                        } catch (_: Throwable) {}
+                    }
+                })
+            }
+            val left = deadline - System.currentTimeMillis()
+            return if (left > 0L) answers.poll(left, TimeUnit.MILLISECONDS) else answers.poll()
+        } finally {
+            calls.forEach { c -> try { c.cancel() } catch (_: Throwable) {} }   // the losers stop; a finished call ignores it
+        }
+    }
 
     private fun rpc(method: String, params: JSONArray): JSONObject {
         // V5.9.771 — EMERGENT-MEME #5: ANR / main-thread guard.

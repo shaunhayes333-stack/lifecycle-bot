@@ -32812,7 +32812,7 @@ class Executor(
         val route = com.lifecyclebot.network.PumpRoute9118
         val lamports = kotlin.math.round(buySol * 1_000_000_000.0).toLong()
         val curveKey = route.curveOf9118(ts.mint)
-        val read = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))
+        val read = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))   // V5.0.9258 — hedged
             .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
         val vals = read.optJSONObject("result")?.optJSONArray("value") ?: run { proof.inc9117("buyNoRead"); return null }   // V5.0.9206 — counted (was a silent end)
         val curveData = vals.optJSONObject(0)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
@@ -32862,7 +32862,7 @@ class Executor(
                                      baseProgram: String, lamports: Long, slipPct: Int, priorityFeeSol: Double, buySol: Double, curveKey: String): LocalPump9118? {
         val tx = com.lifecyclebot.network.PumpLocalTx9117
         val paired = com.lifecyclebot.network.PairedBuy9124
-        fun accounts(keys: List<String>): org.json.JSONArray? = wallet.rpcCall("getMultipleAccounts", org.json.JSONArray()
+        fun accounts(keys: List<String>): org.json.JSONArray? = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray()   // V5.0.9258 — hedged
             .put(org.json.JSONArray().apply { keys.forEach { put(it) } }).put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
             .optJSONObject("result")?.optJSONArray("value")
         val quoteProgram = accounts(listOf(curve.quoteMint))?.optJSONObject(0)?.optString("owner").orEmpty()

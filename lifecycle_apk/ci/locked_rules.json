@@ -326,6 +326,35 @@
           "approval": "4 Dec 18:51 'it should be and was designed to be grading tokens in real time on board the app and phone'; 'paper first'"
         }
       ]
+    },
+    {
+      "id": "R14_TRADE_READS_HEDGED",
+      "rule": "A live trade's account reads (local pump build, paired build, route resolver) are hedged across the first three RPCs inside 2.5 s before any full ladder.",
+      "owner": "29 Nov 'all buy and sell decisions must process rapidly'; 30 Nov 'within 5 seconds'",
+      "evidence": "local builds 2.3-11.8 s from BUY_QUOTE_TRY to BUY_TX_BUILT (3-4 Dec trade by trade)",
+      "datamap": "## 363. A live trade's account read is hedged (9258)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "val read = wallet.tradeRead9258(\"getMultipleAccounts\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpRoute9118.kt",
+          "contains": "val r = wallet.tradeRead9258(\"getMultipleAccounts\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "val fast = try { hedged9258(method, params) } catch (_: Throwable) { null }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9258",
+          "change": "locked",
+          "datamap": "## 363. A live trade's account read is hedged (9258)",
+          "approval": "4 Dec 19:01 'able to fix more now?'; standing 5 s rule"
+        }
+      ]
     }
   ]
 }
