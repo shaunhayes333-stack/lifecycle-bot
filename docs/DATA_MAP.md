@@ -7656,3 +7656,10 @@ local sells) went through SolanaWallet.rpc: endpoints one at a time, connect 10 
 the next 500 ms later while none has answered; the first reply with a result and no error wins and the others are cancelled;
 whole read 2.5 s, then the full ladder as before. Not changed: the Meteora DBC read (no Meteora buying, owner 3 Dec).
 Brief: `tradeRead9258{n p50 p90 answeredByHedge fullLadder}` — the next report states the read's own time per trade.
+
+## 364. CI fix for 9257 / 9258 (9259)
+
+Aate9256's grading test used a 46-character mint, which PerCoinTruth9256 correctly refuses to file (32-44): now a 44-character
+mint. Aate8397's chase pin checked MOONSHOT, where a forming run now passes in paper by the owner's choice (R13, section 362):
+the same pins now check EXPRESS, where the ticket remains no chase exemption. 9256's emulator kill (process died while dozing, no
+crash or OOM line) did not repeat on 9257, which carries the same code.

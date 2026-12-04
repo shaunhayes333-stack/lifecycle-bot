@@ -19,7 +19,7 @@ import java.io.File
  */
 class Aate9256PerCoinTruthTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-    private val mint = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFpump"
+    private val mint = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"   // 44 characters: a mint the grader files
 
     @Test fun recordDoorsAreTheOnesThatRestOnAPooledRecord() {
         for (d in listOf("SETUP_RECORD_LOSING_8136", "TIMING_ADVERSE_8136", "CELL_PROVEN_LOSING_8136", "SHEET_AVOID_8323",

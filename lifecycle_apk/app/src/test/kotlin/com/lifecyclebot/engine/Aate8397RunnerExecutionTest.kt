@@ -191,9 +191,11 @@ class Aate8397RunnerExecutionTest {
         try {
             assertTrue(RunnerPlay8018.issueTicket8397(ts.mint, now, 0))
             // superseded by V5.0.8418 — a re-entry ticket is no chase exemption (DIRECTIVE_LEDGER #10, 8337 FIX 6b); was assertNull.
-            assertEquals("CHASING_SPIKE_8065", LiveEdgeGate7877.chaseRefusal8397(ts, "MOONSHOT", 200.0, 0.98, now))
-            assertEquals("CHASING_SPIKE_8065", LiveEdgeGate7877.chaseRefusal8397(ts, "MOONSHOT", 200.0, 0.98, now + 180_001L))
-            assertNull(LiveEdgeGate7877.chaseRefusal8397(ts, "MOONSHOT", 20.0, 0.80, now + 180_001L))
+            // superseded by V5.0.9257 — in PROJECT_SNIPER / MOONSHOT / CORE a forming run passes in paper (Aate9257, owner "paper
+            //    first"); the ticket stays no exemption in every other lane. Was "MOONSHOT" on the three lines below.
+            assertEquals("CHASING_SPIKE_8065", LiveEdgeGate7877.chaseRefusal8397(ts, "EXPRESS", 200.0, 0.98, now))
+            assertEquals("CHASING_SPIKE_8065", LiveEdgeGate7877.chaseRefusal8397(ts, "EXPRESS", 200.0, 0.98, now + 180_001L))
+            assertNull(LiveEdgeGate7877.chaseRefusal8397(ts, "EXPRESS", 20.0, 0.80, now + 180_001L))
         } finally { clean(ts) }
     }
 }
