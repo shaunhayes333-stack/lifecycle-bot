@@ -108,6 +108,12 @@ object TradePath9074 {
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },
         { BuySim9235.statusLine9235() },
         { com.lifecyclebot.network.JitoTipFetcher.statusLine9231() },
+        // V5.0.9246 — the bot's eyes on pump.fun and what stalls them: the program tape (source / transport / why), its reader
+        //    and lag, the Enhanced socket's falls, the GC share
+        { com.lifecyclebot.network.HeliusCurveTape8354.statusLine8354() },
+        { com.lifecyclebot.network.HeliusCurveTape8354.readerLine9208() + " " + com.lifecyclebot.engine.truth.LaunchSniper8748.lagHistLine9208() },
+        { com.lifecyclebot.network.HeliusEnhancedWS.socketLine9246() },
+        { HeapLog8618.gcLine9246() },
     ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
 
     internal const val NEWEST_CLIP_9245 = 900

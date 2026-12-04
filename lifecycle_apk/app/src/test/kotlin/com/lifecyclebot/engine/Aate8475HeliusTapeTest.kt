@@ -24,7 +24,8 @@ class Aate8475HeliusTapeTest {
 
     @Test fun theProgramTapeRunsBesidePumpPortalAndNeverSitsWithoutATransport() {
         val d = HeliusCurveTape8354
-        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.ENHANCED, d.decide8354(pumpPortalOn = true, level = 0, inFallbackHold = false, affordable = true, enhancedOk = true, sharedUp = true))
+        // superseded by V5.0.9246 — logs first while the shared socket is up; was ENHANCED here
+        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(pumpPortalOn = true, level = 0, inFallbackHold = false, affordable = true, enhancedOk = true, sharedUp = true))
         assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(true, 1, false, true, enhancedOk = true, sharedUp = true))
         assertEquals("logs wanted, no socket: enhanced carries it", Source8354.HELIUS_PROGRAM to Transport8354.ENHANCED, d.decide8354(false, 1, false, true, enhancedOk = true, sharedUp = false))
         assertEquals("the budget still binds", Source8354.HELIUS_PER_MINT to Transport8354.NONE, d.decide8354(true, 0, false, affordable = false, enhancedOk = true, sharedUp = true))

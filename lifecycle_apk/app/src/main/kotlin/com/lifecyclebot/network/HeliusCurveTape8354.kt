@@ -125,7 +125,13 @@ object HeliusCurveTape8354 {
         // the program subscription decodes every trade on every curve — the reserves the labeler, the held marks and the
         // launch desks read for coins no stream was asked for. The byte governor and the credit budget still bound it.
         inFallbackHold || !affordable || level >= LEVEL_PER_MINT_8354 -> Source8354.HELIUS_PER_MINT to Transport8354.NONE
-        level == LEVEL_ENHANCED_8354 && enhancedOk -> Source8354.HELIUS_PROGRAM to Transport8354.ENHANCED
+        // V5.0.9246 §THE_LIGHTER_TRANSPORT_FIRST — superseded `level == LEVEL_ENHANCED_8354 && enhancedOk -> ENHANCED` ahead of
+        //    logs (8829). The reports' own perTransport8829: Enhanced 7.5-10.1 kB a frame (every frame a trade), logs 1.0-1.6 kB a
+        //    frame with 46-80 % failed transactions = 2.3-5.7 kB a decoded trade (12 builds, 1-4 Dec) — logs carry a trade in a
+        //    quarter to two thirds of the bytes. The phone's link, not the credits, is the limit: prints under 2 s behind the
+        //    chain were 53-73 % on the runs whose trades came mostly by logs (Enhanced <= 26 %: 9212, 9216, 9224, 9230) and 22-36 %
+        //    on the runs carried by Enhanced (>= 45 %: 9215, 9230, 9245; 9220 at 63 % read 61 % in 11 minutes). Logs first;
+        //    Enhanced carries the tape only while the shared socket is down.
         sharedUp -> Source8354.HELIUS_PROGRAM to Transport8354.LOGS
         // V5.0.8475 — the logs transport needs the shared socket; without it the tape sat at level 1 with NO transport for the
         // whole run (8471: transport=NONE fallback=NO_TRANSPORT enhancedSub=NONE logsSub=NONE while enhancedWs=OK) and nothing

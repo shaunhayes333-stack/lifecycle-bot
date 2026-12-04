@@ -7411,3 +7411,35 @@ the same coin are n4 -8.6 %, nothing to stand on.
 
 The report's newest lines (runner hunter, this line, strong trail, pass stages, one-call build, buy simulation, Jito tip) are
 printed in the brief under `models:`, clipped at 900 characters: the 09:06 report reached the owner cut at 100 kB, before them.
+
+## 351. The bot's eyes on pump.fun (9246)
+
+Owner, 4 Dec 14:44 on 5.0.9245: "still seems very very quiet". The 14:15 report (33 min): one buy; heard -> first decision
+`PRINT never=266 of 379, CREATE never=139 of 270`; launch-age `live{scored=24 notScored9215{noBirthPrints=1924}}` and
+`armedFires=0`; runner hunter `picks=7 skipped{noBirth=3043}`. Underneath: `curveTape8354[source=HELIUS_PER_MINT
+transport=NONE fallback=NO_TRANSPORT]`, `helius8307[enhancedWs=OK socket=DOWN tapeResubs=44]`, `tapeReader9208{framesPerSec=2.6}`
+(21.6-22.1 on 3 Dec morning), the standard socket `reconnects=22 [FAILURE_SocketTimeoutException=21]`, and
+`GC blockingMs=755,439` of 2,005 s (38 %; 13-88 % on the 1-4 Dec reports) with 4.7 GB allocated a minute.
+
+The program tape's two transports, from every report's `perTransport8829`:
+
+| build | Enhanced share of decoded trades | prints < 2 s behind chain | logs kB / decoded trade | Enhanced kB / frame |
+|---|---|---|---|---|
+| 9212 | 13 % | 73 % | 5.2 | 8.4 |
+| 9224 | 19 % | 53 % | 2.6 | 9.3 |
+| 9230 (00:55) | 18 % | 55 % | 2.1 | 7.5 |
+| 9216 | 26 % | 60 % | 5.7 | 7.9 |
+| 9230 (01:35) | 45 % | 36 % | 2.3 | 9.0 |
+| 9220 (11 min) | 63 % | 61 % | 4.4 | 10.1 |
+| 9245 | 71 % | 22 % | 5.3 | 9.0 |
+| 9215 | 92 % | 29 % | 5.3 | 9.2 |
+
+Logs carry a decoded trade in 2.3-5.7 kB (the failed transactions included) against Enhanced's 7.5-10.1 kB, and the runs the
+logs carried read the tape faster. `HeliusCurveTape8354.decide8354` now takes logs first while the shared socket is up (was
+Enhanced first at level 0, 8829); Enhanced carries the tape while the shared socket is down; the budget, the byte governor and
+its hold bind as before.
+
+Measured, not yet explained, so now reported: the Enhanced socket's falls by reason (`enhancedSocket9246`, an OkHttp ping
+timeout `_PONG` apart from a connect timeout `_CONNECT`, on the standard socket's reasons too), its state and mean open time;
+the GC share since start and since the last read (`gc9246`). The brief carries these with the tape's status and its reader /
+lag lines.

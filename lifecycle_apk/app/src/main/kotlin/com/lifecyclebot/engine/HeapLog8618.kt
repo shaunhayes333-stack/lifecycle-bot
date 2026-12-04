@@ -28,6 +28,33 @@ object HeapLog8618 {
 
     private fun stat(name: String): Long = try { android.os.Debug.getRuntimeStat(name)?.toLongOrNull() ?: -1L } catch (_: Throwable) { -1L }
 
+    // ── V5.0.9246 §THE_GC_SHARE_IN_THE_BRIEF ────────────────────────────────────────────────────────────────────────────
+    // 4 Dec 14:15 report: GC blockingMs=755,439 in 2,005 s of uptime (threads stood blocked on a collection for 38 % of the run)
+    // and 157 GB allocated (4.7 GB a minute); the 1-4 Dec reports read 13-88 % blocked. A socket reader blocked on a collection
+    // does not answer its ping; a decision blocked on one waits. The share since start and since the last read go in the brief.
+    @Volatile private var gcLastAtMs9246 = 0L
+    @Volatile private var gcLastBlockMs9246 = -1L
+    @Volatile private var gcLastAllocB9246 = -1L
+
+    /** Pure: per cent of [wallMs] that [blockedMs] of blocking collections is (NaN when either is unknown). */
+    internal fun blockedPct9246(blockedMs: Long, wallMs: Long): Double =
+        if (blockedMs < 0L || wallMs <= 0L) Double.NaN else 100.0 * blockedMs / wallMs
+
+    fun gcLine9246(nowMs: Long = System.currentTimeMillis()): String {
+        val upMs = try { android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime() } catch (_: Throwable) { -1L }
+        val block = stat("art.gc.blocking-gc-time"); val alloc = stat("art.gc.bytes-allocated")
+        val sinceMs = if (gcLastAtMs9246 > 0L) nowMs - gcLastAtMs9246 else -1L
+        val lastPct = if (sinceMs > 0L && gcLastBlockMs9246 >= 0L && block >= 0L) blockedPct9246(block - gcLastBlockMs9246, sinceMs) else Double.NaN
+        val lastAlloc = if (sinceMs > 0L && gcLastAllocB9246 >= 0L && alloc >= 0L) (alloc - gcLastAllocB9246) / MB * 60_000.0 / sinceMs else Double.NaN
+        gcLastAtMs9246 = nowMs; gcLastBlockMs9246 = block; gcLastAllocB9246 = alloc
+        val allPct = blockedPct9246(block, upMs)
+        val allAlloc = if (upMs > 0L && alloc >= 0L) alloc / MB * 60_000.0 / upMs else Double.NaN
+        fun p(v: Double) = if (v.isFinite()) "%.0f".format(v) else "-"
+        return "gc9246[blockedSinceStart=${p(allPct)}% allocSinceStart=${p(allAlloc)}MB/min blockedSinceLastRead=${p(lastPct)}% " +
+            "allocSinceLastRead=${p(lastAlloc)}MB/min overS=${if (sinceMs > 0L) sinceMs / 1000L else "-"} " +
+            "rule=threads blocked on a garbage collection as a share of the wall clock; a socket reader blocked there misses its ping]"
+    }
+
     /** MemoryGuard7977.refreshCensus8144 (guard thread): record one sample from the census just taken. */
     fun sample8618(rows: List<MemoryRegistry8144.Row8144>, nowMs: Long = System.currentTimeMillis()) {
         try { CpuSample8815.ensureStarted8815() } catch (_: Throwable) {}   // V5.0.8815 — where the CPU goes (device only)

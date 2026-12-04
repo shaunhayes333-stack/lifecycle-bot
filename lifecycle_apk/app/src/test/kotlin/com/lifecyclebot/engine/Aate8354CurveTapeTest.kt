@@ -170,8 +170,10 @@ class Aate8354CurveTapeTest {
         val d = HeliusCurveTape8354
         // superseded by V5.0.8475 — owner: lean on Helius. PumpPortal delivering no longer switches the program tape off
         // (was PUMPPORTAL / NONE): PumpPortal streams only its subscribed coins; the program tape decodes every curve trade.
-        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.ENHANCED, d.decide8354(pumpPortalOn = true, level = 0, inFallbackHold = false, affordable = true, enhancedOk = true, sharedUp = true))
-        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.ENHANCED, d.decide8354(false, 0, false, true, enhancedOk = true, sharedUp = true))
+        // superseded by V5.0.9246 — logs first while the shared socket is up (a decoded trade in 2.3-5.7 kB against Enhanced's
+        // 7.5-10.1 kB; the logs-carried runs read 53-73 % of prints under 2 s, the Enhanced-carried 22-36 %); was ENHANCED here.
+        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(pumpPortalOn = true, level = 0, inFallbackHold = false, affordable = true, enhancedOk = true, sharedUp = true))
+        assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(false, 0, false, true, enhancedOk = true, sharedUp = true))
         assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(false, 0, false, true, enhancedOk = false, sharedUp = true))
         assertEquals(Source8354.HELIUS_PROGRAM to Transport8354.LOGS, d.decide8354(false, 1, false, true, enhancedOk = true, sharedUp = true))   // enhanced was too heavy: logs only
         // superseded by V5.0.8475 — logs wanted but no shared socket: Enhanced (under its byte governor) carries the tape rather

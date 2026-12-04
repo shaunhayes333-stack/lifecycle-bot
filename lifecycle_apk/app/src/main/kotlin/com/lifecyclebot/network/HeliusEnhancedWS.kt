@@ -9,8 +9,10 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -459,6 +461,7 @@ object HeliusEnhancedWS {
             if (ws !== webSocket) { try { webSocket.close(1000, "obsolete") } catch (_: Throwable) {}; return }
             socketOpen8795 = true
             reconnectAttempt.set(0)
+            opens9246.incrementAndGet(); openedAtMs9246 = System.currentTimeMillis()
             ErrorLogger.info(TAG, "✅ connected — subscribing to ${watchedAccounts.size} whale wallets")
             sendSubscribe(webSocket)
             tapeSubId8307 = -1L   // V5.0.8307 — a new socket: the tape subscription is sent again
@@ -587,6 +590,7 @@ object HeliusEnhancedWS {
             tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
             curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
             val msg = t.message ?: ""
+            noteDown9246(downReason9246("FAILURE", response?.code ?: 0, t.javaClass.simpleName, msg))
             // V5.9.953 — auth-fatal detection. 403 Forbidden means the API
             // key is wrong/restricted; reconnecting every 30s for hours
             // (operator dump: attempt 222 in 6700s) burns battery + log
@@ -629,8 +633,53 @@ object HeliusEnhancedWS {
             tapeSubId8307 = -1L; tapeReqId8307 = -1L; whaleReqId8307 = -1L
             tapeReqAtMs8795 = 0L; whaleReqAtMs8795 = 0L
             curveSubId8354 = -1L; curveReqId8354 = -1L; curveReqAtMs8794 = 0L
+            noteDown9246("CLOSED_$code")
             if (running.get()) scheduleReconnect()
         }
+    }
+
+    // ── V5.0.9246 §THE_SOCKET_SAYS_WHY_IT_FELL ───────────────────────────────────────────────────────────────────────────
+    // 4 Dec 14:15 report: helius8307 capabilities{enhancedWs=OK socket=DOWN ... tapeResubs=44} — the Enhanced socket opened and
+    // fell some 44 times in 33 minutes and the report could not say why (the standard socket's line names its reasons; this one
+    // named none). Each fall is now counted by its reason (an OkHttp ping timeout reads _PONG, a connect timeout _CONNECT), with
+    // the socket's state now and how long its opens lasted.
+    private val opens9246 = AtomicInteger(0)
+    @Volatile private var openedAtMs9246 = 0L
+    private val openMsTotal9246 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val downs9246 = ConcurrentHashMap<String, AtomicInteger>()
+
+    /** Pure: the reason key of a socket fall: [kind]_[HTTPcode_][exception][_PONG|_CONNECT]. */
+    internal fun downReason9246(kind: String, httpCode: Int, exception: String, message: String): String {
+        val m = message.lowercase()
+        val tail = when {
+            m.contains("pong") -> "_PONG"
+            m.contains("connect") -> "_CONNECT"
+            else -> ""
+        }
+        return kind + "_" + (if (httpCode > 0) "HTTP${httpCode}_" else "") + exception + tail
+    }
+
+    private fun noteDown9246(reason: String) {
+        val at = openedAtMs9246
+        if (at > 0L) { openMsTotal9246.addAndGet(System.currentTimeMillis() - at); openedAtMs9246 = 0L }
+        val slot = downs9246[reason] ?: if (downs9246.size < 12) downs9246.getOrPut(reason) { AtomicInteger(0) } else downs9246.getOrPut("OTHER") { AtomicInteger(0) }
+        slot.incrementAndGet()
+    }
+
+    fun socketLine9246(nowMs: Long = System.currentTimeMillis()): String {
+        val state = when {
+            !running.get() -> "NOT_RUNNING"
+            connectedFeed8795(true, socketOpen8795, ws != null) -> "OPEN"
+            reconnectPending8795.get() -> "RECONNECT_PENDING"
+            else -> "CONNECTING"
+        }
+        val opens = opens9246.get()
+        val openNow = openedAtMs9246.takeIf { it > 0L }?.let { nowMs - it } ?: 0L
+        val falls = downs9246.values.sumOf { it.get() }
+        val meanOpenS = if (falls > 0) openMsTotal9246.get() / falls / 1000L else -1L
+        return "enhancedSocket9246[state=$state opens=$opens falls=$falls meanOpenS=${if (meanOpenS >= 0L) meanOpenS.toString() else "-"} " +
+            "openNowS=${openNow / 1000L} reasons{${downs9246.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }}} " +
+            "curve=${curveSubState8354()} capability=$capability8307 rule=the Enhanced socket's falls by reason (OkHttp ping timeout _PONG, connect timeout _CONNECT)]"
     }
 
     private fun scheduleReconnect(forceDelayMs: Long = -1L) {

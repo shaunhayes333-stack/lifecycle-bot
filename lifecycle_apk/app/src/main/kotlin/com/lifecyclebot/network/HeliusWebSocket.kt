@@ -642,8 +642,10 @@ class HeliusWebSocket(
                 if (openSocket7819 === webSocket) openSocket7819 = null
                 if (!running) return
                 val httpCode8790 = response?.code ?: if (t.message.orEmpty().contains("429")) 429 else 0
+                // V5.0.9246 — the reason names a ping timeout (_PONG) apart from a connect timeout (_CONNECT): both were
+                //    FAILURE_SocketTimeoutException (21 of 22 reconnects on the 4 Dec 14:15 report)
                 HeliusSubscriptionTelemetry7807.noteReconnect7819(
-                    "FAILURE_" + (if (httpCode8790 > 0) "HTTP${httpCode8790}_" else "") + t.javaClass.simpleName,
+                    HeliusEnhancedWS.downReason9246("FAILURE", httpCode8790, t.javaClass.simpleName, t.message.orEmpty()),
                 )
                 if (httpCode8790 == 429) {
                     consecutiveQuota4298790 = (consecutiveQuota4298790 + 1).coerceAtMost(16)
