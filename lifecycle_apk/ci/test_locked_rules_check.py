@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""V5.0.9254 — the locked-rules check catches what it is for: a gone line, a lowered floor, a deleted rule, an
+unrecorded change."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from locked_rules_check import against_base, check_rule  # noqa: E402
+
+DM = "## 1. Section one\n## 2. Section two\n"
+SRC = {"a.kt": "const val MAX = 12\nfun keep() = 1\n"}
+
+
+def rule(**kw):
+    r = {"id": "R", "rule": "r", "owner": "o", "evidence": "e", "datamap": "## 1. Section one",
+         "checks": [{"file": "a.kt", "contains": "fun keep() = 1"}, {"file": "a.kt", "number": "const val MAX = (\\d+)", "min": 12}],
+         "history": [{"version": "1", "change": "locked", "datamap": "## 1. Section one", "approval": "yes"}]}
+    r.update(kw)
+    return r
+
+
+def main():
+    read = SRC.get
+    assert check_rule(rule(), DM, read) == []
+    assert any("pinned line gone" in e for e in check_rule(rule(), DM, {"a.kt": "const val MAX = 12\n"}.get))
+    assert any("under its locked floor" in e for e in check_rule(rule(), DM, {"a.kt": "const val MAX = 3\nfun keep() = 1\n"}.get))
+    assert any("DATA_MAP section not found" in e for e in check_rule(rule(datamap="## 9. Gone"), DM, read))
+    base = {"rules": [rule()]}
+    assert against_base({"rules": [rule()]}, base, DM) == []
+    assert any("deleted" in e for e in against_base({"rules": []}, base, DM))
+    weakened = rule(checks=[{"file": "a.kt", "contains": "fun keep() = 1"}])
+    assert any("without a new history entry" in e for e in against_base({"rules": [weakened]}, base, DM))
+    recorded = rule(checks=weakened["checks"], history=rule()["history"] + [{"version": "2", "change": "c", "datamap": "## 2. Section two", "approval": "owner said so"}])
+    assert against_base({"rules": [recorded]}, base, DM) == []
+    unapproved = rule(checks=weakened["checks"], history=rule()["history"] + [{"version": "2", "change": "c", "datamap": "## 2. Section two", "approval": ""}])
+    assert any("no owner approval" in e for e in against_base({"rules": [unapproved]}, base, DM))
+    print("test_locked_rules_check: ok")
+
+
+if __name__ == "__main__":
+    main()

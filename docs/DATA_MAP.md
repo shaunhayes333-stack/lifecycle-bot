@@ -7573,3 +7573,12 @@ still asked at the 60 SOL cross (it would otherwise be asked about every launch)
 Owner, 4 Dec 18:23: "we need more slots. open it up". `RunnerGrabLane8343.MAX_OPEN_8343` 12 (was 3): about 213 hunter picks a
 day against three open grabs. The wallet's funded size, the live reserve and the global live cap still bound open positions.
 CI: 5.0.9250 / 9251 failed to compile (`VenueTruth9250` read venue / dexId / pool off TokenState; they are on `ts.tokenMap`).
+
+## 359. Locked rules and standards (9254)
+
+Owner, 4 Dec 18:33: "lock in things as rules and standards as you go ... theres been too many attempts at improvements that
+have ended up as regressions". `docs/LOCKED_RULES.md` (standards S1-S9 and rules R01-R09) and `lifecycle_apk/ci/locked_rules.json`
+(each rule's pinned source lines and floors, owner quote, evidence, DATA_MAP section, history). CI step "Locked rules guard"
+(`ci/locked_rules_check.py HEAD~1`, self-test `ci/test_locked_rules_check.py`) fails the build when a pinned line is gone, a
+pinned number is under its floor (MAX_OPEN_8343 >= 12), a rule is deleted, or a rule's checks change without a new history
+entry citing its backtest section and the owner's approval. No app code changed.

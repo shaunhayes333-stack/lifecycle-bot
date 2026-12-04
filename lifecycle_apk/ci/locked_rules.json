@@ -1,0 +1,107 @@
+{
+  "about": "V5.0.9254 — AATE's locked rules. Owner, 4 Dec 18:33: 'lock in things as rules and standards as you go ... theres been too many attempts at improvements that have ended up as regressions'. Each rule is a behaviour the owner asked for or the measured data proved, pinned to the exact source that carries it. ci/locked_rules_check.py fails the build when a pinned line is gone, a number falls under its floor, a rule is deleted, or a rule's checks change without a new history entry citing a DATA_MAP section (the backtest) and the owner's approval. Human-readable copy: docs/LOCKED_RULES.md.",
+  "rules": [
+    {
+      "id": "R01_PUMP_FROM_FIRST_BAR",
+      "rule": "pump.fun is never sidelined: the runner hunter scores a launch from its first bar (the minimum market cap, ~$2k) and every cap level up to 1,100 SOL.",
+      "owner": "4 Dec 18:16 'the Hunter needs to start at the min market cap'; 18:19 'pump starts at 2,000$'; 3 Dec 'do not ignore or sideline pump.fun'",
+      "evidence": "first bar n24,673, +11.8 % +-0.8, 13/13 days; first bar + 35..1100 walk-forward +15.3 +-2.8, 9/9 days",
+      "datamap": "## 357. From the first bar (9252)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt", "contains": "THR_SOL_9230 = doubleArrayOf(0.0, 35.0,"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 357. From the first bar (9252)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R02_OPEN_SLOTS",
+      "rule": "The runner grab lane holds at least 12 open positions at once.",
+      "owner": "4 Dec 18:23 'we need more slots. open it up ffs'",
+      "evidence": "first-bar + level picks 213/day at +15.3 % mean; 3 slots turned most of them away",
+      "datamap": "## 358. More open grabs; the 9250 compile fix (9253)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt", "number": "const val MAX_OPEN_8343 = (\\d+)", "min": 12}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 358. More open grabs; the 9250 compile fix (9253)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R03_GRADED_ON_REAL_PATHS",
+      "rule": "No model refuses trades on labels it was never graded on: the edge model is graded on the coins' true print paths and stands aside (refuses nothing) while it does not separate winners from losers.",
+      "owner": "4 Dec 17:41 'scoring, vetos, pockets etc have been on your old bad data reads not the correct ones that actually see the winning coins'",
+      "evidence": "true paths n29,842: forecast >= 0 +0.09 % vs < 0 +1.05 %; admitted +0.29 vs refused +0.81; labels 4.7 points pessimistic",
+      "datamap": "## 353. Graded on the real paths (9248)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt", "contains": "EdgeTruth9248.standsAside9248() -> Call.NONE"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 353. Graded on the real paths (9248)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R04_HUNTER_PICKS_PAST_LANE_FLOORS",
+      "rule": "A live runner-hunter pick is not stopped by a lane's cap, age or liquidity floor.",
+      "owner": "4 Dec 18:01 'engineer the full stack to exploit exactly what the data tells us'",
+      "evidence": "the hunter's picks sit under the lanes' floors (section 354)",
+      "datamap": "## 354. The money is under the lanes' floors (9249)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt", "contains": "val grabPick9249 = mint.isNotBlank() && RunnerGrabLane8343.pickMandate9249(reason, mint) && RunnerGrabLane8343.admitted8343(mint, lane)"},
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt", "contains": "grab8343 || grabPick9249"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 354. The money is under the lanes' floors (9249)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R05_ARMED_FIRE_IS_NOT_A_CHASE",
+      "rule": "A coin an armed sniper / launch / hunter fire has called is not refused by the chase-from-create test.",
+      "owner": "4 Dec 09:06 'still blocks everything'",
+      "evidence": "section 350",
+      "datamap": "## 350. An armed fire is not a chase (9245)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt", "contains": "structureStands9245(structuralRefusal("}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 350. An armed fire is not a chase (9245)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R06_LOGS_FIRST_TAPE",
+      "rule": "The pump.fun program tape rides the logs transport whenever the shared socket is up; Enhanced carries it only while that socket is down.",
+      "owner": "29 Nov 'all buy and sell decisions must process rapidly'",
+      "evidence": "logs 2.3-5.7 kB per decoded trade vs Enhanced 7.5-10.1 kB; prints < 2 s behind chain 53-73 % vs 22-36 % (12 builds, 1-4 Dec)",
+      "datamap": "## 351. The bot's eyes on pump.fun (9246)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt", "contains": "sharedUp -> Source8354.HELIUS_PROGRAM to Transport8354.LOGS"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 351. The bot's eyes on pump.fun (9246)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R07_SAFETY_DECIDED_BY_CHAIN_NOT_RECORDS",
+      "rule": "Money-safety doors (LP lock, holders, concentration) decide on their own reads; no pocket record or learned band answers them.",
+      "owner": "2 Dec 13:22 'its now buying complete fucking bullshit. ive been rugged three times'",
+      "evidence": "9181 live buys went -92..-100 % after record-answered LP / holder doors (section 299)",
+      "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ReadyPocket9161.kt", "contains": "internal const val SAFETY_ANSWERED_9185 = false"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## §299 — V5.0.9185: no safety door is answered by a record", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R08_NO_THIN_OFF_PUMP_POOLS_LIVE",
+      "rule": "Live never buys an off-pump.fun pool under the buy door's liquidity line, and no pocket admits one only for the door to refuse it.",
+      "owner": "3 Dec 'stop the meteora bullshit. we just get rugged'",
+      "evidence": "PreTradeHardGate 9127 case list: off-pump coins minutes old with thin liquidity (local Meteora DBC buys) went to ~-100 %",
+      "datamap": "## 328. A buy decision reaches the buy (9222)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt", "contains": "if (!isPump && liqUsd.isFinite() && liqUsd > 0.0 && liqUsd < OFF_PUMP_MIN_LIQ_USD_9127)"},
+        {"file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BasePocket8904.kt", "contains": "else if (liveDoorRefuses9222(origin, ts.lastLiquidityUsd))"}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 328. A buy decision reaches the buy (9222)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    },
+    {
+      "id": "R09_PROVEN_LOCAL_ROUTE_SENDS_UNSIMULATED",
+      "rule": "Once the local pump.fun build is proven, buys and sells send without a pre-send simulation, and that proof survives a restart.",
+      "owner": "4 Dec 'buys should not be simulated before sending unless it is outright needed'",
+      "evidence": "live sells spent 4-18 s between SELL_TX_BUILT and SELL_BROADCAST when each restart re-armed the simulation",
+      "datamap": "## 353. Graded on the real paths (9248)",
+      "checks": [
+        {"file": "app/src/main/kotlin/com/lifecyclebot/network/PumpLocalTx9117.kt", "contains": "fun mustSimulate9117(): Boolean { load9248(); return cleanInRow.get() < PROVEN_AFTER_9117 }"},
+        {"file": "app/src/main/kotlin/com/lifecyclebot/network/PumpLocalTx9117.kt", "contains": "internal fun restore9248("}
+      ],
+      "history": [{"version": "5.0.9254", "change": "locked", "datamap": "## 353. Graded on the real paths (9248)", "approval": "4 Dec 18:33 'lock in things as rules and standards'"}]
+    }
+  ]
+}

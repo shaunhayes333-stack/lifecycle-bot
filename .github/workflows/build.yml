@@ -160,6 +160,15 @@ jobs:
           git fetch --deepen=2 --quiet || true
           python3 ci/new_dead_code.py HEAD~1
 
+      # V5.0.9254 — owner, 4 Dec 18:33: "lock in things as rules and standards ... too many attempts at improvements
+      # that have ended up as regressions". Every locked rule (ci/locked_rules.json, docs/LOCKED_RULES.md) is pinned to
+      # its source; a rule may change only with a history entry citing its backtest (DATA_MAP) and the owner's approval.
+      - name: Locked rules guard
+        run: |
+          git fetch --deepen=2 --quiet || true
+          python3 ci/test_locked_rules_check.py
+          python3 ci/locked_rules_check.py HEAD~1
+
       # V5.0.7078 — one wrong package segment
       # (com.lifecyclebot.engine.ConfigStore against a declaration in
       # com.lifecyclebot.data) failed builds 7075, 7076 and 7077 on the same

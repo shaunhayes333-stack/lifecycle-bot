@@ -1,0 +1,49 @@
+# AATE locked rules and engineering standards
+
+Owner, 4 Dec 2026 18:33: "lock in things as rules and standards as you go ... theres been too many attempts at
+improvements that have ended up as regressions." Owner, 18:31: "AATE has been able to do what we want perfectly fine on
+its own, as designed."
+
+Two parts: the **standards** every change follows, and the **locked rules** — behaviours the owner asked for or the
+measured data proved. Each locked rule is pinned to the exact source that carries it in `lifecycle_apk/ci/locked_rules.json`;
+the CI step "Locked rules guard" (`ci/locked_rules_check.py`) fails the build if a pinned line is gone, a pinned number
+falls under its floor, a rule is deleted, or a rule changes without a history entry citing its backtest and the owner's
+approval.
+
+## Engineering standards (every change)
+
+- **S1 — The design comes first.** AATE was built to find, buy and hold runners by itself. A change removes what stops
+  the design or feeds it truer data; it does not stack a new layer over it.
+- **S2 — Measured before built.** Every behaviour change is backtested on the bot's own data (launch tape, true paths)
+  before it is written; the numbers, the sample size, the error and the day-by-day split go in its DATA_MAP section.
+  No number from memory, no guess.
+- **S3 — Additive only.** Nothing is killed or retired; it is made to work. A replaced line is marked
+  `// superseded by V5.0.NNNN — ...` and its old test pin is superseded, never deleted.
+- **S4 — No new chokes.** No change adds a veto, a refusal or a gate that turns away trades unless it is money safety
+  (rugs, freeze / mint authority, unsellable coins, exit depth) read on chain.
+- **S5 — Measurement never decides.** A recorder or grader (VenueTruth9250, EdgeTruth9248 and the like) admits and
+  refuses nothing; a model refuses only once it is graded on true paths and separates.
+- **S6 — Fast decisions.** Nothing new sits on a buy or sell's path to the chain; slow reads run off the decision
+  thread or ahead of it.
+- **S7 — pump.fun and the whole network.** No change sidelines pump.fun, and no study or rule is pump-only when the
+  owner's ask is the whole Solana network.
+- **S8 — Lock as you go.** A build that delivers an owner-asked behaviour adds its rule to `locked_rules.json` in the same
+  commit.
+- **S9 — A failed build is fixed before anything else ships on top of it.**
+
+## Locked rules
+
+| Id | Rule | Owner | Evidence |
+|---|---|---|---|
+| R01 | The runner hunter scores pump.fun launches from the first bar (min cap ~$2k) through 1,100 SOL. | 4 Dec "start at the min market cap" | first bar n24,673 +11.8 % ±0.8, 13/13 days |
+| R02 | The runner grab lane holds at least 12 open positions. | 4 Dec "open it up" | 213 picks/day at +15.3 % |
+| R03 | No model refuses on labels it was not graded on; the edge model stands aside until it separates on true paths. | 4 Dec "bad data reads" | admitted +0.29 vs refused +0.81 |
+| R04 | A live hunter pick is not stopped by a lane's cap / age / liquidity floor. | 4 Dec | section 354 |
+| R05 | An armed fire is not refused as a chase. | 4 Dec "still blocks everything" | section 350 |
+| R06 | The pump.fun tape rides logs while the shared socket is up. | 29 Nov "process rapidly" | 53-73 % vs 22-36 % prints < 2 s |
+| R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
+| R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
+| R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
+
+To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
+(version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
