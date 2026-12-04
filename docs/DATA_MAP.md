@@ -7687,3 +7687,17 @@ buffer). Replaces the fire-only answer at the buy door (8046 / 8047), the early 
 (activeCurveExitSafe8319) and the LP-custody proof (activeCurveVerified, pumpCurveByStream9007; Mayhem still refused). The
 0.5 .. 3 SOL band and quiet empty curves bind as before. The role floors (QUALITY / BLUECHIP cap) are role, unchanged.
 Brief: `openCurveTrading9260{answered}`.
+
+## 366. Who allocates the gigabytes (9261)
+
+The memory crash (5.0.9244 OutOfMemoryError at 3.1 h, 512 MB heap; 9212 the same at 2.9 h). Its 14:15 report: allocation
+3.0 - 13.6 GB/min, GC 6 - 24 s per sampled interval, heap floor 301 MB of which census 103 MB (at most 198 MB live outside the
+census); heap map at 508 / 512 MB after 32 min: retained owners spread thin (largest LaunchAge9073.rows 11.7 MB,
+SpecialistCausalFunnel6625 8.9 MB, Cortex7885.graded8006 6.1 MB), 182 MB dropped garbage (LinkedHashSet bodies 30 MB, an
+iterator over a copied ForwardReturnLabeler7731 observation list 25 MB, Strings 17 MB, ConcurrentHashMap entries 13 MB,
+StringBuilders 12 MB). Not a leak: churn on a heap whose live set leaves ~200 MB of headroom. The heap map names what exists,
+not who builds it, so no cut is made on it.
+`AllocMeter9261`: 2 min in every 20 (first after 3 min) android.os.Debug allocation counters on; every CycleClock9238 pass
+records the bytes its thread allocated per stage; the window's app-wide total from the runtime's 64-bit
+`art.gc.bytes-allocated`. Brief: `allocMeter9261[counters windows meteredPasses passBytes global=MB/min stages{...}]`. The next
+report names the allocating stages and their share of the total; the cut follows from it.

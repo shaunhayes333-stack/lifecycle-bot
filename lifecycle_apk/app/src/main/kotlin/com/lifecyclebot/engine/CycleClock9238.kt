@@ -20,10 +20,19 @@ object CycleClock9238 {
     class Pass9238(val t0: Long = System.nanoTime()) {
         var last = t0
         val stages = ArrayList<Pair<String, Long>>(8)
+        // V5.0.9261 — while the allocation meter's window is open, the bytes this thread allocated in each stage
+        private val metered9261 = AllocMeter9261.open9261()
+        private var lastBytes9261 = if (metered9261) AllocMeter9261.threadBytes9261() else 0L
+        val bytes9261 = ArrayList<Pair<String, Long>>(if (metered9261) 8 else 0)
         fun mark(stage: String) {
             val now = System.nanoTime()
             stages += stage to (now - last) / 1_000_000L
             last = now
+            if (metered9261) {
+                val b = AllocMeter9261.threadBytes9261()
+                if (b >= lastBytes9261) bytes9261 += stage to (b - lastBytes9261)
+                lastBytes9261 = b
+            }
         }
     }
 
@@ -37,6 +46,7 @@ object CycleClock9238 {
         p.mark("TAIL_LANES_AND_GATES")
         val total = (p.last - p.t0) / 1_000_000L
         for ((s, ms) in p.stages) add(s, ms)
+        if (p.bytes9261.isNotEmpty()) AllocMeter9261.notePass9261(p.bytes9261)   // V5.0.9261
         add("TOTAL", total)
         add("TOTAL_$origin", total)
         if (total > worst.first) worst = total to p.stages.joinToString(">") { "${it.first}=${it.second}" }
