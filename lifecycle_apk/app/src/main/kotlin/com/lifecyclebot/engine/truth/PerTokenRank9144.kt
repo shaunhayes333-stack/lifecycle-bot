@@ -359,7 +359,8 @@ object PerTokenRank9144 {
         val mcap9226 = raw?.mcap?.takeIf { it.isFinite() && it > 0.0 } ?: ts.lastMcap
         val bandLoses = bandLoses9226(l, mcap9226)
         val bandLine = if (bandLoses) "$TRACE_9226 band=${bandName9226(capBand9226(mcap9226))} mcap=${mcap9226.toLong()} loses" else null
-        if (bandLoses && d.admitted) {
+        // V5.0.9256 — the band is the lane's pooled record: it binds once graded on the coins it refused (PerCoinTruth9256)
+        if (bandLoses && d.admitted && !PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)) {
             bandRefused9226.computeIfAbsent(l) { AtomicLong(0L) }.incrementAndGet()
             try { PipelineHealthCollector.labelInc("${REFUSE_BAND_9226}_${l}_${bandName9226(capBand9226(mcap9226))}") } catch (_: Throwable) {}
             return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_BAND_9226, specific = true, trace = d.trace + bandLine!!)
@@ -386,7 +387,9 @@ object PerTokenRank9144 {
                 else -> d
             } }
             // V5.0.9230 — a runner-hunter pick is graded by its own model on this coin: the edge model's rank does not refuse it
-            Verdict9144.WEAK -> if (d.admitted && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false })) {
+            // V5.0.9256 — WEAK is the edge model's rank: it binds once graded on the coins it refused (PerCoinTruth9256)
+            Verdict9144.WEAK -> if (d.admitted && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false }) &&
+                !PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)) {
                 weakRefused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_WEAK_9144, specific = true, trace = d.trace + line)

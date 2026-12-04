@@ -7594,3 +7594,30 @@ with a 10 s reaction delay +10.70 vs +10.98 (diff +0.55 +-1.04). Levels — curr
 +4.91 per side but paired diff -1.80 +-0.44. The structure exit banks more >= +400 % trades (first bar 223 vs 184; levels 602
 vs 503) at the same or lower mean. Not shipped; locked as R10 with standard S10 (fair fills, delay, both pick sets, by day).
 Paths end at 1 h (22-25 % of trades still open there): exits past the hour need the 24 h tails and VENUE_PATH_9250 rows.
+
+## 361. Every record door graded on the coins it refused (9256)
+
+Owner, 4 Dec 18:40: "the edge model is built off the wrong data ... do a full code sweep of the meme trader and fix where you
+built code on aggregate data instead of per coin grading". Sweep of the meme admission chain (assess8136 -> decide8136 ->
+LaneAuthority8577.apply8577 -> PaperMirror8757 -> LiveDiscipline8985 -> PerTokenRank9144.gate9144 -> rolePerCoin9225 ->
+MicroCapHolders9138; then LiveEdgeGate7877). Binding refusals that rest on a pooled record, each "proven" on the hour
+labeler's sampled marks (section 353): in decide8136 (through verifiedRecordDoor8650) SETUP_RECORD_LOSING, TIMING_ADVERSE,
+CELL_PROVEN_LOSING, SHEET_AVOID, REPEAT_READY_LOSING_9176, and FALLING_HOUR_PROVEN_LOSING (probe only); at apply8577 the live
+entry-state records LIVE_STAGE_LOSES_8626, LIVE_SETUP_LOSES_8714, LIVE_ORIGIN_COHORT_LOSES_8703; in gate9144 the lane cap band
+(PER_TOKEN_CAP_BAND_LOSES_9226) and WEAK (PER_TOKEN_RANK_LOW_9144, the edge model's rank); ROLE_PICK_NOT_STRONG_PER_COIN_9225
+(the same rank); and the record doors at the live gate. Already not binding: the stage / tactic / launch / into-the-high /
+native-opinion / generic-prior / regime doors (not in VERIFIED_RECORD_DOORS_8650), the pocket and coin-state verdicts (8620).
+Per-coin and kept: safety, structure, executable economics, the coin's data, its own chart reads (MEME_BUYS_THE_HIGH, spike
+fade, staircase down, stale runner coin, unread stage), the micro-cap holder spread. Kept as money protection on real fills:
+LiveDiscipline8985 (a door's live closes) and the lane realised-loss probes.
+Measured (run13 true paths, 29,842 decisions with a fill, managed unit stop 15 / trail 15 from +25 / 30 min / 3 % cost):
+admitted n4,416 +0.29 % +-1.01 vs refused n25,426 +0.81 % +-0.64 (diff -0.51 +-1.20); admitted minus refused by lane
+SHITCOIN -2.81 +-3.42, EXPRESS -6.73 +-4.43, CORE -1.44 +-3.51, MOONSHOT -4.15 +-3.49, PROJECT_SNIPER -3.11 +-5.51; by day the
+admitted side was worse on 6 of 12 days (11-27, 11-28, 12-01..12-04 all worse).
+`PerCoinTruth9256`: every coin a record door refuses (or would refuse while it stands aside) and every admitted coin is filed
+and played 32 min later on its own prints (LaunchHour8628.prints9248, EdgeTruth9248.managedNet9248). A door binds only when its
+refused coins did worse than the admitted coins by 2 SE (n >= 200 each side); until then it stands aside and is traced
+(`perCoinTruth9256 stoodAside=...`). Wired: CandidateAdmission8136.recordDoor9256 (decide8136's door test, live and the 9018
+what-if), the falling hour, apply8577's entry-state refusal, gate9144's band and WEAK, rolePerCoin9225, LiveEdgeGate7877's
+advisory test. Brief: `perCoinTruth9256[...]`. A test process keeps every door's authority. Still steering on pooled records
+(they admit, never refuse): the pocket / cell / role-stage lower bounds used as a missing move (8171, 8965, 9177, 9223).

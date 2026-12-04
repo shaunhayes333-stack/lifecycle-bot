@@ -231,6 +231,51 @@
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
         }
       ]
+    },
+    {
+      "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
+      "rule": "A refusal resting on a pooled record (setup, cell, timing, cheat sheet, repeat READY, falling hour, live stage / setup / origin cohort, cap band, the edge model's rank) binds only once the coins it refused did worse on their own prints than the admitted coins (PerCoinTruth9256, 2 SE, n >= 200 each).",
+      "owner": "4 Dec 18:40 'fix where you built code on aggregate data instead of per coin grading'",
+      "evidence": "true paths n29,842: admitted +0.29 vs refused +0.81; admitted worse than refused in every meme lane (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4, MOONSHOT -4.2, PROJECT_SNIPER -3.1)",
+      "datamap": "## 361. Every record door graded on the coins it refused (9256)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "{ d -> verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "decide8136(candidate, recordDoor9256(candidate)),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
+          "contains": "!PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
+          "contains": "!PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9256",
+          "change": "locked",
+          "datamap": "## 361. Every record door graded on the coins it refused (9256)",
+          "approval": "4 Dec 18:33 'lock in things as rules and standards'; 18:40 'fix where you built code on aggregate data'"
+        }
+      ]
     }
   ]
 }

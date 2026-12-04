@@ -110,7 +110,8 @@ class Aate9018PaperCorrespondsToLiveTest {
         assertTrue(adm.contains("val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })"))
         assertTrue(adm.contains("if (mode != \"LIVE\" && it.admitted && !FdgGate8365.shadowOnly8393()) try {"))
         assertTrue(adm.contains("val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)"))
-        assertTrue(adm.contains("val whatIf9018 = decide8136(live9018, ::verifiedRecordDoor8650)"))
+        // superseded by V5.0.9256 — the what-if takes the same per-coin door test; was ::verifiedRecordDoor8650
+        assertTrue(adm.contains("val whatIf9018 = decide8136(live9018, recordDoor9256(live9018))"))
         assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("PaperCorrespondence9018.onClose9018(env.mode, env.terminal, env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs, env.atMs)"))
         val mirror = src("engine/truth/PaperMirror8757.kt").substringAfter("fun mirror8757(").substringBefore("internal fun bookLosing8883(")
         val held = mirror.indexOf("PaperCorrespondence9018.doorProvenLosing9018(c.lane, d.reason)")

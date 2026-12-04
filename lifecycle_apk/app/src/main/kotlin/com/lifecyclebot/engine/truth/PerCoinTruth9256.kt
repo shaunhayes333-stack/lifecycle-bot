@@ -1,0 +1,200 @@
+package com.lifecyclebot.engine.truth
+
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9256 §EVERY_RECORD_DOOR_IS_GRADED_ON_THE_COINS_IT_REFUSED
+ *
+ * Owner, 4 Dec 18:40: "the edge model is built off the wrong data. i need you to do a full code sweep of the meme trader and
+ * fix where you built code on aggregate data instead of per coin grading."
+ *
+ * The sweep (DATA_MAP section 361): after hard safety, the meme admission's binding refusals that rest on a pooled record —
+ * a setup, cell, timing band, cheat-sheet AVOID, repeat READY, falling hour, the live stage / setup / origin-cohort records,
+ * the lane's cap band, and the two refusals built on the edge model's rank — were each "proven" on the hour labeler's
+ * sampled marks (section 353: 4.7 points under the real path; 2,453 filed losses ran +100 %). None was ever graded on what
+ * the coins it refused actually did. Measured on the coins' real prints (29,842 decisions 22 Nov - 4 Dec, one managed unit
+ * each: stop 15 %, trail 15 % from +25 %, 30 min, 3 % cost): admitted n4,416 +0.29 % vs refused n25,426 +0.81 % (-0.51 +/-
+ * 1.20); in every meme lane the admitted coins did worse than the refused ones (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4,
+ * MOONSHOT -4.2, PROJECT_SNIPER -3.1 points).
+ *
+ * So each such door is graded per coin: every coin a door refuses (or would refuse while it stands aside) and every coin the
+ * admission admits is played on that coin's own prints (LaunchHour8628.prints9248, EdgeTruth9248.managedNet9248). A door
+ * binds only once the coins it refused did worse than the admitted ones by two standard errors (each side [MIN_N_9256]+);
+ * until then it stands aside and its refusal is traced, never the verdict. Safety, structure, executable economics, the
+ * coin's own data, its own chart reads (the high, a spike fade, a staircase down) and the live-close discipline door
+ * (LiveDiscipline8985: real fills) are not record doors and are untouched. Without an app (a test process) every door keeps
+ * its existing authority.
+ */
+object PerCoinTruth9256 {
+    private const val MIN_N_9256 = 200
+    private const val DEDUPE_MS_9256 = 10 * 60_000L
+    private const val PENDING_CAP_9256 = 20_000
+    private const val GRADE_EVERY_MS_9256 = 5 * 60_000L
+    private const val HORIZON_MS_9256 = 30 * 60_000L + 2 * 60_000L
+    private const val FILE_9256 = "per_coin_truth_9256.txt"
+    internal const val ADMITTED_9256 = "ADMITTED"
+    internal const val TRACE_9256 = "perCoinTruth9256"
+
+    /** Refusals resting on a pooled record (matched on the upper-cased reason). */
+    internal val RECORD_DOORS_9256: List<String> = listOf(
+        "SETUP_RECORD_LOSING_8136", "TIMING_ADVERSE_8136", "CELL_PROVEN_LOSING_8136", "SHEET_AVOID_8323",
+        RepeatReady9176.REASON_9176, CandidateAdmission8136.FALLING_HOUR_PROVEN_LOSING_8418,
+        LaneAuthority8577.LIVE_ORIGIN_COHORT_LOSES_8703, LaneAuthority8577.LIVE_STAGE_LOSES_8626, LaneAuthority8577.LIVE_SETUP_LOSES_8714,
+        "PER_TOKEN_CAP_BAND_LOSES_9226", PerTokenRank9144.REFUSE_WEAK_9144, LaneAuthority8577.ROLE_NOT_STRONG_9225,
+        "LIVE_PROVEN_SETUP_ONLY_8059", "PICKED_SETUP_RECORD_NEGATIVE_8094", "TIMING_RECORD_NEGATIVE_8094", "TACTIC_RECORD_LOSING_8094",
+        "CELL_PROOF_NEGATIVE_7731", "STAGE_PROVEN_LOSING_7928", "LIVE_SOURCE_PROVEN_LOSING_8536", "LIVE_NON_POSITIVE_EXPECTANCY_7828",
+        "LIVE_LANE_LABELS_NOT_POSITIVE_8325",
+    )
+
+    /** Never a record door, whatever else the reason carries: safety, the coin's own facts and reads, money, live fills. */
+    private val NEVER_9256: List<String> = listOf(
+        "SAFETY", "RUG", "HONEYPOT", "LP_", "HOLDER", "KILL_SWITCH", "MEME_BUYS_THE_HIGH", "STRUCTURAL", "EXECUTION_", "COST_",
+        "WALLET", "HALT", "DATA_", "STALE", "BIG_LOSER", "MICRO_CAP", "MINT_AUTH", "FREEZE", "SELLAB", "LIVE_DOOR_PROVEN_LOSING_8985",
+        "LANE_REALISED",
+    )
+
+    /** Pure: the record door [reason] rests on, or null when it is not a record door. */
+    fun door9256(reason: String?): String? {
+        if (reason.isNullOrBlank()) return null
+        val r = reason.uppercase()
+        if (NEVER_9256.any { r.contains(it) }) return null
+        return RECORD_DOORS_9256.firstOrNull { r.contains(it) }
+    }
+
+    enum class Grade9256 { UNGRADED, SEPARATES, DOES_NOT_SEPARATE }
+
+    private val sides = ConcurrentHashMap<String, EdgeTruth9248.Side9248>()
+    private fun side(door: String) = sides.computeIfAbsent(door) { EdgeTruth9248.Side9248() }
+
+    /** Pure: did the coins a door refused do worse than the admitted ones by two standard errors (each side [MIN_N_9256]+)? */
+    internal fun grade9256(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?): Grade9256 {
+        if (refused == null || admitted == null || refused.n < MIN_N_9256 || admitted.n < MIN_N_9256) return Grade9256.UNGRADED
+        val se = Math.sqrt(refused.variance() / refused.n + admitted.variance() / admitted.n)
+        return if (se.isFinite() && admitted.mean() - refused.mean() - 2.0 * se > 0.0) Grade9256.SEPARATES else Grade9256.DOES_NOT_SEPARATE
+    }
+
+    private fun gradeOf9256(door: String): Grade9256 { load9256(); return grade9256(sides[door], sides[ADMITTED_9256]) }
+
+    private val stoodAside = ConcurrentHashMap<String, AtomicLong>()
+    private val bound = ConcurrentHashMap<String, AtomicLong>()
+    private val recorded = AtomicLong(0L)
+    private val noTape = AtomicLong(0L)
+    private val unfilled = AtomicLong(0L)
+
+    private fun live9256(): Boolean = try { com.lifecyclebot.AATEApp.appContextOrNull() != null } catch (_: Throwable) { false }
+
+    /**
+     * Does the refusal [reason] bind for this coin? Not a record door: yes (nothing changes). A record door: the coin is filed
+     * under it to be graded on its own path, and it binds only while graded SEPARATES. No app (a test process): yes.
+     */
+    fun binds9256(reason: String, mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val door = door9256(reason) ?: return true
+        if (!live9256()) return true
+        note9256(mint, door, nowMs)
+        val binds = gradeOf9256(door) == Grade9256.SEPARATES
+        (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
+        if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
+        return binds
+    }
+
+    /** A record door's refusal at [reason] stands aside for this coin (the inverse of [binds9256]); null / blank: false. */
+    fun asideAt9256(reason: String?, mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        !reason.isNullOrBlank() && !binds9256(reason, mint, lane, nowMs)
+
+    /** The admission admitted [mint]: filed as the side every record door is graded against. */
+    fun noteAdmitted9256(mint: String, nowMs: Long = System.currentTimeMillis()) {
+        if (!live9256()) return
+        note9256(mint, ADMITTED_9256, nowMs)
+    }
+
+    // ── the coins waiting for their path ──
+    private class Pending9256(val mint: String, val door: String, val atMs: Long)
+    private val pending = ConcurrentLinkedQueue<Pending9256>()
+    private val pendingN = AtomicInteger(0)
+    private val lastByKey = ConcurrentHashMap<String, Long>()
+    @Volatile private var worker: Thread? = null
+
+    private fun note9256(mint: String, door: String, nowMs: Long) {
+        if (mint.length !in 32..44) return
+        val key = "$mint|$door"
+        val last = lastByKey[key]
+        if (last != null && nowMs - last < DEDUPE_MS_9256) return
+        lastByKey[key] = nowMs
+        if (lastByKey.size > 60_000) lastByKey.entries.removeIf { nowMs - it.value > DEDUPE_MS_9256 }
+        if (pendingN.get() >= PENDING_CAP_9256) return
+        pending.add(Pending9256(mint, door, nowMs)); pendingN.incrementAndGet(); recorded.incrementAndGet()
+        if (worker == null) start9256()
+    }
+
+    @Synchronized private fun start9256() {
+        if (worker != null || !live9256()) return
+        worker = Thread({
+            while (true) {
+                try { Thread.sleep(GRADE_EVERY_MS_9256) } catch (_: InterruptedException) {}
+                try { gradeDue9256(System.currentTimeMillis()) { m, a, b -> LaunchHour8628.prints9248(m, a, b) } } catch (_: Throwable) {}
+            }
+        }, "per-coin-truth-9256").apply { isDaemon = true; start() }
+    }
+
+    /** Play every filed coin whose horizon has passed on its own prints ([prints] = mint, from, to -> prints or null). */
+    internal fun gradeDue9256(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
+        load9256()
+        val keep = ArrayList<Pending9256>()
+        var changed = false
+        while (true) {
+            val p = pending.poll() ?: break
+            pendingN.decrementAndGet()
+            if (nowMs - p.atMs < HORIZON_MS_9256 + 60_000L) { keep.add(p); continue }
+            val path = try { prints(p.mint, p.atMs, p.atMs + HORIZON_MS_9256) } catch (_: Throwable) { null }
+            if (path.isNullOrEmpty()) { noTape.incrementAndGet(); continue }
+            val net = EdgeTruth9248.managedNet9248(path, p.atMs)
+            if (net == null) { unfilled.incrementAndGet(); continue }
+            side(p.door).add(net); changed = true
+        }
+        keep.forEach { pending.add(it); pendingN.incrementAndGet() }
+        if (changed) save9256()
+    }
+
+    // ── persistence: the grades survive restarts ──
+    @Volatile private var loaded = false
+    private fun file9256(): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, FILE_9256) } } catch (_: Throwable) { null }
+
+    private fun load9256() {
+        if (loaded) return
+        synchronized(this) {
+            if (loaded) return
+            loaded = true
+            try {
+                file9256()?.takeIf { it.exists() }?.forEachLine { l ->
+                    val v = l.trim().split(',')
+                    if (v.size == 4) sides[v[0]] = EdgeTruth9248.Side9248(v[1].toLong(), v[2].toDouble(), v[3].toDouble())
+                }
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun save9256() {
+        try { file9256()?.writeText(sides.entries.joinToString("") { "${it.key},${it.value.n},${it.value.sum},${it.value.sumSq}\n" }) } catch (_: Throwable) {}
+    }
+
+    fun statusLine9256(): String {
+        load9256()
+        val adm = sides[ADMITTED_9256]
+        fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
+        val doors = (sides.keys - ADMITTED_9256 + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
+            "$d{${gradeOf9256(d)} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
+        }.ifBlank { "-" }
+        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} recorded=${recorded.get()} pending=${pendingN.get()} " +
+            "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
+            "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
+            "from +25 %, 30 min, 3 % cost); until then it stands aside and is traced]"
+    }
+
+    internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); loaded = true }
+    internal fun sideForTest9256(door: String): EdgeTruth9248.Side9248 = side(door)
+    internal fun noteForTest9256(mint: String, door: String, atMs: Long) = note9256(mint, door, atMs)
+}

@@ -574,7 +574,9 @@ object LiveEdgeGate7877 {
         // its forward record below (observeTail7996 / noteFinal8365 read the door's answer), never the verdict.
         val admission8577 = context.evaluatedAdmission ?: candidateAdmission ?: (if (!paper && doors8577 != null)
             try { CandidateAdmission8136.assess8136(ts, l, nowMs, candidateVersion) } catch (_: Throwable) { null } else null)
-        val advisory8577 = !paper && LaneAuthority8577.advisoryAtGate8577(doors8577, admission8577)
+        val advisory8577 = !paper && LaneAuthority8577.advisoryAtGate8577(doors8577, admission8577) ||
+            // V5.0.9256 — a gate refusal resting on a pooled record binds an admitted coin once graded on the coins it refused
+            (!paper && admission8577?.admitted == true && PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l))
         if (advisory8577) {
             LaneAuthority8577.noteAdvisory8577(doors8577!!, l)
             try { ForwardReturnLabeler7731.noteOverriddenDoor8715(ts.mint, l, doors8577!!, nowMs) } catch (_: Throwable) {}   // V5.0.8715

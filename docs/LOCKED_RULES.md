@@ -47,6 +47,7 @@ approval.
 | R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
 | R10 | The runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness. | 4 Dec "not about loosening" | structure exit -1.80 ±0.44 with delay |
+| R11 | A refusal resting on a pooled record binds only once the coins it refused did worse on their own prints than the admitted coins. | 4 Dec "per coin grading" | admitted worse than refused in every meme lane |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry

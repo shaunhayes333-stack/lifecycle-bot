@@ -587,6 +587,8 @@ object LaneAuthority8577 {
     /** CandidateAdmission8136, after the per-coin rank: an average-carried admission without a STRONG rank is refused again. */
     fun rolePerCoin9225(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): CandidateAdmission8136.Decision8136 {
         if (!c.live || !d.admitted || !averageCarriedWithoutRank9225(d.trace)) return d
+        // V5.0.9256 — "not STRONG" is the edge model's rank (graded on the labeler's marks): it binds once graded per coin
+        if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane)) return d.copy(trace = d.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$ROLE_NOT_STRONG_9225")
         roleNotStrong9225.incrementAndGet()
         val was = d.trace.lastOrNull { it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=") }?.substringAfter("advisory=")?.trim()
         noteRole9221(c.lane, "NOT_STRONG_9225", was)
@@ -750,6 +752,9 @@ object LaneAuthority8577 {
                 return resolved.copy(trace = resolved.trace + "entryStateAdvisory9043=$highRefusal8582",
                     laneQualified8577 = qualified)
             }
+            // V5.0.9256 — a live stage / setup / origin-cohort record binds only once graded on the coins it refused
+            if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))
+                return resolved.copy(trace = resolved.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$highRefusal8582", laneQualified8577 = qualified)
             try { PipelineHealthCollector.labelInc("${highRefusal8582}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = highRefusal8582, specific = true,
                 trace = d.trace + "entryState=$highRefusal8582", laneQualified8577 = qualified)

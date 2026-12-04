@@ -118,6 +118,7 @@ object TradePath9074 {
         { com.lifecyclebot.network.HeliusEnhancedWS.socketLine9246() },
         { HeapLog8618.gcLine9246() },
         { com.lifecyclebot.engine.truth.EdgeTruth9248.statusLine9248() },   // V5.0.9248 — the edge model graded on real paths
+        { com.lifecyclebot.engine.truth.PerCoinTruth9256.statusLine9256() },   // V5.0.9256 — every record door graded on the coins it refused
         { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)
     ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
 

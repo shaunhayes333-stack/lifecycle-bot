@@ -919,7 +919,9 @@ object CandidateAdmission8136 {
         //    only the unproven hour's wait (a defer, not evidence) gives way to it.
         if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
-            if (FallingHourCohort8418.provenLosing8418(proof8418) && !probe8429(c, trace, FALLING_HOUR_PROVEN_LOSING_8418)) {
+            // V5.0.9256 — the falling hour's cohort is a pooled record: it binds only once graded on the coins it refused
+            if (FallingHourCohort8418.provenLosing8418(proof8418) && PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane) &&
+                !probe8429(c, trace, FALLING_HOUR_PROVEN_LOSING_8418)) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} noSupportedStrategy provenLosing=${proof8418?.compact} cost=${fmt8136(c.costPct)}"
                 FallingHourCohort8418.noteDecision8418(c.lane, refused = true)
                 return done(Terminal8136.REFUSE, FALLING_HOUR_PROVEN_LOSING_8418, true, chosen)
@@ -1181,6 +1183,13 @@ object CandidateAdmission8136 {
         RepeatReady9176.REASON_9176,   // V5.0.9176 — a repeat READY on its lane's proven-losing repeat record
     )
     internal fun verifiedRecordDoor8650(reason: String): Boolean = reason in VERIFIED_RECORD_DOORS_8650
+
+    /**
+     * V5.0.9256 — the door test of a real decision: a verified record door binds only while the coins it refused did worse on
+     * their own prints than the admitted coins (PerCoinTruth9256); this coin is filed under the door either way.
+     */
+    internal fun recordDoor9256(c: Candidate8136): (String) -> Boolean =
+        { d -> verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane) }
 
     fun specialistQualified8539(c: Candidate8136): Boolean =
         c.nativeQualified8213 && !c.nativeSetup8213.isNullOrBlank() &&
@@ -2155,7 +2164,7 @@ object CandidateAdmission8136 {
         // V5.0.8577 — LIVE: the lane-qualified candidate's learned-door refusal is advisory (LaneAuthority8577.apply8577).
         // Share the strategy rules while preserving the actual execution mode for freshness, costs and paper exploration.
         cached ?: (if (FdgGate8365.policyKey8393() == "OUTSIDE") coalescedDefer8144(ts.mint, candidate.lane, identity, version, mode, nowMs) else null) ?: LaneAuthority8577.apply8577(candidate,
-            decide8136(candidate, ::verifiedRecordDoor8650),
+            decide8136(candidate, recordDoor9256(candidate)),   // superseded by V5.0.9256 — record doors graded per coin; was ::verifiedRecordDoor8650
             if (candidate.live) LaneAuthority8577.memeEntryRefusal8626(ts, candidate.lane, candidate.stage, nowMs,
                 pocket8874 = LaneAuthority8577.answersPriors8874(candidate.marketCell8723?.kind)) else null,  // V5.0.8626 / 8874
             launchPhase8609 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs).launchPhase } catch (_: Throwable) { null },
@@ -2168,6 +2177,7 @@ object CandidateAdmission8136 {
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }.also {   // V5.0.9138 — a micro-cap buy needs spread holders
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
+                if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against
                 noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}
@@ -2204,7 +2214,7 @@ object CandidateAdmission8136 {
                 val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)
                 val live9018 = withCryptoNative8871((if (prior8223 != null) built9018.copy(genericScore = prior8223.score, genericFloor = prior8223.floor) else built9018)
                     .copy(candidateVersion = version, live = true), cryptoNative8871, nowMs)
-                val whatIf9018 = decide8136(live9018, ::verifiedRecordDoor8650)
+                val whatIf9018 = decide8136(live9018, recordDoor9256(live9018))   // superseded by V5.0.9256 — was ::verifiedRecordDoor8650
                 PaperCorrespondence9018.noteAdmission9018(ts.mint, candidate.lane, whatIf9018.admitted, whatIf9018.reason,
                     AgeProof9001.ageOf9004(ts, nowMs), it.chosenSetup ?: candidate.selectedSetup, nowMs)
             } catch (_: Throwable) {}
