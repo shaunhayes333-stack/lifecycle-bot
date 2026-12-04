@@ -122,6 +122,35 @@ object RunnerGrabLane8343 {
         return NativeLaneConstraints8521.mayAdapt8521(r) && BINDING_WORDS_8343.none { r.contains(it) }
     }
 
+    // ── V5.0.9249 §THE_MONEY_IS_UNDER_THE_LANES_FLOORS ──────────────────────────────────────────────────────────────────
+    // Owner, 4 Dec 18:01: "stop blaming entries ... engineer the full stack to exploit exactly what the data tells us".
+    // Every first close of a pump.fun launch over a market-cap level, 57,077 launches on the bot's own tape (22 Nov - 4 Dec),
+    // bought at the next print, stop -15 %, trail 15 % off the high from +25 %, 3 % round trip, no selection at all:
+    //   35 SOL cap  1,362 a day  +9.0 %    60 SOL  875 a day  +11.1 %   100 SOL  512 a day  +8.0 %    300 SOL  131 a day  +7.7 %
+    //   45 SOL cap  1,120 a day  +10.0 %   80 SOL  666 a day  +11.3 %   200 SOL  235 a day  +6.7 %    600+ SOL          -0.6 .. -2.4 %
+    // positive on 12 of 12 days at 45 / 60 / 80 SOL filled 10, 20 and 30 s late (+6.9 .. +11.3 %), half of them reach +25 %,
+    // a quarter +100 %, one in twenty +400 %. That zone is a market cap of about $2,400-$5,400, under every lane's
+    // NATIVE_MCAP_TOO_LOW / NATIVE_LANE_LIQ_BELOW_FLOOR, and 8521 kept those floors binding on the grab lane: the
+    // runner hunter's picks there (walk-forward n683 +15.5 % +/- 4.1) were turned away by the host lane's floor
+    // (firstGate NATIVE_MCAP_TOO_LOW / LIQ_BELOW_FLOOR on the 4 Dec reports). For a LIVE runner-hunter pick the host's
+    // cap, age and liquidity floors are mandates the grab lane may look past; safety, rug, dev, bundle, freeze, zero
+    // liquidity, missing data and every grab leg (full safety verdict, exit-safe venue, economics, chase) bind as before.
+
+    /** Pure: a host refusal of the cap / age / liquidity kind that names no token-wide wall. */
+    fun pickAdapts9249(reason: String?): Boolean {
+        val r = reason?.trim()?.uppercase()?.replace(' ', '_').orEmpty()
+        val k = NativeLaneConstraints8521.kind8521(r)
+        return (k == NativeLaneConstraints8521.Kind.CAP || k == NativeLaneConstraints8521.Kind.AGE || k == NativeLaneConstraints8521.Kind.LIQUIDITY) &&
+            BINDING_WORDS_8343.none { r.contains(it) }
+    }
+
+    /** A mandate the grab lane may look past for [mint] now: the 8343 rule, or a floor ([pickAdapts9249]) on a live runner-hunter pick. */
+    fun pickMandate9249(reason: String?, mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        mandateRefusal8343(reason) || (pickAdapts9249(reason) &&
+            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false }).also { if (it) floorsPassed9249.incrementAndGet() })
+    private val floorsPassed9249 = AtomicLong(0)
+    fun floorsLine9249(): String = "pickFloors9249[hostFloorsLookedPast=${floorsPassed9249.get()} rule=a live runner-hunter pick is not stopped by its host lane's cap / age / liquidity floor]"
+
     /**
      * Pure: the hard-safety leg. A full verdict is one the checker wrote ([checkedAtMs] > 0) that is not HARD_BLOCK, proves
      * BOTH authorities disabled, and is not stale. A cached-unknown (never checked, authority null) refuses by name.
@@ -360,7 +389,7 @@ object RunnerGrabLane8343 {
                 HydrationReeval8343.noteDeferred8343(ts.mint, lane, o.reason, v, nowMs)
             }
         }
-        val host = GRAB_LANES_8343.firstOrNull { l -> out[l]?.let { !it.eligible && it.authoritative && mandateRefusal8343(it.reason) } == true }
+        val host = GRAB_LANES_8343.firstOrNull { l -> out[l]?.let { !it.eligible && it.authoritative && pickMandate9249(it.reason, ts.mint, nowMs) } == true }
         if (host != null) {
             val o = out[host]!!
             val v = admit8343(ts, host, nowMs)

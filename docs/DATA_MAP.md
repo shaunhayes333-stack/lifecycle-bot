@@ -7492,3 +7492,31 @@ The local pump route (`PumpLocalProof9117`): 15 PUMP_LOCAL sells on 3-4 Dec all 
 between SELL_TX_BUILT and SELL_BROADCAST in the pre-send simulation, because the proof (three clean in a row) was held in
 memory and reset by every restart, and a landed sell never counted. A confirmed send now counts as a clean proof (buy and
 sell), and the runs are kept on disk (`pump_local_proof_9248.txt`); a failure drops the proof as before.
+
+## 354. The money is under the lanes' floors (9249)
+
+Owner, 4 Dec 18:01: "we should be able to break down statistically the coins that made real money ... engineer the full stack
+to exploit exactly what the data tells us". Every first close of a pump.fun launch over a market-cap level on the bot's own
+tape (57,077 launches, 70,674 crossings, 22 Nov - 4 Dec; `run13/win.py`), bought at the next print, no selection:
+
+| cap crossed (SOL) | a day | reach +25 % | +100 % | +400 % | +900 % | stop 15 / trail 15 from +25, net 3 % |
+|---|---|---|---|---|---|---|
+| 35 | 1,362 | 49.7 % | 23.8 % | 4.8 % | 1.3 % | +9.0 % |
+| 45 | 1,120 | 50.7 % | 24.3 % | 4.9 % | 1.4 % | +10.0 % |
+| 60 | 875 | 51.9 % | 24.9 % | 5.1 % | 1.4 % | +11.1 % |
+| 80 | 666 | 52.6 % | 25.3 % | 5.0 % | 1.6 % | +11.3 % |
+| 100 | 512 | 52.6 % | 25.0 % | 4.7 % | 1.4 % | +8.0 % |
+| 200 | 235 | 49.3 % | 20.4 % | 4.9 % | 1.1 % | +6.7 % |
+| 300 | 131 | 46.9 % | 21.9 % | 4.5 % | 1.2 % | +7.7 % |
+| 400 | 70 | 49.2 % | 22.7 % | 3.4 % | 0.8 % | +4.0 % |
+| 600-1,600 | 15-45 | 51 % | 22 % | 2-3 % | 0.5 % | -0.6 .. -2.4 % |
+
+At 45 / 60 / 80 SOL the rule is positive on 12 of 12 days filled 10, 20 and 30 s after the cross (+6.9 .. +11.3 %, SE 1.1-1.7)
+and on 9-11 of 12 at 60 s (+5.2 .. +6.4 %). Wider stops and trails pay less at every level (35 / 100 / 35: +8.4 % at 60 SOL;
+50 / 100 / 50: +4.4 %). The decisions the lanes actually make (section 353) average about +1 %: they are made later and higher.
+
+That zone (about $2,400-$5,400 of market cap) is under every lane's NATIVE_MCAP_TOO_LOW / NATIVE_LANE_LIQ_BELOW_FLOOR, and
+8521 kept those floors binding on the grab lane, so the runner hunter's picks there died at the host lane's floor. For a LIVE
+runner-hunter pick the host's cap / age / liquidity floor is now a mandate the grab lane may look past
+(`RunnerGrabLane8343.pickMandate9249`, read by the host choice and by the lane's buy door); safety, missing data, zero
+liquidity and every grab leg bind as before.
