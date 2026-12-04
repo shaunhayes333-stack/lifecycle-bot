@@ -7533,3 +7533,20 @@ price, market cap, liquidity, venue code and pool; 24 h later the pool's own 5-m
 before the decision to 24 h after as `VENUE_PATH_9250` rows: `bars [secFromDecision, open, high, low, close, volumeUsd]`,
 `barSec 300`. Noted decisions survive restarts (`venue_truth_pending_9250.jsonl`); filed paths are kept five days
 (`venue_truth_paths_9250.jsonl`) and appended to the launch-hour export. Measurement only.
+
+## 356. The hunter's levels start where the money is (9251)
+
+Section 354: the first close over 35 / 45 SOL of cap paid +9.0 / +10.0 % bought unselected, and RunnerHunter9230 scored
+crossings from 60 SOL up. Retrained (`run13h`: same 45 features, same trees, 62,263 crossings of 57,077 launches, 22 Nov -
+4 Dec) with levels 35 and 45 added; walk-forward over the last 9 days, one pick per coin, filled 20 s after, stop 15 / trail 15
+from +25, net 3 %:
+
+| levels | picks | a day | mean | ±SE | days positive |
+|---|---|---|---|---|---|
+| 60..1,100 (shipped 9230) | 1,099 | 122 | +13.0 % | 3.5 | 8 of 9 |
+| 35..1,100 | 1,605 | 178 | +12.8 % | 2.9 | 8 of 9 |
+| 35..1,100, filled 30 s after | 1,455 | 162 | +9.9 % | 2.9 | 8 of 9 |
+
+The same edge on 46 % more picks. `THR_SOL_9230` = 35, 45, 60, 100, 150, 220, 330, 500, 750, 1,100; the asset
+`runner_hunter_9230.json` (150 trees, cut 13.38) and its parity fixture are the retrained ones; the shipped record constants
+read n1,605 / +12.76 / 2.87 / 23.5 % reach 2x.

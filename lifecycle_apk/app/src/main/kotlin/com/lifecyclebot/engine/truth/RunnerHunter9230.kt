@@ -48,7 +48,12 @@ object RunnerHunter9230 {
     const val KIND_9230 = "RUNNER_HUNTER_9230"
     const val TRAIL_REASON_9230 = "RUNNER_HUNTER_TRAIL_9230"
     const val ASSET_9230 = "runner_hunter_9230.json"
-    internal val THR_SOL_9230 = doubleArrayOf(60.0, 100.0, 150.0, 220.0, 330.0, 500.0, 750.0, 1_100.0)
+    // V5.0.9251 §THE_LEVELS_START_WHERE_THE_MONEY_IS — superseded `doubleArrayOf(60.0 .. 1_100.0)` (8 levels). Every first close
+    //    over 35 / 45 SOL of cap, bought unselected, paid +9.0 / +10.0 % (57,077 launches, section 354) and the hunter never
+    //    looked below 60. Retrained on 62,263 crossings of 22 Nov - 4 Dec with 35 and 45 added, walk-forward over the last 9
+    //    days, filled 20 s after: picks n1,605 (178 a day) +12.8 % +/- 2.9, 8 of 9 days, against n1,099 (122 a day)
+    //    +13.0 % +/- 3.5 on the old levels — the same edge on 46 % more picks.
+    internal val THR_SOL_9230 = doubleArrayOf(35.0, 45.0, 60.0, 100.0, 150.0, 220.0, 330.0, 500.0, 750.0, 1_100.0)
     internal val CUTS_S_9230 = longArrayOf(15, 30, 60, 120, 300, 600, 1_800)
     internal const val BAR_MS_9230 = 10_000L
     private const val HOUR = 3_600_000L
@@ -62,10 +67,10 @@ object RunnerHunter9230 {
     internal const val COST_PCT_9230 = 3.0
     const val MIN_FORWARD_N_9230 = 60
     /** The shipped walk-forward record of the picks (filled 20 s after the decision): n, mean %, SE %, 2x share. */
-    internal const val SHIPPED_N_9230 = 683
-    const val SHIPPED_MEAN_9230 = 15.49
-    internal const val SHIPPED_SE_9230 = 4.13
-    internal const val SHIPPED_2X_9230 = 0.253
+    internal const val SHIPPED_N_9230 = 1_605   // V5.0.9251 (was 683 / +15.49 / 4.13 / 0.253 on the 60..1,100 levels, 5 days)
+    const val SHIPPED_MEAN_9230 = 12.76
+    internal const val SHIPPED_SE_9230 = 2.87
+    internal const val SHIPPED_2X_9230 = 0.235
     private const val MAX_COINS_9230 = 1_500
     private const val SUPPLY = 1.0e9
     @Volatile internal var enabled9230: Boolean = true
@@ -606,7 +611,7 @@ object RunnerHunter9230 {
             "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
             "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +
-            "${RunnerLlm9230.line9230()} rule=pump.fun launches: a 10 s bar closing over a cap (60..1,100 SOL) is scored by trees trained on 46,537 launches' paths; " +
+            "${RunnerLlm9230.line9230()} rule=pump.fun launches: a 10 s bar closing over a cap (35..1,100 SOL) is scored by trees trained on 57,077 launches' paths; " +
             "a score in the model's top tenth is a pick: seated at the head of the cycle, an armed fire for ${FIRE_WINDOW_MS_9230 / 1000}s, its own price band " +
             "(${(BAND_LOW_9230 * 100).toInt()}%..+${(BAND_HIGH_9230 * 100).toInt()}%) and its own trail (from +${TRAIL_ARM_PCT_9230.toInt()}% sells on a ${(TRAIL_GIVE_9230 * 100).toInt()}% fall); " +
             "safety, proofs and sizing still bind; disarms on its own losing record]"
