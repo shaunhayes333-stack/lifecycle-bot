@@ -508,6 +508,13 @@ object HeliusCurveTape8354 {
         hydratedMints9257.incrementAndGet(); hydratedPrints9257.addAndGet(n)
     }
 
+    /** V5.0.9260 — executed prints of [mint] the phone saw in the last [windowMs]: the lanes' tape (a watched coin) or the pre-care buffer. */
+    fun recentPrints9260(mint: String, nowMs: Long, windowMs: Long): Int {
+        val tape = try { com.lifecyclebot.engine.truth.TradeTape8100.executedCount8287(mint, nowMs, windowMs) } catch (_: Throwable) { null } ?: 0
+        val pre = synchronized(precareLock8751) { precare8751[mint]?.count { nowMs - it.eventMs in 0L..windowMs } ?: 0 }
+        return maxOf(tape, pre)
+    }
+
     fun hydrateLine9257(): String = "tapeHydrate9257{coins=${hydratedMints9257.get()} prints=${hydratedPrints9257.get()} " +
         "noHistory=${hydrateEmpty9257.get()} queued=${try { hydrator9257.queue.size } catch (_: Throwable) { 0 }} rule=when a lane first looks " +
         "at a pump.fun coin its whole witnessed history on this phone (launch-hour record, 65 min, 800 prints) is replayed into the " +

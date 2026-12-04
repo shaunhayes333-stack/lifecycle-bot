@@ -728,7 +728,7 @@ object OnChainDepth8038 {
         }
         // A fresh create frame can still describe the opening curve while another venue is now active.
         // Re-read the account before binding a negative reserve verdict; unknown is not "nobody bought".
-        val fire9010 = launchFireAnswers9010(ts.mint, nowMs)   // V5.0.9010 — a live armed launch fire answers the amount and the cap proxy
+        val fire9010 = amountAnswered9260(ts.mint, nowMs, curveReal8046)   // V5.0.9010 fire; V5.0.9260 — or an open curve trading now
         if (fire9010 && curveNobodyBought8046(curveReal8046)) noteFireAnswered9010("BUY_DOOR")
         if (!fire9010 && curveNobodyBought8046(curveReal8046) && CurveReserves7951.accountRealSol8253(ts.mint, nowMs) == null) {
             try { needCurve8039(ts.mint, nowMs, approved8385 = true) } catch (_: Throwable) {}
@@ -953,6 +953,49 @@ object OnChainDepth8038 {
     fun launchFireAnswers9010(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         mint.isNotBlank() && (try { LaunchSniper8748.armedWindow8824(mint, nowMs) } catch (_: Throwable) { false })
 
+    // ── V5.0.9260 §AN_OPEN_CURVE_THAT_IS_TRADING_NOW_IS_A_MARKET ─────────────────────────────────────────────────────────
+    // Owner, 4 Dec 19:35 ("both": the lane floors and the memory crash). 5.0.9244's missed runners: 26 of 151 refused
+    // NATIVE_LANE_LIQ_BELOW_FLOOR, e.g. GROKTIMUS C7j3 (+1,741 %) judged 20 s after birth with $9 in the curve, 8G9M (+302 %)
+    // 3.3 s after birth with $2.49 — the 0.5 SOL curve amount (8319) the lane floor and the LP-custody proof borrow, and the
+    // 3 SOL "nobody bought" door (8046), both answered only by an armed launch fire (9010). 9010's own measurement: what
+    // separates the launches is whether the coin is trading NOW. Measured on the launch tape (57,077 launches 22 Nov - 4 Dec,
+    // decision moments 10 s .. 5 min, every coin included — those that never traded again too; fill one bar later, stop
+    // 15 %, trail 15 % from +25 %, a 10 s reaction delay, 3 % cost; one decision per coin):
+    //   real SOL < 0.5 and 3+ prints in the last minute     n18,627  +3.71 +- 0.80 %  12 of 13 days positive
+    //   real SOL 0.5 .. 3 and 3+ prints                      n 8,068  -1.11 +- 0.64 %   3 of 13
+    //   real SOL >= 3 (what passes today)                    n28,646  +1.35 +- 0.65 %   9 of 13
+    //   real SOL < 0.5 and no print in the last minute       n24,550  -2.55 +- 0.11 %   0 of 13
+    // So an active curve still at its opening (under [OPEN_CURVE_MAX_REAL_SOL_9260]) with [TRADING_NOW_PRINTS_9260]+ prints
+    // in the last [TRADING_NOW_WINDOW_MS_9260] on its own tape answers the amount and the opening-cap proxy, as a launch fire
+    // does; a quiet empty curve and the 0.5 .. 3 SOL band are refused exactly as before.
+    internal const val OPEN_CURVE_MAX_REAL_SOL_9260 = 0.5
+    internal const val TRADING_NOW_PRINTS_9260 = 3
+    internal const val TRADING_NOW_WINDOW_MS_9260 = 60_000L
+
+    /** Pure (V5.0.9260): an active curve at its opening ([realSol] under 0.5) with [prints] (last minute) of 3 or more. */
+    fun openCurveTrading9260(realSol: Double?, prints: Int): Boolean =
+        realSol != null && realSol.isFinite() && realSol >= 0.0 && realSol < OPEN_CURVE_MAX_REAL_SOL_9260 && prints >= TRADING_NOW_PRINTS_9260
+
+    private val openCurveAnswered9260 = AtomicLong(0)
+
+    /**
+     * V5.0.9260 — the curve amount (and the opening-cap proxy) is answered for [mint]: a live armed launch fire (9010), or the
+     * coin's own read — an open curve trading now ([openCurveTrading9260]). [realSol]: the caller's reading, else the curve's.
+     */
+    fun amountAnswered9260(mint: String, nowMs: Long = System.currentTimeMillis(), realSol: Double? = null): Boolean {
+        if (launchFireAnswers9010(mint, nowMs)) return true
+        val real = realSol ?: (try { CurveReserves7951.realSolIfActive8046(mint, nowMs) } catch (_: Throwable) { null })
+        if (real == null || !(real < OPEN_CURVE_MAX_REAL_SOL_9260)) return false
+        val prints = try { com.lifecyclebot.network.HeliusCurveTape8354.recentPrints9260(mint, nowMs, TRADING_NOW_WINDOW_MS_9260) } catch (_: Throwable) { 0 }
+        val ok = openCurveTrading9260(real, prints)
+        if (ok) { openCurveAnswered9260.incrementAndGet(); try { PipelineHealthCollector.labelInc("CURVE_AMOUNT_ANSWERED_OPEN_CURVE_TRADING_9260") } catch (_: Throwable) {} }
+        return ok
+    }
+
+    fun openCurveLine9260(): String = "openCurveTrading9260{answered=${openCurveAnswered9260.get()} rule=an active pump.fun curve under " +
+        "0.5 real SOL with 3+ prints in the last minute answers the curve amount and the opening-cap proxy (a quiet empty curve and " +
+        "the 0.5-3 SOL band do not)}"
+
     /** Pure (V5.0.9010): a curve reading [realSol] meets the amount bar [minSol], or a live launch fire answers the amount. Unknown never passes. */
     fun curveAmountOk9010(realSol: Double?, minSol: Double, fireAnswers: Boolean): Boolean =
         realSol != null && realSol.isFinite() && realSol >= 0.0 && (realSol >= minSol || fireAnswers)
@@ -983,7 +1026,7 @@ object OnChainDepth8038 {
     fun earlyLaunchRefusal8048(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {
         val real = try { CurveReserves7951.accountRealSol8253(ts.mint, nowMs) } catch (_: Throwable) { null }
         // V5.0.9010 — a live armed launch fire answers the amount and the cap proxy here as at the buy door
-        if (launchFireAnswers9010(ts.mint, nowMs)) { if (curveNobodyBought8046(real)) noteFireAnswered9010("EARLY_GATE"); return null }
+        if (amountAnswered9260(ts.mint, nowMs, real)) { if (curveNobodyBought8046(real)) noteFireAnswered9010("EARLY_GATE"); return null }   // V5.0.9260
         val why = when {
             curveNobodyBought8046(real) -> "CURVE_NOBODY_BOUGHT_8046"
             atLaunchCap8047(try { EconomicUnitInvariant7061.usdToSol(TrustedMcap8019.mcap8019(ts), solUsd()) } catch (_: Throwable) { Double.NaN }) -> {

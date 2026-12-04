@@ -45,7 +45,7 @@ object LiquidityOwnership8522 {
             catch (_: Throwable) { null }
         // V5.0.9010 — the amount in the curve is a selection rule, not a custody fact: a live armed launch fire answers it
         return com.lifecyclebot.engine.truth.OnChainDepth8038.curveAmountOk9010(real, LaneAgeLiquidityTruth8140.CURVE_EXIT_MIN_REAL_SOL_8319,
-            com.lifecyclebot.engine.truth.OnChainDepth8038.launchFireAnswers9010(mint, nowMs))
+            com.lifecyclebot.engine.truth.OnChainDepth8038.amountAnswered9260(mint, nowMs, real))   // V5.0.9260 — or an open curve trading now
     }
 
     /**
@@ -62,7 +62,7 @@ object LiquidityOwnership8522 {
     fun pumpCurveByStream9007(mint: String, nowMs: Long = System.currentTimeMillis(), maxAgeMs: Long = 30_000L): Boolean {
         val real = try { com.lifecyclebot.engine.truth.CurveReserves7951.freshRealSol9007(mint, nowMs, maxAgeMs) } catch (_: Throwable) { null } ?: return false
         if (!com.lifecyclebot.engine.truth.OnChainDepth8038.curveAmountOk9010(real, LaneAgeLiquidityTruth8140.CURVE_EXIT_MIN_REAL_SOL_8319,
-                com.lifecyclebot.engine.truth.OnChainDepth8038.launchFireAnswers9010(mint, nowMs))) return false   // V5.0.9010
+                com.lifecyclebot.engine.truth.OnChainDepth8038.amountAnswered9260(mint, nowMs, real))) return false   // V5.0.9010; V5.0.9260 — or an open curve trading now
         val supply = try { com.lifecyclebot.engine.truth.OnChainSupplyAuthority7075.supplyOf7075(mint) } catch (_: Throwable) { 0.0 }
         return !(supply > 0.0 && MayhemMode7943.mayhemSupply(supply))
     }

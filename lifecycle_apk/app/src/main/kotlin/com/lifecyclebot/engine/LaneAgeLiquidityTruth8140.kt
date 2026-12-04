@@ -220,7 +220,7 @@ object LaneAgeLiquidityTruth8140 {
         val real = if (mint.isBlank()) null else com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs)
         // V5.0.9010 — a live armed launch fire answers the amount (OnChainDepth8038.curveAmountOk9010); no fire: the bar as before
         com.lifecyclebot.engine.truth.OnChainDepth8038.curveAmountOk9010(real, CURVE_EXIT_MIN_REAL_SOL_8319,
-            real != null && com.lifecyclebot.engine.truth.OnChainDepth8038.launchFireAnswers9010(mint, nowMs))
+            real != null && com.lifecyclebot.engine.truth.OnChainDepth8038.amountAnswered9260(mint, nowMs, real))   // V5.0.9260 — or an open curve trading now
     } catch (_: Throwable) { false }
 
     /**

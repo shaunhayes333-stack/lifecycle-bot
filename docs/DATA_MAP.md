@@ -7663,3 +7663,27 @@ Aate9256's grading test used a 46-character mint, which PerCoinTruth9256 correct
 mint. Aate8397's chase pin checked MOONSHOT, where a forming run now passes in paper by the owner's choice (R13, section 362):
 the same pins now check EXPRESS, where the ticket remains no chase exemption. 9256's emulator kill (process died while dozing, no
 crash or OOM line) did not repeat on 9257, which carries the same code.
+
+## 365. An open curve trading now is a market (9260)
+
+Owner, 4 Dec 19:35 "both" (lane floors and the memory crash). 5.0.9244 (3 h) missed-runner funnel8297: 151 runners, gate refused
+110 — NATIVE_LANE_LIQ_BELOW_FLOOR 26, NATIVE_MCAP_TOO_LOW 20 (QUALITY / BLUECHIP / MANIPULATED role floors: Totem +710 %,
+GROKTIMUS +1,741 % routed to QUALITY). Trade by trade: GROKTIMUS C7j3 judged 20 s after birth, liq $9.36, SHITCOIN / EXPRESS /
+MOONSHOT LANE_LIQ_BELOW_FLOOR_8140, then SAFETY_REFUSED at admission; 8G9M (+302 %) 3.3 s after birth, liq $2.49, every curve lane
+on the floor. The curve lanes pass an active curve only with 0.5 real SOL (activeCurveExitSafe8319); the LP-custody proof
+(LiquidityOwnership8522 activeCurveVerified / pumpCurveByStream9007) borrows the same 0.5; the buy door and the early gate refuse
+under 3 SOL (CURVE_NOBODY_BOUGHT_8046) and at the opening cap (8047); all four answered only by an armed launch fire (9010).
+Measured (`ci/open_curve_harness_9260.py`, run13 launch paths, every launch including those that never traded again, decision
+moments 10/20/30/60/120/300 s, fill one bar later, fair exits with a 10 s delay, 3 % cost; one decision per coin):
+  real SOL < 0.5, 3+ prints in the last minute   n18,627 +3.71 +- 0.80 %, 12/13 days, >= +100 % 2.9 %
+  real SOL < 0.5, 5+ / 10+ prints                n15,220 +3.89 +- 0.90 / n10,778 +4.10 +- 1.16, 12/13
+  real SOL 0.5 .. 3, 3+ prints                   n 8,068 -1.11 +- 0.64 %, 3/13
+  real SOL >= 3 (passes today)                   n28,646 +1.35 +- 0.65 %, 9/13
+  real SOL < 0.5, no print in the last minute    n24,550 -2.55 +- 0.11 %, 0/13
+First run excluded paths under five bars and read +26 % on the thin curves: survivorship (coins that went quiet), corrected.
+`OnChainDepth8038.amountAnswered9260(mint, now, realSol)`: a live launch fire, or `openCurveTrading9260` (active curve, real SOL
+under 0.5, 3+ executed prints in the last 60 s by `HeliusCurveTape8354.recentPrints9260`: the lanes' tape or the pre-care
+buffer). Replaces the fire-only answer at the buy door (8046 / 8047), the early gate (8048), the lane floor
+(activeCurveExitSafe8319) and the LP-custody proof (activeCurveVerified, pumpCurveByStream9007; Mayhem still refused). The
+0.5 .. 3 SOL band and quiet empty curves bind as before. The role floors (QUALITY / BLUECHIP cap) are role, unchanged.
+Brief: `openCurveTrading9260{answered}`.

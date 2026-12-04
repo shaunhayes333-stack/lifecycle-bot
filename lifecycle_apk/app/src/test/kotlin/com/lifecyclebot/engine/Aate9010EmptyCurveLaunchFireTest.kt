@@ -45,11 +45,13 @@ class Aate9010EmptyCurveLaunchFireTest {
         assertFalse(LiquidityOwnership8522.activeCurveVerified(thin, t))
         assertFalse(LaneAgeLiquidityTruth8140.activeCurveExitSafe8319(thin, t))
         val door = src("engine/truth/OnChainDepth8038.kt").substringAfter("fun buyRefusal8038(").substringBefore("fun earlyLaunchRefusal8048(")
-        assertTrue(door.contains("val fire9010 = launchFireAnswers9010(ts.mint, nowMs)"))
+        // superseded by V5.0.9260 — the fire, or an open curve trading now (Aate9260); was launchFireAnswers9010(ts.mint, nowMs)
+        assertTrue(door.contains("val fire9010 = amountAnswered9260(ts.mint, nowMs, curveReal8046)"))
         assertTrue(door.contains("if (!fire9010 && curveNobodyBought8046(curveReal8046)) {"))
         assertTrue(door.contains("return \"CURVE_NOBODY_BOUGHT_8046\""))
         val early = src("engine/truth/OnChainDepth8038.kt").substringAfter("fun earlyLaunchRefusal8048(").substringBefore("enum class LaunchBuyers8252")
-        assertTrue(early.contains("if (launchFireAnswers9010(ts.mint, nowMs))"))
+        // superseded by V5.0.9260 — was if (launchFireAnswers9010(ts.mint, nowMs))
+        assertTrue(early.contains("if (amountAnswered9260(ts.mint, nowMs, real))"))
         assertTrue(early.contains("curveNobodyBought8046(real) -> \"CURVE_NOBODY_BOUGHT_8046\""))
     }
 

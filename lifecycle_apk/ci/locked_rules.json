@@ -355,6 +355,35 @@
           "approval": "4 Dec 19:01 'able to fix more now?'; standing 5 s rule"
         }
       ]
+    },
+    {
+      "id": "R15_OPEN_CURVE_TRADING_NOW",
+      "rule": "An active pump.fun curve under 0.5 real SOL with 3+ prints in the last minute answers the curve amount and opening-cap checks (lane floor, LP-custody proof, buy door, early gate); quiet empty curves and the 0.5-3 SOL band stay refused.",
+      "owner": "4 Dec 19:35 'both' (fix the lane floors refusing runners)",
+      "evidence": "one decision per coin: open + trading n18,627 +3.71 +-0.80 %, 12/13 days; quiet empty -2.55 %, 0/13; >= 3 SOL +1.35 %",
+      "datamap": "## 365. An open curve trading now is a market (9260)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+          "contains": "realSol != null && realSol.isFinite() && realSol >= 0.0 && realSol < OPEN_CURVE_MAX_REAL_SOL_9260 && prints >= TRADING_NOW_PRINTS_9260"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+          "contains": "val fire9010 = amountAnswered9260(ts.mint, nowMs, curveReal8046)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "OnChainDepth8038.amountAnswered9260(mint, nowMs, real))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9260",
+          "change": "locked",
+          "datamap": "## 365. An open curve trading now is a market (9260)",
+          "approval": "4 Dec 19:35 'both'"
+        }
+      ]
     }
   ]
 }
