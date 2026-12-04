@@ -1595,18 +1595,19 @@ class BotService : Service() {
             scope.launch(kotlinx.coroutines.Dispatchers.Default + CoroutineName("learning-ticks-8020")) {
                 val t0 = System.currentTimeMillis()
                 try {
-                    com.lifecyclebot.engine.truth.LaneShadowProof7307.tick({ m ->
+                    // V5.0.9263 — each tick metered for the bytes it allocates (AllocMeter9261 windows)
+                    AllocMeter9261.meter9263("SHADOW_PROOF_7307") { com.lifecyclebot.engine.truth.LaneShadowProof7307.tick({ m ->
                         tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307)
+                    }, nowShadow7307) }
                     // V5.0.7731 — forward-return labels for every FDG verdict,
                     // priced from the same closure (canonical mark as fallback).
-                    com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.tick({ m ->
+                    AllocMeter9261.meter9263("LABELER_7731") { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.tick({ m ->
                         tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307)
+                    }, nowShadow7307) }
                     // V5.0.7752 — price closed live trades at their sixty-minute mark.
-                    com.lifecyclebot.engine.truth.ExitRegret7752.tick({ m ->
+                    AllocMeter9261.meter9263("EXIT_REGRET_7752") { com.lifecyclebot.engine.truth.ExitRegret7752.tick({ m ->
                         tokenStatesCopy[m]?.takeIf { nowShadow7307 - it.lastPriceUpdate < 120_000L }?.lastPrice
-                    }, nowShadow7307)
+                    }, nowShadow7307) }
                 } catch (e: Exception) {
                     ErrorLogger.debug("BotService", "Learning tick error: ${e.message}")
                 } finally {
@@ -1652,6 +1653,7 @@ class BotService : Service() {
             // cancelled before its body starts must release the lease too.
             val job = scope.launch(Dispatchers.Default + CoroutineName("shadow-evidence-ticks-8372"), start = CoroutineStart.LAZY) {
                 val t0 = System.currentTimeMillis()
+                val a9263: AllocMeter9261.Mark9263? = AllocMeter9261.begin9263()   // V5.0.9263
                 try {
                     ensureActive()
                     if (!status.running || stopInProgress || shadowEvidenceTickEpoch8372.get() != epoch) return@launch
@@ -1688,6 +1690,7 @@ class BotService : Service() {
                     catch (cancelled: CancellationException) { throw cancelled }
                     catch (_: Throwable) { try { PipelineHealthCollector.labelInc("MEME_PAPER_TICK_ERROR_8544") } catch (_: Throwable) {} }
                 } finally {
+                    AllocMeter9261.end9263("SHADOW_EVIDENCE_8372", a9263)   // V5.0.9263
                     try { PipelineHealthCollector.labelInc("SHADOW_EVIDENCE_TICK_FINISHED_8372") } catch (_: Throwable) {}
                     if (System.currentTimeMillis() - t0 > 10_000L) {
                         try { PipelineHealthCollector.labelInc("SHADOW_EVIDENCE_TICK_SLOW_8372") } catch (_: Throwable) {}

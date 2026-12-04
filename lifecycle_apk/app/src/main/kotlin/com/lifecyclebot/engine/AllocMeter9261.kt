@@ -76,6 +76,34 @@ object AllocMeter9261 {
         }
     }
 
+    // ── V5.0.9263 — the jobs outside the passes ──────────────────────────────────────────────────────────────────────
+    // 9261's first window (owner's 23:06 report): passes 3,344 MB of the window's ~11 GB (global 5,494 MB/min) — about 30 %.
+    // The CPU sample (hotFrames9031) names the other owners: supervisor workers 16.2 %, fast lane 9.3 %, the toolkit sheet
+    // refresh 6.7 %, learning ticks 4.0 % (shadow proof, the labeler, exit regret), shadow evidence 1.3 %; library tops
+    // regex, String building, upper-casing, Telegram HTML parsing, SQLite cursors. Each of those jobs is now metered by name
+    // in the same windows (a job that hops threads mid-way is not counted).
+    class Mark9263(val threadId: Long, val bytes: Long)
+    private val jobBytes = ConcurrentHashMap<String, AtomicLong>()
+    private val jobRuns = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Start metering a job on this thread; null while the window is closed. */
+    fun begin9263(): Mark9263? = if (open9261()) Mark9263(Thread.currentThread().id, threadBytes9261()) else null
+
+    /** End a job begun with [begin9263]; counted only on the same thread with a non-negative delta. */
+    fun end9263(job: String, m: Mark9263?) {
+        if (m == null || Thread.currentThread().id != m.threadId) return
+        val d = threadBytes9261() - m.bytes
+        if (d < 0L) return
+        jobBytes.computeIfAbsent(job) { AtomicLong(0L) }.addAndGet(d)
+        jobRuns.computeIfAbsent(job) { AtomicLong(0L) }.incrementAndGet()
+    }
+
+    /** Meter a non-suspending [block] as [job]. */
+    fun <T> meter9263(job: String, block: () -> T): T {
+        val m = begin9263()
+        try { return block() } finally { end9263(job, m) }
+    }
+
     fun statusLine9261(): String {
         val total = stageBytes.values.sumOf { it.get() }
         val minutes = globalMs.get() / 60_000.0
@@ -86,7 +114,8 @@ object AllocMeter9261 {
         }.ifBlank { "-" }
         return "allocMeter9261[counters=${if (countersAnswer) "ON" else "OFF"} windows=${windows.get()} meteredPasses=${passes.get()} " +
             "passBytes=${total / 1_048_576}MB global=${if (globalMbMin.isFinite()) "%.0f".format(globalMbMin) else "-"}MB/min " +
-            "stages{$stages} rule=2 min in every 20 the runtime's allocation counters are on: the bytes each pipeline stage's own " +
+            "stages{$stages} jobs{${jobBytes.entries.sortedByDescending { it.value.get() }.joinToString(" ") { (k, v) ->
+                "$k{${v.get() / 1_048_576}MB ${v.get() / (jobRuns[k]?.get() ?: 1L) / 1024}KB/run}" }.ifBlank { "-" }}} rule=2 min in every 20 the runtime's allocation counters are on: the bytes each pipeline stage's own " +
             "thread allocates, beside the app's total in the same windows; measurement only]"
     }
 }

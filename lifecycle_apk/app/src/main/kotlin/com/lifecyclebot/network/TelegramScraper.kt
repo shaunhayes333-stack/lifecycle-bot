@@ -62,7 +62,7 @@ class TelegramScraper(private val botToken: String = "") {
     fun scrapePublicChannel(channelHandle: String, symbol: String, mintAddress: String): List<MentionEvent> {
         val url  = "https://t.me/s/${channelHandle.trimStart('@')}"
         val html = get(url) ?: return emptyList()
-        return parseTelegramHtml(html, symbol, mintAddress)
+        return com.lifecyclebot.engine.AllocMeter9261.meter9263("TELEGRAM_PARSE") { parseTelegramHtml(html, symbol, mintAddress) }   // V5.0.9263
     }
 
     /**

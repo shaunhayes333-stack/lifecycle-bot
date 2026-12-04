@@ -7723,3 +7723,13 @@ demand waits for a slot to free itself (`successorNotWorth9262` in the rotation 
 Memory (allocMeter9261, one 2-min window): global 5,494 MB/min; pipeline passes 3,344 MB in the window (about 30 %): lanes and
 gates 2.7 MB/pass, native core 1.8 MB/pass, V3 -> native 0.7, pair -> V3 0.47; 654 passes. The other ~70 % is outside the
 passes (not yet metered by thread) — next.
+
+## 368. The jobs outside the passes are metered (9263)
+
+allocMeter9261's first window (5.0.9261, 23:06 report): global 5,494 MB/min; pipeline passes 3,344 MB of the window (~30 %).
+The CPU sample (hotFrames9031, 1,549 samples) names the other owners — by job: supervisor workers 16.2 %, fast lane 9.3 %
+(both are passes), ToolkitSignalSheet.refreshAsync 6.7 %, learning ticks 4.0 % (LaneShadowProof7307, ForwardReturnLabeler7731,
+ExitRegret7752), shadow evidence 1.3 %; library tops: regex (MatcherNative 2.9 %, PatternNative 1.0 %), String building and
+upper-casing, TelegramScraper.parseTelegramHtml 1.3 %, SQLite cursors (9.7 %). `AllocMeter9261.begin9263 / end9263 / meter9263`
+meter those jobs by name in the same windows (same thread, non-negative delta): SHADOW_PROOF_7307, LABELER_7731,
+EXIT_REGRET_7752, SHADOW_EVIDENCE_8372, TOOLKIT_SHEET_REFRESH, TELEGRAM_PARSE. Brief: `allocMeter9261[... jobs{...}]`.

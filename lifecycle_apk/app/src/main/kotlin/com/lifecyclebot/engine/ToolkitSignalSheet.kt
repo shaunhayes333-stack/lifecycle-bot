@@ -297,6 +297,7 @@ object ToolkitSignalSheet {
         if (mint.isBlank()) return
         if (!inFlight.add(mint)) return
         GlobalScope.launch(AppDispatchers.sideEffect) {
+            val a9263 = AllocMeter9261.begin9263()   // V5.0.9263
             try {
                 try {
                     InternetEdgeDesk.refreshAsync(
@@ -315,6 +316,7 @@ object ToolkitSignalSheet {
             } catch (_: Throwable) {
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SIGNAL_SHEET_REFRESH_FAILED") } catch (_: Throwable) {}
             } finally {
+                AllocMeter9261.end9263("TOOLKIT_SHEET_REFRESH", a9263)   // V5.0.9263
                 inFlight.remove(mint)
             }
         }
