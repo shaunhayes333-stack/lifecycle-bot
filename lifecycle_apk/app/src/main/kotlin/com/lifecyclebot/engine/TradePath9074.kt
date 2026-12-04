@@ -112,6 +112,7 @@ object TradePath9074 {
         //    and lag, the Enhanced socket's falls, the GC share
         { com.lifecyclebot.network.HeliusCurveTape8354.statusLine8354() },
         { com.lifecyclebot.network.HeliusCurveTape8354.readerLine9208() + " " + com.lifecyclebot.engine.truth.LaunchSniper8748.lagHistLine9208() },
+        { com.lifecyclebot.network.HeliusCurveTape8354.handoffLine9247() },   // V5.0.9247 — network lag apart from tape lag
         { com.lifecyclebot.network.HeliusEnhancedWS.socketLine9246() },
         { HeapLog8618.gcLine9246() },
     ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }

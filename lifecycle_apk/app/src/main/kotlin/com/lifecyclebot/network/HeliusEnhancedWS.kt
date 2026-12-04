@@ -355,7 +355,10 @@ object HeliusEnhancedWS {
         watchedAccounts = affordable7881(requestedAccounts)
         onTxCb = onTransaction
         client = OkHttpClient.Builder()
-            .pingInterval(20, TimeUnit.SECONDS)
+            // V5.0.9247 — 30 s (was 20): the 4 Dec 15:48 report read falls=7 of 8 opens, every one
+            //    FAILURE_SocketTimeoutException_PONG, mean open 40 s — the pong queued behind the frames, as on the standard
+            //    socket at 15 s in 5.0.7947 (HeliusWebSocket's 30 s, 7948). A dead socket is still found within a minute.
+            .pingInterval(30, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
         connect()

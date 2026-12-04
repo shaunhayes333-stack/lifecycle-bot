@@ -58,6 +58,8 @@ object HeliusCurveTape8354 {
     private const val PER_MINT_RETRY_MS_8751 = 20_000L
     private const val PROGRAM_ACK_GRACE_MS_8751 = 15_000L
     private const val PROGRAM_PRINT_IDLE_MS_8751 = 45_000L
+    /** V5.0.9247 — the logs hand-off wait histogram's edges (ms). */
+    private val WAIT_EDGES_MS_9247 = longArrayOf(10, 100, 1_000, 5_000, 15_000, 30_000)
     internal const val LEVEL_ENHANCED_8354 = 0
     internal const val LEVEL_LOGS_8354 = 1
     internal const val LEVEL_PER_MINT_8354 = 2
@@ -749,14 +751,55 @@ object HeliusCurveTape8354 {
         val sid = HeliusSocketShare8191.subscriptionId8191(text) ?: return false
         if (sid != sub) return false
         noteBytes8354(text.length, viaLogs = true)
-        try {
-            val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
-            val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
-            if (value != null) onLogsNotification8354(value)
-        } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354")
-        } catch (_: Throwable) {}
+        enqueueLogs9247(text, System.currentTimeMillis())
         return true
     }
+
+    // ── V5.0.9247 §THE_SOCKET_READER_ONLY_READS ─────────────────────────────────────────────────────────────────────────
+    // 4 Dec 15:48 report (5.0.9246, the program tape on logs): 12,698 logs frames in 340 s, prints behind the chain
+    // <2 s=281, 20-60 s=1,024 of 1,794; the standard socket's own reader parsed every frame and ran the whole tape on it
+    // (TradeTape8100's fan-out), so the next frame — and the socket's pong — waited behind that work (OkHttp reads the pong
+    // on the same thread). A logs frame is now handed to one ordered tape thread at arrival; the reader goes straight back to
+    // the socket. The wait in the hand-off is measured apart from the work, so the report tells network lag from tape lag.
+    // A print's receive time stays the time its work starts (what the bot can act on). The queue is bounded: past
+    // [LOGS_QUEUE_CAP_9247] frames the oldest is dropped and counted (a frame that old is past every live check).
+    internal const val LOGS_QUEUE_CAP_9247 = 4_096
+    private val logsQueue9247 = java.util.concurrent.LinkedBlockingDeque<Pair<String, Long>>()
+    private val logsDropped9247 = AtomicLong(0L)
+    private val logsWaitHist9247 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9247.size + 1)
+    @Volatile private var logsWorker9247: Thread? = null
+
+    private fun enqueueLogs9247(text: String, arrivedMs: Long) {
+        if (logsQueue9247.size >= LOGS_QUEUE_CAP_9247) { logsQueue9247.pollFirst(); logsDropped9247.incrementAndGet() }
+        logsQueue9247.offerLast(text to arrivedMs)
+        if (logsWorker9247 == null) startLogsWorker9247()
+    }
+
+    @Synchronized private fun startLogsWorker9247() {
+        if (logsWorker9247 != null) return
+        logsWorker9247 = Thread({
+            while (true) {
+                val (text, arrivedMs) = try { logsQueue9247.takeFirst() } catch (_: InterruptedException) { continue }
+                val t0 = System.nanoTime()
+                logsWaitHist9247.incrementAndGet(waitBucket9247(System.currentTimeMillis() - arrivedMs))
+                try {
+                    val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
+                    val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
+                    if (value != null) onLogsNotification8354(value)
+                } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354")
+                } catch (_: Throwable) {}
+                noteFrameWork9208(System.nanoTime() - t0)   // the tape thread's work per frame (the 9208 reader meter)
+            }
+        }, "curve-tape-9247").apply { isDaemon = true; start() }
+    }
+
+    /** Pure: the hand-off wait bucket of [waitMs] (edges [WAIT_EDGES_MS_9247]). */
+    internal fun waitBucket9247(waitMs: Long): Int = WAIT_EDGES_MS_9247.indexOfFirst { waitMs < it }.let { if (it < 0) WAIT_EDGES_MS_9247.size else it }
+
+    fun handoffLine9247(): String = "logsHandoff9247{queued=${logsQueue9247.size} dropped=${logsDropped9247.get()} wait{" +
+        WAIT_EDGES_MS_9247.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9247[it]}ms=${logsWaitHist9247.get(it)}" } +
+        " >=${WAIT_EDGES_MS_9247.last()}ms=${logsWaitHist9247.get(WAIT_EDGES_MS_9247.size)}} rule=a logs frame's wait between the socket " +
+        "reader handing it over and the tape thread starting it; tape lag minus this wait is the network's}"
 
     // ── report ──
 

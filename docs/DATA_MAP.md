@@ -7443,3 +7443,17 @@ Measured, not yet explained, so now reported: the Enhanced socket's falls by rea
 timeout `_PONG` apart from a connect timeout `_CONNECT`, on the standard socket's reasons too), its state and mean open time;
 the GC share since start and since the last read (`gc9246`). The brief carries these with the tape's status and its reader /
 lag lines.
+
+## 352. The socket reader only reads (9247)
+
+4 Dec 15:48 report (5.0.9246, 5.7 min): the program tape came by logs (`perTransport8829{enhanced=- logs=n12698/1615B/failed70%}`,
+37 frames a second), and the prints sat behind the chain: `tapeLagHist9208{<1s=122 <2s=159 ... <30s=629 <60s=395}` — 1,024 of
+1,794 between 20 and 60 s. The standard socket's reader thread parsed each logs frame and ran TradeTape8100's whole fan-out on
+it before reading the next frame or the socket's pong. `enhancedSocket9246[opens=8 falls=7 meanOpenS=40
+reasons{FAILURE_SocketTimeoutException_PONG=7}]`: the Enhanced socket fell on its 20 s ping every time.
+
+- A logs frame goes from the reader to one ordered tape thread (`curve-tape-9247`) at arrival; the reader returns to the socket.
+  The queue holds 4,096 frames and drops the oldest past that (counted). A print's receive time is still when its work starts.
+- `logsHandoff9247{queued dropped wait{...}}`: the wait between hand-off and work, so tape lag splits into the network's part
+  and the tape's; the tape thread's work per frame goes to the 9208 reader meter (`tapeReader9208`), logs frames included.
+- The Enhanced socket pings every 30 s (was 20), as the standard socket has since 7948 (15 s gave 36 reconnects there).
