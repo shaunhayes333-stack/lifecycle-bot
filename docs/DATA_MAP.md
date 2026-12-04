@@ -7748,3 +7748,33 @@ day +4.59 / +3.20 / +7.21 / +4.40 / +3.48 in favour of admitted; witnessed admit
 the coin's own prints, EdgeTruth9248.managedNet9248), tpPeak9264 / tpLow9264 (60 min) and tpPrints9264, from
 LaunchHour8628.prints9248; absent when the phone has no print of the coin. Additive; the label, training and trading are
 unchanged. Brief: `truePathLabel9264{rows noTape}`. A day of exports gives every lane's admitted-vs-refused on real paths.
+
+## 370. Three proposed fixes, measured before building: none ships (9265, no code change)
+
+Owner, 5 Dec 00:56: "wouldn't you fix it vs leaving it". Each target named in section 369 was measured first (S2, S10).
+
+1. **Decision -> fill 229.7 s is not a send delay.** HeardClock9075.timing9080 starts at a coin's FIRST lane decision of any
+   verdict (usually a refusal), so the figure is how long the bot watched the coin before it chose to buy. From the buy
+   decision itself the 9263 report's last live buys landed in 4.8 / 11.3 / 5.0 / 2.9 / 4.8 / 2.7 s (decided -> call
+   0.0-1.1 s, call -> send 1.6-7.3 s, send -> confirmed 0.9-2.9 s), "watched -> ticket" 95-1,228 s. Proof waits
+   (LP_OWNERSHIP_PROOF_PENDING_8522 10,003) are counted per pipeline pass, not per coin, and pump.fun coins' LP is already
+   answered by construction (pumpFunLp9032 served 4,895). Nothing to cut; shortening the watch would buy earlier, not faster.
+2. **Teaching the learners from real paths does not rank better.** `ci/label_source_harness_9265.py`: 29,842 decisions
+   joined to their true paths (22 Nov - 4 Dec), the same features, a ridge learner trained walk-forward (all earlier days ->
+   next day, 10 test days), each scored on the real path (R10 exit, 30 min, 3 % cost). Trained on the sampled labels: rank
+   IC +0.039 +- 0.015 (9/10 days > 0), top-fifth lift +3.11 +- 1.95 (8/10). Trained on the real-path net: IC +0.045 +- 0.022
+   (8/10), top-fifth lift +0.56 +- 2.34 (5/10). The sampled label correlates 0.53 with the real path. The label source is
+   not what limits the learners; the inputs carry little (IC ~0.04; the deployed forecast's IC on real paths +0.032,
+   n29,356). Unchanged: the learners' labels; the real path stays the grader (EdgeTruth9248, PerCoinTruth9256, 9264
+   columns), so a learner or door decides only once it separates there.
+3. **The never-decided coins hold no edge.** `ci/undecided_coins_harness_9265.py` on the 4 Dec 17:41 launch-hour export
+   (31,896 launches): 21,656 never got a lane decision; 18,269 of those (84 %) have no print after their create. Of the
+   rest, the 1,114 that became active (3+ prints in a minute, 30 s+ old) played from that moment on R10: -0.54 +- 1.69 %
+   (by day -9.97 / +2.60 / -2.67), no better than coins the lanes had already decided at the same point (-1.14 +- 2.08);
+   18 reached 5x. Extra lane passes for them would add load on a heap at 79 % for no measured gain.
+
+Also measured: **waiting for a dip before buying is far worse.** `ci/entry_dip_harness_9265.py`, same 29,842 decisions,
+fill 10 s after the dip at no better than the line, R10 exit: admitted decisions bought at once -2.59 +- 1.09 per trade;
+waiting for a 5 / 10 / 15 % dip inside 2 or 5 min -24.3 to -28.4 per trade (-9.9 to -15.0 per decision, 0/12 days > 0);
+refused decisions the same (-0.93 at once vs -27.0 to -29.0). A coin that dips after the decision is usually rolling over.
+"Bought the top" (runnerAdmits8297 live LOSS_BOUGHT_TOP 126 vs WIN 33) is not fixed by a later entry.
