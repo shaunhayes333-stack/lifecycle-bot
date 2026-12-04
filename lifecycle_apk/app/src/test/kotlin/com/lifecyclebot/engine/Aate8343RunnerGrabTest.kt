@@ -43,7 +43,7 @@ class Aate8343RunnerGrabTest {
         assertEquals("the launch-breakout chase cap (8%) binds", "CHASE_OVER_CAP", g.refusal8343(legs().copy(movePct = 9.0)))
         assertEquals("a move inside the cap that eats the edge binds", "CHASE_EDGE_CONSUMED", g.refusal8343(legs().copy(movePct = 7.0, expectedGrossPct = 14.0, costPct = 8.0)))
         assertNull("a cheaper quote never refuses", g.refusal8343(legs().copy(movePct = -3.0)))
-        assertEquals("OPEN_BOUND_3", g.refusal8343(legs().copy(openGrabs = 3)))
+        assertEquals("OPEN_BOUND_12", g.refusal8343(legs().copy(openGrabs = 12)))   // superseded by V5.0.9253 (was 3)
         assertEquals("LIVE_EVIDENCE_HOLD_8336_MOONSHOT", g.refusal8343(legs().copy(liveHoldRefusal = "EVIDENCE_HOLD_8336_MOONSHOT")))
         assertEquals("the safety leg is read before the venue and the run", "SAFETY_HARD_BLOCK",
             g.refusal8343(legs().copy(safety = "SAFETY_HARD_BLOCK", venue = null, evidence = null)))
@@ -106,10 +106,10 @@ class Aate8343RunnerGrabTest {
     }
 
     @Test fun atMostThreeGrabsOpenAndOnePerMint() {
-        assertEquals(3, RunnerGrabLane8343.MAX_OPEN_8343)
+        assertEquals(12, RunnerGrabLane8343.MAX_OPEN_8343)   // superseded by V5.0.9253 — 12 open grabs (was 3)
         assertNull(RunnerGrabLane8343.refusal8343(legs().copy(openGrabs = 2)))
-        assertEquals("OPEN_BOUND_3", RunnerGrabLane8343.refusal8343(legs().copy(openGrabs = 3)))
-        assertEquals("OPEN_BOUND_3", RunnerGrabLane8343.refusal8343(legs().copy(openGrabs = 7)))
+        assertEquals("OPEN_BOUND_12", RunnerGrabLane8343.refusal8343(legs().copy(openGrabs = 12)))   // superseded by V5.0.9253
+        assertEquals("OPEN_BOUND_12", RunnerGrabLane8343.refusal8343(legs().copy(openGrabs = 17)))
         assertEquals("POSITION_OPEN", RunnerGrabLane8343.refusal8343(legs().copy(positionOpen = true, openGrabs = 0)))
         assertEquals(0, RunnerGrabLane8343.openGrabs8343(1_000L))
         assertFalse(RunnerGrabLane8343.admitted8343("nobody", "MOONSHOT", 1_000L))

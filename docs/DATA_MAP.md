@@ -7567,3 +7567,9 @@ day) +11.8 % +/- 0.8, 13 of 13 days; 52.5 % reach +25 %, 27.1 % +100 %, 6.0 % +4
 
 Asset and parity fixture retrained (150 trees, cut 12.75); shipped record n1,914 / +15.35 / 2.85 / 25.2 % reach 2x. The LLM is
 still asked at the 60 SOL cross (it would otherwise be asked about every launch).
+
+## 358. More open grabs; the 9250 compile fix (9253)
+
+Owner, 4 Dec 18:23: "we need more slots. open it up". `RunnerGrabLane8343.MAX_OPEN_8343` 12 (was 3): about 213 hunter picks a
+day against three open grabs. The wallet's funded size, the live reserve and the global live cap still bound open positions.
+CI: 5.0.9250 / 9251 failed to compile (`VenueTruth9250` read venue / dexId / pool off TokenState; they are on `ts.tokenMap`).

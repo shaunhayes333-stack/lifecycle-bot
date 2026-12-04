@@ -68,8 +68,8 @@ object VenueTruth9250 {
         seen[mint] = at
         if (seen.size > 60_000) seen.entries.removeIf { at - it.value > ONCE_PER_MS_9250 }
         if (pendingN.get() >= PENDING_CAP_9250) return
-        val venue = try { LearnerColumns8798.venueOf(mint, ts.venue, ts.dexId, ts.lastPriceDex, false, "") } catch (_: Throwable) { Double.NaN }
-        val p = Pending9250(mint, lane.take(24), admit, at, ts.lastPrice, ts.lastMcap, ts.lastLiquidityUsd, venue, ts.pairAddress.ifBlank { ts.poolAddress })
+        val venue = try { LearnerColumns8798.venueOf(mint, ts.tokenMap.venue, ts.tokenMap.dexId, ts.lastPriceDex, ts.tokenMap.migratedOrGraduated, "") } catch (_: Throwable) { Double.NaN }
+        val p = Pending9250(mint, lane.take(24), admit, at, ts.lastPrice, ts.lastMcap, ts.lastLiquidityUsd, venue, ts.tokenMap.pairAddress.ifBlank { ts.tokenMap.poolAddress })
         pending.add(p); pendingN.incrementAndGet(); noted.incrementAndGet()
         try { dir()?.let { File(it, PENDING_FILE_9250).appendText(pendingJson9250(p).toString() + "\n") } } catch (_: Throwable) {}
         if (worker == null) start9250()

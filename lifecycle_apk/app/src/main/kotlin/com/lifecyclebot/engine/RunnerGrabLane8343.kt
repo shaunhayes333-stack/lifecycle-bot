@@ -59,7 +59,10 @@ import java.util.concurrent.atomic.AtomicLong
 object RunnerGrabLane8343 {
     const val LANE_8343 = "RUNNER_GRAB"
     val GRAB_LANES_8343: List<String> = listOf("MOONSHOT", "SHITCOIN", "EXPRESS")
-    const val MAX_OPEN_8343 = 3
+    // V5.0.9253 — owner, 4 Dec 18:23: "we need more slots. open it up". 12 (was 3): the hunter makes about 213 picks a day
+    //    (walk-forward +15.3 % +/- 2.8 a pick) and three open grabs turned the rest away; the wallet's funded size, the live
+    //    reserve and the global live cap still bound how many are open at once.
+    const val MAX_OPEN_8343 = 12
     const val ADMIT_TTL_MS_8343 = 90_000L
     const val OPEN_WINDOW_MS_8343 = 6L * 3_600_000L
     const val SAFETY_MAX_AGE_MS_8343 = 10L * 60_000L
