@@ -7582,3 +7582,15 @@ have ended up as regressions". `docs/LOCKED_RULES.md` (standards S1-S9 and rules
 (`ci/locked_rules_check.py HEAD~1`, self-test `ci/test_locked_rules_check.py`) fails the build when a pinned line is gone, a
 pinned number is under its floor (MAX_OPEN_8343 >= 12), a rule is deleted, or a rule's checks change without a new history
 entry citing its backtest section and the owner's approval. No app code changed.
+
+## 360. The runner trail holds against structure and volatility exits (9255)
+
+Research (reports/Solana runner identification signals): measured studies outside memecoins favour ATR trails (2.0-3.5x) and
+wick-low structure exits over percent trails. Tested on the launch tape (`ci/exit_harness_9255.py`, 3 % cost, entry 20 s after
+the first bar, n15,631, 12 days; and level crossings 35..1100 SOL, n49,803, 13 days). First harness filled a bar falling through
+both the trail and the stop at the stop: it showed the 6-bar-low exit +7.89 +-1.00 ahead — false. Fair fills (the trail first):
+first bar — current (stop 15 / arm 25 / give 15) +10.43 se 1.11, structure 6-bar low +9.80 se 1.34, 3/9/18 bars +8.8/+8.9/+8.0;
+with a 10 s reaction delay +10.70 vs +10.98 (diff +0.55 +-1.04). Levels — current +6.71, structure +6.31; 10 s delay +4.56 vs
++4.91 per side but paired diff -1.80 +-0.44. The structure exit banks more >= +400 % trades (first bar 223 vs 184; levels 602
+vs 503) at the same or lower mean. Not shipped; locked as R10 with standard S10 (fair fills, delay, both pick sets, by day).
+Paths end at 1 h (22-25 % of trades still open there): exits past the hour need the 24 h tails and VENUE_PATH_9250 rows.

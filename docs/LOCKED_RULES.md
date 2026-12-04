@@ -30,6 +30,9 @@ approval.
 - **S8 — Lock as you go.** A build that delivers an owner-asked behaviour adds its rule to `locked_rules.json` in the same
   commit.
 - **S9 — A failed build is fixed before anything else ships on top of it.**
+- **S10 — Fair backtests only.** An exit or entry test fills a bar that falls through a line at that line (never a worse
+  line checked first), adds a 10 s reaction delay, runs on both first-bar and level picks, and splits by day. A result that
+  only holds under one fill assumption does not ship.
 
 ## Locked rules
 
@@ -43,6 +46,7 @@ approval.
 | R06 | The pump.fun tape rides logs while the shared socket is up. | 29 Nov "process rapidly" | 53-73 % vs 22-36 % prints < 2 s |
 | R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
+| R10 | The runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness. | 4 Dec "not about loosening" | structure exit -1.80 ±0.44 with delay |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
