@@ -1074,6 +1074,34 @@ object LiveEdgeGate7877 {
     }
 
     /**
+     * V5.0.9257 §THE_FORMING_RUN_PASSES_PAPER_FIRST — owner, 4 Dec 18:51: PROJECT_SNIPER, MOONSHOT and CORE carried the bot live
+     * and it hit its own 1,100 % winners; 8113 bought 34fph3 at +1,238 % on its runner ticket, which passed this chase rule
+     * (8115 reverted it; 8337 / 8418 removed it under "stop buying tops"). Asked, the owner chose "paper first": in those three
+     * lanes a coin the phone grades as a forming run (runnerForming8113: an active RunnerPlay8018 ticket or a RunnerGrab7967
+     * grab) passes the chase rule in PAPER, and every pass is played on the coin's own prints (PerCoinTruth9256). LIVE takes the
+     * pass only once those passes paid: n >= 100, mean - 2 SE > 0 after the 3 % round trip. Safety, data, costs and holds bind.
+     */
+    internal val FORMING_RUN_LANES_9257 = setOf("PROJECT_SNIPER", "MOONSHOT", "CORE")
+    private const val FORMING_RUN_PASS_9257 = "FORMING_RUN_PASS_9257"
+
+    /** Pure: does a forming run in a listed lane pass the chase rule ([paper] mode, [proven] = its passes paid on real prints)? */
+    internal fun formingRunPasses9257(laneListed: Boolean, forming: Boolean, paper: Boolean, proven: Boolean): Boolean =
+        laneListed && forming && (paper || proven)
+
+    private fun formingRunPass9257(ts: TokenState, lane: String, nowMs: Long): Boolean {
+        val l = lane.trim().uppercase()
+        if (l !in FORMING_RUN_LANES_9257) return false
+        val paper = entryContext8392.get()?.paper ?: (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
+        val pass = formingRunPasses9257(true, runnerForming8113(ts, nowMs), paper,
+            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257) } catch (_: Throwable) { false }))
+        if (pass) {
+            try { PerCoinTruth9256.notePassed9257(ts.mint, FORMING_RUN_PASS_9257, nowMs) } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$l") } catch (_: Throwable) {}
+        }
+        return pass
+    }
+
+    /**
      * The canonical chase decision. The 8373 restoration admitted an active, independently
      * guarded RunnerPlay ticket; deleting its compatibility caller in 8392 lost that case.
      * A ticket clears this heuristic only. Data, exact safety, executable costs and holds still bind.
@@ -1107,6 +1135,8 @@ object LiveEdgeGate7877 {
         // definition; it waits for its pullback (8115: 8113 bought 34fph3 on a ticket at +1,238%). Counted, not exempted.
         if (try { com.lifecyclebot.engine.RunnerPlay8018.ticketActive8018(ts.mint, nowMs) } catch (_: Throwable) { false })
             try { PipelineHealthCollector.labelInc("CHASE_RUNNER_TICKET_NOT_EXEMPT_8418_$lane") } catch (_: Throwable) {}
+        // V5.0.9257 — PROJECT_SNIPER / MOONSHOT / CORE: a forming run passes in PAPER; LIVE once its passes paid (formingRunPass9257)
+        if (formingRunPass9257(ts, lane, nowMs)) return null
         // V5.0.8516 — the early-run stand-downs buy a run as it develops, never the tick pinned at its high: lifetime live
         // runner admits were LOSS_BOUGHT_TOP 19 / 35 (best excursion < +5 %). A grab still under the 8117 bound is bought
         // once it has come at least [AT_HIGH_VS_PEAK_8516] off the high; pinned at the high the chase rule binds.

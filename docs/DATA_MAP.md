@@ -7621,3 +7621,24 @@ refused coins did worse than the admitted coins by 2 SE (n >= 200 each side); un
 what-if), the falling hour, apply8577's entry-state refusal, gate9144's band and WEAK, rolePerCoin9225, LiveEdgeGate7877's
 advisory test. Brief: `perCoinTruth9256[...]`. A test process keeps every door's authority. Still steering on pooled records
 (they admit, never refuse): the pocket / cell / role-stage lower bounds used as a missing move (8171, 8965, 9177, 9223).
+
+## 362. The lanes grade each coin on everything the phone saw (9257)
+
+Owner, 4 Dec 18:51: "project Sniper, moonshot and the core lane were carrying the bot live ... it should be and was designed to
+be grading tokens in real time on board the app and phone". Measured on the phone's own reports: 5.0.9244 (3 h) features8144
+launchTape unobserved 338,042 of 427,132 evaluations, swaps 248,268, structure 110,588; memeFamilies8546 m1 empty 6,142 / short
+1,031 / ready 406, flow unknown 6,725 of 7,579; native funnel MOONSHOT 1,052 evaluated -> 611 with features -> 330 qualified ->
+15 admitted, PROJECT_SNIPER 238 -> 136 -> 9 -> 1, CORE 2,084 -> 705 -> 196 -> 10 (5.0.9212 alike). Cause: the program tape
+decodes every pump.fun trade, but a coin no lane watched yet went only to LaunchTape7921, the launch-hour record
+(LaunchHour8628: every witnessed print, 48 h) and the 32-print / 5-minute pre-care buffer — never to TradeTape8100, which the
+lanes' features read (swaps, buy pressure, change, shape, the M1 chart via HeliusSwapCandles7819.localTape8284, BuyerFlow8666).
+- `HeliusCurveTape8354.hydrate9257` (first thing in replayPrecare8751, i.e. on a lane's ask and on a coin's first cared print):
+  the coin's witnessed curve prints of the last 65 min (max 800, TradeTape8100's own window and cap) are read from
+  `LaunchHour8628.history9257` on its own thread and written to TradeTape8100 as history (historyOnly8751: no live mark, no
+  sniper wake; already witnessed; signature-deduplicated against the pre-care buffer and live prints). Once per coin per 30 min.
+  Brief: `tapeHydrate9257{coins prints noHistory queued}`.
+- Chase rule (LiveEdgeGate7877.chaseRefusal8397): the owner chose "paper first" for the 8113 runner-ticket pass (34fph3
+  +1,238 %). In PROJECT_SNIPER / MOONSHOT / CORE a forming run (runnerForming8113: RunnerPlay8018 ticket or RunnerGrab7967 grab)
+  passes in PAPER; each pass is filed and played on its own prints (PerCoinTruth9256 `FORMING_RUN_PASS_9257`); LIVE takes the
+  pass once those passes paid (n >= 100, mean - 2 SE > 0 after 3 % cost). Brief: `FORMING_RUN_PASS_9257{passed= live=}`.
+- CI fix: 5.0.9253-9256 failed Aate8343RunnerGrabTest's `open=0/3` pin (twelve grabs since 9253); superseded to `open=0/12`.

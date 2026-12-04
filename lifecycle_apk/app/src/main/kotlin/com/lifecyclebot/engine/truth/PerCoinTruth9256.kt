@@ -111,6 +111,22 @@ object PerCoinTruth9256 {
         note9256(mint, ADMITTED_9256, nowMs)
     }
 
+    /** V5.0.9257 — a coin passed under an exemption on trial ([door]): filed to be played on its own prints. */
+    fun notePassed9257(mint: String, door: String, nowMs: Long = System.currentTimeMillis()) {
+        if (!live9256()) return
+        note9256(mint, door, nowMs)
+    }
+
+    /** Pure (V5.0.9257): did the passed coins pay on their own prints — n >= 100 and mean - 2 SE > 0 (net of the 3 % cost)? */
+    internal fun passProvenPure9257(s: EdgeTruth9248.Side9248?): Boolean {
+        if (s == null || s.n < 100L) return false
+        val se = Math.sqrt(s.variance() / s.n)
+        return se.isFinite() && s.mean() - 2.0 * se > 0.0
+    }
+
+    /** V5.0.9257 — the exemption [door] has earned LIVE: its passed coins paid (see [passProvenPure9257]). */
+    fun passProven9257(door: String): Boolean { load9256(); return passProvenPure9257(sides[door]) }
+
     // ── the coins waiting for their path ──
     private class Pending9256(val mint: String, val door: String, val atMs: Long)
     private val pending = ConcurrentLinkedQueue<Pending9256>()
@@ -185,9 +201,10 @@ object PerCoinTruth9256 {
         load9256()
         val adm = sides[ADMITTED_9256]
         fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
-        val doors = (sides.keys - ADMITTED_9256 + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
+        val passes = sides.keys.filter { it.startsWith("FORMING_RUN_PASS") }.toSet()   // V5.0.9257 — exemptions on trial
+        val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
             "$d{${gradeOf9256(d)} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
-        }.ifBlank { "-" }
+        }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
         return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +

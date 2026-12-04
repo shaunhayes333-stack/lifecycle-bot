@@ -276,6 +276,56 @@
           "approval": "4 Dec 18:33 'lock in things as rules and standards'; 18:40 'fix where you built code on aggregate data'"
         }
       ]
+    },
+    {
+      "id": "R12_LANES_READ_THE_COINS_WHOLE_HISTORY",
+      "rule": "When a lane first looks at a pump.fun coin, the coin's whole witnessed history on the phone (launch-hour record, 65 min, 800 prints) is replayed into the tape the lanes' features read.",
+      "owner": "4 Dec 18:51 'grading tokens in real time on board the app and phone'",
+      "evidence": "9244 (3 h): launchTape unobserved 338,042 / 427,132 evaluations; m1 empty 6,142 / 7,579; flow unknown 6,725 / 7,579",
+      "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "hydrate9257(mint, nowMs)   // V5.0.9257"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9257",
+          "change": "locked",
+          "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
+          "approval": "4 Dec 18:51 'it should be and was designed to be grading tokens in real time on board the app and phone'; 'paper first'"
+        }
+      ]
+    },
+    {
+      "id": "R13_FORMING_RUN_PAPER_FIRST",
+      "rule": "In PROJECT_SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live takes the pass only once its passes paid on their own prints (n >= 100, mean - 2 SE > 0 after cost).",
+      "owner": "4 Dec 18:51 answer 'Paper first' (8113's +1,238 % runner-ticket pass)",
+      "evidence": "8113 34fph3 +1,238 % on the ticket pass; no graded record of the pass yet",
+      "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "if (formingRunPass9257(ts, lane, nowMs)) return null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "laneListed && forming && (paper || proven)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9257",
+          "change": "locked",
+          "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
+          "approval": "4 Dec 18:51 'it should be and was designed to be grading tokens in real time on board the app and phone'; 'paper first'"
+        }
+      ]
     }
   ]
 }

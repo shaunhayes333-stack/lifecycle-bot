@@ -48,6 +48,8 @@ approval.
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
 | R10 | The runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness. | 4 Dec "not about loosening" | structure exit -1.80 ±0.44 with delay |
 | R11 | A refusal resting on a pooled record binds only once the coins it refused did worse on their own prints than the admitted coins. | 4 Dec "per coin grading" | admitted worse than refused in every meme lane |
+| R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
+| R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once its passes paid. | 4 Dec "paper first" | 8113 +1,238 % on the pass |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry

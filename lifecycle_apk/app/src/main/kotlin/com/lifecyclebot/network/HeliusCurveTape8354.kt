@@ -453,8 +453,69 @@ object HeliusCurveTape8354 {
         }
     }
 
+    // ── V5.0.9257 §THE_PHONE_GRADES_EVERY_COIN_ON_EVERYTHING_IT_SAW ───────────────────────────────────────────────────────
+    // Owner, 4 Dec 18:51: "it should be and was designed to be grading tokens in real time on board the app and phone". The
+    // program tape decodes every pump.fun trade; for a coin no lane watched yet it went to LaunchTape7921, the launch-hour
+    // record (LaunchHour8628, every witnessed print, 48 h) and a 32-print / 5-minute pre-care buffer — never to TradeTape8100,
+    // the tape every lane's own features read (swaps, buy pressure, change, shape, the one-minute chart, buyer flow). 5.0.9244,
+    // 3 h: launchTape unobserved on 338,042 of 427,132 feature evaluations, swaps on 248,268; meme families m1 empty 6,142 of
+    // 7,579, flow unknown 6,725; MOONSHOT 1,052 evaluated -> 611 with features; PROJECT_SNIPER 238 -> 136. When a lane first
+    // looks at a coin (ask / first cared print), the coin's own history from the phone's record is replayed into that tape —
+    // history only (no live mark, no sniper wake), each print already witnessed, deduplicated by signature — off the tape's
+    // thread. The lanes then grade the coin on everything it did since birth, not on the last five minutes.
+    private const val HYDRATE_WINDOW_MS_9257 = 65L * 60_000L   // TradeTape8100's own window
+    private const val HYDRATE_MAX_9257 = 800                    // TradeTape8100's own per-coin cap
+    private const val HYDRATE_AGAIN_MS_9257 = 30L * 60_000L
+    private val hydratedAt9257 = ConcurrentHashMap<String, Long>()
+    private val hydratedMints9257 = AtomicLong(0L)
+    private val hydratedPrints9257 = AtomicLong(0L)
+    private val hydrateEmpty9257 = AtomicLong(0L)
+    private val hydrator9257 by lazy {
+        java.util.concurrent.ThreadPoolExecutor(1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.LinkedBlockingQueue<Runnable>(2_000)) { r -> Thread(r, "tape-hydrate-9257").apply { isDaemon = true } }
+            .apply { rejectedExecutionHandler = java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy() }
+    }
+
+    /** Pure: is a hydration due for a coin last hydrated at [lastMs] ([null] = never)? */
+    internal fun hydrateDue9257(lastMs: Long?, nowMs: Long): Boolean = lastMs == null || nowMs - lastMs >= HYDRATE_AGAIN_MS_9257
+
+    /** Pure: may a stored print of feed [src] be replayed as a bonding-curve print? (curve feeds only; a pool print keeps its venue) */
+    internal fun curveFeed9257(src: String): Boolean = src == SRC_HELIUS_CURVE_8354 || src == com.lifecyclebot.engine.truth.TradeTape8100.SRC_CURVE_8169
+
+    private fun hydrate9257(mint: String, nowMs: Long) {
+        if (!PumpCurveKeys7269.isPumpMint8658(mint) || !hydrateDue9257(hydratedAt9257[mint], nowMs)) return
+        hydratedAt9257[mint] = nowMs
+        if (hydratedAt9257.size > 6_000) hydratedAt9257.entries.removeIf { nowMs - it.value > HYDRATE_AGAIN_MS_9257 }
+        try { hydrator9257.execute { replayHistory9257(mint, nowMs) } } catch (_: Throwable) {}
+    }
+
+    private fun replayHistory9257(mint: String, nowMs: Long) {
+        val rows = try { com.lifecyclebot.engine.truth.LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257) } catch (_: Throwable) { null }
+        if (rows.isNullOrEmpty()) { hydrateEmpty9257.incrementAndGet(); return }
+        var n = 0L
+        for (h in rows) {
+            if (!curveFeed9257(h.src) || !(h.price > 0.0 && h.sol > 0.0) || h.sig.isBlank()) continue
+            try {
+                if (com.lifecyclebot.engine.truth.TradeTape8100.note8285(
+                        mint, h.price, h.sol, h.sol / h.price, h.buy, h.src,
+                        pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = h.sig,
+                        eventMs = h.t, recvMs = maxOf(h.recvMs, h.t), wallet = h.wallet,
+                        priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES,
+                        witness8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.WITNESSED, historyOnly8751 = true,
+                    )) n++
+            } catch (_: Throwable) { /* one malformed stored print cannot stop the replay */ }
+        }
+        hydratedMints9257.incrementAndGet(); hydratedPrints9257.addAndGet(n)
+    }
+
+    fun hydrateLine9257(): String = "tapeHydrate9257{coins=${hydratedMints9257.get()} prints=${hydratedPrints9257.get()} " +
+        "noHistory=${hydrateEmpty9257.get()} queued=${try { hydrator9257.queue.size } catch (_: Throwable) { 0 }} rule=when a lane first looks " +
+        "at a pump.fun coin its whole witnessed history on this phone (launch-hour record, 65 min, 800 prints) is replayed into the " +
+        "lanes' tape (history only, signature-deduplicated) so its features read everything the coin did}"
+
     /** Historical delivery updates the tape, not live marks, sniper triggers or subscription readiness. */
     private fun replayPrecare8751(mint: String, nowMs: Long) {
+        hydrate9257(mint, nowMs)   // V5.0.9257 — the coin's whole witnessed history first; the pre-care buffer dedups against it
         val saved = synchronized(precareLock8751) { precare8751.remove(mint)?.toList() ?: emptyList() }
         for (p in saved) {
             if (nowMs - p.receivedMs !in 0L..PRECARE_TTL_MS_8751) continue

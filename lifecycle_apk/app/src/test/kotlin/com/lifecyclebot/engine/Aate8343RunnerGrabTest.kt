@@ -226,7 +226,8 @@ class Aate8343RunnerGrabTest {
         val line = RunnerGrabLane8343.closesLine8343(listOf(Triple("paper", 0.0, -1.0), Triple("paper", 100.0, 2.0)))
         assertEquals("n2/+50.0%/pf2.00 (paper 2, live 0)", line)
         val st = RunnerGrabLane8343.statusLine8343(1_000L)
-        assertTrue(st, st.contains("runnerGrab8343[detected=0 admitted=0 refused=[-] open=0/3 paper=0 live=0 closes=-"))
+        // superseded by V5.0.9253 — twelve open grabs (MAX_OPEN_8343 = 12); was open=0/3
+        assertTrue(st, st.contains("runnerGrab8343[detected=0 admitted=0 refused=[-] open=0/12 paper=0 live=0 closes=-"))
         assertTrue(st, st.contains("lane=RUNNER_GRAB@MOONSHOT|SHITCOIN|EXPRESS]") && st.contains("hydrationReeval8343["))
         val health = src("engine/PipelineHealthCollector.kt")
         assertTrue("the grab line sits beside the runner capture line", health.contains("RunnerGrabLane8343.statusLine8343()") &&

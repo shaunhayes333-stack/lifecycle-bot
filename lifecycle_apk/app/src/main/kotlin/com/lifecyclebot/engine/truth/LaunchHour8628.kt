@@ -248,6 +248,29 @@ object LaunchHour8628 {
         return out
     }
 
+    /** V5.0.9257 — one witnessed print as the tape stored it: chain time, price (SOL per token), side, SOL, receipt, feed, wallet, tx. */
+    internal class Hist9257(val t: Long, val price: Double, val buy: Boolean, val sol: Double, val recvMs: Long,
+                            val src: String, val wallet: String, val sig: String)
+
+    /**
+     * V5.0.9257 — the newest [max] witnessed prints of [mint] from [fromMs] (wall clock), oldest first: everything this phone
+     * saw the coin do, for the lanes' tape when a lane first looks at it (HeliusCurveTape8354.hydrate9257). Read-only.
+     */
+    internal fun history9257(mint: String, fromMs: Long, max: Int): List<Hist9257>? {
+        val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
+        if (!path.exists() || max <= 0) return null
+        val out = ArrayList<Hist9257>()
+        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT t,p,side,v,r,src,w,s FROM trade WHERE m=? AND t >= ? ORDER BY t DESC LIMIT ?",
+                arrayOf(mint, fromMs.toString(), max.toString())).use { c ->
+                while (c.moveToNext()) out.add(Hist9257(c.getLong(0), c.getDouble(1), c.getInt(2) == 1, c.getDouble(3), c.getLong(4),
+                    c.getString(5).orEmpty(), c.getString(6).orEmpty(), c.getString(7).orEmpty()))
+            }
+        }
+        out.reverse()
+        return out
+    }
+
     /** V5.0.8888 — a lane's first decision on a launch: when (wall clock), admitted or not, and the round trip it was priced at. */
     internal class Decision8888(val lane: String, val atMs: Long, val admitted: Boolean, val costPct: Double)
 
