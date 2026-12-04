@@ -230,6 +230,23 @@ object LaunchHour8628 {
         return Triple(ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray())
     }
 
+    /**
+     * V5.0.9248 — every print of [mint] the tape holds between [fromMs] and [toMs] (wall clock), in time order: (time, price).
+     * EdgeTruth9248 grades a decision on these — the coin's real path, every low and high — not on sampled marks. Read-only.
+     */
+    internal fun prints9248(mint: String, fromMs: Long, toMs: Long): List<Pair<Long, Double>>? {
+        val path = AATEApp.appContextOrNull()?.getDatabasePath(NAME) ?: return null
+        if (!path.exists() || toMs <= fromMs) return null
+        val out = ArrayList<Pair<Long, Double>>()
+        SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT t,p FROM trade WHERE m=? AND t >= ? AND t <= ? ORDER BY t,s,side",
+                arrayOf(mint, fromMs.toString(), toMs.toString())).use { c ->
+                while (c.moveToNext()) out.add(c.getLong(0) to c.getDouble(1))
+            }
+        }
+        return out
+    }
+
     /** V5.0.8888 — a lane's first decision on a launch: when (wall clock), admitted or not, and the round trip it was priced at. */
     internal class Decision8888(val lane: String, val atMs: Long, val admitted: Boolean, val costPct: Double)
 

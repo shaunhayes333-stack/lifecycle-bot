@@ -1222,6 +1222,14 @@ object CandidateAdmission8136 {
      */
     internal fun edgeModelRefusal8537(c: Candidate8136, edge: Evidence8136?, trace: MutableList<String>): String? {
         val v = c.edge8537 ?: return null
+        // V5.0.9248 — every scored decision is played on the coin's real prints later; while that grade says the forecasts do
+        //    not separate outcomes, no forecast refuses (the 8865 / 9140 forecast-loss doors included)
+        EdgeTruth9248.record9248(c.mint, c.lane, v.predPct)
+        if (EdgeTruth9248.standsAside9248()) {
+            trace += "edgeTruthStandsAside9248=${fmt8136(v.predPct)}"
+            if (v.predPct.isFinite() && v.predPct < 0.0) EdgeTruth9248.noteStoodAside9248()
+            return null
+        }
         val call = EdgeModel8537.callOf(v)
         trace += "edge8537=${fmt8136(v.predPct)} model=${v.modelKey} oos=n${v.oosSelN}/${fmt8136(v.oosSelMeanPct)} call=$call" +
             (if (v.conviction8868.isFinite()) " conviction8868=+${v.conviction8868.toInt()}%/lower=${fmt8136(v.convictionLower8868)}" else "")

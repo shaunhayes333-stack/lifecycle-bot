@@ -115,6 +115,8 @@ object TradePath9074 {
         { com.lifecyclebot.network.HeliusCurveTape8354.handoffLine9247() },   // V5.0.9247 — network lag apart from tape lag
         { com.lifecyclebot.network.HeliusEnhancedWS.socketLine9246() },
         { HeapLog8618.gcLine9246() },
+        { com.lifecyclebot.engine.truth.EdgeTruth9248.statusLine9248() },   // V5.0.9248 — the edge model graded on real paths
+        { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)
     ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
 
     internal const val NEWEST_CLIP_9245 = 900

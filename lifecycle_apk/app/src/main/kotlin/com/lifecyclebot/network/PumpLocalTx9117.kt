@@ -203,12 +203,47 @@ object PumpLocalProof9117 {
     private val counts = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
     @Volatile private var lastError = ""
     fun inc9117(k: String) { counts.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet() }
-    fun enabled9117(): Boolean = failedInRow.get() < OFF_AFTER_9117
-    fun mustSimulate9117(): Boolean = cleanInRow.get() < PROVEN_AFTER_9117
+    fun enabled9117(): Boolean { load9248(); return failedInRow.get() < OFF_AFTER_9117 }
+    fun mustSimulate9117(): Boolean { load9248(); return cleanInRow.get() < PROVEN_AFTER_9117 }
     fun noteSim9117(error: String?) {
+        load9248()
         if (error == null) { cleanInRow.incrementAndGet(); failedInRow.set(0); inc9117("simClean") }
         else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = error.take(120); inc9117("simFailed") }
+        save9248()
     }
+
+    // ── V5.0.9248 §THE_PROOF_OUTLIVES_THE_PROCESS ────────────────────────────────────────────────────────────────────────
+    // The owner's live trades, 3-4 Dec: 15 PUMP_LOCAL sells, every one LIVE_FINALIZED; the slow ones spent 4-18 s between
+    // SELL_TX_BUILT and SELL_BROADCAST (AUjM4bZp +16.1 -> +34.4 s, 4nt9EEzE +9.5 -> +19.4 s at a -10 % backstop that filled
+    // -22 %, 3v1zS9g7 +6.5 -> +10.7 s): the pre-send simulation. The proof that lifts it (three clean in a row) lived in
+    // memory and every restart (four in the 4 Dec afternoon alone: updates, LOW_MEMORY, force stops) set it back to zero,
+    // so the sells simulated again; and a sell that LANDED never counted toward it — only a simulation did. Now a confirmed
+    // send counts as a clean proof (a landed transaction is the stronger one), and the runs are kept on disk across
+    // restarts. A failure still drops the proof and counts toward the off switch, as before.
+    @Volatile private var loaded9248 = false
+    private const val PROOF_FILE_9248 = "pump_local_proof_9248.txt"
+
+    private fun proofFile9248(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, PROOF_FILE_9248) } } catch (_: Throwable) { null }
+
+    private fun load9248() {
+        if (loaded9248) return
+        synchronized(this) {
+            if (loaded9248) return
+            loaded9248 = true
+            try { proofFile9248()?.takeIf { it.exists() }?.readText()?.let { restore9248(it) } } catch (_: Throwable) {}
+        }
+    }
+
+    /** Pure-ish: the stored runs "clean,sellClean,failed" back into the counters (a malformed file leaves them at zero). */
+    internal fun restore9248(text: String) {
+        val v = text.trim().split(',').mapNotNull { it.trim().toIntOrNull() }
+        if (v.size != 3 || v.any { it < 0 }) return
+        cleanInRow.set(v[0].coerceAtMost(1_000)); sellClean9206.set(v[1].coerceAtMost(1_000)); failedInRow.set(v[2].coerceAtMost(1_000))
+    }
+
+    internal fun stored9248(): String = "${cleanInRow.get()},${sellClean9206.get()},${failedInRow.get()}"
+
+    private fun save9248() { try { proofFile9248()?.writeText(stored9248()) } catch (_: Throwable) {} }
     /**
      * V5.0.9127 — a SENT local build's outcome on chain. Before, only simulations counted: once three ran clean, every later
      * build was sent unsimulated and a failure on chain (the send threw) never reached this switch, so a build that broke
@@ -217,16 +252,18 @@ object PumpLocalProof9117 {
      * the failure run.
      */
     fun noteChain9127(error: String?) {
-        if (error == null) { failedInRow.set(0); inc9117("chainOk") }
+        load9248()
+        if (error == null) { failedInRow.set(0); cleanInRow.incrementAndGet(); inc9117("chainOk") }   // V5.0.9248 — a landed build is proof
         // V5.0.9206 — the price moving past the floor between the read and the slot is the market, not the build: three
         //    launches running away in a row switched the local build off for the session
         else if (marketMiss9206(error, amm = true)) inc9117("slipMiss")
         else { cleanInRow.set(0); failedInRow.incrementAndGet(); lastError = "chain: " + error.take(110); inc9117("chainFailed") }
+        save9248()
     }
     fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused", "fallback")
         .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
         (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
-    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear(); buyStops9210.clear() }
+    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear(); buyStops9210.clear(); loaded9248 = true }
 
     // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST ──
     // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total. 1 Dec 02:30: 29 pump-route buy requests,
@@ -247,7 +284,7 @@ object PumpLocalProof9117 {
     private val sellNotBefore9206 = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** A sell is a different instruction from a buy: it is proven by its own clean simulations, not by the buy's. */
-    fun mustSimulateSell9206(): Boolean = sellClean9206.get() < PROVEN_AFTER_9117
+    fun mustSimulateSell9206(): Boolean { load9248(); return sellClean9206.get() < PROVEN_AFTER_9117 }
 
     /**
      * Pure: is [error] the price moving past the floor rather than a wrong build? pump 6002 / 6003 / 6042 (0x1772 / 0x1773 /
@@ -261,16 +298,20 @@ object PumpLocalProof9117 {
 
     /** A local sell's simulation: a market miss proves nothing about the build either way; any other failure counts as one. */
     fun noteSellSim9206(error: String?, amm: Boolean) {
-        val e = error ?: run { sellClean9206.incrementAndGet(); failedInRow.set(0); inc9117("sellSimClean"); return }
+        load9248()
+        val e = error ?: run { sellClean9206.incrementAndGet(); failedInRow.set(0); inc9117("sellSimClean"); save9248(); return }
         if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
         sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell sim: " + e.take(105); inc9117("sellSimFailed")
+        save9248()
     }
 
-    /** A SENT local sell's outcome on chain (null = confirmed). */
+    /** A SENT local sell's outcome on chain (null = confirmed; V5.0.9248: a landed sell counts as a clean proof). */
     fun noteSellChain9206(error: String?, amm: Boolean) {
-        val e = error ?: run { failedInRow.set(0); inc9117("sellChainOk"); return }
+        load9248()
+        val e = error ?: run { failedInRow.set(0); sellClean9206.incrementAndGet(); inc9117("sellChainOk"); save9248(); return }
         if (marketMiss9206(e, amm)) { inc9117("sellSlipMiss"); return }
         sellClean9206.set(0); failedInRow.incrementAndGet(); lastError = "sell chain: " + e.take(103); inc9117("sellChainFailed")
+        save9248()
     }
 
     /** Is [mint]'s sell offered to the local route first now: the build is on, it is a pump coin, and it is not being held off. */

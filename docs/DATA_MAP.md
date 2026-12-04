@@ -7457,3 +7457,38 @@ reasons{FAILURE_SocketTimeoutException_PONG=7}]`: the Enhanced socket fell on it
 - `logsHandoff9247{queued dropped wait{...}}`: the wait between hand-off and work, so tape lag splits into the network's part
   and the tape's; the tape thread's work per frame goes to the 9208 reader meter (`tapeReader9208`), logs frames included.
 - The Enhanced socket pings every 30 s (was 20), as the standard socket has since 7948 (15 s gave 36 reconnects there).
+
+## 353. Graded on the real paths (9248)
+
+Owner, 4 Dec 17:41: "scoring, vetos, pockets etc have been on your old bad data reads not the correct ones that actually see
+the winning coins". Every edge-dataset decision 22 Nov - 4 Dec (275,872 rows, 36 exports) joined to the bot's own launch tape
+(57,077 launch paths of 10 s bars from 12 launch-hour exports, 963 with 24 h tails; `run13`): 29,842 decisions filled within a
+minute, each played as one managed unit on the real path (entry the first print 5 s after the decision, stop -15 %, trail 15 %
+off the high once +25 %, 30 min, 3 % round trip).
+
+| deployed edge model MIND8842 (epoch 8801) | n | mean | sd |
+|---|---|---|---|
+| forecast >= 0 (kept / admitted) | 7,030 | +0.09 % | 71 |
+| forecast < 0 (refused, EDGE_MODEL_NEGATIVE / 8865 / 9140) | 22,326 | +1.05 % | 105 |
+
+Difference -0.96 +/- 1.10; rank IC +0.02; forecasts of +15 % or more were the worst bucket (n583, -5.0 %); the forecast-gain
+half was the worse one on 5 of 9 days. Admitted decisions +0.29 %, refused +0.81 %. The bot's own labels for the same
+decisions read 4.7 points under the real path, and 2,453 decisions they filed under -10 % ran +100 % within 30 minutes.
+
+`EdgeTruth9248`: the model's calls (`EdgeModel8537.callOf` — NEGATIVE refusals, POSITIVE admits and picks — and the 8865 /
+9140 forecast-loss doors in `edgeModelRefusal8537`) stand aside while its real-path grade does not separate outcomes by two
+standard errors; they bind again when it does. The grade starts from the measurement above (this epoch only) and becomes the
+phone's own once both sides hold 200 decisions: every scored decision (one per coin and lane per 10 min) is played 31 minutes
+later on the coin's prints (`LaunchHour8628.prints9248`), and the record is kept on disk. A model with no grade (another
+epoch, a test process) keeps its authority. The model keeps predicting and learning.
+
+Exits on the same 29,842 paths (stop / trail arm / trail give, 30 min, net of 3 %): the stop-outs average -26.9 % at a -15 %
+stop (prints gap through the stop on pump coins; paper's STOP rows read -20 to -50 % for the same reason), trail exits +37 %.
+Across the grid the mean moves within about two points (stop 10 / arm 15 / give 10 +1.75 %, stop 15 / arm 25 / give 15
++0.73 %, a 5-10 % trail from any peak +1.0-1.2 %; wide stops and wide trails lose, -7 to -8 %): on the coins the lanes
+choose, the exit is not where the money is lost — the entry is. Nothing in the exit stack is changed by this section.
+
+The local pump route (`PumpLocalProof9117`): 15 PUMP_LOCAL sells on 3-4 Dec all finalised, and the slow ones spent 4-18 s
+between SELL_TX_BUILT and SELL_BROADCAST in the pre-send simulation, because the proof (three clean in a row) was held in
+memory and reset by every restart, and a landed sell never counted. A confirmed send now counts as a clean proof (buy and
+sell), and the runs are kept on disk (`pump_local_proof_9248.txt`); a failure drops the proof as before.

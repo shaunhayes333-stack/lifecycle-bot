@@ -814,6 +814,8 @@ object EdgeModel8537 {
     enum class Call { NEGATIVE, POSITIVE, NONE }
     fun callOf(v: Verdict?): Call = when {
         v == null || !v.predPct.isFinite() -> Call.NONE
+        // V5.0.9248 — graded on the coins' real paths and not separating them: the model's calls stand aside (EdgeTruth9248)
+        EdgeTruth9248.standsAside9248() -> Call.NONE
         v.predPct < 0.0 && (v.authority || v.refuses8715) -> Call.NEGATIVE
         v.authority && v.predPct >= MIN_EDGE_PCT -> Call.POSITIVE
         // V5.0.8868 — or the forecast sits in a conviction tier that has earned the same bar on its own record
