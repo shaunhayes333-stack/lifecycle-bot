@@ -2174,7 +2174,8 @@ object CandidateAdmission8136 {
             .let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }   // V5.0.8985 — the door answers for its live money
             .let { PerTokenRank9144.gate9144(ts, candidate, it, nowMs) }   // V5.0.9144 — each token judged on its own rank
             .let { LaneAuthority8577.rolePerCoin9225(candidate, it) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
-            .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }.also {   // V5.0.9138 — a micro-cap buy needs spread holders
+            .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
+            .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against

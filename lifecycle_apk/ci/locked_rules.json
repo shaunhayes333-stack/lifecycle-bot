@@ -550,6 +550,43 @@
           "approval": "5 Dec 13:16 'they need to be fed the coins they were designed to trade!'"
         }
       ]
+    },
+    {
+      "id": "R20_LAUNCH_EDGE",
+      "rule": "A pump.fun launch in its first hour is bought (LIVE) only when its creator has not launched before on this phone and snipers hold under 10 % of supply (30 s+ old, folded by LaunchFacts8840); a position bought on a pass holds every exit that is not a stop, safety, rug, liquidity, manual or tier-1 exit above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple (LaunchEdge9275).",
+      "owner": "5 Dec 13:34 'if its losing money we need to assess why and develope the correct behaviour so it does make money'",
+      "evidence": "20 Nov - 5 Dec 10 s paths: first launch & snipers < 10 % n3,786 +12.75 +- 4.08 (halves +13.08 / +12.23, 13/13 days); creator launched before n1,380 -9.35 +- 1.50; today's exits on the same coins -10.0",
+      "datamap": "## 381. The launch edge: who launched it, and holding the tail (9275)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": ".let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "(try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) || try {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "priorLaunches >= 1 -> Verdict9275.REPEAT_CREATOR"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "internal const val MAX_SNIPER_PCT_9275 = 10.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+          "contains": "if (peak >= ARM_MULT_9275) return now > KEEP_9275 * peak"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9275",
+          "change": "locked",
+          "datamap": "## 381. The launch edge: who launched it, and holding the tail (9275)",
+          "approval": "5 Dec 13:34 'if its losing money we need to assess why and develope the correct behaviour so it does make money'"
+        }
+      ]
     }
   ]
 }

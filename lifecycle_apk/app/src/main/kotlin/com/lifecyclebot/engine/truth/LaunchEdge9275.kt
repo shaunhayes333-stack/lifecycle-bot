@@ -1,0 +1,173 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.PipelineHealthCollector
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9275 §THE_LAUNCH_EDGE — owner, 5 Dec 13:34: "if its losing money we need to assess why and develope the correct
+ * behaviour so it does make money".
+ *
+ * Why it lost, trade by trade (every live journal 12 Nov - 5 Dec, 389 positions, -0.80 SOL): loss stops 188 trades -0.84 SOL,
+ * catastrophe / overrun 59 trades -0.59 SOL, trails and locks +0.36, the rest +0.26. Of the 71 losers whose coin was followed
+ * after the exit, 30 rose 20 %+ from the exit price within the hour, 18 rose 50 %+, 9 doubled. Winners were sold at +4..+20 %
+ * (RAPID_TRAILING_STOP, PEAK_CAPTURE_TRAIL_6394 peak 8 now 0, RAPID_PEAK_LOCK_BREACH peak 24 now 20 on a coin that went on
+ * +620 %).
+ *
+ * Measured on the coins' own 10 s paths (20 Nov - 5 Dec, 9,535 pump.fun launches at their first lane decision, entry 10 s
+ * after it, a stop filled at the next bar's open and never better than its line, 3.2 % cost; `ci/launch_edge_9275.py`):
+ *  - exits like today's (stop 15, take +30, trail 15 from +20, 30 min) on the lanes' passed coins: -10.0 % a trade, 0 of 14
+ *    days positive. Every lane passes the same coins: 13-14 % double inside the hour, 4 % go 4x, 25-28 % die, lane by lane.
+ *  - the exit that keeps the tail (no take-profit below +50 %, then sell when the price falls to 60 % of its peak
+ *    multiple; the hour unless armed): +1.1 to +2.2 % on all coins — the stop's depth hardly matters (6-35 % all +12.3..+13.1
+ *    on the coins below); a full take at +30 % costs 8 points, a 5-minute hold 4.
+ *  - who launched it and who sniped it, read by the phone's own fold (LaunchFacts8840: the creator's launches this phone saw
+ *    retire before, the share of supply bought in the first two seconds):
+ *      creator launched before (n1,380):                 -9.35 +- 1.50 (halves -9.42 / -9.26), 1 of 12 days positive
+ *      first launch, snipers >= 10 % of supply (n659):   -9.51 +- 3.85 (-4.42 / -16.06)
+ *      facts never folded (n3,230):                       -2.37 +- 3.45 (-8.93 / +0.93)
+ *      first launch, snipers < 10 %, 30 s+ old (n3,786): +12.75 +- 4.08 (+13.08 / +12.23), 13 of 13 days positive, +11.0
+ *        at a 5 % cost, +11.6 with the fill 10 s later, +10.0 30 s later; the same coins on today's exits: -10.0.
+ *  The profit is a tail: 18 % of trades win, 2.4 % return 4x+, without the best 1 % the mean is -4 %. Holding winners is the edge.
+ *
+ * So, for a pump.fun mint in its first hour:
+ *  - ENTRY ([gate9275], CandidateAdmission8136, LIVE): refused when its creator has launched before on this phone
+ *    ([REASON_REPEAT_9275]) or snipers hold 10 %+ of supply ([REASON_SNIPERS_9275]); waits while it is under 30 s old or the
+ *    phone has not folded its launch ([REASON_WAIT_9275]). Off pump.fun, past the hour: untouched.
+ *  - EXIT ([holds9275], the doctrine's door at Executor.runnerDoctrineHolds8584: FULL, PARTIAL and paper): a position bought
+ *    on a coin that passed holds every exit that is not a stop, safety, rug, liquidity or tier-1 exit while it is above -10 %
+ *    and has not peaked +50 % (for the hour), and once it has peaked +50 % while the price stays above 60 % of the peak
+ *    multiple. Stops, catastrophe, rug, liquidity, kill switch, manual and every tier-1 exit always pass.
+ */
+object LaunchEdge9275 {
+    internal const val LAUNCH_HOUR_MS_9275 = 60L * 60_000L
+    internal const val MIN_AGE_MS_9275 = 30_000L
+    internal const val MAX_SNIPER_PCT_9275 = 10.0
+    internal const val STOP_PCT_9275 = 10.0
+    internal const val ARM_MULT_9275 = 1.5
+    internal const val KEEP_9275 = 0.6
+    private const val RIDER_BUY_WINDOW_MS_9275 = 10L * 60_000L
+    private const val REASON_REPEAT_9275 = "LAUNCH_CREATOR_REPEAT_9275"
+    private const val REASON_SNIPERS_9275 = "LAUNCH_SNIPERS_9275"
+    private const val REASON_WAIT_9275 = "LAUNCH_FACTS_WAIT_9275"
+
+    enum class Verdict9275 { NOT_LAUNCH, PASS, REPEAT_CREATOR, SNIPERS, TOO_YOUNG, UNSEEN }
+
+    /**
+     * Pure: a pump.fun mint ([pump]) [ageMs] old ([ageMs] null = unknown birth) whose creator launched [priorLaunches] times
+     * before on this phone and whose snipers bought [sniperPct] % of supply ([seen] false = the phone has not folded it).
+     */
+    internal fun verdict9275(pump: Boolean, ageMs: Long?, seen: Boolean, priorLaunches: Int, sniperPct: Double): Verdict9275 = when {
+        !pump || ageMs == null || ageMs < 0L || ageMs >= LAUNCH_HOUR_MS_9275 -> Verdict9275.NOT_LAUNCH
+        ageMs < MIN_AGE_MS_9275 -> Verdict9275.TOO_YOUNG
+        !seen -> Verdict9275.UNSEEN
+        priorLaunches >= 1 -> Verdict9275.REPEAT_CREATOR
+        !(sniperPct.isFinite() && sniperPct >= 0.0) -> Verdict9275.UNSEEN
+        sniperPct >= MAX_SNIPER_PCT_9275 -> Verdict9275.SNIPERS
+        else -> Verdict9275.PASS
+    }
+
+    private val counts = ConcurrentHashMap<String, AtomicLong>()
+    private fun inc(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
+
+    /** mint -> when a candidate on it passed (the exit rides for a position bought within [RIDER_BUY_WINDOW_MS_9275]). */
+    private val passedAt = ConcurrentHashMap<String, Long>()
+
+    /** The coin's verdict now (live fold and the phone's creator history). */
+    private fun verdictOf9275(mint: String, nowMs: Long): Verdict9275 {
+        val pump = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }
+        val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null }
+        val snap = try { LaunchFacts8840.snapshot8840(mint) } catch (_: Throwable) { null }
+        return verdict9275(pump, born?.let { nowMs - it }, snap != null, snap?.second?.first ?: 0, snap?.first?.sniperPct ?: Double.NaN)
+    }
+
+    /** CandidateAdmission8136.assess8136, after MicroCapHolders9138: a LIVE admitted launch answers for its creator and snipers. */
+    fun gate9275(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                 nowMs: Long): CandidateAdmission8136.Decision8136 {
+        if (!d.admitted) return d
+        if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
+        val v = try { verdictOf9275(ts.mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH }
+        if (v == Verdict9275.NOT_LAUNCH) return d
+        val line = "launchEdge9275 verdict=$v"
+        if (v == Verdict9275.PASS) {
+            passedAt[ts.mint] = nowMs
+            if (passedAt.size > 4_000) passedAt.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 * 3 }
+            inc("PASS_${c.lane}")
+            return d.copy(trace = d.trace + line)
+        }
+        if (!c.live) { inc("PAPER_WOULD_${v}"); return d.copy(trace = d.trace + "$line paperUnchanged") }
+        inc("${v}_${c.lane}")
+        return when (v) {
+            Verdict9275.TOO_YOUNG, Verdict9275.UNSEEN -> {
+                try { PipelineHealthCollector.labelInc("${REASON_WAIT_9275}_$v") } catch (_: Throwable) {}
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_WAIT_9275, specific = false, trace = d.trace + line)
+            }
+            else -> {
+                val reason = if (v == Verdict9275.REPEAT_CREATOR) REASON_REPEAT_9275 else REASON_SNIPERS_9275
+                try { PipelineHealthCollector.labelInc("${reason}_${c.lane}") } catch (_: Throwable) {}
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = reason, specific = true, trace = d.trace + line)
+            }
+        }
+    }
+
+    /** Is the open position on [mint] (bought at [entryMs]) a launch-edge rider? */
+    fun rider9275(mint: String, entryMs: Long): Boolean {
+        val at = passedAt[mint] ?: return false
+        return entryMs - at in 0L..RIDER_BUY_WINDOW_MS_9275
+    }
+
+    /** Exits never held: stops, safety, structure, liquidity, operator, accounting (RunnerDoctrine8584's list and more). */
+    private val NEVER_HELD_9275 = listOf(
+        "HARD_FLOOR", "CATASTROPH", "RUG", "STOP_LOSS", "STRICT_SL", "HARD_STOP", "MANUAL", "EMERGENCY", "DRAIN", "LIQUIDAT",
+        "KILL", "HONEYPOT", "CANNOT_SELL", "UNSELLABLE", "RECONCIL", "INVARIANT", "ORPHAN", "COLLAPS", "FROZEN", "FREEZE",
+        "LIQUIDITY", "LIQ_PULL", "DEAD_TOKEN", "SAFETY", "MAYHEM", "HALT", "SHUTDOWN", "QUARANT", "DUST", "WALLET",
+        "STOP_FLOOR", "INVALIDAT", "DEV_DUMP", "DEV_SELL", "DEV_SOLD", "BASIS", "PHANTOM",
+    )
+
+    /**
+     * Pure: does the launch-edge exit hold the exit [reason] of a rider at [pnlPct] after a peak of [peakPct], held [heldMs]?
+     * Never a stop / safety / tier-1 exit; before a +50 % peak, held while above -[STOP_PCT_9275] % for the hour; from a +50 %
+     * peak, held while the price multiple is above [KEEP_9275] of the peak multiple.
+     */
+    internal fun holdsPure9275(reason: String, pnlPct: Double, peakPct: Double, heldMs: Long, tier1: Boolean): Boolean {
+        if (tier1 || !pnlPct.isFinite()) return false
+        val r = reason.uppercase()
+        if (NEVER_HELD_9275.any { r.contains(it) }) return false
+        val now = 1.0 + pnlPct / 100.0
+        val peak = maxOf(1.0 + (if (peakPct.isFinite()) peakPct else pnlPct) / 100.0, now)
+        if (peak >= ARM_MULT_9275) return now > KEEP_9275 * peak
+        if (heldMs >= LAUNCH_HOUR_MS_9275) return false
+        return pnlPct > -STOP_PCT_9275
+    }
+
+    private val held = ConcurrentHashMap<String, AtomicLong>()
+    private val passedExit = AtomicLong(0L)
+
+    /** Executor.runnerDoctrineHolds8584 (FULL / PARTIAL door, [door] null = paper's would-act read): held for a rider? */
+    fun holds9275(ts: TokenState, reason: String, door: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val pos = ts.position
+        if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0) || !rider9275(ts.mint, pos.entryTime)) return false
+        val px = ts.lastPrice.takeIf { it > 0.0 } ?: return false
+        val pnl = (px / pos.entryPrice - 1.0) * 100.0
+        val t1 = try { com.lifecyclebot.engine.Tier1Deference8141.tier1(reason) } catch (_: Throwable) { true }
+        val h = holdsPure9275(reason, pnl, pos.peakGainPct, nowMs - pos.entryTime, t1)
+        if (door != null) {
+            if (h) held.computeIfAbsent("$door:${reason.substringBefore('_').take(24)}") { AtomicLong(0L) }.incrementAndGet()
+            else passedExit.incrementAndGet()
+            if (h) try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_HELD_9275_$door") } catch (_: Throwable) {}
+        }
+        return h
+    }
+
+    fun statusLine9275(): String =
+        "launchEdge9275[" + counts.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+            " riders=${passedAt.size} held{" + held.entries.sortedByDescending { it.value.get() }.take(8)
+            .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} exitsPassed=${passedExit.get()}" +
+            " rule=a pump.fun launch in its first hour is bought only when its creator has not launched before on this phone and " +
+            "snipers hold under ${MAX_SNIPER_PCT_9275.toInt()}% (30 s+ old, folded); its exit holds everything but stops and safety " +
+            "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
+
+    internal fun markForTest9275(mint: String, atMs: Long) { passedAt[mint] = atMs }
+    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L) }
+}

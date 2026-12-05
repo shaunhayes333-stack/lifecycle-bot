@@ -125,6 +125,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.OnChainDepth8038.openCurveLine9260() },
         { com.lifecyclebot.engine.StallSentinel9268.statusLine9268() },
         { com.lifecyclebot.engine.LiveFirst9269.statusLine9269() },
+        { com.lifecyclebot.engine.truth.LaunchEdge9275.statusLine9275() },   // V5.0.9275 — the launch edge: who launched it, and holding the tail
         { com.lifecyclebot.engine.EstablishedIntake9273.statusLine9273() },   // V5.0.9273 — the specialists' own coins   // V5.0.9269 — non-trading work yields to the heap   // V5.0.9268 — a stalled bot restarts itself
         { com.lifecyclebot.engine.truth.TruePathLabel9264.statusLine9264() },   // V5.0.9264 — each decision's real path beside its label   // V5.0.9260 — open curves trading now answer the amount
         { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)

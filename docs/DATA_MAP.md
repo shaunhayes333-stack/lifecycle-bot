@@ -8022,3 +8022,43 @@ lane refusal opens. Holder bands and record doors keep the managed unit. Brief: 
 Finding the owner must decide on: on their own designs every lane's passed pump.fun coins lose 6-14 % a trade. The
 lanes' exits (stops of 5-12 %, takes of 14-30 %) do not fit pump.fun volatility; the refusals are not where the money is.
 Changing exits is not done here.
+
+## 381. The launch edge: who launched it, and holding the tail (9275)
+
+Owner, 5 Dec 13:34: "if its losing money we need to assess why and develope the correct behaviour so it does make money".
+
+Why it lost, trade by trade (every live journal 12 Nov - 5 Dec, 389 positions, -0.80 SOL; `ci/launch_edge_9275/live.py`,
+`trades.py`): loss stops 188 trades -0.84 SOL; catastrophe / overrun 59 trades -0.59 SOL (17 under -30 % = -0.45 SOL, among
+them CZK6hER6 -70.7 % on a path that never fell 1 %, and Ym25nycT held through the night freeze); trails and locks +0.36;
+the rest +0.26. Of 71 losers followed after the exit, 30 rose 20 %+ from the exit price within the hour, 18 rose 50 %+, 9
+doubled. Winners sold at +4..+20 %: RAPID_TRAILING_STOP +14 % (489Up4Fv, coin +35 % more), PEAK_CAPTURE_TRAIL_6394
+peak 8 now 0 (2QBibKuQ, +244 % after), RAPID_PEAK_LOCK_BREACH_4301 peak 24 now 20 (P=SSY, +620 % after).
+
+On the coins' own 10 s paths (`mat.py`, `grid.py`; 20 Nov - 5 Dec, entry 10 s after the decision — the live median buy is
+9.3 s decision -> confirmed — a stop filled at the next bar's open and never better than its line, 3.2 % cost):
+- Every lane passes the same coins: of EXPRESS / SHITCOIN / MOONSHOT / CORE / PROJECT_SNIPER passed coins 13-14 % double
+  inside the hour, 3-4 % go 4x, 25-28 % end under -50 %, lane by lane alike.
+- Exits like today's (stop 15, full take +30, trail 15 from +20, 30 min): -10.0 % a trade, 0 of 14 days positive. Across
+  4,000 exit settings (halves by time): a full take at +30 % costs ~8 points; a 5-minute hold ~4; a 10-20 % give-back trail
+  1-2; the stop's depth (6-35 %) hardly matters. Best: no take below +50 %, then sell at 60 % of the peak multiple, the hour
+  unless armed: +1.1 to +2.2 % on all coins — no edge on its own.
+- Decision-time facts (`feat.py`; LaunchFacts8840, the phone's own fold: the creator's launches this phone saw retire
+  before, the share of supply bought in the first two seconds), with that exit:
+    creator launched before                n1,380  -9.35 +- 1.50 (halves -9.42 / -9.26), 1 of 12 days positive
+    first launch, snipers >= 10 %          n659    -9.51 +- 3.85 (-4.42 / -16.06)
+    facts not folded                       n3,230  -2.37 +- 3.45 (-8.93 / +0.93)
+    first launch, snipers < 10 %, 30 s+    n3,786 +12.75 +- 4.08 (+13.08 / +12.23), 13 of 13 days positive
+  on the same 3,786 coins: today's exits -10.0; the launch rider as designed +9.95; the sliding lock with no take +11.7; the
+  evidence exit +12.75 (paired vs the rider +2.8 +- 1.4, halves +1.6 / +4.7). Robustness: 5 % cost +11.0; fill 20 s after
+  the decision +11.6, 40 s +10.0. It is a tail: 18 % of trades win, 2.4 % return 4x+, without the best 1 % the mean is -4 %.
+  Creator unknown to the phone (n2,496) +13.1, known first launch (n1,290) +12.2.
+- Limits: paths end an hour after birth (runners are marked there); facts exist from 27 Nov on ~60 % of coins.
+
+`LaunchEdge9275`: for a pump.fun mint in its first hour, a LIVE admission (CandidateAdmission8136, after
+MicroCapHolders9138) is refused when its creator launched before on this phone (LAUNCH_CREATOR_REPEAT_9275) or snipers hold
+10 %+ of supply (LAUNCH_SNIPERS_9275), and waits while the coin is under 30 s or its launch is not folded
+(LAUNCH_FACTS_WAIT_9275). A position bought within 10 minutes of a pass rides the edge exit at the doctrine's door
+(Executor.runnerDoctrineHolds8584: FULL, PARTIAL, paper): every exit that is not a stop, safety, rug, liquidity, manual or
+tier-1 exit is held above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple.
+Off pump.fun and past the hour nothing changes. Brief: `launchEdge9275[PASS_<lane> REPEAT_CREATOR_<lane> SNIPERS_<lane>
+TOO_YOUNG / UNSEEN riders held{door:reason} exitsPassed]`.
