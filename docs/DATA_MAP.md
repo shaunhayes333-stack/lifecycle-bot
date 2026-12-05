@@ -7826,3 +7826,20 @@ trade path in 34.5 min: evidence 717 -> admitted 32 -> final gate 11 -> ticket 7
 -> 36 -> 29 -> 5). Graded so far (all UNGRADED, n < 200 a side): admitted n105 -4.2 %; refused SETUP_RECORD_LOSING n200
 -5.7 %, FALLING_HOUR n65 -7.7 %, PER_TOKEN_CAP_BAND n20 -9.8 %, PICKED_SETUP n26 -12.6 %, LIVE_STAGE_LOSES n184 -1.5 %,
 CELL_PROVEN_LOSING n102 -2.8 %, REPEAT_READY n33 +3.7 %.
+
+## 373. A record door follows its own record (9267)
+
+Owner, 5 Dec 12:36: "its over blocking again tho". 5.0.9265 (section 371) made every record door bind until proven wrong at
+two SE with n200 a side; none has reached n200 on both sides, so every door bound (12:03 report, 34.5 min: aside 0 on every
+door; evidence 717 -> admitted 32 -> final gate 11 -> ticket 7 -> bought 1). The phone's own grades at 12:03 (UNGRADED, real
+prints, managed unit; admitted n105 -4.2 %): refused coins doing BETTER than admitted — PER_TOKEN_RANK_LOW_9144 n131 -3.5 %
+(REFUSE count 532), LIVE_SETUP_LOSES_8714 n51 -2.8 % (376), LIVE_STAGE_LOSES_8626 n184 -1.5 % (bound 2,817),
+CELL_PROVEN_LOSING_8136 n102 -2.8 % (bound 2,991); doing WORSE — SETUP_RECORD_LOSING_8136 n200 -5.7 % (bound 2,151),
+FALLING_HOUR_PROVEN_LOSING_8418 n65 -7.7 % (695); under n50 — PICKED_SETUP_RECORD_NEGATIVE_8094 n26 -12.6 %,
+PER_TOKEN_CAP_BAND_LOSES_9226 n20 -9.8 %, LIVE_ORIGIN_COHORT_LOSES_8703 n6 -13.8 %, ROLE_PICK n20 -0.4 %, REPEAT_READY n33
++3.7 %. `PerCoinTruth9256.standsAsidePure9267`: with n50+ graded a side a door refuses while its refused coins are doing worse
+than the admitted coins and stands aside while they are doing as well or better (REFUSED_DO_BETTER in the brief); under n50
+it keeps its authority; proven wrong at two SE it stands aside. The grade is re-read on every refusal, so a door flips as its
+record moves. The point estimate at n50 carries a standard error of roughly 2-3 points a side: a door near the line may flip
+back and forth until its record settles; that is the trade for not blocking on doors the phone has already seen refuse
+better coins. R11 history carries the change.

@@ -101,6 +101,27 @@ object PerCoinTruth9256 {
 
     private fun provenWrong9265(door: String): Boolean { load9256(); return provenWrongPure9265(sides[door], sides[ADMITTED_9256]) }
 
+    /**
+     * V5.0.9267 §A_DOOR_FOLLOWS_ITS_OWN_RECORD — owner, 5 Dec 12:36: "its over blocking again tho". 5.0.9265 made every record
+     * door bind until proven wrong at two SE and n200 a side, which no door has reached, so every one bound (34.5 min: evidence
+     * 717 -> admitted 32 -> bought 1), including the doors whose refused coins were doing BETTER than the admitted ones on the
+     * phone's own grades (12:03, admitted n105 -4.2 %): PER_TOKEN_RANK_LOW_9144 n131 -3.5 % (refused 532 times),
+     * LIVE_SETUP_LOSES_8714 n51 -2.8 % (376), LIVE_STAGE_LOSES_8626 n184 -1.5 %, CELL_PROVEN_LOSING_8136 n102 -2.8 %. Each door
+     * now follows its own record once both sides hold [MIN_N_POINT_9267] graded coins: it refuses while the coins it refused
+     * are doing worse than the admitted ones (SETUP_RECORD_LOSING_8136 n200 -5.7 %, FALLING_HOUR_PROVEN_LOSING_8418 n65
+     * -7.7 %) and stands aside while they are doing as well or better. Under [MIN_N_POINT_9267] a door keeps its authority
+     * (9265); proven wrong at two SE it always stands aside. Re-read on every refusal, so a door flips as its record moves.
+     */
+    internal const val MIN_N_POINT_9267 = 50L
+
+    internal fun standsAsidePure9267(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?): Boolean {
+        if (provenWrongPure9265(refused, admitted)) return true
+        if (refused == null || admitted == null || refused.n < MIN_N_POINT_9267 || admitted.n < MIN_N_POINT_9267) return false
+        return refused.mean() >= admitted.mean()
+    }
+
+    private fun standsAside9267(door: String): Boolean { load9256(); return standsAsidePure9267(sides[door], sides[ADMITTED_9256]) }
+
     private val stoodAside = ConcurrentHashMap<String, AtomicLong>()
     private val bound = ConcurrentHashMap<String, AtomicLong>()
     private val recorded = AtomicLong(0L)
@@ -117,7 +138,7 @@ object PerCoinTruth9256 {
         val door = door9256(reason) ?: return true
         if (!live9256()) return true
         note9256(mint, door, nowMs)
-        val binds = !provenWrong9265(door)   // superseded by V5.0.9265 — binds until proven wrong; was gradeOf9256(door) == Grade9256.SEPARATES
+        val binds = !standsAside9267(door)   // superseded by V5.0.9267 — follows its own record (n50 a side); 9265: !provenWrong9265(door); 9256: gradeOf9256(door) == Grade9256.SEPARATES
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return binds
@@ -225,13 +246,15 @@ object PerCoinTruth9256 {
         fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
         val passes = sides.keys.filter { it.startsWith("FORMING_RUN_PASS") }.toSet()   // V5.0.9257 — exemptions on trial
         val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
-            "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
+            "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
         return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
-            "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG)]"
+            "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG); superseded by V5.0.9267: " +
+            "with n$MIN_N_POINT_9267+ graded a side a door refuses while its refused coins do worse than the admitted ones and stands " +
+            "aside while they do as well or better (REFUSED_DO_BETTER)]"
     }
 
     internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); loaded = true }

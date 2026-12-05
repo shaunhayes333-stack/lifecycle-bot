@@ -234,7 +234,7 @@
     },
     {
       "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
-      "rule": "A refusal resting on a pooled record (setup, cell, timing, cheat sheet, repeat READY, falling hour, live stage / setup / origin cohort, cap band, the edge model's rank) is graded per coin on the coins' own prints (PerCoinTruth9256) and keeps binding until the coins it refused did BETTER than the admitted coins (2 SE, n >= 200 each); then it stands aside as proven wrong (V5.0.9265).",
+      "rule": "A refusal resting on a pooled record (setup, cell, timing, cheat sheet, repeat READY, falling hour, live stage / setup / origin cohort, cap band, the edge model's rank) is graded per coin on the coins' own prints (PerCoinTruth9256). With n >= 50 graded a side it refuses while the coins it refused do worse than the admitted coins and stands aside while they do as well or better; under n50 it keeps its authority; proven wrong at 2 SE (n200) it stands aside (V5.0.9267).",
       "owner": "4 Dec 18:40 'fix where you built code on aggregate data instead of per coin grading'",
       "evidence": "true paths n29,842: admitted +0.29 vs refused +0.81; admitted worse than refused in every meme lane (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4, MOONSHOT -4.2, PROJECT_SNIPER -3.1)",
       "datamap": "## 361. Every record door graded on the coins it refused (9256)",
@@ -269,11 +269,15 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "val binds = !provenWrong9265(door)"
+          "contains": "val binds = !standsAside9267(door)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "return se.isFinite() && refused.mean() - admitted.mean() - 2.0 * se > 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "return refused.mean() >= admitted.mean()"
         }
       ],
       "history": [
@@ -288,6 +292,12 @@
           "change": "an ungraded record door keeps its authority; it stands aside only once proven wrong on the coins' own prints (was: stood aside until graded SEPARATES)",
           "datamap": "## 371. An ungraded record door keeps its authority (9265)",
           "approval": "5 Dec 10:27 'yes do everything that will fix it'"
+        },
+        {
+          "version": "5.0.9267",
+          "change": "each record door follows its own per-coin record once both sides hold 50 graded coins: refuses while its refused coins do worse than the admitted ones, stands aside while they do as well or better",
+          "datamap": "## 373. A record door follows its own record (9267)",
+          "approval": "5 Dec 12:36 'its over blocking again tho'"
         }
       ]
     },

@@ -27,7 +27,9 @@ class Aate9265UngradedDoorKeepsAuthorityTest {
 
     @Test fun wired() {
         val t = src("engine/truth/PerCoinTruth9256.kt")
-        assertTrue(t.contains("val binds = !provenWrong9265(door)   // superseded by V5.0.9265 — binds until proven wrong; was gradeOf9256(door) == Grade9256.SEPARATES"))
+        // superseded by V5.0.9267 — the door follows its own record at n50 a side (standsAside9267); proven wrong still stands aside
+        assertTrue(t.contains("val binds = !standsAside9267(door)   // superseded by V5.0.9267 — follows its own record (n50 a side); 9265: !provenWrong9265(door); 9256: gradeOf9256(door) == Grade9256.SEPARATES"))
+        assertTrue(t.contains("if (provenWrongPure9265(refused, admitted)) return true"))
         assertTrue(t.contains("PROVEN_WRONG"))
         val ex = src("engine/Executor.kt")
         for (w in listOf("WAIT_RESERVE_\$reserveResultLive6455", "ABORT_WALLET_ZERO", "ABORT_TRACKER_CLOSED\"", "WAIT_TRACKER_CLOSED_RECONCILE",
