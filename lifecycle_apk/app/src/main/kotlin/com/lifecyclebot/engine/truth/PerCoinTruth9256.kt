@@ -257,7 +257,118 @@ object PerCoinTruth9256 {
     private fun nativeAside9272(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
         if (mint.length !in 32..44 || !live9256()) return false
         val key = nativeKey9272(reason, lane) ?: return false
-        return !fluidBinds9270(key, mint, MIN_N_POINT_9267, nowMs)
+        return laneAside9274(key, mint, nowMs)   // superseded by V5.0.9274 — graded on the lane's own design; was !fluidBinds9270(key, mint, MIN_N_POINT_9267, nowMs)
+    }
+
+    // ── V5.0.9274 §EACH_LANE_IS_GRADED_ON_ITS_OWN_DESIGN — owner, 5 Dec 13:22: "its not meant to grade every thing like pumpfun
+    //    tho .... solana is an entire ecosystem". 9271 / 9272 graded every lane's refusals on one pump.fun unit (stop 15 /
+    //    trail 15 from +25 / 30 min), so a BLUECHIP refusal was scored as a 30-minute launch scalp. Each lane is now graded on
+    //    its own design (LaneGrade9077.DESIGNS_9077: its trader class's TP, SL, trail, dead-check and hold — BLUECHIP 8 h,
+    //    DIP_HUNTER 6 h, CORE 2 h, MANIPULATED 4 min ...) on the coin's own path wherever it trades: its pump.fun prints while
+    //    the hold sits inside the recorded launch hour, else its on-chain follow (VaultFollow9076, curve or pool vaults, three
+    //    cadences the longest gap). Refused coins are compared with the SAME lane's admitted coins (L9274:ADMITTED@<lane>),
+    //    not one pooled admitted side. A lane refusal stands aside only while its refused coins made money on the lane's own
+    //    design by at least one standard error (n50+) and did at least as well as that lane's admitted coins.
+    //    The same 20 Nov - 5 Dec history, re-graded on each lane's design over the 10 s launch bars (`ci/lane_design_bars_9274.py`,
+    //    10 s fill delay on stops, 3.2 % cost): every lane's passed coins lose (EXPRESS -12.17, SHITCOIN -9.84, MOONSHOT -5.69,
+    //    CORE -11.76, PROJECT_SNIPER -13.58) and no refusal's refused coins made money (MOONSHOT liquidity floor +0.70 +- 7.41:
+    //    noise). So on install no lane refusal opens; each opens when the phone's own coins, graded on its lane's design across
+    //    every venue it follows, earn it. The 9271 / 9272 pump-unit seeds stay in the source and are no longer loaded. ──
+    internal const val LANE_PREFIX_9274 = "L9274:"
+    internal const val LANE_COST_9274 = 3.0
+    private const val LANE_PENDING_FILE_9274 = "per_coin_truth_pending_9274.txt"
+    internal val SEEDS_9274: Map<String, Triple<Long, Double, Double>> = mapOf(
+        "L9274:NATIVE_MCAP_TOO_LOW@BLUECHIP" to Triple(4069L, -51623.6806, 3975517.6259),   // -12.69 (halves -11.70 / -13.67)
+        "L9274:NATIVE_TREASURY_LIQ_FLOOR@CASHGEN" to Triple(1554L, -21445.2219, 1271644.2010),   // -13.80 (halves -13.37 / -14.23)
+        "L9274:NATIVE_CORE_NO_NAMED_SETUP@CORE" to Triple(649L, -8495.0664, 622485.8482),   // -13.09 (halves -11.88 / -14.30)
+        "L9274:NATIVE_CORE_OWN_ENSEMBLE_BELOW@CORE" to Triple(1009L, -11937.4446, 750708.7131),   // -11.83 (halves -11.95 / -11.71)
+        "L9274:NATIVE_CORE_YIELD_CLEAR_SPECIALIST@CORE" to Triple(2257L, -29962.0253, 1962340.4689),   // -13.28 (halves -12.61 / -13.94)
+        "L9274:ADMITTED@CORE" to Triple(1872L, -22023.2354, 1474196.3877),   // -11.76 (halves -10.80 / -12.73)
+        "L9274:NATIVE_NATIVE_AGE_BELOW_MIN@CYCLIC" to Triple(156L, -1348.1571, 79399.4953),   // -8.64 (halves -7.76 / -9.52)
+        "L9274:NATIVE_DIP_STATIC_MCAP_LOW@DIP_HUNTER" to Triple(2087L, -31934.4618, 2170000.7461),   // -15.30 (halves -13.48 / -17.12)
+        "L9274:NATIVE_DIP_STATIC_TOO_YOUNG@DIP_HUNTER" to Triple(163L, -1056.2850, 119577.6432),   // -6.48 (halves -9.75 / -3.25)
+        "L9274:NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS" to Triple(99L, -642.6113, 104443.4318),   // -6.49 (halves -6.40 / -6.58)
+        "L9274:NATIVE_NO_CONTINUATION@EXPRESS" to Triple(803L, -7196.4340, 620842.5049),   // -8.96 (halves -8.96 / -8.97)
+        "L9274:NATIVE_WEAK_BUYS@EXPRESS" to Triple(697L, -8426.1943, 620989.2139),   // -12.09 (halves -10.57 / -13.61)
+        "L9274:ADMITTED@EXPRESS" to Triple(4356L, -53018.9510, 4756118.0192),   // -12.17 (halves -10.98 / -13.36)
+        "L9274:NATIVE_LANE_LIQ_BELOW_FLOOR@MANIPULATED" to Triple(92L, -1273.6643, 102269.0615),   // -13.84 (halves -13.96 / -13.73)
+        "L9274:NATIVE_MCAP_TOO_LOW@MANIPULATED" to Triple(65L, -495.9572, 32807.8994),   // -7.63 (halves -8.19 / -7.09)
+        "L9274:NATIVE_TOKEN_TOO_OLD@MANIPULATED" to Triple(754L, -5502.3717, 320443.0082),   // -7.30 (halves -7.33 / -7.26)
+        "L9274:NATIVE_LANE_LIQ_BELOW_FLOOR@MOONSHOT" to Triple(81L, 56.5765, 359925.2152),   // +0.70 (halves +2.62 / -1.18)
+        "L9274:NATIVE_NEAR_HIGH@MOONSHOT" to Triple(1056L, -3532.8107, 13636549.3226),   // -3.35 (halves -2.00 / -4.69)
+        "L9274:NATIVE_SCORE@MOONSHOT" to Triple(1881L, -8843.9258, 30680095.6550),   // -4.70 (halves -6.94 / -2.47)
+        "L9274:ADMITTED@MOONSHOT" to Triple(2797L, -15909.0418, 18563782.6992),   // -5.69 (halves -5.90 / -5.48)
+        "L9274:NATIVE_PREIGNITION_FLOW_NOT_PROVEN@PROJECT_SNIPER" to Triple(574L, -7770.6881, 609413.6189),   // -13.54 (halves -14.36 / -12.72)
+        "L9274:NATIVE_SNIPER_TERMINAL@PROJECT_SNIPER" to Triple(998L, -13211.8019, 982561.6149),   // -13.24 (halves -12.15 / -14.33)
+        "L9274:ADMITTED@PROJECT_SNIPER" to Triple(313L, -4251.7639, 377218.3159),   // -13.58 (halves -14.30 / -12.87)
+        "L9274:NATIVE_LANE_LIQ_BAND_PROVEN@QUALITY" to Triple(112L, -902.8439, 105714.1413),   // -8.06 (halves -11.08 / -5.04)
+        "L9274:NATIVE_MCAP_TOO_LOW@QUALITY" to Triple(4569L, -58199.2650, 4578252.8045),   // -12.74 (halves -11.63 / -13.85)
+        "L9274:NATIVE_LANE_LIQ_BELOW_FLOOR@SHITCOIN" to Triple(93L, -1127.6480, 110852.7393),   // -12.13 (halves -13.11 / -11.17)
+        "L9274:NATIVE_THRESHOLD_FAIL_SCORE@SHITCOIN" to Triple(3681L, -47014.3524, 3640041.9125),   // -12.77 (halves -12.35 / -13.20)
+        "L9274:ADMITTED@SHITCOIN" to Triple(2291L, -22542.9594, 1939107.8009),   // -9.84 (halves -10.27 / -9.41)
+    )
+
+    /** Pure: the lane's admitted side key. */
+    internal fun laneAdmittedKey9274(lane: String): String = "${LANE_PREFIX_9274}ADMITTED@${lane.trim().uppercase()}"
+
+    /**
+     * Pure (V5.0.9274): a lane refusal stands aside only while its refused coins made money on the lane's own design by one
+     * standard error (n[MIN_N_POINT_9267]+) and did at least as well as that lane's admitted coins (when it has n50 of them).
+     */
+    internal fun laneAsidePure9274(refused: EdgeTruth9248.Side9248?, laneAdmitted: EdgeTruth9248.Side9248?): Boolean {
+        if (refused == null || refused.n < MIN_N_POINT_9267) return false
+        val se = Math.sqrt(refused.variance() / refused.n)
+        if (!se.isFinite() || refused.mean() - se <= 0.0) return false
+        return laneAdmitted == null || laneAdmitted.n < MIN_N_POINT_9267 || refused.mean() >= laneAdmitted.mean()
+    }
+
+    /**
+     * Pure (V5.0.9274): lane [lane]'s own design walked over a coin's [path] (time, USD) from a decision at [atMs], net of
+     * [LANE_COST_9274]. [fromPrints]: pump.fun prints — entry the first print 5 s+ after the decision, a quiet stretch is an
+     * unchanged price, marked at the last print when the hold ends; else the on-chain follow, three cadences the longest gap.
+     * Null when the lane has no design or the path cannot carry the hold.
+     */
+    internal fun laneNet9274(lane: String, path: List<Pair<Long, Double>>, atMs: Long, fromPrints: Boolean): Double? {
+        val d = LaneGrade9077.DESIGNS_9077[lane.trim().uppercase()] ?: return null
+        val from = atMs + if (fromPrints) 5_000L else 0L
+        val until = from + d.holdMs + 60_000L
+        val pts = ArrayList<Pair<Long, Double>>(path.size + 1)
+        for (q in path) if (q.first >= from && q.first <= until && q.second.isFinite() && q.second > 0.0) pts.add(q)
+        if (pts.isEmpty()) return null
+        if (fromPrints && pts.last().first < until) pts.add(until to pts.last().second)
+        val gap = if (fromPrints) Long.MAX_VALUE else 3L * VaultFollow9076.cadenceMs9076(d.holdMs)
+        return LaneGrade9077.grade9077(d, pts, from, until, LANE_COST_9274, gap)?.net
+    }
+
+    /** A coin's lane grade on the phone: its launch prints while the hold sits inside the recorded launch hour, else its follow. */
+    private fun laneGradeLive9274(lane: String, mint: String, atMs: Long): Double? {
+        val d = LaneGrade9077.DESIGNS_9077[lane] ?: return null
+        val until = atMs + 5_000L + d.holdMs + 60_000L
+        val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, atMs) } catch (_: Throwable) { null }
+        if (born != null && atMs >= born && until <= born + 3_600_000L) {
+            val prints = try { LaunchHour8628.prints9248(mint, atMs, until) } catch (_: Throwable) { null }
+            if (!prints.isNullOrEmpty()) laneNet9274(lane, prints, atMs, true)?.let { return it }
+        }
+        val vault = try { VaultFollow9076.points9077(mint) } catch (_: Throwable) { null } ?: return null
+        return laneNet9274(lane, vault, atMs, false)?.also { vaultGraded9273.incrementAndGet() }
+    }
+
+    /** Lane refusal [key] (nativeKey9272) for [mint]: filed to be graded on its lane's design; stands aside on that record. */
+    private fun laneAside9274(key: String, mint: String, nowMs: Long): Boolean {
+        val lane = key.substringAfterLast('@')
+        val lk = LANE_PREFIX_9274 + key
+        noteLane9274(mint, lk, lane, nowMs)
+        load9256()
+        val aside = laneAsidePure9274(sides[lk], sides[laneAdmittedKey9274(lane)])
+        (if (aside) stoodAside else bound).computeIfAbsent(lk) { AtomicLong(0L) }.incrementAndGet()
+        return aside
+    }
+
+    /** CandidateAdmission8136: lane [lane] admitted [mint] — the side that lane's refusals are graded against. */
+    fun noteLaneAdmitted9274(mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()) {
+        if (!live9256() || lane.isNullOrBlank()) return
+        val l = lane.trim().uppercase()
+        noteLane9274(mint, laneAdmittedKey9274(l), l, nowMs)
     }
 
     /** PreTradeHardGate: does a refusing holder reading bind for [mint]? (No app, or no band: yes.) */
@@ -317,7 +428,10 @@ object PerCoinTruth9256 {
     fun passProven9257(door: String): Boolean { load9256(); return passProvenPure9257(sides[door]) }
 
     // ── the coins waiting for their path ──
-    private class Pending9256(val mint: String, val door: String, val atMs: Long)
+    private class Pending9256(val mint: String, val door: String, val atMs: Long, val lane: String? = null) {   // V5.0.9274 — lane: graded on its design
+        val dueMs: Long get() = lane?.let { LaneGrade9077.DESIGNS_9077[it] }?.let { atMs + 5_000L + it.holdMs + 2 * 60_000L }
+            ?: (atMs + HORIZON_MS_9256 + 60_000L)
+    }
     private val pending = ConcurrentLinkedQueue<Pending9256>()
     private val pendingN = AtomicInteger(0)
     private val lastByKey = ConcurrentHashMap<String, Long>()
@@ -334,6 +448,21 @@ object PerCoinTruth9256 {
         pending.add(Pending9256(mint, door, nowMs)); pendingN.incrementAndGet(); recorded.incrementAndGet()
         if (worker == null) start9256()
     }
+
+    /** V5.0.9274 — file [mint] under lane key [key], graded on [lane]'s own design once its hold has passed (once per hold). */
+    private fun noteLane9274(mint: String, key: String, lane: String, nowMs: Long) {
+        if (mint.length !in 32..44) return
+        val d = LaneGrade9077.DESIGNS_9077[lane] ?: run { noDesign9274.incrementAndGet(); return }
+        val dk = "$mint|$key"
+        val last = lastByKey[dk]
+        if (last != null && nowMs - last < maxOf(DEDUPE_MS_9256, d.holdMs)) return
+        lastByKey[dk] = nowMs
+        if (pendingN.get() >= PENDING_CAP_9256) return
+        pending.add(Pending9256(mint, key, nowMs, lane)); pendingN.incrementAndGet(); recorded.incrementAndGet()
+        if (worker == null) start9256()
+    }
+    private val noDesign9274 = AtomicLong(0L)
+    private val laneGraded9274 = AtomicLong(0L)
 
     /**
      * V5.0.9273 — the coin's path for grading: its pump.fun prints (LaunchHour8628) where the phone recorded them, else the
@@ -362,14 +491,21 @@ object PerCoinTruth9256 {
     }
 
     /** Play every filed coin whose horizon has passed on its own prints ([prints] = mint, from, to -> prints or null). */
-    internal fun gradeDue9256(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
+    internal fun gradeDue9256(nowMs: Long, laneNet: (String, String, Long) -> Double? = { l, m, a -> laneGradeLive9274(l, m, a) },
+                              prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
         load9256()
         val keep = ArrayList<Pending9256>()
         var changed = false
         while (true) {
             val p = pending.poll() ?: break
             pendingN.decrementAndGet()
-            if (nowMs - p.atMs < HORIZON_MS_9256 + 60_000L) { keep.add(p); continue }
+            if (nowMs < p.dueMs) { keep.add(p); continue }   // superseded by V5.0.9274 — each entry's own due time; was nowMs - p.atMs < HORIZON_MS_9256 + 60_000L
+            if (p.lane != null) {   // V5.0.9274 — a lane key: the lane's own design on the coin's own path
+                val net = try { laneNet(p.lane, p.mint, p.atMs) } catch (_: Throwable) { null }
+                if (net == null) { noTape.incrementAndGet(); continue }
+                side(p.door).add(net); laneGraded9274.incrementAndGet(); changed = true
+                continue
+            }
             val path = try { prints(p.mint, p.atMs, p.atMs + HORIZON_MS_9256) } catch (_: Throwable) { null }
             if (path.isNullOrEmpty()) { noTape.incrementAndGet(); continue }
             val net = EdgeTruth9248.managedNet9248(path, p.atMs)
@@ -378,6 +514,32 @@ object PerCoinTruth9256 {
         }
         keep.forEach { pending.add(it); pendingN.incrementAndGet() }
         if (changed) save9256()
+        savePending9274(keep)
+    }
+
+    /** V5.0.9274 — lane entries with an hour's hold or more survive a restart (BLUECHIP 8 h, DIP_HUNTER 6 h, CORE 2 h ...). */
+    private fun savePending9274(keep: List<Pending9256>) {
+        val long = keep.filter { p -> p.lane != null && (LaneGrade9077.DESIGNS_9077[p.lane]?.holdMs ?: 0L) >= 3_600_000L }
+        try {
+            val f = com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, LANE_PENDING_FILE_9274) } ?: return
+            if (long.isEmpty()) { if (f.exists()) f.delete(); return }
+            f.writeText(long.joinToString("") { "${it.mint},${it.door},${it.atMs},${it.lane}\n" })
+        } catch (_: Throwable) {}
+    }
+
+    private fun loadPending9274() {
+        try {
+            val f = com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, LANE_PENDING_FILE_9274) } ?: return
+            if (!f.exists()) return
+            var n = 0
+            f.forEachLine { l ->
+                val v = l.trim().split(',')
+                if (v.size == 4 && pendingN.get() < PENDING_CAP_9256) {
+                    pending.add(Pending9256(v[0], v[1], v[2].toLong(), v[3])); pendingN.incrementAndGet(); lastByKey["${v[0]}|${v[1]}"] = v[2].toLong(); n++
+                }
+            }
+            if (n > 0) start9256()
+        } catch (_: Throwable) {}
     }
 
     // ── persistence: the grades survive restarts ──
@@ -396,9 +558,11 @@ object PerCoinTruth9256 {
                 }
             } catch (_: Throwable) {}
             // V5.0.9271 — a blocker the bot's own history already graded starts from that record (SEEDS_9271)
-            (SEEDS_9271 + SEEDS_9272).forEach { (k, v) ->   // V5.0.9272 — every adaptable lane refusal's history
+            // superseded by V5.0.9274 — each lane's history on its own design (SEEDS_9274); was (SEEDS_9271 + SEEDS_9272), the pump.fun unit
+            SEEDS_9274.forEach { (k, v) ->
                 if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
             }
+            loadPending9274()
         }
     }
 
@@ -411,19 +575,29 @@ object PerCoinTruth9256 {
         val adm = sides[ADMITTED_9256]
         fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
         val passes = sides.keys.filter { it.startsWith("FORMING_RUN_PASS") }.toSet()   // V5.0.9257 — exemptions on trial
-        val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
+        // V5.0.9274 — lane keys (each lane's own design) print apart; the 9271 / 9272 pump-unit lane keys no longer grade
+        val laneKeys = (sides.keys + stoodAside.keys + bound.keys).filter { it.startsWith(LANE_PREFIX_9274) || it.startsWith("NATIVE_") }.toSet()
+        val lanes = laneKeys.filter { it.startsWith(LANE_PREFIX_9274) && !it.contains(":ADMITTED@") }.sorted().joinToString(",") { k ->
+            val lane = k.substringAfterLast('@')
+            "${k.removePrefix(LANE_PREFIX_9274)}{refused=${s(sides[k])} laneAdmitted=${s(sides[laneAdmittedKey9274(lane)])}" +
+                "${if (laneAsidePure9274(sides[k], sides[laneAdmittedKey9274(lane)])) " MADE_MONEY" else ""} aside=${stoodAside[k]?.get() ?: 0} bound=${bound[k]?.get() ?: 0}}"
+        }.ifBlank { "-" }
+        val doors = (sides.keys - ADMITTED_9256 - passes - laneKeys + stoodAside.keys + bound.keys - laneKeys).sorted().joinToString(",") { d ->
             "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
-        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
+        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} lanes9274{$lanes} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
             "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG); superseded by V5.0.9267: " +
             "with n$MIN_N_POINT_9267+ graded a side a door refuses while its refused coins do worse than the admitted ones and stands " +
-            "aside while they do as well or better (REFUSED_DO_BETTER)]"
+            "aside while they do as well or better (REFUSED_DO_BETTER); V5.0.9274: a lane refusal is graded on its lane's own design " +
+            "(TP / SL / trail / hold of its trader class) on the coin's prints or on-chain follow, against that lane's admitted coins, " +
+            "and stands aside only while its refused coins made money by one SE (n$MIN_N_POINT_9267+, MADE_MONEY)]"
     }
 
     internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); loaded = true }
     internal fun sideForTest9256(door: String): EdgeTruth9248.Side9248 = side(door)
     internal fun noteForTest9256(mint: String, door: String, atMs: Long) = note9256(mint, door, atMs)
+    internal fun noteLaneForTest9274(mint: String, key: String, lane: String, atMs: Long) = noteLane9274(mint, key, lane, atMs)
 }

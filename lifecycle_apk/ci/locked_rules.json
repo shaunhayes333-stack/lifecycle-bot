@@ -489,6 +489,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "refused != null && refused.n >= minN && refused.mean() > 0.0 && fluidAsidePure9270(refused, admitted, minN)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "return laneAside9274(key, mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "if (!se.isFinite() || refused.mean() - se <= 0.0) return false"
         }
       ],
       "history": [
@@ -509,6 +517,12 @@
           "change": "every adaptable lane refusal graded per lane and seeded from 20 Nov - 5 Dec; a fluid blocker opens only while its refused coins made money",
           "datamap": "## 378. Every lane refusal follows its record and opens only on money (9272)",
           "approval": "5 Dec 13:10 'bluechip quality and manipulated never see coins to grade neither are multiple other lanes'"
+        },
+        {
+          "version": "5.0.9274",
+          "change": "each lane refusal graded on its own lane's design (TP / SL / trail / hold) on the coin's prints or on-chain follow, against that lane's own admitted coins; stands aside only while its refused coins made money by one SE; seeded from the history re-graded on lane designs (no refusal opens on install); 9271 / 9272 pump-unit seeds no longer loaded",
+          "datamap": "## 380. Each lane is graded on its own design (9274)",
+          "approval": "5 Dec 13:22 'its not meant to grade every thing like pumpfun tho .... solana is an entire ecosystem'"
         }
       ]
     },

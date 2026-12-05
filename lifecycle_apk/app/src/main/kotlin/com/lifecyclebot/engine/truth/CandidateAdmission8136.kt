@@ -2178,6 +2178,7 @@ object CandidateAdmission8136 {
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against
+                if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs)   // V5.0.9274 — the lane's own admitted side, on its design
                 noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}

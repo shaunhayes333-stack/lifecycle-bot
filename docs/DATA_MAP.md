@@ -7992,3 +7992,33 @@ refusals on pump.fun prints (LaunchHour8628), which established coins do not hav
 reach their refusals (LIQ_BAND_PROVEN and the rest). `PerCoinTruth9256.pathOf9273`: off the pump.fun tape a coin is graded on
 its on-chain follow (VaultFollow9076, every decided coin for 24 h, 30 s cadence in the first hour, 3 points or more), and the
 9266 full-hour file reads the same path. Their refusals open by section 378's money test as their records come in.
+
+## 380. Each lane is graded on its own design (9274)
+
+Owner, 5 Dec 13:22: "its not meant to grade every thing like pumpfun tho .... solana is an entire ecosystem". Sections 377
+and 378 graded every lane's refusals on one pump.fun unit (stop 15 %, trail 15 % from +25 %, 30 min, 3 % cost), so a
+BLUECHIP refusal was scored as a 30-minute launch scalp, and every lane was compared with one pooled admitted side. Re-graded
+on each lane's own design (`LaneGrade9077.DESIGNS_9077`, its trader class's TP / SL / trail / dead-check / hold) over the
+20 Nov - 5 Dec 10 s launch bars (`ci/lane_design_bars_9274.py`: first decision per coin, lane and reason, entry the bar 5 s+
+after, a stop or trail filled on the next bar and never better than the line, 3.2 % cost), passed coins: EXPRESS n4,356
+-12.17 %, SHITCOIN n2,291 -9.84 %, MOONSHOT n2,797 -5.69 %, CORE n1,872 -11.76 %, PROJECT_SNIPER n313 -13.58 % (halves agree
+in every lane). Refused coins: no refusal made money. EXPRESS liquidity floor n99 -6.49 (on the pump unit +16.58), SHITCOIN
+liquidity floor n93 -12.13 (+9.34), MOONSHOT liquidity floor n81 +0.70 +- 7.41 (noise), BLUECHIP cap floor n4,069 -12.69,
+QUALITY cap floor n4,569 -12.74, DIP_HUNTER cap n2,087 -15.30. The 9271 / 9272 openings were an artefact of the unit.
+Caveat: the bars cover each launch's first hour, so lanes with longer holds (BLUECHIP 8 h, DIP_HUNTER 6 h, CORE 2 h) are
+marked at the hour's last bar in this history; on the phone they are graded over their full hold.
+
+`PerCoinTruth9256` lane keys (`L9274:NATIVE_<rule>@<lane>`, and `L9274:ADMITTED@<lane>` filed from CandidateAdmission8136's
+admit): each coin is graded once per hold on its lane's design (`laneNet9274`) on its own path wherever it trades: its
+pump.fun prints while the hold sits inside the recorded launch hour (entry the first print 5 s+ after, a quiet stretch an
+unchanged price), else its on-chain follow (VaultFollow9076, three cadences the longest gap). An entry is due when its hold
+has passed (MANIPULATED 4 min ... BLUECHIP 8 h); entries holding an hour or more survive a restart
+(`per_coin_truth_pending_9274.txt`). Rule (`laneAsidePure9274`): a lane refusal stands aside only while its refused coins
+made money on the lane's design by one standard error (n50+) and did at least as well as that lane's admitted coins (when
+it has n50). Seeds: the history above (`SEEDS_9274`), loaded instead of 9271 / 9272's (kept in the source). On install no
+lane refusal opens. Holder bands and record doors keep the managed unit. Brief: `perCoinTruth9256[... lanes9274{<rule>@<lane>
+{refused laneAdmitted MADE_MONEY aside bound}} laneGraded9274 noDesign9274 ...]`.
+
+Finding the owner must decide on: on their own designs every lane's passed pump.fun coins lose 6-14 % a trade. The
+lanes' exits (stops of 5-12 %, takes of 14-30 %) do not fit pump.fun volatility; the refusals are not where the money is.
+Changing exits is not done here.
