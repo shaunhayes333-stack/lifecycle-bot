@@ -1,5 +1,9 @@
 package com.lifecyclebot.engine.truth
 
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -23,8 +27,11 @@ object TruePathLabel9264 {
     private val written = AtomicLong(0L)
     private val noTape = AtomicLong(0L)
 
-    /** Pure: the columns for a decision at [atMs] on [prints] (time, SOL price), or "" when there is no fillable path. */
-    internal fun columns9264(prints: List<Pair<Long, Double>>?, atMs: Long): String {
+    /**
+     * Pure: the columns for a decision at [atMs] on [prints] (time, SOL price), or "" when there is no fillable path.
+     * V5.0.9266 — [tag] names the columns ("9264" inline on the dataset row, "9266" in the full-hour file).
+     */
+    internal fun columns9264(prints: List<Pair<Long, Double>>?, atMs: Long, tag: String = "9264"): String {
         if (prints.isNullOrEmpty()) return ""
         val net = EdgeTruth9248.managedNet9248(prints, atMs) ?: return ""
         val after = prints.filter { it.first >= atMs && it.first <= atMs + SPAN_MS_9264 && it.second.isFinite() && it.second > 0.0 }
@@ -32,7 +39,7 @@ object TruePathLabel9264 {
         val peak = (after.maxOf { it.second } / entry - 1.0) * 100.0
         val low = (after.minOf { it.second } / entry - 1.0) * 100.0
         fun n(v: Double) = "%.6g".format(java.util.Locale.US, v)
-        return ",\"tpNet9264\":${n(net)},\"tpPeak9264\":${n(peak)},\"tpLow9264\":${n(low)},\"tpPrints9264\":${after.size}"
+        return ",\"tpNet$tag\":${n(net)},\"tpPeak$tag\":${n(peak)},\"tpLow$tag\":${n(low)},\"tpPrints$tag\":${after.size}"
     }
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */
@@ -47,7 +54,94 @@ object TruePathLabel9264 {
     internal fun withColumns9264(line: String, columns: String): String =
         if (columns.isEmpty() || !line.endsWith("}")) line else line.dropLast(1) + columns + "}"
 
-    fun statusLine9264(): String = "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} rule=each edge-dataset row also " +
-        "carries its coin's real path from the decision (phone's print record): managed net (stop 15, trail 15 from +25, 30 min, " +
-        "3 % cost), 60-min peak and low, print count; the old label is unchanged}"
+    fun statusLine9264(): String = "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} hour9266{queued=${queued9266.get()} " +
+        "pending=${pendingN9266.get()} written=${written9266.get()} noTape=${noTape9266.get()} dropped=${dropped9266.get()}} rule=each " +
+        "edge-dataset row carries its coin's real path from the decision to the label (5 or 15 min: tp*9264); the full hour " +
+        "(managed net stop 15, trail 15 from +25, 30 min, 3 % cost; 60-min peak and low; print count) is written 61 min after " +
+        "the decision to $FILE_9266 (tp*9266, joined by mint and t); the old label is unchanged}"
+
+    // ── V5.0.9266 §THE_REAL_PATH_IS_READ_AFTER_IT_HAPPENED ──
+    // 9264 read the path when the dataset row was written: the label's own horizon, 5 min (n151) or 15 min (n420) after the
+    // decision (5.0.9265 export, 571 rows with columns) — so the "30-min managed net" and "60-min peak / low" saw only the
+    // first 5-15 minutes. Each decision is now queued and read once its hour has passed, on its own thread, into a small file
+    // of its own (one line per mint and decision time); the dataset row and its readers are unchanged.
+    private const val FILE_9266 = "true_path_9266.jsonl"
+    private const val PREV_9266 = "true_path_9266.prev.jsonl"
+    private const val ROTATE_BYTES_9266 = 12L * 1024L * 1024L
+    private const val CAP_9266 = 20_000
+    private const val DUE_MS_9266 = SPAN_MS_9264 + 60_000L
+    private class Due9266(val mint: String, val atMs: Long)
+    private val pending9266 = ConcurrentLinkedQueue<Due9266>()
+    private val pendingN9266 = AtomicInteger(0)
+    private val keys9266 = ConcurrentHashMap<String, Long>()
+    private val queued9266 = AtomicLong(0L)
+    private val written9266 = AtomicLong(0L)
+    private val noTape9266 = AtomicLong(0L)
+    private val dropped9266 = AtomicLong(0L)
+    @Volatile private var worker9266: Thread? = null
+
+    /** EdgeModel8537.appendDataset: [mint]'s decision at [atMs] is read 61 min later (one entry per mint and time). */
+    fun queue9266(mint: String, atMs: Long) {
+        if (mint.length !in 32..44 || atMs <= 0L) return
+        if (keys9266.putIfAbsent("$mint|$atMs", atMs) != null) return
+        if (keys9266.size > 8_000) keys9266.entries.removeIf { System.currentTimeMillis() - it.value > DUE_MS_9266 + 10 * 60_000L }   // a few MB at most
+        if (pendingN9266.get() >= CAP_9266) { dropped9266.incrementAndGet(); return }
+        pending9266.add(Due9266(mint, atMs)); pendingN9266.incrementAndGet(); queued9266.incrementAndGet()
+        if (worker9266 == null) start9266()
+    }
+
+    @Synchronized private fun start9266() {
+        if (worker9266 != null || com.lifecyclebot.AATEApp.appContextOrNull() == null) return
+        worker9266 = Thread({
+            while (true) {
+                try { Thread.sleep(60_000L) } catch (_: InterruptedException) {}
+                try { drain9266(System.currentTimeMillis(), { m, a, b -> LaunchHour8628.prints9248(m, a, b) }) { appendLines9266(it) } } catch (_: Throwable) {}
+            }
+        }, "true-path-9266").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+
+    /** Pure (V5.0.9266): one file line for [mint]'s decision at [atMs] with its full-hour [columns]; "" when there are none. */
+    internal fun line9266(mint: String, atMs: Long, columns: String): String =
+        if (columns.isEmpty()) "" else "{\"mint\":\"$mint\",\"t\":$atMs$columns}"
+
+    /** Read every queued decision whose hour has passed ([prints] = mint, from, to); the lines go to [sink]. */
+    internal fun drain9266(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?, sink: (List<String>) -> Unit) {
+        val keep = ArrayList<Due9266>()
+        val out = ArrayList<String>()
+        while (true) {
+            val d = pending9266.poll() ?: break
+            pendingN9266.decrementAndGet()
+            if (nowMs - d.atMs < DUE_MS_9266) { keep.add(d); continue }
+            val p = try { prints(d.mint, d.atMs, d.atMs + SPAN_MS_9264) } catch (_: Throwable) { null }
+            val l = line9266(d.mint, d.atMs, columns9264(p, d.atMs, "9266"))
+            if (l.isEmpty()) noTape9266.incrementAndGet() else { out.add(l); written9266.incrementAndGet() }
+        }
+        keep.forEach { pending9266.add(it); pendingN9266.incrementAndGet() }
+        if (out.isNotEmpty()) sink(out)
+    }
+
+    private fun dir9266(): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir } catch (_: Throwable) { null }
+
+    private fun appendLines9266(lines: List<String>) {
+        val d = dir9266() ?: return
+        try {
+            val f = File(d, FILE_9266)
+            if (f.length() > ROTATE_BYTES_9266) { File(d, PREV_9266).delete(); f.renameTo(File(d, PREV_9266)) }
+            File(d, FILE_9266).appendText(lines.joinToString("\n", postfix = "\n"))
+        } catch (_: Throwable) {}
+    }
+
+    /** The report export: the previous and current files as one temporary file in [cacheDir] (the caller deletes it), or null. */
+    fun export9266(cacheDir: File): File? {
+        val d = dir9266() ?: return null
+        val parts = listOf(File(d, PREV_9266), File(d, FILE_9266)).filter { it.isFile && it.length() > 0L }
+        if (parts.isEmpty()) return null
+        return try {
+            File(cacheDir, "true_path_9266_export.jsonl").also { out ->
+                out.outputStream().use { o -> parts.forEach { p -> p.inputStream().use { it.copyTo(o) } } }
+            }
+        } catch (_: Throwable) { null }
+    }
+
+    internal fun resetForTest9266() { pending9266.clear(); pendingN9266.set(0); keys9266.clear() }
 }

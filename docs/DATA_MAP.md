@@ -7806,3 +7806,23 @@ in the journal) was called 18 ms after its stop and reached SELL_START 114.9 s l
 was lost to the 07:50 OutOfMemoryError. Each early return before SELL_START (WAIT_RESERVE_<result>, ABORT_WALLET_ZERO,
 ABORT_TRACKER_CLOSED, WAIT_TRACKER_CLOSED_RECONCILE, WAIT_EXISTING_SELL_SIG, WAIT_FAILURE_HISTORY) now marks the sell leg, so
 the journal's Exec Path names the wait. Measurement only.
+
+## 372. The real path is read after it happened (9266)
+
+5.0.9265 report (5 Dec 12:03, 34.5 min up) and its edge dataset: the 9264 columns were on 571 rows, every one written when
+its label was booked — 5 min after the decision (n151, p50 5.1 min) or 15 min (n420, p50 15.1 min). So tpNet9264 (meant as
+the 30-min managed net) and tpPeak9264 / tpLow9264 (meant as 60 min) saw only the first 5-15 minutes of each path. Measurement
+fault in 9264; nothing traded on it. `TruePathLabel9264.queue9266` (from EdgeModel8537.appendDataset's IO block, one entry
+per mint and decision time, cap 20,000) and the "true-path-9266" thread (every 60 s, lowest priority): 61 min after the
+decision the coin's prints for the full hour (LaunchHour8628.prints9248) give tpNet9266 / tpPeak9266 / tpLow9266 /
+tpPrints9266, appended as {"mint","t",...} to true_path_9266.jsonl (rotated at 12 MB, the previous file kept) and exported
+with the report as aate_true_path_9266_<ms>.jsonl, joined to the dataset by mint and t. The dataset row and every reader of
+it are unchanged; tp*9264 stays as "decision to label time". Brief: `truePathLabel9264{... hour9266{queued pending written
+noTape dropped}}`.
+
+The same report on 9265's fix (section 371): perCoinTruth9256 every record door aside=0, bound CELL_PROVEN_LOSING 2,991,
+LIVE_STAGE_LOSES 2,817, SETUP_RECORD_LOSING 2,151, FALLING_HOUR 695, PER_TOKEN_RANK_LOW 714, LIVE_SETUP_LOSES 438 ...; live
+trade path in 34.5 min: evidence 717 -> admitted 32 -> final gate 11 -> ticket 7 -> bought 1 (5.0.9263, 48 min: 2,093 -> 417
+-> 36 -> 29 -> 5). Graded so far (all UNGRADED, n < 200 a side): admitted n105 -4.2 %; refused SETUP_RECORD_LOSING n200
+-5.7 %, FALLING_HOUR n65 -7.7 %, PER_TOKEN_CAP_BAND n20 -9.8 %, PICKED_SETUP n26 -12.6 %, LIVE_STAGE_LOSES n184 -1.5 %,
+CELL_PROVEN_LOSING n102 -2.8 %, REPEAT_READY n33 +3.7 %.

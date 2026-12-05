@@ -1261,6 +1261,7 @@ object EdgeModel8537 {
                 // V5.0.9264 — the row also carries its coin's real path from the decision (TruePathLabel9264), on this IO thread
                 val line9264 = try { TruePathLabel9264.withColumns9264(line, TruePathLabel9264.columnsFor9264(s.mint, s.atMs)) } catch (_: Throwable) { line }
                 f.appendText(line9264 + "\n")
+                try { TruePathLabel9264.queue9266(s.mint, s.atMs) } catch (_: Throwable) {}   // V5.0.9266 — its full hour, read 61 min after the decision
                 // Count/check every 5k physical appends, even when every new label is unfillable.
                 // Run on the model's single IO worker; stream the retained tail without readLines().
                 val physicalCheck8844 = datasetAppends8844.incrementAndGet() % 5_000L == 0L

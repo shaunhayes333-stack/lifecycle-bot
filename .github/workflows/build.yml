@@ -720,6 +720,7 @@ jobs:
             --tests '*Aate9263*' \
             --tests '*Aate9264*' \
             --tests '*Aate9265*' \
+            --tests '*Aate9266*' \
             --tests '*Aate9162*' \
             --tests '*Aate9094*' \
             --tests '*Aate9095*' \
