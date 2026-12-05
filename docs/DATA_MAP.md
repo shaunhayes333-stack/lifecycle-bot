@@ -7843,3 +7843,24 @@ it keeps its authority; proven wrong at two SE it stands aside. The grade is re-
 record moves. The point estimate at n50 carries a standard error of roughly 2-3 points a side: a door near the line may flip
 back and forth until its record settles; that is the trade for not blocking on doors the phone has already seen refuse
 better coins. R11 history carries the change.
+
+## 374. A stalled bot restarts itself (9268)
+
+Owner, 5 Dec 12:44: "until it went backwards it was identifying better trades. look at all of the logs i sent in full". Every
+journal (12 Nov - 5 Dec, 389 live positions), every report and the 5 Dec 10:15 launch-hour export, hour by hour (Brisbane):
+the good evening and the bad night ran the same code (9261 from 22:35, 9263 from 23:49; Gxye6BKM +0.0365 SOL bought on 9263
+at 23:53). Lane decisions per hour: 4 Dec 23:00 65,235 · 5 Dec 00:00 54,726 · 01:00 23,440 (ANR 01:18) · 02:00 10,894 ·
+03:00-05:43 none (04:00: 9 coins heard, 0 decided) until the owner's force-stop at 05:43 · 06:00 38,759 · 07:00 7,903
+(OutOfMemoryError 07:50) · 08:00-10:00 about 2,000. Ym25nycT (MOONSHOT 02:04, partials +35 %) sat in the frozen process 3 h
+20 min and sold at -97 % on the restart (-0.0197 net); EyLykxEJ (05:43 restart + 28 min) waited 115 s to start its sell
+(-0.0350). Heap: every run since 9194 peaks at 100 % within 23-48 min; 9265 at 12:03 (34 min): 88 % used, 98 % at the heap
+log, GC blocking 1,213 s of 2,068 s, 5-12 GB allocated a minute, lowest heap 235 MB with census 99 MB (the heap is churn,
+not a leak). ServiceWatchdog's heartbeat rescue never fired: the process and its loop were alive.
+
+`StallSentinel9268` (own thread, max priority, every 30 s): `ForwardReturnLabeler7731.observedCount9268` counts every lane
+verdict reaching the labeler before any of its skips. Bot meant to run (was-running and not manually stopped), process up
+20 min+, no lane verdict for 10 min -> the restart is recorded (prefs, committed), BotService is started by an alarm clock in
+3 s (the crash handler's resurrection) and the process ends; held positions come back through the existing wallet recovery
+and their exits. At most once per 30 min. Brief: `stallSentinel9268[restarts last lastDecisionAgoS]`. The allocation churn
+itself is next: passes 37 % of allocation (native core 2.4 MB / pass, tail lanes and gates 1.8 MB / pass), toolkit sheet
+refresh 1.3 MB a run, labeler 15.9 MB a run, telegram parse 0.6 MB a run; about half is not yet metered.

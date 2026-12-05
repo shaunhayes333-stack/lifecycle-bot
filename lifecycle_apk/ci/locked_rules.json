@@ -433,6 +433,31 @@
           "approval": "4 Dec 'lock in things as rules and standards'; owner's rotation directive (Nov)"
         }
       ]
+    },
+    {
+      "id": "R17_STALLED_BOT_RESTARTS",
+      "rule": "A bot meant to run that has made no lane decision for 10 minutes (process up 20 min+) restarts itself like a crash, at most once per 30 minutes (StallSentinel9268).",
+      "owner": "5 Dec 12:44 'until it went backwards it was identifying better trades. look at all of the logs i sent in full'",
+      "evidence": "5 Dec 03:00-05:43 no lane decision with the process alive; Ym25nycT held through it and sold at -97 %; heap at 100 % in every run since 9194",
+      "datamap": "## 374. A stalled bot restarts itself (9268)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/AATEApp.kt",
+          "contains": "com.lifecyclebot.engine.StallSentinel9268.start9268(this)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/StallSentinel9268.kt",
+          "contains": "intended && upMs >= GRACE_MS_9268 && silentMs >= SILENT_MS_9268 && sinceLastRestartMs >= GAP_MS_9268"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9268",
+          "change": "locked",
+          "datamap": "## 374. A stalled bot restarts itself (9268)",
+          "approval": "5 Dec 10:27 'yes do everything that will fix it'"
+        }
+      ]
     }
   ]
 }

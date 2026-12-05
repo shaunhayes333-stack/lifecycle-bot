@@ -681,6 +681,10 @@ object ForwardReturnLabeler7731 {
     private val cells = ConcurrentHashMap<String, Tally>()
     @Volatile private var prefs: SharedPreferences? = null
     private val observed = AtomicLong(0)
+    // V5.0.9268 — every lane verdict reaching observe (admit or refuse), counted before the labeler's own skips (recent, full,
+    // no price): the pipeline's heartbeat for StallSentinel9268.
+    private val laneVerdicts9268 = AtomicLong(0)
+    fun observedCount9268(): Long = laneVerdicts9268.get()
     private val skippedNoPrice = AtomicLong(0)
     private val skippedRecent = AtomicLong(0)
     private val skippedFull = AtomicLong(0)
@@ -1382,6 +1386,7 @@ object ForwardReturnLabeler7731 {
                 nativeSetup9059: String? = null, nativeSignalAt9059: Long? = null, observationMode9059: String? = null,
                 zoneSignal9059:NativeZoneContract9059.Signal?=null,zoneLevels9059:Pair<Double,Double>?=null) {
         val l = lane.trim().uppercase().ifBlank { "UNKNOWN" }
+        laneVerdicts9268.incrementAndGet()   // V5.0.9268 — every lane verdict, before any skip (StallSentinel9268's heartbeat)
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
         try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.9230 — what met each pick
         try { HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt) } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision

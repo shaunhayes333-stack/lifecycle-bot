@@ -54,6 +54,7 @@ approval.
 | R15 | An open pump.fun curve (under 0.5 real SOL) trading now (3+ prints in a minute) passes the curve-amount checks; quiet empty curves and 0.5-3 SOL stay refused. | 4 Dec "both" | +3.71 % ±0.80, 12/13 days, n18,627 |
 | R16 | A held position is rotated out only for a successor whose measured lower bound beats the victim's forfeit (4.99) plus cost (3). | Nov rotation; 4 Dec report | victims sold -4.51 % vs held +0.48 % |
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
+| R17 | A bot meant to run that has made no lane decision for 10 minutes (up 20 min+) restarts itself like a crash, at most once per 30 minutes. | 5 Dec "do everything that will fix it" | 5 Dec 03:00-05:43 frozen; Ym25nycT held through it, -97 % |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.

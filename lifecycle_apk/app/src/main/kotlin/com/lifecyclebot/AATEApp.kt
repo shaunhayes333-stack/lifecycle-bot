@@ -394,6 +394,8 @@ class AATEApp : Application() {
 
         // Set up global uncaught exception handler
         setupCrashHandler()
+        // V5.0.9268 — a bot meant to run that has decided nothing for 10 min restarts itself like a crash (StallSentinel9268)
+        try { com.lifecyclebot.engine.StallSentinel9268.start9268(this) } catch (_: Throwable) {}
 
         // V5.9.1153 — 24/7 runtime contract guard.
         // Activity navigation/backgrounding must never imply bot stop. If all
