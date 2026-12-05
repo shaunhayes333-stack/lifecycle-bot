@@ -138,6 +138,29 @@ object PerCoinTruth9256 {
     //    better; under its n it keeps its authority. Freeze / mint authority, sellability, LP custody, the risk text, exit
     //    depth and the launch-fire one-wallet read are unchanged. ──
     internal val FLUID_FLOORS_9270: List<String> = listOf("NATIVE_LANE_LIQ_BELOW_FLOOR", "NATIVE_MCAP_TOO_LOW")
+
+    /**
+     * V5.0.9271 §THE_BLOCKERS_START_FROM_THE_DATA_WE_HAVE — owner, 5 Dec 13:04: "can we not build the required data rules from
+     * the data sets we already have here??" Every research row the owner exported 20 Nov - 5 Dec (40 files, 115,060 distinct
+     * lane decisions on 61,857 pump.fun launches the phone recorded to the print), first decision per coin, lane and reason,
+     * played on the coin's own 10 s path from 5 s after the decision (stop 15 / trail 15 from +25 / 30 min / 3 % cost;
+     * `ci/floor_seed_join_9271.py`, `ci/floor_seed_grade_9271.py`), in the lanes whose passed coins are in the same data:
+     *   EXPRESS  liquidity floor refused n99  +16.58 +- 10.96 (halves +17.11 / +16.06) vs passed n4,356 -4.54 +- 1.13
+     *   MOONSHOT liquidity floor refused n81   +5.09 +-  8.02 (halves  +4.82 /  +5.36) vs passed n2,797 -3.02 +- 1.32
+     *   SHITCOIN liquidity floor refused n93   +9.34 +-  9.23 (halves  +2.23 / +16.30) vs passed n2,291 -2.92 +- 1.36
+     *   MOONSHOT cap floor       refused n21   -2.57 +- 11.90 (under n50: keeps its authority)
+     * Those records seed the floors' graded sides (n, sum, sum of squares, the same managed unit the phone grades with); the
+     * phone's own coins add to them from the first refusal. Not seeded: lanes with no passed coins in the data (BLUECHIP,
+     * QUALITY, MANIPULATED), the holder bands (their record from the launch facts is mixed: one wallet 5-10 % -3.1 at 30 s,
+     * +3.0 at 60 s; they grade on the phone at n100), and the record doors (graded on the phone since 9256).
+     */
+    internal val SEEDS_9271: Map<String, Triple<Long, Double, Double>> = mapOf(
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS" to Triple(99L, 1641.2447, 1204139.6523),
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@MOONSHOT" to Triple(81L, 412.4865, 423999.9659),
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@SHITCOIN" to Triple(93L, 868.6984, 745137.6984),
+        "NATIVE_MCAP_TOO_LOW@MOONSHOT" to Triple(21L, -53.9136, 62543.322),
+    )
+    private val seeded9271: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     internal const val HOLDER_MIN_N_9270 = 100L
 
     /** Pure: the holder band door of a refusing reading ([top10Pct] judged, [singlePct] NaN = unread); null when neither refuses. */
@@ -296,6 +319,10 @@ object PerCoinTruth9256 {
                     if (v.size == 4) sides[v[0]] = EdgeTruth9248.Side9248(v[1].toLong(), v[2].toDouble(), v[3].toDouble())
                 }
             } catch (_: Throwable) {}
+            // V5.0.9271 — a blocker the bot's own history already graded starts from that record (SEEDS_9271)
+            SEEDS_9271.forEach { (k, v) ->
+                if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
+            }
         }
     }
 
@@ -311,7 +338,7 @@ object PerCoinTruth9256 {
         val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
             "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
-        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} recorded=${recorded.get()} pending=${pendingN.get()} " +
+        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} seeded9271=${seeded9271.size} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +

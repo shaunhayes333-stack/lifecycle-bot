@@ -7900,3 +7900,32 @@ as section 373), at the desk snapshot (SpecialistBrainBridge7542, beside the 804
 worse than the admitted coins and stands aside while they do as well or better; under its n it keeps its authority, so the
 first hours trade as before. Unchanged: freeze / mint authority, sellability, LP custody, the risk text, exit depth, the
 launch-fire one-wallet read (9219), execution economics. Locked as R18.
+
+## 377. The floors start from the data we have (9271)
+
+Owner, 5 Dec 13:04: "can we not build the required data rules from the data sets we already have here??" Every edge research
+export the owner sent (20 Nov - 5 Dec; 40 files read, 2 truncated gzips skipped), 115,060 distinct lane decisions on the
+61,857 pump.fun launches with a recorded 10 s first-hour path (run13 paths 22 Nov - 4 Dec plus the 4 and 5 Dec launch-hour
+exports), first decision per coin, lane and reason, played from 5 s after the decision on the next bar's open (stop 15 /
+trail 15 from +25 / 30 min / 3 % cost, fills one bar after the trigger) — `ci/floor_seed_join_9271.py`,
+`ci/floor_seed_grade_9271.py`:
+
+| lane / reason | n | mean | SE | halves | days |
+|---|---|---|---|---|---|
+| EXPRESS liquidity floor | 99 | +16.58 | 10.96 | +17.11 / +16.06 | 14 |
+| EXPRESS passed (NATIVE_READY admitted) | 4,356 | -4.54 | 1.13 | -3.43 / -5.65 | 14 |
+| MOONSHOT liquidity floor | 81 | +5.09 | 8.02 | +4.82 / +5.36 | 13 |
+| MOONSHOT cap floor | 21 | -2.57 | 11.90 | -10.16 / +4.34 | 7 |
+| MOONSHOT passed | 2,797 | -3.02 | 1.32 | -2.11 / -3.93 | 14 |
+| SHITCOIN liquidity floor | 93 | +9.34 | 9.23 | +2.23 / +16.30 | 14 |
+| SHITCOIN passed | 2,291 | -2.92 | 1.36 | -1.48 / -4.36 | 14 |
+| MANIPULATED liquidity floor / cap floor | 92 / 65 | +3.17 / +8.13 | 9.10 / 7.22 | | 13 / 11 (no passed side) |
+| BLUECHIP / QUALITY cap floor | 4,069 / 4,569 | -3.88 / -4.73 | 1.17 / 1.08 | | 14 (no passed side) |
+| holder refusals (LPSTATE ... TOP_HOLDER_CONCENTRATION) | 832 | -6.09 | 2.52 | -3.88 / -8.30 | 13 |
+
+`PerCoinTruth9256.SEEDS_9271` loads the EXPRESS, MOONSHOT and SHITCOIN liquidity floors and MOONSHOT's cap floor (n, sum, sum
+of squares) as the starting record of those floors' graded sides when the phone holds none; the phone's own coins add to them.
+With the phone's admitted side (12:03: n105 -4.2 %) the three liquidity floors stand aside from the first refusal and MOONSHOT's
+cap floor (n21) keeps its authority. Not seeded: lanes without passed coins in the data, the holder bands (mixed: one wallet
+5-10 % -3.1 at 30 s, +3.0 at 60 s; graded on the phone at n100; holder refusals overall -6.1 % are worse than passed coins),
+the admission's record doors (not in research rows; graded on the phone since 9256). Brief: `seeded9271=n`.

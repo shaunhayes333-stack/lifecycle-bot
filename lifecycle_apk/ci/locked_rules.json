@@ -481,6 +481,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "internal const val HOLDER_MIN_N_9270 = 100L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "\"NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS\" to Triple(99L, 1641.2447, 1204139.6523)"
         }
       ],
       "history": [
@@ -489,6 +493,12 @@
           "change": "locked",
           "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
           "approval": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'"
+        },
+        {
+          "version": "5.0.9271",
+          "change": "the EXPRESS / MOONSHOT / SHITCOIN liquidity floors and MOONSHOT's cap floor start from their measured record (20 Nov - 5 Dec research rows on real paths)",
+          "datamap": "## 377. The floors start from the data we have (9271)",
+          "approval": "5 Dec 13:04 'can we not build the required data rules from the data sets we already have here??'"
         }
       ]
     }
