@@ -69,13 +69,18 @@ object AdmissionEdge8180 {
         val admissionPrice9067: TokenFacts.Fact? = null,
         val marketKind9162: String = "", val strong9162: Boolean = false,
         val launchEdge9278: Boolean = false,
+        val hunterPick: RunnerHunter9230.EntryPick? = null,
     ) {
         /** The admission's expected GROSS (%) — net plus the round trip it was charged; NaN when either is unknown. */
         val expectedGrossPct: Double get() =
             if (expectedNetPct.isFinite() && costPct.isFinite()) expectedNetPct + costPct else Double.NaN
     }
 
-    private val admitted = ConcurrentHashMap<String, Proof8198>()
+    private data class Terminal(val version: Long, val atMs: Long, val proof: Proof8198?)
+    // A refusal keeps its timestamp so an older evaluation completing late cannot reopen it.
+    private val terminals = LinkedHashMap<String, Terminal>()
+    private var nextSweepAt = 0L
+    private fun latest(key: String) = synchronized(terminals) { terminals[key]?.proof }
 
     private fun key8198(mode: String, mint: String, lane: String) =
         "${mode.trim().uppercase()}|$mint|${CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }}"
@@ -90,16 +95,26 @@ object AdmissionEdge8180 {
      * specific-edge ADMIT carries promotion rights ([admitted8180]).
      */
     fun note8180(mode: String, mint: String, lane: String, candidateVersion: Long, d: CandidateAdmission8136.Decision8136, nowMs: Long,
-                 admissionPrice9067: TokenFacts.Fact? = null, marketKind9162: String = "") {
+                 admissionPrice9067: TokenFacts.Fact? = null, marketKind9162: String = "", hunterPick: RunnerHunter9230.EntryPick? = null) {
         if (mint.isBlank() || lane.isBlank()) return
         val k = key8198(mode, mint, lane)
-        if (d.terminal != CandidateAdmission8136.Terminal8136.ADMIT) { admitted.remove(k); return }
-        admitted[k] = Proof8198(mode.trim().uppercase(), mint, k.substringAfterLast('|'), candidateVersion, d.basis, d.chosenSetup, nowMs,
+        val proof = if (d.terminal != CandidateAdmission8136.Terminal8136.ADMIT) null else Proof8198(mode.trim().uppercase(), mint, k.substringAfterLast('|'), candidateVersion, d.basis, d.chosenSetup, nowMs,
             d.expectedNetPct, d.costPct, d.costSizeSol, specificEdge = carriesEdge8180(d), reason = d.reason,
             evaluatedStage = d.evaluatedStage, evaluatedEntryWait = d.evaluatedEntryWait, admissionPrice9067 = admissionPrice9067,
             launchEdge9278 = d.trace.any { it == "launchEdge9275 verdict=PASS" || it.startsWith("launchEdge9277 ") },
+            hunterPick = hunterPick?.takeIf { mode.equals("LIVE", true) && it.mint == mint && marketKind9162 == RunnerHunter9230.KIND_9230 },
             marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
-        if (admitted.size > MAX_8180) admitted.entries.removeIf { nowMs - it.value.atMs > TTL_MS_8180 }
+        synchronized(terminals) {
+            val prior = terminals[k]
+            if (prior != null && (prior.version > candidateVersion ||
+                    (prior.version == candidateVersion && (prior.atMs > nowMs ||
+                        (prior.atMs == nowMs && prior.proof == null && proof != null))))) return
+            terminals[k] = Terminal(candidateVersion, nowMs, proof)
+            if (terminals.size > MAX_8180 && nowMs >= nextSweepAt) {
+                terminals.entries.removeIf { nowMs - it.value.atMs > TTL_MS_8180 }
+                nextSweepAt = nowMs + TTL_MS_8180 / 4
+            }
+        }
     }
 
     /**
@@ -108,7 +123,7 @@ object AdmissionEdge8180 {
      */
     fun proof8198(mode: String, mint: String, lane: String, candidateVersion: Long, nowMs: Long = System.currentTimeMillis()): Proof8198? {
         if (mint.isBlank() || lane.isBlank()) return null
-        val p = admitted[key8198(mode, mint, lane)] ?: return null
+        val p = latest(key8198(mode, mint, lane)) ?: return null
         if (nowMs - p.atMs !in 0L..TTL_MS_8180) return null
         if (p.candidateVersion != candidateVersion) return null
         return p
@@ -176,7 +191,7 @@ object AdmissionEdge8180 {
     internal fun whyNoProof9027(mint: String, lane: String, version: Long, nowMs: Long, passed: Proof8198?): String {
         if (version <= 0L) return "NO_VERSION"
         if (passed != null) return "PROOF_NOT_CURRENT"
-        val p = admitted[key8198("LIVE", mint, lane)] ?: return "NO_ADMIT_PROOF"
+        val p = latest(key8198("LIVE", mint, lane)) ?: return "NO_ADMIT_PROOF"
         return when {
             p.candidateVersion != version -> "OTHER_GENERATION"
             nowMs - p.atMs !in 0L..TTL_MS_8180 -> "PROOF_EXPIRED"
@@ -226,7 +241,7 @@ object AdmissionEdge8180 {
         if (admitted && riskSized > 0.0 && routableMin.isFinite() && routableMin > riskSized && cap.isFinite() && routableMin <= cap) routableMin
         else riskSized
 
-    internal fun resetForTests8180() = admitted.clear()
+    internal fun resetForTests8180() = synchronized(terminals) { terminals.clear(); nextSweepAt = 0L }
 }
 
 /**

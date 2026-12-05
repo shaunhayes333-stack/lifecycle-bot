@@ -192,7 +192,7 @@ object RunnerDoctrine8584 {
     } catch (_: Throwable) { null }
 
     /** Pure: is [reason] one of the doctrine's own exits (never held, deferred or banked as a partial by another door)? */
-    fun ownExit8630(reason: String?): Boolean = reason?.trim()?.uppercase()?.startsWith("RUNNER_DOCTRINE_") == true
+    fun ownExit8630(reason: String?): Boolean = reason == com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230 || reason?.trim()?.uppercase()?.startsWith("RUNNER_DOCTRINE_") == true
 
     /**
      * V5.0.8630 — profit-taking on a doctrine position is owned by the doctrine (ladder + trail). Executor.checkProfitLock

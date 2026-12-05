@@ -85,8 +85,8 @@ object EntryContinuity8418 {
         if (approved.executableMarkPriceUsd6613.toBits() != current.executableMarkPriceUsd6613.toBits() ||
             approved.admissionProof != current.admissionProof) return PREFIX + "STRATEGY"
         if (!executionPriceUsd.isFinite() || executionPriceUsd <= 0.0) return PREFIX + "PRICE_UNAVAILABLE"
-        if (executionPriceUsd > mark * (1.0 + CHASE_BOUND_FRAC_8418) &&
-            (try { com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(mint, executionPriceUsd) } catch (_: Throwable) { null }) != true) return PREFIX + "PRICE"   // V5.0.9230
+        val hunterBand = com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(approved.admissionProof?.hunterPick, mint, executionPriceUsd)
+        if (hunterBand == false || (hunterBand == null && executionPriceUsd > mark * (1.0 + CHASE_BOUND_FRAC_8418))) return PREFIX + "PRICE"
         return null
     }
 
@@ -133,7 +133,7 @@ object EntryContinuity8418 {
             ?: intent?.let { i ->   // V5.0.9145 — within 5 s of the sealed decision and 2 % of its price, or not sent
                 DecisionWindow9145.check9145(mint, i.createdAt, System.currentTimeMillis(), priceUsd,
                     com.lifecyclebot.engine.truth.EntryEconomics8329.approvedPrice9067(i) ?: Double.NaN,
-                    executedQuote?.impactPct ?: Double.NaN)?.let { PREFIX + it }   // V5.0.9158 — net of the quote's own impact
+                    executedQuote?.impactPct ?: Double.NaN, i.admissionProof?.hunterPick)?.let { PREFIX + it }   // V5.0.9158 — net of the quote's own impact
             }
         if (intent != null) {
             val rec = Record8418(intent.attemptId, mint, intent.canonicalLane, intent.resolvedSize, spentLamports / 1_000_000_000.0,

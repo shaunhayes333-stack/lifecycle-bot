@@ -921,7 +921,7 @@ class BotService : Service() {
     // tick profit lock) are now dispatched on the IO pool. One in flight per
     // mint; a sell still in flight after 60 s may be re-requested, so a hung
     // sell cannot pin its mint forever. The loop goes on pricing the book.
-    private val offLoopSellsInFlight7288 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val offLoopSellsInFlight7288 = java.util.concurrent.ConcurrentHashMap<String, com.lifecyclebot.engine.sell.SellLot.Dispatch>()
     // V5.0.7392 — the highest profit-lock floor each position has earned, keyed
     // "mint|entryTime". The floor was recomputed from the current tick, so a
     // stale or skipped tick could never remember a lock it had already earned.
@@ -1731,14 +1731,15 @@ class BotService : Service() {
     private fun doctrineTrail8630(ts: com.lifecyclebot.data.TokenState, pnlPct: Double, peakPct: Double,
                                   wallet: com.lifecyclebot.network.SolanaWallet?, balance: Double): Boolean {
         // V5.0.9230 — a runner-hunter entry holds on its own measured trail: from a +25 % peak it sells on a 15 % fall
-        if (try { com.lifecyclebot.engine.truth.RunnerHunter9230.trailDue9230(ts.position.positionId.ifBlank { ts.mint }, ts.mint,
-                ts.position.entryTime, pnlPct, peakPct, ts.lastPriceUpdate) } catch (_: Throwable) { false }) {
+        val entry = com.lifecyclebot.engine.truth.LaunchEdge9275.managementEntry(ts)
+        if (entry != null && entry.hunterPickAtMs > 0L && !ts.position.isPaperPosition) {
+            if (!com.lifecyclebot.engine.truth.RunnerHunter9230.trailDue9230(entry.positionId, pnlPct, peakPct, ts.lastPriceUpdate)) return false
             try { PipelineHealthCollector.labelInc("RUNNER_HUNTER_TRAIL_9230") } catch (_: Throwable) {}
             return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230, wallet, balance).also { if (it) TradeStateMachine.startCooldown(ts.mint) }
         }
         val lane = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { return false }
         // Use the position's sealed launch exit on the same two-mark clock as the lane trail.
-        val launchEdge = com.lifecyclebot.engine.truth.LaunchEdge9275.ownsPosition9278(ts)
+        val launchEdge = entry?.launchEdge9278 == true
         if (launchEdge) {
             if (!RunnerDoctrine8584.trailDue8759(ts.position.positionId, lane, pnlPct, peakPct, ts.lastPriceUpdate, launchEdge9278 = true)) return false
             return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.LaunchEdge9275.TRAIL_REASON_9278, wallet, balance)
@@ -1762,7 +1763,7 @@ class BotService : Service() {
         walletSol: Double,
     ): Boolean {
         val now = System.currentTimeMillis()
-        val prior = offLoopSellsInFlight7288[ts.mint]
+        val dispatch = com.lifecyclebot.engine.sell.SellLot.Dispatch(ts.position, now)
         // V5.0.7392 — a profit-lock sell may be re-requested after 10 s (a hung
         // first request pinned the win for 60 s while it gave back the peak).
         // V5.0.7807 — B1: an emergency is never coalesced behind an in-flight
@@ -1775,11 +1776,14 @@ class BotService : Service() {
             reason.contains("PROFIT_LOCK") || reason.contains("PEAK") -> 10_000L
             else -> com.lifecyclebot.engine.sell.ProtectiveExitClass7807.capNormalWindowMs(OFF_LOOP_SELL_RETRY_MS_7288)
         }
-        if (prior != null && now - prior < retryMs7392) {
+        val owner = offLoopSellsInFlight7288.compute(ts.mint) { _, prior ->
+            if (prior != null && com.lifecyclebot.engine.sell.SellLot.matches(prior.lot, dispatch.lot) &&
+                now - prior.atMs in 0L until retryMs7392) prior else dispatch
+        }
+        if (owner !== dispatch) {
             try { PipelineHealthCollector.labelInc("TICK_SELL_OFF_LOOP_COALESCED_7288") } catch (_: Throwable) {}
             return false
         }
-        offLoopSellsInFlight7288[ts.mint] = now
         try {
             // V5.0.7807 — B1: emergencies run on their own pool, never behind discovery IO.
             scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(reason) + CoroutineName("tick-sell-7288")) {
@@ -1793,24 +1797,25 @@ class BotService : Service() {
                 // so the tick loop does not re-ask the stack every second.
                 var contradicted7290 = false
                 try {
+                    if (!com.lifecyclebot.engine.sell.SellLot.matches(dispatch.lot, ts.position)) return@launch
                     if (reason.startsWith("TICK_CATASTROPHIC_CONFIRMED") &&
                         catastropheContradicted7289(ts, ts.lastPrice)
                     ) {
                         contradicted7290 = true
                     } else {
-                        executor.requestSell(ts, reason, wallet, walletSol)
+                        executor.requestSell(ts, reason, wallet, walletSol, expectedLot = dispatch.lot)
                     }
                 } catch (e: Throwable) {
                     try { com.lifecyclebot.engine.sell.CloseLease.recordRetry(ts.mint, "TICK_SELL_OFF_LOOP_FAILED_7288") } catch (_: Throwable) {}
                     ErrorLogger.warn("BotService", "tick sell off-loop failed ${ts.symbol}: ${e.message}")
                 } finally {
-                    if (!contradicted7290) offLoopSellsInFlight7288.remove(ts.mint, now)
+                    if (!contradicted7290) offLoopSellsInFlight7288.remove(ts.mint, dispatch)
                 }
             }
             try { PipelineHealthCollector.labelInc("TICK_SELL_DISPATCHED_OFF_LOOP_7288") } catch (_: Throwable) {}
             return true
         } catch (_: Throwable) {
-            offLoopSellsInFlight7288.remove(ts.mint, now)
+            offLoopSellsInFlight7288.remove(ts.mint, dispatch)
             return false
         }
     }

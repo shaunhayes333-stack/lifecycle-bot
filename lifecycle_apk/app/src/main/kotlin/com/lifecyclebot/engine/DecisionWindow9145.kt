@@ -43,7 +43,7 @@ object DecisionWindow9145 {
      * [impactPct] is the quote's own reported price impact (NaN / unknown = none netted).
      */
     fun refusal9145(createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
-        if (createdAtMs <= 0L || nowMs - createdAtMs > MAX_AGE_MS_9158) return LATE_9145
+        if (createdAtMs <= 0L || nowMs - createdAtMs !in 0L..MAX_AGE_MS_9158) return LATE_9145
         if (!(execPx.isFinite() && execPx > 0.0 && decisionPx.isFinite() && decisionPx > 0.0)) return MOVED_9145
         val impact = if (impactPct.isFinite()) impactPct.coerceIn(0.0, MAX_IMPACT_NETTED_PCT_9158) / 100.0 else 0.0
         val move = execPx / (decisionPx * (1.0 + impact)) - 1.0
@@ -58,11 +58,12 @@ object DecisionWindow9145 {
     fun buyLadder9145(baseBps: Int): List<Int> = listOf(buySlippageBps9145(baseBps))
 
     /** EntryContinuity8418.check8418: counted. */
-    fun check9145(mint: String, createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN): String? {
+    fun check9145(mint: String, createdAtMs: Long, nowMs: Long, execPx: Double, decisionPx: Double, impactPct: Double = Double.NaN,
+                  pick: com.lifecyclebot.engine.truth.RunnerHunter9230.EntryPick? = null): String? {
         // V5.0.9230 — a runner-hunter pick is judged on its own measured band (-10 % .. +40 % from its decision); the clock stands
-        val band9230 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(mint, execPx, nowMs) } catch (_: Throwable) { null }
+        val band9230 = com.lifecyclebot.engine.truth.RunnerHunter9230.bandAnswer9230(pick, mint, execPx, nowMs)
         val r = if (band9230 == null) refusal9145(createdAtMs, nowMs, execPx, decisionPx, impactPct)
-            else if (createdAtMs <= 0L || nowMs - createdAtMs > MAX_AGE_MS_9158) LATE_9145 else if (band9230) null else MOVED_9145
+            else if (createdAtMs <= 0L || nowMs - createdAtMs !in 0L..MAX_AGE_MS_9158) LATE_9145 else if (band9230) null else MOVED_9145
         when (r) {
             null -> { passed.incrementAndGet(); if (nowMs - createdAtMs > WINDOW_MS_9145) { lateInBand.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) } }
             LATE_9145 -> { late.incrementAndGet(); noteLate(mint, nowMs - createdAtMs) }

@@ -329,10 +329,11 @@ object LifecycleHold8065 {
             // Promotion: any live position that reaches +100% is held for its lifecycle from here.
             // V5.0.8080 — promotion needs the chain-verified peak, not one rapid-mark print.
             if (g.isFinite() && g >= PROMOTE_PCT && pos.peakGainPct >= PROMOTE_PCT) {
-                states[k] = State(0, true, minOf(g, pos.peakGainPct), nowMs)
-                promotions.incrementAndGet()
-                try { PipelineHealthCollector.labelInc("LIFECYCLE_PROMOTED_8065") } catch (_: Throwable) {}
-                saveMaybe(nowMs, force = true)
+                if (states[k] == null && states.putIfAbsent(k, State(0, true, minOf(g, pos.peakGainPct), nowMs)) == null) {
+                    promotions.incrementAndGet()
+                    try { PipelineHealthCollector.labelInc("LIFECYCLE_PROMOTED_8065") } catch (_: Throwable) {}
+                    saveMaybe(nowMs, force = true)
+                }
             } else return false
         }
         if (!g.isFinite() || px == null || !(px > 0.0)) return true

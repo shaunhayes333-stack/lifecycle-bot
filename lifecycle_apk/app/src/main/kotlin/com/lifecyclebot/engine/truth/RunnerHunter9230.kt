@@ -65,7 +65,7 @@ object RunnerHunter9230 {
     internal const val BAR_MS_9230 = 10_000L
     private const val HOUR = 3_600_000L
     const val FIRE_WINDOW_MS_9230 = 30_000L
-    const val RUNNER_POSITION_MS_9230 = 120_000L
+    data class EntryPick(val mint: String, val atMs: Long, val priceUsd: Double)
     internal const val BAND_LOW_9230 = -0.10
     internal const val BAND_HIGH_9230 = 0.40
     internal const val TRAIL_ARM_PCT_9230 = 25.0
@@ -484,11 +484,12 @@ object RunnerHunter9230 {
     private val served = AtomicLong()
     /** CandidateAdmission8136: the live pick as market-cell evidence (its record: own once measured, else shipped), or null. */
     fun evidence9230(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
-        if (!liveFire9230(mint, nowMs)) return null
+        val p = picks[mint] ?: return null
+        if (activePickAt(mint, nowMs) != p.atMs || !p.decisionPxUsd.isFinite() || p.decisionPxUsd <= 0.0) return null
         val r = recordFor9231(mint)
         served.incrementAndGet()
-        return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${picks[mint]?.thrIdx ?: -1}",
-            r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true)
+        return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${p.thrIdx}",
+            r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true, hunterPick = EntryPick(mint, p.atMs, p.decisionPxUsd))
     }
 
     /** HunterWindow8293: the live picks among [pool], newest first. */
@@ -507,19 +508,13 @@ object RunnerHunter9230 {
      * The buy path's price-move guards (DecisionWindow9145, EntryEconomics8329, EntryContinuity8418): null when [mint] carries
      * no live pick (the guard decides as before); true when [execPxUsd] is inside the pick's band; false outside it.
      */
-    fun bandAnswer9230(mint: String, execPxUsd: Double, nowMs: Long = System.currentTimeMillis()): Boolean? {
-        val p = picks[mint] ?: return null
-        if (!liveFire9230(mint, nowMs) || !(p.decisionPxUsd > 0.0) || !execPxUsd.isFinite()) return null
-        val ok = inBand9230(execPxUsd / p.decisionPxUsd - 1.0)
+    fun bandAnswer9230(pick: EntryPick?, mint: String, execPxUsd: Double, nowMs: Long = System.currentTimeMillis()): Boolean? {
+        if (pick == null) return null
+        val ok = pick.mint == mint && activePickAt(mint, nowMs) == pick.atMs &&
+            inBand9230(execPxUsd / pick.priceUsd - 1.0)
         (if (ok) bandIn else bandOut).incrementAndGet()
         return ok
     }
-
-    // ── the hold ────────────────────────────────────────────────────────────────────────────────────────────
-
-    /** Is a position in [mint] entered at [entryMs] a runner-hunter entry? */
-    fun runnerEntry9230(mint: String, entryMs: Long): Boolean =
-        picks[mint]?.let { entryMs - it.atMs in 0L..RUNNER_POSITION_MS_9230 } == true
 
     /** Pure: has a position at [pnlPct] after a [peakPct] peak fallen to its trail line? */
     fun trailBreached9230(pnlPct: Double, peakPct: Double): Boolean =
@@ -531,8 +526,8 @@ object RunnerHunter9230 {
     private val trails = AtomicLong()
 
     /** BotService.doctrineTrail8630: a runner-hunter position's trail is due (two consecutive distinct marks under the line). */
-    fun trailDue9230(key: String, mint: String, entryMs: Long, pnlPct: Double, peakPct: Double, markAtMs: Long): Boolean {
-        if (!runnerEntry9230(mint, entryMs)) return false
+    fun trailDue9230(key: String, pnlPct: Double, peakPct: Double, markAtMs: Long): Boolean {
+        if (key.isBlank() || markAtMs <= 0L) return false
         if (marks.size > 2_000) marks.clear()
         val s = marks.getOrPut(key) { TwoMark(Double.NaN, 0L) }
         synchronized(s) {

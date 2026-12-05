@@ -3824,7 +3824,7 @@ class GoldenTapeRegressionTest {
         assertTrue("FDG-approved WATCH restore must allow nonzero low liquidity", gate.contains("val liqOk = effectiveLiq > 0.0") && gate.contains("LOW-LIQ WATCH RESTORE ALIGNMENT"))
         assertFalse("ExecutableOpenGate must not require USD 1200 liquidity for FDG-approved WATCH restore", gate.contains("latestAllows && safetyOk && effectiveLiq >= 1200.0") || gate.contains("liquidityUsd >= 1200.0"))
         assertTrue("thin-liq restored entries must still be clamped economically", gate.contains("LiveRestoreExecutionPolicy.fromRuntimeDrift") && exec.contains("realisticEntrySize6867"))
-        assertTrue("generic exit reasons must be canonicalized before queue/journal poisoning", exec.contains("EXIT_ROUTE_RETRY_${'$'}{trackerStatus}_${'$'}{closeState}") && exec.contains("requestReason") && exec.contains("return doSell(ts, requestReason, wallet, walletSol, receiptCapture8527 = receiptCapture8527)") && exec.contains("PendingSellQueue.add(ts.mint, ts.symbol, reason)"))
+        assertTrue("generic exit reasons must be canonicalized before queue/journal poisoning", exec.contains("EXIT_ROUTE_RETRY_${'$'}{trackerStatus}_${'$'}{closeState}") && exec.contains("requestReason") && exec.contains("return doSell(ts, requestReason, wallet, walletSol, receiptCapture8527 = receiptCapture8527, expectedLot = expectedLot)") && exec.contains("PendingSellQueue.add(ts.mint, ts.symbol, reason)"))
     }
 
     @Test
@@ -5204,7 +5204,7 @@ class GoldenTapeRegressionTest {
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue("V5.0.4313: sell matrix must be report-only with no sell authority", report.contains("SELL_DECISION_MATRIX_4313") && report.contains("report_only=true") && report.contains("no_sell_authority=true"))
         assertTrue("V5.0.4313: requestSell must stamp intent and major pre-sell defers", exec.contains("SellDecisionMatrixReport.recordIntent") && exec.contains("TINY_PROFIT_DUST") && exec.contains("STYLE_MIN_HOLD") && exec.contains("BALANCE_PROOF_WAIT_MERGE"))
-        assertTrue("V5.0.4313: requestSell must stamp doSell handoff", exec.contains("SellDecisionMatrixReport.recordDoSellHandoff") && exec.contains("return doSell(ts, requestReason, wallet, walletSol, receiptCapture8527 = receiptCapture8527)"))
+        assertTrue("V5.0.4313: requestSell must stamp doSell handoff", exec.contains("SellDecisionMatrixReport.recordDoSellHandoff") && exec.contains("return doSell(ts, requestReason, wallet, walletSol, receiptCapture8527 = receiptCapture8527, expectedLot = expectedLot)"))
     }
 
     @Test
@@ -10984,7 +10984,7 @@ class GoldenTapeRegressionTest {
         val body = bot.substring(a, bot.indexOf("private fun openPosPhase7283", a))
         assertTrue(body.contains("reason.startsWith(\"TICK_CATASTROPHIC_CONFIRMED\")"))
         assertTrue(body.contains("catastropheContradicted7289(ts, ts.lastPrice)"))
-        assertTrue(body.contains("if (!contradicted7290) offLoopSellsInFlight7288.remove(ts.mint, now)"))
+        assertTrue(body.contains("if (!contradicted7290) offLoopSellsInFlight7288.remove(ts.mint, dispatch)"))
     }
 
     @Test

@@ -14,6 +14,16 @@ import java.io.File
 
 /** V5.0.7948 — ExitLatency: honest trigger stamps, supervisor sell hand-off, sign-delay skip, hot-unit coalescing. */
 class Aate7948ExitLatencyTest {
+    @Test fun delayedExitFollowsTheSameLotAcrossPartialFillsOnly() {
+        val first = com.lifecyclebot.data.Position(positionId = "live-1", entryTime = 10L, isPaperPosition = false)
+        val remaining = first.copy(qtyToken = 3.0)
+        assertTrue(com.lifecyclebot.engine.sell.SellLot.matches(first, remaining))
+        assertFalse(com.lifecyclebot.engine.sell.SellLot.matches(first, remaining.copy(positionId = "live-2")))
+        assertFalse(com.lifecyclebot.engine.sell.SellLot.matches(first, remaining.copy(isPaperPosition = true)))
+        val legacy = first.copy(positionId = "")
+        assertTrue(com.lifecyclebot.engine.sell.SellLot.matches(legacy, legacy.copy(qtyToken = 2.0)))
+        assertFalse(com.lifecyclebot.engine.sell.SellLot.matches(legacy, legacy.copy(entryTime = 11L)))
+    }
 
     private fun src(path: String) = File("src/main/kotlin/com/lifecyclebot/$path").readText()
 
@@ -37,12 +47,12 @@ class Aate7948ExitLatencyTest {
         // supervisor hand-off (including its rejected-submission fallback).
         val direct = ex.substringAfter("fun requestSell(ts:").substringBefore("internal fun baseQuoteSellRefused8096")
         // V5.0.8756 — the two routes are one expression now (the stop-slip record wraps the result)
-        assertTrue(direct.contains("else requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527)"))
-        assertTrue(direct.contains("    requestSellOffSupervisor7948(ts, reason, wallet, walletSol, receiptCapture8527)"))
+        assertTrue(direct.contains("else requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
+        assertTrue(direct.contains("    requestSellOffSupervisor7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
         val offSupervisor = ex.substringAfter("private fun requestSellOffSupervisor7948(")
             .substringBefore("private fun retireClosedRuntimePosition8094(")
-        assertTrue(offSupervisor.contains("Callable { requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527) }"))
-        assertTrue(offSupervisor.contains("return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527)"))
+        assertTrue(offSupervisor.contains("Callable { requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot) }"))
+        assertTrue(offSupervisor.contains("return requestSellCore7948(ts, reason, wallet, walletSol, receiptCapture8527, expectedLot)"))
     }
 
     @Test fun protective_and_trailing_exits_skip_the_sign_delay_ordinary_exits_keep_it() {

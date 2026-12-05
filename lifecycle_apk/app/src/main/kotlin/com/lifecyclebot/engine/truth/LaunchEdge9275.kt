@@ -249,12 +249,14 @@ object LaunchEdge9275 {
         pnlPct.isFinite() && peakPct.isFinite() && 1.0 + peakPct / 100.0 >= ARM_MULT_9275 &&
             1.0 + pnlPct / 100.0 <= KEEP_9275 * (1.0 + peakPct / 100.0)
 
-    fun ownsPosition9278(ts: TokenState): Boolean {
+    fun managementEntry(ts: TokenState): EntryStrategySnapshot6450.Snapshot? {
         val pos = ts.position
-        if (!pos.isOpen || pos.positionId.isBlank()) return false
-        val entry = EntryStrategySnapshot6450.cachedManagement8384(pos.positionId) ?: EntryStrategySnapshot6450.snapshot(pos.positionId) ?: return false
-        return entry.launchEdge9278 && entry.mint == ts.mint && entry.mode8090.equals(if (pos.isPaperPosition) "PAPER" else "LIVE", true)
+        if (!pos.isOpen || pos.positionId.isBlank()) return null
+        val entry = EntryStrategySnapshot6450.cachedManagement8384(pos.positionId) ?: EntryStrategySnapshot6450.snapshot(pos.positionId)
+        return entry?.takeIf { it.mint == ts.mint && it.mode8090.equals(if (pos.isPaperPosition) "PAPER" else "LIVE", true) }
     }
+
+    fun ownsPosition9278(ts: TokenState): Boolean = managementEntry(ts)?.launchEdge9278 == true
 
     private val held = ConcurrentHashMap<String, AtomicLong>()
     private val passedExit = AtomicLong(0L)
@@ -263,7 +265,7 @@ object LaunchEdge9275 {
     fun holds9275(ts: TokenState, reason: String, door: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
         val pos = ts.position
         if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
-        if (reason == TRAIL_REASON_9278) return false
+        if (reason == TRAIL_REASON_9278 || reason == RunnerHunter9230.TRAIL_REASON_9230) return false
         if (reason.startsWith("SPIKE_CAPTURE_7943_T") || NEVER_HELD_9275.any { reason.contains(it, ignoreCase = true) }) return false
         if (!ownsPosition9278(ts)) return false
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: return false

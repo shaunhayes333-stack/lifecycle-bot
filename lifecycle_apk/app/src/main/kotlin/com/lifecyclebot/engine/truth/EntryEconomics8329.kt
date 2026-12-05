@@ -315,8 +315,9 @@ object EntryEconomics8329 {
         val missed8723 = try { ForwardReturnLabeler7731.laneStatFor7737("$MISSED_LANE_PREFIX_8329$lane") } catch (_: Throwable) { null }
         val cap = if (!setupCap.isFinite() || chaseCapBinds8723(missed8723?.n60 ?: 0, missed8723?.meanNet60Pct ?: Double.NaN, missed8723?.stderr60Pct ?: Double.NaN)) setupCap
             else UNCAPPED_8723.also { labelInc("ENTRY_CHASE_CAP_UNPROVEN_8723_$lane") }
-        val why = if (try { RunnerHunter9230.bandAnswer9230(ts.mint, px, nowMs) } catch (_: Throwable) { null } == true) null   // V5.0.9230 — inside the pick's own band
-            else consumed8329(move, cap, expected, cost, NetEdge8030.margin8391(lane, sizeSol, cost))
+        val hunterBand = RunnerHunter9230.bandAnswer9230(intent.admissionProof?.hunterPick, ts.mint, px, nowMs)
+        val why = if (hunterBand == false) "RUNNER_PICK_OUTSIDE_BAND"
+            else consumed8329(move, if (hunterBand == true) UNCAPPED_8723 else cap, expected, cost, NetEdge8030.margin8391(lane, sizeSol, cost))
         synchronized(book) {
             book.checked.incrementAndGet()
             book.moves.addLast(move)

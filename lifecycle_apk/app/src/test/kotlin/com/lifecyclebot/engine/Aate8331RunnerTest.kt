@@ -62,7 +62,7 @@ class Aate8331RunnerTest {
         // superseded by V5.0.9134 — the receipt is kept to name a refusal's door; was "else executor.requestPartialSellConfirmed6566(...).applied"
         assertTrue(rungSell.contains("val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)"))
         assertTrue(rungSell.contains("receipt9134.applied"))
-        val settledCall = "val settled7835 = commitVerifiedLiveSlice7835(ts, proof7835, reason, partialCompletion8527) ?: return"
+        val settledCall = "val settled7835 = commitVerifiedLiveSlice7835(ts, proof7835, reason, expectedLot, partialCompletion8527) ?: return"
         val partial = exec.substringAfter("private fun requestPartialSellWithDelivery8527(", "")
         val proof = partial.indexOf("val proof7835 = verifiedSlice7835 ?: return")
         val capture = partial.indexOf("val partialCompletion8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)")

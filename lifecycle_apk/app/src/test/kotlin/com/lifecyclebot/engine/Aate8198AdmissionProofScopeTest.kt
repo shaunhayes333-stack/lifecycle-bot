@@ -47,6 +47,17 @@ class Aate8198AdmissionProofScopeTest {
         assertFalse(a.admitted8180("LIVE", "mR2", "CORE", 3L, t0 + 1))
     }
 
+    @Test fun delayedTerminalCannotWithdrawANewerProofOrResurrectARefusal() {
+        a.note8180("LIVE", "m", "CORE", 16L, admit, t0)
+        a.note8180("LIVE", "m", "CORE", 15L, refuse, t0 + 1)
+        assertNotNull(a.proof8198("LIVE", "m", "CORE", 16L, t0 + 2))
+        a.note8180("LIVE", "m", "CORE", 16L, refuse, t0 + 3)
+        for (v in listOf(15L, 16L)) {
+            a.note8180("LIVE", "m", "CORE", v, admit, t0 + 2)
+            assertNull(a.proof8198("LIVE", "m", "CORE", v, t0 + 4))
+        }
+    }
+
     @Test fun modesAreIsolated() {
         a.note8180("PAPER", "mP", "SHITCOIN", 2L, admit, t0)
         assertTrue(a.admitted8180("PAPER", "mP", "SHITCOIN", 2L, t0 + 1))
@@ -64,7 +75,7 @@ class Aate8198AdmissionProofScopeTest {
 
     @Test fun theLiveAdmissionAdapterStampsItsOwnLaneAndGeneration() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(src.contains("AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty())"))
+        assertTrue(src.contains("AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty(), candidate.marketCell8723?.hunterPick)"))
         assertFalse(src.contains("note8180(mint, AdmissionEdge8180.carriesEdge8180(d), nowMs)"))
     }
 
