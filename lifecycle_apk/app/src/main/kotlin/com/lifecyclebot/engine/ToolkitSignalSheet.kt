@@ -372,7 +372,9 @@ object ToolkitSignalSheet {
     fun build(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet =
         SpecialistBuild8522.local8522(ts.mint) { buildLocal8522(ts, classification) }
 
-    private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
+    private data class ChartWindow9279(val candles: List<Candle>, val volumes: List<Double>, val latestReal: Candle?)
+
+    private fun chartWindow9279(ts: TokenState): ChartWindow9279 {
         // Each consumer below uses at most 30 priced bars and eight real volume samples.
         // Sparse real volume can predate all 30 bars, so collect the two windows independently.
         val hist = ArrayList<Candle>(30)
@@ -392,6 +394,11 @@ object ToolkitSignalSheet {
         }
         hist.reverse()
         vols.reverse()
+        return ChartWindow9279(hist, vols, latestReal7630)
+    }
+
+    private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
+        val (hist, vols, latestReal7630) = chartWindow9279(ts)
         val prices = hist.map { it.priceUsd }
         val realVolumeLowData = vols.size < 8
         val last = prices.lastOrNull() ?: ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
