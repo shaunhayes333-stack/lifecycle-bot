@@ -2124,7 +2124,9 @@ class Executor(
             val qty = com.lifecyclebot.engine.truth.CanonicalTokenAmount(canonical.remainingQtyRaw, canonical.quantityScale).uiDoubleForDisplay()
             if (qty <= 0.0 || !qty.isFinite()) return false
             synchronized(ts) {
+                if (ts.position.qtyToken > 0.0) return false
                 ts.position = ts.position.copy(
+                    positionId = canonical.positionId,
                     qtyToken = qty,
                     costSol = (canonical.entryCostSol - canonical.soldCostBasisSol).coerceAtLeast(0.0),
                     entryPrice = canonical.entryPriceUsd,
@@ -24647,6 +24649,21 @@ class Executor(
         try { PipelineHealthCollector.labelInc("PARTIAL_DOOR_FULL_EXIT_ROUTED_8769") } catch (_: Throwable) {}
     }
 
+    private fun recordUnpricedPartial(reason: String) {
+        try {
+            PipelineHealthCollector.labelInc("PARTIAL_ECONOMICS_UNPRICEABLE_7029")
+            PipelineHealthCollector.labelInc("PARTIAL_ECONOMICS_UNPRICEABLE_7029_$reason")
+        } catch (_: Throwable) {}
+    }
+
+    private fun explicitPartialExit(reason: String): Boolean {
+        val r = reason.uppercase()
+        val risk = r.contains("RISK") || r.contains("LIQUIDITY") || r.contains("STOP") ||
+            r.contains("RUG") || r.contains("RECOVERY") || r.contains("CATASTROPHE") || r.contains("DRAIN")
+        return risk || r.contains("PROFIT") || r.contains("CAPTURE") || r.contains("RAPID") ||
+            r.contains("RUNNER") || r.contains("LOCK")
+    }
+
     private fun requestPartialSellWithDelivery8527(
         ts: TokenState,
         sellPercentage: Double,
@@ -24658,7 +24675,7 @@ class Executor(
     ) {
         // V5.0.8337 — the net-profit and uneconomic doors run BEFORE the share budget (which takes the arbiter ticket), so a
         // refused tranche never holds the position's ticket; they read the requested fraction.
-        val expectedLot = ts.position
+        val requestedLot = ts.position
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
         // V5.0.8769 §A_FULL_EXIT_IS_NOT_A_SLICE — code audit (exits F5): a fraction-1.0 request (the arbiter's full exits:
         // SCALP_TIME_8351, STRUCTURE_BREAK_7962_*, LIFECYCLE_GREEN_FLOOR_8363_*) met every partial-only door first and, at any
@@ -24704,7 +24721,10 @@ class Executor(
         // mirror back to ts.position.qtyToken.
         rehydratePositionFromSubTraders(ts)
 
-        val originalHolding = ts.position.qtyToken
+        val expectedLot = ts.position
+        if ((requestedLot.positionId.isNotBlank() || requestedLot.entryTime > 0L) &&
+            !com.lifecyclebot.engine.sell.SellLot.matches(requestedLot, expectedLot)) return
+        val originalHolding = expectedLot.qtyToken
         val sellAmount = originalHolding * pct
         val remainingAmount = originalHolding - sellAmount
         
@@ -24781,12 +24801,7 @@ class Executor(
         // refused, and the paper branch below then declines the partial rather
         // than booking a number nothing can stand behind.
         val economicPnlPct7029: Double? = if (pnlVerdict6038.ok) pnlVerdict6038.pnlPct else null
-        if (economicPnlPct7029 == null) {
-            try {
-                PipelineHealthCollector.labelInc("PARTIAL_ECONOMICS_UNPRICEABLE_7029")
-                PipelineHealthCollector.labelInc("PARTIAL_ECONOMICS_UNPRICEABLE_7029_${pnlVerdict6038.reason}")
-            } catch (_: Throwable) {}
-        }
+        if (economicPnlPct7029 == null) recordUnpricedPartial(pnlVerdict6038.reason)
 
         // V5.9.1515 — P0 FIX 3: NEVER partial-ladder a deeply red position.
         // Operator audit: snapshot showed partial_10/20/30pct sells firing at
@@ -24798,20 +24813,7 @@ class Executor(
         // EXPLICIT forced-risk/liquidity cuts (reason carries RISK/LIQUIDITY/
         // STOP/RUG/RECOVERY) — those are deliberate, not laddering.
         run {
-            val r = reason.uppercase()
-            val isForcedRiskCut = r.contains("RISK") || r.contains("LIQUIDITY") ||
-                r.contains("STOP") || r.contains("RUG") || r.contains("RECOVERY") ||
-                r.contains("CATASTROPHE") || r.contains("DRAIN")
-            // V5.0.6261 — profit-capture bypass. RAPID_INSTANT_PROFIT_CAPTURE
-            // and other explicit UPSIDE ladder events must not be blocked by
-            // the below-breakeven guard. Prior op-report showed VORF at +62%
-            // hit this block 10+ times because the caller had already
-            // confirmed the profit but this guard used a fallback pnl=0.
-            // Reasons containing PROFIT/CAPTURE/RUNNER/RAPID are explicit
-            // profit-side actions — the caller has verified positive pnl.
-            val isForcedProfitCapture = r.contains("PROFIT") || r.contains("CAPTURE") ||
-                r.contains("RAPID") || r.contains("RUNNER") || r.contains("LOCK")
-            val isForcedCut = isForcedRiskCut || isForcedProfitCapture
+            val isForcedCut = explicitPartialExit(reason)
             // V5.0.6920 — same floor, same authority, both modes. The old
             // predicate here was `!isPaper` while the sibling guard in
             // checkPartialSell used `RuntimeModeAuthority.isLive()` — one fact
@@ -25077,6 +25079,10 @@ class Executor(
                 try {
                     val c = cfg()
                     val pos = ts.position
+                    if (!com.lifecyclebot.engine.sell.SellLot.matches(expectedLot, pos)) {
+                        com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
+                        return
+                    }
                     val requestedSellQty = pos.qtyToken * pct
                     val sellTradeKey = LiveTradeLogStore.keyFor(ts.mint, pos.entryTime)
                     var plannerRefusal9162: String? = null

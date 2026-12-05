@@ -256,8 +256,6 @@ object LaunchEdge9275 {
         return entry?.takeIf { it.mint == ts.mint && it.mode8090.equals(if (pos.isPaperPosition) "PAPER" else "LIVE", true) }
     }
 
-    fun ownsPosition9278(ts: TokenState): Boolean = managementEntry(ts)?.launchEdge9278 == true
-
     private val held = ConcurrentHashMap<String, AtomicLong>()
     private val passedExit = AtomicLong(0L)
 
@@ -267,7 +265,7 @@ object LaunchEdge9275 {
         if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
         if (reason == TRAIL_REASON_9278 || reason == RunnerHunter9230.TRAIL_REASON_9230) return false
         if (reason.startsWith("SPIKE_CAPTURE_7943_T") || NEVER_HELD_9275.any { reason.contains(it, ignoreCase = true) }) return false
-        if (!ownsPosition9278(ts)) return false
+        if (managementEntry(ts)?.launchEdge9278 != true) return false
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: return false
         val pnl = (px / pos.entryPrice - 1.0) * 100.0
         val t1 = try { com.lifecyclebot.engine.Tier1Deference8141.tier1(reason) } catch (_: Throwable) { true }
