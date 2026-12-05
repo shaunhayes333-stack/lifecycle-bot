@@ -228,14 +228,18 @@ object PerTokenRank9144 {
 
     // ── per-lane decision windows (sorted copy beside the arrival order) ──
     private class Window9144 {
-        val fifo = ArrayDeque<Double>()
+        val fifo = LinkedHashMap<String, Double>()
         val sorted = ArrayList<Double>()
-        @Synchronized fun add(v: Double) {
-            fifo.addLast(v)
+        @Synchronized fun add(mint: String, v: Double) {
+            val oldValue = fifo.remove(mint)
+            if (oldValue != null) sorted.removeAt(sorted.binarySearch(oldValue))
+            fifo[mint] = v
             val at = sorted.binarySearch(v).let { if (it < 0) -it - 1 else it }
             sorted.add(at, v)
             if (fifo.size > WINDOW_9144) {
-                val old = fifo.removeFirst()
+                val oldest = fifo.entries.iterator()
+                val old = oldest.next().value
+                oldest.remove()
                 val i = sorted.binarySearch(old)
                 if (i >= 0) sorted.removeAt(i)
             }
@@ -245,7 +249,7 @@ object PerTokenRank9144 {
             val at = sorted.binarySearch(v).let { if (it < 0) -it - 1 else it }
             return at.toDouble() / sorted.size
         }
-        @Synchronized fun values(): List<Double> = fifo.toList()
+        @Synchronized fun values(): Map<String, Double> = LinkedHashMap(fifo)
     }
     private val modelWin = ConcurrentHashMap<String, Window9144>()
     private val v3Win = ConcurrentHashMap<String, Window9144>()
@@ -253,9 +257,10 @@ object PerTokenRank9144 {
 
     // ── the league: graded (model, v3, net) per lane ──
     private class League9144 {
-        val rows = ArrayDeque<DoubleArray>()
+        val rows = LinkedHashMap<String, DoubleArray>()
         @Volatile var lead = Scorer9144.BLEND_AGE
         @Volatile var ic = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN)   // BLEND, V3, MODEL, BLEND_AGE
+        @Volatile var weakProtects = false
         @Volatile var calibrated = false
         @Volatile var bands: Array<DoubleArray> = emptyArray()   // V5.0.9226 — per cap band (n, mean, SE) of the top fifth
         var sinceSolve = 0
@@ -282,7 +287,9 @@ object PerTokenRank9144 {
     private val weakRefused = AtomicLong(0L)
     private val unranked = AtomicLong(0L)
     @Volatile private var prefs9144: android.content.SharedPreferences? = null
-    private val recordsSincePersist = AtomicLong(0L)
+    private val lastSaveMs = AtomicLong(0L)
+    private val saving = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun lane(raw: String): String = raw.trim().uppercase()
 
@@ -303,25 +310,30 @@ object PerTokenRank9144 {
         if (last != null && nowMs - last in 0L until RECORD_EVERY_MS_9144) return
         lastRecorded[key] = nowMs
         if (lastRecorded.size > 20_000) lastRecorded.entries.removeIf { nowMs - it.value > RECORD_EVERY_MS_9144 }
-        if (predPct.isFinite()) modelWin.computeIfAbsent(l) { Window9144() }.add(predPct)
-        if (v3.isFinite()) v3Win.computeIfAbsent(l) { Window9144() }.add(v3)
-        if (recordsSincePersist.incrementAndGet() >= 25L) { recordsSincePersist.set(0L); persist9144() }   // V5.0.9158 — was 200: a restart kept nothing
+        if (predPct.isFinite()) modelWin.computeIfAbsent(l) { Window9144() }.add(mint, predPct)
+        if (v3.isFinite()) v3Win.computeIfAbsent(l) { Window9144() }.add(mint, v3)
+        if (prefs9144 != null && nowMs - lastSaveMs.get() >= 60_000L && saving.compareAndSet(false, true)) {
+            lastSaveMs.set(nowMs)
+            writer.execute { try { persist9144() } finally { saving.set(false) } }
+        }
     }
 
     /** ForwardReturnLabeler7731 (a graded meme label): the decision's model forecast and V3 score against its net. */
-    fun grade9144(laneRaw: String, predPct: Double, v3: Double, netPct: Double, ageMin: Double = Double.NaN, mcapUsd: Double = Double.NaN) {
+    fun grade9144(mint: String, decisionMs: Long, laneRaw: String, predPct: Double, v3: Double, netPct: Double, ageMin: Double = Double.NaN, mcapUsd: Double = Double.NaN) {
         val l = lane(laneRaw)
-        if (l !in MEME_9144 || !netPct.isFinite() || !(predPct.isFinite() || v3.isFinite())) return
+        if (mint.isBlank() || decisionMs <= 0 || l !in MEME_9144 || !netPct.isFinite() || !(predPct.isFinite() || v3.isFinite())) return
         val g = leagues.computeIfAbsent(l) { League9144() }
         synchronized(g) {
-            g.rows.addLast(doubleArrayOf(predPct, v3, netPct, ageMin, mcapUsd))   // V5.0.9226 — + the coin's cap
-            while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
+            val prior = g.rows[mint]
+            if (prior != null && prior[5] <= decisionMs.toDouble()) return
+            g.rows[mint] = doubleArrayOf(predPct, v3, netPct, ageMin, mcapUsd, decisionMs.toDouble())   // V5.0.9226 — + the coin's cap
+            while (g.rows.size > LEAGUE_N_9144) g.rows.remove(g.rows.keys.first())
             if (++g.sinceSolve >= 25) { g.sinceSolve = 0; solve9144(g) }
         }
     }
 
     private fun solve9144(g: League9144) {
-        val both = g.rows.filter { it[0].isFinite() && it[1].isFinite() }
+        val both = g.rows.values.filter { it[0].isFinite() && it[1].isFinite() }
         g.calibrated = false
         if (both.size < 30) return
         val m = DoubleArray(both.size) { both[it][0] }
@@ -337,7 +349,15 @@ object PerTokenRank9144 {
         val best = (0..3).filter { ic[it].isFinite() }.maxByOrNull { ic[it] } ?: return
         g.lead = Scorer9144.values()[best]
         g.calibrated = ic[best] > 0.0
-        g.bands = bandStats9226(g.rows.toList(), g.lead)   // V5.0.9226
+        val weak = EdgeTruth9248.Side9248()
+        val rest = EdgeTruth9248.Side9248()
+        for (i in both.indices) {
+            val rank = rankUnder9144(g.lead, pm[i], pv[i], both[i][3])
+            if (rank.isFinite()) (if (rank < WEAK_PCT_9144) weak else rest).add(y[i])
+        }
+        val margin = 2.0 * kotlin.math.sqrt(weak.variance() / weak.n + rest.variance() / rest.n)
+        g.weakProtects = weak.n >= 30 && rest.n >= 30 && weak.mean() < 0.0 && rest.mean() - weak.mean() > margin
+        g.bands = bandStats9226(g.rows.values.toList(), g.lead)   // V5.0.9226
     }
 
     /**
@@ -360,7 +380,9 @@ object PerTokenRank9144 {
         val bandLoses = bandLoses9226(l, mcap9226)
         val bandLine = if (bandLoses) "$TRACE_9226 band=${bandName9226(capBand9226(mcap9226))} mcap=${mcap9226.toLong()} loses" else null
         // V5.0.9256 — the band is the lane's pooled record: it binds once graded on the coins it refused (PerCoinTruth9256)
-        if (bandLoses && d.admitted && !PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)) {
+        val fire = c.launchFire9043
+        val activeLaunch = c.live && fire != null && fire.mint == c.mint && LaunchSniper8748.fireRecord9043(fire, nowMs) != null
+        if (bandLoses && !activeLaunch && d.admitted && !PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)) {
             bandRefused9226.computeIfAbsent(l) { AtomicLong(0L) }.incrementAndGet()
             try { PipelineHealthCollector.labelInc("${REFUSE_BAND_9226}_${l}_${bandName9226(capBand9226(mcap9226))}") } catch (_: Throwable) {}
             return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_BAND_9226, specific = true, trace = d.trace + bandLine!!)
@@ -388,7 +410,7 @@ object PerTokenRank9144 {
             } }
             // V5.0.9230 — a runner-hunter pick is graded by its own model on this coin: the edge model's rank does not refuse it
             // V5.0.9256 — WEAK is the edge model's rank: it binds once graded on the coins it refused (PerCoinTruth9256)
-            Verdict9144.WEAK -> if (d.admitted && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false }) &&
+            Verdict9144.WEAK -> if (d.admitted && !activeLaunch && leagues[l]?.weakProtects == true && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false }) &&
                 !PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)) {
                 weakRefused.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
@@ -410,16 +432,16 @@ object PerTokenRank9144 {
         try {
             val o = JSONObject(p.getString("state", null) ?: return)
             fun loadWins(key: String, into: ConcurrentHashMap<String, Window9144>) {
-                val w = o.optJSONObject(key) ?: return
-                for (l in w.keys()) { val a = w.getJSONArray(l); val win = into.computeIfAbsent(l) { Window9144() }; for (i in 0 until a.length()) win.add(a.getDouble(i)) }
+                val w = o.optJSONObject(key + "ByMint") ?: return
+                for (l in w.keys()) { val a = w.getJSONObject(l); val win = into.computeIfAbsent(l) { Window9144() }; for (mint in a.keys()) win.add(mint, a.getDouble(mint)) }
             }
             loadWins("model", modelWin); loadWins("v3", v3Win)
-            val lg = o.optJSONObject("league")
+            val lg = o.optJSONObject("leagueByMint")
             if (lg != null) for (l in lg.keys()) {
-                val a = lg.getJSONArray(l); val g = leagues.computeIfAbsent(l) { League9144() }
+                val a = lg.getJSONObject(l); val g = leagues.computeIfAbsent(l) { League9144() }
                 synchronized(g) {
-                    for (i in 0 until a.length()) { val r = a.getJSONArray(i); g.rows.addLast(doubleArrayOf(r.optDouble(0), r.optDouble(1), r.optDouble(2), r.optDouble(3), r.optDouble(4))) }
-                    while (g.rows.size > LEAGUE_N_9144) g.rows.removeFirst()
+                    for (mint in a.keys()) { val r = a.getJSONArray(mint); if (r.length() == 6) g.rows[mint] = DoubleArray(6) { r.optDouble(it) } }
+                    while (g.rows.size > LEAGUE_N_9144) g.rows.remove(g.rows.keys.first())
                     solve9144(g)
                 }
             }
@@ -434,10 +456,10 @@ object PerTokenRank9144 {
         val p = prefs9144 ?: return
         try {
             val o = JSONObject()
-            fun wins(m: ConcurrentHashMap<String, Window9144>) = JSONObject().apply { for ((l, w) in m) put(l, JSONArray(w.values())) }
-            o.put("model", wins(modelWin)); o.put("v3", wins(v3Win))
-            o.put("league", JSONObject().apply {
-                for ((l, g) in leagues) put(l, JSONArray().apply { synchronized(g) { for (r in g.rows) put(encodeGrade9162(r)) } })
+            fun wins(m: ConcurrentHashMap<String, Window9144>) = JSONObject().apply { for ((l, w) in m) put(l, JSONObject(w.values())) }
+            o.put("modelByMint", wins(modelWin)); o.put("v3ByMint", wins(v3Win))
+            o.put("leagueByMint", JSONObject().apply {
+                for ((l, g) in leagues) put(l, JSONObject().apply { synchronized(g) { for ((mint, r) in g.rows) put(mint, encodeGrade9162(r)) } })
             })
             p.edit().putString("state", o.toString()).apply()
         } catch (_: Exception) { PipelineHealthCollector.labelInc("PER_TOKEN_RANK_CHECKPOINT_FAILED_9162") }
@@ -456,6 +478,6 @@ object PerTokenRank9144 {
             "capBandRefused9226=$band9226 capBandNotStrong9226=${bandDemoted9226.get()} " +
             "unranked=${unranked.get()} windows=${modelWin.keys.size}/${v3Win.keys.size} league{$lg} rule=LIVE meme: a token in its lane's top " +
             "${((1 - STRONG_PCT_9144) * 100).toInt()}% on the lead scorer (forecast >= 0) is not stopped by an aggregate record; one in the bottom " +
-            "${(WEAK_PCT_9144 * 100).toInt()}% is not bought; the lead scorer is the one with the best forward rank IC on the lane's own labels]"
+            "${(WEAK_PCT_9144 * 100).toInt()}% can refuse when that lane’s distinct weak mints proved worse; a current admitted launch fire keeps its own window]"
     }
 }

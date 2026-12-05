@@ -102,17 +102,18 @@ object SuperGoalConditionedPlanner7649 {
         }
 
         fun dominates(a: Point, b: Point): Boolean {
-            val av = listOf(
-                a.returnScore, a.downsideScore, a.failureScore,
-                a.tailScore, a.velocityScore, a.robustnessScore,
-            )
-            val bv = listOf(
-                b.returnScore, b.downsideScore, b.failureScore,
-                b.tailScore, b.velocityScore, b.robustnessScore,
-            )
-            val allAtLeast = av.indices.all { av[it] >= bv[it] - 1e-9 }
-            val anyBetter = av.indices.any { av[it] > bv[it] + 1e-9 }
-            return allAtLeast && anyBetter
+            return (a.returnScore >= b.returnScore - 1e-9 &&
+                a.downsideScore >= b.downsideScore - 1e-9 &&
+                a.failureScore >= b.failureScore - 1e-9 &&
+                a.tailScore >= b.tailScore - 1e-9 &&
+                a.velocityScore >= b.velocityScore - 1e-9 &&
+                a.robustnessScore >= b.robustnessScore - 1e-9) &&
+                (a.returnScore > b.returnScore + 1e-9 ||
+                 a.downsideScore > b.downsideScore + 1e-9 ||
+                 a.failureScore > b.failureScore + 1e-9 ||
+                 a.tailScore > b.tailScore + 1e-9 ||
+                 a.velocityScore > b.velocityScore + 1e-9 ||
+                 a.robustnessScore > b.robustnessScore + 1e-9)
         }
 
         val frontier = points.values.filter { candidate ->

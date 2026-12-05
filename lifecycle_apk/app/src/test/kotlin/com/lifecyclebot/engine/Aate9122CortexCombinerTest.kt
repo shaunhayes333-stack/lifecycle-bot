@@ -35,13 +35,13 @@ class Aate9122CortexCombinerTest {
     @Test fun itRanksACoinAgainstWhatItHasSeenAndIsGradedOnTheSameRecord() {
         ScoreLedger9121.resetForTest9121(); c.resetForTest9122()
         try {
-            for (i in 0 until 50) c.score9122(JSONObject().put("liq", i * 1_000.0).put("v3", i.toDouble()), 1_000L)
-            val high = c.score9122(JSONObject().put("liq", 60_000.0).put("v3", 60.0), 200_000L)!!
-            val low = c.score9122(JSONObject().put("liq", 100.0).put("v3", 1.0), 400_000L)!!
+            for (i in 0 until 50) c.score9122(JSONObject().put("lane","CORE").put("assetId","coin$i").put("liq", i * 1_000.0).put("v3", i.toDouble()), 1_000L)
+            val high = c.score9122(JSONObject().put("lane","CORE").put("assetId","high").put("liq", 60_000.0).put("v3", 60.0), 200_000L)!!
+            val low = c.score9122(JSONObject().put("lane","CORE").put("assetId","low").put("liq", 100.0).put("v3", 1.0), 400_000L)!!
             assertTrue("deep, well-scored coins read above shallow, poorly scored ones", high > 0.5 && low < -0.5)
-            assertFalse("no say until its own record proves it", c.proven9122())
+            assertFalse("no say until its own record proves it", c.proven9122("CORE"))
             assertTrue(ScoreLedger9121.features9121(JSONObject().put("cortex9122", 0.4)).containsKey("cortex9122"))
-            assertTrue(c.statusLine9122().contains("proven=false"))
+            assertTrue(c.statusLine9122().contains("distinct mints"))
         } finally { ScoreLedger9121.resetForTest9121(); c.resetForTest9122() }
     }
 

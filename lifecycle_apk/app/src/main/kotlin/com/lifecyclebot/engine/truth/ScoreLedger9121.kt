@@ -25,23 +25,24 @@ object ScoreLedger9121 {
     private const val KEEP_COINS_9121 = 4_000
     private const val KEEP_PAIRS_9121 = 3_000
     internal const val MIN_N_9121 = 60
-    private val latest = ConcurrentHashMap<String, Map<String, Double>>()
-    /** "feature|horizonMs" -> ring of (value, net). */
-    private val pairs = ConcurrentHashMap<String, ArrayDeque<DoubleArray>>()
+    private data class Components(val atMs: Long, val values: Map<String, Double>)
+    private val latest = ConcurrentHashMap<String, Components>()
+    private data class Grade(val lane: String, val atMs: Long, val net: Double, val features: Map<String, Double>)
+    private val outcomes = ConcurrentHashMap<Long, LinkedHashMap<Pair<String, String>, Grade>>()
 
     /** MetaCognitionAI.recordFromScoreCard: [mint]'s latest unified components (name -> value). */
-    fun note9121(mint: String, components: Map<String, Double>) {
+    fun note9121(mint: String, components: Map<String, Double>, atMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank() || components.isEmpty()) return
         if (latest.size >= KEEP_COINS_9121 && !latest.containsKey(mint)) latest.keys.firstOrNull()?.let { latest.remove(it) }
-        latest[mint] = components
+        latest[mint] = Components(atMs, components)
     }
 
     /** ResearchRows8877.precursor9049: the decision's scorer snapshot, or null when nothing scored the coin. */
-    fun snapshot9121(mint: String): JSONObject? {
+    fun snapshot9121(mint: String, lane: String, atMs: Long): JSONObject? {
         val o = JSONObject()
-        latest[mint]?.forEach { (k, v) -> if (v.isFinite()) o.put("u." + k.take(40), v) }
+        latest[mint]?.takeIf { atMs - it.atMs in 0L..5_000L }?.values?.forEach { (k, v) -> if (v.isFinite()) o.put("u." + k.take(40), v) }
         try { com.lifecyclebot.v4.meta.LiquidityFragilityAI.getFragilityScoreFor(mint, "").takeIf { it.isFinite() }?.let { o.put("v4.fragility", it) } } catch (_: Throwable) {}
-        try { com.lifecyclebot.engine.cortex.Cortex7885.cachedEdge9121(mint)?.let { o.put("cortex.edge", it) } } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.cortex.Cortex7885.cachedEdge9121(mint, lane, atMs)?.let { o.put("cortex.edge", it) } } catch (_: Throwable) {}
         return o.takeIf { it.length() > 0 }
     }
 
@@ -56,12 +57,26 @@ object ScoreLedger9121 {
     }
 
     /** ResearchFollow8884: the decision frozen in [precursor] returned [net] % at [horizonMs]; every feature it carried is graded. */
-    fun observe9121(precursor: String, horizonMs: Long, net: Double) {
-        if (precursor.isBlank() || !net.isFinite()) return
-        val o = try { JSONObject(precursor) } catch (_: Throwable) { return }
-        for ((f, v) in features9121(o)) {
-            val ring = pairs.computeIfAbsent("$f|$horizonMs") { ArrayDeque() }
-            synchronized(ring) { ring.addLast(doubleArrayOf(v, net)); while (ring.size > KEEP_PAIRS_9121) ring.removeFirst() }
+    fun observeFiled(row: JSONObject) {
+        val o = row.optJSONObject("precursor9049") ?: return
+        val mint = o.optString("assetId")
+        val lane = o.optString("lane")
+        val at = o.optLong("atMs")
+        if (mint.isBlank() || lane.isBlank() || at <= 0 || o.optInt("v") != 1 || mint != row.optString("mint") ||
+            lane != row.optString("lane") || at != row.optLong("t")) return
+        val horizon = row.optLong("horizonMs")
+        if (horizon != 3_600_000L && horizon != 14_400_000L && horizon != 86_400_000L) return
+        val net = ResearchRows8877.rowNet8983(row)
+        if (!net.isFinite()) return
+        val window = outcomes.computeIfAbsent(horizon) { LinkedHashMap() }
+        val key = lane to mint
+        synchronized(window) {
+            val old = window[key]
+            if (old != null && old.atMs <= at) return
+            val features = features9121(o)
+            if (features.isEmpty()) return
+            window[key] = Grade(lane, at, net, features)
+            while (window.size > KEEP_PAIRS_9121) window.remove(window.keys.first())
         }
     }
 
@@ -97,33 +112,21 @@ object ScoreLedger9121 {
             top.count { it[1] >= 25.0 }.toDouble() / top.size, xy.count { it[1] >= 25.0 }.toDouble() / xy.size)
     }
 
-    /** Every graded scorer at every horizon (n >= [MIN_N_9121]). */
-    internal fun skills9121(): List<Skill9121> = pairs.entries.mapNotNull { (k, ring) ->
-        val f = k.substringBeforeLast('|'); val h = k.substringAfterLast('|').toLongOrNull() ?: return@mapNotNull null
-        skillOf9121(f, h, synchronized(ring) { ring.toList() })
+    internal fun lanes(horizon: Long): Set<String> = outcomes[horizon]?.let { w ->
+        synchronized(w) { w.values.mapTo(mutableSetOf()) { it.lane } }
+    }.orEmpty()
+
+    internal fun skill(lane: String, feature: String, horizon: Long): Skill9121? {
+        val w = outcomes[horizon] ?: return null
+        val xy = synchronized(w) {
+            w.values.mapNotNull { g -> if (g.lane == lane) g.features[feature]?.let { doubleArrayOf(it, g.net) } else null }
+        }
+        return skillOf9121(feature, horizon, xy)
     }
 
-    /** V5.0.9122 — the graded values of [feature] at [horizonMs] (the combiner ranks a new value against them). */
-    fun valuesOf9122(feature: String, horizonMs: Long): DoubleArray =
-        pairs["$feature|$horizonMs"]?.let { r -> synchronized(r) { DoubleArray(r.size) { i -> r[i][0] } } } ?: DoubleArray(0)
+    fun statusLine9121(): String = "scorers9121{" + outcomes.entries.sortedBy { it.key }.joinToString(" ") { (h,w) ->
+        "${h / 60_000}m laneMintPairs=${synchronized(w) { w.size }}"
+    } + " rule=first priced decision per lane and mint at each horizon}"
 
-    /** V5.0.9122 — every feature graded (or being graded) at [horizonMs]. */
-    fun featuresAt9122(horizonMs: Long): List<String> = pairs.keys.filter { it.endsWith("|$horizonMs") }.map { it.substringBeforeLast('|') }
-
-    /** The Cortex rebuild's read: [feature]'s rank IC at [horizonMs], or null when not yet graded. */
-    fun icOf9121(feature: String, horizonMs: Long): Double? = pairs["$feature|$horizonMs"]?.let { r ->
-        skillOf9121(feature, horizonMs, synchronized(r) { r.toList() })?.ic }
-
-    fun statusLine9121(): String {
-        val s = skills9121()
-        if (s.isEmpty()) return "scorers9121{graded=0 waiting=${pairs.size} rule=every unified component, V4, Cortex and the stack's numbers graded by rank IC against each decision's own net at 1 h / 4 h / 24 h; n>=$MIN_N_9121}"
-        val byH = s.groupBy { it.horizonMs }.toSortedMap()
-        fun f(k: Skill9121) = "${k.feature}:ic${"%+.2f".format(java.util.Locale.US, k.ic)}/top${"%+.0f".format(java.util.Locale.US, k.topNet)}%/bot${"%+.0f".format(java.util.Locale.US, k.botNet)}%/hit${"%.0f".format(java.util.Locale.US, k.topHit25 * 100)}vs${"%.0f".format(java.util.Locale.US, k.allHit25 * 100)}%(n${k.n})"
-        return "scorers9121{" + byH.entries.joinToString(" | ") { (h, l) ->
-            val sorted = l.sortedByDescending { it.ic }
-            "${h / 60_000}m best[${sorted.take(6).joinToString(" ") { f(it) }}] worst[${sorted.takeLast(4).joinToString(" ") { f(it) }}] inverted=${l.count { it.ic < -0.05 }}/${l.size}"
-        } + "}"
-    }
-
-    internal fun resetForTest9121() { latest.clear(); pairs.clear() }
+    internal fun resetForTest9121() { latest.clear(); outcomes.clear() }
 }

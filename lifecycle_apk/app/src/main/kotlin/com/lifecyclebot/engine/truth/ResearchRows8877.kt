@@ -281,7 +281,7 @@ object ResearchRows8877 {
         } catch (_: Exception) {}
         charts?.atDecision(mint, atMs)?.let { o.put("charts9097", it) }
         // V5.0.9121 — the whole scoring stack at the decision (unified components, V4, Cortex), within the frozen size
-        try { ScoreLedger9121.snapshot9121(mint)?.let { sc -> if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc) } } catch (_: Throwable) {}
+        try { ScoreLedger9121.snapshot9121(mint, lane, atMs)?.let { sc -> if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc) } } catch (_: Throwable) {}
         // V5.0.9122 — the rebuilt Cortex's read of this same record (graded with the rest at every horizon)
         try { com.lifecyclebot.engine.cortex.CortexCombiner9122.score9122(o)?.let { o.put("cortex9122", it) } } catch (_: Throwable) {}
         val frozen = o.toString().takeIf { it.length <= 4096 }.orEmpty()
@@ -316,6 +316,7 @@ object ResearchRows8877 {
             try {
                 val f = file8877() ?: return@execute
                 f.appendText(stamped9075 + "\n")
+                try { ScoreLedger9121.observeFiled(org.json.JSONObject(stamped9075)) } catch (_: Exception) {}
                 SharedRunnerLab9051.note(stamped9075)
                 lastAtMs = nowMs
                 if (written.incrementAndGet() % CHECK_EVERY_8877 == 0L) trim8877(f)

@@ -63,7 +63,7 @@ class Aate9226EachCoinAtItsOwnSizeTest {
         val r = src("engine/truth/PerTokenRank9144.kt")
         val band = r.indexOf("val bandLoses = bandLoses9226(l, mcap9226)")
         assertTrue("the band is read before paper returns, so paper trades like live", band > 0 && band < r.indexOf("        if (!c.live) return d\n        val v = verdict9144"))
-        assertTrue(r.contains("g.bands = bandStats9226(g.rows.toList(), g.lead)"))
+        assertTrue(r.contains("g.bands = bandStats9226(g.rows.values.toList(), g.lead)"))
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("snap.raw.ageMin, snap.raw.mcap)"))
         assertTrue(PerTokenRank9144.line9144().contains("capBandRefused9226="))
     }

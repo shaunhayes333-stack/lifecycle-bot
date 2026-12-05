@@ -2200,7 +2200,7 @@ object ForwardReturnLabeler7731 {
         // V5.0.9191 — an hour that accepted <= 3 marks did not see its own low: the edge model, its pockets and the scorer league
         //    do not learn it (ResearchRows8877.underObserved9191; 巴菲特 booked +2.4 % on 3 marks against -97 % live)
         if (!o.restored9191 && ResearchRows8877.underObserved9191(o.accepted8891)) { o.edge8537 = null; underObservedHours9191.incrementAndGet() }
-        o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin, s.raw.mcap) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
+        o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.mint, s.atMs, s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin, s.raw.mcap) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
         // V5.0.9203 — the READY pocket files only labels that saw the coin (more than 3 accepted marks, counted this run)
         ReadyPocket9161.withLabelMarks9203(ReadyPocket9161.sawLowPure9203(o.restored9191, o.accepted8891)) {
             o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
@@ -2585,7 +2585,7 @@ object ForwardReturnLabeler7731 {
         val y = ForwardLabelRecipe9043.stoppedAt9139(stop, edgeStopFill9139(o, stop)) - o.costPct
         if (!y.isFinite()) return
         o.edge8537 = null
-        try { PerTokenRank9144.grade9144(snap.raw.lane, snap.pred, snap.raw.v3, y, snap.raw.ageMin, snap.raw.mcap) } catch (_: Throwable) {}
+        try { PerTokenRank9144.grade9144(snap.mint, snap.atMs, snap.raw.lane, snap.pred, snap.raw.v3, y, snap.raw.ageMin, snap.raw.mcap) } catch (_: Throwable) {}
         try { EdgeModel8537.learn(snap, y, false) } catch (_: Throwable) {}
         vanishedStopLearned9156.incrementAndGet()
     }

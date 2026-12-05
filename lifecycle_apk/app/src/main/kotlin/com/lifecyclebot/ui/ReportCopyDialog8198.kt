@@ -227,7 +227,9 @@ object ReportCopyDialog8198 {
 
     /** Pure (V5.0.8985): [src] gzip-compressed into [out]; the bytes read. */
     internal fun gzipTo8985(src: File, out: java.io.OutputStream): Long =
-        java.util.zip.GZIPOutputStream(out, 64 * 1024).use { gz -> src.inputStream().use { it.copyTo(gz, 64 * 1024) } }
+        object : java.util.zip.GZIPOutputStream(out, 64 * 1024) {
+            init { def.setLevel(java.util.zip.Deflater.BEST_SPEED) }
+        }.use { gz -> src.inputStream().use { it.copyTo(gz, 64 * 1024) } }
 
     private fun saveGzip8985(app: android.content.Context, src: File, name: String): String? {
         val gzName = "$name.gz"

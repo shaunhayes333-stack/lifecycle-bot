@@ -41,19 +41,20 @@ object CortexCombiner9122 {
     private val cache = ConcurrentHashMap<String, Cached>()
 
     /** Every value a feature showed at a decision (newest [SEEN_KEEP_9122]): what a new value is ranked against, from the first minutes. */
-    private val seen = ConcurrentHashMap<String, ArrayDeque<Double>>()
+    private val seen = ConcurrentHashMap<String, LinkedHashMap<String, Double>>()
     private const val SEEN_KEEP_9122 = 2_000
 
-    private fun see(feature: String, v: Double) {
-        val r = seen.computeIfAbsent(feature) { ArrayDeque() }
-        synchronized(r) { r.addLast(v); while (r.size > SEEN_KEEP_9122) r.removeFirst() }
-    }
-
-    private fun cached(feature: String, nowMs: Long): Cached {
-        cache[feature]?.takeIf { nowMs - it.atMs < 60_000L && it.sorted.size >= 20 }?.let { return it }
-        val ref = seen[feature]?.let { r -> synchronized(r) { r.toDoubleArray() } } ?: DoubleArray(0)
-        return Cached(nowMs, ref.sortedArray(), ScoreLedger9121.icOf9121(feature, HORIZON_MS_9122),
-            ScoreLedger9121.valuesOf9122(feature, HORIZON_MS_9122).size).also { cache[feature] = it }
+    private fun cached(lane: String, feature: String, mint: String, value: Double, nowMs: Long): Cached {
+        val key = "$lane|$feature"
+        val r = seen.computeIfAbsent(key) { LinkedHashMap() }
+        synchronized(r) {
+            r.remove(mint)
+            r[mint] = value
+            if (r.size > SEEN_KEEP_9122) r.remove(r.keys.first())
+            cache[key]?.takeIf { nowMs - it.atMs in 0L until 60_000L && (it.sorted.size >= 20 || r.size < 20) }?.let { return it }
+            val record = ScoreLedger9121.skill(lane, feature, HORIZON_MS_9122)
+            return Cached(nowMs, r.values.toDoubleArray().apply { sort() }, record?.ic, record?.n ?: 0).also { cache[key] = it }
+        }
     }
 
     /** Pure: [feature]'s weight from its prior and its measured rank IC over [n] graded decisions (null = not graded). */
@@ -81,11 +82,13 @@ object CortexCombiner9122 {
 
     /** ResearchRows8877.precursor9049: the rebuilt Cortex's read of the decision frozen in [precursor], or null. */
     fun score9122(precursor: JSONObject, nowMs: Long = System.currentTimeMillis()): Double? {
+        val lane = precursor.optString("lane")
+        val mint = precursor.optString("assetId")
+        if (lane.isBlank() || mint.isBlank()) return null
         val parts = ArrayList<Pair<Double, Double>>()
         for ((f, v) in ScoreLedger9121.features9121(precursor)) {
             if (f == KEY_9122) continue
-            see(f, v)
-            val c = cached(f, nowMs)
+            val c = cached(lane, f, mint, v, nowMs)
             val w = weight9122(f, c.ic, c.n)
             if (w != 0.0) parts += w to percentile9122(c.sorted, v)
         }
@@ -93,21 +96,13 @@ object CortexCombiner9122 {
     }
 
     /** Its own record: measured rank IC at 4 h, and whether that has earned it a say. */
-    fun proven9122(): Boolean {
-        val n = ScoreLedger9121.valuesOf9122(KEY_9122, HORIZON_MS_9122).size
-        return n >= PROVEN_N_9122 && (ScoreLedger9121.icOf9121(KEY_9122, HORIZON_MS_9122) ?: 0.0) >= PROVEN_IC_9122
-    }
+    internal fun proven9122(lane: String): Boolean = ScoreLedger9121.skill(lane, KEY_9122, HORIZON_MS_9122)?.let {
+        it.n >= PROVEN_N_9122 && it.ic >= PROVEN_IC_9122
+    } ?: false
 
-    fun statusLine9122(nowMs: Long = System.currentTimeMillis()): String {
-        val feats = ScoreLedger9121.featuresAt9122(HORIZON_MS_9122).filter { it != KEY_9122 }.toSet() + PRIOR_9122.keys
-        val w = feats.map { f -> cached(f, nowMs).let { c -> Triple(f, weight9122(f, c.ic, c.n), c.ic) } }
-        val on = w.filter { it.second != 0.0 }.sortedByDescending { kotlin.math.abs(it.second) }
-        val silenced = w.count { it.second == 0.0 && it.third != null && it.third!! < 0.0 && it.first !in SIGNED_9122 }
-        val own = ScoreLedger9121.icOf9121(KEY_9122, HORIZON_MS_9122)
-        return "cortex9122{own4h=${own?.let { "ic%+.2f".format(java.util.Locale.US, it) } ?: "ungraded"} n=${ScoreLedger9121.valuesOf9122(KEY_9122, HORIZON_MS_9122).size} " +
-            "proven=${proven9122()} weights[${on.take(10).joinToString(" ") { "${it.first}:${"%+.2f".format(java.util.Locale.US, it.second)}" }}] " +
-            "silencedInverted=$silenced rule=each recorded scorer weighted by its measured 4 h rank IC (prior from the 26-30 Nov edge data until graded); a scorer ranking backwards gets no weight; its own read is graded on the same record}"
-    }
-
+    fun statusLine9122(): String = "cortex9122{" + ScoreLedger9121.lanes(HORIZON_MS_9122).sorted().joinToString(" ") { lane ->
+        val own = ScoreLedger9121.skill(lane, KEY_9122, HORIZON_MS_9122)
+        "$lane n=${own?.n ?: 0} ic=${own?.ic ?: "ungraded"} proven=${own != null && own.n >= PROVEN_N_9122 && own.ic >= PROVEN_IC_9122}"
+    } + " rule=each lane calibrated on distinct mints with matched decision and outcome}"
     internal fun resetForTest9122() { cache.clear(); seen.clear() }
 }
