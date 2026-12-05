@@ -366,62 +366,28 @@ object PerTokenRank9144 {
      */
     fun gate9144(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
-        val l = lane(c.lane)
-        if (l !in MEME_9144) return d
-        if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
-        val pred = c.edge8537?.predPct ?: Double.NaN
-        val raw = try { EdgeModel8537.rawFor8610(ts, c.lane, nowMs) } catch (_: Throwable) { null }
-        val v3 = raw?.v3 ?: Double.NaN
-        val age9152 = raw?.ageMin ?: Double.NaN
-        val rank = rankOf9144(l, pred, v3, age9152)
-        record9144(l, c.mint, pred, v3, nowMs)
-        // V5.0.9226 — the coin's own cap band: where its lane's top fifth loses, no buy (paper and live alike)
-        val mcap9226 = raw?.mcap?.takeIf { it.isFinite() && it > 0.0 } ?: ts.lastMcap
-        val bandLoses = bandLoses9226(l, mcap9226)
-        val bandLine = if (bandLoses) "$TRACE_9226 band=${bandName9226(capBand9226(mcap9226))} mcap=${mcap9226.toLong()} loses" else null
-        // V5.0.9256 — the band is the lane's pooled record: it binds once graded on the coins it refused (PerCoinTruth9256)
-        val fire = c.launchFire9043
-        val activeLaunch = c.live && fire != null && fire.mint == c.mint && LaunchSniper8748.fireRecord9043(fire, nowMs) != null
-        if (bandLoses && !activeLaunch && d.admitted && !PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)) {
-            bandRefused9226.computeIfAbsent(l) { AtomicLong(0L) }.incrementAndGet()
-            try { PipelineHealthCollector.labelInc("${REFUSE_BAND_9226}_${l}_${bandName9226(capBand9226(mcap9226))}") } catch (_: Throwable) {}
-            return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_BAND_9226, specific = true, trace = d.trace + bandLine!!)
-        }
-        if (!c.live) return d
-        val v = verdict9144(rank, pred).let { if (bandLoses && it == Verdict9144.STRONG) { bandDemoted9226.incrementAndGet(); Verdict9144.MIDDLE } else it }
-        // Before a lane has its own positive forward rank evidence, cold weak ranks are observations.
-        // The first 18s also have no calibrated age band; do not use that omission to promote a buy.
-        val calibrated = leagues[l]?.calibrated == true
-        if (!calibrated && (v == Verdict9144.WEAK || (v == Verdict9144.STRONG && age9152 >= 0.0 && age9152 < 0.3))) return d
-        val line = "$TRACE_9144 verdict=$v rank=${if (rank.isFinite()) "%.2f".format(java.util.Locale.US, rank) else "-"} lead=${lead9144(l)}"
-        return when (v) {
-            Verdict9144.UNRANKED -> { unranked.incrementAndGet(); d }
-            Verdict9144.MIDDLE -> d
-            Verdict9144.STRONG -> {
-                when {
-                d.admitted -> { strongMarked.incrementAndGet(); d.copy(trace = d.trace + line) }
-                d.terminal == CandidateAdmission8136.Terminal8136.REFUSE && aggregate9144(d.reason) -> {
-                    strongPassed.incrementAndGet()
-                    try { PipelineHealthCollector.labelInc("PER_TOKEN_STRONG_PASSED_9144_${d.reason.take(48)}") } catch (_: Throwable) {}
-                    d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = ADMIT_STRONG_9144, specific = true,
-                        trace = d.trace + "$line passed=${d.reason}")
-                }
-                else -> d
-            } }
-            // V5.0.9230 — a runner-hunter pick is graded by its own model on this coin: the edge model's rank does not refuse it
-            // V5.0.9256 — WEAK is the edge model's rank: it binds once graded on the coins it refused (PerCoinTruth9256)
-            Verdict9144.WEAK -> if (d.admitted && !activeLaunch && leagues[l]?.weakProtects == true && !(try { RunnerHunter9230.liveFire9230(c.mint, nowMs) } catch (_: Throwable) { false }) &&
-                !PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)) {
-                weakRefused.incrementAndGet()
-                try { PipelineHealthCollector.labelInc("${REFUSE_WEAK_9144}_$l") } catch (_: Throwable) {}
-                d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = REFUSE_WEAK_9144, specific = true, trace = d.trace + line)
-            } else d
-        }
+        if (c.mint != ts.mint || FdgGate8365.shadowOnly8393()) return d
+        val setup = c.nativeSetup8213 ?: return d
+        if (!CandidateAdmission8136.nativeQualifiedClears8259(c, c.expectedGrossPct)) return d
+        val pred = c.edge8537?.predPct ?: return d
+        if (!pred.isFinite() || pred <= 0.0 || !c.entryWait8506.isNullOrBlank()) return d
+        if (d.chosenSetup != null && d.chosenSetup != setup) return d
+        val key = CoinGrades9286.Key(c.mint, if (c.live) "LIVE" else "PAPER", c.lane, setup)
+        val history = CoinGrades9286.prior(key, nowMs)
+        val cortex = com.lifecyclebot.engine.cortex.CortexCombiner9122
+        val similar = history != null && cortex.comparable(JSONObject(history.payload),
+            c.admissionPrice9067?.value ?: Double.NaN,ts.lastLiquidityUsd,ts.lastMcap)
+        val grade = cortex.grade(true, pred, history?.net, similar && c.live)
+        cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade)
+        val line = "coinGrade9286 grade=$grade setup=$setup comparable=$similar priorPosition=${history?.id ?: "NONE"} priorDecision=${history?.at ?: 0L} priorObserved=${history?.observed ?: 0L} priorNet=${history?.net}"
+        return d.copy(trace = d.trace + line)
     }
+
+    internal fun nativeRead9286(trace: List<String>): Boolean = trace.any { it.startsWith("coinGrade9286 grade=") }
 
     /** LaneAuthority8577.advisoryAtGate8577: an aggregate refusal at the gate does not stop an admitted STRONG token. */
     fun passesAtGate9144(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
-        admission != null && admission.admitted && admission.trace.any { it.startsWith(TRACE_9144) && it.contains("verdict=STRONG") } &&
+        admission != null && admission.admitted && nativeRead9286(admission.trace) &&
             aggregate9144(reason)
 
     // ── persistence (windows and league survive restarts) ──
@@ -467,17 +433,6 @@ object PerTokenRank9144 {
 
     /** DiagnosisBrief8438: the league and what the rules did. */
     fun line9144(): String {
-        val lg = leagues.entries.sortedBy { it.key }.joinToString(" ") { (l, g) ->
-            fun f(x: Double) = if (x.isFinite()) "%+.2f".format(java.util.Locale.US, x) else "-"
-            "$l{lead=${g.lead} n=${g.rows.size} ic[blend=${f(g.ic[0])} v3=${f(g.ic[1])} model=${f(g.ic[2])} blendAge=${f(g.ic.getOrElse(3) { Double.NaN })}] " +
-                "top5thByCap9226[${BAND_NAMES_9226.indices.joinToString(" ") { b -> val st = g.bands.getOrNull(b); val n = st?.get(0)?.toInt() ?: 0
-                    "${bandName9226(b)}:n$n${if (n > 0) "/" + f(st!![1]) else ""}${if (bandLosesPure9226(b, n, st?.get(1) ?: Double.NaN, st?.get(2) ?: Double.NaN)) (if (n >= BAND_MIN_N_9226) "!LOSES" else "!PRIOR_LOSES") else ""}" }}]}"
-        }.ifBlank { "-" }
-        val band9226 = bandRefused9226.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "0" }
-        return "perTokenRank9144[strongPassedAggregate=${strongPassed.get()} strongAdmitted=${strongMarked.get()} weakRefused=${weakRefused.get()} " +
-            "capBandRefused9226=$band9226 capBandNotStrong9226=${bandDemoted9226.get()} " +
-            "unranked=${unranked.get()} windows=${modelWin.keys.size}/${v3Win.keys.size} league{$lg} rule=LIVE meme: a token in its lane's top " +
-            "${((1 - STRONG_PCT_9144) * 100).toInt()}% on the lead scorer (forecast >= 0) is not stopped by an aggregate record; one in the bottom " +
-            "${(WEAK_PCT_9144 * 100).toInt()}% can refuse when that lane’s distinct weak mints proved worse; a current admitted launch fire keeps its own window]"
+        return "perTokenRank9144[permanent coin decisions; full mint, mode, lane, setup and time; native read and comparable verified closes]"
     }
 }

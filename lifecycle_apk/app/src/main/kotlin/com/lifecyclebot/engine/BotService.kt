@@ -21989,123 +21989,14 @@ val priorityWindowInput6489 = run {
 }
 val prioritizedWatchlist = if (cfg.v3EngineEnabled && !watchlistPriorityBudgetBypass6446) {
     val nowMs = System.currentTimeMillis()
-    priorityWindowInput6489.sortedByDescending { mint ->
-        val ts = status.tokens[mint]
-        if (ts == null) {
-            // V5.9.624 — unknown freshly-enqueued mints should get hydrated,
-            // not buried. Also add a fair-coverage boost using registry metadata
-            // so the protected 500-token bench actually reaches qualification.
-            val entry = try { GlobalTradeRegistry.getEntry(mint) } catch (_: Throwable) { null }
-            val neverProcessedBoost = if ((entry?.processCount ?: 0) == 0) 120.0 else 0.0
-            val lrpBoost = entry?.lastProcessedAt?.let { last ->
-                if (last <= 0L) 160.0 else ((nowMs - last).coerceAtLeast(0L) / 1_000.0).coerceAtMost(180.0)
-            } ?: 80.0
-            45.0 + neverProcessedBoost + lrpBoost
-        } else {
-            var priority = 0.0
-            if (ts.position.isOpen) priority += 10_000.0 // Open positions always first
-
-            // V5.9.624 — fair-coverage layer for the protected intake bench.
-            // Never/least-recently processed candidates get a bounded boost.
-            // This improves the AMOUNT of tokens that arrive to qualification
-            // without pruning the watchlist or starving open-position exits.
-            val entry = try { GlobalTradeRegistry.getEntry(mint) } catch (_: Throwable) { null }
-            val neverProcessedBoost = if ((entry?.processCount ?: 0) == 0) 140.0 else 0.0
-            val lrpBoost = entry?.lastProcessedAt?.let { last ->
-                if (last <= 0L) 180.0 else ((nowMs - last).coerceAtLeast(0L) / 1_000.0).coerceAtMost(160.0)
-            } ?: 90.0
-            priority += neverProcessedBoost + lrpBoost
-
-            // Deprioritize obvious shadow-only zombies, but never remove them.
-            // Quality/freshness can still lift a candidate back up when data changes.
-            if (ts.lastLiquidityUsd <= 0.0 && ts.phase in listOf("dying", "dead", "rug_likely", "distribution", "distributing")) {
-                priority -= 120.0
-            }
-
-            // V5.9.602 — freshness/source boost for the meme snipe lane.
-            // Previous ordering was liquidity-heavy, so old $2M+ tokens like
-            // ZEREBRO stayed ahead while 0-2min PumpPortal launches were
-            // deferred (processed=48 total=141). Fresh pump candidates are
-            // where the edge lives; process them right after open positions.
-            val ageMs = (nowMs - ts.addedToWatchlistAt).coerceAtLeast(0L)
-            val freshBoost = when {
-                ageMs < 60_000L -> 350.0
-                ageMs < 180_000L -> 220.0
-                ageMs < 300_000L -> 120.0
-                else -> 0.0
-            }
-            val sourceBoost = when {
-                ts.source.contains("PUMP", ignoreCase = true) -> 160.0
-                ts.source.contains("DEX_BOOST", ignoreCase = true) -> 90.0
-                ts.source.contains("TREND", ignoreCase = true) -> 55.0
-                else -> 0.0
-            }
-            // V5.0.8855 §LOOK_WHERE_THE_RECORD_PAYS — these two hand boosts (up to 350 + 160) put the newest pump coins at the
-            // head of every cycle: 5.0.8853 spent about five looks in six on LAUNCH / PEAK / DUMP stage coins (-10 .. -22 %)
-            // and one on BASE (+1.0 .. +4.4 %, 12-15 % runners). Once the trajectory record has graded two stages, the same
-            // span follows the coin's stage rank on that record (TrajectoryVerdict8855); until then the boosts stand.
-            val stageShare8855 = try {
-                com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageShare8855(
-                    com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageOf8855(ts, nowMs), nowMs)
-            } catch (_: Throwable) { null }
-            priority += if (stageShare8855 != null) stageShare8855 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855
-                else freshBoost + sourceBoost
-            // V5.0.8895 — and where the coin was minted, its age and its pool, ranked on that book's own forward record
-            // (MarketCohort8701.cohortShare8895): the same span again, so the cohorts that pay are looked at first. Order only.
-            val cohortShare8895 = try { com.lifecyclebot.engine.truth.MarketCohort8701.cohortShare8895(ts, nowMs) } catch (_: Throwable) { null }
-            if (cohortShare8895 != null) priority += cohortShare8895 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855
-
-            // Keep quality signals, but cap liquidity so giant older pools do
-            // not starve fresh memes. Fluid sizing/learning remains untouched.
-            // V5.9.794 — operator audit Item 6: priority queue now reads REAL
-            // pool liquidity from LiquidityClassifier (not the raw value that
-            // conflates pump.fun BC estimates with executable depth). BC-only
-            // tokens still get a small bump (so discovery isn't starved) but
-            // confirmed-pool tokens dominate the head of the queue where the
-            // bot can actually trade them.
-            val realPoolUsd = try {
-                com.lifecyclebot.engine.LiquidityClassifier.realPoolLiquidityUsd(ts)
-            } catch (_: Throwable) { ts.lastLiquidityUsd }
-            val bcEstUsd = try {
-                com.lifecyclebot.engine.LiquidityClassifier.bondingCurveLiquidityEstUsd(ts)
-            } catch (_: Throwable) { 0.0 }
-            priority += (realPoolUsd / 2_000.0).coerceAtMost(60.0)
-            priority += (bcEstUsd / 8_000.0).coerceAtMost(15.0)
-            // V5.0.7962 — entryScore + momentum + volume, plus the cell's sampled EV per hold minute.
-            priority += CellAllocator7962.watchPriority7962(ts, nowMs)
-            priority += (ts.lastBuyPressurePct - 50.0).coerceIn(0.0, 35.0)
-            // V5.9.794 — operator audit Item 6 priority signals: volume,
-            // safety-freshness, source-reliability.
-            // Volume: real volume proxy — bias toward tokens with active
-            // turnover so dead pools don't stay top-of-queue on liquidity
-            // depth alone.
-            val volumeUsd = (ts.lastLiquidityUsd * 0.05).coerceAtLeast(0.0)
-            priority += (volumeUsd / 3_000.0).coerceAtMost(35.0)
-            // Safety freshness: tokens whose rugcheck/safety report was
-            // refreshed in the last 2 minutes are more trustworthy to act
-            // on. Stale safety = small de-prioritisation.
-            val safetyAgeSec = if (ts.lastSafetyCheck > 0L)
-                ((nowMs - ts.lastSafetyCheck) / 1_000L).coerceAtLeast(0L) else Long.MAX_VALUE
-            val safetyFreshBoost = when {
-                safetyAgeSec < 120L -> 30.0
-                safetyAgeSec < 600L -> 10.0
-                safetyAgeSec == Long.MAX_VALUE -> -5.0
-                else -> 0.0
-            }
-            priority += safetyFreshBoost
-            // Source reliability: confirmed-pool sources rank above BC-only
-            // sources rank above UNKNOWN. Distinct from the freshness boost
-            // — this is about how trustworthy the price/liquidity reading is.
-            val hasConfirmedPool = try {
-                com.lifecyclebot.engine.LiquidityClassifier.hasConfirmedExitPool(ts)
-            } catch (_: Throwable) { false }
-            priority += if (hasConfirmedPool) 25.0 else 0.0
-            priority
-        }
-    }
+    val reviews = com.lifecyclebot.engine.cortex.CortexCombiner9122.reviewMints(if (cfg.paperMode) "PAPER" else "LIVE", nowMs)
+    priorityWindowInput6489.map { mint ->
+        mint to (watchPriority9286(mint, nowMs) + if (mint in reviews) 30.0 else 0.0)
+    }.sortedByDescending { it.second }.map { it.first }
 } else {
     priorityWindowInput6489
 }
+
 
 // V5.0.6438 — bisection marker F. prioritizedWatchlist is a full sortedByDescending
 // over the entire effectiveWatchlist with per-mint scoring that reads status.tokens,
@@ -26230,6 +26121,121 @@ if (hotExitHandledSweep) {
     private fun runnerPick9234(source: String, mint: String): Boolean =
         source == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 &&
             (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint) } catch (_: Throwable) { false })
+
+    private fun watchPriority9286(mint: String, nowMs: Long): Double {
+        val ts = status.tokens[mint]
+        return if (ts == null) {
+            // V5.9.624 — unknown freshly-enqueued mints should get hydrated,
+            // not buried. Also add a fair-coverage boost using registry metadata
+            // so the protected 500-token bench actually reaches qualification.
+            val entry = try { GlobalTradeRegistry.getEntry(mint) } catch (_: Throwable) { null }
+            val neverProcessedBoost = if ((entry?.processCount ?: 0) == 0) 120.0 else 0.0
+            val lrpBoost = entry?.lastProcessedAt?.let { last ->
+                if (last <= 0L) 160.0 else ((nowMs - last).coerceAtLeast(0L) / 1_000.0).coerceAtMost(180.0)
+            } ?: 80.0
+            45.0 + neverProcessedBoost + lrpBoost
+        } else {
+            var priority = 0.0
+            if (ts.position.isOpen) priority += 10_000.0 // Open positions always first
+
+            // V5.9.624 — fair-coverage layer for the protected intake bench.
+            // Never/least-recently processed candidates get a bounded boost.
+            // This improves the AMOUNT of tokens that arrive to qualification
+            // without pruning the watchlist or starving open-position exits.
+            val entry = try { GlobalTradeRegistry.getEntry(mint) } catch (_: Throwable) { null }
+            val neverProcessedBoost = if ((entry?.processCount ?: 0) == 0) 140.0 else 0.0
+            val lrpBoost = entry?.lastProcessedAt?.let { last ->
+                if (last <= 0L) 180.0 else ((nowMs - last).coerceAtLeast(0L) / 1_000.0).coerceAtMost(160.0)
+            } ?: 90.0
+            priority += neverProcessedBoost + lrpBoost
+
+            // Deprioritize obvious shadow-only zombies, but never remove them.
+            // Quality/freshness can still lift a candidate back up when data changes.
+            if (ts.lastLiquidityUsd <= 0.0 && ts.phase in listOf("dying", "dead", "rug_likely", "distribution", "distributing")) {
+                priority -= 120.0
+            }
+
+            // V5.9.602 — freshness/source boost for the meme snipe lane.
+            // Previous ordering was liquidity-heavy, so old $2M+ tokens like
+            // ZEREBRO stayed ahead while 0-2min PumpPortal launches were
+            // deferred (processed=48 total=141). Fresh pump candidates are
+            // where the edge lives; process them right after open positions.
+            val ageMs = (nowMs - ts.addedToWatchlistAt).coerceAtLeast(0L)
+            val freshBoost = when {
+                ageMs < 60_000L -> 350.0
+                ageMs < 180_000L -> 220.0
+                ageMs < 300_000L -> 120.0
+                else -> 0.0
+            }
+            val sourceBoost = when {
+                ts.source.contains("PUMP", ignoreCase = true) -> 160.0
+                ts.source.contains("DEX_BOOST", ignoreCase = true) -> 90.0
+                ts.source.contains("TREND", ignoreCase = true) -> 55.0
+                else -> 0.0
+            }
+            // V5.0.8855 §LOOK_WHERE_THE_RECORD_PAYS — these two hand boosts (up to 350 + 160) put the newest pump coins at the
+            // head of every cycle: 5.0.8853 spent about five looks in six on LAUNCH / PEAK / DUMP stage coins (-10 .. -22 %)
+            // and one on BASE (+1.0 .. +4.4 %, 12-15 % runners). Once the trajectory record has graded two stages, the same
+            // span follows the coin's stage rank on that record (TrajectoryVerdict8855); until then the boosts stand.
+            val stageShare8855 = try {
+                com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageShare8855(
+                    com.lifecyclebot.engine.truth.TrajectoryVerdict8855.stageOf8855(ts, nowMs), nowMs)
+            } catch (_: Throwable) { null }
+            priority += if (stageShare8855 != null) stageShare8855 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855
+                else freshBoost + sourceBoost
+            // V5.0.8895 — and where the coin was minted, its age and its pool, ranked on that book's own forward record
+            // (MarketCohort8701.cohortShare8895): the same span again, so the cohorts that pay are looked at first. Order only.
+            val cohortShare8895 = try { com.lifecyclebot.engine.truth.MarketCohort8701.cohortShare8895(ts, nowMs) } catch (_: Throwable) { null }
+            if (cohortShare8895 != null) priority += cohortShare8895 * com.lifecyclebot.engine.truth.TrajectoryVerdict8855.PRIORITY_SPAN_8855
+
+            // Keep quality signals, but cap liquidity so giant older pools do
+            // not starve fresh memes. Fluid sizing/learning remains untouched.
+            // V5.9.794 — operator audit Item 6: priority queue now reads REAL
+            // pool liquidity from LiquidityClassifier (not the raw value that
+            // conflates pump.fun BC estimates with executable depth). BC-only
+            // tokens still get a small bump (so discovery isn't starved) but
+            // confirmed-pool tokens dominate the head of the queue where the
+            // bot can actually trade them.
+            val realPoolUsd = try {
+                com.lifecyclebot.engine.LiquidityClassifier.realPoolLiquidityUsd(ts)
+            } catch (_: Throwable) { ts.lastLiquidityUsd }
+            val bcEstUsd = try {
+                com.lifecyclebot.engine.LiquidityClassifier.bondingCurveLiquidityEstUsd(ts)
+            } catch (_: Throwable) { 0.0 }
+            priority += (realPoolUsd / 2_000.0).coerceAtMost(60.0)
+            priority += (bcEstUsd / 8_000.0).coerceAtMost(15.0)
+            // V5.0.7962 — entryScore + momentum + volume, plus the cell's sampled EV per hold minute.
+            priority += CellAllocator7962.watchPriority7962(ts, nowMs)
+            priority += (ts.lastBuyPressurePct - 50.0).coerceIn(0.0, 35.0)
+            // V5.9.794 — operator audit Item 6 priority signals: volume,
+            // safety-freshness, source-reliability.
+            // Volume: real volume proxy — bias toward tokens with active
+            // turnover so dead pools don't stay top-of-queue on liquidity
+            // depth alone.
+            val volumeUsd = (ts.lastLiquidityUsd * 0.05).coerceAtLeast(0.0)
+            priority += (volumeUsd / 3_000.0).coerceAtMost(35.0)
+            // Safety freshness: tokens whose rugcheck/safety report was
+            // refreshed in the last 2 minutes are more trustworthy to act
+            // on. Stale safety = small de-prioritisation.
+            val safetyAgeSec = if (ts.lastSafetyCheck > 0L)
+                ((nowMs - ts.lastSafetyCheck) / 1_000L).coerceAtLeast(0L) else Long.MAX_VALUE
+            val safetyFreshBoost = when {
+                safetyAgeSec < 120L -> 30.0
+                safetyAgeSec < 600L -> 10.0
+                safetyAgeSec == Long.MAX_VALUE -> -5.0
+                else -> 0.0
+            }
+            priority += safetyFreshBoost
+            // Source reliability: confirmed-pool sources rank above BC-only
+            // sources rank above UNKNOWN. Distinct from the freshness boost
+            // — this is about how trustworthy the price/liquidity reading is.
+            val hasConfirmedPool = try {
+                com.lifecyclebot.engine.LiquidityClassifier.hasConfirmedExitPool(ts)
+            } catch (_: Throwable) { false }
+            priority += if (hasConfirmedPool) 25.0 else 0.0
+            priority
+        }
+    }
 
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint) {
         if (mint.isBlank() || !status.running) return

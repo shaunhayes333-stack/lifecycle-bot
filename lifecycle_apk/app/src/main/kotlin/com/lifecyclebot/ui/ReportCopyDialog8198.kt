@@ -161,6 +161,11 @@ object ReportCopyDialog8198 {
                 saveDataset(app, it, "aate_edge_research_8877_${System.currentTimeMillis()}.jsonl")
             }
             // V5.0.9266 — each decision's full real hour (TruePathLabel9264.export9266), joined to the edge dataset by mint and t
+            val coins9286 = if (where.startsWith("FAILED")) null else try {
+                com.lifecyclebot.engine.truth.CoinGrades9286.export(app).let { f ->
+                    try { saveGzip8985(app, f, "aate_coin_grades_${System.currentTimeMillis()}.jsonl") } finally { f.delete() }
+                } ?: "coin grades export failed"
+            } catch (_: Exception) { "coin grades export failed" }
             val truePath9266 = if (where.startsWith("FAILED")) null else try {
                 com.lifecyclebot.engine.truth.TruePathLabel9264.export9266(app.cacheDir)?.let { file ->
                     try { saveDataset(app, file, "aate_true_path_9266_${System.currentTimeMillis()}.jsonl") } finally { file.delete() }
@@ -186,7 +191,7 @@ object ReportCopyDialog8198 {
                 } ?: "no runner-study observations yet"
             } catch (_: Exception) { "runner-study export failed" }
             activity.runOnUiThread {
-                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy", Toast.LENGTH_LONG).show()
+                Toast.makeText(app, if (where.startsWith("FAILED")) "Save failed ($where); use Share" else "Saved complete report (${fullText.length} chars) to $where" + (dataset8537?.let { " + $it" } ?: "") + (research8877?.let { " + $it" } ?: "") + (coins9286?.let { " + $it" } ?: "") + (truePath9266?.let { " + $it" } ?: "") + (table8887?.let { " + $it" } ?: "") + " · $hour · $runnerStudy", Toast.LENGTH_LONG).show()
             }
         }, "AATE-ReportSave-8381").start()
     }

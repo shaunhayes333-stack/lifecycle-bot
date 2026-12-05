@@ -234,15 +234,9 @@ object Cortex7885 {
      */
     private val VOTER_GRAPH_RETIRED_8623: Boolean = voterGraphRetired8623(graphMode8684(System.getProperty("aate.cortexVoterGraph8623")))
 
-    /**
-     * V5.0.8684 — owner: "I'd like the Cortex returned to use ... make what's there work correctly". The production default is
-     * the BOUNDED sampled graph (8644/8649: one fresh worker read per [GRAPH_SAMPLE_GAP_MS_8644] across all lanes, one prewarm per
-     * [PREWARM_SAMPLE_GAP_MS_8649], never inline on a decision, persisted pending capped at 128 rows), not the retired graph.
-     * The 8623 OOM was the unbounded graph: 9,086 reads in 143 min and a 26.7 M-char pending blob. Its authority is unchanged:
-     * a read binds nothing until the lane's scoreboard proof earns it (overrule / size / refuse), so a cold Cortex only learns.
-     * An explicit property still selects "off" (retired) or "on" (unbounded, tests).
-     */
-    internal const val GRAPH_MODE_DEFAULT_8684 = "sampled"
+    // Production consumes the scores already emitted by V3, V4 and the lane brains.
+    // The polling graph remains available for explicit diagnostic runs and replay.
+    internal const val GRAPH_MODE_DEFAULT_8684 = "off"
     fun graphMode8684(prop: String?): String = prop?.trim()?.takeIf { it.isNotEmpty() } ?: GRAPH_MODE_DEFAULT_8684
 
     /** Owner authority: the inverted voter graph stays OFF on live APKs until proven.
@@ -1200,6 +1194,7 @@ object Cortex7885 {
      * cold voter read. Strictly bounded by cachedOrSchedule's existing pool.
      */
     fun prewarmNative8196(ts: TokenState, lane: String): Boolean {
+        if (VOTER_GRAPH_RETIRED_8623) return false
         try {
             if (ts.mint.isNotBlank() && lane.isNotBlank()) {
                 var queued = false
@@ -1969,12 +1964,14 @@ object Cortex7885 {
     private val forwardLearned8404 = ConcurrentHashMap.newKeySet<String>()
     private val forwardDelivering8404 = ConcurrentHashMap.newKeySet<String>()
 
+    private val retiredForwardWitness by lazy { ForwardCheckpoint8401.pack(
+            "{\"forwardEpoch8521\":${CortexForwardEpoch8521.EPOCH},\"p\":[]}") }
+
     /** Null means capture is still in flight; a durable outcome must not freeze a temporary cache miss. */
     fun freezeForwardOutcome8404(mint: String, lane: String, atMs: Long): String? {
         // The disabled graph has no admissible original prediction. Publish a tiny durable
         // no-graph witness so the label clock can progress and ACK without reviving old blobs.
-        if (VOTER_GRAPH_RETIRED_8623) return ForwardCheckpoint8401.pack(
-            "{\"forwardEpoch8521\":${CortexForwardEpoch8521.EPOCH},\"p\":[]}")
+        if (VOTER_GRAPH_RETIRED_8623) return retiredForwardWitness
         ensureLoaded()
         if (!loaded) return null
         val key = "$mint|${lane.trim().uppercase()}"
@@ -3975,11 +3972,13 @@ object Cortex7885 {
 
     fun nativeOwnsSelection8506(lane: String): Boolean {
         val key = canon(lane)
+        if (VOTER_GRAPH_RETIRED_8623) return key in LanePlaybook7907.menuLanes8383()
         return key in LanePlaybook7907.menuLanes8383() &&
             entryGrants8506[key]?.let { System.currentTimeMillis() - it in 0L..WF_REFRESH_MS_8144 } != true
     }
 
     private fun authorityFraction8366(lane: String): Double {
+        if (VOTER_GRAPH_RETIRED_8623) return 0.0
         // V5.0.8418 §INVERSION_REVOKES — a lane whose current STRONG cohort is proven inverted (worse than its NEUTRAL / REFUSE
         // reads) holds no authority. 8372 left inversion as a diagnostic only (the STRONG door / sizing kept the grant).
         if (invertedCurrent8372(lane)) { entryGrants8506.remove(lane); inc("AUTHORITY_REVOKED_INVERTED_8418_$lane"); return 0.0 }
@@ -4013,7 +4012,7 @@ object Cortex7885 {
 
     /** V5.0.8539 — may the Cortex influence LIVE trading in [laneRaw] at all? (False on any failed read.) */
     fun provenOverStack8539(laneRaw: String): Boolean =
-        try { ensureLoaded(); synchronized(this) { beatsStack8539(canon(laneRaw)) } } catch (_: Throwable) { false }
+        try { !VOTER_GRAPH_RETIRED_8623 && run { ensureLoaded(); synchronized(this) { beatsStack8539(canon(laneRaw)) } } } catch (_: Throwable) { false }
 
     /** Brief: per lane, the Cortex-vs-stack verdict. */
     fun stackLine8539(): String = try {
@@ -5822,6 +5821,7 @@ object Cortex7885 {
      * what the Cortex has learned and which powers it holds; what it has done.
      */
     fun scoreboardCard(): String {
+        if (VOTER_GRAPH_RETIRED_8623) return CortexCombiner9122.statusLine9122()
         ensureLoaded()
         return try {
             synchronized(this) {
@@ -5953,6 +5953,7 @@ object Cortex7885 {
     } catch (_: Throwable) { null }
 
     fun statusLine(): String {
+        if (VOTER_GRAPH_RETIRED_8623) return CortexCombiner9122.statusLine9122()
         ensureLoaded()
         val credits = credits7888()
         // V5.0.8325 §LOCK_ONLY_FOR_SMALL_STATE — every other component's status line and the ranking (grade-book sorts) are

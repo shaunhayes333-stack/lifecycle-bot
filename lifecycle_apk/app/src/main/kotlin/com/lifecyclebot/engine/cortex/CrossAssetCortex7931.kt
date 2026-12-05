@@ -480,8 +480,13 @@ object CrossAssetCortex7931 {
                         nowMs: Long = System.currentTimeMillis()): EntryAssessment8871 {
         val paper = c.mode.equals("PAPER", true)
         val (ts, lane) = tokenStateFor(c, nowMs) ?: return EntryAssessment8871(null, null)
-        if (c.assetClass != AssetClass.CRYPTO_ALT) return EntryAssessment8871(
-            try { com.lifecyclebot.engine.truth.LiveEdgeGate7877.liveRefusal(ts, lane, paper) } catch (_: Throwable) { null }, null)
+        if (c.assetClass != AssetClass.CRYPTO_ALT) {
+            val refusal = try { com.lifecyclebot.engine.truth.LiveEdgeGate7877.liveRefusal(ts, lane, paper) } catch (_: Throwable) { null }
+            com.lifecyclebot.engine.truth.CoinGrades9286.decision(ts.mint,lane,null,c.mode.uppercase(),nowMs,"DESK_GATE",
+                c.candidateVersion.toString(),org.json.JSONObject().put("refusal",refusal).put("assetClass",c.assetClass.name)
+                    .put("price",c.price.takeIf { it.isFinite() && it > 0 }))
+            return EntryAssessment8871(refusal,null)
+        }
         val native = com.lifecyclebot.perps.CryptoNativeSignal8871.validate(c, nowMs)
         val assess8871 = {
             com.lifecyclebot.engine.truth.CandidateAdmission8136.assess8136(ts, lane, nowMs,

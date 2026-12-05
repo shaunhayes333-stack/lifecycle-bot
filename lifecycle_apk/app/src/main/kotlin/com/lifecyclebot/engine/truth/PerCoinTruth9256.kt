@@ -184,12 +184,26 @@ object PerCoinTruth9256 {
     }
 
     /** Does the fluid blocker [key] bind for [mint]? The coin is filed under it to be graded on its own prints either way. */
-    private fun fluidBinds9270(key: String, mint: String, minN: Long, nowMs: Long): Boolean {
-        note9256(mint, key, nowMs)
-        load9256()
-        val binds = !moneyAsidePure9272(sides[key], sides[ADMITTED_9256], minN)   // superseded by V5.0.9272 — opens only on money; was !fluidAsidePure9270(...)
-        (if (binds) bound else stoodAside).computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
-        return binds
+    private fun holderBindsForMint9286(key: String, mint: String, nowMs: Long): Boolean {
+        note9256(mint,key,nowMs)
+        bound.computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
+        return true
+    }
+
+    /** The same named exception must have been stamped on this mint's comparable, verified profitable entry. */
+    private fun previouslyCleared9286(mint: String, lane: String, reason: String, nowMs: Long): Boolean {
+        if (reason.isBlank() || FdgGate8365.shadowOnly8393() || FdgGate8365.paperContext8393() == true ||
+            !com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) return false
+        val ts = com.lifecyclebot.engine.BotService.status.tokens[mint] ?: return false
+        val snapshot = com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint) ?: return false
+        if (snapshot.mint != mint || nowMs - snapshot.evaluatedAtMs !in 0L..5_000L) return false
+        val setup = snapshot.originalOpinions8522[lane]?.firedSetup8535?.takeIf { it.isNotBlank() } ?: return false
+        val price = TokenFacts.priceFact(ts)?.takeIf { nowMs - it.observedAtMs in 0L..5_000L } ?: return false
+        val prior = CoinGrades9286.prior(CoinGrades9286.Key(mint,"LIVE",lane,setup),nowMs) ?: return false
+        if (prior.net == null || prior.net <= 0.0) return false
+        val data = org.json.JSONObject(prior.payload)
+        return data.optJSONArray("clearedDoors")?.let { a -> (0 until a.length()).any { a.optString(it) == reason } } == true &&
+            com.lifecyclebot.engine.cortex.CortexCombiner9122.comparable(data,price.value,ts.lastLiquidityUsd,ts.lastMcap)
     }
 
     /**
@@ -359,7 +373,8 @@ object PerCoinTruth9256 {
         val lk = LANE_PREFIX_9274 + key
         noteLane9274(mint, lk, lane, nowMs)
         load9256()
-        val aside = laneAsidePure9274(sides[lk], sides[laneAdmittedKey9274(lane)])
+        // Keep the lane's refusal and its counterfactual path. A later native signal can qualify the mint afresh.
+        val aside = previouslyCleared9286(mint,lane,key,nowMs)
         (if (aside) stoodAside else bound).computeIfAbsent(lk) { AtomicLong(0L) }.incrementAndGet()
         return aside
     }
@@ -376,7 +391,7 @@ object PerCoinTruth9256 {
                         nowMs: Long = System.currentTimeMillis()): Boolean {
         if (!live9256() || mint.length !in 32..44) return true
         val band = holderBand9270(top10Pct, singlePct, singleLimit, top10Limit) ?: return true
-        return fluidBinds9270(band, mint, HOLDER_MIN_N_9270, nowMs)
+        return holderBindsForMint9286(band, mint, nowMs)
     }
 
     private val stoodAside = ConcurrentHashMap<String, AtomicLong>()
@@ -395,7 +410,9 @@ object PerCoinTruth9256 {
         val door = door9256(reason) ?: return true
         if (!live9256()) return true
         note9256(mint, door, nowMs)
-        val binds = !standsAside9267(door)   // superseded by V5.0.9267 — follows its own record (n50 a side); 9265: !provenWrong9265(door); 9256: gradeOf9256(door) == Grade9256.SEPARATES
+        // A record-only refusal is evaluated alongside this decision's native facts by CandidateAdmission8136.
+        // With no current decision at this call site, it cannot borrow a waiver from earlier mints.
+        val binds = !previouslyCleared9286(mint,lane,door,nowMs)
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return binds
@@ -425,7 +442,7 @@ object PerCoinTruth9256 {
     }
 
     /** V5.0.9257 — the exemption [door] has earned LIVE: its passed coins paid (see [passProvenPure9257]). */
-    fun passProven9257(door: String): Boolean { load9256(); return passProvenPure9257(sides[door]) }
+    fun passProven9257(door: String, mint: String, lane: String, nowMs: Long): Boolean = previouslyCleared9286(mint,lane,door,nowMs)
 
     // ── the coins waiting for their path ──
     private class Pending9256(val mint: String, val door: String, val atMs: Long, val lane: String? = null) {   // V5.0.9274 — lane: graded on its design
@@ -502,6 +519,9 @@ object PerCoinTruth9256 {
             if (nowMs < p.dueMs) { keep.add(p); continue }   // superseded by V5.0.9274 — each entry's own due time; was nowMs - p.atMs < HORIZON_MS_9256 + 60_000L
             if (p.lane != null) {   // V5.0.9274 — a lane key: the lane's own design on the coin's own path
                 val net = try { laneNet(p.lane, p.mint, p.atMs) } catch (_: Throwable) { null }
+                CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(p.mint,"MARKET",p.lane,"UNKNOWN"),
+                    p.atMs,"LANE_PATH",p.door,nowMs,org.json.JSONObject().put("door",p.door)
+                        .put("modeledNet",net?.takeIf { it.isFinite() }).put("priced",net?.isFinite() == true).toString()))
                 if (net == null) { noTape.incrementAndGet(); continue }
                 side(p.door).add(net); laneGraded9274.incrementAndGet(); changed = true
                 continue

@@ -38,7 +38,7 @@ class Aate9272LaneRefusalsOpenOnMoneyTest {
 
     @Test fun wired() {
         val t = File("src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt").readText()
-        assertTrue(t.contains("val binds = !moneyAsidePure9272(sides[key], sides[ADMITTED_9256], minN)"))
+        assertTrue(t.contains("return holderBindsForMint9286(band, mint, nowMs)"))
         // superseded by V5.0.9274 — each lane's history on its own design is loaded (SEEDS_9274); the pump-unit seeds stay in the source
         assertTrue(t.contains("SEEDS_9274.forEach { (k, v) ->"))
         assertTrue(t.contains("was (SEEDS_9271 + SEEDS_9272), the pump.fun unit"))

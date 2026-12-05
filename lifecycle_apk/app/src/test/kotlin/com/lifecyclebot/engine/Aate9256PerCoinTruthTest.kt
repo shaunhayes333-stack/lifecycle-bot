@@ -8,6 +8,7 @@ import com.lifecyclebot.engine.truth.PerCoinTruth9256.Grade9256
 import com.lifecyclebot.engine.truth.PerTokenRank9144
 import com.lifecyclebot.engine.truth.RepeatReady9176
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -68,7 +69,7 @@ class Aate9256PerCoinTruthTest {
 
     @Test fun wired() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
-        assertTrue(adm.contains("{ d -> verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane) }"))
+        assertTrue(adm.contains("verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)"))
         assertTrue(adm.contains("decide8136(candidate, recordDoor9256(candidate)),"))
         assertTrue(adm.contains("PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane)"))
         assertTrue(adm.contains("if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)"))
@@ -76,8 +77,8 @@ class Aate9256PerCoinTruthTest {
         assertTrue(la.contains("if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))"))
         assertTrue(la.contains("if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane))"))
         val rank = src("engine/truth/PerTokenRank9144.kt")
-        assertTrue(rank.contains("!PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)"))
-        assertTrue(rank.contains("!PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)"))
+        assertTrue(rank.contains("val similar = history != null && cortex.comparable("))
+        assertFalse(rank.contains("terminal = CandidateAdmission8136.Terminal8136.REFUSE"))
         assertTrue(src("engine/truth/LiveEdgeGate7877.kt").contains("(!paper && admission8577?.admitted == true && PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l))"))
         assertTrue(src("engine/TradePath9074.kt").contains("PerCoinTruth9256.statusLine9256()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 361. Every record door graded on the coins it refused (9256)"))

@@ -42,7 +42,10 @@ object HeardClock9075 {
         val m = mint.trim()
         if (m.length !in 32..44 || resolved.containsKey(m) || open.containsKey(m)) return
         if (open.size >= OPEN_CAP_9075) { overflow.incrementAndGet(); sweep9075(atMs); return }
-        if (open.putIfAbsent(m, Heard(atMs, src)) == null) heardN.computeIfAbsent(src) { AtomicLong(0L) }.incrementAndGet()
+        if (open.putIfAbsent(m, Heard(atMs, src)) == null) {
+            heardN.computeIfAbsent(src) { AtomicLong(0L) }.incrementAndGet()
+            CoinGrades9286.decision(m,"","", "MARKET",atMs,"HEARD",detail = org.json.JSONObject().put("source",src))
+        }
         sweep9075(atMs)
     }
 

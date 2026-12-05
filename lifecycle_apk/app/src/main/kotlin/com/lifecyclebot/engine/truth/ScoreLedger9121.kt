@@ -18,8 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    lost mark, 4 h, 24 h), per scorer and horizon: rank IC (Spearman), top-fifth vs bottom-fifth mean net, and the top
  *    fifth's +25 % hit rate against all.
  *
- * Measurement only: this is the record the Cortex rebuild weights scorers from (a scorer with flat or inverted rank gets
- * no weight). `statusLine9121` lists the best and worst scorers per horizon.
+ * Offline scorer diagnostics. The native coordinator does not use lane percentiles to grade an asset. `statusLine9121` lists the best and worst scorers per horizon.
  */
 object ScoreLedger9121 {
     private const val KEEP_COINS_9121 = 4_000
@@ -34,14 +33,28 @@ object ScoreLedger9121 {
     fun note9121(mint: String, components: Map<String, Double>, atMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank() || components.isEmpty()) return
         if (latest.size >= KEEP_COINS_9121 && !latest.containsKey(mint)) latest.keys.firstOrNull()?.let { latest.remove(it) }
-        latest[mint] = Components(atMs, components)
+        latest.compute(mint) { _, previous -> if (previous != null && previous.atMs > atMs) previous else Components(atMs, components) }
     }
 
     /** ResearchRows8877.precursor9049: the decision's scorer snapshot, or null when nothing scored the coin. */
     fun snapshot9121(mint: String, lane: String, atMs: Long): JSONObject? {
         val o = JSONObject()
         latest[mint]?.takeIf { atMs - it.atMs in 0L..5_000L }?.values?.forEach { (k, v) -> if (v.isFinite()) o.put("u." + k.take(40), v) }
-        try { com.lifecyclebot.v4.meta.LiquidityFragilityAI.getFragilityScoreFor(mint, "").takeIf { it.isFinite() }?.let { o.put("v4.fragility", it) } } catch (_: Throwable) {}
+        try {
+            com.lifecyclebot.v4.meta.LiquidityFragilityAI.getReportFor(mint, "")
+                ?.takeIf { atMs - it.timestamp in 0L..5_000L && it.fragilityScore.isFinite() }
+                ?.let { o.put("v4.fragility", it.fragilityScore) }
+            com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint)
+                ?.takeIf { it.mint == mint && atMs - it.evaluatedAtMs in 0L..5_000L }
+                ?.originalOpinions8522?.get(lane)?.takeIf { it.gradeable }?.let {
+                    o.put("native.score", it.rawScore8535)
+                    o.put("native.scaleMax", it.scaleMax8535)
+                    o.put("native.setup", it.firedSetup8535)
+                    o.put("native.signalAt", it.signalAtMs8535)
+                    o.put("native.eligible", if (it.eligible) 1 else 0)
+                    o.put("native.confidence", it.confidence)
+                }
+        } catch (_: Exception) {}
         try { com.lifecyclebot.engine.cortex.Cortex7885.cachedEdge9121(mint, lane, atMs)?.let { o.put("cortex.edge", it) } } catch (_: Throwable) {}
         return o.takeIf { it.length() > 0 }
     }

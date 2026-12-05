@@ -227,7 +227,12 @@ object AateEntryIdentityBook8136 {
         try {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc(if (ok) "AATE_ENTRY_IDENTITY_SEALED_8136" else "AATE_ENTRY_IDENTITY_SEAL_CONFLICT_8136")
         } catch (_: Throwable) {}
-        if (ok) persistSoon()
+        if (ok) {
+            persistSoon()
+            writer.execute { CoinGrades9286.decision(id.mint,id.ownerLane,id.exactSetup,id.mode.uppercase(),
+                id.decisionTimestampMs,"POSITION",id.positionId,org.json.JSONObject()
+                    .put("candidateVersion",id.candidateVersion).put("strategy",id.strategyVariant).put("tactic",id.tactic)) }
+        }
         return ok
     }
 

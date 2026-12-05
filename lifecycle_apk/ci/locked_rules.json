@@ -234,14 +234,14 @@
     },
     {
       "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
-      "rule": "A refusal resting on a pooled record (setup, cell, timing, cheat sheet, repeat READY, falling hour, live stage / setup / origin cohort, cap band, the edge model's rank) is graded per coin on the coins' own prints (PerCoinTruth9256). With n >= 50 graded a side it refuses while the coins it refused do worse than the admitted coins and stands aside while they do as well or better; under n50 it keeps its authority; proven wrong at 2 SE (n200) it stands aside (V5.0.9267).",
+      "rule": "A fresh, economically qualified native setup and positive current forecast can resolve a classified pooled refusal. Other coins cannot provide a weak/strong grade or cap-band veto for this coin. Keep its decision, native inputs, horizons, sealed position and receipts by full identity.",
       "owner": "4 Dec 18:40 'fix where you built code on aggregate data instead of per coin grading'",
       "evidence": "true paths n29,842: admitted +0.29 vs refused +0.81; admitted worse than refused in every meme lane (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4, MOONSHOT -4.2, PROJECT_SNIPER -3.1)",
       "datamap": "## 361. Every record door graded on the coins it refused (9256)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "{ d -> verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane) }"
+          "contains": "verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -257,11 +257,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
-          "contains": "!PerCoinTruth9256.asideAt9256(REFUSE_BAND_9226, c.mint, c.lane)"
+          "contains": "val history = CoinGrades9286.prior(key, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
-          "contains": "!PerCoinTruth9256.asideAt9256(REFUSE_WEAK_9144, c.mint, c.lane)"
+          "contains": "cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
@@ -269,7 +269,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "val binds = !standsAside9267(door)"
+          "contains": "val binds = !previouslyCleared9286(mint,lane,door,nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -298,6 +298,12 @@
           "change": "each record door follows its own per-coin record once both sides hold 50 graded coins: refuses while its refused coins do worse than the admitted ones, stands aside while they do as well or better",
           "datamap": "## 373. A record door follows its own record (9267)",
           "approval": "5 Dec 12:36 'its over blocking again tho'"
+        },
+        {
+          "version": "5.0.9286",
+          "change": "A fresh, economically qualified native setup and positive current forecast can resolve a classified pooled refusal. Other coins cannot provide a weak/strong grade or cap-band veto for this coin. Keep its decision, native inputs, horizons, sealed position and receipts by full identity.",
+          "datamap": "## Permanent coin decisions and comparable re-entries (9286)",
+          "approval": "6 Dec: 'it all has to be working on a permanent coin grading system.not aggregate scoring and totals'"
         }
       ]
     },
@@ -461,7 +467,7 @@
     },
     {
       "id": "R18_FLUID_BLOCKERS",
-      "rule": "Every adaptable lane refusal (cap, liquidity, age, plain lane-fit; per lane, n50 a side) and the holder limit (per band, n100 a side) is graded per coin on the coins' own prints, seeded from the bot's own history, and stands aside only while its refused coins made money (mean > 0 net of cost) and did at least as well as the admitted coins; otherwise it refuses. Safety, data, lifecycle and lane-scope rules stay fixed.",
+      "rule": "Adaptable native refusals are followed on the individual mint and its lane design. An active refusal or holder concentration failure cannot be waived by the earnings of unrelated coins. A fresh native evaluation can qualify a changed setup.",
       "owner": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'",
       "evidence": "12:03: 161 runners, 4 held; lane floors 34, holder 7 of the 10 largest; one wallet 5-10 % n267 -3.1 +- 3.9 (4x+ 9.0 %) vs under 5 % +5.5 +- 2.2 (6.1 %); 20 %+ -19.9",
       "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
@@ -480,7 +486,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "internal const val HOLDER_MIN_N_9270 = 100L"
+          "contains": "return holderBindsForMint9286(band, mint, nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -496,7 +502,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "if (!se.isFinite() || refused.mean() - se <= 0.0) return false"
+          "contains": "val aside = previouslyCleared9286(mint,lane,key,nowMs)"
         }
       ],
       "history": [
@@ -523,6 +529,12 @@
           "change": "each lane refusal graded on its own lane's design (TP / SL / trail / hold) on the coin's prints or on-chain follow, against that lane's own admitted coins; stands aside only while its refused coins made money by one SE; seeded from the history re-graded on lane designs (no refusal opens on install); 9271 / 9272 pump-unit seeds no longer loaded",
           "datamap": "## 380. Each lane is graded on its own design (9274)",
           "approval": "5 Dec 13:22 'its not meant to grade every thing like pumpfun tho .... solana is an entire ecosystem'"
+        },
+        {
+          "version": "5.0.9286",
+          "change": "Adaptable native refusals are followed on the individual mint and its lane design. An active refusal or holder concentration failure cannot be waived by the earnings of unrelated coins. A fresh native evaluation can qualify a changed setup.",
+          "datamap": "## Permanent coin decisions and comparable re-entries (9286)",
+          "approval": "6 Dec: 'it all has to be working on a permanent coin grading system.not aggregate scoring and totals'"
         }
       ]
     },

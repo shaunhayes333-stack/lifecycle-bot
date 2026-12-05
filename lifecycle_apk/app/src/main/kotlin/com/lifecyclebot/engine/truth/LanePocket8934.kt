@@ -447,6 +447,7 @@ object LanePocket8934 {
     /** A missing context/file or failed read is retryable; an existing empty research file is a legitimate empty book. */
     internal fun loadFile8961(source: java.io.File): Boolean = try {
         if (!source.isFile) false else {
+            CoinGrades9286.importRetained(source)
             source.useLines { lines -> lines.forEach { l ->
                 fileLine8990(l)
             } }

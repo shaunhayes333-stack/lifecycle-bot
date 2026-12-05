@@ -1,5 +1,7 @@
 package com.lifecyclebot.engine.truth
 
+import org.json.JSONObject
+
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
@@ -145,7 +147,7 @@ object ResearchRows8877 {
         fun n(v: Double) = if (v.isFinite()) "%.6g".format(java.util.Locale.US, v) else "null"
         fun s(v: String, max: Int) = v.replace("\\", "").replace("\"", "").take(max)
         return "{\"t\":$atMs,\"horizonMs\":$horizonMs,\"mint\":${org.json.JSONObject.quote(s(mint, mint.length))},\"lane\":\"${s(lane, 32)}\",\"admitted\":$admitted," +
-            "\"stage\":\"${s(stage, 32)}\",\"setup\":\"${s(setup, 40)}\",\"pred\":${n(pred)},\"v3\":${n(v3)},\"mcap\":${n(mcapUsd)}," +
+            "\"stage\":\"${s(stage, 32)}\",\"setup\":\"${s(setup, setup.length)}\",\"pred\":${n(pred)},\"v3\":${n(v3)},\"mcap\":${n(mcapUsd)}," +
             "\"liq\":${n(liqUsd)},\"cost\":${n(costPct)},\"net\":${n(net)},\"gross\":${n(gross)},\"peakPct\":${n(peakPct)}," +
             "\"heldPeakPct\":${n(RunnerResearchContract9050.heldPeak(reason, heldPeakPct))},\"minPct\":${n(minPct)},\"reason\":\"${s(reason, 80)}\"" +
             (if (RunnerResearchContract9050.sampledEndpoint(reason)) ",\"pathKind9050\":\"${RunnerResearchContract9050.ENDPOINT_ONLY}\"" else "") +
@@ -248,7 +250,7 @@ object ResearchRows8877 {
      * Full asset identity is retained here (older research rows truncated asset IDs).
      * Legacy/missing features remain absent, and the flow source time is explicit.
      */
-    internal fun precursor9049(mint: String, lane: String, atMs: Long, snap: EdgeModel8537.Snap?, flow: String, charts: DecisionCharts9097? = null): String {
+    internal fun precursor9049(mint: String, lane: String, atMs: Long, snap: EdgeModel8537.Snap?, flow: String, charts: DecisionCharts9097? = null, observationMode: String? = null): String {
         val o = org.json.JSONObject().put("v", 1).put("assetId", mint).put("lane", lane).put("atMs", atMs)
         val s = snap?.takeIf { it.mint == mint && it.raw.lane == lane && it.atMs == atMs }
         o.put("rawPresent", s != null)
@@ -257,7 +259,7 @@ object ResearchRows8877 {
             o.put("source", r.source.take(120)).put("phase", r.phase).put("modelEpoch", s.modelEpoch)
             fun n(k: String, v: Double) { if (v.isFinite()) o.put(k, v) }
             n("age",r.ageMin); n("runup",r.runup); n("pxPeak",r.pxPeak); n("dd",r.dd)
-            n("liq",r.liq); n("mcap",r.mcap); n("v3",r.v3); n("cost",r.costPct)
+            n("liq",r.liq); n("mcap",r.mcap); n("v3",r.v3); n("pred",s.pred); n("cost",r.costPct)
             n("venue",LearnerColumns8798.valueOf8873(r.ext,"venue"))
             n("bp",r.bp); n("chg5m",r.chg5m); n("chg1h",r.chg1h); n("volAccel",r.volAccel)
             n("holderVel",r.holderVel); n("txVel",r.txVel); n("top",r.top); n("turnover",r.turnover)
@@ -281,9 +283,27 @@ object ResearchRows8877 {
         } catch (_: Exception) {}
         charts?.atDecision(mint, atMs)?.let { o.put("charts9097", it) }
         // V5.0.9121 — the whole scoring stack at the decision (unified components, V4, Cortex), within the frozen size
-        try { ScoreLedger9121.snapshot9121(mint, lane, atMs)?.let { sc -> if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc) } } catch (_: Throwable) {}
-        // V5.0.9122 — the rebuilt Cortex's read of this same record (graded with the rest at every horizon)
-        try { com.lifecyclebot.engine.cortex.CortexCombiner9122.score9122(o)?.let { o.put("cortex9122", it) } } catch (_: Throwable) {}
+        try {
+            ScoreLedger9121.snapshot9121(mint, lane, atMs)?.let { sc ->
+                if (o.toString().length + sc.toString().length < 3_900) o.put("sc9121", sc)
+                else {
+                    val native = JSONObject()
+                    for (k in listOf("native.score", "native.scaleMax", "native.setup", "native.signalAt", "native.eligible", "native.confidence", "v4.fragility"))
+                        if (sc.has(k)) native.put(k, sc.get(k))
+                    if (native.length() > 0 && o.toString().length + native.toString().length < 3_900)
+                        o.put("sc9121", native)
+                }
+            }
+        } catch (_: Exception) {}
+        val mode = when {
+            FdgGate8365.shadowOnly8393() -> "SHADOW"
+            observationMode?.uppercase() in setOf("PAPER","LIVE","SHADOW") -> observationMode!!.uppercase()
+            FdgGate8365.paperContext8393() != null -> if (FdgGate8365.paperContext8393() == true) "PAPER" else "LIVE"
+            com.lifecyclebot.engine.RuntimeModeAuthority.isLive() -> "LIVE"
+            else -> "PAPER"
+        }
+        o.put("mode9286", mode).put("cortexRecipe9286", 2)
+        o.put("nativeGrade9286",com.lifecyclebot.engine.cortex.CortexCombiner9122.read(o))
         val frozen = o.toString().takeIf { it.length <= 4096 }.orEmpty()
         if (frozen.isEmpty()) return frozen
         try { SharedRunnerLab9051.prediction(o)?.let { o.put("shadow9051",it) } } catch (_: Exception) {}
@@ -315,6 +335,8 @@ object ResearchRows8877 {
         io.execute {
             try {
                 val f = file8877() ?: return@execute
+                val row9286 = org.json.JSONObject(stamped9075)
+                CoinGrades9286.outcome(row9286,nowMs)?.let(CoinGrades9286::note)
                 f.appendText(stamped9075 + "\n")
                 try { ScoreLedger9121.observeFiled(org.json.JSONObject(stamped9075)) } catch (_: Exception) {}
                 SharedRunnerLab9051.note(stamped9075)

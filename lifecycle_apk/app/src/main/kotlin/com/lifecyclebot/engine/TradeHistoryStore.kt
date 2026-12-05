@@ -1839,6 +1839,26 @@ object TradeHistoryStore {
      * paper writes thousands a day, so a live buy from yesterday fell out of that
      * window and the bot's own held tokens were adopted as strangers.
      */
+    internal fun exportCoinReceipts9286(out: java.io.Writer) {
+        ensureInitialized()
+        val database = requireNotNull(db) { "Trade journal unavailable" }
+        database.rawQuery("SELECT * FROM trades ORDER BY mint, ts",null).use { c ->
+            while (c.moveToNext()) {
+                val row = org.json.JSONObject().put("kind","JOURNAL_ROW")
+                for (i in 0 until c.columnCount) {
+                    val value: Any = when (c.getType(i)) {
+                        android.database.Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
+                        android.database.Cursor.FIELD_TYPE_FLOAT -> c.getDouble(i)
+                        android.database.Cursor.FIELD_TYPE_STRING -> c.getString(i)
+                        else -> org.json.JSONObject.NULL
+                    }
+                    row.put(c.getColumnName(i),value)
+                }
+                out.append(row.toString()).append('\n')
+            }
+        }
+    }
+
     fun liveRowsForMint7370(mint: String): List<Trade> {
         if (mint.isBlank()) return emptyList()
         val database = db ?: return validationSnapshot8794()

@@ -128,7 +128,7 @@ class Aate9230RunnerHunterTest {
         assertTrue(src("engine/DecisionWindow9145.kt").contains("RunnerHunter9230.bandAnswer9230(pick, mint, execPx, nowMs)"))
         assertTrue(src("engine/truth/EntryEconomics8329.kt").contains("RunnerHunter9230.bandAnswer9230(intent.admissionProof?.hunterPick, ts.mint, px, nowMs)"))
         assertTrue(src("engine/EntryContinuity8418.kt").contains("RunnerHunter9230.bandAnswer9230(approved.admissionProof?.hunterPick, mint, executionPriceUsd)"))
-        assertTrue(src("engine/truth/PerTokenRank9144.kt").contains("RunnerHunter9230.liveFire9230(c.mint, nowMs)"))
+        assertFalse(src("engine/truth/PerTokenRank9144.kt").substringAfter("fun gate9144(").substringBefore("fun passesAtGate9144(").contains("REFUSE_WEAK_9144"))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.indexOf("RunnerHunter9230.trailDue9230(") in 1 until bot.indexOf("val lane = try { RunnerDoctrine8584.entryLane8630(ts) }"))
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs)"))

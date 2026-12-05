@@ -1093,7 +1093,7 @@ object LiveEdgeGate7877 {
         if (l !in FORMING_RUN_LANES_9257) return false
         val paper = entryContext8392.get()?.paper ?: (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
         val pass = formingRunPasses9257(true, runnerForming8113(ts, nowMs), paper,
-            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257) } catch (_: Throwable) { false }))
+            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257, ts.mint, l, nowMs) } catch (_: Throwable) { false }))
         if (pass) {
             try { PerCoinTruth9256.notePassed9257(ts.mint, FORMING_RUN_PASS_9257, nowMs) } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$l") } catch (_: Throwable) {}

@@ -29,7 +29,7 @@ class Aate9267DoorFollowsItsRecordTest {
 
     @Test fun wired() {
         val t = File("src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt").readText()
-        assertTrue(t.contains("val binds = !standsAside9267(door)"))
+        assertTrue(t.contains("val binds = !previouslyCleared9286(mint,lane,door,nowMs)"))
         assertTrue(t.contains("REFUSED_DO_BETTER"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 373. A record door follows its own record (9267)"))
     }

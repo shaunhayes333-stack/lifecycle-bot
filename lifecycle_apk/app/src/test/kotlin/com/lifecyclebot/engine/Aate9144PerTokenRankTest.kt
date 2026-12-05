@@ -60,7 +60,7 @@ class Aate9144PerTokenRankTest {
         assertEquals("V3 ranks the outcomes perfectly here, so it leads", Scorer9144.V3, PerTokenRank9144.lead9144("EXPRESS"))
         // V5.0.9152 — an ungraded lane starts on the blend with age (was: Scorer9144.BLEND)
         assertEquals("an ungraded lane starts on the blend with age", Scorer9144.BLEND_AGE, PerTokenRank9144.lead9144("CORE"))
-        assertTrue(PerTokenRank9144.line9144().startsWith("perTokenRank9144[strongPassedAggregate="))
+        assertTrue(PerTokenRank9144.line9144().startsWith("perTokenRank9144[permanent coin decisions"))
     }
 
     @Test fun wired() {
@@ -70,8 +70,8 @@ class Aate9144PerTokenRankTest {
         assertTrue(adm.indexOf("PerTokenRank9144.gate9144(ts, candidate, it, nowMs)") < adm.indexOf("MicroCapHolders9138.gate9138(ts, candidate, it, nowMs)"))
         assertTrue(File(main + "truth/LaneAuthority8577.kt").readText().contains("PerTokenRank9144.passesAtGate9144(reason, admission)"))
         // superseded by V5.0.9226 — the league grade carries the coin's cap: (..., s.raw.ageMin, s.raw.mcap)
-        assertTrue(File(main + "truth/ForwardReturnLabeler7731.kt").readText().contains("PerTokenRank9144.grade9144(s.mint, s.atMs, s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin, s.raw.mcap)"))
-        assertTrue(File(main + "truth/LearningResetSweep7781.kt").readText().contains("PerTokenRank9144.load9144(app)"))
+        assertTrue(File(main + "truth/ForwardReturnLabeler7731.kt").readText().contains("CoinGrades9286.decision(ts.mint,l,setup"))
+        assertTrue(File(main + "truth/LearningResetSweep7781.kt").readText().contains("CoinGrades9286.start()"))
         assertEquals(0.80, PerTokenRank9144.STRONG_PCT_9144, 0.0)
         assertEquals(0.50, PerTokenRank9144.WEAK_PCT_9144, 0.0)
         assertTrue(PerTokenRank9144.WINDOW_9144 >= PerTokenRank9144.MIN_WINDOW_9144)

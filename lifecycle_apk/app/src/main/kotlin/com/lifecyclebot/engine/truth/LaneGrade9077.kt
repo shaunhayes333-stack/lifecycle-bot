@@ -141,7 +141,7 @@ object LaneGrade9077 {
             }
         }
         fun n(v: Double) = "%.4g".format(java.util.Locale.US, v)
-        return line.trimEnd().dropLast(1) + ",\"laneExit9077\":{\"net\":${n(g.net)},\"kind\":\"${g.kind}\",\"heldS\":${g.heldS}," +
+        return line.trimEnd().dropLast(1) + ",\"laneExit9077\":{\"basis9286\":1,\"net\":${n(g.net)},\"kind\":\"${g.kind}\",\"heldS\":${g.heldS}," +
             "\"resS\":${g.resS},\"design\":\"${d.tag()}\"}}"
     }
 

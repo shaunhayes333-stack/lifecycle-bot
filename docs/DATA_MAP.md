@@ -8105,3 +8105,17 @@ Binding as before: safety, structure, rug / RugCheck / LP / holder proofs (Micro
 wallet / balance / ledger, liquidity floors, this coin's own loss locks, danger stages, the launch cap, sizing, the kill
 switch, and the launch edge's own refusals. Brief: `launchEdge9275[... past9277{ADMITTED_PAST:<door>, GATE_PASSED:<door>,
 GATE_STOPPED:<door>} passStoppedBefore9276{...}]`.
+
+## Permanent coin decisions and comparable re-entries (9286)
+
+The live journal records two different positions for `9BzvUx5Sho6ra2dxBdQHZtKt39nbJS4Cxfq9XG5Mpump`.
+The MOONSHOT sale returned +0.010367 SOL on 0.0519 SOL of buy basis. The later EXPRESS sale returned
+−0.003894 SOL on 0.0517 SOL. A lane or mint total loses the re-entry price and strategy identity.
+
+The SQLite archive retains discovery, decision, frozen inputs, horizon observations, entry context and economic finality.
+The full-report coin export also includes the original journal rows and signature for each sale leg. Imported outcomes with
+unknown account mode retain that uncertainty. Only comparable confirmed live closes can affect watchlist priority. The
+comparison requires the same full mint, mode, lane and setup and known positive entry values. The initial tolerances are a
+factor of 1.10 for price and 1.25 for liquidity and market cap. These are review heuristics. They have no measured live EV.
+The native admission still requires current price, a named signal, economics and safety. The retired ranker supplied
+peer-based cap and weak-score vetoes. Protective exits continue to run through their existing stacks.

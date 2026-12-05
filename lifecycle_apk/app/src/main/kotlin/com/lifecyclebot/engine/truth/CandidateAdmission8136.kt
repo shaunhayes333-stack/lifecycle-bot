@@ -1190,7 +1190,11 @@ object CandidateAdmission8136 {
      * their own prints than the admitted coins (PerCoinTruth9256); this coin is filed under the door either way.
      */
     internal fun recordDoor9256(c: Candidate8136): (String) -> Boolean =
-        { d -> verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane) }
+        { d ->
+            val ownNative = PerTokenRank9144.aggregate9144(d) && nativeQualifiedClears8259(c,c.expectedGrossPct) &&
+                c.edge8537?.predPct?.let { it.isFinite() && it > 0.0 } == true && c.entryWait8506.isNullOrBlank()
+            verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)
+        }
 
     fun specialistQualified8539(c: Candidate8136): Boolean =
         c.nativeQualified8213 && !c.nativeSetup8213.isNullOrBlank() &&
@@ -2181,6 +2185,18 @@ object CandidateAdmission8136 {
             .let { LaneAuthority8577.rolePerCoin9225(candidate, it) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
+            val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
+            val decisionDetail = org.json.JSONObject().put("terminal",it.terminal.name).put("reason",it.reason)
+                .put("basis",it.basis).put("nativeQualified",candidate.nativeQualified8213)
+                .put("nativeSetup",candidate.nativeSetup8213).put("candidateVersion",version)
+                .put("grade",it.trace.lastOrNull { s -> s.contains("coinGrade9286 grade=") })
+            fun number(k: String, x: Double) { if (x.isFinite()) decisionDetail.put(k,x) }
+            candidate.admissionPrice9067?.let { price -> number("price",price.value); decisionDetail.put("priceAt",price.observedAtMs).put("priceSource",price.source) }; number("mcap",ts.lastMcap)
+            number("liq",ts.lastLiquidityUsd); ts.lastV3Score?.let { score -> number("v3",score.toDouble()) }
+            number("cost",candidate.costPct); number("expectedNet",it.expectedNetPct)
+            candidate.edge8537?.let { edge -> number("forecast",edge.predPct) }
+            CoinGrades9286.decision(ts.mint,candidate.lane,it.chosenSetup ?: candidate.nativeSetup8213,coinMode,
+                nowMs,"DECISION",version.toString(),decisionDetail)
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against

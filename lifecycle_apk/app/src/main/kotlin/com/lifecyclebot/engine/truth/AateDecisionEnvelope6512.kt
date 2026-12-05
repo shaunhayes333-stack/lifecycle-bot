@@ -242,6 +242,28 @@ object AateDecisionFabric6512 {
                 .takeUnless { it.isNullOrBlank() } ?: SpecialistDelivery8332.sealedEntryLane8332(env.positionId, env.mint),
         )
         AateEntryIdentityBook8136.noteAttribution8136(attribution8136)
+        if (env.terminal && env.learningEligible && env.realizedReturnPct.isFinite() && env.realizedPnlSol.isFinite()) {
+            val id = AateEntryIdentityBook8136.identity8136(env.positionId)
+            val mode = env.mode.uppercase()
+            val entry = EntryStrategySnapshot6450.snapshot(env.positionId)?.takeIf {
+                it.positionId == env.positionId && it.mint == env.mint && it.mode8090.equals(mode,true) &&
+                    it.entryLane.equals(env.lane,true) && it.entrySetup == id?.exactSetup
+            }
+            if (id != null && id.mint == env.mint && id.mode.equals(mode,true) && !id.shadow &&
+                id.ownerLane.equals(env.lane,true) && id.exactSetup.isNotBlank() &&
+                (mode == "PAPER" || (mode == "LIVE" && AccountingIntegrity8169.chainProvenProofState8169(env.proofState)))) {
+                CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(id.mint,mode,id.ownerLane,id.exactSetup),
+                    id.decisionTimestampMs,"FINALIZED",env.positionId,env.atMs,org.json.JSONObject()
+                        .put("entryPrice",entry?.entryPriceUsd?.takeIf { it.isFinite() && it > 0.0 })
+                        .put("entryLiq",entry?.entryLiquidityUsd?.takeIf { it.isFinite() && it > 0.0 })
+                        .put("entryMcap",entry?.entryMarketCapUsd?.takeIf { it.isFinite() && it > 0.0 })
+                        .put("entryAt",entry?.entryTimestampMs)
+                        .put("clearedDoors",CoinGrades9286.clearedDoors(entry?.authorizationReason.orEmpty()))
+                        .put("returnPct",env.realizedReturnPct).put("pnlSol",env.realizedPnlSol)
+                        .put("exitReason",env.exitReason).put("proofState",env.proofState)
+                        .put("economicEventId",env.economicEventId).put("candidateVersion",id.candidateVersion).toString(),env.realizedReturnPct))
+            }
+        }
         if (e == null && env.lane.uppercase() in setOf("QUALITY","BLUECHIP","BLUE_CHIP","SHITCOIN","CYCLIC","EXPRESS","CORE","MOONSHOT","PROJECT_SNIPER","DIP_HUNTER","MANIPULATED","TREASURY","CASHGEN")) {
             // V5.0.8136 — "missing" means nothing attributes the close; an owner-ledger stamp still trains the owner
             // lane below and is reported apart. Neither is a negative strategy sample (strategy books need EXACT /

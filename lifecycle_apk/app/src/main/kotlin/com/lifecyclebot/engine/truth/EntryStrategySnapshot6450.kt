@@ -136,6 +136,13 @@ object EntryStrategySnapshot6450 {
         }
         writes.incrementAndGet()
         persist6567(snap)
+        CoinGrades9286.decision(snap.mint,snap.entryLane,snap.entrySetup,snap.mode8090.uppercase(),snap.entryTimestampMs,
+            "ENTRY_SNAPSHOT",snap.positionId,org.json.JSONObject().put("candidateVersion",snap.candidateVersion8090)
+                .put("price",snap.entryPriceUsd.takeIf { it.isFinite() && it > 0 })
+                .put("mcap",snap.entryMarketCapUsd.takeIf { it.isFinite() && it > 0 })
+                .put("liq",snap.entryLiquidityUsd.takeIf { it.isFinite() && it > 0 })
+                .put("source",snap.entrySource).put("strategyVariant",snap.entryStrategyVariantId)
+                .put("v3",snap.v3Components).put("v4",snap.v4EntryContext8491).put("chart",snap.decisionChart9099))
         // V5.0.7961 — the fill price against the decision price (EntryChase7961).
         try {
             EntryChase7961.onEntry7961(snap.mint, snap.entryLane, snap.entryPriceUsd, snap.entryTimestampMs,

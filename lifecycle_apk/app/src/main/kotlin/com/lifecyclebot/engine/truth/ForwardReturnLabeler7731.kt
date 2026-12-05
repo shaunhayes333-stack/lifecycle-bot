@@ -1540,7 +1540,7 @@ object ForwardReturnLabeler7731 {
                 try { it.edge8537?.let { e -> PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.ageMin, e.pred, nowMs) } } catch (_: Throwable) {}
                 it.age9002 = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
                 it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }
-                it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097) } catch (_: Throwable) { "" }
+                it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097, observationMode9059) } catch (_: Throwable) { "" }
                 if (labelCost8534.second && liq > 0.0 && it.precursor9049.isNotEmpty()) try {
                     SharedRunnerLab9051.enroll9098(it.mint,l,it.atMs,basisMark8571,it.labelRecipe9043,it.costPct,it.precursor9049)
                 } catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_ENROLL_FAILED_9098") }
@@ -1559,6 +1559,13 @@ object ForwardReturnLabeler7731 {
         try { LaunchHour8628.observeDecision(ts, l, admitted, nowMs) } catch (_: Exception) { PipelineHealthCollector.labelInc("LAUNCH_HOUR_DECISION_MISSING_8628") }
         // V5.0.7955 — the setup this decision is traded as keys its exit profile (classify is cached by the capture above).
         try { pending[key]?.setup7955 = com.lifecyclebot.engine.ExitProfile7955.entrySetup7955(ts, l, nowMs) } catch (_: Throwable) {}
+        pending[key]?.takeIf { it.atMs == nowMs }?.let { o ->
+            val frozen = o.precursor9049.takeIf { it.isNotEmpty() }?.let { org.json.JSONObject(it) } ?: org.json.JSONObject()
+            val setup = rowSetup9013(l, o.setup7955, o.deskSetup9013)
+            CoinGrades9286.decision(ts.mint,l,setup,frozen.optString("mode9286","UNKNOWN"),nowMs,"OBSERVATION",
+                detail = frozen.put("admitted",admitted).put("reason",reason).put("nativeSetup",nativeSetup9059)
+                    .put("entryPrice",px.takeIf { it.isFinite() && it > 0 }).put("stage",o.stage))
+        }
         // V5.0.7737 — a fresh launch is also followed by first touch (+50% / -30%).
         try { FreshLaunchSelector7737.observe(ts, admitted, px, cost.coerceIn(0.0, 60.0), nowMs) } catch (_: Throwable) {}
         if (lastSeenAt.size > MAX_SEEN_7731) {
@@ -2200,7 +2207,6 @@ object ForwardReturnLabeler7731 {
         // V5.0.9191 — an hour that accepted <= 3 marks did not see its own low: the edge model, its pockets and the scorer league
         //    do not learn it (ResearchRows8877.underObserved9191; 巴菲特 booked +2.4 % on 3 marks against -97 % live)
         if (!o.restored9191 && ResearchRows8877.underObserved9191(o.accepted8891)) { o.edge8537 = null; underObservedHours9191.incrementAndGet() }
-        o.edge8537?.let { s -> try { PerTokenRank9144.grade9144(s.mint, s.atMs, s.raw.lane, s.pred, s.raw.v3, edgeNet8915, s.raw.ageMin, s.raw.mcap) } catch (_: Throwable) {} }   // V5.0.9144 — the scorer league
         // V5.0.9203 — the READY pocket files only labels that saw the coin (more than 3 accepted marks, counted this run)
         ReadyPocket9161.withLabelMarks9203(ReadyPocket9161.sawLowPure9203(o.restored9191, o.accepted8891)) {
             o.edge8537?.let { o.edge8537 = null; EdgeModel8537.learn(it, edgeNet8915, witness) }  // V5.0.8650 — preserve same-basis runner proof
@@ -2585,7 +2591,6 @@ object ForwardReturnLabeler7731 {
         val y = ForwardLabelRecipe9043.stoppedAt9139(stop, edgeStopFill9139(o, stop)) - o.costPct
         if (!y.isFinite()) return
         o.edge8537 = null
-        try { PerTokenRank9144.grade9144(snap.mint, snap.atMs, snap.raw.lane, snap.pred, snap.raw.v3, y, snap.raw.ageMin, snap.raw.mcap) } catch (_: Throwable) {}
         try { EdgeModel8537.learn(snap, y, false) } catch (_: Throwable) {}
         vanishedStopLearned9156.incrementAndGet()
     }

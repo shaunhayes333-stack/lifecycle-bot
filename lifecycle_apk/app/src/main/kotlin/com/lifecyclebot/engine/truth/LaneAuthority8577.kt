@@ -581,7 +581,7 @@ object LaneAuthority8577 {
     internal fun averageCarriedWithoutRank9225(trace: List<String>): Boolean {
         val carried = trace.any { (it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=")) || it.startsWith("grossFromRoleStage9223") }
         val strong = trace.any { it.startsWith(PerTokenRank9144.TRACE_9144) && it.contains("verdict=STRONG") }
-        return carried && !strong
+        return carried && !strong && !PerTokenRank9144.nativeRead9286(trace)
     }
 
     /** CandidateAdmission8136, after the per-coin rank: an average-carried admission without a STRONG rank is refused again. */

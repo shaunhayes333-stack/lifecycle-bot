@@ -1,0 +1,170 @@
+package com.lifecyclebot.engine.truth
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import com.lifecyclebot.AATEApp
+import com.lifecyclebot.engine.PipelineHealthCollector
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Append-only decision history. The full case-sensitive asset ID and decision instance are never pooled. */
+object CoinGrades9286 {
+    internal data class Key(val mint: String, val mode: String, val lane: String, val setup: String)
+    internal data class Event(val key: Key, val at: Long, val kind: String, val id: String, val observed: Long,
+                              val payload: String, val net: Double? = null, val fence: java.util.concurrent.CountDownLatch? = null)
+    private const val TABLE = "coin_events"
+    internal const val SCHEMA = """CREATE TABLE coin_events (
+        mint TEXT NOT NULL COLLATE BINARY, mode TEXT NOT NULL, lane TEXT NOT NULL, setup TEXT NOT NULL,
+        at_ms INTEGER NOT NULL, kind TEXT NOT NULL, event_id TEXT NOT NULL, observed_ms INTEGER NOT NULL,
+        payload TEXT NOT NULL, managed_net REAL, PRIMARY KEY(mint,mode,lane,setup,at_ms,kind,event_id)) WITHOUT ROWID"""
+    private class Store(ctx: Context) : SQLiteOpenHelper(ctx, "permanent_coin_grades.db", null, 1) {
+        override fun onCreate(db: SQLiteDatabase) {
+            db.execSQL(SCHEMA)
+            db.execSQL("CREATE INDEX settled_coin ON coin_events(mint,mode,lane,setup,at_ms DESC) WHERE managed_net IS NOT NULL")
+            db.execSQL("CREATE TABLE imports (name TEXT PRIMARY KEY)")
+        }
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+    }
+    private val store by lazy { Store(requireNotNull(AATEApp.appContextOrNull()).applicationContext).apply { setWriteAheadLoggingEnabled(true) } }
+    private val queue = ArrayBlockingQueue<Event>(2048)
+    private val started = AtomicBoolean()
+    private val importing = AtomicBoolean()
+    private val reads = object : LinkedHashMap<Key, Event>(256, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Event>?) = size > 512
+    }
+    private fun fail() { runCatching { PipelineHealthCollector.labelInc("PERMANENT_COIN_GRADE_IO_FAILED_9286") } }
+    private fun save(db: SQLiteDatabase, e: Event) {
+        val k = e.key
+        val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net)
+        db.execSQL("INSERT OR IGNORE INTO coin_events VALUES (?,?,?,?,?,?,?,?,?,?)", args)
+        // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
+        if (e.net != null) db.execSQL("UPDATE coin_events SET observed_ms=?,payload=?,managed_net=? WHERE mint=? AND mode=? AND lane=? AND setup=? AND at_ms=? AND kind=? AND event_id=? AND managed_net IS NULL",
+            arrayOf(e.observed,e.payload,e.net,k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
+    }
+    private fun publish(e: Event) {
+        if (e.net == null || e.kind != "FINALIZED") return
+        synchronized(reads) { if ((reads[e.key]?.at ?: 0L) <= e.at) reads[e.key] = e }
+    }
+    /** Available on the next evaluation after the first disk lookup. Current evidence always runs on a cold mint. */
+    internal fun prior(key: Key, decisionMs: Long): Event? = synchronized(reads) {
+        reads[key]?.takeIf { it.at < decisionMs && it.observed <= decisionMs }
+    }
+    private fun warm(db: SQLiteDatabase, e: Event) {
+        val k = e.key
+        if (k.setup.isBlank() || k.setup == "UNKNOWN" || k.mode == "UNKNOWN") return
+        db.rawQuery("""SELECT at_ms,observed_ms,managed_net,event_id,payload FROM coin_events
+            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
+            ORDER BY at_ms DESC LIMIT 1""", arrayOf(k.mint,k.mode,k.lane,k.setup,e.at.toString(),e.at.toString())).use {
+            if (it.moveToFirst()) publish(Event(k,it.getLong(0),"FINALIZED",it.getString(3),it.getLong(1),it.getString(4),it.getDouble(2)))
+        }
+    }
+    fun start() {
+        if (AATEApp.appContextOrNull() == null) return
+        if (started.compareAndSet(false,true)) Thread({
+            val batch = ArrayList<Event>(128)
+            while (true) {
+                try {
+                    if (batch.isEmpty()) { batch.add(queue.take()); queue.drainTo(batch,127) }
+                    val db = store.writableDatabase
+                    db.beginTransaction()
+                    try { batch.forEach { if (it.fence == null) save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+                    batch.forEach { e -> publish(e); if (e.kind == "DECISION") warm(db,e); e.fence?.countDown() }
+                    batch.clear()
+                } catch (_: Exception) { fail(); Thread.sleep(1000) }
+            }
+        }, "coin-grade-writer").apply { isDaemon = true; start() }
+    }
+    internal fun note(e: Event) {
+        if (e.key.mint.isBlank() || e.at <= 0 || AATEApp.appContextOrNull() == null) return
+        start()
+        // Bounded backpressure, never discard a decision to admit a newer one.
+        if (!queue.offer(e)) {
+            // Under sustained load spill the individual event to SQLite, without waiting on a failed worker.
+            try { save(store.writableDatabase,e); publish(e) } catch (_: Exception) { fail() }
+        }
+    }
+    /** Only explicit, signed-off gate exemptions may be replayed. A refusal mention is not a waiver. */
+    internal fun clearedDoors(reason: String): org.json.JSONArray {
+        val found = org.json.JSONArray()
+        for (match in Regex("""(?:^|[ ;|,])(?:stoodAside|passed|advisory)=([A-Z0-9_@]+)(?=$|[ ;|,])""").findAll(reason))
+            found.put(match.groupValues[1])
+        return found
+    }
+
+    fun decision(mint: String, lane: String, setup: String?, mode: String, at: Long, kind: String,
+                 id: String = "", detail: JSONObject) {
+        note(Event(Key(mint,mode,lane,setup?.ifBlank { "UNKNOWN" } ?: "UNKNOWN"),at,kind,id,at,detail.toString()))
+    }
+    internal fun outcome(row: JSONObject, observed: Long): Event? {
+        val mint = row.optString("mint"); val lane = row.optString("lane")
+        val at = row.optLong("t"); val h = row.optLong("horizonMs")
+        if (mint.isBlank() || lane.isBlank() || at <= 0 || h <= 0 || observed < at) return null
+        val p = row.optJSONObject("precursor9049")?.takeIf { it.optString("assetId") == mint && it.optString("lane") == lane && it.optLong("atMs") == at }
+        val key = Key(mint,p?.optString("mode9286")?.takeIf { it in setOf("PAPER","LIVE","SHADOW") } ?: "UNKNOWN",lane,row.optString("setup").ifBlank { "UNKNOWN" })
+        val body = JSONObject()
+        for (field in listOf("admitted","stage","reason","cost","net","gross","peakPct","minPct","liq","mcap","age","quality9043","verdict9075","laneExit9077","pred","v3")) {
+            if (row.has(field)) body.put(field,row.get(field))
+        }
+        val exit = row.optJSONObject("laneExit9077")
+        val design = LaneGrade9077.DESIGNS_9077[lane]
+        val canonical = design != null && h == LaneGrade9077.recordHorizonMs9077(design.holdMs)
+        val accepted = row.optJSONObject("diag8891")?.optInt("accepted",-1) ?: -1
+        val valid = ResearchEvidence9043.read9043(row).net.isFinite() && !ResearchRows8877.underObserved9191(accepted)
+        body.put("validEndpoint",valid)
+        val net = if (valid && canonical && exit != null && exit.optString("design") == design?.tag() &&
+            exit.optInt("basis9286") == 1 && exit.optString("kind") in setOf("SL","TRAIL","DEAD","TIME","TP") &&
+            row.optDouble("cost").let { it.isFinite() && it >= 0.0 }) exit.optDouble("net").takeIf { it.isFinite() } else null
+        return Event(key,at,"HORIZON",h.toString(),observed,body.toString(),net)
+    }
+    fun importRetained(source: File) {
+        if (!source.isFile || AATEApp.appContextOrNull() == null || !importing.compareAndSet(false,true)) return
+        Thread({
+            try {
+                val db = store.writableDatabase
+                if (db.rawQuery("SELECT 1 FROM imports WHERE name='research8877'",null).use { it.moveToFirst() }) return@Thread
+                val batch = ArrayList<Event>(128)
+                fun flush() {
+                    db.beginTransaction()
+                    try { batch.forEach { save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+                    batch.clear()
+                }
+                source.useLines { lines -> lines.forEach { line ->
+                    val row = try { JSONObject(line) } catch (_: org.json.JSONException) { null }
+                    if (row != null) outcome(row,System.currentTimeMillis())?.let { e ->
+                        batch.add(e)
+                        row.optJSONObject("precursor9049")?.takeIf { it.optString("assetId") == e.key.mint &&
+                            it.optString("lane") == e.key.lane && it.optLong("atMs") == e.at }?.let { frozen ->
+                            batch.add(Event(e.key,e.at,"FROZEN_INPUTS","",e.at,frozen.toString()))
+                        }
+                    }
+                    if (batch.size >= 128) flush()
+                } }
+                if (batch.isNotEmpty()) flush()
+                db.execSQL("INSERT OR IGNORE INTO imports VALUES ('research8877')")
+            } catch (_: Exception) { fail() } finally { importing.set(false) }
+        },"coin-grade-history").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+    fun export(ctx: Context): File {
+        start()
+        val fence = java.util.concurrent.CountDownLatch(1)
+        check(queue.offer(Event(Key("","","",""),0,"","",0,"",fence = fence),10,java.util.concurrent.TimeUnit.SECONDS)
+            && fence.await(15,java.util.concurrent.TimeUnit.SECONDS)) { "Coin grade writer has pending records" }
+        val file = File.createTempFile("coin_grades_",".jsonl",ctx.cacheDir)
+        try {
+            file.bufferedWriter().use { out ->
+                store.readableDatabase.rawQuery("SELECT mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload FROM coin_events ORDER BY mint,mode,lane,setup,at_ms",null).use { c ->
+                    while (c.moveToNext()) {
+                        val row = JSONObject()
+                        for (i in 0..7) row.put(c.getColumnName(i),if (i == 4 || i == 7) c.getLong(i) else c.getString(i))
+                        row.put("detail",JSONObject(c.getString(8))); out.appendLine(row.toString())
+                    }
+                }
+                com.lifecyclebot.engine.TradeHistoryStore.exportCoinReceipts9286(out)
+            }
+            return file
+        } catch (error: Exception) { file.delete(); throw error }
+    }
+}

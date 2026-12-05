@@ -16,12 +16,12 @@ import java.io.File
 class Aate8684CortexReturnTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
-    @Test fun productionRunsTheBoundedGraphAndAdmittedDecisionsAreSampled() {
-        assertEquals("sampled", Cortex7885.graphMode8684(null))
-        assertEquals("sampled", Cortex7885.graphMode8684("  "))
+    @Test fun productionUsesNativeStacksAndTheDiagnosticGraphCanSampleAdmissions() {
+        assertEquals("off", Cortex7885.graphMode8684(null))
+        assertEquals("off", Cortex7885.graphMode8684("  "))
         assertEquals("on", Cortex7885.graphMode8684("on"))
-        assertFalse(Cortex7885.voterGraphRetired8623(Cortex7885.graphMode8684(null)))
-        assertTrue(Cortex7885.voterGraphBounded8644(Cortex7885.graphMode8684(null)))
+        assertTrue(Cortex7885.voterGraphRetired8623(Cortex7885.graphMode8684(null)))
+        assertFalse(Cortex7885.voterGraphBounded8644(Cortex7885.graphMode8684(null)))
         val c = src("engine/cortex/Cortex7885.kt")
         assertTrue(c.contains("(reserveSample8644() || (admitted && reserveAdmitted8684()))"))
         assertTrue(c.contains("CortexSampleBudget8871(GRAPH_SAMPLE_GAP_MS_8644)"))
