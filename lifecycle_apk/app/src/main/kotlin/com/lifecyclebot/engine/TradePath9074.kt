@@ -100,7 +100,10 @@ object TradePath9074 {
     }
 
     /** V5.0.9245: the 9230+ status lines, each clipped to [NEWEST_CLIP_9245] characters. */
-    internal fun newest9245(): List<String> = listOf(
+    internal fun newest9245(): List<String> = newestLazy9276().map { it() }   // superseded by V5.0.9276 — one list, read lazily by the short report
+
+    /** V5.0.9276 — the same status lines, each computed only when read (the short report stops at its time budget). */
+    internal fun newestLazy9276(): List<() -> String> = listOf(
         { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() },
         { com.lifecyclebot.engine.truth.FreshLaunchSelector7737.chaseLine9245() },
         { RunnerGrabLane8343.floorsLine9249() },
@@ -129,7 +132,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.EstablishedIntake9273.statusLine9273() },   // V5.0.9273 — the specialists' own coins   // V5.0.9269 — non-trading work yields to the heap   // V5.0.9268 — a stalled bot restarts itself
         { com.lifecyclebot.engine.truth.TruePathLabel9264.statusLine9264() },   // V5.0.9264 — each decision's real path beside its label   // V5.0.9260 — open curves trading now answer the amount
         { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)
-    ).map { f -> clip9245(try { f() } catch (_: Throwable) { "-" }) }
+    ).map { f -> { clip9245(try { f() } catch (_: Throwable) { "-" }) } }
 
     internal const val NEWEST_CLIP_9245 = 900
     internal fun clip9245(line: String): String = if (line.length <= NEWEST_CLIP_9245) line else line.take(NEWEST_CLIP_9245 - 1) + "…"

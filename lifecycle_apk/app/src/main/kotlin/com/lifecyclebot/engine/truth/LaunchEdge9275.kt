@@ -85,8 +85,8 @@ object LaunchEdge9275 {
     /** CandidateAdmission8136.assess8136, after MicroCapHolders9138: a LIVE admitted launch answers for its creator and snipers. */
     fun gate9275(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
-        if (!d.admitted) return d
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
+        if (!d.admitted) { noteUpstream9276(ts.mint, c, d, nowMs); return d }
         val v = try { verdictOf9275(ts.mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH }
         if (v == Verdict9275.NOT_LAUNCH) return d
         val line = "launchEdge9275 verdict=$v"
@@ -109,6 +109,23 @@ object LaunchEdge9275 {
                 d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = reason, specific = true, trace = d.trace + line)
             }
         }
+    }
+
+    /**
+     * V5.0.9276 — owner, 5 Dec 19:55: "unsure if it did what we wanted". 9275's first 3 h: one buy; the lanes cleared 59 launch
+     * decisions that this rule passes, and nothing said which door stopped them. A LIVE launch that passes this rule but was
+     * refused before it reached this gate is counted by the refusing reason (first 40 characters), once per coin and reason.
+     */
+    private val upstream = ConcurrentHashMap<String, AtomicLong>()
+    private val upstreamSeen = ConcurrentHashMap<String, Long>()
+    private fun noteUpstream9276(mint: String, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136, nowMs: Long) {
+        if (!c.live) return
+        val why = d.reason.take(40).ifBlank { d.terminal.name }
+        val k = "$mint|$why"
+        if (upstreamSeen.putIfAbsent(k, nowMs) != null) return
+        if (upstreamSeen.size > 20_000) upstreamSeen.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 }
+        if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return
+        upstream.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
     }
 
     /** Is the open position on [mint] (bought at [entryMs]) a launch-edge rider? */
@@ -164,10 +181,12 @@ object LaunchEdge9275 {
         "launchEdge9275[" + counts.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
             " riders=${passedAt.size} held{" + held.entries.sortedByDescending { it.value.get() }.take(8)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} exitsPassed=${passedExit.get()}" +
+            " passStoppedBefore9276{" + upstream.entries.sortedByDescending { it.value.get() }.take(12)
+            .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
             " rule=a pump.fun launch in its first hour is bought only when its creator has not launched before on this phone and " +
             "snipers hold under ${MAX_SNIPER_PCT_9275.toInt()}% (30 s+ old, folded); its exit holds everything but stops and safety " +
             "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
 
     internal fun markForTest9275(mint: String, atMs: Long) { passedAt[mint] = atMs }
-    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L) }
+    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear() }
 }

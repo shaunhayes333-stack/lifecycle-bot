@@ -535,6 +535,12 @@ class PipelineHealthActivity : AppCompatActivity() {
             appendLine("===== LIVE BUY FAIL REASONS =====")
             appendLine(top(snap.liveBuyFailReasonCounts, 25))
             appendLine()
+            // V5.0.9276 — owner, 5 Dec 19:55: "unsure if it did what we wanted". The 19:49 report was this fallback (full builder
+            // timed out at 10 s cycles): 352 FDG-cleared verdicts in 3 h, one buy, and no line said where they stopped or what
+            // 9275 did. The short report now carries the buy funnel (every stage and every named drop, per lane), the newest
+            // status lines (launch edge, per-coin truth, stall sentinel, live-first ...) inside a 4 s budget, and every
+            // buy-path label, so the fallback answers the same questions as the full report.
+            appendLine(emergencyBuyPath9276(snap.labelCounts))
             appendLine("===== INTAKE BY SOURCE =====")
             appendLine(top(snap.intakeBySource, 25))
             appendLine()
@@ -549,6 +555,27 @@ class PipelineHealthActivity : AppCompatActivity() {
     } catch (t: Throwable) {
         "===== AATE PIPELINE EMERGENCY REPORT V5.0.6308 =====\nreason=$reason\nfallbackError=${t.javaClass.simpleName}:${t.message?.take(120) ?: ""}\n"
     }
+
+    /** V5.0.9276 — the buy path in the short report: funnel, newest status lines (4 s budget), buy-path labels. */
+    private fun emergencyBuyPath9276(labels: Map<String, Long>): String = buildString(24_000) {
+        appendLine("===== BUY FUNNEL V5.0.9276 =====")
+        appendLine(try { com.lifecyclebot.engine.ToolkitSignalSheet.specialistCausalFunnel6600().take(14_000) } catch (t: Throwable) { "(funnel: ${t.javaClass.simpleName})" })
+        appendLine("===== NEWEST STATUS V5.0.9276 =====")
+        val t0 = System.currentTimeMillis()
+        try {
+            for (line in com.lifecyclebot.engine.TradePath9074.newestLazy9276()) {
+                if (System.currentTimeMillis() - t0 > EMERGENCY_STATUS_BUDGET_MS_9276) { appendLine("  (budget spent: later lines skipped)"); break }
+                appendLine("  " + line())
+            }
+        } catch (t: Throwable) { appendLine("  (status: ${t.javaClass.simpleName})") }
+        appendLine("===== BUY-PATH LABELS V5.0.9276 =====")
+        labels.entries.filter { e -> BUY_PATH_9276.any { e.key.contains(it) } }.sortedByDescending { it.value }.take(60)
+            .forEach { appendLine("  ${it.key} = ${it.value}") }
+    }
+
+    private val BUY_PATH_9276 = listOf("9275", "9274", "LIVE_BUY", "BUY_FAIL", "SEAL", "PRE_SIZE", "AUTH_", "TICKET", "EXEC_REFUSED",
+        "CAUSAL_EXEC", "RESERV", "FDG_SUPPRESSED", "SIZE_NOT", "LIVE_DISCIPLINE", "STALL_SENTINEL", "LAUNCH_EDGE")
+    private const val EMERGENCY_STATUS_BUDGET_MS_9276 = 4_000L
 
     private fun formatBig(v: Long): String = when {
         v >= 1_000_000 -> "${v / 1_000_000}.${((v % 1_000_000) / 100_000)}M"

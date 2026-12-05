@@ -8062,3 +8062,25 @@ MicroCapHolders9138) is refused when its creator launched before on this phone (
 tier-1 exit is held above -10 % until a +50 % peak (for the hour), then while the price is above 60 % of the peak multiple.
 Off pump.fun and past the hour nothing changes. Brief: `launchEdge9275[PASS_<lane> REPEAT_CREATOR_<lane> SNIPERS_<lane>
 TOO_YOUNG / UNSEEN riders held{door:reason} exitsPassed]`.
+
+## 382. The short report answers where the buys stopped (9276)
+
+Owner, 5 Dec 19:55, after 5.0.9275's first 3 h: "unsure if it did what we wanted". What the exports show (process up 16:46,
+report 19:49):
+- The report was the emergency fallback: the full builder timed out (cycles avg 10.1 s, max 58.8 s, heap 461 / 512 MB, 23
+  ANR hints, workerTimeoutStorm 34 / 90 s), so no 9275 / 9274 / 9268 / 9269 status line reached the owner.
+- One live buy in 3 h: QTC 3f239epC (MOONSHOT_ORBITAL, $33k, pool), sold at +13.6 % by CHART_CAPTURE_TOP_7950 after 11 min;
+  the coin then fell to -97 % within the hour (the exit was right). Its sell took 38.3 s decision -> confirmed (SELL_BALANCE_CHECK
+  +21.2 s, call -> send 27.2 s) and filled 5.8 % under the decision. Two buys failed QUOTE_EXHAUSTED.
+- The edge dataset (lane verdicts, 3,070 rows) cleared 352 decisions at ExecutableOpenGate; 215 were coins under an hour old.
+  By 9275's rule on their own columns (LaunchFacts8840 snapshot at the decision): passes 59, repeat creator 20, snipers 4,
+  under 30 s 5, no snapshot 113 (pump-curve and other mints). Their own paths (true_path_9266, first decision per coin):
+  repeat creators 1 of 21 reached +50 % (managed -14.0); rule passes 14 of 64 reached +50 %, 6 doubled; pump mints with no
+  snapshot 8 of 67 (managed -7.5).
+- Where the cleared decisions stopped between the FDG and a buy is not in the fallback.
+
+The fallback now carries the buy funnel (ToolkitSignalSheet.specialistCausalFunnel6600: discovered -> qualified -> owner ->
+intent -> FDG -> mark -> size -> ticket -> exec -> open, every drop named, per lane), the newest status lines
+(TradePath9074.newestLazy9276, the same lines as newest9245, each read only while a 4 s budget lasts) and every buy-path label.
+LaunchEdge9275 counts, for a LIVE launch that passes its rule but was refused before its gate, the refusing reason once per coin
+(`passStoppedBefore9276{reason=n}`). Nothing admits, refuses or sizes differently.
