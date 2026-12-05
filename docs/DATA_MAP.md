@@ -8084,3 +8084,24 @@ intent -> FDG -> mark -> size -> ticket -> exec -> open, every drop named, per l
 (TradePath9074.newestLazy9276, the same lines as newest9245, each read only while a 4 s budget lasts) and every buy-path label.
 LaunchEdge9275 counts, for a LIVE launch that passes its rule but was refused before its gate, the refusing reason once per coin
 (`passStoppedBefore9276{reason=n}`). Nothing admits, refuses or sizes differently.
+
+## 383. The launch edge is bought (9277)
+
+Owner, 5 Dec 20:08: "it should change trading tho its over blocking. we have 3 hours of data to prove that".
+5.0.9275's first 3 h (section 382): the lanes cleared 59 launch decisions on coins the launch edge passes; one coin was bought
+all session. On their own paths (true_path_9266, first decision per coin) the coins it passed reached +50 % 14 of 64 times
+and doubled 6; the repeat creators it refused 1 of 21 and 0 (managed -14.0). The edge was measured on every coin at its
+first lane decision whatever any other door said (n3,786 +12.75 +- 4.08, 13 / 13 days; section 381), and it holds where
+the learned doors refuse — at the coin's own high (within 3 %, where MEME_BUYS_THE_HIGH refuses) n1,422 +18.2 +- 5.2
+(halves +14.3 / +23.8); 1-minute move 0..+20 % n1,806 +18.3 +- 5.9; +100 %+ n305 +37.9 +- 27.0; falling in the last
+minute n1,164 -0.4 +- 5.2 (rest of the rule unchanged; `ci/launch_edge_9275`).
+
+`LaunchEdge9275` (R20): for a LIVE pump.fun launch in its first hour that passes, a learned refusal (records, ranks, stage,
+the high, timing and plan waits, the V3 score floor, the edge model, the lane's live discipline — anything not on its
+never-list) is advisory at the admission (`edgePast9277`: ADMIT `LAUNCH_EDGE_ADMIT_9277`, expected net = 15.95 % edge gross
+less the quoted round trip), at LiveEdgeGate7877 and at the final gate's plan wait / score floor (`passesAtGate9277`, through
+LaneAuthority8577). Economics stands aside only when the edge's own gross clears the quoted round trip at the margin.
+Binding as before: safety, structure, rug / RugCheck / LP / holder proofs (MicroCapHolders9138 included), critical data,
+wallet / balance / ledger, liquidity floors, this coin's own loss locks, danger stages, the launch cap, sizing, the kill
+switch, and the launch edge's own refusals. Brief: `launchEdge9275[... past9277{ADMITTED_PAST:<door>, GATE_PASSED:<door>,
+GATE_STOPPED:<door>} passStoppedBefore9276{...}]`.

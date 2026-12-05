@@ -708,7 +708,7 @@ object LaneAuthority8577 {
         if (admission == null) return false
         val pass = fireWindowAnswers9074(reason, admission.admitted, admission.trace)
         if (pass) noteFire9025("FINAL_GATE_PASSED", reason)
-        return pass
+        return pass || LaunchEdge9275.passesAtGate9277(reason, admission)   // V5.0.9277 — a launch that passes the launch edge
     }
 
     /** Brief: what happened to the armed fires' decisions this session, by outcome and refusal. */
@@ -775,7 +775,8 @@ object LaneAuthority8577 {
     fun advisoryAtGate8577(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
         enabled8577 && admission?.admitted == true && !reason.isNullOrBlank() &&
             (!binding8577(reason) || PaperMirror8757.passesAtGate8757(reason, admission) || pickPassesAtGate9022(reason, admission) ||
-                firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission)) ||   // V5.0.8757, V5.0.9022, V5.0.9025, V5.0.9144
+                firePassesAtGate9025(reason, admission) || PerTokenRank9144.passesAtGate9144(reason, admission) ||   // V5.0.8757, V5.0.9022, V5.0.9025, V5.0.9144
+                LaunchEdge9275.passesAtGate9277(reason, admission)) ||   // V5.0.9277 — a launch that passes the launch edge
             rolePassesAtGate9221(reason, admission)   // V5.0.9221
 
     private val advisory8577 = ConcurrentHashMap<String, AtomicLong>()

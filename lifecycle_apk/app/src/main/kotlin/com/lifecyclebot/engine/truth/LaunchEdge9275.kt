@@ -86,7 +86,11 @@ object LaunchEdge9275 {
     fun gate9275(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
-        if (!d.admitted) { noteUpstream9276(ts.mint, c, d, nowMs); return d }
+        if (!d.admitted) {
+            // superseded by V5.0.9277 — a passing launch is bought past the learned doors; was: noteUpstream9276 then return d
+            edgePast9277(ts.mint, c, d, nowMs)?.let { return it }
+            noteUpstream9276(ts.mint, c, d, nowMs); return d
+        }
         val v = try { verdictOf9275(ts.mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH }
         if (v == Verdict9275.NOT_LAUNCH) return d
         val line = "launchEdge9275 verdict=$v"
@@ -94,7 +98,7 @@ object LaunchEdge9275 {
             passedAt[ts.mint] = nowMs
             if (passedAt.size > 4_000) passedAt.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 * 3 }
             inc("PASS_${c.lane}")
-            return d.copy(trace = d.trace + line)
+            return d.copy(trace = d.trace + line + "$TRACE_9277 admitted")   // V5.0.9277 — the gates read the pass
         }
         if (!c.live) { inc("PAPER_WOULD_${v}"); return d.copy(trace = d.trace + "$line paperUnchanged") }
         inc("${v}_${c.lane}")
@@ -126,6 +130,69 @@ object LaunchEdge9275 {
         if (upstreamSeen.size > 20_000) upstreamSeen.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 }
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return
         upstream.computeIfAbsent(why) { AtomicLong(0L) }.incrementAndGet()
+    }
+
+    // ── V5.0.9277 §THE_LAUNCH_EDGE_IS_BOUGHT — owner, 5 Dec 20:08: "it should change trading tho its over blocking. we have 3
+    //    hours of data to prove that". 9275's 3 h (16:46-19:49): the lanes cleared 59 launch decisions on coins this rule
+    //    passes and one coin was bought in all. On their own paths the coins it passed reached +50 % 14 of 64 times and doubled
+    //    6; the repeat creators it refused, 1 of 21 and 0. The edge was measured on every coin at its first lane decision,
+    //    whatever any other door said (n3,786 +12.75 +- 4.08, 13 / 13 days), and it holds where the learned doors refuse: at
+    //    the coin's own high (within 3 %) n1,422 +18.2 +- 5.2 (halves +14.3 / +23.8) where MEME_BUYS_THE_HIGH refuses.
+    //    So for a LIVE launch that passes, a learned refusal (records, ranks, stage, the high, timing, plan, score floor, the
+    //    edge model, the lane's live discipline) is advisory at the admission, the edge gate and the final gate; economics
+    //    stands aside only when the edge's own gross (+15.95 %) clears the quoted round trip. Safety, structure, rug / LP /
+    //    holder proofs, critical data, the wallet and ledger, liquidity floors, this coin's own loss locks, danger stages,
+    //    sizing and the kill switch bind as before. ──
+    private const val TRACE_9277 = "launchEdge9277"
+    private const val REASON_ADMIT_9277 = "LAUNCH_EDGE_ADMIT_9277"
+    internal const val EDGE_GROSS_PCT_9277 = 15.95
+    private val NEVER_9277 = listOf(
+        "SAFETY", "STRUCTURAL", "RUG", "FREEZE", "MINT_AUTH", "TOKEN_2022", "TOKEN2022", "T22_", "HOSTILE", "HONEYPOT", "SELLAB",
+        "MAYHEM", "BLACKLIST", "HARD_BLOCK", "LIQ_TOO_LOW", "LIQUIDITY_FLOOR", "LIQUIDITY_COLLAPSE", "LANE_LIQ", "EXIT_SAFE",
+        "IDENTITY", "PRICE_BASIS", "BASIS_PROOF", "UNTRUSTED_MARK", "WALLET", "BLIND", "BALANCE", "LEDGER_", "DUPLICATE",
+        "SINGLE_FLIGHT", "KILL_SWITCH", "HALT", "AT_LAUNCH_CAP", "DEAD_LAUNCH", "EMPTY_CURVE", "ROUTE_MIN", "SIZE_NOT_EXECUTABLE",
+        "NON_ECONOMIC_APPROVAL", "QUARANT", "REBUY", "BIG_LOSER", "REPEAT_LOSER", "DATA_INCOMPLETE", "DATA_NEVER", "STALE",
+        "RUGCHECK", "LP_", "HOLDER", "DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION", "DEV_DUMP", "DEV_SOLD", "DEV_SELL", "SHADOW",
+        "LAUNCH_CREATOR_REPEAT", "LAUNCH_SNIPERS", "LAUNCH_FACTS_WAIT",
+    )
+
+    /** Pure: does a launch that passes stand past the refusal [reason] at the quoted round trip [costPct] ([margin] x)? */
+    internal fun edgeAdvisoryPure9277(reason: String?, costPct: Double, margin: Double): Boolean {
+        if (reason.isNullOrBlank()) return false
+        val r = reason.uppercase()
+        if (NEVER_9277.any { r.contains(it) }) return false
+        if (r.contains("EXECUTION_ECONOMICS") || r.contains("EXECUTION_NET_NONPOSITIVE") || r.contains("COST_LEDGER"))
+            return costPct.isFinite() && costPct >= 0.0 && try { NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, costPct, margin) } catch (_: Throwable) { false }
+        return true
+    }
+
+    private val past = ConcurrentHashMap<String, AtomicLong>()
+    private fun notePast9277(outcome: String, reason: String?) {
+        val k = outcome + ":" + (reason ?: "").removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':').take(40)
+        if (past.size < 200 || past.containsKey(k)) past.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
+    }
+
+    /** A LIVE refusal of a launch that passes this rule, when the refusal is a learned one: the admission the edge makes. */
+    private fun edgePast9277(mint: String, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                             nowMs: Long): CandidateAdmission8136.Decision8136? {
+        if (!c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE) return null
+        if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391)) return null
+        if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
+        passedAt[mint] = nowMs
+        notePast9277("ADMITTED_PAST", d.reason)
+        try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_ADMITTED_PAST_9277_${c.lane}") } catch (_: Throwable) {}
+        val net = if (c.costPct.isFinite()) EDGE_GROSS_PCT_9277 - c.costPct else d.expectedNetPct
+        return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,
+            expectedNetPct = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, net) else net,
+            trace = d.trace + "$TRACE_9277 advisory=${d.reason}")
+    }
+
+    /** LiveEdgeGate7877 / FinalDecisionGate (through LaneAuthority8577): the gate's learned refusal does not stop an admitted pass. */
+    fun passesAtGate9277(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
+        if (admission == null || !admission.admitted || reason.isNullOrBlank() || admission.trace.none { it.startsWith(TRACE_9277) }) return false
+        val pass = edgeAdvisoryPure9277(reason, admission.costPct, admission.costMargin8391)
+        notePast9277(if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
+        return pass
     }
 
     /** Is the open position on [mint] (bought at [entryMs]) a launch-edge rider? */
@@ -181,6 +248,8 @@ object LaunchEdge9275 {
         "launchEdge9275[" + counts.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
             " riders=${passedAt.size} held{" + held.entries.sortedByDescending { it.value.get() }.take(8)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} exitsPassed=${passedExit.get()}" +
+            " past9277{" + past.entries.sortedByDescending { it.value.get() }.take(14)
+            .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
             " passStoppedBefore9276{" + upstream.entries.sortedByDescending { it.value.get() }.take(12)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
             " rule=a pump.fun launch in its first hour is bought only when its creator has not launched before on this phone and " +
@@ -188,5 +257,5 @@ object LaunchEdge9275 {
             "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
 
     internal fun markForTest9275(mint: String, atMs: Long) { passedAt[mint] = atMs }
-    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear() }
+    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear() }
 }

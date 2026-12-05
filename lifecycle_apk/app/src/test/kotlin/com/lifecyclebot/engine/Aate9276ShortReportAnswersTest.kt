@@ -29,7 +29,8 @@ class Aate9276ShortReportAnswersTest {
         assertTrue(ui.contains("com.lifecyclebot.engine.ToolkitSignalSheet.specialistCausalFunnel6600()"))
         assertTrue(ui.contains("com.lifecyclebot.engine.TradePath9074.newestLazy9276()"))
         val le = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt").readText()
-        assertTrue(le.contains("if (!d.admitted) { noteUpstream9276(ts.mint, c, d, nowMs); return d }"))
+        // superseded by V5.0.9277 — a passing launch is admitted past a learned refusal first; the rest are still counted
+        assertTrue(le.contains("noteUpstream9276(ts.mint, c, d, nowMs); return d"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 382. The short report answers where the buys stopped (9276)"))
     }
 }

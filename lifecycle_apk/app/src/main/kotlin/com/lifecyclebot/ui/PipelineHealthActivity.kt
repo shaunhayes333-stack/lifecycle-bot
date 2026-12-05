@@ -575,7 +575,7 @@ class PipelineHealthActivity : AppCompatActivity() {
 
     private val BUY_PATH_9276 = listOf("9275", "9274", "LIVE_BUY", "BUY_FAIL", "SEAL", "PRE_SIZE", "AUTH_", "TICKET", "EXEC_REFUSED",
         "CAUSAL_EXEC", "RESERV", "FDG_SUPPRESSED", "SIZE_NOT", "LIVE_DISCIPLINE", "STALL_SENTINEL", "LAUNCH_EDGE")
-    private const val EMERGENCY_STATUS_BUDGET_MS_9276 = 4_000L
+    private val EMERGENCY_STATUS_BUDGET_MS_9276 = 4_000L
 
     private fun formatBig(v: Long): String = when {
         v >= 1_000_000 -> "${v / 1_000_000}.${((v % 1_000_000) / 100_000)}M"
