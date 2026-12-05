@@ -70,7 +70,7 @@ class Aate9256PerCoinTruthTest {
     @Test fun wired() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         assertTrue(adm.contains("verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)"))
-        assertTrue(adm.contains("decide8136(candidate, recordDoor9256(candidate)),"))
+        assertTrue(adm.contains("decide8136(candidate, recordDoor9256(candidate, nowMs)),"))
         assertTrue(adm.contains("PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane)"))
         assertTrue(adm.contains("if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)"))
         val la = src("engine/truth/LaneAuthority8577.kt")

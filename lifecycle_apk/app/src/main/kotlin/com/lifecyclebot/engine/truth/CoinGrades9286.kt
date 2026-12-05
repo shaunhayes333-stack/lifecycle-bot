@@ -38,6 +38,8 @@ object CoinGrades9286 {
     private fun fail() { runCatching { PipelineHealthCollector.labelInc("PERMANENT_COIN_GRADE_IO_FAILED_9286") } }
     private fun save(db: SQLiteDatabase, e: Event) {
         val k = e.key
+        if (e.kind == "RECOVERED_CLOSE" && db.rawQuery("SELECT 1 FROM coin_events WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND event_id=? LIMIT 1",
+            arrayOf(k.mint,k.mode,k.lane,k.setup,e.id)).use { it.moveToFirst() }) return
         val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net)
         db.execSQL("INSERT OR IGNORE INTO coin_events VALUES (?,?,?,?,?,?,?,?,?,?)", args)
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
@@ -45,7 +47,7 @@ object CoinGrades9286 {
             arrayOf(e.observed,e.payload,e.net,k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
     }
     private fun publish(e: Event) {
-        if (e.net == null || e.kind != "FINALIZED") return
+        if (e.net == null || (e.kind != "FINALIZED" && e.kind != "RECOVERED_CLOSE")) return
         synchronized(reads) { if ((reads[e.key]?.at ?: 0L) <= e.at) reads[e.key] = e }
     }
     /** Available on the next evaluation after the first disk lookup. Current evidence always runs on a cold mint. */
@@ -55,12 +57,22 @@ object CoinGrades9286 {
     private fun warm(db: SQLiteDatabase, e: Event) {
         val k = e.key
         if (k.setup.isBlank() || k.setup == "UNKNOWN" || k.mode == "UNKNOWN") return
-        db.rawQuery("""SELECT at_ms,observed_ms,managed_net,event_id,payload FROM coin_events
-            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
+        db.rawQuery("""SELECT at_ms,observed_ms,managed_net,event_id,payload,kind FROM coin_events
+            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
             ORDER BY at_ms DESC LIMIT 1""", arrayOf(k.mint,k.mode,k.lane,k.setup,e.at.toString(),e.at.toString())).use {
-            if (it.moveToFirst()) publish(Event(k,it.getLong(0),"FINALIZED",it.getString(3),it.getLong(1),it.getString(4),it.getDouble(2)))
+            if (it.moveToFirst()) publish(Event(k,it.getLong(0),it.getString(5),it.getString(3),it.getLong(1),it.getString(4),it.getDouble(2)))
         }
     }
+    private fun warmOnDiscovery(db: SQLiteDatabase, mint: String, at: Long) {
+        // Load the most recent finalized lots for this asset while its native inputs are being hydrated.
+        db.rawQuery("""SELECT mode,lane,setup,at_ms,event_id,observed_ms,payload,managed_net,kind FROM coin_events
+            WHERE mint=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
+            ORDER BY at_ms DESC LIMIT 24""",arrayOf(mint,at.toString(),at.toString())).use { c ->
+            while (c.moveToNext()) publish(Event(Key(mint,c.getString(0),c.getString(1),c.getString(2)),c.getLong(3),
+                c.getString(8),c.getString(4),c.getLong(5),c.getString(6),c.getDouble(7)))
+        }
+    }
+
     fun start() {
         if (AATEApp.appContextOrNull() == null) return
         if (started.compareAndSet(false,true)) Thread({
@@ -71,7 +83,10 @@ object CoinGrades9286 {
                     val db = store.writableDatabase
                     db.beginTransaction()
                     try { batch.forEach { if (it.fence == null) save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
-                    batch.forEach { e -> publish(e); if (e.kind == "DECISION") warm(db,e); e.fence?.countDown() }
+                    batch.forEach { e -> if (e.kind != "RECOVERED_CLOSE") publish(e); when (e.kind) {
+                        "HEARD" -> warmOnDiscovery(db,e.key.mint,e.at)
+                        "DECISION" -> warm(db,e)
+                    }; e.fence?.countDown() }
                     batch.clear()
                 } catch (_: Exception) { fail(); Thread.sleep(1000) }
             }
@@ -83,7 +98,7 @@ object CoinGrades9286 {
         // Bounded backpressure, never discard a decision to admit a newer one.
         if (!queue.offer(e)) {
             // Under sustained load spill the individual event to SQLite, without waiting on a failed worker.
-            try { save(store.writableDatabase,e); publish(e) } catch (_: Exception) { fail() }
+            try { save(store.writableDatabase,e); if (e.kind != "RECOVERED_CLOSE") publish(e) } catch (_: Exception) { fail() }
         }
     }
     /** Only explicit, signed-off gate exemptions may be replayed. A refusal mention is not a waiver. */

@@ -12017,7 +12017,7 @@ class GoldenTapeRegressionTest {
     fun V5_0_7357_fdg_reads_fresh_v3_score_and_v3_exec_has_its_own_fanout_budget() {
         val bs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         // This cycle's V3 score is published right after V3 runs, before lane FDGs.
-        val v3Call = bs.indexOf("val v3Decision = com.lifecyclebot.v3.V3EngineManager.processToken(")
+        val v3Call = bs.indexOf("val v3Decision = com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(")
         val publish = bs.indexOf("when (val fresh7357 = v3Decision)")
         assertTrue(v3Call > 0 && publish > v3Call && publish - v3Call < 3000)
         // The FDG-internal fanout budget (IntakeFanoutGovernor6835.allowFdgEval) is no longer

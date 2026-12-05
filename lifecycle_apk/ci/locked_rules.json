@@ -245,7 +245,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "decide8136(candidate, recordDoor9256(candidate)),"
+          "contains": "decide8136(candidate, recordDoor9256(candidate, nowMs)),"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -261,7 +261,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
-          "contains": "cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade)"
+          "contains": "cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade,history?.id.orEmpty())"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
@@ -304,6 +304,12 @@
           "change": "A fresh, economically qualified native setup and positive current forecast can resolve a classified pooled refusal. Other coins cannot provide a weak/strong grade or cap-band veto for this coin. Keep its decision, native inputs, horizons, sealed position and receipts by full identity.",
           "datamap": "## Permanent coin decisions and comparable re-entries (9286)",
           "approval": "6 Dec: 'it all has to be working on a permanent coin grading system.not aggregate scoring and totals'"
+        },
+        {
+          "version": "5.0.9287",
+          "change": "Use the actual V3 verdict and current V4 report for the same mint at this decision in the Solana native exception.",
+          "datamap": "## Native stack execution and coin evidence (9287)",
+          "approval": "6 Dec: 'its also meant to be running the v3v4/signal stacks'"
         }
       ]
     },

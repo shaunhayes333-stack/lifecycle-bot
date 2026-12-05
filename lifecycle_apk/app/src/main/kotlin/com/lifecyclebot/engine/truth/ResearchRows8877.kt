@@ -293,6 +293,7 @@ object ResearchRows8877 {
                     if (native.length() > 0 && o.toString().length + native.toString().length < 3_900)
                         o.put("sc9121", native)
                 }
+                Unit
             }
         } catch (_: Exception) {}
         val mode = when {
@@ -302,10 +303,15 @@ object ResearchRows8877 {
             com.lifecyclebot.engine.RuntimeModeAuthority.isLive() -> "LIVE"
             else -> "PAPER"
         }
-        o.put("mode9286", mode).put("cortexRecipe9286", 2)
+        o.put("mode9286", mode).put("cortexRecipe9286", 3)
+        val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(mint,mode,atMs)
+        if (stack.length() > 0) o.put("stack9287",stack)
         o.put("nativeGrade9286",com.lifecyclebot.engine.cortex.CortexCombiner9122.read(o))
-        val frozen = o.toString().takeIf { it.length <= 4096 }.orEmpty()
-        if (frozen.isEmpty()) return frozen
+        if (o.toString().length > 4096) o.remove("charts9097")
+        val frozen = o.toString().takeIf { it.length <= 4096 } ?: JSONObject().apply {
+            for (k in listOf("v","assetId","lane","atMs","rawPresent","pred","v3","liq","mcap","cost",
+                "mode9286","cortexRecipe9286","nativeGrade9286","stack9287")) if (o.has(k)) put(k,o.get(k))
+        }.toString()
         try { SharedRunnerLab9051.prediction(o)?.let { o.put("shadow9051",it) } } catch (_: Exception) {}
         return o.toString().takeIf { it.length <= 4096 } ?: frozen
     }

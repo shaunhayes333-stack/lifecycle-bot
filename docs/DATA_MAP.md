@@ -8119,3 +8119,15 @@ comparison requires the same full mint, mode, lane and setup and known positive 
 factor of 1.10 for price and 1.25 for liquidity and market cap. These are review heuristics. They have no measured live EV.
 The native admission still requires current price, a named signal, economics and safety. The retired ranker supplied
 peer-based cap and weak-score vetoes. Protective exits continue to run through their existing stacks.
+
+## Native stack execution and coin evidence (9287)
+
+Cortex runs the existing V3 call on the token cycle, both V4 fragility feeds, and native signal evaluation on its
+original thread. It reuses each producer's result. The archive records V3 verdict changes, V4 level changes and the
+native lane opinions by their full mint and evaluation time. Admission freezes any current stack observations with its
+own decision. A blocked V3 evaluation supersedes an older score. A missing or critical V4 report cannot promote
+a comparable live win in the meme ranker. Crypto desks retain their own signal contract.
+
+In the CORE file for `3QnnkFXeQciSCrrzVkpUsQY6PACHjJVFoibpyspBpump` at 1796231237197 the forecast was
+−40.3669%, the recorded market cap was $3,324.89 and liquidity was $606.11. V3 was unavailable. The one-hour
+market endpoint was −42.55%; the modeled lane take-profit was +14.8%. An actual position requires a receipt.

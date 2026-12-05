@@ -377,7 +377,17 @@ object SpecialistBrainBridge7542 {
         return bootstrap + residents.intersect(com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.LANES)
     }
 
-    fun evaluate(ts:TokenState):Snapshot = SpecialistBuild8522.local8522(ts.mint) { evaluateLocal8522(ts) }
+    fun evaluate(ts:TokenState):Snapshot {
+        val mode = when {
+            com.lifecyclebot.engine.truth.FdgGate8365.shadowOnly8393() -> "SHADOW"
+            RuntimeModeAuthority.isLive() -> "LIVE"
+            RuntimeModeAuthority.isPaper() -> "PAPER"
+            else -> "UNKNOWN"
+        }
+        return com.lifecyclebot.engine.cortex.CortexCoinStack9287.signals(ts.mint,mode) {
+            SpecialistBuild8522.local8522(ts.mint) { evaluateLocal8522(ts) }
+        }
+    }
 
     /** Pure (V5.0.8549): a crypto-desk overlay or any identity that is not a Solana mint key. */
     fun cryptoDeskIdentity8549(mint: String, priceSource: String): Boolean =

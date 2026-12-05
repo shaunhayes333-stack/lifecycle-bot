@@ -21989,10 +21989,8 @@ val priorityWindowInput6489 = run {
 }
 val prioritizedWatchlist = if (cfg.v3EngineEnabled && !watchlistPriorityBudgetBypass6446) {
     val nowMs = System.currentTimeMillis()
-    val reviews = com.lifecyclebot.engine.cortex.CortexCombiner9122.reviewMints(if (cfg.paperMode) "PAPER" else "LIVE", nowMs)
-    priorityWindowInput6489.map { mint ->
-        mint to (watchPriority9286(mint, nowMs) + if (mint in reviews) 30.0 else 0.0)
-    }.sortedByDescending { it.second }.map { it.first }
+    val nativePriority = priorityWindowInput6489.map { mint -> mint to watchPriority9286(mint,nowMs) }
+    com.lifecyclebot.engine.cortex.CortexCombiner9122.order(if (cfg.paperMode) "PAPER" else "LIVE",nowMs,nativePriority)
 } else {
     priorityWindowInput6489
 }
@@ -27189,20 +27187,22 @@ if (hotExitHandledSweep) {
                         com.lifecyclebot.v3.scoring.ExecutionCostPredictorAI
                             .expectedExtraSlipPct(resolvedLiquidityUsd)
                     } catch (_: Throwable) { 0.0 }
-                    com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
-                        market = "MEME",
-                        symbol = ts.symbol,
-                        id = canonicalMint,
-                        depthUsd = resolvedLiquidityUsd,
-                        volume24hUsd = ts.history.lastOrNull()?.volume24h ?: 0.0,
-                        topHolderPct = ts.topHolderPct ?: 0.0,
-                        poolAgeDays = poolAgeDays6853,
-                        recentSlippagePct = slip6853,
-                        recentWickPcts = wicks6853,
-                        // Spot has no liquidation ladder; keep the cascade term inert
-                        // rather than inventing a distance.
-                        liquidationClusterDistancePct = 100.0,
-                    )
+                    com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(canonicalMint,"PAIR") {
+                        com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
+                            market = "MEME",
+                            symbol = ts.symbol,
+                            id = canonicalMint,
+                            depthUsd = resolvedLiquidityUsd,
+                            volume24hUsd = ts.history.lastOrNull()?.volume24h ?: 0.0,
+                            topHolderPct = ts.topHolderPct ?: 0.0,
+                            poolAgeDays = poolAgeDays6853,
+                            recentSlippagePct = slip6853,
+                            recentWickPcts = wicks6853,
+                            // Spot has no liquidation ladder; keep the cascade term inert
+                            // rather than inventing a distance.
+                            liquidationClusterDistancePct = 100.0,
+                        )
+                    }
                     PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_ANALYZED_6853")
                 } catch (_: Throwable) {}
                 try {
@@ -28358,16 +28358,18 @@ if (hotExitHandledSweep) {
 
         cycleMark9238("PAIR_TO_V3")   // V5.0.9238
         try {
-            val v3Decision = com.lifecyclebot.v3.V3EngineManager.processToken(
-                ts = ts,
-                walletSol = effectiveBalance,
-                totalExposureSol = status.totalExposureSol,
-                openPositions = status.openPositionCount,
-                recentWinRate = botBrain?.getRecentWinRate() ?: 50.0,
-                recentTradeCount = botBrain?.getTradeCount() ?: 0,
-                marketRegime = modeConf?.mode?.name ?: "NEUTRAL",
-                isAIDegraded = isAIDegraded  // V3 SELECTIVITY: Pass AI degradation
-            )
+            val v3Decision = com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV3(ts.mint,if (cfg.paperMode) "PAPER" else "LIVE") {
+                com.lifecyclebot.v3.V3EngineManager.processToken(
+                    ts = ts,
+                    walletSol = effectiveBalance,
+                    totalExposureSol = status.totalExposureSol,
+                    openPositions = status.openPositionCount,
+                    recentWinRate = botBrain?.getRecentWinRate() ?: 50.0,
+                    recentTradeCount = botBrain?.getTradeCount() ?: 0,
+                    marketRegime = modeConf?.mode?.name ?: "NEUTRAL",
+                    isAIDegraded = isAIDegraded  // V3 SELECTIVITY: Pass AI degradation
+                )
+            }
             // V5.0.7357 — publish THIS cycle's V3 score before any lane reaches FDG.
             // FDG's canonical floor reads ts.lastV3Score, which was only written in
             // the Treasury block (behind its permit) and after every lane's FDG call,

@@ -711,6 +711,7 @@ object LiveWinDNAStore {
                 val d = WinDNA.fromJson(arr.getJSONObject(i))
                 rows[rowKey8417(d)] = d
             }
+            com.lifecyclebot.engine.truth.CoinHistoryImport9287.restore(rows.values.toList())
             loaded.set(System.currentTimeMillis())
         } catch (_: Throwable) {}
     }

@@ -1189,9 +1189,11 @@ object CandidateAdmission8136 {
      * V5.0.9256 — the door test of a real decision: a verified record door binds only while the coins it refused did worse on
      * their own prints than the admitted coins (PerCoinTruth9256); this coin is filed under the door either way.
      */
-    internal fun recordDoor9256(c: Candidate8136): (String) -> Boolean =
+    internal fun recordDoor9256(c: Candidate8136, atMs: Long = System.currentTimeMillis()): (String) -> Boolean =
         { d ->
+            val currentStack = com.lifecyclebot.engine.cortex.CortexCoinStack9287
             val ownNative = PerTokenRank9144.aggregate9144(d) && nativeQualifiedClears8259(c,c.expectedGrossPct) &&
+                (c.lane.startsWith("CRYPTO_") || currentStack.supportsStack(currentStack.describe(c.mint,if (c.live) "LIVE" else "PAPER",atMs))) &&
                 c.edge8537?.predPct?.let { it.isFinite() && it > 0.0 } == true && c.entryWait8506.isNullOrBlank()
             verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)
         }
@@ -2173,7 +2175,7 @@ object CandidateAdmission8136 {
         // V5.0.8577 — LIVE: the lane-qualified candidate's learned-door refusal is advisory (LaneAuthority8577.apply8577).
         // Share the strategy rules while preserving the actual execution mode for freshness, costs and paper exploration.
         cached ?: (if (FdgGate8365.policyKey8393() == "OUTSIDE") coalescedDefer8144(ts.mint, candidate.lane, identity, version, mode, nowMs) else null) ?: LaneAuthority8577.apply8577(candidate,
-            decide8136(candidate, recordDoor9256(candidate)),   // superseded by V5.0.9256 — record doors graded per coin; was ::verifiedRecordDoor8650
+            decide8136(candidate, recordDoor9256(candidate, nowMs)),   // superseded by V5.0.9256 — record doors graded per coin; was ::verifiedRecordDoor8650
             if (candidate.live) LaneAuthority8577.memeEntryRefusal8626(ts, candidate.lane, candidate.stage, nowMs,
                 pocket8874 = LaneAuthority8577.answersPriors8874(candidate.marketCell8723?.kind)) else null,  // V5.0.8626 / 8874
             launchPhase8609 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs).launchPhase } catch (_: Throwable) { null },
@@ -2186,7 +2188,7 @@ object CandidateAdmission8136 {
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
-            val decisionDetail = org.json.JSONObject().put("terminal",it.terminal.name).put("reason",it.reason)
+            val decisionDetail = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(ts.mint,coinMode,nowMs).put("terminal",it.terminal.name).put("reason",it.reason)
                 .put("basis",it.basis).put("nativeQualified",candidate.nativeQualified8213)
                 .put("nativeSetup",candidate.nativeSetup8213).put("candidateVersion",version)
                 .put("grade",it.trace.lastOrNull { s -> s.contains("coinGrade9286 grade=") })

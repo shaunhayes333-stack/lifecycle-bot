@@ -6,6 +6,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class Aate9122CortexCombinerTest {
+    @Test fun actualV3RefusalReplacesAnEarlierScoreOnThisMintOnly() {
+        val coordinator = com.lifecyclebot.engine.cortex.CortexCoinStack9287
+        var calls = 0
+        coordinator.runV3("Case","LIVE") { calls++; com.lifecyclebot.v3.V3Decision.Watch(65,70) }
+        val first = coordinator.v3("Case","LIVE",System.currentTimeMillis())!!
+        assertEquals(65,first.score)
+        assertNull(coordinator.v3("case","LIVE",System.currentTimeMillis()))
+        assertNull(coordinator.v3("Case","PAPER",System.currentTimeMillis()))
+        assertNull(coordinator.v3("Case","LIVE",first.available - 1))
+        coordinator.runV3("Case","LIVE") { calls++; com.lifecyclebot.v3.V3Decision.BlockFatal("unsafe") }
+        val second = coordinator.v3("Case","LIVE",System.currentTimeMillis())!!
+        assertEquals("FATAL",second.state)
+        assertNull(second.score)
+        assertEquals(2,calls)
+        assertFalse(coordinator.supportsStack(JSONObject().put("v3State","FATAL").put("v4Level","STABLE")))
+        val watch = JSONObject().put("v3State","WATCH").put("v3Score",65)
+        assertFalse(coordinator.supportsStack(watch))
+        assertFalse(coordinator.supportsStack(watch.put("v4Level","CRITICAL")))
+        assertTrue(coordinator.supportsStack(watch.put("v4Level","MODERATE")))
+    }
+
     @Test fun nativeGradeRequiresThisDecisionsFacts() {
         val a = JSONObject().put("assetId","Aa").put("lane","CORE").put("atMs",100L)
         assertEquals("NATIVE_UNKNOWN", Cortex.read(a))
@@ -29,6 +50,9 @@ class Aate9122CortexCombinerTest {
     @Test fun priorityIsScopedToFullMintModeAndFreshSignal() {
         Cortex.review("LIVE","aBc","CORE","PULLBACK",100L,"CONFIRMED_LIVE_WIN")
         assertEquals(setOf("aBc"),Cortex.reviewMints("LIVE",101L))
+        val candidates = listOf("first" to 90.0, "aBc" to 75.0, "abc" to 75.0)
+        assertEquals(listOf("aBc","first","abc"),Cortex.order("LIVE",101L,candidates))
+        assertEquals(listOf("first","aBc","abc"),Cortex.order("PAPER",101L,candidates))
         assertFalse("different asset case", "abc" in Cortex.reviewMints("LIVE",101L))
         assertTrue(Cortex.reviewMints("PAPER",101L).isEmpty())
         Cortex.review("LIVE","aBc","CORE","PULLBACK",102L,"PRIOR_LIVE_LOSS")

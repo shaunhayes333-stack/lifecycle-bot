@@ -367,6 +367,10 @@ object PerTokenRank9144 {
     fun gate9144(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
         if (c.mint != ts.mint || FdgGate8365.shadowOnly8393()) return d
+        val mode = if (c.live) "LIVE" else "PAPER"
+        com.lifecyclebot.engine.cortex.CortexCombiner9122.clearReview(mode,c.mint,c.lane,nowMs)
+        val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(c.mint,mode,nowMs)
+        if (c.lane in MEME_9144 && !com.lifecyclebot.engine.cortex.CortexCoinStack9287.supportsStack(stack)) return d
         val setup = c.nativeSetup8213 ?: return d
         if (!CandidateAdmission8136.nativeQualifiedClears8259(c, c.expectedGrossPct)) return d
         val pred = c.edge8537?.predPct ?: return d
@@ -378,7 +382,7 @@ object PerTokenRank9144 {
         val similar = history != null && cortex.comparable(JSONObject(history.payload),
             c.admissionPrice9067?.value ?: Double.NaN,ts.lastLiquidityUsd,ts.lastMcap)
         val grade = cortex.grade(true, pred, history?.net, similar && c.live)
-        cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade)
+        cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade,history?.id.orEmpty())
         val line = "coinGrade9286 grade=$grade setup=$setup comparable=$similar priorPosition=${history?.id ?: "NONE"} priorDecision=${history?.at ?: 0L} priorObserved=${history?.observed ?: 0L} priorNet=${history?.net}"
         return d.copy(trace = d.trace + line)
     }

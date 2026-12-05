@@ -434,16 +434,18 @@ object ToolkitSignalSheet {
                     (((it.highUsd - it.priceUsd).coerceAtLeast(0.0)) / it.priceUsd * 100.0)
                         .coerceIn(0.0, 10_000.0)
                 }
-            com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
-                market = "MEME",
-                symbol = ts.symbol,
-                id = ts.mint,
-                depthUsd = liq,
-                volume24hUsd = latestReal7630?.volume24h ?: 0.0,
-                topHolderPct = topHolder7630,
-                poolAgeDays = poolAgeDays7630,
-                recentWickPcts = upperWickPct7630,
-            )
+            com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
+                com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
+                    market = "MEME",
+                    symbol = ts.symbol,
+                    id = ts.mint,
+                    depthUsd = liq,
+                    volume24hUsd = latestReal7630?.volume24h ?: 0.0,
+                    topHolderPct = topHolder7630,
+                    poolAgeDays = poolAgeDays7630,
+                    recentWickPcts = upperWickPct7630,
+                )
+            }
             PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_7630")
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_FAILED_7630") } catch (_: Throwable) {}

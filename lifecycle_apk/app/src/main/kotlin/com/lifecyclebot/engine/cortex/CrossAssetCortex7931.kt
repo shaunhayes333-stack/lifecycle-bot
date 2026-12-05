@@ -483,7 +483,9 @@ object CrossAssetCortex7931 {
         if (c.assetClass != AssetClass.CRYPTO_ALT) {
             val refusal = try { com.lifecyclebot.engine.truth.LiveEdgeGate7877.liveRefusal(ts, lane, paper) } catch (_: Throwable) { null }
             com.lifecyclebot.engine.truth.CoinGrades9286.decision(ts.mint,lane,null,c.mode.uppercase(),nowMs,"DESK_GATE",
-                c.candidateVersion.toString(),org.json.JSONObject().put("refusal",refusal).put("assetClass",c.assetClass.name)
+                c.candidateVersion.toString(),org.json.JSONObject().put("refusal",refusal).put("assetClass",c.assetClass.name).put("specialist",c.specialist)
+                    .put("direction",c.direction).put("signal",c.diagnosticSignal).put("signalSource",c.source)
+                    .put("priceObservedAt",c.priceObservedAtMs8870).put("liquidity",c.liquidityUsd.takeIf { it.isFinite() && it > 0 })
                     .put("price",c.price.takeIf { it.isFinite() && it > 0 }))
             return EntryAssessment8871(refusal,null)
         }
