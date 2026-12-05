@@ -662,7 +662,19 @@ object UnifiedPolicyHead {
      * poison the model with a guessed attribution.
      */
     fun recordOutcome6681(positionId: String, mint: String, ownerLane: String, pnlPct: Double): Boolean {
-        if (positionId.isBlank() || mint.isBlank() || ownerLane.isBlank()) return false
+        return updateWithReceipt9288(positionId,mint,ownerLane,pnlPct) { receipt ->
+            com.lifecyclebot.engine.truth.CoinPolicyReceipt9288.file(positionId,mint,LearningEnvironment7835.mode(),pnlPct,receipt)
+        }
+    }
+
+    internal data class Update9288(val status: String, val owner: String, val before: Double? = null,
+        val after: Double? = null, val features: DoubleArray? = null, val beforeHead: String = "", val afterHead: String = "")
+
+    internal fun updateWithReceipt9288(positionId: String, mint: String, ownerLane: String, pnlPct: Double,
+                                      record: (Update9288) -> Unit): Boolean {
+        if (positionId.isBlank() || mint.isBlank() || ownerLane.isBlank() || !pnlPct.isFinite()) return false
+        // Evidence I/O must never alter the outcome acknowledgement or cause training to be retried.
+        fun report(update: Update9288) { try { record(update) } catch (_: Exception) { PipelineHealthCollector.labelInc("POLICY_RECEIPT_WRITE_FAILED_9288") } }
         return try {
             val bound = pendingByPosition6681.remove(positionId)
             // Discard any observations accumulated while this mint was already
@@ -682,6 +694,7 @@ object UnifiedPolicyHead {
                     )
                     PipelineHealthCollector.labelInc("UNIFIED_POLICY_CAUSAL_OUTCOME_MISSING_6681")
                 } catch (_: Throwable) {}
+                report(Update9288(if (bound == null) "NO_BOUND_ENTRY_AT_DELIVERY" else "OWNER_OR_MINT_MISMATCH",owner))
                 // V5.0.6717 §CAUSAL_LOOP_UNSEVERANCE.
                 //
                 // Prior behaviour returned false here, which cascaded up through
@@ -703,9 +716,16 @@ object UnifiedPolicyHead {
                 // paths that do not require this per-position observation.
                 true
             } else {
-                synchronized(trainingLock6681) {
+                val update = synchronized(trainingLock6681) {
+                    val priorHead = laneHeads[owner]?.takeIf { it.trained >= 8L }
+                    val before = priorHead?.let { rawProbLane(it,bound.features) } ?: rawProbGlobal(bound.features)
                     trainOneOutcome6681(owner, bound.features, pnlPct)
+                    val nextHead = laneHeads[owner]?.takeIf { it.trained >= 8L }
+                    val after = nextHead?.let { rawProbLane(it,bound.features) } ?: rawProbGlobal(bound.features)
+                    Update9288("APPLIED",owner,before,after,bound.features,
+                        if (priorHead == null) "GLOBAL" else "OWNER", if (nextHead == null) "GLOBAL" else "OWNER")
                 }
+                report(update)
                 causalOutcomeCount6681.incrementAndGet()
                 try {
                     ForensicLogger.lifecycle(

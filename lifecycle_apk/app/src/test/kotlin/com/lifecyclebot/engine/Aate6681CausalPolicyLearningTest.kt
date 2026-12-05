@@ -47,7 +47,13 @@ class Aate6681CausalPolicyLearningTest {
             UnifiedPolicyHead.Signals(0.01, 0.01, 0.01, 0.01, 0.01, 0.01),
         )
 
-        assertTrue(UnifiedPolicyHead.recordOutcome6681(positionId, mint, owner, 25.0))
+        val receipts = ArrayList<UnifiedPolicyHead.Update9288>()
+        assertTrue(UnifiedPolicyHead.updateWithReceipt9288(positionId,mint,owner,25.0) { receipts.add(it) })
+        val applied = receipts.single()
+        assertEquals("APPLIED",applied.status)
+        assertEquals(owner,applied.owner)
+        assertTrue(applied.before!!.isFinite() && applied.after!!.isFinite())
+        assertEquals(0.72,applied.features!![0],0.0)
         assertEquals(globalBefore + 1L, UnifiedPolicyHead.trainedCount())
         assertEquals(ownerBefore + 1L, UnifiedPolicyHead.laneOwnHeadTrainedCount6605(owner))
         assertEquals(contributorBefore, UnifiedPolicyHead.laneOwnHeadTrainedCount6605(contributor))
@@ -59,7 +65,9 @@ class Aate6681CausalPolicyLearningTest {
         // trainedCount() staying at globalBefore + 1L. Previously this call
         // returned false and cascaded up to hard-block the entire causal
         // feedback loop, freezing every lane at trade #1.
-        assertTrue(UnifiedPolicyHead.recordOutcome6681(positionId, mint, owner, 25.0))
+        assertTrue(UnifiedPolicyHead.updateWithReceipt9288(positionId,mint,owner,25.0) { receipts.add(it) })
+        assertEquals("NO_BOUND_ENTRY_AT_DELIVERY",receipts.last().status)
+        assertEquals(1,receipts.count { it.status == "APPLIED" })
         assertEquals(globalBefore + 1L, UnifiedPolicyHead.trainedCount())
     }
 
