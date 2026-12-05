@@ -290,7 +290,9 @@ object PumpRoute9118 {
         val first = accounts(wallet, listOf(curveKey, mint, PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_PROGRAM_9117),
             PumpLocalTx9117.ata9117(curveKey, mint, PumpLocalTx9117.TOKEN_2022_9117), solPool))
         val program = first[1]?.optString("owner").orEmpty().takeIf { it == PumpLocalTx9117.TOKEN_PROGRAM_9117 || it == PumpLocalTx9117.TOKEN_2022_9117 } ?: return null
-        val curve = data(first[0])?.let { PumpLocalTx9117.decodeCurve9117(it) }
+        val curve = first[0]?.takeIf { it.optString("owner") == PumpLocalTx9117.PUMP_PROGRAM_9117 }
+            ?.let { data(it) }?.let { PumpLocalTx9117.decodeCurve9117(it) }
+        if (curve != null) PumpMints9105.confirm9105(mint, "CURVE_ACCOUNT_READ", nowMs)
         if (curve != null && !curve.complete) {
             val baseAmt = tokenAmount9118(data(first[if (program == PumpLocalTx9117.TOKEN_PROGRAM_9117) 2 else 3]))
             return program to Hop9118.Curve(mint, curve.quoteMint, curve, program, baseAmt, global(wallet, nowMs))
@@ -298,8 +300,11 @@ object PumpRoute9118 {
         // migrated: the canonical pool against the curve's quote (wrapped SOL when unknown)
         val quote = curve?.quoteMint ?: wsol
         val poolKey = if (quote == wsol) solPool else canonicalPool9118(mint, quote)
-        val pool = data(if (quote == wsol) first[4] else accounts(wallet, listOf(poolKey)).firstOrNull())?.let { decodePool9118(it) }
+        val account = if (quote == wsol) first[4] else accounts(wallet, listOf(poolKey)).firstOrNull()
+        val pool = account?.takeIf { it.optString("owner") == AMM_PROGRAM_9118 }?.let { data(it) }
+            ?.let { decodePool9118(it) }?.takeIf { it.baseMint == mint && it.quoteMint == quote }
             ?: run { if (curve == null) noRoute9206.set(true); return null }   // the chain answered: no curve account and no canonical pool (a complete curve awaiting its pool is asked again)
+        PumpMints9105.confirm9105(mint, "CANONICAL_POOL_ACCOUNT", nowMs)
         val vaults = accounts(wallet, listOf(pool.baseVault, pool.quoteVault))
         val base = tokenAmount9118(data(vaults[0])); val q = tokenAmount9118(data(vaults[1]))
         if (base <= 0L || q < 0L) return null

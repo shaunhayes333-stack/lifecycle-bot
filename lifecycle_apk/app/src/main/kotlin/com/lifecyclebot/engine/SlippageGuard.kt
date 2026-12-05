@@ -143,6 +143,7 @@ class SlippageGuard(private val jupiter: JupiterApi) {
             } catch (e: Exception) {
                 lastError = e
                 lastQuoteError7321.set(e.message ?: e.javaClass.simpleName)
+                if (buy9235 && e is com.lifecyclebot.network.QuoteHedge9116.DeadlineReached) break
                 val isNetworkError = e.message?.contains("resolve host") == true ||
                                      e.message?.contains("Unable to resolve") == true ||
                                      e.message?.contains("timeout") == true ||

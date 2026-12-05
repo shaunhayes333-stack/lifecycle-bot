@@ -56,6 +56,8 @@ object LiveFirst9269 {
 
     private val gcPressure = BlockingGcPressure()
 
+    internal fun pressureNow9269(): String = pressure9269()
+
     private fun pressure9269(): String {
         val heap = try { MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
         val gc = gcPressure.read(System.nanoTime() / 1_000_000L) {

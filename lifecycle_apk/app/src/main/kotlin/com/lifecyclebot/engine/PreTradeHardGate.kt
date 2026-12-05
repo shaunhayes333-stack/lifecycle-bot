@@ -114,6 +114,8 @@ object PreTradeHardGate {
     }
 
     private fun deferSafetyProof(ts: TokenState, reason: String, pending: List<String>, callSite: String): Verdict {
+        if (pending.any { it.startsWith("HOLDER_") })
+            com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(ts.mint, SAFETY_FRESH_MS)
         val detail = pending.joinToString("|").take(220)
         if (probing8705()) return Verdict(false, "DEFER_SAFETY_PROOF", "$reason|$detail")
         SafetyProofPriority8310.noteDeferred8310(ts.mint, reason)  // V5.0.8310 — current proof + cycle slot next
@@ -212,7 +214,11 @@ object PreTradeHardGate {
         val fact = try {
             com.lifecyclebot.engine.truth.TokenFacts.snapshotFact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.TOP_HOLDER_PCT)
         } catch (_: Throwable) { null }
-        return holderProofDated8960(fact?.value ?: ts.topHolderPct, fact?.observedAtMs ?: 0L, report, nowMs)
+        val reported = holderProofDated8960(fact?.value ?: ts.topHolderPct, fact?.observedAtMs ?: 0L, report, nowMs)
+        val chain = com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(ts.mint, SAFETY_FRESH_MS, nowMs)
+            ?: return reported
+        val stateFresh = fact?.takeIf { nowMs - it.observedAtMs in 0L..SAFETY_FRESH_MS }?.value ?: 0.0
+        return HolderProof8522(maxOf(chain.pct, stateFresh, reported.freshPct ?: 0.0), reported.freshPct ?: chain.pct)
     }
 
     /**
@@ -579,7 +585,10 @@ object PreTradeHardGate {
         }
         val exactDepth8522 = if (hasExecutionPool8522)
             LiquidityOwnership8522.observedPoolDepth8522(safety, selectedPool8522, now, expectedMint = mint) else null
-        val curveCustody8522 = ownership8522.reason == "ACTIVE_CURVE_LP_NOT_APPLICABLE_8522"
+        val curveCustody8522 = ownership8522.reason == "ACTIVE_CURVE_LP_NOT_APPLICABLE_8522" ||
+            (ownership8522.reason == com.lifecyclebot.engine.truth.PumpFunCoin9032.REASON_9032 &&
+                !hasExecutionPool8522 && !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+                LaneAgeLiquidityTruth8140.activeCurveExitSafe8319(mint, now))
         if (hasExecutionPool8522 && exactDepth8522 == null && !curveCustody8522) pendingProofs.add("LIQUIDITY_PROOF_PENDING")
         // A final quote may use a different pool from the last price. Its depth
         // is resolved by exact address, never the old map's low/high reading.

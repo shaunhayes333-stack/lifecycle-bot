@@ -293,14 +293,18 @@ object TokenMetricsAuthority7069 {
         rawPriceUsd: Double,
         rawMcapUsd: Double,
         source: String,
+        priceFact: TokenFacts.Fact? = null,
+        capFact: TokenFacts.Fact? = null,
     ): Metrics7069 {
         observed.incrementAndGet()
         val price = if (rawPriceUsd.isFinite() && rawPriceUsd > 0.0) rawPriceUsd else 0.0
         val mcap = if (rawMcapUsd.isFinite() && rawMcapUsd > 0.0) rawMcapUsd else 0.0
         // V5.0.7268 — remember when each side last moved, before any verdict.
         val now7268 = System.currentTimeMillis()
-        noteSeen7268(lastCapSeen7268, mint, mcap, now7268)
-        noteSeen7268(lastPriceSeen7268, mint, price, now7268)
+        val pxWitness = priceFact?.takeIf { it.value == price && it.observedAtMs in 1L..now7268 }
+        val capWitness = capFact?.takeIf { it.value == mcap && it.observedAtMs in 1L..now7268 }
+        noteSeen7268(lastCapSeen7268, mint, mcap, capWitness?.observedAtMs ?: now7268)
+        noteSeen7268(lastPriceSeen7268, mint, price, pxWitness?.observedAtMs ?: now7268)
 
         val storedSupply = storedSupplyOf(mint)
 
@@ -407,6 +411,11 @@ object TokenMetricsAuthority7069 {
         // V5.0.7268 — a stale cap, or a corroborated price, is not a broken
         // identity. Classify, clear any prior suppression, pass the price
         // through, and do not feed the execution gate a "broken" verdict.
+        if (pxWitness?.rank == TokenFacts.Rank.CHAIN && capWitness != null && capWitness.rank < pxWitness.rank &&
+            now7268 - pxWitness.observedAtMs <= PriceAge8549.LIVE_HOT_STALE_MS_8549) {
+            PipelineHealthCollector.labelInc("CAP_BELOW_CHAIN_RANK")
+            return Metrics7069(price, mcap, storedSupply, repaired = false, verifiable = false)
+        }
         val capStale7268 = capStale7268(mint, now7268)
         val corroborated7268 = sourceCorroborated7268(source)
         // V5.0.8332 §IDENTITY_AT_MATCHING_TIMESTAMPS — price and cap are an identity only inside ONE write. Separate feeds

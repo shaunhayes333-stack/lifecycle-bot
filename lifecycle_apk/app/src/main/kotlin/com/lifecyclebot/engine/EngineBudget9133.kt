@@ -84,7 +84,7 @@ object EngineBudget9133 {
     }
 
     private fun behind(): Boolean = behindForTest9133 ?: try {
-        behind9133(PipelineHealthCollector.recentAvgCycleMs8448(), MemoryGuard7977.pressure8144().name)
+        behind9133(PipelineHealthCollector.recentAvgCycleMs8448(), (if (RuntimeModeAuthority.isPaper()) MemoryGuard7977.pressure8144().name else LiveFirst9269.pressureNow9269()))
     } catch (_: Throwable) { false }
 
     /**
@@ -96,7 +96,7 @@ object EngineBudget9133 {
         val armed = try { row.armed() } catch (_: Throwable) { false }
         row.lastArmed = armed
         if (name in LIVE_LEARNERS_9171 && !armed) {   // V5.0.9171 — a live learner arms only by running
-            val memHard = behindForTest9133 ?: try { MemoryGuard7977.pressure8144().name.let { it.equals("HARD", true) || it.equals("CRITICAL", true) } } catch (_: Throwable) { false }
+            val memHard = behindForTest9133 ?: try { (if (RuntimeModeAuthority.isPaper()) MemoryGuard7977.pressure8144().name else LiveFirst9269.pressureNow9269()).let { it.equals("HARD", true) || it.equals("CRITICAL", true) } } catch (_: Throwable) { false }
             if (memHard) row.skipped.incrementAndGet() else row.ranCharging.incrementAndGet()
             return !memHard
         }

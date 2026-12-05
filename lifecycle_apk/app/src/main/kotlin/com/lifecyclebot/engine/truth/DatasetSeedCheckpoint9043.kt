@@ -52,7 +52,7 @@ internal object DatasetSeedCheckpoint9043 {
         require(MessageDigest.isEqual(expected, digest(file, payloadLength))) { "checkpoint checksum" }
         return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
             require(input.readInt() == MAGIC && input.readInt() == VERSION) { "checkpoint version" }
-            require(input.readUTF() == policy) { "checkpoint policy" }
+            if (input.readUTF() != policy) return null
             val cursor = Cursor(input.readLong(), input.readLong(), input.readLong(), input.readLong(), input.readLong())
             require(cursor.offset >= 0L && cursor.lines >= 0L && cursor.refused >= 0L && cursor.parsed >= 0L && cursor.accepted >= 0L)
             require(cursor.accepted <= cursor.parsed && cursor.parsed <= cursor.lines && cursor.refused <= cursor.lines)

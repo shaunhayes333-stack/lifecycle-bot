@@ -120,7 +120,9 @@ object JobCost8813 {
         if (Thread.currentThread().isInterrupted) throw InterruptedException("batch cancelled")
         val now = System.nanoTime()
         if (now < (nextYield9043.get() ?: 0L)) return
-        java.util.concurrent.locks.LockSupport.parkNanos(1_000_000L)
+        val pressure = pressureName9033()
+        val pause = if (pressure == "HARD" || pressure == "CRITICAL") 32_000_000L else 1_000_000L
+        java.util.concurrent.locks.LockSupport.parkNanos(pause)
         if (Thread.currentThread().isInterrupted) throw InterruptedException("batch cancelled")
         yielded9043.incrementAndGet()
         nextYield9043.set(System.nanoTime() + 8_000_000L)
@@ -136,7 +138,7 @@ object JobCost8813 {
 
     /** Test seam: the memory pressure this meter reads (null: the memory guard's own). */
     @Volatile internal var pressureForTest9033: String? = null
-    private fun pressureName9033(): String = pressureForTest9033 ?: try { MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
+    private fun pressureName9033(): String = pressureForTest9033 ?: try { if (RuntimeModeAuthority.isPaper()) MemoryGuard7977.pressure8144().name else LiveFirst9269.pressureNow9269() } catch (_: Throwable) { "NORMAL" }
 
     /** Takes the batch turn for [name] (waiting as the rule above says). True when this call holds the turn and must release it. */
     /**

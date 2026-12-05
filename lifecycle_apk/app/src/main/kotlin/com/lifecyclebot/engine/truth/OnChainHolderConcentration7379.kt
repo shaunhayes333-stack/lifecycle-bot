@@ -45,7 +45,7 @@ object OnChainHolderConcentration7379 {
             .build()
     }
 
-    data class Observation8522(val pct: Double, val observedAtMs: Long)
+    data class Observation8522(val pct: Double, val observedAtMs: Long, val top1UnnamedPct: Double = Double.NaN)
     private val cache = ConcurrentHashMap<String, Observation8522>()
     private val missAt = ConcurrentHashMap<String, Long>()
     private const val TTL_MS = 10 * 60_000L
@@ -58,12 +58,35 @@ object OnChainHolderConcentration7379 {
     /** Informational callers retain the wider cache; live safety requests its shorter proof window. */
     fun top10Pct(mint: String): Double? = observation8522(mint)?.pct
 
+    fun peek8522(mint: String, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Observation8522? =
+        cache[mint]?.takeIf { usable8522(it, nowMs, maxAgeMs) }
+
+    private val pending = ConcurrentHashMap.newKeySet<String>()
+    private val refresh by lazy {
+        java.util.concurrent.ThreadPoolExecutor(2, 2, 0L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.ArrayBlockingQueue<Runnable>(32), java.util.concurrent.ThreadFactory { job ->
+                Thread(job, "holder-proof").apply { isDaemon = true }
+            })
+    }
+    fun requestFresh(mint: String, ageMs: Long) {
+        if (mint.isBlank() || peek8522(mint, ageMs) != null || !pending.add(mint)) return
+        try {
+            refresh.execute {
+                try {
+                    if (observation8522(mint, ageMs) != null)
+                        CandidateAdmission8136.evidenceArrived8252(mint, setOf("holders"), System.currentTimeMillis())
+                } finally { pending.remove(mint) }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint) }
+    }
+
     fun observation8522(mint: String, maxAgeMs: Long = TTL_MS): Observation8522? {
         if (mint.isBlank()) return null
         val now = System.currentTimeMillis()
         cache[mint]?.let { if (usable8522(it, now, maxAgeMs)) return it }
         missAt[mint]?.let { if (now - it in 0L until MISS_RETRY_MS) return null }
-        val pct = try { compute(mint) } catch (_: Throwable) { null }
+        val verdict = try { compute(mint) } catch (_: Throwable) { null }
+        val pct = decisive8418(verdict)
         if (pct == null) {
             if (missAt.size > 5_000) missAt.clear()
             missAt[mint] = now
@@ -71,13 +94,13 @@ object OnChainHolderConcentration7379 {
             return null
         }
         if (cache.size > 5_000) cache.clear()
-        val observation = Observation8522(pct, now)
-        cache[mint] = observation
+        val observation = Observation8522(pct, now, verdict?.top1UnnamedPct ?: Double.NaN)
+        cache.merge(mint, observation) { old, new -> if (new.observedAtMs >= old.observedAtMs) new else old }
         try { PipelineHealthCollector.labelInc("ONCHAIN_HOLDER_CONCENTRATION_RESOLVED_7379") } catch (_: Throwable) {}
         return observation
     }
 
-    private fun compute(mint: String): Double? {
+    private fun compute(mint: String): Verdict8418? {
         val supplyRaw = rpc("getTokenSupply", JSONArray().put(mint))
             ?.optJSONObject("value")?.optString("amount", "")
             ?.toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return null
@@ -118,7 +141,7 @@ object OnChainHolderConcentration7379 {
             )
         } catch (_: Throwable) {}
         if (verdict != null && pct == null) try { PipelineHealthCollector.labelInc("ONCHAIN_HOLDER_EVIDENCE_INCOMPLETE_UNKNOWN_8418") } catch (_: Throwable) {}
-        return pct
+        return verdict
     }
 
     // ── V5.0.8418 §PROGRAM_OWNED_IS_NOT_AUTOMATICALLY_A_POOL ──────────────────
@@ -135,7 +158,7 @@ object OnChainHolderConcentration7379 {
     data class Row8418(val owner: String, val amount: BigInteger, val kind: Holder8418)
     data class Verdict8418(
         val pct: Double, val complete: Boolean, val holders: Int,
-        val venueExcluded: Int, val unclassified: Int, val unread: Int,
+        val venueExcluded: Int, val unclassified: Int, val unread: Int, val top1UnnamedPct: Double = Double.NaN,
     )
 
     /** getTokenLargestAccounts returns at most this many rows; a full list may have holders beyond it. */
@@ -220,6 +243,9 @@ object OnChainHolderConcentration7379 {
         return Verdict8418(
             pct = pct,
             complete = unread == 0 && (!listTruncated || byOwner.size >= 10),
+            top1UnnamedPct = byOwner.entries.asSequence().filter { !NamedTraders9020.isNamed9020(it.key) }
+                .maxOfOrNull { it.value }?.toBigDecimal()?.movePointRight(2)
+                ?.divide(supplyRaw.toBigDecimal(), 4, java.math.RoundingMode.HALF_UP)?.toDouble() ?: 0.0,
             holders = byOwner.size,
             venueExcluded = rows.count { it.kind == Holder8418.VENUE },
             unclassified = rows.count { it.kind == Holder8418.UNCLASSIFIED_PROGRAM },

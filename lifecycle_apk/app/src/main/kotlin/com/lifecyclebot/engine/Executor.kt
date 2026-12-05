@@ -1051,6 +1051,8 @@ class Executor(
                 rawPriceUsd = ts.lastPrice,
                 rawMcapUsd = ts.lastMcap,
                 source = ts.lastPriceSource.ifBlank { "UNKNOWN" },
+                priceFact = com.lifecyclebot.engine.truth.TokenFacts.snapshotFact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.PRICE_USD),
+                capFact = com.lifecyclebot.engine.truth.TokenFacts.snapshotFact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.MCAP_USD),
             )
         } catch (_: Throwable) { null }
         // V5.0.7087 §THE WRITE-BACK IS GONE, AND IT WAS THE POISON.
@@ -32866,7 +32868,8 @@ class Executor(
         val curveData = vals.optJSONObject(0)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
         val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
         if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
-        val curve = curveData?.let { tx.decodeCurve9117(it) }
+        val curve = curveData?.takeIf { vals.optJSONObject(0)?.optString("owner") == tx.PUMP_PROGRAM_9117 }?.let { tx.decodeCurve9117(it) }
+        if (curve != null) com.lifecyclebot.network.PumpMints9105.confirm9105(ts.mint, "CURVE_ACCOUNT_READ")
         // V5.0.9231 — the build's own curve read is the coin's account reading (SOL curves only; a paired curve is in its quote's units)
         if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof
             com.lifecyclebot.engine.truth.CurveReserves7951.noteAccount7951(ts.mint, curve.virtualQuote / 1e9, curve.virtualTokens / 1e6, curve.realQuote / 1e9)

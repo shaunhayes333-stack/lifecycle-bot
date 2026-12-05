@@ -101,7 +101,8 @@ class Aate8623HonestPaperAndHeapTest {
                 drain.contains("LearningPersistence.saveTogetherVerified8386(mapOf(receipt to archived))"))
         assertTrue("retirement must freeze a small epoch witness rather than live voter state",
             c.substringAfter("fun freezeForwardOutcome8404(").substringBefore("fun deliverForwardOutcome8404(")
-                .contains("if (VOTER_GRAPH_RETIRED_8623) return ForwardCheckpoint8401.pack("))
+                .contains("if (VOTER_GRAPH_RETIRED_8623) return retiredForwardWitness") &&
+                c.contains("private val retiredForwardWitness by lazy { ForwardCheckpoint8401.pack("))
         val books = com.lifecyclebot.engine.cortex.CortexForwardEpoch8521.readStoredBooks8623({ k -> "row:" + k }, { false })!!
         assertEquals(null, books.pending)
         val gradle = File("build.gradle.kts").readText()

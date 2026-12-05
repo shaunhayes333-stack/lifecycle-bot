@@ -623,6 +623,7 @@ object ExecutableOpenGate {
         val newLane7819 = canonicalLane(incoming.canonicalLane)
         if (oldLane7819 == newLane7819 || oldLane7819 !in specialistOwners || newLane7819 !in specialistOwners) return false
         if (existing.candidateVersion != incoming.candidateVersion) return false
+        if (TicketRetry8327.heldUntil8476(existing.attemptId) != null) return false
         val primary7819 = primaryLane7189[authorityKey6487(incoming.mint, incoming.candidateVersion)].orEmpty()
         if (primary7819.isBlank() || canonicalLane(primary7819) != newLane7819) return false
         val claimKey7819 = executableClaimKey6487(incoming.mode, incoming.mint, incoming.candidateVersion)
@@ -1145,7 +1146,12 @@ object ExecutableOpenGate {
 
     private fun publishTicket(ticket: ExecutionIntent) {
         val now = System.currentTimeMillis()
-        executionTickets.entries.removeIf { !ticketLive(it.value, now) }
+        for ((id, expired) in executionTickets) {
+            if (ticketLive(expired, now) || !executionTickets.remove(id, expired)) continue
+            if (expired.mode.equals("LIVE", true)) {
+                ToolkitSignalSheet.terminalizeUnexecutedTicket7948(expired.canonicalLane, id, "LIVE_TICKET_EXPIRED_UNEXECUTED_45S")
+            }
+        }
         allowedAttempts.entries.removeIf { now - it.value.second > ALLOWED_ATTEMPT_TTL_MS }
         executionTickets[ticket.attemptId] = ticket
         try { com.lifecyclebot.engine.truth.AateDecisionFabric6512.sealForExecution(ticket.attemptId, ticket.mode, ticket.mint, ticket.candidateVersion, ticket.lane) } catch (_: Throwable) {}

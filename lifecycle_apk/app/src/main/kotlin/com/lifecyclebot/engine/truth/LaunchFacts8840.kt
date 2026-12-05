@@ -289,11 +289,21 @@ object LaunchFacts8840 {
         synchronized(l.fold) { l.fold.add(eventMs, priceSol, sol, isBuy, wallet.trim(), sig.trim()) }
     }
 
+    private val restoredCreator = ConcurrentHashMap<String, Long>()
+    internal fun recoveredCreate9289(mint: String, creator: String, signature: String, atMs: Long) {
+        if (creator.isBlank() || atMs <= 0 || System.currentTimeMillis() - atMs !in 0L..HOUR || creators.containsKey(mint)) return
+        restoredCreator[mint] = atMs
+        onCreate8840(mint, creator, signature, atMs)
+        if (restoredCreator.size > MAX_LIVE) restoredCreator.entries.removeIf { System.currentTimeMillis() - it.value > HOUR }
+    }
+
     internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
         val l = live[mint] ?: return null
         val creator = l.fold.creator.ifBlank { creators[mint]?.first.orEmpty() }
         if (creator.isBlank()) return null
         val prior = if (creator == l.fold.creator) l.prior.first else DevHistory8840.of(creator).first
+        val seenAt = restoredCreator[mint]
+        if (seenAt != null) return prior to Double.NaN
         return prior to synchronized(l.fold) { l.fold.sniperShare9278(creator) }
     }
 

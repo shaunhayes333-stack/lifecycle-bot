@@ -53,7 +53,15 @@ object ChainPrice8963 {
         if (!newer8963(heldAt, observedAtMs)) { notNewer.incrementAndGet(); return false }
         val nowMs = System.currentTimeMillis()
         val ok = try {
-            synchronized(ts) { TokenFacts.writePrice(ts, usd, source, TokenFacts.Rank.CHAIN, observedAtMs, nowMs, pool = pool) }
+            val supply = MintSupply8418.wholeOrRequest8418(mint)
+            synchronized(ts) {
+                val written = TokenFacts.writePrice(ts, usd, source, TokenFacts.Rank.CHAIN, observedAtMs, nowMs, pool = pool)
+                val cap = MintSupply8418.capOf8418(supply, usd)
+                if (written && cap.isFinite() && cap > 0) {
+                    TokenFacts.writeSnapshot(ts, TokenFacts.Field.MCAP_USD, cap, source, TokenFacts.Rank.CHAIN, observedAtMs)
+                }
+                written
+            }
         } catch (_: Throwable) { false }
         if (!ok) { refused.incrementAndGet(); return false }
         try { NativeZoneLab9058.chainRead9067(mint, pool, source, usd, observedAtMs, nowMs) }

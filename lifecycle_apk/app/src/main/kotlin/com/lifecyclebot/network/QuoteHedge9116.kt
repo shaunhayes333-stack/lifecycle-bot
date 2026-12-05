@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  * already this quote's routes (the fallback order is unchanged when the preferred one answers in time).
  */
 object QuoteHedge9116 {
+    class DeadlineReached(ms: Long) : RuntimeException("quote hedge timeout after ${ms} ms (9116)")
     const val HEDGE_AFTER_MS_9116 = 800L
     const val DEADLINE_MS_9116 = 3_000L
     private const val POLL_MS_9116 = 15L
@@ -58,7 +59,7 @@ object QuoteHedge9116 {
                     s = exec.submit(Callable { secondary() }); inc("hedged")
                 }
                 if (pErr != null && sErr != null) { inc("bothFailed"); throw (sErr as? Exception ?: RuntimeException(sErr)) }
-                if (now - t0 >= deadlineMs) { inc("deadline"); throw RuntimeException("quote hedge timeout after ${deadlineMs} ms (9116)") }
+                if (now - t0 >= deadlineMs) { inc("deadline"); throw DeadlineReached(deadlineMs) }
                 Thread.sleep(POLL_MS_9116)
             }
         } finally {

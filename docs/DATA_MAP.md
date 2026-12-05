@@ -8131,3 +8131,11 @@ a comparable live win in the meme ranker. Crypto desks retain their own signal c
 In the CORE file for `3QnnkFXeQciSCrrzVkpUsQY6PACHjJVFoibpyspBpump` at 1796231237197 the forecast was
 −40.3669%, the recorded market cap was $3,324.89 and liquidity was $606.11. V3 was unavailable. The one-hour
 market endpoint was −42.55%; the modeled lane take-profit was +14.8%. An actual position requires a receipt.
+
+## 9289 • Ticket continuity and observed chain inputs, 6 December
+
+The owner's 02:44 report for 9285 identifies BADGER reaching a Jupiter timeout after 6,030 ms, and two MOONSHOT tickets being resealed to CORE during a safety-proof hold. It gives no transaction signature for a landed buy during that run. These are execution paths, independent of a token's expected return. The caller now recognises the existing three-second quote deadline and ends that buy quote. A safety-held attempt retains its owner and version. Expired published LIVE tickets go through the existing idempotent terminal recorder, preserving the original attempt ID.
+
+The permanent mint archive, native stack decisions and position-bound training receipts from 9286–88 are the base. Account-derived prices publish cap from the same price, timestamp and verified mint supply. The identity check accepts source time only if the fact matches the value under test. The active curve depth exception requires a proven curve, no selected AMM execution pool, no migration and the existing curve exit check. The holder wait can reuse the dated chain observation and coalesce a refresh. The chain reports the largest unnamed counted owner. The live holder thresholds are unchanged. Pump registry confirmation checks both the derived account and program owner. A recovered creator must be present in a Pump-emitted event for the exact mint, in its proven initialisation transaction. Missing launch-window trades leave sniper share unread.
+
+The price-band exception, fresh-mint learned-door policy and alternate thresholds in the owner's eight-repair review are pending separate replay and approval. There are no live fills or phone memory measurements from this version in the supplied evidence.

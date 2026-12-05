@@ -580,7 +580,20 @@ object TokenBirthHydrator7441 {
         val verdict = mintInitProof8418(tx, mint)
         if (verdict == MintInit8418.PROVEN) {
             val txMs = (tx?.optLong("blockTime", 0L) ?: 0L).takeIf { it > 0L }?.let { it * 1000L }
-            if (txMs != null) state.oldestBlockMs = minOf(state.oldestBlockMs, txMs)
+            if (txMs != null) {
+                state.oldestBlockMs = minOf(state.oldestBlockMs, txMs)
+                if (tx != null && System.currentTimeMillis() - txMs in 0L..3_600_000L) {
+                    val lines = tx.optJSONObject("meta")?.optJSONArray("logMessages")
+                    if (lines != null) {
+                        val logs = List(lines.length()) { lines.optString(it) }
+                        val tape = com.lifecyclebot.network.HeliusCurveTape8354
+                        for (i in tape.pumpEmitted9105(logs)) {
+                            val create = com.lifecyclebot.network.ChainLaunchFeed8179.decodeCreateEventLine8840(logs[i]) ?: continue
+                            if (create.mint == mint) LaunchFacts8840.recoveredCreate9289(mint, create.creator, sig, txMs)
+                        }
+                    }
+                }
+            }
             initProven8418.incrementAndGet()
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_MINT_INIT_PROVEN_8418") } catch (_: Throwable) {}
             publishIfComplete(mint, state)

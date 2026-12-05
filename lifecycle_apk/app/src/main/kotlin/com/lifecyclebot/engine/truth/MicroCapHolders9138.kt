@@ -55,7 +55,8 @@ object MicroCapHolders9138 {
 
     /** Pure (V5.0.9177): does a candidate carrying market evidence of [kind] answer verdict [v]? */
     fun pocketAnswers9177(kind: String?, v: Verdict9138): Boolean =
-        ReadyPocket9161.SAFETY_ANSWERED_9185 && kind == ReadyPocket9161.KIND_9161   // V5.0.9185 — the concentration door stands && (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
+        ReadyPocket9161.SAFETY_ANSWERED_9185 && kind == ReadyPocket9161.KIND_9161 &&
+            (v == Verdict9138.CONCENTRATED || v == Verdict9138.UNREAD)
 
     private val answeredFire9219 = AtomicLong(0L)
 
@@ -92,7 +93,7 @@ object MicroCapHolders9138 {
             Verdict9138.UNREAD -> {
                 waited.incrementAndGet()
                 try { PipelineHealthCollector.labelInc("${WAIT_REASON_9138}_${c.lane}") } catch (_: Throwable) {}
-                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = WAIT_REASON_9138, specific = false, trace = d.trace + line)
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = WAIT_REASON_9138, specific = false, trace = d.trace + line + "missing=holders:UNREAD")
             }
             else -> {
                 refused.incrementAndGet()

@@ -111,7 +111,7 @@ object LaunchEdge9275 {
         return when (v) {
             Verdict9275.TOO_YOUNG, Verdict9275.UNSEEN -> {
                 try { PipelineHealthCollector.labelInc("${REASON_WAIT_9275}_$v") } catch (_: Throwable) {}
-                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_WAIT_9275, specific = false, trace = d.trace + line)
+                d.copy(terminal = CandidateAdmission8136.Terminal8136.DEFER_DATA, reason = REASON_WAIT_9275, specific = false, trace = d.trace + line + "missing=launch:FACTS_$v")
             }
             else -> {
                 val reason = if (v == Verdict9275.REPEAT_CREATOR) REASON_REPEAT_9275 else REASON_SNIPERS_9275

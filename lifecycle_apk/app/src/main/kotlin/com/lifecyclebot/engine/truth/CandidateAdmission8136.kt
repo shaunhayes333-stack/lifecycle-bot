@@ -1991,6 +1991,8 @@ object CandidateAdmission8136 {
             ?.toDoubleOrNull()?.isFinite() == true
         val missing = trace.firstOrNull { it.startsWith("missing=") }?.removePrefix("missing=")?.split(',')?.map { it.trim() }.orEmpty()
         missing.firstOrNull { it.startsWith("proof:") }?.let { out += "BUY_DOOR_PROOF_" + it.removePrefix("proof:").uppercase() }   // V5.0.8703
+        missing.firstOrNull { it.startsWith("launch:") }?.let { out += "LAUNCH_" + it.substringAfter(':') }
+        if ("holders:UNREAD" in missing) out += "HOLDERS_UNREAD"
         if ("price" in missing) out += "PRICE_STALE"
         if (FALLING_HOUR_WAIT_8418 in missing) out += "FALLING_HOUR"
         else if (StrategyMove8153.DEFER_FEATURE_8153 in missing) out += "MOVE_HISTORY_SPARSE"
