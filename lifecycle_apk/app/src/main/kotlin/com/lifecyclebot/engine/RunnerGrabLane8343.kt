@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.truth.ChainConfirm8950
+import com.lifecyclebot.engine.truth.RunnerHunter9230
 import com.lifecyclebot.engine.truth.LaunchAge9073
 import com.lifecyclebot.engine.truth.LaunchSniper8748
 import com.lifecyclebot.engine.truth.EntryEconomics8329
@@ -101,7 +102,7 @@ object RunnerGrabLane8343 {
     )
 
     data class Verdict8343(val admitted: Boolean, val why: String, val evidence: String, val venue: String, val atMs: Long,
-                           val candidateVersion8397: Long = 0L, val paper8397: Boolean = true)
+                           val candidateVersion8397: Long = 0L, val paper8397: Boolean = true, val hunterPickAt: Long? = null)
 
     private class Admit8343(val atMs: Long, val lane: String, val paper: Boolean, val evidence: String)
 
@@ -274,12 +275,13 @@ object RunnerGrabLane8343 {
         val version8397 = try { LaneExecutionCoordinator.candidateVersionFor(mint) } catch (_: Throwable) { 0L }
         val paper8397 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { true }
         val key = "$mint|$l"
+        val pickAt = RunnerHunter9230.activePickAt(mint, nowMs)
         verdicts[key]?.let { v ->
             val ttl = if (v.admitted) ADMIT_TTL_MS_8343 else VERDICT_CACHE_MS_8343
-            if (nowMs - v.atMs in 0L..ttl && v.candidateVersion8397 == version8397 && v.paper8397 == paper8397) return v
+            if (nowMs - v.atMs in 0L..ttl && v.candidateVersion8397 == version8397 && v.paper8397 == paper8397 && v.hunterPickAt == pickAt) return v
         }
         if (verdicts.size > 2_000) verdicts.entries.removeIf { nowMs - it.value.atMs > ADMIT_TTL_MS_8343 }
-        val v = decide(ts, l, nowMs, version8397, live = !paper8397).copy(candidateVersion8397 = version8397, paper8397 = paper8397)
+        val v = decide(ts, l, nowMs, version8397, live = !paper8397).copy(candidateVersion8397 = version8397, paper8397 = paper8397, hunterPickAt = pickAt)
         verdicts[key] = v
         return v
     }
@@ -352,6 +354,7 @@ object RunnerGrabLane8343 {
         val verdict = verdicts["$mint|${a.lane}"] ?: return false
         return verdict.atMs == a.atMs && verdict.admitted &&
             verdict.paper8397 == a.paper &&
+            (verdict.evidence != EVIDENCE_HUNTER_9240 || (verdict.hunterPickAt != null && verdict.hunterPickAt == RunnerHunter9230.activePickAt(mint, nowMs))) &&
             nowMs - verdict.atMs in 0L..ADMIT_TTL_MS_8343 &&
             verdict.candidateVersion8397 > 0L && verdict.candidateVersion8397 == LaneExecutionCoordinator.candidateVersionFor(mint)
     }
@@ -370,8 +373,8 @@ object RunnerGrabLane8343 {
     private fun verifyLaunchDepth9224(ts: TokenState, opinions: Collection<SpecialistBrainBridge7542.Opinion>, nowMs: Long) {
         if (!RuntimeModeAuthority.isLive() || opinions.none { it.authoritative && !it.eligible && lowDepth9224(it.reason) }) return
         val rule = LaunchSniper8748.capturedFire9043(ts.mint, nowMs)?.takeIf { LaunchSniper8748.liveFire8959(it, nowMs) }
-        val id = rule?.opportunityId9043 ?: if (LaunchAge9073.firing9219(ts.mint, nowMs))
-            LaunchAge9073.activeFireId9073(ts.mint, nowMs) else null
+        val ageFire = if (rule == null && LaunchAge9073.firing9219(ts.mint, nowMs)) LaunchAge9073.activeFireId9073(ts.mint, nowMs) else null
+        val id = rule?.opportunityId9043 ?: ageFire ?: RunnerHunter9230.activePickAt(ts.mint, nowMs)?.let { "HUNTER|${ts.mint}|$it" }
         if (id == null || !claimDepth9224(id)) return
         ChainConfirm8950.confirm8950(ts, listOf("LIQUIDITY"), "DECISION", nowMs)
         PipelineHealthCollector.labelInc("ARMED_LOW_DEPTH_REQUEST_9224")

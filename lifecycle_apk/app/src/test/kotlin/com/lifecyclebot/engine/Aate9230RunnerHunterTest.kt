@@ -67,6 +67,8 @@ class Aate9230RunnerHunterTest {
         assertNull("no pick: the guards decide as before", RunnerHunter9230.bandAnswer9230(mint, 1.0, now))
         RunnerHunter9230.pickForTest9230(mint, RunnerHunter9230.Pick9230(now, 1.0e-5, 30.0, 1, 120.0))
         assertTrue(RunnerHunter9230.liveFire9230(mint, now))
+        assertEquals(now, RunnerHunter9230.activePickAt(mint, now))
+        assertNull(RunnerHunter9230.activePickAt(mint, now + RunnerHunter9230.FIRE_WINDOW_MS_9230 + 1))
         assertEquals(RunnerHunter9230.SHIPPED_MEAN_9230, RunnerHunter9230.fireRecord9230(mint, now)!!, 1e-9)
         assertNotNull(RunnerHunter9230.evidence9230(mint, now))
         assertEquals(true, RunnerHunter9230.bandAnswer9230(mint, 1.3e-5, now))

@@ -61,6 +61,7 @@ object CortexAuthority8366 {
         val outcomeAvailableAtMs: Long = 0L,
         val dueAtMs8392: Long = 0L,
         val incumbent8506: Boolean? = null,
+        val episode: String = "",
     )
 
     data class Result8366(

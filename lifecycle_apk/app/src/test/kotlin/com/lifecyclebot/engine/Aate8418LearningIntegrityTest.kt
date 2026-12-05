@@ -49,6 +49,11 @@ class Aate8418LearningIntegrityTest {
         record("coinA", 1_000L)
         record("coinB", 2_000L)
         record("coinA", 8_000_000L)
+        assertEquals(listOf(4.0, 4.0), book.executableSeries("CORE", null, strong))
+        assertEquals(2.0, book.bucketStats8372("CORE", scoreVersion = null)[strong].n, 0.0)
+        assertEquals(2, book.rankRows8324("CORE").size)
+        assertEquals(2, book.executableTimed8196("CORE", null, strong).size)
+        assertEquals(2, book.pondRowsByLane8325().getValue("CORE").values.size)
         assertEquals(listOf(1_000L, 2_000L), book.scoredRows8366("CORE", false).map { it.atMs })
     }
 

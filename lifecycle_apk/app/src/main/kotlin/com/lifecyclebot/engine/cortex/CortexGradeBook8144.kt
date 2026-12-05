@@ -268,6 +268,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
 
     fun addDecision(r: CortexGradeRecord8144): Boolean {
         if (r.kind != 'D' || r.id.isBlank() || byId.containsKey(r.id)) return false
+        orderedLanes.remove(r.lane)
         decisions.add(r); byId[r.id] = r
         noteGraded(r)
         if (decisions.size > maxDecisions) evict8187()
@@ -292,12 +293,14 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
         val iter = decisions.iterator()
         while (drop > 0 && iter.hasNext()) {
             val r = iter.next()
-            if (!r.evidence8187) { iter.remove(); byId.remove(r.id); drop-- }
+            if (!r.evidence8187) { orderedLanes.remove(r.lane); iter.remove(); byId.remove(r.id); drop-- }
         }
         while (drop > 0 && decisions.isNotEmpty()) {
             val crowded = decisions.groupingBy { "${it.lane}#${it.bucket}" }.eachCount().maxByOrNull { e -> e.value }?.key
             val idx = if (crowded == null) 0 else decisions.indexOfFirst { "${it.lane}#${it.bucket}" == crowded }.coerceAtLeast(0)
-            byId.remove(decisions.removeAt(idx).id)
+            val evicted = decisions.removeAt(idx)
+            orderedLanes.remove(evicted.lane)
+            byId.remove(evicted.id)
             drop--
         }
         evicted8187++
@@ -455,11 +458,23 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
         return r
     }
 
+    // Records remain mutable until labelled. Cache only lane membership and timestamp order.
+    // Filter by the requested epoch/setup and choose a coin before inspecting its verdict or outcome.
+    private val orderedLanes = HashMap<String, List<CortexGradeRecord8144>>()
+    private fun tokenDecisions(lane: String, setup: String? = null, scoreVersion: Int? = null): Sequence<CortexGradeRecord8144> {
+        val ordered = orderedLanes.getOrPut(lane) { decisions.filter { it.lane == lane }.sortedBy { it.atMs } }
+        return ordered.asSequence().filter { it.graded && it.episode.isNotBlank() &&
+            (setup == null || it.setup == setup) && (scoreVersion == null || it.scoreVersion8372 == scoreVersion) }
+            .distinctBy { it.episode }
+    }
+
+    private fun pricedTokens(lane: String, setup: String? = null, scoreVersion: Int? = null): Sequence<CortexGradeRecord8144> =
+        tokenDecisions(lane, setup, scoreVersion).filter { !it.lost && it.executablePct.isFinite() }
+
     /** Executable values of graded decisions in [lane] (and [setup] / [bucket] when given), oldest first. */
     fun executableSeries(lane: String, setup: String?, bucket: Int?, scoreVersion: Int? = null): List<Double> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane && (bucket == null || it.bucket == bucket) && (setup == null || it.setup == setup) && it.executablePct.isFinite() &&
-            (scoreVersion == null || it.scoreVersion8372 == scoreVersion) }
-            .sortedBy { it.atMs }.map { objectivePct8322(it) - offsetFor8372(it) }
+        pricedTokens(lane, setup, scoreVersion).filter { bucket == null || it.bucket == bucket }
+            .map { objectivePct8322(it) - offsetFor8372(it) }.toList()
 
     /**
      * 8269 — decision-time AATE TAKE vs REFUSE, distinct from Cortex's
@@ -469,36 +484,25 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
      * "TAKE" is a recorded proposal, not proof that a live fill occurred.
      */
     fun executableDecisionSeries8269(lane: String, admitted: Boolean, scoreVersion: Int? = null): List<Double> =
-        decisions.filter {
-            it.graded && !it.lost && it.lane == lane && it.admitted == admitted &&
-                (scoreVersion == null || it.scoreVersion8372 == scoreVersion) &&
-                it.executablePct.isFinite()
-        }.sortedBy { it.atMs }.map { objectivePct8322(it) - offsetFor8372(it) }
+        pricedTokens(lane, scoreVersion = scoreVersion).filter { it.admitted == admitted }
+            .map { objectivePct8322(it) - offsetFor8372(it) }.toList()
 
     fun executableDecisionGrossSeries8269(lane: String, admitted: Boolean, scoreVersion: Int? = null): List<Double> =
-        decisions.filter {
-            it.graded && !it.lost && it.lane == lane && it.admitted == admitted &&
-                (scoreVersion == null || it.scoreVersion8372 == scoreVersion) &&
-                it.executablePct.isFinite() && objectiveGross8324(it).isFinite()
-        }.sortedBy { it.atMs }.map { objectiveGross8324(it) }  // V5.0.8324 — the objective's own horizon
+        pricedTokens(lane, scoreVersion = scoreVersion).filter { it.admitted == admitted }
+            .map { objectiveGross8324(it) }.filter { it.isFinite() }.toList()
 
     /**
      * 8198 — the GROSS forward move (price only, before any cost, haircut or executable offset) of the same tradeable
      * records [executableSeries] grades, oldest first: what the coin actually did after the verdict.
      */
     fun executableGrossSeries8198(lane: String, setup: String?, bucket: Int?, scoreVersion: Int? = null): List<Double> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane && (bucket == null || it.bucket == bucket) && (setup == null || it.setup == setup) && it.executablePct.isFinite() && objectiveGross8324(it).isFinite() &&
-            (scoreVersion == null || it.scoreVersion8372 == scoreVersion) }
-            .sortedBy { it.atMs }.map { objectiveGross8324(it) }  // V5.0.8324 — the objective's own horizon
+        pricedTokens(lane, setup, scoreVersion).filter { bucket == null || it.bucket == bucket }
+            .map { objectiveGross8324(it) }.filter { it.isFinite() }.toList()
 
     /** 8196: timestamps are essential to compare competing cohorts on the same OOS market span. */
     fun executableTimed8196(lane: String, setup: String?, bucket: Int?, scoreVersion: Int? = null): List<CortexWalkForward8144.Timed8144> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane &&
-            (bucket == null || it.bucket == bucket) && (setup == null || it.setup == setup) &&
-            (scoreVersion == null || it.scoreVersion8372 == scoreVersion) &&
-            it.executablePct.isFinite() }
-            .sortedBy { it.atMs }
-            .map { CortexWalkForward8144.Timed8144(it.atMs, objectivePct8322(it) - offsetFor8372(it), objectiveAvailableAt8322(it), it.executablePct - offsetFor8372(it)) }
+        pricedTokens(lane, setup, scoreVersion).filter { bucket == null || it.bucket == bucket }
+            .map { CortexWalkForward8144.Timed8144(it.atMs, objectivePct8322(it) - offsetFor8372(it), objectiveAvailableAt8322(it), it.executablePct - offsetFor8372(it)) }.toList()
 
     /**
      * V5.0.8366 §ONE_AUTHORITY_TEST — the graded executable decisions of [lane] as (decision time, decision-time score,
@@ -508,15 +512,12 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
     fun outcomeDueAt8392(atMs: Long): Long = atMs + FIRST_LABEL_MS_8322
 
     fun scoredRows8366(lane: String, runner: Boolean, scoreVersion: Int? = null, setup: String? = null): List<CortexAuthority8366.Row8366> {
-        return decisions.filter { it.graded && it.lane == lane &&
-            (scoreVersion == null || it.scoreVersion8372 == scoreVersion) && (setup == null || it.setup == setup) }
-            .sortedBy { it.atMs }
-            .distinctBy { it.episode }
+        return tokenDecisions(lane, setup, scoreVersion)
             .map { CortexAuthority8366.Row8366(it.atMs,
                 if (it.scoreVersion8372 == 0 && runner && it.tailEv8324.isFinite()) it.tailEv8324 else it.predictedEdgePct,
                 if (!it.lost && it.executablePct.isFinite()) objectivePct8322(it) - offsetFor8372(it) else Double.NaN,
                 it.bucket, if (it.executablePct.isFinite()) objectiveAvailableAt8322(it) else 0L,
-                it.outcomeDueAtMs8394.takeIf { due -> due > 0L } ?: (it.atMs + FIRST_LABEL_MS_8322), it.incumbent8506) }
+                it.outcomeDueAtMs8394.takeIf { due -> due > 0L } ?: (it.atMs + FIRST_LABEL_MS_8322), it.incumbent8506, it.episode) }.toList()
     }
 
     /** The same frozen, executable current-predictor cohorts used by the visible verdict row and authority.
@@ -525,9 +526,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
         val out = Array(CortexScoreboard7885.Bucket.values().size) {
             CortexLedger7885.Stat(Double.POSITIVE_INFINITY, CortexLedger7885.RUNNER_GROSS_PCT)
         }
-        for (r in decisions) {
-            if (!r.graded || r.lost || r.lane != lane || (scoreVersion != null && r.scoreVersion8372 != scoreVersion) ||
-                !r.executablePct.isFinite() || (setup != null && r.setup != setup)) continue
+        for (r in pricedTokens(lane, setup, scoreVersion)) {
             val st = out.getOrNull(r.bucket) ?: continue
             val net = objectivePct8322(r) - offsetFor8372(r)
             if (net.isFinite()) st.add(net, objectiveGross8324(r) >= CortexLedger7885.RUNNER_GROSS_PCT, r.witnessed8324)
@@ -540,16 +539,14 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
 
     /** V5.0.8324 — the graded (executable, first-of-episode, on-time) decisions of [lane] as ranking rows, oldest first. */
     fun rankRows8324(lane: String): List<RankRow8324> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane && it.executablePct.isFinite() }
-            .sortedBy { it.atMs }
-            .map { RankRow8324(it.predictedEdgePct, it.tailEv8324, objectivePct8322(it) - offsetFor8372(it), it.bucket, it.admitted) }
+        pricedTokens(lane).map { RankRow8324(it.predictedEdgePct, it.tailEv8324, objectivePct8322(it) - offsetFor8372(it), it.bucket, it.admitted) }.toList()
 
     /**
      * V5.0.8324 — the pond of [lane] for CortexTailEv8324: every graded decision's executable-net objective (raw) and its
      * cohort's per-label plausibility cap, oldest first.
      */
     fun pondRows8324(lane: String): Pair<List<Double>, List<Double>> {
-        val rs = decisions.filter { it.graded && !it.lost && it.lane == lane && it.executablePct.isFinite() }.sortedBy { it.atMs }
+        val rs = pricedTokens(lane).toList()
         return rs.map { objectivePct8322(it) - offsetFor8372(it) } to rs.map { it.labelCap8187() }
     }
 
@@ -558,11 +555,14 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
      * outside it, cached). Same rows and order as [rankRows8324].
      */
     fun rankRowsByLane8325(scoreVersion: Int? = null): Map<String, List<RankRow8324>> {
-        val by = HashMap<String, ArrayList<CortexGradeRecord8144>>()
-        for (d in decisions) if (d.graded && !d.lost && d.executablePct.isFinite() && (scoreVersion == null || d.scoreVersion8372 == scoreVersion)) by.getOrPut(d.lane) { ArrayList() }.add(d)
-        return by.mapValues { (lane, rs) ->
-            rs.sortedBy { it.atMs }.map { RankRow8324(it.predictedEdgePct, if (it.scoreVersion8372 >= 1) Double.NaN else it.tailEv8324, objectivePct8322(it) - offsetFor8372(it), it.bucket, it.admitted) }
+        val byLane = HashMap<String, List<RankRow8324>>()
+        for (lane in decisions.mapTo(HashSet()) { it.lane }) {
+            val rows = pricedTokens(lane, scoreVersion = scoreVersion).map {
+                RankRow8324(it.predictedEdgePct, if (it.scoreVersion8372 >= 1) Double.NaN else it.tailEv8324, objectivePct8322(it) - offsetFor8372(it), it.bucket, it.admitted)
+            }.toList()
+            if (rows.isNotEmpty()) byLane[lane] = rows
         }
+        return byLane
     }
 
     /** V5.0.8325 — one lane's pond inputs copied for a computation outside the owner's lock: values, caps, witness flags. */
@@ -570,17 +570,18 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
 
     /** V5.0.8325 — every lane's [pondRows8324] / [pondWitness8324] in ONE pass (same rows and order). */
     internal fun pondRowsByLane8325(): Map<String, PondRows8325> {
-        val by = HashMap<String, ArrayList<CortexGradeRecord8144>>()
-        for (d in decisions) if (d.graded && !d.lost && d.executablePct.isFinite()) by.getOrPut(d.lane) { ArrayList() }.add(d)
-        return by.mapValues { (lane, rs0) ->
-            val rs = rs0.sortedBy { it.atMs }
-            PondRows8325(rs.map { objectivePct8322(it) - offsetFor8372(it) }, rs.map { it.labelCap8187() }, rs.map { it.witnessed8324 })
+        val byLane = HashMap<String, PondRows8325>()
+        for (lane in decisions.mapTo(HashSet()) { it.lane }) {
+            val rows = pricedTokens(lane).toList()
+            if (rows.isNotEmpty()) byLane[lane] = PondRows8325(rows.map { objectivePct8322(it) - offsetFor8372(it) },
+                rows.map { it.labelCap8187() }, rows.map { it.witnessed8324 })
         }
+        return byLane
     }
 
     /** V5.0.8324 — the provenance flags of [pondRows8324]'s rows (same order). */
     fun pondWitness8324(lane: String): List<Boolean> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane && it.executablePct.isFinite() }.sortedBy { it.atMs }.map { it.witnessed8324 }
+        pricedTokens(lane).map { it.witnessed8324 }.toList()
 
     /** V5.0.8324 — record [id]'s current label provenance. */
     fun markWitness8324(id: String, witnessed: Boolean): Boolean {
@@ -629,8 +630,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
 
     /** V5.0.8187 — the executable series as stored (pre-8187 records kept their uncapped values; the screen shows both). */
     fun executableSeriesRaw8187(lane: String, bucket: Int): List<Double> =
-        decisions.filter { it.graded && !it.lost && it.lane == lane && it.bucket == bucket && it.executablePct.isFinite() }
-            .sortedBy { it.atMs }.map { it.executablePct }
+        pricedTokens(lane).filter { it.bucket == bucket }.map { it.executablePct }.toList()
 
     /** V5.0.8187 — the same observed series read raw (the screen shows raw beside robust where they differ). */
     fun observedSeriesRaw8187(lane: String, bucket: Int): List<Double> =
@@ -643,8 +643,8 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
      */
     fun cohortCounts8187(lane: String, bucket: Int): IntArray {
         val out = IntArray(4)
-        for (r in decisions) {
-            if (!r.evidence8187 || r.lane != lane || r.bucket != bucket) continue
+        for (r in tokenDecisions(lane)) {
+            if (r.bucket != bucket) continue
             when {
                 r.lost -> out[1]++
                 r.lateEntry8153 -> out[2]++
@@ -668,9 +668,8 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
     /** Labelled / (labelled + lost) over the executable first-of-episode decisions of [lane] x [bucket]; 1 when none. */
     fun resolvedShare(lane: String, bucket: Int, setup: String? = null, scoreVersion: Int? = null): Double {
         var ok = 0; var lost = 0
-        for (r in decisions) {
-            if (r.kind != 'D' || !r.executable || r.repeat || r.shadowExit8418 || r.lane != lane || r.bucket != bucket || (setup != null && r.setup != setup) ||
-                (scoreVersion != null && r.scoreVersion8372 != scoreVersion)) continue
+        for (r in tokenDecisions(lane, setup, scoreVersion)) {
+            if (r.bucket != bucket) continue
             // V5.0.8187 — a late voter read is neither resolved nor lost: its label came, its verdict was read too late to
             // count (the lag is queue timing, not outcome), so it leaves the cohort instead of dragging the share down.
             if (r.lateRead8187 && !r.lost && !r.lateEntry8153) continue
@@ -696,8 +695,9 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
     fun cells(minN: Int): List<Cell8144> {
         val realised = trades.values.filter { it.realisedPct.isFinite() && it.ownerSetup.isNotBlank() }
             .groupBy { "${it.ownerLane}|${it.ownerSetup}|${it.regime}|${it.timing}|${it.costBand}|${it.cohort}#${it.bucket}" }
-        return decisions.filter { it.graded && !it.lost && it.executablePct.isFinite() }.groupBy { it.key() + "#" + it.bucket }
-            .mapNotNull { (k, rs) ->
+        return decisions.filter { it.graded && it.episode.isNotBlank() }.groupBy { it.key() + "#" + it.bucket }
+            .mapNotNull { (k, records) ->
+                val rs = records.sortedBy { it.atMs }.distinctBy { it.episode }.filter { !it.lost && it.executablePct.isFinite() }
                 if (rs.size < minN) null else {
                     val s = CortexWalkForward8144.stat8144(rs.map { objectivePct8322(it) - offsetFor8372(it) })
                     val rr = CortexWalkForward8144.stat8144(realised[k].orEmpty().map { it.realisedPct })
@@ -748,6 +748,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
     /** Restores an encoded book; unreadable rows are skipped. Replaces the current contents. */
     fun decode(s: String?) {
         if (s.isNullOrBlank()) return
+        orderedLanes.clear()
         decisions.clear(); byId.clear(); lastGraded.clear(); trades.clear()
         for (row in s.split(RS)) {
             val f = row.split(FS)

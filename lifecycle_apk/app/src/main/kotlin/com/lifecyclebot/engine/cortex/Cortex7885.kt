@@ -3893,13 +3893,13 @@ object Cortex7885 {
             val key=id.substringBeforeLast('|')
             if (!verdict8144(key,p,p.context8372).authority) return
             rows += CortexAuthority8366.Row8366(p.atMs,p.a.calibratedEdge,Double.NaN,p.a.bucket.ordinal,0L,
-                p.outcomeDueAtMs8394, p.context8372?.incumbent8506)
+                p.outcomeDueAtMs8394, p.context8372?.incumbent8506, key)
         }
         for ((key,p) in pending) append("$key|${p.atMs}",p)
         for ((id,p) in pairedPending8401) append(id,p)
         for ((id,p) in superseded8443) append(id,p)
         for ((id,p) in shadowPending8372) append(outcomeBook8372.shadowPlan(id).decisionId.ifBlank { id },p)
-        return rows
+        return rows.sortedBy { it.atMs }.distinctBy { it.episode }
     }
 
     private data class RefusalCoverage8392(val atMs: Long, val revision: Long, val pendingN: Int, val covered: Boolean)

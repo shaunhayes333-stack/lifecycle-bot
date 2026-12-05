@@ -459,8 +459,15 @@ object RunnerHunter9230 {
 
     /** Is [mint] inside a live pick's window at [nowMs]? */
     fun liveFire9230(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        enabled9230 && picks[mint]?.let { nowMs - it.atMs in 0L..FIRE_WINDOW_MS_9230 } == true &&
-            (if (mint in pairedPickMints) pairedArmed9231() else armed9230())
+        activePickAt(mint, nowMs) != null
+
+    internal fun activePickAt(mint: String, nowMs: Long): Long? {
+        if (!enabled9230) return null
+        val pick = picks[mint] ?: return null
+        if (nowMs - pick.atMs !in 0L..FIRE_WINDOW_MS_9230) return null
+        val armed = if (mint in pairedPickMints) pairedArmed9231() else armed9230()
+        return pick.atMs.takeIf { armed }
+    }
 
     /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */
     internal fun recordFor9231(mint: String): DoubleArray =
