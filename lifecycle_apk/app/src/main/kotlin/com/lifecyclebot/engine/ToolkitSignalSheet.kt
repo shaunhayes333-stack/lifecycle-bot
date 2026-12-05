@@ -216,7 +216,7 @@ object ToolkitSignalSheet {
      * advisory readers retain the nonblocking [snapshot] path. The returned immutable sheet is carried
      * through that cycle's lane gates, so their order cannot decide which specialist sees qualification. */
     fun electionSnapshot8522(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet =
-        completedSheet8522(ts, classification) { build(ts, classification) }
+        completedSheet8522(ts, classification) { buildLocal8522(ts, classification) }
 
     /** Both the worker and an advisory refresh enter here. Re-read the cache after any older local
      * build finishes: fencing only the Sheet assignment would leave its native/READY/LOST writes
@@ -308,7 +308,7 @@ object ToolkitSignalSheet {
                 } catch (_: Throwable) {}
                 // Same local build/publication path as the worker; a queued advisory refresh
                 // reuses a worker's now-current sheet instead of replaying older qualification.
-                val built = completedSheet8522(ts, classification) { build(ts, classification) }
+                val built = completedSheet8522(ts, classification) { buildLocal8522(ts, classification) }
                 pruneOnInsert8169()  // V5.0.8169 — idle sheets of coins no longer resident
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SIGNAL_SHEET_REFRESHED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SETUP_${built.setup.name}") } catch (_: Throwable) {}
@@ -356,14 +356,19 @@ object ToolkitSignalSheet {
     private fun rankDeskCandidates8385(candidates: List<Candidate>, native: SpecialistBrainBridge7542.Snapshot,
                                       causalScore: (Candidate) -> Double): LinkedHashMap<String, Pair<Candidate, Double>> {
         val bestByDesk = linkedMapOf<String, Pair<Candidate, Double>>()
+        val ensemble = native.opinions.values.filter {
+            com.lifecyclebot.engine.cortex.LanePlaybook7907.isEnsemble8384(it.lane) && it.authoritative && it.eligible
+        }
         candidates.forEach { candidate ->
             val score = causalScore(candidate).coerceIn(0.0, 100.0)
-            if (score >= 25.0) (candidate.lanes + native.opinions.values.filter {
-                com.lifecyclebot.engine.cortex.LanePlaybook7907.isEnsemble8384(it.lane) && it.authoritative && it.eligible
-            }.map { it.lane }).forEach { rawLane ->
-                val lane = rawLane.uppercase()
-                val prior = bestByDesk[lane]
-                if (prior == null || score > prior.second) bestByDesk[lane] = candidate to score
+            if (score >= 25.0) {
+                fun offer(rawLane: String) {
+                    val lane = rawLane.uppercase()
+                    val prior = bestByDesk[lane]
+                    if (prior == null || score > prior.second) bestByDesk[lane] = candidate to score
+                }
+                candidate.lanes.forEach(::offer)
+                ensemble.forEach { if (it.lane !in candidate.lanes) offer(it.lane) }
             }
         }
         return bestByDesk

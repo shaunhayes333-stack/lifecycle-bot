@@ -506,10 +506,10 @@ object SpecialistBrainBridge7542 {
 
         // V5.0.8535 §P0-06 — every opinion carries the playbook predicate that actually fired for its lane (or none) and the
         // signal time; the hard-coded style label stays what it is: the exit plan, not the strategy identity.
-        for ((lane, opinion) in out.toList()) out[lane] = opinion.copy(firedSetup8535 = firedSetup8535(ts, lane, now), signalAtMs8535 = now)
+        for ((lane, opinion) in out) out[lane] = opinion.copy(firedSetup8535 = firedSetup8535(ts, lane, now), signalAtMs8535 = now)
         // V5.0.8535 §P1-09 — CORE / CYCLIC READY must name a fired strategy of its own menu: a score band, a sellability pass or
         // an ensemble vote is a voter, not an entry event. CORE may inherit the fired setup of a specialist it ensembles.
-        for ((lane, opinion) in out.toList()) {
+        for ((lane, opinion) in out) {
             if (!opinion.eligible || !com.lifecyclebot.engine.cortex.SetupAuthority8535.requiresNamedSetup8535(lane) || opinion.firedSetup8535 != null) continue
             if (lane == "CORE" && out.values.any { it.lane != "CORE" && it.authoritative && it.eligible && it.firedSetup8535 != null }) continue
             try { PipelineHealthCollector.labelInc("${lane}_READY_WITHOUT_NAMED_SETUP_8535") } catch (_: Throwable) {}
@@ -517,7 +517,7 @@ object SpecialistBrainBridge7542 {
         }
         // Birth evidence is shared; each desk applies only its own age rule.
         // A fresh watchlist insertion cannot make an old, unresolved token young.
-        for ((lane, opinion) in out.toList()) {
+        for ((lane, opinion) in out) {
             val capped = NativeLaneConstraints8521.requireCashflowRole8522(
                 NativeLaneConstraints8521.requireCap8521(opinion, ts.lastMcap), ts.lastMcap, ts.lastLiquidityUsd)
             out[lane] = NativeLaneAge8521.review8521(capped, ageEvidence8521)
@@ -528,7 +528,7 @@ object SpecialistBrainBridge7542 {
         // refusal. Not gradeable: the veto audit grades refusals, and this one was never a judgement of the coin.
         val inputs8236 = LaneInputTruth8236.observed8236(ts, prices.size).copy(
             buyPressure = observedBp8491 != null, momentum = observedChange8491 != null || recentPrices.size >= 2 || cont8348.observed)
-        for ((lane, o) in out.toList()) {
+        for ((lane, o) in out) {
             if (o.eligible || !o.authoritative) continue
             val defer8236 = LaneInputTruth8236.deferFor8236(lane, o.reason, inputs8236) ?: continue
             out[lane] = o.copy(reason = defer8236, gradeable = false)
@@ -536,7 +536,7 @@ object SpecialistBrainBridge7542 {
         // V5.0.8535 §P0-05 — the loop above skips ELIGIBLE opinions: a lane that scored the 50.0 buy-pressure default or the
         // 1.0 volume default as a reading could still qualify the coin. An eligible opinion built on an unobserved required
         // witness is a DEFER (re-evaluated when the input lands), never a READY / native-qualified observation.
-        for ((lane, o) in out.toList()) {
+        for ((lane, o) in out) {
             if (!o.eligible || !o.authoritative) continue
             val defer8535 = LaneInputTruth8236.eligibleOnUnobserved8535(lane, inputs8236, volumeObserved = measuredVolume != null) ?: continue
             out[lane] = o.copy(eligible = false, reason = defer8535, gradeable = false)
@@ -552,7 +552,7 @@ object SpecialistBrainBridge7542 {
         // read NATIVE_NO_CONTINUATION@EXPRESS refusing winners (n56, +7.5%), but nothing ever asked it back. A native rule
         // the audit proves is refusing winners in its own lane (40+ graded, mean - SE > +2% net) stands down; every
         // downstream gate (watch first, net edge, FDG, the buy door) still decides. Safety and liquidity rules never do.
-        for ((lane, o) in out.toList()) {
+        for ((lane, o) in out) {
             if (o.eligible || !o.authoritative || !o.gradeable || !nativeRuleRetirable8048(o.reason)) continue
             val rule = "NATIVE_${DecisionReasons8031.rule8031(o.reason)}"
             // V5.0.9078 — or the lane's own graded record (FilterLedger9078: the lane's exit, both halves, 100+ coins)
@@ -564,7 +564,7 @@ object SpecialistBrainBridge7542 {
         }
         // V5.0.9270 — a lane's liquidity / cap floor follows its own per-coin record (PerCoinTruth9256.floorAside9270): it stands
         // aside while the coins it refused do as well as the admitted ones on their own prints (n50 a side); the buy door agrees
-        for ((lane, o) in out.toList()) {
+        for ((lane, o) in out) {
             if (o.eligible || !o.authoritative) continue
             if (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane) } catch (_: Throwable) { false }) {
                 out[lane] = o.copy(eligible = true, reason = "NATIVE_FLOOR_STOOD_ASIDE_9270:${o.reason.take(60)}")

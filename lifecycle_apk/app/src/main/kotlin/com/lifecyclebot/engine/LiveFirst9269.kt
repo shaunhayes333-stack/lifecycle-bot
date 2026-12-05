@@ -30,7 +30,44 @@ object LiveFirst9269 {
         else -> HARD_GAP_MS_9269
     }
 
-    private fun pressure9269(): String = try { MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
+    internal class BlockingGcPressure {
+        private var lastAt = -1L
+        private var lastBlocked = -1L
+        private var level = "NORMAL"
+
+        @Synchronized fun read(now: Long, blockedMs: () -> Long): String {
+            val elapsed = now - lastAt
+            if (lastAt >= 0 && elapsed in 0L until 15_000L) return level
+            val total = blockedMs()
+            level = if (lastAt < 0 || elapsed <= 0 || lastBlocked < 0 || total < lastBlocked) "NORMAL"
+                else {
+                    val share = (total - lastBlocked).toDouble() / elapsed
+                    when {
+                        share >= 0.5 -> "HARD"
+                        share >= 0.2 -> "SOFT"
+                        else -> "NORMAL"
+                    }
+                }
+            lastAt = now
+            lastBlocked = total
+            return level
+        }
+    }
+
+    private val gcPressure = BlockingGcPressure()
+
+    private fun pressure9269(): String {
+        val heap = try { MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
+        val gc = gcPressure.read(System.nanoTime() / 1_000_000L) {
+            try { android.os.Debug.getRuntimeStat("art.gc.blocking-gc-time")?.toLongOrNull() ?: -1L }
+            catch (_: Throwable) { -1L }
+        }
+        return when {
+            heap == "CRITICAL" || heap == "HARD" -> heap
+            gc == "HARD" || heap == "NORMAL" -> gc
+            else -> heap
+        }
+    }
 
     /** May the non-trading [job] (own period [baseMs]) run now? Counts the run or the hold. */
     fun mayRun9269(job: String, baseMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean {
@@ -43,6 +80,6 @@ object LiveFirst9269 {
 
     fun statusLine9269(): String = "liveFirst9269[pressure=${pressure9269()} " +
         (ran.keys + held.keys).toSortedSet().joinToString(" ") { "$it{ran=${ran[it]?.get() ?: 0} held=${held[it]?.get() ?: 0}}" } +
-        " rule=work that decides no live trade runs every tick at NORMAL memory, at most once per six periods at SOFT, once per " +
+        " rule=pressure includes the last 15 s or longer of blocking GC. Work that decides no live trade runs every tick at NORMAL pressure, at most once per six periods at SOFT, once per " +
         "5 min at HARD; paper mode's own books are not held]"
 }

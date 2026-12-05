@@ -15,6 +15,17 @@ class Aate9269LiveFirstTest {
         assertEquals(300_000L, LiveFirst9269.gapMs9269("CRITICAL", 10_000L))
     }
 
+    @Test fun churnCanBeHighOnAHeapWithSpaceAndCanRecover() {
+        val p = LiveFirst9269.BlockingGcPressure()
+        assertEquals("NORMAL", p.read(1_000L) { 10L })
+        assertEquals("NORMAL", p.read(8_000L) { error("sample interval") })
+        assertEquals("HARD", p.read(16_000L) { 10_510L })
+        assertEquals("SOFT", p.read(31_000L) { 13_510L })
+        assertEquals("NORMAL", p.read(46_000L) { 13_600L })
+        assertEquals("NORMAL", p.read(61_000L) { -1L })
+        assertEquals("NORMAL", p.read(76_000L) { 20_000L })
+    }
+
     @Test fun wired() {
         val src = { p: String -> File("src/main/kotlin/com/lifecyclebot/$p").readText() }
         assertTrue(src("engine/BotService.kt").contains("if (cfg.paperMode || LiveFirst9269.mayRun9269(\"SHADOW_EVIDENCE_8372\", 5_000L)) dispatchShadowEvidenceTicks8372(tokenStatesCopy)"))
