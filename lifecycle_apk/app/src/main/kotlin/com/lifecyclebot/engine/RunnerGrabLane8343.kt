@@ -407,7 +407,10 @@ object RunnerGrabLane8343 {
     /** SpecialistBrainBridge7542: CORE's refusal name when no specialist took the coin (counted), else the yield-clear. */
     fun coreYieldReason8343(noEligibleSpecialist: Boolean, specialists: Collection<SpecialistBrainBridge7542.Opinion>): String {
         val refusals = specialists.filter { it.lane != "CORE" && it.authoritative && !it.eligible }.map { it.reason }
-        if (!coreYieldFalls8343(if (noEligibleSpecialist) 0 else 1, refusals)) return "CORE_YIELD_CLEAR_SPECIALIST_OWNER"
+        if (!coreYieldFalls8343(if (noEligibleSpecialist) 0 else 1, refusals)) {
+            try { PipelineHealthCollector.labelInc(if (noEligibleSpecialist) "CORE_NO_ELIGIBLE_OWNER_9291" else "CORE_NAMED_SPECIALIST_OWNER_9291") } catch (_: Exception) {}
+            return "CORE_YIELD_CLEAR_SPECIALIST_OWNER"
+        }
         coreYieldFallback.incrementAndGet()
         try { PipelineHealthCollector.labelInc("CORE_YIELD_FALLBACK_8343") } catch (_: Throwable) {}
         return CORE_OWN_BAR_8343

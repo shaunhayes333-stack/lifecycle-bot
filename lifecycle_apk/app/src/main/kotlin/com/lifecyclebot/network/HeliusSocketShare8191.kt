@@ -46,24 +46,38 @@ object HeliusSocketShare8191 {
         (router8354?.invoke(text) == true) || (router?.invoke(text) == true)   // V5.0.8354 — the curve tape's frames first
     } catch (_: Throwable) { false }
 
-    private val ID_RE_8191 = Regex("\"id\"\\s*:\\s*(\\d{1,10})")
-    private val SUB_RE_8191 = Regex("\"subscription\"\\s*:\\s*(\\d{1,10})")
-
-    /** Pure: the numeric JSON-RPC "id" of a reply frame (no "method"), or null. Reads only the frame's first 200 chars. */
-    fun replyId8191(text: String): Long? {
-        val head = if (text.length > 200) text.substring(0, 200) else text
-        if (head.contains("\"method\"")) return null
-        return ID_RE_8191.find(head)?.groupValues?.get(1)?.toLongOrNull()
+    // Determine the number in the original frame. Substrings and regex groups formerly allocated on every notification.
+    private fun field(text: String, key: String, start: Int, end: Int): Long? {
+        var i = maxOf(0, start)
+        while (i + key.length < end) {
+            if (!text.regionMatches(i, key, 0, key.length)) { i++; continue }
+            i += key.length
+            while (i < end && text[i].isWhitespace()) i++
+            if (i >= end || text[i++] != ':') continue
+            while (i < end && text[i].isWhitespace()) i++
+            val digits = i
+            var number = 0L
+            while (i < end && text[i] in '0'..'9') {
+                if (i - digits >= 18) return null
+                number = number * 10L + (text[i++] - '0')
+            }
+            if (i > digits && (i < text.length && (text[i].isWhitespace() || text[i] == '}' || text[i] == ','))) return number
+        }
+        return null
     }
 
-    /**
-     * Pure: the server subscription id of a notification frame, or null. The method name leads the frame; the id closes
-     * it (`"params":{"result":{...},"subscription":N}}`), so only the frame's head and tail are read, never the logs.
-     */
+    private fun header(text: String, key: String, limit: Int): Boolean {
+        for (i in 0..minOf(text.length,limit)-key.length)
+            if (text.regionMatches(i,key,0,key.length)) return true
+        return false
+    }
+
+    fun replyId8191(text: String): Long? = if (header(text, "\"method\"", 200)) null
+        else field(text, "\"id\"", 0, minOf(text.length,200))
+
     fun subscriptionId8191(text: String): Long? {
-        val head = if (text.length > 120) text.substring(0, 120) else text
-        if (!head.contains("Notification\"")) return null
-        val tail = if (text.length > 120) text.substring(text.length - 120) else text
-        return (SUB_RE_8191.find(tail) ?: SUB_RE_8191.find(head))?.groupValues?.get(1)?.toLongOrNull()
+        if (!header(text, "Notification\"", 120)) return null
+        return field(text, "\"subscription\"", maxOf(text.length-120,0), text.length)
+            ?: field(text, "\"subscription\"", 0, minOf(120,text.length))
     }
 }

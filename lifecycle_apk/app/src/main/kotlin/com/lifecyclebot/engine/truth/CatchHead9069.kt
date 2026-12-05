@@ -260,7 +260,11 @@ object CatchHead9069 {
         val dataset = EdgeModel8537.datasetFile9069()?.takeIf { it.isFile }
         if (research == null || dataset == null) { status = if (research == null) "no research file" else "no dataset file"; return }
         val epoch = LearningEpoch8164.epochMs8164()
-        val rows = research.bufferedReader().useLines { r -> dataset.bufferedReader().useLines { d -> rowsOf9069(r, d, epoch) } }
+        val rows = research.inputStream().use { r -> dataset.inputStream().use { d ->
+            val earliest = (epoch - HOUR_MS_9069).coerceAtLeast(0L)
+            rowsOf9069(ResearchLineReader9291.rows(r, earliest, com.lifecyclebot.engine.JobCost8813::cooperate9043),
+                ResearchLineReader9291.rows(d, earliest, com.lifecyclebot.engine.JobCost8813::cooperate9043), epoch)
+        } }
         val f = fit9069(rows, nowMs)
         if (f == null) { status = "unfit rows=${rows.size} coins=${rows.map { it.mint }.toSet().size}"; return }
         policy = f

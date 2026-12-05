@@ -3131,6 +3131,27 @@ object ForwardReturnLabeler7731 {
         // The existing bounded depth worker publishes the answer for typedMark8386 even while HTTP is stalled.
         if (offCurve.isNotEmpty()) try { OnChainDepth8038.requestMints8543(offCurve, CHAIN_MARK_MAX_AGE_MS_8540) } catch (_: Throwable) {}
         if (onCurve.isNotEmpty()) keep(try { com.lifecyclebot.network.ParallelMarkFanout7088.curvePrices7392(onCurve) } catch (_: Throwable) { emptyMap() }, hpCurve8583)
+        // One budget for the entire batch. Preserve the account observation time on every mark.
+        if (offCurve.isNotEmpty()) {
+            val until = System.nanoTime() + 1_500_000_000L
+            val waiting = offCurve.toMutableSet()
+            do {
+                val at = System.currentTimeMillis()
+                val usd = com.lifecyclebot.engine.WalletManager.labelSolPrice8580(at)
+                val it = waiting.iterator()
+                while (it.hasNext()) {
+                    val m = it.next()
+                    val read = OnChainDepth8038.freshRead8198(m, CHAIN_MARK_MAX_AGE_MS_8540, at)
+                    val mark = horizonVaultMark8870(m, read, usd, at) ?: stateMark8989(m, usd, at) ?: continue
+                    got[m] = mark.usd
+                    hpChain8583.incrementAndGet()
+                    noteLaneMark8418(m, mark.usd, mark.observedAtMs)
+                    it.remove()
+                }
+                if (waiting.isEmpty() || System.nanoTime() >= until) break
+                Thread.sleep(50L)
+            } while (true)
+        }
         for (chunk in due.filter { it !in got }.chunked(OFFWATCH_DEX_CHUNK_8405)) {
             val r = try { com.lifecyclebot.network.DexscreenerApi().batchPriceFetchTyped8087(chunk, LABEL_SLOT_WAIT_MS_8474, heldMarkTraffic = false) } catch (_: Throwable) { null }
             if (r != null) keep(r.prices, hpDex8583)

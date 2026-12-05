@@ -225,7 +225,7 @@ object ManualRead8806 {
         try { PipelineHealthCollector.labelInc("MANUAL_READ_ARMED_FIRE_8806_${p.name}") } catch (_: Throwable) {}
         try {
             val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-            val supply = MintSupply8418.wholeOrZero8418(mint).takeIf { it > 0.0 } ?: 1.0e9
+            val supply = MintSupply8418.wholeOrZero8418(mint)
             com.lifecyclebot.engine.GlobalTradeRegistry.addToWatchlist(mint, mint.take(6), "MANUAL_READ_8806", initialMcap = priceSol * supply * solUsd)
         } catch (_: Throwable) {}
     }

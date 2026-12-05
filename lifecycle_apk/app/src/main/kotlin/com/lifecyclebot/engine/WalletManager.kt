@@ -184,6 +184,7 @@ class WalletManager private constructor(private val ctx: Context) {
             if (at8512 < lastObservedSolAt8163) return
             lastKnownSolPrice = price
             lastObservedSolAt8163 = at8512
+            try { com.lifecyclebot.engine.truth.LaunchHour8628.rate9291(price, at8512) } catch (_: Exception) {}
             try { SolRateHistory8543.note8543(price, at8512) } catch (_: Throwable) {}   // V5.0.8543
             try {
                 solPrefs7042?.edit()

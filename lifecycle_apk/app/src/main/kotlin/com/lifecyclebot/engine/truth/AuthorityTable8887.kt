@@ -258,7 +258,7 @@ object AuthorityTable8887 {
             val byHorizon = HashMap<Long, ArrayList<Row8887>>()
             val pool9218 = HashMap<String, String>()   // V5.0.9218 — one String per distinct label for the pass
             JobCost8813.measureBackground8817("authorityTable8887") {
-                f.forEachLine { line ->
+                ResearchLineReader9291.forEach(f, nowMs - WINDOW_MS_8887) forEachLine@{ line ->
                     val (t, h) = head8887(line) ?: return@forEachLine
                     if (h !in HORIZONS_8887 || t < nowMs - WINDOW_MS_8887 || t + h > nowMs) return@forEachLine
                     val r = try { row8887(JSONObject(line)) } catch (_: Throwable) { null } ?: return@forEachLine

@@ -142,7 +142,7 @@ class Aate8861RunnerModelTest {
 
     @Test fun theLivePathReadsThePrintAsTheTapeStoresItAndTheReplayReadsPastTheHour() {
         val tape = src("engine/truth/TradeTape8100.kt")
-        val stored = tape.indexOf("LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet)")
+        val stored = tape.indexOf("LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)")
         val live = tape.indexOf("RunnerModel8861.onPrint8861(mint, eventMs, recvMs, stored, sol, isBuy, wallet)")
         assertTrue("beside the store, with the stored price", stored >= 0 && live > stored && live - stored < 500)
         assertTrue(tape.contains("if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->"))

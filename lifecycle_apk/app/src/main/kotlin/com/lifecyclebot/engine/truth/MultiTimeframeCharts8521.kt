@@ -134,6 +134,13 @@ object MultiTimeframeCharts8521 {
 
     /** Free reuse of already observed data, before asking a provider. */
     fun refreshLocal8521(ts: TokenState, nowMs: Long) {
+        TapeCandles9291.request(ts.mint) { bars ->
+            val at = System.currentTimeMillis()
+            val one = bars.map { it.candle() }
+            install8521(ts, Frame8521.M1, one, at, "sql_tape")
+            for (frame in higherFrames8521)
+                install8521(ts, frame, resample8521(one, Frame8521.M1, frame, at), at, "sql_tape")
+        }
         val one = snapshot8521(ts, Frame8521.M1, nowMs)
         for (frame in listOf(Frame8521.M5, Frame8521.M15, Frame8521.H1))
             install8521(ts, frame, resample8521(one, Frame8521.M1, frame, nowMs), nowMs, "local_aggregate8521")

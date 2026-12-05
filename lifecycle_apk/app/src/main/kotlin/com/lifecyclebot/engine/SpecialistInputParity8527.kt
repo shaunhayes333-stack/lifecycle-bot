@@ -49,11 +49,14 @@ internal object SpecialistInputParity8527 {
 
     fun shitcoinEvidence8527(ts: TokenState, read: SpecialistMarketInputs8522.Read): ShitcoinEvidence {
         val socialMeta7556 = try { BirdeyeMetaDataProvider.peekCached(ts.mint) } catch (_: Throwable) { null }
-        return shitcoinEvidence8527(
+        val evidence = shitcoinEvidence8527(
             read.buyPressurePct, ts.volatility, ts.sentiment.score.takeIf { !ts.sentiment.isStale },
             socialMeta7556?.website, socialMeta7556?.twitter, socialMeta7556?.telegram,
             ts.tokenMap.creatorOrDevWallet.takeIf { it.isNotBlank() } ?: OperatorRegistry.getDevWallet(ts.mint),
             ts.tokenMap.migratedOrGraduated)
+        if (ts.tokenMap.migratedOrGraduated) return evidence
+        val fraction = com.lifecyclebot.engine.truth.CurveProgress9108.progress9108(ts.mint)
+        return if (fraction.isFinite()) evidence.copy(graduationProgress = 100.0 * fraction) else evidence
     }
 
     data class MoonshotInputs(val volumeScore: Int, val phase: String)

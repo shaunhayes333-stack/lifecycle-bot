@@ -121,7 +121,7 @@ object TradeTape8100 {
      * care filter) both use it; the verdict is returned so a print taken through it once is not judged twice.
      */
     fun launchEvidence8750(mint: String, priceSol: Double, sol: Double, tokenQty: Double, isBuy: Boolean, src: String, sig: String,
-                           eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = ""): PrintWitness8750.Verdict {
+                           eventMs: Long, recvMs: Long, basis: PrintWitness8750.Basis, wallet: String = "", venue: String = ""): PrintWitness8750.Verdict {
         // A future event is not a recent trade and must never seed the witness or launch path.
         if (recvMs <= 0L || eventMs < 0L || eventMs > recvMs) return PrintWitness8750.Verdict.OUT_OF_BAND
         var lap9209 = System.nanoTime()   // V5.0.9209 — each step of this route is timed (FanoutClock9209); measured only
@@ -156,7 +156,7 @@ object TradeTape8100 {
                 sol.isFinite() && sol > 0.0 && available9058-eventMs in 0L..5_000L)
                 com.lifecyclebot.engine.market.BuyerFlow8666.noteBeforeWake9058(mint, wallet, sol, isBuy,
                     eventMs, sig, recvMs, available9058)
-            LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet)
+            LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet, venue)
             lap9209 = FanoutClock9209.lap(FanoutClock9209.LAUNCH_HOUR, lap9209)
             // V5.0.8861 — the runner model reads the print exactly as the tape stores it (the stored price, a signed print only)
             if (sig.isNotBlank()) LaunchHour8628.observedPrice8642(sol, tokenQty, priceSol)?.let { stored ->
@@ -212,7 +212,11 @@ object TradeTape8100 {
         // Historic decoded prints fill data only. A late replay cannot awaken the launch sniper.
         val verdict8750 = witness8750 ?: if (historyOnly8751)
             PrintWitness8750.check8750(mint, priceSol, sol, tokenQty, if (eventMs > 0L) eventMs else recvMs, recvMs, priceBasis8750, src, sig, wallet)
-        else launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet)
+        else launchEvidence8750(mint, priceSol, sol, tokenQty, isBuy, src, sig, eventMs, recvMs, priceBasis8750, wallet, poolKey8285(src, pool))
+        if (historyOnly8751 && verdict8750 in setOf(PrintWitness8750.Verdict.RESERVES, PrintWitness8750.Verdict.WITNESSED)) {
+            LaunchHour8628.trade(mint, eventMs, sig, isBuy, sol, tokenQty, priceSol, recvMs, src, wallet,
+                poolKey8285(src, pool), historyOnly = true)
+        }
         if (verdict8750 == PrintWitness8750.Verdict.OUT_OF_BAND) return false
         // Only a print that passed its independent price witness can populate
         // the buyer/volume features. Earlier this ran BEFORE the witness and

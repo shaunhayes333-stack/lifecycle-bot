@@ -374,7 +374,18 @@ object SpecialistBrainBridge7542 {
                 setOf("QUALITY", "DIP_HUNTER", "MOONSHOT", "PROJECT_SNIPER", "SHITCOIN", "CORE")
             else -> setOf("SHITCOIN", "MOONSHOT", "EXPRESS", "PROJECT_SNIPER", "MANIPULATED", "CORE")
         }
-        return bootstrap + residents.intersect(com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.LANES)
+        val inBand = bootstrap.filterTo(linkedSetOf()) { lane ->
+            val max = when (lane) {
+                "QUALITY" -> com.lifecyclebot.v3.scoring.QualityTraderAI.MAX_MARKET_CAP_USD
+                "MOONSHOT" -> com.lifecyclebot.v3.scoring.MoonshotTraderAI.MAX_MARKET_CAP_USD
+                "SHITCOIN" -> com.lifecyclebot.v3.scoring.ShitCoinTraderAI.MAX_MARKET_CAP_USD
+                "PROJECT_SNIPER" -> com.lifecyclebot.v3.scoring.ProjectSniperAI.MAX_MCAP_USD
+                else -> Double.POSITIVE_INFINITY
+            }
+            !mcap.isFinite() || mcap <= max
+        }
+        // Explicit hunter, handoff and resident nominations retain their own native reader.
+        return inBand + residents.intersect(com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.LANES)
     }
 
     fun evaluate(ts:TokenState):Snapshot {
@@ -464,7 +475,7 @@ object SpecialistBrainBridge7542 {
         val devSelling = SpecialistInputParity8527.namedDevSelling8527(ts)
         val moonshotInputs8527 = SpecialistInputParity8527.moonshotInputs8527(ts)
         val src=ts.source.uppercase();val trending=src.contains("TREND")||ts.toolAffinity.any{it.contains("TREND",true)};val boosted=src.contains("BOOST")||ts.toolAffinity.any{it.contains("BOOST",true)}
-        val platform=when{src.contains("PUMP")->ShitCoinTraderAI.LaunchPlatform.PUMP_FUN;src.contains("RAYDIUM")->ShitCoinTraderAI.LaunchPlatform.RAYDIUM;src.contains("MOONSHOT")->ShitCoinTraderAI.LaunchPlatform.MOONSHOT;src.contains("BONK")->ShitCoinTraderAI.LaunchPlatform.BONK_BOT;else->ShitCoinTraderAI.LaunchPlatform.UNKNOWN}
+        val platform=when{com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) || src.contains("PUMP")->ShitCoinTraderAI.LaunchPlatform.PUMP_FUN;src.contains("RAYDIUM")->ShitCoinTraderAI.LaunchPlatform.RAYDIUM;src.contains("MOONSHOT")->ShitCoinTraderAI.LaunchPlatform.MOONSHOT;src.contains("BONK")->ShitCoinTraderAI.LaunchPlatform.BONK_BOT;else->ShitCoinTraderAI.LaunchPlatform.UNKNOWN}
         val bounce = nativeHistory8521.bounce8521(price, observedBp8491 ?: Double.NaN)
         val cls=try{ModeRouter.classify(ts)}catch(_:Throwable){null};val runner=try{com.lifecyclebot.engine.truth.MoonshotFreshLaunchAdmission7044.isRunnerShaped(ts,cls?.tradeType?:ModeRouter.TradeType.UNKNOWN)}catch(_:Throwable){false}
 

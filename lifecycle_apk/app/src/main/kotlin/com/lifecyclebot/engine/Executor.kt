@@ -12758,7 +12758,7 @@ class Executor(
         val shouldActOnBuy = isPaperRT() || cfg().autoTrade
         
         if (signal == "BUY") {
-            ErrorLogger.debug("Executor", "BUY CHECK: ${ts.symbol} | shouldAct=$shouldActOnBuy | posOpen=${ts.position.isOpen} | autoTrade=${cfg().autoTrade} | paper=${isPaperRT()}")
+            ErrorLogger.debug("Executor") { "BUY CHECK: ${ts.symbol} | shouldAct=$shouldActOnBuy | posOpen=${ts.position.isOpen} | autoTrade=${cfg().autoTrade} | paper=${isPaperRT()}" }
         }
         
         if (signal == "BUY" && !ts.position.isOpen) {
@@ -12987,7 +12987,7 @@ class Executor(
             // entryScore / sizing earlier in the pipeline.
             
             if (size < 0.001) {
-                ErrorLogger.debug("Executor", "🪫 ${ts.symbol} SIZE TOO SMALL: $size | wallet=$walletSol | paper=$isPaperMode | liq=${ts.lastLiquidityUsd}")
+                ErrorLogger.debug("Executor") { "🪫 ${ts.symbol} SIZE TOO SMALL: $size | wallet=$walletSol | paper=$isPaperMode | liq=${ts.lastLiquidityUsd}" }
                 onLog("Insufficient capacity for new position on ${ts.symbol} (size=$size)", ts.mint)
                 if (!isPaperMode) livePreAttemptHardReject(ts, size, "LIVE_ENTRY_REJECTED_SIZE_TOO_THIN_FOR_NON_MICRO_TRADE", "maybeAct.size=$size wallet=$walletSol liq=${ts.lastLiquidityUsd}")
                 return
@@ -13359,7 +13359,7 @@ class Executor(
         
         if (!decision.shouldTrade) {
             val reason = if (decision.blockReason.isNotEmpty()) decision.blockReason else "legacy_shouldTrade=false"
-            ErrorLogger.debug("Executor", "📊 ${ts.symbol}: Legacy would block ($reason) - V3 will evaluate")
+            ErrorLogger.debug("Executor") { "📊 ${ts.symbol}: Legacy would block ($reason) - V3 will evaluate" }
 
             // V5.9.495z33 — executive hook for EntryWaitOverrideGate.
             // Operator directive: "we shouldn't block at 39% confidence —
@@ -13501,7 +13501,7 @@ class Executor(
         }
         
         if (size < 0.001) {
-            ErrorLogger.debug("Executor", "🪫 ${ts.symbol} SIZE TOO SMALL: $size | quality=${decision.finalQuality}")
+            ErrorLogger.debug("Executor") { "🪫 ${ts.symbol} SIZE TOO SMALL: $size | quality=${decision.finalQuality}" }
             onLog("Insufficient capacity for ${ts.symbol} (size=$size)", ts.mint)
             if (!isPaper) livePreAttemptHardReject(ts, size, "LIVE_ENTRY_REJECTED_SIZE_TOO_THIN_FOR_NON_MICRO_TRADE", "maybeActWithDecision.size=$size")
             return
@@ -26708,7 +26708,7 @@ class Executor(
         // V5.9.719: acquire paper sell lock to prevent double-exit race.
         // If another sell request is already in-flight for this mint, reject this one.
         if (!acquirePaperSellLock(ts.mint)) {
-            ErrorLogger.debug("Executor", "🔒 PAPER_DOUBLE_SELL_BLOCKED: ${ts.symbol} reason=$reason already selling")
+            ErrorLogger.debug("Executor") { "🔒 PAPER_DOUBLE_SELL_BLOCKED: ${ts.symbol} reason=$reason already selling" }
             try { com.lifecyclebot.engine.truth.PositionStateLedger6454.abandonTerminalSell(terminalPid6455, "paper_lock_not_acquired_6485") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "PAPER_LOCK_NOT_ACQUIRED_6485") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "PAPER_LOCK_NOT_ACQUIRED_6485") } catch (_: Throwable) {}

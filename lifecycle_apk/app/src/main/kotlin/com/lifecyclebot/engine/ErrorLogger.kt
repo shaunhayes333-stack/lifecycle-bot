@@ -103,6 +103,9 @@ object ErrorLogger {
     // ── Logging methods ───────────────────────────────────────────────
 
     fun debug(component: String, message: String) = log(Level.DEBUG, component, message)
+    // DEBUG currently has no sink. Keep its component/pressure counters without constructing the text.
+    @Suppress("UNUSED_PARAMETER")
+    inline fun debug(component: String, message: () -> String) = debug(component, "")
     fun info(component: String, message: String) = log(Level.INFO, component, message)
     fun warn(component: String, message: String) = log(Level.WARN, component, message)
     fun error(component: String, message: String, throwable: Throwable? = null) = 

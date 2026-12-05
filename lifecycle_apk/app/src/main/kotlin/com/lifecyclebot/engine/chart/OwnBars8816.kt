@@ -147,8 +147,21 @@ object OwnBars8816 {
     private fun retire(mint: String, t: Tape) {
         if (!tapes.remove(mint, t)) return
         val bars = synchronized(t) { t.bars() }
-        if (bars.size < ColourShape8807.LOOK + 11) { tooShort.incrementAndGet(); return }
-        synchronized(done) { done[hash8816(mint)] = true }
+        if (bars.size < ColourShape8807.LOOK + 11) {
+            tooShort.incrementAndGet()
+            com.lifecyclebot.engine.truth.TapeCandles9291.request(mint, learner = true) { stored ->
+                val run = stored.takeLast(MAX_BARS)
+                val from = (1 until run.size).lastOrNull { run[it].at - run[it - 1].at != MIN || run[it].venue != run[it - 1].venue } ?: 0
+                val complete = run.drop(from)
+                if (complete.size >= ColourShape8807.LOOK + 11 && synchronized(done) { done.put(hash8816(mint), true) == null }) {
+                    val observed = complete.map { Bar7950(it.at, it.open, it.high, it.low, it.close, it.volumeSol) }
+                    handed.incrementAndGet()
+                    ColourShape8807.learnTape8810(mint, observed)
+                }
+            }
+            return
+        }
+        if (synchronized(done) { done.put(hash8816(mint), true) != null }) return
         handed.incrementAndGet()
         ColourShape8807.learnTape8810(mint, bars)
     }

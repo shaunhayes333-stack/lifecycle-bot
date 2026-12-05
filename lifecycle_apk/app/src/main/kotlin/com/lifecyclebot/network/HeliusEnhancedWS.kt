@@ -38,6 +38,14 @@ object HeliusEnhancedWS {
     private const val URL_TEMPLATE = "wss://atlas-mainnet.helius-rpc.com/?api-key=%s"
 
     private val running = AtomicBoolean(false)
+    private val queuedChars9291 = java.util.concurrent.atomic.AtomicLong()
+    private val droppedFrames9291 = java.util.concurrent.atomic.AtomicLong()
+    private val programWorker9291 by lazy {
+        java.util.concurrent.ThreadPoolExecutor(1, 1, 15L, java.util.concurrent.TimeUnit.SECONDS,
+            java.util.concurrent.ArrayBlockingQueue<Runnable>(96),
+            { r -> Thread(r, "enhanced-tape").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy()).apply { allowCoreThreadTimeOut(true) }
+    }
     private val reconnectAttempt = AtomicLong(0L)
     private val reconnectPending8795 = AtomicBoolean(false)
     private val lifecycleEpoch8795 = AtomicLong(0L)
@@ -89,7 +97,7 @@ object HeliusEnhancedWS {
 
     fun capabilityLine8307(): String =
         "enhancedWs=$capability8307 socket=${if (connectedFeed8795(running.get(), socketOpen8795, ws != null)) "OPEN" else "DOWN"} whaleSub=${if (whaleSubLive8361()) "ACK" else if (whaleReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} whaleAccounts=${watchedAccounts.size} " +
-            "tapeSub=${if (socketOpen8795 && tapeSubId8307 >= 0L) "ACK" else if (tapeReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} tapeMints=${tapeAccounts8307.size} tapeResubs=${tapeResubs8307.get()} lastError=$lastError8307 " +
+            "tapeSub=${if (socketOpen8795 && tapeSubId8307 >= 0L) "ACK" else if (tapeReqId8307 >= 0L && socketOpen8795) "PENDING" else "NONE"} programQueuedChars=${queuedChars9291.get()} programDropped=${droppedFrames9291.get()} tapeMints=${tapeAccounts8307.size} tapeResubs=${tapeResubs8307.get()} lastError=$lastError8307 " +
             "curveSub8354=${curveSubState8354()} curveRetryS8794=${((curveRetryAtMs8794 - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L)} " +
             "tapeRetryS8794=${((tapeRetryAtMs8794 - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L)}"
 
@@ -475,9 +483,33 @@ object HeliusEnhancedWS {
 
         override fun onMessage(webSocket: WebSocket, text: String) {
             if (!socketOpen8795 || ws !== webSocket) return
-            val t9208 = System.nanoTime()   // V5.0.9208 — the reader thread's time in a program frame is measured from here
-            // V5.0.8307 — the tape subscription's bytes are metered on their own stream (never the whale stream's share).
-            val subId8354 = HeliusSocketShare8191.subscriptionId8191(text)
+            val id = HeliusSocketShare8191.subscriptionId8191(text)
+            if (id != null && id >= 0L && (id == curveSubId8354 || id == tapeSubId8307)) {
+                val chars = text.length.toLong()
+                if (queuedChars9291.addAndGet(chars) > 2_000_000L) {
+                    queuedChars9291.addAndGet(-chars)
+                    droppedFrames9291.incrementAndGet()
+                    return
+                }
+                try {
+                    programWorker9291.execute {
+                        try {
+                            if (ws === webSocket && socketOpen8795 && (id == curveSubId8354 || id == tapeSubId8307))
+                                handleFrame9291(webSocket, text, id)
+                        } finally { queuedChars9291.addAndGet(-chars) }
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    queuedChars9291.addAndGet(-chars)
+                    droppedFrames9291.incrementAndGet()
+                }
+                return
+            }
+            handleFrame9291(webSocket, text, id)
+        }
+
+        private fun handleFrame9291(webSocket: WebSocket, text: String, subId8354: Long?) {
+            if (!socketOpen8795 || ws !== webSocket) return
+            val t9208 = System.nanoTime()   // Worker parse and trade fan-out time; socket ack/control frames still execute inline.
             val tape8307 = tapeSubId8307 >= 0 && subId8354 == tapeSubId8307
             // V5.0.8354 — the program subscription's bytes are metered on their own stream (its governor's clock).
             val curve8354 = curveSubId8354 >= 0L && subId8354 == curveSubId8354

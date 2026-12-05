@@ -342,7 +342,7 @@ object HeliusCadence8361 {
      * V5.0.8541 — signatures of [address] with their block time (ms), newest first, failed ones skipped; a row without a
      * block time is dropped (its position in time is unknown). Keyless-first like [signatures8361].
      */
-    fun signaturesTimed8541(http: OkHttpClient, address: String, limit: Int, before: String?, keylessOnly: Boolean, caller: String): List<Pair<String, Long>> {
+    fun signaturesTimed8541(http: OkHttpClient, address: String, limit: Int, before: String?, keylessOnly: Boolean, caller: String, completePage: ((List<Pair<String, Long>>) -> Unit)? = null): List<Pair<String, Long>> {
         val opts = JSONObject().put("limit", limit.coerceIn(1, 1000)).put("commitment", "confirmed")
         if (!before.isNullOrBlank()) opts.put("before", before)
         val arr = postRoot8361(http, "getSignaturesForAddress", JSONArray().put(address).put(opts), keylessOnly, caller)?.optJSONArray("result") ?: return emptyList()
@@ -355,6 +355,7 @@ object HeliusCadence8361 {
             // a failed row keeps its place as the page cursor, but carries no state
             out.add(s to if (o.isNull("err") && t > 0L) t * 1000L else -1L)
         }
+        if (out.size == arr.length()) completePage?.invoke(out)
         return out
     }
 

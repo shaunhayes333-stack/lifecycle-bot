@@ -26,6 +26,14 @@ object LaunchHour8628 {
         if (!queue.offer(Write(sql, args))) dropped.incrementAndGet()
     }
 
+    internal fun rate9291(price: Double, at: Long) {
+        record("INSERT OR IGNORE INTO sol_usd(minute,t,price) VALUES(?,?,?)", at / 60_000L, at, price)
+    }
+
+    internal fun quiet9291(mint: String, pool: String, signature: String, from: Long, until: Long) {
+        record("INSERT OR IGNORE INTO witness(m,venue,a,b,received,sig) VALUES(?,?,?,?,?,?)", mint, pool, from, until, System.currentTimeMillis(), signature)
+    }
+
     fun birth(mint: String, ms: Long) {
         if (mint.length in 32..44 && System.currentTimeMillis() - ms in 0L..HOUR)
             record("INSERT OR IGNORE INTO birth VALUES(?,?)", mint, ms)
@@ -51,16 +59,16 @@ object LaunchHour8628 {
      * replay may not enter on it, because the bot could not have seen it then (LaunchReplay8744.LIVE_LAG_MS_8748).
      */
     fun trade(mint: String, at: Long, sig: String, buy: Boolean, sol: Double, qty: Double, referencePriceSol: Double,
-              recvMs: Long = System.currentTimeMillis(), src: String = "", wallet: String = "") {
+              recvMs: Long = System.currentTimeMillis(), src: String = "", wallet: String = "", venue: String = "", historyOnly: Boolean = false) {
         if (sig.isBlank() || System.currentTimeMillis() - at !in 0L..RETENTION) return
         val px = observedPrice8642(sol, qty, referencePriceSol)
         if (px == null) { rejectedUnitMismatch8642.incrementAndGet(); return }
         // V5.0.9075 — a live print (received within 30 s of its chain time) starts the heard-to-decision clock of a coin not yet heard
-        if (recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, "PRINT") } catch (_: Throwable) {}
+        if (!historyOnly && recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, "PRINT") } catch (_: Throwable) {}
         // V5.0.8741 — the SOL size of every print too: a replay of exits needs the flow, not just the price
         // V5.0.8756 — the trader's wallet too (SmartMoney8756 grades every wallet's early buys on these same paths)
-        record("INSERT OR IGNORE INTO trade(m,t,s,side,p,v,r,src,w) VALUES(?,?,?,?,?,?,?,?,?)", mint, at, sig, if (buy) 1 else 0, px, sol,
-            recvMs, src.take(24), wallet.trim().take(44))
+        record("INSERT OR IGNORE INTO trade(m,t,s,side,p,v,r,src,w,venue,history_only) VALUES(?,?,?,?,?,?,?,?,?,?,?)", mint, at, sig, if (buy) 1 else 0, px, sol,
+            recvMs, src.take(24), wallet.trim().take(44), venue.take(64), if (historyOnly) 1 else 0)
     }
 
     /**
@@ -126,6 +134,10 @@ object LaunchHour8628 {
                         try { execSQL("ALTER TABLE trade ADD COLUMN r INTEGER") } catch (_: Exception) {}   // V5.0.8748 received at
                         try { execSQL("ALTER TABLE trade ADD COLUMN src TEXT") } catch (_: Exception) {}    // V5.0.8748 feed
                         try { execSQL("ALTER TABLE trade ADD COLUMN w TEXT") } catch (_: Exception) {}      // V5.0.8756 trader wallet
+                        try { execSQL("ALTER TABLE trade ADD COLUMN venue TEXT") } catch (_: Exception) {}
+                        try { execSQL("ALTER TABLE trade ADD COLUMN history_only INTEGER NOT NULL DEFAULT 0") } catch (_: Exception) {}
+                        execSQL("CREATE TABLE IF NOT EXISTS sol_usd(minute INTEGER PRIMARY KEY,t INTEGER NOT NULL,price REAL NOT NULL)")
+                        execSQL("CREATE TABLE IF NOT EXISTS witness(m TEXT,venue TEXT,a INTEGER,b INTEGER,received INTEGER,sig TEXT NOT NULL,PRIMARY KEY(m,venue,a,b))")
                         execSQL("CREATE TABLE IF NOT EXISTS decision(m TEXT,t INTEGER,l TEXT,k TEXT,a INTEGER,c REAL, PRIMARY KEY(m,t,l,k,a))")
                         // V5.0.8840 — the launch's creator, create transaction and the creator's record at birth
                         execSQL("CREATE TABLE IF NOT EXISTS creator(m TEXT PRIMARY KEY,c TEXT,s TEXT,pl INTEGER,pr INTEGER,pd INTEGER,t INTEGER)")
@@ -138,6 +150,8 @@ object LaunchHour8628 {
                     val now = System.currentTimeMillis()
                     if (now - lastTrim >= HOUR) {
                         val cutoff = arrayOf<Any>(now - RETENTION - HOUR)
+                        store.execSQL("DELETE FROM sol_usd WHERE t < ?", cutoff)
+                        store.execSQL("DELETE FROM witness WHERE b < ?", cutoff)
                         store.execSQL("DELETE FROM birth WHERE b < ?", cutoff)
                         store.execSQL("DELETE FROM trade WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM decision WHERE t < ?", cutoff)
@@ -188,7 +202,12 @@ object LaunchHour8628 {
             val hasWallet = db.rawQuery("PRAGMA table_info(trade)", null).use { c ->
                 var found = false; while (c.moveToNext()) if (c.getString(1) == "w") found = true; found
             }
-            val cols = if (hasWallet) "t,p,side,r,v,w" else "t,p,side,r,v"
+            val hasHistory = db.rawQuery("PRAGMA table_info(trade)", null).use { c ->
+                var found = false
+                while (c.moveToNext()) if (c.getString(1) == "history_only") found = true
+                found
+            }
+            val cols = (if (hasWallet) "t,p,side,r,v,w" else "t,p,side,r,v") + (if (hasHistory) ",history_only" else ",0")
             db.rawQuery("SELECT m,min(b) FROM birth GROUP BY m HAVING min(b)>=CAST(? AS INTEGER) ORDER BY min(b) DESC LIMIT $maxLaunches",
                 arrayOf((now - RETENTION).toString())).use { births ->
                 while (births.moveToNext()) {
@@ -200,7 +219,7 @@ object LaunchHour8628 {
                         while (c.moveToNext()) {
                             val t = c.getLong(0)
                             ts.add(t - born); ps.add(c.getDouble(1)); bs.add(c.getInt(2) == 1)
-                            ls.add(!c.isNull(3) && c.getLong(3) - t in -5_000L..liveLagMs)
+                            ls.add(c.getInt(if (hasWallet) 6 else 5) == 0 && !c.isNull(3) && c.getLong(3) - t in -5_000L..liveLagMs)
                             vs.add(if (c.isNull(4)) 0.0 else c.getDouble(4))
                             val w = if (hasWallet && !c.isNull(5)) c.getString(5) else ""
                             ws.add(if (w.isBlank()) -1 else ids.getOrPut(w) { walletNames.add(w); walletNames.size - 1 })

@@ -122,12 +122,19 @@ object ChainHistoryMark8541 {
         val pools = OnChainDepth8038.historyPools8541(mint)
         if (pools.isEmpty()) return windows.associateWith { Result8541(null, "NO_POOL") }
         val minFrom = windows.minOf { it.first }
-        val (_, vaults) = pools.first()
+        val (pool, vaults) = pools.first()
         val sigs = ArrayList<Pair<String, Long>>()
         var before: String? = null
         var reachedStart = false
         for (page in 1..MAX_PAGES_8541) {
-            val rows = HeliusCadence8361.signaturesTimed8541(http, vaults.first, PAGE_8541, before, keylessOnly = true, caller = CALLER_8541)
+            val rows = HeliusCadence8361.signaturesTimed8541(http, vaults.first, PAGE_8541, before, keylessOnly = true, caller = CALLER_8541) { signatures ->
+                for (i in 1 until signatures.size) {
+                    val older = signatures[i]
+                    val newer = signatures[i - 1]
+                    if (older.second > 0 && newer.second - older.second in 120_000L..48L * 3_600_000L)
+                        LaunchHour8628.quiet9291(mint, pool, older.first, older.second, newer.second)
+                }
+            }
             if (rows.isEmpty()) { if (page == 1) return windows.associateWith { Result8541(null, "NO_SIGNATURES") }; break }
             sigs += rows
             before = rows.last().first

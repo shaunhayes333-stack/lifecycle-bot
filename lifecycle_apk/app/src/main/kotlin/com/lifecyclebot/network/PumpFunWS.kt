@@ -1214,7 +1214,7 @@ object PumpFunWS {
                         // V5.0.8840 — the same creator and create transaction into the launch's chain facts
                         try {
                             com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(
-                                mint, j.optString("traderPublicKey", ""), j.optString("signature", "")
+                                mint, j.optString("creator", "").takeIf { it.length in 32..44 }.orEmpty(), j.optString("signature", "")
                             )
                         } catch (_: Throwable) {}
                         // V5.0.7269 — the curve address rides in this payload; keep

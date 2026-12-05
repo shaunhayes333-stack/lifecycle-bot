@@ -596,7 +596,7 @@ object HeliusCurveTape8354 {
         // through the one witnessed route; the verdict travels with the print into the tape below.
         val witness8750 = try {
             com.lifecyclebot.engine.truth.TradeTape8100.launchEvidence8750(mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,
-                sig.trim(), eventMs8748, nowMs, com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, wallet = ev.user)
+                sig.trim(), eventMs8748, nowMs, com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, wallet = ev.user, venue = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285)
         } catch (_: Throwable) { com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.UNWITNESSED }
         lap9209 = System.nanoTime()   // the witnessed route above times its own steps
         if (witness8750 == com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.OUT_OF_BAND) { bad8952("OUT_OF_BAND"); return false }
@@ -646,13 +646,16 @@ object HeliusCurveTape8354 {
     /** V5.0.8840 — every pump.fun CreateEvent in one transaction's logs names its creator (LaunchFacts8840). */
     internal fun creates8840(logs: List<String>, sig: String, nowMs: Long): Int {
         var n = 0
-        for (line in logs) {
+        var emitters: Set<Int>? = null
+        for ((index, line) in logs.withIndex()) {
             // the CreateEvent discriminator's first six bytes are "G3KpTd7r" in base64: no other line is decoded
             if (!line.startsWith(CREATE_LINE_PREFIX_8840)) continue
             val ev = try { ChainLaunchFeed8179.decodeCreateEventLine8840(line) } catch (_: Throwable) { null } ?: continue
             // V5.0.9105 — a CreateEvent the pump.fun program emitted is a pump.fun coin whatever its address (the log stack is
             //    walked only for a coin not already known: the suffixed majority costs nothing)
-            if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && logs.indexOf(line).let { it >= 0 && it in pumpEmitted9105(logs) })
+            val proven = emitters ?: pumpEmitted9105(logs).toSet().also { emitters = it }
+            if (index !in proven) continue
+            if (!PumpCurveKeys7269.isPumpMint8658(ev.mint))
                 try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_CREATE") } catch (_: Throwable) {}
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint)) continue
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve

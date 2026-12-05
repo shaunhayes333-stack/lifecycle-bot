@@ -856,7 +856,7 @@ object EdgeModel8537 {
                 // V5.0.9204 — the seen-label authority is rebuilt from the dataset's "sawLow9204" rows on every load
                 com.lifecyclebot.engine.JobCost8813.measureBackground8817("edgeSeenSeed9204") { seedSeen9204(File(f.parentFile, DATASET_FILE)) }
                 loaded = true
-                if (!current || convictionSeed8868.startsWith("seeded")) saveNow()
+                if (!current || convictionSeed8868.startsWith("seeded")) saveAsync()
             } catch (_: Throwable) {
                 clearModel8642(); loaded = true; replayStatus8642 = "failed-cold"
                 try { PipelineHealthCollector.labelInc("EDGE_MODEL_LOAD_FAILED_8537") } catch (_: Throwable) {}
@@ -1102,19 +1102,20 @@ object EdgeModel8537 {
     @Volatile private var seenSeed9204 = "not-read"
     private fun seedSeen9204(file: File) {
         if (!file.isFile) { seenSeed9204 = "no-dataset"; return }
-        val rows = ArrayList<Triple<String, Double, Double>>()
+        val buckets = HashMap<String, Oos>()
+        var used = 0
         val seen = streamLatestDatasetRows8844(file) row@{ line ->
             try {
                 if (!line.contains("\"" + LabelSight9204.FIELD_9204 + "\":true") || refusedUnparsed8863(line)) return@row
                 val o = org.json.JSONObject(line)
-                if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let { rows.add(it) }
+                if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let { buckets.getOrPut(it.first) { Oos() }.add(it.second, it.third); used++ }
             } catch (_: Throwable) {}
         }
         synchronized(this) {
             seen9204.clear()
-            for (r in rows) seen9204.getOrPut(r.first) { Oos() }.add(r.second, r.third)
+            seen9204.putAll(buckets)
         }
-        seenSeed9204 = "seeded:${rows.size}/$seen"
+        seenSeed9204 = "seeded:$used/$seen"
     }
     internal fun seenLine9204(): String = synchronized(this) {
         "seenAuthority9204[$seenSeed9204 records=${seen9204.size} picks=${seen9204.values.sumOf { it.selN }} " +

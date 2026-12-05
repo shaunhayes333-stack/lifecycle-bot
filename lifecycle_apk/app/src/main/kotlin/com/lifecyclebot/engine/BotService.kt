@@ -6590,7 +6590,7 @@ class BotService : Service() {
                             volumeH1 = volumeH1,
                         )
                     } catch (e: Throwable) {
-                        ErrorLogger.debug("BotService", "self-heal callback error for $symbol: ${e.message}")
+                        ErrorLogger.debug("BotService") { "self-heal callback error for $symbol: ${e.message}" }
                     }
                 },
                 onLog = ::addLog,
@@ -8532,7 +8532,7 @@ class BotService : Service() {
                             // ═══════════════════════════════════════════════════════════════════
                             TradeLifecycle.discovered(identity.mint, identity.symbol, score, source.name)
                             
-                            ErrorLogger.debug("BotService", "DISCOVERED: ${identity.symbol} | liq=$${liquidityUsd.toInt()} | score=$score | src=${source.name}")
+                            ErrorLogger.debug("BotService") { "DISCOVERED: ${identity.symbol} | liq=$${liquidityUsd.toInt()} | score=$score | src=${source.name}" }
 
                             // V5.9.638 — restore pre-1900 arrival semantics.
                             // Known-good builds around 1890/1900 made scanner discoveries visible
@@ -8695,7 +8695,7 @@ class BotService : Service() {
                             if (score < minScore) {
                                 intakeTags += "low_score:$score<$minScore"
                                 TradeLifecycle.ineligible(identity.mint, "INTAKE_SHADOW score too low: $score < $minScore")
-                                ErrorLogger.debug("BotService", "🛡 INTAKE_SHADOW: ${identity.symbol} score $score < $minScore — queued anyway")
+                                ErrorLogger.debug("BotService") { "🛡 INTAKE_SHADOW: ${identity.symbol} score $score < $minScore — queued anyway" }
                             } else {
                                 ErrorLogger.debug("BotService", "✅ SCORE OK: ${identity.symbol} | score=$score >= minScore=$minScore (${if (c.paperMode) "PAPER" else "LIVE"} mode)")
                             }
@@ -8741,7 +8741,7 @@ class BotService : Service() {
                             identity.eligible(score, "enqueued to merge queue")
 
                             // Debug log (watchlist add log happens in processQueue)
-                            ErrorLogger.debug("BotService", "📥 ENQUEUED: ${identity.symbol} | ${source.name} | liq=$${liquidityUsd.toInt()} | score=$score")
+                            ErrorLogger.debug("BotService") { "📥 ENQUEUED: ${identity.symbol} | ${source.name} | liq=$${liquidityUsd.toInt()} | score=$score" }
                         } catch (e: Exception) {
                             ErrorLogger.error("BotService", "Error adding token $symbol: ${e.message}", e)
                         }
@@ -15140,7 +15140,7 @@ class BotService : Service() {
      * read ticket=11 exec=0 with no terminal. The ticket now ends by name.
      */
     private fun permitRefusedTicket7948(lane: String, symbol: String, attemptId: String) {
-        ErrorLogger.debug("BotService", "[$lane] $symbol | EXECUTION_BLOCKED | another layer executing")
+        ErrorLogger.debug("BotService") { "[$lane] $symbol | EXECUTION_BLOCKED | another layer executing" }
         try { ToolkitSignalSheet.terminalizeUnexecutedTicket7948(lane, attemptId, "FINAL_EXECUTION_PERMIT_BUSY_7948") } catch (_: Throwable) {}
     }
 
@@ -16439,7 +16439,7 @@ class BotService : Service() {
             }
         }
         if (mint.isBlank() || mint.length < 30) {
-            ErrorLogger.debug("BotService", "🛡 protected intake ignored invalid mint ${mint.take(8)} source=$source")
+            ErrorLogger.debug("BotService") { "🛡 protected intake ignored invalid mint ${mint.take(8)} source=$source" }
             ForensicLogger.gate(ForensicLogger.PHASE.INTAKE, symbol.ifBlank { mint.take(6) }, allow=false, reason="INVALID_MINT mint=${mint.take(8)} src=$source")
             return false
         }
@@ -22326,7 +22326,7 @@ if (hotExitHandledSweep) {
     // V5.9.1318 (Item 1) — normal deferral to the live hot-exit manager (NOT a stall;
     // maybeHealHotExit ran just above and force-resets if hot exit was actually stale).
     // Demoted from a per-loop lifecycle log to debug to stop the snapshot spam.
-    ErrorLogger.debug("BotService", "exit deferred to live hotExit loop=$loopCount open=$postSupervisorOpenCount")
+    ErrorLogger.debug("BotService") { "exit deferred to live hotExit loop=$loopCount open=$postSupervisorOpenCount" }
 } else if (exitSweepInFlight.get()) {
     try {
         ForensicLogger.lifecycle(
@@ -22529,7 +22529,7 @@ if (hotExitHandledSweep) {
                 // universal sweep through the single-owner coordinator the moment hot exit is
                 // stale >10s. So this branch is just the normal short backup-window deferral
                 // while hot exit is healthy — demoted to debug to stop per-loop spam.
-                ErrorLogger.debug("BotService", "universalSL deferred (hotExit live) loop=$loopCount open=$postSupervisorOpenCount")
+                ErrorLogger.debug("BotService") { "universalSL deferred (hotExit live) loop=$loopCount open=$postSupervisorOpenCount" }
             } else if (slSafetyNetInFlight.get()) {
                 try {
                     ForensicLogger.lifecycle(
@@ -27915,7 +27915,7 @@ if (hotExitHandledSweep) {
     val (canProposeEarly, dedupeReason) = TradeLifecycle.canPropose(identity.mint)
     if (!canProposeEarly && !ts.position.isOpen) {
         // V5.0: Log why tokens are being skipped (for debugging)
-        ErrorLogger.debug("BotService", "⏭️ SKIP: ${identity.symbol} | $dedupeReason")
+        ErrorLogger.debug("BotService") { "⏭️ SKIP: ${identity.symbol} | $dedupeReason" }
         return cycleExit8869("PROPOSE_DEDUPE")   // V5.0.8869
     }
     
@@ -29315,7 +29315,7 @@ if (hotExitHandledSweep) {
                     
                     // V5.2.12: Log when Quality is checked but mcap out of range
                     if (qualityPermit.allowed && ts.lastMcap !in qualityBand7389) {
-                        ErrorLogger.debug("BotService", "⭐ [QUALITY SKIP] ${ts.symbol} | mcap=\$${(ts.lastMcap/1000).toInt()}K not in \$100K-\$1M range")
+                        ErrorLogger.debug("BotService") { "⭐ [QUALITY SKIP] ${ts.symbol} | mcap=\$${(ts.lastMcap/1000).toInt()}K not in \$100K-\$1M range" }
                     }
                     
                     if (qualityPermit.allowed && ts.lastMcap in qualityBand7389) {  // V5.0.7389: learned band, same as election
@@ -31900,7 +31900,7 @@ if (hotExitHandledSweep) {
                                 ErrorLogger.debug("BotService", "🌉 Bridge execute failed on WATCH ${identity.symbol}: ${be.message}")
                             }
                         } else {
-                            ErrorLogger.debug("BotService", "🌉 Bridge override SKIP (WATCH ${identity.symbol}): $why")
+                            ErrorLogger.debug("BotService") { "🌉 Bridge override SKIP (WATCH ${identity.symbol}): $why" }
                         }
                     }
                     
@@ -31957,7 +31957,7 @@ if (hotExitHandledSweep) {
                                 ErrorLogger.debug("BotService", "🌉 Bridge execute failed on SHADOW_ONLY ${identity.symbol}: ${be.message}")
                             }
                         } else {
-                            ErrorLogger.debug("BotService", "🌉 Bridge override SKIP (SHADOW_ONLY ${identity.symbol}): $why")
+                            ErrorLogger.debug("BotService") { "🌉 Bridge override SKIP (SHADOW_ONLY ${identity.symbol}): $why" }
                         }
                     }
                     
@@ -32019,7 +32019,7 @@ if (hotExitHandledSweep) {
                                     ErrorLogger.debug("BotService", "🌉 Bridge execute failed on REJECT ${identity.symbol}: ${be.message}")
                                 }
                             } else {
-                                ErrorLogger.debug("BotService", "🌉 Bridge override SKIP (REJECT ${identity.symbol}): $why")
+                                ErrorLogger.debug("BotService") { "🌉 Bridge override SKIP (REJECT ${identity.symbol}): $why" }
                             }
                         }
                         
