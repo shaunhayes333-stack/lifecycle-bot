@@ -191,25 +191,29 @@ class TuningActivity : Activity() {
         }
 
         // ── 2. SCORE-BAND CALIBRATION ──────────────────────────────────
-        addHeader("Score-Band Calibration", "PREDICTIVE?", AateUi.CYAN)
+        addHeader("Score-Band Calibration", "REALIZED RETURNS", AateUi.CYAN)
         addText(
-            "Higher bands SHOULD show higher mean PnL. If they don't, the scorer isn't predictive.",
+            "Each band shows the mean realized return for one scorer. A close can have both an entry score and a native score.",
             AateUi.TEXT_MUTED, small = true,
         )
         try {
-            val snap = com.lifecyclebot.engine.ScoreExpectancyTracker.snapshot()
-            // V5.0.7021 §YOU_CANNOT_SEE_A_CORRELATION_IN_A_LIST.
-            //
-            // This section's own text says it: "Higher bands SHOULD show higher
-            // mean PnL. If they don't, the scorer isn't predictive." That is a
-            // question about SLOPE, and it was answered with forty rows of
-            // BLUECHIP[70-79]n=22/mu=+103.8%. Nobody can hold forty points in
-            // their head and estimate a trend; that is what a scatter is for.
-            //
-            // The tracker's own line is parsed rather than re-derived, so the
-            // plot and the rows beneath it are the same numbers by construction.
-            addScatterFromSnapshot7021(snap)
-            renderTokenizedSnapshot(snap)
+            val groups = com.lifecyclebot.engine.ScoreExpectancyTracker.scoreBands().groupBy { it.series }
+            if (groups.isEmpty()) addText("(no samples yet)", AateUi.TEXT_MUTED)
+            for ((series, bands) in groups) {
+                val mode = series.substringBefore('|')
+                val scorer = series.substringAfter('|')
+                val label = when {
+                    scorer.startsWith("NATIVE8528_") -> scorer.removePrefix("NATIVE8528_") + " · native score"
+                    scorer.startsWith("MEE_") -> scorer + " · mathematical edge score"
+                    else -> scorer + " · entry score"
+                }
+                addText("$mode · $label", AateUi.CYAN)
+                if (bands.size >= 4) addScorePlot(bands)
+                for (band in bands) {
+                    val value = "%+.1f%%".format(band.mean)
+                    addText("${band.low}–${band.high}    n=${band.samples}    mean $value", AateUi.signed(band.mean), small = true)
+                }
+            }
         } catch (t: Throwable) {
             addText("(score expectancy unavailable)", AateUi.TEXT_MUTED)
         }
@@ -429,59 +433,15 @@ class TuningActivity : Activity() {
         })
     }
 
-    /**
-     * V5.0.7021 — plot the calibration the section asks about.
-     *
-     * Tokens look like `LANE[lo-hi]n=N/mu=+X%`. X is the band midpoint, Y the
-     * mean return, dot area the sample count — so a band with n=1 cannot shout
-     * down a band with n=22, which reading the list flat encourages.
-     *
-     * A rising trend means the scorer is predictive. A flat or falling one is
-     * the finding, and now it is visible at a glance instead of derivable.
-     */
-    private fun addScatterFromSnapshot7021(snapshot: String) {
-        if (snapshot.isBlank() || snapshot == "no samples yet") return
-        val xs = ArrayList<Float>()
-        val ys = ArrayList<Float>()
-        val ws = ArrayList<Float>()
-        // NOTE: this is a Kotlin RAW string, which does not process \uXXXX
-        // escapes — so the mu is written as the character itself. Spelling it
-        // \u03bc here would have searched for a literal backslash-u-0-3-b-c and
-        // matched nothing, silently, on every refresh.
-        val re = Regex("""\[(\d+)\s*-\s*(\d+)\][^\s]*?n=(\d+)[^\s]*?μ=([+-]?[0-9.]+)""")
-        for (m in re.findAll(snapshot)) {
-            val lo = m.groupValues[1].toFloatOrNull() ?: continue
-            val hi = m.groupValues[2].toFloatOrNull() ?: continue
-            val n = m.groupValues[3].toFloatOrNull() ?: continue
-            val mu = m.groupValues[4].toFloatOrNull() ?: continue
-            if (!mu.isFinite()) continue
-            xs.add((lo + hi) / 2f)
-            ys.add(mu)
-            ws.add(n)
-        }
-        // Two points define a line through themselves and prove nothing; below
-        // four bands the plot would imply a confidence the data has not earned.
-        if (xs.size < 4) return
-
-        val host = target()
-        host.addView(
-            ScatterView7021(this).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    (104 * resources.displayMetrics.density).toInt(),
-                ).apply { topMargin = (6 * resources.displayMetrics.density).toInt() }
-                setPoints(xs.toFloatArray(), ys.toFloatArray(), ws.toFloatArray())
-            },
+    private fun addScorePlot(bands: List<com.lifecyclebot.engine.ScoreExpectancyTracker.ScoreBand>) {
+        val chart = ScatterView7021(this)
+        chart.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, (104 * resources.displayMetrics.density).toInt())
+        chart.setPoints(
+            FloatArray(bands.size) { (bands[it].low + bands[it].high) / 2f },
+            FloatArray(bands.size) { bands[it].mean.toFloat() },
+            FloatArray(bands.size) { bands[it].samples.toFloat() },
         )
-        host.addView(
-            android.widget.TextView(this).apply {
-                text = "SCORE BAND →   ·   dot = sample size   ·   line = fitted trend"
-                textSize = 9.5f
-                setTextColor(AateUi.TEXT_MUTED)
-                letterSpacing = 0.06f
-                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, 0)
-            },
-        )
+        target().addView(chart)
+        addText("Score band · dot size shows sample count · line shows historical trend", AateUi.TEXT_MUTED, small = true)
     }
-
 }

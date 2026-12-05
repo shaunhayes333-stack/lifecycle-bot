@@ -559,7 +559,11 @@ object FinalizedBusConsumerBridge6465 {
             // only the side effects are made idempotent.
             if (firstAttribution7169(env.tradeId)) {
                 try { NativeScoreFloor8528.record(env) } catch (_: Throwable) {}
-                try { com.lifecyclebot.engine.ScoreExpectancyTracker.record(env.lane, env.entryScore, pnlPctLearn6707) } catch (_: Throwable) {}
+                // Preserve the settled live return in the score record. Risk models below use a bounded response.
+                val scoreReturn = if (env.mode.equals("LIVE", true)) env.realizedReturnPct else pnlPctLearn6707
+                if (env.realizedReturnPct.isFinite()) {
+                    try { com.lifecyclebot.engine.ScoreExpectancyTracker.record(env.lane, env.entryScore, scoreReturn) } catch (_: Throwable) {}
+                }
                 try { com.lifecyclebot.engine.HoldDurationTracker.record(env.lane, holdMinutes6707, pnlPctLearn6707) } catch (_: Throwable) {}
                 try { com.lifecyclebot.engine.ExitReasonTracker.record(env.lane, env.exitReason, pnlPctLearn6707) } catch (_: Throwable) {}
                 try {

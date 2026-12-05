@@ -151,7 +151,7 @@ object ScoreExpectancyTracker {
      */
     fun laneStats7380(layer: String): Triple<Int, Double, Double>? {
         var n = 0; var wins = 0; var sum = 0.0
-        for (b in 0..9) {
+        for (b in 0..10) {
             val w = windows[keyOf(layer, b * BUCKET_WIDTH)] ?: continue
             synchronized(w) {
                 for (v in w) {
@@ -274,24 +274,25 @@ object ScoreExpectancyTracker {
         return (1.0 + (raw - 1.0) * evidence).coerceIn(0.25, 1.0)
     }
 
-    /** One-line snapshot for [layer], or all layers if null. */
-    fun snapshot(layer: String? = null): String {
-        val parts = mutableListOf<String>()
-        windows.toSortedMap().forEach { (key, w) ->
-            if (layer != null && !key.startsWith("${layer.uppercase()}:")) return@forEach
-            synchronized(w) {
-                if (w.isNotEmpty()) {
-                    val mean = w.sum() / w.size
-                    val (lay, bucketStr) = key.split(":")
-                    val bucket = bucketStr.toInt()
-                    val lo = bucket * BUCKET_WIDTH
-                    val hi = lo + BUCKET_WIDTH - 1
-                    parts.add("$lay[$lo-$hi]n=${w.size}/μ=${"%+.1f".format(mean)}%")
-                }
+    data class ScoreBand(val series: String, val low: Int, val high: Int, val samples: Int, val mean: Double)
+
+    fun scoreBands(layer: String? = null): List<ScoreBand> {
+        val selected = layer?.let { com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(it) }
+        return windows.mapNotNull { (key, window) ->
+            val series = key.substringBeforeLast(':')
+            if (selected != null && series.substringAfter('|') != selected && series != selected) return@mapNotNull null
+            val low = (key.substringAfterLast(':').toIntOrNull() ?: return@mapNotNull null) * BUCKET_WIDTH
+            synchronized(window) {
+                if (window.isEmpty()) null
+                else ScoreBand(series, low, if (low == 100) 100 else low + BUCKET_WIDTH - 1, window.size, window.average())
             }
-        }
-        return if (parts.isEmpty()) "no samples yet" else parts.joinToString(" ")
+        }.sortedWith(compareBy({ it.series }, { it.low }))
     }
+
+    fun snapshot(layer: String? = null): String =
+        scoreBands(layer).joinToString(" ") { band ->
+            "${band.series}[${band.low}-${band.high}]n=${band.samples}/μ=${"%+.1f".format(band.mean)}%"
+        }.ifEmpty { "no samples yet" }
 
     fun reset() { windows.clear() }
 
