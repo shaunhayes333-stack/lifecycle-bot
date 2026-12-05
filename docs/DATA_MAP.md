@@ -7929,3 +7929,47 @@ With the phone's admitted side (12:03: n105 -4.2 %) the three liquidity floors s
 cap floor (n21) keeps its authority. Not seeded: lanes without passed coins in the data, the holder bands (mixed: one wallet
 5-10 % -3.1 at 30 s, +3.0 at 60 s; graded on the phone at n100; holder refusals overall -6.1 % are worse than passed coins),
 the admission's record doors (not in research rows; graded on the phone since 9256). Brief: `seeded9271=n`.
+
+
+## 378. Every lane refusal follows its record and opens only on money (9272)
+
+Owner, 5 Dec 13:10: "bluechip quality and manipulated never see coins to grade neither are multiple other lanes". The 5 Dec
+10:20 research export per lane (coins / passed): BLUECHIP 4,809 / 21 (NATIVE_MCAP_TOO_LOW 13,528), QUALITY 5,106 / 197
+(MCAP_TOO_LOW 10,634), MANIPULATED 5,954 / 4 (NO_KNOWN_MANIPULATION_EVIDENCE 8,414, TOKEN_TOO_OLD 5,084), DIP_HUNTER 1,522 /
+0, TREASURY 2,817 / 90, PROJECT_SNIPER 3,407 / 218; median cap of what BLUECHIP and QUALITY are shown $29k. Every lane refusal
+20 Nov - 5 Dec on the coin's own path (`ci/lane_refusals_9272.py`; same join and managed unit as section 377): the lanes'
+passed coins together n11,658 -3.50 %.
+
+| lane / refusal | n | refused mean (halves) | opens? |
+|---|---|---|---|
+| EXPRESS liquidity floor | 99 | +16.58 (+17.11 / +16.06) | yes |
+| SHITCOIN liquidity floor | 93 | +9.34 (+2.23 / +16.30) | yes |
+| MANIPULATED cap floor | 65 | +8.13 (+9.70 / +6.61) | yes |
+| CYCLIC age below minimum | 156 | +5.44 (+9.41 / +1.46) | yes |
+| MOONSHOT liquidity floor | 81 | +5.09 (+4.82 / +5.36) | yes |
+| MANIPULATED liquidity floor | 92 | +3.17 (-2.05 / +8.39) | yes |
+| EXPRESS no continuation | 803 | +0.26 (-0.99 / +1.51) | yes |
+| CORE own ensemble below | 1,009 | -0.25 | no (loses) |
+| QUALITY liquidity band | 112 | -0.40 | no |
+| MOONSHOT near high | 1,056 | -1.90 | no |
+| EXPRESS weak buys | 697 | -2.11 | no |
+| SHITCOIN score floor | 3,681 | -3.23 | no |
+| DIP_HUNTER too young | 163 | -3.61 | no |
+| MANIPULATED token too old | 754 | -3.81 | no |
+| BLUECHIP cap floor | 4,069 | -3.88 | no |
+| CORE yield to specialist | 2,257 | -4.32 | no |
+| QUALITY cap floor | 4,569 | -4.73 | no |
+| PROJECT_SNIPER terminal / pre-ignition flow | 998 / 574 | -5.64 / -6.74 | no |
+| MOONSHOT score | 1,881 | -5.92 | no |
+| CORE no named setup | 649 | -6.96 | no |
+| CASHGEN liquidity floor | 1,554 | -9.58 | no |
+| DIP_HUNTER cap floor | 2,087 | -10.91 | no |
+
+Opening a refusal whose refused coins lose only adds losing trades, so `PerCoinTruth9256.moneyAsidePure9272`: an adaptable
+lane refusal (NativeLaneConstraints8521: cap, liquidity, age or plain lane-fit; never safety, data, lifecycle or the lane's own
+scope) stands aside only while its refused coins made money (mean > 0 net of the 3 % cost) and did at least as well as the
+admitted coins, at n50 a side. `nativeAside9272` grades every such refusal per lane on the phone (key NATIVE_<rule>@<lane>, the
+native audit's own name) from the desk snapshot and the lane's buy door (the 9270 floor calls, now general), seeded with the
+rows above (`SEEDS_9272`). The 9270 floors and holder bands take the same money test (`fluidBinds9270`). BLUECHIP and QUALITY:
+their cap floors refuse $29k pump.fun coins that lose like everything else (-3.88 / -4.73); opening them would add losing
+trades. What they lack is their own kind of coin, established tokens, in the intake — next.

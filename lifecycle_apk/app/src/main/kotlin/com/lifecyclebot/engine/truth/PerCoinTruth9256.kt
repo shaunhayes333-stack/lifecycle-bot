@@ -187,17 +187,77 @@ object PerCoinTruth9256 {
     private fun fluidBinds9270(key: String, mint: String, minN: Long, nowMs: Long): Boolean {
         note9256(mint, key, nowMs)
         load9256()
-        val binds = !fluidAsidePure9270(sides[key], sides[ADMITTED_9256], minN)
+        val binds = !moneyAsidePure9272(sides[key], sides[ADMITTED_9256], minN)   // superseded by V5.0.9272 — opens only on money; was !fluidAsidePure9270(...)
         (if (binds) bound else stoodAside).computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
         return binds
     }
 
-    /** BotService's lane door: a lane's liquidity / cap floor refusal [reason] stands aside for [mint] on its own record. */
-    fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
-        if (reason.isNullOrBlank() || mint.length !in 32..44 || !live9256()) return false
-        val r = reason.uppercase()
-        val f = FLUID_FLOORS_9270.firstOrNull { r.contains(it) } ?: return false
-        return !fluidBinds9270("$f@${lane?.trim()?.uppercase()?.ifBlank { "ANY" } ?: "ANY"}", mint, MIN_N_POINT_9267, nowMs)
+    /**
+     * BotService's lane door and the desk snapshot: a lane's refusal [reason] stands aside for [mint] on its own record.
+     * Superseded by V5.0.9272: every adaptable lane refusal, not only the two floors (was FLUID_FLOORS_9270 matched in [reason]).
+     */
+    fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean =
+        nativeAside9272(reason, mint, lane, nowMs)
+
+    // ── V5.0.9272 §EVERY_LANE_REFUSAL_FOLLOWS_ITS_RECORD_AND_OPENS_ONLY_ON_MONEY — owner, 5 Dec 13:10: "bluechip quality and
+    //    manipulated never see coins to grade neither are multiple other lanes". The 5 Dec 10:20 research export, per lane:
+    //    BLUECHIP 4,809 coins / 21 passed (NATIVE_MCAP_TOO_LOW 13,528), QUALITY 5,106 / 197 (MCAP_TOO_LOW 10,634),
+    //    MANIPULATED 5,954 / 4 (NO_KNOWN_MANIPULATION_EVIDENCE 8,414, TOKEN_TOO_OLD 5,084), DIP_HUNTER 1,522 / 0, TREASURY
+    //    2,817 / 90, PROJECT_SNIPER 3,407 / 218. Every lane refusal of 20 Nov - 5 Dec played on the coin's own path (115,060
+    //    lane decisions, 61,857 recorded launches; `ci/lane_refusals_9272.py`): the lanes' passed coins together n11,658
+    //    -3.50 %. A refusal whose refused coins also lose adds only losing trades when it opens, so a lane refusal now stands
+    //    aside only while its refused coins MADE money (mean > 0, net of the 3 % cost) and did at least as well as the admitted
+    //    coins (n50 a side). Graded per lane on the phone from the first refusal, seeded with that history ([SEEDS_9272]).
+    //    Adaptable = what NativeLaneConstraints8521 calls a cap, liquidity, age or plain lane-fit rule; never safety, data,
+    //    lifecycle or the lane's own scope (PHASE_HANDOFF, ROLE_FLOOR, NO_KNOWN_MANIPULATION_EVIDENCE ...). The holder bands
+    //    and the floors of 9270 take the same money test. ──
+    internal val SEEDS_9272: Map<String, Triple<Long, Double, Double>> = mapOf(
+        "NATIVE_MCAP_TOO_LOW@BLUECHIP" to Triple(4069L, -15805.6067, 22829959.2266),   // -3.88 (halves -3.64 / -4.13)
+        "NATIVE_TREASURY_LIQ_FLOOR@CASHGEN" to Triple(1554L, -14891.0786, 4859595.2009),   // -9.58 (halves -6.40 / -12.77)
+        "NATIVE_CORE_NO_NAMED_SETUP@CORE" to Triple(649L, -4517.4386, 2578688.4044),   // -6.96 (halves -1.09 / -12.82)
+        "NATIVE_CORE_OWN_ENSEMBLE_BELOW@CORE" to Triple(1009L, -255.4890, 7772977.8237),   // -0.25 (halves +0.67 / -1.17)
+        "NATIVE_CORE_YIELD_CLEAR_SPECIALIST@CORE" to Triple(2257L, -9741.6389, 14545086.5695),   // -4.32 (halves -2.50 / -6.13)
+        "NATIVE_NATIVE_AGE_BELOW_MIN@CYCLIC" to Triple(156L, 847.9308, 615317.9513),   // +5.44 (halves +9.41 / +1.46)
+        "NATIVE_DIP_STATIC_MCAP_LOW@DIP_HUNTER" to Triple(2087L, -22777.0661, 6017009.8230),   // -10.91 (halves -7.39 / -14.43)
+        "NATIVE_DIP_STATIC_TOO_YOUNG@DIP_HUNTER" to Triple(163L, -588.6764, 249607.9929),   // -3.61 (halves -8.64 / +1.36)
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS" to Triple(99L, 1641.2447, 1204139.6523),   // +16.58 (halves +17.11 / +16.06)
+        "NATIVE_NO_CONTINUATION@EXPRESS" to Triple(803L, 209.9365, 4930852.7036),   // +0.26 (halves -0.99 / +1.51)
+        "NATIVE_WEAK_BUYS@EXPRESS" to Triple(697L, -1473.5007, 6424080.2208),   // -2.11 (halves -3.15 / -1.08)
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@MANIPULATED" to Triple(92L, 291.6256, 702420.1140),   // +3.17 (halves -2.05 / +8.39)
+        "NATIVE_MCAP_TOO_LOW@MANIPULATED" to Triple(65L, 528.6280, 224301.7311),   // +8.13 (halves +9.70 / +6.61)
+        "NATIVE_TOKEN_TOO_OLD@MANIPULATED" to Triple(754L, -2871.9224, 1828686.8891),   // -3.81 (halves -3.40 / -4.22)
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@MOONSHOT" to Triple(81L, 412.4865, 423999.9659),   // +5.09 (halves +4.82 / +5.36)
+        "NATIVE_NEAR_HIGH@MOONSHOT" to Triple(1056L, -2006.8283, 9193455.3970),   // -1.90 (halves -3.30 / -0.50)
+        "NATIVE_SCORE@MOONSHOT" to Triple(1881L, -11135.9112, 9986798.8755),   // -5.92 (halves -4.49 / -7.35)
+        "NATIVE_PREIGNITION_FLOW_NOT_PROVEN@PROJECT_SNIPER" to Triple(574L, -3866.9286, 3961271.7904),   // -6.74 (halves -13.47 / -0.00)
+        "NATIVE_SNIPER_TERMINAL@PROJECT_SNIPER" to Triple(998L, -5626.3821, 4311280.5307),   // -5.64 (halves -6.19 / -5.09)
+        "NATIVE_LANE_LIQ_BAND_PROVEN@QUALITY" to Triple(112L, -45.0557, 226188.4849),   // -0.40 (halves -1.90 / +1.09)
+        "NATIVE_MCAP_TOO_LOW@QUALITY" to Triple(4569L, -21600.3085, 24511293.6785),   // -4.73 (halves -4.51 / -4.94)
+        "NATIVE_LANE_LIQ_BELOW_FLOOR@SHITCOIN" to Triple(93L, 868.6984, 745137.6984),   // +9.34 (halves +2.23 / +16.30)
+        "NATIVE_THRESHOLD_FAIL_SCORE@SHITCOIN" to Triple(3681L, -11895.4024, 31898965.8989),   // -3.23 (halves -2.00 / -4.46)
+    )
+
+    /** Pure: the graded key of lane [lane]'s refusal [reason] (the native audit's own name), or null when it may not adapt. */
+    internal fun nativeKey9272(reason: String?, lane: String?): String? {
+        if (reason.isNullOrBlank()) return null
+        val k = try { com.lifecyclebot.engine.NativeLaneConstraints8521.kind8521(reason) } catch (_: Throwable) { return null }
+        if (k != null && k != com.lifecyclebot.engine.NativeLaneConstraints8521.Kind.CAP &&
+            k != com.lifecyclebot.engine.NativeLaneConstraints8521.Kind.LIQUIDITY &&
+            k != com.lifecyclebot.engine.NativeLaneConstraints8521.Kind.AGE) return null
+        val rule = try { com.lifecyclebot.engine.NativeDecisionEnrollment8372.rule(reason) } catch (_: Throwable) { return null }
+        if (rule == "UNKNOWN" || rule == "READY") return null
+        return "NATIVE_$rule@${lane?.trim()?.uppercase()?.ifBlank { "ANY" } ?: "ANY"}"
+    }
+
+    /** Pure (V5.0.9272): a fluid blocker stands aside only while its refused coins made money and did as well as admitted. */
+    internal fun moneyAsidePure9272(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?, minN: Long): Boolean =
+        refused != null && refused.n >= minN && refused.mean() > 0.0 && fluidAsidePure9270(refused, admitted, minN)
+
+    /** A lane's adaptable refusal [reason] stands aside for [mint] on its own money record (graded either way). */
+    private fun nativeAside9272(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (mint.length !in 32..44 || !live9256()) return false
+        val key = nativeKey9272(reason, lane) ?: return false
+        return !fluidBinds9270(key, mint, MIN_N_POINT_9267, nowMs)
     }
 
     /** PreTradeHardGate: does a refusing holder reading bind for [mint]? (No app, or no band: yes.) */
@@ -320,7 +380,7 @@ object PerCoinTruth9256 {
                 }
             } catch (_: Throwable) {}
             // V5.0.9271 — a blocker the bot's own history already graded starts from that record (SEEDS_9271)
-            SEEDS_9271.forEach { (k, v) ->
+            (SEEDS_9271 + SEEDS_9272).forEach { (k, v) ->   // V5.0.9272 — every adaptable lane refusal's history
                 if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
             }
         }

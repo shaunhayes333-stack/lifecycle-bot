@@ -461,7 +461,7 @@
     },
     {
       "id": "R18_FLUID_BLOCKERS",
-      "rule": "A lane's liquidity / cap floor (per lane, n50 a side) and the holder limit (per band of the refusing reading, n100 a side) are graded per coin on the coins' own prints and follow their own record: they refuse while their refused coins do worse than the admitted coins and stand aside while those do as well or better; under their n they keep their authority. Freeze / mint authority, sellability, LP custody, the risk text and exit depth stay fixed.",
+      "rule": "Every adaptable lane refusal (cap, liquidity, age, plain lane-fit; per lane, n50 a side) and the holder limit (per band, n100 a side) is graded per coin on the coins' own prints, seeded from the bot's own history, and stands aside only while its refused coins made money (mean > 0 net of cost) and did at least as well as the admitted coins; otherwise it refuses. Safety, data, lifecycle and lane-scope rules stay fixed.",
       "owner": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'",
       "evidence": "12:03: 161 runners, 4 held; lane floors 34, holder 7 of the 10 largest; one wallet 5-10 % n267 -3.1 +- 3.9 (4x+ 9.0 %) vs under 5 % +5.5 +- 2.2 (6.1 %); 20 %+ -19.9",
       "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
@@ -485,6 +485,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "\"NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS\" to Triple(99L, 1641.2447, 1204139.6523)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "refused != null && refused.n >= minN && refused.mean() > 0.0 && fluidAsidePure9270(refused, admitted, minN)"
         }
       ],
       "history": [
@@ -499,6 +503,12 @@
           "change": "the EXPRESS / MOONSHOT / SHITCOIN liquidity floors and MOONSHOT's cap floor start from their measured record (20 Nov - 5 Dec research rows on real paths)",
           "datamap": "## 377. The floors start from the data we have (9271)",
           "approval": "5 Dec 13:04 'can we not build the required data rules from the data sets we already have here??'"
+        },
+        {
+          "version": "5.0.9272",
+          "change": "every adaptable lane refusal graded per lane and seeded from 20 Nov - 5 Dec; a fluid blocker opens only while its refused coins made money",
+          "datamap": "## 378. Every lane refusal follows its record and opens only on money (9272)",
+          "approval": "5 Dec 13:10 'bluechip quality and manipulated never see coins to grade neither are multiple other lanes'"
         }
       ]
     }
