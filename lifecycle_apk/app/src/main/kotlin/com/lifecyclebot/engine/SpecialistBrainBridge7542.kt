@@ -562,6 +562,15 @@ object SpecialistBrainBridge7542 {
                 try { PipelineHealthCollector.labelInc("NATIVE_VETO_RETIRED_8048_$lane") } catch (_: Throwable) {}
             }
         }
+        // V5.0.9270 — a lane's liquidity / cap floor follows its own per-coin record (PerCoinTruth9256.floorAside9270): it stands
+        // aside while the coins it refused do as well as the admitted ones on their own prints (n50 a side); the buy door agrees
+        for ((lane, o) in out.toList()) {
+            if (o.eligible || !o.authoritative) continue
+            if (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane) } catch (_: Throwable) { false }) {
+                out[lane] = o.copy(eligible = true, reason = "NATIVE_FLOOR_STOOD_ASIDE_9270:${o.reason.take(60)}")
+                try { PipelineHealthCollector.labelInc("NATIVE_FLOOR_STOOD_ASIDE_9270_$lane") } catch (_: Throwable) {}
+            }
+        }
         // V5.0.8869 — the learned forecast's proven call answers a lane's adaptable no for THIS coin (edgeStandDown8869).
         if (!OwnershipChain8364.cryptoAssetKey8869(ts.mint)) {
             val asked8869 = out.filterValues(::edgeMayAnswer8869).keys

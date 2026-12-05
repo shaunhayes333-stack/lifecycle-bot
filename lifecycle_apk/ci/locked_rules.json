@@ -458,6 +458,39 @@
           "approval": "5 Dec 10:27 'yes do everything that will fix it'"
         }
       ]
+    },
+    {
+      "id": "R18_FLUID_BLOCKERS",
+      "rule": "A lane's liquidity / cap floor (per lane, n50 a side) and the holder limit (per band of the refusing reading, n100 a side) are graded per coin on the coins' own prints and follow their own record: they refuse while their refused coins do worse than the admitted coins and stand aside while those do as well or better; under their n they keep their authority. Freeze / mint authority, sellability, LP custody, the risk text and exit depth stay fixed.",
+      "owner": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'",
+      "evidence": "12:03: 161 runners, 4 held; lane floors 34, holder 7 of the 10 largest; one wallet 5-10 % n267 -3.1 +- 3.9 (4x+ 9.0 %) vs under 5 % +5.5 +- 2.2 (6.1 %); 20 %+ -19.9",
+      "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "holderBinds9270(top10J9020, single9019, ts.mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "grabPick9249 || edge8869 || floor9270 ||"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "internal const val HOLDER_MIN_N_9270 = 100L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9270",
+          "change": "locked",
+          "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
+          "approval": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'"
+        }
+      ]
     }
   ]
 }

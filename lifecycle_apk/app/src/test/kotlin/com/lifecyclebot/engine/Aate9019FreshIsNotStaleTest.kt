@@ -76,7 +76,8 @@ class Aate9019FreshIsNotStaleTest {
         val s = src("engine/PreTradeHardGate.kt")
         // superseded by V5.0.9020: the top-10 share is read net of the owner's named traders before the same limit judges it
         // superseded by V5.0.9177 — a coin carrying the measured READY pocket answers the top-10 arm; was "...!= null) {"
-        assertTrue(s.contains("if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177) {"))
+        // superseded by V5.0.9270 — the refusing band follows its own per-coin record (holderBinds9270)
+        assertTrue(s.contains("if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177 &&"))
         assertTrue("the chain-proven RugCheck substitute keeps the 35 % figure", s.contains("topHolderPct < TOP_HOLDER_FATAL_PCT &&"))
     }
 

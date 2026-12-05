@@ -7879,3 +7879,24 @@ SOFT (shadow evidence 30 s, vault follow 60 s), once per 5 min at HARD / CRITICA
 Vault follow is metered (AllocMeter9261 job VAULT_FOLLOW_9076). Brief: `liveFirst9269[pressure job{ran held}]`. Not held
 (they feed live decisions): the supervisor workers and fast lane, the toolkit sheet (SHEET_AVOID, sizing), the labeler and
 lane shadow proof (record doors, lane proofs), the telegram call sweep (an intake). The LLM client is next to measure.
+
+## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)
+
+Owner, 5 Dec 12:58: "cant we be smarter about the blockers? surely we have data to support fluid changes". 12:03 report:
+runners 4x+ in 24 h 161, held 4; lost at lane gates 107 (NATIVE_LANE_LIQ_BELOW_FLOOR 18, NATIVE_MCAP_TOO_LOW 16, execution
+economics 10, data defer 9 ...), safety 30 — seven of the ten largest (+602 % .. +5,503 %) on TOP_HOLDER_CONCENTRATION.
+FilterLedger9078 already grades hand-set filters, but may never adapt liquidity, cap or holder rules (mayAdapt8521, NEVER_9078)
+and grades on sampled research rows. The holder limit measured on the coins' own trades (launch-hour exports 4 Dec 17:41 and
+5 Dec 10:15, 2,709 pump.fun launches, largest unnamed wallet at 30 s, entry the next bar, stop 15 / trail 15 from +25 / 30
+min / 3 % cost; `ci/holder_band_harness_9270.py`): under 5 % n2,263 +5.51 +- 2.17 (4x+ 6.1 %), 5-10 % n267 -3.10 +- 3.88
+(9.0 %), 10-20 % n117 +2.45 +- 7.17 (6.8 %), 20 %+ n62 -19.91 +- 7.14 (4.8 %); at 60 s +2.81 / +3.00 / -0.02 / -19.41.
+
+`PerCoinTruth9256` grades each of these blockers per coin on its own prints, like a record door, and lets it follow its own
+record: the lane floors per lane (`floorAside9270`: NATIVE_LANE_LIQ_BELOW_FLOOR@<lane>, NATIVE_MCAP_TOO_LOW@<lane>, n50 a side
+as section 373), at the desk snapshot (SpecialistBrainBridge7542, beside the 8048 retirement) and the lane's buy door
+(BotService.laneDoor8105, beside the R04 pick exemption); the holder limit by the band of the reading that refused
+(`holderBinds9270`: one unnamed wallet 5-10 / 10-20 / 20 %+, top-10 35-50 / 50 %+, n100 a side) at the admission's read
+(PreTradeHardGate.holderBlockFor9020) and the buy door (requireLiveBuyAllowed). A blocker refuses while its refused coins do
+worse than the admitted coins and stands aside while they do as well or better; under its n it keeps its authority, so the
+first hours trade as before. Unchanged: freeze / mint authority, sellability, LP custody, the risk text, exit depth, the
+launch-fire one-wallet read (9219), execution economics. Locked as R18.

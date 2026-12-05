@@ -122,6 +122,69 @@ object PerCoinTruth9256 {
 
     private fun standsAside9267(door: String): Boolean { load9256(); return standsAsidePure9267(sides[door], sides[ADMITTED_9256]) }
 
+    // ── V5.0.9270 §FLUID_BLOCKERS — owner, 5 Dec 12:58: "cant we be smarter about the blockers? surely we have data to support
+    //    fluid changes". The runners lost in the 12:03 report (161 coins 4x+ in 24 h, 4 held): lane gates 107 — the lanes'
+    //    liquidity floor 18 and cap floor 16 the largest — and safety 30, seven of the ten biggest (+602 % .. +5,503 %) on
+    //    TOP_HOLDER_CONCENTRATION. Those floors and the holder limit were fixed numbers that no record could move:
+    //    FilterLedger9078 grades hand-set filters but may never adapt liquidity, cap or holder rules, and grades on sampled
+    //    research rows. Measured on the coins' own trades (launch-hour exports 4-5 Dec, 2,709 pump.fun launches with their
+    //    largest unnamed wallet at 30 s, stop 15 / trail 15 from +25 / 30 min / 3 % cost): under 5 % n2,263 +5.5 % +- 2.2,
+    //    4x+ 6.1 %; 5-10 % n267 -3.1 +- 3.9, 4x+ 9.0 %; 10-20 % n117 +2.5 +- 7.2, 6.8 %; 20 %+ n62 -19.9 +- 7.1, 4.8 % (at
+    //    60 s: +2.8 / +3.0 / -0.0 / -19.4). So each of these blockers is now graded like a record door, per coin on its own
+    //    prints, and follows its own record: the lane floors per lane (NATIVE_LANE_LIQ_BELOW_FLOOR@<lane>,
+    //    NATIVE_MCAP_TOO_LOW@<lane>, n50 a side as 9267), the holder limit per band of the reading that refused (one unnamed
+    //    wallet 5-10 / 10-20 / 20 %+, the top-10 share 35-50 / 50 %+), at n100 a side because it guards against rugs. A
+    //    blocker refuses while the coins it refused do worse than the admitted coins and stands aside while they do as well or
+    //    better; under its n it keeps its authority. Freeze / mint authority, sellability, LP custody, the risk text, exit
+    //    depth and the launch-fire one-wallet read are unchanged. ──
+    internal val FLUID_FLOORS_9270: List<String> = listOf("NATIVE_LANE_LIQ_BELOW_FLOOR", "NATIVE_MCAP_TOO_LOW")
+    internal const val HOLDER_MIN_N_9270 = 100L
+
+    /** Pure: the holder band door of a refusing reading ([top10Pct] judged, [singlePct] NaN = unread); null when neither refuses. */
+    internal fun holderBand9270(top10Pct: Double, singlePct: Double, singleLimit: Double, top10Limit: Double): String? {
+        val single = singlePct.takeIf { it.isFinite() && it >= 0.0 }
+        return when {
+            single != null && single >= 20.0 -> "HOLDER_ONE_WALLET_20P_9270"
+            single != null && single >= 10.0 && single >= singleLimit -> "HOLDER_ONE_WALLET_10_20_9270"
+            single != null && single >= singleLimit -> "HOLDER_ONE_WALLET_5_10_9270"
+            top10Pct.isFinite() && top10Pct >= 50.0 && top10Pct >= top10Limit -> "HOLDER_TOP10_50P_9270"
+            top10Pct.isFinite() && top10Pct >= top10Limit -> "HOLDER_TOP10_35_50_9270"
+            else -> null
+        }
+    }
+
+    /** Pure (V5.0.9270): a fluid blocker stands aside on its own record at [minN] graded coins a side. */
+    internal fun fluidAsidePure9270(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?, minN: Long): Boolean {
+        if (provenWrongPure9265(refused, admitted)) return true
+        if (refused == null || admitted == null || refused.n < minN || admitted.n < minN) return false
+        return refused.mean() >= admitted.mean()
+    }
+
+    /** Does the fluid blocker [key] bind for [mint]? The coin is filed under it to be graded on its own prints either way. */
+    private fun fluidBinds9270(key: String, mint: String, minN: Long, nowMs: Long): Boolean {
+        note9256(mint, key, nowMs)
+        load9256()
+        val binds = !fluidAsidePure9270(sides[key], sides[ADMITTED_9256], minN)
+        (if (binds) bound else stoodAside).computeIfAbsent(key) { AtomicLong(0L) }.incrementAndGet()
+        return binds
+    }
+
+    /** BotService's lane door: a lane's liquidity / cap floor refusal [reason] stands aside for [mint] on its own record. */
+    fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (reason.isNullOrBlank() || mint.length !in 32..44 || !live9256()) return false
+        val r = reason.uppercase()
+        val f = FLUID_FLOORS_9270.firstOrNull { r.contains(it) } ?: return false
+        return !fluidBinds9270("$f@${lane?.trim()?.uppercase()?.ifBlank { "ANY" } ?: "ANY"}", mint, MIN_N_POINT_9267, nowMs)
+    }
+
+    /** PreTradeHardGate: does a refusing holder reading bind for [mint]? (No app, or no band: yes.) */
+    fun holderBinds9270(top10Pct: Double, singlePct: Double, singleLimit: Double, top10Limit: Double, mint: String,
+                        nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (!live9256() || mint.length !in 32..44) return true
+        val band = holderBand9270(top10Pct, singlePct, singleLimit, top10Limit) ?: return true
+        return fluidBinds9270(band, mint, HOLDER_MIN_N_9270, nowMs)
+    }
+
     private val stoodAside = ConcurrentHashMap<String, AtomicLong>()
     private val bound = ConcurrentHashMap<String, AtomicLong>()
     private val recorded = AtomicLong(0L)

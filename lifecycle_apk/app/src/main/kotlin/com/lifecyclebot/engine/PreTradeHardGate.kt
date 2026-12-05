@@ -320,8 +320,9 @@ object PreTradeHardGate {
     /** The holder block for [mint] with one read of its launch facts; counts a block the named list lifted. */
     internal fun holderBlockFor9020(top10Pct: Double, mint: String): String? {
         val f = (try { com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first } catch (_: Throwable) { null })
-            ?: return holderBlock9019(top10Pct, Double.NaN)
+            ?: return holderBlock9019(top10Pct, Double.NaN)?.takeIf { holderBinds9270(top10Pct, Double.NaN, mint) }   // V5.0.9270
         val judged = holderBlock9019(top10Judged9020(top10Pct, f.namedTop10Pct), singleJudged9020(f.top1Pct, f.top1UnnamedPct))
+            ?.takeIf { holderBinds9270(top10Judged9020(top10Pct, f.namedTop10Pct), singleJudged9020(f.top1Pct, f.top1UnnamedPct), mint) }   // V5.0.9270
         if (judged == null && holderBlock9019(top10Pct, f.top1Pct) != null)
             try { com.lifecyclebot.engine.truth.NamedTraders9020.noteExemption9020() } catch (_: Throwable) {}
         return judged
@@ -340,6 +341,16 @@ object PreTradeHardGate {
     /** Pure: the first fatal needle in [text], skipping the top-10 restatements when [top10Answered]. */
     internal fun fatalNeedle9177(text: String, needles: List<String>, top10Answered: Boolean): String? =
         needles.firstOrNull { text.contains(it) && !(top10Answered && it in TOP10_TEXT_9177) }
+
+    /**
+     * V5.0.9270 — a refusing holder reading binds unless the band it falls in (one unnamed wallet 5-10 / 10-20 / 20 %+, top-10
+     * 35-50 / 50 %+) has stood aside on its own per-coin record (PerCoinTruth9256.holderBinds9270, n100 a side).
+     */
+    internal fun holderBinds9270(top10Pct: Double, singlePct: Double, mint: String): Boolean = try {
+        val single = singlePct.isFinite() && singlePct >= 0.0
+        com.lifecyclebot.engine.truth.PerCoinTruth9256.holderBinds9270(top10Pct, singlePct, SINGLE_HOLDER_FATAL_PCT_9019,
+            if (single) TOP10_SPREAD_FATAL_PCT_9019 else TOP_HOLDER_FATAL_PCT, mint)
+    } catch (_: Throwable) { true }
 
     /** Pure: the holder block for a top-10 share [top10Pct] and the largest single wallet's share [singlePct] (NaN = not read). */
     internal fun holderBlock9019(top10Pct: Double, singlePct: Double): String? {
@@ -628,7 +639,8 @@ object PreTradeHardGate {
         if (launch9219 != null) {
             launchHolderBlock9219(launch9219)?.let { return block(ts, it, "launchFire9219 singleUnnamedPct=$launch9219 max=$LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219") }
         } else
-        if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177) {
+        if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177 &&
+            holderBinds9270(top10J9020, single9019, ts.mint)) {   // V5.0.9270 — the band that refused follows its own per-coin record
             return block(ts, "TOP_HOLDER_CONCENTRATION", "topHolderPct=$topHolder unnamedTop10=$top10J9020 singleUnnamedPct=$single9019 " +
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
         }

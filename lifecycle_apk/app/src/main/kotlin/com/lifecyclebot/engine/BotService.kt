@@ -1129,7 +1129,9 @@ class BotService : Service() {
         // V5.0.8869 — or the forecast answered this lane's adaptable no on this coin in the fresh desk snapshot.
         val edge8869 = mint.isNotBlank() && SpecialistBrainBridge7542.nativeRuleRetirable8048(reason) &&
             SpecialistBrainBridge7542.edgeRetiredFor8869(mint, lane)
-        val retired = runner8113 || grab8343 || grabPick9249 || edge8869 || SpecialistBrainBridge7542.doorRetires8105(lane, false, reason) { rule, l ->
+        // V5.0.9270 — a lane's liquidity / cap floor follows its own per-coin record (PerCoinTruth9256.floorAside9270)
+        val floor9270 = mint.isNotBlank() && com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(reason, mint, lane)
+        val retired = runner8113 || grab8343 || grabPick9249 || edge8869 || floor9270 || SpecialistBrainBridge7542.doorRetires8105(lane, false, reason) { rule, l ->
             com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(rule, l) ||
                 com.lifecyclebot.engine.truth.FilterLedger9078.refusesWinners9078(rule, l, mint9110 = mint)   // V5.0.9078 — the door honours the ledger too (9110: on the coin's own market)
         }
