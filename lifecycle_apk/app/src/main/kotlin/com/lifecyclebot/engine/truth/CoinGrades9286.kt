@@ -68,6 +68,40 @@ object CoinGrades9286 {
             if (it.moveToFirst()) publish(Event(k,it.getLong(0),it.getString(5),it.getString(3),it.getLong(1),it.getString(4),it.getDouble(2)))
         }
     }
+    /** Save an actual prior win and loss independently. This observation has no execution authority. */
+    private fun recordComparableCases(db: SQLiteDatabase, decision: Event, detail: JSONObject) {
+        val at = decision.at
+        if (listOf("priceAt", "liqAt", "mcapAt").any { stamp ->
+                val t = detail.optLong(stamp, 0L)
+                t <= 0 || at - t !in 0L..5_000L
+            }) return
+        val k = decision.key
+        val price = detail.optDouble("price")
+        val liq = detail.optDouble("liqObserved")
+        val cap = detail.optDouble("mcapObserved")
+        val examples = LinkedHashMap<String, JSONObject>(2)
+        db.rawQuery("""SELECT event_id,observed_ms,managed_net,payload FROM coin_events
+            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND managed_net IS NOT NULL
+              AND at_ms<? AND observed_ms<=? ORDER BY at_ms DESC,event_id LIMIT 32""",
+            arrayOf(k.mint,k.mode,k.lane,k.setup,at.toString(),at.toString())).use { cursor ->
+            while (cursor.moveToNext() && examples.size < 2) {
+                val net = cursor.getDouble(2)
+                val side = if (net > 0) "win" else if (net < 0) "loss" else continue
+                if (side in examples) continue
+                val old = JSONObject(cursor.getString(3))
+                if (!com.lifecyclebot.engine.cortex.CortexCombiner9122.comparable(old, price, liq, cap)) continue
+                examples[side] = JSONObject().put("positionId",cursor.getString(0)).put("settledAt",cursor.getLong(1))
+                    .put("realizedPct",net).put("entryPrice",old.optDouble("entryPrice")).put("entryLiq",old.optDouble("entryLiq"))
+                    .put("entryMcap",old.optDouble("entryMcap")).put("exitReason",old.optString("exitReason"))
+            }
+        }
+        if (examples.isEmpty()) return
+        val payload = JSONObject().put("price",price).put("liq",liq).put("mcap",cap)
+            .put("purpose","OBSERVATION_ONLY").put("maxPriorPositions",32)
+        for ((side, example) in examples) payload.put(side, example)
+        save(db, decision.copy(kind="MATCHED_LIVE_CASES", observed=System.currentTimeMillis(), payload=payload.toString()))
+    }
+
     private fun warmOnDiscovery(db: SQLiteDatabase, mint: String, at: Long) {
         // Load the most recent finalized lots for this asset while its native inputs are being hydrated.
         db.rawQuery("""SELECT mode,lane,setup,at_ms,event_id,observed_ms,payload,managed_net,kind FROM coin_events
@@ -94,6 +128,7 @@ object CoinGrades9286 {
                             warm(db,e)
                             if (e.key.mode == "LIVE") {
                                 val detail = JSONObject(e.payload)
+                                if (prior(e.key, e.at) != null) recordComparableCases(db, e, detail)
                                 if (detail.optString("terminal") == "REFUSE") {
                                     val door = PerCoinTruth9256.priorDoorWouldStandAside9290(detail.optString("reason"))
                                     if (door != null) save(db, e.copy(kind="DOOR_REPLAY", id=door,

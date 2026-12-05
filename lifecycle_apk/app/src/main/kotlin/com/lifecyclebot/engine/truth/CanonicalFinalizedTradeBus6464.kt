@@ -234,6 +234,7 @@ object CanonicalFinalizedTradeBus6464 {
         // Only housekeeping waits for this learner's durable enrollment; sell finality never does.
         // On storage failure the registered CortexExit consumer retries while fallback proceeds remain recoverable.
         if (exitTruthSaved8521) try { com.lifecyclebot.engine.TailBag8034.onClose8034(env) } catch (_: Throwable) {}
+        if (env.terminal && env.mode.equals("live", true)) MissingMarkExitVeto6835.finalized9292(env.mint, env.atMs)
         if (env.terminal && env.mode.equals("live", true)) try {
             if (com.lifecyclebot.engine.RebuyLockout8019.hasEntryForLoss9100(env.mint, env.positionId))
                 com.lifecyclebot.engine.RebuyLockout8019.onClose8019(env.mint, env.atMs, env.realizedReturnPct, env.exitReason)

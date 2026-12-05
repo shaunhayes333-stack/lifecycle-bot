@@ -25,7 +25,7 @@ class Aate9043SeedCheckpointStorageTest {
             val tail = RandomAccessFile(data, "r").use { it.seek(restored.offset); it.readLine() }
             assertEquals("three", tail)
             var called = false
-            rejects { DatasetSeedCheckpoint9043.restore(cache, data, "epoch-B") { called = true } }
+            assertNull("policy change starts cold", DatasetSeedCheckpoint9043.restore(cache, data, "epoch-B") { called = true })
             assertFalse("incompatible epoch must not mutate ledgers", called)
             data.writeText("ONE\ntwo\nthree\n")
             rejects { DatasetSeedCheckpoint9043.restore(cache, data, "epoch-A") { called = true } }

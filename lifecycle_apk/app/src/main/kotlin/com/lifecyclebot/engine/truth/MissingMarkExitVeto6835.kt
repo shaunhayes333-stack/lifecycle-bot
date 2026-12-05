@@ -349,6 +349,11 @@ object MissingMarkExitVeto6835 {
 
     /** V5.0.8094 — a position retired after its canonical close is no longer held (EMUZCh read heldNow=1 for 1,890 s). */
     fun release8094(mintKey: String) { deferrals.remove(mintKey) }
+    internal fun finalized9292(mint: String, closedAt: Long) {
+        val d = deferrals[mint] ?: return
+        if (d.firstAtMs <= closedAt) deferrals.remove(mint, d)
+    }
+
 
     internal fun clearForTest() {
         vetoCount.set(0L); allowCount.set(0L); freshBypassCount.set(0L)

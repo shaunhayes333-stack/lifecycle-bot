@@ -32875,10 +32875,10 @@ class Executor(
         val read = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray().put(curveKey).put(ts.mint))   // V5.0.9258 — hedged
             .put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
         val vals = read.optJSONObject("result")?.optJSONArray("value") ?: run { proof.inc9117("buyNoRead"); return null }   // V5.0.9206 — counted (was a silent end)
-        val curveData = vals.optJSONObject(0)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
+        val curveData = vals.optJSONObject(0)?.takeIf { it.optString("owner") == tx.PUMP_PROGRAM_9117 }?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }?.let { java.util.Base64.getDecoder().decode(it) }
         val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty()
         if (baseProgram != tx.TOKEN_PROGRAM_9117 && baseProgram != tx.TOKEN_2022_9117) { proof.inc9117("refused"); return null }
-        val curve = curveData?.takeIf { vals.optJSONObject(0)?.optString("owner") == tx.PUMP_PROGRAM_9117 }?.let { tx.decodeCurve9117(it) }
+        val curve = curveData?.let { tx.decodeCurve9117(it) }
         if (curve != null) com.lifecyclebot.network.PumpMints9105.confirm9105(ts.mint, "CURVE_ACCOUNT_READ")
         // V5.0.9231 — the build's own curve read is the coin's account reading (SOL curves only; a paired curve is in its quote's units)
         if (curve != null && curve.quoteMint == tx.WSOL_9117 && !curve.complete && !curve.mayhem) try {   // a Mayhem curve is not LP proof

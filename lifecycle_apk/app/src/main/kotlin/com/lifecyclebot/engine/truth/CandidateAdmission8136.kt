@@ -2196,6 +2196,11 @@ object CandidateAdmission8136 {
                 .put("grade",it.trace.lastOrNull { s -> s.contains("coinGrade9286 grade=") })
             fun number(k: String, x: Double) { if (x.isFinite()) decisionDetail.put(k,x) }
             candidate.admissionPrice9067?.let { price -> number("price",price.value); decisionDetail.put("priceAt",price.observedAtMs).put("priceSource",price.source) }; number("mcap",ts.lastMcap)
+            for ((field, name) in listOf(TokenFacts.Field.LIQUIDITY_USD to "liq", TokenFacts.Field.MCAP_USD to "mcap")) {
+                TokenFacts.fact(ts, field)?.takeIf { it.value > 0 && it.value.isFinite() && it.observedAtMs <= nowMs }?.let { fact ->
+                    decisionDetail.put(name + "Observed", fact.value).put(name + "At", fact.observedAtMs)
+                }
+            }
             number("liq",ts.lastLiquidityUsd); ts.lastV3Score?.let { score -> number("v3",score.toDouble()) }
             number("cost",candidate.costPct); number("expectedNet",it.expectedNetPct)
             candidate.edge8537?.let { edge -> number("forecast",edge.predPct) }

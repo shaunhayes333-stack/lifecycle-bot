@@ -507,7 +507,7 @@ object HeliusEnhancedWS {
             handleFrame9291(webSocket, text, id)
         }
 
-        private fun handleFrame9291(webSocket: WebSocket, text: String, subId8354: Long?) {
+        fun handleFrame9291(webSocket: WebSocket, text: String, subId8354: Long?) {
             if (!socketOpen8795 || ws !== webSocket) return
             val t9208 = System.nanoTime()   // Worker parse and trade fan-out time; socket ack/control frames still execute inline.
             val tape8307 = tapeSubId8307 >= 0 && subId8354 == tapeSubId8307

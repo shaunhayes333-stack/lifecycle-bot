@@ -303,7 +303,11 @@ object LaunchFacts8840 {
         if (creator.isBlank()) return null
         val prior = if (creator == l.fold.creator) l.prior.first else DevHistory8840.of(creator).first
         val seenAt = restoredCreator[mint]
-        if (seenAt != null) return prior to Double.NaN
+        if (seenAt != null) {
+            if (prior > 0) return prior to Double.NaN
+            val sig = creators[mint]?.second.orEmpty()
+            return prior to LaunchWindow9292.read(mint, creator, sig, seenAt)
+        }
         return prior to synchronized(l.fold) { l.fold.sniperShare9278(creator) }
     }
 

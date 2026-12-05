@@ -1165,16 +1165,23 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         return rpc(method, params)
     }
 
-    private fun hedged9258(method: String, params: JSONArray): Pair<JSONObject, Int>? {
+    /** A caller with an expiring proof window must not fall into the uncapped general-purpose retry ladder. */
+    internal fun boundedTradeRead9292(method: String, params: JSONArray, budgetMs: Long): JSONObject? {
+        if (budgetMs < 1L) return null
+        return hedged9258(method, params, budgetMs.coerceAtMost(TRADE_BUDGET_MS_9258))?.first
+    }
+
+    private fun hedged9258(method: String, params: JSONArray, budgetMs: Long = TRADE_BUDGET_MS_9258): Pair<JSONObject, Int>? {
         val endpoints = com.lifecyclebot.engine.RuntimeProviderAuthority6685.rpcCandidates(rpcUrl).take(3)
         if (endpoints.isEmpty()) return null
         val body = JSONObject().put("jsonrpc", "2.0").put("id", idGen.getAndIncrement()).put("method", method).put("params", params).toString()
         val answers = java.util.concurrent.LinkedBlockingQueue<Pair<JSONObject, Int>>()
         val calls = ArrayList<okhttp3.Call>(3)
-        val deadline = System.currentTimeMillis() + TRADE_BUDGET_MS_9258
+        val deadline = System.currentTimeMillis() + budgetMs
         try {
             for ((i, endpoint) in endpoints.withIndex()) {
-                if (i > 0) answers.poll(TRADE_HEDGE_MS_9258, TimeUnit.MILLISECONDS)?.let { return it }
+                if (i > 0) answers.poll(minOf(TRADE_HEDGE_MS_9258, (deadline - System.currentTimeMillis()).coerceAtLeast(0)), TimeUnit.MILLISECONDS)?.let { return it }
+                if (System.currentTimeMillis() >= deadline) break
                 val req = Request.Builder().url(endpoint).header("Content-Type", "application/json")
                     .header(com.lifecyclebot.network.HostCircuitInterceptor.PROBE_HEADER_6976, "1")
                     .post(body.toRequestBody(JSON_MT)).build()
@@ -1833,8 +1840,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         val tx = PumpLocalTx9117
         val programs = listOf(tx.TOKEN_PROGRAM_9117, tx.TOKEN_2022_9117)
         val keys = programs.map { tx.ata9117(owner, mint, it) } + mint
-        val response = tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray(keys))
-            .put(org.json.JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed")))
+        val response = boundedTradeRead9292("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray(keys))
+            .put(org.json.JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed")), TRADE_BUDGET_MS_9258) ?: return null
         val values = response.optJSONObject("result")?.optJSONArray("value") ?: return null
         if (values.length() != 3 || generation != com.lifecyclebot.engine.WalletAccountCache.readGeneration()) return null
         val program = values.optJSONObject(2)?.optString("owner") ?: return null
