@@ -151,7 +151,9 @@ object VaultFollow9076 {
         try {
             exec.execute { try { load9076(System.currentTimeMillis()) } catch (_: Throwable) {} }
             exec.scheduleWithFixedDelay({
-                try { tick9076(System.currentTimeMillis()) } catch (_: Throwable) {}
+                // V5.0.9269 — measurement only: at full cadence while the heap has room (LiveFirst9269), metered for its bytes
+                if (com.lifecyclebot.engine.LiveFirst9269.mayRun9269("VAULT_FOLLOW_9076", TICK_MS_9076))
+                    try { com.lifecyclebot.engine.AllocMeter9261.meter9263("VAULT_FOLLOW_9076") { tick9076(System.currentTimeMillis()) } } catch (_: Throwable) {}
                 try { maybeSave9076(System.currentTimeMillis()) } catch (_: Throwable) {}
             }, TICK_MS_9076, TICK_MS_9076, TimeUnit.MILLISECONDS)
         } catch (_: Throwable) { started.set(false) }

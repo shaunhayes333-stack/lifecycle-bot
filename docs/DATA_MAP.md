@@ -7864,3 +7864,18 @@ verdict reaching the labeler before any of its skips. Bot meant to run (was-runn
 and their exits. At most once per 30 min. Brief: `stallSentinel9268[restarts last lastDecisionAgoS]`. The allocation churn
 itself is next: passes 37 % of allocation (native core 2.4 MB / pass, tail lanes and gates 1.8 MB / pass), toolkit sheet
 refresh 1.3 MB a run, labeler 15.9 MB a run, telegram parse 0.6 MB a run; about half is not yet metered.
+
+## 375. Live first: non-trading work yields to the heap (9269)
+
+Owner, 5 Dec 12:52: "theres processes running in the main memory loop that dont need to be tho". 5.0.9265 report at 12:03
+(34 min up): GC blocking 1,213 s of 2,068 s; 5-12 GB allocated a minute; heap 88 % (98 % at the heap log); pressure SOFT.
+Running stacks by job (hotFrames9031, 628 samples): supervisor workers 17.2 %, toolkit sheet refresh 9.4 %, fast lane 5.3 %,
+learning ticks 3.1 %, shadow evidence 2.4 %, token cycle 2.1 %, bot loop 1.4 %, crypto alt scan 1.1 %; threads: the LLM
+client (api.mistral.ai) 13.0 s CPU a minute, AATE-vault-follow 10.7, cortex-persist 7.5. Jobs whose own headers say they
+decide no live trade: the shadow evidence tick (paper meme families, evidence and explore shadow books, the meme paper book
+"OFF in LIVE: opens nothing"; 3.7 MB a run, every 5 s loop) and VaultFollow9076 ("Measurement only"; up to 4,000 coins for
+24 h every 10 s). `LiveFirst9269.mayRun9269`: in LIVE they run every tick at memory NORMAL, at most once per six periods at
+SOFT (shadow evidence 30 s, vault follow 60 s), once per 5 min at HARD / CRITICAL; nothing is stopped; PAPER is not held.
+Vault follow is metered (AllocMeter9261 job VAULT_FOLLOW_9076). Brief: `liveFirst9269[pressure job{ran held}]`. Not held
+(they feed live decisions): the supervisor workers and fast lane, the toolkit sheet (SHEET_AVOID, sizing), the labeler and
+lane shadow proof (record doors, lane proofs), the telegram call sweep (an intake). The LLM client is next to measure.

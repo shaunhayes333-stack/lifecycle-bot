@@ -22465,7 +22465,8 @@ if (hotExitHandledSweep) {
                     // V5.0.7809 — moved after the label ticks: a shadow-position exception no longer skips label bookout.
                     executor.checkShadowPositions(tokenStatesCopy)
                     try { markProgress("POST_SUPERVISOR/SHADOW_EVIDENCE_DISPATCH") } catch (_: Throwable) {}
-                    dispatchShadowEvidenceTicks8372(tokenStatesCopy)
+                    // V5.0.9269 — paper and shadow books decide no live trade: in LIVE they run at full cadence only while the heap has room
+                    if (cfg.paperMode || LiveFirst9269.mayRun9269("SHADOW_EVIDENCE_8372", 5_000L)) dispatchShadowEvidenceTicks8372(tokenStatesCopy)
                 } catch (e: Exception) {
                     ErrorLogger.debug("BotService", "Shadow position check error: ${e.message}")
                 }
