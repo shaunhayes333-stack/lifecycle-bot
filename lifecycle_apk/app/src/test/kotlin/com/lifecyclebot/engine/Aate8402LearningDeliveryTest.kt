@@ -23,6 +23,7 @@ class Aate8402LearningDeliveryTest {
         val pending = field("pending").get(owner) as MutableMap<String, Any>
         val paired = field("pairedPending8401").get(owner) as MutableMap<String, Any>
         val key = "coverage8402|MOONSHOT"
+        val otherKey = "coverage8402-other|MOONSHOT"
         val at = System.currentTimeMillis() - 12345
         val ctor = Class.forName("${owner.javaClass.name}\$Pending").declaredConstructors
             .single { it.parameterCount == 7 }.apply { isAccessible = true }
@@ -39,13 +40,14 @@ class Aate8402LearningDeliveryTest {
             pending[key] = prediction(at + 1)
             paired["$key|$at"] = prediction(at)
             paired["$key|${at + 1}"] = pending.getValue(key)
+            pending[otherKey] = prediction(at + 2)
             // superseded by V5.0.8418 — authorityRows8392 gained allVersions8418 (default false = current score version only)
             val method = owner.javaClass.getDeclaredMethod("authorityRows8392", String::class.java, String::class.java, java.lang.Boolean.TYPE)
                 .apply { isAccessible = true }
-            val rows = synchronized(owner) { method.invoke(owner, "MOONSHOT", "8402_ONLY", false) } as List<*>
-            assertEquals("both frozen episodes count once", 2, rows.size)
+            val rows = synchronized(owner) { method.invoke(owner, "MOONSHOT", "8402_ONLY", false) } as List<com.lifecyclebot.engine.cortex.CortexAuthority8366.Row8366>
+            assertEquals("each mint contributes its first eligible prediction", listOf(key to at, otherKey to (at + 2)), rows.map { it.episode to it.atMs })
         } finally {
-            pending.remove(key); paired.remove("$key|$at"); paired.remove("$key|${at + 1}")
+            pending.remove(key); pending.remove(otherKey); paired.remove("$key|$at"); paired.remove("$key|${at + 1}")
         }
     }
 

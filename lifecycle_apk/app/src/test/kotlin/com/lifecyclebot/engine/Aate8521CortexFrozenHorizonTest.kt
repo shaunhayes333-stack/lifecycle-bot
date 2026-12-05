@@ -185,10 +185,10 @@ class Aate8521CortexFrozenHorizonTest {
                     (call("authorityRows8392", lane, null, false) as List<CortexAuthority8366.Row8366>)
                         .filter { it.atMs == before || it.atMs == after }
                 }
-                assertEquals("$lane pending and superseded outcomes both enter coverage", 2, rows().size)
+                assertEquals("$lane authority uses the original decision on this mint", before, rows().single().atMs)
                 synchronized(cortex) { call("retainMissingOutcome8521", firstId, first); superseded.remove(firstId) }
                 assertTrue(book.decision(firstId)!!.lost)
-                assertEquals("$lane dropping feature memory preserves missing evidence", 2, rows().size)
+                assertEquals("$lane dropping feature memory preserves the original mint and timestamp", key to before, rows().single().let { it.episode to it.atMs })
                 assertTrue(rows().all { it.netPct.isNaN() })
                 assertEquals(before + CortexForwardEpoch8521.targetHorizon(CortexForwardEpoch8521.targetKind(lane)),
                     book.decision(firstId)!!.outcomeDueAtMs8394)
