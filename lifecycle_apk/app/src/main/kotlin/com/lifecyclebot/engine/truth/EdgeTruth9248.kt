@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicLong
  * a test process) keeps its existing authority. The model keeps predicting and learning throughout; nothing is switched off.
  */
 object EdgeTruth9248 {
-    private const val ENTRY_DELAY_MS_9248 = 5_000L
+    internal const val ENTRY_DELAY_MS_9248 = 5_000L
     private const val ENTRY_WINDOW_MS_9248 = 60_000L
     private const val HORIZON_MS_9248 = 30 * 60_000L
     private const val STOP_PCT_9248 = 15.0

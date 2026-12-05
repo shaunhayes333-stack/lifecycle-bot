@@ -50,18 +50,21 @@ object LaneGrade9077 {
      * of [cost]. Null when the path has no point within a minute of the decision or a gap over [maxGapMs].
      */
     internal fun grade9077(d: Design9077, pts: List<Pair<Long, Double>>, fromMs: Long, untilMs: Long, cost: Double, maxGapMs: Long): Grade9077? {
-        val entry = pts.filter { kotlin.math.abs(it.first - fromMs) <= 60_000L }.minByOrNull { kotlin.math.abs(it.first - fromMs) } ?: return null
-        val c = if (cost.isFinite()) cost else 0.0
+        if (!cost.isFinite() || cost < 0.0) return null
+        val entry = pts.firstOrNull { it.first in fromMs..minOf(untilMs, fromMs + 60_000L) && it.second.isFinite() && it.second > 0.0 } ?: return null
+        val c = cost
         val end = minOf(untilMs, entry.first + d.holdMs)
         var hwm = 0.0; var prev = entry.first; var res = 0L; var deadChecked = false
         for (q in pts) {
-            if (q.first <= entry.first) continue
+            if (q.first > untilMs) break
+            if (q.first <= prev || !q.second.isFinite() || q.second <= 0.0) continue
             val gap = q.first - prev
             if (gap > maxGapMs) return null
             if (gap > res) res = gap
             prev = q.first
             val pct = (q.second / entry.second - 1.0) * 100.0
             val held = (q.first - entry.first) / 1000L
+            if (q.first > end) return Grade9077(pct - c, if (end < entry.first + d.holdMs) "OPEN_AT_HORIZON" else "TIME", held, res / 1000L)
             if (pct <= -d.sl) return Grade9077(pct - c, "SL", held, res / 1000L)
             if (pct > hwm) hwm = pct
             if (d.trail != null && d.trailArm != null && hwm >= d.trailArm) {

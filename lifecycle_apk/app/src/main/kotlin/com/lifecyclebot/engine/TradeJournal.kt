@@ -112,7 +112,7 @@ class TradeJournal(private val ctx: Context) {
     /** V5.0.9087 — a live row's own execution clock and decision price (ExecTrace9087), blank when the leg was not traced. */
     private fun exec9087(e: JournalEntry): List<String> = try {
         val leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087? =
-            if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.legFor9087(e.mint, e.side, e.ts) else null
+            if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.journalLeg9278(e.mint, e.side, e.signature9278) else null
         com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice,
             if (isSellLike(e.side)) e.solAmount + e.pnlSol else Double.NaN)   // V5.0.9190 — a sale's SOL received
             .map { it.csvEscape() }
@@ -212,6 +212,7 @@ class TradeJournal(private val ctx: Context) {
         // every projection it was handed: 50 PARTIAL_SELL rows for 25 canonical
         // events. Blank means the row predates event ids.
         val economicEventId: String = "",
+        val signature9278: String = "",
     )
 
     private fun journalEntryFromTrade(trade: Trade, symbol: String, mint: String): JournalEntry {
@@ -254,6 +255,7 @@ class TradeJournal(private val ctx: Context) {
             soldCostBasisSol = trade.soldCostBasisSol,
             grossProceedsSol = trade.grossProceedsSol,
             economicEventId = trade.economicEventId,
+            signature9278 = trade.sig,
         )
     }
 

@@ -1073,7 +1073,8 @@ object FinalDecisionGate {
         val canonicalAdmission8392 = candidateAdmission  // V5.0.8326 — 8114: no admission
         val admitted8244 = canonicalAdmission8392 != null && canonicalAdmission8392.specific &&
             canonicalAdmission8392.terminal == com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT &&
-            com.lifecyclebot.engine.truth.RegressionRestore8298.restoredDoorStandsDown8298(raw, lane)  // V5.0.8298
+            (com.lifecyclebot.engine.truth.LaunchEdge9275.passesAtGate9277(raw, canonicalAdmission8392) ||
+                com.lifecyclebot.engine.truth.RegressionRestore8298.restoredDoorStandsDown8298(raw, lane))
         val reason = if (raw != null && admitted8244) {
             try { PipelineHealthCollector.labelInc("CELL_PROOF_STOOD_DOWN_FOR_ADMITTED_STRATEGY_8244_$lane") } catch (_: Throwable) {}
             null

@@ -106,8 +106,8 @@ object RunnerDoctrine8584 {
 
     /** BotService.doctrineTrail8630: is the trail due on position [key] at this mark? */
     fun trailDue8759(key: String, lane: String?, pnlPct: Double, storedPeakPct: Double, markAtMs: Long,
-                     armPct: Double = TRAIL_ARM_PEAK_PCT_8630): Boolean {
-        if (!rides8584(lane) || !pnlPct.isFinite()) return false
+                     armPct: Double = TRAIL_ARM_PEAK_PCT_8630, launchEdge9278: Boolean = false): Boolean {
+        if ((!launchEdge9278 && !rides8584(lane)) || !pnlPct.isFinite()) return false
         if (trail8759.size > 2_000) trail8759.clear()
         val s = trail8759.getOrPut(key) { Trail8759(Double.NaN, 0L, Double.NEGATIVE_INFINITY) }
         synchronized(s) {
@@ -119,6 +119,8 @@ object RunnerDoctrine8584 {
             s.prevMarkAt = markAtMs
             if (!paired) return false
             val peak = if (storedPeakPct.isFinite()) minOf(storedPeakPct, s.peak) else s.peak
+            if (launchEdge9278) return com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(pnlPct, peak) &&
+                com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(prev, peak)
             return trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane)) && trailBreached8630(lane, prev, peak, armPct = armPct, keep = liveKeep9135(lane))
         }
     }

@@ -1737,6 +1737,13 @@ class BotService : Service() {
             return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230, wallet, balance).also { if (it) TradeStateMachine.startCooldown(ts.mint) }
         }
         val lane = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { return false }
+        // Use the position's sealed launch exit on the same two-mark clock as the lane trail.
+        val launchEdge = com.lifecyclebot.engine.truth.LaunchEdge9275.ownsPosition9278(ts)
+        if (launchEdge) {
+            if (!RunnerDoctrine8584.trailDue8759(ts.position.positionId, lane, pnlPct, peakPct, ts.lastPriceUpdate, launchEdge9278 = true)) return false
+            return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.LaunchEdge9275.TRAIL_REASON_9278, wallet, balance)
+                .also { if (it) TradeStateMachine.startCooldown(ts.mint) }
+        }
         // V5.0.8941 — a launch rider's trail has its own arm (RunnerDoctrine8584.trailArm8941; V5.0.9011: a 2x peak, was 10x)
         if (!RunnerDoctrine8584.trailDue8759(ts.position.positionId.ifBlank { ts.mint }, lane, pnlPct, peakPct, ts.lastPriceUpdate,
                 armPct = RunnerDoctrine8584.trailArm8941(ts))) return false

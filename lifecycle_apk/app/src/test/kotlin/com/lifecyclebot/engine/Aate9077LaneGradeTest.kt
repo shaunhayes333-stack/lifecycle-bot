@@ -32,6 +32,15 @@ class Aate9077LaneGradeTest {
         assertEquals("TP", r.kind); assertEquals(22.0, r.net, 1e-9)
     }
 
+    @Test fun aPriceBeforeDecisionCannotCreateAProfitableEntry() {
+        val pts = listOf(t0 - 1000L to 1.0, t0 + 1000L to 10.0, t0 + 2000L to 8.0)
+        val result = g.grade9077(d("SHITCOIN"), pts, t0, t0 + 3000L, 3.0, gap)!!
+        assertEquals("SL", result.kind)
+        assertEquals(-23.0, result.net, 1e-6)
+        assertNull(g.grade9077(d("SHITCOIN"), pts, t0, t0 + 1500L, 3.0, gap))
+        assertNull(g.grade9077(d("SHITCOIN"), pts, t0, t0 + 3000L, Double.NaN, gap))
+    }
+
     @Test fun theHoldEndsTheTrade() {
         // MANIPULATED: 4 min force exit; flat +5 % for 6 minutes — out at the first point at 4 min
         val pts = path(*DoubleArray(13) { if (it == 0) 0.0 else 5.0 })

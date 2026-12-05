@@ -3809,6 +3809,8 @@ object ForwardReturnLabeler7731 {
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
         val dueUnpriced7737 = ArrayList<Pair<String, Long>>()
+        // All lanes use the same observed mark for a mint at this tick's cutoff.
+        val marksByMint = HashMap<String, LabelMark8386?>()
         for ((key, o) in pending.entries.toList()) {
             val age = nowMs - o.atMs
             if (!o.due8418 && !o.done60 && age >= H60_MS_7731) { o.due8418 = true; labelDue8418.incrementAndGet() }   // V5.0.8418
@@ -3816,7 +3818,8 @@ object ForwardReturnLabeler7731 {
             if (!o.due240_8535 && !o.done240 && age >= completionHorizon8851(o.targetHorizon8521)) {
                 o.due240_8535 = true; labelDue240_8535.incrementAndGet()
             }
-            val observed8386 = typedMark8386(o.mint, priceFor, nowMs)
+            val observed8386 = if (marksByMint.containsKey(o.mint)) marksByMint[o.mint]
+                else typedMark8386(o.mint, priceFor, nowMs).also { marksByMint[o.mint] = it }
             // V5.0.8521 — queue before unknown-basis / unchanged-copy / curve rejection returns.
             // Otherwise a continuously re-stamped cached price prevents the real horizon price from ever being fetched.
             if (observed8386 != null) queueIndependentRefresh8521(o, observed8386, nowMs, dueUnpriced7737)

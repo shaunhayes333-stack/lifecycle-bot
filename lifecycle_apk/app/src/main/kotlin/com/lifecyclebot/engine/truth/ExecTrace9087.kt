@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 object ExecTrace9087 {
     class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
                   val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long) {
+        var confirmedSignature9278 = ""
+        internal val sentSignatures9278 = HashSet<String>()
         @Volatile var submitMs = 0L
         @Volatile var confirmMs = 0L
         @Volatile var route = ""
@@ -50,6 +52,7 @@ object ExecTrace9087 {
             put("side", side); put("mint", mint); put("sym", symbol); put("reason", reason.take(80)); put("callMs", callMs)
             put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
+            put("confirmedSignature9278", confirmedSignature9278)
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
             put("path9115", path9115)   // V5.0.9115
             put("quote9190", quote9190)   // V5.0.9190
@@ -126,12 +129,15 @@ object ExecTrace9087 {
     private val refusedLegs9201 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
-    fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long) {
+    fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long, signature: String = "") {
         val leg = open["${side.uppercase()}|$mint"] ?: return
         when (state) {
-            "SUBMIT_ATTEMPTED" -> { leg.submits++; if (leg.submitMs == 0L) leg.submitMs = nowMs; if (route.isNotBlank()) leg.route = route }
+            "SUBMIT_ATTEMPTED" -> { if (signature.isNotBlank()) leg.sentSignatures9278.add(signature)
+                leg.submits++; if (leg.submitMs == 0L) leg.submitMs = nowMs; if (route.isNotBlank()) leg.route = route }
             "CONFIRMED" -> {
                 if (leg.confirmMs != 0L) return
+                if (signature.isNotBlank() && signature !in leg.sentSignatures9278) return
+                leg.confirmedSignature9278 = signature
                 leg.confirmMs = nowMs
                 if (leg.route.isBlank()) leg.route = route
                 open.remove("${leg.side}|$mint", leg)
@@ -165,6 +171,7 @@ object ExecTrace9087 {
                     val legacyBuy = o.getString("side") == "BUY" && !o.has("firstDecidedMs")
                     Leg9087(o.getString("side"), o.getString("mint"), o.optString("sym"), o.optString("reason"), o.getLong("callMs"),
                         o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), if (legacyBuy) 0L else o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
+                        it.confirmedSignature9278 = o.optString("confirmedSignature9278", "")
                         it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
                         it.stages9114 = o.optString("stages9114", "")
                         it.path9115 = o.optString("path9115", "")
@@ -238,7 +245,15 @@ object ExecTrace9087 {
             "rule=the mean live fill-vs-decision of the last $LAST_N_9187 live buys (lane's own at n>=$MIN_N_9187, else all lanes); paper fills at its own quote]"
     }
 
-    /** TradeJournal: the leg of [mint]'s [side] whose confirmation lies nearest the journal row's [rowTs] (within 3 min). */
+    /** A partial and a final sale of one mint can confirm seconds apart. Only the same signed transaction identifies a journal row. */
+    fun journalLeg9278(mint: String, side: String, signature: String): Leg9087? {
+        if (signature.isBlank()) return null
+        ensureLoaded9087()
+        val legSide = if (side.contains("SELL", ignoreCase = true)) "SELL" else "BUY"
+        return synchronized(done) { done.lastOrNull { it.mint == mint && it.side == legSide && it.confirmedSignature9278 == signature } }
+    }
+
+    /** The leg of [mint]'s [side] whose confirmation lies nearest the journal row's [rowTs] (within 3 min). */
     fun legFor9087(mint: String, side: String, rowTs: Long): Leg9087? {
         ensureLoaded9087()
         val s = if (side.uppercase().contains("SELL")) "SELL" else "BUY"

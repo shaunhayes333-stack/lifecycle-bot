@@ -156,7 +156,7 @@ object SignedTxLedger8085 {
         if (to == State.EXPIRED_PROVEN) attributeExpiry8087(e, detail, nowMs)
         if (to == State.EXPIRED_PROVEN && e.side == "BUY") try { com.lifecyclebot.engine.LandingMeter8169.noteBuyUnlanded8169(e.mint, nowMs) } catch (_: Throwable) {}  // V5.0.8169
         e.state = to; e.updatedAtMs = nowMs
-        try { com.lifecyclebot.engine.truth.ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs) } catch (_: Throwable) {}   // V5.0.9087
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature) } catch (_: Throwable) {}   // V5.0.9087
         if (e.side == "BUY") try { com.lifecyclebot.engine.truth.LaunchCohort8173.noteBuyOutcome8173(e.mint, e.route, to.name, nowMs, e.intentId, e.signature) } catch (_: Throwable) {}  // V5.0.9043 exact signed attempt
         if (detail.isNotBlank()) e.detail = try { com.lifecyclebot.engine.SellLanding8368.mergeDetail8368(e.detail, detail) } catch (_: Throwable) { detail.take(160) }  // V5.0.8368 — an expiry keeps the preflight rejection text
         if (acceptedBy.isNotBlank()) e.acceptedBy = (if (e.acceptedBy.isBlank()) acceptedBy else "${e.acceptedBy},$acceptedBy").take(80)

@@ -800,6 +800,7 @@ class SolanaMarketScanner(
         // populates it, and 0.0 continues to mean "unknown" at the sites that
         // construct the type directly.
         val priceUsd: Double = 0.0,
+        val poolAddress9278: String = "",
     )
 
     // V5.9.1080 — REMOVE the per-scanner Dispatcher override.
@@ -3016,19 +3017,24 @@ class SolanaMarketScanner(
      * these are all short-circuited (SharedHttpClient cache does not
      * fire external requests when TTL is fresh).
      */
+    private var blueChipCursor9278 = 0
+
     private suspend fun scanSolanaBlueChipWatchlist() {
         try {
             var found = 0
-            for (bc in SolanaBlueChipWatchlist.WATCHLIST) {
+            val coins = SolanaBlueChipWatchlist.WATCHLIST
+            for (offset in coins.indices) {
                 if (found >= 12) break  // cap emissions per cycle so we don't overload one intake tick
+                val bc = coins[blueChipCursor9278]
+                blueChipCursor9278 = (blueChipCursor9278 + 1) % coins.size
                 if (isSeen(bc.mint)) continue
-                val pair = try { withContext(Dispatchers.IO) { dex.getBestPair(bc.mint) } } catch (_: Throwable) { null } ?: continue
+                val pair = try { withContext(Dispatchers.IO) { dex.getBestPair(bc.mint) } } catch (e: CancellationException) { throw e } catch (_: Exception) { null } ?: continue
                 if (pair.candle.priceUsd <= 0.0) continue
                 val token = buildScannedToken(
                     mint = bc.mint,
                     pair = pair,
                     source = TokenSource.SOLANA_BLUECHIP_WATCHLIST,
-                    fallbackLiquidity = 250_000.0,  // conservative floor: every mint on this list has real pools
+                    fallbackLiquidity = if (pair.liquidity > 0.0) 0.0 else getBirdeyeOverviewIfRefreshDue4350(bc.mint, score = 70.0)?.liquidity ?: 0.0,
                 ) ?: continue
                 // Blue chips override the ScoreToken minimum. If it's on the
                 // watchlist and DexScreener has a live pair with positive price,
@@ -4278,10 +4284,12 @@ class SolanaMarketScanner(
         source: TokenSource,
         fallbackLiquidity: Double = 0.0,
     ): ScannedToken? {
-        if (pair.candle.priceUsd <= 0) return null
+        if (!pair.candle.priceUsd.isFinite() || pair.candle.priceUsd <= 0) return null
+        if (pair.tokenAddress.isNotBlank() && pair.tokenAddress != mint) return null
+        if (pair.chainId.isNotBlank() && !pair.chainId.equals("solana", true)) return null
 
         val liquidity = if (pair.liquidity > 0) pair.liquidity else fallbackLiquidity
-        if (liquidity <= 0) {
+        if (!liquidity.isFinite() || liquidity <= 0) {
             ErrorLogger.debug("Scanner", "Skipping ${pair.baseSymbol}: \$0 liquidity from all sources")
             return null
         }
@@ -4296,8 +4304,9 @@ class SolanaMarketScanner(
             volumeH1 = pair.candle.volumeH1,
             mcapUsd = pair.candle.marketCap,
             pairCreatedHoursAgo = ageHours.coerceAtLeast(0.0),
-            dexId = "solana",
-            priceChangeH1 = 0.0,
+            dexId = pair.dexId,
+            poolAddress9278 = pair.pairAddress,
+            priceChangeH1 = pair.priceChangeH1,
             // V5.0.6959 — validated > 0 by the guard at the top of this function.
             priceUsd = pair.candle.priceUsd,
             txCountH1 = pair.candle.buysH1 + pair.candle.sellsH1,
@@ -4306,7 +4315,7 @@ class SolanaMarketScanner(
                 pair.candle.volumeH1,
                 pair.candle.buysH1 + pair.candle.sellsH1,
                 pair.candle.marketCap,
-                0.0,
+                pair.priceChangeH1,
                 ageHours
             ),
         )
@@ -4661,7 +4670,7 @@ class SolanaMarketScanner(
         val enrich7446 = try {
             com.lifecyclebot.engine.truth.ScannerCanonicalDedupe6411.shouldEnrich(
                 mint = token.mint,
-                pool = token.dexId,
+                pool = token.poolAddress9278.ifBlank { token.dexId },
                 source = token.source.name,
             )
         } catch (_: Throwable) { true }

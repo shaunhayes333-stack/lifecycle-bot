@@ -121,6 +121,19 @@ object LaunchFacts8840 {
             } else sold[i] += tokens
         }
 
+        fun sniperShare9278(creatorWallet: String): Double {
+            if (creatorWallet.isBlank() || used == 0 || overflow > 0) return Double.NaN
+            val creatorId = walletKey8853(creatorWallet)
+            val created = if (createMs != Long.MIN_VALUE) createMs else firstMs
+            if (created == Long.MIN_VALUE) return Double.NaN
+            var tokens = 0.0
+            for (i in keys.indices) {
+                if (keys[i] == 0L || keys[i] == creatorId || firstBuyMs[i] == Long.MAX_VALUE) continue
+                if (firstBuyMs[i] / 1000L - created / 1000L in 0L..2L) tokens += firstTokens[i]
+            }
+            return 100.0 * tokens / SUPPLY_TOKENS
+        }
+
         fun snapshot(): Facts {
             val created = if (createMs != Long.MIN_VALUE) createMs else firstMs
             val createdSec = if (created == Long.MIN_VALUE) Long.MIN_VALUE else created / 1000L
@@ -274,6 +287,14 @@ object LaunchFacts8840 {
             l = live.computeIfAbsent(mint) { Live(born, Fold8840(creator, sig0), DevHistory8840.of(creator)) }
         }
         synchronized(l.fold) { l.fold.add(eventMs, priceSol, sol, isBuy, wallet.trim(), sig.trim()) }
+    }
+
+    internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
+        val l = live[mint] ?: return null
+        val creator = l.fold.creator.ifBlank { creators[mint]?.first.orEmpty() }
+        if (creator.isBlank()) return null
+        val prior = if (creator == l.fold.creator) l.prior.first else DevHistory8840.of(creator).first
+        return prior to synchronized(l.fold) { l.fold.sniperShare9278(creator) }
     }
 
     /** The live facts of [mint] with its creator's prior record (launches, runners, dumps), or null. */

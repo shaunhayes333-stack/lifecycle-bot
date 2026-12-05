@@ -222,19 +222,8 @@ object LocalCandleSynthesis7055 {
             // V5.0.8284 — what this bar is: one or more executed prints (TRADE_AGGREGATED) or polled marks (MARK_ONLY).
             CandleCoverage8284.tag8284(candle, if (b.trades == b.ticks) CandleCoverage8284.Quality8284.TRADE_AGGREGATED
                 else CandleCoverage8284.Quality8284.MARK_ONLY, SYNTHETIC_SOURCE)
-            // V5.0.7215 — this module's producer is now Executor.getActualPrice
-            // (~17k observations per session, off several threads), where the
-            // raw material actually is; the previous sole producer derived its
-            // price from an on-chain supply lookup that resolves for 32 of 910
-            // mints and therefore never fired. ts.history is an ArrayDeque with
-            // two other writers — the open-position tick loop, which appends
-            // under synchronized(ts), and DataOrchestrator's fetched-kline
-            // write. A bucket rolls at most once per mint per minute so this
-            // monitor is effectively uncontended, and unsynchronised structural
-            // mutation of a deque from a hot multi-threaded read path is not
-            // something to leave to luck once the call rate goes up by four
-            // orders of magnitude.
-            val inserted8284 = synchronized(ts) {
+            // All structural mutations and snapshots of this deque share its monitor.
+            val inserted8284 = synchronized(ts.history) {
                 // V5.0.8284 — a minute already holding an equal or better candle (a Helius trade candle, a pool kline)
                 // does not get a second, worse one.
                 if (minuteHeldAsWell8284(ts.history, candle)) return@synchronized false

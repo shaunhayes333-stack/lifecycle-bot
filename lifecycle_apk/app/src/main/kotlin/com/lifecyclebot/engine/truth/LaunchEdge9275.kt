@@ -47,7 +47,6 @@ object LaunchEdge9275 {
     internal const val STOP_PCT_9275 = 10.0
     internal const val ARM_MULT_9275 = 1.5
     internal const val KEEP_9275 = 0.6
-    private const val RIDER_BUY_WINDOW_MS_9275 = 10L * 60_000L
     private const val REASON_REPEAT_9275 = "LAUNCH_CREATOR_REPEAT_9275"
     private const val REASON_SNIPERS_9275 = "LAUNCH_SNIPERS_9275"
     private const val REASON_WAIT_9275 = "LAUNCH_FACTS_WAIT_9275"
@@ -71,20 +70,29 @@ object LaunchEdge9275 {
     private val counts = ConcurrentHashMap<String, AtomicLong>()
     private fun inc(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 
-    /** mint -> when a candidate on it passed (the exit rides for a position bought within [RIDER_BUY_WINDOW_MS_9275]). */
-    private val passedAt = ConcurrentHashMap<String, Long>()
-
     /** The coin's verdict now (live fold and the phone's creator history). */
     private fun verdictOf9275(mint: String, nowMs: Long): Verdict9275 {
         val pump = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }
+        if (!pump) return Verdict9275.NOT_LAUNCH
         val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null }
-        val snap = try { LaunchFacts8840.snapshot8840(mint) } catch (_: Throwable) { null }
-        return verdict9275(pump, born?.let { nowMs - it }, snap != null, snap?.second?.first ?: 0, snap?.first?.sniperPct ?: Double.NaN)
+        val age = born?.let { nowMs - it } ?: return Verdict9275.NOT_LAUNCH
+        if (age !in MIN_AGE_MS_9275 until LAUNCH_HOUR_MS_9275)
+            return verdict9275(true, age, false, 0, Double.NaN)
+        val facts = LaunchFacts8840.entryFacts9278(mint) ?: return Verdict9275.UNSEEN
+        return verdict9275(true, age, true, facts.first, facts.second)
     }
 
     /** CandidateAdmission8136.assess8136, after MicroCapHolders9138: a LIVE admitted launch answers for its creator and snipers. */
     fun gate9275(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                  nowMs: Long): CandidateAdmission8136.Decision8136 {
+        val evaluated = evaluate9278(ts, c, d, nowMs)
+        if (d.admitted || !evaluated.admitted) return evaluated
+        val proved = CandidateAdmission8136.awaitBuyDoorProof8703(ts, c.live, evaluated, nowMs, c.lane)
+        return MicroCapHolders9138.gate9138(ts, c, proved, nowMs)
+    }
+
+    private fun evaluate9278(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                             nowMs: Long): CandidateAdmission8136.Decision8136 {
         if (try { FdgGate8365.shadowOnly8393() } catch (_: Throwable) { true }) return d
         if (!d.admitted) {
             // superseded by V5.0.9277 — a passing launch is bought past the learned doors; was: noteUpstream9276 then return d
@@ -95,10 +103,8 @@ object LaunchEdge9275 {
         if (v == Verdict9275.NOT_LAUNCH) return d
         val line = "launchEdge9275 verdict=$v"
         if (v == Verdict9275.PASS) {
-            passedAt[ts.mint] = nowMs
-            if (passedAt.size > 4_000) passedAt.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 * 3 }
             inc("PASS_${c.lane}")
-            return d.copy(trace = d.trace + line + "$TRACE_9277 admitted")   // V5.0.9277 — the gates read the pass
+            return d.copy(trace = if (c.live) d.trace + line + "$TRACE_9277 admitted" else d.trace + line)   // V5.0.9277 — the gates read the pass
         }
         if (!c.live) { inc("PAPER_WOULD_${v}"); return d.copy(trace = d.trace + "$line paperUnchanged") }
         inc("${v}_${c.lane}")
@@ -163,8 +169,18 @@ object LaunchEdge9275 {
         if (NEVER_9277.any { r.contains(it) }) return false
         if (r.contains("EXECUTION_ECONOMICS") || r.contains("EXECUTION_NET_NONPOSITIVE") || r.contains("COST_LEDGER"))
             return costPct.isFinite() && costPct >= 0.0 && try { NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, costPct, margin) } catch (_: Throwable) { false }
-        return true
+        val label = r.removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':')
+        return PerTokenRank9144.aggregate9144(label) || LaneAuthority8577.fireAdvisory9025(label) ||
+            LAUNCH_ADVISORIES_9278.any { label == it || label.startsWith(it + "_") }
     }
+
+    private val LAUNCH_ADVISORIES_9278 = listOf(
+        "CELL_PROOF_NEGATIVE_7731", "PER_TOKEN_RANK_LOW_9144", "LIVE_STAGE_UNREAD_8711", "MEME_BUYS_THE_HIGH_8582",
+        "REPEAT_READY_LOSING_9176", "ROLE_PICK_NOT_STRONG_PER_COIN_9225", "PER_TOKEN_CAP_BAND_LOSES_9226",
+        "ENTRY_TIMING_WAIT_8347", "ENTRY_TIMING_WAIT_RELATIVE_8869", "NET_EDGE_COIN_TOO_SLOW_8035",
+        "PICKED_SETUP_RECORD_NEGATIVE_8094", "CHASING_SPIKE_8065", "LIVE_DISCIPLINE_8985",
+        "NO_SUPPORTED_EDGE_8136", "GENERIC_SCORE_FLOOR_8136", "EXPERT_AVOID_STAIRCASE_DOWN_8692"
+    )
 
     private val past = ConcurrentHashMap<String, AtomicLong>()
     private fun notePast9277(outcome: String, reason: String?) {
@@ -177,28 +193,29 @@ object LaunchEdge9275 {
                              nowMs: Long): CandidateAdmission8136.Decision8136? {
         if (!c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE) return null
         if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391)) return null
+        if (!c.safetyRefusal.isNullOrBlank() || !c.structuralRisk.isNullOrBlank() ||
+            c.missingInputs.any(CandidateAdmission8136::criticalMissing8170) ||
+            CandidateAdmission8136.priceStale8136(c.priceAgeMs, c.hotLaunch, true, CandidateAdmission8136.feedPeriodMs8855(c.lane)) ||
+            !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
+            !NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, c.costPct, c.costMargin8391) ||
+            c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")) return null
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
-        passedAt[mint] = nowMs
         notePast9277("ADMITTED_PAST", d.reason)
         try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_ADMITTED_PAST_9277_${c.lane}") } catch (_: Throwable) {}
-        val net = if (c.costPct.isFinite()) EDGE_GROSS_PCT_9277 - c.costPct else d.expectedNetPct
+        val net = EDGE_GROSS_PCT_9277 - c.costPct
         return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,
-            expectedNetPct = if (d.expectedNetPct.isFinite()) maxOf(d.expectedNetPct, net) else net,
+            expectedNetPct = net, basis = "LAUNCH_EDGE_9277", costPct = c.costPct, costSizeSol = c.costSizeSol,
+            costMargin8391 = c.costMargin8391,
             trace = d.trace + "$TRACE_9277 advisory=${d.reason}")
     }
 
     /** LiveEdgeGate7877 / FinalDecisionGate (through LaneAuthority8577): the gate's learned refusal does not stop an admitted pass. */
     fun passesAtGate9277(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean {
         if (admission == null || !admission.admitted || reason.isNullOrBlank() || admission.trace.none { it.startsWith(TRACE_9277) }) return false
-        val pass = edgeAdvisoryPure9277(reason, admission.costPct, admission.costMargin8391)
+        val pass = NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, admission.costPct, admission.costMargin8391) &&
+            edgeAdvisoryPure9277(reason, admission.costPct, admission.costMargin8391)
         notePast9277(if (pass) "GATE_PASSED" else "GATE_STOPPED", reason)
         return pass
-    }
-
-    /** Is the open position on [mint] (bought at [entryMs]) a launch-edge rider? */
-    fun rider9275(mint: String, entryMs: Long): Boolean {
-        val at = passedAt[mint] ?: return false
-        return entryMs - at in 0L..RIDER_BUY_WINDOW_MS_9275
     }
 
     /** Exits never held: stops, safety, structure, liquidity, operator, accounting (RunnerDoctrine8584's list and more). */
@@ -217,6 +234,7 @@ object LaunchEdge9275 {
     internal fun holdsPure9275(reason: String, pnlPct: Double, peakPct: Double, heldMs: Long, tier1: Boolean): Boolean {
         if (tier1 || !pnlPct.isFinite()) return false
         val r = reason.uppercase()
+        if (r.startsWith("SPIKE_CAPTURE_7943_T")) return false
         if (NEVER_HELD_9275.any { r.contains(it) }) return false
         val now = 1.0 + pnlPct / 100.0
         val peak = maxOf(1.0 + (if (peakPct.isFinite()) peakPct else pnlPct) / 100.0, now)
@@ -225,13 +243,29 @@ object LaunchEdge9275 {
         return pnlPct > -STOP_PCT_9275
     }
 
+    internal const val TRAIL_REASON_9278 = "RUNNER_DOCTRINE_LAUNCH_TRAIL_9278"
+
+    internal fun belowTrail9278(pnlPct: Double, peakPct: Double): Boolean =
+        pnlPct.isFinite() && peakPct.isFinite() && 1.0 + peakPct / 100.0 >= ARM_MULT_9275 &&
+            1.0 + pnlPct / 100.0 <= KEEP_9275 * (1.0 + peakPct / 100.0)
+
+    fun ownsPosition9278(ts: TokenState): Boolean {
+        val pos = ts.position
+        if (!pos.isOpen || pos.positionId.isBlank()) return false
+        val entry = EntryStrategySnapshot6450.cachedManagement8384(pos.positionId) ?: EntryStrategySnapshot6450.snapshot(pos.positionId) ?: return false
+        return entry.launchEdge9278 && entry.mint == ts.mint && entry.mode8090.equals(if (pos.isPaperPosition) "PAPER" else "LIVE", true)
+    }
+
     private val held = ConcurrentHashMap<String, AtomicLong>()
     private val passedExit = AtomicLong(0L)
 
     /** Executor.runnerDoctrineHolds8584 (FULL / PARTIAL door, [door] null = paper's would-act read): held for a rider? */
     fun holds9275(ts: TokenState, reason: String, door: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
         val pos = ts.position
-        if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0) || !rider9275(ts.mint, pos.entryTime)) return false
+        if (!pos.isOpen || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
+        if (reason == TRAIL_REASON_9278) return false
+        if (reason.startsWith("SPIKE_CAPTURE_7943_T") || NEVER_HELD_9275.any { reason.contains(it, ignoreCase = true) }) return false
+        if (!ownsPosition9278(ts)) return false
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: return false
         val pnl = (px / pos.entryPrice - 1.0) * 100.0
         val t1 = try { com.lifecyclebot.engine.Tier1Deference8141.tier1(reason) } catch (_: Throwable) { true }
@@ -239,6 +273,7 @@ object LaunchEdge9275 {
         if (door != null) {
             if (h) held.computeIfAbsent("$door:${reason.substringBefore('_').take(24)}") { AtomicLong(0L) }.incrementAndGet()
             else passedExit.incrementAndGet()
+            if (h && door == "FULL") ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, pos.positionId)
             if (h) try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_HELD_9275_$door") } catch (_: Throwable) {}
         }
         return h
@@ -246,7 +281,7 @@ object LaunchEdge9275 {
 
     fun statusLine9275(): String =
         "launchEdge9275[" + counts.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            " riders=${passedAt.size} held{" + held.entries.sortedByDescending { it.value.get() }.take(8)
+            " held{" + held.entries.sortedByDescending { it.value.get() }.take(8)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} exitsPassed=${passedExit.get()}" +
             " past9277{" + past.entries.sortedByDescending { it.value.get() }.take(14)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
@@ -256,6 +291,5 @@ object LaunchEdge9275 {
             "snipers hold under ${MAX_SNIPER_PCT_9275.toInt()}% (30 s+ old, folded); its exit holds everything but stops and safety " +
             "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
 
-    internal fun markForTest9275(mint: String, atMs: Long) { passedAt[mint] = atMs }
-    internal fun resetForTest9275() { passedAt.clear(); counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear() }
+    internal fun resetForTest9275() { counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear() }
 }

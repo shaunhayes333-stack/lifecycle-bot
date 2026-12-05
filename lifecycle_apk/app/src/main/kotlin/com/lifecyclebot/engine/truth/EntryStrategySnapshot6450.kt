@@ -88,6 +88,7 @@ object EntryStrategySnapshot6450 {
         val adaptiveEntry8527: String = "",
         val entryDeployer: String = "",
         val decisionChart9099: String = "",
+        val launchEdge9278: Boolean = false,
     )
 
     private val snapshots = ConcurrentHashMap<String, Snapshot>() // positionId -> Snapshot
@@ -182,6 +183,7 @@ object EntryStrategySnapshot6450 {
                 .put("assetClass", snap.assetClassTag)
                 .put("cortexSetup8085", snap.cortexSetupTag8085)
                 .put("candidateVersion8090", snap.candidateVersion8090).put("mode8090", snap.mode8090)
+                .put("launchEdge9278", snap.launchEdge9278)
                 .put("runnerEntry", snap.runnerEntry)
                 .put("decisionChart9099", snap.decisionChart9099)
 
@@ -324,6 +326,7 @@ object EntryStrategySnapshot6450 {
             assetClassTag = j.optString("assetClass", AssetClass.SOLANA_TOKEN.tag),
             cortexSetupTag8085 = j.optString("cortexSetup8085", ""),
             candidateVersion8090 = j.optLong("candidateVersion8090"), mode8090 = j.optString("mode8090", "unknown"),
+            launchEdge9278 = j.optBoolean("launchEdge9278", false),
             runnerEntry = j.optBoolean("runnerEntry", false), decisionChart9099 = j.optString("decisionChart9099"),
         )
     }

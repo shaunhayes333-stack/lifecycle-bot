@@ -68,6 +68,7 @@ object AdmissionEdge8180 {
         val evaluatedStage: String = "", val evaluatedEntryWait: String? = null,
         val admissionPrice9067: TokenFacts.Fact? = null,
         val marketKind9162: String = "", val strong9162: Boolean = false,
+        val launchEdge9278: Boolean = false,
     ) {
         /** The admission's expected GROSS (%) — net plus the round trip it was charged; NaN when either is unknown. */
         val expectedGrossPct: Double get() =
@@ -96,6 +97,7 @@ object AdmissionEdge8180 {
         admitted[k] = Proof8198(mode.trim().uppercase(), mint, k.substringAfterLast('|'), candidateVersion, d.basis, d.chosenSetup, nowMs,
             d.expectedNetPct, d.costPct, d.costSizeSol, specificEdge = carriesEdge8180(d), reason = d.reason,
             evaluatedStage = d.evaluatedStage, evaluatedEntryWait = d.evaluatedEntryWait, admissionPrice9067 = admissionPrice9067,
+            launchEdge9278 = d.trace.any { it == "launchEdge9275 verdict=PASS" || it.startsWith("launchEdge9277 ") },
             marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
         if (admitted.size > MAX_8180) admitted.entries.removeIf { nowMs - it.value.atMs > TTL_MS_8180 }
     }
@@ -210,7 +212,10 @@ object AdmissionEdge8180 {
     /** Pure: a decision that carries its edge downstream — ADMIT on candidate-specific evidence with a SUPPORTED record. */
     fun carriesEdge8180(d: CandidateAdmission8136.Decision8136): Boolean =
         d.terminal == CandidateAdmission8136.Terminal8136.ADMIT && d.specific &&
-            (d.reason == "SPECIFIC_EDGE_PROVEN_8136" || d.reason == CandidateAdmission8136.EDGE_MODEL_PROVEN_8537)
+            (d.reason == "SPECIFIC_EDGE_PROVEN_8136" || d.reason == CandidateAdmission8136.EDGE_MODEL_PROVEN_8537 ||
+                (d.reason == "LAUNCH_EDGE_ADMIT_9277" && d.basis == "LAUNCH_EDGE_9277" &&
+                    d.costSizeSol.isFinite() && d.costSizeSol > 0.0 && d.expectedNetPct > 0.0 &&
+                    NetEdge8030.entryClears8030(d.expectedNetPct + d.costPct, d.costPct, d.costMargin8391)))
 
     /**
      * Pure: the size a live sizer may use for an admitted edge: a sub-routable [riskSized] request is promoted to the

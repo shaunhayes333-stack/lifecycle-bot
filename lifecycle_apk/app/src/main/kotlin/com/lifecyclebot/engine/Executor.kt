@@ -11481,7 +11481,7 @@ class Executor(
                     entryStyle = policyField6568(snap, "style"),
                     entryEntryStyle = policyField6568(snap, "entryStyle7427"),
                     entryExitStyle = policyField6568(snap, "exitStyle7427"),
-                    candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
+                    candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
                 )
             )
         } catch (_: Throwable) {}
@@ -14236,7 +14236,7 @@ class Executor(
             entryRugEvidence = "rug=${intent.rugScore};safety=${intent.safetyVerdict}",
             entryPriceUsd = ts?.lastPrice ?: 0.0,
             authorizationReason = "FDG:${intent.fdgVerdict};attempt=${intent.attemptId}" + EntryContinuity8418.summary8418(intent.attemptId),  // V5.0.8418 — approved vs executed
-            runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
+            launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
         )
     } catch (_: Throwable) { null }
 
@@ -16073,7 +16073,7 @@ class Executor(
                 com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(
                     entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                     positionId = pid6450, candidateVersion8090 = tradeId.fdgCandidateVersion, mode8090 = "PAPER",
-                    runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
+                    launchEdge9278 = sealedIntent6613?.admissionProof?.launchEdge9278 == true, runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
                     mint = tradeId.mint,
                     entryLane = entryLane6450,
                     entryStrategyPid = "",
@@ -22275,7 +22275,7 @@ class Executor(
                             entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                             positionId = pidLive6486, mint = verifyMint, entryLane = liveEntryLane6568,
                             candidateVersion8090 = requireNotNull(sealedLiveIntent6613).candidateVersion, mode8090 = "LIVE",
-                            runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
+                            launchEdge9278 = sealedLiveIntent6613.admissionProof?.launchEdge9278 == true, runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
                             entryStrategyPid = "", entryTactic = policyField6568(ts.position.entryPolicySnapshot, "entryTactic").ifBlank {
                                 try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, ts.position.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }
                             },

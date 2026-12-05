@@ -55,9 +55,25 @@ class Aate9087ExecTraceTest {
         } finally { x.resetForTest9087(); HeardClock9075.resetForTest9075() }
     }
 
+    @Test fun partialAndFinalSellOnlyGetTheirOwnReceipt() {
+        val x = ExecTrace9087
+        x.resetForTest9087()
+        val t = 1_800_000_000_000L
+        for ((i, sig) in listOf("firstPartial", "finalSale").withIndex()) {
+            val at = t + i * 9000L
+            x.sellStart9087("mint", "token", sig, 1.0, at, at)
+            x.onTx9087("mint", "SELL", "SUBMIT_ATTEMPTED", "JUPITER", at + 10, sig)
+            x.onTx9087("mint", "SELL", "CONFIRMED", "JUPITER", at + 1000, sig)
+        }
+        assertEquals("firstPartial", x.journalLeg9278("mint", "PARTIAL_SELL", "firstPartial")?.reason)
+        assertEquals("finalSale", x.journalLeg9278("mint", "SELL", "finalSale")?.reason)
+        assertNull(x.journalLeg9278("mint", "SELL", "missing"))
+        assertNull(x.journalLeg9278("mint", "BUY", "finalSale"))
+    }
+
     @Test fun wired() {
         assertTrue(src("engine/truth/ExitTelemetryStamper6732.kt").contains("ExecTrace9087.sellTrigger9087(mint, reason, stamp.atMs)"))
-        assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs)"))
+        assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature)"))
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("ExecTrace9087.sellStart9087(ts.mint, ts.symbol, reason, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis())"))
         // superseded by V5.0.9114 — the buy call carries its sealed ticket's time

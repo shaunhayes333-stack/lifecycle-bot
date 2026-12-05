@@ -12,6 +12,13 @@ class Aate8521ChartRefreshRecoveryTest {
         at, 1.1, 0.0, 0.0, 100.0, highUsd = 1.2, lowUsd = 0.9, openUsd = 1.0,
         intervalMs8521 = frame.intervalMs, periodVolumeUsd8521 = 100.0)
 
+    @Test fun incompleteHistorySlotDoesNotCrashRefreshOrDiscardTheNextBar() {
+        val good = bar(Frame8521.H1)
+        val result = com.lifecyclebot.engine.truth.MultiTimeframeCharts8521.stamp8521(listOf(null, good),
+            Frame8521.H1, "test", provider8521 = true)
+        assertEquals(listOf(good), result)
+    }
+
     @Test fun aLocalWaitCannotAcquireAnHourLongRefreshDelay() {
         for (frame in listOf(Frame8521.M5, Frame8521.M15, Frame8521.H1, Frame8521.H4)) {
             assertEquals(30_000L, DataOrchestrator.mtfRetryGap8521(frame, observed = false))

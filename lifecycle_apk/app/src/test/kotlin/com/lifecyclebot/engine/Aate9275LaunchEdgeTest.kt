@@ -48,14 +48,30 @@ class Aate9275LaunchEdgeTest {
     }
 
     @Test fun onlyAPositionBoughtOnAPassRides() {
-        LaunchEdge9275.resetForTest9275()
-        val m = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"
-        assertFalse(LaunchEdge9275.rider9275(m, 1_000_000L))
-        LaunchEdge9275.markForTest9275(m, 1_000_000L)
-        assertTrue(LaunchEdge9275.rider9275(m, 1_030_000L))
-        assertFalse("bought long after the pass", LaunchEdge9275.rider9275(m, 1_000_000L + 11 * 60_000L))
-        assertFalse("bought before the pass", LaunchEdge9275.rider9275(m, 900_000L))
-        LaunchEdge9275.resetForTest9275()
+        val mint = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"
+        val d = com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136(
+            com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT, "LAUNCH_EDGE_ADMIT_9277", true,
+            "LAUNCH", 12.95, listOf("launchEdge9277 advisory=PER_TOKEN_RANK_LOW_9144"), "LAUNCH_EDGE_9277", 3.0, 0.05)
+        val book = com.lifecyclebot.engine.truth.AdmissionEdge8180
+        book.note8180("LIVE", mint, "MOONSHOT", 7, d, 1000)
+        val proof = book.proof8198("LIVE", mint, "MOONSHOT", 7, 1010)!!
+        assertTrue(proof.launchEdge9278 && proof.specificEdge)
+        assertEquals(null, book.proof8198("PAPER", mint, "MOONSHOT", 7, 1010))
+        assertEquals(null, book.proof8198("LIVE", mint, "EXPRESS", 7, 1010))
+        assertEquals(null, book.proof8198("LIVE", mint, "MOONSHOT", 8, 1010))
+        assertFalse(LaunchEdge9275.holdsPure9275("SPIKE_CAPTURE_7943_T3_1002PCT", 1002.0, 1030.0, 30000L, false))
+        assertTrue(LaunchEdge9275.holdsPure9275("RAPID_TRAILING_STOP", 1002.0, 1030.0, 30000L, false))
+    }
+
+    @Test fun thousandPercentRunnerBanksAfterTwoDistinctBreaches() {
+        val key = "test-launch-edge-9278"
+        fun due(pnl: Double, at: Long) = RunnerDoctrine8584.trailDue8759(key, "MOONSHOT", pnl, 1100.0, at, launchEdge9278 = true)
+        assertFalse(due(1100.0, 1000L))
+        assertFalse(due(1100.0, 2000L))
+        assertFalse(due(650.0, 3000L))
+        assertFalse(due(610.0, 4000L))
+        assertFalse(due(610.0, 4000L))
+        assertTrue(due(605.0, 5000L))
     }
 
     @Test fun wired() {

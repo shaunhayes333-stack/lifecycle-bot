@@ -28,9 +28,9 @@ object MultiTimeframeCharts8521 {
             c.lowUsd <= minOf(c.openUsd, c.priceUsd) && c.highUsd >= maxOf(c.openUsd, c.priceUsd)
 
     /** The fetch caller knows the requested interval. Only real provider/trade bars acquire that identity. */
-    fun stamp8521(rows: List<Candle>, frame: Frame8521, source: String, pool: String = "",
+    fun stamp8521(rows: List<Candle?>, frame: Frame8521, source: String, pool: String = "",
                   provider8521: Boolean = false): List<Candle> = rows.mapNotNull { c ->
-        if (c.intervalMs8521 != 0L && c.intervalMs8521 != frame.intervalMs) return@mapNotNull null
+        if (c == null || (c.intervalMs8521 != 0L && c.intervalMs8521 != frame.intervalMs)) return@mapNotNull null
         val tag = CandleCoverage8284.tagOf8284(c)
         if (c.intervalMs8521 == frame.intervalMs && tag != null && !c.synthetic &&
             tag.quality.rank >= CandleCoverage8284.Quality8284.TRADE_AGGREGATED.rank) return@mapNotNull c

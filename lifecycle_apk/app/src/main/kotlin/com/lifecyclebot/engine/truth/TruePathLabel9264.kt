@@ -34,12 +34,12 @@ object TruePathLabel9264 {
     internal fun columns9264(prints: List<Pair<Long, Double>>?, atMs: Long, tag: String = "9264"): String {
         if (prints.isNullOrEmpty()) return ""
         val net = EdgeTruth9248.managedNet9248(prints, atMs) ?: return ""
-        val after = prints.filter { it.first >= atMs && it.first <= atMs + SPAN_MS_9264 && it.second.isFinite() && it.second > 0.0 }
-        val entry = after.firstOrNull { it.first >= atMs + 5_000L }?.second ?: return ""
+        val after = prints.filter { it.first >= atMs + EdgeTruth9248.ENTRY_DELAY_MS_9248 && it.first <= atMs + SPAN_MS_9264 && it.second.isFinite() && it.second > 0.0 }
+        val entry = after.firstOrNull()?.second ?: return ""
         val peak = (after.maxOf { it.second } / entry - 1.0) * 100.0
         val low = (after.minOf { it.second } / entry - 1.0) * 100.0
         fun n(v: Double) = "%.6g".format(java.util.Locale.US, v)
-        return ",\"tpNet$tag\":${n(net)},\"tpPeak$tag\":${n(peak)},\"tpLow$tag\":${n(low)},\"tpPrints$tag\":${after.size}"
+        return ",\"tpBasis$tag\":\"FROM_FILL_9278\",\"tpNet$tag\":${n(net)},\"tpPeak$tag\":${n(peak)},\"tpLow$tag\":${n(low)},\"tpPrints$tag\":${after.size}"
     }
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */

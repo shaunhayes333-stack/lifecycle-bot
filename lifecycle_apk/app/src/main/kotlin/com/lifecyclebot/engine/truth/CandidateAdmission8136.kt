@@ -1839,7 +1839,7 @@ object CandidateAdmission8136 {
         trace = d.trace + "buyDoorBlock8717=$block wouldAdmit=${d.reason}",
         nativePhaseWitness8528 = false, strategyClockWitness8535 = false)
 
-    private fun awaitBuyDoorProof8703(ts: TokenState, live: Boolean, d: Decision8136, nowMs: Long, lane: String): Decision8136 {
+    internal fun awaitBuyDoorProof8703(ts: TokenState, live: Boolean, d: Decision8136, nowMs: Long, lane: String): Decision8136 {
         if (!live || !d.admitted) return d
         // V5.0.8717 — 8712: of 16 CASHGEN tickets 2 filled. The door's HARD blocks were not read here (only its proof waits),
         // so a coin it would refuse outright was admitted, sized and ticketed, then died at the door
@@ -1847,6 +1847,10 @@ object CandidateAdmission8136 {
         // being ticketed, each ticket ended by that backoff (ENTRY_CHASE_CONSUMED x11, SEALED_SIZE x14, SAFETY_PROOF x26).
         // One probe answers all three: a block refuses here, a backoff or a proof wait defers here; no ticket is spent.
         val door8717 = try { com.lifecyclebot.engine.PreTradeHardGate.probeDoor8717(ts) } catch (_: Throwable) { null }
+        if (door8717 == null && d.reason == "LAUNCH_EDGE_ADMIT_9277") {
+            try { com.lifecyclebot.engine.SafetyRefreshQueue.request(ts.mint) } catch (_: Throwable) {}
+            return proofDeferred8703(d, "BUY_DOOR_UNREAD")
+        }
         com.lifecyclebot.engine.PreTradeHardGate.doorBlockOf8717(door8717)?.let { block ->
             try { PipelineHealthCollector.labelInc("ADMISSION_REFUSED_BY_BUY_DOOR_8717_${block.take(40)}") } catch (_: Throwable) {}
             return doorBlocked8717(d, block)

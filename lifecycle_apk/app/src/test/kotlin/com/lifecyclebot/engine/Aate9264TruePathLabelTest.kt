@@ -13,7 +13,7 @@ class Aate9264TruePathLabelTest {
 
     @Test fun theRealPathColumns() {
         val t0 = 1_800_000_000_000L
-        val prints = listOf(t0 + 6_000L to 1.0, t0 + 60_000L to 2.0, t0 + 120_000L to 1.6)
+        val prints = listOf(t0 + 1000L to 1000.0, t0 + 2000L to 0.001, t0 + 6_000L to 1.0, t0 + 60_000L to 2.0, t0 + 120_000L to 1.6)
         val c = TruePathLabel9264.columns9264(prints, t0)
         val o = JSONObject("{\"net\":-4.0" + c + "}")
         assertEquals("the managed net: the print through the trail fills at +60 %, less 3 %", 57.0, o.getDouble("tpNet9264"), 1e-9)

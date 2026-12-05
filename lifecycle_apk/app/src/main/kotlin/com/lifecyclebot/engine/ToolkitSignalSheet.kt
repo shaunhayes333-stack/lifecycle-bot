@@ -372,7 +372,7 @@ object ToolkitSignalSheet {
         SpecialistBuild8522.local8522(ts.mint) { buildLocal8522(ts, classification) }
 
     private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
-        val hist = try { ts.history.toList().filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 } } catch (_: Throwable) { emptyList() }
+        val hist = try { synchronized(ts.history) { ts.history.toList() }.filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 } } catch (_: Throwable) { emptyList() }
         val prices = hist.map { it.priceUsd }
         // V5.0.7389 — volume features use only real (non-synthetic, volume > 0) candles; tick-appended candles carry no volume.
         val vols = hist.filter { !it.synthetic }.map { it.vol }.filter { it.isFinite() && it > 0.0 }
