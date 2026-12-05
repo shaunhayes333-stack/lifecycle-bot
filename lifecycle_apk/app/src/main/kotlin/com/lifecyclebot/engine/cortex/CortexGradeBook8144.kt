@@ -511,6 +511,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
         return decisions.filter { it.graded && it.lane == lane &&
             (scoreVersion == null || it.scoreVersion8372 == scoreVersion) && (setup == null || it.setup == setup) }
             .sortedBy { it.atMs }
+            .distinctBy { it.episode }
             .map { CortexAuthority8366.Row8366(it.atMs,
                 if (it.scoreVersion8372 == 0 && runner && it.tailEv8324.isFinite()) it.tailEv8324 else it.predictedEdgePct,
                 if (!it.lost && it.executablePct.isFinite()) objectivePct8322(it) - offsetFor8372(it) else Double.NaN,

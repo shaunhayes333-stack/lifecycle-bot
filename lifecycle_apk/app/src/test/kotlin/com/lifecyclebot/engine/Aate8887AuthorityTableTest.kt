@@ -22,7 +22,18 @@ class Aate8887AuthorityTableTest {
     private val h = 3_600_000L
 
     private fun row(t: Long, net: Double, lane: String = "CORE", admitted: Boolean = true, reason: String = "", v3: Double = Double.NaN) =
-        AuthorityTable8887.Row8887(t, h, lane, admitted, "EXPANDING", "BASE_BREAK", Double.NaN, v3, Double.NaN, Double.NaN, net, reason)
+        AuthorityTable8887.Row8887(t, h, lane, admitted, "EXPANDING", "BASE_BREAK", Double.NaN, v3, Double.NaN, Double.NaN, net, reason, mint = "coin$t")
+
+    @Test fun repeatedMintsCountOncePerCellAndCanReachALaterSetup() {
+        val a = row(1, -9.0).copy(mint = "coinA")
+        val b = a.copy(atMs = 3, setup = "LATE", net = 41.0)
+        val c = a.copy(atMs = 2, mint = "coinB", net = 5.0)
+        val cells = AuthorityTable8887.table8887(h, listOf(b, a, c)).first
+        val lane = cells.single { it.factor == "lane" }
+        assertEquals(2, lane.n)
+        assertEquals(-2.0, lane.mean, 1e-9)
+        assertEquals(41.0, cells.single { it.factor == "setup" && it.value == "LATE" }.mean, 1e-9)
+    }
 
     @Test fun aResearchLineIsReadByItsHeadThenParsedOnce() {
         val line = com.lifecyclebot.engine.truth.ResearchRows8877.line8877(now - 2 * h, h, "M", "core", false, "EXPANDING", "BASE",

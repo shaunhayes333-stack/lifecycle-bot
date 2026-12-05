@@ -3775,13 +3775,18 @@ object ForwardReturnLabeler7731 {
         }
         // V5.0.7931 — crypto-universe and Markets identities are priced by their own feeds.
         val priceFor: (String) -> Double? = { m -> priceFor0(m) ?: com.lifecyclebot.engine.cortex.CrossAssetCortex7931.priceFor(m, nowMs) }
+        val marksByMint = HashMap<String, LabelMark8386?>()
+        fun markForTick(mint: String): LabelMark8386? {
+            if (marksByMint.containsKey(mint)) return marksByMint[mint]
+            return typedMark8386(mint, priceFor, nowMs).also { marksByMint[mint] = it }
+        }
         // V5.0.8852 — the 256-mint native-READY research cohort is independent of
         // the 5/15-minute decision book. No other discovered mint is six-hour
         // tracked, and the only off-watch requests use the existing low-priority
         // batch (never a new paid socket or an execution path).
         try {
             RunnerStudy8852.activeMints().forEach { mint ->
-                val mark = try { typedMark8386(mint, priceFor, nowMs) } catch (_: Throwable) { null }
+                val mark = try { markForTick(mint) } catch (_: Throwable) { null }
                 if (liveMark8454(mark)) {
                     val estimate = if (RunnerStudy8852.needsEntry(mint)) try {
                         val depth = com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastLiquidityUsd ?: 0.0
@@ -3810,16 +3815,14 @@ object ForwardReturnLabeler7731 {
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
         val dueUnpriced7737 = ArrayList<Pair<String, Long>>()
         // All lanes use the same observed mark for a mint at this tick's cutoff.
-        val marksByMint = HashMap<String, LabelMark8386?>()
-        for ((key, o) in pending.entries.toList()) {
+        for ((key, o) in pending.entries) {
             val age = nowMs - o.atMs
             if (!o.due8418 && !o.done60 && age >= H60_MS_7731) { o.due8418 = true; labelDue8418.incrementAndGet() }   // V5.0.8418
             if (!o.due15_8535 && !o.done15 && age >= H15_MS_7731) { o.due15_8535 = true; labelDue15_8535.incrementAndGet() }   // V5.0.8535
             if (!o.due240_8535 && !o.done240 && age >= completionHorizon8851(o.targetHorizon8521)) {
                 o.due240_8535 = true; labelDue240_8535.incrementAndGet()
             }
-            val observed8386 = if (marksByMint.containsKey(o.mint)) marksByMint[o.mint]
-                else typedMark8386(o.mint, priceFor, nowMs).also { marksByMint[o.mint] = it }
+            val observed8386 = markForTick(o.mint)
             // V5.0.8521 — queue before unknown-basis / unchanged-copy / curve rejection returns.
             // Otherwise a continuously re-stamped cached price prevents the real horizon price from ever being fetched.
             if (observed8386 != null) queueIndependentRefresh8521(o, observed8386, nowMs, dueUnpriced7737)

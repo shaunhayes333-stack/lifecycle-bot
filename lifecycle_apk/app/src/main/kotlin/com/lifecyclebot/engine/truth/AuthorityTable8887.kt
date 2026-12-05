@@ -55,7 +55,7 @@ object AuthorityTable8887 {
     /** One decision's read, as the research row carries it. */
     internal data class Row8887(val atMs: Long, val horizonMs: Long, val lane: String, val admitted: Boolean, val stage: String,
                                 val setup: String, val pred: Double, val v3: Double, val mcap: Double, val liq: Double,
-                                val net: Double, val reason: String, val quarantined9043: Boolean = false)
+                                val net: Double, val reason: String, val quarantined9043: Boolean = false, val mint: String = "")
 
     /** One graded cell. */
     data class Cell8887(val horizonMs: Long, val lane: String, val factor: String, val value: String, val n: Int, val unpriced: Int,
@@ -103,7 +103,7 @@ object AuthorityTable8887 {
      */
     internal fun pooled9218(r: Row8887, pool: HashMap<String, String>): Row8887 {
         fun one(s: String) = pool.getOrPut(s) { s }
-        return r.copy(lane = one(r.lane), stage = one(r.stage), setup = one(r.setup), reason = one(r.reason))
+        return r.copy(mint = if (r.mint.isBlank()) r.mint else one(r.mint), lane = one(r.lane), stage = one(r.stage), setup = one(r.setup), reason = one(r.reason))
     }
 
     /** Pure: retain priced and explicitly unavailable outcomes in their original cohort; reject late or malformed reads. */
@@ -116,7 +116,7 @@ object AuthorityTable8887 {
         if (lane.isBlank() || !read.cohortEligible) return null
         return Row8887(o.optLong("t", 0L), o.optLong("horizonMs", 0L), lane,
             o.optBoolean("admitted"), o.optString("stage"), o.optString("setup"), d("pred"), d("v3"), d("mcap"), d("liq"),
-            read.net, read.originalReason, read.quality == ResearchEvidence9043.Quality.QUARANTINED)
+            read.net, read.originalReason, read.quality == ResearchEvidence9043.Quality.QUARANTINED, ResearchAsset9085.identity(o))
     }
 
     /** Pure: is [r] inside the window at [nowMs] for its horizon — decided in the last 48 h and read (decided one horizon ago)? */
@@ -185,15 +185,23 @@ object AuthorityTable8887 {
         val byCell = LinkedHashMap<Triple<String, String, String>, ArrayList<Double>>()
         val quarantined = HashMap<Triple<String, String, String>, Int>()
         val cutsOut = HashMap<String, DoubleArray>()
-        for ((lane, laneRows) in rows.sortedBy { it.atMs }.groupBy { it.lane }) {
+        for ((lane, records) in rows.filter { it.mint.isNotBlank() }.groupBy { it.lane }) {
+            val laneRows = records.sortedBy { it.atMs }
+            val first = laneRows.distinctBy { it.mint }
+            val coinIds = first.mapIndexed { i, r -> r.mint to i }.toMap()
+            val counted = HashMap<Triple<String, String, String>, java.util.BitSet>()
             val cuts = BANDED_8887.associateWith { f ->
-                cuts8887(laneRows.map { when (f) { "v3" -> it.v3; "pred" -> it.pred; "mcap" -> it.mcap; else -> it.liq } })
+                cuts8887(first.map { when (f) { "v3" -> it.v3; "pred" -> it.pred; "mcap" -> it.mcap; else -> it.liq } })
             }
             cuts.forEach { (f, c) -> if (c != null) cutsOut["$lane|$f"] = c }
             for (r in laneRows) {
+                val coinId = coinIds.getValue(r.mint)
                 fun add(factor: String, value: String?) {
                     if (value.isNullOrBlank()) return
                     val cellKey = Triple(lane, factor, value)
+                    val members = counted.getOrPut(cellKey) { java.util.BitSet() }
+                    if (members[coinId]) return
+                    members.set(coinId)
                     byCell.getOrPut(cellKey) { ArrayList() }.add(r.net)
                     if (r.quarantined9043) quarantined[cellKey] = (quarantined[cellKey] ?: 0) + 1
                 }
@@ -259,7 +267,7 @@ object AuthorityTable8887 {
             }
             val built = HashMap<Long, Table>()
             for (h in HORIZONS_8887) {
-                val rows = byHorizon[h].orEmpty()
+                val rows = byHorizon.remove(h).orEmpty()
                 val (cells, cuts) = table8887(h, rows)
                 val k = cells.count { it.n >= MIN_N_8887 }
                 built[h] = Table(nowMs, rows.size, k, com.lifecyclebot.perps.CryptoTrend8886.familyZ8886(k),

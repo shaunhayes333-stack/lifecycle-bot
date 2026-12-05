@@ -38,6 +38,20 @@ class Aate8418LearningIntegrityTest {
 
     // ── 1. shadow outcomes never train or size live ──
 
+    @Test fun liveAuthorityUsesTheFirstGradedDecisionForEachMintInItsLane() {
+        val book = CortexGradeBook8144()
+        fun record(mint: String, at: Long) {
+            val id = "$mint|CORE|$at"
+            val r = CortexGradeRecord8144('D', id, "$mint|CORE", at, "CORE", "S", "R", "T", "C", "COH", strong, 5.0, false, true, false)
+            assertTrue(book.addDecision(r))
+            assertTrue(book.label(id, 4.0, 6.0, 4.0, true, at + 400_000L))
+        }
+        record("coinA", 1_000L)
+        record("coinB", 2_000L)
+        record("coinA", 8_000_000L)
+        assertEquals(listOf(1_000L, 2_000L), book.scoredRows8366("CORE", false).map { it.atMs })
+    }
+
     @Test fun aShadowExitLeavesBucketStatsAuthorityRowsAndRankRowsUnchanged() {
         val book = CortexGradeBook8144()
         book.addDecision(rec("fwd")); assertTrue(book.label("fwd", 4.0, 6.0, 4.0, true, 400_000L))
