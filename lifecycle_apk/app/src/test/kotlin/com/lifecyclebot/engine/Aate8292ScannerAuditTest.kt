@@ -191,7 +191,14 @@ class Aate8292ScannerAuditTest {
         assertFalse(scanner.contains("(r.marketCapUsd * 0.10)"))
         assertFalse(scanner.contains("(t.marketCapUsd * 0.10).coerceAtLeast(50_000.0)"))
         assertEquals(8, Regex("V5\\.0\\.8292 — no mcap x 10% liquidity estimate").findAll(scanner).count())
-        assertTrue(scanner.contains("val estLiq = 0.0"))
+        // Superseded by V5.0.9279. The established feeder now requires measured depth from its own pair.
+        val feeder = scanner.substringAfter("private suspend fun scanCoinGeckoEstablished()").substringBefore("private suspend fun ")
+        assertTrue(feeder.contains("dex.getBestPair(t.mint) } ?: continue"))
+        assertTrue(feeder.contains("buildScannedToken(t.mint, pair, TokenSource.COINGECKO_ESTABLISHED) ?: continue"))
+        val builder = scanner.substringAfter("private fun buildScannedToken(").substringBefore("private fun isSeen(")
+        assertTrue(builder.contains("fallbackLiquidity: Double = 0.0"))
+        assertTrue(builder.contains("!liquidity.isFinite() || liquidity <= 0"))
+        assertTrue(builder.contains("liquidityUsd = liquidity"))
     }
 
     @Test fun paidBoostBonusFollowsTheBoostRecord() {
