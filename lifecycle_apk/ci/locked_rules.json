@@ -142,6 +142,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ReadyPocket9161.kt",
           "contains": "internal const val SAFETY_ANSWERED_9185 = false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+          "contains": "return Result(Status.PROVEN, com.lifecyclebot.engine.truth.PumpFunCoin9032.REASON_9032"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9290DataRepairTest.kt",
+          "contains": "fun measuredPoolOwnershipCannotOverrideTheCustodyProof()"
         }
       ],
       "history": [
@@ -150,6 +158,12 @@
           "change": "locked",
           "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
+        },
+        {
+          "version": "5.0.9290",
+          "change": "Pin existing program-proved pump custody and measure-only pool distribution",
+          "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
+          "approval": "6 Dec repair brief: “Under S8 both should be pinned in the same build”"
         }
       ]
     },
@@ -192,6 +206,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpLocalTx9117.kt",
           "contains": "internal fun restore9248("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "rememberExitRead9290(wallet, it)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "processor = \"PUMP_LOCAL_EXIT_9206\""
         }
       ],
       "history": [
@@ -200,6 +222,12 @@
           "change": "locked",
           "datamap": "## 353. Graded on the real paths (9248)",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
+        },
+        {
+          "version": "5.0.9290",
+          "change": "Pin existing local exit route and its original signed-wallet balance read",
+          "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
+          "approval": "6 Dec repair brief: “Lock ‘a pump coin’s exit is offered to PUMP_LOCAL on the exit’s own balance proof’”"
         }
       ]
     },

@@ -251,6 +251,10 @@ object QuoteTruth8952 {
     }
 
     /** The quote mint a trade or swap of [baseMint] named (null: none heard, or SOL). */
+    internal fun verifiedPairQuote9290(mint: String): Boolean = byQuote9105[mint]?.let { it.priced.get() > 0 && it.coins.isNotEmpty() } == true
+    internal fun pairRate9290(mint: String, nowMs: Long): Double = byQuote9105[mint]
+        ?.takeIf { nowMs - it.rateAt in 0L..QUOTE_FRESH_MS_8952 }?.rate?.takeIf { it.isFinite() && it > 0 } ?: Double.NaN
+
     fun quoteMintOf9105(baseMint: String): String? = quoteOf9105[baseMint.trim()]
 
     /** Report: each quote asset by mint — its coins, its converted and unconverted events, its last SOL rate and that rate's age. */

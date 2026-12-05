@@ -1825,6 +1825,31 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
         getSingleMintBalanceRead8527(mint, timeoutMs)?.amount
 
     /** The same bounded read with its owner and original observation clock preserved. */
+    /** Read only the signing owner's ATAs and the mint. Unknown, frozen and zero accounts cannot sell. */
+    internal fun confirmedAta9290(mint: String): com.lifecyclebot.engine.truth.WalletHoldingRead8527? {
+        val owner = publicKeyB58
+        val generation = com.lifecyclebot.engine.WalletAccountCache.readGeneration()
+        val started = System.currentTimeMillis()
+        val tx = PumpLocalTx9117
+        val programs = listOf(tx.TOKEN_PROGRAM_9117, tx.TOKEN_2022_9117)
+        val keys = programs.map { tx.ata9117(owner, mint, it) } + mint
+        val response = tradeRead9258("getMultipleAccounts", org.json.JSONArray().put(org.json.JSONArray(keys))
+            .put(org.json.JSONObject().put("encoding", "jsonParsed").put("commitment", "confirmed")))
+        val values = response.optJSONObject("result")?.optJSONArray("value") ?: return null
+        if (values.length() != 3 || generation != com.lifecyclebot.engine.WalletAccountCache.readGeneration()) return null
+        val program = values.optJSONObject(2)?.optString("owner") ?: return null
+        val index = programs.indexOf(program)
+        if (index < 0) return null
+        val ata = values.optJSONObject(index)?.takeIf { it.optString("owner") == program } ?: return null
+        val parsed = ata.optJSONObject("data")?.optJSONObject("parsed")?.takeIf { it.optString("type") == "account" } ?: return null
+        val info = parsed.optJSONObject("info") ?: return null
+        if (info.optString("owner") != owner || info.optString("mint") != mint || info.optString("state") != "initialized") return null
+        val quantity = info.optJSONObject("tokenAmount") ?: return null
+        val raw = quantity.optString("amount").toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return null
+        val decimals = quantity.optInt("decimals", -1).takeIf { it in 0..18 } ?: return null
+        return com.lifecyclebot.engine.truth.WalletHoldingRead8527(mint, owner, CanonicalTokenAmount(raw, decimals), started)
+    }
+
     fun getSingleMintBalanceRead8527(mint: String, timeoutMs: Long = 2_500L): com.lifecyclebot.engine.truth.WalletHoldingRead8527? {
         if (mint.isBlank() || timeoutMs <= 100L) return null
         val generation8527 = com.lifecyclebot.engine.WalletAccountCache.readGeneration()

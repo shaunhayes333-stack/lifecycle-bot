@@ -50,12 +50,18 @@ object StopLatencyWiring8153 {
 
     /** A missed wallet-wide balance gets one owner-and-mint read with its original observation clock. */
     fun partialHolding9136(wallet: SolanaWallet, mint: String): CanonicalTokenAmount? {
-        val read = wallet.getSingleMintBalanceRead8527(mint) ?: return null
+        val read = (try { wallet.confirmedAta9290(mint) } catch (_: Exception) { null })
+            ?: wallet.getSingleMintBalanceRead8527(mint) ?: return null
         if (read.owner != wallet.publicKeyB58 || read.mint != mint ||
             com.lifecyclebot.engine.truth.WalletTokenAccountStateAuthority7253.isFrozen(mint)) return null
         val (lastTouch, unresolved) = ledgerState8153(mint)
         val proof = HeldProof8153(read.amount.raw, read.amount.decimals, "SINGLE_MINT_7868", read.observedAtMs)
         return read.amount.takeIf { StopLatencyCore8153.usable8153(proof, System.currentTimeMillis(), lastTouch, unresolved) }
+    }
+
+    internal fun rememberExitRead9290(wallet: SolanaWallet, read: com.lifecyclebot.engine.truth.WalletHoldingRead8527) {
+        if (read.owner != wallet.publicKeyB58 || read.mint.isBlank() || read.amount.raw.signum() <= 0) return
+        noteHolding8153(read.mint, read.amount.raw, read.amount.decimals, "SINGLE_MINT_7868", read.observedAtMs)
     }
 
     /** Keep a live owner+mint read as a proof (stamped at the read's START, so a sell signed meanwhile spends it). */

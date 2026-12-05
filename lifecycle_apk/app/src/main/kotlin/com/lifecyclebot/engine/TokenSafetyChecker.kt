@@ -936,7 +936,8 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         // V5.6.8 CRITICAL FIX: Unlocked liquidity should be HARD BLOCK in live mode!
         when {
             pumpLpAnswers9032(mint, "LP_LOCK_BAND_NOT_APPLIED_PUMP_FUN_9032") -> Unit   // V5.0.9032 — a pool's lock % is not this coin's LP question
-            lpLockPct < 0 -> {
+            lpLockPct < 0 || (lpLockPct == 0.0 &&
+                com.lifecyclebot.engine.truth.PumpFunCoin9032.proofPending9290(mint)) -> {
                 // V5.9.495o — operator: was hard-blocking live on UNKNOWN
                 // (RPC race). Demote to soft penalty in live; the LP-locked
                 // % bands below still hard-block on actually-low locks.

@@ -14127,10 +14127,13 @@ class BotService : Service() {
         if (!primaryLane.equals("CORE", true)) return false
         val version = LaneExecutionCoordinator.candidateVersionFor(ts.mint)
         val snapshot = sheet.nativeSnapshot8522
+        cycleMark9238("NATIVE_CORE_SCOPE")
         val current = SpecialistBrainBridge7542.evaluate(ts)
+        cycleMark9238("NATIVE_CORE_SPECIALIST")
         val ready = com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.entry("CORE", ts.mint)
             ?.takeIf { it.state == com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.State.READY }
         val choice = SpecialistBrainBridge7542.opportunityDecision8522(ts.mint, "CORE", snapshot, token = ts)
+        cycleMark9238("NATIVE_CORE_CHOICE")
         val native = CoreNativeDispatch8527.currentCore8527(
             primaryLane, snapshot, current, ready?.candidateVersion, version,
             LaneExecutionCoordinator.currentElection6600(ts.mint, version)?.takeIf { it.sealed }?.primaryLane,

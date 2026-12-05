@@ -69,7 +69,7 @@ object FilterLedger9078 {
         if (load) ensureLoaded9078()
         if (!line.contains("\"laneExit9077\":") || !line.contains("NATIVE_")) return
         val o = try { JSONObject(line) } catch (_: Throwable) { return }
-        val net = o.optJSONObject("laneExit9077")?.optDouble("net", Double.NaN) ?: return
+        val net = CoinGrades9286.modeledNet9290(o) ?: return
         if (!net.isFinite()) return
         val lane = book9110(o.optString("lane").trim().uppercase(), o.optString("mkt9107")); val mint = ResearchAsset9085.identity(o); val t = o.optLong("t", 0L)
         if (lane.isBlank() || mint.isBlank() || t <= 0L) return

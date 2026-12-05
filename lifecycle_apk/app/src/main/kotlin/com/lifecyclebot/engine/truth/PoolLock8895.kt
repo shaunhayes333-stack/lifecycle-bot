@@ -352,6 +352,8 @@ object PoolLock8895 {
     private val rpcFailed = AtomicLong(0L)
     private val tooMany = AtomicLong(0L)
     private val notOurs = AtomicLong(0L)
+    private val unsupportedByPool = ConcurrentHashMap<String, String>()
+    fun unsupportedProgram9290(pool: String): String? = unsupportedByPool[pool]
     private val outcome = ConcurrentHashMap<String, AtomicLong>()   // venue:LOCKED / venue:UNLOCKED
 
     /** The fresh read of [pool] when it proves [mint] at least 70 % locked, else null. */
@@ -382,7 +384,7 @@ object PoolLock8895 {
     }
 
     private fun askable(mint: String, pool: String, nowMs: Long): Boolean {
-        if (mint.isBlank() || pool.isBlank() || pool == mint) return false
+        if (mint.isBlank() || pool.isBlank() || pool == mint || unsupportedByPool.containsKey(pool)) return false
         // superseded by V5.0.8937 — a pump.fun mint is read too: its graduated PumpSwap pool is one this reader proves (its
         // bonding curve is another program's account and is skipped for 30 minutes like any other)
         otherVenue[pool]?.let { if (nowMs - it in 0L until OTHER_RETRY_MS_8895) return false }
@@ -432,7 +434,14 @@ object PoolLock8895 {
             // V5.0.9032 — the concentrated pools: positions and the venue's own lock records (ConcentratedLock9032)
             OnChainDepth8038.ORCA_WHIRLPOOL_8418 -> readConcentrated9032(mint, pool, ConcentratedLock9032.whirlpoolPool9032(mint, data), whirlpool = true)
             OnChainDepth8038.RAYDIUM_CLMM_8418 -> readConcentrated9032(mint, pool, ConcentratedLock9032.clmmPool9032(mint, data), whirlpool = false)
-            else -> { other(pool, now); if (owner.isNotBlank()) countOther8937(owner) }
+            else -> {
+                other(pool, now)
+                if (owner.isNotBlank()) {
+                    if (unsupportedByPool.size >= 8000) unsupportedByPool.clear()
+                    unsupportedByPool[pool] = owner
+                    countOther8937(owner)
+                }
+            }
         }
     }
 
@@ -888,5 +897,5 @@ object PoolLock8895 {
             "unreadable pool stays unproven and is not bought]"
 
     internal fun putForTest8895(l: Lock8895) { locks[l.pool] = l }
-    internal fun resetForTest8895() { corrected8937.clear(); otherPrograms8937.clear(); schedules8925.clear(); cpmmLocked8925.clear(); locks.clear(); otherVenue.clear(); lastAsk.clear(); inFlight.clear(); outcome.clear() }
+    internal fun resetForTest8895() { unsupportedByPool.clear(); corrected8937.clear(); otherPrograms8937.clear(); schedules8925.clear(); cpmmLocked8925.clear(); locks.clear(); otherVenue.clear(); lastAsk.clear(); inFlight.clear(); outcome.clear() }
 }

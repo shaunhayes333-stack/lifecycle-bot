@@ -1180,12 +1180,19 @@ object EdgeModel8537 {
     private fun saveAsync() { io.execute { saveNow() } }
 
     /** Persist the model and its out-of-sample record (also called when the service stops). */
-    @Synchronized fun saveNow() {
+    private val checkpointWriter = Any()
+
+    fun saveNow() {
         ensureLoaded()
+        synchronized(checkpointWriter) { saveFrozen9290() }
+    }
+
+    private fun saveFrozen9290() {
         try {
             val d = dir() ?: return
             val tmp = File(d, "$MODEL_FILE.tmp")
-            DataOutputStream(tmp.outputStream().buffered()).use { o ->
+            val bytes = java.io.ByteArrayOutputStream()
+            DataOutputStream(bytes).use { o ->
                 synchronized(this) {
                     o.writeInt(DIM)
                     o.writeInt(MODEL_EPOCH_8642)
@@ -1207,6 +1214,7 @@ object EdgeModel8537 {
                     }
                 }
             }
+            tmp.outputStream().buffered().use { bytes.writeTo(it) }
             if (!tmp.renameTo(File(d, MODEL_FILE))) tmp.delete()
         } catch (_: Throwable) { try { PipelineHealthCollector.labelInc("EDGE_MODEL_SAVE_FAILED_8537") } catch (_: Throwable) {} }
     }

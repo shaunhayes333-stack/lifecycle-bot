@@ -838,6 +838,11 @@ object HeliusCurveTape8354 {
     @Volatile private var logsWorker9247: Thread? = null
 
     private fun enqueueLogs9247(text: String, arrivedMs: Long) {
+        if (LogsEnvelope9290.failed(text)) {
+            failedTx.incrementAndGet()
+            logsFailed8829.incrementAndGet()
+            return
+        }
         if (logsQueue9247.size >= LOGS_QUEUE_CAP_9247) { logsQueue9247.pollFirst(); logsDropped9247.incrementAndGet() }
         logsQueue9247.offerLast(text to arrivedMs)
         if (logsWorker9247 == null) startLogsWorker9247()

@@ -23,7 +23,7 @@ class Aate9110MarketBooksTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun row(i: Int, admitted: Boolean, reason: String, net: Double, mkt: String) =
         "{\"t\":${t0 + i * 60_000L},\"horizonMs\":3600000,\"mint\":\"M$i$reason$mkt\",\"lane\":\"EXPRESS\",\"admitted\":$admitted,\"reason\":\"$reason\"," +
-            "\"laneExit9077\":{\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"x\"},\"mkt9107\":\"$mkt\"}"
+            "\"cost\":3.0,\"laneExit9077\":{\"basis9286\":1,\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"tp30/sl8/20m\"},\"mkt9107\":\"$mkt\"}"
 
     @Before fun fresh() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }
     @After fun back() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }

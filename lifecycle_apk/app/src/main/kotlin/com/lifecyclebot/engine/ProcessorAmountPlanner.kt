@@ -246,9 +246,9 @@ object ProcessorAmountPlanner {
         // (Altai's partial at +42.6% among them) on a single failed or empty RPC read.
         val accounts = if (first8020 == null || first8020.isEmpty() || first8020[ts.mint] == null) {
             try { PipelineHealthCollector.labelInc("SELL_BALANCE_REREAD_8020") } catch (_: Throwable) {}
-            val one = if (fraction != null || processor.contains("PARTIAL", ignoreCase = true)) try {
+            val one = try {
                 com.lifecyclebot.engine.sell.StopLatencyWiring8153.partialHolding9136(wallet, ts.mint)
-            } catch (_: Exception) { null } else null
+            } catch (_: Exception) { null }
             one?.let { mapOf(ts.mint to it) } ?: (try { wallet.getTokenAccountsWithDecimalsBounded(3_000L) } catch (_: Exception) { null })
                 ?.takeIf { it.isNotEmpty() && it[ts.mint] != null } ?: first8020
         } else first8020

@@ -187,7 +187,12 @@ object LiquidityOwnership8522 {
         // whatever a provider reports for a pool. Only this question changes; depth, holders, RugCheck and authorities decide.
         if (r.status == Status.PROVEN) return r
         val mint9032 = expectedMint.ifBlank { report.lpOwnership8522.mint }
-        if (mint9032.isBlank() || !(try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint9032, nowMs) } catch (_: Throwable) { false })) return r
+        if (mint9032.isBlank() || !(try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint9032, nowMs) } catch (_: Throwable) { false })) {
+            val unsupported = com.lifecyclebot.engine.truth.PoolLock8895.unsupportedProgram9290(selectedPoolAddress)
+            if (r.status == Status.PENDING && unsupported != null)
+                return Result(Status.BLOCKED, "LP_UNREADABLE_FOR_POOL", "pool=$selectedPoolAddress program=$unsupported")
+            return r
+        }
         try { PipelineHealthCollector.labelInc("LP_PROVEN_PUMP_FUN_9032_WAS_${r.status.name}") } catch (_: Throwable) {}
         return Result(Status.PROVEN, com.lifecyclebot.engine.truth.PumpFunCoin9032.REASON_9032, "pump.fun coin, not Mayhem; the pools' own answer was ${r.reason}")
     }

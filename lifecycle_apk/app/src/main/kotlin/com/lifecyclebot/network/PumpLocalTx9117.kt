@@ -318,6 +318,14 @@ object PumpLocalProof9117 {
     fun sellEligible9206(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         enabled9117() && PumpCurveKeys7269.isPumpMint8658(mint) && nowMs >= (sellNotBefore9206[mint.trim()] ?: 0L)
 
+    fun noteIneligible9290(mint: String) {
+        inc9117(when {
+            !enabled9117() -> "sellDisabled"
+            !PumpCurveKeys7269.isPumpMint8658(mint) -> "sellNotPumpMint"
+            else -> "sellHeldOffHit"
+        })
+    }
+
     /** [mint]'s local sell did not go out ([noRoute]: it has no curve and no canonical pool). */
     fun noteSellMiss9206(mint: String, noRoute: Boolean, nowMs: Long = System.currentTimeMillis()) {
         if (sellNotBefore9206.size > 2_000) sellNotBefore9206.entries.removeIf { it.value <= nowMs }

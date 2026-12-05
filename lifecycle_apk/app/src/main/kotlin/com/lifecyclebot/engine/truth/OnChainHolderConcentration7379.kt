@@ -94,7 +94,7 @@ object OnChainHolderConcentration7379 {
             return null
         }
         if (cache.size > 5_000) cache.clear()
-        val observation = Observation8522(pct, now, verdict?.top1UnnamedPct ?: Double.NaN)
+        val observation = Observation8522(pct, now, verdict?.takeIf { it.complete }?.top1UnnamedPct ?: Double.NaN)
         cache.merge(mint, observation) { old, new -> if (new.observedAtMs >= old.observedAtMs) new else old }
         try { PipelineHealthCollector.labelInc("ONCHAIN_HOLDER_CONCENTRATION_RESOLVED_7379") } catch (_: Throwable) {}
         return observation

@@ -12,7 +12,7 @@ class Aate8739ProtectiveSellBalanceTest {
         val skip = fn.indexOf("if (protective8739) {")
         val scan = fn.indexOf("return wallet.getTokenAccountsWithDecimalsBounded(5_000L)")
         assertTrue(skip in 0 until scan)
-        assertTrue(fn.contains("wallet.getSingleMintBalanceBounded7868(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)"))
+        assertTrue(fn.contains("wallet.getSingleMintBalanceRead8527(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)"))
         assertTrue(ex.contains("?: sellWalletBalances7868(wallet, ts, reason)"))
         assertTrue(ex.contains("private val PROTECTIVE_BALANCE_MS_8739 = 1_500L"))
         // the indeterminate read hands the stop to the canonical-quantity rescue, which is unchanged

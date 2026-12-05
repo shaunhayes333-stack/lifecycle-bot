@@ -20,13 +20,18 @@ object CoinGrades9286 {
         mint TEXT NOT NULL COLLATE BINARY, mode TEXT NOT NULL, lane TEXT NOT NULL, setup TEXT NOT NULL,
         at_ms INTEGER NOT NULL, kind TEXT NOT NULL, event_id TEXT NOT NULL, observed_ms INTEGER NOT NULL,
         payload TEXT NOT NULL, managed_net REAL, PRIMARY KEY(mint,mode,lane,setup,at_ms,kind,event_id)) WITHOUT ROWID"""
-    private class Store(ctx: Context) : SQLiteOpenHelper(ctx, "permanent_coin_grades.db", null, 1) {
+    private class Store(ctx: Context) : SQLiteOpenHelper(ctx, "permanent_coin_grades.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(SCHEMA)
             db.execSQL("CREATE INDEX settled_coin ON coin_events(mint,mode,lane,setup,at_ms DESC) WHERE managed_net IS NOT NULL")
             db.execSQL("CREATE TABLE imports (name TEXT PRIMARY KEY)")
+            pathTable(db)
         }
-        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit
+        private fun pathTable(db: SQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS path_due(mint TEXT NOT NULL, at_ms INTEGER NOT NULL, outcome TEXT, PRIMARY KEY(mint,at_ms))")
+            db.execSQL("CREATE INDEX IF NOT EXISTS path_pending ON path_due(at_ms) WHERE outcome IS NULL")
+        }
+        override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) pathTable(db) }
     }
     private val store by lazy { Store(requireNotNull(AATEApp.appContextOrNull()).applicationContext).apply { setWriteAheadLoggingEnabled(true) } }
     private val queue = ArrayBlockingQueue<Event>(2048)
@@ -85,7 +90,18 @@ object CoinGrades9286 {
                     try { batch.forEach { if (it.fence == null) save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
                     batch.forEach { e -> if (e.kind != "RECOVERED_CLOSE") publish(e); when (e.kind) {
                         "HEARD" -> warmOnDiscovery(db,e.key.mint,e.at)
-                        "DECISION" -> warm(db,e)
+                        "DECISION" -> {
+                            warm(db,e)
+                            if (e.key.mode == "LIVE") {
+                                val detail = JSONObject(e.payload)
+                                if (detail.optString("terminal") == "REFUSE") {
+                                    val door = PerCoinTruth9256.priorDoorWouldStandAside9290(detail.optString("reason"))
+                                    if (door != null) save(db, e.copy(kind="DOOR_REPLAY", id=door,
+                                        observed=System.currentTimeMillis(), payload=JSONObject().put("door",door)
+                                            .put("actual","REFUSED").put("priorPolicyAtReview","STANDS_ASIDE").toString()))
+                                }
+                            }
+                        }
                     }; e.fence?.countDown() }
                     batch.clear()
                 } catch (_: Exception) { fail(); Thread.sleep(1000) }
@@ -113,6 +129,17 @@ object CoinGrades9286 {
                  id: String = "", detail: JSONObject) {
         note(Event(Key(mint,mode,lane,setup?.ifBlank { "UNKNOWN" } ?: "UNKNOWN"),at,kind,id,at,detail.toString()))
     }
+    /** A modeled exit can train a lane only for that lane's recorded design and horizon. */
+    internal fun modeledNet9290(row: JSONObject): Double? {
+        val exit = row.optJSONObject("laneExit9077") ?: return null
+        val design = LaneGrade9077.DESIGNS_9077[row.optString("lane").uppercase()] ?: return null
+        if (row.optLong("horizonMs") != LaneGrade9077.recordHorizonMs9077(design.holdMs) ||
+            exit.optString("design") != design.tag() || exit.optInt("basis9286") != 1 ||
+            exit.optString("kind") !in setOf("SL","TRAIL","DEAD","TIME","TP") ||
+            !row.optDouble("cost").let { it.isFinite() && it >= 0.0 }) return null
+        return exit.optDouble("net").takeIf { it.isFinite() }?.let { RobustLabelRead8185.clampLabel8187(it) }
+    }
+
     internal fun outcome(row: JSONObject, observed: Long): Event? {
         val mint = row.optString("mint"); val lane = row.optString("lane")
         val at = row.optLong("t"); val h = row.optLong("horizonMs")
@@ -162,6 +189,25 @@ object CoinGrades9286 {
             } catch (_: Exception) { fail() } finally { importing.set(false) }
         },"coin-grade-history").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
+    // Called from the dataset writer. The insert commits before it acknowledges the decision.
+    internal fun owePath(mint: String, at: Long) {
+        store.writableDatabase.execSQL("INSERT OR IGNORE INTO path_due(mint,at_ms) VALUES(?,?)", arrayOf(mint, at))
+    }
+
+    internal fun pendingPaths(cutoff: Long): List<Pair<String, Long>> = buildList {
+        store.readableDatabase.rawQuery("SELECT mint,at_ms FROM path_due WHERE outcome IS NULL AND at_ms<=? ORDER BY at_ms LIMIT 128",
+            arrayOf(cutoff.toString())).use { c -> while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) }
+    }
+
+    internal fun settlePath(mint: String, at: Long, line: String) {
+        store.writableDatabase.execSQL("UPDATE path_due SET outcome=? WHERE mint=? AND at_ms=? AND outcome IS NULL", arrayOf(line, mint, at))
+    }
+
+    internal fun exportPaths(out: java.io.BufferedWriter) {
+        store.readableDatabase.rawQuery("SELECT outcome FROM path_due WHERE outcome IS NOT NULL AND outcome<>'' ORDER BY at_ms,mint", null)
+            .use { c -> while (c.moveToNext()) out.appendLine(c.getString(0)) }
+    }
+
     fun export(ctx: Context): File {
         start()
         val fence = java.util.concurrent.CountDownLatch(1)

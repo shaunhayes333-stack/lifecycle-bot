@@ -28,7 +28,7 @@ object QuoteAssetBasis8418 {
     private const val USDT_GUARD_MINT_8418 = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BENwUPN"
     const val WSOL_MINT_8418 = "So11111111111111111111111111111111111111112"
 
-    enum class Kind8418 { USD_STABLE, NATIVE_SOL, OTHER_BASE, NONE }
+    enum class Kind8418 { USD_STABLE, NATIVE_SOL, OTHER_BASE, PAIRED_QUOTE, NONE }
 
     data class QuoteBalance8418(
         val mint: String, val kind: Kind8418, val uiAmount: Double,
@@ -45,6 +45,7 @@ object QuoteAssetBasis8418 {
             m == USDC_MINT_8418 || m == USDT_MINT_8418 || m == USDT_GUARD_MINT_8418 -> Kind8418.USD_STABLE
             m == WSOL_MINT_8418 -> Kind8418.NATIVE_SOL
             BaseQuoteMintGuard.isBlockedMint(m) -> Kind8418.OTHER_BASE
+            com.lifecyclebot.network.QuoteTruth8952.verifiedPairQuote9290(m) -> Kind8418.PAIRED_QUOTE
             else -> Kind8418.NONE
         }
     }
@@ -64,6 +65,10 @@ object QuoteAssetBasis8418 {
             Kind8418.NATIVE_SOL -> {
                 val inUsd = if (sol.isNaN()) Double.NaN else ui * sol
                 QuoteBalance8418(mint, kind, ui, inUsd, ui, inUsd, ui, nowMs)
+            }
+            Kind8418.PAIRED_QUOTE -> {
+                val valueSol = ui * com.lifecyclebot.network.QuoteTruth8952.pairRate9290(mint, nowMs)
+                QuoteBalance8418(mint, kind, ui, valueSol * sol, valueSol, Double.NaN, Double.NaN, nowMs)
             }
             else -> QuoteBalance8418(mint, kind, ui, Double.NaN, Double.NaN, Double.NaN, Double.NaN, nowMs)
         }

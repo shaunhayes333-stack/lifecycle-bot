@@ -84,6 +84,8 @@ object PumpFunCoin9032 {
     }
 
     /** Read [mint]'s bonding-curve address once (single flight, at most every [ASK_GAP_MS_9032]; an absent one again after [ABSENT_RETRY_MS_9032]). */
+    internal fun proofPending9290(mint: String): Boolean = inFlight.contains(mint.trim())
+
     private fun request9032(mint: String, nowMs: Long = System.currentTimeMillis()) {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m) || proven.contains(m)) return

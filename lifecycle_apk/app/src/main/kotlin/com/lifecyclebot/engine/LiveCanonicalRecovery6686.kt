@@ -405,6 +405,16 @@ object LiveCanonicalRecovery6686 {
         return accepted8527
     }
 
+    private fun pairedPosition9290(mint: String): Boolean {
+        if (!com.lifecyclebot.network.QuoteTruth8952.verifiedPairQuote9290(mint)) return false
+        if (HostWalletTokenTracker.getEntry(mint)?.source == HostWalletTokenTracker.PositionSource.BOT_BUY ||
+            BotJournalMints8024.botTraded8024(mint) ||
+            CanonicalPositionAuthority6441.pendingEntryLivePositions8418().containsKey(mint) ||
+            CanonicalPositionAuthority6441.quarantinedLivePositions7454(mint).isNotEmpty()) return true
+        val wallet = WalletManager.getWallet()?.publicKeyB58 ?: return true
+        return FillLotLedger6344.latestOpenLot(wallet, mint) != null
+    }
+
     internal fun protectUnadoptedBotHoldings7807(
         subset: Map<String, CanonicalTokenAmount>,
         holdingProofs8527: Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> = emptyMap(),
@@ -423,7 +433,7 @@ object LiveCanonicalRecovery6686 {
             }
             if (mint.isBlank() || mint in covered7807 || amount.raw <= BigInteger.ONE) continue
             if (com.lifecyclebot.engine.truth.QuoteAssetBasis8418.kind8418(mint) !=
-                com.lifecyclebot.engine.truth.QuoteAssetBasis8418.Kind8418.NONE) continue   // V5.0.8418 — a quote asset is never a bot holding
+                com.lifecyclebot.engine.truth.QuoteAssetBasis8418.Kind8418.NONE && !pairedPosition9290(mint)) continue   // V5.0.8418 — a quote asset is never a bot holding
             // superseded by V5.0.8418 (review 55e527e6d) — the 8387 skip left a held token with no protective owner for up to
             // 10 min while its buy sat unverified (a hung verifier = unowned stops / rug exits). The bot's own pending buy now
             // gets its protective owner at once, on ITS OWN row (BASIS_UNCERTAIN, promotable by the verified fill, which keeps
@@ -863,7 +873,7 @@ object LiveCanonicalRecovery6686 {
             if (mint.isBlank() || amount.raw <= BigInteger.ONE || existingLive.contains(mint)) continue
             if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint])) continue
             // V5.0.8418 — USDC / USDT / wSOL (and every guarded base mint) is cash at its quote basis, never a position
-            if (com.lifecyclebot.engine.truth.QuoteAssetBasis8418.skipRecovery8418(mint, amount.raw, amount.decimals)) continue
+            if (!pairedPosition9290(mint) && com.lifecyclebot.engine.truth.QuoteAssetBasis8418.skipRecovery8418(mint, amount.raw, amount.decimals)) continue
             // V5.0.7714 — see DUST_THE_ROUTES_REFUSE above.
             if (isDustUnroutable7714(mint)) {
                 if (botJournalBought8053(mint)) {

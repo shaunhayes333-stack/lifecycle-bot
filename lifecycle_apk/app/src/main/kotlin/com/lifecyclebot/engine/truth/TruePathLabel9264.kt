@@ -44,7 +44,7 @@ object TruePathLabel9264 {
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */
     fun columnsFor9264(mint: String, atMs: Long): String {
-        val prints = try { LaunchHour8628.prints9248(mint, atMs, atMs + SPAN_MS_9264) } catch (_: Throwable) { null }
+        val prints = try { PerCoinTruth9256.pathOf9273(mint, atMs, atMs + SPAN_MS_9264) } catch (_: Throwable) { null }
         val c = columns9264(prints, atMs)
         if (c.isEmpty()) noTape.incrementAndGet() else written.incrementAndGet()
         return c
@@ -83,6 +83,12 @@ object TruePathLabel9264 {
     /** EdgeModel8537.appendDataset: [mint]'s decision at [atMs] is read 61 min later (one entry per mint and time). */
     fun queue9266(mint: String, atMs: Long) {
         if (mint.length !in 32..44 || atMs <= 0L) return
+        if (dir9266() != null) {
+            CoinGrades9286.owePath(mint, atMs)
+            queued9266.incrementAndGet()
+            start9266()
+            return
+        }
         if (keys9266.putIfAbsent("$mint|$atMs", atMs) != null) return
         if (keys9266.size > 8_000) keys9266.entries.removeIf { System.currentTimeMillis() - it.value > DUE_MS_9266 + 10 * 60_000L }   // a few MB at most
         if (pendingN9266.get() >= CAP_9266) { dropped9266.incrementAndGet(); return }
@@ -90,13 +96,22 @@ object TruePathLabel9264 {
         if (worker9266 == null) start9266()
     }
 
-    @Synchronized private fun start9266() {
+    @Synchronized internal fun start9266() {
         if (worker9266 != null || com.lifecyclebot.AATEApp.appContextOrNull() == null) return
         worker9266 = Thread({
             while (true) {
                 try { Thread.sleep(60_000L) } catch (_: InterruptedException) {}
                 // V5.0.9273 — off pump.fun's tape the coin's on-chain follow is its path (PerCoinTruth9256.pathOf9273)
-                try { drain9266(System.currentTimeMillis(), { m, a, b -> PerCoinTruth9256.pathOf9273(m, a, b) }) { appendLines9266(it) } } catch (_: Throwable) {}
+                try {
+                    val now = System.currentTimeMillis()
+                    drain9266(now, { mint, a, b -> PerCoinTruth9256.pathOf9273(mint, a, b) }, ::appendLines9266)
+                    for ((mint, at) in CoinGrades9286.pendingPaths(now - DUE_MS_9266)) {
+                        val path = PerCoinTruth9256.pathOf9273(mint, at, at + SPAN_MS_9264)
+                        val line = line9266(mint, at, columns9264(path, at, "9266"))
+                        CoinGrades9286.settlePath(mint, at, line)
+                        (if (line.isEmpty()) noTape9266 else written9266).incrementAndGet()
+                    }
+                } catch (_: Exception) { dropped9266.incrementAndGet() }
             }
         }, "true-path-9266").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
@@ -136,10 +151,13 @@ object TruePathLabel9264 {
     fun export9266(cacheDir: File): File? {
         val d = dir9266() ?: return null
         val parts = listOf(File(d, PREV_9266), File(d, FILE_9266)).filter { it.isFile && it.length() > 0L }
-        if (parts.isEmpty()) return null
         return try {
-            File(cacheDir, "true_path_9266_export.jsonl").also { out ->
-                out.outputStream().use { o -> parts.forEach { p -> p.inputStream().use { it.copyTo(o) } } }
+            File.createTempFile("true_path_9266_", ".jsonl", cacheDir).let { out ->
+                out.outputStream().use { stream ->
+                    parts.forEach { p -> p.inputStream().use { it.copyTo(stream) } }
+                    stream.bufferedWriter().use { CoinGrades9286.exportPaths(it) }
+                }
+                if (out.length() > 0L) out else { out.delete(); null }
             }
         } catch (_: Throwable) { null }
     }

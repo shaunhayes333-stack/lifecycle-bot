@@ -385,7 +385,7 @@ object LanePocket8934 {
             return
         }
         // V5.0.9077 — a row graded on the lane's own design over its witnessed chain path is graded so (LaneGrade9077)
-        val lane9077 = o.optJSONObject("laneExit9077")?.optDouble("net", Double.NaN)?.takeIf { it.isFinite() }
+        val lane9077 = if (o.has("laneExit9077")) CoinGrades9286.modeledNet9290(o) ?: return else null
         if (lane9077 != null) laneGraded9077.incrementAndGet()
         val graded = lane9077 ?: if (lane.startsWith("CRYPTO_") || h8991 != H1_8934) net
             else BasePocket8904.doctrineNet8910(lane, d("gross"), d("minPct"), d("heldPeakPct"), d("cost"), net)

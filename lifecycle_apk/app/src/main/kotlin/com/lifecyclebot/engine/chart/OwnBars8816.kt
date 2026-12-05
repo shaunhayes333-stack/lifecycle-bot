@@ -146,9 +146,9 @@ object OwnBars8816 {
 
     private fun retire(mint: String, t: Tape) {
         if (!tapes.remove(mint, t)) return
-        synchronized(done) { done[hash8816(mint)] = true }
         val bars = synchronized(t) { t.bars() }
         if (bars.size < ColourShape8807.LOOK + 11) { tooShort.incrementAndGet(); return }
+        synchronized(done) { done[hash8816(mint)] = true }
         handed.incrementAndGet()
         ColourShape8807.learnTape8810(mint, bars)
     }

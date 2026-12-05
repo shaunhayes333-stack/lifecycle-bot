@@ -134,7 +134,7 @@ object LearningResetSweep7781 {
         try { LearningEpoch8164.load8164(app) } catch (_: Throwable) {}
         try { PaperMirror8757.load8761(app) } catch (_: Throwable) {}
         try { GovernorRecovery6388.load8770(app) } catch (_: Throwable) {}
-        try { CoinGrades9286.start(); ResearchRows8877.file8877()?.let(CoinGrades9286::importRetained) } catch (_: Exception) {}
+        try { CoinGrades9286.start(); TruePathLabel9264.start9266(); ResearchRows8877.file8877()?.let(CoinGrades9286::importRetained) } catch (_: Exception) {}
         try { RunnerHunter9230.load9230(app) } catch (_: Throwable) {}   // V5.0.9230 — the runner hunter's model and forward record
         try { com.lifecyclebot.network.JitoTipFetcher.getDynamicTip(0L) } catch (_: Throwable) {}   // V5.0.9231 — the tip floor is fetched in the background before the first buy
         try { CryptoSpotPaperBacking8788.load8788(app) } catch (_: Throwable) {}   // V5.0.8788 — the backing's loss stop survives restarts   // V5.0.8770 — a probation earned by losses survives restarts   // V5.0.8761 — the mirror's loss stop survives restarts (not a learning store)

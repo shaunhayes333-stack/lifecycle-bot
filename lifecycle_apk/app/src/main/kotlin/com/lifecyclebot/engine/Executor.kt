@@ -2375,10 +2375,16 @@ class Executor(
     private fun localSellFirst9206(ts: TokenState, wallet: SolanaWallet, reason: String, confirmedSellUiQty: Double, sellTradeKey: String,
                                    drain: Boolean, fast: Boolean): Boolean {
         if (localSellSig9206.containsKey(ts.mint)) return true   // an earlier pass sent it and ended before its route step: that signature is the sell
-        if (!com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) return false
+        if (!com.lifecyclebot.network.PumpLocalProof9117.sellEligible9206(ts.mint)) {
+            com.lifecyclebot.network.PumpLocalProof9117.noteIneligible9290(ts.mint)
+            return false
+        }
         return try {
             val raw = recalcSellPlanForProcessor(ts = ts, wallet = wallet, processor = "PUMP_LOCAL_EXIT_9206", requestedUiQty = confirmedSellUiQty,
-                exitReason = reason, sellTradeKey = sellTradeKey, traderTag = "MEME")?.rawAmount ?: return false
+                exitReason = reason, sellTradeKey = sellTradeKey, traderTag = "MEME")?.rawAmount ?: run {
+                com.lifecyclebot.network.PumpLocalProof9117.inc9117("sellPlanRefused")
+                return false
+            }
             // the same first-attempt slippage the direct route used: an emergency's own rung, else the reason's policy floor (1-5 %)
             val slipPct = emergencyDirectSlipBps7807(ts, reason)?.div(100)?.coerceIn(1, 50)
                 ?: (com.lifecyclebot.engine.sell.SellSafetyPolicy.initialSlippageBps(reason) / 100).coerceIn(1, 5)
@@ -28250,7 +28256,10 @@ class Executor(
         // broadcasts on the canonical buy-receipt quantity (StopBroadcast8363.rescue8363, clamped to the last wallet read
         // after the last landed sell) — the swap fails cleanly if the tokens are not there. Non-protective sells unchanged.
         val protective8739 = try { com.lifecyclebot.engine.sell.SellAmountAuthority.isEmergencyExitReason(reason) } catch (_: Throwable) { false }
-        val one = try { wallet.getSingleMintBalanceBounded7868(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L) } catch (_: Throwable) { null }
+        val one = try {
+            wallet.getSingleMintBalanceRead8527(ts.mint, if (protective8739) PROTECTIVE_BALANCE_MS_8739 else 2_500L)
+                ?.also { com.lifecyclebot.engine.sell.StopLatencyWiring8153.rememberExitRead9290(wallet, it) }?.amount
+        } catch (_: Throwable) { null }
         if (one != null) {
             try { PipelineHealthCollector.labelInc("SELL_SINGLE_MINT_BALANCE_7868") } catch (_: Throwable) {}
             return mapOf(ts.mint to one)
@@ -28607,6 +28616,7 @@ class Executor(
                 "ABORTED — pos.isOpen=false (qty=${posAfterVerifyCheck.qtyToken} pendingVerify=${posAfterVerifyCheck.pendingVerify})",
                 traderTag = "MEME",
             )
+            com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.release8094(ts.mint)
             return SellResult.ALREADY_CLOSED
         }
 

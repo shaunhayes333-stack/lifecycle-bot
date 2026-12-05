@@ -177,7 +177,7 @@ object DatasetReplay8863 {
                     restoredLines9043 = restored.lines; checkpointState9043 = "restored"
                 } else checkpointState9043 = "cold"
             } catch (e: Exception) {
-                clearSeed9043(); checkpointState9043 = "rebuild:${e.javaClass.simpleName}"
+                clearSeed9043(); checkpointState9043 = "rebuild:${e.javaClass.simpleName}:${e.message.orEmpty().take(90)}"
                 if (e is InterruptedException) { Thread.currentThread().interrupt(); throw e }
             }
             val end = completePrefix9043(file)

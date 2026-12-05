@@ -269,7 +269,10 @@ object PreTradeHardGate {
                 //    MICRO_CAP_HOLDERS_9138 on the top-10 read, which the picks were never graded on
                 com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)
         } catch (_: Throwable) { false }
-        return if (!firing) null else singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
+        if (!firing) return null
+        val witnessed = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first ?: return null
+        if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null
+        return singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
     }
 
     private fun noteLaunchRead9219(block: String?) {
@@ -302,7 +305,9 @@ object PreTradeHardGate {
     /** The largest single wallet's share of [mint] from the launch's own decoded trades; NaN when the launch was not followed. */
     internal fun singleHolderPct9019(mint: String): Double = try {
         val f = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
-        singleJudged9020(f?.top1Pct ?: Double.NaN, f?.top1UnnamedPct ?: Double.NaN)   // V5.0.9020 — the largest wallet that is not a named trader
+        val tape = singleJudged9020(f?.top1Pct ?: Double.NaN, f?.top1UnnamedPct ?: Double.NaN)
+        val chain = com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS)?.top1UnnamedPct
+        if (chain == null || !chain.isFinite()) tape else if (tape.isFinite()) maxOf(tape, chain) else chain
     } catch (_: Throwable) { Double.NaN }
 
     /**
@@ -587,7 +592,8 @@ object PreTradeHardGate {
             LiquidityOwnership8522.observedPoolDepth8522(safety, selectedPool8522, now, expectedMint = mint) else null
         val curveCustody8522 = ownership8522.reason == "ACTIVE_CURVE_LP_NOT_APPLICABLE_8522" ||
             (ownership8522.reason == com.lifecyclebot.engine.truth.PumpFunCoin9032.REASON_9032 &&
-                !hasExecutionPool8522 && !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+                (!hasExecutionPool8522 || selectedPool8522 == curveAddress8522) && !ts.tokenMap.migratedOrGraduated &&
+                !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
                 LaneAgeLiquidityTruth8140.activeCurveExitSafe8319(mint, now))
         if (hasExecutionPool8522 && exactDepth8522 == null && !curveCustody8522) pendingProofs.add("LIQUIDITY_PROOF_PENDING")
         // A final quote may use a different pool from the last price. Its depth

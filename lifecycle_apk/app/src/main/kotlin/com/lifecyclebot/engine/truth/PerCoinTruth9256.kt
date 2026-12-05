@@ -120,6 +120,8 @@ object PerCoinTruth9256 {
         return refused.mean() >= admitted.mean()
     }
 
+    internal fun priorDoorWouldStandAside9290(reason: String): String? = door9256(reason)?.takeIf { standsAside9267(it) }
+
     private fun standsAside9267(door: String): Boolean { load9256(); return standsAsidePure9267(sides[door], sides[ADMITTED_9256]) }
 
     // ── V5.0.9270 §FLUID_BLOCKERS — owner, 5 Dec 12:58: "cant we be smarter about the blockers? surely we have data to support

@@ -361,12 +361,22 @@ class JupiterApi(
                 //    tables and a blockhash in one response, compiled here (no /swap build round trip, no Jupiter swap fee);
                 //    any failure falls back to the v6 quote exactly as before
                 primary = { carried9116 {
-                    if (inputMint == SOL_MINT && left9116 == null && apiKey.isNotBlank())
-                        (try { getBuildV2_9239(inputMint, outputMint, amountRaw, slippageBps, taker) } catch (e: Exception) { build9239Failed(e); null })
-                            ?: getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
-                    else getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
+                    if (inputMint == SOL_MINT && left9116 == null && apiKey.isNotBlank()) {
+                        QuoteHedge9116.race9116(
+                            primary = { carried9116 {
+                                try { getBuildV2_9239(inputMint, outputMint, amountRaw, slippageBps, taker) }
+                                catch (e: Exception) { build9239Failed(e); throw e }
+                            } },
+                            secondary = { carried9116 { getQuoteV6(inputMint, outputMint, amountRaw, slippageBps) } },
+                            hedgeAfterMs = 0L
+                        ).value
+                    } else getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)
                 } },
-                secondary = { carried9116 { getUltraOrder(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, taker = taker) } },
+                secondary = { carried9116 {
+                    if (inputMint == SOL_MINT && left9116 == null && System.nanoTime() < ultraBuyRetryAfterNs)
+                        throw IllegalStateException("Ultra buy quote cooling down after HTTP 429")
+                    getUltraOrder(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, taker = taker)
+                } },
                 // V5.0.9127 — an exit's quote keeps its whole remaining exit budget (ExitQuoteBudget7863, 6 s per ladder) as it
                 //    had before 9116; the 3 s cap cut off a slow-but-good quote in the moments a coin is dumping (17:08 report:
                 //    good quotes up to 3.3 s) and the sell fell to a slower route. A buy keeps the 3 s bound.
@@ -688,7 +698,17 @@ class JupiterApi(
         )
     }
 
+    @Volatile private var ultraBuyRetryAfterNs = 0L
+
     private fun build9239Failed(e: Exception) {
+        val message = e.message.orEmpty()
+        val failure = when {
+            "429" in message -> "429"
+            Regex("""GET 5[0-9]{2}""").containsMatchIn(message) -> "5xx"
+            e is java.io.InterruptedIOException || message.contains("timeout", true) -> "timeout"
+            else -> "buildOrCompile"
+        }
+        build9239Inc(failure)
         build9239Inc("fellBackToV6")
         log("⚠️ V2 BUILD failed, v6 quote follows: ${e.message?.take(100)}")
     }
@@ -1264,6 +1284,7 @@ class JupiterApi(
                     val body = resp.body?.string()
                     if (code == 429) {
                         last429AtMs7397 = System.currentTimeMillis()
+                        if (req.url.encodedPath.endsWith("/order")) ultraBuyRetryAfterNs = System.nanoTime() + 30_000_000_000L
                         val msg = "Jupiter GET $code: ${body?.take(300) ?: "no body"}"
                         lastErr = RuntimeException(msg)
                         return@use

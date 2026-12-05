@@ -54,10 +54,13 @@ object LaneGrade9077 {
         val entry = pts.firstOrNull { it.first in fromMs..minOf(untilMs, fromMs + 60_000L) && it.second.isFinite() && it.second > 0.0 } ?: return null
         val c = cost
         val end = minOf(untilMs, entry.first + d.holdMs)
+        var lastPrice = entry.second
         var hwm = 0.0; var prev = entry.first; var res = 0L; var deadChecked = false
         for (q in pts) {
             if (q.first > untilMs) break
             if (q.first <= prev || !q.second.isFinite() || q.second <= 0.0) continue
+            if (q.second > lastPrice * 100.0 || lastPrice > q.second * 100.0) return null
+            lastPrice = q.second
             val gap = q.first - prev
             if (gap > maxGapMs) return null
             if (gap > res) res = gap

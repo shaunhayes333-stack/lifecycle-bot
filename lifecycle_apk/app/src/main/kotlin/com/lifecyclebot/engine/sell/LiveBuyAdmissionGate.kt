@@ -484,6 +484,12 @@ internal object LiveExitCoverageGuard7701 {
         // mint does not cover extra tokens left in the wallet after a partial,
         // failed close, or duplicate buy. Missing route/mark is a recovery problem,
         // not proof that the wallet risk disappeared.
+        // A paired inventory balance is cash only when there is no open bot position to protect.
+        botHeld.removeAll { mint ->
+            mint !in canonicalRawByMint && mint !in heldQuarantines && lots.none { it.mintAddress == mint } &&
+                com.lifecyclebot.network.QuoteTruth8952.verifiedPairQuote9290(mint) &&
+                tracker.none { row -> row.mint == mint && row.source == com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.BOT_BUY }
+        }
         val unmanaged = botHeld.filter { mint ->
             val walletRow = tracker.firstOrNull { it.mint == mint }
             val cachedAmount = walletSnapshot?.get(mint)
