@@ -28237,6 +28237,16 @@ class Executor(
 
     private val PROTECTIVE_BALANCE_MS_8739 = 1_500L
 
+    /**
+     * V5.0.9265 §A_SELL_NAMES_WHY_IT_WAITED — owner's 5 Dec 06:11 EyLykxEJ (MOONSHOT, -69.8 %): the sell was called 18 ms
+     * after its stop and reached SELL_START 114.9 s later, with no step on the leg to say why (the run's log was lost to the
+     * 07:50 crash). Every early return of [liveSellInScope7314] before SELL_START now marks the open SELL leg
+     * (ExecTrace9087.mark9115), so the journal's Exec Path names the wait. Measurement only: no return changes.
+     */
+    private fun sellWait9265(mint: String, why: String) {
+        try { com.lifecyclebot.engine.truth.ExecTrace9087.mark9115(mint, "SELL", why) } catch (_: Throwable) {}
+    }
+
     private fun liveSellInScope7314(ts: TokenState, reason: String,
                          wallet: SolanaWallet, walletSol: Double,
                          identity: TradeIdentity? = null,
@@ -28298,6 +28308,7 @@ class Executor(
             try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
+            sellWait9265(ts.mint, "WAIT_RESERVE_$reserveResultLive6455")   // V5.0.9265 — the sell leg names why it waited
             return SellResult.ALREADY_CLOSED
         }
         liveSellReservedPid7317.set(terminalPidLive6455)
@@ -28365,6 +28376,7 @@ class Executor(
                                 "tracker=${hostRow?.status} ui=${hostRow?.uiAmount} wallet=ZERO"
                         )
                     } catch (_: Throwable) {}
+                    sellWait9265(ts.mint, "ABORT_WALLET_ZERO")   // V5.0.9265 — the sell leg names why it waited
                     return SellResult.ALREADY_CLOSED
                 }
                 if (isUnknown) {
@@ -28393,6 +28405,7 @@ class Executor(
                                     "ui=${hostRow?.uiAmount} ledgerClosed=$ledgerClosed sig=${hostRow?.sellSignature?.take(8) ?: "none"}"
                             )
                         } catch (_: Throwable) {}
+                        sellWait9265(ts.mint, "ABORT_TRACKER_CLOSED")   // V5.0.9265 — the sell leg names why it waited
                         return SellResult.ALREADY_CLOSED
                     }
                     // Schedule priority reconcile next tick. Do NOT spam LIVE SELL START.
@@ -28404,6 +28417,7 @@ class Executor(
                                 "tracker=${hostRow?.status} ui=${hostRow?.uiAmount} — reconcile requested"
                         )
                     } catch (_: Throwable) {}
+                    sellWait9265(ts.mint, "WAIT_TRACKER_CLOSED_RECONCILE")   // V5.0.9265 — the sell leg names why it waited
                     return SellResult.WAITING_BALANCE_PROOF
                 }
             }
@@ -28419,6 +28433,7 @@ class Executor(
                 sig = existingSig, traderTag = "MEME",
             )
             try { com.lifecyclebot.engine.sell.BalanceProofWaitState.markWaiting(ts.mint, ts.symbol ?: "?", "ACTIVE_SELL_SIG_IN_FLIGHT:$reason", runtimeGeneration = try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }) } catch (_: Throwable) {}
+            sellWait9265(ts.mint, "WAIT_EXISTING_SELL_SIG")   // V5.0.9265 — the sell leg names why it waited
             return SellResult.WAITING_BALANCE_PROOF
         }
 
@@ -28441,6 +28456,7 @@ class Executor(
                     sig = last?.sigOrNull, traderTag = "MEME",
                 )
                 try { com.lifecyclebot.engine.sell.BalanceProofWaitState.markWaiting(ts.mint, ts.symbol ?: "?", "FAILURE_HISTORY_RECONCILER_WAIT:$reason", runtimeGeneration = try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }) } catch (_: Throwable) {}
+                sellWait9265(ts.mint, "WAIT_FAILURE_HISTORY")   // V5.0.9265 — the sell leg names why it waited
                 return SellResult.WAITING_BALANCE_PROOF
             }
         } catch (_: Throwable) {}

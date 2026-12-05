@@ -7778,3 +7778,31 @@ fill 10 s after the dip at no better than the line, R10 exit: admitted decisions
 waiting for a 5 / 10 / 15 % dip inside 2 or 5 min -24.3 to -28.4 per trade (-9.9 to -15.0 per decision, 0/12 days > 0);
 refused decisions the same (-0.93 at once vs -27.0 to -29.0). A coin that dips after the decision is usually rolling over.
 "Bought the top" (runnerAdmits8297 live LOSS_BOUGHT_TOP 126 vs WIN 33) is not fixed by a later entry.
+
+## 371. An ungraded record door keeps its authority (9265)
+
+Owner, 5 Dec 10:20: "nope backwards"; 10:27: "yes do everything that will fix it". Owner's journal (3 Dec 18:29 - 5 Dec
+06:14, trade by trade, Brisbane days): 5 Dec live -0.0586 SOL over 19 closes; MOONSHOT 14 closes -0.0906 (CORE +0.0298,
+QUALITY +0.0037, CASHGEN -0.0015). MOONSHOT before the 4 Dec evening builds: 7 closes in ~26 h, -0.0078 SOL each; after: 19,
+-0.0061 each (14 of them in the 7 trading hours after 23:06). Lane scorecard MOONSHOT n25 wr 12 % pf 0.04. Per trade no
+worse; the count rose about seven-fold. The 9256 default stood every record door aside until it reached n200 graded on each
+side, so a door still being graded let its coins through. The phone's own grades (perCoinTruth9256 at 10:03, real prints,
+managed unit): admitted n100 -4.2 %; refused FALLING_HOUR_PROVEN_LOSING_8418 n63 -8.2 % (stood aside 29),
+SETUP_RECORD_LOSING_8136 n189 -5.2 % (82), PER_TOKEN_CAP_BAND_LOSES_9226 n19 -7.2 % (22), PICKED_SETUP_RECORD_NEGATIVE_8094
+n25 -13.6 %, LIVE_ORIGIN_COHORT_LOSES_8703 n6 -13.8 %; doors whose refused coins did better: LIVE_STAGE_LOSES_8626 n166 -1.3
+% (199), CELL_PROVEN_LOSING_8136 n94 -2.7 % (145), SHEET_AVOID_8323 n199 -3.4 % (84), PER_TOKEN_RANK_LOW_9144 n124 -3.8 %
+(69), REPEAT_READY_LOSING_9176 n33 +3.7 %. None graded yet. `PerCoinTruth9256.provenWrongPure9265`: a record door now keeps
+binding (its pre-9256 authority) until its refused coins did BETTER than the admitted coins by two SE (each side n200+);
+then it stands aside (`PROVEN_WRONG` in the brief). Per-coin grading, the files and the 9257 passes are unchanged; R11's
+history carries the change.
+
+Also measured and NOT shipped: a 60 / 120 / 180 s grace before the 15 % stop (stop 35 % inside it; 29,842 real paths, R10
+exit, 10 s delay): admitted -0.32 to -0.43 points vs the stop from entry, 5 / 12 days better; all decisions -0.46 to -0.72,
+2-6 / 13 days. The shake-outs in the journal (HzRu91N9 -15 % then +90 %, 7NgmuLkA -10 % then +93 %, AUjM4bZp -3 % then
++106 %) are real, but the early stop saves more than it costs.
+
+`Executor.sellWait9265`: EyLykxEJ (MOONSHOT, 5 Dec 06:11, -69.8 %, basis CANONICAL_PENDING_ENTRY_RESERVATION_7699, no BUY row
+in the journal) was called 18 ms after its stop and reached SELL_START 114.9 s later with no step on its leg; the run's log
+was lost to the 07:50 OutOfMemoryError. Each early return before SELL_START (WAIT_RESERVE_<result>, ABORT_WALLET_ZERO,
+ABORT_TRACKER_CLOSED, WAIT_TRACKER_CLOSED_RECONCILE, WAIT_EXISTING_SELL_SIG, WAIT_FAILURE_HISTORY) now marks the sell leg, so
+the journal's Exec Path names the wait. Measurement only.

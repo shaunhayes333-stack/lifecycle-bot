@@ -28,6 +28,9 @@ import java.util.concurrent.atomic.AtomicLong
  * coin's own data, its own chart reads (the high, a spike fade, a staircase down) and the live-close discipline door
  * (LiveDiscipline8985: real fills) are not record doors and are untouched. Without an app (a test process) every door keeps
  * its existing authority.
+ *
+ * Superseded by V5.0.9265 (owner, 5 Dec 10:27): a record door keeps binding until it is proven wrong on the coins' own prints
+ * ([provenWrongPure9265]); grading per coin is unchanged.
  */
 object PerCoinTruth9256 {
     private const val MIN_N_9256 = 200
@@ -79,6 +82,25 @@ object PerCoinTruth9256 {
 
     private fun gradeOf9256(door: String): Grade9256 { load9256(); return grade9256(sides[door], sides[ADMITTED_9256]) }
 
+    /**
+     * V5.0.9265 §AN_UNGRADED_DOOR_KEEPS_ITS_AUTHORITY — owner, 5 Dec 10:27: "yes do everything that will fix it". The 9256
+     * default stood every record door aside until it was graded (n200 each side), so a door the phone had not yet finished
+     * grading let its coins through. The phone's own grades (5 Dec 10:03, real prints, managed unit) showed several of those
+     * refusals were right: admitted n100 -4.2 % vs FALLING_HOUR_PROVEN_LOSING_8418 refused n63 -8.2 % (stood aside 29),
+     * SETUP_RECORD_LOSING_8136 n189 -5.2 % (82), PER_TOKEN_CAP_BAND_LOSES_9226 n19 -7.2 % (22), PICKED_SETUP_RECORD_NEGATIVE_8094
+     * n25 -13.6 %; MOONSHOT went from 7 live trades in ~26 h (-0.0078 SOL each) to 19 after the 4 Dec evening builds (-0.0061
+     * each; 25 live, 3 wins, pf 0.04). A door now keeps its authority until the coins it refused did BETTER on their own
+     * prints than the admitted coins by two standard errors (each side n[MIN_N_9256]+): then it is proven wrong and stands
+     * aside. Still per coin, still graded on the phone; only who carries the burden of proof changed (DATA_MAP section 371).
+     */
+    internal fun provenWrongPure9265(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?): Boolean {
+        if (refused == null || admitted == null || refused.n < MIN_N_9256 || admitted.n < MIN_N_9256) return false
+        val se = Math.sqrt(refused.variance() / refused.n + admitted.variance() / admitted.n)
+        return se.isFinite() && refused.mean() - admitted.mean() - 2.0 * se > 0.0
+    }
+
+    private fun provenWrong9265(door: String): Boolean { load9256(); return provenWrongPure9265(sides[door], sides[ADMITTED_9256]) }
+
     private val stoodAside = ConcurrentHashMap<String, AtomicLong>()
     private val bound = ConcurrentHashMap<String, AtomicLong>()
     private val recorded = AtomicLong(0L)
@@ -95,7 +117,7 @@ object PerCoinTruth9256 {
         val door = door9256(reason) ?: return true
         if (!live9256()) return true
         note9256(mint, door, nowMs)
-        val binds = gradeOf9256(door) == Grade9256.SEPARATES
+        val binds = !provenWrong9265(door)   // superseded by V5.0.9265 — binds until proven wrong; was gradeOf9256(door) == Grade9256.SEPARATES
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return binds
@@ -203,12 +225,13 @@ object PerCoinTruth9256 {
         fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
         val passes = sides.keys.filter { it.startsWith("FORMING_RUN_PASS") }.toSet()   // V5.0.9257 — exemptions on trial
         val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
-            "$d{${gradeOf9256(d)} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
+            "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
         return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
-            "from +25 %, 30 min, 3 % cost); until then it stands aside and is traced]"
+            "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
+            "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG)]"
     }
 
     internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); loaded = true }

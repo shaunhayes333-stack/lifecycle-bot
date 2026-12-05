@@ -47,7 +47,7 @@ approval.
 | R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
 | R10 | The runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness. | 4 Dec "not about loosening" | structure exit -1.80 ±0.44 with delay |
-| R11 | A refusal resting on a pooled record binds only once the coins it refused did worse on their own prints than the admitted coins. | 4 Dec "per coin grading" | admitted worse than refused in every meme lane |
+| R11 | A refusal resting on a pooled record is graded per coin on the coins' own prints and keeps binding until the coins it refused did better than the admitted coins (2 SE, n200 each); then it stands aside (9265; 9256 stood it aside until graded). | 4 Dec "per coin grading"; 5 Dec "yes do everything that will fix it" | 9256: admitted worse than refused in every meme lane; 9265: phone grades FALLING_HOUR refused -8.2 %, SETUP_RECORD -5.2 % vs admitted -4.2 %, MOONSHOT 25 live / 3 wins |
 | R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
 | R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once its passes paid. | 4 Dec "paper first" | 8113 +1,238 % on the pass |
 | R14 | A live trade's account reads are hedged across three RPCs inside 2.5 s before any full ladder. | 29-30 Nov "5 seconds" | local builds 2.3-11.8 s to build |
