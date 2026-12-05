@@ -511,6 +511,31 @@
           "approval": "5 Dec 13:10 'bluechip quality and manipulated never see coins to grade neither are multiple other lanes'"
         }
       ]
+    },
+    {
+      "id": "R19_SPECIALISTS_FED_THEIR_COINS",
+      "rule": "Established-coin sources (blue-chip watchlist, top volume, CoinGecko established, Gecko top pools) run on their own clock off the meme scanner's batch, and a coin off pump.fun's tape is graded on its on-chain follow, so the established lanes see and grade their own coins (EstablishedIntake9273, PerCoinTruth9256.pathOf9273).",
+      "owner": "5 Dec 13:16 'they need to be fed the coins they were designed to trade!'",
+      "evidence": "82.9 h: BLUECHIP 205 in-band coins / 5 passed, QUALITY 589 / 66; blue-chip watchlist timed out 31 of 73 runs in the shared batch",
+      "datamap": "## 379. The specialists are fed their own coins (9273)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "if (EstablishedIntake9273.detached9273(name, block)) { completed7152.add(name); return@async }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "gradeDue9256(System.currentTimeMillis()) { m, a, b -> pathOf9273(m, a, b) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9273",
+          "change": "locked",
+          "datamap": "## 379. The specialists are fed their own coins (9273)",
+          "approval": "5 Dec 13:16 'they need to be fed the coins they were designed to trade!'"
+        }
+      ]
     }
   ]
 }

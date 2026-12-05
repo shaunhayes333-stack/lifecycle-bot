@@ -56,6 +56,7 @@ approval.
 | R09 | A proven local pump.fun build sends without a pre-send simulation, and the proof survives restarts. | 4 Dec "not simulated unless needed" | 4-18 s sell delays |
 | R17 | A bot meant to run that has made no lane decision for 10 minutes (up 20 min+) restarts itself like a crash, at most once per 30 minutes. | 5 Dec "do everything that will fix it" | 5 Dec 03:00-05:43 frozen; Ym25nycT held through it, -97 % |
 | R18 | Every adaptable lane refusal (per lane, n50) and the holder limit (per band, n100) follow their own per-coin record, seeded from history, and stand aside only while their refused coins made money and did at least as well as admitted. Safety, data, lifecycle and lane scope stay fixed. | 5 Dec "smarter about the blockers", "never see coins to grade" | passed coins -3.50 % (n11,658); liquidity floors EXPRESS +16.6, SHITCOIN +9.3, MOONSHOT +5.1 |
+| R19 | Established-coin sources run on their own clock off the meme batch, and coins off pump.fun's tape are graded on their on-chain follow, so the established lanes see and grade their own coins. | 5 Dec "fed the coins they were designed to trade" | BLUECHIP 205 in-band coins / 5 passed in 83 h; watchlist timed out 31 / 73 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.

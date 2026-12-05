@@ -335,12 +335,28 @@ object PerCoinTruth9256 {
         if (worker == null) start9256()
     }
 
+    /**
+     * V5.0.9273 — the coin's path for grading: its pump.fun prints (LaunchHour8628) where the phone recorded them, else the
+     * on-chain follow every decided coin gets for 24 h (VaultFollow9076: curve or pool vaults, 30 s cadence in the first hour),
+     * at three points or more. Established coins (BLUECHIP, QUALITY, TREASURY, CASHGEN, DIP_HUNTER) have no pump.fun prints, so
+     * until 9273 their refusals could never be graded on the phone.
+     */
+    internal fun pathOf9273(mint: String, fromMs: Long, toMs: Long): List<Pair<Long, Double>>? {
+        val prints = try { LaunchHour8628.prints9248(mint, fromMs, toMs) } catch (_: Throwable) { null }
+        if (!prints.isNullOrEmpty()) return prints
+        val vault = try { VaultFollow9076.points9077(mint) } catch (_: Throwable) { null } ?: return null
+        return vault.filter { it.first in fromMs..toMs && it.second.isFinite() && it.second > 0.0 }.takeIf { it.size >= 3 }
+            ?.also { vaultGraded9273.incrementAndGet() }
+    }
+    private val vaultGraded9273 = AtomicLong(0L)
+
     @Synchronized private fun start9256() {
         if (worker != null || !live9256()) return
         worker = Thread({
             while (true) {
                 try { Thread.sleep(GRADE_EVERY_MS_9256) } catch (_: InterruptedException) {}
-                try { gradeDue9256(System.currentTimeMillis()) { m, a, b -> LaunchHour8628.prints9248(m, a, b) } } catch (_: Throwable) {}
+                // V5.0.9273 — a coin off pump.fun's tape is graded on its on-chain follow (VaultFollow9076), so the established lanes' refusals grade too
+                try { gradeDue9256(System.currentTimeMillis()) { m, a, b -> pathOf9273(m, a, b) } } catch (_: Throwable) {}
             }
         }, "per-coin-truth-9256").apply { isDaemon = true; start() }
     }
@@ -398,7 +414,7 @@ object PerCoinTruth9256 {
         val doors = (sides.keys - ADMITTED_9256 - passes + stoodAside.keys + bound.keys).sorted().joinToString(",") { d ->
             "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
-        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} seeded9271=${seeded9271.size} recorded=${recorded.get()} pending=${pendingN.get()} " +
+        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +

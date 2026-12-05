@@ -7973,3 +7973,22 @@ native audit's own name) from the desk snapshot and the lane's buy door (the 927
 rows above (`SEEDS_9272`). The 9270 floors and holder bands take the same money test (`fluidBinds9270`). BLUECHIP and QUALITY:
 their cap floors refuse $29k pump.fun coins that lose like everything else (-3.88 / -4.73); opening them would add losing
 trades. What they lack is their own kind of coin, established tokens, in the intake — next.
+
+## 379. The specialists are fed their own coins (9273)
+
+Owner, 5 Dec 13:16: "they need to be fed the coins they were designed to trade! thats the whole point of having 26 lanes
+traders and specialists". 5 Dec 10:20 research export (82.9 h), coins inside each lane's own design band and passed:
+BLUECHIP ($1M+ cap, $50k+ liquidity) 205 / 5 (in-band refusals NATIVE_LANE_LIQ_BAND_PROVEN 2,355, LIQ_BELOW_FLOOR 191);
+QUALITY ($75k-1M) 589 / 66 (LIQ_BAND_PROVEN 3,550); DIP_HUNTER ($50k-5M) 1,522 / 0 (DIP_STATIC_MCAP_LOW 1,962, LIQ_RATIO
+1,443); TREASURY / CASHGEN ($1M+) 32 / 118 passed, ROLE_FLOOR 6,908. Median coin shown to BLUECHIP / QUALITY: $29k. In band
+they move little in an hour (median peak +0.8 to +4 %, low -1 to -8 %, sampled labels).
+
+Two things kept them from their own coins. (1) Intake: the established-coin sources share the meme scanner's batch (8 s,
+5 s per source, a permit gate); 12:03 (34 min): blue-chip watchlist timed out 31 / 73 runs (mean 3.9 s, max 8.0 s, 11 trips),
+top-volume tokens 26 / 60. `EstablishedIntake9273`: scanSolanaBlueChipWatchlist, scanTopVolumeTokens, scanCoinGeckoEstablished
+and scanGeckoTopPoolsByVolume run on their own clock off the batch, one at a time each, 20 s each; their coins enter through
+the same emitters and gates. Brief: `establishedIntake9273[source{ran done cut stillRunning}]`. (2) Grading: the phone grades
+refusals on pump.fun prints (LaunchHour8628), which established coins do not have, so 9272's per-lane grading could never
+reach their refusals (LIQ_BAND_PROVEN and the rest). `PerCoinTruth9256.pathOf9273`: off the pump.fun tape a coin is graded on
+its on-chain follow (VaultFollow9076, every decided coin for 24 h, 30 s cadence in the first hour, 3 points or more), and the
+9266 full-hour file reads the same path. Their refusals open by section 378's money test as their records come in.

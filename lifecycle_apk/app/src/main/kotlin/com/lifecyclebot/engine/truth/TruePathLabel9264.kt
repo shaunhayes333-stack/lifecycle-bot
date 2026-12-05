@@ -95,7 +95,8 @@ object TruePathLabel9264 {
         worker9266 = Thread({
             while (true) {
                 try { Thread.sleep(60_000L) } catch (_: InterruptedException) {}
-                try { drain9266(System.currentTimeMillis(), { m, a, b -> LaunchHour8628.prints9248(m, a, b) }) { appendLines9266(it) } } catch (_: Throwable) {}
+                // V5.0.9273 — off pump.fun's tape the coin's on-chain follow is its path (PerCoinTruth9256.pathOf9273)
+                try { drain9266(System.currentTimeMillis(), { m, a, b -> PerCoinTruth9256.pathOf9273(m, a, b) }) { appendLines9266(it) } } catch (_: Throwable) {}
             }
         }, "true-path-9266").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }

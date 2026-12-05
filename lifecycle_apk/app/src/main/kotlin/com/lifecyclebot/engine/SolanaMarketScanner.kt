@@ -1323,6 +1323,8 @@ class SolanaMarketScanner(
         val finished = kotlinx.coroutines.withTimeoutOrNull(SCAN_BATCH_BUDGET_MS) {
             balancedActive6017.map { (name, block) ->
                 async(Dispatchers.IO) {
+                    // V5.0.9273 — an established-coin source runs on its own clock, off this batch (EstablishedIntake9273)
+                    if (EstablishedIntake9273.detached9273(name, block)) { completed7152.add(name); return@async }
                     gate.acquire()
                     try { runScan(name, block) } finally { gate.release(); completed7152.add(name) }
                 }
