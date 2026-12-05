@@ -71,6 +71,20 @@ class Aate9087ExecTraceTest {
         assertNull(x.journalLeg9278("mint", "BUY", "finalSale"))
     }
 
+    @Test fun multipleSalesReconcileToOnePosition() {
+        val zero = java.math.BigInteger.ZERO
+        val sold = listOf(24172.437580, 36258.656370, 18129.328185, 18129.328185)
+        val expected = listOf(72517.312740, 36258.656370, 18129.328185, 0.0)
+        var before = 96689.750320
+        for (i in sold.indices) {
+            val side = if (i == sold.lastIndex) "SELL" else "PARTIAL_SELL"
+            before = JournalQuantity9279.remainder(side, zero, zero, 6, 78560.422135, before, sold[i])!!
+            assertEquals(expected[i], before, 0.000001)
+        }
+        assertEquals(0.025, JournalQuantity9279.remainder("SELL", java.math.BigInteger.ONE,
+            java.math.BigInteger.valueOf(25000), 6, 0.0, 8.0, 8.0)!!, 0.0)
+    }
+
     @Test fun wired() {
         assertTrue(src("engine/truth/ExitTelemetryStamper6732.kt").contains("ExecTrace9087.sellTrigger9087(mint, reason, stamp.atMs)"))
         assertTrue(src("network/SignedTxLedger8085.kt").contains("ExecTrace9087.onTx9087(e.mint, e.side, to.name, e.route, nowMs, e.signature)"))

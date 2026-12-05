@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.data.Candle
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.util.AppDispatchers
 import kotlinx.coroutines.GlobalScope
@@ -372,10 +373,26 @@ object ToolkitSignalSheet {
         SpecialistBuild8522.local8522(ts.mint) { buildLocal8522(ts, classification) }
 
     private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
-        val hist = try { synchronized(ts.history) { ts.history.toList() }.filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 } } catch (_: Throwable) { emptyList() }
+        // Each consumer below uses at most 30 priced bars and eight real volume samples.
+        // Sparse real volume can predate all 30 bars, so collect the two windows independently.
+        val hist = ArrayList<Candle>(30)
+        val vols = ArrayList<Double>(8)
+        var latestReal7630: Candle? = null
+        synchronized(ts.history) {
+            for (i in ts.history.lastIndex downTo 0) {
+                val c = ts.history.getOrNull(i) ?: continue
+                if (!c.priceUsd.isFinite() || c.priceUsd <= 0.0) continue
+                if (hist.size < 30) hist.add(c)
+                if (!c.synthetic) {
+                    if (vols.size < 8 && c.vol.isFinite() && c.vol > 0.0) vols.add(c.vol)
+                    if (latestReal7630 == null && c.volume24h.isFinite() && c.volume24h > 0.0) latestReal7630 = c
+                }
+                if (hist.size == 30 && vols.size == 8 && latestReal7630 != null) break
+            }
+        }
+        hist.reverse()
+        vols.reverse()
         val prices = hist.map { it.priceUsd }
-        // V5.0.7389 — volume features use only real (non-synthetic, volume > 0) candles; tick-appended candles carry no volume.
-        val vols = hist.filter { !it.synthetic }.map { it.vol }.filter { it.isFinite() && it > 0.0 }
         val realVolumeLowData = vols.size < 8
         val last = prices.lastOrNull() ?: ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
         val launch7402 = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts) } catch (_: Throwable) { null }
@@ -389,9 +406,6 @@ object ToolkitSignalSheet {
         // caller, so they consumed the same default fragility for every token.
         // Unknown spread/slippage/impact remain neutral rather than invented.
         try {
-            val latestReal7630 = hist.asReversed().firstOrNull {
-                !it.synthetic && it.volume24h.isFinite() && it.volume24h > 0.0
-            }
             val topHolder7630 = listOfNotNull(
                 ts.safety.topHolderPct.takeIf { it.isFinite() && it >= 0.0 },
                 ts.topHolderPct?.takeIf { it.isFinite() && it >= 0.0 },

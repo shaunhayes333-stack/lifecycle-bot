@@ -5071,7 +5071,7 @@ class Executor(
             entryQtyToken = entryQtyForJournal,
             entryCostSol = entryCostForJournal,
             soldQtyToken = soldQtyForJournal,
-            remainingQtyToken = if (entryQtyForJournal > 0.0) (entryQtyForJournal - soldQtyForJournal).coerceAtLeast(0.0) else trade.remainingQtyToken,
+            remainingQtyToken = JournalQuantity9279.remainder(trade.side, trade.canonicalConsumedRaw, trade.remainingRawQty, trade.tokenDecimals, trade.remainingQtyToken, null, soldQtyForJournal) ?: if (isExit6509) 0.0 else entryQtyForJournal,
             entryPriceSource = trade.entryPriceSource.ifBlank { ts.position.entryPriceSource },
             entryPoolAddress = trade.entryPoolAddress.ifBlank { ts.position.entryPoolAddress },
             proofState = proofStateForJournal4502,
@@ -5107,7 +5107,7 @@ class Executor(
                     if (entryPxMismatch || entryQtyMismatch) {
                         // V5.0.7785 — a terminal SELL leaves nothing; only a partial has a remainder.
                         val correctedRemaining = if (tradeWithMint.side.equals("SELL", true)) 0.0
-                            else (fill6320.walletVerifiedQty - tradeWithMint.soldQtyToken).coerceAtLeast(0.0)
+                            else tradeWithMint.remainingQtyToken
                         tradeWithMint = tradeWithMint.copy(
                             entryPriceSnapshot = if (canonicalEntryPx > 0.0) canonicalEntryPx else tradeWithMint.entryPriceSnapshot,
                             entryQtyToken = fill6320.walletVerifiedQty,
@@ -5116,7 +5116,7 @@ class Executor(
                             entryCostSol = if (!exitCarriesSliceCost7355 && fill6320.solSpentNet > 0.0) fill6320.solSpentNet else tradeWithMint.entryCostSol,
                             entryDecimals = if (fill6320.decimals >= 0) fill6320.decimals else tradeWithMint.entryDecimals,
                             entryTsMs = fill6320.entryTsMs.takeIf { it > 0L } ?: tradeWithMint.entryTsMs,
-                            remainingQtyToken = correctedRemaining,
+                            remainingQtyToken = JournalQuantity9279.remainder(tradeWithMint.side, tradeWithMint.canonicalConsumedRaw, tradeWithMint.remainingRawQty, tradeWithMint.tokenDecimals, tradeWithMint.remainingQtyToken, null, tradeWithMint.soldQtyToken) ?: correctedRemaining,
                             entryPriceSource = "CANONICAL_BUY_FILL_6320",
                         )
                         try {

@@ -259,6 +259,23 @@ class TradeJournal(private val ctx: Context) {
         )
     }
 
+    /** The supplied window can start after a buy. Infer cumulative balances only from a linked buy. */
+    internal fun reconcileQuantities9279(rows: List<JournalEntry>): List<JournalEntry> {
+        val balances = mutableMapOf<Triple<String, String, String>, Double>()
+        return rows.asReversed().map { e ->
+            val key = Triple(e.mode, e.mint, e.positionId)
+            if (e.positionId.isBlank()) return@map e
+            if (e.side.equals("BUY", true)) {
+                if (e.entryQtyToken > 0.0) balances[key] = e.entryQtyToken
+                return@map e
+            }
+            val remaining = JournalQuantity9279.remainder(e.side, e.canonicalConsumedRaw, e.remainingRawQty,
+                e.tokenDecimals, e.remainingQtyToken, balances.remove(key), e.soldQtyToken)
+            if (remaining != null && e.side.equals("PARTIAL_SELL", true)) balances[key] = remaining
+            if (remaining == null || remaining == e.remainingQtyToken) e else e.copy(remainingQtyToken = remaining)
+        }.asReversed()
+    }
+
     data class JournalStats(
         val totalTrades: Int,
         val totalWins: Int,
@@ -297,7 +314,7 @@ class TradeJournal(private val ctx: Context) {
         // Current session, in-memory
         tokens.values.forEach { tokenState ->
             tokenState.trades.forEach { trade ->
-                val key = buildKey(trade.ts, trade.mint, trade.side)
+                val key = buildKey(trade)
                 if (key !in seenKeys) {
                     seenKeys.add(key)
                     entries.add(journalEntryFromTrade(trade, tokenState.symbol, tokenState.mint))
@@ -309,7 +326,7 @@ class TradeJournal(private val ctx: Context) {
         try {
             val persistedTrades = TradeHistoryStore.getRecentValidTrades(5_000)
             persistedTrades.forEach { trade ->
-                val key = buildKey(trade.ts, trade.mint, trade.side)
+                val key = buildKey(trade)
                 if (key !in seenKeys) {
                     seenKeys.add(key)
 
@@ -472,7 +489,7 @@ class TradeJournal(private val ctx: Context) {
         // it is never silently merged with a different sale.
         val seen7063 = HashSet<String>()
         var dupes7063 = 0
-        val entries = filtered7063.filter { e ->
+        val entries = reconcileQuantities9279(filtered7063.filter { e ->
             val key = if (e.economicEventId.isNotBlank()) {
                 "EVT|${e.positionId}|${e.economicEventId}"
             } else {
@@ -480,7 +497,7 @@ class TradeJournal(private val ctx: Context) {
                     "${e.grossProceedsSol}|${e.soldCostBasisSol}|${e.reason}"
             }
             if (seen7063.add(key)) true else { dupes7063++; false }
-        }
+        })
         if (dupes7063 > 0) {
             try {
                 PipelineHealthCollector.labelInc("CSV_DUPLICATE_PROJECTION_SUPPRESSED_7063")
@@ -1043,8 +1060,13 @@ class TradeJournal(private val ctx: Context) {
         return results
     }
 
-    private fun buildKey(ts: Long, mint: String, side: String): String {
-        return "${ts}_${mint}_$side"
+    private fun buildKey(trade: Trade): String {
+        val prefix = "${trade.mode}|${trade.mint}|${trade.positionId}|${trade.side}"
+        return when {
+            trade.economicEventId.isNotBlank() -> "$prefix|event|${trade.economicEventId}"
+            trade.sig.isNotBlank() -> "$prefix|sig|${trade.sig}"
+            else -> "$prefix|${trade.ts}|${trade.soldQtyToken}|${trade.sol}|${trade.reason}"
+        }
     }
 
     private fun isWin(pnlPct: Double): Boolean = pnlPct >= WIN_THRESHOLD_PCT

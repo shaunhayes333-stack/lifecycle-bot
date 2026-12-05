@@ -2892,6 +2892,7 @@ class SolanaMarketScanner(
                     } catch (_: Exception) { 24.0 }
                 } else 24.0
 
+                val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
                     mint = mint,
                     symbol = name.substringBefore("/").trim(),
@@ -2901,11 +2902,12 @@ class SolanaMarketScanner(
                     volumeH1 = volH1,
                     mcapUsd = mcap,
                     pairCreatedHoursAgo = ageHours,
-                    dexId = "raydium",
-                    priceChangeH1 = attrs.optJSONObject("price_change_percentage")
-                        ?.optString("h1", "0")?.toDoubleOrNull() ?: 0.0,
+                    dexId = relationships.optJSONObject("dex")?.optJSONObject("data")?.optString("id").orEmpty(),
+                    poolAddress9278 = attrs.optString("address"),
+                    priceUsd = attrs.optDouble("base_token_price_usd", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                    priceChangeH1 = hourChange,
                     txCountH1 = buysH1 + sellsH1,
-                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, 0.0, ageHours),
+                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, hourChange, ageHours),
                 )
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
@@ -2939,6 +2941,8 @@ class SolanaMarketScanner(
      * ScannerSourceBrain learns its win rate over time and the AGI
      * feedback loop closes.
      */
+    private var establishedCursor9279 = 0
+
     private suspend fun scanCoinGeckoEstablished() {
         try {
             val tokens = withContext(Dispatchers.IO) { coingeckoEstablished.getEstablished() }
@@ -2947,37 +2951,14 @@ class SolanaMarketScanner(
                 return
             }
             var found = 0
-            // Limit to top 60 per cycle so we don't blow the watchlist with all 100
-            // every scan; the cache rotates internally so coverage is broad anyway.
-            for (t in tokens.take(60)) {
+            for (offset in 0 until minOf(tokens.size, 60)) {
                 if (found >= 30) break
+                val t = tokens[establishedCursor9279 % tokens.size]
+                establishedCursor9279 = (establishedCursor9279 + 1) % tokens.size
                 if (isSeen(t.mint)) continue
                 if (t.symbol.uppercase() in listOf("SOL", "WSOL", "USDC", "USDT", "USDH")) continue
-                // Liquidity not directly available from CG markets endpoint.
-                // Established tokens with mcap≥$1M and 24h vol≥$100K virtually
-                // always have ≥$50K real on-chain liquidity. Use a conservative
-                // estimate (10% of mcap, capped sensibly) so the safety/sizing
-                // floors don't reject these on missing-liq grounds while live
-                // pricing is enriched downstream by the Dexscreener / Jupiter
-                // resolver path that other scanners already use.
-                // V5.0.8292 — superseded by V5.0.8292: the "estimate" floored every established coin at $50k of liquidity it was
-                // never measured to have. Unknown depth is 0 here; the DexScreener / Jupiter enrichment reads it.
-                val estLiq = 0.0
-                val pairAgeHours = 24.0 * 30  // safe established-token stamp; downstream re-resolves real age
-                val token = ScannedToken(
-                    mint = t.mint,
-                    symbol = t.symbol.ifBlank { t.coinGeckoId.uppercase() },
-                    name = t.name,
-                    source = TokenSource.COINGECKO_ESTABLISHED,
-                    liquidityUsd = estLiq,
-                    volumeH1 = t.volume24hUsd / 24.0,
-                    mcapUsd = t.marketCapUsd,
-                    pairCreatedHoursAgo = pairAgeHours,
-                    dexId = "raydium",
-                    priceChangeH1 = t.priceChange24hPct / 24.0,
-                    txCountH1 = 0,
-                    score = scoreToken(estLiq, t.volume24hUsd / 24.0, 0, t.marketCapUsd, 0.0, pairAgeHours),
-                )
+                val pair = withContext(Dispatchers.IO) { dex.getBestPair(t.mint) } ?: continue
+                val token = buildScannedToken(t.mint, pair, TokenSource.COINGECKO_ESTABLISHED) ?: continue
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
@@ -3713,6 +3694,7 @@ class SolanaMarketScanner(
                     } catch (_: Exception) { 1.0 }
                 } else 1.0
 
+                val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
                     mint = mint,
                     symbol = name.substringBefore("/").trim(),
@@ -3722,11 +3704,12 @@ class SolanaMarketScanner(
                     volumeH1 = volH1,
                     mcapUsd = mcap,
                     pairCreatedHoursAgo = ageHours,
-                    dexId = "raydium",
-                    priceChangeH1 = attrs.optJSONObject("price_change_percentage")
-                        ?.optString("h1", "0")?.toDoubleOrNull() ?: 0.0,
+                    dexId = relationships.optJSONObject("dex")?.optJSONObject("data")?.optString("id").orEmpty(),
+                    poolAddress9278 = attrs.optString("address"),
+                    priceUsd = attrs.optDouble("base_token_price_usd", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                    priceChangeH1 = hourChange,
                     txCountH1 = buysH1 + sellsH1,
-                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, 0.0, ageHours),
+                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, hourChange, ageHours),
                 )
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
@@ -3781,6 +3764,7 @@ class SolanaMarketScanner(
                 } else 24.0
 
                 val trendingBonus = 15.0
+                val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
                     mint = mint,
                     symbol = name.substringBefore("/").trim(),
@@ -3790,11 +3774,12 @@ class SolanaMarketScanner(
                     volumeH1 = volH1,
                     mcapUsd = mcap,
                     pairCreatedHoursAgo = ageHours,
-                    dexId = "solana",
-                    priceChangeH1 = attrs.optJSONObject("price_change_percentage")
-                        ?.optString("h1", "0")?.toDoubleOrNull() ?: 0.0,
+                    dexId = relationships.optJSONObject("dex")?.optJSONObject("data")?.optString("id").orEmpty(),
+                    poolAddress9278 = attrs.optString("address"),
+                    priceUsd = attrs.optDouble("base_token_price_usd", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                    priceChangeH1 = hourChange,
                     txCountH1 = buysH1 + sellsH1,
-                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, 0.0, ageHours) + trendingBonus,
+                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, hourChange, ageHours) + trendingBonus,
                 )
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
@@ -3845,6 +3830,7 @@ class SolanaMarketScanner(
                         } catch (_: Exception) { 24.0 }
                     } else 24.0
 
+                    val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                     val token = ScannedToken(
                         mint = mint,
                         symbol = name.substringBefore("/").trim(),
@@ -3854,11 +3840,12 @@ class SolanaMarketScanner(
                         volumeH1 = volH1,
                         mcapUsd = mcap,
                         pairCreatedHoursAgo = ageHours,
-                        dexId = "solana",
-                        priceChangeH1 = attrs.optJSONObject("price_change_percentage")
-                            ?.optString("h1", "0")?.toDoubleOrNull() ?: 0.0,
+                        dexId = relationships.optJSONObject("dex")?.optJSONObject("data")?.optString("id").orEmpty(),
+                        poolAddress9278 = attrs.optString("address"),
+                        priceUsd = attrs.optDouble("base_token_price_usd", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                        priceChangeH1 = hourChange,
                         txCountH1 = buysH1 + sellsH1,
-                        score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, 0.0, ageHours),
+                        score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, hourChange, ageHours),
                     )
                     if (passesFilter(token)) {
                         emitWithRugcheck(token)
@@ -3879,12 +3866,16 @@ class SolanaMarketScanner(
 
     /** Coins the last [scanMeteoraPools8703] pass emitted; the GeckoTerminal page is asked only while this is 0. */
     @Volatile private var meteoraDirectFound8703 = 0
+    private var meteoraFeedCursor9279 = 0
 
     /** V5.0.8703 — Meteora DAMM v2 / DLMM pools from Meteora's own API (see MeteoraPools8703). Same intake as every scanner source. */
     private suspend fun scanMeteoraPools8703() {
         var found = 0
         val now = System.currentTimeMillis()
-        for ((feed, url) in com.lifecyclebot.network.MeteoraPools8703.REQUESTS_8703) {
+        val feeds = com.lifecyclebot.network.MeteoraPools8703.REQUESTS_8703
+        for (index in feeds.indices) {
+            val (feed, url) = feeds[meteoraFeedCursor9279]
+            meteoraFeedCursor9279 = (meteoraFeedCursor9279 + 1) % feeds.size
             try {
                 val body = get(url)
                 if (body.isNullOrBlank()) { PipelineHealthCollector.labelInc("METEORA_DIRECT_8703_CALL_EMPTY_$feed"); continue }
@@ -3897,7 +3888,7 @@ class SolanaMarketScanner(
                     val token = ScannedToken(
                         mint = p.mint, symbol = p.symbol, name = p.name, source = TokenSource.METEORA_POOL,
                         liquidityUsd = p.liquidityUsd, volumeH1 = p.volumeH1Usd, mcapUsd = p.mcapUsd,
-                        pairCreatedHoursAgo = ageHours, dexId = "meteora", priceChangeH1 = 0.0, txCountH1 = 0,
+                        pairCreatedHoursAgo = ageHours, dexId = "meteora", poolAddress9278 = p.pool, priceChangeH1 = Double.NaN, txCountH1 = 0,
                         score = scoreToken(p.liquidityUsd, p.volumeH1Usd, 0, p.mcapUsd, 0.0, ageHours),
                     )
                     if (passesFilter(token)) {
@@ -3951,6 +3942,7 @@ class SolanaMarketScanner(
                     } catch (_: Exception) { 6.0 }
                 } else 6.0
 
+                val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
                     mint = mint,
                     symbol = name.substringBefore("/").trim(),
@@ -3960,11 +3952,12 @@ class SolanaMarketScanner(
                     volumeH1 = volH1,
                     mcapUsd = mcap,
                     pairCreatedHoursAgo = ageHours,
-                    dexId = "meteora",
-                    priceChangeH1 = attrs.optJSONObject("price_change_percentage")
-                        ?.optString("h1", "0")?.toDoubleOrNull() ?: 0.0,
+                    dexId = relationships.optJSONObject("dex")?.optJSONObject("data")?.optString("id").orEmpty(),
+                    poolAddress9278 = attrs.optString("address"),
+                    priceUsd = attrs.optDouble("base_token_price_usd", 0.0).takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+                    priceChangeH1 = hourChange,
                     txCountH1 = buysH1 + sellsH1,
-                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, 0.0, ageHours),
+                    score = scoreToken(liqUsd, volH1, buysH1 + sellsH1, mcap, hourChange, ageHours),
                 )
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)

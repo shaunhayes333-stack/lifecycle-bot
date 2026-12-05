@@ -887,12 +887,7 @@ object TradeHistoryStore {
                 entryCostSol = entryCost,
                 entryDecimals = if (row.entryDecimals > 0) row.entryDecimals else source?.entryDecimals ?: 0,
                 soldQtyToken = soldQty,
-                remainingQtyToken = when {
-                    row.remainingQtyToken > 0.0 -> row.remainingQtyToken
-                    !isBuyLike(row.side) && entryQty > 0.0 -> (entryQty - soldQty).coerceAtLeast(0.0)
-                    isBuyLike(row.side) -> entryQty
-                    else -> 0.0
-                },
+                remainingQtyToken = JournalQuantity9279.remainder(row.side, row.canonicalConsumedRaw, row.remainingRawQty, row.tokenDecimals, row.remainingQtyToken, null, soldQty) ?: if (isBuyLike(row.side)) entryQty else 0.0,
                 entryPriceSource = row.entryPriceSource.ifBlank { source?.entryPriceSource ?: "" },
                 entryPoolAddress = row.entryPoolAddress.ifBlank { source?.entryPoolAddress ?: "" },
             )
@@ -933,12 +928,7 @@ object TradeHistoryStore {
             t.side.equals("SELL", true) && entryQty > 0.0 -> entryQty
             else -> 0.0
         }
-        val remainingQty = when {
-            t.remainingQtyToken > 0.0 -> t.remainingQtyToken
-            !isBuyLike(t.side) && entryQty > 0.0 -> (entryQty - soldQty).coerceAtLeast(0.0)
-            isBuyLike(t.side) -> entryQty
-            else -> 0.0
-        }
+        val remainingQty = JournalQuantity9279.remainder(t.side, t.canonicalConsumedRaw, t.remainingRawQty, t.tokenDecimals, t.remainingQtyToken, null, soldQty) ?: if (isBuyLike(t.side)) entryQty else 0.0
         val enriched = t.copy(
             positionId = t.positionId.ifBlank {
                 source?.positionId?.takeIf { it.isNotBlank() } ?: if (t.mint.isNotBlank() && entryTs > 0L) "${t.mode.uppercase()}:${t.mint}:$entryTs" else ""
