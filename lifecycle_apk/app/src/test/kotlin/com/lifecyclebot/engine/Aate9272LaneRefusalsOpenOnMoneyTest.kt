@@ -39,9 +39,11 @@ class Aate9272LaneRefusalsOpenOnMoneyTest {
     @Test fun wired() {
         val t = File("src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt").readText()
         assertTrue(t.contains("return holderBindsForMint9286(band, mint, nowMs)"))
-        // superseded by V5.0.9274 — each lane's history on its own design is loaded (SEEDS_9274); the pump-unit seeds stay in the source
+        // 9308 preserves the historical lane-design seeds as legacy evidence;
+        // corrected completed-path authority is loaded from its separate basis.
         assertTrue(t.contains("SEEDS_9274.forEach { (k, v) ->"))
-        assertTrue(t.contains("was (SEEDS_9271 + SEEDS_9272), the pump.fun unit"))
+        assertTrue(t.contains("legacySides9308[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third)"))
+        assertTrue(t.contains("PerCoinPathStore9308.decode(text)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 378. Every lane refusal follows its record and opens only on money (9272)"))
     }
 }

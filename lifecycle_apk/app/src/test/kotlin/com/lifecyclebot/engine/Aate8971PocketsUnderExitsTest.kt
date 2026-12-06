@@ -14,12 +14,18 @@ import java.io.File
 class Aate8971PocketsUnderExitsTest {
     private val adm = CandidateAdmission8136
 
-    @Test fun aMemeLanesPocketIsGradedUnderItsExits() {
+    @Test fun witnessedOwnExitsAndDeclaredEndpointsKeepTheirSeparateMeaning() {
         LanePocket8934.resetForTest8934()
-        // a coin that peaked +60 % and closed the hour at -5 %: held, -5 - cost; under the exits, the doctrine line sold it in profit
+        // superseded by V5.0.9308: CORE holds two hours; its one-hour endpoint cannot borrow an unordered later peak.
         LanePocket8934.fileForTest8934(JSONObject().put("t", 1L).put("horizonMs", 3_600_000L).put("mint", "coinA")
             .put("lane", "CORE").put("mcap", 50_000.0).put("liq", 25_000.0).put("stage", "BASE_START").put("setup", "NONE")
             .put("v3", 30.0).put("pred", 12.0).put("gross", -5.0).put("minPct", -8.0).put("heldPeakPct", 60.0).put("cost", 3.0).put("net", -8.0))
+        assertTrue(LanePocket8934.statusLine8934().contains("exitsGraded8971=0"))
+        // QUALITY fits the hour: an actual witnessed production-grade path can carry its managed result.
+        LanePocket8934.fileForTest8934(Aate9308PocketFixture.stamp(JSONObject().put("t", 1L)
+            .put("horizonMs", 3_600_000L).put("mint", "coinQuality").put("lane", "QUALITY")
+            .put("mcap", 200_000.0).put("liq", 25_000.0).put("stage", "BASE_START").put("setup", "BASE")
+            .put("v3", 30.0).put("pred", 12.0).put("cost", 3.0).put("net", -8.0), markedNet = 20.0))
         assertTrue(LanePocket8934.statusLine8934().contains("exitsGraded8971=1"))
         // a crypto lane keeps the held net
         LanePocket8934.fileForTest8934(JSONObject().put("t", 2L).put("horizonMs", 3_600_000L).put("mint", "coinB")

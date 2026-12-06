@@ -213,10 +213,14 @@ object CoinGrades9286 {
     }
     /** A modeled exit can train a lane only for that lane's recorded design and horizon. */
     internal fun modeledNet9290(row: JSONObject): Double? {
+        val quality = ResearchEvidence9043.read9043(row).quality
+        if (quality !in setOf(ResearchEvidence9043.Quality.PRICED, ResearchEvidence9043.Quality.UNPRICED) ||
+            ResearchRows8877.underObserved9191(row.optJSONObject("diag8891")?.optInt("accepted", -1) ?: -1)) return null
         val exit = row.optJSONObject("laneExit9077") ?: return null
         val design = LaneGrade9077.DESIGNS_9077[row.optString("lane").uppercase()] ?: return null
         if (row.optLong("horizonMs") != LaneGrade9077.recordHorizonMs9077(design.holdMs) ||
             exit.optString("design") != design.tag() || exit.optInt("basis9286") != 1 ||
+            !PathCompletion9308.acceptsLaneExit(row, exit, design.holdMs) ||
             exit.optString("kind") !in setOf("SL","TRAIL","DEAD","TIME","TP") ||
             !row.optDouble("cost").let { it.isFinite() && it >= 0.0 }) return null
         return exit.optDouble("net").takeIf { it.isFinite() }?.let { RobustLabelRead8185.clampLabel8187(it) }
@@ -233,14 +237,15 @@ object CoinGrades9286 {
             if (row.has(field)) body.put(field,row.get(field))
         }
         val exit = row.optJSONObject("laneExit9077")
-        val design = LaneGrade9077.DESIGNS_9077[lane]
-        val canonical = design != null && h == LaneGrade9077.recordHorizonMs9077(design.holdMs)
         val accepted = row.optJSONObject("diag8891")?.optInt("accepted",-1) ?: -1
         val valid = ResearchEvidence9043.read9043(row).net.isFinite() && !ResearchRows8877.underObserved9191(accepted)
         body.put("validEndpoint",valid)
-        val net = if (valid && canonical && exit != null && exit.optString("design") == design?.tag() &&
-            exit.optInt("basis9286") == 1 && exit.optString("kind") in setOf("SL","TRAIL","DEAD","TIME","TP") &&
-            row.optDouble("cost").let { it.isFinite() && it >= 0.0 }) exit.optDouble("net").takeIf { it.isFinite() } else null
+        // The later endpoint and an independently witnessed earlier managed exit have different observation clocks.
+        // NO_PRICE at the endpoint cannot erase either a prior stop loss or a prior target; quality/coverage still bind.
+        val managedValid = modeledNet9290(row) != null && exit != null &&
+            exit.optLong("witnessMs9308", Long.MAX_VALUE) <= observed
+        body.put("validManaged9308", managedValid)
+        val net = if (managedValid) exit?.optDouble("net")?.takeIf { it.isFinite() } else null
         return Event(key,at,"HORIZON",h.toString(),observed,body.toString(),net)
     }
     fun importRetained(source: File) {

@@ -92,7 +92,8 @@ object LanePocket8934 {
         if(c==null && lane !in p.native && EXT_HORIZONS_8991.none{extKey8991(lane,it) in p.extended})return null
         return if(c==null)LanePocketContext9061.Snapshot(lane,setup,at,p.at,false)
             else LanePocketContext9061.Snapshot(lane,setup,at,p.at,true,c.first.id,c.second,c.first.n,
-                c.first.mean,c.first.z*c.first.se,c.first.runRate,!lane.startsWith("CRYPTO_")&&c.second==H1_8934)
+                c.first.mean,c.first.z*c.first.se,c.first.runRate,
+                LanePocketBasis9308.requiresManagedExit(lane,c.second,LaneGrade9077.DESIGNS_9077[lane]?.holdMs))
     }
 
     // ── pure ──
@@ -345,6 +346,7 @@ object LanePocket8934 {
     private val rows = AtomicLong(0L)
     private val exitsGraded8971 = AtomicLong(0L)
     private val laneGraded9077 = AtomicLong(0L)
+    private val unavailableManaged9308 = AtomicLong(0L)
     private val endpointOnlyManaged9050 = AtomicLong(0L)
     private val served = ConcurrentHashMap<String, AtomicLong>()
     private val huntDecisions8961 = ConcurrentHashMap<String, PocketHunt8961.Observation>()
@@ -363,9 +365,12 @@ object LanePocket8934 {
         val h8991 = o.optLong("horizonMs", 0L)
         if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }   // V5.0.8991
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
-        val net = ResearchRows8877.rowNet8983(o)   // V5.0.8983 row reader; V5.0.8992 — an unpriced read is unknown, not filed
+        val hold9308 = LaneGrade9077.DESIGNS_9077[lane]?.holdMs
+        val managed9308 = LanePocketBasis9308.requiresManagedExit(lane, h8991, hold9308)
+        // A witnessed early stop/target has its own clock. A later missing endpoint cannot erase either outcome.
+        val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null
+        val net = ResearchRows8877.rowNet8983(o) // endpoint only; never substitute -100% for an unread endpoint
         val mcap = d("mcap")
-        if (!net.isFinite()) return
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
@@ -377,18 +382,21 @@ object LanePocket8934 {
         // the hour's net. 24 Nov research (27.4 h): proven cells CORE 9 -> 28, MOONSHOT 15 -> 27, SHITCOIN 22 -> 28,
         // EXPRESS 15 -> 28, MANIPULATED 12 -> 27; every other lane none either way. Crypto lanes keep the held net.
         // 9050: the recovered hour contains endpoint/sampled-high research only.
-        // It cannot be mixed into the 1h managed-exit proof. Longer horizon
-        // and native crypto endpoint research retain their existing horizon.
+        // Its endpoint/extrema cannot stand in for managed-exit proof. An independently clocked current-basis
+        // exit still counts, even when that later endpoint is unpriced. Declared endpoint books keep their horizon.
         val sampled9050 = RunnerResearchContract9050.sampledEndpoint(o.optString("reason"), o.optString("pathKind9050"))
-        if (sampled9050 && !lane.startsWith("CRYPTO_") && h8991 == H1_8934) {
+        if (sampled9050 && managed9308 && lane9077 == null) {
             endpointOnlyManaged9050.incrementAndGet()
             return
         }
-        // V5.0.9077 — a row graded on the lane's own design over its witnessed chain path is graded so (LaneGrade9077)
-        val lane9077 = if (o.has("laneExit9077")) CoinGrades9286.modeledNet9290(o) ?: return else null
+        // Superseded by V5.0.9308: an absent/legacy lane exit cannot fall through to an unordered
+        // low/peak doctrine and then count as the lane's witnessed managed result. Both startup imports
+        // and new rows use this same reader; original research and seed files are retained unchanged.
+        val graded = LanePocketBasis9308.outcome(lane, h8991, hold9308, net, lane9077)
+            ?: run { if (managed9308) unavailableManaged9308.incrementAndGet(); return }
         if (lane9077 != null) laneGraded9077.incrementAndGet()
-        val graded = lane9077 ?: if (lane.startsWith("CRYPTO_") || h8991 != H1_8934) net
-            else BasePocket8904.doctrineNet8910(lane, d("gross"), d("minPct"), d("heldPeakPct"), d("cost"), net)
+        // A native/extended horizon shorter than the lane design (e.g. CORE 1h / BLUECHIP 4h)
+        // remains endpoint research, not a completed longer-held position. Crypto endpoints remain separate.
         if (graded != net) exitsGraded8971.incrementAndGet()
         val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), graded)
         val book = books.getOrPut(lane) { LinkedHashMap() }
@@ -582,13 +590,13 @@ object LanePocket8934 {
             val pr = provenExt8991[k].orEmpty()
             "$k=${synchronized(v) { v.size }}" + (if (pr.isEmpty()) "" else "/proven${pr.size}[${pr.first().id} n${pr.first().n} ${"%+.1f".format(pr.first().mean)}%]")
         }.ifBlank { "-" }
-        return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} laneGraded9077=${laneGraded9077.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
-            "rule=each lane's own in-band coins at its designed hold (BLUECHIP 4 h, others 1 h) under the lane's own exits (8971), one coin once; a single feature or a pair proves at 30+ coins, " +
+        return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} laneGraded9077=${laneGraded9077.get()} unavailableManaged9308=${unavailableManaged9308.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
+            "rule=each lane's in-band coins at its declared research horizon (BLUECHIP 4 h, others 1 h); native 1h designs that fit use witnessed managed exits, longer designs and extended horizons use endpoint research, not realized profit; one coin once; a single feature or a pair proves at 30+ coins, " +
             "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]"
     }
 
     internal fun provenExtForTest8991(lane: String, horizonMs: Long): List<Cell8934> = provenExt8991[extKey8991(lane, horizonMs)].orEmpty()
-    internal fun resetForTest8934() { publication9061=null; extBooks8991.clear(); provenExt8991 = emptyMap(); servedExt8991.set(0L); books.clear(); proven = emptyMap(); survey9012 = emptyMap(); served.clear(); huntDecisions8961.clear(); rows.set(0L); exitsGraded8971.set(0L); endpointOnlyManaged9050.set(0L); ready = true; loading = false; loadNotBefore8961 = 0L; minedAtMs = 0L }
+    internal fun resetForTest8934() { publication9061=null; extBooks8991.clear(); provenExt8991 = emptyMap(); servedExt8991.set(0L); books.clear(); proven = emptyMap(); survey9012 = emptyMap(); served.clear(); huntDecisions8961.clear(); rows.set(0L); exitsGraded8971.set(0L); laneGraded9077.set(0L); unavailableManaged9308.set(0L); endpointOnlyManaged9050.set(0L); ready = true; loading = false; loadNotBefore8961 = 0L; minedAtMs = 0L }
     internal fun fileForTest8934(o: JSONObject) = file(o)
     internal fun mineForTest8934() = mine(System.currentTimeMillis())
     internal fun provenForTest8934(lane: String): List<Cell8934> = proven[lane].orEmpty()

@@ -43,45 +43,116 @@ object LaneGrade9077 {
         "CYCLIC" to Design9077(14.0, 5.0, 90.0, source = "no trader class: AdaptiveLaneReproof6684 seed TP 14 / SL -5 / 90 min"),
     )
 
-    data class Grade9077(val net: Double, val kind: String, val heldS: Long, val resS: Long)
+    data class Grade9077(val net: Double, val kind: String, val heldS: Long, val resS: Long,
+        val entryMs9308: Long, val deadlineMs9308: Long, val quoteMs9308: Long, val witnessMs9308: Long)
 
     /**
      * Pure: [d] walked over [pts] (time, USD; oldest first) from a decision at [fromMs] to [untilMs] (the row's horizon), net
      * of [cost]. Null when the path has no point within a minute of the decision or a gap over [maxGapMs].
      */
-    internal fun grade9077(d: Design9077, pts: List<Pair<Long, Double>>, fromMs: Long, untilMs: Long, cost: Double, maxGapMs: Long): Grade9077? {
-        if (!cost.isFinite() || cost < 0.0) return null
-        val entry = pts.firstOrNull { it.first in fromMs..minOf(untilMs, fromMs + 60_000L) && it.second.isFinite() && it.second > 0.0 } ?: return null
-        val c = cost
-        val end = minOf(untilMs, entry.first + d.holdMs)
-        var lastPrice = entry.second
-        var hwm = 0.0; var prev = entry.first; var res = 0L; var deadChecked = false
-        for (q in pts) {
-            if (q.first > untilMs) break
-            if (q.first <= prev || !q.second.isFinite() || q.second <= 0.0) continue
-            if (q.second > lastPrice * 100.0 || lastPrice > q.second * 100.0) return null
-            lastPrice = q.second
-            val gap = q.first - prev
-            if (gap > maxGapMs) return null
-            if (gap > res) res = gap
-            prev = q.first
-            val pct = (q.second / entry.second - 1.0) * 100.0
-            val held = (q.first - entry.first) / 1000L
-            if (q.first > end) return Grade9077(pct - c, if (end < entry.first + d.holdMs) "OPEN_AT_HORIZON" else "TIME", held, res / 1000L)
-            if (pct <= -d.sl) return Grade9077(pct - c, "SL", held, res / 1000L)
-            if (pct > hwm) hwm = pct
-            if (d.trail != null && d.trailArm != null && hwm >= d.trailArm) {
-                val line = ((1.0 + hwm / 100.0) * (1.0 - d.trail / 100.0) - 1.0) * 100.0
-                if (pct <= line) return Grade9077(pct - c, "TRAIL", held, res / 1000L)
-            }
-            if (d.tp != null && pct >= d.tp) return Grade9077(d.tp - c, "TP", held, res / 1000L)
-            if (!deadChecked && d.deadMin != null && d.deadPct != null && held >= (d.deadMin * 60).toLong()) {
-                deadChecked = true
-                if (pct < d.deadPct) return Grade9077(pct - c, "DEAD", held, res / 1000L)
-            }
-            if (q.first >= end) return Grade9077(pct - c, if (end < entry.first + d.holdMs) "OPEN_AT_HORIZON" else "TIME", held, res / 1000L)
+    internal data class ReplayGrade9308(val grade: Grade9077?, val reason: String)
+
+    internal fun grade9077(d: Design9077, pts: List<Pair<Long, Double>>, fromMs: Long, untilMs: Long, cost: Double, maxGapMs: Long): Grade9077? =
+        gradeWithReason9308(d, pts, fromMs, untilMs, cost, maxGapMs).grade
+
+    internal fun gradeWithReason9308(d: Design9077, pts: List<Pair<Long, Double>>, fromMs: Long, untilMs: Long,
+                                     cost: Double, maxGapMs: Long): ReplayGrade9308 {
+        fun unknown(reason: String) = ReplayGrade9308(null, reason)
+        if (!cost.isFinite() || cost < 0.0 || fromMs < 0L || untilMs <= fromMs || maxGapMs < 0L ||
+            d.holdMs <= 0L || !PathCompletion9308.ordered(pts)) return unknown("INVALID_INPUT")
+        val i0 = pts.indexOfFirst { it.first in fromMs..minOf(untilMs, fromMs + 60_000L) && it.second.isFinite() && it.second > 0.0 }
+        if (i0 < 0) return unknown("NO_ENTRY")
+        val entry = pts[i0]
+        if (entry.first > Long.MAX_VALUE - d.holdMs) return unknown("INVALID_INPUT")
+        val deadline = entry.first + d.holdMs
+        val end = minOf(untilMs, deadline)
+        var i = i0
+        while (i > 0 && pts[i - 1].first == entry.first) i--
+        while (i < pts.size && pts[i].first == entry.first) {
+            if (!pts[i].second.isFinite() || pts[i].second <= 0.0) return unknown("INVALID_PRICE")
+            if (pts[i].second != entry.second) return unknown("AMBIGUOUS_TIME")
+            i++
         }
-        return null   // the path stops before the hold or the horizon
+        var lastPrice: Double? = entry.second
+        var lastMin = entry.second; var lastMax = entry.second
+        var hwm = 0.0; var prev = entry.first; var res = 0L; var deadChecked = false
+        fun grade(net: Double, kind: String, exitMs: Long, quoteMs: Long, witnessMs: Long): ReplayGrade9308 =
+            if (net.isFinite()) ReplayGrade9308(Grade9077(net, kind, (exitMs - entry.first) / 1000L, res / 1000L,
+                entry.first, deadline, quoteMs, witnessMs), kind) else unknown("INVALID_RETURN")
+        fun stopLine(highPct: Double): Double {
+            if (d.trail == null || d.trailArm == null || highPct < d.trailArm) return -d.sl
+            return maxOf(-d.sl, ((1.0 + highPct / 100.0) * (1.0 - d.trail / 100.0) - 1.0) * 100.0)
+        }
+        while (i < pts.size) {
+            val t = pts[i].first
+            if (t > untilMs) break
+            if (t < prev) return unknown("INVALID_ORDER")
+            var j = i
+            var lo = Double.POSITIVE_INFINITY; var hi = 0.0
+            while (j < pts.size && pts[j].first == t) {
+                val px = pts[j].second
+                if (!px.isFinite() || px <= 0.0) return unknown("INVALID_PRICE")
+                lo = minOf(lo, px); hi = maxOf(hi, px); j++
+            }
+            val gap = t - prev
+            if (gap > maxGapMs) return unknown("GAP")
+            res = maxOf(res, gap)
+            if (t > end) {
+                if (!PathCompletion9308.witnessedHorizon(prev, t, end)) return unknown("STALE_HORIZON")
+                val quote = lastPrice ?: return unknown("AMBIGUOUS_TIME")
+                return grade((quote / entry.second - 1.0) * 100.0 - cost,
+                    if (end < deadline) "OPEN_AT_HORIZON" else "TIME", end, prev, t)
+            }
+            // Every possible adjacent pair must preserve the existing 100x unit/basis guard.
+            if (hi > minOf(lastMin, lo) * 100.0 || lastMax > lo * 100.0) return unknown("BASIS_ANOMALY")
+            val lowPct = (lo / entry.second - 1.0) * 100.0
+            val highPct = (hi / entry.second - 1.0) * 100.0
+            if (!lowPct.isFinite() || !highPct.isFinite()) return unknown("INVALID_RETURN")
+            val held = (t - entry.first) / 1000L
+            val oldStop = stopLine(hwm)
+            val nextHwm = maxOf(hwm, highPct)
+            val possibleStop = stopLine(nextHwm)
+            val checkDead = !deadChecked && d.deadMin != null && d.deadPct != null && held >= (d.deadMin * 60).toLong()
+            if (lo == hi) {
+                val pct = lowPct
+                if (pct <= -d.sl) return grade(pct - cost, "SL", t, t, t)
+                hwm = nextHwm
+                if (d.trail != null && d.trailArm != null && hwm >= d.trailArm && pct <= stopLine(hwm))
+                    return grade(pct - cost, "TRAIL", t, t, t)
+                if (d.tp != null && pct >= d.tp) return grade(d.tp - cost, "TP", t, t, t)
+                if (checkDead) {
+                    deadChecked = true
+                    if (pct < d.deadPct!!) return grade(pct - cost, "DEAD", t, t, t)
+                }
+                lastPrice = lo; lastMin = lo; lastMax = hi; prev = t
+                if (t == end) return grade(pct - cost, if (end < deadline) "OPEN_AT_HORIZON" else "TIME", end, t, t)
+            } else {
+                // If every possible first quote hits the same target and none hits an existing stop, TP is invariant.
+                if (d.tp != null && lowPct >= d.tp && lowPct > oldStop) return grade(d.tp - cost, "TP", t, t, t)
+                if (t == end) return unknown("AMBIGUOUS_TIME")
+                val possibleTarget = d.tp != null && highPct >= d.tp
+                val possibleDead = checkDead && lowPct < d.deadPct!!
+                if (lowPct > possibleStop && !possibleTarget && !possibleDead) {
+                    // All orders survive with the same high/dead-check state; a later unique quote can price the exit.
+                    hwm = nextHwm; if (checkDead) deadChecked = true
+                    lastPrice = null; lastMin = lo; lastMax = hi; prev = t
+                } else if (lowPct <= oldStop && !possibleTarget && !possibleDead) {
+                    var exitPrice: Double? = null
+                    for (k in i until j) {
+                        val px = pts[k].second
+                        if ((px / entry.second - 1.0) * 100.0 <= possibleStop) {
+                            if (exitPrice != null && exitPrice != px) return unknown("AMBIGUOUS_TIME")
+                            exitPrice = px
+                        }
+                    }
+                    val px = exitPrice ?: return unknown("AMBIGUOUS_TIME")
+                    val pct = (px / entry.second - 1.0) * 100.0
+                    return grade(pct - cost, if (pct <= -d.sl) "SL" else "TRAIL", t, t, t)
+                } else return unknown("AMBIGUOUS_TIME")
+            }
+            i = j
+        }
+        return unknown("OPEN")
     }
 
     private val ungraded = ConcurrentHashMap<String, AtomicLong>()
@@ -110,9 +181,15 @@ object LaneGrade9077 {
         val d = DESIGNS_9077[lane] ?: return line
         val mint = o.optString("mint"); val t = o.optLong("t", 0L); val horizon = o.optLong("horizonMs", 0L)
         if (mint.isBlank() || t <= 0L || horizon <= 0L) return line
-        val pts = pointsOf(mint) ?: run { skip9077("NOT_FOLLOWED"); return line }
+        fun unknown9308(reason: String): String {
+            skip9077(reason)
+            return line.trimEnd().dropLast(1) + ",\"laneExit9077\":{\"basis9286\":1,\"pathBasis9308\":\"${PathCompletion9308.BASIS}\"," +
+                "\"kind\":\"UNKNOWN_PATH\",\"net\":null,\"reason9308\":\"$reason\",\"design\":\"${d.tag()}\"}}"
+        }
+        val pts = pointsOf(mint) ?: return unknown9308("NOT_FOLLOWED")
         val cost = if (o.isNull("cost")) Double.NaN else o.optDouble("cost", Double.NaN)
-        val g = grade9077(d, pts, t, t + horizon, cost, 3L * VaultFollow9076.cadenceMs9076(horizon)) ?: run { skip9077("NO_PATH"); return line }
+        val replay = gradeWithReason9308(d, pts, t, t + horizon, cost, 3L * VaultFollow9076.cadenceMs9076(horizon))
+        val g = replay.grade ?: return unknown9308(replay.reason)
         stamped.incrementAndGet()
         if (horizon == recordHorizonMs9077(d.holdMs) && g.kind != "OPEN_AT_HORIZON") {
             val admitted = o.optBoolean("admitted", false)
@@ -145,7 +222,8 @@ object LaneGrade9077 {
         }
         fun n(v: Double) = "%.4g".format(java.util.Locale.US, v)
         return line.trimEnd().dropLast(1) + ",\"laneExit9077\":{\"basis9286\":1,\"net\":${n(g.net)},\"kind\":\"${g.kind}\",\"heldS\":${g.heldS}," +
-            "\"resS\":${g.resS},\"design\":\"${d.tag()}\"}}"
+            "\"resS\":${g.resS},\"pathBasis9308\":\"${PathCompletion9308.BASIS}\",\"entryMs9308\":${g.entryMs9308}," +
+            "\"deadlineMs9308\":${g.deadlineMs9308},\"quoteMs9308\":${g.quoteMs9308},\"witnessMs9308\":${g.witnessMs9308},\"design\":\"${d.tag()}\"}}"
     }
 
     /** Pure: n, mean +- standard error, median and win share of [v]. */

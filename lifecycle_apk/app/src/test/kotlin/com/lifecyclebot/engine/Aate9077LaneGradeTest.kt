@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.LaneGrade9077
 import org.json.JSONObject
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,7 +91,11 @@ class Aate9077LaneGradeTest {
         val rows = src("engine/truth/ResearchRows8877.kt")
         assertTrue(rows.contains("val stamped9075 = try { LaneGrade9077.stamp9077(stamp9075(safeLine)) }"))
         assertTrue(rows.contains("LanePocket8934.learnLine8934(stamped9075)"))
-        assertTrue(src("engine/truth/LanePocket8934.kt").contains("val graded = lane9077 ?: if (lane.startsWith(\"CRYPTO_\") || h8991 != H1_8934) net"))
+        // superseded by V5.0.9308: missing managed proof cannot fall through to endpoint/peak-based labels.
+        val pocket = src("engine/truth/LanePocket8934.kt")
+        assertTrue(pocket.contains("val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null"))
+        assertTrue(pocket.contains("val graded = LanePocketBasis9308.outcome(lane, h8991, hold9308, net, lane9077)"))
+        assertFalse(pocket.contains("val graded = lane9077 ?:"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("LaneGrade9077.statusLine9077()"))
     }
 }

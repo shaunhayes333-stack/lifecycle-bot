@@ -56,6 +56,7 @@ object LaunchPhaseAuthority7401 {
         val top3BuyerSharePct60s: Double = 0.0,
         val repeatBuyerWallets60s: Int = 0,
         val smartMoneyBuyers60s: Int = 0,
+        // NaN means no usable price/peak observation. Existing numeric consumers then abstain.
         val currentVsRecentPeak: Double,
         val reason: String,
         val birthResolved: Boolean = true,
@@ -194,11 +195,15 @@ object LaunchPhaseAuthority7401 {
             observedPeak7425.merge(mintKey7408, maxOf(recentPeak, current)) { a, b -> maxOf(a, b) } ?: maxOf(recentPeak, current)
         } else maxOf(recentPeak, current)
         val effectivePeak7425 = maxOf(recentPeak, sessionPeak7425)
-        val peakPos = if (effectivePeak7425 > 0.0 && current > 0.0) (current / effectivePeak7425).coerceIn(0.0, 2.0) else 1.0
+        // Superseded by V5.0.9308: the old 1.0 fallback asserted "at the peak" with no price.
+        // Cortex's finite-value reader abstains on NaN, as do the existing positive threshold comparisons.
+        val peakPos = LaunchPriceTruth9308.peakRatio(current, effectivePeak7425) ?: Double.NaN
         val multiple = createMultiple(ts)
-        val acute5m7425 = ts.lastPriceChange5m.takeIf { it.isFinite() } ?: 0.0
-        val acuteCascade7425 = acute5m7425 <= -18.0
-        val pumpedThenReversed7425 = ts.lastPriceChange1h >= 80.0 && acute5m7425 <= -8.0
+        // Superseded by V5.0.9308: a non-finite change is unknown, not an observed flat return.
+        val acute5m7425 = LaunchPriceTruth9308.finiteChange(ts.lastPriceChange5m)
+        val hourlyChange9308 = LaunchPriceTruth9308.finiteChange(ts.lastPriceChange1h)
+        val acuteCascade7425 = LaunchPriceTruth9308.acuteCascade(acute5m7425)
+        val pumpedThenReversed7425 = LaunchPriceTruth9308.pumpedThenReversed(hourlyChange9308, acute5m7425)
         val observedPeakBreak7425 = prices.size >= 4 && peakPos < 0.78
 
         val sellDominant = flow.sellTx60s >= 3 &&
@@ -268,9 +273,9 @@ object LaunchPhaseAuthority7401 {
             append(" top3=").append("%.0f".format(flow.top3BuyerSharePct60s))
             append(" repeatWallets=").append(flow.repeatBuyerWallets60s)
             append(" smartMoney=").append(smartMoney7450)
-            append(" peakPos=").append("%.2f".format(peakPos))
-            append(" chg5m=").append("%.1f".format(acute5m7425))
-            append(" chg1h=").append("%.1f".format(ts.lastPriceChange1h))
+            append(" peakPos=").append(peakPos.takeIf { it.isFinite() }?.let { "%.2f".format(it) } ?: "?")
+            append(" chg5m=").append(acute5m7425?.let { "%.1f".format(it) } ?: "?")
+            append(" chg1h=").append(hourlyChange9308?.let { "%.1f".format(it) } ?: "?")
             append(" acuteFade=").append(acuteCascade7425 || pumpedThenReversed7425 || observedPeakBreak7425)
             append(" prov8136=").append(ext8136.flow.provenance.name)
             append(" stage8136=").append(ext8136.state?.stage?.name ?: "-")

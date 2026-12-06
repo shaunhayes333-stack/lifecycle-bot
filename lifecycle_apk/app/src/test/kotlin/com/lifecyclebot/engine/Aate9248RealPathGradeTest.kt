@@ -30,9 +30,12 @@ class Aate9248RealPathGradeTest {
         assertEquals(-60.0 - 3.0, EdgeTruth9248.managedNet9248(rug, at)!!, 1e-9)
         // no print within a minute of the decision: not filled
         assertNull(EdgeTruth9248.managedNet9248(listOf(at + 120_000L to 1.0), at))
-        // the horizon closes at 30 minutes on the last print before it
+        // A quote 29 minutes old cannot be carried to a supposed 30-minute completion.
         val flat = listOf(e to 1.0, e + 60_000L to 1.1, e + 31 * 60_000L to 5.0)
-        assertEquals(10.0 - 3.0, EdgeTruth9248.managedNet9248(flat, at)!!, 1e-6)
+        assertNull(EdgeTruth9248.managedNet9248(flat, at))
+        // A fresh pre-deadline quote plus a nearby boundary witness can price the horizon; no later peak is borrowed.
+        val covered = listOf(e to 1.0, e + 30 * 60_000L - 10_000L to 1.1, e + 30 * 60_000L + 10_000L to 5.0)
+        assertEquals(10.0 - 3.0, EdgeTruth9248.managedNet9248(covered, at)!!, 1e-6)
     }
 
     @Test fun theMeasuredGradeStandsTheModelAside() {

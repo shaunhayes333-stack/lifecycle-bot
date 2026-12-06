@@ -29,7 +29,10 @@ class Aate9271SeededFloorsTest {
 
     @Test fun wired() {
         val t = File("src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt").readText()
-        assertTrue(t.contains("if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }"))
+        // superseded by V5.0.9308: preserve historical seeds with their legacy path basis, outside current completion totals.
+        assertTrue(t.contains("if (legacySides9308[k] == null) { legacySides9308[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }"))
+        assertTrue(t.contains("PerCoinPathStore9308.decode(text)"))
+        assertFalse(t.contains("if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 377. The floors start from the data we have (9271)"))
     }
 }

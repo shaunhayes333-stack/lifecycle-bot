@@ -14504,11 +14504,16 @@ class GoldenTapeRegressionTest {
         assertEquals(learning, sel.ladderVerdict7742(null, 4.0))
         val thin = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell().apply { n15 = 10; tp15 = 1; stop15 = 9 }
         assertEquals(learning, sel.ladderVerdict7742(thin, 4.0))
-        // 20 results, 30% to +50% and 60% to -15%: (6*50 - 12*15)/20 = +6.0% gross, +2.0% after 4% cost.
-        val good = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell().apply { n15 = 20; tp15 = 6; stop15 = 12 }
+        // Superseded by 9308: the two NEITHER outcomes must be observed zero returns, not missing returns assumed zero.
+        // 20 complete results: (6*50 - 12*15 + 2*0)/20 = +6.0% gross, +2.0% after 4% cost.
+        val good = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell().apply {
+            n15 = 20; tp15 = 6; stop15 = 12; neither15 = 2; sumGross15 = 120.0; started9308 = 20
+        }
         assertEquals(6.0, good.ev15Pct, 1e-9)
         assertEquals(com.lifecyclebot.engine.truth.FreshLaunchSelector7737.LaunchVerdict.PROVEN, sel.ladderVerdict7742(good, 4.0))
-        val bad = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell().apply { n15 = 20; tp15 = 2; stop15 = 16 }
+        val bad = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell().apply {
+            n15 = 20; tp15 = 2; stop15 = 16; neither15 = 2; sumGross15 = -140.0; started9308 = 20
+        }
         assertEquals(com.lifecyclebot.engine.truth.FreshLaunchSelector7737.LaunchVerdict.NEGATIVE, sel.ladderVerdict7742(bad, 4.0))
         // A pre-7742 row decodes with an empty -15% ladder.
         val old = com.lifecyclebot.engine.truth.FreshLaunchSelector7737.Cell()

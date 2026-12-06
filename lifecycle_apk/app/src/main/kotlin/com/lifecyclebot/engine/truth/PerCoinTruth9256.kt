@@ -38,7 +38,8 @@ object PerCoinTruth9256 {
     private const val PENDING_CAP_9256 = 20_000
     private const val GRADE_EVERY_MS_9256 = 5 * 60_000L
     private const val HORIZON_MS_9256 = 30 * 60_000L + 2 * 60_000L
-    private const val FILE_9256 = "per_coin_truth_9256.txt"
+    private const val FILE_9256 = "per_coin_truth_9256.txt" // retained, read-only legacy path labels
+    private const val FILE_9308 = "per_coin_truth_9308.txt"
     internal const val ADMITTED_9256 = "ADMITTED"
     internal const val TRACE_9256 = "perCoinTruth9256"
 
@@ -71,6 +72,8 @@ object PerCoinTruth9256 {
     enum class Grade9256 { UNGRADED, SEPARATES, DOES_NOT_SEPARATE }
 
     private val sides = ConcurrentHashMap<String, EdgeTruth9248.Side9248>()
+    private val legacySides9308 = ConcurrentHashMap<String, EdgeTruth9248.Side9248>()
+    @Volatile private var pathStoreWritable9308 = true
     private fun side(door: String) = sides.computeIfAbsent(door) { EdgeTruth9248.Side9248() }
 
     /** Pure: did the coins a door refused do worse than the admitted ones by two standard errors (each side [MIN_N_9256]+)? */
@@ -340,18 +343,23 @@ object PerCoinTruth9256 {
 
     /**
      * Pure (V5.0.9274): lane [lane]'s own design walked over a coin's [path] (time, USD) from a decision at [atMs], net of
-     * [LANE_COST_9274]. [fromPrints]: pump.fun prints — entry the first print 5 s+ after the decision, a quiet stretch is an
-     * unchanged price, marked at the last print when the hold ends; else the on-chain follow, three cadences the longest gap.
+     * [LANE_COST_9274]. [fromPrints]: pump.fun prints — entry the first print 5 s+ after the decision. A completed exit
+     * needs witnessed path coverage; no invented future print can close a short tape. For the on-chain follow, three
+     * cadences remain the longest gap.
      * Null when the lane has no design or the path cannot carry the hold.
      */
     internal fun laneNet9274(lane: String, path: List<Pair<Long, Double>>, atMs: Long, fromPrints: Boolean): Double? {
         val d = LaneGrade9077.DESIGNS_9077[lane.trim().uppercase()] ?: return null
         val from = atMs + if (fromPrints) 5_000L else 0L
-        val until = from + d.holdMs + 60_000L
-        val pts = ArrayList<Pair<Long, Double>>(path.size + 1)
-        for (q in path) if (q.first >= from && q.first <= until && q.second.isFinite() && q.second > 0.0) pts.add(q)
+        val until = from + d.holdMs + 2 * 60_000L
+        val pts = ArrayList<Pair<Long, Double>>(path.size)
+        for (q in path) if (q.first in from..until) {
+            pts.add(q)
+        }
         if (pts.isEmpty()) return null
-        if (fromPrints && pts.last().first < until) pts.add(until to pts.last().second)
+        // The grader validates the causal prefix. An invalid or ambiguous later
+        // observation cannot erase an independently witnessed earlier exit.
+        // superseded by V5.0.9308: do not append (until, lastPrice); that manufactured completion from a single print.
         val gap = if (fromPrints) Long.MAX_VALUE else 3L * VaultFollow9076.cadenceMs9076(d.holdMs)
         return LaneGrade9077.grade9077(d, pts, from, until, LANE_COST_9274, gap)?.net
     }
@@ -359,7 +367,7 @@ object PerCoinTruth9256 {
     /** A coin's lane grade on the phone: its launch prints while the hold sits inside the recorded launch hour, else its follow. */
     private fun laneGradeLive9274(lane: String, mint: String, atMs: Long): Double? {
         val d = LaneGrade9077.DESIGNS_9077[lane] ?: return null
-        val until = atMs + 5_000L + d.holdMs + 60_000L
+        val until = atMs + 5_000L + d.holdMs + 2 * 60_000L
         val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, atMs) } catch (_: Throwable) { null }
         if (born != null && atMs >= born && until <= born + 3_600_000L) {
             val prints = try { LaunchHour8628.prints9248(mint, atMs, until) } catch (_: Throwable) { null }
@@ -446,8 +454,10 @@ object PerCoinTruth9256 {
     /** R13: only this lane's unique PAPER passes can establish its forming-run trial. */
     private val formingProof9302 = FormingRunProof9302()
     private val formingIo9302 = Any()
-    private const val FORMING_FILE_9302 = "forming_run_proof_9302.txt"
+    private const val FORMING_FILE_9302 = "forming_run_proof_9302.txt" // original evidence remains untouched
+    private const val FORMING_FILE_9308 = "forming_run_proof_9308.txt"
     @Volatile private var formingLoaded9302 = false
+    @Volatile private var formingLoadFailure9308: String? = null
     private val formingWritten9302 = AtomicLong(0L)
     private val formingWriteQueued9302 = java.util.concurrent.atomic.AtomicBoolean(false)
     // At most one coalesced write is queued/running; no decision thread performs file writes.
@@ -459,7 +469,7 @@ object PerCoinTruth9256 {
 
     internal fun noteFormingPass9302(mint: String, lane: String, nowMs: Long, paper: Boolean) {
         load9256()
-        loadForming9302()
+        if (!loadForming9302()) { if (worker == null) start9256(); return }
         if (!formingProof9302.offer(mint, lane, nowMs, paper)) return
         queueFormingWrite9302()
         if (worker == null) start9256()
@@ -476,6 +486,7 @@ object PerCoinTruth9256 {
     }
 
     private fun formingTrialProven9302(lane: String, nowMs: Long): Boolean {
+        if (!formingLoaded9302) return false
         val e = formingProof9302.evidence(lane, nowMs)
         return e.unresolvedMatured == 0 && (!live9256() || e.revision <= formingWritten9302.get()) && passProvenPure9257(e.side)
     }
@@ -485,17 +496,21 @@ object PerCoinTruth9256 {
         val pending: Int, val missing: Int, val unresolvedMatured: Int,
         val latestObservedAtMs: Long?, val nextMaturityAtMs: Long?, val evidenceRevision: Long,
         val statisticallyProven: Boolean, val durable: Boolean, val proven: Boolean,
+        val legacyAwaitingReplay: Int = 0,
     )
 
     internal data class FormingDiagnostics9302(
         val sampledAtMs: Long, val loaded: Boolean, val bookRevision: Long, val writtenRevision: Long,
         val writePending: Boolean, val writeQueuedOrRunning: Boolean, val lanes: List<FormingLaneDiagnostics9302>,
+        val state: String = if (loaded) "LOADED" else "NOT_LOADED", val loadFailure: String? = null,
+        val entries: Int? = null, val capacity: Int = 20_000, val capacityRefusals: Long = 0L,
+        val pathBasis: String = EdgeTruth9248.PATH_BASIS_9308,
     )
 
     /**
      * Read only: never loads a file, starts a worker, grades a path or queues a write. The existing book monitor keeps
      * all three lane reads on one book revision. Warm evidence is reused; cold/expired evidence scans at most the
-     * existing 20,000 identities per lane without copying any entries or paths. JSON/text formatting happens outside
+     * existing global book of at most 20,000 identities without copying any entries or paths. JSON/text formatting happens outside
      * this lock. A concurrent writer can advance after the atomic written-revision read; this sample then conservatively
      * reports the earlier durable state. A queued writer and an outstanding revision are deliberately separate facts.
      */
@@ -515,52 +530,74 @@ object PerCoinTruth9256 {
                 FormingLaneDiagnostics9302(lane, e.side.n, mean.takeIf { it.isFinite() }, lower,
                     e.pending, e.missing, e.unresolvedMatured,
                     e.latestObservedMs.takeIf { it > 0L }, e.nextMaturityMs.takeIf { it != Long.MAX_VALUE },
-                    e.revision, statistical, durable, e.unresolvedMatured == 0 && durable && statistical)
+                    e.revision, statistical, durable, e.unresolvedMatured == 0 && durable && statistical, e.legacyAwaitingReplay)
             }
-            FormingDiagnostics9302(nowMs, ready, revision, written, revision > written, queued, lanes)
+            val book = formingProof9302.diagnostics9308()
+            val failure = formingLoadFailure9308
+            FormingDiagnostics9302(nowMs, ready, revision, written, revision > written, queued, lanes,
+                if (ready) "LOADED" else if (failure != null) "LOAD_FAILED" else "NOT_LOADED", failure,
+                book.entries.takeIf { ready }, book.capacity, book.capacityRefusals)
         }
 
     /** Fixed three-lane status; its report caller must keep this separate from the clipped pooled-door summary. */
     internal fun formingStatusLine9302(snapshot: FormingDiagnostics9302): String {
-        if (!snapshot.loaded) return "formingRunProof9302[sampledAtMs=${snapshot.sampledAtMs} state=NOT_LOADED legacyPooledAuthority=false]"
+        if (!snapshot.loaded) return "formingRunProof9302[sampledAtMs=${snapshot.sampledAtMs} state=${snapshot.state} loadFailure=${snapshot.loadFailure ?: "-"} legacyPooledAuthority=false]"
         fun number(value: Double?) = value?.let { String.format(java.util.Locale.ROOT, "%.6g", it) } ?: "unknown"
         val lanes = snapshot.lanes.joinToString(" ") { lane ->
             "${lane.lane}{n=${lane.n} meanNetPct=${number(lane.meanNetPct)} lower2SE=${number(lane.lowerBoundNetPct)} " +
-                "pending=${lane.pending} missing=${lane.missing} unresolvedMatured=${lane.unresolvedMatured} " +
+                "pending=${lane.pending} missing=${lane.missing} unresolvedMatured=${lane.unresolvedMatured} legacyAwaitingReplay=${lane.legacyAwaitingReplay} " +
                 "evidenceRevision=${lane.evidenceRevision} statisticsPass=${lane.statisticallyProven} durable=${lane.durable} proven=${lane.proven}}"
         }
         return "formingRunProof9302[sampledAtMs=${snapshot.sampledAtMs} state=LOADED bookRevision=${snapshot.bookRevision} " +
             "writtenRevision=${snapshot.writtenRevision} writePending=${snapshot.writePending} writeQueuedOrRunning=${snapshot.writeQueuedOrRunning} " +
+            "entries=${snapshot.entries}/${snapshot.capacity} capacityRefusals=${snapshot.capacityRefusals} pathBasis=${snapshot.pathBasis} " +
             "legacyPooledAuthority=false $lanes modelCostPct=3 currentExecutableCostStillBinds=true]"
     }
 
     internal fun formingStatusLine9302(nowMs: Long = System.currentTimeMillis()): String =
         formingStatusLine9302(formingDiagnostics9302(nowMs))
 
-    private fun formingFile9302(): File? = try {
-        com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, FORMING_FILE_9302) }
+    private fun formingFile9302(name: String = FORMING_FILE_9308): File? = try {
+        com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, name) }
     } catch (_: Throwable) { null }
 
-    private fun loadForming9302() {
-        if (formingLoaded9302) return
+    /** A failed load is unknown, never a new empty trial. Only the background grade tick retries failed I/O. */
+    private fun loadForming9302(retryFailed: Boolean = false): Boolean {
+        if (formingLoaded9302) return true
+        if (formingLoadFailure9308 != null && !retryFailed) return false
         synchronized(formingIo9302) {
-            if (formingLoaded9302) return
-            try { formingFile9302()?.takeIf { it.exists() }?.readText()?.let { formingProof9302.restore(it) } } catch (_: Throwable) {}
-            formingLoaded9302 = true
+            if (formingLoaded9302) return true
+            if (formingLoadFailure9308 != null && !retryFailed) return false
+            val current = formingFile9302() ?: return false
+            try {
+                val source = if (current.exists()) current else formingFile9302(FORMING_FILE_9302)?.takeIf { it.exists() }
+                if (source != null && !formingProof9302.restore(source.readText())) {
+                    formingLoadFailure9308 = "INVALID_SNAPSHOT"
+                    return false
+                }
+                formingLoadFailure9308 = null
+                formingLoaded9302 = true
+            } catch (_: Throwable) {
+                formingLoadFailure9308 = "READ_FAILED"
+                return false
+            }
         }
+        // Legacy import retains identities and old outcomes but must persist the new path-basis snapshot separately.
+        queueFormingWrite9302()
+        return true
     }
 
     private fun queueFormingWrite9302() {
-        if (!live9256() || formingProof9302.revision() <= formingWritten9302.get() ||
+        if (!formingLoaded9302 || !live9256() || formingProof9302.revision() <= formingWritten9302.get() ||
             !formingWriteQueued9302.compareAndSet(false, true)) return
         try {
             formingWriter9302.schedule({
                 var saved = false
                 try {
                     val f = formingFile9302()
-                    if (f != null) {
+                    if (f != null && formingLoaded9302) {
                         val (revision, body) = formingProof9302.snapshot()
-                        val temp = File(f.parentFile, "$FORMING_FILE_9302.tmp")
+                        val temp = File(f.parentFile, "$FORMING_FILE_9308.tmp")
                         java.io.FileOutputStream(temp).use { out -> out.write(body.toByteArray(Charsets.UTF_8)); out.fd.sync() }
                         if (temp.renameTo(f)) { formingWritten9302.set(revision); saved = true } else temp.delete()
                     }
@@ -575,10 +612,11 @@ object PerCoinTruth9256 {
     }
 
     private fun gradeForming9302(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
-        loadForming9302()
-        formingProof9302.due(nowMs).forEach { p ->
-            val path = try { prints(p.mint, p.atMs, p.atMs + FormingRunProof9302.PATH_MS) } catch (_: Throwable) { null }
-            val net = path?.takeIf { it.isNotEmpty() && it.all { tick -> tick.first in p.atMs..minOf(nowMs, p.atMs + FormingRunProof9302.PATH_MS) } &&
+        if (!loadForming9302(retryFailed = true)) return
+        formingProof9302.dueForGrading9308(nowMs).forEach { p ->
+            val end = EdgeTruth9248.pathEnd9308(p.atMs)
+            val path = try { prints(p.mint, p.atMs, end) } catch (_: Throwable) { null }
+            val net = path?.takeIf { it.isNotEmpty() && it.all { tick -> tick.first in p.atMs..minOf(nowMs, end) } &&
                 it.indices.all { i -> i == 0 || it[i - 1].first <= it[i].first } }
                 ?.let { EdgeTruth9248.managedNet9248(it, p.atMs, requireCompleteHorizon = true) }
             formingProof9302.complete(p, net, nowMs)
@@ -664,12 +702,13 @@ object PerCoinTruth9256 {
                 val net = try { laneNet(p.lane, p.mint, p.atMs) } catch (_: Throwable) { null }
                 CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(p.mint,"MARKET",p.lane,"UNKNOWN"),
                     p.atMs,"LANE_PATH",p.door,nowMs,org.json.JSONObject().put("door",p.door)
-                        .put("modeledNet",net?.takeIf { it.isFinite() }).put("priced",net?.isFinite() == true).toString()))
+                        .put("modeledNet",net?.takeIf { it.isFinite() }).put("priced",net?.isFinite() == true)
+                        .put("pathBasis9308", EdgeTruth9248.PATH_BASIS_9308).toString()))
                 if (net == null) { noTape.incrementAndGet(); continue }
                 side(p.door).add(net); laneGraded9274.incrementAndGet(); changed = true
                 continue
             }
-            val path = try { prints(p.mint, p.atMs, p.atMs + HORIZON_MS_9256) } catch (_: Throwable) { null }
+            val path = try { prints(p.mint, p.atMs, EdgeTruth9248.pathEnd9308(p.atMs)) } catch (_: Throwable) { null }
             if (path.isNullOrEmpty()) { noTape.incrementAndGet(); continue }
             val net = EdgeTruth9248.managedNet9248(path, p.atMs)
             if (net == null) { unfilled.incrementAndGet(); continue }
@@ -707,7 +746,7 @@ object PerCoinTruth9256 {
 
     // ── persistence: the grades survive restarts ──
     @Volatile private var loaded = false
-    private fun file9256(): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, FILE_9256) } } catch (_: Throwable) { null }
+    private fun file9256(name: String = FILE_9308): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, name) } } catch (_: Throwable) { null }
 
     private fun load9256() {
         if (loaded) return
@@ -715,24 +754,35 @@ object PerCoinTruth9256 {
             if (loaded) return
             loaded = true
             try {
-                file9256()?.takeIf { it.exists() }?.forEachLine { l ->
-                    val v = l.trim().split(',')
-                    if (v.size == 4) sides[v[0]] = EdgeTruth9248.Side9248(v[1].toLong(), v[2].toDouble(), v[3].toDouble())
+                file9256()?.takeIf { it.exists() }?.readText()?.let { text ->
+                    val restored = PerCoinPathStore9308.decode(text)
+                    if (restored == null) pathStoreWritable9308 = false else sides.putAll(restored)
                 }
-            } catch (_: Throwable) {}
-            // V5.0.9271 — a blocker the bot's own history already graded starts from that record (SEEDS_9271)
-            // superseded by V5.0.9274 — each lane's history on its own design (SEEDS_9274); was (SEEDS_9271 + SEEDS_9272), the pump.fun unit
+            } catch (_: Throwable) { pathStoreWritable9308 = false }
+            // superseded by V5.0.9308: anonymous old path totals and seeds retain their legacy basis, never current
+            // completion authority. The original file is read only; no financial receipts or learning owners are reset.
+            try { file9256(FILE_9256)?.takeIf { it.exists() }?.readText()?.let { text ->
+                PerCoinPathStore9308.decodeLegacy(text)?.let { legacySides9308.putAll(it) }
+            } } catch (_: Throwable) {}
             SEEDS_9274.forEach { (k, v) ->
-                if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
+                if (legacySides9308[k] == null) { legacySides9308[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
             }
             loadPending9274()
             loadForming9302()
-            if (formingProof9302.due(Long.MAX_VALUE).isNotEmpty()) start9256()
+            if (formingLoadFailure9308 != null || formingProof9302.due(Long.MAX_VALUE).isNotEmpty()) start9256()
         }
     }
 
     private fun save9256() {
-        try { file9256()?.writeText(sides.entries.joinToString("") { "${it.key},${it.value.n},${it.value.sum},${it.value.sumSq}\n" }) } catch (_: Throwable) {}
+        if (!pathStoreWritable9308) return
+        try {
+            val target = file9256() ?: return
+            val body = PerCoinPathStore9308.encode(sides)
+            val temp = File(target.parentFile, "$FILE_9308.tmp")
+            java.io.FileOutputStream(temp).use { out -> out.write(body.toByteArray(Charsets.UTF_8)); out.fd.sync() }
+            if (!temp.renameTo(target)) temp.delete()
+        } catch (_: Throwable) {}
+
     }
 
     fun statusLine9256(): String {
@@ -755,7 +805,7 @@ object PerCoinTruth9256 {
             val e = formingProof9302.evidence(lane, System.currentTimeMillis())
             "$lane{uniquePaper=${s(e.side)} pending=${e.pending} missing=${e.missing} unresolvedMatured=${e.unresolvedMatured} trialProven=${formingTrialProven9302(lane, System.currentTimeMillis())}}"
         }
-        return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} lanes9274{$lanes} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
+        return "perCoinTruth9256[pathBasis=${EdgeTruth9248.PATH_BASIS_9308} legacyAggregateSides=${legacySides9308.size} legacyAggregateAuthority=false pathStoreWritable=$pathStoreWritable9308 admitted=${s(adm)} doors{$doors} lanes9274{$lanes} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
             "noTape=${noTape.get()} unfilled=${unfilled.get()} forming9302{$forming; modelCost=3%; currentExecutableCostStillBinds} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
@@ -766,7 +816,7 @@ object PerCoinTruth9256 {
             "and stands aside only while its refused coins made money by one SE (n$MIN_N_POINT_9267+, MADE_MONEY)]"
     }
 
-    internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); formingProof9302.clear(); formingWritten9302.set(0L); formingLoaded9302 = true; loaded = true }
+    internal fun resetForTest9256() { sides.clear(); legacySides9308.clear(); pathStoreWritable9308 = true; stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); formingProof9302.clear(); formingWritten9302.set(0L); formingLoaded9302 = true; formingLoadFailure9308 = null; loaded = true }
     internal fun sideForTest9256(door: String): EdgeTruth9248.Side9248 = side(door)
     internal fun noteForTest9256(mint: String, door: String, atMs: Long) = note9256(mint, door, atMs)
     internal fun noteLaneForTest9274(mint: String, key: String, lane: String, atMs: Long) = noteLane9274(mint, key, lane, atMs)

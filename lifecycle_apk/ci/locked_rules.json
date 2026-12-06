@@ -1,5 +1,5 @@
 {
-  "about": "V5.0.9254 \u2014 AATE's locked rules. Owner, 4 Dec 18:33: 'lock in things as rules and standards as you go ... theres been too many attempts at improvements that have ended up as regressions'. Each rule is a behaviour the owner asked for or the measured data proved, pinned to the exact source that carries it. ci/locked_rules_check.py fails the build when a pinned line is gone, a number falls under its floor, a rule is deleted, or a rule's checks change without a new history entry citing a DATA_MAP section (the backtest) and the owner's approval. Human-readable copy: docs/LOCKED_RULES.md.",
+  "about": "V5.0.9254 — AATE's locked rules. Owner, 4 Dec 18:33: 'lock in things as rules and standards as you go ... theres been too many attempts at improvements that have ended up as regressions'. Each rule is a behaviour the owner asked for or the measured data proved, pinned to the exact source that carries it. ci/locked_rules_check.py fails the build when a pinned line is gone, a number falls under its floor, a rule is deleted, or a rule's checks change without a new history entry citing a DATA_MAP section (the backtest) and the owner's approval. Human-readable copy: docs/LOCKED_RULES.md.",
   "rules": [
     {
       "id": "R01_PUMP_FROM_FIRST_BAR",
@@ -137,7 +137,7 @@
       "rule": "Money-safety doors (LP lock, holders, concentration) decide on their own reads; no pocket record or learned band answers them.",
       "owner": "2 Dec 13:22 'its now buying complete fucking bullshit. ive been rugged three times'",
       "evidence": "9181 live buys went -92..-100 % after record-answered LP / holder doors (section 299)",
-      "datamap": "## \u00a7299 \u2014 V5.0.9185: no safety door is answered by a record",
+      "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ReadyPocket9161.kt",
@@ -156,14 +156,14 @@
         {
           "version": "5.0.9254",
           "change": "locked",
-          "datamap": "## \u00a7299 \u2014 V5.0.9185: no safety door is answered by a record",
+          "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
         },
         {
           "version": "5.0.9290",
           "change": "Pin existing program-proved pump custody and measure-only pool distribution",
           "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
-          "approval": "6 Dec repair brief: \u201cUnder S8 both should be pinned in the same build\u201d"
+          "approval": "6 Dec repair brief: “Under S8 both should be pinned in the same build”"
         }
       ]
     },
@@ -227,7 +227,7 @@
           "version": "5.0.9290",
           "change": "Pin existing local exit route and its original signed-wallet balance read",
           "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
-          "approval": "6 Dec repair brief: \u201cLock \u2018a pump coin\u2019s exit is offered to PUMP_LOCAL on the exit\u2019s own balance proof\u2019\u201d"
+          "approval": "6 Dec repair brief: “Lock ‘a pump coin’s exit is offered to PUMP_LOCAL on the exit’s own balance proof’”"
         }
       ]
     },
@@ -681,6 +681,47 @@
           "change": "a passing launch is bought past the learned doors (admission, edge gate, final gate); economics only when the edge's gross clears the round trip",
           "datamap": "## 383. The launch edge is bought (9277)",
           "approval": "5 Dec 20:08 'it should change trading tho its over blocking. we have 3 hours of data to prove that'"
+        }
+      ]
+    },
+    {
+      "id": "R21_OBSERVED_OUTCOMES_AND_CLOCKS",
+      "rule": "Completed modeled outcomes require witnessed completion on their named path basis. Unknown prices, incomplete paths, failed loads and later observations cannot become completed losses, current-price proof or earlier-horizon profits. Preserve original evidence and unknown cohort members; distinguish source, callback and fill clocks.",
+      "owner": "6 Dec: do all of it as found. deep research fixes",
+      "evidence": "214 of 5022 true-path rows have one print and managedNet=-3; controlled neutral-return EV sign flip, post-horizon price leakage, corrupted forming restore and source/callback clock separation",
+      "datamap": "## 5.0.9309. Observed outcomes and complete evidence cohorts",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PathCompletion9308.kt",
+          "contains": "OBSERVED_COMPLETION_9308_V1"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FreshLaunchSelector7737.kt",
+          "contains": "val ev15Pct: Double get() = if (current9308 && n15 > 0) sumGross15 / n15 else Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FormingRunProof9302.kt",
+          "contains": "@Synchronized fun restore(text: String): Boolean"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPriceTruth9308.kt",
+          "contains": "fun peakRatio("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/DiagnosticsPayload9302.kt",
+          "contains": "nativeCompletedAtMs"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OffloadedPrefs8501.kt",
+          "contains": "PREFS_OFFLOAD_CHUNK_LENGTH_9308"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9309",
+          "change": "Lock observed completion, complete cohorts, original evidence retention and explicit clocks; retain numerical trading designs and R13 thresholds.",
+          "datamap": "## 5.0.9309. Observed outcomes and complete evidence cohorts",
+          "approval": "6 Dec owner: do all of it as found. deep research fixes; go; do all now; continue"
         }
       ]
     }

@@ -17,7 +17,7 @@ class Aate9078FilterLedgerTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun row(i: Int, lane: String, admitted: Boolean, reason: String, net: Double) =
         "{\"t\":${t0 + i * 60_000L},\"horizonMs\":3600000,\"mint\":\"M$i$reason\",\"lane\":\"$lane\",\"admitted\":$admitted,\"reason\":\"$reason\"," +
-            "\"cost\":3.0,\"laneExit9077\":{\"basis9286\":1,\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"tp30/sl8/20m\"}}"
+            "\"net\":$net,\"cost\":3.0,\"laneExit9077\":{\"basis9286\":1,\"pathBasis9308\":\"OBSERVED_COMPLETION_9308_V1\",\"entryMs9308\":${t0 + i * 60_000L},\"deadlineMs9308\":${t0 + i * 60_000L + 1_200_000L},\"quoteMs9308\":${t0 + i * 60_000L + 60_000L},\"witnessMs9308\":${t0 + i * 60_000L + 60_000L},\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"tp30/sl8/20m\"}}"
 
     @Test fun theReadAndTheBar() {
         val rt = (0 until 120).map { t0 + it * 60_000L }

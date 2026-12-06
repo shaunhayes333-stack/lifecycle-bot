@@ -3835,7 +3835,7 @@ object ForwardReturnLabeler7731 {
         try { RunnerRouteQuotes8853.tick(nowMs) }
         catch (_: Throwable) { try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_TICK_FAILED_8853") } catch (_: Throwable) {} }
         startHorizonPricer8583()   // V5.0.8583 — idempotent; every open label window is priced on its own thread
-        val freshUnpriced7737 = try { FreshLaunchSelector7737.tick({ m -> markForTick(m)?.usd }, nowMs) } catch (_: Throwable) { emptyList() }
+        val freshUnpriced7737 = try { FreshLaunchSelector7737.tickMarks9308({ m -> markForTick(m) }, nowMs) } catch (_: Throwable) { emptyList() }
         drainTerminals8395()
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return

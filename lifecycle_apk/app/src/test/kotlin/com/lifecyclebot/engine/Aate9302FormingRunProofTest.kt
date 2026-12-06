@@ -123,15 +123,17 @@ class Aate9302FormingRunProofTest {
         assertFalse(book.complete(e, 1000.0, due + 1))
     }
 
-    @Test fun completedTrialReplayKeepsObservedStopAndDoesNotChangeOtherReplayCallers() {
+    @Test fun completedTrialReplayKeepsObservedStopAndSeparatesDiagnosticMarks() {
         val short = listOf(at + 5_000L to 1.0, at + 20_000L to 1.2)
-        assertEquals(17.0, EdgeTruth9248.managedNet9248(short, at)!!, 1e-9)
+        // superseded by V5.0.9308: an unfinished mark is diagnostic only, never a completed default grade.
+        assertNull(EdgeTruth9248.managedNet9248(short, at))
+        assertEquals(17.0, EdgeTruth9248.managedNet9248(short, at, requireCompleteHorizon = false)!!, 1e-9)
         assertNull(EdgeTruth9248.managedNet9248(short, at, requireCompleteHorizon = true))
         val stopped = listOf(at + 5_000L to 1.0, at + 20_000L to .80)
         assertEquals(-23.0, EdgeTruth9248.managedNet9248(stopped, at, requireCompleteHorizon = true)!!, 1e-9)
         val lateLoss = short + (at + 31 * 60_000L to .80)
-        assertEquals("an early positive mark is not the witnessed horizon exit", -23.0,
-            EdgeTruth9248.managedNet9248(lateLoss, at, requireCompleteHorizon = true)!!, 1e-9)
+        assertNull("a stale pre-horizon mark cannot borrow a later loss as the horizon price",
+            EdgeTruth9248.managedNet9248(lateLoss, at, requireCompleteHorizon = true))
     }
 
     @Test fun aHundredPricedWinnersCannotHideOneUnresolvedMaturedCoin() {

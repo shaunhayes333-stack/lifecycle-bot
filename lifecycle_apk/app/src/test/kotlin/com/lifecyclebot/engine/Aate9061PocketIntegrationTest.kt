@@ -44,7 +44,8 @@ class Aate9061PocketIntegrationTest {
                     .put("horizonMs",horizon).put("mint","ageProof$i").put("lane","QUALITY")
                     .put("stage","BASE_START").put("setup","BASE").put("v3",30.0)
                     .put("pred",12.0).put("liq",25_000.0).put("mcap",200_000.0)
-                    .put("net",30.0).put("age",180.0))
+                    .put("net",30.0).put("age",180.0)
+                    .let { if (horizon == 3_600_000L) Aate9308PocketFixture.stamp(it) else it })
             }
             LanePocket8934.mineForTest8934()
             val cells=if(horizon==3_600_000L) LanePocket8934.provenForTest8934("QUALITY")

@@ -8526,3 +8526,95 @@ implementation is weakened to satisfy these tests. Exact failed receipts and foc
 `OffloadedPrefs8501` keeps the same SQLite database, namespaces and authoritative values. One bounded query carries each small durable value with its type/byte length; `getAll()` scans small values together and reads large values separately in exact 256 KiB byte chunks under the existing Store monitor. The actual immutable SQLite encoding is read once per Store when needed; row payloads are never cached. NUL and Unicode suffixes are retained, short chunks fail, bulk failures fall back per key, and all 9307 write ordering and durable-commit visibility remain. See `forensics/9308-offloaded-reads.md` for reproduced corruption, query counts, failure cases and runtime limitations.
 
 `DecisionEpisode8535` preserves every existing source/authority timestamp and adds diagnostic-only native callback-body receipt time after its monitor is acquired. `DiagnosticsPayload9302` explicitly identifies native assessment source/start time, episode opening source time and latest callback-supplied source time; none is labeled stage completion. Native completion remains unknown. The actual observer boundary is exported separately, without changing candidate identity, lane, economics or execution eligibility. See `forensics/9302-automatic-diagnostics.md`.
+
+## 5.0.9309. Observed outcomes and complete evidence cohorts
+
+The owner's instruction is to repair demonstrated bugs, inverted scoring and misinterpreted captured data, while
+preserving the native winning behavior. Six retained uploads additional to the watch cursor's five hashed baseline
+uploads were examined: runner study, launch-hour data, heap map, coin grades, true paths and authority table. These
+are historical files, not newly delivered phone captures or evidence of a 9309 installation. Full private identifiers,
+hashes and clock scopes remain in the diagnostics report and cursor. No private wallet, token or position receipt is
+added to the public repository.
+
+### Path completion must be witnessed
+
+The true-path file contains 5,022 rows, of which 214 have exactly one print and nevertheless carry `managedNet=-3`.
+They cover 145 full mints and 214 distinct mint/decision-time pairs. By Australia/Brisbane date: 31 of 729 rows on
+5 December and 183 of 4,293 on 6 December. No lane/setup/mode/position join exists for those particular rows, so
+these are mislabeled modeled paths, not 214 demonstrated financial losses. Exact-base production replays reproduced
+entry-only -3%, a short incomplete +17% result and a post-deadline price being used for an earlier horizon.
+
+`EdgeTruth9248` and `LaneGrade9077` now separate completed modeled exits from open marks and unknown paths. The
+PerCoin reader no longer fabricates a future timestamp at an old price. A time boundary requires actual coverage;
+the later observation witnesses the boundary but never supplies its later price to the earlier return. Existing
+entry windows, stop/target/trail/hold parameters and modeled costs are unchanged. Current labels carry a distinct
+basis and entry/deadline/quote/witness clocks. `CoinGrades9286` and the downstream filter/pocket readers require that
+proof for completed managed returns. Independently witnessed early stops/targets survive a later unavailable
+endpoint. Longer lane designs and crypto/extended endpoint books retain their explicit endpoint-research meaning.
+The original aggregate files, seeds, financial receipts and normalized winning-position resources remain intact.
+
+Different prices at the same chain timestamp do not acquire an execution order from signature sorting. Grouped
+replay advances only where order is immaterial; a result that depends on that order remains AMBIGUOUS_TIME.
+Identical duplicates, harmless ties and uniquely determined exits remain usable. Delayed entries also retain their
+intrinsic holding deadline separately from the report cutoff, preventing a valid early stop/target being rejected
+downstream. Controlled order-permutation checks compare definite completions with every sequential ordering.
+
+### Fresh-launch scoring and coverage
+
+A 20-observation controlled cell (six +50% targets, twelve -15% stops, two -10% NEITHER returns) was called PROVEN
+at 5.5% cost because the old numerator omitted NEITHER returns: 6% reported gross versus 5% terminal-aware gross.
+The corrected numerator includes every completed modeled outcome, with cost applied once by its consumer. Source
+observation clocks prevent a stale cached read from extending coverage. +5% before the hour and +600% after it now
+produces a bounded +5% NEITHER return; the later mark cannot trigger an in-hour target or provide its terminal price.
+Exact-hour touches remain eligible. A sampled modeled boundary is not an executable fill.
+
+Pending/lost coverage is retained separately. Proof and sizing use an explicit lower bound where missing outcomes
+could change the result, and a negative refusal cannot be manufactured by dropping unresolved members. Unknown
+outcomes are not booked as -100% losses. Old `cells_7867` bytes remain; corrected `cells_9308` decode atomically and
+preserve unfinished coverage across restart. The complete finite 600-cell vocabulary replaces selective 300-cell
+eviction. Invalid concentration stays unknown rather than becoming a broad-buyer signal. The one-mint/hour cohort,
+single-buyer early-launch case, native admission routes and quick-take fractions remain.
+
+### Forming proof persistence and work
+
+The old malformed-restore counterexample replaced an existing n=1/pending=1 book with n=0/pending=0. Restoration
+now validates the whole snapshot before changing state; read/validation failure is LOAD_FAILED, not a successfully
+loaded empty trial. Original unique PAPER identities and legacy outcomes await corrected replay in a separate
+durable book. Missing outcomes retain their first failure clock and revision, avoiding identical full-book writes.
+A round-robin batch grades at most 256 identities per existing five-minute pass and does not starve later members.
+The global 20,000-member capacity stays, with explicit capacity diagnostics. R13's three lanes, n100, two-SE lower
+bound, unresolved-matured coverage and durable revisions stay unchanged; unknown members are never removed to
+manufacture proof. Captures distinguish coverage, statistical and persistence constraints.
+
+### Launch facts, database work and decision clocks
+
+Unknown current/peak prices formerly produced ratio 1.0, affirmative evidence of being at the high. They now stay
+unknown; real ignition signals and known ratios keep their existing behavior. Nonfinite change inputs cannot pose
+as an observed flat market or infinite cascade. A composed production LaunchPhase/SignalHistory harness verifies
+history fallback, the existing 750 ms cache and valid positive paths as well as unknown inputs.
+
+The full production offloaded preference Store previously used 2,048 queries for 1,024 individual small-key reads
+and 2,049 for getAll. The corrected code uses 1,024 and 1 respectively, returning exactly the same values in a real
+local SQLite boundary adapter. Large reads remain bounded chunks. An embedded-NUL counterexample stored 400,001
+characters successfully but returned only a prefix; byte length/BLOB assembly now returns all 400,001. The 9307
+namespace ordering, overlay, failure rollback and durable-read behavior remain. This is a controlled query and
+integrity result, not a measurement of Android total allocation, blocking GC or user-visible latency.
+
+Native diagnostic source time was previously named completion time despite being captured before assessment.
+Source and callback-observation clocks are now explicit, and unavailable exact completion remains null. Existing
+decision authority is unchanged. The controlled 120-second source/callback separation is a clock-scope regression
+case, not a measured phone speed improvement. Compact firstDecisionTiming retains birth/watchlist/launch-decision
+scope; old mixed-population PRINT latency is not substituted for it.
+
+### Validation and preservation
+
+The 297-test Cortex/source-model suite includes the historic winning-position accounting tests. Focused production
+owner harnesses cover path completion, EV, positive/negative evidence, restore failures, downstream grading,
+ordered persistence and source clocks. They are followed by the required Android and full historical suites,
+exact-commit runtime smoke, signing and in-place upgrade acceptance. All Aate9308 tests are required; no gate is
+removed. Superseded source assertions retain their behavioral meaning. Detailed counterexamples, assumptions,
+source references and validation limits are in `docs/forensics/9309-observed-outcomes.md`.
+
+Reported 600%/1100% winners and earlier profitable builds remain preservation evidence. They are not replaced by
+simulated peaks, partial-sale percentages or an invented aggregate performance estimate. This change establishes
+corrected computation and evidence handling; new LIVE results require matched real position and fill receipts.

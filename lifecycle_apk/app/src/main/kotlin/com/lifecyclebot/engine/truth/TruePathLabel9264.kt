@@ -33,13 +33,19 @@ object TruePathLabel9264 {
      */
     internal fun columns9264(prints: List<Pair<Long, Double>>?, atMs: Long, tag: String = "9264"): String {
         if (prints.isNullOrEmpty()) return ""
-        val net = EdgeTruth9248.managedNet9248(prints, atMs) ?: return ""
+        val replay = EdgeTruth9248.replay9308(prints, atMs) ?: return ""
         val after = prints.filter { it.first >= atMs + EdgeTruth9248.ENTRY_DELAY_MS_9248 && it.first <= atMs + SPAN_MS_9264 && it.second.isFinite() && it.second > 0.0 }
-        val entry = after.firstOrNull()?.second ?: return ""
-        val peak = (after.maxOf { it.second } / entry - 1.0) * 100.0
-        val low = (after.minOf { it.second } / entry - 1.0) * 100.0
+        if (after.isEmpty()) return ""
+        val entry = replay.entryPrice
+        val peak = entry?.let { (after.maxOf { it.second } / it - 1.0) * 100.0 }
+        val low = entry?.let { (after.minOf { it.second } / it - 1.0) * 100.0 }
         fun n(v: Double) = "%.6g".format(java.util.Locale.US, v)
-        return ",\"tpBasis$tag\":\"FROM_FILL_9278\",\"tpNet$tag\":${n(net)},\"tpPeak$tag\":${n(peak)},\"tpLow$tag\":${n(low)},\"tpPrints$tag\":${after.size}"
+        if (listOfNotNull(peak, low, replay.markedNet).any { !it.isFinite() }) return ""
+        return ",\"tpBasis$tag\":\"FROM_FILL_9278\",\"tpPathBasis9308\":\"${EdgeTruth9248.PATH_BASIS_9308}\"," +
+            "\"tpNet$tag\":${replay.completedNet?.let(::n) ?: "null"},\"tpMarkedNet9308\":${replay.markedNet?.let(::n) ?: "null"}," +
+            "\"tpCompletion9308\":\"${replay.status}\",\"tpEntryMs9308\":${replay.entryMs},\"tpDeadlineMs9308\":${replay.deadlineMs}," +
+            "\"tpQuoteMs9308\":${replay.quoteMs},\"tpWitnessMs9308\":${replay.witnessMs ?: "null"},\"tpMaxGapMs9308\":${replay.maxGapMs}," +
+            "\"tpPeak$tag\":${peak?.let(::n) ?: "null"},\"tpLow$tag\":${low?.let(::n) ?: "null"},\"tpPrints$tag\":${after.size}"
     }
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */
@@ -58,7 +64,8 @@ object TruePathLabel9264 {
         "pending=${pendingN9266.get()} written=${written9266.get()} noTape=${noTape9266.get()} dropped=${dropped9266.get()}} rule=each " +
         "edge-dataset row carries its coin's real path from the decision to the label (5 or 15 min: tp*9264); the full hour " +
         "(managed net stop 15, trail 15 from +25, 30 min, 3 % cost; 60-min peak and low; print count) is written 61 min after " +
-        "the decision to $FILE_9266 (tp*9266, joined by mint and t); the old label is unchanged}"
+        "the decision to $FILE_9266 (tp*9266, joined by mint and t); tpNet is null unless a modeled exit is witnessed; " +
+        "tpMarkedNet9308 and later peaks remain diagnostic; no wallet realization is implied; the old label is unchanged}"
 
     // ── V5.0.9266 §THE_REAL_PATH_IS_READ_AFTER_IT_HAPPENED ──
     // 9264 read the path when the dataset row was written: the label's own horizon, 5 min (n151) or 15 min (n420) after the

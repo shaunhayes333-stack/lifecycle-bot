@@ -55,8 +55,8 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object FreshLaunchSelector7737 {
     private const val FRESH_MAX_AGE_MS_7737 = 30L * 60_000L
-    private const val TP_PCT_7737 = 50.0
-    private const val STOP_PCT_7737 = 30.0
+    internal const val TP_PCT_7737 = 50.0
+    internal const val STOP_PCT_7737 = 30.0
     private const val QUICK_TAKE_FIRST_FRACTION_7737 = 0.60
     private const val QUICK_TAKE_SECOND_FRACTION_7737 = 0.50
     private const val QUICK_TAKE_SECOND_PCT_7737 = 100.0
@@ -65,19 +65,37 @@ object FreshLaunchSelector7737 {
     private const val LEARNED_MIN_N_7737 = 20
     private const val OVERTURN_MIN_N_7737 = 30
     private const val EARLY_OVERTURN_N_7925 = 15
-    private const val HORIZON_MS_7737 = 60L * 60_000L
-    private const val LOST_GRACE_MS_7737 = 10L * 60_000L
-    private const val MARK_MAX_GAP_MS_7737 = 120_000L
+    internal const val HORIZON_MS_7737 = 60L * 60_000L
+    internal const val LOST_GRACE_MS_7737 = 10L * 60_000L
+    internal const val MARK_MAX_GAP_MS_7737 = 120_000L
     private const val MAX_PENDING_7737 = 3_000
-    private const val MAX_CELLS_7737 = 300
+    // Superseded by 9308: the old 300-cell eviction could selectively erase
+    // incomplete cohorts. Every combination of the finite setup vocabulary fits.
+    private val flowKeys9308 = setOf("FLOW_NONE", "FLOW_SELL", "FLOW_STRONG", "FLOW_OK", "FLOW_WEAK")
+    private val concentrationKeys9308 = setOf("CONC_NA", "CONC_EARLY", "CONC_ONE", "CONC_HIGH", "CONC_BROAD")
+    private val multipleKeys9308 = setOf("MX_NA", "MX_LT1_5", "MX_1_5_3", "MX_GE3")
+    private val phaseKeys9308 = LaunchPhaseAuthority7401.Phase.values().map { it.name }.toSet()
+    internal val cellCapacity9308 = phaseKeys9308.size * flowKeys9308.size * concentrationKeys9308.size * multipleKeys9308.size
+    internal fun validCellKey9308(key: String): Boolean {
+        val parts = key.split('|')
+        return parts.size == 4 && parts[0] in phaseKeys9308 && parts[1] in flowKeys9308 &&
+            parts[2] in concentrationKeys9308 && parts[3] in multipleKeys9308
+    }
     private const val PREFS_7737 = "fresh_launch_selector_7737"
     /** V5.0.7867 — cells re-keyed: concentration and phase now exclude the creator's own buys. */
     internal const val CELLS_KEY_7867 = "cells_7867"
+    // Superseded by 9308 for authority. Preserve the original bytes: its untimed
+    // first touches and omitted NEITHER returns cannot be reconstructed as this book.
+    internal const val CELLS_KEY_9308 = "cells_9308"
+    @Volatile private var legacyCells9308 = 0
+    @Volatile private var restoreBlocked9308 = false
 
     data class Setup(val key: String, val structuralRefusal: String?, val ageMs: Long, val detail: String)
 
     /**
-     * One setup cell. Units: counts, and summed 60-minute net percent for NEITHER.
+     * One setup cell. Units: counts, summed terminal net for the large ladder,
+     * and summed modeled gross for every small-ladder outcome. Missing coverage
+     * stays separate from the outcome totals and cannot manufacture either sign.
      * V5.0.7742 — a second ladder, +50% before -[STOP15_PCT_7742]%, is measured on
      * the same observations (n15/tp15/stop15): the lane floors stop live
      * positions at -10..-15%, so a -30% ladder does not describe the trade the
@@ -86,28 +104,74 @@ object FreshLaunchSelector7737 {
     class Cell {
         var n = 0; var tpFirst = 0; var stopFirst = 0; var neither = 0; var sumNeitherNet = 0.0; var lost = 0
         var n15 = 0; var tp15 = 0; var stop15 = 0
-        fun encode(): String = "$n,$tpFirst,$stopFirst,$neither,$sumNeitherNet,$lost,$n15,$tp15,$stop15"
+        var neither15 = 0; var sumGross15 = 0.0; var started9308 = 0; var lost15 = 0
+        var current9308 = true
+            private set
+
+        fun encode(): String = if (current9308)
+            "9308,$n,$tpFirst,$stopFirst,$neither,$sumNeitherNet,$lost,$n15,$tp15,$stop15,$neither15,$sumGross15,$started9308,$lost15"
+            else "$n,$tpFirst,$stopFirst,$neither,$sumNeitherNet,$lost,$n15,$tp15,$stop15"
+
+        /** Parse atomically. An invalid row is never a partly loaded or all-zero success. */
         fun decode(s: String): Boolean {
-            val f = s.split(',')
-            if (f.size != 6 && f.size != 9) return false
-            n = f[0].toIntOrNull() ?: 0; tpFirst = f[1].toIntOrNull() ?: 0; stopFirst = f[2].toIntOrNull() ?: 0
-            neither = f[3].toIntOrNull() ?: 0; sumNeitherNet = f[4].toDoubleOrNull() ?: 0.0; lost = f[5].toIntOrNull() ?: 0
-            if (f.size == 9) { n15 = f[6].toIntOrNull() ?: 0; tp15 = f[7].toIntOrNull() ?: 0; stop15 = f[8].toIntOrNull() ?: 0 }
+            val raw = s.split(',')
+            val current = raw.size == 14 && raw[0] == "9308"
+            val f = if (current) raw.drop(1) else raw
+            if (!current && f.size != 6 && f.size != 9) return false
+            fun count(i: Int): Int? = f.getOrNull(i)?.toIntOrNull()?.takeIf { it >= 0 }
+            val n0 = count(0) ?: return false; val tp0 = count(1) ?: return false; val stop0 = count(2) ?: return false
+            val neither0 = count(3) ?: return false; val net0 = f[4].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return false
+            val lost0 = count(5) ?: return false
+            if (tp0.toLong() + stop0 + neither0 != n0.toLong()) return false
+            val n150 = if (f.size >= 9) count(6) ?: return false else 0
+            val tp150 = if (f.size >= 9) count(7) ?: return false else 0
+            val stop150 = if (f.size >= 9) count(8) ?: return false else 0
+            if (tp150.toLong() + stop150 > n150.toLong()) return false
+            val neither150 = if (current) count(9) ?: return false else n150 - tp150 - stop150
+            val gross0 = if (current) f[10].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return false else 0.0
+            val started0 = if (current) count(11) ?: return false else maxOf(n0.toLong() + lost0, n150.toLong()).takeIf { it <= Int.MAX_VALUE }?.toInt() ?: return false
+            val lost150 = if (current) count(12) ?: return false else 0
+            if (tp150.toLong() + stop150 + neither150 != n150.toLong() ||
+                started0.toLong() < n0.toLong() + lost0 || started0.toLong() < n150.toLong() + lost150) return false
+            val fixedGross = tp150 * TP_PCT_7737 - stop150 * STOP15_PCT_7742
+            if (n150 == 0 && gross0 != 0.0 || neither0 == 0 && net0 != 0.0 ||
+                current && (n150 < n0 || gross0 < -STOP15_PCT_7742 * n150 || gross0 > TP_PCT_7737 * n150 ||
+                    gross0 < fixedGross - 100.0 * neither150 || neither150 == 0 && gross0 != fixedGross)) return false
+            n = n0; tpFirst = tp0; stopFirst = stop0; neither = neither0; sumNeitherNet = net0; lost = lost0
+            n15 = n150; tp15 = tp150; stop15 = stop150; neither15 = neither150; sumGross15 = gross0
+            started9308 = started0; lost15 = lost150; current9308 = current
             return true
         }
+
         val tpRate: Double get() = if (n > 0) tpFirst.toDouble() / n else 0.0
         val stopRate: Double get() = if (n > 0) stopFirst.toDouble() / n else 0.0
-        /** Expected gross percent per trade on the -15% ladder (+50 x hit rate - 15 x stop rate). */
-        val ev15Pct: Double get() = if (n15 > 0) (tp15 * TP_PCT_7737 - stop15 * STOP15_PCT_7742) / n15 else 0.0
+        val unknown30: Int get() = (maxOf(started9308.toLong(), n.toLong() + lost) - n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val unknown15: Int get() = (maxOf(started9308.toLong(), n15.toLong() + lost15) - n15).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        /** Completed modeled gross outcomes. NEITHER contributes its observed terminal return. Costs are subtracted once by the consumer. */
+        val ev15Pct: Double get() = if (current9308 && n15 > 0) sumGross15 / n15 else Double.NaN
+        /** A bound, not an imputed loss: every unresolved nonleveraged holding could lose its whole entry value. */
+        val ev15LowerPct9308: Double get() {
+            val total = n15.toLong() + unknown15
+            return if (current9308 && total > 0) (sumGross15 - 100.0 * unknown15) / total else Double.NaN
+        }
+        // A missing path has no observed upper return; it cannot prove that the setup loses.
+        val ev15UpperPct9308: Double get() = if (unknown15 > 0) Double.POSITIVE_INFINITY else ev15Pct
+        fun sizingEv15Pct9308(costPct: Double): Double = if (unknown15 == 0) ev15Pct else
+            ev15LowerPct9308.takeIf { costPct.isFinite() && costPct >= 0.0 && it > costPct } ?: Double.NaN
+
+        /** Pending identities are not persisted by this owner. Preserve their missing coverage after restart. */
+        fun recoverUnfinished9308() {
+            lost = unknown30
+            lost15 = unknown15
+        }
     }
 
-    private class Obs(val mint: String, val key: String, val admitted: Boolean, val entryPrice: Double, val costPct: Double, val atMs: Long) {
-        @Volatile var lastPricedMs = atMs
-        /** V5.0.7742 — the -15% ladder resolved (TP, STOP or NEITHER booked). */
-        @Volatile var resolved15 = false
+    private class Obs(val mint: String, val key: String, val admitted: Boolean, val entryPrice: Double, val costPct: Double,
+                      val atMs: Long, val cell: Cell) {
+        val path = FreshLaunchPath9308(mint, entryPrice, atMs)
     }
 
-    private const val STOP15_PCT_7742 = 15.0
+    internal const val STOP15_PCT_7742 = 15.0
     private const val LAUNCH_PLAN_MIN_N_7742 = 20
 
     private val cells = ConcurrentHashMap<String, Cell>()
@@ -131,22 +195,32 @@ object FreshLaunchSelector7737 {
         val p = try { context.applicationContext.getSharedPreferences(PREFS_7737, Context.MODE_PRIVATE) } catch (_: Throwable) { return }
         prefs = p
         try {
-            p.getString(CELLS_KEY_7867, null)?.split(';')?.forEach { row ->
+            // Retained for inspection only, never silently promoted to corrected proof.
+            legacyCells9308 = p.getString(CELLS_KEY_7867, null)?.split(';')?.count { it.isNotBlank() } ?: 0
+            val raw = p.getString(CELLS_KEY_9308, null) ?: return
+            val restored = LinkedHashMap<String, Cell>()
+            for (row in raw.split(';').filter { it.isNotBlank() }) {
                 val sep = row.lastIndexOf('=')
-                if (sep <= 0) return@forEach
                 val c = Cell()
-                if (c.decode(row.substring(sep + 1))) cells[row.substring(0, sep)] = c
+                if (sep <= 0 || !validCellKey9308(row.substring(0, sep)) || !c.decode(row.substring(sep + 1)) || !c.current9308 ||
+                    restored.size >= cellCapacity9308 || restored.put(row.substring(0, sep), c) != null) {
+                    restoreBlocked9308 = true
+                    return // Keep the unreadable source intact; do not overwrite it with a partial restore.
+                }
+                c.recoverUnfinished9308()
             }
-        } catch (_: Throwable) {}
+            cells.putAll(restored)
+        } catch (_: Throwable) { restoreBlocked9308 = true }
     }
 
     private fun persist(force: Boolean = false) {
         val p = prefs ?: return
+        if (restoreBlocked9308) return
         val now = System.currentTimeMillis()
         if (!force && now - lastPersistMs < 60_000L) return
         lastPersistMs = now
         try {
-            p.edit().putString(CELLS_KEY_7867, cells.entries.joinToString(";") { (k, c) -> "$k=${synchronized(c) { c.encode() }}" }).apply()
+            p.edit().putString(CELLS_KEY_9308, cells.entries.joinToString(";") { (k, c) -> "$k=${synchronized(c) { c.encode() }}" }).apply()
         } catch (_: Throwable) {}
     }
 
@@ -161,7 +235,7 @@ object FreshLaunchSelector7737 {
     }
 
     fun concentrationBucket(largestBuyerPct: Double, buyers: Int): String = when {
-        buyers <= 0 -> "CONC_NA"
+        buyers <= 0 || !largestBuyerPct.isFinite() || largestBuyerPct <= 0.0 || largestBuyerPct > 100.0 -> "CONC_NA"
         // V5.0.7925 — one crowd buyer is 100% of the crowd by arithmetic: that is a
         // launch seconds old, not a one-wallet pump (5.0.7914: 63 refusals while the
         // selector's own best cell, PRE_IGNITION|FLOW_OK|CONC_ONE, ran ev15 +26%).
@@ -181,7 +255,7 @@ object FreshLaunchSelector7737 {
     /** Pure: the structural refusal for one setup's raw facts, or null. */
     fun structuralRefusal(devSellTx: Int, chg5mPct: Double, flow: String, conc: String, multiple: Double?): String? = when {
         // V5.0.7968 — dev selling is not a refusal (devs sell to side wallets); devSellTx stays a recorded fact.
-        chg5mPct <= -18.0 -> "FIVE_MINUTE_CASCADE"
+        chg5mPct.isFinite() && chg5mPct <= -18.0 -> "FIVE_MINUTE_CASCADE"
         flow == "FLOW_SELL" -> "SELL_DOMINANT_TAPE"
         conc == "CONC_ONE" -> "ONE_WALLET_PUMP"
         multiple != null && multiple.isFinite() && multiple >= 3.0 -> "CHASING_3X_FROM_CREATE"
@@ -197,7 +271,8 @@ object FreshLaunchSelector7737 {
         val flow = flowBucket(lp.buyTx60s, lp.sellTx60s, lp.buySharePct, lp.distinctBuyers60s, lp.accelerationRising)
         val conc = concentrationBucket(lp.largestBuyerSharePct60s, lp.distinctBuyers60s)
         val mult = multipleBucket(lp.createMultiple)
-        val chg5m = ts.lastPriceChange5m.takeIf { it.isFinite() } ?: 0.0
+        // Unknown stays unknown. NaN does not assert a flat five-minute market.
+        val chg5m = ts.lastPriceChange5m
         val key = "${lp.phase.name}|$flow|$conc|$mult"
         val refusal = structureStands9245(structuralRefusal(lp.devSellTx60s, chg5m, flow, conc, lp.createMultiple), armedFire9245(ts.mint, nowMs))
         return Setup(key, refusal, age, lp.reason)
@@ -245,20 +320,34 @@ object FreshLaunchSelector7737 {
     }
 
     private fun cellSnapshot(key: String): Cell? {
+        if (restoreBlocked9308) return null
         val c = cells[key] ?: return null
         return synchronized(c) { Cell().also { it.decode(c.encode()) } }
     }
 
     /** Pure: does a measured cell overturn a structural refusal? */
-    fun cellOverturns(c: Cell?): Boolean = c != null && (
-        (c.n >= OVERTURN_MIN_N_7737 && c.tpRate >= 0.30 && c.tpFirst > c.stopFirst) ||
-            // V5.0.7925 — a cell running take-profit-first at twice its stops overturns sooner.
-            (c.n >= EARLY_OVERTURN_N_7925 && c.tpRate >= 0.40 && c.tpFirst >= 2 * c.stopFirst)
-        )
+    fun cellOverturns(c: Cell?): Boolean {
+        if (c == null || !c.current9308) return false
+        val total = c.n.toLong() + c.unknown30
+        if (total <= 0 || total > Int.MAX_VALUE) return false
+        // Missing outcomes cannot masquerade as wins: a structural override must
+        // survive every unknown trial being a stop. No missing trial is booked that way.
+        val tpLower = c.tpFirst.toDouble() / total
+        val stopsUpper = c.stopFirst.toLong() + c.unknown30
+        return (c.n >= OVERTURN_MIN_N_7737 && tpLower >= 0.30 && c.tpFirst > stopsUpper) ||
+            (c.n >= EARLY_OVERTURN_N_7925 && tpLower >= 0.40 && c.tpFirst >= 2 * stopsUpper)
+    }
 
-    /** Pure: does a measured cell refuse its setup? */
-    fun cellRefuses(c: Cell?): Boolean = c != null && c.stopFirst >= 1.5 * c.tpFirst &&
-        (c.n >= LEARNED_MIN_N_7737 && c.stopRate >= 0.45 || stopsFirstSignificant8266(c.n, c.stopFirst))
+    /** Pure: a learned refusal must survive every unknown trial being a target. */
+    fun cellRefuses(c: Cell?): Boolean {
+        if (c == null || !c.current9308) return false
+        val total = c.n.toLong() + c.unknown30
+        if (total <= 0 || total > Int.MAX_VALUE) return false
+        val targetsUpper = c.tpFirst.toLong() + c.unknown30
+        return c.stopFirst >= 1.5 * targetsUpper &&
+            (c.n >= LEARNED_MIN_N_7737 && c.stopFirst.toDouble() / total >= 0.45 ||
+                stopsFirstSignificant8266(total.toInt(), c.stopFirst))
+    }
 
     /**
      * V5.0.8266 — 8261: EXPANDING|FLOW_NONE|CONC_NA|MX_NA n=16, 88 % stopped first, ev15 -10.9 %, still admitted live
@@ -366,42 +455,51 @@ object FreshLaunchSelector7737 {
 
     /** Called by ForwardReturnLabeler7731.observe for every verdict it starts a label on. */
     fun observe(ts: TokenState, admitted: Boolean, entryPrice: Double, costPct: Double, nowMs: Long) {
-        if (!entryPrice.isFinite() || entryPrice <= 0.0) return
+        if (!entryPrice.isFinite() || entryPrice <= 0.0 || !costPct.isFinite() || costPct < 0.0 || nowMs <= 0L) return
         val seen = lastObservedAt[ts.mint]
         if (seen != null && nowMs - seen < HORIZON_MS_7737) return
         if (pending.size >= MAX_PENDING_7737) return
         val s = setupFor(ts, nowMs) ?: return
-        if (pending.putIfAbsent(ts.mint, Obs(ts.mint, s.key, admitted, entryPrice, costPct, nowMs)) != null) return
+        val c = cellFor(s.key) ?: return
+        val o = Obs(ts.mint, s.key, admitted, entryPrice, costPct, nowMs, c)
+        synchronized(o) {
+            if (pending.putIfAbsent(ts.mint, o) != null) return
+            synchronized(c) { c.started9308 += 1 }
+        }
         lastObservedAt[ts.mint] = nowMs
         if (lastObservedAt.size > 12_000) lastObservedAt.entries.removeIf { nowMs - it.value > HORIZON_MS_7737 }
         observed.incrementAndGet()
     }
 
-    private fun cellFor(key: String): Cell = cells.getOrPut(key) {
-        if (cells.size >= MAX_CELLS_7737) {
-            cells.entries.sortedBy { synchronized(it.value) { it.value.n } }.take(MAX_CELLS_7737 / 10).forEach { cells.remove(it.key, it.value) }
+    private fun cellFor(key: String): Cell? {
+        cells[key]?.let { return it }
+        synchronized(cells) {
+            cells[key]?.let { return it }
+            if (!validCellKey9308(key) || cells.size >= cellCapacity9308) return null
+            // The complete finite key space fits; no winner, loser or missing
+            // cohort is evicted based on its outcome or its completion speed.
+            return Cell().also { cells[key] = it }
         }
-        Cell()
     }
 
-    /** V5.0.7742 — books the -15% ladder once per observation. */
-    private fun book15(o: Obs, outcome: String) {
-        if (o.resolved15) return
-        o.resolved15 = true
-        val c = cellFor(o.key)
+    private fun book15(o: Obs, result: FreshLaunchPath9308.Outcome) {
+        val c = o.cell
         synchronized(c) {
+            if (result.kind == "LOST") { c.lost15 += 1; return }
             c.n15 += 1
-            if (outcome == "TP") c.tp15 += 1 else if (outcome == "STOP") c.stop15 += 1
+            when (result.kind) { "TP" -> c.tp15 += 1; "STOP" -> c.stop15 += 1; else -> c.neither15 += 1 }
+            c.sumGross15 += result.grossPct
         }
     }
 
-    private fun bookOutcome(o: Obs, outcome: String, net: Double) {
-        val c = cellFor(o.key)
+    private fun bookOutcome(o: Obs, result: FreshLaunchPath9308.Outcome) {
+        val c = o.cell
+        val outcome = result.kind
         synchronized(c) {
             when (outcome) {
                 "TP" -> { c.n += 1; c.tpFirst += 1 }
                 "STOP" -> { c.n += 1; c.stopFirst += 1 }
-                "NEITHER" -> { c.n += 1; c.neither += 1; c.sumNeitherNet += net }
+                "NEITHER" -> { c.n += 1; c.neither += 1; c.sumNeitherNet += result.grossPct - o.costPct }
                 else -> { c.lost += 1 }
             }
         }
@@ -416,31 +514,22 @@ object FreshLaunchSelector7737 {
     }
 
     /**
-     * Ticked from ForwardReturnLabeler7731.tick with its price lookup. Returns
-     * the pending mints that had no price this tick, for the labeler's
-     * off-watchlist batch.
+     * Supersedes the untimed tick lookup. A cached source observation keeps its
+     * original clock; a read does not become a new market observation.
      */
-    fun tick(markFor: (String) -> Double?, nowMs: Long): List<String> {
+    fun tickMarks9308(markFor: (String) -> LabelMark8386?, nowMs: Long): List<String> {
         if (pending.isEmpty()) return emptyList()
         val unpriced = ArrayList<String>()
-        for ((mint, o) in pending.entries.toList()) {
-            val age = nowMs - o.atMs
-            val px = markFor(mint)
-            if (px == null || !px.isFinite() || px <= 0.0) {
-                if (age >= HORIZON_MS_7737 + LOST_GRACE_MS_7737) { pending.remove(mint, o); bookOutcome(o, "LOST", 0.0) }
-                else if (nowMs - o.lastPricedMs >= MARK_MAX_GAP_MS_7737 / 2) unpriced.add(mint)
-                continue
-            }
-            o.lastPricedMs = nowMs
-            if (ForwardReturnLabeler7731.basisSuspect7738(o.entryPrice, px)) { pending.remove(mint, o); bookOutcome(o, "LOST", 0.0); continue }
-            val gross = (px / o.entryPrice - 1.0) * 100.0
-            // V5.0.7742 — the -15% ladder first: a mark at -15% or below resolves it as a stop,
-            // +50% as a target; whatever the -30% ladder books afterwards cannot rewrite it.
-            if (gross <= -STOP15_PCT_7742) book15(o, "STOP") else if (gross >= TP_PCT_7737) book15(o, "TP")
-            when {
-                gross >= TP_PCT_7737 -> { pending.remove(mint, o); bookOutcome(o, "TP", gross - o.costPct) }
-                gross <= -STOP_PCT_7737 -> { pending.remove(mint, o); bookOutcome(o, "STOP", gross - o.costPct) }
-                age >= HORIZON_MS_7737 -> { pending.remove(mint, o); book15(o, "NEITHER"); bookOutcome(o, "NEITHER", gross - o.costPct) }
+        for ((mint, o) in pending.entries) {
+            val mark = markFor(mint)
+            synchronized(o) {
+                if (pending[mint] !== o) return@synchronized
+                val update = o.path.advance(mark, nowMs)
+                update.ladder15?.let { book15(o, it) }
+                update.ladder30?.let { result ->
+                    if (pending.remove(mint, o)) bookOutcome(o, result)
+                }
+                if (update.needsRefresh) unpriced.add(mint)
             }
         }
         return unpriced
@@ -451,9 +540,10 @@ object FreshLaunchSelector7737 {
 
     /** Pure: the -15% ladder's verdict on a cell (null cell = no record yet). */
     fun ladderVerdict7742(c: Cell?, costPct: Double): LaunchVerdict = when {
-        c == null || c.n15 < LAUNCH_PLAN_MIN_N_7742 -> LaunchVerdict.LEARNING
-        c.ev15Pct - costPct > 0.0 -> LaunchVerdict.PROVEN
-        else -> LaunchVerdict.NEGATIVE
+        c == null || !c.current9308 || c.n15 < LAUNCH_PLAN_MIN_N_7742 || !costPct.isFinite() || costPct < 0.0 -> LaunchVerdict.LEARNING
+        c.ev15LowerPct9308 - costPct > 0.0 -> LaunchVerdict.PROVEN
+        c.ev15UpperPct9308.isFinite() && c.ev15UpperPct9308 - costPct <= 0.0 -> LaunchVerdict.NEGATIVE
+        else -> LaunchVerdict.LEARNING
     }
 
     /**
@@ -478,7 +568,7 @@ object FreshLaunchSelector7737 {
         val c = cellSnapshot(s.key)
         if (s.structuralRefusal != null && !cellOverturns(c)) return LaunchRead(LaunchVerdict.REFUSED, s.key, s.structuralRefusal)
         val v = ladderVerdict7742(c, costPct)
-        val why = if (c == null) "n15=0" else "n15=${c.n15} ev15=${"%+.1f".format(c.ev15Pct)}%"
+        val why = if (c == null) "n15=0" else "n15=${c.n15} ev15Gross=${"%+.1f".format(c.ev15Pct)}% unknown15=${c.unknown15} lowerGross=${"%+.1f".format(c.ev15LowerPct9308)}%"
         return LaunchRead(v, s.key, why)
     }
 
@@ -492,12 +582,16 @@ object FreshLaunchSelector7737 {
     }
 
     fun statusLine(): String {
-        val top = cells.entries.mapNotNull { (k, c) -> cellSnapshot(k)?.let { k to it } }
-            .filter { it.second.n >= 5 }
+        val snapshots = cells.keys.mapNotNull { k -> cellSnapshot(k)?.let { k to it } }
+        val top = snapshots.filter { it.second.n >= 5 }
             .sortedByDescending { it.second.tpRate - it.second.stopRate }
-        val fmt = { p: Pair<String, Cell> -> "${p.first}[n=${p.second.n} tp=${"%.0f".format(p.second.tpRate * 100)}% stop=${"%.0f".format(p.second.stopRate * 100)}% n15=${p.second.n15} ev15=${"%+.1f".format(p.second.ev15Pct)}%]" }
-        return "pending=${pending.size} observed=${observed.get()} firstTouch[tp=${bookedTp.get()} stop=${bookedStop.get()} neither=${bookedNeither.get()} lost=${lostCount.get()}] " +
-            "live[admitted=${admittedFresh.get()} refusedStructural=${refusedStructural.get()} refusedLearned=${refusedLearned.get()} overturned=${overturned.get()}] cells=${cells.size} significantStops8266=${cells.values.count { stopsFirstSignificant8266(it.n, it.stopFirst) }}\n" +
+        val fmt = { p: Pair<String, Cell> -> "${p.first}[n=${p.second.n} unknown30=${p.second.unknown30} tp=${"%.0f".format(p.second.tpRate * 100)}% stop=${"%.0f".format(p.second.stopRate * 100)}% n15=${p.second.n15} ev15Gross=${"%+.1f".format(p.second.ev15Pct)}% unknown15=${p.second.unknown15} lowerGross=${"%+.1f".format(p.second.ev15LowerPct9308)}%]" }
+        val significant = snapshots.count { (_, c) ->
+            val total = c.n.toLong() + c.unknown30
+            total <= Int.MAX_VALUE && stopsFirstSignificant8266(total.toInt(), c.stopFirst)
+        }
+        return "book9308[legacyCells=$legacyCells9308 capacity=$cellCapacity9308 restore=${if (prefs == null) "NOT_LOADED" else if (restoreBlocked9308) "CORRUPT_RETAINED" else "CURRENT"}] pending=${pending.size} observed=${observed.get()} firstTouch[tp=${bookedTp.get()} stop=${bookedStop.get()} neither=${bookedNeither.get()} lost=${lostCount.get()}] " +
+            "live[admitted=${admittedFresh.get()} refusedStructural=${refusedStructural.get()} refusedLearned=${refusedLearned.get()} overturned=${overturned.get()}] cells=${cells.size} significantStops8266=$significant\n" +
             "      bestSetups: ${top.take(3).joinToString(" · ") { fmt(it) }.ifBlank { "none at n>=5" }}\n" +
             "      worstSetups: ${top.reversed().take(3).joinToString(" · ") { fmt(it) }.ifBlank { "none at n>=5" }}"
     }

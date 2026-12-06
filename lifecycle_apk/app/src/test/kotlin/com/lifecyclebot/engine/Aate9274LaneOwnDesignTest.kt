@@ -28,9 +28,11 @@ class Aate9274LaneOwnDesignTest {
         assertEquals(27.0, tp!!, 1e-9)
         val sl = PerCoinTruth9256.laneNet9274("EXPRESS", listOf(t0 + 6_000L to 1.0, t0 + 60_000L to 0.90), t0, true)
         assertEquals(-13.0, sl!!, 1e-6)
-        // a quiet launch is an unchanged price, marked at the last print when the hold ends
+        // A short tape does not prove an unchanged price or a witnessed hold completion.
         val quiet = PerCoinTruth9256.laneNet9274("EXPRESS", listOf(t0 + 6_000L to 1.0, t0 + 120_000L to 1.05), t0, true)
-        assertEquals(2.0, quiet!!, 1e-6)
+        assertNull("no synthetic future print can complete the lane hold", quiet)
+        val witnessedHold = listOf(t0 + 6_000L to 1.0, t0 + 120_000L to 1.05, t0 + 6_000L + 20 * 60_000L to 1.05)
+        assertEquals(2.0, PerCoinTruth9256.laneNet9274("EXPRESS", witnessedHold, t0, true)!!, 1e-6)
         // the same coin on the pump.fun unit would have run 30 min with a 15 % stop: the lane's own 8 % stop decides here
         assertNull("no design, no grade", PerCoinTruth9256.laneNet9274("NO_SUCH_LANE", listOf(t0 + 6_000L to 1.0), t0, true))
     }
@@ -43,6 +45,23 @@ class Aate9274LaneOwnDesignTest {
         assertEquals((1.0 + 0.002 * 48) * 100.0 - 100.0 - 3.0, g!!, 1e-6)
         // MANIPULATED holds 4 min: a follow with a 200 s hole cannot carry it
         assertNull(PerCoinTruth9256.laneNet9274("MANIPULATED", listOf(t0 to 1.0, t0 + 200_000L to 1.1, t0 + 300_000L to 1.1), t0, false))
+    }
+
+    @Test fun theWrapperPreservesCompletedPrefixesAndRejectsAmbiguityBeforeTheExit() {
+        val entry = t0 + 6_000L to 1.0
+        val target = t0 + 60_000L to 1.35
+        val stop = t0 + 60_000L to 0.90
+        val irrelevantSuffix = listOf(t0 + 120_000L to Double.NaN, t0 + 180_000L to 0.5)
+        assertEquals(27.0, PerCoinTruth9256.laneNet9274("EXPRESS", listOf(entry, target) + irrelevantSuffix, t0, true)!!, 1e-9)
+        assertEquals(-13.0, PerCoinTruth9256.laneNet9274("EXPRESS", listOf(entry, stop) + irrelevantSuffix, t0, true)!!, 1e-9)
+        assertNull("an invalid observation before the exit is unresolved", PerCoinTruth9256.laneNet9274("EXPRESS",
+            listOf(entry, t0 + 30_000L to Double.NaN, target), t0, true))
+        assertNull("out-of-order data can hide an earlier stop", PerCoinTruth9256.laneNet9274("EXPRESS",
+            listOf(entry, target, t0 + 30_000L to 0.5), t0, true))
+        assertNull("conflicting same-clock exits have no observed first touch", PerCoinTruth9256.laneNet9274("EXPRESS",
+            listOf(entry, target, stop), t0, true))
+        assertEquals("identical duplicate prints do not create ambiguity", 27.0, PerCoinTruth9256.laneNet9274("EXPRESS",
+            listOf(entry, target, target), t0, true)!!, 1e-9)
     }
 
     @Test fun aLaneRefusalOpensOnlyOnMoneyAgainstItsOwnLane() {

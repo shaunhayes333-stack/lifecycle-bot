@@ -46,8 +46,13 @@ class Aate8983LostMarkRowTest {
         val lab = src("ForwardReturnLabeler7731.kt")
         assertTrue(lab.contains("markLost(o); lostHour8983(o); return true }"))
         assertTrue(lab.contains("            markLost(o)\n            lostHour8983(o)"))
-        for (p in listOf("LanePocket8934.kt", "BasePocket8904.kt", "AgreementPocket8874.kt"))
+        for (p in listOf("BasePocket8904.kt", "AgreementPocket8874.kt"))
             assertTrue(p, src(p).contains("val net = ResearchRows8877.rowNet8983(o)   // V5.0.8983"))
+        // 9308: endpoint missing remains unknown, while an independently witnessed
+        // managed exit is read before the later endpoint can discard it.
+        val lane = src("LanePocket8934.kt")
+        assertTrue(lane.contains("val net = ResearchRows8877.rowNet8983(o)"))
+        assertTrue(lane.contains("LanePocketBasis9308.outcome(lane, h8991, hold9308, net, lane9077)"))
         assertTrue(src("ResearchFollow8884.kt").contains("if (w.hour8983) again += w.carry8973(w.copy(hour8983 = false))"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 168. A dead coin is a research row (8983)"))
     }

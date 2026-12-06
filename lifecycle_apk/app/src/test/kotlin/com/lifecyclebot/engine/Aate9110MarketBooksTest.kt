@@ -23,7 +23,7 @@ class Aate9110MarketBooksTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun row(i: Int, admitted: Boolean, reason: String, net: Double, mkt: String) =
         "{\"t\":${t0 + i * 60_000L},\"horizonMs\":3600000,\"mint\":\"M$i$reason$mkt\",\"lane\":\"EXPRESS\",\"admitted\":$admitted,\"reason\":\"$reason\"," +
-            "\"cost\":3.0,\"laneExit9077\":{\"basis9286\":1,\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"tp30/sl8/20m\"},\"mkt9107\":\"$mkt\"}"
+            "\"net\":$net,\"cost\":3.0,\"laneExit9077\":{\"basis9286\":1,\"pathBasis9308\":\"OBSERVED_COMPLETION_9308_V1\",\"entryMs9308\":${t0 + i * 60_000L},\"deadlineMs9308\":${t0 + i * 60_000L + 1_200_000L},\"quoteMs9308\":${t0 + i * 60_000L + 60_000L},\"witnessMs9308\":${t0 + i * 60_000L + 60_000L},\"net\":$net,\"kind\":\"TP\",\"heldS\":60,\"resS\":30,\"design\":\"tp30/sl8/20m\"},\"mkt9107\":\"$mkt\"}"
 
     @Before fun fresh() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }
     @After fun back() { f.resetForTest9078(); QuoteTruth8952.resetForTest8952() }

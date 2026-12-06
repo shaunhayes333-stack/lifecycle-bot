@@ -40,13 +40,21 @@ object EdgeTruth9248 {
     private const val DEDUPE_MS_9248 = 10 * 60_000L
     private const val PENDING_CAP_9248 = 20_000
     private const val GRADE_EVERY_MS_9248 = 5 * 60_000L
-    private const val FILE_9248 = "edge_truth_9248.txt"
+    private const val FILE_9248 = "edge_truth_9308.txt"
+    private const val LEGACY_FILE_9308 = "edge_truth_9248.txt"
+    internal const val PATH_BASIS_9308 = PathCompletion9308.BASIS
+    internal const val HORIZON_EXIT_WINDOW_MS_9308 = PathCompletion9308.HORIZON_WITNESS_MS
+    internal fun pathEnd9308(atMs: Long): Long = atMs + ENTRY_DELAY_MS_9248 + ENTRY_WINDOW_MS_9248 + HORIZON_MS_9248 + HORIZON_EXIT_WINDOW_MS_9308
 
     /** One side of the model's record on real paths: count, sum and sum of squares of the managed net (%). */
     class Side9248(@Volatile var n: Long = 0L, @Volatile var sum: Double = 0.0, @Volatile var sumSq: Double = 0.0) {
-        fun mean(): Double = if (n > 0L) sum / n else Double.NaN
-        fun variance(): Double = if (n > 1L) ((sumSq - sum * sum / n) / (n - 1)).coerceAtLeast(0.0) else Double.NaN
-        @Synchronized fun add(x: Double) { n++; sum += x; sumSq += x * x }
+        @Synchronized fun mean(): Double = if (n > 0L) sum / n else Double.NaN
+        @Synchronized fun variance(): Double = if (n > 1L) ((sumSq - sum * sum / n) / (n - 1)).coerceAtLeast(0.0) else Double.NaN
+        @Synchronized fun snapshot9308(): Side9248 = Side9248(n, sum, sumSq)
+        @Synchronized fun add(x: Double) {
+            if (!x.isFinite() || n == Long.MAX_VALUE || !(sum + x).isFinite() || !(sumSq + x * x).isFinite()) return
+            n++; sum += x; sumSq += x * x
+        }
     }
 
     enum class Grade9248 { UNGRADED, SEPARATES, DOES_NOT_SEPARATE }
@@ -65,6 +73,10 @@ object EdgeTruth9248 {
     private val lastByKey = ConcurrentHashMap<String, Long>()
     private val recorded = AtomicLong(0L)
     private val unfilled = AtomicLong(0L)
+    private val incomplete9308 = AtomicLong(0L)
+    @Volatile private var legacyRetained9308 = false
+    @Volatile private var loadState9308 = "NOT_LOADED"
+    @Volatile private var persistenceAllowed9308 = true
     private val noTape = AtomicLong(0L)
     private val stoodAside = AtomicLong(0L)
     @Volatile private var worker: Thread? = null
@@ -73,9 +85,10 @@ object EdgeTruth9248 {
 
     /** Pure: is one side's mean above the other's by two standard errors (each side [MIN_N_9248] or more)? */
     internal fun separates9248(n: Side9248, p: Side9248): Boolean {
-        if (n.n < MIN_N_9248 || p.n < MIN_N_9248) return false
-        val se = Math.sqrt(n.variance() / n.n + p.variance() / p.n)
-        return se.isFinite() && p.mean() - n.mean() - 2.0 * se > 0.0
+        val negative = n.snapshot9308(); val positive = p.snapshot9308()
+        if (!validSide9308(negative) || !validSide9308(positive) || negative.n < MIN_N_9248 || positive.n < MIN_N_9248) return false
+        val se = Math.sqrt(negative.variance() / negative.n + positive.variance() / positive.n)
+        return se.isFinite() && positive.mean() - negative.mean() - 2.0 * se > 0.0
     }
 
     /** The model's grade now: the phone's own once both sides are full, else the measured seed, else none. */
@@ -123,45 +136,107 @@ object EdgeTruth9248 {
         while (true) {
             val p = pending.poll() ?: break
             pendingN.decrementAndGet()
-            if (nowMs - p.atMs < HORIZON_MS_9248 + ENTRY_WINDOW_MS_9248 + 60_000L) { keep.add(p); continue }
-            val path = try { prints(p.mint, p.atMs, p.atMs + ENTRY_WINDOW_MS_9248 + HORIZON_MS_9248 + 10_000L) } catch (_: Throwable) { null }
+            if (nowMs < pathEnd9308(p.atMs)) { keep.add(p); continue }
+            val path = try { prints(p.mint, p.atMs, pathEnd9308(p.atMs)) } catch (_: Throwable) { null }
             if (path.isNullOrEmpty()) { noTape.incrementAndGet(); continue }
-            val net = managedNet9248(path, p.atMs)
-            if (net == null) { unfilled.incrementAndGet(); continue }
+            val replay = replay9308(path, p.atMs)
+            if (replay == null) { unfilled.incrementAndGet(); continue }
+            val net = replay.completedNet
+            if (net == null) { incomplete9308.incrementAndGet(); continue }
             (if (p.pred < 0.0) neg else pos).add(net); changed = true
         }
         keep.forEach { pending.add(it); pendingN.incrementAndGet() }
         if (changed) save9248()
     }
 
+    /** A replay result keeps a still-open mark separate from a witnessed modeled completion. */
+    internal data class Replay9308(val completedNet: Double?, val markedNet: Double?, val status: String,
+        val entryMs: Long, val deadlineMs: Long, val quoteMs: Long, val witnessMs: Long?, val maxGapMs: Long,
+        val entryPrice: Double?)
+
     /**
-     * Pure: one managed unit on a coin's real prints (time, price): entry the first print [ENTRY_DELAY_MS_9248] after
-     * [atMs] (within [ENTRY_WINDOW_MS_9248]); stop [STOP_PCT_9248] under entry; once +[TRAIL_ARM_PCT_9248] a trail
-     * [TRAIL_GIVE_PCT_9248] under the high; a print through the stop fills at that print (the gap is the market's);
-     * [HORIZON_MS_9248] after entry the last print; net of [COST_PCT_9248]. Null when no print filled the entry.
+     * Stop/trail fills retain the observed price, including a market gap. A time exit uses an observed quote at/before
+     * its deadline only after a nearby boundary witness; it never takes a later peak or loss as the deadline price.
+     * Equal chain times have no execution ordering: advance only when all price orders agree, otherwise stay unknown.
      */
-    internal fun managedNet9248(prints: List<Pair<Long, Double>>, atMs: Long, requireCompleteHorizon: Boolean = false): Double? {
+    internal fun replay9308(prints: List<Pair<Long, Double>>, atMs: Long): Replay9308? {
+        if (atMs < 0L || atMs > Long.MAX_VALUE - 2L * HORIZON_MS_9248 || !PathCompletion9308.ordered(prints)) return null
         val i0 = prints.indexOfFirst { it.first >= atMs + ENTRY_DELAY_MS_9248 }
         if (i0 < 0 || prints[i0].first > atMs + ENTRY_DELAY_MS_9248 + ENTRY_WINDOW_MS_9248) return null
         val entry = prints[i0].second
         if (!entry.isFinite() || entry <= 0.0) return null
-        val end = prints[i0].first + HORIZON_MS_9248
-        var peak = entry
-        var last = entry
-        for (i in i0 + 1 until prints.size) {
-            val (t, px) = prints[i]
-            if (t > end && !requireCompleteHorizon) break
-            if (!px.isFinite() || px <= 0.0) continue
-            if (requireCompleteHorizon && t >= end) return (px / entry - 1.0) * 100.0 - COST_PCT_9248
-            var stop = entry * (1.0 - STOP_PCT_9248 / 100.0)
-            if (peak / entry - 1.0 >= TRAIL_ARM_PCT_9248 / 100.0) stop = maxOf(stop, peak * (1.0 - TRAIL_GIVE_PCT_9248 / 100.0))
-            if (px <= stop) return (px / entry - 1.0) * 100.0 - COST_PCT_9248
-            peak = maxOf(peak, px); last = px
+        val entryMs = prints[i0].first
+        val end = entryMs + HORIZON_MS_9248
+        var i = i0 + 1
+        var entryAmbiguous = false
+        while (i < prints.size && prints[i].first == entryMs) {
+            if (!prints[i].second.isFinite() || prints[i].second <= 0.0) return null
+            if (prints[i].second != entry) entryAmbiguous = true
+            i++
         }
-        // R13's new trial must not call a short, still-open positive path a completed 30-minute win.
-        // A witnessed stop or the first valid print at/after the horizon above closes the unit.
-        if (requireCompleteHorizon) return null
-        return (last / entry - 1.0) * 100.0 - COST_PCT_9248
+        if (entryAmbiguous) return Replay9308(null, null, "AMBIGUOUS_TIME", entryMs, end, entryMs, entryMs, 0L, null)
+        var peak = entry
+        var last: Double? = entry
+        var lastMs = entryMs
+        var maxGap = 0L
+        fun result(net: Double?, status: String, quote: Long = lastMs, witness: Long? = null) =
+            Replay9308(net, last?.let { (it / entry - 1.0) * 100.0 - COST_PCT_9248 }, status,
+                entryMs, end, quote, witness, maxGap, entry)
+        fun stopAt(high: Double): Double = maxOf(entry * (1.0 - STOP_PCT_9248 / 100.0),
+            if (high / entry - 1.0 >= TRAIL_ARM_PCT_9248 / 100.0) high * (1.0 - TRAIL_GIVE_PCT_9248 / 100.0) else 0.0)
+        while (i < prints.size) {
+            val t = prints[i].first
+            if (t < lastMs) return result(null, "INVALID_ORDER", witness = t)
+            var j = i
+            var lo = Double.POSITIVE_INFINITY; var hi = 0.0
+            while (j < prints.size && prints[j].first == t) {
+                val px = prints[j].second
+                if (!px.isFinite() || px <= 0.0) return result(null, "INVALID_PRICE", witness = t)
+                lo = minOf(lo, px); hi = maxOf(hi, px); j++
+            }
+            maxGap = maxOf(maxGap, t - lastMs)
+            if (t > end) {
+                if (!PathCompletion9308.witnessedHorizon(lastMs, t, end)) return result(null, "STALE_HORIZON", witness = t)
+                val quote = last ?: return result(null, "AMBIGUOUS_TIME", witness = t)
+                val net = (quote / entry - 1.0) * 100.0 - COST_PCT_9248
+                return if (net.isFinite()) result(net, "HORIZON_MARK", witness = t) else null
+            }
+            // At the time exit, choosing the first price from a conflicting tie would choose an arbitrary exit price.
+            if (t == end && lo != hi) return result(null, "AMBIGUOUS_TIME", witness = t)
+            val oldStop = stopAt(peak)
+            val nextPeak = maxOf(peak, hi)
+            val possibleStop = stopAt(nextPeak)
+            if (lo == hi) {
+                last = lo; lastMs = t
+                val net = (lo / entry - 1.0) * 100.0 - COST_PCT_9248
+                if (!net.isFinite()) return null
+                if (lo <= oldStop) return result(net, "STOP_OR_TRAIL", witness = t)
+                peak = nextPeak
+                if (t == end) return result(net, "HORIZON_MARK", witness = t)
+            } else if (lo > possibleStop) {
+                // Every ordering survives and has the same high. The group's final mark is not uniquely known.
+                peak = nextPeak; last = null; lastMs = t
+            } else if (lo <= oldStop) {
+                // An exit is unavoidable. It is identifiable only when every possible first-exit price is identical.
+                var exitPrice: Double? = null
+                for (k in i until j) if (prints[k].second <= possibleStop) {
+                    val px = prints[k].second
+                    if (exitPrice != null && exitPrice != px) return result(null, "AMBIGUOUS_TIME", witness = t)
+                    exitPrice = px
+                }
+                last = exitPrice; lastMs = t
+                val net = exitPrice?.let { (it / entry - 1.0) * 100.0 - COST_PCT_9248 }
+                return if (net != null && net.isFinite()) result(net, "STOP_OR_TRAIL", witness = t) else null
+            } else return result(null, "AMBIGUOUS_TIME", witness = t)
+            i = j
+        }
+        return result(null, "OPEN")
+    }
+
+    /** Completed modeled return by default; explicit false is a diagnostic mark and carries no completion authority. */
+    internal fun managedNet9248(prints: List<Pair<Long, Double>>, atMs: Long, requireCompleteHorizon: Boolean = true): Double? {
+        val replay = replay9308(prints, atMs) ?: return null
+        return replay.completedNet ?: if (!requireCompleteHorizon && replay.status in setOf("OPEN", "STALE_HORIZON")) replay.markedNet else null
     }
 
     // ── persistence: the phone's own grade survives restarts ──
@@ -173,20 +248,62 @@ object EdgeTruth9248 {
         synchronized(this) {
             if (loaded9248) return
             loaded9248 = true
-            val f = file9248() ?: return   // no app (a test process): ungraded, the model keeps its authority
+            val f = file9248() ?: run { loadState9308 = "NO_APP"; return }   // a test process keeps existing model authority
             seeded9248 = true
             try {
-                if (!f.exists()) return
-                val v = f.readText().trim().split(',')
-                if (v.size != 7 || v[0].toIntOrNull() != EdgeModel8537.MODEL_EPOCH_8642) return
-                neg.n = v[1].toLong(); neg.sum = v[2].toDouble(); neg.sumSq = v[3].toDouble()
-                pos.n = v[4].toLong(); pos.sum = v[5].toDouble(); pos.sumSq = v[6].toDouble()
-            } catch (_: Throwable) {}
+                legacyRetained9308 = File(f.parentFile, LEGACY_FILE_9308).exists()
+                if (!f.exists()) { loadState9308 = "FRESH_CORRECTED_BASIS"; return }
+                val parsed = decode9308(f.readText())
+                if (parsed == null) {
+                    persistenceAllowed9308 = preserveInvalid9308(f)
+                    loadState9308 = if (persistenceAllowed9308) "INVALID_CURRENT_RETAINED" else "INVALID_CURRENT_WRITE_BLOCKED"
+                    return
+                }
+                val (n, p) = parsed
+                neg.n = n.n; neg.sum = n.sum; neg.sumSq = n.sumSq
+                pos.n = p.n; pos.sum = p.sum; pos.sumSq = p.sumSq
+                loadState9308 = "LOADED_CORRECTED_BASIS"
+            } catch (_: Throwable) { loadState9308 = "LOAD_ERROR_WRITE_BLOCKED"; persistenceAllowed9308 = false }
         }
     }
 
+    internal fun validSide9308(s: Side9248): Boolean = s.n >= 0L && s.sum.isFinite() && s.sumSq.isFinite() && s.sumSq >= 0.0 &&
+        (if (s.n == 0L) s.sum == 0.0 && s.sumSq == 0.0 else s.sum * s.sum / s.n <= s.sumSq + maxOf(1.0, s.sumSq) * 1e-10)
+
+    internal fun decode9308(text: String): Pair<Side9248, Side9248>? = try {
+        val v = text.trim().split(',')
+        if (v.size != 8 || v[0] != PATH_BASIS_9308 || v[1].toIntOrNull() != EdgeModel8537.MODEL_EPOCH_8642) null
+        else {
+            val n = Side9248(v[2].toLong(), v[3].toDouble(), v[4].toDouble())
+            val p = Side9248(v[5].toLong(), v[6].toDouble(), v[7].toDouble())
+            if (validSide9308(n) && validSide9308(p)) n to p else null
+        }
+    } catch (_: Exception) { null }
+
+    /** Keep invalid original bytes before a later clean checkpoint can replace the current filename. */
+    internal fun preserveInvalid9308(source: File): Boolean {
+        var retained: File? = null
+        return try {
+            retained = File.createTempFile("edge_truth_9308_invalid_", ".txt", source.parentFile)
+            if (source.renameTo(retained)) true else { retained.delete(); false }
+        } catch (_: Exception) { retained?.delete(); false }
+    }
+
     private fun save9248() {
-        try { file9248()?.writeText("${EdgeModel8537.MODEL_EPOCH_8642},${neg.n},${neg.sum},${neg.sumSq},${pos.n},${pos.sum},${pos.sumSq}") } catch (_: Throwable) {}
+        if (!persistenceAllowed9308) return
+        var tmp: File? = null
+        try {
+            val f = file9248() ?: return
+            val n = neg.snapshot9308(); val p = pos.snapshot9308()
+            if (!validSide9308(n) || !validSide9308(p)) return
+            tmp = File.createTempFile("edge_truth_9308_", ".tmp", f.parentFile)
+            tmp.outputStream().use { out ->
+                out.write("$PATH_BASIS_9308,${EdgeModel8537.MODEL_EPOCH_8642},${n.n},${n.sum},${n.sumSq},${p.n},${p.sum},${p.sumSq}".toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            check(tmp.renameTo(f)) { "edge truth publication failed" }
+        } catch (_: Throwable) { /* Keep the previous corrected file and the untouched legacy evidence. */ }
+        finally { tmp?.delete() }
     }
 
     fun statusLine9248(): String {
@@ -194,16 +311,16 @@ object EdgeTruth9248 {
         fun side(s: Side9248) = if (s.n > 0L) "n${s.n}/${"%+.1f".format(s.mean())}%" else "n0"
         val sn = seedNeg9248(); val sp = seedPos9248()
         return "edgeTruth9248[grade=$g modelCalls=${if (g == Grade9248.DOES_NOT_SEPARATE) "STAND_ASIDE" else "BIND"} " +
-            "phone{forecastLoss=${side(neg)} forecastGain=${side(pos)} needs n$MIN_N_9248 each} " +
-            "measured{forecastLoss=n${sn.n}/${"%+.2f".format(sn.mean())}% forecastGain=n${sp.n}/${"%+.2f".format(sp.mean())}%} " +
-            "recorded=${recorded.get()} pending=${pendingN.get()} unfilled=${unfilled.get()} noTape=${noTape.get()} stoodAside=${stoodAside.get()} " +
+            "phone{basis=$PATH_BASIS_9308 state=$loadState9308 forecastLoss=${side(neg)} forecastGain=${side(pos)} needs n$MIN_N_9248 each} " +
+            "legacyCompatibility{notPooled=true retainedFile=$legacyRetained9308 forecastLoss=n${sn.n}/${"%+.2f".format(sn.mean())}% forecastGain=n${sp.n}/${"%+.2f".format(sp.mean())}%} " +
+            "recorded=${recorded.get()} pending=${pendingN.get()} unfilled=${unfilled.get()} incomplete=${incomplete9308.get()} noTape=${noTape.get()} stoodAside=${stoodAside.get()} " +
             "rule=the edge model's calls bind only while its forecasts separate the coins' real outcomes (the tape's prints, one " +
             "managed unit: stop 15 %, trail 15 % from +25 %, 30 min, 3 % cost) by two standard errors]"
     }
 
     internal fun resetForTest9248() {
         neg.n = 0L; neg.sum = 0.0; neg.sumSq = 0.0; pos.n = 0L; pos.sum = 0.0; pos.sumSq = 0.0
-        pending.clear(); pendingN.set(0); lastByKey.clear(); seeded9248 = false; loaded9248 = true
+        pending.clear(); pendingN.set(0); lastByKey.clear(); recorded.set(0); unfilled.set(0); noTape.set(0); stoodAside.set(0); incomplete9308.set(0); legacyRetained9308 = false; loadState9308 = "TEST_EMPTY"; persistenceAllowed9308 = true; seeded9248 = false; loaded9248 = true
     }
 
     /** Test hook: the grade as a phone with the measured seed reads it. */

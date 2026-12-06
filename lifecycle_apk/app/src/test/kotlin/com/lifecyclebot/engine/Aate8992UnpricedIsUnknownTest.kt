@@ -16,6 +16,7 @@ class Aate8992UnpricedIsUnknownTest {
     private fun row(mint: String, t: Long, net: Double?) = JSONObject().put("t", t).put("horizonMs", 3_600_000L).put("mint", mint)
         .put("lane", "MOONSHOT").put("stage", "BASE_START").put("setup", "NONE").put("v3", 40.0).put("pred", 12.0).put("liq", 25_000.0)
         .put("mcap", 50_000.0).put("net", net ?: JSONObject.NULL).put("reason", if (net == null) "NO_PRICE_JUP_8884:LOSTMARK8983/x" else "NATIVE_READY")
+        .let { if (net != null) Aate9308PocketFixture.stamp(it) else it }
 
     @Test fun anUnpricedReadIsNotFiled() {
         val before = ResearchRows8877.unpricedLine8992()

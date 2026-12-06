@@ -56,6 +56,7 @@ class Aate8934LanePocketTest {
         fun row(lane: String, h: Long, mcap: Double, mint: String) = JSONObject().put("t", 1L).put("horizonMs", h).put("mint", mint)
             .put("lane", lane).put("stage", "BASE_START").put("setup", "NONE").put("v3", 30.0).put("pred", 12.0).put("liq", 25_000.0)
             .put("mcap", mcap).put("net", 20.0)
+            .let { if (lane == "QUALITY" && h == 3_600_000L) Aate9308PocketFixture.stamp(it) else it }
         LanePocket8934.fileForTest8934(row("QUALITY", 3_600_000L, 11_000.0, "a"))        // under QUALITY's band
         LanePocket8934.fileForTest8934(row("QUALITY", 3_600_000L, 200_000.0, "b"))       // in band
         LanePocket8934.fileForTest8934(row("QUALITY", 3_600_000L, 200_000.0, "b"))       // the same coin again

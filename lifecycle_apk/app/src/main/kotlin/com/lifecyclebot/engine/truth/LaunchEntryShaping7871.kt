@@ -142,7 +142,7 @@ object LaunchEntryShaping7871 {
         val tooFewBars = uncertainAt[ts.mint]?.let { nowMs - it in 0L..UNCERTAIN_TTL_MS } == true
         val read = try { FreshLaunchSelector7737.shapingRead7871(ts, nowMs) } catch (_: Throwable) { null }
         val cell = read?.second
-        val cellMult = if (cell == null) 1.0 else cellSizeMult(cell.ev15Pct, cell.n15)
+        val cellMult = if (cell == null) 1.0 else cellSizeMult(cell.sizingEv15Pct9308(COST_PCT), cell.n15)
         val flow = read?.first?.split('|')?.getOrNull(1).orEmpty()
         val mult = combine(cellMult, flowSizeMult(flow), tooFewBars)
         if (mult > 1.0 + 1e-9) shapedUp.incrementAndGet() else if (mult < 1.0 - 1e-9) shapedDown.incrementAndGet()
