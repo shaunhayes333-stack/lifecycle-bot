@@ -24,7 +24,8 @@ object CloseOutcomeLabelSanitizer {
     )
 
     fun canonicalize(t: Trade, emit: Boolean = true): Trade {
-        val pct = if (t.side.uppercase() in setOf("SELL", "PARTIAL_SELL"))
+        val side = t.side.uppercase()
+        val pct = if (side == "SELL" || side == "PARTIAL_SELL")
             RealizedReturn8163.percent(t.pnlSol, t.soldCostBasisSol, t.entryCostSol, t.pnlPct) else null
         val row = if (pct != null && pct != t.pnlPct) t.copy(pnlPct = pct) else t
         // V5.0.9304 — labels no longer rewrite the trigger below. A silent

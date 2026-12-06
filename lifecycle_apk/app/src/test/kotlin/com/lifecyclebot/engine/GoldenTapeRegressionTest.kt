@@ -8804,9 +8804,9 @@ class GoldenTapeRegressionTest {
         assertTrue(terminal.contains("$" + "{mode.lowercase()}|$" + "positionId|$" + "generation|$" + "closeType"))
         assertFalse(terminal.contains("$" + "{runId.get()}|"))
         assertTrue(paper.contains("CANONICAL_QTY_$" + "{qtyValidation6522.reason}"))
-        assertTrue(counts.contains("sessionCompletedTrades") && counts.contains("lifetimeCompletedTrades") && counts.contains("openTrades"))
+        assertTrue(counts.contains("sessionCompletedTrades") && counts.contains("retainedCanonicalCompletedTrades") && counts.contains("openTrades"))
         assertTrue(report.contains("val revision6522 = reportRevision6522.incrementAndGet()"))
-        assertTrue(report.contains("Session completed trades:") && report.contains("Lifetime completed trades:") && report.contains("Open positions:"))
+        assertTrue(report.contains("Session completed trades:") && report.contains("Retained canonical completed trades:") && report.contains("Open positions:"))
         assertTrue(marks.contains("val priceValidity") && marks.contains("val liquidityValidity"))
         assertTrue(marks.contains("!poolAddress.startsWith(" + "\"MINT_ROUTE:\""))
     }

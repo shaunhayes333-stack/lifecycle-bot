@@ -1870,7 +1870,7 @@ object PipelineHealthCollector {
             sb.append("  ").append(com.lifecyclebot.data.ConfigStore.credentialLine9030()).append("\n")
         } catch (_: Throwable) {}
         sb.append("  Session completed trades: ${s.canonicalTradeCounts.sessionCompletedTrades}\n")
-        sb.append("  Lifetime completed trades: ${s.canonicalTradeCounts.lifetimeCompletedTrades}\n")
+        sb.append("  Retained canonical completed trades: ${s.canonicalTradeCounts.retainedCanonicalCompletedTrades}\n")
         sb.append("  Open positions: ${s.canonicalTradeCounts.openTrades}\n")
         sb.append("  Canonical buys/partials: ${s.canonicalTradeCounts.buys} / ${s.canonicalTradeCounts.partialExits}\n")
         // V5.9.915 — version stamp at top so we never debate which build

@@ -7,7 +7,8 @@ data class CanonicalTradeCounts6522(
     val buys: Int,
     val partialExits: Int,
     val sessionCompletedTrades: Int,
-    val lifetimeCompletedTrades: Int,
+    /** Current canonical CLOSED rows; bounded paper replay does not retain every lifetime close. */
+    val retainedCanonicalCompletedTrades: Int,
     val openTrades: Int,
 )
 
@@ -27,7 +28,7 @@ object CanonicalTradeCountAuthority6522 {
             buys = buys,
             partialExits = partials,
             sessionCompletedTrades = closed.count { it.lastMutationMs >= sessionStartedAtMs },
-            lifetimeCompletedTrades = closed.size,
+            retainedCanonicalCompletedTrades = closed.size,
             openTrades = unique.count { it.lifecycle == CanonicalPositionAuthority6441.Lifecycle.OPEN || it.lifecycle == CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED },
         )
     }

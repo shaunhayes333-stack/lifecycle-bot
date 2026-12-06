@@ -62,7 +62,7 @@ object ShadowPersist8355 {
         val delivered: Boolean = false,
     ) {
         fun owns8372(entry: String, legExit: String): Boolean =
-            exit in setOf("RUNNER", "SCALP") && entry == "NOW" && legExit == exit
+            (exit == "RUNNER" || exit == "SCALP") && entry == "NOW" && legExit == exit
 
         fun pending8372(): Boolean = exit.isNotBlank() && atMs > 0L && !delivered
 

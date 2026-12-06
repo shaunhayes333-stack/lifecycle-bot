@@ -306,6 +306,8 @@ object StrategyTruthLedger {
         // every historical row on each strategy read. Keep Unicode uppercase
         // semantics; an ASCII-only matcher could change a legacy row's verdict.
         fun marked(value: String): Boolean {
+            // Every recovery marker contains '_'; uppercase cannot add that delimiter.
+            if ('_' !in value) return false
             val hay = value.uppercase()
             return hay.contains("WALLET_RECOVERED") ||
                 hay.contains("OPEN_RESTORED") ||
