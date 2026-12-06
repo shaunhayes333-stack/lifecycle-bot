@@ -270,6 +270,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.CandidateAdmission8136.cellGrossLine8965() } catch (_: Throwable) { "cellGross8965[read failed]" }).append('\n')  // V5.0.8965
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.CandidateAdmission8136.pocketCellLine8971() } catch (_: Throwable) { "pocketAnswersCell8971[read failed]" }).append('\n')  // V5.0.8971
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.FastLane8962.statusLine8962() } catch (_: Throwable) { "fastLane8962[read failed]" }).append('\n')  // V5.0.8962
+            sb.append("               ").append(try { com.lifecyclebot.network.TelegramScraper.statusLine9301() } catch (_: Throwable) { "telegramPages9301[read failed]" }).append('\n')  // V5.0.9301
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.CapTruth8951.statusLine8951() } catch (_: Throwable) { "capTruth8951[read failed]" }).append('\n')  // V5.0.8951
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.ResearchRows8877.statusLine8877() } catch (_: Throwable) { "research8877[read failed]" }).append('\n')  // V5.0.8877
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.ResearchFollow8884.statusLine8884() } catch (_: Throwable) { "researchFollow8884[read failed]" }).append('\n')  // V5.0.8884

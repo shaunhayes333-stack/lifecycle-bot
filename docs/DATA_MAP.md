@@ -8180,3 +8180,25 @@ The prior device export identifies one MOONSHOT lot of mint 9BzvUx5Sho6ra2dxBdQH
 For a late-discovered pump launch, the creator and timestamp come from the successful exact-mint CreateEvent. An unknown sniper window can now be reconstructed from a contiguous, confirmed signature page for that mint's curve with its actual create signature and a transaction strictly after the two-second window. Every transaction in the selected window must have a matching signature, source program and decoded trade. Truncated logs, unread supply, large windows and the shared 2.5 s deadline leave the result unknown. Signed-wallet ATA confirmation can now use the bounded RPC hedge without falling through into a second full RPC retry ladder. A closed LIVE position releases earlier missing-mark records at terminal finality. A later position's deferrals remain eligible for its own mark.
 
 Android acceptance for 9289 exposed two old assertions. Policy mismatch now has an explicit cold/no-state expectation while checksum, prefix, corrupted generation and interrupted-write tests continue to apply. Local curve bytes are owner-validated before decode and still supply the final-sign reserve read. An Enhanced socket handler declaration was adjusted after the local-modifier guard. No new protocol or live behavior is inferred from those build results.
+
+## 5.0.9301. One Telegram page, many coins
+
+6 Dec 17:53 report (5.0.9296, LIVE, 30 min): the app allocated 81.9 GB (2.7 GB a minute); garbage collection ran 1,414 s of
+1,814 s and blocked threads 1,049 s (176 blocking collections, about 6 s each). Prints reached the tape 30 s+ late for most of
+the session and a coin heard on a create or a print got its first lane decision within 5 s 1-3 % of the time.
+
+One measured allocator, removed at its source: `TELEGRAM_PARSE` 209 MB in four metered minutes over 344 parses. Each coin's
+sentiment read (SentimentEngine) fetched t.me/s/<channel> for the same five default channels, compiled five patterns, parsed
+the page and slept 250 ms per channel. The page does not depend on the coin. TelegramScraper now fetches and parses a channel
+page once per 30 s (`parsePage9301`) and each coin selects its mentions from that parse (`eventsFor9301`): same selection
+(symbol or mint prefix, or a pump-channel message), same score, same timestamps, same rug stop. The 250 ms pause follows a real
+fetch only. Brief line `telegramPages9301[fetched= reused= held=]`.
+
+No gate, bar, threshold, size or safety rule changes. A Telegram mention can now be up to 30 s older than a fresh fetch would
+give. Acceptance on the next live report: `TELEGRAM_PARSE` in allocMeter9261 a small fraction of 209 MB / 4 min and
+reused >> fetched. This is one allocator of several: TAIL_LANES_AND_GATES, NATIVE_CORE and V3_TO_NATIVE (about 5 MB a pass
+together) remain the largest and are not changed here.
+
+Measurement added (no behaviour): `CURVE_TAPE_FRAME_9301` in allocMeter9261 jobs{} is the bytes the logs tape thread allocates
+per frame (parse and the tape fan-out). In the 17:53 report the metered stages and jobs summed to about 1.1 GB of the 2.4 GB a
+minute the app allocated in the same windows; the tape thread (35 frames a second) is the first unmetered candidate.

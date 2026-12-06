@@ -858,12 +858,16 @@ object HeliusCurveTape8354 {
                 val (text, arrivedMs) = try { logsQueue9247.takeFirst() } catch (_: InterruptedException) { continue }
                 val t0 = System.nanoTime()
                 logsWaitHist9247.incrementAndGet(waitBucket9247(System.currentTimeMillis() - arrivedMs))
+                // V5.0.9301 — measurement only: the bytes this thread allocates per frame (parse + the whole tape fan-out), beside
+                // the pipeline stages in allocMeter9261 (about half of the app's allocation was outside every metered stage)
+                val a9301 = try { com.lifecyclebot.engine.AllocMeter9261.begin9263() } catch (_: Throwable) { null }
                 try {
                     val o = NetParseGuard8305.parseObject8305("CURVE_TAPE_8354", text, NetParseGuard8305.FRAME_CAP_TX_8305)
                     val value = o?.optJSONObject("params")?.optJSONObject("result")?.optJSONObject("value")
                     if (value != null) onLogsNotification8354(value)
                 } catch (_: OutOfMemoryError) { NetParseGuard8305.dropOom8305("CURVE_TAPE_8354")
                 } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.AllocMeter9261.end9263("CURVE_TAPE_FRAME_9301", a9301) } catch (_: Throwable) {}
                 noteFrameWork9208(System.nanoTime() - t0)   // the tape thread's work per frame (the 9208 reader meter)
             }
         }, "curve-tape-9247").apply { isDaemon = true; start() }

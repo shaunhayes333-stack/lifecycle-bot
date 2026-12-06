@@ -51,6 +51,92 @@ class TelegramScraper(private val botToken: String = "") {
             "newsolanatoken",
             "solananewlistings",
         )
+
+        // ── V5.0.9301 §ONE_PAGE_MANY_COINS ────────────────────────────────────────────────────────────────────────
+        // 6 Dec 17:53 report (5.0.9296, LIVE): TELEGRAM_PARSE 209 MB in four metered minutes, 344 parses (607 KB each),
+        // while the app allocated 2.7 GB a minute and threads stood blocked on garbage collection 57 % of the time
+        // (prints 30 s+ late). Every coin's sentiment read fetched and parsed the SAME five channel pages again (and
+        // slept 250 ms after each): the page does not depend on the coin, only the selection from it does. A channel's
+        // page is now fetched and parsed once per [PAGE_TTL_MS_9301] and each coin selects its mentions from that parse.
+        // The selection, the sentiment score, the timestamps and the rug stop are the same; the patterns compile once.
+        internal const val PAGE_TTL_MS_9301 = 30_000L
+        private const val MAX_PAGES_9301 = 64
+        private val MSG_RE_9301 = Regex(
+            """<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>""",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
+        private val TIME_RE_9301 = Regex("datetime=\"([^\"]+)\"")
+        private val BR_RE_9301 = Regex("<br\\s*/?>")
+        private val TAG_RE_9301 = Regex("<[^>]+>")
+        private val WS_RE_9301 = Regex("\\s+")
+
+        /** One message of a channel page: [idx] is its place on the page (the timestamp fallback counts from it). */
+        internal class Msg9301(val idx: Int, val text: String, val lower: String, val tsMs: Long?, val scored: SentimentAnalyzer.TextScore)
+        internal class Page9301(val atMs: Long, val msgs: List<Msg9301>)
+
+        private val pages9301 = java.util.concurrent.ConcurrentHashMap<String, Page9301>()
+        private val locks9301 = java.util.concurrent.ConcurrentHashMap<String, Any>()
+        private val fetched9301 = java.util.concurrent.atomic.AtomicLong(0L)
+        private val reused9301 = java.util.concurrent.atomic.AtomicLong(0L)
+
+        /** Pure: a channel page parsed once, for every coin (nothing here depends on the coin). */
+        internal fun parsePage9301(html: String, nowMs: Long): Page9301 {
+            val times = TIME_RE_9301.findAll(html).map { it.groupValues[1] }.toList()
+            val out = ArrayList<Msg9301>()
+            var idx = 0
+            for (match in MSG_RE_9301.findAll(html)) {
+                val i = idx++
+                val raw = match.groupValues[1].replace(BR_RE_9301, "\n").replace(TAG_RE_9301, " ").replace(WS_RE_9301, " ").trim()
+                if (raw.length < 5) continue
+                val ts = if (i < times.size) try { java.time.Instant.parse(times[i]).toEpochMilli() } catch (_: Exception) { null } else null
+                out += Msg9301(i, raw, raw.lowercase(), ts, SentimentAnalyzer.scoreText(raw))
+            }
+            return Page9301(nowMs, out)
+        }
+
+        /** Pure: the mentions of one coin on [page]: its symbol or mint prefix, or a pump-channel message; stops at a rug signal. */
+        internal fun eventsFor9301(page: Page9301, symbol: String, mintAddress: String, nowMs: Long): List<MentionEvent> {
+            val events = mutableListOf<MentionEvent>()
+            val symLower = symbol.lowercase()
+            val mintPfx = mintAddress.take(8).lowercase()
+            for (m in page.msgs) {
+                if (!(m.lower.contains(symLower) || m.lower.contains(mintPfx)) && !m.scored.isPumpChannel) continue
+                events.add(MentionEvent(source = "telegram", ts = m.tsMs ?: (nowMs - (m.idx * 5 * 60_000L)),
+                    sentiment = m.scored.score, text = m.text.take(500)))
+                if (m.scored.hardBlock) return events  // stop on rug signal
+            }
+            return events
+        }
+
+        /** Pure: is a page parsed at [atMs] still the one to read at [nowMs]? */
+        internal fun pageFresh9301(atMs: Long, nowMs: Long): Boolean = nowMs - atMs in 0L..PAGE_TTL_MS_9301
+
+        fun statusLine9301(): String = "telegramPages9301[fetched=${fetched9301.get()} reused=${reused9301.get()} held=${pages9301.size} " +
+            "rule=a channel page is fetched and parsed once per ${PAGE_TTL_MS_9301 / 1000} s; every coin selects its mentions from that parse]"
+
+        internal fun resetForTest9301() { pages9301.clear(); locks9301.clear(); fetched9301.set(0L); reused9301.set(0L) }
+    }
+
+    /** The channel's page (fresh within [PAGE_TTL_MS_9301], else fetched now) and whether this call went to the network. */
+    private fun page9301(handle: String): Pair<Page9301?, Boolean> {
+        val key = handle.trimStart('@').lowercase()
+        pages9301[key]?.takeIf { pageFresh9301(it.atMs, System.currentTimeMillis()) }?.let { reused9301.incrementAndGet(); return it to false }
+        synchronized(locks9301.computeIfAbsent(key) { Any() }) {
+            pages9301[key]?.takeIf { pageFresh9301(it.atMs, System.currentTimeMillis()) }?.let { reused9301.incrementAndGet(); return it to false }
+            val html = get("https://t.me/s/${handle.trimStart('@')}") ?: return null to true
+            val now = System.currentTimeMillis()
+            val page = com.lifecyclebot.engine.AllocMeter9261.meter9263("TELEGRAM_PARSE") { parsePage9301(html, now) }   // V5.0.9263
+            if (pages9301.size >= MAX_PAGES_9301) pages9301.entries.removeIf { !pageFresh9301(it.value.atMs, now) }
+            if (pages9301.size < MAX_PAGES_9301) pages9301[key] = page
+            fetched9301.incrementAndGet()
+            return page to true
+        }
+    }
+
+    private fun scrape9301(channelHandle: String, symbol: String, mintAddress: String): Pair<List<MentionEvent>, Boolean> {
+        val (page, fetched) = page9301(channelHandle)
+        if (page == null) return emptyList<MentionEvent>() to fetched
+        return eventsFor9301(page, symbol, mintAddress, System.currentTimeMillis()) to fetched
     }
 
     // ── public web scraping (no auth) ─────────────────────────────────
@@ -59,11 +145,8 @@ class TelegramScraper(private val botToken: String = "") {
      * Scrape public channel for mentions of this symbol.
      * Telegram's web preview at t.me/s/{channel} returns the last ~20 messages.
      */
-    fun scrapePublicChannel(channelHandle: String, symbol: String, mintAddress: String): List<MentionEvent> {
-        val url  = "https://t.me/s/${channelHandle.trimStart('@')}"
-        val html = get(url) ?: return emptyList()
-        return com.lifecyclebot.engine.AllocMeter9261.meter9263("TELEGRAM_PARSE") { parseTelegramHtml(html, symbol, mintAddress) }   // V5.0.9263
-    }
+    fun scrapePublicChannel(channelHandle: String, symbol: String, mintAddress: String): List<MentionEvent> =
+        scrape9301(channelHandle, symbol, mintAddress).first
 
     /**
      * Scrape all default Solana channels for this token.
@@ -72,9 +155,9 @@ class TelegramScraper(private val botToken: String = "") {
         val events = mutableListOf<MentionEvent>()
         for (channel in defaultChannels) {
             try {
-                val channelEvents = scrapePublicChannel(channel, symbol, mintAddress)
+                val (channelEvents, fetched) = scrape9301(channel, symbol, mintAddress)
                 events.addAll(channelEvents)
-                Thread.sleep(250)
+                if (fetched) Thread.sleep(250)   // V5.0.9301 — the pause paces t.me; a page read from memory asked nothing
             } catch (_: Exception) { continue }
         }
         return events
@@ -87,72 +170,11 @@ class TelegramScraper(private val botToken: String = "") {
         val events = mutableListOf<MentionEvent>()
         for (channel in channels.take(10)) {
             try {
-                events.addAll(scrapePublicChannel(channel, symbol, mintAddress))
-                Thread.sleep(250)
+                val (channelEvents, fetched) = scrape9301(channel, symbol, mintAddress)
+                events.addAll(channelEvents)
+                if (fetched) Thread.sleep(250)
             } catch (_: Exception) { continue }
         }
-        return events
-    }
-
-    private fun parseTelegramHtml(html: String, symbol: String, mintAddress: String): List<MentionEvent> {
-        val events   = mutableListOf<MentionEvent>()
-        val now      = System.currentTimeMillis()
-        val symLower = symbol.lowercase()
-        val mintPfx  = mintAddress.take(8).lowercase()
-
-        // Telegram web preview wraps messages in <div class="tgme_widget_message_text ...">
-        val msgRegex = Regex(
-            """<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>""",
-            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
-        )
-
-        // Extract timestamps from <time datetime="...">
-        val timeRegex = Regex("datetime=\"([^\"]+)\"")
-        val timeMatches = timeRegex.findAll(html).map { it.groupValues[1] }.toList()
-
-        val msgMatches = msgRegex.findAll(html).toList()
-
-        msgMatches.forEachIndexed { idx, match ->
-            val rawText = match.groupValues[1]
-                .replace(Regex("<br\\s*/?>"), "\n")
-                .replace(Regex("<[^>]+>"), " ")
-                .replace(Regex("\\s+"), " ")
-                .trim()
-
-            if (rawText.length < 5) return@forEachIndexed
-
-            val textLower = rawText.lowercase()
-
-            // Only include messages that mention the symbol or mint prefix
-            // OR that are from a pump channel (these always count)
-            val mentionsToken = textLower.contains(symLower) ||
-                                textLower.contains(mintPfx)
-            val isPumpMsg     = SentimentAnalyzer.scoreText(rawText).isPumpChannel
-
-            if (!mentionsToken && !isPumpMsg) return@forEachIndexed
-
-            // Parse timestamp if available
-            val ts = try {
-                if (idx < timeMatches.size) {
-                    java.time.Instant.parse(timeMatches[idx]).toEpochMilli()
-                } else {
-                    now - (idx * 5 * 60_000L)
-                }
-            } catch (_: Exception) {
-                now - (idx * 5 * 60_000L)
-            }
-
-            val scored = SentimentAnalyzer.scoreText(rawText)
-            events.add(MentionEvent(
-                source    = "telegram",
-                ts        = ts,
-                sentiment = scored.score,
-                text      = rawText.take(500),
-            ))
-
-            if (scored.hardBlock) return events  // stop on rug signal
-        }
-
         return events
     }
 
