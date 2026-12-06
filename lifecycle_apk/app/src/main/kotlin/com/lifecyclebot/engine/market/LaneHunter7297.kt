@@ -230,11 +230,9 @@ object LaneHunter7297 {
                     HunterMandates8293.expressFits8293(r.priceChangeH1Pct, r.priceChange5mPct)
             },
             rank = { r ->
-                // Momentum ignition / acceleration: prefer active turnover and
-                // a real positive move, but penalise already-exhausted >80% spikes.
-                val chasePenalty = if (r.priceChangeH1Pct > 80.0) 0.45 else 1.0
-                chasePenalty * (activity(r) + 2.5 * turnover(r).coerceAtMost(4.0) +
-                    r.priceChangeH1Pct.coerceIn(0.0, 40.0) / 8.0 + HunterMandates8293.expressM5Rank8293(r.priceChange5mPct))
+                val continuation = com.lifecyclebot.v3.scoring.ShitCoinExpress.continuationPoints9296(r.priceChangeH1Pct, 1.0)
+                activity(r) + 2.5 * turnover(r).coerceAtMost(4.0) +
+                    continuation / 5.0 + HunterMandates8293.expressM5Rank8293(r.priceChange5mPct)
             },
         ),
         Profile(
@@ -275,7 +273,7 @@ object LaneHunter7297 {
                 // established-enough names with turnover but without a one-way
                 // exhaustion move; its own engine decides whether the cycle exists.
                 r.ageHours >= com.lifecyclebot.engine.cortex.LaneCheatSheet8323.CYCLIC_MIN_AGE_HOURS_8323 && r.liquidityUsd >= com.lifecyclebot.engine.cortex.LaneCheatSheet8323.CYCLIC_MIN_LIQ_8323 &&
-                    r.volumeH1Usd > 0.0 && r.priceChangeH1Pct in -15.0..20.0
+                    r.volumeH1Usd > 0.0 && r.hourChangeObserved8417 && r.priceChangeH1Pct in -15.0..20.0
             },
             rank = { r ->
                 2.0 * turnover(r).coerceAtMost(3.0) + activity(r) -

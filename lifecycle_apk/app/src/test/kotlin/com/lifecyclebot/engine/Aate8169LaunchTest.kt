@@ -116,7 +116,7 @@ class Aate8169LaunchTest {
         assertEquals(noSniper, b.scopeFor8169(noSniper, Window8144.PAST_WINDOW))
         // Wiring: the bridge filters its scope through the pre-filter; the hand-off is the sniper's own TOO_OLD one.
         val bridge = src("engine/SpecialistBrainBridge7542.kt")
-        assertTrue(bridge.contains("LaunchBirth8169.sniperScoped8169(ts, nativeScope8168(ts.lastMcap, residentScope7828))"))
+        assertTrue(bridge.contains("LaunchBirth8169.sniperScoped8169(ts, nativeScope8168(ts.lastMcap, residentScope7828, ageMin))"))
         val sniper = src("v3/scoring/ProjectSniperAI.kt")
         assertTrue(sniper.contains("const val SNIPER_WINDOW_SECS_8169: Int = MAX_TOKEN_AGE_SECONDS"))
         assertTrue(sniper.contains("handOff8144(ts, \"TOO_OLD_8144: \${tokenAgeSecs}s > \${MAX_TOKEN_AGE_SECONDS}s\", tokenAgeSecs)"))

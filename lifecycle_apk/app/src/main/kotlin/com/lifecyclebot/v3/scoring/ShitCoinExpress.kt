@@ -266,6 +266,16 @@ object ShitCoinExpress {
     // CORE EVALUATION - Express ride qualification
     // ═══════════════════════════════════════════════════════════════════════════
     
+    /** Remaining continuation quality, shared with this lane's market-sweep ranking. */
+    internal fun continuationPoints9296(effectiveMomentum: Double, fluidMinMomentum: Double): Int = when {
+        effectiveMomentum in 7.0..15.0 -> 25
+        effectiveMomentum in 4.0..<7.0 -> 20
+        effectiveMomentum in 15.0..22.0 -> 14
+        effectiveMomentum in fluidMinMomentum..<4.0 -> 12
+        effectiveMomentum > 22.0 -> 5
+        else -> 0
+    }
+
     internal fun entryMomentum8670(momentum: Double, observed: Boolean, minimum: Double,
                                    buyPressurePct: Double, fluidMinBuyPressure: Double, volumeChange: Double): Double {
         val flowIgnitionProxy7449 = !observed && momentum == 0.0 &&
@@ -375,15 +385,7 @@ object ShitCoinExpress {
         
         // V5.0.7449 — score remaining continuation quality, not raw heat.
         // Sweet spots peak BEFORE parabolic extension; extreme values decay.
-        val momentumScore = when {
-            effectiveMomentum in 7.0..15.0 -> 25
-            effectiveMomentum in 4.0..<7.0 -> 20
-            effectiveMomentum in 15.0..22.0 -> 14
-            effectiveMomentum in fluidMinMomentum..<4.0 -> 12
-            effectiveMomentum > 22.0 -> 5
-            else -> 0
-        }
-        expressScore += momentumScore
+        expressScore += continuationPoints9296(effectiveMomentum, fluidMinMomentum)
         
         val buyScore = when {
             buyPressurePct in 62.0..75.0 -> 22

@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.AATEApp
+import com.lifecyclebot.engine.cortex.LaneCheatSheet8323
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.v3.scoring.*
 import java.util.concurrent.ConcurrentHashMap
@@ -363,29 +364,31 @@ object SpecialistBrainBridge7542 {
         if (lane.isNullOrBlank()) emptySet() else setOf(lane)
     } catch (_: Throwable) { emptySet() }
 
-    /** Discovery claims add independent native readers; one resident must not suppress the bootstrap readers. */
-    internal fun nativeScope8168(mcap: Double, residents: Set<String>): Set<String> {
-        val bootstrap = when {
-            // V5.0.8531 — MOONSHOT's entry ceiling is $500k (MoonshotTraderAI.MAX_MARKET_CAP_USD): the $1M-$5M tier no longer
-            // reads it. superseded (V5.0.8180): a `mcap in 1M..MAX_MARKET_CAP_USD` tier that added MOONSHOT.
-            mcap.isFinite() && mcap >= 1_000_000.0 ->
-                setOf("BLUECHIP", "QUALITY", "TREASURY", "CASHGEN", "DIP_HUNTER", "CORE")
-            mcap.isFinite() && mcap >= 75_000.0 ->
-                setOf("QUALITY", "DIP_HUNTER", "MOONSHOT", "PROJECT_SNIPER", "SHITCOIN", "CORE")
-            else -> setOf("SHITCOIN", "MOONSHOT", "EXPRESS", "PROJECT_SNIPER", "MANIPULATED", "CORE")
-        }
-        val inBand = bootstrap.filterTo(linkedSetOf()) { lane ->
-            val max = when (lane) {
-                "QUALITY" -> com.lifecyclebot.v3.scoring.QualityTraderAI.MAX_MARKET_CAP_USD
-                "MOONSHOT" -> com.lifecyclebot.v3.scoring.MoonshotTraderAI.MAX_MARKET_CAP_USD
-                "SHITCOIN" -> com.lifecyclebot.v3.scoring.ShitCoinTraderAI.MAX_MARKET_CAP_USD
-                "PROJECT_SNIPER" -> com.lifecyclebot.v3.scoring.ProjectSniperAI.MAX_MCAP_USD
-                else -> Double.POSITIVE_INFINITY
+    private val launchReaders9296 = setOf("SHITCOIN", "MOONSHOT", "EXPRESS", "PROJECT_SNIPER", "MANIPULATED", "CORE")
+    private val discoveryBands9296 = LaneCheatSheet8323.LANES_8323.associateWith { lane ->
+        LaneCheatSheet8323.mcapMin8323(lane)..LaneCheatSheet8323.mcapMax8323(lane)
+    }
+
+    /** A mint can reach each fitting native reader before the election. A nomination always gets its own read. */
+    internal fun nativeScope8168(mcap: Double, residents: Set<String>, ageMinutes: Double = Double.NaN): Set<String> {
+        val knownCap = mcap.isFinite() && mcap > 0.0
+        val readers = linkedSetOf<String>()
+        for ((lane, band) in discoveryBands9296) {
+            if (lane in residents || lane == "CORE") {
+                readers += lane
+                continue
             }
-            !mcap.isFinite() || mcap <= max
+            if (!knownCap) {
+                if (lane in launchReaders9296) readers += lane
+                continue
+            }
+            // Launch scorers own their fluid minimum. A rising launch may first be seen below that floor.
+            if (mcap > band.endInclusive || (mcap < band.start && lane !in launchReaders9296)) continue
+            if (lane == "CYCLIC" && !(ageMinutes >= LaneCheatSheet8323.CYCLIC_MIN_AGE_HOURS_8323 * 60.0)) continue
+            if (lane == "MANIPULATED" && ageMinutes > ManipulatedTraderAI.MAX_AGE_MINUTES_BOOTSTRAP) continue
+            readers += lane
         }
-        // Explicit hunter, handoff and resident nominations retain their own native reader.
-        return inBand + residents.intersect(com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.LANES)
+        return readers
     }
 
     fun evaluate(ts:TokenState):Snapshot {
@@ -481,7 +484,7 @@ object SpecialistBrainBridge7542 {
 
         // 8168 — resident claims augment bounded native discovery; execution election remains separate.
         // V5.0.8169 — a token proven past the sniper's launch window leaves its scope before the native call (handed on, counted).
-        val nativeScope7828 = cryptoDeskScope8549(cryptoDesk8549, com.lifecyclebot.engine.truth.LaunchBirth8169.sniperScoped8169(ts, nativeScope8168(ts.lastMcap, residentScope7828)))
+        val nativeScope7828 = cryptoDeskScope8549(cryptoDesk8549, com.lifecyclebot.engine.truth.LaunchBirth8169.sniperScoped8169(ts, nativeScope8168(ts.lastMcap, residentScope7828, ageMin)))
         fun owns7828(lane: String): Boolean = lane in nativeScope7828
         try {
             PipelineHealthCollector.labelInc(

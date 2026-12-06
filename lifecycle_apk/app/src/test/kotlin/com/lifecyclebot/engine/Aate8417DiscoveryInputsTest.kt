@@ -21,6 +21,33 @@ class Aate8417DiscoveryInputsTest {
         buysH1 = 60, sellsH1 = 40, observedAtMs8169 = at,
     )
 
+    @Test fun nativeCoverageFollowsOverlappingMandatesWithoutHandOff() {
+        // Pre-entry caps of GPzpoXpD and 38M2z4UC on 6 Dec. Both separately qualified for EXPRESS.
+        for (cap in listOf(78_332.16, 193_370.58, 300_000.0)) {
+            val readers = SpecialistBrainBridge7542.nativeScope8168(cap, emptySet(), 6.0)
+            assertTrue(readers.containsAll(listOf("EXPRESS", "MANIPULATED", "MOONSHOT", "CORE")))
+            assertFalse("CYCLIC" in readers)
+        }
+        val old = SpecialistBrainBridge7542.nativeScope8168(193_370.58, emptySet(), 1440.0)
+        assertTrue(old.containsAll(listOf("EXPRESS", "CYCLIC", "DIP_HUNTER")))
+        assertFalse("MANIPULATED" in old)
+        assertFalse("EXPRESS" in SpecialistBrainBridge7542.nativeScope8168(300_001.0, emptySet()))
+        assertTrue("EXPRESS" in SpecialistBrainBridge7542.nativeScope8168(300_001.0, setOf("EXPRESS")))
+    }
+
+    @Test fun huntersDistinguishMeasuredContinuationAndMissingRange() {
+        val row = row(now, 1.0, 100_000.0, 20_000.0, 10.0).copy(
+            ageHours = 24.0, volumeH1Usd = 10_000.0, priceChange5mPct = 5.0, txCountH1 = 40)
+        val express = LaneHunter7297.profiles.single { it.lane == "EXPRESS" }
+        val extended = row.copy(priceChangeH1Pct = 28.0)
+        assertTrue(express.fits(row) && express.fits(extended))
+        assertTrue(express.rank(row) > express.rank(extended))
+        val cyclic = LaneHunter7297.profiles.single { it.lane == "CYCLIC" }
+        val flat = row.copy(priceChangeH1Pct = 0.0, hourChangeObserved8417 = true)
+        assertTrue(cyclic.fits(flat))
+        assertFalse(cyclic.fits(flat.copy(hourChangeObserved8417 = false)))
+    }
+
     @Test fun freshFrameReplacesStalePeaksAndReachesItsOwnLaneAndSetup() {
         val old = row(now - 20 * 60_000L, 12.0, 2_000_000.0, 400_000.0, 70.0).copy(priceChangeH24Pct = 70.0)
         val fresh = row(now, 1.2, 200_000.0, 30_000.0, -12.0).copy(providers = setOf("JUP_TRENDING_5M"))
