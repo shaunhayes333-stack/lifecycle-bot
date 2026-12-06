@@ -385,7 +385,8 @@ object ShitCoinExpress {
         
         // V5.0.7449 — score remaining continuation quality, not raw heat.
         // Sweet spots peak BEFORE parabolic extension; extreme values decay.
-        expressScore += continuationPoints9296(effectiveMomentum, fluidMinMomentum)
+        val momentumScore = continuationPoints9296(effectiveMomentum, fluidMinMomentum)
+        expressScore += momentumScore
         
         val buyScore = when {
             buyPressurePct in 62.0..75.0 -> 22
