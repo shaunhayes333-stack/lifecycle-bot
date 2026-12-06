@@ -21875,11 +21875,11 @@ class BotService : Service() {
                         // (the circuit's own thresholds are 3/6/10%, but paper is noisy early).
                         // Live mode: full sensitivity from day one.
                         if (!cfg.paperMode) {
-                            com.lifecyclebot.v3.scoring.DrawdownCircuitAI.recordBalance(balanceSol)
+                            com.lifecyclebot.v3.scoring.DrawdownCircuitAI.recordBalance(balanceSol, cfg.paperMode)
                         } else if (loopCount % 5 == 0) {
                             // Paper: sample every ~5 loops to smooth noise; circuit still activates but
                             // only at higher DD because paper losses are expected in proof runs.
-                            com.lifecyclebot.v3.scoring.DrawdownCircuitAI.recordBalance(balanceSol)
+                            com.lifecyclebot.v3.scoring.DrawdownCircuitAI.recordBalance(balanceSol, cfg.paperMode)
                         }
                         // V5.0.6439 — feed the anti-reward-hacking guard the current
                         // wallet balance so the rolling 24h high is always fresh.

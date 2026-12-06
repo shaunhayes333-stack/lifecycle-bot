@@ -281,7 +281,8 @@ class GoldenTapeRegressionTest {
 
     @Test
     fun drawdown_circuit_reads_canonical_journal_truth() {
-        val dd = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/DrawdownCircuitAI.kt").readText()
+        val dd = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/DrawdownCircuitAI.kt").readText() +
+            java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/DrawdownMode9305.kt").readText()
         assertTrue(dd.contains("TradeHistoryStore.getAllSells"))
         assertTrue(dd.contains("minOf(balanceAgg, journalAgg)"))
         assertTrue(dd.contains("diagnosticLine"))
@@ -2086,7 +2087,7 @@ class GoldenTapeRegressionTest {
     @Test
     fun drawdown_circuit_does_not_park_bot_during_bootstrap() {
         val dd = java.io.File("src/main/kotlin/com/lifecyclebot/v3/scoring/DrawdownCircuitAI.kt").readText()
-        // Bootstrap clamp must exist so paper-dominated drawdown can't veto live entries.
+        // The existing numeric clamp remains; LIVE now uses its own terminal-close maturity.
         assertTrue(dd.contains("DD_CIRCUIT_BOOTSTRAP_LIFETIME"))
         assertTrue(dd.contains("DD_CIRCUIT_BOOTSTRAP_AGG_FLOOR"))
         assertTrue(dd.contains("getLifetimeStats().totalSells"))

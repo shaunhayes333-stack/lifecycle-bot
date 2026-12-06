@@ -8384,3 +8384,38 @@ reads whose result cannot govern that verdict. Ultra fee sampling retains the co
 primitive array; a fresh per-mint quote avoids an unused population median. No validation rule, fee value, historical
 population, cache lifetime or entry threshold is changed. Controlled before/after JVM allocation and parity results are
 recorded separately from the still-required phone measurements.
+
+## 5.0.9305. LIVE drawdown reads LIVE evidence
+
+The owner's concern that entry rules may be consuming the wrong data produced a further reproducible defect in an
+active entry path. Against the unchanged `DrawdownCircuitAI`, twenty LIVE winners produce aggression 1.0 and a zero
+component penalty. Appending three hundred PAPER losses, with the LIVE rows unchanged, produces aggression 0.25 and
+a -20 component penalty. PAPER lifetime sells crossing 4,999 to 5,000 also remove the LIVE bootstrap floor. A shared
+five-second journal cache and shared four-hour balance peak independently carry PAPER state into LIVE. These are
+controlled counterexamples using the actual class, not claims that any particular phone trade was blocked by this cause.
+
+`DrawdownMode9305` now owns two fixed in-memory drawdown books. LIVE selects `mode=live` before its existing last-300
+sell window, then applies the unchanged last-120 decisive-row arithmetic. Each mode has its own cached journal result,
+error fallback, balance samples, peak and aggression. Both BotService balance producers stamp the already captured
+`cfg.paperMode` at the source. `DrawdownCircuitAI` captures `RuntimeModeAuthority` once per score and carries that same
+mode through aggression, the learning feature and the diagnostic. The diagnostic names its mode and maturity source.
+
+LIVE maturity uses the existing `LiveMaturityAuthority.liveTerminalCloseCount()` and its valid terminal-position
+population. PAPER rows and partial ladder rungs cannot manufacture LIVE maturity. Profitable partial sells remain
+economic evidence in the drawdown journal. The terminal authority is the existing bounded readable corpus, not a new
+claim to a complete durable lifetime count; its existing failure behavior is unchanged. PAPER keeps its prior blended
+journal population and lifetime-sell maturity policy. All numerical drawdown, bootstrap, score and sizing thresholds
+remain unchanged, including 5,000 closes and the 0.70 floor. Genuine LIVE losses still bind.
+
+A thin LIVE corpus is a computed result, so LIVE journal reads, including fewer than twenty decisive rows, and LIVE
+maturity are cached for the existing five seconds and keyed by `journalRevision7343()`. A new, edited or cleared journal
+invalidates reuse immediately. Provider exceptions do not publish a newly computed empty result; any journal fallback
+belongs to the same mode. Per-book refresh locks coalesce concurrent first readers, while independent balance locks
+allow new balance samples to progress during a history read. No database scan or new background worker is introduced.
+
+The active native EXPRESS chain consumes this aggression in position sizing before the existing final decision gate;
+the modern scorer also consumes its score component. CLASSIC's current component use is shadow learning, so this
+repair does not claim that the component directly vetoes CLASSIC buys. Fourteen focused tests, composed actual-object
+before/after reproductions and the exact Android release gates cover the fix. See `docs/forensics/9305-drawdown-mode.md`
+for receipts, preserved behavior and the limits of the evidence. LIVE phone fills and latency remain device observations
+to collect after installation, not conclusions supplied by these controlled checks.
