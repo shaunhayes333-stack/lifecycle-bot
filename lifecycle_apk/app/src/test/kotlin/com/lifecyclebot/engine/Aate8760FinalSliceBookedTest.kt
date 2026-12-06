@@ -42,6 +42,19 @@ class Aate8760FinalSliceBookedTest {
             exitFeesSol = 0.001, netProceedsSol = 0.029, realizedPnlSol = -0.03, realizedReturnPct = -50.0,
             remainingQty = BI.valueOf(400_000), remainingCostBasisSol = 0.04, solUsdAtExit = 100.0,
             confirmedSignature8422 = "sig8760", exitReason8422 = "RAPID_HARD_FLOOR_STOP")
+        val trail = "RAPID_PEAK_LOCK_BREACH_4301_peak52_now33"
+        val receipt = old.copy(exitReason8422 = trail)
+        fun reason(vararg rows: EconomicEventSchema6464.Sell) =
+            com.lifecyclebot.engine.truth.CanonicalFinalityPersistence6486.terminalReason9295("HARD_STOP",
+                receipt.positionId, receipt.mint, receipt.mode, receipt.idempotencyKey, rows.toList())
+        assertEquals(trail, reason(receipt))
+        assertEquals("HARD_STOP", reason(receipt.copy(partial = true)))
+        assertEquals("HARD_STOP", reason(receipt.copy(mint = "other")))
+        assertEquals("HARD_STOP", reason(receipt.copy(positionId = "other")))
+        assertEquals("HARD_STOP", reason(receipt.copy(mode = "paper")))
+        assertEquals("HARD_STOP", reason(receipt.copy(idempotencyKey = "anotherSale")))
+        assertEquals("HARD_STOP", reason(receipt.copy(confirmedSignature8422 = "")))
+        assertEquals("HARD_STOP", reason(receipt, receipt.copy(exitReason8422 = "unrelated")))
         val t = JournalEconomicReplay6619.confirmedSellTrade8422(old, pos())!!
         assertEquals("SELL", t.side)
         assertEquals(-0.03, t.pnlSol, 1e-12)

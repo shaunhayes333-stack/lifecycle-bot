@@ -33,7 +33,7 @@ class Aate6699RuntimeLoopConvergenceTest {
         val persistence = src("engine/truth/CanonicalFinalityPersistence6486.kt")
         val init = persistence.substringAfter("fun initAndReplay")
         val hydrate = init.indexOf("EconomicEventSchema6464.init6486(context)")
-        val replay = init.indexOf("events.forEach { CanonicalTradeFinalizedBus6450.publish(it) }")
+        val replay = init.indexOf("CanonicalTradeFinalizedBus6450.publish(if (reason == event.exitReason) event else event.copy(exitReason = reason))")
         assertTrue(hydrate >= 0 && replay > hydrate)
     }
 

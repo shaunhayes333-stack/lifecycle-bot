@@ -269,12 +269,13 @@ object SellFinalizationCoordinator {
                     // reattempts cannot double-fire the fanout even if
                     // the sellSig gets reused across a run restart.
                     val positionId6466 = positionId
+                    val exitTrigger = intent.trigger.ifBlank { intent.reason.name }
                     val termClaim6466 = com.lifecyclebot.engine.truth.TerminalMutationAuthority6466.claim(
                         com.lifecyclebot.engine.truth.TerminalMutationAuthority6466.TerminalEvent(
                             positionId = positionId6466, mint = intent.mint, symbol = intent.symbol,
                             mode = "live", generation = canonicalPosition6522.openedAtMs,
                             terminalSequence = if (!partial) com.lifecyclebot.engine.truth.TerminalMutationAuthority6466.FULL_CLOSE_SEQUENCE_6522 else idKey.hashCode().toLong(),
-                            runId = "run", exitReason = intent.reason.name,
+                            runId = "run", exitReason = exitTrigger,
                         )
                     )
                     if (termClaim6466 != com.lifecyclebot.engine.truth.TerminalMutationAuthority6466.ClaimResult.GRANTED) {
@@ -326,7 +327,7 @@ object SellFinalizationCoordinator {
                         grossProceedsSol = sellSolReceived, exitFeesSol = settlementFees8391,
                         solUsdAtExit = liveSolUsd8094(),
                         performanceFeeSol8391 = performanceFee8391,
-                        confirmedSignature8422 = sellSig, exitReason8422 = intent.trigger.ifBlank { intent.reason.name },   // the journal names the exit's own trigger
+                        confirmedSignature8422 = sellSig, exitReason8422 = exitTrigger,   // the journal names the exit's own trigger
                     )
                     if (!partial) {
                         val whole7835 = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(
@@ -349,7 +350,7 @@ object SellFinalizationCoordinator {
                                     ?: com.lifecyclebot.engine.truth.EntryCohortAttribution7051.entryOwnerLane8087(positionId, traderTag),
                                 entryStrategyPid = entrySnap6485?.entryStrategyPid ?: "",
                                 entryTactic = entrySnap6485?.entryTactic ?: "",
-                                exitReason = intent.reason.name,
+                                exitReason = exitTrigger,
                                 holdingTimeMs = if (entrySnap6485 != null) settledAt6485 - entrySnap6485.entryTimestampMs else 0L,
                                 dataQuality = "confirmed_signature", priceIntegrity = "confirmed_signature",
                                 mode = "live", settledAtMs = settledAt6485,

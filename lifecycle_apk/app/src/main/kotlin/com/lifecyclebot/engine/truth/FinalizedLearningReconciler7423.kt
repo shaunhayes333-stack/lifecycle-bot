@@ -314,8 +314,9 @@ object FinalizedLearningReconciler7423 {
                     .ifBlank { AssetClass.fromLane(lane).tag },
                 economicEventId = rich?.economicEventId?.ifBlank { sell.idempotencyKey }
                     ?: sell.idempotencyKey,
-                exitReason = rich?.exitReason?.ifBlank { "DURABLE_BUS_REPAIR_7459" }
-                    ?: "DURABLE_BUS_REPAIR_7459",
+                exitReason = CanonicalFinalityPersistence6486.terminalReason9295(rich?.exitReason, p.positionId,
+                    p.mint, p.mode, rich?.economicEventId?.ifBlank { sell.idempotencyKey } ?: sell.idempotencyKey,
+                    sells[p.positionId]).ifBlank { "DURABLE_BUS_REPAIR_7459" },
             )
 
             if (CanonicalFinalizedTradeBus6464.publish(env)) {

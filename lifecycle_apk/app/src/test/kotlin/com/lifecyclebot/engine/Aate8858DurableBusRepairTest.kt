@@ -85,7 +85,7 @@ class Aate8858DurableBusRepairTest {
     @Test fun theReplayRestoresBeforeTheReconcilerRepairs() {
         val persistence = src("engine/truth/CanonicalFinalityPersistence6486.kt")
         val init = persistence.substringAfter("fun initAndReplay")
-        val rich = init.indexOf("events.forEach { CanonicalTradeFinalizedBus6450.publish(it) }")
+        val rich = init.indexOf("CanonicalTradeFinalizedBus6450.publish(if (reason == event.exitReason) event else event.copy(exitReason = reason))")
         val restore = init.indexOf("FinalizedRepairStore8858.restore8858(context)")
         assertTrue("rich finality rows first, then the repaired closes", rich >= 0 && restore > rich)
         val rec = src("engine/truth/FinalizedLearningReconciler7423.kt")

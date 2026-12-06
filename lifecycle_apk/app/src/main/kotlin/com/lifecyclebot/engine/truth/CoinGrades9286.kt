@@ -60,6 +60,30 @@ object CoinGrades9286 {
         val k = e.key
         if (e.kind == "RECOVERED_CLOSE" && db.rawQuery("SELECT 1 FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind='FINALIZED' AND managed_net IS NOT NULL AND event_id=? LIMIT 1",
             arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { it.moveToFirst() }) return
+        if (e.kind == "FINALIZED") {
+            // A repeated publication of a pre-9293 composite setup is the same position.
+            // Keep its original row and economics. An exact receipt can restore its exit trigger.
+            db.rawQuery("""SELECT setup,at_ms,payload FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=?
+                AND kind='FINALIZED' AND event_id=? AND managed_net IS NOT NULL LIMIT 1""",
+                arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { row ->
+                if (row.moveToFirst()) {
+                    val original = JSONObject(row.getString(2))
+                    val incoming = JSONObject(e.payload)
+                    val eventId = incoming.optString("economicEventId")
+                    val trigger = incoming.optString("exitReason")
+                    if (eventId.isNotBlank() && eventId == original.optString("economicEventId") &&
+                        trigger.isNotBlank() && trigger != original.optString("exitReason") &&
+                        com.lifecyclebot.engine.sell.ExitReason.values().none { it.name == trigger } &&
+                        original.optString("exitReason") in setOf("HARD_STOP", "RUG_DRAIN", "UNKNOWN", "")) {
+                        original.put("exitReason",trigger)
+                        db.execSQL("""UPDATE coin_events SET payload=? WHERE mint=? AND mode=? AND lane=? AND setup=?
+                            AND at_ms=? AND kind='FINALIZED' AND event_id=?""",
+                            arrayOf(original.toString(),k.mint,k.mode,k.lane,row.getString(0),row.getLong(1),e.id))
+                    }
+                    return
+                }
+            }
+        }
         val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net)
         db.execSQL("INSERT OR IGNORE INTO coin_events VALUES (?,?,?,?,?,?,?,?,?,?)", args)
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.

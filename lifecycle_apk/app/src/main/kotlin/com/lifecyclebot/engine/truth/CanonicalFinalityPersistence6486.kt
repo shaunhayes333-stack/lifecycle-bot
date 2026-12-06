@@ -21,6 +21,16 @@ object CanonicalFinalityPersistence6486 {
 
     fun isReady8076(): Boolean = initialized && prefs != null
 
+    /** Restore an original exit trigger only from this same signed, full economic sale. */
+    internal fun terminalReason9295(recorded: String?, positionId: String, mint: String, mode: String,
+                                    eventId: String, sales: List<EconomicEventSchema6464.Sell>?): String {
+        val previous = recorded.orEmpty()
+        if (!mode.equals("live", true) || eventId.isBlank() || sales.isNullOrEmpty()) return previous
+        val exact = sales.singleOrNull { !it.partial && it.positionId == positionId && it.mint == mint &&
+            it.mode.equals(mode, true) && it.idempotencyKey == eventId && it.confirmedSignature8422.isNotBlank() }
+        return exact?.exitReason8422?.takeIf { it.isNotBlank() && !it.startsWith("RECOVERED_RECEIPT_") } ?: previous
+    }
+
     @Synchronized
     fun initAndReplay(context: Context): Int {
         if (initialized) return 0
@@ -44,7 +54,12 @@ object CanonicalFinalityPersistence6486 {
         // stored; the write-back is skipped while replaying.
         replaying7387 = true
         try {
-            events.forEach { CanonicalTradeFinalizedBus6450.publish(it) }
+            val terminalSales = try { EconomicEventSchema6464.fullTerminalSellsByPosition7500() } catch (_: Exception) { emptyMap() }
+            events.forEach { event ->
+                val reason = terminalReason9295(event.exitReason, event.positionId, event.mint, event.mode,
+                    event.economicEventId, terminalSales[event.positionId])
+                CanonicalTradeFinalizedBus6450.publish(if (reason == event.exitReason) event else event.copy(exitReason = reason))
+            }
         } finally {
             replaying7387 = false
             // V5.0.8858 — the closes the reconciler repaired in an earlier run are published again from their own durable

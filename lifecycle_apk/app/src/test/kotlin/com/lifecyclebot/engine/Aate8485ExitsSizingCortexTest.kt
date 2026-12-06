@@ -43,7 +43,10 @@ class Aate8485ExitsSizingCortexTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/sell/SellIntent.kt").readText()
         assertTrue(src.contains("val trigger: String = \"\""))
         val coord = File("src/main/kotlin/com/lifecyclebot/engine/sell/SellFinalizationCoordinator.kt").readText()
-        assertTrue(coord.contains("intent.trigger.ifBlank { intent.reason.name }"))
+        assertTrue(coord.contains("val exitTrigger = intent.trigger.ifBlank { intent.reason.name }"))
+        assertTrue(coord.contains("exitReason8422 = exitTrigger"))
+        val finalized = coord.substringAfter("CanonicalTradeFinalizedBus6450.Event(")
+        assertTrue(finalized.contains("exitReason = exitTrigger"))
     }
 
     @Test fun winTargetsAreNotThreePercent() {
