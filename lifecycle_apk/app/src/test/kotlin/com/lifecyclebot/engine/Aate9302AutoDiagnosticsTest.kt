@@ -28,8 +28,58 @@ class Aate9302AutoDiagnosticsTest {
         assertEquals(210L, row.getLong("fdgAtMs"))
         assertEquals(250L, row.getLong("execAtMs"))
         assertTrue(row.isNull("closeAtMs"))
-        assertEquals("LATEST_OBSERVATION_FOR_CANDIDATE_VERSION_NOT_EXECUTION_ATTEMPT", row.getString("stageClock"))
+        assertEquals("CALLBACK_SOURCE_TIMES_FOR_CANDIDATE_VERSION_NOT_STAGE_COMPLETION", row.getString("stageClock"))
         assertFalse(row.getBoolean("execStageProvesFill"))
+    }
+
+    @Test fun aSlowNativeAssessmentKeepsItsSourceClockSeparateFromCallbackReceipt() {
+        DecisionEpisode8535.clearForTest8535()
+        val sourceAt = System.currentTimeMillis() - 120_000L
+        val beforeReceipt = System.currentTimeMillis()
+        DecisionEpisode8535.noteNative8535("MOONSHOT", "FullCaseSensitiveMint", 7L,
+            47.0, 100.0, true, "LAUNCH", sourceAt)
+        val afterReceipt = System.currentTimeMillis()
+        val row = DiagnosticsPayload9302.episode(DecisionEpisode8535.diagnostics9302(1).single(), 0L, emptyList())
+        assertEquals(sourceAt, row.getLong("nativeAtMs"))
+        assertEquals(sourceAt, row.getLong("nativeAssessmentSourceAtMs"))
+        assertEquals(sourceAt, row.getLong("decisionAtMs"))
+        assertEquals(sourceAt, row.getLong("episodeOpenedSourceAtMs"))
+        assertEquals("ASSESSMENT_SOURCE_START_NOT_RESULT_AVAILABILITY", row.getString("nativeAtClock"))
+        assertEquals("FIRST_RECORDED_EPISODE_SOURCE_TIME_NOT_FIRST_COMPLETED_DECISION", row.getString("decisionClock"))
+        assertEquals("EPISODE_NATIVE_CALLBACK_BODY_AFTER_LOCK_NOT_ASSESSMENT_COMPLETION", row.getString("nativeObservedClock"))
+        assertTrue(row.getLong("nativeObservedAtMs") in beforeReceipt..afterReceipt)
+        assertTrue(row.getLong("nativeObservedAtMs") - row.getLong("nativeAtMs") >= 120_000L)
+        assertTrue(row.isNull("nativeCompletedAtMs"))
+    }
+
+    @Test fun repeatedNativeCallbacksKeepTheOriginalEpisodeClockAndCandidateIdentity() {
+        DecisionEpisode8535.clearForTest8535()
+        val mint = "FullCaseSensitiveMint"
+        val firstSource = System.currentTimeMillis() - 180_000L
+        DecisionEpisode8535.noteNative8535("MOONSHOT", mint, 7L, 47.0, 100.0, true, "LAUNCH", firstSource)
+        DecisionEpisode8535.noteAdmission8535("MOONSHOT", mint, 7L, "ADMIT", "NATIVE", "LAUNCH", emptyList(),
+            firstSource + 10L, mode9302 = "LIVE", expectedNetPct9302 = 12.0, costPct9302 = 3.0)
+        val laterSource = firstSource + 60_000L
+        val beforeReceipt = System.currentTimeMillis()
+        DecisionEpisode8535.noteNative8535("MOONSHOT", mint, 7L, 52.0, 100.0, true, "LAUNCH", laterSource)
+        val afterReceipt = System.currentTimeMillis()
+        DecisionEpisode8535.noteNative8535("MOONSHOT", mint, 8L, 4.0, 100.0, false, "WAIT", laterSource + 1L)
+        val rows = DecisionEpisode8535.diagnostics9302(2).map { DiagnosticsPayload9302.episode(it, 0L, emptyList()) }
+        assertEquals(setOf(7L, 8L), rows.map { it.getLong("candidateVersion") }.toSet())
+        val repeated = rows.single { it.getLong("candidateVersion") == 7L }
+        assertEquals(mint, repeated.getString("mint"))
+        assertEquals("MOONSHOT", repeated.getString("lane"))
+        assertEquals(firstSource, repeated.getLong("decisionAtMs"))
+        assertEquals(laterSource, repeated.getLong("nativeAtMs"))
+        assertEquals(laterSource, repeated.getLong("lastObservedAtMs"))
+        assertTrue(repeated.getLong("nativeObservedAtMs") in beforeReceipt..afterReceipt)
+        assertEquals(firstSource + 10L, repeated.getLong("admissionAtMs"))
+        assertEquals("LIVE", repeated.getString("mode"))
+        assertEquals(3.0, repeated.getDouble("costPct"), 0.0)
+        assertEquals(12.0, repeated.getDouble("expectedNetPct"), 0.0)
+        assertEquals("52/100:Y", repeated.getString("nativeScore"))
+        assertTrue(repeated.isNull("nativeCompletedAtMs"))
+        assertTrue(rows.single { it.getLong("candidateVersion") == 8L }.isNull("costPct"))
     }
 
     @Test fun consentPinsOnlyASafeHttpsOrigin() {

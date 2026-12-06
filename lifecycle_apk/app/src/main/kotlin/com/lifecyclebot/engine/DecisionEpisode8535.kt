@@ -32,6 +32,8 @@ object DecisionEpisode8535 {
         var mode9302: String = "UNKNOWN_NOT_RECORDED_BY_EPISODE"
         var admissionAtMs9302: Long = 0L
         var nativeAtMs9302: Long = 0L
+        // The native source time predates assessment work. Receipt is diagnostic only, never an authority clock.
+        var nativeObservedAtMs9308: Long = 0L
         var fdgAtMs9302: Long = 0L
         var ticketAtMs9302: Long = 0L
         var execAtMs9302: Long = 0L
@@ -64,9 +66,11 @@ object DecisionEpisode8535 {
     fun hash8535(trace: List<String>): String = Integer.toHexString(trace.joinToString("\u0001").hashCode())
 
     @Synchronized fun noteNative8535(lane: String, mint: String, version: Long, rawScore: Double, scaleMax: Double, eligible: Boolean, firedSetup: String?, nowMs: Long = System.currentTimeMillis()) {
+        val observedAtMs9308 = System.currentTimeMillis() // callback body entered after acquiring the episode monitor
         val e = episode(lane, mint, version, nowMs) ?: return
         e.nativeScore = "${if (rawScore.isFinite()) "%.0f".format(rawScore) else "?"}/${if (scaleMax.isFinite()) "%.0f".format(scaleMax) else "?"}:${if (eligible) "Y" else "N"}"
         e.nativeAtMs9302 = nowMs
+        e.nativeObservedAtMs9308 = observedAtMs9308
         if (!firedSetup.isNullOrBlank()) e.firedSetup = firedSetup
         e.touchedMs = nowMs; written.incrementAndGet()
     }
@@ -146,6 +150,7 @@ object DecisionEpisode8535 {
         val laterLabelObservedAtMs: Long = 0L,
         val nativeAtMs: Long = 0L, val fdgAtMs: Long = 0L, val ticketAtMs: Long = 0L,
         val execAtMs: Long = 0L, val closeAtMs: Long = 0L,
+        val nativeObservedAtMs: Long = 0L,
     )
 
     @Synchronized internal fun diagnostics9302(limit: Int): List<DiagnosticEpisode9302> =
@@ -154,7 +159,7 @@ object DecisionEpisode8535 {
                 e.nativeScore, e.admission, e.admissionHash, e.fdg, e.stages, e.label,
                 e.mode9302, e.admissionAtMs9302, e.expectedNetPct9302, e.costPct9302, e.costSizeSol9302, e.costMargin9302,
                 e.labelObservedAtMs9302, e.nativeAtMs9302, e.fdgAtMs9302, e.ticketAtMs9302,
-                e.execAtMs9302, e.closeAtMs9302)
+                e.execAtMs9302, e.closeAtMs9302, e.nativeObservedAtMs9308)
         }
 
     @Synchronized fun reportLine8535(lane: String? = null): String {

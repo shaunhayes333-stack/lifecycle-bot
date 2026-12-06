@@ -15777,8 +15777,12 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_8503_offloaded_values_over_the_cursor_window_read_back_in_chunks() {
         val off = java.io.File("src/main/kotlin/com/lifecyclebot/engine/OffloadedPrefs8501.kt").readText()
-        assertTrue(off.contains("SELECT substr(v, ?, ?) FROM kv WHERE ns=? AND k=?"))
-        assertTrue(off.contains("SELECT t, length(v) FROM kv WHERE ns=? AND k=?"))
+        assertTrue(off.contains("SELECT substr(CAST(v AS BLOB), ?, ?) FROM kv WHERE ns=? AND k=?"))
+        // 9308 reads bounded small values beside their metadata, leaving large rows on the chunk path.
+        assertTrue(off.contains("SELECT t, length(CAST(v AS BLOB)), \$SMALL_VALUE_9308 FROM kv WHERE ns=? AND k=?"))
+        assertTrue(off.contains("CASE WHEN length(CAST(v AS BLOB)) <= \$CHUNK_BYTES_9308 THEN v ELSE NULL END"))
+        assertTrue(off.contains("SELECT k, t, length(CAST(v AS BLOB)), \$SMALL_VALUE_9308 FROM kv WHERE ns=?"))
+        assertTrue(off.contains("check(chunk.size == count)"))
         assertTrue(!off.contains("SELECT t, v FROM kv"))
         assertTrue(!off.contains("SELECT k, t, v FROM kv"))
     }

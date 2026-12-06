@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Only Android API boundaries are adapted. Production Editor/Store/reader/writer remain unchanged. */
-internal class OffloadedPrefsSqlFixture9307 : Closeable {
+internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: String = "UTF-8") : Closeable {
     private val directory = Files.createTempDirectory("offloaded9307").toFile()
     private val connections = ConcurrentHashMap<Long, Connection>()
     private val successful = ThreadLocal.withInitial { false }
@@ -30,6 +30,7 @@ internal class OffloadedPrefsSqlFixture9307 : Closeable {
     private val db = mock(SQLiteDatabase::class.java)
     private val construction: MockedConstruction<ContentValues>
     val failNextRead = AtomicBoolean(false)
+    var maxRowBytes9308: Int = Int.MAX_VALUE
     @Volatile var onCursorClose: ((String) -> Unit)? = null
 
     private fun writer(): ExecutorService = OffloadedPrefs8501::class.java.getDeclaredField("writer")
@@ -52,9 +53,18 @@ internal class OffloadedPrefsSqlFixture9307 : Closeable {
 
     init {
         Class.forName("org.sqlite.JDBC")
+        require(databaseEncoding9308 in setOf("UTF-8", "UTF-16le", "UTF-16be"))
+        sql("PRAGMA encoding='$databaseEncoding9308'")
         sql("PRAGMA journal_mode=WAL")
         sql("CREATE TABLE kv(ns TEXT NOT NULL,k TEXT NOT NULL,t INTEGER NOT NULL,v TEXT,PRIMARY KEY(ns,k))")
         sql("CREATE TABLE migrated(ns TEXT PRIMARY KEY)")
+        connection().createStatement().use { statement ->
+            statement.executeQuery("PRAGMA encoding").use { result ->
+                check(result.next() && result.getString(1).equals(databaseEncoding9308, ignoreCase = true)) {
+                    "SQLite fixture did not create the requested database encoding"
+                }
+            }
+        }
         // Local-test android.jar has no ContentValues implementation. Install its boundary stand-in on
         // the actual production writer thread, where all tested Editor writes construct these values.
         construction = writer().submit(Callable { interceptValues() }).get(5, TimeUnit.SECONDS)
@@ -66,12 +76,19 @@ internal class OffloadedPrefsSqlFixture9307 : Closeable {
                 a.getArgument<Array<String>?>(1)?.forEachIndexed { i, value -> p.setString(i + 1, value) }
                 p.executeQuery().use { r -> buildList { while (r.next()) add((1..r.metaData.columnCount).map { r.getObject(it) }) } }
             }
+            // A controlled per-row CursorWindow limit; default fixture behavior is unchanged.
+            if (maxRowBytes9308 != Int.MAX_VALUE) check(rows.none { row -> 32L + row.sumOf { value -> when (value) {
+                is String -> value.toByteArray(Charsets.UTF_8).size.toLong()
+                is ByteArray -> value.size.toLong()
+                else -> 8L
+            } } > maxRowBytes9308 }) { "injected CursorWindow row limit" }
             var index = -1
             var closed = false
             mock(Cursor::class.java).also { c ->
                 `when`(c.moveToFirst()).thenAnswer { index = 0; rows.isNotEmpty() }
                 `when`(c.moveToNext()).thenAnswer { index++; index < rows.size }
                 `when`(c.getString(anyInt())).thenAnswer { rows[index][it.getArgument<Int>(0)]?.toString() }
+                `when`(c.getBlob(anyInt())).thenAnswer { rows[index][it.getArgument<Int>(0)] as ByteArray }
                 `when`(c.getInt(anyInt())).thenAnswer { (rows[index][it.getArgument<Int>(0)] as Number).toInt() }
                 `when`(c.getLong(anyInt())).thenAnswer { (rows[index][it.getArgument<Int>(0)] as Number).toLong() }
                 `when`(c.isNull(anyInt())).thenAnswer { rows[index][it.getArgument<Int>(0)] == null }

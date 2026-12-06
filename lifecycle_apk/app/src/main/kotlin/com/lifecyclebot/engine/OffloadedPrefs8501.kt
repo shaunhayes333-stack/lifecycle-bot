@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.io.File
+import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.FutureTask
@@ -131,45 +132,55 @@ object OffloadedPrefs8501 {
     } catch (_: Throwable) { null }
 
     /**
-     * V5.0.8503 §ROW_TOO_BIG_FOR_THE_CURSOR. An Android cursor window holds ~2 MB; one value can be larger
+     * V5.0.8503 §ROW_TOO_BIG_FOR_THE_CURSOR. Android cursor windows are bounded (commonly ~2 MiB); a value can be larger
      * (forward_return_labeler_7731 cells / pending / paired-Cortex checkpoints). `SELECT v` of such a row throws
      * "Row too big to fit into CursorWindow"; the 8501 reader swallowed it and returned null, so after a restart those
      * stores read EMPTY although every byte is on disk (8502: label coverage collapsed, Cortex graded 96/964).
      * Large values are read back through substr() in chunks well under the window. Nothing on disk is rewritten.
+     * 9308 uses byte chunks: SQLite text length/substr stop at NUL and can silently discard a stored suffix.
      */
-    private const val CHUNK_CHARS_8503 = 256 * 1024
+    private const val CHUNK_BYTES_9308 = 256 * 1024
     private val readFailures8502 = AtomicLong(0)
     private val chunkedReads8503 = AtomicLong(0)
+    // A small value travels with its type/byte length in the same cursor. Every projected payload is
+    // bounded even when it contains embedded NUL or multibyte Unicode. No historical payload is cached.
+    private const val SMALL_VALUE_9308 = "CASE WHEN length(CAST(v AS BLOB)) <= $CHUNK_BYTES_9308 THEN v ELSE NULL END"
+    private data class LargeRow9308(val key: String, val type: Int, val length: Long)
 
     // V5.0.9307: the owning Store monitor spans metadata and every chunk. Its unique Store is published only
     // after migration, and every later write to this namespace uses that same monitor. No transaction is
     // added to a read; a different namespace cannot alter the row selected by (ns, key).
-    private fun readRow8502(db: SQLiteDatabase, ns: String, key: String): Any? {
+    private fun readRow8502(store: Store, key: String): Any? {
         var type = -1
         var len = -1L
-        db.rawQuery("SELECT t, length(v) FROM kv WHERE ns=? AND k=?", arrayOf(ns, key)).use { c ->
+        store.db.rawQuery("SELECT t, length(CAST(v AS BLOB)), $SMALL_VALUE_9308 FROM kv WHERE ns=? AND k=?", arrayOf(store.ns, key)).use { c ->
             if (!c.moveToFirst()) return null
             type = c.getInt(0)
             len = if (c.isNull(1)) -1L else c.getLong(1)
+            if (len <= CHUNK_BYTES_9308) return decode(type, if (len < 0) null else c.getString(2))
         }
-        if (len < 0) return decode(type, null)
-        if (len <= CHUNK_CHARS_8503) {
-            return db.rawQuery("SELECT v FROM kv WHERE ns=? AND k=?", arrayOf(ns, key)).use { c ->
-                if (c.moveToFirst()) decode(type, c.getString(0)) else null
-            }
-        }
+        return readLargeRow9308(store, key, type, len)
+    }
+
+    /** Metadata and every bounded blob chunk share the Store monitor. Decode only after full byte assembly. */
+    private fun readLargeRow9308(store: Store, key: String, type: Int, len: Long): Any? {
         chunkedReads8503.incrementAndGet()
-        val sb = StringBuilder(len.toInt())
-        var start = 1L
-        while (start <= len) {
-            db.rawQuery("SELECT substr(v, ?, ?) FROM kv WHERE ns=? AND k=?",
-                arrayOf(start.toString(), CHUNK_CHARS_8503.toString(), ns, key)).use { c ->
-                if (!c.moveToFirst()) return null
-                sb.append(c.getString(0) ?: "")
+        check(len in 1L..Int.MAX_VALUE.toLong()) { "PREFS_OFFLOAD_VALUE_LENGTH_9308" }
+        val charset = store.textCharset9308()
+        val bytes = ByteArray(len.toInt())
+        var offset = 0
+        while (offset < bytes.size) {
+            val count = minOf(CHUNK_BYTES_9308, bytes.size - offset)
+            store.db.rawQuery("SELECT substr(CAST(v AS BLOB), ?, ?) FROM kv WHERE ns=? AND k=?",
+                arrayOf((offset.toLong() + 1L).toString(), count.toString(), store.ns, key)).use { c ->
+                check(c.moveToFirst() && !c.isNull(0)) { "PREFS_OFFLOAD_CHUNK_MISSING_9308" }
+                val chunk = c.getBlob(0)
+                check(chunk.size == count) { "PREFS_OFFLOAD_CHUNK_LENGTH_9308" }
+                System.arraycopy(chunk, 0, bytes, offset, count)
             }
-            start += CHUNK_CHARS_8503
+            offset += count
         }
-        return decode(type, sb.toString())
+        return decode(type, String(bytes, charset))
     }
 
     private object Removed
@@ -180,20 +191,63 @@ object OffloadedPrefs8501 {
         val pending = ConcurrentHashMap<String, Pending9307>()
         private var nextRevision9307 = 0L
         private var pendingClearRevision9307 = 0L
+        private var cachedTextCharset9308: Charset? = null
+
+        /** SQLite's nonempty database encoding is immutable; cache only that metadata, never row payloads. */
+        fun textCharset9308(): Charset = cachedTextCharset9308 ?: db.rawQuery("PRAGMA encoding", emptyArray()).use { c ->
+            check(c.moveToFirst()) { "PREFS_OFFLOAD_ENCODING_MISSING_9308" }
+            val charset = when (c.getString(0).lowercase(java.util.Locale.ROOT)) {
+                "utf-8" -> Charsets.UTF_8
+                "utf-16le" -> Charsets.UTF_16LE
+                "utf-16be" -> Charsets.UTF_16BE
+                else -> error("PREFS_OFFLOAD_ENCODING_UNKNOWN_9308")
+            }
+            cachedTextCharset9308 = charset
+            charset
+        }
 
         private fun read(key: String): Any? = synchronized(this) {
             pending[key]?.let { return@synchronized if (it.value === Removed) null else it.value }
             if (pendingClearRevision9307 != 0L) return@synchronized null
-            try { readRow8502(db, ns, key) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
+            try { readRow8502(this, key) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
         }
 
         override fun getAll(): MutableMap<String, *> = synchronized(this) {
             val m = HashMap<String, Any?>()
-            if (pendingClearRevision9307 == 0L) try {
-                val keys = ArrayList<String>()
-                db.rawQuery("SELECT k FROM kv WHERE ns=?", arrayOf(ns)).use { c -> while (c.moveToNext()) keys += c.getString(0) }
-                for (k in keys) m[k] = try { readRow8502(db, ns, k) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
-            } catch (_: Throwable) {}
+            if (pendingClearRevision9307 == 0L) {
+                try {
+                    // One cursor supplies all small values. Oversized fields stay out of this cursor and
+                    // are read only after it closes, in bounded 256 KiB chunks under the same monitor.
+                    var large: ArrayList<LargeRow9308>? = null
+                    db.rawQuery("SELECT k, t, length(CAST(v AS BLOB)), $SMALL_VALUE_9308 FROM kv WHERE ns=?", arrayOf(ns)).use { c ->
+                        while (c.moveToNext()) {
+                            val key = c.getString(0)
+                            val type = c.getInt(1)
+                            val len = if (c.isNull(2)) -1L else c.getLong(2)
+                            if (len <= CHUNK_BYTES_9308) m[key] = decode(type, if (len < 0) null else c.getString(3))
+                            else {
+                                if (large == null) large = ArrayList()
+                                large!!.add(LargeRow9308(key, type, len))
+                            }
+                        }
+                    }
+                    large?.forEach { row ->
+                        m[row.key] = try { readLargeRow9308(this, row.key, row.type, row.length) }
+                        catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
+                    }
+                } catch (_: Throwable) {
+                    // A bad/unreadable row must not hide the other durable keys. Fall back to the original
+                    // per-key failure isolation, still under this monitor; never retain a partial scan.
+                    readFailures8502.incrementAndGet()
+                    m.clear()
+                    try {
+                        val keys = ArrayList<String>()
+                        db.rawQuery("SELECT k FROM kv WHERE ns=?", arrayOf(ns)).use { c -> while (c.moveToNext()) keys += c.getString(0) }
+                        for (k in keys) m[k] = try { readRow8502(this, k) }
+                        catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
+                    } catch (_: Throwable) {}
+                }
+            }
             for ((k, edit) in pending) if (edit.value === Removed) m.remove(k) else m[k] = edit.value
             m
         }

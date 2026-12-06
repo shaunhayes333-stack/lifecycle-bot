@@ -8519,3 +8519,10 @@ candidate's captured cost components, and retain the background stats worker and
 assertion now also requires the named fallback when handler posting returns false. No acceptance condition or trading
 implementation is weakened to satisfy these tests. Exact failed receipts and focused replay boundaries are recorded in
 `docs/forensics/9307-ci-contracts.md`.
+
+
+## 5.0.9308: bounded complete offloaded reads and diagnostic clock meaning
+
+`OffloadedPrefs8501` keeps the same SQLite database, namespaces and authoritative values. One bounded query carries each small durable value with its type/byte length; `getAll()` scans small values together and reads large values separately in exact 256 KiB byte chunks under the existing Store monitor. The actual immutable SQLite encoding is read once per Store when needed; row payloads are never cached. NUL and Unicode suffixes are retained, short chunks fail, bulk failures fall back per key, and all 9307 write ordering and durable-commit visibility remain. See `forensics/9308-offloaded-reads.md` for reproduced corruption, query counts, failure cases and runtime limitations.
+
+`DecisionEpisode8535` preserves every existing source/authority timestamp and adds diagnostic-only native callback-body receipt time after its monitor is acquired. `DiagnosticsPayload9302` explicitly identifies native assessment source/start time, episode opening source time and latest callback-supplied source time; none is labeled stage completion. Native completion remains unknown. The actual observer boundary is exported separately, without changing candidate identity, lane, economics or execution eligibility. See `forensics/9302-automatic-diagnostics.md`.

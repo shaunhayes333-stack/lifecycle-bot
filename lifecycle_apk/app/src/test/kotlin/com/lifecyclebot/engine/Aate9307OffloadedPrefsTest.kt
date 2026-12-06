@@ -164,7 +164,7 @@ class Aate9307OffloadedPrefsTest {
     @Test fun getAllKeepsItsKeyListRowsAndOverlayInOneNamespaceSnapshot() {
         val prefs = fixture.store("all")
         assertTrue(prefs.edit().putString("a", "old-a").putString("b", "old-b").commit())
-        val read = readWhileWriterWaits("SELECT t, length", { prefs.all }, {
+        val read = readWhileWriterWaits("SELECT k, t, length", { prefs.all }, {
             prefs.edit().clear().putString("c", "new-c").commit()
         })
         assertEquals(mapOf("a" to "old-a", "b" to "old-b"), read)
