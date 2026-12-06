@@ -8475,3 +8475,47 @@ older observation. Candidate quote APIs still return their complete synchronous 
 size, impact, fee, expected-move and exit calculations remain unchanged. Controlled allocation was approximately
 8,168 to 256 bytes per numeric quote, with the same 3.7% control cost and identical successful text; it is not a claim
 of overall Android GC reduction. See `docs/forensics/9306-cost-diagnostics.md`.
+
+## 5.0.9307. Ordered durable preferences and coherent history reads
+
+The full unchanged `OffloadedPrefs8501` source at `f141fb48` reproduced two persistence defects with controlled
+scheduling and a real local SQLite boundary adapter. An older queued `apply` could execute after a newer successful
+`commit`, restoring the old value. An older queued write could likewise resurrect a key after a successful clear.
+Separately, a 600,000-character value replaced by an 800,000-character value between the metadata and chunk queries
+could produce a truncated or mixed 786,432-character read. Both committed values remained intact in SQLite; the reader
+assembled an answer that belonged to neither version. These are source-level counterexamples, not an attribution to
+a particular historical winner, refusal or phone GC interval.
+
+Each namespace orders edit publication and write enqueueing in one short operation. `apply` retains immediate visibility
+through its pending overlay. `commit` queues without publishing its unpersisted edit and waits for its own ordered
+completion after releasing the namespace monitor. Failed or in-flight commits preserve the previous readable view:
+immutable entry evidence and finality readers use presence as a durability witness. Completion owns an edit revision,
+including clear ownership, so an earlier completion cannot remove a newer visible apply or expose rows hidden by a
+later pending clear. Successful later puts remain visible above an earlier failed apply-clear only after their write
+succeeds. The existing single background writer remains the write executor.
+
+A nonthrowing SQLite insert failure is now checked as well. A returned `-1` row ID aborts the existing transaction,
+including its preceding clear or other keys. Migration must successfully write every supported row and its completion
+marker before deleting the original XML. Controlled zero-row SQL faults reproduced false success and premature source
+deletion in the earlier code; this is a database-boundary regression case, not evidence that the phone had such a fault.
+
+The same owning namespace monitor spans its overlay check and the complete metadata/chunk read, and spans `getAll`'s
+namespace snapshot and overlay merge. This database has one private opener; each namespace's unique Store is published
+after migration, and its later writes use that same monitor. Reads therefore cannot splice concurrent versions. No
+SQLite write transaction is added to ordinary reads. A different namespace cannot change a row selected by `(ns, key)`.
+
+The six offloaded namespaces, database schema, migration, 256 KiB chunk size, value types and execution-evidence reset
+exclusions are retained. This is not a cache of historical payloads or a reset of learning. A coherent read can wait
+for its namespace's active write; a commit can wait for earlier queued writes. Those ordering costs are explicit and
+must remain separate from the allocation/GC investigation. Controlled storage correctness does not establish restored
+LIVE volume, profitability or acceptable overall GC.
+
+See `docs/forensics/9307-offloaded-preferences-integrity.md` for the exact before/after cases, authority-consumer review,
+failure behavior and test boundaries.
+
+The exact 9306 Android suites also rejected two obsolete source assertions: the removed foreign cost-component fallback
+and the former inline latest-BUY Runnable. Their 9307 replacements retain the executor refusal reasons, require the
+candidate's captured cost components, and retain the background stats worker and journal-writer separation. The latest-BUY
+assertion now also requires the named fallback when handler posting returns false. No acceptance condition or trading
+implementation is weakened to satisfy these tests. Exact failed receipts and focused replay boundaries are recorded in
+`docs/forensics/9307-ci-contracts.md`.

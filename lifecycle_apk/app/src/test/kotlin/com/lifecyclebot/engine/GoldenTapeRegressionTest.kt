@@ -15753,7 +15753,9 @@ class GoldenTapeRegressionTest {
         val root = java.io.File("src/main/kotlin/com/lifecyclebot")
         val off = java.io.File(root, "engine/OffloadedPrefs8501.kt").readText()
         assertTrue(off.contains("if (xml.exists()) try { app.deleteSharedPreferences(name) } catch (_: Throwable) {}"))
-        assertTrue(off.contains("for ((k, v) in ch) if (s.pending[k] === v) s.pending.remove(k)"))
+        // V5.0.9307 — completion retires its edit revision, including clear ownership, rather than a reused value.
+        assertTrue(off.contains("if (overlay == null || overlay.revision <= revision)"))
+        assertTrue(off.contains("if (pendingClearRevision9307 in 1L..revision) pendingClearRevision9307 = 0L"))
         assertTrue(java.io.File(root, "engine/truth/ForwardReturnLabeler7731.kt").readText().contains("OffloadedPrefs8501.of(context, PREFS_7731)"))
         assertTrue(java.io.File(root, "engine/truth/LearningResetSweep7781.kt").readText().contains("OffloadedPrefs8501.clear8501(app, name)"))
         val jup = java.io.File(root, "network/JupiterStrictTokenList.kt").readText()

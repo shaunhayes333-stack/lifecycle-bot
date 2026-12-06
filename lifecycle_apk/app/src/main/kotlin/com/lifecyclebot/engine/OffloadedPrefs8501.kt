@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -22,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong
  * on demand, nothing is mirrored in memory except edits not yet written. A write upserts only the keys it changed.
  * The first open of a namespace migrates its XML file once, in one transaction, then deletes the XML (which also evicts
  * Android's in-process cache of it). apply() is visible to readers at once (pending overlay) and written by one
- * background writer; commit() writes in the caller's transaction. Same keys, same types, same semantics.
+ * background writer; commit() waits for its ordered write after releasing the store monitor. Same keys and types.
  */
 object OffloadedPrefs8501 {
     /** The namespaces moved off the heap. */
@@ -86,7 +87,8 @@ object OffloadedPrefs8501 {
                 val old = app.getSharedPreferences(name, Context.MODE_PRIVATE).all
                 for ((k, v) in old) { if (k != null && v != null && upsert(db, name, k, v)) n++ }
             }
-            db.insertWithOnConflict("migrated", null, ContentValues().apply { put("ns", name) }, SQLiteDatabase.CONFLICT_IGNORE)
+            val marker = db.insertWithOnConflict("migrated", null, ContentValues().apply { put("ns", name) }, SQLiteDatabase.CONFLICT_IGNORE)
+            check(marker != -1L) { "PREFS_OFFLOAD_MIGRATION_MARKER_FAILED_9307" }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         if (xml.exists()) try { app.deleteSharedPreferences(name) } catch (_: Throwable) {}
@@ -96,8 +98,11 @@ object OffloadedPrefs8501 {
 
     private fun upsert(db: SQLiteDatabase, ns: String, k: String, v: Any): Boolean {
         val (t, s) = encode(v) ?: return false
-        db.insertWithOnConflict("kv", null, ContentValues().apply { put("ns", ns); put("k", k); put("t", t); put("v", s) },
+        val inserted = db.insertWithOnConflict("kv", null, ContentValues().apply { put("ns", ns); put("k", k); put("t", t); put("v", s) },
             SQLiteDatabase.CONFLICT_REPLACE)
+        // executeInsert can report no inserted row without throwing. Treat that as a failed transaction,
+        // including migration, so neither a commit nor an XML deletion can acknowledge missing data.
+        check(inserted != -1L) { "PREFS_OFFLOAD_UPSERT_FAILED_9307" }
         return true
     }
 
@@ -136,6 +141,9 @@ object OffloadedPrefs8501 {
     private val readFailures8502 = AtomicLong(0)
     private val chunkedReads8503 = AtomicLong(0)
 
+    // V5.0.9307: the owning Store monitor spans metadata and every chunk. Its unique Store is published only
+    // after migration, and every later write to this namespace uses that same monitor. No transaction is
+    // added to a read; a different namespace cannot alter the row selected by (ns, key).
     private fun readRow8502(db: SQLiteDatabase, ns: String, key: String): Any? {
         var type = -1
         var len = -1L
@@ -165,27 +173,29 @@ object OffloadedPrefs8501 {
     }
 
     private object Removed
+    private data class Pending9307(val revision: Long, val value: Any)
 
     private class Store(val ns: String, val db: SQLiteDatabase) : SharedPreferences {
-        /** apply()'d edits not yet written: visible to readers at once. [Removed] marks a pending delete. */
-        val pending = ConcurrentHashMap<String, Any>()
-        @Volatile var pendingClear = false
+        /** apply() edits not yet durable. Synchronous commits never publish unpersisted evidence here. */
+        val pending = ConcurrentHashMap<String, Pending9307>()
+        private var nextRevision9307 = 0L
+        private var pendingClearRevision9307 = 0L
 
-        private fun read(key: String): Any? {
-            pending[key]?.let { return if (it === Removed) null else it }
-            if (pendingClear) return null
-            return try { readRow8502(db, ns, key) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
+        private fun read(key: String): Any? = synchronized(this) {
+            pending[key]?.let { return@synchronized if (it.value === Removed) null else it.value }
+            if (pendingClearRevision9307 != 0L) return@synchronized null
+            try { readRow8502(db, ns, key) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
         }
 
-        override fun getAll(): MutableMap<String, *> {
+        override fun getAll(): MutableMap<String, *> = synchronized(this) {
             val m = HashMap<String, Any?>()
-            if (!pendingClear) try {
+            if (pendingClearRevision9307 == 0L) try {
                 val keys = ArrayList<String>()
                 db.rawQuery("SELECT k FROM kv WHERE ns=?", arrayOf(ns)).use { c -> while (c.moveToNext()) keys += c.getString(0) }
                 for (k in keys) m[k] = try { readRow8502(db, ns, k) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
             } catch (_: Throwable) {}
-            for ((k, v) in pending) if (v === Removed) m.remove(k) else m[k] = v
-            return m
+            for ((k, edit) in pending) if (edit.value === Removed) m.remove(k) else m[k] = edit.value
+            m
         }
         override fun getString(key: String, defValue: String?): String? = read(key) as? String ?: defValue
         @Suppress("UNCHECKED_CAST")
@@ -200,8 +210,54 @@ object OffloadedPrefs8501 {
         override fun registerOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) {}
         override fun unregisterOnSharedPreferenceChangeListener(l: SharedPreferences.OnSharedPreferenceChangeListener?) {}
 
+        /**
+         * Apply publication and all enqueues have one order. The worker never waits for a caller, and commit waits only
+         * outside this monitor. A pending later clear must keep hiding old durable rows while an earlier
+         * write finishes. Failed applies retain their overlay; failed commits preserve the previous visible view.
+         * EntryStrategySnapshot6450 uses a returned committed value as durable evidence, so a commit must not
+         * become readable merely because it has been queued.
+         */
+        fun enqueue9307(clear: Boolean, changes: Map<String, Any>, publishApply: Boolean): FutureTask<Boolean> = synchronized(this) {
+            val revision = ++nextRevision9307
+            if (publishApply) {
+                if (clear) { pending.clear(); pendingClearRevision9307 = revision }
+                for ((key, value) in changes) pending[key] = Pending9307(revision, value)
+            }
+            // FutureTask also finishes exceptionally if ownership cleanup itself throws, so a synchronous
+            // caller cannot be left waiting forever after an unexpected worker failure.
+            val completion = FutureTask {
+                synchronized(this) {
+                    val written = write(clear, changes)
+                    if (written) {
+                        if (clear) {
+                            if (pendingClearRevision9307 in 1L..revision) pendingClearRevision9307 = 0L
+                            pending.entries.removeIf { it.value.revision <= revision }
+                        }
+                        // A failed earlier clear still hides the durable base. Successful later puts must
+                        // remain visible above it. These commit values are published only AFTER write success.
+                        for ((key, value) in changes) {
+                            val overlay = pending[key]
+                            if (overlay == null || overlay.revision <= revision) {
+                                if (pendingClearRevision9307 in 1L..revision) pending[key] = Pending9307(revision, value)
+                                else if (overlay != null) pending.remove(key)
+                            }
+                        }
+                    }
+                    written
+                }
+            }
+            try {
+                writer.execute(completion)
+            } catch (_: Throwable) {
+                writeFailures.incrementAndGet()
+                try { PipelineHealthCollector.labelInc("PREFS_OFFLOAD_WRITE_FAILED_8501") } catch (_: Throwable) {}
+                completion.cancel(false)
+            }
+            completion
+        }
+
         /** Writes [changes] (and a clear first) in one transaction. */
-        fun write(clear: Boolean, changes: Map<String, Any>): Boolean = try {
+        private fun write(clear: Boolean, changes: Map<String, Any>): Boolean = try {
             db.beginTransaction()
             try {
                 if (clear) db.delete("kv", "ns=?", arrayOf(ns))
@@ -231,26 +287,14 @@ object OffloadedPrefs8501 {
         override fun clear(): SharedPreferences.Editor { clear = true; return this }
 
         override fun commit(): Boolean {
-            val c = clear; val ch = LinkedHashMap(changes)
-            val ok = synchronized(s) { s.write(c, ch) }
-            if (ok) synchronized(s) { if (c) { s.pending.clear(); s.pendingClear = false }; ch.keys.forEach { k -> s.pending.remove(k) } }
-            return ok
+            val completion = s.enqueue9307(clear, LinkedHashMap(changes), publishApply = false)
+            return try { completion.get() }
+            catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+            catch (_: Throwable) { false }
         }
 
         override fun apply() {
-            val c = clear; val ch = LinkedHashMap(changes)
-            synchronized(s) {
-                if (c) { s.pending.clear(); s.pendingClear = true }
-                s.pending.putAll(ch)
-            }
-            writer.execute {
-                val ok = synchronized(s) { s.write(c, ch) }
-                if (ok) synchronized(s) {
-                    if (c) s.pendingClear = false
-                    // drop only overlay entries still holding exactly this edit's value (a newer apply keeps its own)
-                    for ((k, v) in ch) if (s.pending[k] === v) s.pending.remove(k)
-                }
-            }
+            s.enqueue9307(clear, LinkedHashMap(changes), publishApply = true)
         }
     }
 

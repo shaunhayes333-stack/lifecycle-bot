@@ -128,8 +128,17 @@ class Aate8368JournalIoTest {
             "scheduleRollingSliceRefresh" to "TradeRollingSliceRefresh",
         ).forEach { (fn, threadName) ->
             val body = store.substringAfter("private fun $fn(").substringBefore("\n    }\n")
-            assertTrue(fn, body.contains("JournalIo8368.statsJob8368(Runnable {"))
-            assertTrue(fn, body.contains("ioHandler?.post(r) ?: Thread(r, \"$threadName\").start()"))
+            if (fn == "scheduleLatestBuyRefresh") {
+                // 9306 coalesces the worker in the snapshot helper; the same counted job still
+                // runs on TradeHistoryIO, with the named fallback also handling post(false).
+                assertTrue(fn, body.contains("latestBuyByMintCache9306.scheduleRefresh(cap) { task ->"))
+                assertTrue(fn, body.contains("val r = JournalIo8368.statsJob8368(task)"))
+                assertTrue(fn, body.contains("val handler = ioHandler"))
+                assertTrue(fn, body.contains("if (handler == null || !handler.post(r)) Thread(r, \"$threadName\").start()"))
+            } else {
+                assertTrue(fn, body.contains("JournalIo8368.statsJob8368(Runnable {"))
+                assertTrue(fn, body.contains("ioHandler?.post(r) ?: Thread(r, \"$threadName\").start()"))
+            }
             assertFalse(fn, body.contains("postJournalWrite8368"))
         }
     }

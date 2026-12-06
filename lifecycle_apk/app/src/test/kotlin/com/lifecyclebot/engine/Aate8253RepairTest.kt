@@ -150,9 +150,18 @@ class Aate8253RepairTest {
         assertTrue(ex.contains("unexecutedTicket7948(layerTag, preflight.attemptId, namedUnexecuted8252(ts.mint, \"LIVE_BUY_NOT_OPENED_7948\"))"))
         assertTrue(ex.substringAfter("private fun emitLiveBuyFail(").substringBefore("LivePipelineTrace6431.bumpStage").contains("lastLiveBuyStop8252[ts.mint] = reason"))
         assertTrue(ex.substringAfter("private fun liveBuyDeferred(").substringBefore("RejectTaxonomy.classify").contains("lastLiveBuyStop8252[ts.mint] = reason"))
-        // NetEdge: the breakdown reads this thread's components, never another candidate's
+        // NetEdge: the deferred breakdown captures this thread's components while pricing the quote,
+        // then formats that same immutable snapshot. It never falls back to another candidate's array.
         val ne = src("engine/truth/NetEdge8030.kt")
-        assertTrue(ne.contains("val c = tlComponents8252.get() ?: lastComponents8169"))
+        val cost = ne.substringAfter("fun costPct8030(").substringBefore("@Volatile private var lastBreakdown8169")
+        assertTrue(cost.contains("val components9306 = tlComponents8252.get()?.copyOf()"))
+        assertTrue(cost.contains("impact8418, measured, it, components9306)"))
+        assertTrue(cost.contains("tlBreakdown8209.set(diagnostic9306)"))
+        assertFalse(cost.contains("tlBreakdown8209.set(lastBreakdown8169)"))
+        val breakdown = ne.substringAfter("private fun breakdown8169(").substringBefore("private fun componentsPct8151(")
+        assertTrue(breakdown.contains("val c = components9306 ?:"))
+        assertFalse(breakdown.contains("tlComponents8252.get()"))
+        assertFalse(breakdown.contains("lastComponents8169"))
         assertTrue(ne.contains("tlComponents8252.set(components)"))
     }
 }
