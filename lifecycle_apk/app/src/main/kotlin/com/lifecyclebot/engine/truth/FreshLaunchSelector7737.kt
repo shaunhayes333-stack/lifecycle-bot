@@ -122,15 +122,25 @@ object FreshLaunchSelector7737 {
             val n0 = count(0) ?: return false; val tp0 = count(1) ?: return false; val stop0 = count(2) ?: return false
             val neither0 = count(3) ?: return false; val net0 = f[4].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return false
             val lost0 = count(5) ?: return false
-            if (tp0.toLong() + stop0 + neither0 != n0.toLong()) return false
             val n150 = if (f.size >= 9) count(6) ?: return false else 0
             val tp150 = if (f.size >= 9) count(7) ?: return false else 0
             val stop150 = if (f.size >= 9) count(8) ?: return false else 0
-            if (tp150.toLong() + stop150 > n150.toLong()) return false
             val neither150 = if (current) count(9) ?: return false else n150 - tp150 - stop150
             val gross0 = if (current) f[10].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return false else 0.0
             val started0 = if (current) count(11) ?: return false else maxOf(n0.toLong() + lost0, n150.toLong()).takeIf { it <= Int.MAX_VALUE }?.toInt() ?: return false
             val lost150 = if (current) count(12) ?: return false else 0
+            return restoreValues9315(current, n0, tp0, stop0, neither0, net0, lost0,
+                n150, tp150, stop150, neither150, gross0, started0, lost150)
+        }
+
+        private fun restoreValues9315(current: Boolean, n0: Int, tp0: Int, stop0: Int,
+            neither0: Int, net0: Double, lost0: Int, n150: Int, tp150: Int, stop150: Int,
+            neither150: Int, gross0: Double, started0: Int, lost150: Int): Boolean {
+            if (n0 < 0 || tp0 < 0 || stop0 < 0 || neither0 < 0 || lost0 < 0 ||
+                n150 < 0 || tp150 < 0 || stop150 < 0 || neither150 < 0 || started0 < 0 || lost150 < 0 ||
+                !net0.isFinite() || !gross0.isFinite()) return false
+            if (tp0.toLong() + stop0 + neither0 != n0.toLong()) return false
+            if (tp150.toLong() + stop150 > n150.toLong()) return false
             if (tp150.toLong() + stop150 + neither150 != n150.toLong() ||
                 started0.toLong() < n0.toLong() + lost0 || started0.toLong() < n150.toLong() + lost150) return false
             val fixedGross = tp150 * TP_PCT_7737 - stop150 * STOP15_PCT_7742
@@ -141,6 +151,20 @@ object FreshLaunchSelector7737 {
             n15 = n150; tp15 = tp150; stop15 = stop150; neither15 = neither150; sumGross15 = gross0
             started9308 = started0; lost15 = lost150; current9308 = current
             return true
+        }
+
+        /** Same validated detached state as the historical text round trip, without temporary text.
+         * The owner calls this under its existing cell monitor. Invalid state keeps the historical
+         * fresh-zero result; legacy fields still use the decoder's original normalization. */
+        internal fun detachedSnapshot9315(): Cell {
+            val copy = Cell()
+            val legacyStarted = maxOf(n.toLong() + lost, n15.toLong())
+            if (!current9308 && legacyStarted > Int.MAX_VALUE) return copy
+            copy.restoreValues9315(current9308, n, tpFirst, stopFirst, neither, sumNeitherNet, lost,
+                n15, tp15, stop15, if (current9308) neither15 else n15 - tp15 - stop15,
+                if (current9308) sumGross15 else 0.0,
+                if (current9308) started9308 else legacyStarted.toInt(), if (current9308) lost15 else 0)
+            return copy
         }
 
         val tpRate: Double get() = if (n > 0) tpFirst.toDouble() / n else 0.0
@@ -322,7 +346,7 @@ object FreshLaunchSelector7737 {
     private fun cellSnapshot(key: String): Cell? {
         if (restoreBlocked9308) return null
         val c = cells[key] ?: return null
-        return synchronized(c) { Cell().also { it.decode(c.encode()) } }
+        return synchronized(c) { c.detachedSnapshot9315() }
     }
 
     /** Pure: does a measured cell overturn a structural refusal? */
