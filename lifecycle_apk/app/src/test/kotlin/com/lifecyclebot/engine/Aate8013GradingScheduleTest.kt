@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.cortex.ForwardCheckpoint8401
 import com.lifecyclebot.engine.truth.ForwardReturnLabeler7731
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +37,9 @@ class Aate8013GradingScheduleTest {
         assertFalse("pending ownership cannot expire just because a checkpoint is being saved", selection.contains("H240_MS_7731"))
         assertTrue(f.contains("val selected = selectedPending8401(now)"))
         assertTrue(f.contains("encodePending7735(now, selected)"))
-        assertTrue(f.contains("if (f[15] == \"1\" && nowMs - atMs > H240_MS_7731 + LOST_GRACE_MS_7731 && !scheduleOpen8013(ck8013, nowMs - atMs)) return@forEach"))
+        // 9314 integration: the row visitor replaced forEach. Exercise the real saved-row
+        // owner at both expiry boundaries instead of pinning its local return label.
+        assertFollowedRestore8013()
         // superseded by V5.0.8291 — the checkpoint still asks for an off-watch mark, its due time now carries the off-watch rank.
         assertTrue(f.contains("else if (checkpointDue8013(o, age)) dueUnpriced7737.add(o.mint to com.lifecyclebot.engine.cortex.CortexLabelFeed8291.offWatchKey8291(rank8291, o.atMs + CK_MS_7997[o.ck7997]))"))
         // superseded by V5.0.8395: a followed coin's bounded deadline is its last checkpoint (R2), and a 240 booking keeps it while followed.
@@ -62,5 +66,68 @@ class Aate8013GradingScheduleTest {
         val c = src("engine/cortex/Cortex7885.kt")
         assertTrue(c.contains("append(\",\\\"g8013\\\":\").append(garr.append(']'))"))
         assertTrue(c.contains("restoreGraded8013(root, dict, nowMs)"))
+    }
+
+    private fun assertFollowedRestore8013() {
+        val owner = ForwardReturnLabeler7731
+        fun field(target: Any, name: String) = target.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        fun get(target: Any, name: String): Any? = field(target, name).get(target)
+        fun set(target: Any, name: String, value: Any) { field(target, name).set(target, value) }
+        fun call(name: String, vararg args: Any): Any? = owner.javaClass.declaredMethods
+            .single { it.name == name && it.parameterCount == args.size }
+            .apply { isAccessible = true }.invoke(owner, *args)
+        @Suppress("UNCHECKED_CAST")
+        fun map(name: String) = get(owner, name) as MutableMap<String, Any>
+
+        val maps = listOf("pending", "lastSeenAt", "lateFirst8153", "pendingMints8475", "terminalOutbox8395")
+            .associateWith { HashMap(map(it)) }
+        val now = 100L * h
+        val grace = 10L * 60_000L
+        val constructor = Class.forName("${owner.javaClass.name}\$Obs").declaredConstructors
+            .single { it.parameterCount == 13 }.apply { isAccessible = true }
+        fun observation(mint: String, age: Long, completed: Boolean, checkpoint: Int): Any {
+            val row = constructor.newInstance(mint, "TEST", "TEST_8013", "TEST", "MOONSHOT",
+                true, 50, "TEST", "TEST", "TEST", 1.0, 3.0, now - age)
+            set(row, "done15", true); set(row, "done60", true); set(row, "done240", completed)
+            set(row, "ck7997", checkpoint)
+            set(row, "bookedNet7997", 25.0); set(row, "bookedGross7997", 28.0)
+            return row
+        }
+        try {
+            maps.keys.forEach { map(it).clear() }
+            // The expired row comes first: rejecting it must continue visiting later rows.
+            val rows = listOf(
+                observation("8013-expired", 24L * h + grace + 1L, true, 4),
+                observation("8013-followed", 20L * h, true, 4),
+                observation("8013-final-grace", 24L * h + grace, true, 4),
+                observation("8013-finished", 2L * h, true, 5),
+                observation("8013-recent-done", h + grace, true, 5),
+                observation("8013-unfinished", 48L * h, false, 5),
+                observation("8013-after-expired", 2L * h, true, 4),
+            )
+            val encoded = call("encodePending7735", now, rows) as String
+            val visit = ForwardCheckpoint8401.validatedPendingRows9313(encoded, '\u001E')
+            assertEquals(5, call("restorePendingRows9313", visit, now))
+            val expected = setOf("8013-followed", "8013-final-grace", "8013-recent-done", "8013-unfinished", "8013-after-expired")
+            assertEquals(expected.map { "$it|MOONSHOT" }.toSet(), map("pending").keys)
+            assertEquals(map("pending").keys, map("lastSeenAt").keys)
+
+            val followed = requireNotNull(map("pending")["8013-followed|MOONSHOT"])
+            assertEquals(true, call("followed8013", followed, now))
+            assertEquals(4, get(followed, "ck7997"))
+            assertEquals(25.0, get(followed, "bookedNet7997") as Double, 0.0)
+            assertEquals(false, call("checkpointDue8013", followed, 20L * h))
+            assertEquals(true, call("checkpointDue8013", followed, 24L * h))
+            assertEquals(true, call("followed8013", requireNotNull(map("pending")["8013-final-grace|MOONSHOT"]), now))
+            assertEquals(false, call("followed8013", requireNotNull(map("pending")["8013-recent-done|MOONSHOT"]), now))
+            assertEquals(false, get(requireNotNull(map("pending")["8013-unfinished|MOONSHOT"]), "done240"))
+
+            val selected = call("selectedPending8401", now) as List<*>
+            assertEquals(5, selected.size)
+            assertEquals(listOf("8013-after-expired", "8013-followed", "8013-final-grace"),
+                selected.take(3).map { get(requireNotNull(it), "mint") })
+        } finally {
+            maps.forEach { (name, saved) -> map(name).apply { clear(); putAll(saved) } }
+        }
     }
 }
