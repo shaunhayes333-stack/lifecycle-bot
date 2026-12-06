@@ -121,9 +121,9 @@ object CortexExit7897 {
     fun ledgerBytes8309(): Long = ledger.estBytes8309().coerceAtLeast(0L) + (try { books.size } catch (_: Throwable) { 0 }) * 1_200L + truthState8521.estimatedBytes()
     private val calibration = CortexCalibration7901()
     private val books = HashMap<String, Book>()
-    private val latest = ConcurrentHashMap<String, Read>()        // positionId
-    private val pending = ConcurrentHashMap<String, Read>()       // positionId|atMs
-    private val lastSample = ConcurrentHashMap<String, Long>()
+    private val latest = ConcurrentHashMap<SampleKey9314, Read>()
+    private val pending = ConcurrentHashMap<String, Read>()       // opaque persisted sample identity
+    private val lastSample = ConcurrentHashMap<SampleKey9314, Long>()
     private val holdVetoSince = ConcurrentHashMap<String, Long>()
     private val counters = ConcurrentHashMap<String, AtomicLong>()
     private val graded = AtomicLong(0)
@@ -132,81 +132,156 @@ object CortexExit7897 {
 
     private fun inc(k: String) { counters.computeIfAbsent(k) { AtomicLong(0) }.incrementAndGet() }
 
-    private fun laneOf(ts: TokenState): String {
-        val raw = ts.position.tradingMode.trim().uppercase()
+    private fun laneOf(lane: String): String {
+        val raw = lane.trim().uppercase()
         val c = try { com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(raw).uppercase() } catch (_: Throwable) { "" }
         return if (c.isBlank()) raw.ifBlank { "UNKNOWN" } else c
     }
 
     private fun posKey(ts: TokenState): String = ts.position.positionId.ifBlank { "${ts.mint}|${ts.position.entryTime}" }
 
+    // Position is a data class with mutable management fields. Its equals/hashCode cannot own a
+    // queued request. Only an otherwise unidentified legacy lot needs exact reference identity.
+    private class LegacyLot9314(val lot: com.lifecyclebot.data.Position) {
+        override fun equals(other: Any?): Boolean = other is LegacyLot9314 && lot === other.lot
+        override fun hashCode(): Int = System.identityHashCode(lot)
+    }
+
+    private data class SampleKey9314(
+        val mint: String, val positionId: String, val entryTime: Long, val generation: Long,
+        val paper: Boolean, val legacyLot: LegacyLot9314?,
+    ) {
+        val positionKey: String get() = positionId.ifBlank { "$mint|$entryTime" }
+        fun pendingKey(atMs: Long): String =
+            "sample9314|${mint.length}:$mint|${positionId.length}:$positionId|$entryTime|$generation|$paper|$atMs" +
+                // A reference cannot be serialized. Give an otherwise anonymous sample its own
+                // opaque persisted identity; UUID generation runs only on the sampler worker.
+                if (legacyLot == null) "" else "|legacy=${java.util.UUID.randomUUID()}"
+    }
+
+    /** The held tick freezes only cheap identity and the position evidence it already read. Voters,
+     * loading, fusion, calibration and persistence stay on the existing bounded sampler worker. */
+    private data class Sample9314(
+        val key: SampleKey9314, val lane: String, val pnlPct: Double, val peakPct: Double,
+        val partialSoldPct: Double, val atMs: Long, val price: Double, val priceAtMs: Long,
+    )
+
+    private fun sampleKey9314(ts: TokenState, lot: com.lifecyclebot.data.Position = ts.position): SampleKey9314? {
+        val generation = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
+        val key = SampleKey9314(ts.mint, lot.positionId, lot.entryTime, generation, lot.isPaperPosition,
+            if (lot.positionId.isBlank() && lot.entryTime <= 0L) LegacyLot9314(lot) else null)
+        return key.takeIf { currentSample9314(ts, it) }
+    }
+
+    private fun currentSample9314(ts: TokenState, key: SampleKey9314): Boolean {
+        val lot = ts.position
+        return ts.mint == key.mint && lot.isOpen && lot.positionId == key.positionId &&
+            lot.entryTime == key.entryTime && lot.isPaperPosition == key.paper &&
+            (key.legacyLot == null || key.legacyLot.lot === lot) &&
+            com.lifecyclebot.engine.BotRuntimeController.isLiveGeneration(key.generation) &&
+            com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() == key.paper
+    }
+
+    private fun retainSample9314(ts: TokenState, sample: Sample9314): Boolean =
+        currentSample9314(ts, sample.key).also { if (!it) inc("SAMPLE_STALE_OWNER_9314") }
+
     /**
-     * Called per open position per tick (BotService.planTickRead7739); samples every 3 min.
+     * Called per open position per tick (BotService.planTickRead7739); samples every minute.
      * V5.0.8567 — the sample (voter reads, ledger fuse, calibration, the periodic save) runs on its own worker, never on the
      * held-position tick: 8562 showed the tick thread BLOCKED in CortexExit7897.observe for 63 s (maxHeldGapMs8418=66,089;
-     * catastrophic exits avg 62 s, max 242 s). The tick only checks the 3-minute cadence and hands the read off.
+     * catastrophic exits avg 62 s, max 242 s). The tick only checks cadence and hands the read off.
      */
     fun observe(ts: TokenState, pnlPct: Double, peakPct: Double, nowMs: Long = System.currentTimeMillis()) {
-        if (!ts.position.isOpen || !pnlPct.isFinite()) return
-        val key = posKey(ts)
+        val lot = ts.position
+        if (!lot.isOpen || !pnlPct.isFinite()) return
+        val key = sampleKey9314(ts, lot) ?: return
         if (nowMs - (lastSample[key] ?: 0L) < SAMPLE_EVERY_MS) return
         if (!sampling8567.add(key)) return
+        val sample = Sample9314(key, lot.tradingMode, pnlPct, peakPct, lot.partialSoldPct,
+            nowMs, ts.lastPrice, ts.lastPriceUpdate)
         try {
             sampler8567.execute {
-                try { observeNow8567(ts, pnlPct, peakPct, nowMs) } catch (_: Throwable) {} finally { sampling8567.remove(key) }
+                try { observeNow8567(ts, sample) } catch (_: Throwable) {} finally { sampling8567.remove(key) }
             }
         } catch (_: Throwable) { sampling8567.remove(key); inc("SAMPLE_DROPPED_QUEUE_FULL_8567") }
     }
 
-    private val sampling8567 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val sampling8567 = java.util.concurrent.ConcurrentHashMap.newKeySet<SampleKey9314>()
     private val sampler8567 = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(256),
         java.util.concurrent.ThreadFactory { r -> Thread(r, "AATE-CortexExit-8567").apply { isDaemon = true } },
         java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
 
-    private fun observeNow8567(ts: TokenState, pnlPct: Double, peakPct: Double, nowMs: Long) {
+    private fun observeNow8567(ts: TokenState, sample: Sample9314) {
+        if (!retainSample9314(ts, sample)) return
         ensureLoaded()
-        if (!loaded) return
-        val key = posKey(ts)
+        if (!loaded || !retainSample9314(ts, sample)) return
+        val key = sample.key
+        val nowMs = sample.atMs
         val last = lastSample[key] ?: 0L
         if (nowMs - last < SAMPLE_EVERY_MS) return
         // V5.0.8187 — a position priced through the canonical mark registry (stale lastPriceUpdate) was never sampled
         // (5.0.8175: exit cortex pending=0 with open positions); the forward label's mark chain prices it instead.
-        val px = samplePx8187(ts.lastPrice, ts.lastPriceUpdate, nowMs)
+        val px = samplePx8187(sample.price, sample.priceAtMs, nowMs)
             ?: (try { com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.markFor7948(ts.mint, { null }, nowMs) } catch (_: Throwable) { null })
                 ?.takeIf { it.isFinite() && it > 0.0 }?.also { inc("SAMPLE_PRICED_BY_MARK_CHAIN_8187") }
             ?: run { inc("SAMPLE_SKIPPED_NO_MARK_8187"); return }
-        lastSample[key] = nowMs
-        val lane = laneOf(ts)
-        // V5.0.7955 — a runner setup (learned exit profile) is graded on the runner horizon in any lane; a pop-and-fade one never.
-        val runner = try {
-            com.lifecyclebot.engine.ExitProfile7955.runnerExits7955(
-                com.lifecyclebot.engine.ExitProfile7955.planFor7955(ts, nowMs), com.lifecyclebot.engine.RunnerExitProfile7277.isRunnerLane(lane),
-            )
-        } catch (_: Throwable) { false }
-        val tokenRaws = CortexVoters7885.readAll(ts, lane, nowMs)
-        val heldMin = if (ts.position.entryTime > 0L) (nowMs - ts.position.entryTime) / 60_000.0 else Double.NaN
-        val posRaws = doubleArrayOf(pnlPct, peakPct, (peakPct - pnlPct).coerceAtLeast(0.0), heldMin, ts.position.partialSoldPct)
-        val ids = POS_IDS + CortexVoters7885.IDS
-        val edges = POS_EDGES + CortexVoters7885.EDGES
-        val raws = DoubleArray(ids.size) { i -> if (i < posRaws.size) posRaws[i] else tokenRaws[i - posRaws.size] }
-        val evidence = POS_IDS.map { setOf("position_state") } + CortexVoters7885.ALL.map { it.evidence }
-        val votes = ids.indices.map { i -> CortexLedger7885.Vote(ids[i], edges[i], raws[i], evidence[i]) }
-        val regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" }
-        val fused = synchronized(this) { ledger.fuse(lane, votes, regime) }
-        // V5.0.7904 — the exit cortex reads its calibrated forward edge too.
-        val calibrated = synchronized(this) { calibration.calibrate(lane, fused.edgePct, fused.laneMean) }
-        val r = Read(key, ts.mint, lane, runner, ids, edges, raws, fused, bucketOf(calibrated), px, nowMs, regime)
-        latest[key] = r
-        if (pending.size >= MAX_PENDING) pending.entries.removeIf { nowMs - it.value.atMs > RUNNER_HORIZON_MS + GRADE_GRACE_MS }
-        if (pending.size < MAX_PENDING) pending["$key|$nowMs"] = r
-        if (latest.size > 2_000) latest.entries.removeIf { nowMs - it.value.atMs > READ_TTL_MS * 10 }
-        if (lastSample.size > 4_000) lastSample.entries.removeIf { nowMs - it.value > RUNNER_HORIZON_MS }
-        if (holdVetoSince.size > 2_000) holdVetoSince.entries.removeIf { nowMs - it.value > MAX_HOLD_VETO_MS * 4 }
-        inc("SAMPLED_${r.bucket.name}")
-        dirty8091 = true
-        persistMaybe8091(nowMs)
+        if (!retainSample9314(ts, sample)) return
+        val lane = laneOf(sample.lane)
+        try {
+            // V5.0.7955 — a runner setup (learned exit profile) is graded on the runner horizon in any lane; a pop-and-fade one never.
+            val runner = try {
+                com.lifecyclebot.engine.ExitProfile7955.runnerExits7955(
+                    com.lifecyclebot.engine.ExitProfile7955.planFor7955(ts, nowMs), com.lifecyclebot.engine.RunnerExitProfile7277.isRunnerLane(lane),
+                )
+            } catch (_: Throwable) { false }
+            if (!retainSample9314(ts, sample)) return
+            // The token-voter work remains asynchronous. This fence binds its lot; it does not turn
+            // every mutable market feature into a historical snapshot of the caller's clock.
+            val tokenRaws = CortexVoters7885.readAll(ts, lane, nowMs)
+            if (!retainSample9314(ts, sample)) return
+            val heldMin = if (key.entryTime > 0L) (nowMs - key.entryTime) / 60_000.0 else Double.NaN
+            val posRaws = doubleArrayOf(sample.pnlPct, sample.peakPct,
+                (sample.peakPct - sample.pnlPct).coerceAtLeast(0.0), heldMin, sample.partialSoldPct)
+            val ids = POS_IDS + CortexVoters7885.IDS
+            val edges = POS_EDGES + CortexVoters7885.EDGES
+            val raws = DoubleArray(ids.size) { i -> if (i < posRaws.size) posRaws[i] else tokenRaws[i - posRaws.size] }
+            val evidence = POS_IDS.map { setOf("position_state") } + CortexVoters7885.ALL.map { it.evidence }
+            val votes = ids.indices.map { i -> CortexLedger7885.Vote(ids[i], edges[i], raws[i], evidence[i]) }
+            val regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" }
+            val fused = synchronized(this) {
+                if (!retainSample9314(ts, sample)) null else ledger.fuse(lane, votes, regime)
+            } ?: return
+            // V5.0.7904 — the exit cortex reads its calibrated forward edge too. Keep the existing
+            // separate monitor scopes; transport/publication adds no long critical section for exits.
+            val calibrated = synchronized(this) {
+                if (!retainSample9314(ts, sample)) null else calibration.calibrate(lane, fused.edgePct, fused.laneMean)
+            } ?: return
+            if (pending.size >= MAX_PENDING) pending.entries.removeIf { nowMs - it.value.atMs > RUNNER_HORIZON_MS + GRADE_GRACE_MS }
+            val r = Read(key.positionKey, key.mint, lane, runner, ids, edges, raws, fused, bucketOf(calibrated), px, nowMs, regime)
+            val pendingKey = key.pendingKey(nowMs)
+            if (!retainSample9314(ts, sample)) return
+            // A stale task never spends a replacement lot's minute. Keys also isolate a new
+            // runtime/mode even if a caller reuses the same Position object and position id.
+            latest[key] = r
+            if (pending.size < MAX_PENDING) pending[pendingKey] = r
+            lastSample[key] = nowMs
+            if (latest.size > 2_000) latest.entries.removeIf { nowMs - it.value.atMs > READ_TTL_MS * 10 }
+            if (lastSample.size > 4_000) lastSample.entries.removeIf { nowMs - it.value > RUNNER_HORIZON_MS }
+            if (holdVetoSince.size > 2_000) holdVetoSince.entries.removeIf { nowMs - it.value > MAX_HOLD_VETO_MS * 4 }
+            inc("SAMPLED_${r.bucket.name}")
+            dirty8091 = true
+            persistMaybe8091(nowMs)
+        } catch (t: Throwable) {
+            // Preserve the existing one-minute retry cadence for a failed read of this same lot.
+            // A stale or replaced task has no authority to stamp any current owner's cadence.
+            if (currentSample9314(ts, key)) {
+                lastSample[key] = nowMs
+                inc("SAMPLE_READ_FAILED_9314")
+            }
+            throw t
+        }
     }
 
     /** Pure (V5.0.8187): the token state's own price when it is fresh enough to sample a position on, else null. */
@@ -444,8 +519,10 @@ object CortexExit7897 {
         }
     }
 
-    private fun freshRead(ts: TokenState, nowMs: Long): Read? =
-        latest[posKey(ts)]?.takeIf { nowMs - it.atMs <= READ_TTL_MS }
+    private fun freshRead(ts: TokenState, nowMs: Long): Read? {
+        val key = sampleKey9314(ts) ?: return null
+        return latest[key]?.takeIf { nowMs - it.atMs in 0L..READ_TTL_MS && currentSample9314(ts, key) }
+    }
 
     /**
      * Executor.freshExitReason7835 (every full sell, paper and live): true holds

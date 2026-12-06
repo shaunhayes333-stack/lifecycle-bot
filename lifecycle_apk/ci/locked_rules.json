@@ -1076,6 +1076,67 @@
           "approval": "7 Dec owner: if new or related bugs are found, do the repair there and then; continue authorized additive work and preserve working outcomes."
         }
       ]
+    },
+    {
+      "id": "R30_EXIT_SAMPLE_OWNERSHIP",
+      "rule": "An asynchronous exit-learning sample retains its originating full mint, position and entry identity, mode, generation and captured position evidence. Replaced, closed, stopped or mode-stale work cannot publish a read or spend the replacement cadence. Expensive voter, fusion, calibration and persistence work stays off the held-position tick. Same-lot partials and the existing sampling interval remain valid. Opaque pending-history identities survive restart without fabricated live-generation authority.",
+      "owner": "7 Dec owner: keep working on additive code repairs; fix newly confirmed and related bugs immediately; preserve working whole-position trades, avoid stacked patches and dead code.",
+      "evidence": "The actual single-thread owner reproduced a queued A sample publishing as replacement B with the old positive PnL, old time and negative held time, then suppressing B's genuine negative sample. Controlled queue and mid-worker cases exercise ownership, mode/generation, partial/cadence and pending-codec continuity. These are source/JVM boundaries, not a GC or historical phone causation claim.",
+      "datamap": "## 5.0.9314. Exit-learning samples retain their originating position",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "private data class SampleKey9314("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "private data class Sample9314("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "BotRuntimeController.isLiveGeneration(key.generation)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "RuntimeModeAuthority.isPaper() == key.paper"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "sampler8567.execute {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "if (!retainSample9314(ts, sample)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "val pendingKey = key.pendingKey(nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexExit7897.kt",
+          "contains": "nowMs - it.atMs in 0L..READ_TTL_MS"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9314CortexExitOwnershipTest.kt",
+          "contains": "queuedReentryCannotPublishOldNumbersOrSuppressTheGenuineNewSample"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9314CortexExitOwnershipTest.kt",
+          "contains": "anonymousLotsAtTheSameClockKeepDistinctPendingRowsThroughTheActualCodec"
+        },
+        {
+          "file": "../.github/workflows/build.yml",
+          "contains": "--tests '*Aate9314*'"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9314",
+          "change": "Lock the reproduced queued exit-learner ownership correction while preserving off-tick execution, existing numerical model and original history.",
+          "datamap": "## 5.0.9314. Exit-learning samples retain their originating position",
+          "approval": "7 Dec owner: keep working on additive code repairs; fix newly confirmed and related bugs immediately; preserve working whole-position trades, avoid stacked patches and dead code."
+        }
+      ]
     }
   ]
 }

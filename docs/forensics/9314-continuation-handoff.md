@@ -1,0 +1,37 @@
+# 9314 continuation handoff
+
+Date: 7 December 2026, Australia/Brisbane. Version **5.0.9314**, Android version code **9814**. This successor preserves published 9313 at **`2933b12fb6f7299ad61b8ed853b860806827493b`**, including all earlier 9311/9312 repairs and both 9313 checkpoint/durability corrections. The delivering commit, finished CI runs and APK bytes must be joined in the external acceptance receipt; this source note does not invent its own future commit hash.
+
+## Newly reproduced repair
+
+N21 fixes the existing `CortexExit7897` asynchronous sample owner. The original intake reserved lot A, but its worker reread mutable position state and could publish A's original positive return, peak and time as replacement lot B. That also spent B's sampling minute and suppressed B's real negative sample. The controlled actual-owner reproduction, original output and before/after regression receipts are in `9314-exit-learning-ownership.md`.
+
+The corrected handoff freezes cheap original position evidence and keys current authority by full mint, position ID, entry time, runtime generation and mode. An otherwise unidentified legacy lot uses exact reference ownership. Worker checks surround expensive work and publication. Cadence/latest/pending state cannot be written for a replacement owner; valid same-position partials remain eligible. A dependency failure after the historical cadence-spend point retains the minute only for the still-current captured owner, so the correction does not create a hot failure-retry loop.
+
+Pending-history keys are unambiguous. Two anonymous lots at the same sample clock receive distinct opaque keys on the worker, and the existing codec preserves those keys through restart. This does not give restored grading rows fabricated current-generation authority. The existing sampling interval and separate ledger/calibration monitor scopes remain, and voter/fuse/calibration/persistence work stays off the held-position tick. No new trading threshold or blanket safety waiver is introduced.
+
+The repair guarantees the stated queued handoff boundary. It does not make every asynchronously read market feature a sealed historical snapshot, make the caller's earlier PnL calculation atomic with position mutation, or prove a historical OPSEC/FOLD causal chain. Those limits remain explicit rather than being hidden by a green test.
+
+## Preserve the completed earlier work
+
+Read `9313-pending-checkpoint-contract.md`, `9313-checkpoint-owner-regressions.md`, `9313-integration-regressions.md` and the 9313/9312/9311 handoffs. The pending codec still has its separate 6,000-row /64 Ki row /32 Mi decoded /8 Mi packed limits, complete transport validation and strict unavailable-state recovery. Both checkpoint writers preserve durable checkpoint/external terminal deletion ordering. All seven 9312 integration failures were reproduced and corrected without test exclusion.
+
+The exact 9313 Build `47702464976` and Runtime `47702464984` continued while this isolated repair was made. Their final receipts are a separate baseline. The verified runtime artifact is 16010806760, runtime-logcat-7765, ZIP SHA-256 `4adb5187f3adc842956b152d1d48cfc6f3d9b8447ffc8d7c7e70b309a436a8d5`. It passed a 148.571-second witness and all seven device checks with 41 new PAPER tickets and zero unidentified receipts. Before restart it reported 636 seconds uptime, 3,611 pending observations and no checkpoint failure/refusal counters; after restart at 30 seconds uptime it reported 3,156 restored plus 86 new observations, with 3,242 pending and the same clean counters. These counts do not explain the pre/post difference by themselves. Pre-restart blocking GC remained 73% cumulative and 86% over its last 20 seconds; the shorter post-restart 14% reading is not a like-duration improvement. Build passed compilation/signing and reached required regressions; a final Build/accepted-artifact verdict was not yet available at this source checkpoint.
+
+The latest owner-phone evidence remains **9309**. Preserve OPSEC's broader pre-liveSell 201.5-second interval, FOLD's distinct within-execution delays and unknown historical executing build, PQSB's 73,289/2,591 ms upstream/execution split, the two original missed launch windows, HZaq's complete buy/two-partial/final accounting and GV4's unresolved historical reference writer. QI no-quote, Optus missing pool mapping and MoneyMon deferred safety proof remain distinct causes.
+
+## Exact successor acceptance
+
+The focused 9314 owner suite passes 17 cases; the identical baseline run fails 15 ownership cases and preserves two positive cadence controls. All 25 existing static checks pass on the final owner/test source. All 11 Aate9311 classes, both Aate9313 classes and Aate9314CortexExitOwnershipTest are required. The new selector adds coverage; the full historical suite and its baseline comparison remain. Local owner controls, the existing 25 static checks and full Android results are separate populations, and their counts must not be summed.
+
+Require successful Build and Runtime for the exact published successor, actual required/full XML, signed package/version/security checks, API 35 upgrade over the actual previous successful main artifact, and API 30 debug/PAPER runtime with a passing witness of at least 120 seconds plus all seven device checks. Check the new pendingCheckpoint9313 restore/write counters and restored pending counts explicitly, with process durations. A generic passing smoke result does not close severe GC or establish real historical-data carryover.
+
+Deliver only **AATE_v5.0.9314_ACCEPTED**. Independently hash its APK bytes and match the release gate's verified/published digest. Verify `com.lifecyclebot.aate`, version 5.0.9314/code 9814, minSDK 26, targetSDK 34, non-debuggable release, one verified v2 signer and certificate SHA-256 **`e9e0c91dc5fd72e53474f22c1fa57574d0d9dc1df906776b8218d9d0cc6a9ff3`**. Read the actual predecessor's run/head/artifact/version and preserve any upgrade caveat. Phone installation, funded LIVE execution, measured latency and after-cost profitability remain distinct evidence requirements.
+
+## Audit and monitoring continuity
+
+The complete `9310-full-audit-ledger.md` retains **108 current stable IDs and all 47 historical rows**. R30 records the new ownership contract; all 29 preceding locked-rule objects remain unchanged. No runtime or economic item is closed merely by this source change.
+
+The diagnostics cursor was saved as native version 12 during this work, preserving all eight processed inputs, every prior history/receipt, published 9313 with running CI and the active unpublished N21 repair. Later publication or acceptance may supersede that version. Read the exact current version and merge before optimistic replacement.
+
+The hourly task remains disabled/platform-paused after its later retry returned blank content with requires_user_action=true. The API exposed no reason or actionable prompt. Its earlier successful attempt contributed a verified source correction and remains a separate historical result. Browser fallback reached a signed-out ChatGPT page; authentication method/account clarification was requested asynchronously while foreground code work continued. No credentials were entered, no task was resumed, and no replacement task or private telemetry access was used to bypass a boundary. Resolve the actual platform requirement before claiming monitoring is active.
