@@ -99,11 +99,14 @@ object TradePath9074 {
         return sb.toString()
     }
 
-    /** V5.0.9245: the 9230+ status lines, each clipped to [NEWEST_CLIP_9245] characters. */
+    /** V5.0.9303: fixed-size forming proof first; other 9230+ lines retain [NEWEST_CLIP_9245]. */
     internal fun newest9245(): List<String> = newestLazy9276().map { it() }   // superseded by V5.0.9276 — one list, read lazily by the short report
 
     /** V5.0.9276 — the same status lines, each computed only when read (the short report stops at its time budget). */
-    internal fun newestLazy9276(): List<() -> String> = listOf(
+    internal fun newestLazy9276(): List<() -> String> = listOf<() -> String>(
+        // Three scalar lane records only. Keep coverage and durability outside the generic 900-character clip.
+        { try { com.lifecyclebot.engine.truth.PerCoinTruth9256.formingStatusLine9302() } catch (_: Throwable) { "formingRunProof9302[UNAVAILABLE]" } },
+    ) + listOf(
         { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() },
         { com.lifecyclebot.engine.truth.FreshLaunchSelector7737.chaseLine9245() },
         { RunnerGrabLane8343.floorsLine9249() },

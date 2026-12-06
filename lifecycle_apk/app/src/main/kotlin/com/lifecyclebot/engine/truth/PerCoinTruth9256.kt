@@ -480,6 +480,63 @@ object PerCoinTruth9256 {
         return e.unresolvedMatured == 0 && (!live9256() || e.revision <= formingWritten9302.get()) && passProvenPure9257(e.side)
     }
 
+    internal data class FormingLaneDiagnostics9302(
+        val lane: String, val n: Long, val meanNetPct: Double?, val lowerBoundNetPct: Double?,
+        val pending: Int, val missing: Int, val unresolvedMatured: Int,
+        val latestObservedAtMs: Long?, val nextMaturityAtMs: Long?, val evidenceRevision: Long,
+        val statisticallyProven: Boolean, val durable: Boolean, val proven: Boolean,
+    )
+
+    internal data class FormingDiagnostics9302(
+        val sampledAtMs: Long, val loaded: Boolean, val bookRevision: Long, val writtenRevision: Long,
+        val writePending: Boolean, val writeQueuedOrRunning: Boolean, val lanes: List<FormingLaneDiagnostics9302>,
+    )
+
+    /**
+     * Read only: never loads a file, starts a worker, grades a path or queues a write. The existing book monitor keeps
+     * all three lane reads on one book revision. Warm evidence is reused; cold/expired evidence scans at most the
+     * existing 20,000 identities per lane without copying any entries or paths. JSON/text formatting happens outside
+     * this lock. A concurrent writer can advance after the atomic written-revision read; this sample then conservatively
+     * reports the earlier durable state. A queued writer and an outstanding revision are deliberately separate facts.
+     */
+    internal fun formingDiagnostics9302(nowMs: Long = System.currentTimeMillis()): FormingDiagnostics9302 =
+        synchronized(formingProof9302) {
+            val ready = formingLoaded9302
+            val revision = formingProof9302.revision()
+            val written = formingWritten9302.get()
+            val queued = formingWriteQueued9302.get()
+            val lanes = if (!ready) emptyList() else FormingRunProof9302.LANES.sorted().map { lane ->
+                val e = formingProof9302.evidence(lane, nowMs)
+                val mean = e.side.mean()
+                val se = Math.sqrt(e.side.variance() / e.side.n)
+                val lower = (mean - 2.0 * se).takeIf { se.isFinite() && it.isFinite() }
+                val statistical = passProvenPure9257(e.side)
+                val durable = e.revision <= written
+                FormingLaneDiagnostics9302(lane, e.side.n, mean.takeIf { it.isFinite() }, lower,
+                    e.pending, e.missing, e.unresolvedMatured,
+                    e.latestObservedMs.takeIf { it > 0L }, e.nextMaturityMs.takeIf { it != Long.MAX_VALUE },
+                    e.revision, statistical, durable, e.unresolvedMatured == 0 && durable && statistical)
+            }
+            FormingDiagnostics9302(nowMs, ready, revision, written, revision > written, queued, lanes)
+        }
+
+    /** Fixed three-lane status; its report caller must keep this separate from the clipped pooled-door summary. */
+    internal fun formingStatusLine9302(snapshot: FormingDiagnostics9302): String {
+        if (!snapshot.loaded) return "formingRunProof9302[sampledAtMs=${snapshot.sampledAtMs} state=NOT_LOADED legacyPooledAuthority=false]"
+        fun number(value: Double?) = value?.let { String.format(java.util.Locale.ROOT, "%.6g", it) } ?: "unknown"
+        val lanes = snapshot.lanes.joinToString(" ") { lane ->
+            "${lane.lane}{n=${lane.n} meanNetPct=${number(lane.meanNetPct)} lower2SE=${number(lane.lowerBoundNetPct)} " +
+                "pending=${lane.pending} missing=${lane.missing} unresolvedMatured=${lane.unresolvedMatured} " +
+                "evidenceRevision=${lane.evidenceRevision} statisticsPass=${lane.statisticallyProven} durable=${lane.durable} proven=${lane.proven}}"
+        }
+        return "formingRunProof9302[sampledAtMs=${snapshot.sampledAtMs} state=LOADED bookRevision=${snapshot.bookRevision} " +
+            "writtenRevision=${snapshot.writtenRevision} writePending=${snapshot.writePending} writeQueuedOrRunning=${snapshot.writeQueuedOrRunning} " +
+            "legacyPooledAuthority=false $lanes modelCostPct=3 currentExecutableCostStillBinds=true]"
+    }
+
+    internal fun formingStatusLine9302(nowMs: Long = System.currentTimeMillis()): String =
+        formingStatusLine9302(formingDiagnostics9302(nowMs))
+
     private fun formingFile9302(): File? = try {
         com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, FORMING_FILE_9302) }
     } catch (_: Throwable) { null }

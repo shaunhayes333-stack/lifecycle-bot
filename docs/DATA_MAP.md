@@ -8280,7 +8280,9 @@ to program custody without another redundant curve read; a suffix alone does not
 examples in the retained research have later peaks, but their quote/attestation state is missing, so they cannot prove the
 specific decoder fault caused their missed entries.
 
-The current report records 3,133 MB/min in the metered window, 34% GC for the session and 73% in its latest 110 seconds.
+The current report records 3,133 MB/min in the allocation-meter window. Threads blocked by GC account for 34% of the
+session wall clock and 73% in its latest 110 seconds; these are not the total-GC-time counter. The separate since-start
+GC meter estimates 3,758 MB/min and has a different scope.
 The cycle max is 113,929 ms; PRINT heard-to-first-decision median is 432.6 seconds. Bounded signal history preserves the last
 16 valid price bars and last nine real-volume bars independently. Exact scalar cohort proofs avoid repeatedly decoding
 thousands of cold histories through a 64-entry parsed-cohort cache. Only BuyerFlow's pure calculation over immutable accepted prints is
@@ -8302,4 +8304,21 @@ decisions, landed buy latency and realized outcomes still require a run of the n
 route. Exports include full per-token/per-position identities, provenance, numerical admission economics, raw journal
 receipts and cumulative runtime counters. A label is never a live profit. No complete database or wallet configuration is
 exported. Remote upload requires explicit ownership consent to the exact destination; chat retrieval requires its own
-authorized read-only connection and an actual receipt. The development session's blocked database read was not retried.
+authorized read-only connection and an actual receipt. Automatic approval review blocked authenticated database access;
+no authenticated read or upload was completed. Database-specific ownership and credential authorization remains pending.
+
+## 5.0.9303. Forming-run proof coverage and persistence are visible
+
+The final 9302 review found that compact automatic diagnostics omitted the new forming-run proof book. Its full-report
+summary was appended to a longer per-coin line that the generic 900-character clip could remove. The generic chase
+refusal did not distinguish too few outcomes, unresolved matured paths, statistically insufficient evidence or an
+outstanding durable write. That made the repaired R13 producer/consumer chain difficult to review from new captures.
+
+The collector now emits a separate bounded scalar `formingRunProof9302` snapshot for the three owning lanes, with its
+sample clock, completed count, mean and lower bound, pending/missing/unresolved-matured coverage, evidence/book/written
+revisions and persistence state. Old pooled counts remain explicitly non-authoritative. A read before the book loads
+reports NOT_LOADED; diagnostics do not load, grade or write the book. The full report places the separate fixed-size
+forming summary before the other status lines and outside the generic clipping operation.
+
+No admission threshold, trade size, cost rule, statistical proof criterion or saved evidence changes in this follow-up.
+The distinct release version preserves an unambiguous identity for captures while both exact-commit CI runs finish.

@@ -22,8 +22,16 @@ The book persists both pending identities and completed results in `forming_run_
 
 This is a managed path study, not reconciliation of actual money. Its 3% modeled cost is not a quote or a replacement for the candidate's current executable costs. Passing R13 clears only this chase heuristic; actual price, safety, venue, cost, sizing, holdings and execution gates continue to decide whether a buy can execute. No production profitability or completed live fill is asserted by this code change.
 
+## Bounded proof diagnostics (5.0.9303)
+
+The compact capture now includes the proof as a separate `runtime_health.formingRunProof9302` object, and the full report has a separate three-lane status line outside the older 900-character pooled-door clipping. The sample has its own clock and reports `NOT_LOADED` without causing a load. Loaded lane records expose count, mean, the same two-standard-error lower bound, pending, missing, unresolved matured coverage, statistical eligibility and durable eligibility. The book revision, written revision, outstanding-write flag and queued/running-writer flag distinguish insufficient proof from a write that has not completed. Old pooled counts remain explicitly non-authoritative.
+
+The diagnostic reader reuses existing scalar evidence under the book's existing monitor, bounded by three lanes and 20,000 stored identities per lane. It allocates no entry copies, price paths or full proof arrays and performs no grading, file loading or writes. JSON and status formatting run outside the monitor. The proof's entry criteria, timing, statistics and live fallback are unchanged.
+
 ## Verification
 
 `Aate9302FormingRunProofTest` exercises the production paper producer, grade worker and live consumer together. It covers a fresh first-entry mint after 100 completed unique paper samples; failure before the grade clock; repeated sightings; lane separation; rejection of legacy aggregate votes; missing, short and future paths; gross gains below modeled costs; nonforming or live-only observations; persistence, exact mint validation and immutable votes; and the difference between complete trial paths and unchanged legacy replay. It also checks that 100 winners cannot hide a missing matured observation, that an unresolved identity can later complete, that cached proof notices a new observation maturing, and that a truncated file cannot silently drop cohort members. Existing 9257 tests retain the sample-count and two-standard-error boundary checks.
 
 This is focused policy and replay verification. Android integration, on-device capture and actual subsequent trading performance require the deployed build's evidence.
+
+`Aate9302FormingDiagnosticsTest` additionally exercises the production DTO, JSON formatter and actual first full-report supplier. It checks unloaded-state preservation without worker or file activity, statistically valid but undurable proof, pending versus matured/missing coverage, historical clocks, null empty statistics, old pooled counts without authority, and all three lane records surviving the former clipping limit.

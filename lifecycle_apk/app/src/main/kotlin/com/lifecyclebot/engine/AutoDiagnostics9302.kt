@@ -9,6 +9,8 @@ import com.lifecyclebot.BuildConfig
 import com.lifecyclebot.collective.CollectiveLearning
 import com.lifecyclebot.data.BotConfig
 import com.lifecyclebot.data.ConfigStore
+import com.lifecyclebot.engine.truth.PerCoinTruth9256
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -115,6 +117,25 @@ object AutoDiagnostics9302 {
         else { field.isAccessible = true; (field.get(cfg) as? String)?.takeIf { it.length >= 16 } }
     }.distinct()
 
+    /** Only the already-loaded trial's bounded scalar snapshot; no pooled labels can become trial authority. */
+    internal fun formingProofPayload9302(snapshot: PerCoinTruth9256.FormingDiagnostics9302): JSONObject {
+        val lanes = JSONArray()
+        for (lane in snapshot.lanes) lanes.put(JSONObject().put("lane", lane.lane).put("n", lane.n)
+            .put("meanNetPct", lane.meanNetPct ?: JSONObject.NULL).put("lowerBoundNetPct", lane.lowerBoundNetPct ?: JSONObject.NULL)
+            .put("pending", lane.pending).put("missing", lane.missing).put("unresolvedMatured", lane.unresolvedMatured)
+            .put("latestObservedAtMs", lane.latestObservedAtMs ?: JSONObject.NULL)
+            .put("nextMaturityAtMs", lane.nextMaturityAtMs ?: JSONObject.NULL).put("evidenceRevision", lane.evidenceRevision)
+            .put("statisticallyProven", lane.statisticallyProven).put("durable", lane.durable).put("proven", lane.proven))
+        return JSONObject().put("sampledAtMs", snapshot.sampledAtMs).put("state", if (snapshot.loaded) "LOADED" else "NOT_LOADED")
+            .put("source", "LANE_SCOPED_UNIQUE_PAPER_FORMING_PASSES").put("legacyPooledAuthority", false)
+            .put("bookRevision", if (snapshot.loaded) snapshot.bookRevision else JSONObject.NULL)
+            .put("writtenRevision", if (snapshot.loaded) snapshot.writtenRevision else JSONObject.NULL)
+            .put("writePending", if (snapshot.loaded) snapshot.writePending else JSONObject.NULL)
+            .put("writeQueuedOrRunning", snapshot.writeQueuedOrRunning).put("lanes", lanes)
+            .put("minimumN", 100).put("standardErrors", 2).put("modeledCostPct", 3)
+            .put("scope", "PAPER_PATH_TRIAL_NOT_REALIZED_PROFIT").put("currentExecutableCostStillBinds", true)
+    }
+
     /** Only bounded in-memory counters/rings. Never calls the full report or the heard-clock sweep that dispatches work. */
     private fun health9302(): JSONObject {
         val rt = Runtime.getRuntime()
@@ -140,6 +161,7 @@ object AutoDiagnostics9302 {
             .put("decisionToFillTiming", com.lifecyclebot.engine.truth.HeardClock9075.fillLine9080().take(4096))
             .put("allocationMeter", AllocMeter9261.statusLine9261().take(8192))
             .put("decisionCycleQueue", DecisionCycleQueue9302.runtime.statusLine().take(1024))
+            .put("formingRunProof9302", formingProofPayload9302(PerCoinTruth9256.formingDiagnostics9302()))
     }
 
     private fun captureSafely(app: Context) {
