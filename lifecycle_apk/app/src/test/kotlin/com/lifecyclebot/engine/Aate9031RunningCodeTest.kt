@@ -70,8 +70,14 @@ class Aate9031RunningCodeTest {
         val s = src("engine/truth/ShadowColdStore8397.kt")
         assertTrue(s.contains("keysSnap9031?.let { if (keysSnapCurrent9031(it.size, keyIndex.size)) return it }"))
         assertTrue(s.contains("return (keyIndex + hot.keys).also { keysSnap9031 = it }"))
-        assertTrue(s.contains("store = cold; hot.clear(); preAttachReceipts.clear(); keysSnap9031 = null"))
-        assertTrue(s.contains("keyIndex.clear(); keysSnap9031 = null }"))
+        val attach = s.substringAfter("@Synchronized fun attach(cold: ShadowColdStore8397)")
+            .substringBefore("private fun decode(")
+        for (reset in listOf("store = cold", "hot.clear()", "preAttachReceipts.clear()", "keysSnap9031 = null", "keyIndex.clear()"))
+            assertTrue("attach must reset the key snapshot and its previous source: $reset", attach.contains(reset))
+        val clear = s.substringAfter("@Synchronized fun clear()")
+            .substringBefore("// test-local reset")
+        assertTrue("clear must invalidate keys even when the next source has the same key count",
+            clear.contains("keyIndex.clear()") && clear.contains("keysSnap9031 = null"))
         assertTrue(s.contains("if (store == null) return hot.keys.toSet()"))
     }
 

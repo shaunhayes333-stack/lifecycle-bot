@@ -220,6 +220,38 @@ class Aate8397ShadowStorageTest {
         assertEquals(1, metadata("key-0").count); assertEquals(131, metadataBuilds)
     }
 
+    @Test fun keySnapshotIdentitySurvivesValueChangesButNotGrowthClearOrSameSizeRestore() {
+        val firstStore = cold("key-snapshot-first")
+        assertTrue(firstStore.write(mapOf("a" to "100,8,8394,1")))
+        val book = ShadowCohortBook8397(4, hotCapacity = 1)
+        book.attach(firstStore)
+        val first = book.keys
+        assertEquals(setOf("a"), first)
+        assertSame(first, book.keys)
+        book.append(listOf("a"), doubleArrayOf(200.0, 9.0, 8394.0, 1.0), "same-key")
+        assertSame("new rows do not copy the unchanged key set", first, book.keys)
+        book.append(listOf("b"), doubleArrayOf(300.0, 10.0, 8394.0, 1.0), "new-key")
+        val grown = book.keys
+        assertNotSame(first, grown)
+        assertEquals(setOf("a", "b"), grown)
+        assertSame(grown, book.keys)
+        book.trim()
+        assertSame("parsed-row eviction does not copy keys", grown, book.keys)
+        val replacement = cold("key-snapshot-replacement")
+        assertTrue(replacement.write(mapOf("c" to "100,8,8394,1", "d" to "100,8,8394,1")))
+        book.attach(replacement)
+        val restored = book.keys
+        assertNotSame("equal cardinality cannot reuse another source's keys", grown, restored)
+        assertEquals(setOf("c", "d"), restored)
+        assertSame(restored, book.keys)
+        book.clear()
+        assertTrue(book.keys.isEmpty())
+        assertNotSame(restored, book.keys)
+        book.attach(replacement)
+        assertEquals(setOf("c", "d"), book.keys)
+        assertNotSame(restored, book.keys)
+    }
+
     /** V5.0.8398 — `keys` / `containsKey` answer from the resident key index; the key query runs once, at attach. */
     @Test fun keysAreIndexedAtAttachAndMaintainedByAppendWithoutRequeryingTheStore() {
         val book = ShadowCohortBook8397(4); book.attach(cold())
