@@ -16915,7 +16915,7 @@ class BotService : Service() {
         val seenSources6566 = intakeSeenSourcesByMint6566.computeIfAbsent(mint) {
             java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         }
-        val newSourceEvidence6566 = incomingSources6566.any { seenSources6566.add(it) }
+        val newSourceEvidence6566 = seenSources6566.addAll(incomingSources6566)
         val prevAt = intakeLastAcceptMs[mint]
         // V5.0.7984 — a mint already on the watchlist refreshes its own price; a scanner list that
         // re-serves it every poll (trending / boosted / hunts) is held to the 5-minute window, not
@@ -16986,9 +16986,10 @@ class BotService : Service() {
             } else if (cnt == 1) {
                 try { ForensicLogger.lifecycle("INTAKE_DEDUPE_DROP", "mint=${mint.take(10)} symbol=${symbol.ifBlank { mint.take(6) }} src=$source ageMs=${nowMs - prevAt}") } catch (_: Throwable) {}
             }
-            if (!promoted6566 && (recovery8961 == null || status.tokens.containsKey(mint))) return true
-            // Promotion crossed probation→hot: continue once through canonical
-            // hydration so the newly-qualified mint cannot remain projection-only.
+            // A runner may already have promoted this mint directly in the registry. The
+            // protected intake still has to publish its TokenState before the fast lane can run.
+            if (!IntakeFirstSight8317.needsRuntimeHydration(promoted6566, GlobalTradeRegistry.getEntry(mint) != null,
+                    recovery8961 != null, status.tokens.containsKey(mint))) return true
         }
         markAccepted7986(mint, prevAt, nowMs)
 

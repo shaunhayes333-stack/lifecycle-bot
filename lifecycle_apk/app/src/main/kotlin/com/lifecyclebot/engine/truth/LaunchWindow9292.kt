@@ -17,8 +17,8 @@ internal object LaunchWindow9292 {
     private val answers = ConcurrentHashMap<String, Seen>()
     private val pending = ConcurrentHashMap.newKeySet<String>()
     private val worker by lazy {
-        ThreadPoolExecutor(1, 2, 15L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(16),
-            { r -> Thread(r, "launch-window-proof").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy())
+        ThreadPoolExecutor(2, 2, 15L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(16),
+            { r -> Thread(r, "launch-window-proof").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy()).apply { allowCoreThreadTimeOut(true) }
     }
     fun read(mint: String, creator: String, signature: String, birth: Long): Double {
         val now = System.currentTimeMillis()
@@ -28,12 +28,18 @@ internal object LaunchWindow9292 {
         }
         val deadline = System.nanoTime() + 2_500_000_000L
         if (pending.add(mint)) try {
+            val generation = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
             worker.execute {
                 try {
+                    // Queue saturation is not evidence about the coin. A later pass may retry.
+                    if (System.nanoTime() >= deadline) return@execute
                     val result = runCatching { recover(mint, creator, signature, birth, deadline) }.getOrNull() ?: Double.NaN
                     if (answers.size >= 1500) answers.entries.removeIf { now - it.value.birth > 3_600_000L }
-                    if (answers.size < 1500 || answers.containsKey(mint))
-                        answers[mint] = Seen(birth, signature, creator, System.currentTimeMillis(), result)
+                    if (answers.size < 1500 || answers.containsKey(mint)) {
+                        val received = System.currentTimeMillis()
+                        answers[mint] = Seen(birth, signature, creator, received, result)
+                        if (result.isFinite()) ChainConfirm8950.rerun8957(mint, received, generation)
+                    }
                 } finally { pending.remove(mint) }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint) }
@@ -78,24 +84,35 @@ internal object LaunchWindow9292 {
             if (!meta.has("err") || !meta.isNull("err")) return null
             val raw = meta.optJSONArray("logMessages") ?: return null
             val logs = List(raw.length()) { raw.optString(it) }
-            if (logs.isEmpty() || logs.any { it.contains("truncated",true) }) return null
-            val emitted = HeliusCurveTape8354.pumpEmitted9105(logs)
-            if (sig == signature && emitted.none { ChainLaunchFeed8179.decodeCreateEventLine8840(logs[it])?.let { e -> e.mint == mint && e.creator == creator } == true }) return null
-            var matchedTrade = false
-            for (i in emitted) {
-                val line = logs[i]
-                if (!line.startsWith("Program data: vdt/007mYe")) continue
-                val ev = ChainLaunchFeed8179.decodeTradeEventLine8179(line) ?: return null
-                if (ev.mint != mint) continue
-                matchedTrade = true
-                if (!ev.isBuy || ev.user == creator) continue
-                if (ev.user.isBlank() || !ev.tokens.isFinite() || ev.tokens <= 0) return null
-                val first = buys[ev.user]
-                if (first == null || t == first.first) buys[ev.user] = t to ((first?.second ?: 0.0) + ev.tokens)
-            }
-            if (!matchedTrade) return null
+            if (!collectWindowTrade(mint, creator, sig == signature, t, logs, buys)) return null
         }
         if (System.nanoTime() > deadline) return null
         return (100.0 * buys.values.sumOf { it.second } / supply).takeIf { it.isFinite() && it in 0.0..100.0 }
     }
+
+    internal fun collectWindowTrade(mint: String, creator: String, creation: Boolean, second: Long,
+                                    logs: List<String>, buys: MutableMap<String, Pair<Long, Double>>): Boolean {
+        if (logs.isEmpty() || logs.any { it.contains("truncated", true) }) return false
+        val emitted = HeliusCurveTape8354.pumpEmitted9105(logs)
+        val verifiedCreate = creation && emitted.any { i ->
+            ChainLaunchFeed8179.decodeCreateEventLine8840(logs[i])?.let { it.mint == mint && it.creator == creator } == true
+        }
+        if (creation && !verifiedCreate) return false
+        var matchedTrade = false
+        for (i in emitted) {
+            val line = logs[i]
+            if (!line.startsWith("Program data: vdt/007m")) continue
+            val ev = ChainLaunchFeed8179.decodeTradeEventLine8179(line) ?: return false
+            if (ev.mint != mint) continue
+            matchedTrade = true
+            if (!ev.isBuy || ev.user == creator) continue
+            if (ev.user.isBlank() || !ev.tokens.isFinite() || ev.tokens <= 0) return false
+            val first = buys[ev.user]
+            if (first == null || second == first.first) buys[ev.user] = second to ((first?.second ?: 0.0) + ev.tokens)
+        }
+        // A verified create can stand alone. Every other transaction in the bracket must
+        // account for a trade of this mint before the resulting share can reach admission.
+        return verifiedCreate || matchedTrade
+    }
+
 }

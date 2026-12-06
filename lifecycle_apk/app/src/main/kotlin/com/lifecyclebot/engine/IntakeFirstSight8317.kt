@@ -22,6 +22,9 @@ import java.util.concurrent.atomic.AtomicLong
  * Nothing is inferred: a mark is priority, not evidence; the chain read answers with observed reserves or nothing.
  */
 object IntakeFirstSight8317 {
+    internal fun needsRuntimeHydration(promoted: Boolean, hot: Boolean, recovery: Boolean, hasRow: Boolean): Boolean =
+        promoted || (!hasRow && (hot || recovery))
+
     /** The launch window intake marks near-decision: the directive's 30 minutes of chain age. */
     const val LAUNCH_WINDOW_MS_8317 = 30L * 60_000L
 

@@ -124,7 +124,7 @@ object LaunchFacts8840 {
         fun sniperShare9278(creatorWallet: String): Double {
             if (creatorWallet.isBlank() || used == 0 || overflow > 0) return Double.NaN
             val creatorId = walletKey8853(creatorWallet)
-            val created = if (createMs != Long.MIN_VALUE) createMs else firstMs
+            val created = createMs // only a print in the create transaction anchors this live window
             if (created == Long.MIN_VALUE) return Double.NaN
             var tokens = 0.0
             for (i in keys.indices) {
@@ -258,16 +258,34 @@ object LaunchFacts8840 {
 
     private class Live(val bornMs: Long, val fold: Fold8840, val prior: Triple<Int, Int, Int>)
     private val live = ConcurrentHashMap<String, Live>()
-    private val creators = ConcurrentHashMap<String, Pair<String, String>>()   // mint -> (creator, create signature), until first print
+    private data class Create(val creator: String, val signature: String, val prior: Triple<Int, Int, Int>,
+                              val chainMs: Long, val recovered: Boolean)
+    private val creators = ConcurrentHashMap<String, Create>()
     private val creates = AtomicLong(); private val printsSeen = AtomicLong(); private val retired = AtomicLong(); private val full = AtomicLong()
 
     /** A decoded create (pump.fun CreateEvent `user`, or PumpPortal's create frame): who created [mint], in which transaction. */
-    fun onCreate8840(mint: String, creator: String, createSig: String, nowMs: Long = System.currentTimeMillis()) {
+    fun onCreate8840(mint: String, creator: String, createSig: String, nowMs: Long = System.currentTimeMillis(),
+                     chainSecond: Long = 0L, recovered: Boolean = false) {
         if (mint.isBlank() || creator.isBlank()) return
-        if (creators.putIfAbsent(mint, creator to createSig) != null) return
+        val chainMs = if (chainSecond > 0 && chainSecond in (nowMs - HOUR) / 1000L..nowMs / 1000L)
+            chainSecond * 1000L else 0L
+        var first = false
+        val receipt = creators.compute(mint) { _, old ->
+            when {
+                old == null -> {
+                    first = true
+                    Create(creator, createSig, DevHistory8840.of(creator), chainMs, recovered)
+                }
+                old.creator == creator && createSig.isNotBlank() && (old.signature.isBlank() || old.signature == createSig) &&
+                    (old.signature.isBlank() || old.chainMs == 0L && chainMs > 0) ->
+                    old.copy(signature = createSig, chainMs = chainMs, recovered = old.recovered || recovered)
+                else -> old
+            }
+        } ?: return
+        if (!first) return
         creates.incrementAndGet()
         if (creators.size > MAX_LIVE * 2) creators.keys.take(creators.size - MAX_LIVE).forEach { creators.remove(it) }
-        val prior = DevHistory8840.of(creator)
+        val prior = receipt.prior
         try { LaunchHour8628.creator8840(mint, creator, createSig, prior.first, prior.second, prior.third, nowMs) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.OperatorRegistry.set(mint, creator) } catch (_: Throwable) {}
     }
@@ -281,34 +299,35 @@ object LaunchFacts8840 {
         if (l == null) {
             if (live.size >= MAX_LIVE) sweep8840(nowMs)
             if (live.size >= MAX_LIVE) { full.incrementAndGet(); return }
-            val (creator, sig0) = creators[mint] ?: ("" to "")
+            val create = creators[mint]
             val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null } ?: eventMs
             if (nowMs - born > HOUR) return
-            l = live.computeIfAbsent(mint) { Live(born, Fold8840(creator, sig0), DevHistory8840.of(creator)) }
+            l = live.computeIfAbsent(mint) { Live(born, Fold8840(create?.creator.orEmpty(), create?.signature.orEmpty()), create?.prior ?: Triple(0, 0, 0)) }
         }
         synchronized(l.fold) { l.fold.add(eventMs, priceSol, sol, isBuy, wallet.trim(), sig.trim()) }
     }
 
-    private val restoredCreator = ConcurrentHashMap<String, Long>()
     internal fun recoveredCreate9289(mint: String, creator: String, signature: String, atMs: Long) {
-        if (creator.isBlank() || atMs <= 0 || System.currentTimeMillis() - atMs !in 0L..HOUR || creators.containsKey(mint)) return
-        restoredCreator[mint] = atMs
-        onCreate8840(mint, creator, signature, atMs)
-        if (restoredCreator.size > MAX_LIVE) restoredCreator.entries.removeIf { System.currentTimeMillis() - it.value > HOUR }
+        val now = System.currentTimeMillis()
+        if (signature.isBlank() || atMs <= 0 || now - atMs !in 0L..HOUR) return
+        onCreate8840(mint, creator, signature, atMs, chainSecond = atMs / 1000L, recovered = true)
     }
 
     internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
-        val l = live[mint] ?: return null
-        val creator = l.fold.creator.ifBlank { creators[mint]?.first.orEmpty() }
-        if (creator.isBlank()) return null
-        val prior = if (creator == l.fold.creator) l.prior.first else DevHistory8840.of(creator).first
-        val seenAt = restoredCreator[mint]
-        if (seenAt != null) {
-            if (prior > 0) return prior to Double.NaN
-            val sig = creators[mint]?.second.orEmpty()
-            return prior to LaunchWindow9292.read(mint, creator, sig, seenAt)
+        val l = live[mint]
+        val create = creators[mint]
+        val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: return null
+        val prior = create?.prior?.first ?: l?.prior?.first ?: return null
+        if (prior > 0) return prior to Double.NaN
+        if (l != null && create?.recovered != true && l.fold.creator == creator) {
+            val pct = synchronized(l.fold) { l.fold.sniperShare9278(creator) }
+            if (pct.isFinite()) return prior to pct
         }
-        return prior to synchronized(l.fold) { l.fold.sniperShare9278(creator) }
+        // A late create or a create with no trade has no witnessed opening print. Its signed chain
+        // time can still recover the entire window even if no live trade fold exists on this phone.
+        val pct = if (create != null && create.chainMs > 0L)
+            LaunchWindow9292.read(mint, creator, create.signature, create.chainMs) else Double.NaN
+        return prior to pct
     }
 
     /** The live facts of [mint] with its creator's prior record (launches, runners, dumps), or null. */

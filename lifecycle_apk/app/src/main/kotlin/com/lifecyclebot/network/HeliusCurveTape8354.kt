@@ -661,7 +661,7 @@ object HeliusCurveTape8354 {
             // V5.0.8952 — a coin born on a USDC or pump.fun-coin quote is never read on the 30-SOL curve
             QuoteTruth8952.kind8952(ev.quoteMint8952).let { k -> if (k != QuoteTruth8952.SOL) QuoteTruth8952.noteNonSol8952(ev.mint, k, Double.NaN, nowMs) }
             QuoteTruth8952.notePair9106(ev.mint, ev.quoteMint8952)   // V5.0.9106 — the coin's quote asset by its own mint, from birth
-            try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.creator, sig.trim(), nowMs) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.truth.LaunchFacts8840.onCreate8840(ev.mint, ev.creator, sig.trim(), nowMs, chainSecond = ev.timestampSec) } catch (_: Throwable) {}
             // V5.0.9079 — the program tape's CreateEvent is the launch's birth, witnessed as directly as a PumpPortal create
             // frame (the 12:18 run: 556 PumpPortal creates in 88 min against ~10 tape births a minute; a coin born on the tape
             // read NATIVE_AGE_UNOBSERVED_DEFER in every lane until a hydrator walked its history)

@@ -500,7 +500,7 @@ object ChainLaunchFeed8179 {
     /** V5.0.8840 — the leading fields of pump.fun's CreateEvent this bot reads. */
     data class CreateEvent8840(val name: String, val symbol: String, val uri: String, val mint: String, val bondingCurve: String, val user: String,
                               /** V5.0.8952 — the coin's quote mint at birth ("" when the event predates it). */
-                              val quoteMint8952: String = "", val creator: String = "")
+                              val quoteMint8952: String = "", val creator: String = "", val timestampSec: Long = 0L)
 
     /**
      * Pure (V5.0.8840): pump.fun's CreateEvent — discriminator(8) name string, symbol string, uri string (borsh: u32
@@ -525,8 +525,9 @@ object ChainLaunchFeed8179 {
         // is_mayhem_mode u8 is_cashback_enabled u8, then quote_mint(32)
         val q = off + 32 + 40 + 32 + 2
         val quote = if (b.size >= q + 32) try { io.github.novacrypto.base58.Base58.base58Encode(b.copyOfRange(q, q + 32)) } catch (_: Throwable) { "" } else ""
+        val timestamp = if (b.size >= off + 40) i64At8179(b, off + 32) else 0L
         val creator = if (b.size >= off + 32 && (off until off + 32).any { b[it].toInt() != 0 }) key().orEmpty() else ""
-        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator)
+        return CreateEvent8840(name, symbol, uri, mint, curve, user, quote, creator, timestamp)
     }
 
     /** Pure (V5.0.8840): a "Program data: <base64>" log line decoded as a CreateEvent, or null. */

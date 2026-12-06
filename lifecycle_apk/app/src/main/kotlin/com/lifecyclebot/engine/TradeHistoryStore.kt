@@ -1843,18 +1843,21 @@ object TradeHistoryStore {
         ensureInitialized()
         val database = requireNotNull(db) { "Trade journal unavailable" }
         database.rawQuery("SELECT * FROM trades ORDER BY mint, ts",null).use { c ->
+            val columns = c.columnNames
             while (c.moveToNext()) {
-                val row = org.json.JSONObject().put("kind","JOURNAL_ROW")
-                for (i in 0 until c.columnCount) {
-                    val value: Any = when (c.getType(i)) {
-                        android.database.Cursor.FIELD_TYPE_INTEGER -> c.getLong(i)
-                        android.database.Cursor.FIELD_TYPE_FLOAT -> c.getDouble(i)
-                        android.database.Cursor.FIELD_TYPE_STRING -> c.getString(i)
-                        else -> org.json.JSONObject.NULL
+                val json = android.util.JsonWriter(out)
+                json.beginObject().name("kind").value("JOURNAL_ROW")
+                for (i in columns.indices) {
+                    json.name(columns[i])
+                    when (c.getType(i)) {
+                        android.database.Cursor.FIELD_TYPE_INTEGER -> json.value(c.getLong(i))
+                        android.database.Cursor.FIELD_TYPE_FLOAT -> json.value(c.getDouble(i))
+                        android.database.Cursor.FIELD_TYPE_STRING -> json.value(c.getString(i))
+                        else -> json.nullValue()
                     }
-                    row.put(c.getColumnName(i),value)
                 }
-                out.append(row.toString()).append('\n')
+                json.endObject()
+                out.write("\n")
             }
         }
     }

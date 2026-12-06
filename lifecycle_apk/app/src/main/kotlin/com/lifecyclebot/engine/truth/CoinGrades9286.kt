@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine.truth
 
 import android.content.Context
+import android.database.CharArrayBuffer
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.lifecyclebot.AATEApp
@@ -289,6 +290,31 @@ object CoinGrades9286 {
             .use { c -> while (c.moveToNext()) out.appendLine(c.getString(0)) }
     }
 
+    // Each payload was serialized to compact JSON at insertion. Copy the stored object into
+    // its envelope directly so a large frozen decision never materializes a second object tree.
+    internal fun writeGradeRow(out: java.io.Writer, key: Key, at: Long, kind: String, id: String,
+                               observed: Long, detail: CharArray, length: Int) {
+        out.write("{\"mint\":")
+        out.write(JSONObject.quote(key.mint))
+        out.write(",\"mode\":")
+        out.write(JSONObject.quote(key.mode))
+        out.write(",\"lane\":")
+        out.write(JSONObject.quote(key.lane))
+        out.write(",\"setup\":")
+        out.write(JSONObject.quote(key.setup))
+        out.write(",\"at_ms\":")
+        out.write(at.toString())
+        out.write(",\"kind\":")
+        out.write(JSONObject.quote(kind))
+        out.write(",\"event_id\":")
+        out.write(JSONObject.quote(id))
+        out.write(",\"observed_ms\":")
+        out.write(observed.toString())
+        out.write(",\"detail\":")
+        out.write(detail, 0, length)
+        out.write("}\n")
+    }
+
     fun export(ctx: Context): File {
         start()
         val fence = java.util.concurrent.CountDownLatch(1)
@@ -298,10 +324,12 @@ object CoinGrades9286 {
         try {
             file.bufferedWriter().use { out ->
                 store.readableDatabase.rawQuery("SELECT mint,mode,lane,setup,at_ms,kind,event_id,observed_ms,payload FROM coin_events ORDER BY mint,mode,lane,setup,at_ms",null).use { c ->
+                    val detail = CharArrayBuffer(4096)
                     while (c.moveToNext()) {
-                        val row = JSONObject()
-                        for (i in 0..7) row.put(c.getColumnName(i),if (i == 4 || i == 7) c.getLong(i) else c.getString(i))
-                        row.put("detail",JSONObject(c.getString(8))); out.appendLine(row.toString())
+                        c.copyStringToBuffer(8, detail)
+                        val key = Key(c.getString(0), c.getString(1), c.getString(2), c.getString(3))
+                        writeGradeRow(out, key, c.getLong(4), c.getString(5), c.getString(6), c.getLong(7),
+                            detail.data, detail.sizeCopied)
                     }
                 }
                 com.lifecyclebot.engine.TradeHistoryStore.exportCoinReceipts9286(out)
