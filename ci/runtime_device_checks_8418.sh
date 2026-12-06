@@ -384,5 +384,11 @@ echo "--- memory map (first 150 lines) ---"
 head -150 "$OUT/heap_map.txt" 2>/dev/null | cut -c1-260 || true
 echo "::endgroup::"
 
+if motion=$(python3 "$WS/ci/live_dashboard_motion.py" 2>&1); then
+    record live_dashboard_motion PASS "$motion"
+else
+    record live_dashboard_motion FAIL "$motion"
+fi
+
 cat "$RESULTS"
 exit "$FAILED"

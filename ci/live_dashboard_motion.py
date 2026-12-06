@@ -1,0 +1,107 @@
+"""Check the LIVE dashboard orbit in the disposable, wallet-free Android smoke emulator."""
+import os
+import re
+import struct
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+PKG = "com.lifecyclebot.aate"
+CONFIG = "shared_prefs/bot_config.xml"
+
+
+def adb(*args, data=None):
+    return subprocess.run(["adb", *args], input=data, stdout=subprocess.PIPE, check=True, timeout=35).stdout
+
+
+def hierarchy():
+    adb("shell", "uiautomator", "dump", "/sdcard/motion.xml")
+    root = ET.fromstring(adb("exec-out", "cat", "/sdcard/motion.xml"))
+    return {node.get("resource-id", "").split("/")[-1]: node for node in root.iter("node")}
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+
+
+def running_ring(nodes):
+    control = nodes.get("btnToggle")
+    mode = nodes.get("tvMode")
+    ring = nodes.get("heroHealthRing")
+    if (control is not None and control.get("text", "").lower() == "stop bot"
+            and mode is not None and mode.get("text", "").startswith("LIVE")
+            and ring is not None and ring.get("content-desc", "").startswith("Portfolio win rate")):
+        return bounds(ring)
+    return None
+
+
+def orbit_pixels(box):
+    # Android's raw RGBA screenshot has a 12- or 16-byte header. Sample only the orbit annulus.
+    img = adb("exec-out", "screencap")
+    w, h, fmt = struct.unpack_from("<III", img)
+    header = len(img) - 4 * w * h
+    left, top, right, bottom = box
+    if fmt not in (1, 2) or header not in (12, 16) or not (0 <= left < right <= w and 0 <= top < bottom <= h):
+        raise ValueError(f"Unexpected screenshot {w}x{h} format {fmt}, header {header}, ring {box}")
+    cx, cy = (left + right) / 2, (top + bottom) / 2
+    radius = min(right - left, bottom - top) / 2
+    return bytes(img[header + 4 * (y * w + x) + 2] for y in range(top, bottom) for x in range(left, right)
+                 if (0.82 * radius)**2 < (x + 0.5 - cx)**2 + (y + 0.5 - cy)**2 < radius**2)
+
+
+def check_motion():
+    adb("shell", "am", "start", "-W", "-n", PKG + "/com.lifecyclebot.ui.MainActivity")
+    deadline = time.monotonic() + 110
+    tapped = False
+    while time.monotonic() < deadline:
+        nodes = hierarchy()
+        box = running_ring(nodes)
+        if box:
+            break
+        control = nodes.get("btnToggle")
+        if control is not None and control.get("text", "").lower() == "start bot" and not tapped:
+            l, t, r, b = bounds(control)
+            adb("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+            tapped = True
+        time.sleep(1)
+    else:
+        raise RuntimeError("LIVE mode, Stop Bot and the visible portfolio ring did not appear together")
+    frames = [orbit_pixels(box)]
+    for delay in (0.24, 0.41, 0.62, 0.32):
+        time.sleep(delay)
+        frames.append(orbit_pixels(box))
+    changed = [sum(abs(x-y) > 3 for x, y in zip(a, b)) for a, b in zip(frames, frames[1:])]
+    if sum(n >= 8 for n in changed) < 2 or running_ring(hierarchy()) != box:
+        raise RuntimeError(f"No repeatable motion within the stationary LIVE ring: {box}, changed pixels {changed}")
+    print(f"LIVE, Stop Bot visible; ring {box}, successive changed-pixel counts {changed}")
+
+
+def main():
+    if os.environ.get("GITHUB_ACTIONS") != "true" or adb("shell", "getprop", "ro.kernel.qemu").strip() != b"1":
+        raise RuntimeError("This test needs the disposable GitHub smoke emulator")
+    scale = adb("shell", "settings", "get", "global", "animator_duration_scale").strip().decode()
+    adb("shell", "am", "force-stop", PKG)
+    original = adb("exec-out", "run-as", PKG, "cat", CONFIG)
+    config = ET.fromstring(original)
+    for key in ("paper_mode", "auto_trade"):
+        entry = config.find(f"boolean[@name='{key}']")
+        if entry is None:
+            entry = ET.SubElement(config, "boolean", name=key)
+        entry.set("value", "false")
+    def write_config(data):
+        adb("shell", "-T", "run-as", PKG, "sh", "-c", "'cat > " + CONFIG + "'", data=data)
+    try:
+        write_config(ET.tostring(config))
+        adb("shell", "settings", "put", "global", "animator_duration_scale", "1")
+        check_motion()
+    finally:
+        adb("shell", "am", "force-stop", PKG)
+        write_config(original)
+        if scale == "null":
+            adb("shell", "settings", "delete", "global", "animator_duration_scale")
+        else:
+            adb("shell", "settings", "put", "global", "animator_duration_scale", scale)
+
+
+if __name__ == "__main__":
+    main()

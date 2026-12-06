@@ -34,6 +34,7 @@ object DeskPerformanceAuthority6648 {
         val avgLossPct: Double = 0.0,
         val refreshedAtMs: Long = 0L,
         val source: String = "WARMUP",
+        val recentSellLegs: List<Trade> = emptyList(),
     ) {
         val decisive: Int get() = wins + losses
         val winRate: Double get() = if (decisive > 0) wins * 100.0 / decisive else 0.0
@@ -202,8 +203,12 @@ object DeskPerformanceAuthority6648 {
         }
         val account7782 = accountRows7782(raw)
         for (mode in listOf("paper", "live")) {
+            val recent = raw.asSequence().filter { rowMode(it.mode) == mode }.take(4).toList()
             reduce(account7782, mode, true).forEach { (book, snapshot) ->
-                accountCache[key(book, mode)] = snapshot.copy(source = "ACCOUNT_REALIZED_LEGS_7782")
+                accountCache[key(book, mode)] = snapshot.copy(
+                    source = "ACCOUNT_REALIZED_LEGS_7782",
+                    recentSellLegs = if (book == Book.PORTFOLIO) recent else emptyList(),
+                )
             }
         }
         val unclassified = listOf("paper", "live").sumOf { cache[key(Book.UNCLASSIFIED, it)]?.trades ?: 0 }

@@ -6964,9 +6964,8 @@
             android:paddingTop="8dp"
             android:paddingBottom="6dp">
 
-            <View android:id="@+id/statusDot"
+            <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/statusDot"
                 android:layout_width="@dimen/dot_size" android:layout_height="@dimen/dot_size"
-                android:background="@drawable/dot_bg"
                 android:layout_marginEnd="@dimen/dot_margin"/>
 
             <TextView android:id="@+id/tvBotStatus"

@@ -520,7 +520,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSave: Button
 
     // bottom bar
-    private lateinit var statusDot: View
+    private lateinit var statusDot: PulseDotView7009
     private lateinit var tvBotStatus: TextView
     private lateinit var tvMode: TextView
     private lateinit var tvAutoMode: android.widget.TextView
@@ -704,7 +704,6 @@ class MainActivity : AppCompatActivity() {
         if (positions.any { com.lifecyclebot.engine.truth.PaperPortfolioDisplay8521.assetClass8521(it) == com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN }) return false
         val ids = positions.mapTo(HashSet()) { it.position.positionId }
         val rows = openPositionsModelForMode8521(true).paperRows8521.filter { it.positionId in ids }
-        laneCounts7011 = positions.groupingBy { it.position.tradingMode.ifBlank { "OTHER" }.uppercase() }.eachCount()
         findViewById<TextView>(R.id.tvOpenPositionsModeChip)?.apply {
             text = "PAPER · ALL DESKS"; setTextColor(0xFFB58CFF.toInt())
         }
@@ -1327,32 +1326,29 @@ class MainActivity : AppCompatActivity() {
      * unchanged input, so the 1Hz render loop cannot thrash an animation.
      */
     private val equityTrail7011 = ArrayDeque<Float>(64)
-    private var lastTrailValue7011 = 0.0
+    private var trailAccount: String? = null
 
-    /**
-     * V5.0.7012 — lane occupancy, published by the one function that holds it.
-     *
-     * renderOpenPositions is handed the canonical open-position list; the hero
-     * render is not. Rather than give the hero a second way to reach positions
-     * (which is how two surfaces start disagreeing), the list's owner writes
-     * the count here and the hero reads it. Empty until the first position
-     * render, which is correct: the strip then draws nothing rather than
-     * claiming zero lanes are active.
-     */
-    @Volatile private var laneCounts7011: Map<String, Int> = emptyMap()
-
-    private fun renderHeroShape7011(equitySol: Double) {
+    private fun renderHeroShape7011(
+        equitySol: Double?,
+        accountKey: String,
+        performance: com.lifecyclebot.engine.truth.DeskPerformanceAuthority6648.Snapshot,
+        realizedSol: Double?,
+        positions: List<TokenState>,
+    ) {
         try {
-            if (equitySol.isFinite() && equitySol > 0.0 &&
-                kotlin.math.abs(equitySol - lastTrailValue7011) > 1e-9
+            if (accountKey != trailAccount || equitySol == null) {
+                equityTrail7011.clear()
+                trailAccount = accountKey
+            }
+            if (equitySol != null && equitySol.isFinite() && equitySol >= 0.0 &&
+                equityTrail7011.lastOrNull() != equitySol.toFloat()
             ) {
-                lastTrailValue7011 = equitySol
                 equityTrail7011.addLast(equitySol.toFloat())
-                while (equityTrail7011.size > 64) equityTrail7011.removeFirst()
+                if (equityTrail7011.size > 64) equityTrail7011.removeFirst()
             }
 
             findViewById<SparklineView7009>(R.id.heroEquitySpark)?.let { spark ->
-                if (equityTrail7011.size >= 3) {
+                if (equityTrail7011.size >= 2) {
                     val arr = equityTrail7011.toFloatArray()
                     val up = arr.last() >= arr.first()
                     spark.lineColor = if (up) 0xFF34D399.toInt() else 0xFFFB5E6D.toInt()
@@ -1369,94 +1365,35 @@ class MainActivity : AppCompatActivity() {
                         intArrayOf(0xFF8B5CF6.toInt(), 0xFF22D3EE.toInt(), 0xFF34D399.toInt())
                     } else IntArray(0)
                     spark.setSeries(arr, animate = true)
+                } else {
+                    spark.showHead = false
+                    spark.setSeries(FloatArray(0), animate = false)
                 }
             }
 
-            // Win rate and realised PnL come from the journal's own lifetime
-            // snapshot — the same authority the analytics block reports — so the
-            // rail can never disagree with the Journal screen.
-            val life7011 = try { com.lifecyclebot.engine.TradeHistoryStore.getLifetimeStats() } catch (_: Throwable) { null }
-            val wr7011 = life7011?.winRate ?: -1.0
-            val decisive7011 = (life7011?.totalWins ?: 0) + (life7011?.totalLosses ?: 0)
-            // The render's fourth slot is profit factor, but LifetimeSnapshot
-            // does not carry gross loss, so PF cannot be computed here — and a
-            // derived stand-in would be exactly the "optimistic default that
-            // does not tie to StrategyTruthLedger" V5.0.6078 banned. The slot
-            // shows realised PnL instead: same question (is this working), an
-            // authority that actually exists, and the number the operator would
-            // check next anyway.
-            //
-            // V5.0.7045 §5 — but it must be the ACCOUNT'S realized, not the
-            // trade store's. This chip read TradeHistoryStore lifetime realized
-            // while the "ACCOUNT REALIZED" line four dp above it read the
-            // account snapshot, and the operator's 7040 screenshot caught them
-            // disagreeing on one screen: +423.88 in the chip, +$465.58 on the
-            // line. Two independent reconstructions of one quantity is one more
-            // than the number that can be right. The chip now consumes the
-            // identical snapshot field, and blanks when the account cannot be
-            // rendered rather than substituting the trade-store figure.
-            val realized7011 = try {
-                val acct7045 = com.lifecyclebot.engine.truth.HeroAccountSnapshot7045.read("HERO_RAIL")
-                if (acct7045.renderable) acct7045.realizedSol else Double.NaN
-            } catch (_: Throwable) { Double.NaN }
-
-            findViewById<RingGaugeView7010>(R.id.heroHealthRing)?.let { ring ->
-                // V5.0.7013 §THE_RING_AND_THE_RAIL_DISAGREED.
-                //
-                // My 7011 binding set the ring to (winRate / 20), the fraction
-                // of the doctrine floor reached, and captioned it "WR". The
-                // device shows what that produces: RingGaugeView prints
-                // (value * 100) as its figure, so a 24% win rate clamped to 1.0
-                // and the card read
-                //
-                //     [ 100 ]            WR
-                //       WR               24%
-                //
-                // — two different answers to the same question, side by side,
-                // with the wrong one drawn larger and in green. That is the
-                // exact defect class this session exists to remove: a surface
-                // that reports something other than what it measures.
-                //
-                // The gauge now IS the win rate. Arc and figure are the same
-                // number as the rail, so they cannot drift. Only the COLOUR
-                // still reads against the 20% doctrine floor, because for a
-                // strategy whose edge is runner capture a low win rate is not
-                // automatically a failure — but the figure must be the truth.
-                // V5.0.7027 — the render spins ONE ring, the hero's. 7025 made
-                // `orbiting` default to true, which put every gauge in the app
-                // into a permanent repaint; the default is now false and the
-                // hero opts in here, which is the only place the render asks
-                // for it.
-                ring.orbiting = true
-                if (decisive7011 > 0 && wr7011 >= 0.0) {
-                    ring.ringColor = when {
-                        wr7011 >= 20.0 -> 0xFF34D399.toInt()
-                        wr7011 >= 12.0 -> 0xFFFBBF24.toInt()
-                        else -> 0xFFFB5E6D.toInt()
-                    }
-                    ring.caption = "WIN %"
-                    ring.setValue((wr7011 / 100.0).toFloat())
+            val hasResult = performance.decisive > 0
+            findViewById<RingGaugeView7010>(R.id.heroHealthRing)?.apply {
+                orbiting = true
+                caption = "WIN %"
+                valueAvailable = hasResult
+                ringColor = when {
+                    !hasResult -> AateUi.TEXT_MUTED
+                    performance.winRate >= 20.0 -> AateUi.GREEN
+                    performance.winRate >= 12.0 -> AateUi.AMBER
+                    else -> AateUi.RED
                 }
+                setValue((performance.winRate / 100.0).toFloat())
+                contentDescription = if (hasResult) "Portfolio win rate ${performance.winRate.toInt()} percent"
+                    else "Portfolio win rate unavailable"
             }
-
-            // The rail's third cell no longer repeats the ring. For a
-            // runner-capture strategy the number that makes a low win rate
-            // survivable is the size of the wins, so the cell carries average
-            // win — the other half of expectancy, from the same snapshot.
-            if ((life7011?.totalWins ?: 0) > 0) {
-                val avgWin7013 = life7011?.avgWinPct ?: Double.NaN
-                if (avgWin7013.isFinite()) {
-                    findViewById<TextView>(R.id.tvHeroWr)?.apply {
-                        setTextIfChanged(String.format("%+.0f%%", avgWin7013))
-                        setTextColor(if (avgWin7013 >= 0.0) 0xFF34D399.toInt() else 0xFFFB5E6D.toInt())
-                    }
-                }
+            val avgWin = performance.avgWinPct.takeIf { performance.wins > 0 && it.isFinite() }
+            findViewById<TextView>(R.id.tvHeroWr)?.apply {
+                setTextIfChanged(avgWin?.let { "%+.0f%%".format(it) } ?: "—")
+                setTextColor(if (avgWin == null) AateUi.TEXT_MUTED else if (avgWin >= 0) AateUi.GREEN else AateUi.RED)
             }
-            if (realized7011.isFinite()) {
-                findViewById<TextView>(R.id.tvHeroPf)?.apply {
-                    setTextIfChanged(String.format("%+.2f", realized7011))
-                    setTextColor(if (realized7011 >= 0.0) 0xFF34D399.toInt() else 0xFFFB5E6D.toInt())
-                }
+            findViewById<TextView>(R.id.tvHeroPf)?.apply {
+                setTextIfChanged(realizedSol?.let { "%+.2f".format(it) } ?: "—")
+                setTextColor(if (realizedSol == null) AateUi.TEXT_MUTED else if (realizedSol >= 0) AateUi.GREEN else AateUi.RED)
             }
 
             // V5.0.7025 §WHAT_THE_ENGINE_JUST_DID.
@@ -1476,13 +1413,7 @@ class MainActivity : AppCompatActivity() {
             try {
                 val tickerView7025 = findViewById<SignalTickerView7025>(R.id.heroSignalTicker)
                 if (tickerView7025 != null) {
-                    val recent7025 = try {
-                        com.lifecyclebot.engine.TradeHistoryStore
-                            .getRecentValidClosedTrades(limit = 6)
-                            .sortedByDescending { it.ts }
-                            .take(4)
-                    } catch (_: Throwable) { emptyList() }
-
+                    val recent7025 = performance.recentSellLegs
                     if (recent7025.isEmpty()) {
                         tickerView7025.setSignals(emptyArray(), emptyArray(), IntArray(0))
                     } else {
@@ -1504,17 +1435,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (_: Throwable) {}
 
-            // Lane pressure: open-position weight per lane, normalised to the
-            // busiest lane so the strip shows relative load rather than raw counts.
-            // V5.0.7012 — read the snapshot renderOpenPositions publishes.
-            //
-            // My 7011 draft reached for `status.tokens` here. MainActivity does
-            // not own `status` — it RECEIVES the position list as a parameter —
-            // so that did not compile, and neither did the TradeHistoryStore
-            // call beside it, which is not imported in this file. Both were
-            // assumptions I never checked; see the 7012 note on laneCounts7011.
-            val byLane7011 = laneCounts7011
-
+            val byLane7011 = positions.groupingBy { it.position.tradingMode.ifBlank { "OTHER" }.uppercase() }.eachCount()
             findViewById<LaneBarsView7009>(R.id.heroLaneBars)?.let { bars ->
                 if (byLane7011.isNotEmpty()) {
                     val top = byLane7011.entries.sortedByDescending { it.value }.take(9)
@@ -1537,6 +1458,10 @@ class MainActivity : AppCompatActivity() {
                     )
                     findViewById<TextView>(R.id.tvLanePressureNote)
                         ?.setTextIfChanged("${byLane7011.values.sum()} OPEN · ${byLane7011.size} LANES")
+                } else {
+                    bars.setTags(emptyArray())
+                    bars.setBars(FloatArray(0), IntArray(0), animate = false)
+                    findViewById<TextView>(R.id.tvLanePressureNote)?.setTextIfChanged("—")
                 }
             }
         } catch (_: Throwable) { /* presentation only — never break the render loop */ }
@@ -3105,13 +3030,7 @@ for legal compliance.
         bindRuntimeToggleListener6517()
         btnToggle.isEnabled = true
 
-        val dotKey = when {
-            isHalted  -> R.drawable.dot_red
-            isPaused  -> R.drawable.dot_bg
-            isRunning -> R.drawable.dot_green
-            else      -> R.drawable.dot_bg
-        }
-        statusDot.setBackgroundDrawableIfChanged(dotKey, cachedDrawable(this, dotKey))
+        statusDot.setStatus(isRunning && !startPending6517, if (isHalted) AateUi.RED else AateUi.TEXT_MUTED)
 
         tvBotStatus.setTextIfChanged(when {
             isHalted  -> "HALT · ${cb.haltReason.take(40)}"
@@ -3644,10 +3563,6 @@ for legal compliance.
                 if (accountRenderable7045) com.lifecyclebot.engine.truth.JournalEconomicAuthority6616
                     .probeHeroBinding("MEME", displayedCash7045, account7045)
 
-                // V5.0.7011 — feed the render's hero: curve, ring, rail, lanes.
-                // Bound to the SAME canonical snapshot the figure above uses, so
-                // the shape can never disagree with the number printed beside it.
-                renderHeroShape7011(displayedEquity7045)
             } catch (_: Throwable) {}
         }
 
@@ -3694,6 +3609,13 @@ for legal compliance.
         } else {
             portfolioPerformance.realizedPnlSol
         }
+        val chartEquity = if (config.paperMode) account7045?.takeIf { it.renderable }?.totalEquitySol
+            else balSol.takeIf { ws.isConnected && ws.lastRefreshed > 0 &&
+                com.lifecyclebot.engine.WalletManager.lastKnownSolPrice > 0.0 && liveTokens7315?.second == 0 }
+        renderHeroShape7011(
+            chartEquity, if (config.paperMode) "paper" else "live:${ws.publicKey}",
+            portfolioPerformance, authoritativePnl, displayedOpen8521.allSorted,
+        )
         if (portfolioPerformance.trades > 0 && authoritativePnl != null) {
             tvPnlChange.setTextIfChanged(currency.format(authoritativePnl, showPlus = true))
             tvPnlChange.setTextColor(if (authoritativePnl >= 0) green else red)
@@ -5779,13 +5701,6 @@ for legal compliance.
     private fun doctrineLockText8979(ts: com.lifecyclebot.data.TokenState, gainPct: Double, peakPct: Double): String? =
         com.lifecyclebot.engine.RunnerDoctrine8584.lockText8979(ts, gainPct, peakPct)
 
-    private fun publishOpenLaneCounts7012(positions: List<TokenState>) {
-        try {
-            laneCounts7011 = positions.asSequence().filter { it.position.isOpen }
-                .groupingBy { it.position.tradingMode.ifBlank { "OTHER" }.uppercase() }.eachCount()
-        } catch (_: Throwable) { /* presentation only */ }
-    }
-
     private fun openPositionStructureHash(positions: List<TokenState>): Int = positions.map {
             val p = it.position
             val verdict = com.lifecyclebot.engine.OpenPnlSanity.inspect(it, "MainActivity.openHash/${it.symbol}/${it.mint.take(8)}", emit = false)
@@ -5800,11 +5715,6 @@ for legal compliance.
         // book that holds no meme position.
         val positions = com.lifecyclebot.engine.truth.PaperPortfolioDisplay8521.memeCardsLikeLive8581(positionsIn8581)
         if (renderPaperPortfolio8521(positions)) return
-        // V5.0.7012 — publish lane occupancy for the hero's pressure strip.
-        // This function is the one place holding the canonical open-position
-        // list, so it is the only honest place to count lanes from. Cheap: one
-        // grouping over a list already in hand, no new state and no new source.
-        publishOpenLaneCounts7012(positions)
 
         // V5.9.749 — STRUCTURAL-only hash. Excludes ts.ref (live price) on
         // purpose: price drift from the 1Hz tick loop must NOT trigger a

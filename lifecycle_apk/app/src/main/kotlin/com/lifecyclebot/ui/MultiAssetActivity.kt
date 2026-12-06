@@ -92,12 +92,11 @@ class MultiAssetActivity : AppCompatActivity() {
     private lateinit var tvStatsAiScore: TextView
     
     // Engine status dots
-    private lateinit var dotStocks: View
-    private lateinit var dotCommodities: View
-    private lateinit var dotMetals: View
-    private lateinit var dotForex: View
-    private var dotCrypto: View? = null  // optional — card shown in Markets only
-    private lateinit var dotPerps: View
+    private lateinit var dotStocks: PulseDotView7009
+    private lateinit var dotCommodities: PulseDotView7009
+    private lateinit var dotMetals: PulseDotView7009
+    private lateinit var dotForex: PulseDotView7009
+    private lateinit var dotPerps: PulseDotView7009
     
     // New UI elements
     private lateinit var topMoversContainer: LinearLayout
@@ -273,6 +272,8 @@ class MultiAssetActivity : AppCompatActivity() {
     
     override fun onResume() {
         super.onResume()
+        updateEngineStatus()
+        updateQuickStats()
         // Restart update loop if it died
         if (updateJob?.isActive != true) {
             try { startUpdateLoop() } catch (_: Exception) {}
@@ -309,6 +310,7 @@ class MultiAssetActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        updateJob?.cancel()
         // V5.9.5 FIX: Save all trader state when Activity goes to background / user navigates away.
         // Without this, balance, positions and trade history reset every time you return to menu.
         try { TokenizedStockTrader.savePersistedState() } catch (_: Exception) {}
@@ -2513,24 +2515,11 @@ class MultiAssetActivity : AppCompatActivity() {
     private fun updateEngineStatus() {
         // Update dots based on engine running state
         try {
-            dotStocks.setBackgroundResource(
-                if (TokenizedStockTrader.isRunning() || com.lifecyclebot.xstocks.XsDesk.isRunning8804()) R.drawable.dot_green else R.drawable.dot_red
-            )
-            dotCommodities.setBackgroundResource(
-                if (CommoditiesTrader.isRunning()) R.drawable.dot_green else R.drawable.dot_red
-            )
-            dotMetals.setBackgroundResource(
-                if (MetalsTrader.isRunning()) R.drawable.dot_green else R.drawable.dot_red
-            )
-            dotForex.setBackgroundResource(
-                if (ForexTrader.isRunning()) R.drawable.dot_green else R.drawable.dot_red
-            )
-            dotPerps.setBackgroundResource(
-                if (PerpsExecutionEngine.isRunning() || com.lifecyclebot.hyperliquid.HlDesk.isRunning8804()) R.drawable.dot_green else R.drawable.dot_red
-            )
-            dotCrypto?.setBackgroundResource(
-                if (CryptoAltTrader.isRunning()) R.drawable.dot_green else R.drawable.dot_red
-            )
+            dotStocks.setStatus(TokenizedStockTrader.isRunning() || com.lifecyclebot.xstocks.XsDesk.isRunning8804(), AateUi.RED)
+            dotCommodities.setStatus(CommoditiesTrader.isRunning(), AateUi.RED)
+            dotMetals.setStatus(MetalsTrader.isRunning(), AateUi.RED)
+            dotForex.setStatus(ForexTrader.isRunning(), AateUi.RED)
+            dotPerps.setStatus(PerpsExecutionEngine.isRunning() || com.lifecyclebot.hyperliquid.HlDesk.isRunning8804(), AateUi.RED)
         } catch (_: Exception) {}
     }
     
@@ -3180,9 +3169,7 @@ class MultiAssetActivity : AppCompatActivity() {
                     vals.add((if (pct >= 0) "+" else "") + "%.2f".format(pct) + "%")
                     cols.add(if (pct >= 0) AateUi.GREEN else AateUi.RED)
                 }
-                if (syms.isNotEmpty()) {
-                    tape.setItems(syms.toTypedArray(), vals.toTypedArray(), cols.toIntArray())
-                }
+                tape.setItems(syms.toTypedArray(), vals.toTypedArray(), cols.toIntArray())
             }
         } catch (_: Throwable) {}
     }

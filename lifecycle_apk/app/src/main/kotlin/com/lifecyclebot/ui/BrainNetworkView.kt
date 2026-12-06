@@ -1,11 +1,9 @@
 package com.lifecyclebot.ui
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
-import android.view.animation.LinearInterpolator
 import kotlin.math.*
 
 /**
@@ -199,49 +197,11 @@ class BrainNetworkView @JvmOverloads constructor(
     
     private var animationPhase = 0f
     private var brainPulsePhase = 0f
-    // V5.9.1217 — BrainNetworkView is software-rendered for blur effects and
-    // 3184 still shows drawEngineDot/drawPulses/drawBrain in ANR samples.
-    // Render is visual-only; throttle invalidations so bot runtime doesn't pay
-    // for decorative neural pulses while trading is hot.
-    private var lastRenderInvalidateMs = 0L
-    // V5.9.1282 — restored to ~30fps now that the static layers are cached and the
-    // per-frame path is just a bitmap blit + the moving pulses. The 2.5s throttle
-    // was an emergency cap added when every frame cost 200-1278ms; with that cost
-    // gone the smooth signal-flow animation can run again without main-thread ANR.
-    private val RENDER_INVALIDATE_MIN_MS = 33L
-
-    private fun requestThrottledRender(force: Boolean = false) {
-        val now = System.currentTimeMillis()
-        if (force || now - lastRenderInvalidateMs >= RENDER_INVALIDATE_MIN_MS) {
-            lastRenderInvalidateMs = now
-            invalidate()
-        }
-    }
-    
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        // V5.9.1047 — operator V5.9.1046 dump showed BrainNetworkView
-        // .drawEngineDot / drawBrain hitting 200-1278ms per onDraw call,
-        // contributing the lion's share of the 28% stall %. V5.9.702
-        // already throttled to 5fps but each frame is so expensive that
-        // even 5fps saturates Main. Drop to 1fps (1000ms). Visual
-        // animation is still perceptible (subtle pulse) but Main CPU
-        // load drops 5×. Combined with hardware layer below, this
-        // should shave ~10% off total stall.
-        duration = 1000  // V5.9.1282 — smooth cadence; per-frame cost now trivial
-        repeatCount = ValueAnimator.INFINITE
-        interpolator = LinearInterpolator()
-        addUpdateListener {
-            // V5.9.1526 (spec item 9) — STRUCTURAL: this view is purely
-            // decorative. While the bot is actively trading, yield the main
-            // thread entirely — no pulse math, no invalidate. Trading-loop UI
-            // (open positions, runtime bar, exits) must never compete with a
-            // neural-pulse animation. Resumes automatically when trading idles.
-            if (com.lifecyclebot.ui.BrainNetworkView.botTradingHot()) return@addUpdateListener
-            animationPhase = (animationPhase + 0.02f) % 1f
-            brainPulsePhase = (brainPulsePhase + 0.015f) % 1f
-            updatePulses()
-            requestThrottledRender()
-        }
+    // This canvas uses software blurs. Limit both pulse simulation and painting to eight updates per second.
+    private val motion = AateLoopAnim7027(this, durationMs = 4_000L, frameMs = 125L) { phase ->
+        animationPhase = phase
+        brainPulsePhase = phase
+        updatePulses()
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -365,11 +325,11 @@ class BrainNetworkView @JvmOverloads constructor(
     
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        animator.start()
+        motion.request(true)
     }
     
     override fun onDetachedFromWindow() {
-        animator.cancel()
+        motion.release()
         // V5.9.1282 — release the static-layer cache bitmap so it doesn't linger.
         staticCache?.recycle()
         staticCache = null
@@ -377,17 +337,14 @@ class BrainNetworkView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    // V5.9.702 — Pause animator when window is not visible (Activity onPause/onStop/background).
-    // Previously the animator kept firing invalidate() every 200ms even while invisible,
-    // burning CPU on software-rendered Canvas redraws that no one sees.
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) {
-            if (animator.isPaused) animator.resume()
-            else if (!animator.isRunning) animator.start()
-        } else {
-            if (animator.isRunning) animator.pause()
-        }
+        motion.sync()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        motion.sync()
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -401,7 +358,7 @@ class BrainNetworkView @JvmOverloads constructor(
         aiLayers.forEach { layer ->
             layer.isActive = layerStatus[layer.name] ?: false
         }
-        requestThrottledRender(force = true)
+        invalidate()
     }
     
     /**
@@ -411,7 +368,7 @@ class BrainNetworkView @JvmOverloads constructor(
         aiLayers.forEach { layer ->
             layer.accuracy = layerAccuracy[layer.name] ?: 50.0
         }
-        requestThrottledRender(force = true)
+        invalidate()
     }
 
     /**
@@ -449,7 +406,7 @@ class BrainNetworkView @JvmOverloads constructor(
                 layer.isActive = m.isActive
             }
         }
-        requestThrottledRender(force = true)
+        invalidate()
     }
     
     /**
@@ -471,7 +428,7 @@ class BrainNetworkView @JvmOverloads constructor(
         isMegaBrain = megaBrain
         megaScore = score
         levelProgress = progress
-        requestThrottledRender(force = true)
+        invalidate()
     }
 
     /**
@@ -518,7 +475,7 @@ class BrainNetworkView @JvmOverloads constructor(
             layer.altsSignals  = altLane?.signals ?: 0
         }
         perEngineMode = true
-        requestThrottledRender(force = true)
+        invalidate()
     }
     
     /**
@@ -540,7 +497,8 @@ class BrainNetworkView @JvmOverloads constructor(
         activePulses.removeAll { it.progress >= 1f }
         
         // Spawn new pulses from active layers
-        aiLayers.filter { it.isActive }.forEach { layer ->
+        aiLayers.forEach { layer ->
+            if (!layer.isActive) return@forEach
             layer.pulsePhase = (layer.pulsePhase + 0.008f) % 1f
             
             // Spawn pulse at certain phase
@@ -912,13 +870,4 @@ class BrainNetworkView @JvmOverloads constructor(
         }
     }
 
-    companion object {
-        /** V5.9.1526 (spec item 9) — true when the bot runtime is actively
-         *  trading. The decorative neural animation freezes while this is true
-         *  so it never steals main-thread time from trading-loop UI (open
-         *  positions, runtime bar, exit rendering). Cheap, fail-safe read. */
-        fun botTradingHot(): Boolean = try {
-            com.lifecyclebot.engine.BotService.isRuntimeActive()
-        } catch (_: Throwable) { false }
-    }
 }

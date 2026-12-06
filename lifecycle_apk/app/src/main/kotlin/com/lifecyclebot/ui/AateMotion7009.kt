@@ -110,8 +110,8 @@ class SparklineView7009 @JvmOverloads constructor(
         if (values.size == series.size && values.contentEquals(series)) return
         series = values
         rebuildShader()
-        if (!animate || values.size < 2) { progress = 1f; invalidate(); return }
         animator?.cancel()
+        if (!animate || values.size < 2) { progress = 1f; invalidate(); return }
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 900L
             interpolator = android.view.animation.DecelerateInterpolator(1.6f)
@@ -256,16 +256,24 @@ class PulseDotView7009 @JvmOverloads constructor(
         host = this, durationMs = 1500L, reverse = true,
     ) { v -> phase = v }
 
-    var dotColor: Int = 0xFF34D399.toInt()
-        set(v) { field = v; invalidate() }
+    private var dotColor = AateUi.TEXT_MUTED
 
-    /** Stop the animation without removing the dot (paused / stopped states). */
-    var beating: Boolean = true
-        set(v) { field = v; beatLoop.request(v); if (!v) { phase = 0f; invalidate() } }
+    /** The service state owns the pulse. A halted or unstarted desk keeps its static status colour. */
+    fun setStatus(running: Boolean, idleColor: Int = AateUi.TEXT_MUTED) {
+        val color = if (running) AateUi.GREEN else idleColor
+        if (color != dotColor) {
+            dotColor = color
+            invalidate()
+        }
+        if (!running && phase != 0f) {
+            phase = 0f
+            invalidate()
+        }
+        beatLoop.request(running)
+    }
 
     init {
-        ringPaint.strokeWidth = 1f * resources.displayMetrics.density
-        beatLoop.request(true)
+        ringPaint.strokeWidth = resources.displayMetrics.density
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); beatLoop.sync() }
@@ -323,8 +331,8 @@ class LaneBarsView7009 @JvmOverloads constructor(
         if (v.size == values.size && v.contentEquals(values)) return
         values = v; colors = c
         shaders = arrayOfNulls(v.size)
-        if (!animate) { grow = 1f; invalidate(); return }
         anim?.cancel()
+        if (!animate) { grow = 1f; invalidate(); return }
         anim = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 750L
             interpolator = android.view.animation.OvershootInterpolator(0.7f)
@@ -442,6 +450,9 @@ class RingGaugeView7010 @JvmOverloads constructor(
     var orbiting: Boolean = false
         set(v) { field = v; orbitLoop.request(v); invalidate() }
 
+    var valueAvailable: Boolean = true
+        set(v) { if (field != v) { field = v; invalidate() } }
+
     var caption: String = "HEALTH"
         set(v) { field = v; invalidate() }
 
@@ -512,7 +523,7 @@ class RingGaugeView7010 @JvmOverloads constructor(
         }
 
         labelPaint.textSize = size * 0.30f
-        canvas.drawText("${(shown * 100f).toInt()}", cx, cy + labelPaint.textSize * 0.16f, labelPaint)
+        canvas.drawText(if (valueAvailable) "${(shown * 100f).toInt()}" else "—", cx, cy + labelPaint.textSize * 0.16f, labelPaint)
         capPaint.textSize = size * 0.13f
         canvas.drawText(caption, cx, cy + size * 0.30f, capPaint)
     }

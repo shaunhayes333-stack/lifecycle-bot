@@ -124,7 +124,7 @@ class CryptoAltActivity : AppCompatActivity() {
     private lateinit var swipeRefresh       : SwipeRefreshLayout
     private lateinit var btnToggle          : Button
     private lateinit var tvBotStatus        : TextView
-    private lateinit var statusDot          : View
+    private lateinit var statusDot          : PulseDotView7009
     private lateinit var tvMode             : TextView
     private lateinit var tvAutoMode         : TextView
     private lateinit var pbBrainProgress    : ProgressBar
@@ -479,7 +479,7 @@ class CryptoAltActivity : AppCompatActivity() {
         val phase   = getPhaseLabel()
 
         // Status dot: green = running, red = stopped
-        statusDot.setBackgroundResource(if (running) R.drawable.dot_green else R.drawable.dot_bg)
+        statusDot.setStatus(running)
 
         // Status text
         tvBotStatus.text = if (running) {

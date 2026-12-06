@@ -2,6 +2,7 @@ package com.lifecyclebot.ui
 
 import android.animation.ValueAnimator
 import android.view.View
+import android.view.ViewTreeObserver
 
 /**
  * V5.0.7027 — §THE_DECORATION_STARVED_THE_TRADER.
@@ -87,6 +88,10 @@ class AateLoopAnim7027(
     private var anim: ValueAnimator? = null
     /** What the OWNER wants. Visibility can still veto it. */
     private var wanted = false
+    private val visibleBounds = android.graphics.Rect()
+    private var observer: ViewTreeObserver? = null
+    private val onScroll = ViewTreeObserver.OnScrollChangedListener { syncViewport() }
+    private val onLayout = ViewTreeObserver.OnGlobalLayoutListener { syncViewport() }
     private var lastEmitMs = 0L
     private var repeatFn: (() -> Unit)? = null
 
@@ -110,16 +115,31 @@ class AateLoopAnim7027(
      * hosts call it from every visibility callback.
      */
     fun sync() {
-        // isShown() is the whole point: it is true only when this view and
-        // every ancestor are VISIBLE and the view is attached to a visible
-        // window. A view on a backgrounded activity fails it.
-        val shouldRun = wanted && host.isAttachedToWindow && host.isShown
-        if (shouldRun) start() else stop()
+        if (!wanted || !host.isAttachedToWindow || host.windowVisibility != View.VISIBLE || !host.isShown) {
+            release()
+            return
+        }
+        if (observer !== host.viewTreeObserver) {
+            release()
+            observer = host.viewTreeObserver.also {
+                it.addOnScrollChangedListener(onScroll)
+                it.addOnGlobalLayoutListener(onLayout)
+            }
+        }
+        syncViewport()
     }
 
-    /** Cancel and drop the animator. Hosts call this from onDetachedFromWindow. */
+    private fun syncViewport() {
+        if (host.getLocalVisibleRect(visibleBounds) && ValueAnimator.areAnimatorsEnabled()) start() else stop()
+    }
+
+    /** Detach releases the clock and listeners. The same view can reattach without fresh data. */
     fun release() {
-        wanted = false
+        observer?.takeIf { it.isAlive }?.let {
+            it.removeOnScrollChangedListener(onScroll)
+            it.removeOnGlobalLayoutListener(onLayout)
+        }
+        observer = null
         stop()
     }
 
@@ -131,7 +151,7 @@ class AateLoopAnim7027(
             if (reverse) repeatMode = ValueAnimator.REVERSE
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener { a ->
-                val now = System.currentTimeMillis()
+                val now = android.os.SystemClock.uptimeMillis()
                 // The clock keeps running; only the DRAW is rate-limited.
                 if (now - lastEmitMs < frameMs) return@addUpdateListener
                 lastEmitMs = now

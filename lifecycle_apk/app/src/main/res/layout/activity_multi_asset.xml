@@ -480,45 +480,40 @@
                             android:layout_marginEnd="10dp"/>
 
                         <!-- Stocks -->
-                        <View android:id="@+id/dotStocks"
-                            android:layout_width="6dp" android:layout_height="6dp"
-                            android:background="@drawable/dot_red"/>
+                        <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/dotStocks"
+                            android:layout_width="6dp" android:layout_height="6dp"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="STK" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace" android:layout_marginStart="3dp" android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
 
                         <!-- Commodities -->
-                        <View android:id="@+id/dotCommodities"
-                            android:layout_width="6dp" android:layout_height="6dp"
-                            android:background="@drawable/dot_red"/>
+                        <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/dotCommodities"
+                            android:layout_width="6dp" android:layout_height="6dp"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="COM" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace" android:layout_marginStart="3dp" android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
 
                         <!-- Metals -->
-                        <View android:id="@+id/dotMetals"
-                            android:layout_width="6dp" android:layout_height="6dp"
-                            android:background="@drawable/dot_red"/>
+                        <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/dotMetals"
+                            android:layout_width="6dp" android:layout_height="6dp"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="MET" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace" android:layout_marginStart="3dp" android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
 
                         <!-- Forex -->
-                        <View android:id="@+id/dotForex"
-                            android:layout_width="6dp" android:layout_height="6dp"
-                            android:background="@drawable/dot_red"/>
+                        <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/dotForex"
+                            android:layout_width="6dp" android:layout_height="6dp"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="FX" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace" android:layout_marginStart="3dp" android:layout_marginEnd="8dp"
         android:letterSpacing="0.12" />
 
                         <!-- Perps -->
-                        <View android:id="@+id/dotPerps"
-                            android:layout_width="6dp" android:layout_height="6dp"
-                            android:background="@drawable/dot_red"/>
+                        <com.lifecyclebot.ui.PulseDotView7009 android:id="@+id/dotPerps"
+                            android:layout_width="6dp" android:layout_height="6dp"/>
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="PERP" android:textColor="@color/aate_text_muted" android:textSize="8sp"
                             android:fontFamily="monospace" android:layout_marginStart="3dp"
