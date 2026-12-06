@@ -434,8 +434,14 @@ object TradeTape8100 {
     internal const val READ_TTL_MS_8681 = 1_000L
     private val readCache8681 = ConcurrentHashMap<String, CachedRead8681>()
     private val tapeVersion8681 = ConcurrentHashMap<String, AtomicLong>()
+    private val tapeSequence9302 = AtomicLong()
     private val readCacheHits8681 = AtomicLong(0)
-    private fun bumpVersion8681(mint: String) { tapeVersion8681.computeIfAbsent(mint) { AtomicLong(0) }.incrementAndGet() }
+    private fun bumpVersion8681(mint: String) {
+        tapeVersion8681.computeIfAbsent(mint) { AtomicLong(0) }
+            .accumulateAndGet(tapeSequence9302.incrementAndGet()) { held, next -> maxOf(held, next) }
+    }
+    /** Changes on every accepted/trimmed tape mutation, including within a throttled shared feature wake. */
+    internal fun revision9302(mint: String): Long = tapeVersion8681[mint]?.get() ?: 0L
     private fun forget8681(mint: String) { tapeVersion8681.remove(mint); readCache8681.remove(mint) }
 
     private fun compute8100(mint: String, q: ArrayDeque<Trade>, nowMs: Long): Read? {

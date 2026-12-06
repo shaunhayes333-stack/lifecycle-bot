@@ -1078,8 +1078,9 @@ object LiveEdgeGate7877 {
      * and it hit its own 1,100 % winners; 8113 bought 34fph3 at +1,238 % on its runner ticket, which passed this chase rule
      * (8115 reverted it; 8337 / 8418 removed it under "stop buying tops"). Asked, the owner chose "paper first": in those three
      * lanes a coin the phone grades as a forming run (runnerForming8113: an active RunnerPlay8018 ticket or a RunnerGrab7967
-     * grab) passes the chase rule in PAPER, and every pass is played on the coin's own prints (PerCoinTruth9256). LIVE takes the
-     * pass only once those passes paid: n >= 100, mean - 2 SE > 0 after the 3 % round trip. Safety, data, costs and holds bind.
+     * grab) passes the chase rule in PAPER, and each lane's first paper pass per full mint is played on its own prints.
+     * LIVE takes the pass once that lane's completed trial paid: n >= 100, mean - 2 SE > 0 after the 3 % modeled round trip,
+     * with no unresolved matured trial members. Safety, data, current executable costs and holds still bind.
      */
     internal val FORMING_RUN_LANES_9257 = setOf("PROJECT_SNIPER", "MOONSHOT", "CORE")
     private const val FORMING_RUN_PASS_9257 = "FORMING_RUN_PASS_9257"
@@ -1092,11 +1093,17 @@ object LiveEdgeGate7877 {
         val l = lane.trim().uppercase()
         if (l !in FORMING_RUN_LANES_9257) return false
         val paper = entryContext8392.get()?.paper ?: (try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
-        val pass = formingRunPasses9257(true, runnerForming8113(ts, nowMs), paper,
-            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257, ts.mint, l, nowMs) } catch (_: Throwable) { false }))
+        return formingRunTrial9302(ts.mint, l, nowMs, paper, runnerForming8113(ts, nowMs))
+    }
+
+    /** The same decision seam both enrolls PAPER passes and consumes their completed LIVE proof. */
+    internal fun formingRunTrial9302(mint: String, lane: String, nowMs: Long, paper: Boolean, forming: Boolean): Boolean {
+        if (!forming || lane !in FORMING_RUN_LANES_9257 || nowMs <= 0L || !FormingRunProof9302.fullMint(mint)) return false
+        val pass = formingRunPasses9257(lane in FORMING_RUN_LANES_9257, forming, paper,
+            paper || (try { PerCoinTruth9256.passProven9257(FORMING_RUN_PASS_9257, mint, lane, nowMs) } catch (_: Throwable) { false }))
         if (pass) {
-            try { PerCoinTruth9256.notePassed9257(ts.mint, FORMING_RUN_PASS_9257, nowMs) } catch (_: Throwable) {}
-            try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$l") } catch (_: Throwable) {}
+            try { PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper) } catch (_: Throwable) {}
+            try { PipelineHealthCollector.labelInc("${FORMING_RUN_PASS_9257}_${if (paper) "PAPER" else "LIVE"}_$lane") } catch (_: Throwable) {}
         }
         return pass
     }

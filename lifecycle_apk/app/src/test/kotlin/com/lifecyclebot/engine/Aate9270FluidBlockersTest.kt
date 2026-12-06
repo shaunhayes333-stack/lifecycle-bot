@@ -46,7 +46,9 @@ class Aate9270FluidBlockersTest {
         val src = { p: String -> File("src/main/kotlin/com/lifecyclebot/$p").readText() }
         val gate = src("engine/PreTradeHardGate.kt")
         assertTrue(gate.contains("holderBinds9270(top10J9020, single9019, ts.mint)) {   // V5.0.9270"))
-        assertTrue(gate.contains("?.takeIf { holderBinds9270(top10Judged9020(top10Pct, f.namedTop10Pct), singleJudged9020(f.top1Pct, f.top1UnnamedPct), mint) }"))
+        // 9302: the early gate uses the same chain-or-tape single-wallet proof as the final gate.
+        assertTrue(gate.contains("val single = singleHolderPct9019(mint)"))
+        assertTrue(gate.contains("holderBlock9019(top10, single)?.takeIf { holderBinds9270(top10, single, mint) }"))
         assertTrue(src("engine/BotService.kt").contains("val floor9270 = mint.isNotBlank() && com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(reason, mint, lane)"))
         assertTrue(src("engine/BotService.kt").contains("grabPick9249 || edge8869 || floor9270 ||"))
         assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane)"))

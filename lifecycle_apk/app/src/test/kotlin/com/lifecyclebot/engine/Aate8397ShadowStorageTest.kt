@@ -178,6 +178,48 @@ class Aate8397ShadowStorageTest {
         assertEquals(10.0, restored["cohort"]!!.single()[0], 0.0)
     }
 
+    @Test fun scalarProofsSurviveParsedRowEvictionButNotAppendTrimOrRestore() {
+        val store = cold("proof9302")
+        val start = maxOf(1_000L, LearningEpoch8164.epochMs8164() + 1_000L)
+        val payload = List(300) { i -> "${start + i * 2_000},${if (i % 5 == 0) -10 else 600},8394,${start + i * 1_000}" }.joinToString(";")
+        assertTrue(store.write((0 until 128).associate { "key-$it" to payload }))
+        val book = ShadowCohortBook8397(4, hotCapacity = 8)
+        book.attach(store)
+        var builds = 0
+        fun read(key: String) = book.project9302(key, start, ExploreShadow8347.BookProof9302::class.java) {
+            builds++; ExploreShadow8347.bookProof9302(it, start)
+        }
+        var metadataBuilds = 0
+        fun metadata(key: String) = book.project9302(key, start, ExploreShadow8347.BookMetadata9302::class.java) {
+            metadataBuilds++; ExploreShadow8347.bookMetadata9302(it, start)
+        }
+        val expected = read("key-0")
+        val expectedMetadata = metadata("key-0")
+        repeat(2) { repeat(128) {
+            assertEquals(expected, read("key-$it"))
+            assertEquals(expectedMetadata, metadata("key-$it"))
+        } }
+        assertEquals(128, builds)
+        assertEquals(128, metadataBuilds)
+        assertTrue(book.stats8398(), book.stats8398().contains("coldReads=128"))
+        assertTrue(book.hotCount() <= 8)
+        book.append(listOf("key-0"), doubleArrayOf((start + 700_000).toDouble(), 1_100.0, 8394.0, start.toDouble()), "new-close")
+        val changed = read("key-0")
+        val changedMetadata = metadata("key-0")
+        assertNotEquals(expected, changed)
+        assertNotEquals(expectedMetadata, changedMetadata)
+        assertEquals(expected, read("key-1")); assertEquals(129, builds)
+        assertEquals(expectedMetadata, metadata("key-1")); assertEquals(129, metadataBuilds)
+        book.trim()
+        assertEquals(changed, read("key-0")); assertEquals(130, builds)
+        assertEquals(changedMetadata, metadata("key-0")); assertEquals(130, metadataBuilds)
+        val restored = cold("proof9302-replacement")
+        assertTrue(restored.write(mapOf("key-0" to "$start,8,8394,$start")))
+        book.attach(restored)
+        assertEquals(1, read("key-0").count); assertEquals(131, builds)
+        assertEquals(1, metadata("key-0").count); assertEquals(131, metadataBuilds)
+    }
+
     /** V5.0.8398 — `keys` / `containsKey` answer from the resident key index; the key query runs once, at attach. */
     @Test fun keysAreIndexedAtAttachAndMaintainedByAppendWithoutRequeryingTheStore() {
         val book = ShadowCohortBook8397(4); book.attach(cold())

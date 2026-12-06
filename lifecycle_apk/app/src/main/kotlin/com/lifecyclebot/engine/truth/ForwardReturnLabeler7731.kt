@@ -1401,7 +1401,8 @@ object ForwardReturnLabeler7731 {
         // Freeze the number and source clock BEFORE ancillary setup/liquidity work can race a live mark update.
         // Future-dated state is not fresh; the canonical market fallback still uses its own real observation time.
         val stateMark8527 = LabelMark8386(ts.mint, ts.lastPriceDex, ts.lastPrice, ts.lastPriceUpdate, nowMs, "TOKEN_STATE")
-        val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, typedMark8386(ts.mint, { null }, nowMs),
+        val canonicalMark9302 = typedMark8386(ts.mint, { null }, nowMs)
+        val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, canonicalMark9302,
             nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735) ?: run {
             skippedNoPrice.incrementAndGet()
             return
@@ -1414,7 +1415,7 @@ object ForwardReturnLabeler7731 {
         // V5.0.8337 (10d) — compared on the mark's own time: a curve read out of sync with it is no witness against it.
         // V5.0.8571 — the coin's own chain mark (curve account / print / vaults / tape) is the decision's basis when it is fresh
         // (<= 5 s), and it replaces a contradicted price instead of dropping the decision (8562: curveWitness entry=459 lost).
-        val basisChosen8571 = preferChainEntry8571(entryMark8527, typedMark8386(ts.mint, { null }, nowMs), nowMs) {
+        val basisChosen8571 = preferChainEntry8571(entryMark8527, canonicalMark9302, nowMs) {
             curveContradicts8165(ts.mint, it.usd, nowMs, it.observedAtMs)
         } ?: run {
             curveRefusedEntry8165.incrementAndGet()
@@ -2846,24 +2847,28 @@ object ForwardReturnLabeler7731 {
     }
 
     /** V5.0.8418 — the window an unpriced [o] must be priced in now (0 = none): re-base, each open horizon, the due checkpoint. */
-    private fun labelWindowEnd8418(o: Obs, age: Long, firstMarkDue: Boolean): Long {
+    private fun labelWindowEnd8418(o: Obs, age: Long, firstMarkDue: Boolean): Long =
+        labelWindows9302(o, age, firstMarkDue).windowEndMs
+
+    private fun labelWindows9302(o: Obs, age: Long, firstMarkDue: Boolean): LabelWindowRead9302 = synchronized(checkpointLock8401) {
         val ck = if (o.done60 && o.ck7997 in CK_MS_7997.indices) CK_MS_7997[o.ck7997] else -1L
-        val early = timingHorizons8528(o)
         val finalH = completionHorizon8851(o.targetHorizon8521)
-        val hs = longArrayOf(if (o.done15) -1L else H15_MS_7731, if (o.done60) -1L else H60_MS_7731, if (o.done240) -1L else finalH, ck) + early
-        val gs = longArrayOf(graceFor7946(H15_MS_7731), graceFor7946(H60_MS_7731), graceFor7946(finalH), if (ck > 0L) graceFor7946(ck) else 0L) + early.map { SetupTimingGrades8528.grace(it) }.toLongArray()
-        return com.lifecyclebot.engine.cortex.CortexLabelFeed8291.windowEnd8418(o.atMs, age, firstMarkDue, REBASE_MAX_MS_8076, hs, gs,
+        val result = LabelWindowRead9302(o.atMs, age, firstMarkDue, REBASE_MAX_MS_8076,
             com.lifecyclebot.engine.cortex.CortexLabelFeed8291.LABEL_LEAD_MS_8418)
+        result.add(if (o.done15) -1L else H15_MS_7731, graceFor7946(H15_MS_7731))
+        result.add(if (o.done60) -1L else H60_MS_7731, graceFor7946(H60_MS_7731))
+        result.add(if (o.done240) -1L else finalH, graceFor7946(finalH))
+        result.add(ck, if (ck > 0L) graceFor7946(ck) else 0L)
+        o.timingPlan8528?.horizons?.forEach { if (it !in o.timingDone8528) result.add(it, SetupTimingGrades8528.grace(it)) }
+        result
     }
 
     /** All promised targets compete by their actual deadline, including the patient lane's hour. */
-    private fun labelOffWatchRank8521(o: Obs, age: Long, first: Boolean): Int {
-        val ck = if (o.done60 && o.ck7997 in CK_MS_7997.indices) CK_MS_7997[o.ck7997] else -1L
-        val horizons = longArrayOf(if (o.done15) -1L else H15_MS_7731, if (o.done60) -1L else H60_MS_7731,
-            if (o.done240) -1L else completionHorizon8851(o.targetHorizon8521), ck) + timingHorizons8528(o)
-        val due = com.lifecyclebot.engine.cortex.CortexLabelFeed8291.requiredObservationAt8521(o.atMs, o.atMs + age,
-            horizons, LongArray(horizons.size) { if (it >= 4) SetupTimingGrades8528.grace(horizons[it]) else graceFor7946(horizons[it]) })
-        if (due > 0L) return 0
+    private fun labelOffWatchRank8521(o: Obs, age: Long, first: Boolean): Int =
+        labelOffWatchRank9302(o, age, first, labelWindows9302(o, age, first))
+
+    private fun labelOffWatchRank9302(o: Obs, age: Long, first: Boolean, windows: LabelWindowRead9302): Int {
+        if (windows.requiredAfterMs > 0L) return 0
         return com.lifecyclebot.engine.cortex.CortexLabelFeed8291.offWatchRank8291(age, o.done60, first,
             H60_MS_7731, graceFor7946(H60_MS_7731))
     }
@@ -2873,21 +2878,16 @@ object ForwardReturnLabeler7731 {
                                             due: MutableList<Pair<String, Long>>) {
         val age = nowMs - o.atMs
         val first = firstMarkDue8187(o.rebased8076, o.lastPxAtMs, age)
-        val end = labelWindowEnd8418(o, age, first)
+        val windows = labelWindows9302(o, age, first)
+        val end = windows.windowEndMs
         val fillAt = o.atMs + rebaseDelayMs8094(labelEntryLatency9043(o))
-        val requiredAt = if (first && nowMs >= fillAt) fillAt else {
-            val ck = if (o.done60 && o.ck7997 in CK_MS_7997.indices) CK_MS_7997[o.ck7997] else -1L
-            val horizons = longArrayOf(if (o.done15) -1L else H15_MS_7731, if (o.done60) -1L else H60_MS_7731,
-                if (o.done240) -1L else completionHorizon8851(o.targetHorizon8521), ck) + timingHorizons8528(o)
-            com.lifecyclebot.engine.cortex.CortexLabelFeed8291.requiredObservationAt8521(o.atMs, nowMs,
-                horizons, LongArray(horizons.size) { if (it >= 4) SetupTimingGrades8528.grace(horizons[it]) else graceFor7946(horizons[it]) })
-        }
+        val requiredAt = if (first && nowMs >= fillAt) fillAt else windows.requiredAfterMs
         if (!com.lifecyclebot.engine.cortex.CortexLabelFeed8291.needsIndependentRefresh8521(
                 end, nowMs, liveMark8454(mark), LabelEvidence8386.eligible(o.basis8386.mark, mark), mark.observedAtMs,
                 requiredAfterMs = requiredAt)) return
         try { KeylessMarks8359.noteLabelDue8418(o.mint, end, nowMs) } catch (_: Throwable) {}
         if (end > nowMs) labelWindowEnd8535[o.mint] = end   // V5.0.8535 §P0-01
-        val rank = labelOffWatchRank8521(o, age, first)
+        val rank = labelOffWatchRank9302(o, age, first, windows)
         due.add(o.mint to com.lifecyclebot.engine.cortex.CortexLabelFeed8291.offWatchKey8291(rank, end))
     }
 
@@ -3835,7 +3835,7 @@ object ForwardReturnLabeler7731 {
         try { RunnerRouteQuotes8853.tick(nowMs) }
         catch (_: Throwable) { try { PipelineHealthCollector.labelInc("RUNNER_ROUTE_TICK_FAILED_8853") } catch (_: Throwable) {} }
         startHorizonPricer8583()   // V5.0.8583 — idempotent; every open label window is priced on its own thread
-        val freshUnpriced7737 = try { FreshLaunchSelector7737.tick({ m -> markFor(m, priceFor, nowMs) }, nowMs) } catch (_: Throwable) { emptyList() }
+        val freshUnpriced7737 = try { FreshLaunchSelector7737.tick({ m -> markForTick(m)?.usd }, nowMs) } catch (_: Throwable) { emptyList() }
         drainTerminals8395()
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
@@ -4059,7 +4059,10 @@ object ForwardReturnLabeler7731 {
                 pending.remove(key, o)
             }
         }
-        val shadow8442 = shadowDue8442(shadowWanted8442, offWatchMarks7737, nowMs, MARK_MAX_AGE_MS_7731 / 2) { m -> freshMarketMark8521(m, nowMs, MARK_MAX_AGE_MS_7731 / 2) }
+        val shadow8442 = shadowDue8442(shadowWanted8442, offWatchMarks7737, nowMs, MARK_MAX_AGE_MS_7731 / 2) { m ->
+            val mark = try { markForTick(m) } catch (_: Throwable) { null }
+            liveMark8454(mark) && nowMs - (mark?.observedAtMs ?: 0L) in 0L until MARK_MAX_AGE_MS_7731 / 2
+        }
         val due7737 = rotateDue7809(dueUnpriced7737.sortedBy { it.second }.map { it.first } + freshUnpriced7737 + shadow8442, nowMs)
         if (due7737.isNotEmpty()) fetchOffWatchMarks7737(due7737, nowMs)
         // Checkpoint live observations even before the first batch of 25 labels matures.

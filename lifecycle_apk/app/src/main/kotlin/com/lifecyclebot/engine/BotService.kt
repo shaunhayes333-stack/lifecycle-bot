@@ -11030,9 +11030,8 @@ class BotService : Service() {
                 scope.launch(Dispatchers.IO) { fastLaneEvaluate7277(mint, ConfigStore.load(applicationContext), "LAUNCH_PRINTS_8942_$n", onceKey = "$mint|8942|$n") }
             else if (status.running) {
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteNotWatched8942()
-                // once, at the 20th print: a launch the intake refuses then is not asked again at 40 / 80
-                // superseded by V5.0.9079 — and first at its 3rd print inside 30 s (LaunchPrints8942.early9079)
-                if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942
+                // A missing fact at print 3/20 can arrive before print 40/80. Those witnessed milestones must
+                // retry the same protected intake, just as they already re-read a watched coin. No gate is waived.
                 val (sym8945, name8945) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
                 scope.launch(Dispatchers.IO) { promoteHotLaunchNow7921(mint, sym8945, name8945, streamGeneration, source8945 = "LAUNCH_PRINTS_8942", onceKey8945 = "$mint|8942|$n") }
             }
@@ -19240,9 +19239,27 @@ class BotService : Service() {
         val balancedCold = sourceBalancedWatchlistOrder(coldMutable.map { it.first }, entriesByMint)
 
         val picked = mutableListOf<String>()
-        picked.addAll(balancedFresh.take(budget))
-        if (picked.size < budget) picked.addAll(balancedUnseen.take(budget - picked.size))
-        if (picked.size < budget) picked.addAll(balancedCold.take(budget - picked.size))
+        val pickedSet9302 = mustInclude.toHashSet()
+        // A coalesced event stays pending if its bounded event wake could not get a slot. Let the
+        // regular supervisor collect it within the existing cap and after normal eligibility/demotion.
+        // At most eight retained requests precede the usual source-balanced tiers in one selection.
+        val generation9302 = BotRuntimeController.currentGeneration()
+        val paper9302 = RuntimeModeAuthority.isPaper()
+        DecisionCycleQueue9302.runtime.pruneIdle(generation9302, paper9302, status.tokens.keys)
+        val eligible9302 = HashSet<String>().apply { addAll(balancedFresh); addAll(balancedUnseen); addAll(balancedCold) }
+        for (mint in DecisionCycleQueue9302.runtime.pendingMints(generation9302, paper9302, 128)) {
+            if (picked.size >= minOf(8, budget)) break
+            if (mint in eligible9302 && pickedSet9302.add(mint)) picked.add(mint)
+        }
+        fun addTier9302(tier: List<String>) {
+            for (mint in tier) {
+                if (picked.size >= budget) break
+                if (pickedSet9302.add(mint)) picked.add(mint)
+            }
+        }
+        addTier9302(balancedFresh)
+        addTier9302(balancedUnseen)
+        addTier9302(balancedCold)
 
         try {
             emitWatchlistCapTrace(PER_CYCLE_CAP, orderedMintsRaw.size, forcedOpenMints.size)
@@ -23543,7 +23560,10 @@ if (hotExitHandledSweep) {
                             if (!status.running) return@async false
                             if (orchestrator?.shouldPoll(mint) == false) return@async false
                             val cycleCfg = cfg.copy(paperMode = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { cfg.paperMode })
-                            processTokenCycleTraced8869(mint, cycleCfg, wallet, lastSuccessfulPollMs)
+                            if (!processTokenCycleTraced8869(mint, cycleCfg, wallet, lastSuccessfulPollMs)) {
+                                orchestrator?.restorePollAfterCoalesced9302(mint)
+                                return@async false
+                            }
                             try { GlobalTradeRegistry.markProcessed(mint) } catch (_: Throwable) {}
                             true
                         } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -24753,14 +24773,16 @@ if (hotExitHandledSweep) {
                         kotlinx.coroutines.runInterruptible(supervisorDispatcher6647) {
                             supervisorLeaseProgress6448(leaseId, "PROCESS_TOKEN_START")
                             val cycleCfg = cfg.copy(paperMode = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { cfg.paperMode })
-                            processTokenCycleTraced8869(mint, cycleCfg, wallet, lastSuccessfulPollMs)
+                            val completed9302 = processTokenCycleTraced8869(mint, cycleCfg, wallet, lastSuccessfulPollMs)
                             supervisorLeaseProgress6448(leaseId, "PROCESS_TOKEN_DONE")
-                            try { GlobalTradeRegistry.markProcessed(mint) } catch (_: Throwable) {}
+                            if (completed9302) try { GlobalTradeRegistry.markProcessed(mint) } catch (_: Throwable) {}
+                            else orchestrator?.restorePollAfterCoalesced9302(mint)
+                            completed9302
                         }
                     }
                     if (ok != null) {
                         supervisorLeaseProgress6448(leaseId, "COMPLETED")
-                        supervisorLifetimeProcessed.incrementAndGet()
+                        if (ok) supervisorLifetimeProcessed.incrementAndGet()
                     } else {
                         // V5.0.6457 §P0 TIMEOUT INVARIANT — a worker can only
                         // legitimately time out if actualElapsedMs >= threshold.
@@ -26239,14 +26261,19 @@ if (hotExitHandledSweep) {
         }
     }
 
-    private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint) {
+    private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
+                                     slotOrigin9302: String = origin) {
         if (mint.isBlank() || !status.running) return
         val generation9054 = BotRuntimeController.currentGeneration()
         val deadline9054 = System.nanoTime() + 5_000_000_000L
         val key9054 = "$generation9054|$origin|$onceKey"
+        val replayKey9302 = if (origin == DecisionCycleQueue9302.REPLAY_ORIGIN)
+            DecisionCycleQueue9302.Key(mint, generation9054, cfg.paperMode) else null
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (replayKey9302 != null) return RuntimeModeAuthority.isPaper() == replayKey9302.paper &&
+                DecisionCycleQueue9302.runtime.isPending(replayKey9302, onceKey.toLongOrNull() ?: return false)
             val now = System.currentTimeMillis()
             if (origin == "LAUNCH_RULE_8949") {
                 val fire = com.lifecyclebot.engine.truth.LaunchSniper8748.capturedFire9043(mint, now) ?: return false
@@ -26264,7 +26291,7 @@ if (hotExitHandledSweep) {
             var ran9054 = false
             try {
                 val firstDeadline = minOf(deadline9054, System.nanoTime() + 3_000_000_000L)
-                val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)
+                val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
                 com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
                 if (!first) {
@@ -26274,17 +26301,20 @@ if (hotExitHandledSweep) {
                 try {
                     if (!valid9054()) return@launch
                     ran9054 = true
-                    PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
-                    PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
-                    try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) } finally { fastLanePass9238.set(null) }
+                    fastLaneOrigin9302.set(origin)
+                    val completed9302 = try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) }
+                        finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
+                    if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
+                    PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
+                    PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
-                    com.lifecyclebot.engine.truth.FastLane8962.release9054(origin, fastLaneSemaphore7277)
+                    com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
                 }
                 // A real market answer already supplied its data. Other sources may need one follow-up.
-                if (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|")) return@launch
+                if (replayKey9302 != null || (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
                 delay(1_500L)
                 if (!valid9054()) return@launch
                 val alreadyOpen7278 = try {
@@ -26293,11 +26323,15 @@ if (hotExitHandledSweep) {
                     ) != null
                 } catch (_: Throwable) { false }
                 if (!alreadyOpen7278 &&
-                    com.lifecyclebot.engine.truth.FastLane8962.acquire9054(origin, fastLaneSemaphore7277, deadline9054, ::valid9054)) {
+                    com.lifecyclebot.engine.truth.FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, deadline9054, ::valid9054)) {
                     try {
+                        fastLanePass9238.set(true)
+                        fastLaneOrigin9302.set(origin)
                         if (valid9054()) processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())
                     } finally {
-                        com.lifecyclebot.engine.truth.FastLane8962.release9054(origin, fastLaneSemaphore7277)
+                        fastLanePass9238.set(null)
+                        fastLaneOrigin9302.set(null)
+                        com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
                     }
                 }
                 ForensicLogger.lifecycle(
@@ -26308,7 +26342,7 @@ if (hotExitHandledSweep) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 ErrorLogger.debug("BotService", "fast lane ${mint.take(8)}: ${t.message?.take(100)}")
             } finally {
-                if (ran9054) scope.launch(Dispatchers.IO) { delay(60_000L); fastLaneOnce7277.remove(key9054) }
+                if (ran9054 && replayKey9302 == null) scope.launch(Dispatchers.IO) { delay(60_000L); fastLaneOnce7277.remove(key9054) }
                 else fastLaneOnce7277.remove(key9054)
             }
         }
@@ -26338,7 +26372,7 @@ if (hotExitHandledSweep) {
         else PipelineHealthCollector.labelInc("BLUECHIP_POST_AUTH_MARK_LEFT_TO_EXECUTOR_7819")
     }
 
-    private fun processTokenCycle(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
+    private fun routeCanonicalOpenBeforeDecision9302(mint: String): Boolean {
         // V5.0.6647 — canonical position authority is resolved before any
         // entry hydration, safety, V3, or provider work.  OPEN and
         // PARTIALLY_CLOSED positions are exit-only and leave this discovery
@@ -26364,8 +26398,14 @@ if (hotExitHandledSweep) {
                 ForensicLogger.lifecycle("CANONICAL_OPEN_ROUTED_DIRECT_TO_EXIT_6647", "positionId=${canonicalOpen6647.positionId} mint=${mint.take(10)} state=OPEN_OR_PARTIALLY_CLOSED dispatcher=dedicated_exit")
             } catch (_: Throwable) {}
             requestExitSweepCoordinator(reason = "PROCESS_TOKEN_CANONICAL_OPEN", full = true, universal = true)
-            return
+            return true
         }
+        return false
+    }
+
+    private fun processTokenCycle(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
+        // The trace wrapper resolves canonical opens before its entry-work lease (§9302), so an
+        // exit request can never queue behind a slow entry pass for this mint.
         // V5.0.6399 — SCANNER HEAT WIRE-UP. Every hydrated token that
         // enters the process cycle counts as one live scanner-heat
         // sample. The publisher normalises hydrated-per-second against
@@ -33983,18 +34023,49 @@ if (hotExitHandledSweep) {
     private fun cycleMark9238(stage: String) { try { cycleTrace8869.get()?.pass9238?.mark(stage) } catch (_: Throwable) {} }
     private val cycleTrace8869 = ThreadLocal<CycleTrace8869?>()
     private fun cycleExit8869(gate: String) { cycleTrace8869.get()?.gate = gate; cycleMark9238("EXIT_$gate") }   // V5.0.9238 — an early exit closes its stage under its own name
-    /** V5.0.9238 — set on the fast lane's thread around its first pass (no suspension inside), so the pass clock can tell it apart. */
+    /** V5.0.9238 — set on the fast lane's thread around each pass (no suspension inside), so the pass clock can tell it apart. */
     private val fastLanePass9238 = ThreadLocal<Boolean?>()
-    private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long) {
-        val prev = cycleTrace8869.get()
-        val trace = CycleTrace8869()
-        cycleTrace8869.set(trace)
-        try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {
-            try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
-            cycleTrace8869.set(prev)
-            val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
-            if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
+    private val fastLaneOrigin9302 = ThreadLocal<String?>()
+    private fun processTokenCycleTraced8869(mint: String, cfg: BotConfig, wallet: SolanaWallet?, lastSuccessfulPollMs: Long): Boolean {
+        val key = DecisionCycleQueue9302.Key(mint, BotRuntimeController.currentGeneration(), cfg.paperMode)
+        if (routeCanonicalOpenBeforeDecision9302(mint)) {
+            DecisionCycleQueue9302.runtime.clearPendingForOpen(key)
+            return true
         }
+        val origin = fastLaneOrigin9302.get()
+        val entry = DecisionCycleQueue9302.runtime.enter(key, origin ?: "SUPERVISOR", retainIfBusy = origin != null)
+        if (entry === DecisionCycleQueue9302.Coalesced) {
+            PipelineHealthCollector.labelInc("DECISION_CYCLE_COALESCED_9302")
+            return false  // no false processed mark, no terminal gate stamped on another worker's open candidate
+        }
+        try {
+            if (entry === DecisionCycleQueue9302.Untracked) PipelineHealthCollector.labelInc("DECISION_CYCLE_CAPACITY_FALLBACK_9302")
+            if (entry is DecisionCycleQueue9302.Lease && entry.replayed) PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_STARTED_9302")
+            val prev = cycleTrace8869.get()
+            val trace = CycleTrace8869()
+            cycleTrace8869.set(trace)
+            try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {
+                try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
+                cycleTrace8869.set(prev)
+                val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
+                if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
+            }
+            return true
+        } finally {
+            if (entry is DecisionCycleQueue9302.Lease) finishDecisionCycle9302(entry, cfg)
+        }
+    }
+
+    private fun finishDecisionCycle9302(lease: DecisionCycleQueue9302.Lease, cfg: BotConfig) {
+        val wake = DecisionCycleQueue9302.runtime.finish(lease) ?: return
+        try {
+            if (!status.running || !BotRuntimeController.isLiveGeneration(wake.key.generation) ||
+                RuntimeModeAuthority.isPaper() != wake.key.paper || !status.tokens.containsKey(wake.key.mint)) return
+            // A wake requests a fresh full read under today's gates; it does not reuse an armed fire or ticket.
+            // If event capacity is still busy, the retained request remains visible to regular selection.
+            fastLaneEvaluate7277(wake.key.mint, cfg, DecisionCycleQueue9302.REPLAY_ORIGIN, wake.id.toString(),
+                com.lifecyclebot.engine.truth.FastLaneRetry9054.replaySlotOrigin9302(wake.origin))
+        } catch (_: Throwable) { PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_SCHEDULE_FAILED_9302") }
     }
 
     // ═══════════════════════════════════════════════════════════════════════════

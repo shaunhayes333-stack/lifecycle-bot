@@ -854,7 +854,8 @@ object LanePlaybook7907 {
         return (nowMs - poolOpenedAtMs) / 60_000.0
     }
 
-    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F = featuresUnmemoized8399(ts, nowMs).also { remember8399(ts.mint, nowMs, it) }
+    fun features(ts: TokenState, nowMs: Long = System.currentTimeMillis()): F =
+        featuresUnmemoized8399(ts, nowMs).also { remember8399(ts.mint, nowMs, it) }
 
     private fun featuresUnmemoized8399(ts: TokenState, nowMs: Long): F {
         val s = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts) } catch (_: Throwable) { null }
@@ -889,7 +890,7 @@ object LanePlaybook7907 {
         val bpRaw = s?.buyPressurePct ?: ts.lastBuyPressurePct
         // V5.0.8407 — a thin history is first filled from the exchange's own reported 5m/1h changes (DiscoveryCapture8400).
         if (ts.history.size < 3) try { com.lifecyclebot.engine.truth.DiscoveryCapture8400.seedShape8407(ts, nowMs) } catch (_: Throwable) {}
-        val shapeObs = try { shapeObs8084(ts.history.toList(), nowMs) } catch (_: Throwable) { Obs8084.UNKNOWN }
+        val shapeObs = try { shapeObs8084(com.lifecyclebot.engine.SignalHistory9302.tail(ts.history, 64), nowMs) } catch (_: Throwable) { Obs8084.UNKNOWN }
         val bpObs = bpObs8084(bpRaw, ts.lastSellPressurePct, ts.buyPressureObservedAtMs8084, nowMs)
         val chgObs = chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs)
         // V5.0.8094 entry repair — the 8094 tick-shape fallback is withdrawn: a handful of mixed-source ticks
@@ -1255,6 +1256,12 @@ object LanePlaybook7907 {
         d(try { com.lifecyclebot.engine.MomentumPredictorAI.getMomentum(ts.mint)?.volumeAccelerationScore } catch (_: Throwable) { null } ?: Double.NaN)
         // V5.0.8283 — the shared provider-evidence revision (pair flow, sweep, tape, candles, liquidity): new evidence is a new key.
         l(featureRevision8283(ts.mint))
+        // A decision timestamp can span a slow multi-lane pass. Shared wakeups are throttled;
+        // a new swap, repaired buyer identity or holder answer must still invalidate its frame now.
+        l(com.lifecyclebot.engine.market.BuyerFlow8666.revision9302(ts.mint))
+        l(com.lifecyclebot.engine.truth.TradeTape8100.revision9302(ts.mint))
+        val holders9302 = com.lifecyclebot.engine.truth.TokenFacts.holderSnapshot9302(ts.mint)
+        l(holders9302?.observedAtMs ?: 0L); d(holders9302?.value ?: Double.NaN)
         return h
     }
 

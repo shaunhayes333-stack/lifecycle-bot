@@ -10497,11 +10497,12 @@ class GoldenTapeRegressionTest {
 
         // Fast lane: same cycle, on the event, bounded.
         // superseded by V5.0.8942 — the same fast lane, keyed per print milestone ([onceKey] defaults to the mint)
-        assertTrue(bot.contains("private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint) {"))
+        assertTrue(bot.contains("private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,"))
+        assertTrue(bot.contains("slotOrigin9302: String = origin"))
         // superseded by V5.0.8779 — each fast-lane pass reads the current config with the runtime mode; was: processTokenCycle(mint, cfg, wallet, t0).
         // superseded by V5.0.8869 — through the cycle's trace wrapper, same arguments
         assertTrue(bot.contains("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())"))
-        assertTrue(bot.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
+        assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
         assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))  // V5.0.7279: admits six
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, liveCfg, \"PUMP_PORTAL_WS\")"))
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, c, \"COPY_SIGNAL\")"))
@@ -10568,9 +10569,9 @@ class GoldenTapeRegressionTest {
 
         // Fast lane: second pass only when the first did not open the position.
         assertTrue(bot.contains("if (!alreadyOpen7278 &&"))
-        assertTrue(bot.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, deadline9054, ::valid9054)"))
+        assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, deadline9054, ::valid9054)"))
         assertTrue(bot.contains("if (valid9054()) processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())"))
-        assertTrue(bot.contains("FastLane8962.release9054(origin, fastLaneSemaphore7277)"))
+        assertTrue(bot.contains("FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)"))
 
         assertTrue(phc.contains("\"PUMP_TRADE_MARK_APPLIED_7278\","))
         assertTrue(phc.contains("\"ENTRY_SIZE_CAPPED_TO_CURVE_EXIT_7278\","))
@@ -14285,7 +14286,8 @@ class GoldenTapeRegressionTest {
         // V5.0.7946 — the entry-mark window tightened to 90 s and the persisted keys were renamed;
         // later versions widened the pending row format (17..34 fields).
         assertTrue(lab.contains("private const val ENTRY_MARK_MAX_AGE_MS_7735 = 90_000L"))
-        assertTrue(lab.contains("val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, typedMark8386(ts.mint, { null }, nowMs),"))
+        assertTrue(lab.contains("val canonicalMark9302 = typedMark8386(ts.mint, { null }, nowMs)"))
+        assertTrue(lab.contains("val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, canonicalMark9302,"))
         assertTrue(lab.contains("nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735)"))
         assertTrue(lab.contains("FORWARD_LABEL_ENTRY_STALE_MARK_7735"))
         assertTrue(lab.contains(".putString(PENDING_KEY_7946, encodePending7735(now, selected))"))
@@ -15925,7 +15927,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertFalse(crypto.contains("hasPositionSymbol(sig.marketSymbol)"))
         assertTrue(crypto.contains("if (holdsAsset8958(cryptoAssetKey(sig,"))
-        assertTrue(bot.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
-        assertTrue(bot.contains("FastLane8962.release9054(origin, fastLaneSemaphore7277)"))
+        assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
+        assertTrue(bot.contains("FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)"))
     }
 }

@@ -260,12 +260,71 @@ object PoolLock8895 {
         return lp to uLe8895(data, 720, 8)
     }
 
-    /** Pure (V5.0.8937): (LP mint, lp_supply) of a PumpSwap Pool [data] of [mint]; null when it is not one. */
+    /**
+     * (LP mint, lp_supply) of this mint's PumpSwap pool. The burned LP fraction has no price currency: a pool against
+     * another Pump coin is readable just like a SOL/USDC pair. Pool owner is checked by the account reader; the exact
+     * mint, discriminator and LP mint still have to match. Pump's Pool layout keeps these fields before appended fields:
+     * https://github.com/pump-fun/pump-public-docs/blob/main/idl/pump_amm.json
+     */
     internal fun pumpSwapPool8937(mint: String, data: ByteArray?): Pair<String, BigInteger>? {
         if (data == null || data.size < PUMPSWAP_POOL_MIN_SIZE_8937 || !disc(data, DAMM_V2_POOL_DISC_8895)) return null
-        if (!pairedWithQuote(mint, key(data, 43), key(data, 75))) return null
+        val base = key(data, 43) ?: return null
+        val quote = key(data, 75) ?: return null
+        val zeroKey = "11111111111111111111111111111111"
+        if (base == quote || base == zeroKey || quote == zeroKey || (mint != base && mint != quote)) return null
         val lp = key(data, 107) ?: return null
+        if (lp == zeroKey || lp == base || lp == quote) return null
         return lp to uLe8895(data, 203, 8)
+    }
+
+    /** PumpSwap's LP mint is the PDA ["pool_lp_mint", pool] under the AMM program, independent of the quote asset. */
+    internal fun pumpSwapLpMint9302(pool: String): String? = try {
+        val poolKey = io.github.novacrypto.base58.Base58.base58Decode(pool).takeIf { it.size == 32 }
+        if (poolKey == null) null else com.lifecyclebot.network.PumpCurveKeys7269.findProgramAddress7392(
+            listOf("pool_lp_mint".toByteArray(), poolKey), PUMP_AMM_PROGRAM_8937)
+    } catch (_: Throwable) { null }
+
+    /**
+     * A supply from an initialized SPL mint, including a Token-2022 mint with extensions. A zero supply is valid when
+     * all LP was burned. Token accounts and uninitialized bytes must not turn into a false 100% burned observation.
+     */
+    internal fun pumpSwapMintSupply9302(owner: String, data: ByteArray?): BigInteger? {
+        if (data == null || data.size < 82 || data[45].toInt() != 1) return null
+        when (owner) {
+            MintSupply8418.SPL_TOKEN_PROGRAM_8418 -> if (data.size != 82) return null
+            MintSupply8418.TOKEN_2022_PROGRAM_8418 ->
+                if (data.size != 82 && (data.size < 166 || data[165].toInt() != 1)) return null
+            else -> return null
+        }
+        // SPL COption<Pubkey> tags for mint and freeze authority are each four-byte 0 or 1.
+        for (off in intArrayOf(0, 46)) if ((data[off].toInt() and 0xFF) !in 0..1 ||
+            data[off + 1].toInt() != 0 || data[off + 2].toInt() != 0 || data[off + 3].toInt() != 0) return null
+        return uLe8895(data, 36, 8)
+    }
+
+    /** Pure proof from the pool and LP mint accounts returned by the same getMultipleAccounts response. */
+    internal fun pumpSwapBurnedPct9302(mint: String, pool: String, lpMint: String, poolOwner: String,
+                                      poolData: ByteArray?, lpOwner: String, lpData: ByteArray?): Double? {
+        if (poolOwner != PUMP_AMM_PROGRAM_8937) return null
+        val (storedLpMint, lpSupply) = pumpSwapPool8937(mint, poolData) ?: return null
+        if (storedLpMint != lpMint || pumpSwapLpMint9302(pool) != lpMint) return null
+        val supply = pumpSwapMintSupply9302(lpOwner, lpData) ?: return null
+        return cpmmLockedPct8925(lpSupply, supply, BigInteger.ZERO)
+    }
+
+    /** Only the two accounts from this RPC response supply the numerator and denominator of the recorded proof. */
+    internal fun pumpSwapLockFromResult9302(mint: String, pool: String, lpMint: String, result: JSONObject?, nowMs: Long): Lock8895? {
+        val slot = result?.optJSONObject("context")?.optLong("slot", 0L) ?: 0L
+        val values = result?.optJSONArray("value")
+        if (slot <= 0L || values == null || values.length() != 2) return null
+        val poolAccount = values.optJSONObject(0)
+        val lpAccount = values.optJSONObject(1)
+        val poolData = OnChainDepth8038.accountData8418(poolAccount)
+        val lpData = OnChainDepth8038.accountData8418(lpAccount)
+        val pct = pumpSwapBurnedPct9302(mint, pool, lpMint, poolAccount?.optString("owner").orEmpty(), poolData,
+            lpAccount?.optString("owner").orEmpty(), lpData) ?: return null
+        return Lock8895(mint, pool, VENUE_PUMPSWAP_8937, pct, nowMs,
+            "burned/lp_supply slot=$slot lpMint=$lpMint lpSupply=${uLe8895(poolData!!, 203, 8)} mintSupply=${uLe8895(lpData!!, 36, 8)}")
     }
 
     /** Pure (V5.0.8925): an SPL mint account's supply (u64 @36); null when it is too short. */
@@ -282,7 +341,7 @@ object PoolLock8895 {
      * authority holds, over lp_supply. Null for an empty pool, a mint supply past lp_supply, or a lock past the supply (misreads).
      */
     internal fun cpmmLockedPct8925(lpSupply: BigInteger, mintSupply: BigInteger, lockedInVault: BigInteger): Double? {
-        if (lpSupply.signum() <= 0 || mintSupply > lpSupply || lockedInVault.signum() < 0 || lockedInVault > mintSupply) return null
+        if (lpSupply.signum() <= 0 || mintSupply.signum() < 0 || mintSupply > lpSupply || lockedInVault.signum() < 0 || lockedInVault > mintSupply) return null
         val locked = lpSupply.subtract(mintSupply).add(lockedInVault)
         return locked.multiply(BigInteger.valueOf(10_000L)).divide(lpSupply).toDouble() / 100.0
     }
@@ -786,13 +845,16 @@ object PoolLock8895 {
         store(Lock8895(mint, pool, VENUE_AMM_V4_8926, pct, System.currentTimeMillis(), "burned/lp_amount"))
     }
 
-    /** V5.0.8937 — a PumpSwap pool: LP burned (the migrated LP all of it) over lp_supply. */
+    /** Read both supplies at one RPC context; an intervening withdrawal must not look like a direct LP burn. */
     private fun readPumpSwap8937(mint: String, pool: String, data: ByteArray?) {
-        val (lpMint, lpSupply) = pumpSwapPool8937(mint, data) ?: run { other(pool, System.currentTimeMillis()); return }
-        val supply = rpc("getAccountInfo", JSONArray().put(lpMint).put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
-            ?.optJSONObject("value")?.let { mintSupply8925(OnChainDepth8038.accountData8418(it)) } ?: run { rpcFailed.incrementAndGet(); return }
-        val pct = cpmmLockedPct8925(lpSupply, supply, BigInteger.ZERO) ?: run { rpcFailed.incrementAndGet(); return }
-        store(Lock8895(mint, pool, VENUE_PUMPSWAP_8937, pct, System.currentTimeMillis(), "burned/lp_supply"))
+        val (lpMint, _) = pumpSwapPool8937(mint, data) ?: run { other(pool, System.currentTimeMillis()); return }
+        if (pumpSwapLpMint9302(pool) != lpMint) { rpcFailed.incrementAndGet(); return }
+        val result = rpc("getMultipleAccounts", JSONArray().put(JSONArray().put(pool).put(lpMint))
+            .put(JSONObject().put("encoding", "base64").put("commitment", "confirmed")))
+            ?: run { rpcFailed.incrementAndGet(); return }
+        val lock = pumpSwapLockFromResult9302(mint, pool, lpMint, result, System.currentTimeMillis())
+            ?: run { rpcFailed.incrementAndGet(); return }
+        store(lock)
     }
 
     /**

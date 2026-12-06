@@ -1382,6 +1382,12 @@ class DataOrchestrator(
         return true
     }
 
+    /** A supervisor that yielded before running must return the poll permission it consumed.
+     * The existing one-shot set retries on a regular tick; it schedules no event worker. */
+    internal fun restorePollAfterCoalesced9302(mint: String) {
+        forcePoll8085.add(mint)
+    }
+
     /**
      * V5.0.8087 — each missing setup input is refreshed from its own source (8085 only re-seeded candles for
      * "shape" and forced a poll for everything else). Only the affected inputs are requested; a failed provider

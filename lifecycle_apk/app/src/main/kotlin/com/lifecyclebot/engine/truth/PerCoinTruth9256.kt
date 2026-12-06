@@ -443,8 +443,91 @@ object PerCoinTruth9256 {
         return se.isFinite() && s.mean() - 2.0 * se > 0.0
     }
 
-    /** V5.0.9257 — the exemption [door] has earned LIVE: its passed coins paid (see [passProvenPure9257]). */
-    fun passProven9257(door: String, mint: String, lane: String, nowMs: Long): Boolean = previouslyCleared9286(mint,lane,door,nowMs)
+    /** R13: only this lane's unique PAPER passes can establish its forming-run trial. */
+    private val formingProof9302 = FormingRunProof9302()
+    private val formingIo9302 = Any()
+    private const val FORMING_FILE_9302 = "forming_run_proof_9302.txt"
+    @Volatile private var formingLoaded9302 = false
+    private val formingWritten9302 = AtomicLong(0L)
+    private val formingWriteQueued9302 = java.util.concurrent.atomic.AtomicBoolean(false)
+    // At most one coalesced write is queued/running; no decision thread performs file writes.
+    private val formingWriter9302 by lazy {
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "forming-proof-writer-9302").apply { isDaemon = true }
+        }
+    }
+
+    internal fun noteFormingPass9302(mint: String, lane: String, nowMs: Long, paper: Boolean) {
+        load9256()
+        loadForming9302()
+        if (!formingProof9302.offer(mint, lane, nowMs, paper)) return
+        queueFormingWrite9302()
+        if (worker == null) start9256()
+    }
+
+    /** Keep a valid exact-mint legacy clearance; otherwise R13 consumes the trial it actually produces. */
+    fun passProven9257(door: String, mint: String, lane: String, nowMs: Long): Boolean {
+        if (door != FormingRunProof9302.DOOR || lane !in FormingRunProof9302.LANES ||
+            !FormingRunProof9302.fullMint(mint) || nowMs <= 0L) return false
+        load9256()
+        loadForming9302()
+        if (formingTrialProven9302(lane, nowMs)) return true
+        return live9256() && previouslyCleared9286(mint, lane, door, nowMs)
+    }
+
+    private fun formingTrialProven9302(lane: String, nowMs: Long): Boolean {
+        val e = formingProof9302.evidence(lane, nowMs)
+        return e.unresolvedMatured == 0 && (!live9256() || e.revision <= formingWritten9302.get()) && passProvenPure9257(e.side)
+    }
+
+    private fun formingFile9302(): File? = try {
+        com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { File(it, FORMING_FILE_9302) }
+    } catch (_: Throwable) { null }
+
+    private fun loadForming9302() {
+        if (formingLoaded9302) return
+        synchronized(formingIo9302) {
+            if (formingLoaded9302) return
+            try { formingFile9302()?.takeIf { it.exists() }?.readText()?.let { formingProof9302.restore(it) } } catch (_: Throwable) {}
+            formingLoaded9302 = true
+        }
+    }
+
+    private fun queueFormingWrite9302() {
+        if (!live9256() || formingProof9302.revision() <= formingWritten9302.get() ||
+            !formingWriteQueued9302.compareAndSet(false, true)) return
+        try {
+            formingWriter9302.schedule({
+                var saved = false
+                try {
+                    val f = formingFile9302()
+                    if (f != null) {
+                        val (revision, body) = formingProof9302.snapshot()
+                        val temp = File(f.parentFile, "$FORMING_FILE_9302.tmp")
+                        java.io.FileOutputStream(temp).use { out -> out.write(body.toByteArray(Charsets.UTF_8)); out.fd.sync() }
+                        if (temp.renameTo(f)) { formingWritten9302.set(revision); saved = true } else temp.delete()
+                    }
+                } catch (_: Throwable) {
+                    // A failed write leaves proof ineligible; the next enrollment or grade tick retries it.
+                } finally {
+                    formingWriteQueued9302.set(false)
+                    if (saved) queueFormingWrite9302()
+                }
+            }, 250L, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: Throwable) { formingWriteQueued9302.set(false) }
+    }
+
+    private fun gradeForming9302(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
+        loadForming9302()
+        formingProof9302.due(nowMs).forEach { p ->
+            val path = try { prints(p.mint, p.atMs, p.atMs + FormingRunProof9302.PATH_MS) } catch (_: Throwable) { null }
+            val net = path?.takeIf { it.isNotEmpty() && it.all { tick -> tick.first in p.atMs..minOf(nowMs, p.atMs + FormingRunProof9302.PATH_MS) } &&
+                it.indices.all { i -> i == 0 || it[i - 1].first <= it[i].first } }
+                ?.let { EdgeTruth9248.managedNet9248(it, p.atMs, requireCompleteHorizon = true) }
+            formingProof9302.complete(p, net, nowMs)
+        }
+        queueFormingWrite9302()
+    }
 
     // ── the coins waiting for their path ──
     private class Pending9256(val mint: String, val door: String, val atMs: Long, val lane: String? = null) {   // V5.0.9274 — lane: graded on its design
@@ -513,6 +596,7 @@ object PerCoinTruth9256 {
     internal fun gradeDue9256(nowMs: Long, laneNet: (String, String, Long) -> Double? = { l, m, a -> laneGradeLive9274(l, m, a) },
                               prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
         load9256()
+        gradeForming9302(nowMs, prints)
         val keep = ArrayList<Pending9256>()
         var changed = false
         while (true) {
@@ -585,6 +669,8 @@ object PerCoinTruth9256 {
                 if (sides[k] == null) { sides[k] = EdgeTruth9248.Side9248(v.first, v.second, v.third); seeded9271.add(k) }
             }
             loadPending9274()
+            loadForming9302()
+            if (formingProof9302.due(Long.MAX_VALUE).isNotEmpty()) start9256()
         }
     }
 
@@ -594,6 +680,7 @@ object PerCoinTruth9256 {
 
     fun statusLine9256(): String {
         load9256()
+        loadForming9302()
         val adm = sides[ADMITTED_9256]
         fun s(x: EdgeTruth9248.Side9248?) = if (x != null && x.n > 0L) "n${x.n}/${"%+.1f".format(x.mean())}%" else "n0"
         val passes = sides.keys.filter { it.startsWith("FORMING_RUN_PASS") }.toSet()   // V5.0.9257 — exemptions on trial
@@ -606,9 +693,13 @@ object PerCoinTruth9256 {
         }.ifBlank { "-" }
         val doors = (sides.keys - ADMITTED_9256 - passes - laneKeys + stoodAside.keys + bound.keys - laneKeys).sorted().joinToString(",") { d ->
             "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
-        }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{passed=${s(sides[d])} live=${passProvenPure9257(sides[d])}}" }
+        }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{legacyPooled=${s(sides[d])} authority=false}" }
+        val forming = FormingRunProof9302.LANES.sorted().joinToString(",") { lane ->
+            val e = formingProof9302.evidence(lane, System.currentTimeMillis())
+            "$lane{uniquePaper=${s(e.side)} pending=${e.pending} missing=${e.missing} unresolvedMatured=${e.unresolvedMatured} trialProven=${formingTrialProven9302(lane, System.currentTimeMillis())}}"
+        }
         return "perCoinTruth9256[admitted=${s(adm)} doors{$doors} lanes9274{$lanes} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
-            "noTape=${noTape.get()} unfilled=${unfilled.get()} rule=a refusal resting on a pooled record binds only once the coins " +
+            "noTape=${noTape.get()} unfilled=${unfilled.get()} forming9302{$forming; modelCost=3%; currentExecutableCostStillBinds} rule=a refusal resting on a pooled record binds only once the coins " +
             "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
             "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
             "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG); superseded by V5.0.9267: " +
@@ -618,7 +709,7 @@ object PerCoinTruth9256 {
             "and stands aside only while its refused coins made money by one SE (n$MIN_N_POINT_9267+, MADE_MONEY)]"
     }
 
-    internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); loaded = true }
+    internal fun resetForTest9256() { sides.clear(); stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); formingProof9302.clear(); formingWritten9302.set(0L); formingLoaded9302 = true; loaded = true }
     internal fun sideForTest9256(door: String): EdgeTruth9248.Side9248 = side(door)
     internal fun noteForTest9256(mint: String, door: String, atMs: Long) = note9256(mint, door, atMs)
     internal fun noteLaneForTest9274(mint: String, key: String, lane: String, atMs: Long) = noteLane9274(mint, key, lane, atMs)

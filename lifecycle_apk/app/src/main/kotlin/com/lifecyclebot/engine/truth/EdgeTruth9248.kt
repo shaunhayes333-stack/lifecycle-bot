@@ -140,7 +140,7 @@ object EdgeTruth9248 {
      * [TRAIL_GIVE_PCT_9248] under the high; a print through the stop fills at that print (the gap is the market's);
      * [HORIZON_MS_9248] after entry the last print; net of [COST_PCT_9248]. Null when no print filled the entry.
      */
-    internal fun managedNet9248(prints: List<Pair<Long, Double>>, atMs: Long): Double? {
+    internal fun managedNet9248(prints: List<Pair<Long, Double>>, atMs: Long, requireCompleteHorizon: Boolean = false): Double? {
         val i0 = prints.indexOfFirst { it.first >= atMs + ENTRY_DELAY_MS_9248 }
         if (i0 < 0 || prints[i0].first > atMs + ENTRY_DELAY_MS_9248 + ENTRY_WINDOW_MS_9248) return null
         val entry = prints[i0].second
@@ -150,13 +150,17 @@ object EdgeTruth9248 {
         var last = entry
         for (i in i0 + 1 until prints.size) {
             val (t, px) = prints[i]
-            if (t > end) break
+            if (t > end && !requireCompleteHorizon) break
             if (!px.isFinite() || px <= 0.0) continue
+            if (requireCompleteHorizon && t >= end) return (px / entry - 1.0) * 100.0 - COST_PCT_9248
             var stop = entry * (1.0 - STOP_PCT_9248 / 100.0)
             if (peak / entry - 1.0 >= TRAIL_ARM_PCT_9248 / 100.0) stop = maxOf(stop, peak * (1.0 - TRAIL_GIVE_PCT_9248 / 100.0))
             if (px <= stop) return (px / entry - 1.0) * 100.0 - COST_PCT_9248
             peak = maxOf(peak, px); last = px
         }
+        // R13's new trial must not call a short, still-open positive path a completed 30-minute win.
+        // A witnessed stop or the first valid print at/after the horizon above closes the unit.
+        if (requireCompleteHorizon) return null
         return (last / entry - 1.0) * 100.0 - COST_PCT_9248
     }
 

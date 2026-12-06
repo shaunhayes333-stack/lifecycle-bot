@@ -13,6 +13,11 @@ import kotlinx.coroutines.delay
  * re-runs and ~900 other pings, each a network-bound pass, and a fire's window is 30-40 s. Null = no reserve (as before).
  */
 internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val armedSlots: Semaphore? = null) {
+    companion object {
+        /** Replays keep a chain answer's capacity limit, but never inherit an armed fire's reserve. */
+        internal fun replaySlotOrigin9302(origin: String): String =
+            if (origin == "CHAIN_ANSWER_8957") origin else com.lifecyclebot.engine.DecisionCycleQueue9302.REPLAY_ORIGIN
+    }
     private val armedHeld9209 = AtomicLong()
     private val armedTaken9209 = AtomicLong()
     /** One reserved slot is given back if any armed fire holds one (permits are interchangeable: only the counts matter). */
@@ -34,6 +39,7 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val 
     private fun launch(origin: String) = origin == "LAUNCH_RULE_8949" || origin == "BASE_BREAKOUT_8995" || origin == "LAUNCH_AGE_9073" ||
         origin == RunnerHunter9230.ORIGIN_9234   // V5.0.9234 — a runner pick takes the armed reserve and waits out its window
     private fun retryable(origin: String) = launch(origin) || chain(origin) ||
+        origin == "HEARD_NUDGE_9079" || origin == com.lifecyclebot.engine.DecisionCycleQueue9302.REPLAY_ORIGIN ||
         origin == "EVIDENCE_WAIT_8948" || origin == "ONCHAIN_FLOW_8506" || origin == "COPY_SIGNAL" ||
         origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118"
 

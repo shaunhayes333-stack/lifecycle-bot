@@ -1189,14 +1189,28 @@ object CandidateAdmission8136 {
      * V5.0.9256 — the door test of a real decision: a verified record door binds only while the coins it refused did worse on
      * their own prints than the admitted coins (PerCoinTruth9256); this coin is filed under the door either way.
      */
-    internal fun recordDoor9256(c: Candidate8136, atMs: Long = System.currentTimeMillis()): (String) -> Boolean =
-        { d ->
-            val currentStack = com.lifecyclebot.engine.cortex.CortexCoinStack9287
-            val ownNative = PerTokenRank9144.aggregate9144(d) && nativeQualifiedClears8259(c,c.expectedGrossPct) &&
-                (c.lane.startsWith("CRYPTO_") || currentStack.supportsStack(currentStack.describe(c.mint,if (c.live) "LIVE" else "PAPER",atMs))) &&
-                c.edge8537?.predPct?.let { it.isFinite() && it > 0.0 } == true && c.entryWait8506.isNullOrBlank()
+    internal fun recordDoor9256(c: Candidate8136, atMs: Long = System.currentTimeMillis()): (String) -> Boolean {
+        // At most one native witness, and only if a pooled record is actually consulted.
+        var nativeReady: Boolean? = null
+        return { d ->
+            val ownNative = PerTokenRank9144.aggregate9144(d) &&
+                (nativeReady ?: nativeRecordWitness9302(c, atMs).also { nativeReady = it })
             verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)
         }
+    }
+
+    internal fun nativeRecordFacts9302(c: Candidate8136, stackSupports: Boolean, modelRefuses: Boolean,
+                                      gross: Double = c.expectedGrossPct): Boolean =
+        (c.selectedSetup.isNullOrBlank() || c.selectedSetup == c.nativeSetup8213) &&
+        NativeRecordPolicy9302.allows(nativeQualifiedClears8259(c, gross), stackSupports, modelRefuses, c.entryWait8506)
+
+    /** Current native evidence can answer a pooled record on a first entry; it cannot answer a money or safety refusal. */
+    internal fun nativeRecordWitness9302(c: Candidate8136, atMs: Long = System.currentTimeMillis(),
+                                        gross: Double = c.expectedGrossPct): Boolean {
+        if (!nativeRecordFacts9302(c, true, EdgeModel8537.callOf(c.edge8537) == EdgeModel8537.Call.NEGATIVE, gross)) return false
+        val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287
+        return c.lane.startsWith("CRYPTO_") || stack.supportsStack(stack.describe(c.mint, if (c.live) "LIVE" else "PAPER", atMs))
+    }
 
     fun specialistQualified8539(c: Candidate8136): Boolean =
         c.nativeQualified8213 && !c.nativeSetup8213.isNullOrBlank() &&
@@ -2216,7 +2230,9 @@ object CandidateAdmission8136 {
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}
                 // V5.0.8535 §P2-01 — the admission's terminal joins the candidate's decision episode with its trace hash.
                 try { com.lifecyclebot.engine.DecisionEpisode8535.noteAdmission8535(candidate.lane, ts.mint, version, it.terminal.name, it.reason, it.chosenSetup, it.trace, nowMs,
-                    evidence8876 = candidate.marketCell8723?.kind.orEmpty()) } catch (_: Throwable) {}   // V5.0.8876 — the evidence funnel
+                    evidence8876 = candidate.marketCell8723?.kind.orEmpty(), mode9302 = mode,
+                    expectedNetPct9302 = it.expectedNetPct, costPct9302 = it.costPct,
+                    costSizeSol9302 = it.costSizeSol, costMargin9302 = it.costMargin8391) } catch (_: Throwable) {}   // V5.0.8876 — the evidence funnel
                 // V5.0.8948 — a LIVE evidence coin's data wait asks every live proof at once and rides the cycle until decided
                 if (mode == "LIVE") try {
                     val evidence9043 = candidate.marketCell8723

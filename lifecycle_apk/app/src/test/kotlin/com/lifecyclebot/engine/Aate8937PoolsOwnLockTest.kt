@@ -44,7 +44,7 @@ class Aate8937PoolsOwnLockTest {
         assertEquals(lpMint, lp)
         assertEquals(BigInteger.valueOf(4_000_000L), supply)
         assertNull("another coin's pool", PoolLock8895.pumpSwapPool8937(side, pumpSwapPool()))
-        assertNull("not paired with a quote", PoolLock8895.pumpSwapPool8937(mint, pumpSwapPool(quote = side)))
+        assertNotNull("burned LP is measurable for a pool paired with another coin", PoolLock8895.pumpSwapPool8937(mint, pumpSwapPool(quote = side)))
         assertNull("too short", PoolLock8895.pumpSwapPool8937(mint, pumpSwapPool().copyOf(200)))
         // the migration burns every LP it mints: the LP mint's supply is 0, all of lp_supply is burned
         assertEquals(100.0, PoolLock8895.cpmmLockedPct8925(BigInteger.valueOf(4_000_000L), BigInteger.ZERO, BigInteger.ZERO)!!, 1e-9)

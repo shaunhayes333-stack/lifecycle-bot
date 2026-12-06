@@ -1,0 +1,238 @@
+{
+  "schema": "AATE_WINNING_POSITION_NORMALIZED_FIXTURE_9302_V2",
+  "purpose": "Protect successful return accounting and evidence timing without publishing private journal identities or cash amounts. Not a historical admission replay or profitability estimate.",
+  "normalization": "Synthetic full-mint/position case identities; entry cost scaled to one unit; net scaled by the same original cost; relative event intervals retained around a synthetic epoch. No actual token, position ID, cash amount, transaction date, signature or wallet is published.",
+  "privateCorpusSha256": "d2cf641f29274afe6d8876f3713cc4e7f75d582956c4f0e23423077927847976",
+  "limitations": [
+    "The unmodified private corpus retains full identities, source references and actual amounts.",
+    "Entry facts are incomplete; later labels cannot supply missing entry evidence.",
+    "These cases preserve positive examples, not a representative strategy return distribution."
+  ],
+  "positions": [
+    {
+      "mint": "RetainedWinner9302Case01",
+      "lane": "SHITCOIN",
+      "positionId": "LIVE:RetainedWinner9302Case01:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 3.8529306488123756,
+      "retainedReturnPct": 385.29306488123757,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "EDGE_MODEL_PROVEN_8537",
+        "NATIVE_QUALIFIED_ADMIT_8259"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999973397,
+      "lastAdmissionAtMs": 1699999992390,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700001655720
+    },
+    {
+      "mint": "RetainedWinner9302Case02",
+      "lane": "MOONSHOT",
+      "positionId": "LIVE:RetainedWinner9302Case02:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 1.9015128829851253,
+      "retainedReturnPct": 190.15128829851253,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999972710,
+      "lastAdmissionAtMs": 1699999975253,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700002923527
+    },
+    {
+      "mint": "RetainedWinner9302Case03",
+      "lane": "CORE",
+      "positionId": "LIVE:RetainedWinner9302Case03:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.7758111312511632,
+      "retainedReturnPct": 77.58111312511632,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [
+        {
+          "mint": "RetainedWinner9302Case03",
+          "lane": "CORE",
+          "atMs": 1699999770239,
+          "entryProofInputsComplete": false
+        }
+      ],
+      "laterLabels": [
+        {
+          "observedAtMs": 1700000695615,
+          "labelNetPct": -26.3743
+        }
+      ],
+      "firstAdmissionAtMs": 1699999989506,
+      "lastAdmissionAtMs": 1699999998443,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700000457139
+    },
+    {
+      "mint": "RetainedWinner9302Case04",
+      "lane": "EXPRESS",
+      "positionId": "LIVE:RetainedWinner9302Case04:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.7535514775478843,
+      "retainedReturnPct": 75.35514775478843,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999986989,
+      "lastAdmissionAtMs": 1699999997662,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700000258836
+    },
+    {
+      "mint": "RetainedWinner9302Case05",
+      "lane": "MOONSHOT",
+      "positionId": "LIVE:RetainedWinner9302Case05:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.5409804249800622,
+      "retainedReturnPct": 54.098042498006215,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999985566,
+      "lastAdmissionAtMs": 1699999991655,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700002568127
+    },
+    {
+      "mint": "RetainedWinner9302Case06",
+      "lane": "MOONSHOT",
+      "positionId": "LIVE:RetainedWinner9302Case06:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.3459748549323017,
+      "retainedReturnPct": 34.59748549323017,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [
+        {
+          "mint": "RetainedWinner9302Case06",
+          "lane": "MOONSHOT",
+          "atMs": 1699999670376,
+          "entryProofInputsComplete": false
+        }
+      ],
+      "laterLabels": [
+        {
+          "observedAtMs": 1700000722772,
+          "labelNetPct": 23.4081
+        }
+      ],
+      "firstAdmissionAtMs": 1699999950921,
+      "lastAdmissionAtMs": 1699999966638,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700001223193
+    },
+    {
+      "mint": "RetainedWinner9302Case07",
+      "lane": "CASHGEN",
+      "positionId": "LIVE:RetainedWinner9302Case07:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.3867435740374107,
+      "retainedReturnPct": 38.67435740374107,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "EDGE_MODEL_PROVEN_8537"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999994407,
+      "lastAdmissionAtMs": 1699999996809,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700001691170
+    },
+    {
+      "mint": "RetainedWinner9302Case08",
+      "lane": "EXPRESS",
+      "positionId": "LIVE:RetainedWinner9302Case08:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.45823623593016133,
+      "retainedReturnPct": 45.82362359301613,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "NATIVE_QUALIFIED_ADMIT_8259"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999983133,
+      "lastAdmissionAtMs": 1699999991271,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700000192336
+    },
+    {
+      "mint": "RetainedWinner9302Case09",
+      "lane": "CORE",
+      "positionId": "LIVE:RetainedWinner9302Case09:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.32081059065848466,
+      "retainedReturnPct": 32.081059065848464,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "SPECIFIC_EDGE_PROVEN_8136"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999994340,
+      "lastAdmissionAtMs": 1699999994546,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700000174832
+    },
+    {
+      "mint": "RetainedWinner9302Case10",
+      "lane": "EXPRESS",
+      "positionId": "LIVE:RetainedWinner9302Case10:fixture:1",
+      "identityIsSynthetic": true,
+      "fixtureEntryCostSol": 1.0,
+      "fixtureRealizedNetSol": 0.3505802641603853,
+      "retainedReturnPct": 35.05802641603853,
+      "entrySetup": null,
+      "entrySetupStatus": "INCOMPLETE_OR_MISSING_FINAL_ENTRY_FACTS",
+      "admissionReasonsBeforeFill": [
+        "NATIVE_QUALIFIED_ADMIT_8259"
+      ],
+      "preFillSnapshots": [],
+      "laterLabels": [],
+      "firstAdmissionAtMs": 1699999983706,
+      "lastAdmissionAtMs": 1699999995178,
+      "filledAtMs": 1700000000000,
+      "finalizedAtMs": 1700000162023
+    }
+  ]
+}

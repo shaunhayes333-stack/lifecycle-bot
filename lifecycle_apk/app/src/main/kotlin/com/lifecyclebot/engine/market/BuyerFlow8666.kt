@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.market
 
+import com.lifecyclebot.engine.DecisionSnapshot9302
 import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -35,6 +36,7 @@ object BuyerFlow8666 {
         val seenBuyerAtMs = LinkedHashMap<String, Long>()
         val signatures = LinkedHashMap<String, Long>()
         var latestMutationReceipt9056 = 0L
+        @Volatile var revision9302 = 0L
     }
 
     data class View(
@@ -55,6 +57,9 @@ object BuyerFlow8666 {
     )
 
     private val prints = ConcurrentHashMap<String, MintWindow>()
+    private val revisionSequence9302 = AtomicLong()
+    private data class Read9302(val view: View?)
+    private val reads9302 = DecisionSnapshot9302<Read9302>(MAX_MINTS)
     private val accepted8790 = AtomicLong(0L)
     private val signedWalletless8790 = AtomicLong(0L)
     private val walletRepaired8790 = AtomicLong(0L)
@@ -69,7 +74,8 @@ object BuyerFlow8666 {
     fun statusLine8790(): String = "buyerFlow8790[accepted=${accepted8790.get()} walletlessSigned=${signedWalletless8790.get()} " +
         "walletRecovered=${walletRepaired8790.get()} duplicates=${duplicate8790.get()} stale=${stale8790.get()} " +
         "unsignedWalletless=${unsignedWalletless8790.get()} freshReads=${freshReads8790.get()} " +
-        "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} trackedMints=${prints.size}]"
+        "emptyReads=${emptyReads8790.get()} earlyCap9058=${earlyCap9058.get()} trackedMints=${prints.size} " +
+        "exactRead9302{${reads9302.stats()}}]"
 
     /** Pre-care launch publication must not churn the entire buyer book on every new program mint.
      * The normal tape path still admits/replaces quiet mints under its existing bounded policy.
@@ -113,6 +119,7 @@ object BuyerFlow8666 {
                         }
                         q.prints.clear(); q.prints.addAll(amended)
                         q.latestMutationReceipt9056 = maxOf(q.latestMutationReceipt9056, availableAtMs9058)
+                        q.revision9302 = revisionSequence9302.incrementAndGet()
                         walletRepaired8790.incrementAndGet()
                     }
                 }
@@ -145,6 +152,7 @@ object BuyerFlow8666 {
             }
             while (q.prints.isNotEmpty() && (q.prints.size > MAX_PRINTS_PER_MINT ||
                         receivedAtMs - q.prints.peekFirst().atMs > WINDOW_MS)) q.prints.removeFirst()
+            q.revision9302 = revisionSequence9302.incrementAndGet()
         }
         if (prints.size > MAX_MINTS) {
             // Bounded memory; evict quiet mints, never broaden the Helius subscription cap.
@@ -167,12 +175,17 @@ object BuyerFlow8666 {
         }
     }
 
+    /** Exact accepted-flow/identity mutation, independent of the shared two-second wake throttle. */
+    internal fun revision9302(mint: String): Long = prints[mint]?.revision9302 ?: 0L
+
     /** A non-fetching, freshness-stamped read; null is genuinely unobserved. */
     fun read(mint: String, nowMs: Long = System.currentTimeMillis()): View? {
-        val q = prints[mint]
-        if (q == null) { emptyReads8790.incrementAndGet(); return null }
-        val observed = synchronized(q) { q.prints.toList() }
-        val view = calculate(observed, nowMs)
+        // calculate() is pure over immutable prints and this exact clock. Reuse only
+        // that result; all other setup/risk/provider reads stay live in LanePlaybook.
+        val view = reads9302.read(mint, nowMs, { revision9302(mint) }) {
+            val q = prints[mint]
+            Read9302(if (q == null) null else calculate(synchronized(q) { q.prints.toList() }, nowMs))
+        }.view
         if (view == null) emptyReads8790.incrementAndGet() else freshReads8790.incrementAndGet()
         return view
     }

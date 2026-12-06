@@ -8202,3 +8202,104 @@ together) remain the largest and are not changed here.
 Measurement added (no behaviour): `CURVE_TAPE_FRAME_9301` in allocMeter9261 jobs{} is the bytes the logs tape thread allocates
 per frame (parse and the tape fan-out). In the 17:53 report the metered stages and jobs summed to about 1.1 GB of the 2.4 GB a
 minute the app allocated in the same windows; the tape thread (35 frames a second) is the first unmetered candidate.
+
+## 5.0.9302. Native evidence, retained winners and decision work
+
+Owner, 6 December: "its blocking everything on rules im not even sure are being applied properly or were built off bad data";
+"you don't ever consider the good behaviour"; "fix all issues as you identify them"; "token discovery and speed and speed
+from decision time must be fixed as a priority". This revision repairs contradictory authority and repeated work. It does
+not infer profitability from a green build, a later token peak, a high forecast or an aggregate lane score.
+
+### Observed baseline and individual decisions
+
+The 6 December 22:26 Brisbane report is 5.0.9301 at 8e02171af, 840 seconds up, with zero completed session buys and zero open
+positions. Wallet and position capacity are available. The full-path counters include two FDG allows and executor activity;
+the narrower evidence-coin funnel does not. They must not be reported as zero executor arrivals. The two concrete executor
+attempts are CASHGEN on `icJtQwx3gDJsGUU3qGciRQ5zhSbBVTomgs7CsNBpump` at 22:14:38/43. Its 22:14:36.961 decision is admitted,
+but the executor measures 4.29% expected move against 7.01% cost and refuses. Later peak +0.813% does not establish a missed
+profitable entry. The research label's 2.825% cost is a different quantity and is not substituted for executor cost.
+
+`HdDizfrxaZvbh9VVWPm7qmiaoouBwwtHV8EC4Lh2pump` has an EXPRESS native qualification at 22:26:23 and an execution-economics
+refusal. Its specific gate numbers are absent from that export. A global last-cost field cannot fill that gap. New sampled
+episodes retain their admission's actual mode, expected net, cost, size and margin; these are explicitly not final-executor
+quotes. Complete gate inputs still require the permanent decision archive.
+
+The bank part exported around 17:55 Brisbane is a separate earlier window. Complete deflated entries were recovered with
+CRC and size checks; the incomplete tail was excluded. Ten LIVE_FINALIZED positions were deduplicated by full live position
+ID. The unmodified private corpus retains the exact position identities and amounts. Public regression cases use synthetic
+identities, unit-scaled costs/net and shifted clocks, preserving the actual return ratios and relative event ordering.
+These are exported finalized outcomes, not newly chain-verified receipts. The partial bank lacks some entry features and
+partial-sale receipts. No claim is made that every current input can be replayed or that these selected winners establish
+strategy expectancy. The exact reported600%/1100% historical wins are still being traced and are not replaced by simulated
+examples. See `docs/forensics/9302-winning-baselines.md` for the test contract and evidence limits.
+
+### R11 authority repair
+
+9286 required a raw positive forecast to let current native evidence answer a pooled record. `EdgeModel8537.callOf` already
+returns NONE when the model lacks authority or EdgeTruth9248 stands aside. The 9301 report explicitly says the model does
+not separate. The raw-sign prerequisite nevertheless remained. Separately, the composed lane verdict reapplied a pooled
+stage/setup refusal unless the same mint already had a qualifying profitable prior. That made a first entry depend on an
+outcome it could not yet have.
+
+The current native witness now uses the model's authoritative call. A NONE call supplies neither a positive edge nor a
+negative veto. The existing named native qualification, sized economics, fresh price, critical facts, actual V3/V4 stack
+and observed timing rules still decide. Only the existing optional FLOW_UNOBSERVED, STAGE_UNRESOLVED and NO_PHASE_TRIGGER
+waits can be answered; observed NO_RECLAIM and unknown wait types remain binding. A composed refusal cannot become an admit
+through this helper, and an alternative setup cannot borrow the native setup's witness.
+
+The original positive-forecast grade route remains. A new native-only trace resolves only `PerCoinTruth9256.door9256`
+classified pooled records, never the actual-money/live-discipline refusals that this classification excludes. Raw unknown
+or negative forecasts stay visible in their grades. They do not manufacture CONFIRMED_LIVE_WIN queue priority. No holder,
+LP, sizing, wallet, rug, loss-lock or exit threshold is changed by this repair. A record-door decision reads the stack at
+most once and only after its own native facts pass.
+
+### R13 forming-run trial continuity
+
+The older profitable 8096/8114 source and later restoration history were checked before changing the runner path.
+Confirmed-only rung advancement and typed data-deferred handoff receipts survive in current source. They are retained.
+The separate forming-run paper trial had a producer/consumer mismatch: its producer filed paper path evidence, while
+its live consumer required a previous live win carrying a clearance marker that this producer never wrote. The status
+report's n100 / mean-minus-two-standard-errors test was disconnected from the live consumer.
+
+`docs/forensics/9302-forming-run-proof.md` documents the repair and production producer/worker/consumer regression cases.
+The new book isolates first PAPER passes by full mint and lane, preserves decision and observed-outcome clocks, and does
+not seed authority from old pooled repeated observations. The existing n100 and two-standard-error rule remains; modeled
+path returns do not replace exact executable cost, safety, current formation or position constraints. Missing path coverage
+is explicit. The historical success is a design reference, not a license to assume every late runner entry is profitable.
+
+### Proof continuity and runtime work
+
+The early holder check discarded complete chain single-wallet proof when launch tape was absent, while the final holder
+check used that proof. Both now use the same dated chain-or-tape reading. The existing 5% single-wallet and 35% unknown /
+50% known-single combined thresholds stay unchanged; separately armed launch rules retain their own existing threshold.
+
+PumpSwap LP proof now accepts a program-validated custom quote mint and rechecks the pool and canonical LP mint in one RPC
+context before measuring supply burned. Quote identity alone is neither a lock nor a refusal. Canonical PDA, owners,
+discriminator, initialization, supply and token identity still bind. Existing actual Pump-program attestation is propagated
+to program custody without another redundant curve read; a suffix alone does not provide attestation. The older LP_PENDING
+examples in the retained research have later peaks, but their quote/attestation state is missing, so they cannot prove the
+specific decoder fault caused their missed entries.
+
+The current report records 3,133 MB/min in the metered window, 34% GC for the session and 73% in its latest 110 seconds.
+The cycle max is 113,929 ms; PRINT heard-to-first-decision median is 432.6 seconds. Bounded signal history preserves the last
+16 valid price bars and last nine real-volume bars independently. Exact scalar cohort proofs avoid repeatedly decoding
+thousands of cold histories through a 64-entry parsed-cohort cache. Only BuyerFlow's pure calculation over immutable accepted prints is
+reused at the exact decision timestamp and exact mutation revision. A new swap or repaired buyer identity invalidates it
+immediately, independently of shared wake throttling. The whole feature object is rebuilt on every call, so creator,
+social, narrative, LP, birth, route, chart and other provider/risk reads keep their existing live behavior. Labeling shares
+same-mint observations within one tick and avoids per-decision horizon-array construction. Each cache is bounded and
+invalidated on relevant writes. The playbook's existing classification key also reads exact tape/flow revisions and the
+current holder fact's time and value.
+
+A HEARD_NUDGE_9079 that lost a fast-lane slot was marked issued but excluded from retry. The report records 16 no-slot events.
+It now uses the existing bounded retry capacity/deadline; those aggregate counts alone cannot assign an exact delay to one
+mint. Local behavior and concurrency tests protect outputs and retained positive-tail values. Device GC, fresh token
+decisions, landed buy latency and realized outcomes still require a run of the new APK.
+
+### Automatic evidence
+
+`docs/forensics/9302-automatic-diagnostics.md` defines the bounded five-minute local capture and optional private-database
+route. Exports include full per-token/per-position identities, provenance, numerical admission economics, raw journal
+receipts and cumulative runtime counters. A label is never a live profit. No complete database or wallet configuration is
+exported. Remote upload requires explicit ownership consent to the exact destination; chat retrieval requires its own
+authorized read-only connection and an actual receipt. The development session's blocked database read was not retried.

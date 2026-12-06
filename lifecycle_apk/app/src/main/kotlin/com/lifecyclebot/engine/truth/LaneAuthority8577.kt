@@ -584,13 +584,24 @@ object LaneAuthority8577 {
         return carried && !strong && !PerTokenRank9144.nativeRead9286(trace)
     }
 
-    /** CandidateAdmission8136, after the per-coin rank: an average-carried admission without a STRONG rank is refused again. */
+    /**
+     * After the per-coin rank, restore an average-carried refusal unless the established positive grade or the current
+     * native witness has already answered it. The latter is restricted to classified records for this chosen setup.
+     */
     fun rolePerCoin9225(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): CandidateAdmission8136.Decision8136 {
         if (!c.live || !d.admitted || !averageCarriedWithoutRank9225(d.trace)) return d
+        val was = d.trace.lastOrNull { it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=") }?.substringAfter("advisory=")?.trim()
+        // A current native witness can already have answered this pooled record in admission. Carry that exact
+        // setup's answer through the downstream role check even when the advisory model has no positive forecast.
+        // The restored refusal must itself be a classified record: money, safety and authoritative negatives stand.
+        val nativeWitness9302 = d.trace.any { it.startsWith("${NativeRecordPolicy9302.TRACE} ") }
+        if (entryRecordAdvisory9302(c, d, was ?: ROLE_NOT_STRONG_9225, nativeWitness9302)) {
+            PerCoinTruth9256.notePassed9257(c.mint, was ?: ROLE_NOT_STRONG_9225)
+            return d.copy(trace = d.trace + "${NativeRecordPolicy9302.TRACE} roleRecord=${was ?: ROLE_NOT_STRONG_9225} setup=${c.nativeSetup8213}")
+        }
         // V5.0.9256 — "not STRONG" is the edge model's rank (graded on the labeler's marks): it binds once graded per coin
         if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane)) return d.copy(trace = d.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$ROLE_NOT_STRONG_9225")
         roleNotStrong9225.incrementAndGet()
-        val was = d.trace.lastOrNull { it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=") }?.substringAfter("advisory=")?.trim()
         noteRole9221(c.lane, "NOT_STRONG_9225", was)
         return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = was?.takeIf { it.isNotBlank() } ?: ROLE_NOT_STRONG_9225,
             specific = true, trace = d.trace + "roleNotStrong9225 restored=${was ?: ROLE_NOT_STRONG_9225}")
@@ -752,6 +763,15 @@ object LaneAuthority8577 {
                 return resolved.copy(trace = resolved.trace + "entryStateAdvisory9043=$highRefusal8582",
                     laneQualified8577 = qualified)
             }
+            // 9286 answered record doors in decide8136 but reapplied the same pooled stage/setup
+            // refusal here unless this exact mint already had a profitable exception. A first
+            // entry can carry the same current native witness through the composed verdict.
+            if (entryRecordAdvisory9302(c, resolved, highRefusal8582, true) &&
+                    CandidateAdmission8136.nativeRecordWitness9302(c, gross = resolved.expectedNetPct + resolved.costPct)) {
+                PerCoinTruth9256.notePassed9257(c.mint, highRefusal8582)
+                return resolved.copy(trace = resolved.trace + "${NativeRecordPolicy9302.TRACE} stoodAside=$highRefusal8582 setup=${c.nativeSetup8213}",
+                    laneQualified8577 = qualified)
+            }
             // V5.0.9256 — a live stage / setup / origin-cohort record binds only once graded on the coins it refused
             if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))
                 return resolved.copy(trace = resolved.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$highRefusal8582", laneQualified8577 = qualified)
@@ -761,6 +781,11 @@ object LaneAuthority8577 {
         }
         return if (qualified) resolved.copy(laneQualified8577 = true) else resolved
     }
+
+    internal fun entryRecordAdvisory9302(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                                       reason: String, nativeSupports: Boolean): Boolean =
+        c.live && d.admitted && nativeSupports && PerCoinTruth9256.door9256(reason) != null &&
+            (d.chosenSetup == null || d.chosenSetup == c.nativeSetup8213)
 
     /** The composed admission keeps precisely the exemptions already earned by its model/fire, never a new bypass. */
     internal fun entryStateAdvisory9043(reason: String, admission: CandidateAdmission8136.Decision8136): Boolean =

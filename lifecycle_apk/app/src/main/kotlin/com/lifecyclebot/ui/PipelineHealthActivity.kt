@@ -170,6 +170,7 @@ class PipelineHealthActivity : AppCompatActivity() {
             findViewById<Button>(R.id.copyButton).setOnLongClickListener { offerBankExport9174(); true }
 
             findViewById<Button>(R.id.refreshButton).setOnClickListener { renderSnapshotAsync(forceFull = false, manualRefresh = true) }
+            findViewById<Button>(R.id.autoDiagnosticsButton9302).setOnClickListener { automaticDiagnostics9302() }
             prevSectionButton.setOnClickListener { moveSection(-1) }
             nextSectionButton.setOnClickListener { moveSection(1) }
 
@@ -704,6 +705,45 @@ class PipelineHealthActivity : AppCompatActivity() {
             builder.setPositiveButton("OK", null)
         }
         builder.show()
+    }
+
+    private fun automaticDiagnostics9302() {
+        val app = applicationContext
+        val automatic = com.lifecyclebot.engine.AutoDiagnostics9302
+        val notice: (String) -> Unit = { message -> mainHandler.post {
+            if (!destroyed && !isFinishing) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        } }
+        bgHandler.post {
+            val origin = runCatching { automatic.configuredOrigin(app) }.getOrNull()
+            val approved = runCatching { automatic.remoteApproved(app) }.getOrDefault(false)
+            mainHandler.post {
+                if (destroyed || isFinishing) return@post
+                AlertDialog.Builder(this)
+                    .setTitle("Automatic diagnostics")
+                    .setMessage(automatic.statusLine() + "\n\nA bounded capture is saved on this phone every 5 minutes while the bot runs. " +
+                        "It includes recent coin decisions and trade receipts. It keeps up to 24 hours, subject to a 32 MB limit. " +
+                        "Saving a capture does not send it to ChatGPT.")
+                    .setPositiveButton("Capture now") { _, _ -> automatic.captureNow(app, notice) }
+                    .setNegativeButton("Close", null)
+                    .setNeutralButton("Save / delivery") { _, _ ->
+                        AlertDialog.Builder(this)
+                            .setTitle("Diagnostic delivery")
+                            .setItems(arrayOf("Save latest to Downloads", if (approved) "Turn private uploads off" else "Connect private database")) { _, which ->
+                                if (which == 0) automatic.saveLatest(app, notice)
+                                else if (approved) automatic.authorizeRemote(app, null, notice)
+                                else if (origin == null) notice("A valid HTTPS database destination is needed in settings")
+                                else AlertDialog.Builder(this)
+                                    .setTitle("Send to your private database?")
+                                    .setMessage("Destination: ${origin.removePrefix("https://")}\n\n" +
+                                        "Only continue if this is your private database. Recent coin decisions, trade amounts, fees, position IDs and " +
+                                        "transaction signatures will be uploaded automatically. Wallet keys and API credentials are excluded. " +
+                                        "ChatGPT still needs a separately authorized reader connection to retrieve the captures.")
+                                    .setPositiveButton("Enable uploads") { _, _ -> automatic.authorizeRemote(app, origin, notice) }
+                                    .setNegativeButton("Cancel", null).show()
+                            }.setNegativeButton("Close", null).show()
+                    }.show()
+            }
+        }
     }
 
     // V5.0.6420 — Apply every pending suggestion in one tap and show a

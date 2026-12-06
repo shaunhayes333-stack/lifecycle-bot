@@ -1,5 +1,5 @@
 {
-  "about": "V5.0.9254 — AATE's locked rules. Owner, 4 Dec 18:33: 'lock in things as rules and standards as you go ... theres been too many attempts at improvements that have ended up as regressions'. Each rule is a behaviour the owner asked for or the measured data proved, pinned to the exact source that carries it. ci/locked_rules_check.py fails the build when a pinned line is gone, a number falls under its floor, a rule is deleted, or a rule's checks change without a new history entry citing a DATA_MAP section (the backtest) and the owner's approval. Human-readable copy: docs/LOCKED_RULES.md.",
+  "about": "V5.0.9254 \u2014 AATE's locked rules. Owner, 4 Dec 18:33: 'lock in things as rules and standards as you go ... theres been too many attempts at improvements that have ended up as regressions'. Each rule is a behaviour the owner asked for or the measured data proved, pinned to the exact source that carries it. ci/locked_rules_check.py fails the build when a pinned line is gone, a number falls under its floor, a rule is deleted, or a rule's checks change without a new history entry citing a DATA_MAP section (the backtest) and the owner's approval. Human-readable copy: docs/LOCKED_RULES.md.",
   "rules": [
     {
       "id": "R01_PUMP_FROM_FIRST_BAR",
@@ -137,7 +137,7 @@
       "rule": "Money-safety doors (LP lock, holders, concentration) decide on their own reads; no pocket record or learned band answers them.",
       "owner": "2 Dec 13:22 'its now buying complete fucking bullshit. ive been rugged three times'",
       "evidence": "9181 live buys went -92..-100 % after record-answered LP / holder doors (section 299)",
-      "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
+      "datamap": "## \u00a7299 \u2014 V5.0.9185: no safety door is answered by a record",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ReadyPocket9161.kt",
@@ -156,14 +156,14 @@
         {
           "version": "5.0.9254",
           "change": "locked",
-          "datamap": "## §299 — V5.0.9185: no safety door is answered by a record",
+          "datamap": "## \u00a7299 \u2014 V5.0.9185: no safety door is answered by a record",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
         },
         {
           "version": "5.0.9290",
           "change": "Pin existing program-proved pump custody and measure-only pool distribution",
           "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
-          "approval": "6 Dec repair brief: “Under S8 both should be pinned in the same build”"
+          "approval": "6 Dec repair brief: \u201cUnder S8 both should be pinned in the same build\u201d"
         }
       ]
     },
@@ -227,7 +227,7 @@
           "version": "5.0.9290",
           "change": "Pin existing local exit route and its original signed-wallet balance read",
           "datamap": "## 5.0.9290. Individual coin evidence and bounded execution",
-          "approval": "6 Dec repair brief: “Lock ‘a pump coin’s exit is offered to PUMP_LOCAL on the exit’s own balance proof’”"
+          "approval": "6 Dec repair brief: \u201cLock \u2018a pump coin\u2019s exit is offered to PUMP_LOCAL on the exit\u2019s own balance proof\u2019\u201d"
         }
       ]
     },
@@ -262,7 +262,7 @@
     },
     {
       "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
-      "rule": "A fresh, economically qualified native setup and positive current forecast can resolve a classified pooled refusal. Other coins cannot provide a weak/strong grade or cap-band veto for this coin. Keep its decision, native inputs, horizons, sealed position and receipts by full identity.",
+      "rule": "A fresh, economically qualified named native setup with current V3/V4 evidence can resolve a classified pooled refusal on its first entry. An authoritative model negative still binds; a model that has stood aside is not a raw-positive prerequisite. The established positive-forecast route remains. The new native-only route never waives actual-money discipline, safety, data or execution economics. Keep each decision, native input, horizon, sealed position and receipt by full identity.",
       "owner": "4 Dec 18:40 'fix where you built code on aggregate data instead of per coin grading'",
       "evidence": "true paths n29,842: admitted +0.29 vs refused +0.81; admitted worse than refused in every meme lane (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4, MOONSHOT -4.2, PROJECT_SNIPER -3.1)",
       "datamap": "## 361. Every record door graded on the coins it refused (9256)",
@@ -306,6 +306,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "return refused.mean() >= admitted.mean()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "EdgeModel8537.callOf(c.edge8537) == EdgeModel8537.Call.NEGATIVE"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
+          "contains": "c.live && d.admitted && nativeSupports && PerCoinTruth9256.door9256(reason) != null"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9302NativeAdmissionTest.kt",
+          "contains": "fun newNativeRouteNeverWaivesActualMoneySafetyOrLiveDisciplineRefusals()"
         }
       ],
       "history": [
@@ -338,6 +350,12 @@
           "change": "Use the actual V3 verdict and current V4 report for the same mint at this decision in the Solana native exception.",
           "datamap": "## Native stack execution and coin evidence (9287)",
           "approval": "6 Dec: 'its also meant to be running the v3v4/signal stacks'"
+        },
+        {
+          "version": "5.0.9302",
+          "change": "Resolve the NONE-model/raw-positive contradiction and preserve first-entry native evidence across the composed pooled-record check. Retain prior positive grades and all non-record money/safety refusals. No profitable replay is claimed for missing entry facts.",
+          "datamap": "## 5.0.9302. Native evidence, retained winners and decision work",
+          "approval": "6 Dec: 'its blocking everything on rules im not even sure are being applied properly or were built off bad data'; 'you need to fix all issues as you identify them do not stop until its clean'"
         }
       ]
     },
@@ -380,6 +398,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
           "contains": "laneListed && forming && (paper || proven)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "PerCoinTruth9256.noteFormingPass9302(mint, lane, nowMs, paper)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "e.unresolvedMatured == 0 && (!live9256() || e.revision <= formingWritten9302.get()) && passProvenPure9257(e.side)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "requireCompleteHorizon = true"
         }
       ],
       "history": [
@@ -388,6 +418,12 @@
           "change": "locked",
           "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
           "approval": "4 Dec 18:51 'it should be and was designed to be grading tokens in real time on board the app and phone'; 'paper first'"
+        },
+        {
+          "version": "5.0.9302",
+          "change": "Repair the forming-pass producer/consumer: unique full-mint PAPER trials per lane, decision-clock eligible complete own-print grades, unchanged n100 and mean-2SE threshold; preserve valid exact-mint prior clearance. Do not seed from unscoped repeated pooled totals.",
+          "datamap": "## 5.0.9302. Native evidence, retained winners and decision work",
+          "approval": "6 Dec user instruction to work until the bot functions as designed, preserve profitable behavior and repair misapplied rules; retains the 4 Dec paper-first requirement"
         }
       ]
     },

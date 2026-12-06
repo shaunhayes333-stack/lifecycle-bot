@@ -1375,6 +1375,11 @@ object TradeHistoryStore {
         return validRowsHead7348(limit.coerceAtLeast(1))
     }
 
+    /** Raw bounded evidence, including invalid rows. Diagnostics must not sanitize a bad receipt out of the evidence. */
+    internal fun diagnosticRows9302(limit: Int): List<Trade> = synchronized(lock) {
+        trades.takeLast(limit.coerceIn(0, 128)).map { it.copy() }.asReversed()
+    }
+
     // V5.0.7348 §A_SMALL_READ_MUST_NOT_PAY_FOR_THE_WHOLE_JOURNAL.
     //
     // 7346 routed every reader through the full validated list. Readers that

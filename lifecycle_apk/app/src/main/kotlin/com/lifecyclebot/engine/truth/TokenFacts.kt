@@ -572,7 +572,10 @@ object TokenFacts {
 
     /** The newest holder count of [mint], when no older than [HOLDER_MAX_AGE_MS_8798]. */
     fun holders8798(mint: String, nowMs: Long = System.currentTimeMillis()): Fact? =
-        holders8798[mint]?.let { s -> synchronized(s) { s.last } }?.takeIf { nowMs - it.observedAtMs in 0L..HOLDER_MAX_AGE_MS_8798 }
+        holderSnapshot9302(mint)?.takeIf { nowMs - it.observedAtMs in 0L..HOLDER_MAX_AGE_MS_8798 }
+
+    /** The held immutable fact for cache identity only; eligibility still uses holders8798's own clock. */
+    internal fun holderSnapshot9302(mint: String): Fact? = holders8798[mint]?.let { s -> synchronized(s) { s.last } }
 
     /** Pure: holders gained per minute from [prev] to [last] (NaN without two facts in range). */
     fun holderVelocity8798(prev: Fact?, last: Fact?, nowMs: Long): Double {

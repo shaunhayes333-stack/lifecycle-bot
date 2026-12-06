@@ -329,13 +329,16 @@ object PreTradeHardGate {
         top10Judged9020(top10Pct, com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first?.namedTop10Pct ?: Double.NaN)
     } catch (_: Throwable) { top10Pct }
 
-    /** The holder block for [mint] with one read of its launch facts; counts a block the named list lifted. */
+    /** Admission and the final buy door read the same available single-wallet proof, including the chain fallback. */
     internal fun holderBlockFor9020(top10Pct: Double, mint: String): String? {
         val f = (try { com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first } catch (_: Throwable) { null })
-            ?: return holderBlock9019(top10Pct, Double.NaN)?.takeIf { holderBinds9270(top10Pct, Double.NaN, mint) }   // V5.0.9270
-        val judged = holderBlock9019(top10Judged9020(top10Pct, f.namedTop10Pct), singleJudged9020(f.top1Pct, f.top1UnnamedPct))
-            ?.takeIf { holderBinds9270(top10Judged9020(top10Pct, f.namedTop10Pct), singleJudged9020(f.top1Pct, f.top1UnnamedPct), mint) }   // V5.0.9270
-        if (judged == null && holderBlock9019(top10Pct, f.top1Pct) != null)
+        val single = singleHolderPct9019(mint)
+        val top10 = top10Judged9020(top10Pct, f?.namedTop10Pct ?: Double.NaN)
+        // 9286 added top1 to the chain result, but this earlier gate discarded it whenever
+        // LaunchFacts was absent. Such a coin faced the unknown-single 35% total here and
+        // the known-single 50% total at the final door, despite the same complete chain read.
+        val judged = holderBlock9019(top10, single)?.takeIf { holderBinds9270(top10, single, mint) }
+        if (judged == null && f != null && holderBlock9019(top10Pct, f.top1Pct) != null)
             try { com.lifecyclebot.engine.truth.NamedTraders9020.noteExemption9020() } catch (_: Throwable) {}
         return judged
     }

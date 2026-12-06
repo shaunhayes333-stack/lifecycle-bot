@@ -66,7 +66,7 @@ class Aate8521ForwardCoverageTest {
         assertTrue(refresh >= 0)
         assertTrue(refresh < tick.indexOf("if (!LabelEvidence8386.eligible(o.basis8386.mark,mark8386))"))
         assertTrue(refresh < tick.indexOf("if (mark8386.observedAtMs <= o.lastPxAtMs) continue"))
-        assertTrue(tick.contains("freshMarketMark8521(m, nowMs, MARK_MAX_AGE_MS_7731 / 2)"))
+        assertTrue(tick.contains("liveMark8454(mark) && nowMs - (mark?.observedAtMs ?: 0L) in 0L until MARK_MAX_AGE_MS_7731 / 2"))
         assertFalse(source.contains("private fun freshTokenState8442"))
     }
 }

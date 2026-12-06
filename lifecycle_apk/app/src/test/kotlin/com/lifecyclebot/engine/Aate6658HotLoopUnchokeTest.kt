@@ -21,16 +21,26 @@ class Aate6658HotLoopUnchokeTest {
     @Test
     fun `processTokenCycle uses indexed mint lookup rather than full openPositions scan`() {
         val bot = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        val cycleStart = bot.indexOf("private fun processTokenCycle(mint: String")
-        assertTrue("processTokenCycle must exist", cycleStart > 0)
-        // The next few lines must resolve the canonical open through the
-        // targeted accelerator, not the full-list scan the operator flagged.
-        val prelude = bot.substring(cycleStart, cycleStart + 4000)
+        val helperStart = bot.indexOf("private fun routeCanonicalOpenBeforeDecision9302(mint: String")
+        assertTrue("the canonical-open routing helper must exist", helperStart > 0)
+        val prelude = bot.substring(helperStart).substringBefore("private fun processTokenCycle(mint: String")
+        // The mode-qualified accelerator remains the authority. It now runs in the
+        // trace wrapper before an entry-work lease, so slow entry work cannot delay exits.
         assertTrue(
-            "processTokenCycle must use a mode-qualified targeted lookup rather than a full scan",
+            "canonical-open routing must use a mode-qualified targeted lookup rather than a full scan",
             prelude.contains("CanonicalPositionAuthority6441.firstOpenForMint(") &&
                 prelude.contains("if (RuntimeModeAuthority.isLive()) \"live\" else \"paper\""),
         )
+        val wrapper = bot.substringAfter("private fun processTokenCycleTraced8869(")
+            .substringBefore("private fun finishDecisionCycle9302(")
+        val route = wrapper.indexOf("if (routeCanonicalOpenBeforeDecision9302(mint))")
+        val lease = wrapper.indexOf("DecisionCycleQueue9302.runtime.enter(")
+        val cycle = wrapper.indexOf("processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)")
+        assertTrue("canonical exits are routed before the entry lease and token pipeline",
+            route >= 0 && route < lease && lease < cycle)
+        assertTrue("an open routes to its exit sweep and returns before entry work",
+            prelude.contains("requestExitSweepCoordinator(reason = \"PROCESS_TOKEN_CANONICAL_OPEN\", full = true, universal = true)") &&
+                wrapper.substring(route, lease).contains("return true"))
         // Strip the code comments (// … end of line) so we don't match ourselves
         // — the change-log inside the fix references the old scan by name.
         val code = prelude.lineSequence().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")

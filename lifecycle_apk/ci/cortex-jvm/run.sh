@@ -61,6 +61,11 @@ classpath="$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$de
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
+  "$sources/truth/NativeRecordPolicy9302.kt"
+  "$sources/DiagnosticLocalFiles9302.kt"
+  "$sources/RealizedReturn8163.kt"
+  "$sources/DecisionCycleQueue9302.kt"
+  "$sources/DecisionSnapshot9302.kt"
   "$sources/ModeScopedRemoval9066.kt"
   "$sources/market/BuyerFlow8666.kt"
   "$sources/market/BuyerFlowEvidence9056.kt"
@@ -141,6 +146,10 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/Aate9302NativeRecordPolicyTest.kt" \
+  "$tests/Aate9302DiagnosticLocalFilesTest.kt" \
+  "$tests/Aate9302WinningBaselineTest.kt" \
+  "$tests/Aate9302DecisionCycleQueueTest.kt" \
   "$tests/Aate9057OrderedBarrierTest.kt" \
   "$tests/Aate9062PriceEvidenceTest.kt" \
   "$tests/Aate9063RecoveryTest.kt" \
@@ -166,7 +175,11 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate8372CortexVerdictVersionTest.kt" "$tests/Aate8372ReplayMemoTest.kt"
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
-java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath" org.junit.runner.JUnitCore \
+java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.Aate9302NativeRecordPolicyTest \
+  com.lifecyclebot.engine.Aate9302DiagnosticLocalFilesTest \
+  com.lifecyclebot.engine.Aate9302WinningBaselineTest \
+  com.lifecyclebot.engine.Aate9302DecisionCycleQueueTest \
   com.lifecyclebot.engine.Aate9057OrderedBarrierTest \
   com.lifecyclebot.engine.Aate9062PriceEvidenceTest \
   com.lifecyclebot.engine.Aate9063RecoveryTest \

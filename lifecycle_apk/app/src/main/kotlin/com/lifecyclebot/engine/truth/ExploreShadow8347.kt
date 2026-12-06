@@ -1218,14 +1218,44 @@ object ExploreShadow8347 {
 
     private val reportMemo8398 = ThreadLocal<HashMap<String, List<Double>>?>()
 
-    /** The (count, sum) of [key]'s proof-eligible nets since [sinceMs], read in place (no list, no boxing). */
-    private fun countSumSince8623(key: String, sinceMs: Long): Pair<Int, Double> {
-        val q = books[key] ?: return 0 to 0.0
-        var n = 0; var sum = 0.0
-        synchronized(q) {
-            for (it in q) if (it[0] >= sinceMs && ShadowPersist8355.proofEligible8394(it.getOrNull(2), it.getOrNull(3), sinceMs)) { n++; sum += it[1] }
+    internal data class BookProof9302(val variant: EvidenceHold8336.Proof8336,
+        val cohort: EvidenceHold8336.Proof8336, val count: Int, val sum: Double, val ringStart: Long)
+
+    internal data class BookMetadata9302(val count: Int, val sum: Double, val ringStart: Long)
+
+    /** Report totals and fill-rate windows need no return list, variance, PF or proof halves. */
+    internal fun bookMetadata9302(rows: List<DoubleArray>, sinceMs: Long): BookMetadata9302 {
+        var count = 0
+        var sum = 0.0
+        for (row in rows) if (row[0] >= sinceMs &&
+            ShadowPersist8355.proofEligible8394(row.getOrNull(2), row.getOrNull(3), sinceMs)) {
+            count++
+            sum += row[1]
         }
-        return n to sum
+        return BookMetadata9302(count, sum,
+            if (rows.size >= MAX_CLOSES_8347) rows.firstOrNull()?.get(0)?.toLong() ?: 0L else 0L)
+    }
+
+    /** Use the existing proof functions unchanged. The cache keeps their scalar answers,
+     * never a lane's outcome list, and the book invalidates only keys changed by a close. */
+    internal fun bookProof9302(rows: List<DoubleArray>, sinceMs: Long): BookProof9302 {
+        val nets = ArrayList<Double>(rows.size)
+        for (row in rows) if (row[0] >= sinceMs &&
+            ShadowPersist8355.proofEligible8394(row.getOrNull(2), row.getOrNull(3), sinceMs)) nets.add(row[1])
+        return BookProof9302(variantProof8347(nets), cohortProof8351(nets), nets.size, nets.sum(),
+            if (rows.size >= MAX_CLOSES_8347) rows.firstOrNull()?.get(0)?.toLong() ?: 0L else 0L)
+    }
+
+    private fun proofRead9302(key: String, sinceMs: Long): BookProof9302 =
+        books.project9302(key, sinceMs, BookProof9302::class.java, LearningEpoch8164.epochMs8164()) { bookProof9302(it, sinceMs) }
+
+    private fun metadataRead9302(key: String, sinceMs: Long): BookMetadata9302 =
+        books.project9302(key, sinceMs, BookMetadata9302::class.java, LearningEpoch8164.epochMs8164()) { bookMetadata9302(it, sinceMs) }
+
+    /** The (count, sum) of [key]'s proof-eligible nets since [sinceMs], without constructing a proof on metadata misses. */
+    private fun countSumSince8623(key: String, sinceMs: Long): Pair<Int, Double> {
+        val read = metadataRead9302(key, sinceMs)
+        return read.count to read.sum
     }
 
     // superseded by V5.0.8418 — runtime 8416 choice8399[staleServed=35569 cached=24]: the cache was only time-stamped, so every
@@ -1301,7 +1331,7 @@ object ExploreShadow8347 {
         for (e in Entry8347.values()) for (x in Exit8347.values()) {
             val v = "$l|$e|$x"
             // V5.0.8364 — a variant is adopted only when its lower bound clears the margin at the SAME 2 SE the cohorts use
-            variantProof8347(netsSince(v, sinceMs)).takeIf { it.proven }?.let {
+            proofRead9302(v, sinceMs).variant.takeIf { it.proven }?.let {
                 val c = Choice8351(e, x, null, null, it, fillRateFor8364(v, sinceMs))
                 rivals8364 += c
                 if (variantAdoptable8364(it)) out += c
@@ -1313,7 +1343,7 @@ object ExploreShadow8347 {
                 val dim = tail.substringBefore(':'); val value = tail.substringAfter(':')
                 if (dim != "S" && dim != "M") continue        // V5.0.8360 — R: (yes / no), SR: (setup on a refusal) and T: (tactic) are diagnostics, never a live niche
                 if (value == "NONE" || value == "UNK" || value == "DATA_INCOMPLETE" || value == "NO_TRIGGER") continue
-                cohortProof8351(netsSince(k, sinceMs)).takeIf { it.proven }?.let {
+                proofRead9302(k, sinceMs).cohort.takeIf { it.proven }?.let {
                     val c = Choice8351(e, x, dim, value, it, fillRateFor8364(k, sinceMs))
                     out += c
                     if (dim == "S") rivals8364 += c
@@ -1394,17 +1424,14 @@ object ExploreShadow8347 {
     }
 
     /** Where a full ring of [key] starts (0 while the ring is not full): fill rates read the window both rings cover. */
-    private fun ringStart8364(key: String): Long {
-        val q = books[key] ?: return 0L
-        return synchronized(q) { if (q.size >= MAX_CLOSES_8347) (q.firstOrNull()?.get(0)?.toLong() ?: 0L) else 0L }
-    }
+    private fun ringStart8364(key: String, sinceMs: Long): Long = metadataRead9302(key, sinceMs).ringStart
 
     /** The fill rate of the arm booked under [key] since [sinceMs] (filled closes vs expired-unfilled signals). */
     private fun fillRateFor8364(key: String, sinceMs: Long): Double {
         val u = UNFILLED_PREFIX_8364 + key
         if (!books.containsKey(u)) return 1.0
-        val from = maxOf(sinceMs, ringStart8364(key), ringStart8364(u))
-        return fillRate8364(netsSince(key, from).size, netsSince(u, from).size)
+        val from = maxOf(sinceMs, ringStart8364(key, sinceMs), ringStart8364(u, sinceMs))
+        return fillRate8364(metadataRead9302(key, from).count, metadataRead9302(u, from).count)
     }
 
     /** V5.0.8364 — the fill rate of [lane]'s variant (status line). */
@@ -1469,9 +1496,7 @@ object ExploreShadow8347 {
         (try { CanonicalLaneIdentity6506.canonical(lane) } catch (_: Throwable) { "" }).uppercase().ifBlank { lane.trim().uppercase() }
 
     fun variantRecord8347(lane: String, entry: Entry8347, exit: Exit8347, sinceMs: Long): EvidenceHold8336.Proof8336 {
-        val q = books["${canon(lane)}|$entry|$exit"] ?: return variantProof8347(emptyList())
-        val nets = synchronized(q) { q.filter { it[0] >= sinceMs && ShadowPersist8355.proofEligible8394(it.getOrNull(2), it.getOrNull(3), sinceMs) }.map { it[1] } }
-        return variantProof8347(nets)
+        return proofRead9302("${canon(lane)}|$entry|$exit", sinceMs).variant
     }
 
     /** The lane's best PROVEN variant (highest mean - 1.5 SE), or null while none has proven. */
@@ -1547,12 +1572,12 @@ object ExploreShadow8347 {
     /** The waiting entry proven better than buying now in lane [l] (background, with computeBest8351), or null. */
     private fun computeRelative8869(l: String, sinceMs: Long): Entry8347? {
         val x = exitOf8869(l)
-        val now = variantProof8347(netsSince("$l|${Entry8347.NOW}|$x", sinceMs))
+        val now = proofRead9302("$l|${Entry8347.NOW}|$x", sinceMs).variant
         var best: Entry8347? = null
         var bestMargin = Double.NEGATIVE_INFINITY
         for (e in listOf(Entry8347.PULLBACK, Entry8347.CONFIRM)) {
             val v = "$l|$e|$x"
-            val wait = variantProof8347(netsSince(v, sinceMs))
+            val wait = proofRead9302(v, sinceMs).variant
             val fill = fillRateFor8364(v, sinceMs)
             if (!waitBeatsNow8869(now, wait, fill)) continue
             val m = waitMargin8869(now, wait, fill)

@@ -369,12 +369,24 @@ object PerTokenRank9144 {
         if (c.mint != ts.mint || FdgGate8365.shadowOnly8393()) return d
         val mode = if (c.live) "LIVE" else "PAPER"
         com.lifecyclebot.engine.cortex.CortexCombiner9122.clearReview(mode,c.mint,c.lane,nowMs)
-        val stack = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(c.mint,mode,nowMs)
-        if (c.lane in MEME_9144 && !com.lifecyclebot.engine.cortex.CortexCoinStack9287.supportsStack(stack)) return d
         val setup = c.nativeSetup8213 ?: return d
-        if (!CandidateAdmission8136.nativeQualifiedClears8259(c, c.expectedGrossPct)) return d
-        val pred = c.edge8537?.predPct ?: return d
-        if (!pred.isFinite() || pred <= 0.0 || !c.entryWait8506.isNullOrBlank()) return d
+        val modelCall = EdgeModel8537.callOf(c.edge8537)
+        if (!CandidateAdmission8136.nativeQualifiedClears8259(c, c.expectedGrossPct) || modelCall == EdgeModel8537.Call.NEGATIVE) return d
+        val pred = c.edge8537?.predPct
+        val establishedPositive = pred != null && pred.isFinite() && pred > 0.0 && c.entryWait8506.isNullOrBlank()
+        val nativeFacts = CandidateAdmission8136.nativeRecordFacts9302(c, true, false)
+        if (!establishedPositive && !nativeFacts) return d
+        // 9286 required V3/V4 only for these six meme lanes on its positive-forecast route.
+        // Preserve the other desks' established path; the new native-only witness still proves its stack.
+        val stack = if (c.lane in MEME_9144 || !establishedPositive)
+            com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(c.mint,mode,nowMs) else null
+        val stackSupports = c.lane.startsWith("CRYPTO_") ||
+            (stack != null && com.lifecyclebot.engine.cortex.CortexCoinStack9287.supportsStack(stack))
+        if (establishedPositive && c.lane in MEME_9144 && !stackSupports) return d
+        val nativeWitness = nativeFacts && stackSupports
+        if (!establishedPositive && !nativeWitness) return d
+        // Keep the model's actual forecast (including unknown or an advisory loss) in the grade.
+        // A raw sign never restores authority that EdgeTruth9248 has explicitly removed.
         if (d.chosenSetup != null && d.chosenSetup != setup) return d
         val key = CoinGrades9286.Key(c.mint, if (c.live) "LIVE" else "PAPER", c.lane, setup)
         val history = CoinGrades9286.prior(key, nowMs)
@@ -384,15 +396,21 @@ object PerTokenRank9144 {
         val grade = cortex.grade(true, pred, history?.net, similar && c.live)
         cortex.review(key.mode,c.mint,c.lane,setup,nowMs,grade,history?.id.orEmpty())
         val line = "coinGrade9286 grade=$grade setup=$setup comparable=$similar priorPosition=${history?.id ?: "NONE"} priorDecision=${history?.at ?: 0L} priorObserved=${history?.observed ?: 0L} priorNet=${history?.net}"
-        return d.copy(trace = d.trace + line)
+        val native = if (d.admitted && nativeWitness) listOf("${NativeRecordPolicy9302.TRACE} setup=$setup modelCall=$modelCall") else emptyList()
+        return d.copy(trace = d.trace + line + native)
     }
 
-    internal fun nativeRead9286(trace: List<String>): Boolean = trace.any { it.startsWith("coinGrade9286 grade=") }
+    internal fun nativeRead9286(trace: List<String>): Boolean = trace.any {
+        it.startsWith("coinGrade9286 grade=NATIVE_READY ") ||
+            it.startsWith("coinGrade9286 grade=CONFIRMED_LIVE_WIN ") ||
+            it.startsWith("coinGrade9286 grade=PRIOR_LIVE_LOSS ")
+    }
 
-    /** LaneAuthority8577.advisoryAtGate8577: an aggregate refusal at the gate does not stop an admitted STRONG token. */
+    /** Preserve the established positive-forecast route. The new native witness answers classified pooled records only. */
     fun passesAtGate9144(reason: String?, admission: CandidateAdmission8136.Decision8136?): Boolean =
-        admission != null && admission.admitted && nativeRead9286(admission.trace) &&
-            aggregate9144(reason)
+        admission != null && admission.admitted &&
+            ((nativeRead9286(admission.trace) && aggregate9144(reason)) ||
+                (admission.trace.any { it.startsWith("${NativeRecordPolicy9302.TRACE} ") } && PerCoinTruth9256.door9256(reason) != null))
 
     // ── persistence (windows and league survive restarts) ──
     @Synchronized fun load9144(ctx: android.content.Context) {

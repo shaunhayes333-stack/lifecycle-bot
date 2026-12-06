@@ -41,6 +41,8 @@ class TursoClient(
     }
 
     private val httpDbUrl: String = normalizeDbUrl(dbUrl)
+    /** Non-secret origin for consent checks; never expose the credential or accept an unrelated connected client. */
+    internal fun diagnosticOrigin9302(): String? = com.lifecyclebot.engine.DiagnosticsPayload9302.endpoint(httpDbUrl)
     private val httpClient = SharedHttpClient.builder()
         .callTimeout(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
         .build()

@@ -120,6 +120,16 @@ internal class ShadowStorageUnavailable8397(cause: Throwable? = null) : RuntimeE
 /** Only a bounded parsed working set is resident. Every cohort remains discoverable and readable on disk. */
 internal class ShadowCohortBook8397(private val fields: Int, private val maxRows: Int = 300, private val hotCapacity: Int = 64) {
     private val hot = LinkedHashMap<String, List<DoubleArray>>(16, .75f, true)
+    // A scalar proof is far smaller than its 300-row history. Reading every lane's
+    // cohorts thrashed the 64-entry parsed-row cache and decoded unchanged numbers
+    // again on every choice/report pass. Keep bounded derived reads until that
+    // exact key changes; no outcomes or cold rows become resident through this cache.
+    private data class ProjectionKey9302(val cohort: String, val cutoff: Long, val type: Class<*>, val externalRevision: Long)
+    private val projections9302 = LinkedHashMap<ProjectionKey9302, Any>(64, .75f, true)
+    private val projectionKeys9302 = HashMap<String, MutableSet<ProjectionKey9302>>()
+    private val projectionHits9302 = java.util.concurrent.atomic.AtomicLong()
+    private val projectionLocks9302 = Array(64) { Any() }
+    private val PROJECTION_CAP_9302 = 8_192
     private var store: ShadowColdStore8397? = null
     // V5.0.8398 — every key the store holds, resident. Keys are short; the values were the memory the cold store removed.
     // Runtime 5.0.8397/8398: the operator report fell to the 20 s watchdog fallback twice because `keys` re-ran a full
@@ -127,6 +137,14 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
     // then missing a 64-entry hot cache; the same monitor serialised the trading path's appends behind that walk.
     private val keyIndex = HashSet<String>()
     private var revision8401 = 0L
+    private var sourceGeneration9302 = 0L
+    private val keyRevisions9302 = HashMap<String, Long>()
+    private data class ContentRevision9302(val generation: Long, val revision: Long)
+    /** Called under this book's monitor; unrelated cohort writes cannot invalidate this read. */
+    private fun contentRevision9302(key: String): ContentRevision9302 =
+        ContentRevision9302(sourceGeneration9302, keyRevisions9302[key] ?: 0L)
+    private fun current9302(key: String, captured: ContentRevision9302): Boolean =
+        captured.generation == sourceGeneration9302 && captured.revision == (keyRevisions9302[key] ?: 0L)
     // V5.0.8418 — per-lane content revision: the lane's last booked revision (monotone, unique). A cached choice computed at
     // revision r is current while laneRevision8418(lane) == r; attach (restore) and clear raise the floor for every lane.
     // Lock-free reads: the assess thread asks this on every choice read and must never wait behind a durable append.
@@ -138,7 +156,8 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
     private val appendNs8398 = java.util.concurrent.atomic.AtomicLong()
     private val appends8398 = java.util.concurrent.atomic.AtomicLong()
     fun stats8398(): String = "keys=${keyIndex.size} hot=${hot.size} coldReads=${coldReads8398.get()} lockWaitMs=${lockWaitNs8398.get() / 1_000_000L} " +
-        "appends=${appends8398.get()} appendMs=${appendNs8398.get() / 1_000_000L}"
+        "appends=${appends8398.get()} appendMs=${appendNs8398.get() / 1_000_000L} " +
+        "proofReads9302=${projectionHits9302.get()} retainedProofs9302=${projections9302.size}"
     data class AppendResult(val inserted: Boolean, val terminal: DoubleArray)
     private data class Early(val keys: List<String>, val row: DoubleArray, val terminal: DoubleArray)
     private val preAttachReceipts = LinkedHashMap<String, Early>()
@@ -153,7 +172,8 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
             }
         } catch (failure: Exception) { throw ShadowStorageUnavailable8397(failure) }
         revision8401++; revisionFloor8418 = revision8401
-        store = cold; hot.clear(); preAttachReceipts.clear(); keysSnap9031 = null
+        sourceGeneration9302++; keyRevisions9302.clear()
+        store = cold; hot.clear(); projections9302.clear(); projectionKeys9302.clear(); preAttachReceipts.clear(); keysSnap9031 = null
         keyIndex.clear(); try { keyIndex.addAll(cold.keys()) } catch (failure: Exception) { throw ShadowStorageUnavailable8397(failure) }
     }
 
@@ -216,7 +236,7 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
                 hot[key]?.let { return it }
                 val cold = store ?: return null
                 if (key !in keyIndex) return null
-                cold to revision8401
+                cold to contentRevision9302(key)
             }
             // Read and decode without the append monitor. Never install a snapshot over a concurrent close.
             coldReads8398.incrementAndGet()
@@ -224,13 +244,48 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
             val rows = value?.let { decode(it) }
             synchronized(this) {
                 hot[key]?.let { return it }
-                if (store === source.first && revision8401 == source.second) {
+                if (store === source.first && current9302(key, source.second)) {
                     if (rows != null) putHot(key, rows)
                     return rows
                 }
             }
         }
         // Busy writers win. An incomplete read must not masquerade as an empty cohort.
+        throw ShadowStorageUnavailable8397()
+    }
+
+    /** Exact immutable derived read. A concurrent append/restore cannot publish an older
+     * result over its new rows. Callers retain only scalar summaries, never the supplied rows. */
+    fun <T : Any> project9302(key: String, cutoff: Long, type: Class<T>, externalRevision: Long = 0L,
+                            derive: (List<DoubleArray>) -> T): T =
+        synchronized(projectionLocks9302[key.hashCode() and (projectionLocks9302.size - 1)]) projection@ {
+        val projectionKey = ProjectionKey9302(key, cutoff, type, externalRevision)
+        repeat(3) {
+            val revision = synchronized(this) {
+                projections9302[projectionKey]?.let {
+                    projectionHits9302.incrementAndGet()
+                    return@projection type.cast(it)
+                }
+                contentRevision9302(key)
+            }
+            val value = derive(get(key).orEmpty())
+            synchronized(this) {
+                if (current9302(key, revision)) {
+                    projections9302[projectionKey] = value
+                    projectionKeys9302.getOrPut(key) { HashSet(2) }.add(projectionKey)
+                    while (projections9302.size > PROJECTION_CAP_9302) {
+                        val oldest = projections9302.entries.iterator()
+                        val expired = oldest.next().key
+                        oldest.remove()
+                        projectionKeys9302[expired.cohort]?.let { keys ->
+                            keys.remove(expired)
+                            if (keys.isEmpty()) projectionKeys9302.remove(expired.cohort)
+                        }
+                    }
+                    return@projection value
+                }
+            }
+        }
         throw ShadowStorageUnavailable8397()
     }
     // V5.0.9031 §THE_KEY_SET_IS_NOT_COPIED_PER_READ — the 26 Nov 21:00 heap map: 5.1 MB of dropped LinkedHashSets at one instant
@@ -293,6 +348,8 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
             }
         } catch (failure: Exception) { throw ShadowStorageUnavailable8397(failure) }
         revision8401++
+        for (key in distinct) keyRevisions9302[key] = revision8401
+        for (key in distinct) projectionKeys9302.remove(key)?.forEach { projections9302.remove(it) }
         for (k in distinct) laneRevisions8418[laneOfKey8418(k)] = revision8401
         hotRows.forEach { (k, v) -> putHot(k, v) }
         if (cold != null) keyIndex.addAll(distinct)
@@ -300,15 +357,19 @@ internal class ShadowCohortBook8397(private val fields: Int, private val maxRows
         return AppendResult(true, terminal.copyOf())
     }
 
-    @Synchronized fun trim(): Int { val n = hot.size; if (store != null) hot.clear(); return if (store != null) n else 0 }
+    @Synchronized fun trim(): Int { val n = hot.size; if (store != null) { hot.clear(); projections9302.clear(); projectionKeys9302.clear() }; return if (store != null) n else 0 }
     @Synchronized fun hotCount(): Int = hot.size
     @Synchronized fun bytes(): Long = hot.entries.sumOf { (k, v) -> 64L + k.length * 2L + v.sumOf { 32L + it.size * 8L } } +
-        preAttachReceipts.entries.sumOf { (k, v) -> 96L + k.length * 2L + v.row.size * 8L + v.keys.sumOf { 32L + it.length * 2L } }
+        preAttachReceipts.entries.sumOf { (k, v) -> 96L + k.length * 2L + v.row.size * 8L + v.keys.sumOf { 32L + it.length * 2L } } +
+        projections9302.entries.sumOf { (k, _) -> 352L + k.cohort.length * 2L } + projectionKeys9302.size * 96L + keyRevisions9302.size * 48L
     /** V5.0.8418 — the revision of [lane]'s rows (variant, cohort and fill-rate keys); changes whenever any of them changes. */
     fun laneRevision8418(lane: String): Long =
         maxOf(laneRevisions8418[lane.trim().uppercase()] ?: 0L, revisionFloor8418)
 
-    @Synchronized fun clear() { revision8401++; revisionFloor8418 = revision8401; hot.clear(); preAttachReceipts.clear(); keyIndex.clear(); keysSnap9031 = null } // test-local reset; durable learning is never evicted
+    @Synchronized fun clear() {
+        revision8401++; revisionFloor8418 = revision8401; sourceGeneration9302++; keyRevisions9302.clear()
+        hot.clear(); projections9302.clear(); projectionKeys9302.clear(); preAttachReceipts.clear(); keyIndex.clear(); keysSnap9031 = null
+    } // test-local reset; durable learning is never evicted
 }
 
 /** V5.0.8418 — the lane a book key belongs to: `lane|E|X`, `C|lane|E|X|dim:value`, `U|<either>` (fill-rate rows). */

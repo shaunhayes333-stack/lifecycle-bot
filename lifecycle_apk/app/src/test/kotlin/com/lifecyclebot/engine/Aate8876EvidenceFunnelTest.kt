@@ -41,7 +41,7 @@ class Aate8876EvidenceFunnelTest {
     }
 
     @Test fun theAdmissionNamesTheEvidenceAndTheBriefPrintsTheFunnel() {
-        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("evidence8876 = candidate.marketCell8723?.kind.orEmpty()) } catch (_: Throwable) {}"))
+        assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("evidence8876 = candidate.marketCell8723?.kind.orEmpty(), mode9302 = mode,"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("DecisionEpisode8535.funnelLine8876()"))
         assertTrue(DecisionEpisode8535.funnelLine8876().startsWith("evidenceFunnel8876[- rule="))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 65. Where the evidence coins go (8876)"))

@@ -56,8 +56,8 @@ class Aate8962FastLaneTest {
     @Test fun theFastLaneReleasesItsChainAnswerSlotOnEveryPath() {
         val b = src("engine/BotService.kt")
         val body = b.substringAfter("private fun fastLaneEvaluate7277(").substringBefore("private fun sealedEntryScore7688")
-        assertTrue(body.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
-        assertTrue(body.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, deadline9054, ::valid9054)"))
+        assertTrue(body.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
+        assertTrue(body.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, deadline9054, ::valid9054)"))
         assertEquals("both actual passes release the complete lease", 2, Regex("FastLane8962\\.release9054\\(origin").findAll(body).count())
         assertTrue("release before hydration pause", body.indexOf("FastLane8962.release9054") < body.indexOf("delay(1_500L)"))
         assertTrue(body.contains("BotRuntimeController.isLiveGeneration(generation9054)"))

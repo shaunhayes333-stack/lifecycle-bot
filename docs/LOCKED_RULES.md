@@ -65,3 +65,10 @@ To change a rule: run the backtest, write its DATA_MAP section, get the owner's 
 **9286 revision to R11 and R18.** The native stack grades the full mint at its quoted entry and named setup. Record-only
 refusals can yield to fresh, qualified native evidence. The history of other coins cannot waive the token's holder limit
 or native refusal. Each decision, lane-specific counterfactual and verified position outcome retains its own identity.
+
+**9302 clarification to R11.** A model that has stood aside cannot remain a raw-positive prerequisite for the same current
+native witness. A first entry does not need a previous profitable trade on that exact mint to carry an already-admitted
+native verdict through a classified pooled stage/setup check. The existing positive-forecast route remains; the new
+native-only route cannot waive actual-money discipline, safety, data or execution economics. See DATA_MAP 5.0.9302 for the
+dated per-coin evidence, unavailable fields and validation limits. The owner's 6 December repair instruction authorizes
+this correction; no new holder, LP, exit or size threshold is introduced.

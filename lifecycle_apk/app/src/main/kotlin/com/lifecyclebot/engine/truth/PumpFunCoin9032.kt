@@ -26,6 +26,10 @@ import java.util.concurrent.atomic.AtomicLong
  * "pump" (four characters anyone can grind) out: it has no such account. A coin not yet known is read at once, one small
  * account read, and the answer resumes a ticket waiting on it.
  *
+ * 9105 expanded the namespace to suffixless program-attested mints. 9302 also consumes that durable attestation here:
+ * a verified create or an unpriced trade can prove origin before reserves or a remembered curve key exist. No ordinary
+ * PumpSwap pool label is an origin attestation; the canonical migration reader verifies the Pump-derived authority.
+ *
  * Unchanged: Mayhem coins are still refused by MayhemMode7943; the curve's exit depth, pool depth, holders, RugCheck, the
  * mint and freeze authorities and every other door still decide. The 70 % rule for coins that are not pump.fun coins is
  * unchanged.
@@ -48,7 +52,7 @@ object PumpFunCoin9032 {
     private val served = AtomicLong(0L)
     private val mayhem = AtomicLong(0L)
 
-    /** Pure: the LP rule is answered by construction for a "pump" mint the program made that is not Mayhem by chain supply. */
+    /** Pure: a recognized Pump mint the program made answers the LP rule unless its chain supply identifies Mayhem. */
     fun byConstruction9032(pumpSuffix: Boolean, programKnows: Boolean, chainSupply: Double): Boolean =
         pumpSuffix && programKnows && !(chainSupply > 0.0 && com.lifecyclebot.engine.MayhemMode7943.mayhemSupply(chainSupply))
 
@@ -66,7 +70,11 @@ object PumpFunCoin9032 {
         if (!PumpCurveKeys7269.isPumpMint8658(m)) return false
         if (proven.contains(m)) return true
         val known = try {
-            CurveReserves7951.known7951(m) || PumpCurveKeys7269.keyFor(m) != null || PumpCurveKeys7269.isGraduated7392(m)
+            // 9302: a verified CreateEvent/unpriced TradeEvent can name the coin before it has reserves or a curve key.
+            // The durable registry also carries canonical-migration and validated account attestations. It is keyed by
+            // the full mint; a PumpPortal label, ordinary PumpSwap pool or vanity suffix does not register an attestation.
+            com.lifecyclebot.network.PumpMints9105.known9105(m) ||
+                CurveReserves7951.known7951(m) || PumpCurveKeys7269.keyFor(m) != null || PumpCurveKeys7269.isGraduated7392(m)
         } catch (_: Throwable) { false }
         if (known) remember(m)
         return known
@@ -136,8 +144,8 @@ object PumpFunCoin9032 {
     }
 
     fun line9032(): String = "pumpFunLp9032[served=${served.get()} mayhemNotOpened=${mayhem.get()} known=${proven.size} asked=${asked.get()} " +
-        "provenByRead=${provenByRead.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin ending in pump that the pump.fun " +
-        "program made (its curve seen on the program's stream, read from its account, recorded graduated, or its bonding-curve account read here) " +
+        "provenByRead=${provenByRead.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin that the pump.fun " +
+        "program made (registry attestation, its curve seen on the program's stream, read from its account, recorded graduated, or its bonding-curve account read here) " +
         "and that is not Mayhem by chain supply has its LP rule PROVEN; the suffix alone proves nothing]"
 
     internal fun rememberForTest9032(mint: String) { remember(mint.trim()) }

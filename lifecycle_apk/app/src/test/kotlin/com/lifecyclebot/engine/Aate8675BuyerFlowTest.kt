@@ -66,4 +66,64 @@ class Aate8675BuyerFlowTest {
         BuyerFlow8666.note("notSigned", "", 4.0, true, now, "", now)
         assertNull(BuyerFlow8666.read("notSigned", now))
     }
+
+    @Test fun acceptedFlowAndIdentityRepairAdvanceExactRevisionAtTheSameClock9302() {
+        assertEquals(0L, BuyerFlow8666.revision9302("mint"))
+        BuyerFlow8666.note("mint", "", 1.0, true, now, "same", now)
+        val accepted = BuyerFlow8666.revision9302("mint")
+        assertTrue(accepted > 0L)
+        BuyerFlow8666.note("mint", "alice", 1.0, true, now, "same", now)
+        val repaired = BuyerFlow8666.revision9302("mint")
+        assertTrue(repaired > accepted)
+        assertEquals(1, BuyerFlow8666.read("mint", now)!!.newBuyers15s)
+        BuyerFlow8666.note("mint", "alice", 1.0, true, now, "same", now)
+        BuyerFlow8666.note("mint", "", 1.0, true, now, "", now)
+        BuyerFlow8666.note("mint", "bob", 1.0, true, now - 61_000, "stale", now)
+        assertEquals("duplicates and refused observations do not invalidate", repaired, BuyerFlow8666.revision9302("mint"))
+        BuyerFlow8666.note("mint", "bob", 2.0, true, now, "second", now)
+        assertTrue(BuyerFlow8666.revision9302("mint") > repaired)
+    }
+
+    @Test fun aRecreatedWindowCannotReuseAnEvictedRevision9302() {
+        BuyerFlow8666.note("mint", "alice", 1.0, true, now, "first", now)
+        val first = BuyerFlow8666.revision9302("mint")
+        BuyerFlow8666.clearForTest()
+        assertEquals(0L, BuyerFlow8666.revision9302("mint"))
+        BuyerFlow8666.note("mint", "bob", 2.0, true, now, "second", now)
+        assertTrue(BuyerFlow8666.revision9302("mint") > first)
+    }
+
+    @Test fun exactReadMemoPreservesThePureCalculationAndDoesNotExtendItsClock9302() {
+        val rows = List(256) { i ->
+            val at = now - (255 - i) * 200L
+            val wallet = if (i % 7 == 0) "" else "buyer-$i"
+            val buy = i % 3 != 0
+            BuyerFlow8666.note("memo", wallet, i + 1.0, buy, at, "signature-$i", now)
+            BuyerFlow8666.Print(at, wallet, i + 1.0, buy, firstSeenBuyer = buy && wallet.isNotBlank())
+        }
+        val first = BuyerFlow8666.read("memo", now)
+        assertEquals(BuyerFlow8666.calculate(rows, now), first)
+        assertSame(first, BuyerFlow8666.read("memo", now))
+        val later = BuyerFlow8666.read("memo", now + 1L)
+        assertEquals(BuyerFlow8666.calculate(rows, now + 1L), later)
+        assertNotSame(first, later)
+        assertNotNull(BuyerFlow8666.read("memo", now + 20_000L))
+        assertNull(BuyerFlow8666.read("memo", now + 20_001L))
+    }
+
+    @Test fun anIdentityRepairReplacesTheReadWithoutMutatingPriorViews9302() {
+        BuyerFlow8666.note("repair", "", 1.0, true, now, "same", now)
+        val anonymous = BuyerFlow8666.read("repair", now)!!
+        BuyerFlow8666.note("repair", "alice", 1.0, true, now, "same", now)
+        val identified = BuyerFlow8666.read("repair", now)!!
+        assertNotSame(anonymous, identified)
+        assertEquals(0, anonymous.newBuyers15s); assertEquals(1, identified.newBuyers15s)
+        assertEquals(1.0, identified.txPerMin, 0.0)
+        BuyerFlow8666.note("repair", "alice", 1.0, true, now, "same", now)
+        assertSame(identified, BuyerFlow8666.read("repair", now))
+        BuyerFlow8666.note("repair", "bob", 2.0, true, now, "new", now)
+        val next = BuyerFlow8666.read("repair", now)!!
+        assertNotSame(identified, next); assertEquals(3.0, next.netSol60s, 0.0)
+        assertEquals(1.0, identified.netSol60s, 0.0)
+    }
 }

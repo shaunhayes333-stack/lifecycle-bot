@@ -60,6 +60,7 @@ class Aate9079DiscoveryTest {
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("HeardClock9075.nudge9079 = { mint ->"))
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, \"HEARD_NUDGE_9079\", onceKey = \"\$mint|9079\")"))
-        assertTrue(bot.contains("if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942"))
+        assertFalse("a data-deferred launch must retain its 40th/80th-print intake retry",
+            bot.contains("if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942"))
     }
 }

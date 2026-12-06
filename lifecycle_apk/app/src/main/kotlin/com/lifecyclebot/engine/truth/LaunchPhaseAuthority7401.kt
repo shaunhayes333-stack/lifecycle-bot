@@ -186,8 +186,8 @@ object LaunchPhaseAuthority7401 {
             SmartMoneyFeed6394.smartMoneyBuysLast60s(ts.mint, nowMs)
         } catch (_: Throwable) { 0 }
 
-        val prices = try { ts.history.toList().map { it.priceUsd }.filter { it.isFinite() && it > 0.0 } }
-            catch (_: Throwable) { emptyList() }
+        val prices = try { com.lifecyclebot.engine.SignalHistory9302.read(ts.history, priceCount = 16)
+            .candles.map { it.priceUsd } } catch (_: Throwable) { emptyList() }
         val current = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: prices.lastOrNull() ?: 0.0
         val recentPeak = prices.takeLast(16).maxOrNull()?.takeIf { it > 0.0 } ?: current
         val sessionPeak7425 = if (mintKey7408.isNotBlank() && current > 0.0) {

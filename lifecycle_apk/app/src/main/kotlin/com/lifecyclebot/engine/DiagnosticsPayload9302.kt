@@ -1,0 +1,167 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.data.Trade
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.OutputStream
+import java.io.RandomAccessFile
+import java.net.URI
+
+/** Small, explicit evidence schema. This is a sampled diagnostic export, never a trading or learning input. */
+internal object DiagnosticsPayload9302 {
+    const val MAX_PLAIN_BYTES = 384 * 1024
+    const val TAIL_BYTES = 64 * 1024
+    const val MAX_EPISODES = 256
+    const val MAX_TRADES = 128
+    private const val MAX_RESEARCH_ROWS = 24
+    private const val FOOTER_RESERVE = 2048
+    private val sensitiveName = Regex("(?i).*(secret|credential|password|private.?key|api.?key|auth|mnemonic|seed|cookie|wallet|url|uri).*")
+    private val url = Regex("(?i)\\b(?:https?|libsql|wss?)://[^\\s\"<>]+")
+    private val bearer = Regex("(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+")
+    private val assignment = Regex("(?i)\\b(api[_-]?key|access[_-]?token|auth[_-]?token|password|secret|private[_-]?key|mnemonic)\\s*[:=]\\s*[^\\s,;]+")
+    private val jwt = Regex("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b")
+
+    /** Consent is pinned to a complete HTTPS origin; changing DB host/port revokes it. No userinfo, query or path. */
+    fun endpoint(raw: String): String? = try {
+        val u = URI(raw.trim().replaceFirst(Regex("^libsql://"), "https://"))
+        if (u.scheme != "https" || u.host.isNullOrBlank() || u.rawUserInfo != null || u.rawQuery != null ||
+            u.rawFragment != null || u.rawPath.orEmpty() !in setOf("", "/") || u.port !in setOf(-1, 443)) null
+        else "https://${u.host.lowercase()}"
+    } catch (_: Exception) { null }
+
+    fun redact(text: String, secrets: List<String>): String {
+        var result = text
+        for (secret in secrets) if (secret.length >= 16) result = result.replace(secret, "[REDACTED]")
+        result = bearer.replace(result, "Bearer [REDACTED]")
+        result = assignment.replace(result) { "${it.groupValues[1]}=[REDACTED]" }
+        result = jwt.replace(result, "[REDACTED_JWT]")
+        return url.replace(result, "[REDACTED_URL]")
+    }
+
+    class Lines(private val out: OutputStream, private val maxBytes: Int = MAX_PLAIN_BYTES) {
+        var bytes = 0; private set
+        var rows = 0; private set
+        var omitted = 0; private set
+        fun append(row: JSONObject): Boolean {
+            val data = (row.toString() + "\n").toByteArray(Charsets.UTF_8)
+            if (data.size > maxBytes - FOOTER_RESERVE - bytes) { omitted++; return false }
+            out.write(data); bytes += data.size; rows++; return true
+        }
+        fun finish(detail: JSONObject) {
+            val footer = detail.put("kind", "capture_end").put("rows", rows).put("omittedForByteLimit", omitted)
+                .put("plainBytesBeforeFooter", bytes)
+            val data = (footer.toString() + "\n").toByteArray(Charsets.UTF_8)
+            require(data.size <= FOOTER_RESERVE && bytes + data.size <= maxBytes)
+            out.write(data); bytes += data.size
+        }
+    }
+
+    data class Tail(val lines: List<String>, val sourceBytes: Long, val startOffset: Long, val endOffset: Long)
+
+    /** Reads at most 64 KiB from an append-only source and excludes both incomplete edge lines. */
+    fun tail(file: File, maxRows: Int = MAX_RESEARCH_ROWS): Tail {
+        RandomAccessFile(file, "r").use { input ->
+            val end = input.length()
+            val start = (end - TAIL_BYTES).coerceAtLeast(0L)
+            input.seek(start)
+            val bytes = ByteArray((end - start).toInt())
+            input.readFully(bytes)
+            val text = bytes.toString(Charsets.UTF_8)
+            val first = if (start > 0) text.indexOf('\n') + 1 else 0
+            val last = text.lastIndexOf('\n')
+            val lines = if (last < first || (start > 0 && first == 0)) emptyList()
+                else text.substring(first, last).lineSequence().filter { it.isNotBlank() }
+                    .toList().takeLast(maxRows.coerceIn(0, MAX_RESEARCH_ROWS))
+            return Tail(lines, end, start, end)
+        }
+    }
+
+    private fun JSONObject.number(name: String, value: Double): JSONObject =
+        put(name, if (value.isFinite()) value else JSONObject.NULL)
+
+    private fun inSession(at: Long, started: Long): Any =
+        if (started > 0L) at >= started else JSONObject.NULL
+
+    fun episode(e: DecisionEpisode8535.DiagnosticEpisode9302, sessionStart: Long, secrets: List<String>): JSONObject =
+        JSONObject().put("kind", "decision_episode").put("mint", e.mint).put("lane", e.lane)
+            .put("candidateVersion", e.version).put("decisionAtMs", e.openedMs).put("lastObservedAtMs", e.touchedMs)
+            .put("inCaptureSession", inSession(e.openedMs, sessionStart)).put("setup", redact(e.setup, secrets))
+            .put("nativeScore", e.nativeScore).put("admission", redact(e.admission, secrets))
+            .put("admissionTraceHash", e.admissionHash).put("fdg", redact(e.fdg, secrets))
+            .put("stages", e.stages).put("laterLabelReceipt", redact(e.label, secrets))
+            .put("laterLabelMatch", if (e.label.isBlank()) "NONE" else "LATEST_MINT_LANE_NOT_EXACT_EPISODE")
+            .put("laterLabelObservedAtMs", e.laterLabelObservedAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("laterLabelClock", "RECEIPT_OBSERVED_TIME_NOT_ORIGINAL_DECISION_TIME")
+            .put("laterLabelSourceDecisionAtMs", JSONObject.NULL).put("laterLabelIsExactEpisode", false)
+            .put("mode", e.mode).put("admissionAtMs", e.admissionAtMs)
+            .put("nativeAtMs", e.nativeAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("fdgAtMs", e.fdgAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("ticketAtMs", e.ticketAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("execAtMs", e.execAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("closeAtMs", e.closeAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("stageClock", "LATEST_OBSERVATION_FOR_CANDIDATE_VERSION_NOT_EXECUTION_ATTEMPT")
+            .put("execStageProvesFill", false)
+            .put("modeAppliesTo", "ADMISSION").put("fdgStageMode", "NOT_RECORDED_SEPARATELY")
+            .put("economicsStage", "ADMISSION_NOT_EXECUTOR_QUOTE")
+            .number("expectedNetPct", e.expectedNetPct).number("costPct", e.costPct)
+            .number("costSizeSol", e.costSizeSol).number("costMargin", e.costMargin)
+            .put("traceInputs", "NOT_RECORDED_BY_EPISODE")
+
+    fun trade(t: Trade, sessionStart: Long, secrets: List<String>): JSONObject = JSONObject()
+        .put("kind", "journal_row").put("sourceValidation", "RAW_UNFILTERED_RECEIPT")
+        .put("mint", t.mint).put("mode", t.mode).put("lane", t.tradingMode).put("side", t.side)
+        .put("atMs", t.ts).put("inCaptureSession", inSession(t.ts, sessionStart))
+        .put("positionId", t.positionId).put("economicEventId", t.economicEventId)
+        .put("operationId", t.operationId).put("partialSequence", t.partialSequence)
+        .put("proofState", t.proofState).put("transactionSignature", t.sig)
+        .put("reason", redact(t.reason, secrets)).put("originalExitReason", redact(t.originalExitReason, secrets))
+        .put("entryAtMs", t.entryTsMs).number("entryCostSol", t.entryCostSol)
+        .number("entryPrice", t.entryPriceSnapshot).number("entryMcapUsd", t.entryMcapUsd)
+        .number("price", t.price).number("sol", t.sol).number("soldCostBasisSol", t.soldCostBasisSol)
+        .number("grossProceedsSol", t.grossProceedsSol).number("feeSol", t.feeSol)
+        .number("pnlSol", t.pnlSol).number("netPnlSol", t.netPnlSol).number("pnlPct", t.pnlPct)
+        .put("entryRawQty", t.entryRawQty.toString()).put("consumedRawQty", t.canonicalConsumedRaw.toString())
+        .put("remainingRawQty", t.remainingRawQty.toString()).put("tokenDecimals", t.tokenDecimals)
+        .put("setup", "NOT_RECORDED_BY_JOURNAL_ROW")
+
+    private val scalarFields = setOf("t", "mint", "lane", "setup", "src", "source", "horizonMs", "admitted", "stage", "fill",
+        "pred", "v3", "mcap", "liq", "age", "cost", "net", "gross", "peakPct", "heldPeakPct", "minPct", "reason",
+        "originalReason9043", "quality9043", "verdict9075", "pathKind9050", "labelRecipeOrigin9043", "modelEpoch")
+    private val nestedFields = setOf("diag8891", "path9013", "flow8924", "precursor9049", "laneExit9077", "priceProof9043")
+
+    /** Only selected market evidence. Credentials, URLs, arbitrary fields and oversized/deep strings are excluded. */
+    fun research(raw: String, source: String, secrets: List<String>): JSONObject? {
+        val input = try { JSONObject(raw) } catch (_: Exception) { return null }
+        val mint = input.optString("mint")
+        if (mint.isBlank() || mint.length > 256 || input.optLong("t") <= 0) return null
+        val row = JSONObject().put("kind", "later_labeled_observation").put("source", source)
+            .put("labelIsExecutedProfit", false)
+        for (key in scalarFields) if (input.has(key)) scalar(input.opt(key), secrets)?.let { row.put(key, it) }
+        for (key in nestedFields) input.optJSONObject(key)?.let { row.put(key, safeObject(it, secrets, 0)) }
+        return row
+    }
+
+    private fun scalar(value: Any?, secrets: List<String>): Any? = when (value) {
+        null, JSONObject.NULL -> JSONObject.NULL
+        is Boolean -> value
+        is Number -> value.takeIf { it.toDouble().isFinite() } ?: JSONObject.NULL
+        is String -> if (value.length <= 2048) redact(value, secrets) else null
+        else -> null
+    }
+
+    private fun safeObject(input: JSONObject, secrets: List<String>, depth: Int): JSONObject {
+        val out = JSONObject()
+        val keys = input.keys().asSequence().take(64)
+        for (key in keys) {
+            if (key.length > 64 || sensitiveName.matches(key)) continue
+            val value = input.opt(key)
+            when {
+                value is JSONObject && depth < 2 -> out.put(key, safeObject(value, secrets, depth + 1))
+                value is JSONArray -> { /* Long paths/vectors stay in the full manual export. */ }
+                else -> scalar(value, secrets)?.let { out.put(key, it) }
+            }
+        }
+        return out
+    }
+}

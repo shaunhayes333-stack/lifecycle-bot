@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.ConcentratedPrice8418
 import com.lifecyclebot.engine.truth.OnChainDepth8038
+import com.lifecyclebot.engine.truth.PumpFunCoin9032
 import com.lifecyclebot.network.ChainLaunchFeed8179
 import com.lifecyclebot.network.DexPools8285
 import com.lifecyclebot.network.HeliusCurveTape8354
@@ -38,8 +39,8 @@ class Aate9105SuffixlessPumpTest {
     private val USDC = ChainLaunchFeed8179.USDC_8179
     private val rate0 = OnChainDepth8038.rateFor9105
 
-    @Before fun fresh() { PumpMints9105.resetForTest9105(); QuoteTruth8952.resetForTest8952(); PoolVirtualQuote8952.resetForTest8952(); ConcentratedPrice8418.resetForTests8418() }
-    @After fun back() { PumpMints9105.resetForTest9105(); QuoteTruth8952.resetForTest8952(); OnChainDepth8038.rateFor9105 = rate0; ConcentratedPrice8418.resetForTests8418() }
+    @Before fun fresh() { PumpMints9105.resetForTest9105(); PumpFunCoin9032.resetForTest9032(); QuoteTruth8952.resetForTest8952(); PoolVirtualQuote8952.resetForTest8952(); ConcentratedPrice8418.resetForTests8418() }
+    @After fun back() { PumpMints9105.resetForTest9105(); PumpFunCoin9032.resetForTest9032(); QuoteTruth8952.resetForTest8952(); OnChainDepth8038.rateFor9105 = rate0; ConcentratedPrice8418.resetForTests8418() }
 
     private fun u64(v: Long) = ByteArray(8) { i -> ((v ushr (8 * i)) and 0xFF).toByte() }
     private fun tradeLine(mint: String): String {
@@ -73,9 +74,11 @@ class Aate9105SuffixlessPumpTest {
         // the same event under another program is not pump.fun's word
         HeliusCurveTape8354.tradesInLogs8354(listOf("Program $OTHER_PROGRAM invoke [1]", tradeLine(OWNER_COIN), "Program $OTHER_PROGRAM success"))
         assertFalse(PumpCurveKeys7269.isPumpMint8658(OWNER_COIN))
+        assertFalse(PumpFunCoin9032.programKnows9032(OWNER_COIN))
         val evs = HeliusCurveTape8354.tradesInLogs8354(listOf("Program $PUMP invoke [1]", tradeLine(OWNER_COIN), "Program $PUMP success"))
         assertEquals(OWNER_COIN, evs.single().mint)
         assertTrue(PumpCurveKeys7269.isPumpMint8658(OWNER_COIN))
+        assertTrue("LP custody consumes the same full-mint program attestation", PumpFunCoin9032.programKnows9032(OWNER_COIN))
         assertTrue(PumpMints9105.statusLine9105().contains("withoutPumpSuffix=1"))
         assertTrue("the suffix still counts", PumpCurveKeys7269.isPumpMint8658("B6DfUsHYvvDjunsCWFiYcJSNMghfW7W3Hr82wSGqpump"))
     }
@@ -92,6 +95,20 @@ class Aate9105SuffixlessPumpTest {
         assertNull(ChainLaunchFeed8179.decodeTradeEventLine8179(line))
         assertTrue(HeliusCurveTape8354.tradesInLogs8354(listOf("Program $PUMP invoke [1]", line, "Program $PUMP success")).isEmpty())
         assertTrue(PumpCurveKeys7269.isPumpMint8658(OWNER_COIN))
+        assertTrue("quote pricing is not needed to recognize who created the coin", PumpFunCoin9032.programKnows9032(OWNER_COIN))
+    }
+
+    @Test fun aRegistryAttestationDoesNotLeakToAnotherMintOrSurviveAReset() {
+        PumpMints9105.confirm9105(OWNER_COIN, "PROGRAM_CREATE", 1_800_000_000_000L)
+        assertTrue(PumpFunCoin9032.programKnows9032(OWNER_COIN))
+        assertFalse(PumpFunCoin9032.programKnows9032(OWNER_COIN.dropLast(1) + "Y"))
+        PumpMints9105.resetForTest9105()
+        PumpFunCoin9032.resetForTest9032()
+        assertFalse(PumpFunCoin9032.programKnows9032(OWNER_COIN))
+        assertFalse("a valid vanity suffix still is not program evidence",
+            PumpFunCoin9032.programKnows9032("C6DfUsHYvvDjunsCWFiYcJSNMghfW7W3Hr82wSGqpump"))
+        assertFalse("the established Mayhem supply exclusion is unchanged",
+            PumpFunCoin9032.byConstruction9032(true, true, 2.0e9))
     }
 
     @Test fun aPoolPumpFunsMigrationCreatedVouchesForItsBase() {

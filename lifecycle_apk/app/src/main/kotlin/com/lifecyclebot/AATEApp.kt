@@ -105,6 +105,9 @@ class AATEApp : Application() {
             ErrorLogger.error("App", "TradeHistoryStore init failed: ${e.message}", e)
         }
 
+        // Delayed, bounded local diagnostic capture; no main-thread IO or remote opt-in at startup.
+        try { com.lifecyclebot.engine.AutoDiagnostics9302.start(applicationContext) } catch (_: Exception) {}
+
         // V5.0.6684 — one durable adaptive-control-plane lifecycle.
         // Non-blocking/idempotent: Lab, Sentience, SSI and lane re-proof remain
         // alive even if BotService is split/refactored again.

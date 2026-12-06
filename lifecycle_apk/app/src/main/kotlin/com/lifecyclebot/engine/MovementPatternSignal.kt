@@ -29,11 +29,13 @@ object MovementPatternSignal {
     private const val MIN_REAL_VOLUME_CANDLES = 8
 
     fun from(ts: TokenState): Signal {
-        val hist = try { ts.history.toList().filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 } } catch (_: Throwable) { emptyList() }
+        val window = try { SignalHistory9302.read(ts.history, priceCount = 16, volumeCount = 9) }
+            catch (_: Throwable) { SignalHistory9302.Window(emptyList(), emptyList()) }
+        val hist = window.candles
         val prices = hist.map { it.priceUsd }
         // V5.0.7389 — volume ratios only from real candles: synthetic tick-appended candles and volume<=0 candles
         // made a flat price read volIgnition=0 and always classified ACCUMULATION_COMPRESSION @72.
-        val vols = hist.filter { !it.synthetic }.map { it.vol }.filter { it.isFinite() && it > 0.0 }
+        val vols = window.volumes
         val volumeLowData = vols.size < MIN_REAL_VOLUME_CANDLES
         if (prices.size < 4) {
             return Signal("LOW_DATA", 15.0, 0.78, 1.20, "probe_until_chart_forms", "candles=${prices.size}")

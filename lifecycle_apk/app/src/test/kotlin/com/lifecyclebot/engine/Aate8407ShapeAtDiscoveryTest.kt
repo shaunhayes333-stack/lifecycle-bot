@@ -52,7 +52,7 @@ class Aate8407ShapeAtDiscoveryTest {
         assertTrue(cap.substringAfter("fun captureAtIntake8400(").substringBefore("SHAPE_FROM_THE_EXCHANGE").contains("seedShape8407(ts)"))
         val pb = File("src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt").readText()
         val seed = pb.indexOf("DiscoveryCapture8400.seedShape8407(ts, nowMs)")
-        val read = pb.indexOf("val shapeObs = try { shapeObs8084(ts.history.toList(), nowMs) }")
+        val read = pb.indexOf("val shapeObs = try { shapeObs8084(com.lifecyclebot.engine.SignalHistory9302.tail(ts.history, 64), nowMs) }")
         assertTrue(seed in 1 until read)
     }
 }

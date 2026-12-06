@@ -112,7 +112,7 @@ class Aate8869ForecastAnswersTest {
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())"))
         assertTrue(bot.contains("if (!valid9054()) return@launch"))
-        assertTrue(bot.contains("FastLane8962.acquire9054(origin, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
+        assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
         assertTrue(bot.contains("try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {"))
         for (g in listOf("V3_FATAL", "V3_BLOCKED", "V3_REJECTED_TERMINAL", "SYMBOL_FAMILY_DEDUP", "CROSS_LANE_MINT_DEDUP", "PROPOSE_DEDUPE", "NATIVE_CORE_PATH"))
             assertTrue(g, bot.contains("return cycleExit8869(\"$g\")   // V5.0.8869"))
