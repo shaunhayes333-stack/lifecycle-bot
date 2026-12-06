@@ -1015,6 +1015,67 @@
           "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
         }
       ]
+    },
+    {
+      "id": "R29_PENDING_CHECKPOINT_DURABILITY",
+      "rule": "Accepted pending snapshots use one bounded row transport. Validate the complete immutable transport before restoring owner state; unreadable evidence remains unavailable and keeps its original durable bytes. Retry in process without transferring an old mint/lane observation to a new decision. A failed commit's cache is not durability: both persistence and cleanup retain terminal ownership until the checkpoint and external acknowledgement deletion have committed. Generic Cortex graph limits remain unchanged.",
+      "owner": "7 Dec owner: keep working on additive code repairs; fix newly confirmed and related bugs immediately; no stacked patches or dead code; preserve working whole-position outcomes.",
+      "evidence": "The original writer emits 9,011,999 characters for 6,000 default observations, but its own graph reader rejects more than 6,000,000. Controlled commit(false) changes only cache; the original retry can delete external ACKs while old pending rows remain on disk. Actual owner tests also expose ordinary persistence retiring an external terminal without deleting its durable row. Detailed scope and bounded fixtures are retained in the 9313 forensic receipts.",
+      "datamap": "## 5.0.9313. Pending checkpoint continuity and durable acknowledgement",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt",
+          "contains": "private const val MAX_UNPACKED_CHARS = 6_000_000"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt",
+          "contains": "internal const val MAX_PENDING_ROWS_9313 = 6_000"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt",
+          "contains": "internal const val MAX_PENDING_CHARS_9313 = 32 * 1024 * 1024"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt",
+          "contains": "internal const val MAX_PENDING_PACKED_CHARS_9313 = 8 * 1024 * 1024"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt",
+          "contains": "fun validatedPendingRows9313("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "private fun commitCheckpoint9313("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "private fun retryPendingRestore9313("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "pendingCheckpointDirty9313"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9313PendingCodecTest.kt",
+          "contains": "sixThousandRowsLargerThanTheGraphBudgetRoundTripWithoutBroadeningGraphInflation"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+          "contains": "sameProcessRetryFlushesTheCheckpointBeforeDeletingAnExternalTombstone"
+        },
+        {
+          "file": "../.github/workflows/build.yml",
+          "contains": "--tests '*Aate9313*'"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9313",
+          "change": "Lock reproduced pending transport and durability corrections without weakening existing graph, trading or release guards.",
+          "datamap": "## 5.0.9313. Pending checkpoint continuity and durable acknowledgement",
+          "approval": "7 Dec owner: if new or related bugs are found, do the repair there and then; continue authorized additive work and preserve working outcomes."
+        }
+      ]
     }
   ]
 }

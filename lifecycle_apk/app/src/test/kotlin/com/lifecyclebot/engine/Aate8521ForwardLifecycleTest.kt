@@ -22,6 +22,8 @@ class Aate8521ForwardLifecycleTest {
     private fun set(owner: Any, name: String, value: Any?) = field(owner, name).set(owner, value)
     private fun call(name: String, vararg args: Any?): Any? = runtime.javaClass.declaredMethods
         .single { it.name == name && it.parameterCount == args.size }.apply { isAccessible = true }.invoke(runtime, *args)
+    private fun restorePending(raw: String, now: Long): Any? = call("restorePendingRows9313",
+        ForwardCheckpoint8401.validatedPendingRows9313(raw, get(runtime, "ROW_SEP_7735") as Char), now)
     private fun mark(mint: String, at: Long, price: Double = 1.0) =
         LabelMark8386(mint, "TEST", price, at, at, "CURVE_ACCOUNT", decimals = 6, independentBasis = true)
     private fun observation(mint: String, lane: String, admitted: Boolean, at: Long, cell: String = "TEST_FORWARD_8521"): Any {
@@ -315,7 +317,7 @@ class Aate8521ForwardLifecycleTest {
             assertTrue(encoded.startsWith("gzip8401:"))
             assertTrue(ForwardCheckpoint8401.unpack(encoded).contains("stagedProof8521"))
             pending.clear()
-            assertEquals(lanes.size * 2, call("restorePending7735", encoded, now))
+            assertEquals(lanes.size * 2, restorePending(encoded, now))
             for ((key, before) in original) {
                 val after = requireNotNull(pending[key])
                 for (name in listOf("rebased8076", "honest8366", "lateEntry8521", "targetHorizon8521", "interimUnavailable8521", "firstReadValid8521", "chase8094", "heldPeak8366", "heldPeak8071",
@@ -358,10 +360,10 @@ class Aate8521ForwardLifecycleTest {
             assertTrue("expiry without a durable disposition must not erase ownership", selected.contains(expired))
             val encoded = call("encodePending7735", now, selected) as String
             val rowSep = get(runtime, "ROW_SEP_7735") as Char
-            assertEquals(2_101, ForwardCheckpoint8401.unpack(encoded).split(rowSep).size)
+            assertEquals(2_101, ForwardCheckpoint8401.validatedPendingRows9313(encoded, rowSep).invoke {})
             val expiredOnly = call("encodePending7735", now, listOf(expired)) as String
             pending.remove("$expiredMint|MOONSHOT")
-            assertEquals(1, call("restorePending7735", expiredOnly, now))
+            assertEquals(1, restorePending(expiredOnly, now))
             assertEquals(false, get(requireNotNull(pending["$expiredMint|MOONSHOT"]), "done240"))
             (get(runtime, "lastSeenAt") as MutableMap<String, Long>).remove("$expiredMint|MOONSHOT")
             (get(runtime, "pendingMints8475") as MutableMap<String, Long>).remove(expiredMint)

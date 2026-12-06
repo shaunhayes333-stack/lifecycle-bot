@@ -8,6 +8,8 @@ import com.lifecyclebot.engine.sell.ProfitEscalation8189
 import com.lifecyclebot.engine.sell.SellRouteEndpoint8144
 import com.lifecyclebot.engine.sell.StopRoute8189
 import com.lifecyclebot.engine.truth.HeldExitQuote8189
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+import com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -170,11 +172,43 @@ class Aate8189ExitBankingTest {
         assertTrue(hot.contains("px = it.priceUsd; source = EXEC_SOURCE_7876; observedAt8077 = it.observedAtMs"))
         val rep = src("engine/truth/MarkIdentityRepairAuthority7236.kt")
         assertTrue(rep.contains("} else if (heldQuoteRepair8189(mint)) {"))
-        assertTrue(rep.contains("cache[mint] = Repaired(q.priceUsd, HeldExitQuote8189.SOURCE_8189, q.observedAtMs)"))
+        // The source clock added in 9311 survives the repair as well as the cache freshness clock.
+        assertTrue(rep.contains("cache[mint] = Repaired(q.priceUsd, HeldExitQuote8189.SOURCE_8189, q.observedAtMs, q.observedAtMs)"))
         // stamped at request time, never completion time; never writes a peak
         val hq = src("engine/truth/HeldExitQuote8189.kt")
         assertTrue(hq.contains("val q = Quote8189(estimate.priceUsd, minOf(askedAtMs, estimate.observedAtMs), qty, estimate.proceedsSol, estimate.source)"))
         assertFalse(hq.contains("peakGainPct"))
+
+        val mint = "HeldRepairClock9313AAAAAAAAAAAAAAAAAA"
+        val raw = bi(1_000_000L)
+        val repair = MarkIdentityRepairAuthority7236::class.java.getDeclaredMethod("heldQuoteRepair8189", String::class.java)
+            .apply { isAccessible = true }
+        CanonicalPositionAuthority6441.resetForTest()
+        HeldExitQuote8189.resetForTest8189()
+        MarkIdentityRepairAuthority7236.clearForTest()
+        try {
+            assertEquals(CanonicalPositionAuthority6441.MutateResult.APPLIED, CanonicalPositionAuthority6441.openPosition(
+                idempotencyKey = "held-repair-9313", positionId = "LIVE:$mint:8189", mint = mint, symbol = "HELD",
+                lane = "MOONSHOT", runId = "held-repair-9313", entryCostSol = 0.05, openedQtyRaw = raw,
+                tokenDecimals = 6, feesSol = 0.0, paperMode = false, entryPriceUsd = 0.5, entryPriceSource = "TEST_QUOTE",
+            ))
+            val observedAt = System.currentTimeMillis() - 5_000L
+            HeldExitQuote8189.putForTest8189(mint, HeldExitQuote8189.Quote8189(0.4, observedAt, raw))
+            assertEquals(true, repair.invoke(MarkIdentityRepairAuthority7236, mint))
+            val cached = requireNotNull(MarkIdentityRepairAuthority7236.repairedObservation9311(mint))
+            assertEquals(0.4, cached.priceUsd, 0.0)
+            assertEquals(HeldExitQuote8189.SOURCE_8189, cached.source)
+            assertEquals(observedAt, cached.tsMs)
+            assertEquals(observedAt, cached.sourceObservedAtMs9311)
+            assertEquals(0.4, MarkIdentityRepairAuthority7236.getRepairedPriceIfFresh(mint)!!, 0.0)
+            CanonicalPositionAuthority6441.resetForTest()
+            assertEquals("a cached quote cannot repair a mint with no LIVE holding", false,
+                repair.invoke(MarkIdentityRepairAuthority7236, mint))
+        } finally {
+            CanonicalPositionAuthority6441.resetForTest()
+            HeldExitQuote8189.resetForTest8189()
+            MarkIdentityRepairAuthority7236.clearForTest()
+        }
     }
 
     // ── 4. armed exits are not stalled by a wedged unit ──

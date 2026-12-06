@@ -94,10 +94,13 @@ class Aate8409LabelerRowStoreTest {
         assertTrue(src.contains("putRow8409(FORWARD_PREFIX_8404 + id, raw)"))
         assertTrue(src.contains("removeRows8409(listOf(FORWARD_PREFIX_8404 + id))"))
         assertTrue(src.contains("val committed = putRow8409(id, value)"))
-        // superseded by V5.0.8423 — the checkpoint is rewritten only when it holds an acknowledged row (TerminalOutbox8419.retainedRows8419
-        // null = nothing to rewrite); the order is unchanged: checkpoint commit first, then the rows leave the store in one transaction.
-        // Was: `if (p.edit().putString(PENDING_KEY_7946, retained).commit() && removeRows8409(acknowledged))`.
-        assertTrue(src.contains("val checkpointOk8419 = retained == null || p.edit().putString(PENDING_KEY_7946, packedPending8521(retained)).commit()"))
+        // 9313: cached absence after commit(false) is not durable absence. The normal no-change path still
+        // avoids rewriting the book, while a dirty checkpoint must commit before external ACK deletion.
+        assertTrue(src.contains("val checkpointOk8419 = if (retained != null || pendingCheckpointDirty9313)"))
+        assertTrue(src.contains("commitCheckpoint9313(p.edit().putString(PENDING_KEY_7946, retained ?: old)) else true"))
+        val commit = src.substringAfter("private fun commitCheckpoint9313(").substringBefore("private fun persistLocked8401(")
+        assertTrue(commit.indexOf("pendingCheckpointDirty9313 = true") < commit.indexOf("editor.commit()"))
+        assertTrue(commit.contains("if (it) pendingCheckpointDirty9313 = false"))
         assertTrue(src.contains("if (checkpointOk8419 && removeRows8409(acknowledged))"))
         assertTrue(src.contains("openRowStore8409(context, p)"))
         assertTrue(src.indexOf("openRowStore8409(context, p)") < src.indexOf("val rows8409 = loadRows8409(p)"))

@@ -113,7 +113,15 @@ class Aate8869ForecastAnswersTest {
         assertTrue(bot.contains("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())"))
         assertTrue(bot.contains("if (!valid9054()) return@launch"))
         assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
-        assertTrue(bot.contains("try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {"))
+        val traced = bot.substringAfter("private fun processTokenCycleTraced8869(")
+            .substringBefore("private fun finishDecisionCycle9302(")
+        assertTrue("the attributed cycle still runs inside the trace's finally boundary", Regex(
+            "try\\s*\\{\\s*CopySignalAttribution9311\\.withSignal\\(copySignal9311\\)\\s*\\{\\s*" +
+                "processTokenCycle\\(mint, cfg, wallet, lastSuccessfulPollMs\\)\\s*}\\s*}\\s*finally\\s*\\{"
+        ).containsMatchIn(traced))
+        assertTrue(traced.contains("cycleTrace8869.set(prev)"))
+        assertTrue(traced.contains("if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)"))
+        assertTrue(traced.contains("if (entry is DecisionCycleQueue9302.Lease) finishDecisionCycle9302(entry, cfg)"))
         for (g in listOf("V3_FATAL", "V3_BLOCKED", "V3_REJECTED_TERMINAL", "SYMBOL_FAMILY_DEDUP", "CROSS_LANE_MINT_DEDUP", "PROPOSE_DEDUPE", "NATIVE_CORE_PATH"))
             assertTrue(g, bot.contains("return cycleExit8869(\"$g\")   // V5.0.8869"))
         assertTrue(bot.contains("cycleTrace8869.get()?.lanesReached = true   // V5.0.8869"))

@@ -205,17 +205,32 @@ class Aate9311CopyOutcomeTest {
         val engine = CopyTradeEngine(ctx, { _, _, _, _ -> SmartMoneyBridgeHealth7422.Disposition.CANDIDATE_CREATED },
             {}, { paper }, CopyPreferences9311().prefs)
         engine.loadWallets()
+        val named = com.lifecyclebot.engine.truth.NamedTraders9020.WALLETS_9020
+        assertEquals(50, named.size)
+        val seeded = engine.getWallets()
+        assertEquals(named.toSet() + wallet, seeded.map { it.address }.toSet())
+        val legacyBefore = seeded.single { it.address == wallet }
+        assertEquals(12, legacyBefore.totalCopied)
+        assertEquals(7, legacyBefore.wins)
+        assertEquals(5, legacyBefore.losses)
+        assertEquals(0.125, legacyBefore.totalPnlSol, 0.0)
+        val savedAfterSeeding = ctx.getSharedPreferences("copy_wallets", 0).getString("wallets", null)
+        assertNotNull(savedAfterSeeding)
         assertEquals(CopyOutcomeLedger9311.Result.APPLIED, engine.onCanonicalFinalized9311(envelope(), snapshot()))
-        val live = engine.getWallets().single()
+        val live = engine.getWallets().single { it.address == wallet }
         assertEquals(13, live.totalCopied)
         assertEquals(8, live.wins)
+        assertEquals(5, live.losses)
         assertEquals(0.1428869, live.totalPnlSol, 1e-12)
         paper = true
-        val paperView = engine.getWallets().single()
+        val paperView = engine.getWallets().single { it.address == wallet }
         assertEquals(12, paperView.totalCopied)
         assertEquals(7, paperView.wins)
+        assertEquals(5, paperView.losses)
         assertEquals(0.125, paperView.totalPnlSol, 0.0)
-        assertEquals(legacy, ctx.getSharedPreferences("copy_wallets", 0).getString("wallets", null))
+        assertEquals(legacyBefore, paperView)
+        assertEquals("canonical outcomes do not rewrite the legacy and named wallet list", savedAfterSeeding,
+            ctx.getSharedPreferences("copy_wallets", 0).getString("wallets", null))
     }
 
     @Test fun absentOrWrongEntryIdentityDoesNotInventAResult() {

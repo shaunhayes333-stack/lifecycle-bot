@@ -112,7 +112,10 @@ class Aate8527ForwardAuthorityEpochTest {
 
     @Test fun productionReadsWritesAndHiveLookupUseTheSameObservedOnlyContract() {
         val labeler = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
-        assertTrue(labeler.contains("val checkpoint8527 = modelledCheckpoint8527(p)"))
+        val restore = labeler.substringAfter("private fun retryPendingRestore9313(").substringBefore("internal fun pendingPriceKeys8402()")
+        assertTrue(restore.contains("val checkpoint = modelledCheckpoint8527(p)"))
+        assertTrue(restore.indexOf("validatedPendingRows9313(") < restore.indexOf("restoreCheckpointCells9313(p, checkpoint)"))
+        assertTrue(restore.contains("restorePendingRows9313(rows, now)"))
         assertTrue(labeler.contains("forwardOutbox8404.restore(forwardPayloads8527(rows8409))"))
         assertTrue(labeler.contains("putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735"))
         assertTrue(labeler.contains("HiveEdge8000.net8000(\"FRL8527|\$key\")"))

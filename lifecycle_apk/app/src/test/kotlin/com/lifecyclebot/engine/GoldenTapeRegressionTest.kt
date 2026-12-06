@@ -13765,9 +13765,41 @@ class GoldenTapeRegressionTest {
 
         // A watched insider wallet is a tracked copy wallet.
         val ct = java.io.File("src/main/kotlin/com/lifecyclebot/engine/CopyTradeEngine.kt").readText()
-        assertTrue(ct.contains("val tracked = wallets[buyerWallet] ?: insiderAsCopyWallet7719(buyerWallet)?.also {"))
+        assertTrue(ct.contains("val tracked = (wallets[buyerWallet] ?: insiderAsCopyWallet7719(buyerWallet)?.also {"))
+        assertTrue(ct.contains("})?.let(::performanceWallet9311)"))
         assertTrue(ct.contains("private fun insiderAsCopyWallet7719(address: String): CopyWallet? = try {"))
         assertTrue(ct.contains("com.lifecyclebot.perps.InsiderWalletTracker.getActiveWallets()"))
+
+        // Exercise the real callback: insider promotion still works, while current-mode outcomes retain their veto.
+        val insider = "InsiderPromotion9313AAAAAAAAAAAAAAAAA"
+        val mint = "InsiderMint9313AAAAAAAAAAAAAAAAAAAAAA"
+        val emitted = mutableListOf<String>()
+        val outcomes = CopyPreferences9311()
+        var paper = false
+        val copy = CopyTradeEngine(CopyContext9311(), { m, wallet, _, _ ->
+            assertEquals(insider, wallet)
+            emitted.add(m)
+            SmartMoneyBridgeHealth7422.Disposition.CANDIDATE_CREATED
+        }, {}, { paper }, outcomes.prefs)
+        com.lifecyclebot.perps.InsiderWalletTracker.addCustomWallet(insider, "9313 insider")
+        try {
+            assertFalse(copy.getWallets().any { it.address == insider })
+            copy.onSwapDetected(mint, insider, 0.1, true)
+            assertEquals(listOf(mint), emitted)
+            assertEquals("INSIDER:9313 insider", copy.getWallets().single { it.address == insider }.label)
+            repeat(10) { n ->
+                assertEquals(CopyOutcomeLedger9311.Result.APPLIED, copy.recordCanonicalResult9311(
+                    "LIVE:insider-9313:$n", CopyEntryEvidence9311(insider, mint, 1_000L, n + 1L, 1L, "LIVE", n + 1L), -0.01))
+            }
+            assertTrue(copy.getWallets().single { it.address == insider }.isPaused)
+            copy.onSwapDetected(mint + "LiveNext", insider, 0.1, true)
+            assertEquals("promotion cannot bypass the LIVE performance pause", listOf(mint), emitted)
+            paper = true
+            copy.onSwapDetected(mint + "PaperNext", insider, 0.1, true)
+            assertEquals("LIVE losses do not become PAPER losses", listOf(mint, mint + "PaperNext"), emitted)
+        } finally {
+            com.lifecyclebot.perps.InsiderWalletTracker.removeWallet(insider)
+        }
 
         // Crash-loop safe mode: "it runs but I can't get past the login screen. I can't get logs."
         val g = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/StartupCrashGuard7717.kt").readText()
@@ -14308,8 +14340,19 @@ class GoldenTapeRegressionTest {
         assertTrue(lab.contains("nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735)"))
         assertTrue(lab.contains("FORWARD_LABEL_ENTRY_STALE_MARK_7735"))
         assertTrue(lab.contains(".putString(PENDING_KEY_7946, encodePending7735(now, selected))"))
-        assertTrue(lab.contains("restorePending7735(checkpoint8527.pending, System.currentTimeMillis())"))
-        assertTrue(lab.contains("if (f.size !in 17..36) return@forEach"))   // V5.0.8410 — field 36 carries the booking-time decay
+        // 9313 validates the complete row transport before restoring history, and retries the same modelled checkpoint.
+        val restore = lab.substringAfter("private fun retryPendingRestore9313(").substringBefore("internal fun pendingPriceKeys8402(")
+        assertTrue(restore.contains("val checkpoint = modelledCheckpoint8527(p)"))
+        assertTrue(restore.contains("val now = System.currentTimeMillis()"))
+        val validateAt = restore.indexOf("ForwardCheckpoint8401.validatedPendingRows9313(")
+        val cellsAt = restore.indexOf("restoreCheckpointCells9313(p, checkpoint)")
+        val pendingAt = restore.indexOf("restorePendingRows9313(rows, now)")
+        assertTrue("a corrupt suffix cannot leave a restored prefix", validateAt >= 0 && cellsAt > validateAt && pendingAt > cellsAt)
+        assertTrue(restore.contains("checkpoint.pending.orEmpty(), ROW_SEP_7735)"))
+        assertTrue(restore.contains("pairedRestore8401 = checkpoint.paired"))
+        assertTrue(restore.contains("pendingRestoreFailed9313(failure)"))
+        assertTrue(lab.contains("if (pendingRestoreBlocked9313 && !retryPendingRestore9313()) return"))
+        assertTrue(lab.contains("if (f.size !in 17..36) return@visit"))   // V5.0.8410 — field 36 carries the booking-time decay
         assertTrue(lab.contains("private const val MAX_PERSISTED_PENDING_7735 = MAX_PENDING_7731"))
         assertEquals(java.io.File("../../AATE_VERSION").readText().trim(), java.io.File("../AATE_VERSION").readText().trim())
         assertTrue(java.io.File("../../AATE_VERSION").readText().trim().matches(Regex("5\\.0\\.\\d{4}")))

@@ -6,6 +6,7 @@ import com.lifecyclebot.engine.truth.CurveReserves7951
 import com.lifecyclebot.engine.truth.EntrySnapPersist8332
 import com.lifecyclebot.engine.truth.GradeBind8332
 import com.lifecyclebot.engine.truth.IdentitySkew8332
+import com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236
 import com.lifecyclebot.engine.truth.SpecialistDelivery8332
 import com.lifecyclebot.network.OhlcvRoute8332
 import org.junit.Assert.assertEquals
@@ -253,7 +254,7 @@ class Aate8332LearningDataTest {
     @Test fun markRepairReadsTheCurveAndIdentityIsCheckedAtMatchingTimestamps() {
         val r = src("engine/truth/MarkIdentityRepairAuthority7236.kt")
         assertTrue(r.contains("} else if (curveRepair8332(mint, solUsd)) {"))
-        assertTrue(r.contains("cache[mint] = Repaired(m.priceUsd, CurveMark8332.SOURCE_8332, m.observedAtMs)"))
+        assertTrue(r.contains("cache[mint] = Repaired(m.priceUsd, CurveMark8332.SOURCE_8332, m.observedAtMs, m.observedAtMs)"))
         assertTrue(r.contains("MARK_REPAIR_SUCCEEDED_7236_PUMP_CURVE_8332"))
         val t = src("engine/truth/TokenMetricsAuthority7069.kt")
         assertTrue("the epsilon is not widened", t.contains("private const val IDENTITY_EPSILON = 0.005"))
@@ -264,5 +265,29 @@ class Aate8332LearningDataTest {
         val skewIdx = t.indexOf("TOKEN_METRICS_UNVERIFIABLE_WRITE_SKEW_8332")
         val retIdx = t.indexOf("return Metrics7069(price, mcap, storedSupply, repaired = false, verifiable = false)", skewIdx)
         assertTrue(retIdx > skewIdx && retIdx < t.indexOf("if (capStale7268 || corroborated7268) {"))
+
+        val mint = "CurveRepairClock9313AAAAAAAAAAAAAAAApump"
+        val observedAt = System.currentTimeMillis() - 5_000L
+        val repair = MarkIdentityRepairAuthority7236::class.java.getDeclaredMethod("curveRepair8332", String::class.java, Double::class.javaPrimitiveType)
+            .apply { isAccessible = true }
+        CurveReserves7951.resetForTest7951()
+        try {
+            CurveReserves7951.noteAccount7951(mint, 31.2, 1_031_000_000.0, 1.2, observedAt)
+            assertEquals(true, repair.invoke(MarkIdentityRepairAuthority7236, mint, 200.0))
+            val cached = requireNotNull(MarkIdentityRepairAuthority7236.repairedObservation9311(mint))
+            assertEquals(CurveReserves7951.priceSol7951(31.2, 1_031_000_000.0) * 200.0, cached.priceUsd, 1e-15)
+            assertEquals(CurveMark8332.SOURCE_8332, cached.source)
+            assertEquals(observedAt, cached.tsMs)
+            assertEquals(observedAt, cached.sourceObservedAtMs9311)
+            assertEquals(cached.priceUsd, MarkIdentityRepairAuthority7236.getRepairedPriceIfFresh(mint)!!, 0.0)
+            assertEquals("no SOL/USD conversion means no new repair", false,
+                repair.invoke(MarkIdentityRepairAuthority7236, mint, 0.0))
+            CurveReserves7951.resetForTest7951()
+            assertEquals("a missing curve cannot create a repair", false,
+                repair.invoke(MarkIdentityRepairAuthority7236, mint, 200.0))
+        } finally {
+            CurveReserves7951.resetForTest7951()
+            MarkIdentityRepairAuthority7236.clearForTest()
+        }
     }
 }

@@ -62,7 +62,21 @@ class Aate9020NamedTradersTest {
         val cte = src("engine/CopyTradeEngine.kt")
         assertTrue(cte.contains("try { seedNamed9020() } catch (_: Throwable) {}"))
         assertTrue(cte.contains("prefs.edit().putString(\"named_list_9020\", named.LIST_ID_9020).apply()"))
-        assertTrue("the board sync only ever drops board wallets", cte.contains("tracked.filter { isBoardWallet8713(it) && it.address !in listed && it.totalPnlSol <= 0.0 }"))
+        fun tracked(address: String, label: String, pnl: Double, available: Boolean = true) =
+            CopyTradeEngine.CopyWallet(address, label, true, 0, 0, 0, pnl, 0L, 0L, available)
+        val trackedWallets = listOf(
+            tracked(named[3], NamedTraders9020.label9020(named[3]), -1.0),
+            tracked("MANUAL", "manual", -1.0),
+            tracked("DROP_BOARD", CopyTradeEngine.BOARD_LABEL_8713, -1.0),
+            tracked("ZERO_BOARD", CopyTradeEngine.BOARD_LABEL_8713, 0.0),
+            tracked("KEEP_WINNER", CopyTradeEngine.BOARD_LABEL_8713, 0.1),
+            tracked("UNREADABLE", CopyTradeEngine.BOARD_LABEL_8713, -1.0, false),
+            tracked("STILL_LISTED", CopyTradeEngine.BOARD_LABEL_8713, -1.0),
+        )
+        val board = listOf("STILL_LISTED" to 2.0, "NEW_BOARD" to 3.0)
+        val (boardAdd, boardDrop) = CopyTradeEngine.boardSync8713(trackedWallets, board)
+        assertEquals(listOf("NEW_BOARD" to 3.0), boardAdd)
+        assertEquals("only absent board wallets with known nonpositive outcomes leave", listOf("DROP_BOARD", "ZERO_BOARD"), boardDrop)
         assertFalse(NamedTraders9020.LABEL_PREFIX_9020.startsWith(CopyTradeEngine.BOARD_LABEL_8713))
         assertTrue(CopyTradeEngine.isNamedWallet9020(CopyTradeEngine.CopyWallet(named[3], "x", true, 0, 0, 0, 0.0, 0L, 0L)))
         assertTrue(src("engine/SmartMoneyDiscovery7277.kt").contains("!CopyTradeEngine.isBoardWallet8713(it) && !CopyTradeEngine.isNamedWallet9020(it)"))

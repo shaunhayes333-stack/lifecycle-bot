@@ -81,13 +81,14 @@ object ForwardReturnLabeler7731 {
 
     /** A checkpoint and its predictions must use one grading contract; no fallback to the synthetic epoch. */
     internal fun modelledCheckpoint8527(p: SharedPreferences): ModelledCheckpoint8527 = ModelledCheckpoint8527(
-        p.getString(CELLS_KEY_7946, null), p.getString(PENDING_KEY_7946, null),
-        p.getString(PAIRED_CORTEX_KEY_8401, null),
+        com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, CELLS_KEY_7946),
+        com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PENDING_KEY_7946),
+        com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PAIRED_CORTEX_KEY_8401),
     )
 
     /** V5.0.7946 — Pure: how late a horizon may still be read: half the horizon, between 1 and 10 minutes. */
     fun graceFor7946(horizonMs: Long): Long = (horizonMs / 2).coerceIn(60_000L, LOST_GRACE_MS_7731)
-    private const val MAX_PENDING_7731 = 6_000
+    private const val MAX_PENDING_7731 = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.MAX_PENDING_ROWS_9313
 
     /** V5.0.8031 — how full the pending book is (0..1): low-priority labels (native verdicts) back off above half. */
     fun pendingLoad8031(): Double = pending.size.toDouble() / MAX_PENDING_7731
@@ -680,6 +681,17 @@ object ForwardReturnLabeler7731 {
     private val lastSeenAt = ConcurrentHashMap<String, Long>()       // key = mint|lane
     private val cells = ConcurrentHashMap<String, Tally>()
     @Volatile private var prefs: SharedPreferences? = null
+    @Volatile private var pendingRestoreBlocked9313 = false
+    @Volatile private var pendingRestoreFailure9313 = ""
+    @Volatile private var pendingRestoreAttemptAtMs9313 = 0L
+    private var checkpointCellsRestored9313 = false
+    private val pendingRestoreFailures9313 = AtomicLong(0)
+    private val pendingObservationUnavailable9313 = AtomicLong(0)
+    @Volatile private var pendingWriteFailure9313 = ""
+    private val pendingWriteRefusals9313 = AtomicLong(0)
+    // SharedPreferences may publish memory even when commit fails. Only a successful checkpoint
+    // commit can prove that a cached absence is durable enough to delete an external terminal ACK.
+    @Volatile private var pendingCheckpointDirty9313 = false
     private val observed = AtomicLong(0)
     // V5.0.9268 — every lane verdict reaching observe (admit or refuse), counted before the labeler's own skips (recent, full,
     // no price): the pipeline's heartbeat for StallSentinel9268.
@@ -826,10 +838,15 @@ object ForwardReturnLabeler7731 {
 
     @Synchronized
     fun attach(context: Context) {
-        if (prefs != null) return
+        if (prefs != null) {
+            if (pendingRestoreBlocked9313) retryPendingRestore9313(force = true)
+            return
+        }
         val p = try {
             com.lifecyclebot.engine.OffloadedPrefs8501.of(context, PREFS_7731)
         } catch (_: Throwable) { return }
+        // Until the old book has been read, absence is unknown; no replacement checkpoint may commit.
+        pendingRestoreBlocked9313 = true
         prefs = p
         try { timingBook8528.restore(p.getString("setup_timing_8528", null)) } catch (_: Exception) { PipelineHealthCollector.labelInc("SETUP_TIMING_RESTORE_FAILED_8528") }
         try { trajectoryBook8851.restore(p.getString("trajectory_8851", null)) } catch (_: Exception) { PipelineHealthCollector.labelInc("TRAJECTORY_RESTORE_FAILED_8851") }
@@ -838,10 +855,6 @@ object ForwardReturnLabeler7731 {
         catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_STUDY_RESTORE_FAILED_8852") }
         try { RunnerRouteQuotes8853.restore(p.getString("runner_routes_8853", null)) }
         catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_ROUTE_RESTORE_FAILED_8853") }
-        val checkpoint8527 = modelledCheckpoint8527(p)
-        pairedRestore8401 = checkpoint8527.paired
-        try { com.lifecyclebot.engine.cortex.CrossAssetCortex7931.restorePriceIdentities8402(p.getString(PRICE_IDENTITIES_KEY_8402, null)) }
-        catch (_: Exception) { PipelineHealthCollector.labelInc("FORWARD_PRICE_IDENTITY_RESTORE_FAILED_8402") }
         try { openRowStore8409(context, p) } catch (_: Throwable) {}   // V5.0.8409 — rows leave the checkpoint file
         val rows8409 = loadRows8409(p)
         rows8409.forEach { (key, value) -> if (key.startsWith(TERMINAL_PREFIX_8395)) terminalOutbox8395[key] = value }
@@ -849,6 +862,11 @@ object ForwardReturnLabeler7731 {
         try { FreshLaunchSelector7737.attach(context) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.CellAllocator7962.attach(context) } catch (_: Throwable) {}
         try { SpecialistMiner7972.attach7972(context) } catch (_: Throwable) {}
+        retryPendingRestore9313(force = true)
+    }
+
+    private fun restoreCheckpointCells9313(p: SharedPreferences, checkpoint8527: ModelledCheckpoint8527) {
+        if (checkpointCellsRestored9313) return
         try {
             checkpoint8527.cells?.split(';')?.forEach { row ->
                 val sep = row.lastIndexOf('=')
@@ -878,14 +896,50 @@ object ForwardReturnLabeler7731 {
                 }
             }
         } catch (_: Throwable) {}
+        checkpointCellsRestored9313 = true
+    }
+
+    private fun pendingRestoreFailed9313(failure: Exception) {
+        pendingRestoreBlocked9313 = true
+        pendingRestoreFailure9313 = failure.message?.takeIf { it.startsWith("FORWARD_") }?.take(120)
+            ?: failure.javaClass.simpleName
+        pendingRestoreFailures9313.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("FORWARD_CHECKPOINT_RESTORE_UNAVAILABLE_9313") } catch (_: Throwable) {}
+    }
+
+    /** Retry only this owned checkpoint, at most once a minute; independent learners keep running. */
+    private fun retryPendingRestore9313(force: Boolean = false): Boolean = synchronized(checkpointLock8401) {
+        if (!pendingRestoreBlocked9313) return@synchronized true
+        val p = prefs ?: return@synchronized false
+        val now = System.currentTimeMillis()
+        if (!force && now - pendingRestoreAttemptAtMs9313 in 0L until 60_000L) return@synchronized false
+        pendingRestoreAttemptAtMs9313 = now
         try {
-            val n = restorePending7735(checkpoint8527.pending, System.currentTimeMillis())
+            val checkpoint = modelledCheckpoint8527(p)
+            val identities = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PRICE_IDENTITIES_KEY_8402)
+            // The row reader validates the complete immutable transport before any observation side effect.
+            // Cell/fresh history is loaded once; a retry cannot replace newer learner state with an old snapshot.
+            val rows = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.validatedPendingRows9313(
+                checkpoint.pending.orEmpty(), ROW_SEP_7735)
+            restoreCheckpointCells9313(p, checkpoint)
+            val n = restorePendingRows9313(rows, now)
+            pairedRestore8401 = checkpoint.paired
+            try { com.lifecyclebot.engine.cortex.CrossAssetCortex7931.restorePriceIdentities8402(identities) }
+            catch (_: Exception) { PipelineHealthCollector.labelInc("FORWARD_PRICE_IDENTITY_RESTORE_FAILED_8402") }
+            pendingRestoreBlocked9313 = false
+            pendingRestoreFailure9313 = ""
             if (n > 0) {
                 restoredPending7735.addAndGet(n.toLong())
-                PipelineHealthCollector.labelInc("FORWARD_LABELER_PENDING_RESTORED_7735")
-                ForensicLogger.lifecycle("FORWARD_LABELER_PENDING_RESTORED_7735", "restored=$n action=open_observations_survive_the_restart")
+                try {
+                    PipelineHealthCollector.labelInc("FORWARD_LABELER_PENDING_RESTORED_7735")
+                    ForensicLogger.lifecycle("FORWARD_LABELER_PENDING_RESTORED_7735", "restored=$n action=open_observations_survive_the_restart")
+                } catch (_: Throwable) {}
             }
-        } catch (_: Throwable) {}
+            true
+        } catch (failure: Exception) {
+            pendingRestoreFailed9313(failure)
+            false
+        }
     }
 
     internal fun pendingPriceKeys8402(): Set<String> = pending.values.mapTo(HashSet()) { it.mint }
@@ -912,7 +966,13 @@ object ForwardReturnLabeler7731 {
     private val checkpointLock8401 = Any()
     private fun persist(force: Boolean = false) = synchronized(checkpointLock8401) { persistLocked8401(force) }
 
+    private fun commitCheckpoint9313(editor: SharedPreferences.Editor): Boolean {
+        pendingCheckpointDirty9313 = true
+        return editor.commit().also { if (it) pendingCheckpointDirty9313 = false }
+    }
+
     private fun persistLocked8401(force: Boolean) {
+        if (pendingRestoreBlocked9313 && !retryPendingRestore9313()) return
         // Never overwrite a checkpoint whose original predictions have not been restored yet.
         if (pairedRestore8401 != null) return
         val p = prefs ?: return
@@ -945,7 +1005,7 @@ object ForwardReturnLabeler7731 {
                     com.lifecyclebot.engine.NativeDecisionEnrollment8372.predictionObservation8404(it.reason7967) }
                     .map { "${it.mint}|${it.lane}|${it.atMs}" }.toSet()) }
                 catch (_: Exception) { pairedSkipped8418.incrementAndGet(); null }
-            val committed = p.edit().putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735(now, selected))
+            val editor = p.edit().putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735(now, selected))
                 .also { editor -> if (paired != null) editor.putString(PAIRED_CORTEX_KEY_8401, paired) }
                 .putString(PRICE_IDENTITIES_KEY_8402, com.lifecyclebot.engine.cortex.CrossAssetCortex7931
                     .checkpointPriceIdentities8402(selected.mapTo(HashSet()) { it.mint }))
@@ -958,12 +1018,34 @@ object ForwardReturnLabeler7731 {
                     catch (_: Throwable) { PipelineHealthCollector.labelInc("RUNNER_ROUTE_CHECKPOINT_FAILED_8853") } }
                 .putString(FRESH_KEY_8169, freshEnc8169).putLong(FRESH_EPOCH_KEY_8169, freshEpochMs8169)
                 .remove("cells").remove("pending").also { editor ->
-                    // Same preference transaction removes the old pending row and its delivered tombstone.
+                    // Retire any legacy preference tombstones with the checkpoint. SQLite rows retire only
+                    // after this commit succeeds, through their own store transaction below.
                     acknowledged.forEach { editor.remove(it) }
-                }.commit()
-            if (committed) acknowledged.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
-            else { terminalStorageFailures8401.incrementAndGet(); lastPersistMs = 0L }
-        } catch (_: Exception) { terminalStorageFailures8401.incrementAndGet(); lastPersistMs = 0L }
+                }
+            val committed = commitCheckpoint9313(editor)
+            if (committed) {
+                pendingWriteFailure9313 = ""
+                if (rowStore8409 == null || removeRows8409(acknowledged)) {
+                    lastTerminalCleanupFailureAtMs9313 = 0L
+                    acknowledged.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
+                } else {
+                    lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
+                    terminalStorageFailures8401.incrementAndGet()
+                }
+            }
+            else {
+                terminalStorageFailures8401.incrementAndGet()
+                pendingWriteFailure9313 = "FORWARD_CHECKPOINT_COMMIT_FAILED_9313"
+                pendingWriteRefusals9313.incrementAndGet()
+            }
+        } catch (failure: Exception) {
+            terminalStorageFailures8401.incrementAndGet()
+            val code = failure.message.orEmpty()
+            pendingWriteFailure9313 = if (code.startsWith("FORWARD_")) code.take(120) else failure.javaClass.simpleName
+            pendingWriteRefusals9313.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("FORWARD_CHECKPOINT_WRITE_UNAVAILABLE_9313") } catch (_: Throwable) {}
+        }
+        // Failed automatic writes retain the same 60s/pressure cadence. A forced flush may retry explicitly.
     }
 
     private fun selectedPending8401(nowMs: Long): List<Obs> = pending.values.asSequence()
@@ -1002,9 +1084,6 @@ object ForwardReturnLabeler7731 {
             }
         return com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)
     }
-
-    private fun packedPending8521(raw: String): String =
-        if (raw.isEmpty()) raw else com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.pack(raw)
 
     /** All evidence that changes a replayed return travels with its immutable entry and frozen prediction. */
     private fun observationState8521(o: Obs): org.json.JSONObject = synchronized(o.recent8071) {
@@ -1117,17 +1196,16 @@ object ForwardReturnLabeler7731 {
     fun scheduleOpen8013(ck: Int, ageMs: Long): Boolean =
         ck in CK_MS_7997.indices && ageMs <= CK_MS_7997[CK_MS_7997.size - 1] + LOST_GRACE_MS_7731
 
-    private fun restorePending7735(enc: String?, nowMs: Long): Int {
-        if (enc.isNullOrBlank()) return 0
+    private fun restorePendingRows9313(visit: ((String) -> Unit) -> Int, nowMs: Long): Int {
         var n = 0
-        com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.unpack(enc).split(ROW_SEP_7735).forEach { row ->
+        visit { row ->
             val f = row.split(FIELD_SEP_7735)
-            if (f.size !in 17..36) return@forEach
-            val atMs = f[12].toLongOrNull() ?: return@forEach
+            if (f.size !in 17..36) return@visit
+            val atMs = f[12].toLongOrNull() ?: return@visit
             val ck8013 = if (f.size >= 24) ckFromField8416(f[23]) else 0
-            if (atMs <= 0L) return@forEach
-            if (f[15] == "1" && nowMs - atMs > H240_MS_7731 + LOST_GRACE_MS_7731 && !scheduleOpen8013(ck8013, nowMs - atMs)) return@forEach
-            val px = f[10].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return@forEach
+            if (atMs <= 0L) return@visit
+            if (f[15] == "1" && nowMs - atMs > H240_MS_7731 + LOST_GRACE_MS_7731 && !scheduleOpen8013(ck8013, nowMs - atMs)) return@visit
+            val px = f[10].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return@visit
             val o = Obs(f[0], f[1], f[2], f[3], f[4], f[5] == "1", f[6].toIntOrNull() ?: -1, f[7], f[8], f[9], px, f[11].toDoubleOrNull() ?: 0.0, atMs)
             o.done15 = f[13] == "1"; o.done60 = f[14] == "1"; o.done240 = f[15] == "1"
             o.peakPct = f[16].toDoubleOrNull() ?: 0.0
@@ -1179,9 +1257,9 @@ object ForwardReturnLabeler7731 {
                 try { PipelineHealthCollector.labelInc("FORWARD_LABEL_LEGACY_BASIS_KEPT_8418") } catch (_: Throwable) {}
             }
 
-            if (o.mint.isBlank() || o.lane.isBlank()) return@forEach
+            if (o.mint.isBlank() || o.lane.isBlank()) return@visit
             val key = "${o.mint}|${o.lane}"
-            if (terminalOutbox8395.containsKey(terminalKey8395(o))) return@forEach
+            if (terminalOutbox8395.containsKey(terminalKey8395(o))) return@visit
             if (pending.putIfAbsent(key, o) == null) {
                 lastSeenAt[key] = atMs
                 notePendingMint8475(o.mint, nowMs)
@@ -1393,6 +1471,12 @@ object ForwardReturnLabeler7731 {
         try { VaultFollow9076.follow9076(ts.mint, l, nowMs) } catch (_: Throwable) {}   // V5.0.9076 — the coin is read on chain to its last horizon
         // Capture the decision even when the forward labeler cannot establish an entry mark.
         try { LaunchHour8628.observeDecision(ts, l, admitted, nowMs) } catch (_: Exception) { PipelineHealthCollector.labelInc("LAUNCH_HOUR_DECISION_MISSING_8628") }
+        if (pendingRestoreBlocked9313) {
+            // The prior mint/lane decision still owns its slot. Trading/funnel receipts above remain independent.
+            pendingObservationUnavailable9313.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("FORWARD_CHECKPOINT_OBSERVATION_UNAVAILABLE_9313") } catch (_: Throwable) {}
+            return
+        }
         val key = "${ts.mint}|$l"
         // V5.0.8418 — the buy-path gate that ruled on a candidate whose observation is already pending (GateOutcome8418).
         pending[key]?.let { p ->
@@ -3399,7 +3483,8 @@ object ForwardReturnLabeler7731 {
         return out
     }
 
-    private fun rowStoreLine8409(): String = "rows8409[store=${if (rowStore8409 != null) "sqlite" else "prefs"} migrated=${rowsMigrated8409.get()} failures=${rowStoreFailures8409.get()}]"
+    private fun rowStoreLine8409(): String = "rows8409[store=${if (rowStore8409 != null) "sqlite" else "prefs"} migrated=${rowsMigrated8409.get()} failures=${rowStoreFailures8409.get()}]" +
+        " pendingCheckpoint9313[blocked=$pendingRestoreBlocked9313 failures=${pendingRestoreFailures9313.get()} unavailableObservations=${pendingObservationUnavailable9313.get()} last=${pendingRestoreFailure9313.ifEmpty { "-" }} writeRefusals=${pendingWriteRefusals9313.get()} lastWrite=${pendingWriteFailure9313.ifEmpty { "-" }} dirty=$pendingCheckpointDirty9313]"
     // One first value, one immutable hour target, and at most one coalesced later checkpoint per observation.
     // V5.0.9029 — a durable payload is left in the row store and read back when it is delivered (the outbox held 15.7 MB of them)
     private val forwardOutbox8404 = com.lifecyclebot.engine.cortex.ForwardOutcomeOutbox8404(MAX_PENDING_7731 * 3) { id -> readRow9029(FORWARD_PREFIX_8404 + id) }
@@ -3523,24 +3608,37 @@ object ForwardReturnLabeler7731 {
     private val terminalStorageFailures8401 = AtomicLong(0)
     private val terminalCapacityRefusals8401 = AtomicLong(0)
     private var lastTerminalCleanup8401 = 0L
+    private var lastTerminalCleanupFailureAtMs9313 = 0L
 
     /** Remove at most one acknowledged batch and its old checkpoint rows atomically, without rebuilding learner books. */
     private fun cleanupTerminals8401() = synchronized(checkpointLock8401) {
+        if (pendingRestoreBlocked9313 && !retryPendingRestore9313()) return@synchronized
         val p = prefs ?: return@synchronized
         // V5.0.8419 — up to TerminalOutbox8419.CLEANUP_BATCH_8419 acknowledged terminals per cleanup (64 every 30 s could not drain
         // a 5,000-terminal outbox: 8418b queued=5015), and the multi-MB pending checkpoint is rewritten only when it holds one.
         val acknowledged = TerminalOutbox8419.cleanupBatch8419(terminalOutbox8395.keys.filter { deliveredTerminals8395.contains(it) })
         if (acknowledged.isEmpty()) return@synchronized
         try {
-            val old = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.unpack(p.getString(PENDING_KEY_7946, null).orEmpty())
-            val retained = TerminalOutbox8419.retainedRows8419(old, acknowledged, ROW_SEP_7735, FIELD_SEP_7735, TERMINAL_PREFIX_8395)
+            val old = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PENDING_KEY_7946).orEmpty()
+            val retained = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.filterPendingRows9313(old, ROW_SEP_7735) { row ->
+                val f = row.split(FIELD_SEP_7735)
+                f.size < 13 || "$TERMINAL_PREFIX_8395${f[0]}|${f[4]}|${f[12]}" !in acknowledged
+            }
             // V5.0.8409 — the checkpoint shrinks in its own commit; the acknowledged rows leave in one store transaction. If the
             // second fails the rows stay queued and acknowledged in memory and are retried next cleanup (receipts are idempotent).
-            val checkpointOk8419 = retained == null || p.edit().putString(PENDING_KEY_7946, packedPending8521(retained)).commit()
-            if (checkpointOk8419 && removeRows8409(acknowledged))
+            val checkpointOk8419 = if (retained != null || pendingCheckpointDirty9313)
+                commitCheckpoint9313(p.edit().putString(PENDING_KEY_7946, retained ?: old)) else true
+            if (checkpointOk8419 && removeRows8409(acknowledged)) {
+                lastTerminalCleanupFailureAtMs9313 = 0L
                 acknowledged.forEach { terminalOutbox8395.remove(it); deliveredTerminals8395.remove(it) }
-            else terminalStorageFailures8401.incrementAndGet()
-        } catch (_: Exception) { terminalStorageFailures8401.incrementAndGet() }
+            } else {
+                lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
+                terminalStorageFailures8401.incrementAndGet()
+            }
+        } catch (_: Exception) {
+            lastTerminalCleanupFailureAtMs9313 = System.currentTimeMillis()
+            terminalStorageFailures8401.incrementAndGet()
+        }
     }
 
     internal const val TERMINAL_DRAIN_BATCH_8445 = 192
@@ -3571,7 +3669,9 @@ object ForwardReturnLabeler7731 {
         // Independent of successful label booking and of the observation queue becoming empty.
         val now = System.currentTimeMillis()
         // V5.0.8419 — a full batch of acknowledgements does not wait for the 30 s cadence.
-        if (deliveredTerminals8395.isNotEmpty() && (now - lastTerminalCleanup8401 >= 30_000L || deliveredTerminals8395.size >= TerminalOutbox8419.CLEANUP_BATCH_8419)) {
+        if (deliveredTerminals8395.isNotEmpty() &&
+            (lastTerminalCleanupFailureAtMs9313 == 0L || now - lastTerminalCleanupFailureAtMs9313 !in 0L until 30_000L) &&
+            (now - lastTerminalCleanup8401 >= 30_000L || deliveredTerminals8395.size >= TerminalOutbox8419.CLEANUP_BATCH_8419)) {
             lastTerminalCleanup8401 = now
             cleanupTerminals8401()
         }
@@ -3787,6 +3887,7 @@ object ForwardReturnLabeler7731 {
     }
 
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
+        if (pendingRestoreBlocked9313) retryPendingRestore9313()
         try { NativeZoneLab9058.expire(nowMs) } catch (_: Exception) {}
         prunePendingMints8475(nowMs)
         shadowWanted8442.entries.removeIf { it.value <= nowMs }

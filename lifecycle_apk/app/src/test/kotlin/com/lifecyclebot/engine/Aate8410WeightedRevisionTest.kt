@@ -64,7 +64,7 @@ class Aate8410WeightedRevisionTest {
         // Frozen entry targets no longer change when a later, selected survivor receives another path read.
         assertTrue(src.contains("private fun bookEntryTarget8521("))
         assertFalse(src.contains("CellAllocator7962.reviseLabel7997("))
-        assertTrue(src.contains("if (f.size !in 17..36) return@forEach"))
+        assertTrue(src.contains("if (f.size !in 17..36) return@visit"))
         val miner = File("src/main/kotlin/com/lifecyclebot/engine/truth/SpecialistMiner7972.kt").readText()
         // superseded by V5.0.8418 — a mature combination revises at its stamped weight; only an unstamped (legacy) label keeps
         // the 8410 skip once the window faded the record.
