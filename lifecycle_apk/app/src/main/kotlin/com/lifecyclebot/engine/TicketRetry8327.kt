@@ -163,9 +163,15 @@ object TicketRetry8327 {
     private const val LATE_EVENT_GUARD_MS_8330 = 2_500L
     private const val RESUME_MEMORY_MS_8330 = 10L * 60_000L
 
-    class Resume8330(val lane: String, val attemptId: String, val mint: String, val registeredMs: Long, val run: () -> Boolean)
+    class Resume8330(val lane: String, val attemptId: String, val mint: String, val registeredMs: Long, val run: () -> Boolean) {
+        // A callback is work owned by the runtime that registered it, not permission for a later Start or mode.
+        val runtimeGeneration9304 = BotRuntimeController.currentGeneration()
+        val registeredMode9304 = ExecutableOpenGate.ticketForAttempt(attemptId)?.mode
+            ?: RuntimeModeAuthority.authority().name
+    }
 
     private val resumes8330 = ConcurrentHashMap<String, Resume8330>()
+    private val runningResume9304 = ThreadLocal<Resume8330?>()
     private val armed8330 = ConcurrentHashMap<String, Int>()
     private val resuming8330: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val resumeCounts8330 = ConcurrentHashMap<String, AtomicLong>()   // "LANE|resumed|<trigger>" / "LANE|executed" / "LANE|refused|<why>"
@@ -181,7 +187,7 @@ object TicketRetry8327 {
         }
     }
 
-    /** Pure: does [trigger] clear a hold of [cause]? The late-event guard re-checks any cause. */
+    /** Pure: does [trigger] clear a hold of [cause]? Reserve waits require their own fresh observation. */
     fun triggerMatches8330(cause: String, trigger: String): Boolean = when (trigger) {
         TRIGGER_GUARD_8330 -> com.lifecyclebot.engine.truth.OnChainDepth8038.reserveCause8385(cause) == null
         "reserves8385" -> com.lifecyclebot.engine.truth.OnChainDepth8038.reserveCause8385(cause) != null
@@ -246,13 +252,18 @@ object TicketRetry8327 {
     }
 
     private fun scheduleGuard(hold: Hold8327) {
+        // V5.0.9304 — one chain starts in arm8330 for this exact hold. Route/mutex/lease holds also need another
+        // check after a temporary price/state refusal; re-arming alone has no future event to drive it. Reserve-only
+        // holds still wait for their matching account observation. Superseded, terminal and expired holds stop here.
+        if (!triggerMatches8330(hold.cause, TRIGGER_GUARD_8330) || held8327[hold.attemptId] !== hold ||
+            expiryReason8327(hold, System.currentTimeMillis()) != null) return
         try {
             pool8330().schedule({
                 if (held8327[hold.attemptId] === hold && expiryReason8327(hold, System.currentTimeMillis()) == null) {
                     dispatchOne8330(hold.attemptId, TRIGGER_GUARD_8330)
-                    // A cache-write event can arrive before TokenState receives that report.
-                    // Recheck the same hold until expiry; only a ready door spends a wrapper retry.
-                    if (hold.cause == "SAFETY_PROOF_PENDING_DEFERRED_8270") scheduleGuard(hold)
+                    // Dispatch consumes the arm before its queued refusal can re-arm it. Recurrence must depend on
+                    // hold identity/expiry, never on that transient arm. Only a ready door spends a wrapper retry.
+                    scheduleGuard(hold)
                 }
             }, LATE_EVENT_GUARD_MS_8330, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.RejectedExecutionException) {}
@@ -320,7 +331,18 @@ object TicketRetry8327 {
 
     private fun count8330(lane: String, k: String) { resumeCounts8330.computeIfAbsent("$lane|$k") { AtomicLong(0L) }.incrementAndGet() }
 
+    private fun lifecycleRefusal9304(r: Resume8330): String? {
+        if (!BotRuntimeController.isLiveGeneration(r.runtimeGeneration9304)) return "RUNTIME_STOPPED_OR_RESTARTED_9304"
+        if (!r.registeredMode9304.equals(RuntimeModeAuthority.authority().name, true)) return "RUNTIME_MODE_CHANGED_9304"
+        return null
+    }
+
+    /** The synchronous resumed wrapper retains its original generation through route/preflight work. */
+    internal fun resumedGeneration9304(): Long? = runningResume9304.get()?.runtimeGeneration9304
+    internal fun resumedRuntimeRefusal9304(): String? = runningResume9304.get()?.let(::lifecycleRefusal9304)
+
     private fun runtimeRefusal8330(h: Hold8327, r: Resume8330): String? {
+        lifecycleRefusal9304(r)?.let { return it }
         val ticket = try { ExecutableOpenGate.ticketForAttempt(h.attemptId) } catch (_: Throwable) { null }
         val ts = try { HandoffRoute8180.tokenFor8180(r.mint) } catch (_: Throwable) { null } ?: return "TOKEN_STATE_MISSING"
         val retryMode = if (ticket?.mode.equals("LIVE", true)) "live" else "paper"
@@ -362,7 +384,10 @@ object TicketRetry8327 {
             try { ForensicLogger.lifecycle("TICKET_RESUMED_8330", "attemptId=${h.attemptId.take(28)} lane=${r.lane} mint=${r.mint.take(10)} cause=${h.cause} trigger=$trigger holds=${h.holds}/$MAX_HOLDS_8327 action=rerun_same_wrapper_same_attempt") } catch (_: Throwable) {}
             if (cleared9127.size > 2_000) cleared9127.clear()
             cleared9127[h.attemptId] = System.currentTimeMillis()   // V5.0.9127 — the buy's checks cleared now
+            val priorResume9304 = runningResume9304.get()
+            runningResume9304.set(r)
             val opened = try { r.run() } catch (_: Throwable) { false }
+                finally { if (priorResume9304 == null) runningResume9304.remove() else runningResume9304.set(priorResume9304) }
             if (opened) count8330(r.lane, "executed")
             // not opened: the wrapper's unexecutedTicket7948 re-held (re-armed) or ended the ticket by name.
         } finally { resuming8330.remove(h.attemptId) }
@@ -420,6 +445,17 @@ object TicketRetry8327 {
 
     /** The same terminal Executor.unexecutedTicket7948 applies: named drop, reservation released, pending intent FAILED. */
     private fun terminal8327(lane: String, attemptId: String, reason: String) {
+        // V5.0.9304 — a signature can arrive between arming a hold and its next event/guard. As in the executor's
+        // unexecuted path, that exact attempt is now owned by the signed ledger. Retire retries without declaring
+        // an economic failure or releasing its reservation while the transaction outcome remains unresolved.
+        if ((try { com.lifecyclebot.network.SignedTxLedger8085.unresolvedAttempt8198(attemptId) } catch (_: Throwable) { null }) != null) {
+            onTerminal8327(attemptId)
+            try {
+                PipelineHealthCollector.labelInc("TICKET_RETRY_SIGNED_OWNER_9304")
+                ForensicLogger.lifecycle("TICKET_RETRY_SIGNED_OWNER_9304", "attemptId=$attemptId lane=$lane reason=$reason action=retire_retry_keep_signed_owner")
+            } catch (_: Throwable) {}
+            return
+        }
         val exact = try { ExecutableOpenGate.ticketForAttempt(attemptId) } catch (_: Throwable) { null }
         try { ToolkitSignalSheet.terminalizeUnexecutedTicket7948(lane, attemptId, reason) } catch (_: Throwable) {}
         if (exact != null && exact.mode == "LIVE") try {
@@ -460,7 +496,7 @@ object TicketRetry8327 {
         return "PRESEAL_MINT_REENTRY_COOLDOWN_6312_8327"
     }
 
-    internal fun resetForTests8327() { reserveWaits8385.clear(); held8327.clear(); counts8327.clear(); lastSweepMs8327 = 0L; resumes8330.clear(); armed8330.clear(); resumeCounts8330.clear(); cleared9127.clear() }
+    internal fun resetForTests8327() { reserveWaits8385.clear(); held8327.clear(); counts8327.clear(); lastSweepMs8327 = 0L; resumes8330.clear(); armed8330.clear(); resumeCounts8330.clear(); cleared9127.clear(); runningResume9304.remove() }
 
     /** Tests (V5.0.8330): the hold's armed count and whether a resume closure is registered. */
     internal fun armedHolds8330(attemptId: String): Int? = armed8330[attemptId]

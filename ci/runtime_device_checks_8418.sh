@@ -189,6 +189,7 @@ record background_home "$([ $bg_ok -eq 1 ] && echo PASS || echo FAIL)" "$bg_deta
 echo "::endgroup::"
 
 echo "::group::V5.0.8418 doze: deviceidle force-idle"
+dz_mode=deep; dz_fallback=""
 adb shell dumpsys battery unplug >/dev/null 2>&1 || true
 adb shell dumpsys deviceidle enable deep > "$OUT/doze_enable.txt" 2>&1 || true
 adb shell input keyevent KEYCODE_SLEEP >/dev/null 2>&1 || true   # deep idle needs the screen off
@@ -209,17 +210,21 @@ if grep -qi 'unable' "$OUT/doze_force.txt"; then
         # same network/job/alarm deferral to the app, so it is the strongest doze this device can show.
         adb shell dumpsys deviceidle force-idle light > "$OUT/doze_light.txt" 2>&1 || true
         lst=$(adb shell dumpsys deviceidle get light 2>/dev/null | tr -d '\r')
-        case "$lst" in IDLE*) echo "Now forced in to light idle mode (deep unavailable on this emulator: $st)" > "$OUT/doze_force.txt";; esac
+        case "$lst" in IDLE*)
+            dz_mode=light; dz_fallback=", deep unavailable: $st"
+            echo "Now forced in to light idle mode (deep unavailable on this emulator: $st)" > "$OUT/doze_force.txt"
+            ;;
+        esac
     fi
 fi
 cat "$OUT/doze_force.txt"
 dz_ok=1; dz_detail=""
 if ! grep -qi 'idle' "$OUT/doze_force.txt" || grep -qi 'unable' "$OUT/doze_force.txt"; then
-    dz_ok=0; dz_detail="device did not enter forced deep idle: $(tr -d '\r\n' < "$OUT/doze_force.txt" | head -c 200)"
+    dz_ok=0; dz_detail="device did not enter forced idle: $(tr -d '\r\n' < "$OUT/doze_force.txt" | head -c 200)"
 fi
 if [ "$dz_ok" -eq 1 ]; then
     sleep 60
-    adb shell dumpsys deviceidle get deep > "$OUT/doze_state.txt" 2>&1 || true
+    adb shell dumpsys deviceidle get "$dz_mode" > "$OUT/doze_state.txt" 2>&1 || true
     pid=$(app_pid)
     if [ "$pid" != "$PID0" ]; then dz_ok=0; dz_detail="process killed in doze pid=$PID0->${pid:-none}";
     elif ! service_fg; then dz_ok=0; dz_detail="BotService lost foreground in doze"; fi
@@ -229,7 +234,7 @@ adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true; adb shell wm di
 adb shell dumpsys battery reset >/dev/null 2>&1 || true
 if [ "$dz_ok" -eq 1 ]; then
     M=$(mark)
-    n=$(wait_loops_since "$M" 1 150) && dz_detail="survived 60s forced deep idle (state=$(tr -d '\r\n' < "$OUT/doze_state.txt")), pid=$PID0, $n loop records after unforce" \
+    n=$(wait_loops_since "$M" 1 150) && dz_detail="survived 60s forced $dz_mode idle (state=$(tr -d '\r\n' < "$OUT/doze_state.txt")$dz_fallback), pid=$PID0, $n loop records after unforce" \
         || { dz_ok=0; dz_detail="loop did not resume within 150s after doze unforce"; }
 fi
 record doze "$([ $dz_ok -eq 1 ] && echo PASS || echo FAIL)" "$dz_detail"

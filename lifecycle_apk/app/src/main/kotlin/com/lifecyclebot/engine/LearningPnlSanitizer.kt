@@ -52,7 +52,9 @@ object LearningPnlSanitizer {
             val implied = (p / s) * 100.0
             val tolerance = max(ABS_PCT_MISMATCH_TOLERANCE, abs(pnlPct) * REL_PCT_MISMATCH_TOLERANCE)
             if (abs(implied - pnlPct) > tolerance) {
-                return reject("PNL_PCT_SOL_BASIS_MISMATCH", pnlPct, context, "implied=${"%.2f".format(implied)} tol=${"%.2f".format(tolerance)}", emit = emit)
+                // Silent validators need the verdict, not discarded diagnostic formatting.
+                val extra9304 = if (emit) "implied=${"%.2f".format(implied)} tol=${"%.2f".format(tolerance)}" else ""
+                return reject("PNL_PCT_SOL_BASIS_MISMATCH", pnlPct, context, extra9304, emit = emit)
             }
         }
         return Verdict(true, pnlPct)
@@ -103,9 +105,13 @@ object LearningPnlSanitizer {
         if (t.entryPriceSnapshot <= 0.0 || !t.entryPriceSnapshot.isFinite()) return reject("MISSING_ENTRY_PRICE_BASIS", t.pnlPct, context, emit = emit)
         // V5.0.8042 — the chain exemption skips the % checks only; a missing entry basis is not a % rule.
         if (liveChainProven8041(t) && t.pnlPct.isFinite()) { chainProvenPassed8041.incrementAndGet(); return Verdict(true, t.pnlPct) }
-        val labelVerdict = try { CloseOutcomeLabelSanitizer.inspect(t) } catch (_: Throwable) { null }
-        if (requireTrainableLabel && labelVerdict?.dirty == true && side == "PARTIAL_SELL") {
-            return reject(labelVerdict.dirtyReason.ifBlank { "DIRTY_PARTIAL_LABEL" }, t.pnlPct, context, emit = emit)
+        // V5.0.9304 — this pure label read only governs trainable partials.
+        // Accounting and terminal reads previously allocated and discarded it.
+        if (requireTrainableLabel && side == "PARTIAL_SELL") {
+            val labelVerdict = try { CloseOutcomeLabelSanitizer.inspect(t) } catch (_: Throwable) { null }
+            if (labelVerdict?.dirty == true) {
+                return reject(labelVerdict.dirtyReason.ifBlank { "DIRTY_PARTIAL_LABEL" }, t.pnlPct, context, emit = emit)
+            }
         }
         val realizedSol = t.netPnlSol.takeIf { it != 0.0 } ?: t.pnlSol
         // V5.0.6523 §WR_CRASH_REPAIR — SOL-basis mismatch must compare
@@ -130,7 +136,7 @@ object LearningPnlSanitizer {
         // (realizedSol / entryCostSol) * 100 must equal pnlPct.
         return inspectPct(
             pnlPct = t.pnlPct,
-            context = "$context/${side}/${t.tradingMode}/${t.reason.take(32)}",
+            context = if (emit) "$context/${side}/${t.tradingMode}/${t.reason.take(32)}" else context,
             sol = t.entryCostSol,
             pnlSol = realizedSol,
             emit = emit,

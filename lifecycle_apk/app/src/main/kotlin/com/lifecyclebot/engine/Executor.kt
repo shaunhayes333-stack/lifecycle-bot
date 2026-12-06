@@ -2594,6 +2594,9 @@ class Executor(
         BuyRouteSafety8522.requireAllowed(ts, BuyRouteSafety8522.jupiter(tx.executionQuote8521), "JUPITER_FINAL_SIGN")
         BuyRouteSafety8522.requireSellable8736(ts, tx.executionQuote8521,
             { raw -> com.lifecyclebot.engine.truth.SellProof9115.take9115(ts.mint, raw) ?: jupiter.getQuote(ts.mint, JupiterApi.SOL_MINT, raw, 1_500) }, "JUPITER_FINAL_SIGN")   // V5.0.9115 — the prefetched proof
+        // A resumed order may have crossed Stop/restart while the route was being built. This is still unsigned:
+        // use the existing revalidation cancellation, never a provider failure or a replacement send.
+        TicketRetry8327.resumedRuntimeRefusal9304()?.let { throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it) }
         com.lifecyclebot.network.SignedTxLedger8085.intend(com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", positionId = owner8418?.positionId.orEmpty(), intentId = submission8397?.attemptId ?: owner8418?.intentId.orEmpty(), route = if (ultraReqId != null) "JUPITER_ULTRA" else "JUPITER"))
         return BuySubmissionReceipt8397.observe8397(submission8397) {
             wallet.signSendAndConfirm(tx.txBase64, useJito, jitoTip, ultraReqId, c.jupiterApiKey, tx.isRfqRoute, tx.senderCompatible)
@@ -17881,7 +17884,7 @@ class Executor(
         totalExposureSol: Double,
         finalityPrechecked: Boolean = false,
         attemptId: String = "",
-    ) {
+    ): Boolean {
         // V5.9.778 — EMERGENT MEME-ONLY: single mode authority. The
         // exact log line `MEME_SPINE V3_BUY_ROUTE route=PAPER cfgPaper=true`
         // in the operator's forensic was emitted from here while the
@@ -17902,7 +17905,7 @@ class Executor(
             try { ExecutableOpenGate.terminalizeAttempt6514(effectiveAttemptId, ts.mint, "CORE") } catch (_: Throwable) {}
             try { TradeAuthorizer.releasePosition(ts.mint, "V3_NO_EXACT_INTENT_6533",
                 isPaperMode = isPaper, attemptId7858 = effectiveAttemptId) } catch (_: Throwable) {}
-            return
+            return false
         }
         val effectiveFinalityPrechecked = finalityPrechecked
         val sealedSize7858 = exactIntent6533.resolvedSize
@@ -17970,7 +17973,14 @@ class Executor(
                 try { TradeAuthorizer.releasePosition(ts.mint, "V3_LIVE_BUY_NO_WALLET_PREOPEN", isPaperMode = false, attemptId7858 = effectiveAttemptId) } catch (_: Throwable) {}
                 try { LaneExecutionCoordinator.releaseIfPrimary(ts.mint, exactIntent6533.canonicalLane, "V3_LIVE_BUY_NO_WALLET_PREOPEN", candidateVersion = exactIntent6533.candidateVersion) } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("LIVE_BUY_PREOPEN_RELEASE_NO_WALLET") } catch (_: Throwable) {}
-                return
+                return false
+            }
+            // V5.0.9304 — CORE uses the same held-ticket lifecycle as the other native wrappers. Registration is
+            // after exact mint/mode/FDG validation and before liveBuy; a resume reuses this sealed attempt and size.
+            TicketRetry8327.registerResume8330(exactIntent6533.canonicalLane, effectiveAttemptId, ts.mint) {
+                v3Buy(ts, sealedSize7858, walletSol, sealedScore7858, v3Band, v3Confidence, wallet,
+                    lastSuccessfulPollMs, openPositionCount, totalExposureSol,
+                    effectiveFinalityPrechecked, effectiveAttemptId)
             }
             liveBuy(
                 ts = ts,
@@ -17987,9 +17997,11 @@ class Executor(
             )
         }
         if (!openedByV3Buy4462) {
+            if (!isPaper) unexecutedTicket7948(exactIntent6533.canonicalLane, effectiveAttemptId,
+                namedUnexecuted8252(ts.mint, "LIVE_BUY_NOT_OPENED_7948"))
             try { PipelineHealthCollector.labelInc("V3_BUY_NOT_OPENED_SUPPRESS_LEARNING_4462") } catch (_: Throwable) {}
             try { ForensicLogger.lifecycle("V3_BUY_NOT_OPENED_SUPPRESS_LEARNING_4462", "mint=${ts.mint.take(10)} symbol=${ts.symbol} paper=$isPaper lane=${ts.position.tradingMode.ifBlank { v3Band }} attemptId=$effectiveAttemptId") } catch (_: Throwable) {}
-            return
+            return false
         }
         
         try {
@@ -18039,6 +18051,7 @@ class Executor(
         } catch (e: Exception) {
             ErrorLogger.debug("Collective", "BUY upload error: ${e.message}")
         }
+        return true
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -18310,6 +18323,16 @@ class Executor(
         val inner = lastLiveBuyStop8252.remove(mint) ?: return wrapper
         if (lastLiveBuyStop8252.size > 1_000) lastLiveBuyStop8252.clear()
         return "$wrapper:${inner.take(60)}"
+    }
+
+    /** A delayed wrapper cannot acquire its buy lease under a later Start after route/preflight work. */
+    private fun liveBuyGeneration9304(mint: String): Long? {
+        TicketRetry8327.resumedRuntimeRefusal9304()?.let {
+            lastLiveBuyStop8252[mint] = it
+            return null
+        }
+        return TicketRetry8327.resumedGeneration9304()
+            ?: try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }
     }
 
     /** V5.0.8330 — the wallet-spend mutex release is the resume event for mutex-held tickets (TicketRetry8327 dispatcher). */
@@ -20473,7 +20496,7 @@ class Executor(
         // every scanner/lane pass. This lease makes every BUY plan terminal and
         // applies backoff before route/build/submit work begins.
         val buyLeaseProcessor = canonicalRoutedLane.ifBlank { "MEME_LIVE_BUY" }
-        val buyLeaseGeneration = try { BotRuntimeController.currentGeneration() } catch (_: Throwable) { 0L }
+        val buyLeaseGeneration = liveBuyGeneration9304(ts.mint) ?: return false
         val buyLease = ExecutionAttemptLease.acquire(
             side = "BUY",
             mint = ts.mint,
@@ -22736,6 +22759,9 @@ class Executor(
             // V5.0.7733 — a throw AFTER the transaction was sent is not a failed
             // buy: the signature decides, through wallet proof, not the exception.
             val sentSig7733 = broadcastSig7733 ?: (e as? SolanaWallet.SentButUnconfirmed7733)?.signature
+                // A concurrent exact-attempt signature remains liability even if this unsigned path was cancelled.
+                ?: if (e is com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043)
+                    com.lifecyclebot.network.SignedTxLedger8085.unresolvedAttempt8198(recoveredLiveAttemptId)?.signature else null
             // Keep unknown submitted liability visible to the outer reservation receipt as well.
             broadcastSig7733 = sentSig7733
             if (sentSig7733 == null && e is com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043) {
@@ -32706,6 +32732,9 @@ class Executor(
         } catch (e: BuyRouteSafety8522.Refused) {
             submittedSig?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             throw e
+        } catch (e: com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043) {
+            submittedSig?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
+            throw e
         } catch (e: RouteEconomicsRefused) {
             throw e
         } catch (e: SolanaWallet.SentButUnconfirmed7733) {
@@ -32797,6 +32826,7 @@ class Executor(
             submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             throw e
         } catch (e: com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043) {
+            submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             throw e
         } catch (e: RouteEconomicsRefused) {
             throw e
@@ -33411,6 +33441,7 @@ class Executor(
             submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             throw e
         } catch (e: com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043) {
+            submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, e) }
             throw e
         } catch (pumpEx: Exception) {
             submittedSig8397?.let { throw SolanaWallet.SentButUnconfirmed7733(it, pumpEx) }

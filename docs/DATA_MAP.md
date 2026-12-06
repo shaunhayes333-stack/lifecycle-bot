@@ -8322,3 +8322,65 @@ forming summary before the other status lines and outside the generic clipping o
 
 No admission threshold, trade size, cost rule, statistical proof criterion or saved evidence changes in this follow-up.
 The distinct release version preserves an unambiguous identity for captures while both exact-commit CI runs finish.
+
+## 5.0.9304. A temporarily deferred entry keeps its route to execution
+
+Owner, 7 December: "did you free up the trading pipeline" and "help unlock volume". Continued caller tracing found two
+remaining continuation gaps beyond the 9302 admission/discovery work. These were reproduced against the unchanged
+production control flow before repair; no specific 9301 missed winner is attributed to them without a matched receipt.
+
+### Held-ticket continuation and economic ownership
+
+A ROUTE/MUTEX/BUY_LEASE hold could fail its first 2.5-second guard on a temporary price/state condition and re-arm, but only
+SAFETY_PROOF_PENDING had another guard. The deterministic reproduction recovers from a 6% price drift into the existing
+5% allowance and finds only the 90-second expiry job left; a later extra route event is the positive control that resumes
+the same ticket. Guard recurrence is now tied to the exact hold identity and its original expiry. Reserve-observation-only
+causes remain dependent on their actual reserve evidence. Temporary rechecks do not spend a wrapper retry. The existing
+four-hold budget, 90-second lifetime, price allowance, safety/economic checks and terminal BACKOFF remain unchanged.
+
+The native CORE caller already seals an exact attempt and size, but its `Executor.v3Buy` wrapper lacked the resume
+registration and non-open ticket accounting used by the other LIVE wrappers. CORE now uses that same continuation seam.
+It keeps the validated attempt and sealed size, reruns the existing buy checks and retains learning only after the existing
+opened-position condition succeeds. Old bridge calls without a sealed attempt remain refused.
+
+An exact attempt that becomes signed-unresolved while held belongs to the signed transaction ledger. Its retry scheduling
+can retire, but cannot mark the intent failed or release the economic reservation while finality is unresolved. A
+reproduction confirmed those two incorrect mutations before the ownership guard. The asynchronous continuation also
+retains its registered runtime generation and mode; Stop, restart or a mode change cannot turn an old callback into a new
+generation's purchase. No market threshold is added or relaxed by this lifecycle fence.
+
+### Preserve the signals while reducing entry allocation
+
+`docs/forensics/9304-entry-history.md` records three further history-reader repairs in DIP_HUNTER and EXPRESS. The dip
+peak and volume average still read the complete preferred 15m chart, otherwise the complete 1m chart, using a scalar scan.
+The bounce and EXPRESS readers retain their last eight valid closes and thirteen valid 24h-volume samples without
+materializing the preceding history. They preserve the original arithmetic, unknown behavior, sparse-data selection,
+minimum counts and signal thresholds. These reads are not cached. Focused parity and allocation measurements use the
+actual production helper and Candle model; phone GC and actual fills still require a fresh device capture.
+
+The runtime doze receipt now names the actual deep or light-idle mode selected by its existing fallback. The acceptance
+requirements and fallback behavior are unchanged; the evidence no longer calls an observed light-idle run deep idle.
+
+### Reconciliation follow-up and measured hot reads
+
+The production-identical 9303 runtime run `47659946265` completed simulated buys but failed the current-accounting witness.
+Its zero cached deltas were stale, so they correctly could not satisfy the unchanged acceptance contract. Independent
+reproduction then found a producer defect: a revision move during the fourth reconciliation pass was consumed as pending
+work immediately before the four-pass loop exited. No owner or queued continuation remained. The repair keeps four
+synchronous passes and transfers only observed pending work to one coalesced delayed continuation with a fresh replay.
+It does not extend the acceptance deadline, accept stale figures or repeatedly retry an unchanged incomplete verdict.
+That lost-work defect is proven; it is not claimed to be the sole cause of the observed runtime failure before device
+verification. The accompanying tests cover budget exhaustion, competing ownership, exceptions, enqueue rejection and
+reset behavior.
+
+A second deterministic race lost a caller's newer requested revision when the existing owner released after the failed
+claim but before the caller read the busy flag. The failed-claim decision now compares the requested and completed keys;
+only matching known completion proves reuse. An unknown key still needs a real pass. Both producer repairs are recorded
+in `docs/forensics/9304-accounting-continuation.md`; the acceptance consumer remains unchanged.
+
+The same runtime's allocation/stack evidence motivates `docs/forensics/9304-hot-read-allocation.md`. Historical recovery
+checks no longer construct a joined row string. Silent validators skip discarded diagnostic formatting and pure label
+reads whose result cannot govern that verdict. Ultra fee sampling retains the complete 30-minute side population in a
+primitive array; a fresh per-mint quote avoids an unused population median. No validation rule, fee value, historical
+population, cache lifetime or entry threshold is changed. Controlled before/after JVM allocation and parity results are
+recorded separately from the still-required phone measurements.

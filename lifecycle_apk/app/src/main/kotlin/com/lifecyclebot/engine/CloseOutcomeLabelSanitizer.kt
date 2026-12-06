@@ -27,6 +27,9 @@ object CloseOutcomeLabelSanitizer {
         val pct = if (t.side.uppercase() in setOf("SELL", "PARTIAL_SELL"))
             RealizedReturn8163.percent(t.pnlSol, t.soldCostBasisSol, t.entryCostSol, t.pnlPct) else null
         val row = if (pct != null && pct != t.pnlPct) t.copy(pnlPct = pct) else t
+        // V5.0.9304 — labels no longer rewrite the trigger below. A silent
+        // canonical read needs the corrected return, not a discarded label verdict.
+        if (!emit) return row
         val v = inspect(row)
         if (!v.dirty || v.canonicalReason == row.reason) return row
         if (emit) emitRewrite(row, v)

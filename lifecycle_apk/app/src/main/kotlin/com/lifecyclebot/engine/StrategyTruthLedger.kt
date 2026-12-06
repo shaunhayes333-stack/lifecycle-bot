@@ -289,19 +289,24 @@ object StrategyTruthLedger {
     }
 
     fun isRecoveryInventory(t: Trade): Boolean {
-        val hay = listOf(t.tradingMode, t.reason, t.proofState, t.entryPriceSource, t.positionId)
-            .joinToString("|")
-            .uppercase()
-        return hay.contains("WALLET_RECOVERED") ||
-            hay.contains("OPEN_RESTORED") ||
-            hay.contains("ADOPTED_FROM_WALLET") ||
-            hay.contains("RECOVERED_") ||
-            hay.contains("RESTORED_") ||
-            hay.contains("INVENTORY_RECON") ||
-            // V5.0.7876 — a cost basis taken from an observed wallet valuation is
-            // inventory economics, not a strategy entry (5.0.7875: GMpcmw booked
-            // -97.8% / -1.831 SOL on such a basis and set SHITCOIN EV to -23.95%).
-            hay.contains("OBSERVED_MARK_ADOPTION")
+        // V5.0.9304 — none of the markers contains the old field delimiter '|'.
+        // Test the same uppercased fields without constructing a joined copy of
+        // every historical row on each strategy read. Keep Unicode uppercase
+        // semantics; an ASCII-only matcher could change a legacy row's verdict.
+        fun marked(value: String): Boolean {
+            val hay = value.uppercase()
+            return hay.contains("WALLET_RECOVERED") ||
+                hay.contains("OPEN_RESTORED") ||
+                hay.contains("ADOPTED_FROM_WALLET") ||
+                hay.contains("RECOVERED_") ||
+                hay.contains("RESTORED_") ||
+                hay.contains("INVENTORY_RECON") ||
+                // V5.0.7876 — observed wallet valuation is inventory economics,
+                // not a strategy entry; preserve its exclusion from learning.
+                hay.contains("OBSERVED_MARK_ADOPTION")
+        }
+        return marked(t.tradingMode) || marked(t.reason) || marked(t.proofState) ||
+            marked(t.entryPriceSource) || marked(t.positionId)
     }
 
     fun inventoryRecoveryRows(rawRows: List<Trade>): List<Trade> =

@@ -12586,7 +12586,7 @@ class GoldenTapeRegressionTest {
         assertTrue(bot.contains("laneName4588 == \"CORE\""))
         assertTrue(bot.contains("ts.position.tradingMode.uppercase() in setOf(\"BLUE_CHIP\", \"BLUECHIP\")"))
         assertTrue(bot.contains("TREASURY_V3_SCORE_REJECT_NOT_BINDING_7389"))
-        assertTrue(bot.contains("val dipBounce7389 = run {") &&
+        assertTrue(bot.contains("EntryHistory9304.dipBounce(ts.history, ts.lastBuyPressurePct, dipVolVsAvg)") &&
             bot.contains("operatorDipAssessment8522(ts, recentHigh, dipVolVsAvg, tokenAgeHours, dipBounce7389)") &&
             bot.contains("bounceConfirmed = bounce"))
         // The dip recovery partial is now named DIP_TARGET_PARTIAL_TAKE_PROFIT_50PCT (asserted below).

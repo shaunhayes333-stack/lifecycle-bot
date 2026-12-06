@@ -93,6 +93,26 @@ object ForensicReconciliation6635 {
     /** V5.0.7387 — state key of the last full reconcile (journal revision, canonical mutations, cash). */
     private val lastKey7387 = java.util.concurrent.atomic.AtomicReference<String?>(null)
     private val publication8372 = ReconciliationPublication8372(lastKey7387)
+    private val continuationWorker9304 by lazy {
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "AATE-Forensic-FollowUp-9304").apply { isDaemon = true }
+        }
+    }
+    private val passRunner9304 by lazy {
+        ReconciliationPassRunner9304<JournalEconomicReplay6619.ReplayResult>(
+            publication = publication8372,
+            schedule = { continuationWorker9304.schedule(it, 250L, java.util.concurrent.TimeUnit.MILLISECONDS) },
+            pass = ::reconcileOnce8418,
+            onFollowUp = { try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_FOLLOW_UP_8418") } catch (_: Throwable) {} },
+            onDeferred = { try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_CONTINUATION_9304") } catch (_: Throwable) {} },
+            onAsyncFailure = { failure ->
+                try {
+                    PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_CONTINUATION_FAILED_9304")
+                    ForensicLogger.lifecycle("FORENSIC_RECONCILE_CONTINUATION_FAILED_9304", "error=${failure.javaClass.simpleName}")
+                } catch (_: Throwable) {}
+            },
+        )
+    }
 
     private fun stateKey8372(): String? = try {
         "${com.lifecyclebot.engine.TradeHistoryStore.journalRevision7343()}|" +
@@ -116,25 +136,12 @@ object ForensicReconciliation6635 {
         snapshot.key != null && snapshot.key == lastKey7387.get() && snapshot.key == stateKey8372()
 
     fun reconcile6635(precomputedReplay6699: JournalEconomicReplay6619.ReplayResult? = null) {
-        // V5.0.8418 (review ae69f5eeb) — a caller that collides with a running pass is coalesced into ONE follow-up pass that
-        // runs after the current one, so the latest state key is always reconciled (the balance publication no longer
-        // stays FAILED on a mutation that landed mid-pass until the next mutation).
-        var replay8418 = precomputedReplay6699
-        var rounds8418 = 0
-        while (rounds8418++ < MAX_ROUNDS_8418) {
-            val coalesced = reconcileOnce8418(replay8418)
-            replay8418 = null
-            if (coalesced) {
-                publication8372.notePending8418()
-                if (publication8372.isBusy()) return   // the owner runs it after its pass
-            }
-            if (!publication8372.takePending8418()) return
-            try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_FOLLOW_UP_8418") } catch (_: Throwable) {}
-        }
+        // The old four-round loop consumed a final pending request before exiting, leaving no owner.
+        // Keep that caller budget; transfer only exhausted pending work to a coalesced delayed pass.
+        passRunner9304.run(precomputedReplay6699)
     }
-    private const val MAX_ROUNDS_8418 = 4
 
-    /** One pass; true when it lost the lease to a running pass (coalesced). */
+    /** One pass; true when a failed claim still needs a pass for its requested state. */
     private fun reconcileOnce8418(precomputedReplay6699: JournalEconomicReplay6619.ReplayResult?): Boolean {
         // V5.0.7501 — the unchanged-state guard applies regardless of whether
         // the caller supplied a precomputed journal replay. Precomputed replay
@@ -153,7 +160,7 @@ object ForensicReconciliation6635 {
         // A competing caller does not wait while another pass reads the ledger/journal. Only its owner may publish.
         val lease8372 = publication8372.claim(key7387) ?: run {
             try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_COALESCED_8372") } catch (_: Throwable) {}
-            return publication8372.isBusy()
+            return publication8372.needsFollowUpAfterFailedClaim9304(key7387)
         }
         var coherent8372 = false
         try {
@@ -590,6 +597,8 @@ object ForensicReconciliation6635 {
     }
 
     internal fun resetForTest() {
+        passRunner9304.invalidateQueuedWork()
+        publication8372.takePending8418()
         lastCashLedger.set(0.0); lastCashJournal.set(0.0); lastCashDelta.set(0.0)
         lastRealizedLedger.set(0.0); lastRealizedJournal.set(0.0); lastRealizedDelta.set(0.0)
         lastOpenCostLedger.set(0.0); lastOpenCostJournal.set(0.0); lastOpenCostDelta.set(0.0)

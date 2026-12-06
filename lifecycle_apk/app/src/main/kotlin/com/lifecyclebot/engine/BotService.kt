@@ -31692,43 +31692,22 @@ if (hotExitHandledSweep) {
                         // Also wire a REAL volumeVsAvg (current vs trailing avg) instead
                         // of the hardcoded 1.0 that disabled the volume-collapse guard.
                         // ═══════════════════════════════════════════════════════════
-                        val dipHist = synchronized(ts.history) {
-                            if (ts.history15m.isNotEmpty()) ts.history15m.toList()
-                            else ts.history.toList()
-                        }
-                        val candleHigh = dipHist.maxOfOrNull {
-                            if (it.highUsd > 0.0) it.highUsd else it.priceUsd
-                        } ?: 0.0
+                        val dipHistory9304 = EntryHistory9304.dip(ts.history15m, ts.history)
+                        val candleHigh = dipHistory9304.candleHigh
                         // Honest high: real peak from history, never below current price,
                         // never a fabricated multiple. If nothing higher exists it equals
                         // current → DipHunterAI computes 0% dip → clean NOT_A_DIP reject.
                         val recentHigh = maxOf(candleHigh, ts.ref)
                         // Real volume ratio: latest candle volume vs trailing average.
-                        val dipVolVsAvg = run {
-                            val vols = dipHist.mapNotNull { c ->
-                                val v = if (c.volumeH1 > 0.0) c.volumeH1 else c.volume24h
-                                v.takeIf { it > 0.0 }
-                            }
-                            if (vols.size >= 3) {
-                                val avg = vols.average()
-                                if (avg > 0.0) (vols.last() / avg).coerceIn(0.0, 10.0) else 1.0
-                            } else 1.0  // not enough samples → neutral (don't false-trip the guard)
-                        }
+                        val dipVolVsAvg = dipHistory9304.volumeVsAverage
                         
                         // V5.0.7389 — bounce confirmation from the 1m chart: the lowest
                         // of the last 8 prices is not in the last two (a higher low has
                         // printed), price is >= 2% off that low, buyers lead and volume
                         // has not collapsed.
-                        val dipBounce7389 = run {
-                            val px = try { synchronized(ts.history) { ts.history.toList() } } catch (_: Throwable) { emptyList() }
-                                .map { it.priceUsd }.filter { it.isFinite() && it > 0.0 }.takeLast(8)
-                            if (px.size < 4) false else {
-                                val lowIdx = px.indices.minByOrNull { px[it] } ?: 0
-                                val low = px[lowIdx]
-                                lowIdx <= px.size - 3 && px.last() >= low * 1.02 &&
-                                    ts.lastBuyPressurePct >= 50.0 && dipVolVsAvg >= 0.8
-                            }
-                        }
+                        val dipBounce7389 = try {
+                            EntryHistory9304.dipBounce(ts.history, ts.lastBuyPressurePct, dipVolVsAvg)
+                        } catch (_: Throwable) { false }
                         if (!dipBounce7389) try { PipelineHealthCollector.labelInc("DIP_NO_BOUNCE_CONFIRMATION_7389") } catch (_: Throwable) {}
                         val dipSignal = operatorDipAssessment8522(ts, recentHigh, dipVolVsAvg, tokenAgeHours, dipBounce7389)
                         
@@ -34280,16 +34259,9 @@ if (hotExitHandledSweep) {
      * The caller owns the decision. This only executes it.
      */
     private fun expressVolumeSurge7293(ts: com.lifecyclebot.data.TokenState): Double {
-        val bars = try { synchronized(ts) { ts.history.toList() } } catch (_: Throwable) { return 0.0 }
-            .filter { it.volume24h.isFinite() && it.volume24h > 0.0 }
-            .takeLast(13)
-        if (bars.size < 7) return 0.0
-        val prior = bars.dropLast(1)
-        val mean = prior.sumOf { it.volume24h } / prior.size
-        if (!mean.isFinite() || mean <= 0.0) return 0.0
-        val r = bars.last().volume24h / mean
+        val ratio = try { EntryHistory9304.expressVolumeSurge(ts.history) } catch (_: Throwable) { null } ?: return 0.0
         try { PipelineHealthCollector.labelInc("EXPRESS_VOLUME_SURGE_MEASURED_7293") } catch (_: Throwable) {}
-        return if (r.isFinite()) r.coerceIn(0.0, 50.0) else 0.0
+        return ratio
     }
 
     private fun catastropheContradicted7289(ts: com.lifecyclebot.data.TokenState, markPx: Double): Boolean {

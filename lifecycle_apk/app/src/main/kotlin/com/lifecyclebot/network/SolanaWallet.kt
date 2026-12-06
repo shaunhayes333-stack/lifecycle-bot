@@ -559,6 +559,13 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private fun signTracked8085(txBase64: String, intent: SignedTxLedger8085.Intent?): SignedSerializedTransaction6649 {
         ensureLedgerDurable8085()
         if (intent != null) guardDuplicate8085(intent)
+        // V5.0.9304 — duplicate resolution can perform RPC after the route's earlier check. Every resumed BUY
+        // keeps its registered runtime through this last unsigned boundary; SELL and ordinary sends are unchanged.
+        if (intent?.side.equals("BUY", true)) {
+            com.lifecyclebot.engine.TicketRetry8327.resumedRuntimeRefusal9304()?.let {
+                throw com.lifecyclebot.engine.truth.LaunchSniper8748.DispatchRefused9043(it)
+            }
+        }
         val signed = signSerializedTransaction6649(txBase64)
         SignedTxLedger8085.record(signed.signature, signed.signedBase64, signed.blockhash8085, intent, requireDurable = true)
         return signed

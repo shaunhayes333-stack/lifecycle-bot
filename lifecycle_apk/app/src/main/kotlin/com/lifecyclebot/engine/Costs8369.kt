@@ -197,7 +197,7 @@ object Costs8369 {
         else -> "PUMPPORTAL"
     }
 
-    private data class QuoteFee8391(val pct: Double, val atMs: Long)
+    internal data class QuoteFee8391(val pct: Double, val atMs: Long)
     private val jupiterFees8391 = ConcurrentHashMap<String, QuoteFee8391>()
     private const val SOL8391 = "So11111111111111111111111111111111111111112"
 
@@ -229,7 +229,9 @@ object Costs8369 {
         // platform fee (this app never sets platformFeeBps). The fee is the executed route's own, weighted by the landed share
         // (RoundTrip8418.jupiterRouteFee8418); unknown share and no quote keep 0.5.
         fun fresh(k: String): Double? = jupiterFees8391[k]?.takeIf { now - it.atMs in 0L..60_000L }?.pct
-        return RoundTrip8418.jupiterRouteFee8418(fresh("$mint|$side"), fresh("$mint|$side|V6"), ultraShare8418(side, now), typicalUltraFee8418(side, now))
+        val v2Fresh9304 = fresh("$mint|$side")
+        return RoundTrip8418.jupiterRouteFee8418(v2Fresh9304, fresh("$mint|$side|V6"), ultraShare8418(side, now),
+            if (v2Fresh9304 == null) typicalUltraFee8418(side, now) else null)
     }
 
     @Volatile private var shareAt8418 = 0L
@@ -253,10 +255,26 @@ object Costs8369 {
     }
 
     /** V5.0.8418 — the median fee of the Ultra quotes of [side] seen in the last 30 min (5+ mints), else null. */
-    private fun typicalUltraFee8418(side: String, now: Long): Double? {
+    private fun typicalUltraFee8418(side: String, now: Long): Double? =
+        typicalUltraFeeWindow9304(jupiterFees8391, side, now)
+
+    /** Same complete side/time population and median; no fee cache or shortened window. */
+    internal fun typicalUltraFeeWindow9304(quotes: ConcurrentHashMap<String, QuoteFee8391>, side: String, now: Long): Double? {
+        if (quotes.isEmpty()) return null
         val suffix = "|${side.uppercase()}"
-        val xs = jupiterFees8391.entries.filter { it.key.endsWith(suffix) && now - it.value.atMs in 0L..1_800_000L }.map { it.value.pct }
-        return RealisedSlip8418.median8418(xs, 5)
+        var values = DoubleArray(quotes.size.coerceIn(8, 1024))
+        var count = 0
+        // ConcurrentHashMap's key/value traversal avoids allocating an entry per
+        // quote. Writers may add rows during traversal, so grow rather than truncate.
+        quotes.forEach { key, quote ->
+            if (key.endsWith(suffix) && now - quote.atMs in 0L..1_800_000L && quote.pct.isFinite()) {
+                if (count == values.size) values = values.copyOf(values.size * 2)
+                values[count++] = quote.pct
+            }
+        }
+        if (count < 5) return null
+        java.util.Arrays.sort(values, 0, count)
+        return if (count % 2 == 1) values[count / 2] else (values[count / 2 - 1] + values[count / 2]) / 2.0
     }
 
     /** Pure: the route fee per side of a round trip bought on [buyRoute] and sold on [sellRoute]. */

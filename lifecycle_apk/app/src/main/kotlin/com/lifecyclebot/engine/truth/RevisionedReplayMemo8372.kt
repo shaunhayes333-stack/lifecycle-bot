@@ -80,6 +80,9 @@ internal class ReconciliationPublication8372(
     fun takePending8418(): Boolean = pending8418.getAndSet(false)
 
     fun completedKey(): String? = completed.get()
+    /** A failed claim can outlive the owner that blocked it. Completion identity, not a later busy
+     * read, decides whether its requested pass is still owed. An unknown key cannot prove reuse. */
+    fun needsFollowUpAfterFailedClaim9304(key: String?): Boolean = key == null || completed.get() != key
     fun isBusy(): Boolean = active.get() != null
     fun clear() { completed.set(null) }
 }
