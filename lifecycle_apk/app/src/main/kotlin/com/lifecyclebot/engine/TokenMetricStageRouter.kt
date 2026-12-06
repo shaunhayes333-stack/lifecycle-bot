@@ -69,7 +69,11 @@ object TokenMetricStageRouter {
     }
 
     private fun snapshotRead8950(ts: TokenState, now: Long, flow: EntryFlow8506?): Snapshot = try {
-        val hist = synchronized(ts.history) { ts.history.filter { it.priceUsd.isFinite() && it.priceUsd > 0.0 } }
+        // superseded by V5.0.9311 — filtering/boxing the entire history on each lane read
+        // allocated proportional to retained candles; only the last 24 prices are consumed.
+        // Whole-history eligibility counts stay exact and separate from this bounded window.
+        val history9311 = StageHistory9311.read(ts.history, now, FlatChart8027.FLAT_WINDOW_MS)
+        val hist = history9311.trailing
         // V5.0.7401 — token age is launch age, not "time since AATE noticed it".
         // A trending token discovered after its pump used to reset to age=0 and
         // was routed back into PROJECT_SNIPER as FRESH_LAUNCH.
@@ -186,7 +190,7 @@ object TokenMetricStageRouter {
         val freshLaunch = !baseStart && !midAccum && !markup && !lifecycleFade7401 &&
             !dumping && !pumpThenFade7425 &&
             ageMin <= 3.0 && lifecycleEarly7401 &&
-            (hist.size < 5 || currentVsPeak >= 0.88) &&
+            (history9311.validCount < 5 || currentVsPeak >= 0.88) &&
             liq >= 800.0 && sp <= 65.0 && acute5m7425 > -12.0
         // V5.0.8473 §THE_CHART_NOT_THE_CLOCK — owner: "its not buying or discovering tokens in the right part of the chart /
         // token life cycle". The bands above left the two best entries without a stage: a coin AT its high early in a move
@@ -194,7 +198,7 @@ object TokenMetricStageRouter {
         // launch age (8471: 55,765 UNKNOWN stagings; age=0m peakPos 0.96-1.00 runup 1-31 % bp 66-100 all UNKNOWN), so the
         // launch / markup desks were never routed them and no stage record was ever booked for them. The chart's own
         // position names them now — on real history (5+ prints) and an observed book (bp / sp read, not the 50 / 50 default).
-        val chart8473 = chartStage8473(hist.count { !it.synthetic && now - it.ts in 0L..FlatChart8027.FLAT_WINDOW_MS }, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
+        val chart8473 = chartStage8473(history9311.recentRealCount, bookObserved8464, ageMin, currentVsPeak, runup, dd, bp, sp,
             acute5m7425, liq, tapeLive = !(try { FlatChart8027.deadTape8476(ts.mint, now) } catch (_: Throwable) { true }))
         // A reported intrawindow rise is a lower bound on run-up, even before five local candles arrive.
         val flowMarkup = current > 0.0 && flow != null && flow.active && flow.buys >= 3 && flow.buyPct >= 55.0 && flow.move > 15.0 && flow.move < 70.0 &&
@@ -220,7 +224,7 @@ object TokenMetricStageRouter {
             breakout8473 -> Stage.CONTROLLED_MARKUP   // V5.0.8473 — an early breakout at its high
             baseAnyAge8473 -> Stage.BASE_START        // V5.0.8473 — a tight base near its high, buyers in control, any age
             tape8316 == null && flow != null && current > 0.0 && liq > 0.0 &&
-                hist.count { !it.synthetic && now - it.ts in 0L..FlatChart8027.FLAT_WINDOW_MS } >= CHART_MIN_PRINTS_8473 -> Stage.NO_SETUP
+                history9311.recentRealCount >= CHART_MIN_PRINTS_8473 -> Stage.NO_SETUP
             else -> tape8316?.stage ?: Stage.UNKNOWN
         }
         Snapshot(stage, ageMin, currentVsPeak, if (tape8316 != null) maxOf(dd, tape8316.offPeakPct) else dd, runup, bp, sp, liq, mcap, mcapToLiq, top,

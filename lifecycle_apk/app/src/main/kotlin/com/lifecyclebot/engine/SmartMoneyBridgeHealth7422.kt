@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /** Accounting only. No execution authority. */
 object SmartMoneyBridgeHealth7422 {
-    enum class Disposition { CANDIDATE_CREATED, CONTRIBUTOR_ATTACHED, DUPLICATE, HELD_MINT, STALE, SAFETY_REJECT, INSUFFICIENT_EVIDENCE, ROUTE_UNAVAILABLE }
+    enum class Disposition { CANDIDATE_CREATED, CONTRIBUTOR_ATTACHED, DUPLICATE, HELD_MINT, STALE, SAFETY_REJECT, INSUFFICIENT_EVIDENCE, ROUTE_UNAVAILABLE, RUNTIME_STOPPED, SOURCE_DISABLED }
     private val detected = AtomicLong(0L)
     private val counts = ConcurrentHashMap<Disposition, AtomicLong>()
     fun detected() { detected.incrementAndGet() }

@@ -466,6 +466,12 @@ object LaunchAge9073 {
     /** BotService's fast lane: the key of [mint]'s standing fire, or null. */
     fun activeFireId9073(mint: String, nowMs: Long): String? = fires[mint]?.takeIf { nowMs - it.atMs in 0L..FIRE_TTL_MS_9073 }?.fireKey
 
+    internal fun remainingFireMs9311(mint: String, key: String, nowMs: Long): Long {
+        val fire = fires[mint] ?: return 0L
+        if (fire.fireKey != key) return 0L
+        return FastLaneWindow9311.remainingMs(fire.atMs, nowMs, FIRE_TTL_MS_9073)
+    }
+
     /** CandidateAdmission8136: the armed fire on [mint] as market evidence (the held-out record), or null. */
     fun evidence9073(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         val f = fires[mint]?.takeIf { nowMs - it.atMs in 0L..FIRE_TTL_MS_9073 } ?: return null

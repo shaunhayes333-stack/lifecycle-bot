@@ -23,7 +23,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 object ExecTrace9087 {
     internal data class SubmittedQuote(val route: String, val quote: Double, val approvedPrice: Double)
     class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
-                  val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long) {
+                  val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long,
+                  val reference9311: EntryEconomics8329.ApprovedReference9311? = null,
+                  val referenceRecorded9311: Boolean = false, val callPriceSource9311: String = "",
+                  val attemptId9311: String = "", val candidateVersion9311: Long = 0L, val callObservedAtMs9311: Long = 0L) {
+        // `decisionPx` / persisted `px` are the original raw CALL mark, including historical rows. A BUY's decision
+        // reference is separately bound to its own sealed ticket; never relabel or overwrite the old raw observation.
         var confirmedSignature9278 = ""
         internal val sendsBySignature = HashMap<String, SubmittedQuote>()
         @Volatile var submitMs = 0L
@@ -59,6 +64,13 @@ object ExecTrace9087 {
             put("path9115", path9115)   // V5.0.9115
             put("approvedPrice9294", approvedPrice9294)
             put("quote9190", quote9190)   // V5.0.9190
+            put("referenceRecorded9311", referenceRecorded9311)
+            put("callPriceSource9311", callPriceSource9311); put("callObservedAtMs9311", callObservedAtMs9311)
+            put("attemptId9311", attemptId9311); put("candidateVersion9311", candidateVersion9311)
+            reference9311?.let { ref -> put("reference9311", JSONObject().apply {
+                put("priceUsd", ref.priceUsd); put("observedAtMs", ref.observedAtMs)
+                put("source", ref.source); put("venue", ref.venue); put("basis", ref.basis)
+            }) }
         }.toString()
     }
 
@@ -106,7 +118,8 @@ object ExecTrace9087 {
      * decision and heard times (HeardClock9075) are kept beside it. No ticket = decision unknown (0), never the first decision.
      */
     fun buyStart9087(mint: String, symbol: String, lane: String, px: Double, pxAtMs: Long, nowMs: Long, ticketAtMs9114: Long = 0L,
-                     stages9114: String = "") {
+                     stages9114: String = "", intent9311: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? = null,
+                     callPriceSource9311: String = "") {
         if (mint.isBlank()) return
         val key = "BUY|$mint"
         val cur = open[key]
@@ -116,8 +129,16 @@ object ExecTrace9087 {
             sameDecision9201(cur.decidedMs, ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L)) return
         if (cur != null && cur.confirmMs == 0L) refusedLegs9201.incrementAndGet()
         val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
+        val ownTicket = intent9311?.takeIf {
+            it.mint == mint && it.mode == "LIVE" && it.createdAt == ticketAtMs9114 && it.createdAt in 1L..nowMs &&
+                CanonicalLaneIdentity6506.canonical(it.canonicalLane) == CanonicalLaneIdentity6506.canonical(lane)
+        }
         open[key] = Leg9087("BUY", mint, symbol, lane, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
-            decidedMs = ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L, heardMs = t?.get(0) ?: 0L).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200) }
+            decidedMs = ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L, heardMs = t?.get(0) ?: 0L,
+            reference9311 = ownTicket?.let(EntryEconomics8329::approvedReference9311), referenceRecorded9311 = true,
+            callPriceSource9311 = callPriceSource9311, attemptId9311 = ownTicket?.attemptId.orEmpty(),
+            candidateVersion9311 = ownTicket?.candidateVersion ?: 0L, callObservedAtMs9311 = pxAtMs.takeIf { it > 0L } ?: 0L
+        ).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200) }
     }
 
     /**
@@ -178,28 +199,39 @@ object ExecTrace9087 {
         try {
             val f = file9087() ?: return
             if (!f.isFile) return
-            val legs = f.readLines().takeLast(KEEP_9087).mapNotNull { l ->
-                try {
-                    val o = JSONObject(l)
-                    // V5.0.9114 — a BUY leg written before 9114 (no firstDecidedMs) carried the coin's first lane decision as its
-                    //    decision: it is read back as that, and the buy's own decision as unknown.
-                    val legacyBuy = o.getString("side") == "BUY" && !o.has("firstDecidedMs")
-                    Leg9087(o.getString("side"), o.getString("mint"), o.optString("sym"), o.optString("reason"), o.getLong("callMs"),
-                        o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), if (legacyBuy) 0L else o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L)).also {
-                        it.confirmedSignature9278 = o.optString("confirmedSignature9278", "")
-                        it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
-                        it.stages9114 = o.optString("stages9114", "")
-                        it.path9115 = o.optString("path9115", "")
-                        it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
-                        it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
-                        it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0)
-                        it.quote9190 = o.optDouble("quote9190", 0.0)   // V5.0.9190
-                    }
-                } catch (_: Throwable) { null }
-            }
+            val legs = f.readLines().takeLast(KEEP_9087).mapNotNull { l -> try { readLeg9311(JSONObject(l)) } catch (_: Throwable) { null } }
             synchronized(done) { legs.asReversed().forEach { done.addFirst(it) }; while (done.size > KEEP_9087) done.removeFirst() }
         } catch (_: Throwable) {}
     }
+
+    /** Preserve the raw legacy call mark; a missing sealed reference stays unknown after restart. */
+    internal fun readLeg9311(o: JSONObject): Leg9087 {
+        val legacyBuy = o.getString("side") == "BUY" && !o.has("firstDecidedMs")
+        val ref = o.optJSONObject("reference9311")?.let { r ->
+            EntryEconomics8329.ApprovedReference9311(r.optDouble("priceUsd", 0.0), r.optLong("observedAtMs", 0L),
+                r.optString("source", ""), r.optString("venue", ""), r.optString("basis", ""))
+        }?.takeIf { it.priceUsd.isFinite() && it.priceUsd > 0.0 && it.basis in setOf("NEWER_SEAL", "SEALED_MARK", "BOUND_ADMISSION", "SEAL_FALLBACK") }
+        return Leg9087(o.getString("side"), o.getString("mint"), o.optString("sym"), o.optString("reason"), o.getLong("callMs"),
+            o.optDouble("px", 0.0), o.optLong("pxAgeMs", -1L), if (legacyBuy) 0L else o.optLong("decidedMs", 0L), o.optLong("heardMs", 0L),
+            reference9311 = ref, referenceRecorded9311 = o.optBoolean("referenceRecorded9311", false),
+            callPriceSource9311 = o.optString("callPriceSource9311", ""), attemptId9311 = o.optString("attemptId9311", ""),
+            candidateVersion9311 = o.optLong("candidateVersion9311", 0L), callObservedAtMs9311 = o.optLong("callObservedAtMs9311", 0L)).also {
+            it.confirmedSignature9278 = o.optString("confirmedSignature9278", "")
+            it.firstDecidedMs = if (legacyBuy) o.optLong("decidedMs", 0L) else o.optLong("firstDecidedMs", 0L)
+            it.stages9114 = o.optString("stages9114", ""); it.path9115 = o.optString("path9115", "")
+            it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
+            it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
+            it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0); it.quote9190 = o.optDouble("quote9190", 0.0)
+        }
+    }
+
+    private fun decisionPrice9311(leg: Leg9087): Double = if (leg.side == "BUY") leg.reference9311?.priceUsd ?: 0.0 else leg.decisionPx
+    private fun callObservedAt9311(leg: Leg9087): Long = leg.callObservedAtMs9311.takeIf { it > 0L }
+        ?: if (leg.pxAgeMs >= 0L && leg.callMs > leg.pxAgeMs) leg.callMs - leg.pxAgeMs else 0L
+    private fun decisionObservedAt9311(leg: Leg9087): Long = if (leg.side == "BUY") leg.reference9311?.observedAtMs ?: 0L else callObservedAt9311(leg)
+    private fun decisionAge9311(leg: Leg9087): Long = decisionObservedAt9311(leg).let { if (it > 0L && it <= leg.callMs) leg.callMs - it else -1L }
+    private fun referenceBasis9311(leg: Leg9087): String = if (leg.side != "BUY") "SELL_CALL_MARK"
+        else leg.reference9311?.basis ?: if (leg.referenceRecorded9311) "UNKNOWN" else "LEGACY_CALL_MARK"
 
     // ── V5.0.9187 §PAPER_BUYS_AT_THE_PRICE_LIVE_GOT — owner, 2 Dec 14:54-14:55: no SOL left, paper is the only test bed, and he
     //    has asked more than once for paper to trade like live. The owner's 12:49 export: live BUY fill vs decision price
@@ -232,7 +264,7 @@ object ExecTrace9087 {
     /** The live buys' (lane, drift %), oldest first: each confirmed BUY leg joined to the LIVE position of its mint opened within 3 min. */
     private fun liveDrifts9187(): List<Pair<String, Double>> {
         ensureLoaded9087()
-        val legs = synchronized(done) { done.filter { it.side == "BUY" && it.confirmMs > 0L && it.decisionPx > 0.0 } }
+        val legs = synchronized(done) { done.filter { it.side == "BUY" && it.confirmMs > 0L && decisionPrice9311(it) > 0.0 } }
         if (legs.isEmpty()) return emptyList()
         val pos = try {
             (CanonicalPositionAuthority6441.openPositions() + CanonicalPositionAuthority6441.closedPositions())
@@ -241,7 +273,7 @@ object ExecTrace9087 {
         return legs.sortedBy { it.confirmMs }.mapNotNull { l ->
             val p = pos[l.mint]?.minByOrNull { kotlin.math.abs(it.openedAtMs - l.confirmMs) }
                 ?.takeIf { kotlin.math.abs(it.openedAtMs - l.confirmMs) <= 180_000L } ?: return@mapNotNull null
-            drift9187(l.decisionPx, p.entryPriceUsd)?.let { l.reason.trim().uppercase() to it }
+            drift9187(decisionPrice9311(l), p.entryPriceUsd)?.let { l.reason.trim().uppercase() to it }
         }
     }
 
@@ -258,7 +290,7 @@ object ExecTrace9087 {
     fun line9187(): String {
         val m = means9187()
         return "liveFillDrift9187[means{${m.entries.joinToString(",") { "${it.key}=${"%+.2f".format(java.util.Locale.US, it.value)}%" }.ifBlank { "-" }}} " +
-            "rule=the mean live fill-vs-decision of the last $LAST_N_9187 live buys (lane's own at n>=$MIN_N_9187, else all lanes); paper fills at its own quote]"
+            "rule=the mean live fill-vs-decision of the last $LAST_N_9187 live buys with sealed approved references (lane's own at n>=$MIN_N_9187, else all lanes); paper fills at its own quote]"
     }
 
     /** A partial and a final sale of one mint can confirm seconds apart. Only the same signed transaction identifies a journal row. */
@@ -304,10 +336,13 @@ object ExecTrace9087 {
     internal fun columns9087(leg: Leg9087?, fillPx: Double, proceedsSol: Double = Double.NaN): List<String> {
         if (leg == null) return List(COLUMNS_9087.size) { "" }
         fun ms(a: Long, b: Long) = if (a > 0L && b > 0L && b >= a) (b - a).toString() else ""
-        val slip = if (leg.decisionPx > 0.0 && fillPx > 0.0) "%.2f".format(java.util.Locale.US, (fillPx / leg.decisionPx - 1.0) * 100.0) else ""
+        val decisionPx = decisionPrice9311(leg)
+        val priceAge = decisionAge9311(leg)
+        val slip = if (decisionPx.isFinite() && decisionPx > 0.0 && fillPx.isFinite() && fillPx > 0.0)
+            "%.2f".format(java.util.Locale.US, (fillPx / decisionPx - 1.0) * 100.0) else ""
         return listOf(
-            if (leg.decisionPx > 0.0) "%.12f".format(java.util.Locale.US, leg.decisionPx) else "",
-            if (leg.pxAgeMs >= 0L) leg.pxAgeMs.toString() else "",
+            if (decisionPx.isFinite() && decisionPx > 0.0) decisionPx.toString() else "",
+            if (priceAge >= 0L) priceAge.toString() else "",
             ms(leg.heardMs, leg.firstDecidedMs.takeIf { it > 0L } ?: leg.decidedMs),   // V5.0.9114 — heard -> the coin's first lane decision
             ms(leg.decidedMs, leg.callMs),
             ms(leg.callMs, leg.submitMs),
@@ -321,12 +356,19 @@ object ExecTrace9087 {
             leg.stages9114.replace(",", ";"),
             leg.path9115.replace(",", ";"),   // V5.0.9115
             fillVsQuote9190(leg.side, leg.quote9190, fillPx, proceedsSol),   // V5.0.9190
+            referenceBasis9311(leg), decisionObservedAt9311(leg).takeIf { it > 0L }?.toString().orEmpty(),
+            leg.reference9311?.source.orEmpty().replace(",", ";"), leg.reference9311?.venue.orEmpty().replace(",", ";"),
+            if (leg.decisionPx.isFinite() && leg.decisionPx > 0.0) leg.decisionPx.toString() else "",
+            callObservedAt9311(leg).takeIf { it > 0L }?.toString().orEmpty(), leg.callPriceSource9311.replace(",", ";"),
+            leg.attemptId9311.replace(",", ";"), leg.candidateVersion9311.takeIf { it > 0L }?.toString().orEmpty(),
         )
     }
 
     val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
         "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason",
-        "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path", "Fill vs Quote (%)")   // V5.0.9114; 9115; 9190
+        "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path", "Fill vs Quote (%)",
+        "Decision Price Basis", "Decision Price Observed At (ms)", "Decision Price Source", "Decision Price Venue",
+        "Call Price (USD)", "Call Price Observed At (ms)", "Call Price Source", "Decision Attempt", "Decision Candidate Version")
 
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {
@@ -334,7 +376,7 @@ object ExecTrace9087 {
         fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
         return synchronized(done) { done.toList() }.takeLast(n).reversed().map { l ->
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
-                "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (l.pxAgeMs >= 0) "%.1fs".format(java.util.Locale.US, l.pxAgeMs / 1000.0) else "-"} " +
+                "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits}" +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115

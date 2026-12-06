@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.cortex.LanePlaybook7907
+import com.lifecyclebot.engine.cortex.LaneSetupEpisodes8372
+import com.lifecyclebot.engine.cortex.PlaybookCheckpointImage9310
 import com.lifecyclebot.engine.sell.SellRouteRace8083
 import com.lifecyclebot.network.SignedTxLedger8085
 import com.lifecyclebot.network.SignedTxLedger8085.State
@@ -163,12 +165,18 @@ class Aate8085SignedTxIdentityTest {
         assertFalse(LanePlaybook7907.sameDecision8085("BREAKOUT#O=MATCHED#V=42", "BREAKOUT#O=MATCHED#V=43"))
         assertFalse(LanePlaybook7907.sameDecision8085("", "BREAKOUT#O=MATCHED#V=42"))
         val p = src("engine/cortex/LanePlaybook7907.kt")
-        // 9310 captures the forward stats here and delegates encoding to the checkpoint image.
-        // Aate9310PlaybookSnapshotTest verifies the JSON key and values with the real encoder.
+        // 9310 moved encoding outside the live playbook monitor; the persisted key and value schema still round-trip.
+        // Retain the concurrently published 70ef6dca checkpoint capture/publication contract as well.
         val checkpoint = p.substringAfter("private fun checkpoint8372(").substringBefore("fun statusLine(")
         assertTrue(checkpoint.contains("outcomeForward8084.map"))
         assertTrue(checkpoint.contains("image.booksText("))
         assertTrue(checkpoint.contains("BOOKS_KEY_7947 to json"))
+        assertTrue(p.contains("val json = image.booksText(TIMING_KEY_8094,"))
+        val image = PlaybookCheckpointImage9310(emptyMap(), emptyList(), emptyMap(),
+            listOf(PlaybookCheckpointImage9310.Outcome("MOONSHOT|MATCHED", 3.0, 5688.0, -1.0)),
+            LaneSetupEpisodes8372().frozenSnapshot9310(1_000L), emptyList())
+        val saved = org.json.JSONObject(image.booksText("_timing8094")).getJSONObject("_outcomeFwd8085")
+        assertEquals("3.0,5688.0,-1.0", saved.getString("MOONSHOT|MATCHED"))
         assertTrue(p.contains("o.optJSONObject(\"_outcomeFwd8085\")"))
         assertTrue(src("engine/DataOrchestrator.kt").contains("if (forcePoll8085.remove(mint))"))
         assertTrue(src("engine/truth/EntryStrategySnapshot6450.kt").contains(".put(\"cortexSetup8085\", snap.cortexSetupTag8085)"))

@@ -233,7 +233,10 @@ object RunnerHunter9230 {
         var picked = false
         var lastSeen = 0L
     }
+    private val pickSequence9311 = AtomicLong()
     class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double) {
+        /** Process-local producer identity; equal wall-clock timestamps never make two picks the same dispatch. */
+        internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()
         /** V5.0.9234 — the pick's bar close in SOL per token (its cap over the 1e9 pump supply). */
         val priceSol9234: Double get() = capSol / SUPPLY
     }
@@ -247,7 +250,7 @@ object RunnerHunter9230 {
      * +21.8 % filled 10 s after the decision, +15.5 % at 20 s, +7.0 % at 30 s, -2.3 % at 70 s. BotService sets this hook.
      */
     const val ORIGIN_9234 = "RUNNER_PICK_9230"
-    @Volatile var dispatch9234: ((String, Double) -> Unit)? = null
+    @Volatile var dispatch9234: ((String, Pick9230) -> Unit)? = null
     private val dispatched9234 = AtomicLong()
     private val undispatched9234 = AtomicLong()
 
@@ -366,7 +369,7 @@ object RunnerHunter9230 {
         // V5.0.9234 — the pick is run through the full pipeline now (BotService: a row priced at the pick's own bar, then the
         //    fast lane on the armed reserve); the registry seat alone left it waiting on the supervisor and DexScreener.
         val go = dispatch9234
-        if (go != null) { dispatched9234.incrementAndGet(); try { go(mint, p.priceSol9234) } catch (_: Throwable) {} } else undispatched9234.incrementAndGet()
+        if (go != null) { dispatched9234.incrementAndGet(); try { go(mint, p) } catch (_: Throwable) {} } else undispatched9234.incrementAndGet()
     }
 
     /** Closes bars the chain clock has passed and grades coins past their hour. Bounded by the tracked set. */
@@ -461,12 +464,32 @@ object RunnerHunter9230 {
     fun liveFire9230(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
         activePickAt(mint, nowMs) != null
 
-    internal fun activePickAt(mint: String, nowMs: Long): Long? {
+    private fun activePick9311(mint: String, nowMs: Long): Pick9230? {
         if (!enabled9230) return null
         val pick = picks[mint] ?: return null
         if (nowMs - pick.atMs !in 0L..FIRE_WINDOW_MS_9230) return null
         val armed = if (mint in pairedPickMints) pairedArmed9231() else armed9230()
-        return pick.atMs.takeIf { armed }
+        return pick.takeIf { armed && picks[mint] === pick }
+    }
+
+    internal fun activePickAt(mint: String, nowMs: Long): Long? = activePick9311(mint, nowMs)?.atMs
+
+    private fun pickKey9311(mint: String, pick: Pick9230): String = "$mint|9234|${pick.atMs}|${pick.dispatchIdentity9311}"
+
+    internal fun activePickKey9311(mint: String, nowMs: Long): String? =
+        activePick9311(mint, nowMs)?.let { pickKey9311(mint, it) }
+
+    /** A delayed producer callback keeps its own immutable price and clock; it cannot borrow a replacement pick's key. */
+    internal fun dispatchKey9311(mint: String, pick: Pick9230, nowMs: Long): String? {
+        if (FastLaneWindow9311.remainingMs(pick.atMs, nowMs, FIRE_WINDOW_MS_9230) <= 0L ||
+            activePick9311(mint, nowMs) !== pick) return null
+        return pickKey9311(mint, pick)
+    }
+
+    internal fun remainingPickMs9311(mint: String, key: String, nowMs: Long): Long {
+        val pick = activePick9311(mint, nowMs) ?: return 0L
+        if (pickKey9311(mint, pick) != key) return 0L
+        return FastLaneWindow9311.remainingMs(pick.atMs, nowMs, FIRE_WINDOW_MS_9230)
     }
 
     /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */

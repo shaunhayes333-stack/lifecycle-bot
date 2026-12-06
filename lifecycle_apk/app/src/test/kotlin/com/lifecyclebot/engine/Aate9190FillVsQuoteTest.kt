@@ -13,7 +13,7 @@ class Aate9190FillVsQuoteTest {
         assertEquals("-2.00", ExecTrace9087.fillVsQuote9190("SELL", 0.05, Double.NaN, 0.049))
         assertEquals("no quote", "", ExecTrace9087.fillVsQuote9190("BUY", 0.0, 1.0, Double.NaN))
         assertEquals("a sale with no proceeds read", "", ExecTrace9087.fillVsQuote9190("SELL", 0.05, 1.0, Double.NaN))
-        assertEquals("Fill vs Quote (%)", ExecTrace9087.COLUMNS_9087.last())
+        assertEquals("Fill vs Quote (%)", ExecTrace9087.COLUMNS_9087[14]) // V5.0.9311 appends reference provenance after this stable column.
         assertEquals(ExecTrace9087.COLUMNS_9087.size, ExecTrace9087.columns9087(null, 1.0).size)
     }
 

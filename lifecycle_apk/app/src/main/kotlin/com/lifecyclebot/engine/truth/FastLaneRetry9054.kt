@@ -12,7 +12,12 @@ import kotlinx.coroutines.delay
  * (fastLane8962 ran{LAUNCH_RULE_8949=46} noSlot{LAUNCH_RULE_8949=51}); the six shared slots were held by 624 chain-answer
  * re-runs and ~900 other pings, each a network-bound pass, and a fire's window is 30-40 s. Null = no reserve (as before).
  */
-internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val armedSlots: Semaphore? = null) {
+internal class FastLaneRetry9054(
+    private val chainSlots: Semaphore,
+    private val armedSlots: Semaphore? = null,
+    private val monotonicNs: () -> Long = { System.nanoTime() },
+    private val pauseMs: suspend (Long) -> Unit = { delay(it) },
+) {
     companion object {
         /** Replays keep a chain answer's capacity limit, but never inherit an armed fire's reserve. */
         internal fun replaySlotOrigin9302(origin: String): String =
@@ -44,7 +49,7 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val 
         origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118"
 
     private fun attempt(origin: String, slots: Semaphore, deadlineNs: Long, valid: () -> Boolean): Boolean {
-        if (deadlineNs - System.nanoTime() <= 0L || !valid()) return false
+        if (deadlineNs - monotonicNs() <= 0L || !valid()) return false
         val c = chain(origin)
         if (c && !chainSlots.tryAcquire()) return false
         // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
@@ -52,7 +57,7 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val 
         else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
         var keep = false
         try {
-            keep = deadlineNs - System.nanoTime() > 0L && valid()
+            keep = deadlineNs - monotonicNs() > 0L && valid()
             return keep
         } finally { if (!keep) release(origin, slots) }
     }
@@ -60,7 +65,7 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val 
     suspend fun acquire(origin: String, slots: Semaphore, deadlineNs: Long, valid: () -> Boolean): Boolean {
         if (attempt(origin, slots, deadlineNs, valid)) return true
         if (!retryable(origin)) return false
-        if (deadlineNs - System.nanoTime() <= 0L || !valid()) { expired.incrementAndGet(); return false }
+        if (deadlineNs - monotonicNs() <= 0L || !valid()) { expired.incrementAndGet(); return false }
         if (!allWait.tryAcquire()) { full.incrementAndGet(); return false }
         var normal = false
         var c = false
@@ -74,8 +79,8 @@ internal class FastLaneRetry9054(private val chainSlots: Semaphore, private val 
                 c = true
             }
             queued.incrementAndGet()
-            while (deadlineNs - System.nanoTime() > 0L && valid()) {
-                delay(75L)
+            while (deadlineNs - monotonicNs() > 0L && valid()) {
+                pauseMs(75L)
                 if (attempt(origin, slots, deadlineNs, valid)) { recovered.incrementAndGet(); return true }
             }
             expired.incrementAndGet()

@@ -244,12 +244,8 @@ data class Position(
     // profit-floor-regression WARN has been logged for this position so
     // we don't spam the log. Intentionally var/transient — not persisted.
     var profitFloorRegressionLogged: Boolean = false,
-    // V5.9.996 — COPY-TRADE OUTCOME ATTRIBUTION. Carries the source wallet
-    // address when this position was opened in AutoModeEngine.BotMode.COPY
-    // so the SELL hook in Executor.recordTrade can feed
-    // CopyTradeEngine.recordResult(wallet, pnlSol). Blank for non-copy
-    // trades. Not persisted (in-memory only, like other transient flags).
-    val copyWallet: String = "",
+    // V5.9.996 Position.copyWallet was superseded by V5.0.9311 immutable EntryStrategySnapshot6450
+    // evidence. Its unused transient duplicate is removed; canonical whole-position finality owns attribution.
     // V5.0.7247 — display ownership stamped by the canonical UI projection.
     // Blank means a legacy/native MemeTrader row. Cross-asset rows carry their
     // explicit canonical class so the Solana dashboard cannot render them.

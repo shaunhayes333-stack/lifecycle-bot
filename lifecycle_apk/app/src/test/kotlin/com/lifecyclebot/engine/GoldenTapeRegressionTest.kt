@@ -10507,7 +10507,7 @@ class GoldenTapeRegressionTest {
         assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
         assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))  // V5.0.7279: admits six
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, liveCfg, \"PUMP_PORTAL_WS\")"))
-        assertTrue(bot.contains("fastLaneEvaluate7277(mint, c, \"COPY_SIGNAL\")"))
+        assertTrue(bot.contains("requestCopyIntake9311(mint, wallet, observedAtMs, c)"))
 
         // Smart money: discovery started, push buys parsed into copy signals, signals enter the gated route.
         assertTrue(bot.contains("com.lifecyclebot.engine.SmartMoneyDiscovery7277.start("))
@@ -10976,8 +10976,11 @@ class GoldenTapeRegressionTest {
         assertTrue(bot.contains("val corroborated7060 = capAgrees7060 && !capDerived7289 && !absurd7289"))
         assertTrue(bot.contains("DerivedMarketCap7289.onRebuiltFromPrice(mint, cap7269)"))
         assertTrue(bot.contains("SlowCycleDiagnostic6437.sampleIfWedged7289(now)"))
-        assertTrue(bot.contains("catastropheContradicted7289(ts, markPx)"))
-        assertTrue(bot.contains("other / markPx >= 2.0"))
+        // 9311: the same >=2x guard consumes source-dated evidence and the
+        // latest mark owned by this position. Behavioral cases live in
+        // Aate9311ProtectiveHandoffTest; this pins the real service caller.
+        assertTrue(bot.contains("catastropheContradicted7289(ts, intent.mark.price, intent.triggerAtMs"))
+        assertTrue(bot.contains("ProtectiveExitHandoff9311.contradicts(currentMark, triggerAtMs9311"))
     }
 
     @Test
@@ -12668,7 +12671,7 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(bot.contains("com.lifecyclebot.network.LockedVenueMarks7392.resolve(solanaMints6970, dex)"))
         assertTrue(bot.contains("val chunks = solanaMints6970.filter { it !in locked7392 }.chunked(30)"))
-        assertTrue(bot.contains("MarkIdentityRepairAuthority7236.recordLockedVenue7392(mint, priceUsd, resolvedSource6999)"))
+        assertTrue(bot.contains("MarkIdentityRepairAuthority7236.recordLockedVenue7392(mint, priceUsd, resolvedSource6999, markObservedAt8870[mint] ?: 0L)"))
         assertTrue(bot.contains("TICK_PROFIT_LOCK_GAPPED_THROUGH_7392"))
         assertTrue(bot.contains("val pnlAtDispatch = pnlPctNow"))
         val fan = java.io.File("src/main/kotlin/com/lifecyclebot/network/ParallelMarkFanout7088.kt").readText()

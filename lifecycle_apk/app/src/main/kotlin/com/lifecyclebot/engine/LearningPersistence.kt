@@ -65,6 +65,14 @@ object LearningPersistence {
         } catch (_: Throwable) { null }
     }
 
+    /** Pending attempt binding cannot replace evidence merely because its store could not be read. */
+    internal fun loadImmutableExecutionEvidenceStrict9311(positionId: String): String? {
+        require(positionId.isNotBlank())
+        val app = checkNotNull(appCtx) { "IMMUTABLE_EXECUTION_STORE_UNAVAILABLE_9311" }
+        return OffloadedPrefs8501.readStringStrict9311(
+            OffloadedPrefs8501.ofStrict9311(app, IMMUTABLE_EXECUTION_PREFS_8093), positionId)
+    }
+
     private class KvHelper(ctx: Context) :
         SQLiteOpenHelper(ctx, "learning_kv.db", null, 1) {
         override fun onCreate(db: SQLiteDatabase) {

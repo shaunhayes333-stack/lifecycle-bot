@@ -15,7 +15,7 @@ class Aate7871EntryShapingTest {
         positionId = "", mint = "MINT_P", entryLane = "MOONSHOT", entryStrategyPid = "",
         entryTactic = "UNKNOWN", entryRiskProfile = "", entryExitProfile = "", entrySource = "PUMP",
         entryScore = 61, entryLiquiditySol = 0.0, entryMarketCapUsd = 9_000.0,
-        entryTimestampMs = 1L, entryThresholdSnapshot = "", entryPriceUsd = 0.00001,
+        entryTimestampMs = 1L, entryThresholdSnapshot = "", entryPriceUsd = 0.00001, mode8090 = "LIVE",
     )
 
     @Test fun promotedSnapshotIsReKeyedToThePromotedPosition() {
@@ -29,8 +29,13 @@ class Aate7871EntryShapingTest {
     }
 
     @Test fun pendingBindCarriesTheFrozenSnapshot() {
-        LivePendingAttempt7868.bind("MINT_S", "attempt-9", "CASHGEN", nowMs = 1_000L, entry7871 = frozen())
-        assertEquals("MINT_P", LivePendingAttempt7868.take("MINT_S", nowMs = 2_000L)?.entry7871?.mint)
+        val disk = HashMap<String, String>()
+        val book = PendingAttemptBook9311({ disk[it] }, { k, v -> disk[k] = v; true })
+        // Superseded by 9311: a different mint snapshot must never attach to this reserved position.
+        assertEquals(false, book.bind(LivePendingAttempt7868.Binding("attempt-wrong", "CASHGEN", 1_000L, frozen(), positionId = "LIVE:MINT_S:1", mint = "MINT_S")))
+        assertNull(book.forPosition("MINT_S", "LIVE:MINT_S:1", nowMs = 2_000L))
+        assertTrue(book.bind(LivePendingAttempt7868.Binding("attempt-9", "CASHGEN", 1_000L, frozen(), positionId = "LIVE:MINT_P:1", mint = "MINT_P")))
+        assertEquals("MINT_P", book.forPosition("MINT_P", "LIVE:MINT_P:1", nowMs = 2_000L)?.entry7871?.mint)
         val exec = src("engine/Executor.kt")
         assertTrue(exec.contains("entry7871 = pendingEntrySnapshot7871(intent, lane7871)"))
         assertTrue(src("engine/LiveCanonicalRecovery6686.kt").contains("ENTRY_SNAPSHOT_FROM_WALLET_PROMOTION_7871"))

@@ -91,6 +91,16 @@ object ExitStageTiming7876 {
         synchronized(a) { a.add(ms) }
     }
 
+    /** The pre-liveSell handoff, separately from the historical trigger->SELL_START bucket. */
+    internal fun handoff9311(reason: String, queuedAt: Long, workerAt: Long, proofAt: Long,
+                             requestAt: Long, returnedAt: Long) {
+        val cls = ExitTelemetryStamper6732.classify(reason)
+        if (workerAt >= queuedAt && queuedAt > 0L) add(cls, "handoff.dispatch->worker", workerAt - queuedAt)
+        if (proofAt >= workerAt && workerAt > 0L) add(cls, "handoff.worker->proof", proofAt - workerAt)
+        if (requestAt >= proofAt && proofAt > 0L) add(cls, "handoff.proof->requestSell", requestAt - proofAt)
+        if (returnedAt >= requestAt && requestAt > 0L) add(cls, "handoff.requestSell->return", returnedAt - requestAt)
+    }
+
     /** A live SELL phase for [mint]. */
     fun onPhase(mint: String, phase: String, nowMs: Long = System.currentTimeMillis()) {
         val t = tracks[mint] ?: return
@@ -138,6 +148,8 @@ object ExitStageTiming7876 {
             val gap = one("redispatchGap")
             val att = one("attemptsToBroadcast")
             val conf = one("broadcast->confirm")
+            val handoff = rows.filter { it.key.substringAfter('|').startsWith("handoff.") }
+                .joinToString(",") { "${it.key.substringAfter("handoff.")}=n${it.value.n}/avg${it.value.avg()}/max${it.value.maxMs}ms" }
             // V5.0.8529 — the queue's named causes (recorded since 8087, never printed: 8527 CATASTROPHIC queue avg 34.5 s
             // / max 198.6 s had no attribution in the report).
             val causes = rows.filter { it.key.substringAfter('|').startsWith("queueCause[") }
@@ -145,11 +157,12 @@ object ExitStageTiming7876 {
                 .joinToString(",") { "${it.key.substringAfter('|').removePrefix("queueCause[").removeSuffix("]")}=n${it.value.n}/avg${it.value.avg()}/max${it.value.maxMs}ms" }
             val inner = rows.filter { it.key.substringAfter('|').contains("->") &&
                     !it.key.substringAfter('|').startsWith("queueCause[") &&
+                    !it.key.substringAfter('|').startsWith("handoff.") &&
                     !it.key.endsWith("queue(trigger->start)") && !it.key.endsWith("broadcast->confirm") }
                 .sortedByDescending { synchronized(it.value) { it.value.sumMs } }.take(3)
                 .joinToString(",") { "${it.key.substringAfter('|')}=avg${it.value.avg()}/max${it.value.maxMs}ms" }
             "$cls[queue=avg${queue?.avg() ?: 0}/max${queue?.maxMs ?: 0}ms queueCauses={${causes.ifBlank { "-" }}} redispatchGap=avg${gap?.avg() ?: 0}ms(n=${gap?.n ?: 0}) " +
-                "attempts=avg${att?.avg() ?: 0}/max${att?.maxMs ?: 0} slowest={${inner.ifBlank { "-" }}} " +
+                "attempts=avg${att?.avg() ?: 0}/max${att?.maxMs ?: 0} handoff={${handoff.ifBlank { "-" }}} slowest={${inner.ifBlank { "-" }}} " +
                 "broadcast->confirm=avg${conf?.avg() ?: 0}/max${conf?.maxMs ?: 0}ms]"
         }
     }

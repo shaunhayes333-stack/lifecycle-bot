@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.TokenFacts
+import com.lifecyclebot.engine.sell.ProtectiveExitHandoff9311
 import com.lifecyclebot.network.SharedHttpClient
 
 import android.app.Notification
@@ -922,6 +923,7 @@ class BotService : Service() {
     // mint; a sell still in flight after 60 s may be re-requested, so a hung
     // sell cannot pin its mint forever. The loop goes on pricing the book.
     private val offLoopSellsInFlight7288 = java.util.concurrent.ConcurrentHashMap<String, com.lifecyclebot.engine.sell.SellLot.Dispatch>()
+    private val protectiveHandoff9311 = ProtectiveExitHandoff9311()
     // V5.0.7392 — the highest profit-lock floor each position has earned, keyed
     // "mint|entryTime". The floor was recomputed from the current tick, so a
     // stale or skipped tick could never remember a lock it had already earned.
@@ -2655,6 +2657,8 @@ class BotService : Service() {
     lateinit var tradeJournal: TradeJournal
     lateinit var autoMode: AutoModeEngine
     lateinit var copyTradeEngine: CopyTradeEngine
+    private val copySignalHandoff9311 = CopySignalHandoff9311()
+    private val copyIntakeSlots9311 = java.util.concurrent.Semaphore(4)
 
     // V5.0.7277 §FIVE SECONDS IS NOT SNIPING.
     //
@@ -3938,9 +3942,14 @@ class BotService : Service() {
         )
         copyTradeEngine = CopyTradeEngine(
             ctx          = applicationContext,
-            onCopySignal = { mint, wallet, sol ->
+            onCopySignal = copySignal@{ mint, wallet, sol, observedAtMs ->
                 val c = ConfigStore.load(applicationContext)
+                if (!isRuntimeActive()) {
+                    PipelineHealthCollector.labelInc("COPY_TRADE_SUPPRESSED_RUNTIME_STOPPED_7690")
+                    return@copySignal SmartMoneyBridgeHealth7422.Disposition.RUNTIME_STOPPED
+                }
                 val ts = status.tokens[mint]
+                var copyDisposition9311 = SmartMoneyBridgeHealth7422.Disposition.SOURCE_DISABLED
                 // V5.0.7277 — a copy signal for a mint the watchlist has never
                 // seen used to be dropped here (ts == null). It now enters the
                 // INSIDER_SHARK route (V3 + FDG + sizing) and the fast lane.
@@ -3962,8 +3971,11 @@ class BotService : Service() {
                             mint = mint, symbol = ts?.symbol?.ifBlank { null } ?: mint.take(6),
                             walletLabel = label7277, confidence = 80,
                         )
-                        fastLaneEvaluate7277(mint, c, "COPY_SIGNAL")
-                    } catch (_: Throwable) {}
+                        requestCopyIntake9311(mint, wallet, observedAtMs, c)
+                        copyDisposition9311 = SmartMoneyBridgeHealth7422.Disposition.CANDIDATE_CREATED
+                    } catch (_: Throwable) {
+                        copyDisposition9311 = SmartMoneyBridgeHealth7422.Disposition.ROUTE_UNAVAILABLE
+                    }
                 } else {
                     try { PipelineHealthCollector.labelInc("SMART_MONEY_COPY_SIGNAL_DISABLED_IN_SETTINGS_7277") } catch (_: Throwable) {}
                 }
@@ -4008,6 +4020,7 @@ class BotService : Service() {
                 } else if (ts != null && c.copyTradingEnabled && !isRuntimeActive()) {
                     try { PipelineHealthCollector.labelInc("COPY_TRADE_SUPPRESSED_RUNTIME_STOPPED_7690") } catch (_: Throwable) {}
                 }
+                copyDisposition9311
             },
             onLog = { msg -> addLog(msg) }
         )
@@ -6673,7 +6686,8 @@ class BotService : Service() {
     }
 
     /** V5.0.7960 — the risk clock's mark: canonical EXIT_ECONOMIC, else a fresh runtime observation. */
-    private class RiskMark7960(val present: Boolean, val px: Double?, val ageMs: Long, val fresh: Boolean)
+    private class RiskMark7960(val present: Boolean, val px: Double?, val ageMs: Long, val fresh: Boolean,
+                               val source: String = "", val observedAtMs: Long = 0L)
 
     /**
      * V5.0.7960 — O(1), no provider calls. The canonical EXIT_ECONOMIC mark when it is
@@ -6687,18 +6701,23 @@ class BotService : Service() {
             com.lifecyclebot.engine.truth.CanonicalPriceMarkRegistry6522.heldRiskMark(mint)
         } catch (_: Throwable) { null }
         val px = try { m?.priceUsd?.value?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } } catch (_: Throwable) { null }
-        val age = m?.timestampMs?.takeIf { it > 0L }?.let { (now - it).coerceAtLeast(0L) } ?: Long.MAX_VALUE
-        if (px != null && age <= 60_000L) return RiskMark7960(true, px, age, true)
-        val rt = ts?.let { t -> com.lifecyclebot.engine.truth.RiskClockMark7960.runtimeRiskMark7960(t.lastPrice, t.lastPriceUpdate, t.position.entryPrice, now) }
+        val age = m?.timestampMs?.takeIf { it > 0L }?.let { now - it } ?: Long.MAX_VALUE
+        if (px != null && age in 0L..60_000L) return RiskMark7960(true, px, age, true, m!!.source, m.timestampMs)
+        val rt = ts?.let { t -> synchronized(t) {
+            val observedAt9311 = t.lastPriceUpdate
+            if (observedAt9311 > now) null else
+                com.lifecyclebot.engine.truth.RiskClockMark7960.runtimeRiskMark7960(t.lastPrice, observedAt9311, t.position.entryPrice, now)
+                    ?.let { RiskMark7960(true, it, now - observedAt9311, true, t.lastPriceSource, observedAt9311) }
+        } }
         if (rt != null) {
             try { PipelineHealthCollector.labelInc("RISK_CLOCK_RUNTIME_MARK_FALLBACK_7960") } catch (_: Throwable) {}
-            return RiskMark7960(true, rt, (now - (ts?.lastPriceUpdate ?: now)).coerceAtLeast(0L), true)
+            return rt
         }
         // V5.0.8288 — no fresh feed: the trade stream's newest executed print is the held price (StopMark8288).
         val tape8288 = ts?.let { t -> com.lifecyclebot.engine.truth.StopMark8288.tapeRiskMark8288(mint, t.position.entryPrice, t.position.entryTime, now) }
         if (tape8288 != null) {
             try { PipelineHealthCollector.labelInc("RISK_CLOCK_TAPE_PRINT_MARK_8288") } catch (_: Throwable) {}
-            return RiskMark7960(true, tape8288.first, tape8288.second, true)
+            return RiskMark7960(true, tape8288.first, tape8288.second, true, "TRADE_TAPE_8288", now - tape8288.second)
         }
         return RiskMark7960(m != null, px, age, false)
     }
@@ -7275,6 +7294,8 @@ class BotService : Service() {
                                 heldMs = posAgeMs6882,
                                 paperMode = paperMode7176,
                                 firstAttempt = false,
+                                markSource9311 = "RISK_CLOCK_LATCH",
+                                markObservedAtMs9311 = darkLatch7176.triggerTimestamp - darkLatch7176.quoteAge.coerceAtLeast(0L),
                             )
                         }
                     } else {
@@ -7342,6 +7363,8 @@ class BotService : Service() {
                                 heldMs = posAgeMs6882,
                                 paperMode = paperMode7176,
                                 firstAttempt = !alreadyLatched6882,
+                                markSource9311 = rm7960.source,
+                                markObservedAtMs9311 = rm7960.observedAtMs,
                             )
                         }
                     }
@@ -11038,13 +11061,17 @@ class BotService : Service() {
         }
         // V5.0.9234 — a runner-hunter pick runs its full pipeline at once: a row priced at the pick's own bar when it has none
         //    (no DexScreener wait), then the fast lane on the armed reserve (it may wait inside its 30 s window). Every gate stands.
-        com.lifecyclebot.engine.truth.RunnerHunter9230.dispatch9234 = { mint, pxSol ->
+        com.lifecyclebot.engine.truth.RunnerHunter9230.dispatch9234 = dispatch9234@{ mint, pick ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                // Superseded by V5.0.9311: a wall-clock bucket was not the originating pick's identity.
+                val fireKey9311 = com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, pick, System.currentTimeMillis())
+                    ?: return@dispatch9234
                 scope.launch(Dispatchers.IO) {
-                    if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
+                    if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) &&
+                        com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, pick, System.currentTimeMillis()) == fireKey9311) {
                         val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
                         promoteHotLaunchNow7921(mint, symbol, name, streamGeneration, com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234,
-                            "$mint|9234|${System.currentTimeMillis() / 30_000L}", pxSolOverride9234 = pxSol)
+                            fireKey9311, pxSolOverride9234 = pick.priceSol9234, runnerPick9311 = pick)
                     }
                 }
             }
@@ -13222,7 +13249,7 @@ class BotService : Service() {
                     } catch (_: Throwable) { 1 }
                     if (lockedVenue7392) {
                         try {
-                            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.recordLockedVenue7392(mint, priceUsd, resolvedSource6999)
+                            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.recordLockedVenue7392(mint, priceUsd, resolvedSource6999, markObservedAt8870[mint] ?: 0L)
                         } catch (_: Throwable) {}
                     }
                     // V5.0.8418 §A_POLL_NEVER_OVERWRITES_THE_CHAIN — a row on a chain feed keeps its tick; the poll is recorded only.
@@ -17761,6 +17788,7 @@ class BotService : Service() {
             } catch (_: Throwable) {}
 
             try { orchestrator?.onTokenAdded(mint, symbol.ifBlank { mint.take(6) }) } catch (_: Throwable) {}
+            wakeCopySignal9311(mint)
         } catch (e: Throwable) {
             ErrorLogger.error("BotService", "Protected intake TokenState hydrate failed for ${symbol.ifBlank { mint.take(6) }}: ${e.message}", e)
         }
@@ -19247,7 +19275,8 @@ class BotService : Service() {
         val paper9302 = RuntimeModeAuthority.isPaper()
         DecisionCycleQueue9302.runtime.pruneIdle(generation9302, paper9302, status.tokens.keys)
         val eligible9302 = HashSet<String>().apply { addAll(balancedFresh); addAll(balancedUnseen); addAll(balancedCold) }
-        for (mint in DecisionCycleQueue9302.runtime.pendingMints(generation9302, paper9302, 128)) {
+        val copyPending9311 = copySignalHandoff9311.pendingMints(generation9302, paper9302, 128)
+        for (mint in DecisionCycleQueue9302.runtime.pendingMints(generation9302, paper9302, 128) + copyPending9311) {
             if (picked.size >= minOf(8, budget)) break
             if (mint in eligible9302 && pickedSet9302.add(mint)) picked.add(mint)
         }
@@ -25971,9 +26000,14 @@ if (hotExitHandledSweep) {
     private fun promoteHotLaunchNow7921(mint: String, symbol: String, name: String, streamGeneration: Long,
                                         source8945: String = "LAUNCH_HEAT_7921", onceKey8945: String = mint,
                                         /** V5.0.9234 — a runner pick's own bar close (SOL per token) when the launch tape holds no price. */
-                                        pxSolOverride9234: Double = 0.0) {
+                                        pxSolOverride9234: Double = 0.0,
+                                        runnerPick9311: com.lifecyclebot.engine.truth.RunnerHunter9230.Pick9230? = null) {
+        fun currentRunner9311(): Boolean = source8945 != com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ||
+            (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && runnerPick9311 != null &&
+                com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, runnerPick9311, System.currentTimeMillis()) == onceKey8945)
         try {
             val cfg = ConfigStore.load(applicationContext)
+            if (!currentRunner9311()) return
             if (!status.tokens.containsKey(mint)) {
                 // V5.0.8165 — the tape's own executed price is the cap (pump supply 1e9) and the curve gives the depth: a
                 // promoted launch admitted with liq=0 and mcap=0 read as dust and was refused (INTAKE_LIQ_ZERO_REJECT).
@@ -25991,6 +26025,7 @@ if (hotExitHandledSweep) {
                         if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)) com.lifecyclebot.engine.truth.CurveReserves7951.realSolFor9106(mint, pxSol8165) * solUsd8165
                         else com.lifecyclebot.engine.truth.CurveReserves7951.curveDepthUsdFromPrice8418(pxSol8165, solUsd8165) ?: 0.0)
                 else Double.NaN
+                if (!currentRunner9311()) return
                 admitProtectedMemeIntake(
                     mint = mint,
                     symbol = symbol.ifBlank { mint.take(6) },
@@ -26007,6 +26042,7 @@ if (hotExitHandledSweep) {
                 PipelineHealthCollector.labelInc("${source8945}_NO_WATCH_ROW_8958")
                 return // do not consume the evaluation key for an unadmitted mint
             }
+            if (!currentRunner9311()) return
             PipelineHealthCollector.labelInc("${source8945}_FAST_LANE")
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
@@ -26261,20 +26297,117 @@ if (hotExitHandledSweep) {
         }
     }
 
+    /** An unseen copy mint gets protected intake now; the normal merge queue remains its bounded-load fallback. */
+    private fun requestCopyIntake9311(mint: String, wallet: String, observedAtMs: Long, cfg: BotConfig) {
+        val generation = BotRuntimeController.currentGeneration()
+        if (!BotRuntimeController.isLiveGeneration(generation) || RuntimeModeAuthority.isPaper() != cfg.paperMode) return
+        val signal = copySignalHandoff9311.offer(mint, wallet, generation, cfg.paperMode, observedAtMs)
+        if (signal == null) {
+            PipelineHealthCollector.labelInc("COPY_SIGNAL_MERGE_FALLBACK_9311")
+            return
+        }
+        ForensicLogger.lifecycle("COPY_SIGNAL_WAITING_9311",
+            "mint=$mint wallet=$wallet event=${signal.id} observedAtMs=${signal.observedAtMs} generation=$generation paper=${signal.paper}")
+        if (status.tokens.containsKey(mint)) {
+            wakeCopySignal9311(mint, cfg)
+            return
+        }
+        // Do not spawn unbounded waiting jobs or do provider/intake work on a socket callback.
+        if (!copyIntakeSlots9311.tryAcquire()) {
+            PipelineHealthCollector.labelInc("COPY_SIGNAL_INTAKE_BUSY_MERGE_RETAINS_9311")
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (!BotRuntimeController.isLiveGeneration(generation) || RuntimeModeAuthority.isPaper() != cfg.paperMode ||
+                    copySignalHandoff9311.peek(mint, generation, cfg.paperMode)?.id != signal.id) return@launch
+                if (!status.tokens.containsKey(mint)) {
+                    // The signal supplies identity, not measured cap/liquidity. Unknown facts use
+                    // the existing probation + bounded chain-read route, never fabricated zero-depth proof.
+                    admitProtectedMemeIntake(
+                        mint = mint, symbol = mint.take(6), source = "INSIDER_SHARK", confidence = 80,
+                        expectedRuntimeGeneration = generation,
+                        claims8394 = IntakeClaims8394(
+                            setOf("INSIDER_SHARK", "WHALE_FOLLOW", "COPY_TRADE", "MOONSHOT", "QUALITY"),
+                            setOf("INSIDER_WALLET", "SOCIAL_ALPHA", "SMART_MONEY", "COPY_TRADE"),
+                            signal.observedAtMs, signal.observedAtMs),
+                    )
+                }
+                wakeCopySignal9311(mint, cfg)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                try { PipelineHealthCollector.labelInc("COPY_SIGNAL_INTAKE_FAILED_MERGE_RETAINS_9311") } catch (_: Throwable) {}
+            } finally { copyIntakeSlots9311.release() }
+        }
+    }
+
+    /** Called after actual TokenState publication, including later probation promotion. */
+    private fun wakeCopySignal9311(mint: String, suppliedCfg: BotConfig? = null) {
+        val generation = BotRuntimeController.currentGeneration()
+        val paper = RuntimeModeAuthority.isPaper()
+        val signal = copySignalHandoff9311.peek(mint, generation, paper) ?: return
+        if (!BotRuntimeController.isLiveGeneration(generation) || !status.tokens.containsKey(mint)) return
+        val c = suppliedCfg ?: ConfigStore.load(applicationContext)
+        if (c.paperMode != signal.paper) return
+        fastLaneEvaluate7277(mint, c, "COPY_SIGNAL", onceKey = signal.id.toString())
+    }
+
+    private fun acknowledgeCopySignal9311(key: DecisionCycleQueue9302.Key, stage: String): CopySignalHandoff9311.Signal? {
+        val signal = copySignalHandoff9311.active(key.mint, key.generation, key.paper) ?: return null
+        if (copySignalHandoff9311.acknowledge(key.mint, key.generation, key.paper, expectedId = signal.id) == null) return signal
+        try {
+            PipelineHealthCollector.labelInc("COPY_SIGNAL_PIPELINE_STARTED_9311")
+            ForensicLogger.lifecycle("COPY_SIGNAL_PIPELINE_STARTED_9311",
+                "mint=${signal.mint} wallet=${signal.wallet} event=${signal.id} observedAtMs=${signal.observedAtMs} " +
+                    "startedAtMs=${System.currentTimeMillis()} generation=${signal.generation} paper=${signal.paper} stage=$stage no_fill_implied=true")
+        } catch (_: Throwable) {}
+        return signal
+    }
+
+    /** Original event budget, captured once. Scheduling never restarts a fire's proof clock. */
+    private fun armedRemainingMs9311(mint: String, origin: String, key: String, nowMs: Long, nowNs: Long): Long? {
+        return when (origin) {
+            "LAUNCH_RULE_8949" -> {
+                val fire = com.lifecyclebot.engine.truth.LaunchSniper8748.capturedFire9043(mint, nowMs) ?: return 0L
+                if (fire.opportunityId9043 != key) return 0L
+                val elapsed = com.lifecyclebot.engine.truth.LaunchSniper8748.fireElapsed9043(fire, nowMs, nowNs / 1_000_000L)
+                val window = com.lifecyclebot.engine.truth.LaunchSniper8748.window8968(fire.gradedDelayMs8968)
+                if (elapsed in 0L until window) window - elapsed else 0L
+            }
+            "BASE_BREAKOUT_8995" -> com.lifecyclebot.engine.truth.BaseBreakout8995.remainingFireMs9311(mint, key, nowMs)
+            "LAUNCH_AGE_9073" -> com.lifecyclebot.engine.truth.LaunchAge9073.remainingFireMs9311(mint, key, nowMs)
+            com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ->
+                com.lifecyclebot.engine.truth.RunnerHunter9230.remainingPickMs9311(mint, key, nowMs)
+            else -> null
+        }
+    }
+
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
                                      slotOrigin9302: String = origin) {
         if (mint.isBlank() || !status.running) return
         val generation9054 = BotRuntimeController.currentGeneration()
-        val deadline9054 = System.nanoTime() + 5_000_000_000L
+        val nowNs9311 = System.nanoTime()
+        val originalRemaining9311 = armedRemainingMs9311(mint, origin, onceKey, System.currentTimeMillis(), nowNs9311)
+        // Superseded by V5.0.9311: the generic 5-second job and 3-second first-slot deadline discarded
+        // still-valid armed events. Wait only within this exact fire's original remaining proof window.
+        val deadline9054 = com.lifecyclebot.engine.truth.FastLaneWindow9311.deadlineNs(nowNs9311, originalRemaining9311)
         val key9054 = "$generation9054|$origin|$onceKey"
         val replayKey9302 = if (origin == DecisionCycleQueue9302.REPLAY_ORIGIN)
             DecisionCycleQueue9302.Key(mint, generation9054, cfg.paperMode) else null
+        val copyEvent9311 = if (origin == "COPY_SIGNAL") copySignalHandoff9311.peek(mint, generation9054, cfg.paperMode) else null
+        var copyPassStarted9311 = false
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
             if (replayKey9302 != null) return RuntimeModeAuthority.isPaper() == replayKey9302.paper &&
                 DecisionCycleQueue9302.runtime.isPending(replayKey9302, onceKey.toLongOrNull() ?: return false)
             val now = System.currentTimeMillis()
+            if (origin == "COPY_SIGNAL") {
+                val signal = copyEvent9311 ?: return false
+                return signal.id.toString() == onceKey && signal.paper == RuntimeModeAuthority.isPaper() &&
+                    signal.expiresAtNs - System.nanoTime() > 0L && (copyPassStarted9311 ||
+                        copySignalHandoff9311.peek(mint, generation9054, signal.paper)?.id == signal.id)
+            }
             if (origin == "LAUNCH_RULE_8949") {
                 val fire = com.lifecyclebot.engine.truth.LaunchSniper8748.capturedFire9043(mint, now) ?: return false
                 return fire.opportunityId9043 == onceKey && com.lifecyclebot.engine.truth.LaunchSniper8748.liveFire8959(fire, now)
@@ -26283,6 +26416,8 @@ if (hotExitHandledSweep) {
                 return com.lifecyclebot.engine.truth.BaseBreakout8995.activeFireId9054(mint, now) == onceKey
             if (origin == "LAUNCH_AGE_9073")
                 return com.lifecyclebot.engine.truth.LaunchAge9073.activeFireId9073(mint, now) == onceKey
+            if (origin == com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234)
+                return com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(mint, now) == onceKey
             return true
         }
         if (!valid9054() || !fastLaneOnce7277.add(key9054)) return
@@ -26290,7 +26425,8 @@ if (hotExitHandledSweep) {
             val t0 = System.currentTimeMillis()
             var ran9054 = false
             try {
-                val firstDeadline = minOf(deadline9054, System.nanoTime() + 3_000_000_000L)
+                val firstDeadline = com.lifecyclebot.engine.truth.FastLaneWindow9311.firstDeadlineNs(
+                    System.nanoTime(), deadline9054, originalRemaining9311 != null)
                 val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
                 com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
@@ -26307,6 +26443,7 @@ if (hotExitHandledSweep) {
                     val completed9302 = try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) }
                         finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
+                    copyPassStarted9311 = origin == "COPY_SIGNAL"
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
@@ -34009,6 +34146,7 @@ if (hotExitHandledSweep) {
         val key = DecisionCycleQueue9302.Key(mint, BotRuntimeController.currentGeneration(), cfg.paperMode)
         if (routeCanonicalOpenBeforeDecision9302(mint)) {
             DecisionCycleQueue9302.runtime.clearPendingForOpen(key)
+            acknowledgeCopySignal9311(key, "HELD_POSITION_EXIT_ROUTING")
             return true
         }
         val origin = fastLaneOrigin9302.get()
@@ -34018,12 +34156,15 @@ if (hotExitHandledSweep) {
             return false  // no false processed mark, no terminal gate stamped on another worker's open candidate
         }
         try {
+            val copySignal9311 = acknowledgeCopySignal9311(key, "PIPELINE_LEASE")
             if (entry === DecisionCycleQueue9302.Untracked) PipelineHealthCollector.labelInc("DECISION_CYCLE_CAPACITY_FALLBACK_9302")
             if (entry is DecisionCycleQueue9302.Lease && entry.replayed) PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_STARTED_9302")
             val prev = cycleTrace8869.get()
             val trace = CycleTrace8869()
             cycleTrace8869.set(trace)
-            try { processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs) } finally {
+            try { CopySignalAttribution9311.withSignal(copySignal9311) {
+                processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)
+            } } finally {
                 try { CycleClock9238.record9238(trace.pass9238, if (fastLanePass9238.get() == true) "FAST_LANE" else "OTHER") } catch (_: Throwable) {}   // V5.0.9238
                 cycleTrace8869.set(prev)
                 val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
@@ -34264,22 +34405,38 @@ if (hotExitHandledSweep) {
         return ratio
     }
 
-    private fun catastropheContradicted7289(ts: com.lifecyclebot.data.TokenState, markPx: Double): Boolean {
-        if (!markPx.isFinite() || markPx <= 0.0) return false
-        val src = ts.lastPriceSource.uppercase()
+    private fun catastropheContradicted7289(
+        ts: com.lifecyclebot.data.TokenState,
+        markPx: Double,
+        triggerAtMs9311: Long = System.currentTimeMillis(),
+        markObservedAtMs9311: Long = ts.lastPriceUpdate,
+        markSource9311: String = ts.lastPriceSource,
+        newestMark9311: (() -> ProtectiveExitHandoff9311.Mark)? = null,
+    ): Boolean {
+        val askedMark = newestMark9311?.invoke()
+            ?: ProtectiveExitHandoff9311.Mark(markPx, markObservedAtMs9311, markSource9311)
+        if (!askedMark.price.isFinite() || askedMark.price <= 0.0) return false
+        val src = askedMark.source.uppercase()
         if (src.contains("PUMP_CURVE_RPC") || src.contains("JUPITER_QUOTE")) return false
         val repaired = try {
-            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.getRepairedPriceIfFresh(ts.mint)
+            com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236.repairedObservation9311(ts.mint)
         } catch (_: Throwable) { null }
         // V5.0.8327 — a mark from the coin's own chain state (curve account / PumpPortal trade / PumpSwap vault stream)
         // skips the blocking provider fan-out (up to 4 s before a catastrophe sell); the cached repair read still applies.
         val fanout = if (StopFeed8327.chainMark8327(src)) null else try {
             com.lifecyclebot.network.ParallelMarkFanout7088.resolve7088(listOf(ts.mint))[ts.mint]
         } catch (_: Throwable) { null }
-        val fanoutPx = fanout?.takeIf { !(it.sourceCount >= 2 && !it.corroborated) }?.priceUsd
-        fun above(other: Double?): Boolean =
-            other != null && other.isFinite() && other > 0.0 && other / markPx >= 2.0
-        val contradicted = above(repaired) || above(fanoutPx)
+        // A retry can arrive while a provider is blocked. Keep the newest actual
+        // observation, not a new timestamp on the old trigger price. Unknown or
+        // pre-trigger evidence is not proof either way: requestSell still owns
+        // the existing exact-held-quantity / venue-read safety path.
+        val currentMark = newestMark9311?.invoke() ?: askedMark
+        val now9311 = System.currentTimeMillis()
+        val contradicted = ProtectiveExitHandoff9311.contradicts(currentMark, triggerAtMs9311,
+            repaired?.priceUsd, repaired?.sourceObservedAtMs9311 ?: 0L, now9311) ||
+            ProtectiveExitHandoff9311.contradicts(currentMark, triggerAtMs9311,
+                fanout?.priceUsd, fanout?.observedAtMs8521 ?: 0L, now9311,
+                contested = fanout != null && fanout.sourceCount >= 2 && !fanout.corroborated)
         try {
             PipelineHealthCollector.labelInc(
                 if (contradicted) "PROTECTIVE_CATASTROPHE_REFUSED_CONTRADICTED_7289"
@@ -34287,8 +34444,10 @@ if (hotExitHandledSweep) {
             )
             if (contradicted) ForensicLogger.lifecycle(
                 "PROTECTIVE_CATASTROPHE_REFUSED_CONTRADICTED_7289",
-                "mint=${ts.mint.take(10)} sym=${ts.symbol} mark=$markPx entry=${ts.position.entryPrice} " +
-                    "src=${ts.lastPriceSource} repaired=${repaired ?: "none"} fanout=${fanoutPx ?: "none"} " +
+                "mint=${ts.mint} positionId=${ts.position.positionId} sym=${ts.symbol} mark=${currentMark.price} entry=${ts.position.entryPrice} " +
+                    "src=${currentMark.source} markAt=${currentMark.observedAtMs} triggerAt=$triggerAtMs9311 " +
+                    "repaired=${repaired?.priceUsd ?: "none"}@${repaired?.sourceObservedAtMs9311 ?: 0L} " +
+                    "fanout=${fanout?.priceUsd ?: "none"}@${fanout?.observedAtMs8521 ?: 0L} " +
                     "action=hold_latch_retry_on_redispatch",
             )
         } catch (_: Throwable) {}
@@ -34305,75 +34464,130 @@ if (hotExitHandledSweep) {
         heldMs: Long,
         paperMode: Boolean,
         firstAttempt: Boolean,
+        markSource9311: String = ts.lastPriceSource,
+        markObservedAtMs9311: Long = ts.lastPriceUpdate,
     ) {
+        val queuedAt9311 = System.currentTimeMillis()
+        val lot9311 = ts.position
+        val generation9311 = BotRuntimeController.currentGeneration()
+        val triggerAt9311 = com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.latch(positionId)?.triggerTimestamp
+            ?: queuedAt9311
+        val flight9311 = protectiveHandoff9311.claim(
+            ProtectiveExitHandoff9311.Key(mint, positionId, generation9311, paperMode), lot9311,
+            ProtectiveExitHandoff9311.Intent(kind, triggerAt9311,
+                ProtectiveExitHandoff9311.Mark(markPx, markObservedAtMs9311, markSource9311)), queuedAt9311,
+        ) ?: run {
+            try { PipelineHealthCollector.labelInc("PROTECTIVE_HANDOFF_COALESCED_9311") } catch (_: Throwable) {}
+            return
+        }
+        fun current9311(): Boolean = protectiveHandoff9311.current(flight9311, ts.position,
+            BotRuntimeController.currentGeneration(), RuntimeModeAuthority.isPaper(),
+            status.running && !isShuttingDown && BotRuntimeController.isLiveGeneration(generation9311))
+        if (!current9311()) {
+            protectiveHandoff9311.release(flight9311)
+            try { PipelineHealthCollector.labelInc("PROTECTIVE_HANDOFF_OBSOLETE_9311") } catch (_: Throwable) {}
+            return
+        }
         try {
             PipelineHealthCollector.labelInc("RISK_CLOCK_PROTECTIVE_EXIT_ACTED_6882_$kind")
             ForensicLogger.lifecycle(
                 "RISK_CLOCK_PROTECTIVE_EXIT_ACTED_6882",
-                "positionId=${positionId.take(12)} mint=${mint.take(10)} kind=$kind " +
+                "positionId=$positionId mint=$mint generation=$generation9311 kind=$kind " +
                     "mark=${"%.8f".format(markPx)} entry=${"%.8f".format(ts.position.entryPrice)} " +
                     "markAgeMs=$markAgeMs heldMs=$heldMs firstAttempt=$firstAttempt",
             )
         } catch (_: Throwable) {}
-        // Execution is dispatched to IO, never run inline. CanonicalRiskClock6454
-        // ticks on Dispatchers.Default (sized to CPU count) and requestSell is
-        // synchronous network I/O on a live fill — BotService:5636 records what
-        // happened the last time a burst of inline requestSell blocked its
-        // scope: "cascade UI stalls". Blocking the risk clock would also delay
-        // the very detection cadence this fix exists to guarantee.
-        //
-        // V5.0.7176 — fan-out is bounded by ProtectiveExitScheduler6450's
-        // dispatch claim (one per position per REDISPATCH_INTERVAL_MS), not by
-        // the old one-shot latch check, so a refused exit is retried instead of
-        // being abandoned for the life of the process.
+        // The scheduler controls retry cadence; this owner controls actual work.
+        // No timeout replaces an active worker before its proof or sell returns.
         val sellReason6882 = "PROTECTIVE_EXIT_${kind}_6450_RISKCLOCK"
         // V5.0.7807 — B1: trigger -> broadcast is measured from the latch itself,
         // so every refused attempt and retry spacing is inside the sample.
         try {
             com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.noteTrigger7807(
                 mint, sellReason6882,
-                com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.latch(positionId)?.triggerTimestamp ?: System.currentTimeMillis(),
+                triggerAt9311,
             )
         } catch (_: Throwable) {}
         // V5.0.7807 — B1: a STOP/CATASTROPHE dispatch never queues behind discovery on IO.
-        scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(sellReason6882)) {
-            // V5.0.7289 §A CATASTROPHE THE MARKET CONTRADICTS IS NOT ONE.
-            //
-            // 5.0.7288: LinkhB (wrapped Chainlink, mcap $9.6B) closed from the
-            // QUALITY lane at sol=0.000 pnl=-100% on this reason. The risk clock
-            // checks a mark's age and nothing else, and TokenMetricsAuthority7069
-            // counted 6,658 identity breaks in the same run (worst 17,967,607x):
-            // a fresh wrong-pair price crossed entry*0.75, latched CATASTROPHE,
-            // and the fill booked a total loss on a blue chip. The scan-path
-            // catastrophe asks for evidence (6904) and the paper fill's own
-            // contradiction check (7273) only covers the first ten minutes of a
-            // hold, so a held position had neither.
-            //
-            // Before a CATASTROPHE sell leaves, the stack is asked once. Only an
-            // independent price reading at least 2x ABOVE the triggering mark
-            // refuses it; silence is not contradiction, so a token that really
-            // died still closes. The latch is untouched and the 30 s redispatch
-            // asks again, so a genuine collapse is delayed by one question, not
-            // held. Stop-loss and every other kind pass through unchanged.
-            if (kind == com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.TriggerKind.CATASTROPHE &&
-                catastropheContradicted7289(ts, markPx)
-            ) return@launch
-            try {
-                executor.requestSell(
-                    ts = ts,
-                    reason = sellReason6882,
-                    wallet = WalletManager.getWallet(),
-                    walletSol = status.getEffectiveBalance(paperMode),
-                )
-            } catch (t: Throwable) {
+        try {
+            val job9311 = scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(sellReason6882)) {
+                val workerAt9311 = System.currentTimeMillis()
+                var proofAt9311 = 0L
+                var requestAt9311 = 0L
+                var outcome9311 = "OBSOLETE_POSITION_OR_RUNTIME"
+                var reason9311 = sellReason6882
                 try {
-                    PipelineHealthCollector.labelInc("RISK_CLOCK_PROTECTIVE_EXIT_SELL_ERROR_6882")
-                    ForensicLogger.lifecycle(
-                        "RISK_CLOCK_PROTECTIVE_EXIT_SELL_ERROR_6882",
-                        "mint=${mint.take(10)} reason=$sellReason6882 err=${t.message?.take(120)}",
-                    )
-                } catch (_: Throwable) {}
+                    if (!current9311()) return@launch
+                    try {
+                        ForensicLogger.lifecycle("PROTECTIVE_HANDOFF_WORKER_9311",
+                            "mint=$mint positionId=$positionId generation=$generation9311 triggerAt=$triggerAt9311 " +
+                                "queuedAt=$queuedAt9311 workerAt=$workerAt9311")
+                    } catch (_: Throwable) {}
+                    val intent9311 = flight9311.snapshot()
+                    // Keep the existing market contradiction question. Its
+                    // evidence now carries its own clock and cannot be an old
+                    // pre-collapse price restamped by this retry.
+                    fun catastropheRefused9311(intent: ProtectiveExitHandoff9311.Intent): Boolean {
+                        val refused = catastropheContradicted7289(ts, intent.mark.price, intent.triggerAtMs,
+                            intent.mark.observedAtMs, intent.mark.source) { flight9311.snapshot().mark }
+                        proofAt9311 = System.currentTimeMillis()
+                        if (refused) {
+                            outcome9311 = "CURRENT_MARK_CONTRADICTED"
+                            try { com.lifecyclebot.engine.truth.ExitStageTiming7876.noteQueueCause8087(mint, "CATASTROPHE_MARK_CONTRADICTED") } catch (_: Throwable) {}
+                        }
+                        return refused
+                    }
+                    val catastropheChecked9311 = intent9311.kind == com.lifecyclebot.engine.truth.ProtectiveExitScheduler6450.TriggerKind.CATASTROPHE
+                    if (catastropheChecked9311 && catastropheRefused9311(intent9311)) return@launch
+                    proofAt9311 = System.currentTimeMillis()
+                    val wallet9311 = WalletManager.getWallet()
+                    val balance9311 = status.getEffectiveBalance(paperMode)
+                    // A STOP may have become CATASTROPHE while this worker was
+                    // preparing. Select the request intent atomically only after
+                    // its own guard ran. There are only two protective levels:
+                    // this performs at most ONE catastrophe proof, with no loop.
+                    val ready9311 = flight9311.readyForRequest(catastropheChecked9311) ?: run {
+                        if (!current9311() || catastropheRefused9311(flight9311.snapshot())) return@launch
+                        flight9311.readyForRequest(catastropheChecked = true) ?: return@launch
+                    }
+                    reason9311 = "PROTECTIVE_EXIT_${ready9311.kind}_6450_RISKCLOCK"
+                    // Check again after provider/wallet work. requestSell's
+                    // default argument would otherwise capture a later re-entry.
+                    if (!current9311()) return@launch
+                    requestAt9311 = System.currentTimeMillis()
+                    try {
+                        ForensicLogger.lifecycle("PROTECTIVE_HANDOFF_REQUEST_9311",
+                            "mint=$mint positionId=$positionId generation=$generation9311 reason=$reason9311 " +
+                                "triggerAt=${ready9311.triggerAtMs} queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +
+                                "proofAt=$proofAt9311 requestAt=$requestAt9311")
+                    } catch (_: Throwable) {}
+                    outcome9311 = executor.requestSell(ts, reason9311, wallet9311, balance9311,
+                        expectedLot = flight9311.lot).toString()
+                } catch (t: Throwable) {
+                    outcome9311 = "ERROR_${t.javaClass.simpleName}"
+                    try {
+                        PipelineHealthCollector.labelInc("RISK_CLOCK_PROTECTIVE_EXIT_SELL_ERROR_6882")
+                        ForensicLogger.lifecycle("RISK_CLOCK_PROTECTIVE_EXIT_SELL_ERROR_6882",
+                            "mint=$mint positionId=$positionId generation=$generation9311 reason=$reason9311 err=${t.message?.take(120)}")
+                    } catch (_: Throwable) {}
+                } finally {
+                    protectiveHandoff9311.release(flight9311)
+                    val returnedAt9311 = System.currentTimeMillis()
+                    try {
+                        com.lifecyclebot.engine.truth.ExitStageTiming7876.handoff9311(reason9311,
+                            queuedAt9311, workerAt9311, proofAt9311, requestAt9311, returnedAt9311)
+                        ForensicLogger.lifecycle("PROTECTIVE_HANDOFF_9311",
+                            "mint=$mint positionId=$positionId generation=$generation9311 paper=$paperMode reason=$reason9311 " +
+                                "triggerAt=${flight9311.snapshot().triggerAtMs} queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +
+                                "proofAt=$proofAt9311 requestAt=$requestAt9311 returnedAt=$returnedAt9311 outcome=$outcome9311")
+                    } catch (_: Throwable) {}
+                }
             }
+            // A launch cancelled before its body starts must release ownership.
+            job9311.invokeOnCompletion { protectiveHandoff9311.release(flight9311) }
+        } catch (t: Throwable) {
+            protectiveHandoff9311.release(flight9311)
+            try { PipelineHealthCollector.labelInc("PROTECTIVE_HANDOFF_DISPATCH_FAILED_9311") } catch (_: Throwable) {}
         }
     }
 

@@ -90,6 +90,7 @@ object EntryStrategySnapshot6450 {
         val decisionChart9099: String = "",
         val launchEdge9278: Boolean = false,
         val hunterPickAtMs: Long = 0L,
+        val copyEntry9311: com.lifecyclebot.engine.CopyEntryEvidence9311? = null,
     )
 
     private val snapshots = ConcurrentHashMap<String, Snapshot>() // positionId -> Snapshot
@@ -195,6 +196,7 @@ object EntryStrategySnapshot6450 {
                 .put("hunterPickAtMs", snap.hunterPickAtMs)
                 .put("runnerEntry", snap.runnerEntry)
                 .put("decisionChart9099", snap.decisionChart9099)
+                .put("copyEntry9311", snap.copyEntry9311?.json())
 
     private fun persist6567(snap: Snapshot) {
         try {
@@ -338,6 +340,7 @@ object EntryStrategySnapshot6450 {
             launchEdge9278 = j.optBoolean("launchEdge9278", false),
             hunterPickAtMs = j.optLong("hunterPickAtMs", 0L),
             runnerEntry = j.optBoolean("runnerEntry", false), decisionChart9099 = j.optString("decisionChart9099"),
+            copyEntry9311 = com.lifecyclebot.engine.CopyEntryEvidence9311.decode(j.optJSONObject("copyEntry9311")),
         )
     }
 

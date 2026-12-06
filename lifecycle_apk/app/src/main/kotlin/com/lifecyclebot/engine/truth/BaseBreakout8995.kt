@@ -66,6 +66,12 @@ object BaseBreakout8995 {
     /** Base continuation has its own fire identity; it is not a launch replay fire. */
     internal fun activeFireId9054(mint: String, nowMs: Long): String? =
         armed[mint]?.takeIf { nowMs - it.atMs in 0L..EVIDENCE_TTL_MS_8995 }?.let { "${it.key}|${it.atMs}" }
+
+    internal fun remainingFireMs9311(mint: String, key: String, nowMs: Long): Long {
+        val fire = armed[mint] ?: return 0L
+        if ("${fire.key}|${fire.atMs}" != key) return 0L
+        return FastLaneWindow9311.remainingMs(fire.atMs, nowMs, EVIDENCE_TTL_MS_8995)
+    }
     private val prints = AtomicLong(0L); private val fires = AtomicLong(0L); private val armedFires = AtomicLong(0L)
     private val closes = AtomicLong(0L); private val noEntry = AtomicLong(0L); private val full = AtomicLong(0L); private val served = AtomicLong(0L)
     @Volatile private var loaded = false

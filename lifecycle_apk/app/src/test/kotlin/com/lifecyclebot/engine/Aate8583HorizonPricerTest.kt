@@ -58,8 +58,12 @@ class Aate8583HorizonPricerTest {
         val pass = lab.substringAfter("private fun horizonPass8583(").substringBefore("fun horizonPricerLine8583()")
         for (rung in listOf("ParallelMarkFanout7088.curvePrices7392(onCurve)", "batchPriceFetchTyped8087(chunk, LABEL_SLOT_WAIT_MS_8474",
                 "jupiterBatchPrices7737(chunk)", "horizonVaultMark8870(m, read, solUsd, readAt)",
-                "noteOffWatchResponse(prices.filterValues { it.isFinite() && it > 0.0 }, System.currentTimeMillis())"))
+                "noteOffWatchResponse(prices.filterValues { it.isFinite() && it > 0.0 }, System.currentTimeMillis(), source9311)"))
             assertTrue(rung, pass.contains(rung))
+        // Superseded by V5.0.9311: source-less copying of this curve response could survive its graduation.
+        assertTrue(pass.contains("hpCurve8583, \"CURVE_ACCOUNT\""))
+        assertTrue(pass.contains("hpDex8583, \"DEXSCREENER\""))
+        assertTrue(pass.contains("hpJup8583, \"JUPITER\""))
         assertTrue("vault reads start before a slow provider can hold the horizon worker",
             pass.indexOf("OnChainDepth8038.requestMints8543(offCurve, CHAIN_MARK_MAX_AGE_MS_8540)") <
                 pass.indexOf("ParallelMarkFanout7088.curvePrices7392(onCurve)"))

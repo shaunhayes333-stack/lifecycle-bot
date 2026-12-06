@@ -50,10 +50,13 @@ object MarkIdentityRepairAuthority7236 {
      */
     private const val REPAIR_DEBOUNCE_MS: Long = 6_000L
 
-    private data class Repaired(
+    internal data class Repaired(
         val priceUsd: Double,
         val source: String,
         val tsMs: Long,
+        // A cache write is not a new market observation. Zero means the
+        // producer did not supply a source clock, so it cannot refute a stop.
+        val sourceObservedAtMs9311: Long = 0L,
     )
 
     private val cache = ConcurrentHashMap<String, Repaired>()
@@ -145,7 +148,7 @@ object MarkIdentityRepairAuthority7236 {
                 } catch (_: Throwable) { null }
                 if (fan7298 != null) {
                     val label7298 = if (fan7298.corroborated) "FANOUT_CORROBORATED_7088_x${fan7298.agreeingCount}" else "FANOUT_UNCORROBORATED_7088"
-                    cache[mint] = Repaired(fan7298.priceUsd, label7298, System.currentTimeMillis())
+                    cache[mint] = Repaired(fan7298.priceUsd, label7298, fan7298.observedAtMs8521, fan7298.observedAtMs8521)
                     try { MarkIdentityExecutionGate7230.markRepairedUsable7243(mint) } catch (_: Throwable) {}
                     repairSucceeded.incrementAndGet()
                     try { PipelineHealthCollector.labelInc("MARK_REPAIR_SUCCEEDED_7236_FANOUT_7298") } catch (_: Throwable) {}
@@ -197,7 +200,7 @@ object MarkIdentityRepairAuthority7236 {
      */
     private fun curveRepair8332(mint: String, solUsd: Double): Boolean {
         val m = try { CurveMark8332.read8332(mint, solUsd, System.currentTimeMillis()) } catch (_: Throwable) { null } ?: return false
-        cache[mint] = Repaired(m.priceUsd, CurveMark8332.SOURCE_8332, m.observedAtMs)
+        cache[mint] = Repaired(m.priceUsd, CurveMark8332.SOURCE_8332, m.observedAtMs, m.observedAtMs)
         try { MarkIdentityExecutionGate7230.markRepairedUsable7243(mint) } catch (_: Throwable) {}
         repairSucceeded.incrementAndGet()
         try { PipelineHealthCollector.labelInc("MARK_REPAIR_SUCCEEDED_7236_PUMP_CURVE_8332") } catch (_: Throwable) {}
@@ -211,7 +214,7 @@ object MarkIdentityRepairAuthority7236 {
      */
     private fun heldQuoteRepair8189(mint: String): Boolean {
         val q = try { HeldExitQuote8189.quoteNow8189(mint) } catch (_: Throwable) { null } ?: return false
-        cache[mint] = Repaired(q.priceUsd, HeldExitQuote8189.SOURCE_8189, q.observedAtMs)
+        cache[mint] = Repaired(q.priceUsd, HeldExitQuote8189.SOURCE_8189, q.observedAtMs, q.observedAtMs)
         try { MarkIdentityExecutionGate7230.markRepairedUsable7243(mint) } catch (_: Throwable) {}
         repairSucceeded.incrementAndGet()
         try { PipelineHealthCollector.labelInc("MARK_REPAIR_SUCCEEDED_7236_HELD_SELL_QUOTE_8189") } catch (_: Throwable) {}
@@ -319,12 +322,15 @@ object MarkIdentityRepairAuthority7236 {
      * construction: cache it as the repaired mark and lift any untrusted-mark
      * suppression, so locks, partials and culls act on it.
      */
-    fun recordLockedVenue7392(mint: String, priceUsd: Double, source: String) {
+    fun recordLockedVenue7392(mint: String, priceUsd: Double, source: String, observedAtMs9311: Long = 0L) {
         if (mint.isBlank() || !priceUsd.isFinite() || priceUsd <= 0.0) return
-        cache[mint] = Repaired(priceUsd, source, System.currentTimeMillis())
+        cache[mint] = Repaired(priceUsd, source, System.currentTimeMillis(), observedAtMs9311)
         val lifted = try { MarkIdentityExecutionGate7230.markRepairedUsable7243(mint) } catch (_: Throwable) { false }
         if (lifted) try { PipelineHealthCollector.labelInc("MARK_SUPPRESSION_LIFTED_BY_LOCKED_VENUE_7392") } catch (_: Throwable) {}
     }
+
+    /** One immutable price/source/clock read; never refreshes cached evidence. */
+    internal fun repairedObservation9311(mint: String): Repaired? = cache[mint]
 
     fun getRepairedPriceIfFresh(mint: String): Double? {
         if (mint.isBlank()) return null

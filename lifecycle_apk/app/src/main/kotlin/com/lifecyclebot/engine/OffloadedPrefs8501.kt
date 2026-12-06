@@ -31,6 +31,7 @@ object OffloadedPrefs8501 {
     val OFFLOADED_8501: Set<String> = setOf(
         "forward_return_labeler_7731", "canonical_entry_evidence_8093", "scanner_hard_rejects",
         "chart_library_builder_7950", "canonical_finality_6486", "whale_wallet_tracker",
+        "copy_outcomes_9311",
     )
 
     private const val DB_8501 = "prefs_offload_8501.db"
@@ -56,20 +57,31 @@ object OffloadedPrefs8501 {
         val app = context.applicationContext ?: context
         if (name !in OFFLOADED_8501) return app.getSharedPreferences(name, Context.MODE_PRIVATE)
         return try {
-            stores[name] ?: synchronized(this) {
-                stores[name] ?: run {
-                    val h = helper ?: Helper(app).also { helper = it }
-                    val db = h.writableDatabase
-                    try { db.enableWriteAheadLogging() } catch (_: Throwable) {}
-                    migrate8501(app, db, name)
-                    Store(name, db).also { stores[name] = it }
-                }
-            }
+            ofStrict9311(app, name)
         } catch (t: Throwable) {
             try { PipelineHealthCollector.labelInc("PREFS_OFFLOAD_OPEN_FAILED_8501") } catch (_: Throwable) {}
             app.getSharedPreferences(name, Context.MODE_PRIVATE)
         }
     }
+
+    /** Exact execution evidence must distinguish an unavailable database from an empty namespace. */
+    internal fun ofStrict9311(context: Context, name: String): SharedPreferences {
+        require(name in OFFLOADED_8501)
+        val app = context.applicationContext ?: context
+        return stores[name] ?: synchronized(this) {
+            stores[name] ?: run {
+                val h = helper ?: Helper(app).also { helper = it }
+                val db = h.writableDatabase
+                try { db.enableWriteAheadLogging() } catch (_: Throwable) {}
+                migrate8501(app, db, name)
+                Store(name, db).also { stores[name] = it }
+            }
+        }
+    }
+
+    /** Opt-in strict read: existing fail-soft preference clients retain their original contract. */
+    internal fun readStringStrict9311(prefs: SharedPreferences, key: String): String? =
+        if (prefs is Store) prefs.readStringStrict9311(key) else prefs.getString(key, null)
 
     /** LearningResetSweep7781: clearing a namespace clears its offloaded rows too. */
     fun clear8501(context: Context, name: String) {
@@ -150,13 +162,14 @@ object OffloadedPrefs8501 {
     // V5.0.9307: the owning Store monitor spans metadata and every chunk. Its unique Store is published only
     // after migration, and every later write to this namespace uses that same monitor. No transaction is
     // added to a read; a different namespace cannot alter the row selected by (ns, key).
-    private fun readRow8502(store: Store, key: String): Any? {
+    private fun readRow8502(store: Store, key: String, strictString9311: Boolean = false): Any? {
         var type = -1
         var len = -1L
         store.db.rawQuery("SELECT t, length(CAST(v AS BLOB)), $SMALL_VALUE_9308 FROM kv WHERE ns=? AND k=?", arrayOf(store.ns, key)).use { c ->
             if (!c.moveToFirst()) return null
             type = c.getInt(0)
             len = if (c.isNull(1)) -1L else c.getLong(1)
+            if (strictString9311) check(type == T_STR && len >= 0L) { "PREFS_OFFLOAD_STRING_INVALID_9311" }
             if (len <= CHUNK_BYTES_9308) return decode(type, if (len < 0) null else c.getString(2))
         }
         return readLargeRow9308(store, key, type, len)
@@ -210,6 +223,17 @@ object OffloadedPrefs8501 {
             pending[key]?.let { return@synchronized if (it.value === Removed) null else it.value }
             if (pendingClearRevision9307 != 0L) return@synchronized null
             try { readRow8502(this, key) } catch (_: Throwable) { readFailures8502.incrementAndGet(); null }
+        }
+
+        fun readStringStrict9311(key: String): String? = synchronized(this) {
+            val value = pending[key]?.let { if (it.value === Removed) null else it.value }
+            if (pending.containsKey(key)) {
+                check(value == null || value is String) { "PREFS_OFFLOAD_STRING_INVALID_9311" }
+                return@synchronized value as String?
+            }
+            if (pendingClearRevision9307 != 0L) return@synchronized null
+            try { readRow8502(this, key, strictString9311 = true) as String? }
+            catch (t: Throwable) { readFailures8502.incrementAndGet(); throw t }
         }
 
         override fun getAll(): MutableMap<String, *> = synchronized(this) {

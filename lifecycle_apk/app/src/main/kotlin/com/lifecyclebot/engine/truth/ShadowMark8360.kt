@@ -34,7 +34,10 @@ object ShadowMark8360 {
         fun fresh(at: Long) = at > 0L && nowMs - at in 0L..maxAgeMs
         try { ForwardReturnLabeler7731.observedMark8372(mint, nowMs)?.let { if (fresh(it.second)) return true } } catch (_: Throwable) {}
         try { CurveReserves7951.activeExitObservation(mint, nowMs, maxAgeMs)?.let { if (fresh(it.observedAtMs)) return true } } catch (_: Throwable) {}
-        try { TradeTape8100.lastPrint8360(mint)?.let { if (fresh(it.second) && PrintWitness8750.witnessedPrint8750(mint, it.second, it.first)) return true } } catch (_: Throwable) {}
+        try { TradeTape8100.lastObservation9311(mint)?.let {
+            if (fresh(it.atMs) && PrintWitness8750.witnessedPrint8750(mint, it.atMs, it.priceSol) &&
+                !LaunchpadMigration8911.completedCurve9311(mint, it.source, it.pool)) return true
+        } } catch (_: Throwable) {}
         return false
     }
 
@@ -56,7 +59,11 @@ object ShadowMark8360 {
         val candidates = ArrayList<Observation8372>(4)
         // V5.0.8775 — code audit (data P1-7): the shadow and paper books (the paper MOONSHOT book the live mirror follows) were
         // marked by an intake seed held as the tick price and by unwitnessed tape prints; the labeler refuses both. So do these.
-        if (ts != null && !TokenFacts.seedPrice8559(ts.lastPriceSource)) candidates += Observation8372(ts.lastPrice, ts.lastPriceUpdate, SRC_TICK_8360)
+        // Superseded by V5.0.9311: a fresh cached curve tick is historical once this mint has migrated. Do not let it
+        // outvote the actual new pool, or suppress the pool-price fetch, merely because it arrived more recently.
+        if (ts != null && ts.mint == mint && !TokenFacts.seedPrice8559(ts.lastPriceSource) &&
+            !LaunchpadMigration8911.completedCurve9311(mint, ts.lastPriceSource, ts.lastPricePoolAddr))
+            candidates += Observation8372(ts.lastPrice, ts.lastPriceUpdate, SRC_TICK_8360)
         try {
             ForwardReturnLabeler7731.observedMark8372(mint, nowMs)?.let {
                 candidates += Observation8372(it.first, it.second, SRC_LABELER_8360)
@@ -71,8 +78,11 @@ object ShadowMark8360 {
                 }
             } catch (_: Throwable) {}
             try {
-                TradeTape8100.lastPrint8360(mint)?.takeIf { PrintWitness8750.witnessedPrint8750(mint, it.second, it.first) }?.let {
-                    candidates += Observation8372(it.first * solUsd, it.second, SRC_TAPE_8360)
+                TradeTape8100.lastObservation9311(mint)?.takeIf {
+                    PrintWitness8750.witnessedPrint8750(mint, it.atMs, it.priceSol) &&
+                        !LaunchpadMigration8911.completedCurve9311(mint, it.source, it.pool)
+                }?.let {
+                    candidates += Observation8372(it.priceSol * solUsd, it.atMs, SRC_TAPE_8360)
                 }
             } catch (_: Throwable) {}
             // V5.0.8541 — the coin's own pool on chain (constant-product vault read; concentrated venues never price). 8539:

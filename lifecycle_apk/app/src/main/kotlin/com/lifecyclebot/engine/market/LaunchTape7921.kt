@@ -237,10 +237,12 @@ object LaunchTape7921 {
         return synchronized(r) {
             val ageMin = (nowMs - r.birthMs) / 60_000.0
             val crowd = r.buyerSol.size
-            val ranked = r.buyerSol.values.sortedDescending()
+            // superseded by V5.0.9311 — top-three needs constant storage, not a sort of
+            // every wallet on every print/feature read while holding this launch's lock.
+            val ranked = LaunchBuyerTotals9311.read(r.buyerSol.values)
             val total = r.crowdBuySol
-            val largest = if (total > 0.0) (ranked.firstOrNull() ?: 0.0) / total * 100.0 else 0.0
-            val top3 = if (total > 0.0) ranked.take(3).sum() / total * 100.0 else 0.0
+            val largest = if (total > 0.0) ranked.largest / total * 100.0 else 0.0
+            val top3 = if (total > 0.0) ranked.topThree / total * 100.0 else 0.0
             val share = if (total + r.sellSol > 0.0) total / (total + r.sellSol) * 100.0 else 50.0
             Feat(
                 ageMin = ageMin, crowdBuyers = crowd, crowdNetSol = total - r.sellSol,

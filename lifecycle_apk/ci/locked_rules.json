@@ -776,6 +776,245 @@
           "approval": "6 Dec owner: do all of it as found. deep research fixes; go; do all now; continue"
         }
       ]
+    },
+    {
+      "id": "R22_POSITION_OWNED_PROTECTIVE_HANDOFF",
+      "rule": "Protective work retains its exact position, runtime generation and mode until its worker finishes. Retries share a preflight; re-entry and restart invalidate old work while same-position partials remain eligible. Fresh post-trigger contradiction remains binding; phase clocks distinguish scheduling, proof and request.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Four of five original-service async cases fail: queued/proof-blocked re-entry, old runtime and duplicate preflights. This does not attribute all historical OPSEC pre-call time to a dispatcher.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitHandoff9311.kt",
+          "contains": "data class Key(val mint: String, val positionId: String, val generation: Long, val paper: Boolean)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/ProtectiveExitHandoff9311.kt",
+          "contains": "observedAtMs >= maxOf(triggerAtMs, mark.observedAtMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "expectedLot = flight9311.lot"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitStageTiming7876.kt",
+          "contains": "internal fun handoff9311("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R23_ORIGINAL_ARMED_EVENT_WINDOW",
+      "rule": "An armed event uses only its original remaining evidence window. Generic scheduling limits cannot discard it early; callbacks and retries cannot renew it. Ordinary work, cycle ownership and concurrency reserves retain their existing bounds.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Actual bounded waiter misses a slot returned at four seconds under its old three-second initial wait while a 25-second fire remains valid; ten focused regressions plus three retained runner tests. A delayed P1 callback cannot pair its price with replacement P2, including same-timestamp replacement during the actual suspended waiter.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "FastLaneWindow9311.deadlineNs(nowNs9311, originalRemaining9311)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "FastLaneWindow9311.firstDeadlineNs("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "fun activePickKey9311("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneWindow9311.kt",
+          "contains": "fun remainingMs("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "fun dispatchKey9311("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R24_BOUNDED_TASK_CLAIM_RECOVERY",
+      "rule": "Rejected bounded metadata, LP, prewarm, echo and migration work releases only its own pending claim. A worker that starts owns cleanup until completion. Queue bounds, read cadence and primary signed transaction identity remain.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Production queue saturation, retry/deduplication and four controlled dequeue races; migration rejected-read cooldown reproduction. Rejected optional echo must not block the primary signed send.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt",
+          "contains": "ThreadPoolExecutor.AbortPolicy()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt",
+          "contains": "if (!pending9311.compareAndSet(true, false)) return@Runnable"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LpPull8926.kt",
+          "contains": "ThreadPoolExecutor.AbortPolicy()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/StopLatencyCore8153.kt",
+          "contains": "ThreadPoolExecutor.AbortPolicy()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SolanaWallet.kt",
+          "contains": "if (!pending9311.compareAndSet(true, false)) return@Runnable"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchpadMigration8911.kt",
+          "contains": "ThreadPoolExecutor.AbortPolicy()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R25_COPY_IDENTITY_AND_WHOLE_POSITION_OUTCOME",
+      "rule": "A wallet observation is an intake signal, not a fill. Its immutable evidence travels with the sealed entry; delayed live proof binds the reserved canonical position. Apply terminal whole-position net once to the same wallet and mode. Partials, unknown attribution and unreadable storage cannot fabricate completed history.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Original slow callback loses 20 intervening outcomes; repaired owner preserves them. HZaq whole-position fixture retains .0517 SOL cost, .0698704 SOL receipts and separate .0178869 SOL canonical net. Strict reads preserve corrupt/raw evidence.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CopyTradeEngine.kt",
+          "contains": "return recordCanonicalResult9311(env.positionId, evidence, env.realizedPnlSol)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+          "contains": "\"CopyTrade9311\" -> deliverToCopy9311(env)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LivePendingAttempt7868.kt",
+          "contains": "read = LearningPersistence::loadImmutableExecutionEvidenceStrict9311"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CopyOutcomeLedger9311.kt",
+          "contains": "OffloadedPrefs8501.readStringStrict9311(preferences(), receiptKey)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/OffloadedPrefs8501.kt",
+          "contains": "internal fun ofStrict9311("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R26_MIGRATION_MARK_PROVENANCE",
+      "rule": "A completed curve cannot supply a current native or forward-return mark from its retained old observation. Source, venue and source clock travel together. Typed curve reads are never relabelled as new generic pair prices. Actual migration proof, asset identity and independent DEX observations retain their authority.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Original typed-mark counterexamples let retired curve prices outrank DEX or suppress recovery; corrected owner tests preserve non-Solana and unknown provenance behavior.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchpadMigration8911.kt",
+          "contains": "internal fun completedCurve9311("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt",
+          "contains": "fun lastObservation9311("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ShadowMark8360.kt",
+          "contains": "completedCurve9311("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "completedCurve9311("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R27_BOUND_DECISION_PRICE_REFERENCE",
+      "rule": "A BUY trace uses its own ticket approved reference with source observation time and known provenance. Raw call observations stay separate. Unknown historical references stay unknown; genuine tiny prices and large moves are not clamped. Execution approved-price precedence remains identical.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Original trace counterexample reports 16,700,000.00% from a later near-zero call mark against an earlier decision clock. All 675 old/new approved-price choices agree; original historical GV4 writer remains unknown.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt",
+          "contains": "internal fun approvedPrice9067(intent: ExecutionIntent): Double? = approvedReference9311(intent)?.priceUsd"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "reference9311 = ownTicket?.let(EntryEconomics8329::approvedReference9311)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "intent9311 = sealedIntent7835"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
+    },
+    {
+      "id": "R28_ALLOCATION_WITHOUT_DECISION_DRIFT",
+      "rule": "Stage reads retain the exact required tail, count all eligible real observations and see new history immediately. Buyer concentration preserves top-three ordering and summation without sorting every wallet. Allocation changes cannot add stale caches, thresholds or different decision inputs.",
+      "owner": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates.",
+      "evidence": "Ten focused tests, 1000 randomized histories, 2000 wallet permutations and 2000 actual stage projections with no mismatch. Per-operation JVM allocation evidence is not a phone-wide GC claim.",
+      "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+          "contains": "val history9311 = StageHistory9311.read(ts.history, now, FlatChart8027.FLAT_WINDOW_MS)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/market/LaunchTape7921.kt",
+          "contains": "val ranked = LaunchBuyerTotals9311.read(r.buyerSol.values)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9311",
+          "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
+          "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
+          "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        }
+      ]
     }
   ]
 }

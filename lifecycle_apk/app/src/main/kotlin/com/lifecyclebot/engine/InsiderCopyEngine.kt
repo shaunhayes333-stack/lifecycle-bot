@@ -48,7 +48,7 @@ object InsiderCopyEngine {
 
     private const val TAG = "InsiderCopy"
 
-    // Telemetry counters for the main UI tile
+    // Process-local routed signal/request counters. These never certify submitted orders or confirmed fills.
     val totalCopyBuys: AtomicInteger = AtomicInteger(0)
     val totalCopyExits: AtomicInteger = AtomicInteger(0)
     val lastSignalAtMs: AtomicLong = AtomicLong(0L)
@@ -74,7 +74,7 @@ object InsiderCopyEngine {
         val recent = activeSignalRows(3).joinToString(" | ") { row ->
             "${row.symbol}:${row.action}:${row.confidence}%:${row.walletLabel.take(14)}"
         }
-        return "signals=${activeSignals.size} buys=${totalCopyBuys.get()} exits=${totalCopyExits.get()} ${if (recent.isBlank()) "recent=--" else "recent=$recent"}"
+        return "signals=${activeSignals.size} buySignals=${totalCopyBuys.get()} exitRequests=${totalCopyExits.get()} ${if (recent.isBlank()) "recent=--" else "recent=$recent"}"
     }
 
     fun exitSignalForMint(mint: String, symbol: String = ""): SharkSignalRow? {
@@ -285,7 +285,7 @@ object InsiderCopyEngine {
     }
 
     fun getStats(): String =
-        "buys=${totalCopyBuys.get()} exits=${totalCopyExits.get()} lastMin=${
+        "buySignals=${totalCopyBuys.get()} exitRequests=${totalCopyExits.get()} lastMin=${
             if (lastSignalAtMs.get() == 0L) "--"
             else "${(System.currentTimeMillis() - lastSignalAtMs.get()) / 60_000L}m"
         }"

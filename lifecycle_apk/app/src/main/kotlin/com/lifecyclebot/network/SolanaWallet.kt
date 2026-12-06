@@ -246,7 +246,8 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     private val echo8009 = java.util.concurrent.ThreadPoolExecutor(
         2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
         java.util.concurrent.ThreadFactory { r -> Thread(r, "TxEcho8009").apply { isDaemon = true } },
-        java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+        // Superseded by V5.0.9311: rejected echoes must release their signature claim for confirmation's retry.
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
 
     /** V5.0.8083 — parallel per-endpoint echo workers (the echo task itself waits on them, never the send path). */
@@ -257,7 +258,9 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
     /** The same signed bytes again (idempotent: one signature lands at most once), off the caller's thread. */
     private fun echoSend8009(sig: String, signedB64: String, viaSender: Boolean) {
         if (!echoing8009.add(sig)) return
-        echo8009.execute {
+        val pending9311 = java.util.concurrent.atomic.AtomicBoolean(true)
+        val echoTask9311 = Runnable {
+            if (!pending9311.compareAndSet(true, false)) return@Runnable
             try {
                 if (viaSender) try { com.lifecyclebot.network.HeliusSender.send(signedB64) } catch (_: Throwable) {}
                 // V5.0.8083 — the same signed bytes go to EVERY paid endpoint (Helius RPC + Alchemy + saved) at once,
@@ -307,6 +310,26 @@ class SolanaWallet(privateKeyB58: String, val rpcUrl: String) {
                 }
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("TX_ECHO_SENT_8009") } catch (_: Throwable) {}
             } finally { echoing8009.remove(sig) }
+        }
+        try { echo8009.execute(echoTask9311) } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // The primary submission/confirmation continues with the same signed transaction. A full echo queue
+            // is neither a submitted echo nor a terminal transaction result; release only this unqueued echo claim.
+            if (pending9311.compareAndSet(true, false)) {
+                echo8009.remove(echoTask9311)
+                echoing8009.remove(sig)
+            }
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("TX_ECHO_QUEUE_REJECTED_9311") } catch (_: Throwable) {}
+        } catch (failure: Throwable) {
+            // ThreadPoolExecutor may queue before trying to replace its last worker. Remove this exact
+            // unstarted task if that start fails; a later retry must not coexist with an orphaned echo.
+            // A concurrent worker may already have taken ownership; only its finally releases
+            // that running claim. Cancellation also disarms a dequeued-but-unstarted task.
+            if (pending9311.compareAndSet(true, false)) {
+                echo8009.remove(echoTask9311)
+                echoing8009.remove(sig)
+            }
+            // Keep unexpected/fatal submission errors visible to the existing caller.
+            throw failure
         }
     }
 

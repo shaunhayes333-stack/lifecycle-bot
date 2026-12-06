@@ -23,10 +23,10 @@ class Aate9234RunnerPickDecidedNowTest {
 
     @Test fun thePickIsDispatchedTheMomentItIsMade() {
         val s = src("engine/truth/RunnerHunter9230.kt")
-        assertTrue(s.indexOf("go(mint, p.priceSol9234)") > s.indexOf("HeliusCurveTape8354.ask8354(mint, p.atMs)"))
+        assertTrue(s.indexOf("go(mint, p)") > s.indexOf("HeliusCurveTape8354.ask8354(mint, p.atMs)"))
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("RunnerHunter9230.dispatch9234 = { mint, pxSol ->"))
-        assertTrue(bot.contains("pxSolOverride9234 = pxSol)"))
+        assertTrue(bot.contains("RunnerHunter9230.dispatch9234 = dispatch9234@{ mint, pick ->"))
+        assertTrue(bot.contains("pxSolOverride9234 = pick.priceSol9234, runnerPick9311 = pick)"))
         assertTrue("priced at its own bar when the launch tape has none",
             bot.contains(".takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 }"))   // superseded by V5.0.9237: then the trade tape's last print
         assertTrue("not parked as cold dust or under pressure",

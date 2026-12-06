@@ -9,7 +9,8 @@ class Aate7422SmartMoneyAccountingTest {
   assertTrue(c.contains("SmartMoneyBridgeHealth7422.detected()"))
   assertTrue(c.contains("Disposition.DUPLICATE"))
   assertTrue(c.contains("Disposition.INSUFFICIENT_EVIDENCE"))
-  assertTrue(c.contains("Disposition.CANDIDATE_CREATED"))
+  assertTrue(c.contains("val disposition = onCopySignal(mint, buyerWallet, solAmount, now)"))
+  assertTrue(c.contains("SmartMoneyBridgeHealth7422.disposition(disposition)"))
   assertTrue(h.contains("Accounting only. No execution authority."))
   assertTrue(h.contains("fun unexplained()"))
  }

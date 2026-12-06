@@ -5837,35 +5837,8 @@ class Executor(
 
         // KillSwitch receives one canonical whole-position close after economic commit.
 
-        // V5.9.996 — COPY-TRADE OUTCOME LOOP step 2/2 (Doctrine #4 —
-        // genuine learning). Audit found CopyTradeEngine.recordResult had
-        // ZERO callers across all .kt files (main + test trees). The
-        // engine tracks per-wallet wins/losses/PnL and auto-pauses bad
-        // copy wallets via the winRate threshold at recordResult line
-        // 122 — but with no outcome flow the stats stay at zero forever
-        // and auto-pause never triggers. Without this, the bot follows
-        // unprofitable copy wallets indefinitely.
-        //
-        // Attribution: Position.copyWallet was stamped at entry (step
-        // 1/2 above). If blank, this isn't a copy trade — skip silently.
-        // CopyTradeEngine is a lateinit on BotService.instance, same
-        // access pattern as autoMode (BotViewModel.kt:119).
-        //
-        // Fail-open: any exception swallowed — never block sell finalize.
-        try {
-            if ((tradeWithMint.side == "SELL" || tradeWithMint.side == "PARTIAL_SELL")
-                && ledgerAllowsClosedLearning
-                && accountingTrainable
-                && ts.position.copyWallet.isNotBlank()
-            ) {
-                com.lifecyclebot.engine.BotService.instance
-                    ?.copyTradeEngine
-                    ?.recordResult(
-                        wallet = ts.position.copyWallet,
-                        pnlSol = tradeWithMint.pnlSol,
-                    )
-            }
-        } catch (_: Throwable) {}
+        // Superseded by V5.0.9311: Copy outcomes use the canonical terminal consumer and immutable entry
+        // evidence. Reading ts.position here credited a later wallet and counted partial legs as whole trades.
 
         // V5.9.69 PatternClassifier hooks — continuous-feature online learner.
         // BUY: stash features. SELL: run one SGD step on the outcome.
@@ -11503,6 +11476,7 @@ class Executor(
                     entryStyle = policyField6568(snap, "style"),
                     entryEntryStyle = policyField6568(snap, "entryStyle7427"),
                     entryExitStyle = policyField6568(snap, "exitStyle7427"),
+                    copyEntry9311 = intent.copyEntry9311,
                     candidateVersion8090 = intent.candidateVersion, mode8090 = "LIVE", hunterPickAtMs = intent.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = intent.admissionProof?.launchEdge9278 == true, runnerEntry = intent.runnerEntry, decisionChart9099 = intent.decisionChart9099,
                 )
             )
@@ -14178,11 +14152,12 @@ class Executor(
      * later proves the fill (TradeVerifier LANDED or wallet promotion 7133) stamps
      * EXEC/OPEN on the specialist record that holds the TICKET.
      */
-    private fun pendingProofBind7868(intent: ExecutableOpenGate.ExecutionIntent?) {
+    private fun pendingProofBind7868(intent: ExecutableOpenGate.ExecutionIntent?, positionId: String) {
         buyPhase("BUY_PENDING_BALANCE_PROOF")
         if (intent != null && intent.mode.equals("LIVE", true)) {
             val lane7871 = intent.canonicalLane.ifBlank { intent.lane }
-            LivePendingAttempt7868.bind(intent.mint, intent.attemptId, lane7871, entry7871 = pendingEntrySnapshot7871(intent, lane7871), candidateVersion7876 = intent.candidateVersion)
+            LivePendingAttempt7868.bind(intent.mint, intent.attemptId, lane7871, positionId,
+                entry7871 = pendingEntrySnapshot7871(intent, lane7871), candidateVersion7876 = intent.candidateVersion)
             WalletCapacitySeal7868.release(intent.mint, attemptId = intent.attemptId)
         }
     }
@@ -14241,6 +14216,7 @@ class Executor(
             entryDeployer = ts?.tokenMap?.creatorOrDevWallet.orEmpty(),
             positionId = "", mint = intent.mint, entryLane = lane, entryStrategyPid = "",
             candidateVersion8090 = intent.candidateVersion, mode8090 = intent.mode,
+            copyEntry9311 = intent.copyEntry9311,
             entryTactic = policyField6568(policy, "entryTactic").ifBlank { "UNKNOWN" },
             entryRiskProfile = "", entryExitProfile = "",
             entrySource = ts?.source.orEmpty(),
@@ -16073,6 +16049,7 @@ class Executor(
         ts: TokenState, tradeId: TradeIdentity, layerTag: String, paperPolicySnapshot: String,
         identity: TradeIdentity?, score: Double, finalMode: String, effectivePrice: Double,
         executionAttemptId6514: String,
+        copyEntry9311: CopyEntryEvidence9311?,
     ) {
         // V5.0.6450 §P0 — IMMUTABLE ENTRY STRATEGY SNAPSHOT. Persist the
         // entry lane / strategy pid / tactic exactly once at BUY so any
@@ -16095,6 +16072,7 @@ class Executor(
                 com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot(
                     entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                     positionId = pid6450, candidateVersion8090 = tradeId.fdgCandidateVersion, mode8090 = "PAPER",
+                    copyEntry9311 = copyEntry9311,
                     hunterPickAtMs = sealedIntent6613?.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedIntent6613?.admissionProof?.launchEdge9278 == true, runnerEntry = sealedIntent6613?.runnerEntry == true, decisionChart9099 = sealedIntent6613?.decisionChart9099.orEmpty(),
                     mint = tradeId.mint,
                     entryLane = entryLane6450,
@@ -17205,31 +17183,6 @@ class Executor(
         val finalEmoji = if (layerTagEmoji.isNotBlank()) layerTagEmoji
                          else com.lifecyclebot.engine.HoldingLogicLayer.getModeEmoji(finalMode)
 
-        // V5.9.996 — COPY-TRADE OUTCOME LOOP step 1/2 (Doctrine #4 —
-        // genuine learning). Audit found Position.copyWallet has ZERO set
-        // sites and ZERO read sites across the whole codebase — it is a
-        // phantom field. CopyTradeEngine.recordResult needs a wallet
-        // address to attribute the SELL outcome to. Without this stamp
-        // the SELL hook (step 2/2 below) has nothing to attribute, the
-        // engine's win/loss/PnL stats stay at zero forever, and the
-        // auto-pause heuristic (recordResult line 122) never fires —
-        // meaning unprofitable copy wallets are followed indefinitely.
-        //
-        // Read autoMode through BotService.instance (same accessor
-        // pattern used by BotViewModel.kt:119). BotMode is nested in
-        // AutoModeEngine (verified against ModeSpecificGates.kt:337
-        // which uses AutoModeEngine.BotMode.COPY).
-        //
-        // Fail-open: any exception → blank wallet → no copy attribution
-        // (same effect as a non-copy trade), never blocks position open.
-        val copyWalletAtEntry: String = try {
-            val am = com.lifecyclebot.engine.BotService.instance?.autoMode
-            if (am != null
-                && am.currentMode == com.lifecyclebot.engine.AutoModeEngine.BotMode.COPY
-                && am.copyTriggerMint == ts.mint
-            ) am.copyTriggerWallet else ""
-        } catch (_: Throwable) { "" }
-
         persistMintEntryMarketSnapshot(ts, entryMarketSnapshot, "paperBuy.authoritative.6663")
         val paperLearningWitness8527 = captureLearningEntry8527(ts)
         val paperPolicySnapshot = buildTradePolicySnapshot(
@@ -17369,8 +17322,7 @@ class Executor(
             entryPolicySnapshot = paperPolicySnapshot,
             buildPhase   = buildPhase,
             targetBuildSol = targetBuild,
-            // V5.9.996 — copy-trade attribution for CopyTradeEngine.recordResult
-            copyWallet   = copyWalletAtEntry,
+            // V5.9.996 Position attribution superseded by V5.0.9311 immutable entry evidence; no transient duplicate.
             // V5.0.4125 — Apply AGI style TP multiplier at position creation.
             // fluidTP * styleTpMult = actual exit target. DH_RUNNER
             // (2.80x) → 42% bootstrap TP instead of 15%. EXHAUSTION_QUICK_FLIP
@@ -17668,7 +17620,7 @@ class Executor(
         // The receipt now owns reconciliation exclusion until its durable journal leg lands.
         com.lifecyclebot.engine.truth.PaperAccountLedger6430.finishPendingBuy9065(entryFinalityId6497)
         persistPaperEntrySnapshot8253(ts, tradeId, layerTag, paperPolicySnapshot, identity,
-            score, finalMode, effectivePrice, executionAttemptId6514)
+            score, finalMode, effectivePrice, executionAttemptId6514, sealedIntent7835?.copyEntry9311)
         // V5.9.123 — register in CorrelationHedgeAI so other new-entry scoring
         // sees this position as cluster peer pressure.
         try {
@@ -19209,7 +19161,8 @@ class Executor(
         // V5.0.9087; 9114 — the buy's clock starts from its own sealed ticket (the final gate's allow), not the coin's first lane decision
         try { com.lifecyclebot.engine.truth.ExecTrace9087.buyStart9087(ts.mint, ts.symbol, layerTag, ts.lastPrice, ts.lastPriceUpdate, System.currentTimeMillis(),
             ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,
-            stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId, ts.mint) } catch (_: Throwable) { "" }) } catch (_: Throwable) {}
+            stages9114 = try { com.lifecyclebot.engine.truth.EpisodeTrace8395.stageClock9114(attemptId, ts.mint) } catch (_: Throwable) { "" },
+            intent9311 = sealedIntent7835, callPriceSource9311 = ts.lastPriceSource) } catch (_: Throwable) {}
         try { com.lifecyclebot.engine.truth.LivePipelineTrace6431.bumpStage(com.lifecyclebot.engine.truth.LivePipelineTrace6431.Stage.EXEC_ATTEMPT) } catch (_: Throwable) {}  // V5.0.8224
         com.lifecyclebot.engine.truth.EpisodeTrace8395.submissionSafe8395(attemptId, "LIVE", ts.mint, sealedIntent7835?.candidateVersion ?: 0L, layerTag)
         try { ForensicLogger.lifecycle("EXECUTOR_ENTERED",
@@ -21698,7 +21651,7 @@ class Executor(
             } catch (_: Throwable) {}
             liveStage("POSITION_PENDING_PROOF", "signature=${sig.take(16)} qty=$finalQty")
             buyAttemptTrace4576("POSITION_PENDING_PROOF", "route=$routerLabel signature=${sig.take(16)}")
-            pendingProofBind7868(sealedIntent7835)
+            pendingProofBind7868(sealedIntent7835, canonicalAttemptPosition7863)
             
             fun commitVerifiedLiveBuySideEffects6637(
                 qtyUi: Double,
@@ -22317,6 +22270,7 @@ class Executor(
                             entryDeployer = ts.tokenMap.creatorOrDevWallet.orEmpty(),
                             positionId = pidLive6486, mint = verifyMint, entryLane = liveEntryLane6568,
                             candidateVersion8090 = requireNotNull(sealedLiveIntent6613).candidateVersion, mode8090 = "LIVE",
+                            copyEntry9311 = sealedLiveIntent6613.copyEntry9311,
                             hunterPickAtMs = sealedLiveIntent6613.admissionProof?.hunterPick?.atMs ?: 0L, launchEdge9278 = sealedLiveIntent6613.admissionProof?.launchEdge9278 == true, runnerEntry = sealedLiveIntent6613.runnerEntry, decisionChart9099 = sealedLiveIntent6613.decisionChart9099,
                             entryStrategyPid = "", entryTactic = policyField6568(ts.position.entryPolicySnapshot, "entryTactic").ifBlank {
                                 try { com.lifecyclebot.engine.learning.TacticSwitcher.tacticForToken8050(ts, liveEntryLane6568, ts.position.entryScore.toInt()).name } catch (_: Throwable) { "UNKNOWN" }

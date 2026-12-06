@@ -862,6 +862,15 @@ object LiveCanonicalRecovery6686 {
         holdingProofs8527: Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> = emptyMap(),
     ): Int {
         if (walletMints.isEmpty()) return 0
+        // The canonical promotion can commit before its entry snapshot. After a restart, finish that exact
+        // saved attempt for an already-open LIVE position before the normal held-mint skip below.
+        try {
+            for (position in CanonicalPositionAuthority6441.openPositions()) {
+                if (position.mode.equals("LIVE", true) && position.mint in walletMints &&
+                    com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(position.positionId) == null)
+                    completePromotedEntryEvidence9311(position.mint, position.positionId, position.entryPriceUsd)
+            }
+        } catch (_: Throwable) {}
         val existingLive = try {
             CanonicalPositionAuthority6441.activeMintProjections6490("live")
                 .map { it.mint }.toMutableSet()
@@ -1246,30 +1255,7 @@ object LiveCanonicalRecovery6686 {
                     // landed canonical LIVE buy; count it on the one success counter
                     // (5.0.7867 read "BUY ok/fail 0 / 53" with two confirmed buys).
                     PipelineHealthCollector.onCanonicalBuyCommitted7863(pendingSameMint7133.positionId, false)
-                    // V5.0.7868 — the specialist funnel's EXEC/OPEN for this landed buy,
-                    // on the sealed attempt + lane that produced the reservation.
-                    LivePendingAttempt7868.take(mint)?.let { b7868 ->
-                        try { ToolkitSignalSheet.recordEntryExecOpen7809(b7868.lane, b7868.attemptId, b7868.attemptId) } catch (_: Throwable) {}
-                        try { PipelineHealthCollector.labelInc("SPECIALIST_EXEC_FROM_WALLET_PROMOTION_7868") } catch (_: Throwable) {}
-                        // V5.0.7871 — the immutable entry snapshot for the promoted position.
-                        // V5.0.7876 — the exact hypothesis arm for the promoted position: only the
-                        // LANDED path bound it, so wallet-promoted buys read
-                        // HYPOTHESIS_POSITION_OUTCOME_MISSING at close. Idempotent per positionId.
-                        val variant7876 = if (b7868.candidateVersion7876 > 0L) try {
-                            StrategyHypothesisEngine.bindExecutedPosition7428(
-                                pendingSameMint7133.positionId, mint, b7868.candidateVersion7876, b7868.lane, mode7863 = "LIVE",
-                            )
-                        } catch (_: Throwable) { "" } else ""
-                        promotedEntrySnapshot7871(b7868.entry7871, pendingSameMint7133.positionId, promoPrice7876)
-                            ?.let { if (variant7876.isNotBlank()) it.copy(entryStrategyVariantId = variant7876) else it }
-                            ?.let { snap ->
-                            try {
-                                if (com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.setEntry(snap)) {
-                                    PipelineHealthCollector.labelInc("ENTRY_SNAPSHOT_FROM_WALLET_PROMOTION_7871")
-                                }
-                            } catch (_: Throwable) {}
-                        }
-                    }
+                    completePromotedEntryEvidence9311(mint, pendingSameMint7133.positionId, promoPrice7876)
                     confirmRecoveredCryptoIntent7803(
                         mint, pendingSameMint7133.positionId,
                         status.tokens[mint]?.symbol ?: HostWalletTokenTracker.getEntry(mint)?.symbol,
@@ -1669,6 +1655,27 @@ object LiveCanonicalRecovery6686 {
             dex = "",
             identity = liveBuys.first().lotId.ifBlank { "lot" },
         )
+    }
+
+    /** One completion path for a newly promoted row and a restart between promotion and entry persistence. */
+    private fun completePromotedEntryEvidence9311(mint: String, positionId: String, entryPriceUsd: Double) {
+        // Superseded by V5.0.9311: the exact reserved position replaces the old consumable mint binding.
+        LivePendingAttempt7868.completePromotedEntry9311(mint, positionId, entryPriceUsd,
+            entryForPosition = com.lifecyclebot.engine.truth.EntryStrategySnapshot6450::snapshot,
+            onExecuted = { b7868 ->
+                try { ToolkitSignalSheet.recordEntryExecOpen7809(b7868.lane, b7868.attemptId, b7868.attemptId) } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("SPECIALIST_EXEC_FROM_WALLET_PROMOTION_7868") } catch (_: Throwable) {}
+                if (b7868.candidateVersion7876 > 0L) try {
+                    StrategyHypothesisEngine.bindExecutedPosition7428(
+                        positionId, mint, b7868.candidateVersion7876, b7868.lane, mode7863 = "LIVE",
+                    )
+                } catch (_: Throwable) { "" } else ""
+            },
+            sealEntry = { snap ->
+                try { com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.setEntry(snap).also {
+                    if (it) PipelineHealthCollector.labelInc("ENTRY_SNAPSHOT_FROM_WALLET_PROMOTION_7871")
+                } } catch (_: Throwable) { false }
+            })
     }
 }
 

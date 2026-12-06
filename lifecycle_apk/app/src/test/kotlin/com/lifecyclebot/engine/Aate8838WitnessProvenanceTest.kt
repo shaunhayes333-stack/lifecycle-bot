@@ -71,7 +71,11 @@ class Aate8838WitnessProvenanceTest {
             val typed=src.contains("TradeTape8100.lastWitnessedTrade9058(mint)") &&
                 tape.contains("it.sourceTimeKnown8386 && !it.priceOnly") &&
                 tape.contains("PrintWitness8750.witnessedPrint8750(mint,it.atMs,it.priceSol)")
-            assertTrue("$file must bind both witness price and event time, directly or through the typed tape adapter",direct||typed)
+            // Superseded by V5.0.9311: current shadow marks retain the actual last observation's source and venue too.
+            val retainedSource=src.contains("TradeTape8100.lastObservation9311(mint)") &&
+                src.contains("PrintWitness8750.witnessedPrint8750(mint, it.atMs, it.priceSol)") &&
+                src.contains("!LaunchpadMigration8911.completedCurve9311(mint, it.source, it.pool)")
+            assertTrue("$file must bind both witness price and event time, directly or through a typed tape adapter",direct||typed||retainedSource)
             assertFalse("$file must not use the timestamp-only legacy read",
                 src.contains("witnessedPrint8750(mint, tp.second)") ||
                     src.contains("witnessedPrint8750(mint, it.second)"))

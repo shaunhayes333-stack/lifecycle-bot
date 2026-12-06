@@ -127,7 +127,7 @@ class AutoModeEngine(
         val prev = currentMode
         currentMode       = BotMode.COPY
         currentModeConfig = buildConfig(BotMode.COPY, "Copy wallet $wallet bought")
-        onModeChange(prev, BotMode.COPY, "Copy wallet ${wallet.take(8)}… bought $mint")
+        onModeChange(prev, BotMode.COPY, "Observed wallet ${wallet.take(8)}… buying $mint; evaluating token")
     }
 
     /** Clear copy mode after the triggered trade executes or times out */

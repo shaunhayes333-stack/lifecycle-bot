@@ -366,10 +366,25 @@ object EntryEconomics8329 {
     private val sealNewerUsed9182 = java.util.concurrent.atomic.AtomicLong()
 
     /** The immutable entry basis shared by continuity and the executable net floor on every route. */
-    internal fun approvedPrice9067(intent: ExecutionIntent): Double? =
-        sealNewer9182(intent.sealPriceUsd9127, intent.sealPriceAtMs9127, intent.executableMarkTimestampMs6613)
-            ?: intent.executableMarkPriceUsd6613.takeIf(TokenFacts::isReading) ?: boundAdmissionPrice9067(intent)?.first
-            ?: intent.sealPriceUsd9127.takeIf { intent.sealPriceAtMs9127 > 0L && TokenFacts.isReading(it) }   // V5.0.9182 — 9127's seal
+    internal fun approvedPrice9067(intent: ExecutionIntent): Double? = approvedReference9311(intent)?.priceUsd
+
+    /** The same approved value with its own observation, never a later TokenState mark or the ticket's receipt clock. */
+    data class ApprovedReference9311(val priceUsd: Double, val observedAtMs: Long, val source: String,
+                                     val venue: String, val basis: String)
+
+    internal fun approvedReference9311(intent: ExecutionIntent): ApprovedReference9311? {
+        fun seal(basis: String) = ApprovedReference9311(intent.sealPriceUsd9127, intent.sealPriceAtMs9127,
+            intent.sealPriceSource9311, "", basis) // The seal's legacy price fact has no bound venue.
+        if (sealNewer9182(intent.sealPriceUsd9127, intent.sealPriceAtMs9127, intent.executableMarkTimestampMs6613) != null)
+            return seal("NEWER_SEAL")
+        if (TokenFacts.isReading(intent.executableMarkPriceUsd6613))
+            return ApprovedReference9311(intent.executableMarkPriceUsd6613, intent.executableMarkTimestampMs6613,
+                intent.executableMarkSource6613, intent.executableMarkVenue9311, "SEALED_MARK")
+        val admission = boundAdmissionPrice9067(intent)
+        if (admission != null) return ApprovedReference9311(admission.first, admission.second,
+            intent.admissionProof?.admissionPrice9067?.source.orEmpty(), "", "BOUND_ADMISSION")
+        return if (intent.sealPriceAtMs9127 > 0L && TokenFacts.isReading(intent.sealPriceUsd9127)) seal("SEAL_FALLBACK") else null
+    }
 
     /**
      * V5.0.9182 §THE_DECISION_PRICE_IS_THE_NEWEST_ONE_AT_THE_SEAL — owner, 2 Dec 11:32 on 5.0.9181: "choked to absolute shit no
@@ -418,7 +433,7 @@ object EntryEconomics8329 {
     }
 
     /** V5.0.9127 — the coin's own price at a ticket's seal ([priceUsd] 0 when not taken). */
-    internal class SealRef9127(val priceUsd: Double, val atMs: Long)
+    internal class SealRef9127(val priceUsd: Double, val atMs: Long, val source: String = "")
 
     internal const val SEAL_PRICE_MAX_AGE_MS_9127 = 60_000L
 
@@ -437,8 +452,11 @@ object EntryEconomics8329 {
         if (hasMark && markAtMs9182 == Long.MAX_VALUE) return SealRef9127(0.0, 0L)
         val ts = try { com.lifecyclebot.engine.HandoffRoute8180.tokenFor8180(mint) } catch (_: Throwable) { null } ?: return SealRef9127(0.0, 0L)
         val px = ts.lastPrice; val at = ts.lastPriceUpdate
+        // Only the immutable fact matching this selected value AND clock can supply its source. TokenState's pool field
+        // can survive a later source change, so it is deliberately not promoted to this observation's venue.
+        val source = TokenFacts.priceFact(ts)?.takeIf { it.value == px && it.observedAtMs == at }?.source.orEmpty()
         return if (px.isFinite() && px > 0.0 && at > 0L && nowMs - at in 0L..SEAL_PRICE_MAX_AGE_MS_9127 && (!hasMark || at > markAtMs9182))
-            SealRef9127(px, at) else SealRef9127(0.0, 0L)
+            SealRef9127(px, at, source) else SealRef9127(0.0, 0L)
     }
 
     /** Pure: why a send is refused as a stale decision, or null when it is not: the one refusal had four causes and no name. */

@@ -159,6 +159,10 @@ object ExecutableOpenGate {
         /** V5.0.9127 — a ticket sealed without a mark: the coin's own price the decision saw at the seal (0 = none, or a mark exists). */
         val sealPriceUsd9127: Double = 0.0,
         val sealPriceAtMs9127: Long = 0L,
+        /** Price provenance sealed with the observation; empty means this ticket did not record it. */
+        val executableMarkVenue9311: String = "",
+        val sealPriceSource9311: String = "",
+        val copyEntry9311: CopyEntryEvidence9311? = null,
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -951,6 +955,7 @@ object ExecutableOpenGate {
                 com.lifecyclebot.engine.truth.AdaptiveTicketTtl6626.paperTicketTtlMs6626()
             else LIVE_EXECUTION_TICKET_TTL_MS,
             executableMarkSource6613 = refreshedMark6614?.source ?: intent.executableMarkSource6613,
+            executableMarkVenue9311 = refreshedMark6614?.pairId ?: intent.executableMarkVenue9311,
             executableMarkTimestampMs6613 = refreshedMark6614?.timestampMs ?: intent.executableMarkTimestampMs6613,
             executableMarkPriceUsd6613 = refreshedMark6614?.priceUsd?.value?.toDouble() ?: intent.executableMarkPriceUsd6613,
             liquidityUsd = refreshedMark6614?.liquidityUsd?.toDouble() ?: intent.liquidityUsd,
@@ -2475,6 +2480,7 @@ object ExecutableOpenGate {
                             fdgVerdict = winner.preFdgVerdict,
                             fdgAllowed = true, authorityVersion = immutableAuthority6519?.authorityVersion ?: 0L,
                             resolvedSize = resolvedSize6519, createdAt = chartAt9099, symbol = winner.symbol,
+                            copyEntry9311 = CopySignalAttribution9311.capture(mint, mode6512, winner.candidateVersion),
                             decisionChart9099 = EntryContextRegistry.decisionKey9099(EntryContextRegistry.peek(mint),
                                 canonicalLane6519,mode6512,winner.candidateVersion,chartAt9099),
                             effectiveEntryScore7256 = winner.entryScore,
@@ -2495,12 +2501,14 @@ object ExecutableOpenGate {
                                 com.lifecyclebot.engine.truth.AdaptiveTicketTtl6626.paperTicketTtlMs6626()
                             else LIVE_EXECUTION_TICKET_TTL_MS,
                             executableMarkSource6613 = entryMark7096?.source ?: "",
+                            executableMarkVenue9311 = entryMark7096?.pairId ?: "",
                             executableMarkTimestampMs6613 = entryMark7096?.timestampMs ?: 0L,
                             executableMarkPriceUsd6613 = entryMark7096?.priceUsd?.value?.toDouble() ?: 0.0,
                             markId6614 = entryMark7096?.let { "${it.mint}:${it.pairId}:${it.timestampMs}" } ?: "",
                             markVersion6614 = entryMark7096?.timestampMs ?: 0L,
                             markTimestampMs6614 = entryMark7096?.timestampMs ?: 0L,
                             sealPriceUsd9127 = seal9127.priceUsd, sealPriceAtMs9127 = seal9127.atMs,
+                            sealPriceSource9311 = seal9127.source,
                         ),
                     )
                         intentPublished7096 = true
@@ -4364,6 +4372,7 @@ object ExecutableOpenGate {
                 resolvedSize = synthSize6673,
                 createdAt = System.currentTimeMillis(),
                 symbol = symbol,
+                copyEntry9311 = CopySignalAttribution9311.capture(mint, modeUpper, candidateVersion),
                 effectiveEntryScore7256 = state?.entryScore
                     ?: immutableAuthority6513?.score?.toInt()
                     ?: ticketAuthority6564?.effectiveEntryScore7256

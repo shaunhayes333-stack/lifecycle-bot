@@ -342,13 +342,18 @@ class TokenMetaCache private constructor(ctx: Context) :
     private val diskLoader7979 = java.util.concurrent.ThreadPoolExecutor(
         1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(256),
         java.util.concurrent.ThreadFactory { r -> Thread(r, "TokenMetaCache-disk-7979").apply { isDaemon = true } },
-        java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+        // Superseded by V5.0.9311: a silently discarded load kept its mint in flight forever.
+        // The existing rejection catch releases the claim so the next lookup can retry.
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
     ).apply { allowCoreThreadTimeOut(true) }
 
     private fun requestDiskLoad7979(key: String) {
         if (!diskLoadsInFlight7979.add(key)) return
-        try {
-            diskLoader7979.execute {
+        // The worker or failed submission owns cleanup, never both. A cancelled task already
+        // dequeued by another worker must not read or release a later request's mint claim.
+        val pending9311 = AtomicBoolean(true)
+        val loadTask9311 = Runnable {
+                if (!pending9311.compareAndSet(true, false)) return@Runnable
                 try {
                     readableDatabase.rawQuery(
                         "SELECT mint, symbol, name, pair_address, pair_url, logo_url, " +
@@ -376,8 +381,13 @@ class TokenMetaCache private constructor(ctx: Context) :
                     }
                 } catch (_: Throwable) {
                 } finally { diskLoadsInFlight7979.remove(key) }
+        }
+        try { diskLoader7979.execute(loadTask9311) } catch (_: Throwable) {
+            if (pending9311.compareAndSet(true, false)) {
+                diskLoader7979.remove(loadTask9311)
+                diskLoadsInFlight7979.remove(key)
             }
-        } catch (_: Throwable) { diskLoadsInFlight7979.remove(key) }
+        }
     }
 
     /**

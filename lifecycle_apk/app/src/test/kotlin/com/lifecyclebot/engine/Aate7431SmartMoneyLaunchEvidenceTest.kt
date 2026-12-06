@@ -25,8 +25,8 @@ class Aate7431SmartMoneyLaunchEvidenceTest {
         // V5.0.7745 — the evidence write happens BEFORE the copy-signal filters
         // (dupe window / SOL floor), then the real CopySignal and its callback.
         val write = src.indexOf("SmartMoneyFeed6394.onWhaleBuy")
-        val event = src.indexOf("val signal = CopySignal", write)
-        val callback = src.indexOf("onCopySignal(mint, buyerWallet, solAmount)", event)
+        val event = src.indexOf("recentSignals.addFirst(RecentSignal9311(CopySignal", write)
+        val callback = src.indexOf("onCopySignal(mint, buyerWallet, solAmount, now)", event)
         assertTrue(write >= 0)
         assertTrue(event > write)
         assertTrue(callback > event)

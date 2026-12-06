@@ -164,6 +164,7 @@ object FinalizedBusConsumerBridge6465 {
             "V4TradeLesson8492" -> com.lifecyclebot.v4.meta.TradeLessonRecorder.onCanonicalMeme8492(env)
             "LiveWinDNAStore" -> com.lifecyclebot.engine.LiveWinDNAStore.recordCanonical8417(env)
             "AdaptiveLearningEngine8527" -> deliverToAdaptive8527(env)
+            "CopyTrade9311" -> deliverToCopy9311(env)
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
@@ -340,6 +341,32 @@ object FinalizedBusConsumerBridge6465 {
             return false
         }
         return com.lifecyclebot.engine.AdaptiveLearningEngine.onCanonicalTerminal8527(env)
+    }
+
+    /** Superseded by V5.0.9311: the Executor's mutable-position/per-sale hook is now an exact terminal consumer. */
+    private fun deliverToCopy9311(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
+        val entry = EntryStrategySnapshot6450.snapshot(env.positionId)
+        if (entry == null) {
+            if (System.currentTimeMillis() - env.atMs > EXACT_EVENT_GRACE_MS_6699)
+                CanonicalFinalizedTradeBus6464.exclude("CopyTrade9311", env.tradeId, "NO_IMMUTABLE_COPY_ENTRY_9311")
+            return false
+        }
+        if (entry.copyEntry9311 == null) {
+            CanonicalFinalizedTradeBus6464.exclude("CopyTrade9311", env.tradeId, "NO_COPY_SIGNAL_AT_ENTRY_9311")
+            return false
+        }
+        val engine = try { com.lifecyclebot.engine.BotService.instance?.copyTradeEngine } catch (_: Throwable) { null }
+            ?: return false
+        val result = engine.onCanonicalFinalized9311(env, entry)
+        return when (result) {
+            com.lifecyclebot.engine.CopyOutcomeLedger9311.Result.APPLIED,
+            com.lifecyclebot.engine.CopyOutcomeLedger9311.Result.DUPLICATE -> true
+            com.lifecyclebot.engine.CopyOutcomeLedger9311.Result.RETRY -> false
+            else -> {
+                CanonicalFinalizedTradeBus6464.exclude("CopyTrade9311", env.tradeId, "COPY_OUTCOME_${result.name}_9311")
+                false
+            }
+        }
     }
 
     private fun deliverToCortexOutcome7885(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean =

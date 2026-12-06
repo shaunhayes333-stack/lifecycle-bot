@@ -143,7 +143,9 @@ object LpPull8926 {
         java.util.concurrent.ThreadPoolExecutor(
             2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(64),
             { r -> Thread(r, "lp-pull-8926").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+            // Superseded by V5.0.9311: silent overflow stranded the pool's inFlight claim.
+            // Rejection reaches check8926's cleanup and the regular ten-second retry remains.
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         )
     }
 

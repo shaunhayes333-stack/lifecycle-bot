@@ -120,6 +120,7 @@ object CanonicalFinalizedTradeBus6464 {
         "V4TradeLesson8492",
         "LiveWinDNAStore",
         "AdaptiveLearningEngine8527",
+        "CopyTrade9311",
     )
     fun ensureCanonicalConsumers6485() { CANONICAL_CONSUMERS_6485.forEach(::registerConsumer) }
 

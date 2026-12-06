@@ -37,6 +37,8 @@ class Aate7545RiskClockCanonicalMarkTest {
 
     @Test fun existing_sixty_second_protective_freshness_bar_is_preserved() {
         val s = bot()
-        assertTrue(markHelper(s).contains("if (px != null && age <= 60_000L) return RiskMark7960(true, px, age, true)"))
+        // 9311 carries the very same canonical mark's source and original clock
+        // across asynchronous dispatch; the existing 60s threshold is unchanged.
+        assertTrue(markHelper(s).contains("if (px != null && age in 0L..60_000L) return RiskMark7960(true, px, age, true, m!!.source, m.timestampMs)"))
     }
 }

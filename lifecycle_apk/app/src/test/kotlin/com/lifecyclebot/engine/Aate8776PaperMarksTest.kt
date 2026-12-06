@@ -10,9 +10,11 @@ import java.io.File
 class Aate8776PaperMarksTest {
     @Test fun the_shadow_and_paper_marks_refuse_seeds_and_unwitnessed_prints() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/ShadowMark8360.kt").readText()
-        assertTrue(s.contains("if (ts != null && !TokenFacts.seedPrice8559(ts.lastPriceSource)) candidates += Observation8372(ts.lastPrice"))
-        assertTrue(s.contains("TradeTape8100.lastPrint8360(mint)?.takeIf { PrintWitness8750.witnessedPrint8750(mint, it.second, it.first) }"))
-        assertTrue(s.contains("if (ts != null && !TokenFacts.seedPrice8559(ts.lastPriceSource)) candidates += Observation8372(ts.lastPrice"))
+        // Superseded by V5.0.9311: the same seed/witness rules now retain source/venue and reject a proven retired curve.
+        assertTrue(s.contains("ts.mint == mint && !TokenFacts.seedPrice8559(ts.lastPriceSource)"))
+        assertTrue(s.contains("TradeTape8100.lastObservation9311(mint)?.takeIf"))
+        assertTrue(s.contains("PrintWitness8750.witnessedPrint8750(mint, it.atMs, it.priceSol)"))
+        assertTrue(s.contains("!LaunchpadMigration8911.completedCurve9311(mint, it.source, it.pool)"))
         assertTrue(s.contains("return observedTimed8372(ts, mint, nowMs)?.let { it.priceUsd to it.source }"))
     }
 

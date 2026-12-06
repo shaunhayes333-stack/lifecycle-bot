@@ -10182,7 +10182,7 @@ This cannot be undone!
             val insiderExits = com.lifecyclebot.engine.InsiderCopyEngine.totalCopyExits.get()
             val insiderSummary = try { com.lifecyclebot.engine.InsiderCopyEngine.getUiSummary() } catch (_: Throwable) { "" }
             val insiderSuffix = if (insiderBuys > 0 || insiderExits > 0 || insiderSummary.contains("signals=", true)) {
-                " · SHARK $insiderBuys/$insiderExits ${insiderSummary.take(96)}"
+                " · SHARK ${insiderSummary.take(128)}"
             } else ""
             val diamondOpen = try {
                 cachedOpenPositionsModel6078.allSorted.count { t ->

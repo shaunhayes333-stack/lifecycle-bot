@@ -323,7 +323,10 @@ object TradeTape8100 {
      */
     fun notePrice8169(mint: String, priceSol: Double, source: String, atMs: Long = System.currentTimeMillis()) {
         if (mint.isBlank() || !priceSol.isFinite() || priceSol <= 0.0) return
-        add8169(mint, Trade(atMs, priceSol, 0.0, false, priceOnly = true), atMs, source)
+        // Superseded by V5.0.9311: the price-only row previously discarded its supplied source/venue. Keep them so an
+        // old curve snapshot cannot impersonate the migrated pool; it still contributes no executed side or volume.
+        add8169(mint, Trade(atMs, priceSol, 0.0, false, priceOnly = true,
+            source = source, pool = poolKey8285(source, "")), atMs, source)
     }
 
     private fun add8169(mint: String, t: Trade, atMs: Long, source: String) {
@@ -711,9 +714,14 @@ object TradeTape8100 {
     /** V5.0.8360 — the newest observed price on [mint]'s tape (SOL per token, its event time): an executed print or a
      *  pool-state price, never synthesised; null when the tape holds none. ShadowMark8360 ages it. */
     fun lastPrint8360(mint: String): Pair<Double, Long>? {
+        return lastObservation9311(mint)?.let { it.priceSol to it.atMs }
+    }
+
+    /** Same immutable observation as the legacy pair, retaining source and venue for present-price consumers. */
+    internal fun lastObservation9311(mint: String): Trade? {
         val q = tapes[mint] ?: return null
         val t = synchronized(q) { q.lastOrNull() } ?: return null
-        return if (t.priceSol.isFinite() && t.priceSol > 0.0 && t.atMs > 0L) t.priceSol to t.atMs else null
+        return t.takeIf { it.priceSol.isFinite() && it.priceSol > 0.0 && it.atMs > 0L }
     }
 
     /** A source-timed executed witness, not a receipt-stamped unknown or a synthetic reserve price. */

@@ -2618,7 +2618,11 @@ object ForwardReturnLabeler7731 {
         if (mint.isBlank()) return null
         val registry = try {
             CanonicalMarkPurpose6570.values().mapNotNull { CanonicalPriceMarkRegistry6522.get(mint, it) }
-                .filter { it.timestampMs > 0L && nowMs - it.timestampMs in 0L..MARK_MAX_AGE_MS_7731 &&
+                .filter { it.mint == mint && it.baseMint == mint && it.canonicalAssetId7424 == mint &&
+                    it.timestampMs > 0L && nowMs - it.timestampMs in 0L..MARK_MAX_AGE_MS_7731 &&
+                    // Superseded by V5.0.9311: the pair-only read lost source/venue before shadow consumers could
+                    // distinguish a completed curve from this mint's current DEX pool. Keep the original clocks.
+                    !LaunchpadMigration8911.completedCurve9311(mint, it.source, it.pairId) &&
                     it.priceUsd.value.toDouble().let { px -> px.isFinite() && px > 0.0 } }
                 .maxByOrNull { it.timestampMs }
         } catch (_: Throwable) { null }
@@ -2715,7 +2719,8 @@ object ForwardReturnLabeler7731 {
             // V5.0.8764 — code audit (data P0-3): a seed held as the token-state price is not a mark. 8627 refused it as the
             // decision's basis at observe(), but tick() adopted it as the basis (adoptBasis8418 / adoptLateBasis8524) and as the
             // outcome mark through this candidate. It is re-stamped "now" on every intake sighting, so it passed every age check.
-            if (px != null && ts != null && ts.mint == mint && ts.lastPrice == px && !TokenFacts.seedPrice8559(ts.lastPriceSource))
+            if (px != null && ts != null && ts.mint == mint && ts.lastPrice == px && !TokenFacts.seedPrice8559(ts.lastPriceSource) &&
+                !LaunchpadMigration8911.completedCurve9311(mint, ts.lastPriceSource, ts.lastPricePoolAddr))
                 candidates.add(LabelMark8386(mint, ts.lastPriceDex, px, ts.lastPriceUpdate, nowMs, "TOKEN_STATE"))
         } catch (_: Exception) {}
         // V5.0.8571 — a cross-asset identity (crypto desk, multi-chain meme pair) is priced by its own feed with that feed's
@@ -2729,7 +2734,10 @@ object ForwardReturnLabeler7731 {
         // and registry copies are stamped "now" by dozens of writers, so newest-first picked the cached entry price over a real
         // print and the label read flat (8479 report: rebased flat8322=632, flatLostMarks=266). A copy is used only when no
         // market read is in age.
-        val fresh = candidates.filter { it.known() && nowMs - it.observedAtMs in 0L..MARK_MAX_AGE_MS_7731 }
+        // V5.0.9311 — reject a completed curve before native evidence publication and newest-mark selection. Filtering
+        // only the final selected mark discarded a good DEX alternative whenever a newer obsolete curve won first.
+        val fresh = candidates.filter { it.known() && nowMs - it.observedAtMs in 0L..MARK_MAX_AGE_MS_7731 &&
+            !LaunchpadMigration8911.completedCurve9311(mint, it.source, it.venue) }
         // Preserve a usable witnessed candidate even when a newer provider endpoint wins
         // the legacy label view. Native windows require a stricter source, venue and clock.
         try {
@@ -2841,8 +2849,14 @@ object ForwardReturnLabeler7731 {
         return true
     }
 
-    /** Publish this network response immediately. A later fallback cannot change its receipt time. */
-    internal fun noteOffWatchResponse(prices: Map<String, Double>, receivedAtMs: Long = System.currentTimeMillis()) {
+    /** Publish this provider response immediately. A later fallback cannot change its receipt time. */
+    internal fun noteOffWatchResponse(prices: Map<String, Double>, receivedAtMs: Long = System.currentTimeMillis(),
+                                      source9311: String = "") {
+        // Superseded by V5.0.9311: the horizon's generic keep copied a curve RPC into this source-less Pair cache.
+        // Its later receipt clock then outlived graduation and could replace a still-valid DEX answer. Curve RPCs
+        // already publish to CurveReserves7951 at the account observation time, just as the ordinary off-watch
+        // rung relies on that typed owner below. Keep those marks there; unknown provider provenance stays unknown.
+        if (LaunchpadMigration8911.curveSource9311(source9311)) return
         for ((mint, price) in prices) noteLaneMark8418(mint, price, receivedAtMs)
     }
 
@@ -3119,18 +3133,18 @@ object ForwardReturnLabeler7731 {
         hpPasses8583.incrementAndGet(); hpAsked8583.addAndGet(due.size.toLong())
         for (m in due) hpLastRead8583[m] = nowMs
         val got = HashMap<String, Double>()
-        fun keep(prices: Map<String, Double>, counter: AtomicLong) {
+        fun keep(prices: Map<String, Double>, counter: AtomicLong, source9311: String) {
             var n = 0
             for ((m, px) in prices) if (m !in got && px.isFinite() && px > 0.0) { got[m] = px; n++ }
             counter.addAndGet(n.toLong())
-            if (prices.isNotEmpty()) noteOffWatchResponse(prices.filterValues { it.isFinite() && it > 0.0 }, System.currentTimeMillis())
+            if (prices.isNotEmpty()) noteOffWatchResponse(prices.filterValues { it.isFinite() && it > 0.0 }, System.currentTimeMillis(), source9311)
         }
         val (onCurve, offCurve) = splitOnCurve8418(due) { m -> onActiveCurve8418(m) }
         // 8870: request the independent vault read before any blocking provider rung. The old horizon worker
         // queued it only after curve/Dex/Jupiter had finished, while the promised label window was already closing.
         // The existing bounded depth worker publishes the answer for typedMark8386 even while HTTP is stalled.
         if (offCurve.isNotEmpty()) try { OnChainDepth8038.requestMints8543(offCurve, CHAIN_MARK_MAX_AGE_MS_8540) } catch (_: Throwable) {}
-        if (onCurve.isNotEmpty()) keep(try { com.lifecyclebot.network.ParallelMarkFanout7088.curvePrices7392(onCurve) } catch (_: Throwable) { emptyMap() }, hpCurve8583)
+        if (onCurve.isNotEmpty()) keep(try { com.lifecyclebot.network.ParallelMarkFanout7088.curvePrices7392(onCurve) } catch (_: Throwable) { emptyMap() }, hpCurve8583, "CURVE_ACCOUNT")
         // One budget for the entire batch. Preserve the account observation time on every mark.
         if (offCurve.isNotEmpty()) {
             val until = System.nanoTime() + 1_500_000_000L
@@ -3154,10 +3168,10 @@ object ForwardReturnLabeler7731 {
         }
         for (chunk in due.filter { it !in got }.chunked(OFFWATCH_DEX_CHUNK_8405)) {
             val r = try { com.lifecyclebot.network.DexscreenerApi().batchPriceFetchTyped8087(chunk, LABEL_SLOT_WAIT_MS_8474, heldMarkTraffic = false) } catch (_: Throwable) { null }
-            if (r != null) keep(r.prices, hpDex8583)
+            if (r != null) keep(r.prices, hpDex8583, "DEXSCREENER")
         }
         for (chunk in due.filter { it !in got }.chunked(50))
-            keep(try { com.lifecyclebot.engine.sell.PriceResolverFallback.jupiterBatchPrices7737(chunk) } catch (_: Throwable) { emptyMap() }, hpJup8583)
+            keep(try { com.lifecyclebot.engine.sell.PriceResolverFallback.jupiterBatchPrices7737(chunk) } catch (_: Throwable) { emptyMap() }, hpJup8583, "JUPITER")
         val rest = due.filter { it !in got }
         if (rest.isNotEmpty()) {
             val readAt = System.currentTimeMillis()

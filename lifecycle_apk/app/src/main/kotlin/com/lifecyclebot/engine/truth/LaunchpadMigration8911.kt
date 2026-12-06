@@ -42,11 +42,20 @@ object LaunchpadMigration8911 {
 
     private val migratedAt = ConcurrentHashMap<String, Long>()
     private val lastAsk = ConcurrentHashMap<String, Long>()
-    private val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    // A queue slot owns a specific claim. A rejected or obsolete task cannot release a newer request for this pool.
+    private class ReadClaim9311 {
+        // A submitter may throw after enqueueing while a worker already starts that same task.
+        // Only one side can own the pending -> running / cancelled handoff.
+        private val state = java.util.concurrent.atomic.AtomicInteger(0)
+        fun start(): Boolean = state.compareAndSet(0, 1)
+        fun cancel(): Boolean = state.compareAndSet(0, 2)
+    }
+    private val inFlight = ConcurrentHashMap<String, ReadClaim9311>()
     private val asked = AtomicLong(0L)
     private val found = ConcurrentHashMap<String, AtomicLong>()
     private val carried = AtomicLong(0L)
     private val rpcFailed = AtomicLong(0L)
+    private val queueRejected9311 = AtomicLong(0L)
 
     // ── pure ──
 
@@ -94,11 +103,22 @@ object LaunchpadMigration8911 {
             CurveReserves7951.realSolFromPrice8418(EconomicUnitInvariant7061.usdToSol(priceUsd, solUsd)) > OFF_CURVE_REAL_SOL_8912
 
     /** Pure (V5.0.8912): is [m] a read of the pump.fun curve itself (the curve account, a curve print, the curve RPC)? */
-    fun curveMark8912(m: LabelMark8386): Boolean {
-        val s = m.source.uppercase()
-        return m.venue.trim().equals("pump.curve", ignoreCase = true) || s == "CURVE_ACCOUNT" || s == "CURVE_FRAME" ||
-            s.contains("PUMP_CURVE_RPC") || s.contains("PUMP_PORTAL_TRADE_WS")
+    fun curveMark8912(m: LabelMark8386): Boolean = curveSource9311(m.source, m.venue)
+
+    /** A named curve source/venue, never an inference from a token's suffix, market cap or unknown provider. */
+    internal fun curveSource9311(source: String, venue: String = ""): Boolean {
+        val s = source.uppercase()
+        return venue.trim().equals("pump.curve", ignoreCase = true) || s == "CURVE_ACCOUNT" || s == "CURVE_FRAME" ||
+            s == "CURVE" || s.contains("PUMP_CURVE_RPC") || s.contains("PUMP_PORTAL_TRADE_WS") ||
+            TokenFacts.pumpCurveMetricSource8658(source)
     }
+
+    /**
+     * A source-dated curve observation remains historical evidence, but cannot price a present shadow/follow once this
+     * exact mint's migration is proven. In particular, non-SOL curves use that proof, never a guessed 85-SOL threshold.
+     */
+    internal fun completedCurve9311(mint: String, source: String, venue: String = ""): Boolean =
+        curveSource9311(source, venue) && migrated8911(mint)
 
     /**
      * V5.0.8912 — ForwardReturnLabeler7731: is [mark] a curve read of a pump.fun coin that was already off its curve at the
@@ -146,11 +166,57 @@ object LaunchpadMigration8911 {
         val m = mint.trim(); val p = pool.trim()
         if (m.isBlank() || p.length < 32 || p == m) return
         if (try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(m) } catch (_: Throwable) { false }) return
-        lastAsk[p]?.let { if (nowMs - it in 0L until REREAD_MS_8911) return }
-        if (!inFlight.add(p)) return
-        lastAsk[p] = nowMs
-        if (lastAsk.size > MAX_KEYS_8911) lastAsk.entries.removeIf { nowMs - it.value > REREAD_MS_8911 }
-        try { exec.execute { try { read8911(m, p) } catch (_: Throwable) { rpcFailed.incrementAndGet() } finally { inFlight.remove(p) } } } catch (_: Throwable) { inFlight.remove(p) }
+        enqueueRead9311(m, p, nowMs, { exec.execute(it) }, ::read8911)
+    }
+
+    /**
+     * A bounded submission is not an RPC attempt. Superseded by V5.0.9311: the original DiscardPolicy silently dropped
+     * a saturated request after reserving its pool forever, and its enqueue timestamp also spent the 15-minute retry
+     * budget without reading anything. Rejection now releases only that claim; a real read starts the cooldown even
+     * when the provider fails. No provider work runs on the caller, and no missing migration proof is assumed true.
+     * The dispatcher/read/clock parameters are the owner boundary used by deterministic overload and race tests.
+     */
+    internal fun enqueueRead9311(
+        mint: String, pool: String, nowMs: Long,
+        submit: (Runnable) -> Unit, read: (String, String) -> Unit,
+        clock: () -> Long = { System.currentTimeMillis() },
+    ): Boolean {
+        lastAsk[pool]?.let { if (nowMs - it in 0L until REREAD_MS_8911) return false }
+        val claim = ReadClaim9311()
+        if (inFlight.putIfAbsent(pool, claim) != null) return false
+        // A prior task may have finished between the first cooldown read and claiming this pool.
+        lastAsk[pool]?.let {
+            if (nowMs - it in 0L until REREAD_MS_8911) {
+                inFlight.remove(pool, claim)
+                return false
+            }
+        }
+        val task = Runnable {
+            if (!claim.start() || inFlight[pool] !== claim) return@Runnable
+            try {
+                val readAtMs = clock()
+                lastAsk[pool] = readAtMs
+                if (lastAsk.size > MAX_KEYS_8911) lastAsk.entries.removeIf { readAtMs - it.value > REREAD_MS_8911 }
+                read(mint, pool)
+            } catch (_: Throwable) {
+                rpcFailed.incrementAndGet()
+            } finally {
+                inFlight.remove(pool, claim)
+            }
+        }
+        return try {
+            submit(task)
+            true
+        } catch (_: Throwable) {
+            if (claim.cancel()) {
+                inFlight.remove(pool, claim)
+                queueRejected9311.incrementAndGet()
+                false
+            } else {
+                // The worker won the handoff: it owns its cooldown and finally, even when execute threw afterwards.
+                true
+            }
+        }
     }
 
     private fun read8911(mint: String, pool: String) {
@@ -167,13 +233,15 @@ object LaunchpadMigration8911 {
         try { PipelineHealthCollector.labelInc("LAUNCHPAD_MIGRATED_8911_$pad") } catch (_: Throwable) {}
     }
 
-    private val exec: java.util.concurrent.ThreadPoolExecutor by lazy {
+    internal fun newReadExecutor9311(): java.util.concurrent.ThreadPoolExecutor =
         java.util.concurrent.ThreadPoolExecutor(
             1, 1, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
             { r -> Thread(r, "launchpad-migration-8911").apply { isDaemon = true } },
-            java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+            // Superseded by V5.0.9311: DiscardPolicy could never return the dropped claim to enqueueRead9311.
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         )
-    }
+
+    private val exec: java.util.concurrent.ThreadPoolExecutor by lazy { newReadExecutor9311() }
 
     private val http: OkHttpClient by lazy {
         com.lifecyclebot.network.SharedHttpClient.builder().connectTimeout(2, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS)
@@ -183,9 +251,9 @@ object LaunchpadMigration8911 {
     /** Brief: marks carried through a migration, launchpad pools read and the migrations they proved. */
     fun statusLine8911(): String =
         "migration8911[carried=${carried.get()} asked=${asked.get()} found{${found.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
-            "rpcFailed=${rpcFailed.get()} known=${migratedAt.size} deadCurve8912=${deadCurve.get()} rule=a label mark on a new venue is the coin's own price once its graduation " +
+            "rpcFailed=${rpcFailed.get()} known=${migratedAt.size} deadCurve8912=${deadCurve.get()} pending9311=${inFlight.size} queueRejected9311=${queueRejected9311.get()} rule=a label mark on a new venue is the coin's own price once its graduation " +
             "is proven (pump.fun graduation / DEX WS / curve complete; Meteora DBC is_migrated; LaunchLab status 2), never onto the dead pump.fun curve]"
 
     internal fun markForTest8911(mint: String) { migratedAt[mint] = 1L }
-    internal fun resetForTest8911() { migratedAt.clear(); lastAsk.clear(); inFlight.clear(); carried.set(0L) }
+    internal fun resetForTest8911() { migratedAt.clear(); lastAsk.clear(); inFlight.clear(); carried.set(0L); queueRejected9311.set(0L) }
 }

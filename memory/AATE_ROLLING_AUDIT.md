@@ -47,3 +47,13 @@ The 9310 changes correct specific authority, data-delivery, persistence and sche
 ## Current continuation
 
 Read the full register before the next AATE change. Start with unresolved P0 runtime/data/authority issues and the corpus-to-lane/setup/exit joins, rather than treating another small fix list as the full task. After each release, append the exact changes and evidence, update only the justified item states and retain the rest. Deliver the complete updated register to the owner when reporting audit progress.
+
+## 9311 continuation checkpoint
+
+The full register now retains101 current rows (original87 plusN01–N14) and47 numbered historical rows. The latest recovered owner capture is9309 at7December04:39Brisbane and confirms LIVE buys. Do not describe it as9310 or as a zero-buy run. The current repair starts from published9310 (`ac936754eec89060e7960e0cbff263e8549ccaf2`).
+
+Owner's immediate order: trace the protective trigger-to-executor handoff first, then missed launch verdicts; preserve HZaq's actual buy/partials/final-sale accounting. Keep FOLD's within-execution delay separate. A no-quote response, absent pool mapping and deferred safety proof are distinct causes; do not loosen them together. Continue any newly confirmed related owner repair and preserve the full all-lane target.
+
+The hourly AATE repair continuation task is active in the existing watch chat. It can resume authorized work and report material changes; it cannot change ChatGPT session permissions or guarantee an uninterrupted run. Read current main and the handoff before touching in-progress work. Never duplicate a paused task to bypass a platform approval or retry the previously rejected private credential route.
+
+9311 source closure checkpoint: protective handoff 26 cases; armed scheduling and exact originating runner-pick payload 13 cases; Copy signal/outcome/promotion-restart chain 32 cases; actual offloaded SQLite owner 42 cases; migration read 14, migration mark 12 and BUY reference 24 cases (675 unchanged price choices); Cortex 303, learned-door 40 and exact checkpoint method/decoder 3. These scopes overlap and are not a unique Android test total. R22–R28 pin the repaired contracts. The stale 9310 serializer assertion is fixed with an executable schema check. Full required/historical/upgrade/runtime acceptance applies to the published successor; phone timing, FOLD cause, historical GV4 writer and economic acceptance remain open. Source handoff: docs/forensics/9311-continuation-handoff.md.

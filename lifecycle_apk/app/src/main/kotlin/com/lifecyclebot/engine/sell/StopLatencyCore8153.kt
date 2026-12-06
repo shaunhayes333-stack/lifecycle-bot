@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
  *    indeterminate semantics (a failed read is never absence).
  *  - [fullExitRaw8153]: min(canonical remaining, wallet) — the planner's own full-exit rule, never more than either.
  *  - lanes: emergency reads run on [emergencyLane8153] (max-priority daemon threads, never shared); background
- *    prewarm runs on [backgroundLane8153] (two min-priority threads, bounded queue, overflow dropped) and throttles to
+ *    prewarm runs on [backgroundLane8153] (two min-priority threads, bounded queue, overflow rejected) and throttles to
  *    one read per tick while an emergency is working toward its broadcast ([prewarmBudget8153]).
  *
  * Nothing here widens a stop, raises slippage or invents a balance: every quantity is an owner+mint wallet read.
@@ -173,11 +173,16 @@ object StopLatencyCore8153 {
         Thread(r, "AATE-StopLatency-EMRG-8153").apply { isDaemon = true; priority = Thread.MAX_PRIORITY - 1 }
     })
 
-    /** Background prewarm: two min-priority threads, a bounded queue, overflow dropped (the next tick re-picks). */
-    val backgroundLane8153: ThreadPoolExecutor = ThreadPoolExecutor(
+    /** Background prewarm: two min-priority threads, a bounded queue, overflow rejected (the next tick re-picks). */
+    val backgroundLane8153: ThreadPoolExecutor = newBackgroundLane9311()
+
+    /** Same production lane settings, independently constructible for saturation/cleanup verification. */
+    internal fun newBackgroundLane9311(): ThreadPoolExecutor = ThreadPoolExecutor(
         2, 2, 30L, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(64),
         java.util.concurrent.ThreadFactory { r -> Thread(r, "AATE-StopLatency-prewarm-8153").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } },
-        ThreadPoolExecutor.DiscardPolicy(),
+        // Superseded by V5.0.9311: SellRouteVenueProbe owns a per-mint claim until its task runs or rejects.
+        // Silent discard prevented its catch/finally from releasing that claim, blocking future warm reads.
+        ThreadPoolExecutor.AbortPolicy(),
     )
 
     // ── bounded parallel reads ──────────────────────────────────────────────
