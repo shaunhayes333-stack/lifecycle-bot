@@ -233,8 +233,9 @@ class Aate9311CopyOutcomeTest {
         val source = snapshot()
         val restored = EntryStrategySnapshot6450.decodeSnapshot(EntryStrategySnapshot6450.encodeSnapshot(source).toString(), source.positionId)
         assertEquals(source, restored)
-        assertEquals(wallet, restored.copyEntry9311!!.wallet)
-        assertEquals(1_000L, restored.copyEntry9311.observedAtMs)
+        val copyEntry = requireNotNull(restored.copyEntry9311)
+        assertEquals(wallet, copyEntry.wallet)
+        assertEquals(1_000L, copyEntry.observedAtMs)
         assertNull(CopyEntryEvidence9311.decode(evidence().json().apply { remove("generation") }))
         assertNull(CopyEntryEvidence9311.decode(evidence().json().put("mint", "")))
         val legacy = EntryStrategySnapshot6450.encodeSnapshot(source).apply { remove("copyEntry9311") }
