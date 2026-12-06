@@ -203,12 +203,15 @@ object ToolkitSignalSheet {
         try { pruneIdleSheets8169(now) } catch (_: Throwable) {}
     }
 
+    internal fun withinUnchangedAdvisoryWindow7476(ageMs: Long): Boolean =
+        ageMs in 0L..UNCHANGED_CACHE_TTL_MS_7476
+
     fun snapshot(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet {
         val now = System.currentTimeMillis()
         val existing = cache[ts.mint]?.takeIf { it.paper == RuntimeModeAuthority.isPaper() }
         if (existing != null) {
             val age7476 = now - existing.tsMs
-            if (age7476 in 0L..UNCHANGED_CACHE_TTL_MS_7476 && existing.matches(classification, true, age7476) &&
+            if (withinUnchangedAdvisoryWindow7476(age7476) && existing.matches(classification, true, age7476) &&
                 existing.marketFingerprint == marketFingerprint(ts)) {
                 if (age7476 > CACHE_TTL_MS) {
                     try { PipelineHealthCollector.labelInc("TOOLKIT_UNCHANGED_SHEET_REUSED_7476") } catch (_: Throwable) {}
@@ -344,7 +347,7 @@ object ToolkitSignalSheet {
         return try { (kotlin.math.ln(price) * 10_000.0).toLong() } catch (_: Throwable) { price.toBits() }
     }
 
-    private fun marketFingerprint(ts: TokenState): Int = listOf(
+    internal fun marketFingerprint(ts: TokenState): Int = listOf(
         ts.mint,
         // V5.0.7476 — lastPriceUpdate is a clock tick, not analytical evidence.
         // Keeping it here invalidated the full sheet on every quote timestamp
