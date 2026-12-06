@@ -16,7 +16,7 @@ import com.lifecyclebot.engine.execution.MintIntegrityGate
  * training can keep sampling; real SOL cannot.
  */
 object PreTradeHardGate {
-    data class Verdict(val allowed: Boolean, val reason: String, val detail: String = "")
+    data class Verdict(val allowed: Boolean, val reason: String, val detail: String = "", val pendingProofs: List<String> = emptyList())
 
     private const val MIN_LIVE_LIQ_USD = 1_500.0
     // V5.0.4090 — ABSOLUTE LIQUIDITY HARD-FLOOR for ALL live entries (operator
@@ -117,7 +117,8 @@ object PreTradeHardGate {
         if (pending.any { it.startsWith("HOLDER_") })
             com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.requestFresh(ts.mint, SAFETY_FRESH_MS)
         val detail = pending.joinToString("|").take(220)
-        if (probing8705()) return Verdict(false, "DEFER_SAFETY_PROOF", "$reason|$detail")
+        val verdict = Verdict(false, "DEFER_SAFETY_PROOF", "$reason|$detail", pending.map { it.substringBefore(':') }.distinct())
+        if (probing8705()) return verdict
         SafetyProofPriority8310.noteDeferred8310(ts.mint, reason)  // V5.0.8310 — current proof + cycle slot next
         try {
             ForensicLogger.lifecycle(
@@ -130,7 +131,7 @@ object PreTradeHardGate {
             )
             PipelineHealthCollector.labelInc("PRETRADE_DEFER_$reason")
         } catch (_: Throwable) {}
-        return Verdict(false, "DEFER_SAFETY_PROOF", "$reason|$detail")
+        return verdict
     }
 
     /**

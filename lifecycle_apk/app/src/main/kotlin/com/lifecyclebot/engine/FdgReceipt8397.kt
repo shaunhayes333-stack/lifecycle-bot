@@ -25,6 +25,14 @@ object FdgReceipt8397 {
     }
 
     fun featureKey(feature: String): String = when (val f = feature.substringBefore(':').lowercase()) {
+        "proof" -> when (feature.substringAfter(':', "").substringBefore(':')) {
+            "HOLDER_DATA_PENDING", "HOLDER_DATA_UNKNOWN", "HOLDER_DISTRIBUTION_PENDING" -> "holders"
+            "MINT_AUTHORITY_UNKNOWN" -> "authority"
+            "LP_OWNERSHIP_PROOF_PENDING_8522" -> "lp"
+            "LIQUIDITY_PROOF_PENDING", "LIQUIDITY_UNKNOWN_PENDING_TOKEN_MAP" -> "liq"
+            "RUGCHECK_PENDING_OR_UNKNOWN", "SAFETY_PROOF_STALE_OR_MISSING", "SAFETY_POLICY_NOT_LIVE" -> "safety"
+            else -> "proof"
+        }
         "liquidity" -> "liq"
         "candles", "bars", "history" -> "shape"
         "swaps" -> "tape"

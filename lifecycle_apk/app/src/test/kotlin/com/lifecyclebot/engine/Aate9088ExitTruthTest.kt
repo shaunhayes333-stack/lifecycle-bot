@@ -57,7 +57,7 @@ class Aate9088ExitTruthTest {
         assertTrue(fb.contains("if (laneTag9088.startsWith(\"MOONSHOT\")) try { adoptMoonshot9088(ts, cfg) } catch (_: Throwable) {}"))
         assertTrue(fb.indexOf("adoptMoonshot9088") < fb.indexOf("MoonshotTraderAI.hasPosition(ts.mint)) {"))
         val j = src("engine/TradeJournal.kt")
-        assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088).joinToString(\",\")"))
-        assertTrue(j.contains(".plus(exec9087(e)).plus(afterExit9088(e)).joinToString(\",\")"))
+        assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))
+        assertTrue(j.contains(".plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))"))
     }
 }

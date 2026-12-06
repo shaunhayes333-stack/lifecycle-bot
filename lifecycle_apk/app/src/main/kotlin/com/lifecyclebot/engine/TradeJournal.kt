@@ -110,11 +110,11 @@ class TradeJournal(private val ctx: Context) {
         side.equals("SELL", ignoreCase = true) || side.equals("PARTIAL_SELL", ignoreCase = true)
 
     /** V5.0.9087 — a live row's own execution clock and decision price (ExecTrace9087), blank when the leg was not traced. */
-    private fun exec9087(e: JournalEntry): List<String> = try {
+    private fun exec9087(e: JournalEntry, proceedsSol: Double): List<String> = try {
         val leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087? =
             if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.journalLeg9278(e.mint, e.side, e.signature9278) else null
         com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice,
-            if (isSellLike(e.side)) e.solAmount + e.pnlSol else Double.NaN)   // V5.0.9190 — a sale's SOL received
+            if (isSellLike(e.side)) proceedsSol else Double.NaN)   // V5.0.9190 — a sale's SOL received
             .map { it.csvEscape() }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087.size) { "" } }
 
@@ -516,11 +516,10 @@ class TradeJournal(private val ctx: Context) {
         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         val sb = StringBuilder()
 
-        val solPrice = try {
-            BotService.instance?.currencyManager?.getSolUsd() ?: 0.0
-        } catch (_: Exception) {
-            0.0
-        }
+        val solPrice = runCatching { com.lifecyclebot.engine.WalletManager.freshSolPrice8163() }
+            .getOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        fun usd(value: Double) = if (solPrice > 0.0) "%.2f".format(Locale.US, value) else ""
+        fun usdSummary(value: Double) = if (solPrice > 0.0) "$" + usd(value) else "unavailable"
 
         // V5.0.3683 — rowType column added so footer/summary rows are never
         // emitted under the trade schema. TRADE rows hold accounting; SUMMARY
@@ -563,7 +562,8 @@ class TradeJournal(private val ctx: Context) {
                 "Proof State",
                 "Entry Price Source",
                 "Entry Pool"
-            ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
+            ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)")).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -602,17 +602,17 @@ class TradeJournal(private val ctx: Context) {
                     e.tradingModeEmoji.ifEmpty { "📈" },
                     "%.6f".format(acct.costBasisSol),
                     "%.10f".format(if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice),
-                    "%.2f".format(acct.costBasisUsd),
-                    "%.2f".format(acct.proceedsUsd),
+                    usd(acct.costBasisUsd),
+                    usd(acct.proceedsUsd),
                     "%.6f".format(acct.gainLossSol),
-                    "%.2f".format(acct.gainLossUsd),
+                    usd(acct.gainLossUsd),
                     (if (isSellLike(e.side)) {
                         JournalReceiptAccounting6663.netReturnPct(acct.costBasisSol, acct.netGainSol)
                     } else null)?.let { "%.2f".format(it) } ?: "",
                     "%.6f".format(acct.feeSol),
-                    "%.2f".format(acct.feeUsd),
+                    usd(acct.feeUsd),
                     "%.6f".format(acct.netGainSol),
-                    "%.2f".format(acct.netGainUsd),
+                    usd(acct.netGainUsd),
                     e.mode.uppercase(),
                     "%.0f".format(e.score),
                     e.reason.csvEscape(),
@@ -631,7 +631,9 @@ class TradeJournal(private val ctx: Context) {
                     e.proofState.csvEscape(),
                     e.entryPriceSource.csvEscape(),
                     e.entryPoolAddress.csvEscape()
-                ).plus(exec9087(e)).plus(afterExit9088(e)).joinToString(",")
+                ).plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))
+                    .plus(listOf(e.signature9278.csvEscape(), e.economicEventId.csvEscape(),
+                        if (isSellLike(e.side)) "%.9f".format(Locale.US, acct.proceedsSol) else "")).joinToString(",")
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)
@@ -678,7 +680,7 @@ class TradeJournal(private val ctx: Context) {
         sb.appendLine("")
         summary("=== SUMMARY (derived from emitted TRADE rows) ===", "")
         summary("Report Generated", sdf.format(Date()))
-        summary("SOL Price at Export", "\$${"%.2f".format(solPrice)}")
+        summary("SOL Price at Export", usdSummary(solPrice))
         summary("Total Trades", tradeRows.size.toString())
         summary("Buy Transactions", tradeRows.count { it.side.equals("BUY", true) }.toString())
         summary("Sell Transactions", sells.size.toString())
@@ -689,15 +691,15 @@ class TradeJournal(private val ctx: Context) {
         summary("Losses", losses.toString())
         summary("Win Rate", "${"%.1f".format(winRate)}%")
         summary("Total Volume (Cost Basis SOL)", "%.4f".format(totalVolumeSol))
-        summary("Total Volume (Cost Basis USD)", "\$${"%.2f".format(totalVolumeUsd)}")
+        summary("Total Volume (Cost Basis USD)", usdSummary(totalVolumeUsd))
         summary("Realized Gain/Loss (SOL)", "%.6f".format(totalGainSol))
-        summary("Realized Gain/Loss (USD)", "\$${"%.2f".format(totalGainUsd)}")
+        summary("Realized Gain/Loss (USD)", usdSummary(totalGainUsd))
         summary("Total Fees (SOL)", "%.6f".format(totalFeeSol))
-        summary("Total Fees (USD)", "\$${"%.2f".format(totalFeeUsd)}")
+        summary("Total Fees (USD)", usdSummary(totalFeeUsd))
         summary("Net Realized Gain/Loss (SOL)", "%.6f".format(totalNetSol))
-        summary("Net Realized Gain/Loss (USD)", "\$${"%.2f".format(totalNetUsd)}")
-        summary("LIVE Net Realized (USD)", "\$${"%.2f".format(liveNetUsd)}")
-        summary("PAPER Simulated Net (USD non-tax)", "\$${"%.2f".format(paperNetUsd)}")
+        summary("Net Realized Gain/Loss (USD)", usdSummary(totalNetUsd))
+        summary("LIVE Net Realized (USD)", usdSummary(liveNetUsd))
+        summary("PAPER Simulated Net (USD non-tax)", usdSummary(paperNetUsd))
         summary("DISCLAIMER", "Informational. PAPER lines are simulation only and must not be used for tax. Consult a tax professional.")
 
         val modeLabel = when (modeFilter?.lowercase()) {

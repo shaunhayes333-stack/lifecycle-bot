@@ -70,5 +70,5 @@ object CortexCombiner9122 {
     }
 
     fun statusLine9122() = "cortex9122{permanent full-mint decisions; V3/V4 and native signals; graph=" +
-        Cortex7885.graphMode8684(System.getProperty("aate.cortexVoterGraph8623")) + "}"
+        Cortex7885.graphMode8684(System.getProperty("aate.cortexVoterGraph8623")) + "} " + CoinGrades9286.storeStatus()
 }

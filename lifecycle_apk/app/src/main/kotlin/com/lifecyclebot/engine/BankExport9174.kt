@@ -2,6 +2,7 @@ package com.lifecyclebot.engine
 
 import android.content.ContentValues
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -131,6 +132,7 @@ object BankExport9174 {
     }
 
     /** Owner's tap: write every data store to Downloads/AATE; [done] gets a one-line result. Runs on its own thread. */
+    @Synchronized
     fun start9174(app: Context, done: (String) -> Unit) {
         if (running) { done("already running"); return }
         running = true
@@ -142,6 +144,24 @@ object BankExport9174 {
         }, "AATE-BankExport-9174").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
+    /** VACUUM INTO reads one SQLite snapshot, including committed WAL pages. The source's corruption handler is read-only. */
+    private fun databaseSnapshot(app: Context, source: File): File {
+        val file = File.createTempFile("bank_snapshot_", ".db", app.cacheDir)
+        val keepSource = android.database.DatabaseErrorHandler { throw android.database.sqlite.SQLiteException("Unreadable source") }
+        try {
+            SQLiteDatabase.openDatabase(source.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, keepSource).use {
+                it.execSQL("VACUUM INTO ?", arrayOf(file.path))
+            }
+            SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS, keepSource).use { copy ->
+                copy.rawQuery("PRAGMA quick_check(1)", null).use { check(it.moveToFirst() && it.getString(0) == "ok") }
+            }
+            return file
+        } catch (e: Throwable) {
+            SQLiteDatabase.deleteDatabase(file)
+            throw e
+        }
+    }
+
     private fun export9174(app: Context): String {
         val secrets = secrets9174(app)
         val stamp = System.currentTimeMillis()
@@ -149,24 +169,50 @@ object BankExport9174 {
         val parts = ArrayList<String>()
         var part = openPart9174(app, stamp, 1).also { parts.add(it.name) }
         var files = 0; var bytes = 0L; var skipped = 0
-        for ((label, root) in roots9174(app)) {
-            val all = root.walkTopDown().onEnter { it.name != "shared_prefs" && it.name != "cache" }.filter { it.isFile }.toList()
-            for (f in all) {
-                val rel = "$label/" + f.relativeTo(root).path
-                val why = refusal9174(f.name) ?: (if (try { f.inputStream().use { holdsSecret9174(it, secrets) } } catch (_: Throwable) { true }) "HOLDS_A_SECRET_OR_UNREADABLE" else null)
-                if (why != null) { skipped++; manifest.append("SKIP ").append(rel).append(' ').append(why).append('\n'); continue }
-                if (part.counting.bytes >= PART_BYTES_9174) { closePart9174(part, null); part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) } }
-                val ok = try {
-                    part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
-                    f.inputStream().use { it.copyTo(part.zip, 1 shl 16) }
-                    part.zip.closeEntry(); true
-                } catch (_: Throwable) { false }
-                if (ok) { files++; bytes += f.length(); manifest.append("FILE ").append(rel).append(' ').append(f.length()).append('\n') }
-                else { skipped++; manifest.append("SKIP ").append(rel).append(" COPY_FAILED\n") }
+        try {
+            for ((label, root) in roots9174(app)) {
+                val all = root.walkTopDown().onEnter { it.name != "shared_prefs" && it.name != "cache" }.filter { it.isFile }.toList()
+                for (f in all) {
+                    val rel = "$label/" + f.relativeTo(root).path
+                    val denied = refusal9174(f.name)
+                    if (denied != null) {
+                        skipped++
+                        manifest.appendLine("SKIP $rel $denied")
+                        continue
+                    }
+                    val snapshot = if (f.extension.equals("db", true)) {
+                        try { databaseSnapshot(app, f) } catch (e: Exception) {
+                            skipped++
+                            manifest.appendLine("SKIP $rel SQLITE_SNAPSHOT_FAILED ${e.javaClass.simpleName}")
+                            continue
+                        }
+                    } else null
+                    try {
+                        val data = snapshot ?: f
+                        val why = if (try { data.inputStream().use { holdsSecret9174(it, secrets) } } catch (_: Throwable) { true }) "HOLDS_A_SECRET_OR_UNREADABLE" else null
+                        if (why != null) {
+                            skipped++
+                            manifest.appendLine("SKIP $rel $why")
+                            continue
+                        }
+                        if (part.counting.bytes >= PART_BYTES_9174) {
+                            closePart9174(part, null)
+                            part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) }
+                        }
+                        part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
+                        val copied = data.inputStream().use { it.copyTo(part.zip, 1 shl 16) }
+                        part.zip.closeEntry()
+                        files++
+                        bytes += copied
+                        manifest.appendLine("FILE $rel $copied")
+                    } finally {
+                        snapshot?.let { SQLiteDatabase.deleteDatabase(it) }
+                    }
+                }
             }
-        }
-        manifest.append("parts=").append(parts.joinToString(",")).append(" files=").append(files).append(" bytes=").append(bytes).append(" skipped=").append(skipped).append('\n')
-        closePart9174(part, manifest.toString())
+            manifest.append("parts=").append(parts.joinToString(",")).append(" files=").append(files).append(" bytes=").append(bytes).append(" skipped=").append(skipped).append('\n')
+            closePart9174(part, manifest.toString())
+        } finally { part.zip.close() }
         return "saved $files files (${bytes shr 20} MB raw) in ${parts.size} part(s) to Downloads/AATE: ${parts.joinToString(", ")}; skipped $skipped (manifest inside)"
     }
 

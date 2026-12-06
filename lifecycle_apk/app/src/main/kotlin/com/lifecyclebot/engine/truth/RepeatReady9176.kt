@@ -18,10 +18,9 @@ import java.util.concurrent.atomic.AtomicLong
  * The bot learns it itself, per lane and forecast side (under / at or over [SPLIT_9176]): every labelled READY decision
  * (EdgeModel8537.learn, and the device's own dataset at start through DatasetReplay8863 and its checkpoint) whose coin had
  * a READY at least [REPEAT_AFTER_MS_9176] earlier is filed in that lane's REPEAT record (decaying, PayingCell8723's outcome
- * clip, once per coin per lane per 15 min). A LIVE candidate that is such a repeat, in a lane whose repeat record is PROVEN
- * to lose (n >= 30 and the mean below zero by two standard errors), is refused REPEAT_READY_LOSING_9176 — a verified-record
- * door (CandidateAdmission8136.VERIFIED_RECORD_DOORS_8650): it binds only on its own record and stops binding by itself
- * when the record stops losing. A coin's first READY is never refused here.
+ * clip, once per coin per lane per 15 min). The pooled result flags a repeat for review. Refusal also requires a
+ * finalized loss on this exact mint, LIVE lane and primary setup, with comparable independently dated entry facts.
+
  */
 object RepeatReady9176 {
     const val REASON_9176 = "REPEAT_READY_LOSING_9176"
@@ -36,12 +35,12 @@ object RepeatReady9176 {
     private class Cell { var n = 0.0; var sum = 0.0; var sq = 0.0 }
     private val cells = ConcurrentHashMap<String, Cell>()
     private val firstLabel = ConcurrentHashMap<String, Long>()      // mint -> first READY decision time among labels
-    private val firstLive = ConcurrentHashMap<String, Long>()       // mint -> first native READY seen live
+    private val firstLive = ConcurrentHashMap<String, Long>()       // mint, lane and primary setup -> first native READY seen live
     private val lastFiled = ConcurrentHashMap<String, Long>()
     @Volatile private var ready = false
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
-    private val refused = AtomicLong(0L)
+    private val pooledWarnings = AtomicLong(0L)
     private val repeatsSeen = AtomicLong(0L)
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "repeatReady9176").apply { isDaemon = true } }
 
@@ -102,8 +101,11 @@ object RepeatReady9176 {
      * CandidateAdmission8136.candidateFor8136 (LIVE, the native specialist READY): marks the coin's first READY, and on a
      * repeat (15 min+ after it) in a lane whose repeat record is proven losing, the refusal detail; null otherwise.
      */
-    fun liveCheck9176(mint: String, lane: String, predPct: Double?, nowMs: Long): String? = try {
-        val first = firstLive.putIfAbsent(mint, nowMs) ?: nowMs
+    fun liveCheck9176(mint: String, lane: String, predPct: Double?, nowMs: Long, setup: String? = null): String? = try {
+        val identity = "$mint|${lane.trim().uppercase()}|${com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(setup)}"
+        val first = firstLive.compute(identity) { _, old ->
+            old?.takeIf { nowMs - it in 0L..KEEP_MS_9176 } ?: nowMs
+        } ?: nowMs
         if (firstLive.size > 20_000) firstLive.entries.removeIf { nowMs - it.value > KEEP_MS_9176 }
         if (nowMs - first < REPEAT_AFTER_MS_9176) null else {
             repeatsSeen.incrementAndGet()
@@ -111,11 +113,24 @@ object RepeatReady9176 {
             val k = key(lane, pred)
             val r = k?.let { recordOf(it) }
             if (k == null || !losing9176(r)) null else {
-                refused.incrementAndGet()
+                pooledWarnings.incrementAndGet()
                 "repeatAfterMin=${(nowMs - first) / 60_000L} record=$k n${r!![0].toInt()}/${"%+.1f".format(java.util.Locale.US, r[1] / r[0])}%"
             }
         }
     } catch (_: Throwable) { null }
+
+    internal fun comparableLoss(ts: com.lifecyclebot.data.TokenState, lane: String, setup: String?, now: Long): Boolean {
+        if (setup.isNullOrBlank() || setup == "UNKNOWN") return false
+        val close = CoinGrades9286.prior(CoinGrades9286.Key(ts.mint, "LIVE", lane, setup), now) ?: return false
+        if (close.kind != "FINALIZED" || close.id.isBlank() || (close.net ?: 0.0) >= 0.0) return false
+        fun current(field: TokenFacts.Field) = TokenFacts.fact(ts, field)?.takeIf {
+            it.observedAtMs > 0 && now - it.observedAtMs in 0L..5_000L
+        }?.value ?: Double.NaN
+        return runCatching {
+            com.lifecyclebot.engine.cortex.CortexCombiner9122.comparable(JSONObject(close.payload),
+                current(TokenFacts.Field.PRICE_USD), current(TokenFacts.Field.LIQUIDITY_USD), current(TokenFacts.Field.MCAP_USD))
+        }.getOrDefault(false)
+    }
 
     private fun ensureLoaded() {
         if (ready || loading) return
@@ -135,8 +150,8 @@ object RepeatReady9176 {
             .joinToString(",") { (k, r, l) -> "$k=n${r[0].toInt()}/${"%+.1f".format(java.util.Locale.US, r[1] / r[0])}%${if (l) "!" else ""}" }
             .ifBlank { "-" }
         return "repeatReady9176{${if (ready) "ready" else "loading"} filed=${learned.get()} repeats{$recs} liveRepeats=${repeatsSeen.get()} " +
-            "refused=${refused.get()} rule=a coin's READY 15 min+ after its first is a repeat; a LIVE repeat in a lane whose repeat " +
-            "record is proven losing (! = n>=30, mean+2SE<0, decaying) is refused; a first READY never is}"
+            "pooledWarnings=${pooledWarnings.get()} rule=a coin's READY 15 min+ after its first is a repeat; a LIVE repeat in a lane whose repeat " +
+            "record is losing needs a prior finalized loss on this mint and setup and comparable fresh price, depth and cap for refusal}"
     }
 
     internal fun writeSeed9043(out: java.io.DataOutputStream) {
@@ -172,7 +187,7 @@ object RepeatReady9176 {
 
     internal fun clearSeed9043() { cells.clear(); firstLabel.clear(); lastFiled.clear(); learned.set(0L) }
 
-    internal fun resetForTests9176() { clearSeed9043(); firstLive.clear(); refused.set(0L); repeatsSeen.set(0L); ready = true; loading = false }
+    internal fun resetForTests9176() { clearSeed9043(); firstLive.clear(); pooledWarnings.set(0L); repeatsSeen.set(0L); ready = true; loading = false }
     internal fun fileForTest9176(mint: String, lane: String, predPct: Double, net: Double, atMs: Long) = file(mint, lane, predPct, net, atMs)
     internal fun recordForTest9176(lane: String, predPct: Double): DoubleArray? = key(lane, predPct)?.let { recordOf(it) }
 }

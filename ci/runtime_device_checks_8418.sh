@@ -129,8 +129,8 @@ pipeline_report() {  # output-file -> 0 when a generated report carrying the §8
                     mv "$out.part" "$out"
                     # V5.0.8511a — a watchdog PARTIAL (the full builder still running, last line = stalled section) is kept
                     # only as a fallback: the full report the builder writes later is waited for until the deadline.
-                    if grep -q '§8324 restore without reset' "$out" && ! grep -q 'PARTIAL FULL REPORT' "$out"; then adb shell input keyevent KEYCODE_BACK; return 0; fi
-                    grep -q '§8324 restore without reset' "$out" && cp "$out" "$out.partial"
+                    if grep -Eq '§8324 restore without reset|coinGradeStore\[identity=[0-9a-f]{32}\]' "$out" && ! grep -q 'PARTIAL FULL REPORT' "$out"; then adb shell input keyevent KEYCODE_BACK; return 0; fi
+                    grep -Eq '§8324 restore without reset|coinGradeStore\[identity=[0-9a-f]{32}\]' "$out" && cp "$out" "$out.partial"
                 fi
             done
             sleep 5
@@ -336,8 +336,8 @@ if [[ "${LEARN_BEFORE:-}" =~ ^[0-9]+$ ]]; then
 fi
 dd=$(h dup-dispatch "$OUT/log_before_restart.txt" "$OUT/log_after_restart.txt") || { rs_ok=0; rs_detail+="attemptId dispatched again after restart: $dd; "; }
 cr=$(crashes_since "$M") || { rs_ok=0; rs_detail+="crash/ANR after restart: $cr; "; }
-if pipeline_report "$OUT/report_after_restart.txt" && rd=$(h report "$OUT/report_after_restart.txt" --require-restore); then :; else
-    rs_ok=0; rd="$(h report "$OUT/report_after_restart.txt" --require-restore 2>&1 | head -c 300)"; rs_detail+="report: $rd; "
+if pipeline_report "$OUT/report_after_restart.txt" && rd=$(h report "$OUT/report_after_restart.txt" --require-restore --before "$OUT/report_before_restart.txt"); then :; else
+    rs_ok=0; rd="$(h report "$OUT/report_after_restart.txt" --require-restore --before "$OUT/report_before_restart.txt" 2>&1 | head -c 300)"; rs_detail+="report: $rd; "
 fi
 pid=$(app_pid)
 [[ "$pid" =~ ^[0-9]+$ ]] || { rs_ok=0; rs_detail+="process not alive at end; "; }

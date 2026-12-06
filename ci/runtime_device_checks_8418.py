@@ -101,9 +101,17 @@ def bootstrap(text: str):
     return out
 
 
-def report_verdict(report: str, require_restore: bool) -> tuple[bool, str]:
+def report_verdict(report: str, require_restore: bool, previous: str = "") -> tuple[bool, str]:
     store = [l.strip() for l in report.splitlines() if STORE_8324 in l]
     shadow = RESTORE_8355.search(report)
+    pattern = r"coinGradeStore\[identity=([0-9a-f]{32})\]"
+    active = re.search(pattern, report)
+    if active:
+        if shadow is None:
+            return False, "missing shadow restore counters"
+        if require_restore and (not (before := re.search(pattern, previous)) or before.group(1) != active.group(1)):
+            return False, "the persistent coin grade store changed or was unavailable before restart"
+        return True, f"coin grade store {active.group(1)} | restored8355={shadow.group(1)}"
     if not store:
         return False, "Cortex report has no 'store (§8324 restore without reset)' line"
     if shadow is None:
@@ -173,7 +181,7 @@ def main() -> int:
     s = sub.add_parser("find"); s.add_argument("dump"); s.add_argument("mode", choices=["id", "text"]); s.add_argument("value")
     s = sub.add_parser("bootstrap"); s.add_argument("log")
     s = sub.add_parser("dup-dispatch"); s.add_argument("before"); s.add_argument("after")
-    s = sub.add_parser("report"); s.add_argument("report"); s.add_argument("--require-restore", action="store_true")
+    s = sub.add_parser("report"); s.add_argument("report"); s.add_argument("--require-restore", action="store_true"); s.add_argument("--before")
     s = sub.add_parser("heapmap"); s.add_argument("map")
     s = sub.add_parser("record"); s.add_argument("results"); s.add_argument("check"); s.add_argument("status"); s.add_argument("detail")
     s = sub.add_parser("enforce"); s.add_argument("results"); s.add_argument("--require", nargs="+", required=True)
@@ -212,7 +220,7 @@ def main() -> int:
         dup = sorted(before & set(DISPATCH.findall(read(a.after))))
         print(f"before={len(before)} redispatched={dup[:10]}"); return 1 if dup else 0
     if a.cmd == "report":
-        ok, detail = report_verdict(read(a.report), a.require_restore)
+        ok, detail = report_verdict(read(a.report), a.require_restore, read(a.before) if a.before else "")
         print(detail); return 0 if ok else 1
     if a.cmd == "heapmap":
         ok, detail = heapmap_verdict(read(a.map))

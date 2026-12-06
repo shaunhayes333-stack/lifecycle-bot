@@ -27,7 +27,7 @@ class Aate9273SpecialistsFedTest {
         val src = { p: String -> File("src/main/kotlin/com/lifecyclebot/$p").readText() }
         assertTrue(src("engine/SolanaMarketScanner.kt").contains("if (EstablishedIntake9273.detached9273(name, block)) { completed7152.add(name); return@async }"))
         assertTrue(src("engine/truth/PerCoinTruth9256.kt").contains("gradeDue9256(System.currentTimeMillis()) { m, a, b -> pathOf9273(m, a, b) }"))
-        assertTrue(src("engine/truth/TruePathLabel9264.kt").contains("PerCoinTruth9256.pathOf9273(m, a, b)"))
+        assertTrue(src("engine/truth/TruePathLabel9264.kt").contains("PerCoinTruth9256.pathOf9273(mint, a, b)"))
         assertTrue(src("engine/TradePath9074.kt").contains("EstablishedIntake9273.statusLine9273()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 379. The specialists are fed their own coins (9273)"))
     }

@@ -64,7 +64,7 @@ class Aate9239JupiterOneCallBuildTest {
     @Test fun wired() {
         val j = File("src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt").readText()
         assertTrue(j.contains("if (inputMint == SOL_MINT && left9116 == null && apiKey.isNotBlank())"))
-        assertTrue(j.contains("?: getQuoteV6(inputMint = inputMint, outputMint = outputMint, amountRaw = amountRaw, slippageBps = slippageBps)"))
+        assertTrue(j.contains("secondary = { carried9116 { getQuoteV6(inputMint, outputMint, amountRaw, slippageBps) } }"))
         assertTrue(j.contains("val built9239 = quote.router == ROUTER_BUILD_9239 && quote.swapTransaction.isNotBlank() && quote.inputMint == SOL_MINT"))
         assertTrue(j.contains("/swap/v2/build?inputMint="))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt").readText().contains("JupiterApi.statusLine9239()"))

@@ -1835,9 +1835,9 @@ object CandidateAdmission8136 {
     // V5.0.8705 — "the same proof" is now the door itself, run as a probe (PreTradeHardGate.proofWait8703), not a copy of it.
     // proof is read here: a LIVE admit whose proof is not ready waits as a data defer (its refresh requested now, at the
     // front of the safety queue) and is decided again, at a fresh price, when the proof is in.
-    internal fun proofDeferred8703(d: Decision8136, wait: String): Decision8136 = d.copy(
+    internal fun proofDeferred8703(d: Decision8136, wait: String, pending: List<String> = emptyList()): Decision8136 = d.copy(
         terminal = Terminal8136.DEFER_DATA, reason = "DATA_INCOMPLETE_DEFER_8136", specific = false,
-        trace = d.trace.filterNot { it.startsWith("missing=") } + "buyDoorProof8703=$wait wouldAdmit=${d.reason}" + "missing=proof:$wait",
+        trace = d.trace.filterNot { it.startsWith("missing=") } + "buyDoorProof8703=$wait wouldAdmit=${d.reason}" + pending.ifEmpty { listOf(wait) }.joinToString(",", prefix = "missing=") { "proof:$it" },
         nativePhaseWitness8528 = false, strategyClockWitness8535 = false)
 
     /** Pure (V5.0.8717): an admit the buy door would hard-block is a refusal carrying the door's own reason. */
@@ -1879,7 +1879,7 @@ object CandidateAdmission8136 {
             com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(ts.mint, "ADMISSION_$wait", nowMs)
             PipelineHealthCollector.labelInc("ADMISSION_AWAITS_BUY_DOOR_PROOF_8703_$wait")
         } catch (_: Throwable) {}
-        return proofDeferred8703(d, wait)
+        return proofDeferred8703(d, wait, door8717?.pendingProofs.orEmpty())
     }
 
     // ── V5.0.8700 — what each DATA defer is waiting on ──
@@ -2194,6 +2194,7 @@ object CandidateAdmission8136 {
                 .put("basis",it.basis).put("nativeQualified",candidate.nativeQualified8213)
                 .put("nativeSetup",candidate.nativeSetup8213).put("candidateVersion",version)
                 .put("grade",it.trace.lastOrNull { s -> s.contains("coinGrade9286 grade=") })
+            if (it.terminal == Terminal8136.DEFER_DATA) decisionDetail.put("missing", org.json.JSONArray(missingOf8144(it)))
             fun number(k: String, x: Double) { if (x.isFinite()) decisionDetail.put(k,x) }
             candidate.admissionPrice9067?.let { price -> number("price",price.value); decisionDetail.put("priceAt",price.observedAtMs).put("priceSource",price.source) }; number("mcap",ts.lastMcap)
             for ((field, name) in listOf(TokenFacts.Field.LIQUIDITY_USD to "liq", TokenFacts.Field.MCAP_USD to "mcap")) {
@@ -2485,7 +2486,9 @@ object CandidateAdmission8136 {
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),
             repeatReady9176 = if (live8290 && (nativeOpinionId8650 != null || nativeSetupBook8217 != null))
-                RepeatReady9176.liveCheck9176(ts.mint, lane, edge8874?.predPct, nowMs) else null,   // V5.0.9176
+                RepeatReady9176.liveCheck9176(ts.mint, lane, edge8874?.predPct, nowMs, selected ?: nativeIdentity8650)?.takeIf {
+                    RepeatReady9176.comparableLoss(ts, lane, selected ?: nativeIdentity8650, nowMs)
+                } else null,   // V5.0.9176
             regimeCold8546 = live8290 && MemePaperTrader8544.memeLane8544(lane) &&
                 (try { MemeRegime8546.regime8546(nowMs) == MemeRegime8546.Regime8546.COLD } catch (_: Throwable) { false }),
             regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "" },

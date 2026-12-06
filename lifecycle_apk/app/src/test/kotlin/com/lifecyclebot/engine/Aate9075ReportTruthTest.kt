@@ -63,7 +63,7 @@ class Aate9075ReportTruthTest {
         val block = TradePath9074.block9074(ArrayList(), t0)
         assertTrue(block.startsWith("  0 ACCEPTANCE heardToDecision9075{"))
         assertTrue(src("engine/truth/AdmissionBirth8144.kt").contains("HeardClock9075.heard9075(mint, atMs, \"CREATE\")"))
-        assertTrue(src("engine/truth/LaunchHour8628.kt").contains("if (recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, \"PRINT\") }"))
+        assertTrue(src("engine/truth/LaunchHour8628.kt").contains("if (!historyOnly && recvMs - at in 0L..30_000L) try { HeardClock9075.heard9075(mint, recvMs, \"PRINT\") }"))
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt)"))
     }
 

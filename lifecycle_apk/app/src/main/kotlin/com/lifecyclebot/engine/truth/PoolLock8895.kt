@@ -853,7 +853,10 @@ object PoolLock8895 {
         // V5.0.8937 — a lock newly proven re-makes the coin's safety report on its next pass, so a provider's lower figure for
         // this pool stops standing as the report's LP lock (TokenSafetyChecker reads the proof); a re-read of a held lock does not
         val wasLocked = before != null && before.mint == l.mint && before.lockedPct >= MIN_LOCKED_PCT_8895 && l.atMs - before.atMs in 0L..REPORT_PROOF_MS_8937
-        if (state == "LOCKED" && !wasLocked) try { com.lifecyclebot.engine.SafetyRefreshQueue.request(l.mint) } catch (_: Throwable) {}
+        if (state == "LOCKED" && !wasLocked) try {
+            com.lifecyclebot.engine.SafetyRefreshQueue.request(l.mint)
+            CandidateAdmission8136.evidenceArrived8252(l.mint, setOf("lp"))
+        } catch (_: Throwable) {}
         outcome.computeIfAbsent("${l.venue}:$state") { AtomicLong(0L) }.incrementAndGet()
         try { PipelineHealthCollector.labelInc("POOL_LOCK_8895_${l.venue}_$state") } catch (_: Throwable) {}
     }

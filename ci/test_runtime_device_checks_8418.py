@@ -88,6 +88,11 @@ class Logs(unittest.TestCase):
     def test_report(self):
         good = ("      store (§8324 restore without reset): bootSeasoned=true calibrationLanes=4 restored=kv seats=3\n"
                 "  Explore shadow (§8347): restored8355=2 expiredOnRestore8355=0 waitsRestored8355=1 \n")
+        identity = "coinGradeStore[identity=" + "a" * 32 + "]"
+        current = identity + "\n" + good.splitlines()[1]
+        self.assertTrue(dc.report_verdict(current, True, current)[0])
+        self.assertFalse(dc.report_verdict(current, True, current.replace("a" * 32, "b" * 32))[0])
+        self.assertFalse(dc.report_verdict(current, True, "")[0])
         self.assertTrue(dc.report_verdict(good, True)[0])
         self.assertFalse(dc.report_verdict(good.splitlines()[1], False)[0])
         self.assertFalse(dc.report_verdict(good.splitlines()[0], False)[0])

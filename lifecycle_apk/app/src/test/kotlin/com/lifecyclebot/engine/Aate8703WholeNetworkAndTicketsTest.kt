@@ -51,6 +51,18 @@ class Aate8703WholeNetworkAndTicketsTest {
         assertTrue(s.contains("if (!live || !d.admitted) return d"))
     }
 
+    @Test fun aDeferredProofWakesOnlyOnRelevantEvidence() {
+        val admitted = CandidateAdmission8136.Decision8136(CandidateAdmission8136.Terminal8136.ADMIT,
+            "NATIVE", true, "IGNITION", 4.0, emptyList())
+        val deferred = CandidateAdmission8136.proofDeferred8703(admitted, "LIVE_CRITICAL_PROOF_PENDING_8373",
+            listOf("HOLDER_DATA_PENDING", "LP_OWNERSHIP_PROOF_PENDING_8522"))
+        val missing = CandidateAdmission8136.missingOf8144(deferred).toSet()
+        assertEquals(setOf("proof:HOLDER_DATA_PENDING", "proof:LP_OWNERSHIP_PROOF_PENDING_8522"), missing)
+        assertTrue(FdgReceipt8397.answers(missing, setOf("holders")))
+        assertTrue(FdgReceipt8397.answers(missing, setOf("lp")))
+        assertFalse(FdgReceipt8397.answers(missing, setOf("price")))
+    }
+
     @Test fun liveCapitalFollowsTheOriginCohortsOwnRecord() {
         val lane = src("engine/truth/LaneAuthority8577.kt")
         assertTrue(lane.contains("if (originLoses8703(ts, l, nowMs)) return LIVE_ORIGIN_COHORT_LOSES_8703"))

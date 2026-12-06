@@ -27154,7 +27154,8 @@ if (hotExitHandledSweep) {
                     selectedPoolAddress8522 = safetyPool8522,
                     liquidityObservedAtMs8522 = liquidity8522?.observedAtMs ?: 0L,
                 )
-                synchronized(ts) {
+                val newSafety = synchronized(ts) {
+                    val newer = r.checkedAt > ts.safety.checkedAt
                     ts.safety       = r
                     ts.lastSafetyCheck = System.currentTimeMillis()
                     // V5.0.6853 §TOP_HOLDER_PCT_HAD_NO_WRITER — TokenState.topHolderPct
@@ -27167,7 +27168,9 @@ if (hotExitHandledSweep) {
                     // mirror it here at the one place safety is committed. -1.0 is the
                     // checker's "unknown" sentinel and must not be mirrored.
                     r.topHolderPct.takeIf { it.isFinite() && it >= 0.0 }?.let { com.lifecyclebot.engine.truth.TokenFacts.writeSnapshot(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.TOP_HOLDER_PCT, it, "SAFETY_CHECK", com.lifecyclebot.engine.truth.TokenFacts.Rank.PROVIDER, r.topHolderObservedAtMs8522.takeIf { at -> at > 0L } ?: System.currentTimeMillis()) }   // V5.0.8553 D3
+                    newer
                 }
+                if (newSafety) com.lifecyclebot.engine.truth.CandidateAdmission8136.evidenceArrived8252(canonicalMint, setOf("safety"))
                 // V5.0.6853 §THE_LAYER_THAT_SAVES_MONEY_WAS_NEVER_FED — first and only
                 // feed for LiquidityFragilityAI. analyze() had zero callers, so its
                 // report cache was permanently empty and every consumer read the

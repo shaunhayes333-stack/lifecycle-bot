@@ -15,8 +15,10 @@ class Aate9236RunnerPickHolderReadTest {
     @Test fun aPickIsReadAsALaunch() {
         val g = File("src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt").readText()
         val i = g.indexOf("internal fun launchSingleRead9219(mint: String, nowMs: Long): Double? {")
-        val j = g.indexOf("return if (!firing) null else singleHolderPct9019(mint)", i)
+        val j = g.indexOf("return singleHolderPct9019(mint).takeIf", i)
         assertTrue(i > 0 && j > i)
+        assertTrue(g.substring(i, j).contains("if (!firing) return null"))
+        assertTrue(g.substring(i, j).contains("if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null"))
         assertTrue(g.substring(i, j).contains("com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)"))
         assertTrue(PreTradeHardGate.launchHolderBlock9219(12.0) == "TOP_HOLDER_CONCENTRATION")
         assertTrue(PreTradeHardGate.launchHolderBlock9219(6.0) == null)

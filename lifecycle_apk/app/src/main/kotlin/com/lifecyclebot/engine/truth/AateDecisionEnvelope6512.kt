@@ -245,15 +245,17 @@ object AateDecisionFabric6512 {
         if (env.terminal && env.learningEligible && env.realizedReturnPct.isFinite() && env.realizedPnlSol.isFinite()) {
             val id = AateEntryIdentityBook8136.identity8136(env.positionId)
             val mode = env.mode.uppercase()
+            val setup = com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(id?.exactSetup)
             val entry = EntryStrategySnapshot6450.snapshot(env.positionId)?.takeIf {
                 it.positionId == env.positionId && it.mint == env.mint && it.mode8090.equals(mode,true) &&
-                    it.entryLane.equals(env.lane,true) && it.entrySetup == id?.exactSetup
+                    it.entryLane.equals(env.lane,true) && com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(it.entrySetup) == setup
             }
             if (id != null && id.mint == env.mint && id.mode.equals(mode,true) && !id.shadow &&
-                id.ownerLane.equals(env.lane,true) && id.exactSetup.isNotBlank() &&
+                id.ownerLane.equals(env.lane,true) && setup.isNotBlank() && setup != "UNKNOWN" &&
                 (mode == "PAPER" || (mode == "LIVE" && AccountingIntegrity8169.chainProvenProofState8169(env.proofState)))) {
-                CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(id.mint,mode,id.ownerLane,id.exactSetup),
+                CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(id.mint,mode,id.ownerLane,setup),
                     id.decisionTimestampMs,"FINALIZED",env.positionId,env.atMs,org.json.JSONObject()
+                        .put("sealedSetup",id.exactSetup)
                         .put("entryPrice",entry?.entryPriceUsd?.takeIf { it.isFinite() && it > 0.0 })
                         .put("entryLiq",entry?.entryLiquidityUsd?.takeIf { it.isFinite() && it > 0.0 })
                         .put("entryMcap",entry?.entryMarketCapUsd?.takeIf { it.isFinite() && it > 0.0 })

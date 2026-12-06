@@ -24,7 +24,7 @@ object ExecTrace9087 {
     class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
                   val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long) {
         var confirmedSignature9278 = ""
-        internal val sentSignatures9278 = HashSet<String>()
+        internal val sendsBySignature = HashMap<String, Pair<String, Double>>()
         @Volatile var submitMs = 0L
         @Volatile var confirmMs = 0L
         @Volatile var route = ""
@@ -131,17 +131,26 @@ object ExecTrace9087 {
     /** SignedTxLedger8085.transition: a signed [side] transaction of [mint] reached [state] on [route]. */
     fun onTx9087(mint: String, side: String, state: String, route: String, nowMs: Long, signature: String = "") {
         val leg = open["${side.uppercase()}|$mint"] ?: return
-        when (state) {
-            "SUBMIT_ATTEMPTED" -> { if (signature.isNotBlank()) leg.sentSignatures9278.add(signature)
-                leg.submits++; if (leg.submitMs == 0L) leg.submitMs = nowMs; if (route.isNotBlank()) leg.route = route }
-            "CONFIRMED" -> {
-                if (leg.confirmMs != 0L) return
-                if (signature.isNotBlank() && signature !in leg.sentSignatures9278) return
-                leg.confirmedSignature9278 = signature
-                leg.confirmMs = nowMs
-                if (leg.route.isBlank()) leg.route = route
-                open.remove("${leg.side}|$mint", leg)
-                close9087(leg)
+        synchronized(leg) {
+            if (leg.confirmMs != 0L) return
+            when (state) {
+                "SUBMIT_ATTEMPTED" -> {
+                    // Only Jupiter emits SELL_QUOTE_OK. A direct fallback cannot inherit its SOL estimate.
+                    val quote = if (leg.side == "SELL" && !route.equals("JUPITER", true)) 0.0 else leg.quote9190
+                    if (signature.isNotBlank()) leg.sendsBySignature.putIfAbsent(signature, route to quote)
+                    leg.submits++
+                    if (leg.submitMs == 0L) leg.submitMs = nowMs
+                    if (route.isNotBlank()) leg.route = route
+                }
+                "CONFIRMED" -> {
+                    val sent = if (signature.isBlank()) null else leg.sendsBySignature[signature] ?: return
+                    leg.confirmedSignature9278 = signature
+                    leg.confirmMs = nowMs
+                    leg.route = sent?.first?.ifBlank { route } ?: route.ifBlank { leg.route }
+                    if (sent != null) leg.quote9190 = sent.second
+                    open.remove("${leg.side}|$mint", leg)
+                    close9087(leg)
+                }
             }
         }
     }
@@ -181,7 +190,7 @@ object ExecTrace9087 {
                     }
                 } catch (_: Throwable) { null }
             }
-            synchronized(done) { legs.forEach { done.addFirst(it) }; while (done.size > KEEP_9087) done.removeFirst() }
+            synchronized(done) { legs.asReversed().forEach { done.addFirst(it) }; while (done.size > KEEP_9087) done.removeFirst() }
         } catch (_: Throwable) {}
     }
 

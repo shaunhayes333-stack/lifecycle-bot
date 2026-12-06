@@ -15,6 +15,13 @@ object CoinGrades9286 {
     internal data class Key(val mint: String, val mode: String, val lane: String, val setup: String)
     internal data class Event(val key: Key, val at: Long, val kind: String, val id: String, val observed: Long,
                               val payload: String, val net: Double? = null, val fence: java.util.concurrent.CountDownLatch? = null)
+    // Historical sealed identities include alternate strategies and the decision version in this column.
+    private const val PRIMARY_SETUP = "trim(substr(setup,1,min(instr(setup||';',';'),instr(setup||'#','#'))-1))"
+    private fun Key.primary(): Key {
+        val name = com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(setup)
+        return if (name == setup) this else copy(setup = name)
+    }
+
     private const val TABLE = "coin_events"
     internal const val SCHEMA = """CREATE TABLE coin_events (
         mint TEXT NOT NULL COLLATE BINARY, mode TEXT NOT NULL, lane TEXT NOT NULL, setup TEXT NOT NULL,
@@ -34,6 +41,14 @@ object CoinGrades9286 {
         override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) { if (old < 2) pathTable(db) }
     }
     private val store by lazy { Store(requireNotNull(AATEApp.appContextOrNull()).applicationContext).apply { setWriteAheadLoggingEnabled(true) } }
+    private val storeIdentity by lazy {
+        val db = store.writableDatabase
+        db.execSQL("CREATE TABLE IF NOT EXISTS store_identity(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)")
+        db.execSQL("INSERT OR IGNORE INTO store_identity VALUES(1,lower(hex(randomblob(16))))")
+        db.rawQuery("SELECT value FROM store_identity WHERE id=1", null).use { check(it.moveToFirst()); it.getString(0) }
+    }
+    internal fun storeStatus() = "coinGradeStore[identity=" + runCatching { storeIdentity }.getOrDefault("unavailable") + "]"
+
     private val queue = ArrayBlockingQueue<Event>(2048)
     private val started = AtomicBoolean()
     private val importing = AtomicBoolean()
@@ -43,8 +58,8 @@ object CoinGrades9286 {
     private fun fail() { runCatching { PipelineHealthCollector.labelInc("PERMANENT_COIN_GRADE_IO_FAILED_9286") } }
     private fun save(db: SQLiteDatabase, e: Event) {
         val k = e.key
-        if (e.kind == "RECOVERED_CLOSE" && db.rawQuery("SELECT 1 FROM coin_events WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND event_id=? LIMIT 1",
-            arrayOf(k.mint,k.mode,k.lane,k.setup,e.id)).use { it.moveToFirst() }) return
+        if (e.kind == "RECOVERED_CLOSE" && db.rawQuery("SELECT 1 FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind='FINALIZED' AND managed_net IS NOT NULL AND event_id=? LIMIT 1",
+            arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { it.moveToFirst() }) return
         val args = arrayOf<Any?>(k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id,e.observed,e.payload,e.net)
         db.execSQL("INSERT OR IGNORE INTO coin_events VALUES (?,?,?,?,?,?,?,?,?,?)", args)
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
@@ -53,18 +68,25 @@ object CoinGrades9286 {
     }
     private fun publish(e: Event) {
         if (e.net == null || (e.kind != "FINALIZED" && e.kind != "RECOVERED_CLOSE")) return
-        synchronized(reads) { if ((reads[e.key]?.at ?: 0L) <= e.at) reads[e.key] = e }
+        val key = e.key.primary()
+        synchronized(reads) {
+            val old = reads[key]
+            if (old == null || e.observed > old.observed ||
+                (e.observed == old.observed && (old.kind != "FINALIZED" || e.kind == "FINALIZED"))) {
+                reads[key] = if (key == e.key) e else e.copy(key = key)
+            }
+        }
     }
     /** Available on the next evaluation after the first disk lookup. Current evidence always runs on a cold mint. */
     internal fun prior(key: Key, decisionMs: Long): Event? = synchronized(reads) {
-        reads[key]?.takeIf { it.at < decisionMs && it.observed <= decisionMs }
+        reads[key.primary()]?.takeIf { it.at < decisionMs && it.observed <= decisionMs }
     }
     private fun warm(db: SQLiteDatabase, e: Event) {
-        val k = e.key
+        val k = e.key.primary()
         if (k.setup.isBlank() || k.setup == "UNKNOWN" || k.mode == "UNKNOWN") return
         db.rawQuery("""SELECT at_ms,observed_ms,managed_net,event_id,payload,kind FROM coin_events
-            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
-            ORDER BY at_ms DESC LIMIT 1""", arrayOf(k.mint,k.mode,k.lane,k.setup,e.at.toString(),e.at.toString())).use {
+            WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind IN ('FINALIZED','RECOVERED_CLOSE') AND managed_net IS NOT NULL AND at_ms<? AND observed_ms<=?
+            ORDER BY observed_ms DESC, (kind='FINALIZED') DESC, at_ms DESC LIMIT 1""", arrayOf(k.mint,k.mode,k.lane,k.setup,e.at.toString(),e.at.toString())).use {
             if (it.moveToFirst()) publish(Event(k,it.getLong(0),it.getString(5),it.getString(3),it.getLong(1),it.getString(4),it.getDouble(2)))
         }
     }
@@ -75,13 +97,13 @@ object CoinGrades9286 {
                 val t = detail.optLong(stamp, 0L)
                 t <= 0 || at - t !in 0L..5_000L
             }) return
-        val k = decision.key
+        val k = decision.key.primary()
         val price = detail.optDouble("price")
         val liq = detail.optDouble("liqObserved")
         val cap = detail.optDouble("mcapObserved")
         val examples = LinkedHashMap<String, JSONObject>(2)
         db.rawQuery("""SELECT event_id,observed_ms,managed_net,payload FROM coin_events
-            WHERE mint=? AND mode=? AND lane=? AND setup=? AND kind='FINALIZED' AND managed_net IS NOT NULL
+            WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind='FINALIZED' AND managed_net IS NOT NULL
               AND at_ms<? AND observed_ms<=? ORDER BY at_ms DESC,event_id LIMIT 32""",
             arrayOf(k.mint,k.mode,k.lane,k.setup,at.toString(),at.toString())).use { cursor ->
             while (cursor.moveToNext() && examples.size < 2) {

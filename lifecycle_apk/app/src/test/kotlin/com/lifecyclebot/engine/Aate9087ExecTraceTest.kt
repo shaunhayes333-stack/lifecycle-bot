@@ -17,6 +17,21 @@ class Aate9087ExecTraceTest {
     private val t0 = 1_800_000_000_000L
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
+    @Test fun confirmedSignatureSelectsItsOwnSellRouteAndQuote() {
+        x.resetForTest9087()
+        try {
+            x.sellStart9087("mint", "T", "STOP", 1.0, t0, t0)
+            x.noteQuote9190("mint", "SELL", 0.06)
+            x.onTx9087("mint", "SELL", "SUBMIT_ATTEMPTED", "JUPITER", t0 + 1, "s1")
+            x.onTx9087("mint", "SELL", "SUBMIT_ATTEMPTED", "PUMPPORTAL", t0 + 2, "s2")
+            x.onTx9087("mint", "SELL", "CONFIRMED", "PUMPPORTAL", t0 + 3, "s2")
+            val settled = requireNotNull(x.journalLeg9278("mint", "SELL", "s2"))
+            assertEquals("PUMPPORTAL", settled.route)
+            assertEquals(0.0, settled.quote9190, 0.0)
+            assertNull(x.journalLeg9278("mint", "SELL", "s1"))
+        } finally { x.resetForTest9087() }
+    }
+
     @Test fun aSellLegFromItsTriggerToItsConfirmation() {
         x.resetForTest9087()
         try {
@@ -95,7 +110,7 @@ class Aate9087ExecTraceTest {
         val j = src("engine/TradeJournal.kt")
         // superseded by V5.0.9088 — the after-exit columns follow the exec columns on the header and on every row
         assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))
-        assertTrue(j.contains(").plus(exec9087(e)).plus(afterExit9088(e)).joinToString(\",\")"))
+        assertTrue(j.contains(").plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))"))
         assertTrue(src("engine/TradePath9074.kt").contains("ExecTrace9087.recentLines9087()"))
     }
 }

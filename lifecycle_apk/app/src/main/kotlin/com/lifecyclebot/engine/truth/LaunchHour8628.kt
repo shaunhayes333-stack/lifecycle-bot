@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 import com.lifecyclebot.AATEApp
 import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONObject
 
@@ -121,12 +122,22 @@ object LaunchHour8628 {
         while (true) {
             batch.clear()
             batch.add(queue.take())
-            queue.drainTo(batch, 127)
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(50)
+            while (batch.size < 128) {
+                queue.drainTo(batch, 128 - batch.size)
+                val left = deadline - System.nanoTime()
+                if (batch.size == 128 || left <= 0) break
+                batch.add(queue.poll(left, TimeUnit.NANOSECONDS) ?: break)
+            }
             try {
                 val store = db ?: run {
                     val ctx = requireNotNull(AATEApp.appContextOrNull())
                     ctx.openOrCreateDatabase(NAME, 0, null).apply {
                         enableWriteAheadLogging()
+                        execSQL("CREATE TABLE IF NOT EXISTS retention_clock (id INTEGER PRIMARY KEY, last_ms INTEGER NOT NULL)")
+                        rawQuery("SELECT last_ms FROM retention_clock WHERE id=1", null).use {
+                            if (it.moveToFirst()) lastTrim = it.getLong(0)
+                        }
                         execSQL("CREATE TABLE IF NOT EXISTS birth(m TEXT,b INTEGER, PRIMARY KEY(m,b))")
                         execSQL("CREATE TABLE IF NOT EXISTS trade(m TEXT,t INTEGER,s TEXT,side INTEGER,p REAL, PRIMARY KEY(m,s,side))")
                         execSQL("CREATE INDEX IF NOT EXISTS trade_time ON trade(m,t)")
@@ -144,11 +155,12 @@ object LaunchHour8628 {
                         execSQL("CREATE TABLE IF NOT EXISTS runner_cross_9050(m TEXT,b INTEGER,t INTEGER,r INTEGER,model_at INTEGER,p REAL,score REAL,threshold REAL,delay INTEGER,sol_usd REAL,x TEXT,PRIMARY KEY(m,b))")
                     }.also { db = it }
                 }
+                val now = System.currentTimeMillis()
+                val trim = now < lastTrim || now - lastTrim >= HOUR
                 store.beginTransactionNonExclusive()
                 try {
                     for (w in batch) store.execSQL(w.sql, w.args)
-                    val now = System.currentTimeMillis()
-                    if (now - lastTrim >= HOUR) {
+                    if (trim) {
                         val cutoff = arrayOf<Any>(now - RETENTION - HOUR)
                         store.execSQL("DELETE FROM sol_usd WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM witness WHERE b < ?", cutoff)
@@ -157,10 +169,11 @@ object LaunchHour8628 {
                         store.execSQL("DELETE FROM decision WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM creator WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM runner_cross_9050 WHERE b < ?", cutoff)
-                        lastTrim = now
+                        store.execSQL("INSERT OR REPLACE INTO retention_clock VALUES (1,?)", arrayOf(now))
                     }
                     store.setTransactionSuccessful()
                 } finally { store.endTransaction() }
+                if (trim) lastTrim = now
             } catch (_: Exception) { dropped.addAndGet(batch.size.toLong()) }
         }
     }
