@@ -5,7 +5,7 @@ name: Runtime Smoke Test
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, diagnostics/9306-cpu-profile ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -106,6 +106,7 @@ jobs:
           script: |
             bash ci/runtime-test.sh
             bash ci/runtime_device_checks_8418.sh
+            python3 ci/runtime_cpu_profile9306.py collect "$GITHUB_WORKSPACE/cpu_profile_9306" || true
 
       - name: Enforce current 120-second execution-spine witness
         if: ${{ !cancelled() }}
@@ -178,3 +179,28 @@ jobs:
             runtime_anr/
             device_checks_8418.json
             device_checks_8418/
+
+      # Diagnostic collection is after every existing device check and cannot
+      # replace or relax any execution-spine, restart, heap or release check.
+      - name: Analyze separate ART sampling evidence
+        if: ${{ always() && github.ref_name == 'diagnostics/9306-cpu-profile' }}
+        working-directory: .
+        run: |
+          set -euo pipefail
+          PROFILE_OUT="$GITHUB_WORKSPACE/cpu_profile_9306"
+          mkdir -p "$PROFILE_OUT"
+          python3 ci/analyze_art_cpu_trace9306.py "$PROFILE_OUT/cpu.trace" \
+            --output "$PROFILE_OUT/analysis.json" 2>&1 | tee "$PROFILE_OUT/analysis_log.txt"
+
+      - name: Upload separate ART sampling evidence
+        if: ${{ always() && github.ref_name == 'diagnostics/9306-cpu-profile' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-profile-9306-${{ github.sha }}
+          path: cpu_profile_9306/
+          if-no-files-found: warn
+
+      - name: Verify separate ART sample collection
+        if: ${{ always() && github.ref_name == 'diagnostics/9306-cpu-profile' }}
+        working-directory: .
+        run: python3 ci/runtime_cpu_profile9306.py verify "$GITHUB_WORKSPACE/cpu_profile_9306"
