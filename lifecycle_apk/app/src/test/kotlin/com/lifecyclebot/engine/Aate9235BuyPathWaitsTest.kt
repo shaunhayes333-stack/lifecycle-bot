@@ -38,7 +38,7 @@ class Aate9235BuyPathWaitsTest {
         assertTrue(w.contains("fun planningSolBalance9235(): Double") && w.contains("PLAN_BALANCE_TTL_MS_9235 = 30_000L"))
         val ex = src("engine/Executor.kt")
         assertTrue(ex.contains("val preRead9235 = PreBuyRead9163.start {"))
-        assertTrue(ex.indexOf("val preRead9235 = PreBuyRead9163.start {") < ex.indexOf("val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, 500)"))
+        assertTrue(ex.indexOf("val preRead9235 = PreBuyRead9163.start {") < ex.indexOf("val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, slipBps)"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("BuySim9235.statusLine9235()"))
     }
 

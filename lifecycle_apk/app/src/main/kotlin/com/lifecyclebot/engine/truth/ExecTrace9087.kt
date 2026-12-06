@@ -21,10 +21,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * legs one by one, and the legs are kept in `exec_trace_9087.jsonl` across restarts. Measurement only.
  */
 object ExecTrace9087 {
+    internal data class SubmittedQuote(val route: String, val quote: Double, val approvedPrice: Double)
     class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
                   val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long) {
         var confirmedSignature9278 = ""
-        internal val sendsBySignature = HashMap<String, Pair<String, Double>>()
+        internal val sendsBySignature = HashMap<String, SubmittedQuote>()
         @Volatile var submitMs = 0L
         @Volatile var confirmMs = 0L
         @Volatile var route = ""
@@ -38,6 +39,7 @@ object ExecTrace9087 {
         @Volatile var path9115 = ""
         /** V5.0.9190 — the last quote before the send: a BUY's implied USD price per token; a SELL's quoted SOL out. 0 = none. */
         @Volatile var quote9190 = 0.0
+        @Volatile var approvedPrice9294 = 0.0
         private var marks9115 = 0
         private var lastMark9115 = ""
         /** One execution step at [atMs] (a repeat of the last step, or past [MAX_MARKS_9115], is not kept). */
@@ -55,6 +57,7 @@ object ExecTrace9087 {
             put("confirmedSignature9278", confirmedSignature9278)
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
             put("path9115", path9115)   // V5.0.9115
+            put("approvedPrice9294", approvedPrice9294)
             put("quote9190", quote9190)   // V5.0.9190
         }.toString()
     }
@@ -137,7 +140,7 @@ object ExecTrace9087 {
                 "SUBMIT_ATTEMPTED" -> {
                     // Only Jupiter emits SELL_QUOTE_OK. A direct fallback cannot inherit its SOL estimate.
                     val quote = if (leg.side == "SELL" && !route.equals("JUPITER", true)) 0.0 else leg.quote9190
-                    if (signature.isNotBlank()) leg.sendsBySignature.putIfAbsent(signature, route to quote)
+                    if (signature.isNotBlank()) leg.sendsBySignature.putIfAbsent(signature, SubmittedQuote(route, quote, leg.approvedPrice9294))
                     leg.submits++
                     if (leg.submitMs == 0L) leg.submitMs = nowMs
                     if (route.isNotBlank()) leg.route = route
@@ -146,8 +149,11 @@ object ExecTrace9087 {
                     val sent = if (signature.isBlank()) null else leg.sendsBySignature[signature] ?: return
                     leg.confirmedSignature9278 = signature
                     leg.confirmMs = nowMs
-                    leg.route = sent?.first?.ifBlank { route } ?: route.ifBlank { leg.route }
-                    if (sent != null) leg.quote9190 = sent.second
+                    leg.route = sent?.route?.ifBlank { route } ?: route.ifBlank { leg.route }
+                    if (sent != null) {
+                        leg.quote9190 = sent.quote
+                        leg.approvedPrice9294 = sent.approvedPrice
+                    }
                     open.remove("${leg.side}|$mint", leg)
                     close9087(leg)
                 }
@@ -186,6 +192,7 @@ object ExecTrace9087 {
                         it.path9115 = o.optString("path9115", "")
                         it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
                         it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
+                        it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0)
                         it.quote9190 = o.optDouble("quote9190", 0.0)   // V5.0.9190
                     }
                 } catch (_: Throwable) { null }
@@ -275,9 +282,14 @@ object ExecTrace9087 {
      * are quoted at". Each live leg keeps the last quote before its send (a BUY's implied price from the pre-broadcast check,
      * a SELL's quoted SOL out from its SELL_QUOTE_OK), and the journal row reads its fill against it.
      */
-    fun noteQuote9190(mint: String, side: String, value: Double) {
+    fun noteQuote9190(mint: String, side: String, value: Double, approvedPrice: Double = 0.0) {
         if (mint.isBlank() || !(value > 0.0) || !value.isFinite()) return
-        open["${if (side.uppercase().contains("SELL")) "SELL" else "BUY"}|$mint"]?.quote9190 = value
+        val leg = open["${if (side.uppercase().contains("SELL")) "SELL" else "BUY"}|$mint"] ?: return
+        synchronized(leg) {
+            if (leg.confirmMs != 0L) return
+            leg.quote9190 = value
+            leg.approvedPrice9294 = approvedPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        }
     }
 
     /** Pure: a BUY's fill price against its quoted price, a SELL's SOL received against its quoted SOL out, in %; "" unknown. */

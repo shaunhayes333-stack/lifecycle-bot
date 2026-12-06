@@ -114,8 +114,8 @@ object EntryContinuity8418 {
         approvedQuote: com.lifecyclebot.network.SwapQuote?, executedQuote: com.lifecyclebot.network.SwapQuote, slippageBps: Int,
     ): String? {
         val price = try {
-            SizingQuoteRecheck8153.executionQuotePrice8513(executedQuote.inAmount, executedQuote.outAmount, ts.tokenMap.decimals,
-                WalletManager.freshSolPrice8163(), ts.lastPrice)
+            com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(executedQuote.inAmount / 1_000_000_000.0,
+                executedQuote.outAmount, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())
         } catch (_: Exception) { Double.NaN }
         return check8418(ts.mint, intent, executedQuote.inAmount, price, quoteOf8418(approvedQuote, slippageBps), quoteOf8418(executedQuote, slippageBps))
     }
@@ -130,11 +130,6 @@ object EntryContinuity8418 {
                           approvedQuote: Quote8418?, executedQuote: Quote8418?): String? {
         val current = if (intent == null) null else try { ExecutableOpenGate.ticketForAttempt(intent.attemptId) } catch (_: Throwable) { null }
         val r = try { refusal8418(intent, current, mint, spentLamports, priceUsd, approvedQuote, executedQuote) } catch (_: Throwable) { PREFIX + "CHECK_FAULT" }
-            ?: intent?.let { i ->   // V5.0.9145 — within 5 s of the sealed decision and 2 % of its price, or not sent
-                DecisionWindow9145.check9145(mint, i.createdAt, System.currentTimeMillis(), priceUsd,
-                    com.lifecyclebot.engine.truth.EntryEconomics8329.approvedPrice9067(i) ?: Double.NaN,
-                    executedQuote?.impactPct ?: Double.NaN, i.admissionProof?.hunterPick)?.let { PREFIX + it }   // V5.0.9158 — net of the quote's own impact
-            }
         if (intent != null) {
             val rec = Record8418(intent.attemptId, mint, intent.canonicalLane, intent.resolvedSize, spentLamports / 1_000_000_000.0,
                 spentLamports, com.lifecyclebot.engine.truth.EntryEconomics8329.approvedPrice9067(intent) ?: 0.0, priceUsd,

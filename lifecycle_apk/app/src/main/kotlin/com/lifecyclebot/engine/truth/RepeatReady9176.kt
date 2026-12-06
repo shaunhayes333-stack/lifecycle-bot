@@ -102,7 +102,7 @@ object RepeatReady9176 {
      * repeat (15 min+ after it) in a lane whose repeat record is proven losing, the refusal detail; null otherwise.
      */
     fun liveCheck9176(mint: String, lane: String, predPct: Double?, nowMs: Long, setup: String? = null): String? = try {
-        val identity = "$mint|${lane.trim().uppercase()}|${com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(setup)}"
+        val identity = "$mint|${lane.trim().uppercase()}|${com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(setup)}"
         val first = firstLive.compute(identity) { _, old ->
             old?.takeIf { nowMs - it in 0L..KEEP_MS_9176 } ?: nowMs
         } ?: nowMs

@@ -110,9 +110,7 @@ class TradeJournal(private val ctx: Context) {
         side.equals("SELL", ignoreCase = true) || side.equals("PARTIAL_SELL", ignoreCase = true)
 
     /** V5.0.9087 — a live row's own execution clock and decision price (ExecTrace9087), blank when the leg was not traced. */
-    private fun exec9087(e: JournalEntry, proceedsSol: Double): List<String> = try {
-        val leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087? =
-            if (e.mode.equals("live", ignoreCase = true)) com.lifecyclebot.engine.truth.ExecTrace9087.journalLeg9278(e.mint, e.side, e.signature9278) else null
+    private fun exec9087(e: JournalEntry, proceedsSol: Double, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> = try {
         com.lifecyclebot.engine.truth.ExecTrace9087.columns9087(leg, if (isSellLike(e.side) && e.exitPrice > 0.0) e.exitPrice else e.entryPrice,
             if (isSellLike(e.side)) proceedsSol else Double.NaN)   // V5.0.9190 — a sale's SOL received
             .map { it.csvEscape() }
@@ -563,7 +561,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)")).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)")).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -575,6 +573,9 @@ class TradeJournal(private val ctx: Context) {
         entries.forEach { e ->
             val legacyInvalid = isInvalidAccounting(e)
             val acct = deriveRowAccounting(e, solPrice)
+            val leg = if (e.mode.equals("live", true)) runCatching {
+                com.lifecyclebot.engine.truth.ExecTrace9087.journalLeg9278(e.mint, e.side, e.signature9278)
+            }.getOrNull() else null
             val invariantStr = if (acct.invariantViolations.isEmpty()) "OK"
                                else acct.invariantViolations.joinToString("|")
             val notes = if (legacyInvalid) "INVALID_LEGACY: zero price/proceeds with non-zero PnL"
@@ -631,9 +632,11 @@ class TradeJournal(private val ctx: Context) {
                     e.proofState.csvEscape(),
                     e.entryPriceSource.csvEscape(),
                     e.entryPoolAddress.csvEscape()
-                ).plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))
+                ).plus(exec9087(e, acct.proceedsSol, leg)).plus(afterExit9088(e))
                     .plus(listOf(e.signature9278.csvEscape(), e.economicEventId.csvEscape(),
-                        if (isSellLike(e.side)) "%.9f".format(Locale.US, acct.proceedsSol) else "")).joinToString(",")
+                        if (isSellLike(e.side)) "%.9f".format(Locale.US, acct.proceedsSol) else "",
+                        leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.approvedPrice9294?.toString().orEmpty(),
+                        leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty())).joinToString(",")
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

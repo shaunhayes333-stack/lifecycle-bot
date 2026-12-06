@@ -25,6 +25,15 @@ class Aate9145DecisionWindowTest {
         assertEquals(DecisionWindow9145.LATE_9145, DecisionWindow9145.refusal9145(0L, t0, 1.0, 1.0))
     }
 
+    @Test fun normalPumpBuyUsesTheSizedRouteAtSigning() {
+        // 6 Dec journal, quoted / recorded decision price. The two HZaq partials and its terminal sale belong to one entry.
+        fun check(quoteRatio: Double) = DecisionWindow9145.check9145("mint", t0, t0 + 2_000, quoteRatio, 1.0)
+        assertEquals(DecisionWindow9145.MOVED_9145, check(1.0638)) // 5hpH4pBq
+        assertEquals(DecisionWindow9145.MOVED_9145, check(0.9277)) // 2vC5tHTu
+        assertNull(check(1.0162)) // HZaqG2tQ
+        assertEquals(DecisionWindow9145.MOVED_9145, check(1.0245)) // Gg3xyiEu was a winner outside the band
+    }
+
     @Test fun slippage_capped() {
         assertEquals(DecisionWindow9145.MAX_BUY_SLIPPAGE_BPS_9145, DecisionWindow9145.buySlippageBps9145(500))
         assertEquals(150, DecisionWindow9145.buySlippageBps9145(150))
@@ -35,8 +44,11 @@ class Aate9145DecisionWindowTest {
     }
 
     @Test fun wired_at_the_final_check_and_reported() {
-        val ec = File("src/main/kotlin/com/lifecyclebot/engine/EntryContinuity8418.kt").readText()
-        assertTrue(ec.contains("DecisionWindow9145.check9145(mint, i.createdAt, System.currentTimeMillis(), priceUsd,"))
+        val ec = File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryEconomics8329.kt").readText()
+        assertTrue(ec.contains("DecisionWindow9145.check9145(ts.mint, intent.createdAt, nowMs, px, approvedPrice,"))
+        assertTrue(ec.contains("impactPct, intent.admissionProof?.hunterPick)"))
+        assertTrue(ec.contains("floorPx * localSpotShare9210(slippagePct)"))
+        assertTrue(ec.contains("sizeSol, sizedPrice, 0.0, \"PUMP_FINAL_CURVE\""))
         val ex = File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("val slippageLadder = DecisionWindow9145.buyLadder9145(buyBaseSlippage)"))
         assertTrue(DecisionWindow9145.line9145().startsWith("decisionWindow9145[sent="))

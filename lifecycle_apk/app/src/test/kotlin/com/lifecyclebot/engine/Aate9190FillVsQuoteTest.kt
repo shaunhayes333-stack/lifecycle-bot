@@ -19,7 +19,7 @@ class Aate9190FillVsQuoteTest {
 
     @Test fun wired() {
         fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
-        assertTrue(src("engine/truth/EntryEconomics8329.kt").contains("ExecTrace9087.noteQuote9190(ts.mint, \"BUY\", px)"))
+        assertTrue(src("engine/truth/EntryEconomics8329.kt").contains("ExecTrace9087.noteQuote9190(ts.mint, \"BUY\", px, approvedPrice)"))
         assertTrue(src("engine/LiveTradeLogStore.kt").contains("ExecTrace9087.noteQuote9190(mint, \"SELL\", it / 1_000_000_000.0)"))
         assertTrue(src("engine/TradeJournal.kt").contains("if (isSellLike(e.side)) proceedsSol else Double.NaN)"))
     }

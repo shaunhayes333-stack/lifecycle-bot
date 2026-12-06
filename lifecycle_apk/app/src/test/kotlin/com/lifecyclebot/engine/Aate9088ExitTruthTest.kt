@@ -58,6 +58,6 @@ class Aate9088ExitTruthTest {
         assertTrue(fb.indexOf("adoptMoonshot9088") < fb.indexOf("MoonshotTraderAI.hasPosition(ts.mint)) {"))
         val j = src("engine/TradeJournal.kt")
         assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))
-        assertTrue(j.contains(".plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))"))
+        assertTrue(j.contains(".plus(exec9087(e, acct.proceedsSol, leg)).plus(afterExit9088(e))"))
     }
 }

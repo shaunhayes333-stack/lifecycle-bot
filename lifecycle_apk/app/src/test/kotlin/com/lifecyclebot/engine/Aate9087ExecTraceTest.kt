@@ -32,6 +32,23 @@ class Aate9087ExecTraceTest {
         } finally { x.resetForTest9087() }
     }
 
+    @Test fun confirmedBuyKeepsPricesFromItsOwnSignedAttempt() {
+        x.resetForTest9087()
+        try {
+            x.buyStart9087("mint", "T", "EXPRESS", 1.0, t0, t0)
+            x.noteQuote9190("mint", "BUY", 1.01, 1.0)
+            x.onTx9087("mint", "BUY", "SUBMIT_ATTEMPTED", "PUMP_LOCAL", t0 + 1, "first")
+            x.noteQuote9190("mint", "BUY", 0.99, 0.98)
+            x.onTx9087("mint", "BUY", "SUBMIT_ATTEMPTED", "JUPITER", t0 + 2, "second")
+            x.onTx9087("mint", "BUY", "CONFIRMED", "PUMP_LOCAL", t0 + 3, "first")
+            val receipt = requireNotNull(x.journalLeg9278("mint", "BUY", "first"))
+            assertEquals("PUMP_LOCAL", receipt.route)
+            assertEquals(1.01, receipt.quote9190, 0.0)
+            assertEquals(1.0, receipt.approvedPrice9294, 0.0)
+            assertNull(x.journalLeg9278("mint", "BUY", "second"))
+        } finally { x.resetForTest9087() }
+    }
+
     @Test fun aSellLegFromItsTriggerToItsConfirmation() {
         x.resetForTest9087()
         try {
@@ -110,7 +127,7 @@ class Aate9087ExecTraceTest {
         val j = src("engine/TradeJournal.kt")
         // superseded by V5.0.9088 — the after-exit columns follow the exec columns on the header and on every row
         assertTrue(j.contains(".plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)"))
-        assertTrue(j.contains(").plus(exec9087(e, acct.proceedsSol)).plus(afterExit9088(e))"))
+        assertTrue(j.contains(").plus(exec9087(e, acct.proceedsSol, leg)).plus(afterExit9088(e))"))
         assertTrue(src("engine/TradePath9074.kt").contains("ExecTrace9087.recentLines9087()"))
     }
 }

@@ -32662,8 +32662,8 @@ class Executor(
                 try { ForensicLogger.lifecycle("LOCAL_DBC_SIM_REFUSED_9119", "mint=${ts.mint.take(10)} err=${simErr ?: "no amount"}") } catch (_: Throwable) {}
                 return null
             }
-            val slipBps = c.slippageBps.coerceIn(200, 2_000)
-            val minOut = out * (10_000L - slipBps) / 10_000L
+            val slipBps = DecisionWindow9145.buySlippageBps9145(c.slippageBps)
+            val minOut = ExecutableEntryFloor8521.minimumOut8521(out, null, slipBps, null) ?: return null
             val price = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(solAmount, out, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())
             val current = ExecutableOpenGate.ticketForAttempt(submission8397.attemptId)
             (EntryContinuity8418.refusal8418(intent8198, current, ts.mint, lamports, price, null, null)
@@ -32732,7 +32732,8 @@ class Executor(
             val preRead9235 = PreBuyRead9163.start { try { wallet.getTokenAccountsWithDecimalsBounded()[ts.mint]?.first ?: 0.0 } catch (_: Exception) { Double.NaN } }
             val preTokenQty: Double by lazy { PreBuyRead9163.await(preRead9235) }   // NaN = the read failed
             val quoteStarted8521 = System.currentTimeMillis()
-            val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, 500)
+            val slipBps = DecisionWindow9145.buySlippageBps9145(c.slippageBps)
+            val built = com.lifecyclebot.network.RaydiumSellRoute7311.buildBuy(wallet, ts.mint, lamports, slipBps)
             val price = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(
                 solAmount, built.outLamports, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())
             val current = ExecutableOpenGate.ticketForAttempt(submission8397.attemptId)
@@ -32742,7 +32743,7 @@ class Executor(
             if (refusal != null) throw RouteEconomicsRefused(refusal)
             if (!ExecutableEntryFloor8521.fresh8521(quoteStarted8521, System.currentTimeMillis()))
                 throw RouteEconomicsRefused("ENTRY_EXECUTABLE_QUOTE_STALE_8521")
-            val minimum8521 = ExecutableEntryFloor8521.minimumOut8521(built.outLamports, null, 500, null)
+            val minimum8521 = ExecutableEntryFloor8521.minimumOut8521(built.outLamports, null, slipBps, null)
                 ?: throw RouteEconomicsRefused("ENTRY_EXECUTABLE_MIN_OUT_UNOBSERVED_8521")
             val floorPrice8521 = com.lifecyclebot.engine.truth.EntryEconomics8329.quotePxUsd8329(
                 solAmount, minimum8521, ts.tokenMap.decimals, WalletManager.freshSolPrice8163())

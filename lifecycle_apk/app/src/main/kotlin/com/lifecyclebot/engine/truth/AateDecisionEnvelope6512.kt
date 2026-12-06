@@ -245,10 +245,10 @@ object AateDecisionFabric6512 {
         if (env.terminal && env.learningEligible && env.realizedReturnPct.isFinite() && env.realizedPnlSol.isFinite()) {
             val id = AateEntryIdentityBook8136.identity8136(env.positionId)
             val mode = env.mode.uppercase()
-            val setup = com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(id?.exactSetup)
+            val setup = com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(id?.exactSetup)
             val entry = EntryStrategySnapshot6450.snapshot(env.positionId)?.takeIf {
                 it.positionId == env.positionId && it.mint == env.mint && it.mode8090.equals(mode,true) &&
-                    it.entryLane.equals(env.lane,true) && com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(it.entrySetup) == setup
+                    it.entryLane.equals(env.lane,true) && com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(it.entrySetup) == setup
             }
             if (id != null && id.mint == env.mint && id.mode.equals(mode,true) && !id.shadow &&
                 id.ownerLane.equals(env.lane,true) && setup.isNotBlank() && setup != "UNKNOWN" &&

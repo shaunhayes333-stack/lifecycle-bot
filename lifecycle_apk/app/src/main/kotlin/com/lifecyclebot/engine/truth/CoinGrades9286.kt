@@ -18,7 +18,7 @@ object CoinGrades9286 {
     // Historical sealed identities include alternate strategies and the decision version in this column.
     private const val PRIMARY_SETUP = "trim(substr(setup,1,min(instr(setup||';',';'),instr(setup||'#','#'))-1))"
     private fun Key.primary(): Key {
-        val name = com.lifecyclebot.engine.cortex.CortexLabelHygiene8144.setupOf8144(setup)
+        val name = com.lifecyclebot.engine.cortex.CortexOutcomeRoute8144.setupOf8144(setup)
         return if (name == setup) this else copy(setup = name)
     }
 

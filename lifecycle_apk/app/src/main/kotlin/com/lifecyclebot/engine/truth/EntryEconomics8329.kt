@@ -2,6 +2,7 @@ package com.lifecyclebot.engine.truth
 
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent
+import com.lifecyclebot.engine.DecisionWindow9145
 import com.lifecyclebot.engine.WalletManager
 import com.lifecyclebot.engine.ForensicLogger
 import com.lifecyclebot.engine.PipelineHealthCollector
@@ -283,13 +284,22 @@ object EntryEconomics8329 {
         if (nowMs >= intent.expiresAtMs6613) { lateSent8918.incrementAndGet(); labelInc("ENTRY_CHASE_LATE_SEND_8918_$lane") }
         noteTiming8919(observedAt, intent.createdAt, nowMs)
         val px = quotePxUsd
-        try { ExecTrace9087.noteQuote9190(ts.mint, "BUY", px) } catch (_: Throwable) {}   // V5.0.9190 — every route's last quote
         // V5.0.9228 — an incomparable price files its own numbers (21:33: the local builds stopped twice here, numbers unread)
         val move = quoteMovePct8329(decisionPx, px, impactPct) ?: run {
             incomparable9228.incrementAndGet()
             lastIncomparable9228 = "${ts.mint.take(8)}:$source decisionPx=$decisionPx quotePx=$px ratio=${if (decisionPx > 0.0) "%.3f".format(java.util.Locale.US, px / decisionPx) else "-"} " +
                 "decimals=${ts.tokenMap.decimals ?: "-"} mark=${ts.lastPrice} sealPx=${intent.sealPriceUsd9127} markPx=${intent.executableMarkPriceUsd6613}"
             return "ENTRY_CHASE_PRICE_INCOMPARABLE_$lane"
+        }
+        if (source != "PUMPPORTAL") {
+            val approvedPrice = approvedPrice9067(intent) ?: Double.NaN
+            ExecTrace9087.noteQuote9190(ts.mint, "BUY", px, approvedPrice)
+            DecisionWindow9145.check9145(ts.mint, intent.createdAt, nowMs, px, approvedPrice,
+                impactPct, intent.admissionProof?.hunterPick)?.let { reason ->
+                if (lastChase8726.size > 400) lastChase8726.clear()
+                lastChase8726[ts.mint] = "$source $reason approved=$approvedPrice routePrice=$px setup=${intent.admissionProof?.chosenSetup}"
+                return com.lifecyclebot.engine.EntryContinuity8418.PREFIX + reason
+            }
         }
         if (consumedAt8329.containsKey(ts.mint) &&
             (try { com.lifecyclebot.engine.chart.StructureTracker7962.hlReclaim7962(ts.mint, nowMs) } catch (_: Throwable) { false })) {
@@ -492,13 +502,13 @@ object EntryEconomics8329 {
         if (!com.lifecyclebot.engine.ExecutableEntryFloor8521.fresh8521(curve.observedAtMs, nowMs))
             return "ENTRY_EXECUTABLE_CURVE_STALE_8521"
         val solUsd = WalletManager.freshSolPrice8163()
-        val spot = CurveReserves7951.priceSol7951(curve.virtualSol, curve.virtualTokens) * solUsd
-        preBroadcastRefusal8329(ts, intent, sizeSol, spot, 0.0, "PUMP_FINAL_CURVE", nowMs)?.let { return it }
         val venue = PaperVenueCost7287.venueFeePct(ts.mint, curve.realSol * solUsd, ts.lastMcap)
         val floorPx = com.lifecyclebot.engine.ExecutableEntryFloor8521.curvePrice8521(
             curve.virtualSol, curve.virtualTokens, sizeSol, solUsd,
             venue + com.lifecyclebot.engine.CostTrim8151.PUMPPORTAL_FEE_PCT_PER_SIDE_8151, slippagePct.toDouble())
             ?: return "ENTRY_EXECUTABLE_CURVE_PRICE_UNAVAILABLE_8521"
+        val sizedPrice = floorPx * (1.0 - slippagePct / 100.0)
+        preBroadcastRefusal8329(ts, intent, sizeSol, sizedPrice, 0.0, "PUMP_FINAL_CURVE", nowMs)?.let { return it }
         return executableNetRefusal8521(ts, intent, sizeSol, floorPx, plannedBuyFixedSol, "PUMP_CURVE_SIZED_MODEL")
     }
 
