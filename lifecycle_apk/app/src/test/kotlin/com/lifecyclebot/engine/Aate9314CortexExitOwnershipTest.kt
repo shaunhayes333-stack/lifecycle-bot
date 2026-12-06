@@ -7,7 +7,6 @@ import com.lifecyclebot.engine.cortex.CortexVoters7885
 import kotlinx.coroutines.Job
 import org.junit.Assert.*
 import org.junit.Test
-import java.lang.management.ManagementFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -182,6 +181,18 @@ class Aate9314CortexExitOwnershipTest {
 
         /** Wait for the exact production monitor, not a guessed time after the voter. */
         fun blockedBeforeFusion(action: () -> Unit) {
+            // Android's test compile classpath omits java.management, while these
+            // local unit tests execute on the host JVM. Resolve only its public
+            // management APIs; unavailable support must fail this test, not skip it.
+            val bean = Class.forName("java.lang.management.ManagementFactory")
+                .getMethod("getThreadMXBean").invoke(null)
+            val getThreadInfo = Class.forName("java.lang.management.ThreadMXBean")
+                .getMethod("getThreadInfo", java.lang.Long.TYPE)
+            val threadInfo = Class.forName("java.lang.management.ThreadInfo")
+            val getLockOwnerId = threadInfo.getMethod("getLockOwnerId")
+            val getLockInfo = threadInfo.getMethod("getLockInfo")
+            val getMonitorIdentity = Class.forName("java.lang.management.LockInfo")
+                .getMethod("getIdentityHashCode")
             val entered = CountDownLatch(1)
             val release = CountDownLatch(1).also { releases.add(it) }
             val worker = AtomicReference<Thread>()
@@ -199,14 +210,14 @@ class Aate9314CortexExitOwnershipTest {
                     assertTrue(entered.await(10, TimeUnit.SECONDS))
                     release.countDown()
                     val thread = worker.get()
-                    val bean = ManagementFactory.getThreadMXBean()
                     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10L)
                     var reachedOwner = false
                     while (System.nanoTime() < deadline) {
                         if (thread.state == Thread.State.BLOCKED) {
-                            val info = bean.getThreadInfo(thread.id)
-                            if (info?.lockOwnerId == Thread.currentThread().id &&
-                                info.lockInfo?.identityHashCode == System.identityHashCode(owner)) {
+                            val info = getThreadInfo.invoke(bean, thread.id)
+                            val monitor = info?.let { getLockInfo.invoke(it) }
+                            if (info != null && getLockOwnerId.invoke(info) == Thread.currentThread().id &&
+                                monitor != null && getMonitorIdentity.invoke(monitor) == System.identityHashCode(owner)) {
                                 reachedOwner = true
                                 break
                             }
