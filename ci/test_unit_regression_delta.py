@@ -41,5 +41,11 @@ class RenamedTerminalContractTest(unittest.TestCase):
         self.assertIn((self.cls, self.old), missing)
 
 
+class RenamedPendingAttemptContractTest(RenamedTerminalContractTest):
+    cls = 'com.lifecyclebot.engine.Aate7869SpecialistExecTest'
+    old = 'pendingAttemptBindsByMintAndIsConsumedOnce'
+    new = 'pendingAttemptBindsExactPositionAndRemainsReplayableUntilItsOriginalExpiry'
+
+
 if __name__ == '__main__':
     unittest.main()
