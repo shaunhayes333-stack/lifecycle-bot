@@ -73,3 +73,13 @@ native verdict through a classified pooled stage/setup check. The existing posit
 native-only route cannot waive actual-money discipline, safety, data or execution economics. See DATA_MAP 5.0.9302 for the
 dated per-coin evidence, unavailable fields and validation limits. The owner's 6 December repair instruction authorizes
 this correction; no new holder, LP, exit or size threshold is introduced.
+
+
+**9310 owner correction to R11 and R18.** “Grading per mint” means preserving identifiable observations and judging the
+current token on its own facts; it does not require that a new token already have a profitable live trade. A qualified
+native named setup can proceed on its current evidence. Learned soft refusals need durable completed paths from distinct
+mints in the same mode, lane and canonical setup, with a matching admitted comparison and no matured missing outcomes.
+Anonymous legacy means are observational only. Adaptable native floors need positive complete lane-design paths and the
+current fired setup; holder/security, current data, native role, live-money discipline and execution economics keep their
+independent authority. See DATA_MAP **5.0.9310. Corrected cross-token learning and bounded decision work** and the executable
+R11/R18 checks for the current contract. Historical paragraphs above describe superseded implementations.

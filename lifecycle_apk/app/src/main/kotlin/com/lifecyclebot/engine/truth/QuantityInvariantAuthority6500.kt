@@ -184,7 +184,7 @@ object QuantityInvariantAuthority6500 {
         // caught.
         val econ6537 = economicNotionalCheck6537(pos)
         if (econ6537 != null && !econ6537.ok) {
-            if (quarantined.putIfAbsent(mint, econ6537.reason) == null) {
+            if (StrategyEligibility9309.change9309 { quarantined.putIfAbsent(mint, econ6537.reason) == null }) {
                 breaks.incrementAndGet()
                 try {
                     ForensicLogger.lifecycle(
@@ -236,7 +236,8 @@ object QuantityInvariantAuthority6500 {
         ) {
             passMemoHits7345.incrementAndGet()
             val prior7345 = quarantined[mint]
-            if (prior7345?.startsWith("runtime_projection_vs_canonical_raw") == true && quarantined.remove(mint, prior7345)) {
+            if (prior7345?.startsWith("runtime_projection_vs_canonical_raw") == true &&
+                StrategyEligibility9309.change9309 { quarantined.remove(mint, prior7345) }) {
                 try {
                     ForensicLogger.lifecycle("QUANTITY_INVARIANT_REPAIRED_RELEASED_6521", "mint=${mint.take(10)} source=pass_memo_7345")
                     PipelineHealthCollector.labelInc("QUANTITY_INVARIANT_REPAIRED_RELEASED_6521")
@@ -282,7 +283,7 @@ object QuantityInvariantAuthority6500 {
         // A route/basis/economic quarantine must remain sticky until its owning
         // authority explicitly proves and releases it.
         if (ok && priorQuarantine?.startsWith("runtime_projection_vs_canonical_raw") == true &&
-            quarantined.remove(mint, priorQuarantine)
+            StrategyEligibility9309.change9309 { quarantined.remove(mint, priorQuarantine) }
         ) {
             try {
                 ForensicLogger.lifecycle("QUANTITY_INVARIANT_REPAIRED_RELEASED_6521", "mint=${mint.take(10)} qtyRatio=$qtyRatio costRatio=$costRatio priceRatio=$priceRatio")
@@ -300,7 +301,7 @@ object QuantityInvariantAuthority6500 {
         //   NICKGPRO / catfish screenshot exposed.
         if (!ok && mint.isNotBlank()) {
             val reason6635f = "runtime_projection_vs_canonical_raw qtyRatio=$qtyRatio costRatio=$costRatio priceRatio=$priceRatio"
-            if (quarantined.putIfAbsent(mint, reason6635f) == null) {
+            if (StrategyEligibility9309.change9309 { quarantined.putIfAbsent(mint, reason6635f) == null }) {
                 breaks.incrementAndGet()
                 try {
                     ForensicLogger.lifecycle(
@@ -568,7 +569,7 @@ object QuantityInvariantAuthority6500 {
 
     fun markInvariantBroken(mint: String, reason: String) {
         if (mint.isBlank()) return
-        if (quarantined.putIfAbsent(mint, reason) != null) return
+        if (!StrategyEligibility9309.change9309 { quarantined.putIfAbsent(mint, reason) == null }) return
         breaks.incrementAndGet()
         try {
             ForensicLogger.lifecycle(
@@ -601,11 +602,13 @@ object QuantityInvariantAuthority6500 {
 
     fun release(mint: String) {
         if (mint.isBlank()) return
-        quarantined.remove(mint)
+        StrategyEligibility9309.change9309 { quarantined.remove(mint) != null }
     }
 
     internal fun resetForTest() {
-        quarantined.clear()
+        StrategyEligibility9309.change9309 {
+            if (quarantined.isEmpty()) false else { quarantined.clear(); true }
+        }
         validations.set(0L); breaks.set(0L)
         passMemo7345.clear(); passMemoHits7345.set(0L)
     }

@@ -596,11 +596,13 @@ object LaneAuthority8577 {
         // The restored refusal must itself be a classified record: money, safety and authoritative negatives stand.
         val nativeWitness9302 = d.trace.any { it.startsWith("${NativeRecordPolicy9302.TRACE} ") }
         if (entryRecordAdvisory9302(c, d, was ?: ROLE_NOT_STRONG_9225, nativeWitness9302)) {
-            PerCoinTruth9256.notePassed9257(c.mint, was ?: ROLE_NOT_STRONG_9225)
+            PerCoinTruth9256.notePassed9257(c.mint, was ?: ROLE_NOT_STRONG_9225,
+                lane = c.lane, setup = d.chosenSetup ?: c.nativeSetup8213, mode = "LIVE")
             return d.copy(trace = d.trace + "${NativeRecordPolicy9302.TRACE} roleRecord=${was ?: ROLE_NOT_STRONG_9225} setup=${c.nativeSetup8213}")
         }
         // V5.0.9256 — "not STRONG" is the edge model's rank (graded on the labeler's marks): it binds once graded per coin
-        if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane)) return d.copy(trace = d.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$ROLE_NOT_STRONG_9225")
+        if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane,
+                setup = d.chosenSetup ?: c.nativeSetup8213, mode = "LIVE")) return d.copy(trace = d.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$ROLE_NOT_STRONG_9225")
         roleNotStrong9225.incrementAndGet()
         noteRole9221(c.lane, "NOT_STRONG_9225", was)
         return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = was?.takeIf { it.isNotBlank() } ?: ROLE_NOT_STRONG_9225,
@@ -768,12 +770,14 @@ object LaneAuthority8577 {
             // entry can carry the same current native witness through the composed verdict.
             if (entryRecordAdvisory9302(c, resolved, highRefusal8582, true) &&
                     CandidateAdmission8136.nativeRecordWitness9302(c, gross = resolved.expectedNetPct + resolved.costPct)) {
-                PerCoinTruth9256.notePassed9257(c.mint, highRefusal8582)
+                PerCoinTruth9256.notePassed9257(c.mint, highRefusal8582,
+                    lane = c.lane, setup = resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", mode = "LIVE")
                 return resolved.copy(trace = resolved.trace + "${NativeRecordPolicy9302.TRACE} stoodAside=$highRefusal8582 setup=${c.nativeSetup8213}",
                     laneQualified8577 = qualified)
             }
             // V5.0.9256 — a live stage / setup / origin-cohort record binds only once graded on the coins it refused
-            if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))
+            if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane,
+                    setup = resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", mode = "LIVE"))
                 return resolved.copy(trace = resolved.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$highRefusal8582", laneQualified8577 = qualified)
             try { PipelineHealthCollector.labelInc("${highRefusal8582}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = highRefusal8582, specific = true,

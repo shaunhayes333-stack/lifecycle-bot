@@ -36,6 +36,8 @@ object TokenBirthHydrator7441 {
         var historyRpc8527: String = "",
         /** V5.0.8951 — the one oldest-first read was asked for this mint (it is not asked again; the page walk follows). */
         var first8951: Boolean = false,
+        /** V5.0.9310 — a successful mint proof may still owe its authenticated create log. */
+        var launchFactsOwed9310: Boolean = false,
         @Volatile var lastTouchedMs: Long = System.currentTimeMillis(),
     )
     private val progress = ConcurrentHashMap<String, Progress>()
@@ -44,7 +46,7 @@ object TokenBirthHydrator7441 {
     // live trading state. Retire dormant non-inflight progress and cooldown.
     private const val DORMANT_PROGRESS_TTL_MS_7502 = 24L * 60L * 60_000L
     private const val PROGRESS_SOFT_CAP_7502 = 8_000
-    private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    private val inFlight = BirthHydrationRequests9310()
     private val cooldownUntil = ConcurrentHashMap<String, Long>()
 
     private val http by lazy {
@@ -55,7 +57,12 @@ object TokenBirthHydrator7441 {
             .build()
     }
 
-    fun request(mint: String) {
+    fun request(mint: String) = request9310(mint, launchFacts = false)
+
+    /** A known birth does not answer who created it or who bought its opening two seconds. */
+    fun requestLaunchFacts9310(mint: String) = request9310(mint, launchFacts = true)
+
+    private fun request9310(mint: String, launchFacts: Boolean) {
         val m = mint.trim()
         if (m.length !in 32..44) return
         val now = System.currentTimeMillis()
@@ -63,6 +70,7 @@ object TokenBirthHydrator7441 {
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_WALK_ALREADY_ESTABLISHED_8417") } catch (_: Throwable) {}
             return
         }
+        if (launchFacts && !LaunchFacts8840.needsCreateRecovery9310(m)) return
         if (progress.size > PROGRESS_SOFT_CAP_7502 || cooldownUntil.size > PROGRESS_SOFT_CAP_7502) {
             val cutoff7502 = now - DORMANT_PROGRESS_TTL_MS_7502
             val dormant7502 = progress.entries
@@ -82,11 +90,17 @@ object TokenBirthHydrator7441 {
             } catch (_: Throwable) {}
         }
         requests8265.incrementAndGet()
+        val generation = if (launchFacts) com.lifecyclebot.engine.BotRuntimeController.currentGeneration() else 0L
+        if (launchFacts && inFlight.promote(m, generation)) return
         if ((cooldownUntil[m] ?: 0L) > now) { cooldownSkips8265.incrementAndGet(); return }
-        if (!inFlight.add(m)) return
+        val ticket = inFlight.admit(m, launchFacts, generation) ?: return
         // V5.0.8287 — the birth walk runs on its own small pool, not the report-only ChokeReliefBus (see [pool8287]).
-        val launched = try { pool8287.execute(Walk8287(m)); true } catch (_: Throwable) { false }
-        if (!launched) { inFlight.remove(m); busDropped8265.incrementAndGet() } else launched8265.incrementAndGet()
+        launch9310(ticket)
+    }
+
+    private fun launch9310(ticket: BirthHydrationRequests9310.Ticket) {
+        val launched = try { pool8287.execute(Walk8287(ticket)); true } catch (_: Throwable) { false }
+        if (!launched) { inFlight.drop(ticket); busDropped8265.incrementAndGet() } else launched8265.incrementAndGet()
     }
 
     /**
@@ -106,13 +120,29 @@ object TokenBirthHydrator7441 {
     private val completed8509 = java.util.concurrent.atomic.AtomicLong(0)
 
     /** One birth walk; the mint leaves [inFlight] when it ends or when its queued walk is dropped for a newer one. */
-    private class Walk8287(val mint: String) : Runnable {
+    private class Walk8287(val ticket: BirthHydrationRequests9310.Ticket) : Runnable {
         override fun run() {
+            val purpose = inFlight.begin(ticket) ?: return
             started8509.incrementAndGet()
-            try { TokenBirthHydrator7441.hydrate(mint) } catch (_: Throwable) {
+            try {
+                if (!purpose.launchFacts || com.lifecyclebot.engine.BotRuntimeController.isLiveGeneration(purpose.generation))
+                    TokenBirthHydrator7441.hydrate(ticket.mint, purpose.launchFacts)
+            } catch (_: Throwable) {
             } finally {
+                try {
+                    if (purpose.launchFacts && com.lifecyclebot.engine.BotRuntimeController.isLiveGeneration(purpose.generation)) {
+                        // The existing window reader owns missing sniper evidence. A successful create
+                        // read wakes this mint after the answer, even when the original 7 s fallback passed.
+                        if (LaunchFacts8840.needsCreateRecovery9310(ticket.mint)) {
+                            cooldownUntil[ticket.mint] = maxOf(cooldownUntil[ticket.mint] ?: 0L,
+                                System.currentTimeMillis() + RETRY_COOLDOWN_MS)
+                        } else {
+                            ChainConfirm8950.rerun8957(ticket.mint, System.currentTimeMillis(), purpose.generation)
+                        }
+                    }
+                } catch (_: Throwable) {}
                 completed8509.incrementAndGet()
-                TokenBirthHydrator7441.inFlight.remove(mint)
+                if (inFlight.finish(ticket)) launch9310(ticket)
             }
         }
     }
@@ -125,12 +155,12 @@ object TokenBirthHydrator7441 {
     /** Queue full: the oldest queued walk is dropped (its mint may be asked again), the new one is queued. */
     private val dropOldest8287 = java.util.concurrent.RejectedExecutionHandler { r, ex ->
         if (ex.isShutdown) {
-            (r as? Walk8287)?.let { inFlight.remove(it.mint) }
+            (r as? Walk8287)?.let { inFlight.drop(it.ticket) }
             return@RejectedExecutionHandler
         }
         val evicted = (ex.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable>)?.pollLast() ?: ex.queue.poll()
-        (evicted as? Walk8287)?.let { inFlight.remove(it.mint); dropped8287.incrementAndGet() }
-        if (!ex.queue.offer(r)) (r as? Walk8287)?.let { inFlight.remove(it.mint) }
+        (evicted as? Walk8287)?.let { inFlight.drop(it.ticket); dropped8287.incrementAndGet() }
+        if (!ex.queue.offer(r)) (r as? Walk8287)?.let { inFlight.drop(it.ticket) }
     }
 
     private val pool8287 = java.util.concurrent.ThreadPoolExecutor(
@@ -284,25 +314,34 @@ object TokenBirthHydrator7441 {
      * Pure (V5.0.8346): a queued walk is spent only when no direct witness has arrived since it was asked. The cheapest
      * certain source wins: a PumpPortal create frame, a chain launch note, pump.fun's coin record or the mint's own
      * bonding-curve pair creation (DexScreener, already fetched for liquidity) IS the birth — no RPC page is paid for it.
+     * V5.0.9310: an explicit missing-create request can still owe the signed creation proof after age is known.
      */
-    fun walkNeeded8346(directWitnessMs: Long?): Boolean = directWitnessMs == null
+    fun walkNeeded8346(directWitnessMs: Long?, requiresCreate9310: Boolean = false): Boolean =
+        directWitnessMs == null || requiresCreate9310
 
-    private fun hydrate(mint: String) {
+    private fun hydrate(mint: String, launchFacts: Boolean = false) {
         // A pool answer may arrive after this walk queued. The same six-hour lower bound already terminates
         // signature paging below; use the evidence we have before spending any provider request.
         if (establishedWitness8417(mint, System.currentTimeMillis())) return
         // V5.0.8346 — 8344: launched 109 / resolved 4. A birth answered by a frame, a launch note or a pair while this walk
         // waited in the queue still cost its pages; now the walk ends here and the witness is the answer.
         val known8346 = try { LaunchBirth8169.launchBirth8169(mint, System.currentTimeMillis())?.birthMs } catch (_: Throwable) { null }
-        if (!walkNeeded8346(known8346)) {
-            progress.remove(mint)
+        val needsCreate9310 = launchFacts && LaunchFacts8840.needsCreateRecovery9310(mint)
+        // A facts request outside the launch hour has no decision left to answer. Unknown birth
+        // follows the existing bounded proof walk; it is never replaced with first-seen time.
+        if (launchFacts && known8346 != null && System.currentTimeMillis() - known8346 > 3_600_000L) return
+        if (!walkNeeded8346(known8346, needsCreate9310)) {
+            // An ordinary age read must not erase the completed transaction still owed by a
+            // targeted facts request whose prior response lacked its CreateEvent log.
+            if (progress[mint]?.launchFactsOwed9310 != true) progress.remove(mint)
             cooldownUntil.remove(mint)
             try { MarketEvidence8346.noteWalkSkippedKnown8346() } catch (_: Throwable) {}
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_WALK_SKIPPED_KNOWN_8346") } catch (_: Throwable) {}
             return
         }
-        if (pumpRecord8144(mint)) return
+        if (!needsCreate9310 && pumpRecord8144(mint)) return
         val state = progress.computeIfAbsent(mint) { Progress() }
+        if (needsCreate9310) state.launchFactsOwed9310 = true
         state.lastTouchedMs = System.currentTimeMillis()
         // A completed history only owes its creation-transaction proof. Re-reading
         // its last page spent provider capacity and eventually exhausted MAX_PAGES.
@@ -560,6 +599,33 @@ object TokenBirthHydrator7441 {
         return true
     }
 
+    /**
+     * Only this mint's successful signed initialization can supply the missing CreateEvent.
+     * A fee payer, metadata creator, late trade, failed transaction or another program's log
+     * supplies no creator or sniper observation. Returns true only for the matched event.
+     */
+    internal fun recoverCreate9310(tx: JSONObject?, mint: String, signature: String,
+                                   nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (tx == null || signature.isBlank() || mintInitProof8418(tx, mint) != MintInit8418.PROVEN) return false
+        val meta = tx.optJSONObject("meta") ?: return false
+        if (!meta.has("err") || !meta.isNull("err")) return false
+        if (tx.optJSONObject("transaction")?.optJSONArray("signatures")?.optString(0) != signature) return false
+        val seconds = tx.optLong("blockTime", 0L)
+        if (seconds <= 0L || seconds > Long.MAX_VALUE / 1000L) return false
+        val atMs = seconds * 1000L
+        if (nowMs - atMs !in 0L..3_600_000L) return false
+        val raw = meta.optJSONArray("logMessages") ?: return false
+        val logs = List(raw.length()) { raw.optString(it) }
+        if (logs.any { it.contains("truncated", ignoreCase = true) }) return false
+        for (i in com.lifecyclebot.network.HeliusCurveTape8354.pumpEmitted9105(logs)) {
+            val create = com.lifecyclebot.network.ChainLaunchFeed8179.decodeCreateEventLine8840(logs[i]) ?: continue
+            if (create.mint != mint || create.creator.isBlank()) continue
+            LaunchFacts8840.recoveredCreate9289(mint, create.creator, signature, atMs)
+            return true
+        }
+        return false
+    }
+
     /** V5.0.8418 — the history reached its end: publish the birth only when its oldest row initialised the mint. */
     private fun proveAndPublish8418(rpc: String, mint: String, state: Progress) {
         // Confirmed/indexed history may lag a newly observed mint. An empty read,
@@ -582,21 +648,17 @@ object TokenBirthHydrator7441 {
             val txMs = (tx?.optLong("blockTime", 0L) ?: 0L).takeIf { it > 0L }?.let { it * 1000L }
             if (txMs != null) {
                 state.oldestBlockMs = minOf(state.oldestBlockMs, txMs)
-                if (tx != null && System.currentTimeMillis() - txMs in 0L..3_600_000L) {
-                    val lines = tx.optJSONObject("meta")?.optJSONArray("logMessages")
-                    if (lines != null) {
-                        val logs = List(lines.length()) { lines.optString(it) }
-                        val tape = com.lifecyclebot.network.HeliusCurveTape8354
-                        for (i in tape.pumpEmitted9105(logs)) {
-                            val create = com.lifecyclebot.network.ChainLaunchFeed8179.decodeCreateEventLine8840(logs[i]) ?: continue
-                            if (create.mint == mint) LaunchFacts8840.recoveredCreate9289(mint, create.creator, sig, txMs)
-                        }
-                    }
-                }
+                recoverCreate9310(tx, mint, sig)
             }
             initProven8418.incrementAndGet()
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_MINT_INIT_PROVEN_8418") } catch (_: Throwable) {}
             publishIfComplete(mint, state)
+            if (state.launchFactsOwed9310 && LaunchFacts8840.needsCreateRecovery9310(mint)) {
+                // The mint initialization was proven, but its log may be missing or truncated.
+                // Retry that exact transaction after the normal cooldown, not its history pages.
+                progress[mint] = state
+                cooldownUntil[mint] = System.currentTimeMillis() + RETRY_COOLDOWN_MS
+            }
             return
         }
         // Unproven: what was read is still a lower bound of the age, never the birth.

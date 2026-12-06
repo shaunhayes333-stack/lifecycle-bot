@@ -921,7 +921,8 @@ object CandidateAdmission8136 {
         if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
             // V5.0.9256 — the falling hour's cohort is a pooled record: it binds only once graded on the coins it refused
-            if (FallingHourCohort8418.provenLosing8418(proof8418) && PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane) &&
+            if (FallingHourCohort8418.provenLosing8418(proof8418) && PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane,
+                    setup = chosen ?: c.nativeSetup8213 ?: "UNKNOWN", mode = if (c.live) "LIVE" else "PAPER") &&
                 !probe8429(c, trace, FALLING_HOUR_PROVEN_LOSING_8418)) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} noSupportedStrategy provenLosing=${proof8418?.compact} cost=${fmt8136(c.costPct)}"
                 FallingHourCohort8418.noteDecision8418(c.lane, refused = true)
@@ -1195,7 +1196,9 @@ object CandidateAdmission8136 {
         return { d ->
             val ownNative = PerTokenRank9144.aggregate9144(d) &&
                 (nativeReady ?: nativeRecordWitness9302(c, atMs).also { nativeReady = it })
-            verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)
+            val protected = verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,
+                c.selectedSetup ?: c.nativeSetup8213 ?: "UNKNOWN", if (c.live) "LIVE" else "PAPER")
+            protected && !ownNative
         }
     }
 
@@ -2224,7 +2227,8 @@ object CandidateAdmission8136 {
             // A held shadow rehearsal must not publish an ADMIT into live sizing, strategy identity or the runner trace.
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against
-                if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs)   // V5.0.9274 — the lane's own admitted side, on its design
+                if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,
+                    it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode)   // same mode/lane/setup as each recorded learned door
                 noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}

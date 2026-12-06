@@ -138,7 +138,8 @@ class Aate8144AdmissionTest {
         assertFalse(h.provenEstablished8144(Long.MAX_VALUE, t0))
         val hyd = src("engine/truth/TokenBirthHydrator7441.kt")
         assertTrue(hyd.contains("AdmissionBirth8144.noteHistoryFloor8144(mint, state.oldestBlockMs)"))
-        assertTrue(hyd.contains("if (pumpRecord8144(mint)) return"))
+        assertTrue("The coin record answers age; a specifically missing CreateEvent still needs its transaction",
+            hyd.contains("if (!needsCreate9310 && pumpRecord8144(mint)) return"))
     }
 
     // ── hand-off: arrival only when the receiver has judged ──────────────────

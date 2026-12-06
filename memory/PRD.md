@@ -1,5 +1,10 @@
 # AATE PRD — V5.0.6735 (Aug/Sep 2026 rolling)
 
+## Active owner target — 7 December 2026
+
+The continuing AATE learning/runtime audit is **OPEN**. Read [AATE_ROLLING_AUDIT.md](AATE_ROLLING_AUDIT.md) and the complete linked item register before treating any release as completion. The target covers every lane/trader's token and buy bands, entry signals, applicable setups, holds, exits and partials, with continuity through graduation and migration. Corrected individual evidence must teach transferable patterns; it must not require a prior win on a new mint. Retain all unresolved items and the full distribution of verified winners/losses. Code/CI success does not close phone or trading acceptance.
+
+
 **Status:** PAPER TRADING ONLY. NO LOCAL COMPILER — every change ships via `git push` → GitHub Actions CI.
 
 ## CURRENT: V5.0.8524 on main (Nov 2026) — labels book again; Cortex pending capped under heap pressure

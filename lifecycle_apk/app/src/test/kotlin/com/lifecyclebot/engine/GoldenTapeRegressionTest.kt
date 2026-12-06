@@ -11466,10 +11466,14 @@ class GoldenTapeRegressionTest {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt").readText()
         assertTrue(src.contains("private val cleanCache7319 = LinkedHashMap<StrategyCleanCorpus9306<Trade>, CleanCacheEntry7319>()"))
         // 9306 keeps revision and limit, and verifies the entire ordered corpus
-        // instead of treating matching endpoints as an exact history identity.
-        assertTrue(src.contains("val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478)"))
+        // instead of treating matching endpoints as an exact history identity. 9309 also
+        // versions mutable mint eligibility without changing the journal or row memo.
+        assertTrue(src.contains("val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478, eligibilityRevision9309)"))
+        assertTrue(src.contains("StrategyEligibility9309.isCurrent9309(eligibilityRevision9309)"))
+        assertTrue(src.contains("StrategyEligibility9309.publishIfCurrent9309(eligibilityRevision9309)"))
         val corpus = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyCleanReads9306.kt").readText()
         assertTrue(corpus.contains("rows[i] !== other.rows[i]"))
+        assertTrue(corpus.contains("eligibilityRevision9309 != other.eligibilityRevision9309"))
         assertTrue(src.contains("if (cleanCache7319.size > 16)"))
         assertFalse(src.contains("@Volatile private var cleanCacheKey"))
     }

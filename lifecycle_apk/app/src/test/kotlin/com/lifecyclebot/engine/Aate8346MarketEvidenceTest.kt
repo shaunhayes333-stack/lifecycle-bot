@@ -189,7 +189,8 @@ class Aate8346MarketEvidenceTest {
         val dex = src("network/DexscreenerApi.kt")
         assertTrue("the batch pair lane dates every pair row", dex.contains("AdmissionBirth8144.notePairCreated8169(r.mint, r.dexId, created8346)"))
         val hyd = src("engine/truth/TokenBirthHydrator7441.kt")
-        assertTrue("a queued walk ends when a direct witness is held", hyd.contains("if (!walkNeeded8346(known8346))"))
+        assertTrue("a direct age witness ends the walk unless an explicit create proof is still owed",
+            hyd.contains("if (!walkNeeded8346(known8346, needsCreate9310))"))
         assertTrue(hyd.contains("TOKEN_BIRTH_WALK_SKIPPED_KNOWN_8346"))
         val res = src("engine/truth/SetupFeatureResolver8169.kt")
         assertTrue("the curve is a liq candidate before the DEX pair", res.contains("Cand8169(PRIMARY, liqPrimary, \"UNKNOWN\"), curve8346, pairLiq8169(pair, nowMs, maxAge)"))

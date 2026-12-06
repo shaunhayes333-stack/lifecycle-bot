@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** V5.0.8969 — discovery chain reads are not spent on coins whose own cohort is clearly losing; decisions are never starved. */
+/** V5.0.9310 — a population's label cannot withhold the data needed to assess a new coin. */
 class Aate8969DiscoverySkipTest {
     private fun stat(n: Int, mean: Double, se: Double, lost: Int = 0) =
         ForwardReturnLabeler7731.CellStat("ORIGIN8701_PUMP_FRESH_LT5K", n, mean, 0.1, 0.02, se, lost)
@@ -23,23 +23,23 @@ class Aate8969DiscoverySkipTest {
         assertFalse(MarketCohort8701.clearlyLosingStat8969(null))
     }
 
-    @Test fun onlyDiscoveryReadsSkipAndNeverForEvidenceOrHoldings() {
-        val c = "ORIGIN8701_PUMP_FRESH_LT5K"
-        assertEquals(c, ChainConfirm8950.skip8969("STAGE", c, armed = false, pocket = false, held = false))
-        assertEquals(c, ChainConfirm8950.skip8969("lane", c, armed = false, pocket = false, held = false))
-        for (use in listOf("DECISION", "EVIDENCE", "EXIT", "HOLD", "EXEC", "RUG_VERIFY"))
-            assertNull(use, ChainConfirm8950.skip8969(use, c, armed = false, pocket = false, held = false))
-        assertNull(ChainConfirm8950.skip8969("STAGE", c, armed = true, pocket = false, held = false))
-        assertNull(ChainConfirm8950.skip8969("LANE", c, armed = false, pocket = true, held = false))
-        assertNull(ChainConfirm8950.skip8969("LANE", c, armed = false, pocket = false, held = true))
-        assertNull("a cohort not clearly losing is read", ChainConfirm8950.skip8969("STAGE", null, armed = false, pocket = false, held = false))
+    @Test fun missingStageStillNamesItsOwnHistoryAndPrice() {
+        assertEquals(setOf(ChainConfirm8950.Input8950.HISTORY, ChainConfirm8950.Input8950.PRICE_DEPTH),
+            ChainConfirm8950.inputsOf8950(listOf("STAGE", "PRICE")))
+        assertEquals(setOf(ChainConfirm8950.Input8950.SUPPLY, ChainConfirm8950.Input8950.PRICE_DEPTH),
+            ChainConfirm8950.inputsOf8950(listOf("MCAP")))
     }
 
     @Test fun wired() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt").readText()
-        val body = src.substringAfter("fun confirm8950(").substringBefore("val inputs = inputsOf8950(missing)")
-        assertTrue(body.contains("if (skip != null) { noteSkip8969(use, skip); return }"))
+        val body = src.substringAfter("fun confirm8950(").substringBefore("internal val DISCOVERY_USES_8969")
+        assertFalse("old aggregate labels cannot prevent hydration", body.contains("MarketCohort8701"))
+        assertFalse("a new mint does not need a prior winning pocket to be read", body.contains("cohortSkip"))
+        assertTrue(body.contains("for (input in inputs) ask8950(local, input, use, nowMs)"))
+        assertTrue("the queue still bounds resource use", src.contains("readQueue9052.offer(key,priority"))
+        assertTrue("holding and exit requests retain their own reserved worker", src.contains("urgentOnly = worker == 0"))
         assertTrue(ChainConfirm8950.skipLine8969().startsWith("discoverySkipped8969{"))
+        assertTrue(ChainConfirm8950.skipLine8969().contains("legacyCohortVeto=off"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt").readText().contains("ChainConfirm8950.skipLine8969()"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/market/PocketRecovery8961.kt").readText().contains("requested8969[row.mint] = nowMs"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 154. What cannot be traded is not drawn from the chain (8969)"))

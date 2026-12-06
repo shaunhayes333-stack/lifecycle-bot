@@ -57,10 +57,9 @@ object EconomicPurityGate6504 {
     fun markUntrusted(mint: String, reason: String) {
         if (mint.isBlank()) return
         val trimmed = reason.take(64)
-        val prev = untrusted.putIfAbsent(
-            mint, UntrustedRecord(mint, trimmed, System.currentTimeMillis()),
-        )
-        if (prev == null) {
+        val record = UntrustedRecord(mint, trimmed, System.currentTimeMillis())
+        val added = StrategyEligibility9309.change9309 { untrusted.putIfAbsent(mint, record) == null }
+        if (added) {
             try {
                 ForensicLogger.lifecycle(
                     "ECONOMIC_PURITY_MARK_UNTRUSTED_6504",
@@ -73,7 +72,7 @@ object EconomicPurityGate6504 {
 
     fun clearUntrusted(mint: String) {
         if (mint.isBlank()) return
-        if (untrusted.remove(mint) != null) {
+        if (StrategyEligibility9309.change9309 { untrusted.remove(mint) != null }) {
             try {
                 ForensicLogger.lifecycle(
                     "ECONOMIC_PURITY_CLEAR_UNTRUSTED_6504",
@@ -137,7 +136,9 @@ object EconomicPurityGate6504 {
         "untrustedMints=${untrusted.size} queries=${queries.get()} exclusions=${exclusions.get()} globalPaperTelemetry=${globalPaperExclusions6692.get()}"
 
     internal fun clearForTest() {
-        untrusted.clear()
+        StrategyEligibility9309.change9309 {
+            if (untrusted.isEmpty()) false else { untrusted.clear(); true }
+        }
         queries.set(0L)
         exclusions.set(0L)
         globalPaperExclusions6692.set(0L)

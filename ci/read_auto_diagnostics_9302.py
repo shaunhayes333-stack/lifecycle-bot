@@ -60,6 +60,17 @@ def decode_capture(data: bytes) -> tuple[list[dict], dict]:
         raise ValueError("Capture schema or completion receipt is missing")
     if footer.get("rows") != len(rows) - 1:
         raise ValueError("Capture completion row count differs from its contents")
+    waiting_rows = sum(row.get("kind") == "waiting_undecided" for row in rows)
+    if "waitingRowsWritten" in footer and footer["waitingRowsWritten"] != waiting_rows:
+        raise ValueError("Waiting-row completion receipt differs from its contents")
+    waiting_snapshot = next((row for row in rows if row.get("kind") == "waiting_snapshot"), None)
+    waiting_summary = None if waiting_snapshot is None else {
+        key: waiting_snapshot.get(key) for key in (
+            "scope", "sampleStartedAtMs", "sampleEndedAtMs", "rowLimit", "scanLimit",
+            "openSizeBeforeApprox", "openSizeAfterApprox", "inspected", "waitingPastTargetInInspected",
+            "changedBeforeIdentityCheck", "rowsSelected", "stopReason", "selectionOrder",
+            "completeOpenCensus", "uninspectedEntriesPossible", "iteratorStoppedEarly", "nudgeMarkerMeaning")
+    }
     return rows, {
         "capturedAtMs": header.get("capturedAtMs"), "build": header.get("build"),
         "processId": header.get("processId"), "deviceInstanceId": header.get("deviceInstanceId"),
@@ -67,6 +78,10 @@ def decode_capture(data: bytes) -> tuple[list[dict], dict]:
         "scope": header.get("scope"), "rows": len(rows), "plainBytes": len(plain),
         "timeBudgetReached": footer.get("timeBudgetReached"),
         "omittedForByteLimit": footer.get("omittedForByteLimit"),
+        "waitingCaptureAvailable": waiting_snapshot is not None,
+        "waitingSnapshot": waiting_summary, "waitingUndecidedRows": waiting_rows,
+        "waitingRowsAvailableInSample": footer.get("waitingRowsAvailableInSample"),
+        "waitingTradingEligibility": "NOT_ASSESSED",
         "profitVerified": False,
     }
 

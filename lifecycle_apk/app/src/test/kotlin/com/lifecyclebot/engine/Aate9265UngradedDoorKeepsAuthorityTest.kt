@@ -27,10 +27,10 @@ class Aate9265UngradedDoorKeepsAuthorityTest {
 
     @Test fun wired() {
         val t = src("engine/truth/PerCoinTruth9256.kt")
-        // superseded by V5.0.9267 — the door follows its own record at n50 a side (standsAside9267); proven wrong still stands aside
-        assertTrue(t.substringAfter("fun binds9256(").substringBefore("fun asideAt9256(").contains("val binds = !previouslyCleared9286(mint,lane,door,nowMs)"))
+        // 9310 owner clarification: a same-mint win is not a prerequisite; only complete identified lane/setup paths may bind.
+        assertTrue(t.substringAfter("fun binds9256(").substringBefore("fun asideAt9256(").contains("val binds = context != null && recordReady9310() && recordProof9310.protects(context, nowMs, recordWritten9310)"))
         assertTrue(t.contains("if (provenWrongPure9265(refused, admitted)) return true"))
-        assertTrue(t.contains("PROVEN_WRONG"))
+        assertTrue(t.contains("pooledDiagnosticsOnly{authority=false"))
         val ex = src("engine/Executor.kt")
         for (w in listOf("WAIT_RESERVE_\$reserveResultLive6455", "ABORT_WALLET_ZERO", "ABORT_TRACKER_CLOSED\"", "WAIT_TRACKER_CLOSED_RECONCILE",
                 "WAIT_EXISTING_SELL_SIG", "WAIT_FAILURE_HISTORY"))

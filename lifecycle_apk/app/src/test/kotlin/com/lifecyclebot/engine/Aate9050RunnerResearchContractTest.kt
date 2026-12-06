@@ -23,7 +23,20 @@ class Aate9050RunnerResearchContractTest {
         LanePocket8934.resetForTest8934()
         try {
             LanePocket8934.fileForTest8934(row)
+            // CORE's one-hour research horizon precedes its two-hour design. Preserve the
+            // -8% endpoint in that endpoint book; never turn its sampled +100% into an exit.
+            assertTrue(LanePocket8934.statusLine8934().contains("endpointOnlyManaged9050=0"))
+            assertTrue(LanePocket8934.statusLine8934().contains("exitsGraded8971=0"))
+            @Suppress("UNCHECKED_CAST")
+            val books = LanePocket8934::class.java.getDeclaredField("books").apply { isAccessible = true }.get(null)
+                as Map<String, Map<String, LanePocket8934.Coin8934>>
+            assertEquals(-8.0, books["CORE"]!!.getValue(row.getString("mint")).net, 0.0)
+            // QUALITY's one-hour book requires a completed managed path. The same endpoint
+            // remains unusable there, so the original no-invented-held-peak invariant stays.
+            val managed = JSONObject(row.toString()).put("lane", "QUALITY").put("mcap", 200_000.0)
+            LanePocket8934.fileForTest8934(managed)
             assertTrue(LanePocket8934.statusLine8934().contains("endpointOnlyManaged9050=1"))
+            assertNull(books["QUALITY"]?.get(row.getString("mint")))
             assertTrue(LanePocket8934.statusLine8934().contains("exitsGraded8971=0"))
         } finally { LanePocket8934.resetForTest8934() }
     }

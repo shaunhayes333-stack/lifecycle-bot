@@ -127,6 +127,8 @@ production=(
   "$sources/ScannerSourceBrain.kt"
   "$sources/cortex/CortexAssessmentProvenance8372.kt"
   "$sources/cortex/LaneSetupEpisodes8372.kt"
+  "$sources/cortex/SnapshotEncoding9310.kt"
+  "$sources/cortex/PlaybookCheckpointImage9310.kt"
   "$sources/cortex/LanePlaybookCheckpoint8372.kt"
   "$sources/cortex/FirstSight8026.kt"
   "$sources/cortex/LearningEntryTruth8153.kt"
@@ -164,6 +166,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate9043ResearchEvidenceTest.kt" \
   "$tests/Aate9045CortexCloseCheckpointTest.kt" "$tests/Aate9045SnapshotArraysTest.kt" \
   "$tests/Aate8871PlaybookEpisodeClockTest.kt" \
+  "$tests/Aate9310PlaybookSnapshotTest.kt" \
   "$script_dir/ScannerSourceBrainIntegrationTest.kt" \
   "$tests/Aate8076CortexRevisionTest.kt" "$tests/Aate8372CortexLearningTest.kt" \
   "$tests/Aate8372CortexCalibrationTest.kt" "$tests/Aate8372ShadowLearningTest.kt" \
@@ -201,6 +204,7 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate9045SnapshotArraysTest \
   com.lifecyclebot.engine.Aate8871CortexProofIdentityTest \
   com.lifecyclebot.engine.Aate8871PlaybookEpisodeClockTest \
+  com.lifecyclebot.engine.Aate9310PlaybookSnapshotTest \
   com.lifecyclebot.engine.Aate8076CortexRevisionTest \
   com.lifecyclebot.engine.Aate8372CortexLearningTest \
   com.lifecyclebot.engine.Aate8372CortexCalibrationTest \

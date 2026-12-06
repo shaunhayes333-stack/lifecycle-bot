@@ -21,8 +21,18 @@ class Aate8950ChainConfirmTest {
     private val now = 1_800_000_000_000L
     private val mint = "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr"
 
-    @Before fun setUp() = StageRead8950.resetForTest8950()
-    @After fun tearDown() { StageRead8950.resetForTest8950(); StageRead8950.direct8950 = null }
+    @Before fun setUp() {
+        StageRead8950.resetForTest8950()
+        RuntimeModeAuthority.publishRuntimeStart(paperMode = false, autoTrade = true)
+        BotRuntimeController.resetForTests()
+        BotRuntimeController.publishRunning(BotRuntimeController.beginStart(paperMode = false, enabledTraders = "MEME"))
+    }
+    @After fun tearDown() {
+        StageRead8950.resetForTest8950()
+        StageRead8950.direct8950 = null
+        BotRuntimeController.resetForTests()
+        RuntimeModeAuthority.publishRuntimeStart(paperMode = true, autoTrade = false)
+    }
 
     @Test fun eachMissingInputMapsToItsChainRead() {
         assertEquals(setOf(Input8950.PRICE_DEPTH), ChainConfirm8950.inputsOf8950(listOf("price", "PRICE_STALE", "liquidity:UNKNOWN", "CRITICAL_LIQUIDITY")))

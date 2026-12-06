@@ -9,6 +9,53 @@ import java.io.File
 import java.math.BigInteger
 
 class Aate9302AutoDiagnosticsTest {
+    @Test fun waitingEvidencePreservesTheFullClockIdentityWithoutInventingTradeEligibility() {
+        val waiting = com.lifecyclebot.engine.truth.HeardClock9075.WaitingRow9309(
+            "AbCdEFghJKmNPQrSTuvWXyz123456789abcdefghpump", 1_000L, "PRINT", 7_000L, true)
+        val sample = com.lifecyclebot.engine.truth.HeardClock9075.WaitingSnapshot9309(
+            8_000L, 8_002L, 1, 20_000, 500, 499, 1, 1, 0, "ROW_LIMIT", listOf(waiting))
+        val meta = DiagnosticsPayload9302.waitingSnapshot9309(sample)
+        val row = DiagnosticsPayload9302.waitingRow9309(waiting, sample.sampleStartedAtMs, 500L, emptyList())
+        assertEquals(waiting.mint, row.getString("mint"))
+        assertEquals(1_000L, row.getLong("heardAtMs"))
+        assertEquals("PRINT", row.getString("firstHeardSource"))
+        assertEquals(7_000L, row.getLong("ageAtSampleStartMs"))
+        assertTrue(row.getBoolean("nudgeMarkerPresent"))
+        assertEquals("MARKED_ATTEMPT_NOT_CALLBACK_OR_DECISION_COMPLETION", meta.getString("nudgeMarkerMeaning"))
+        for (field in listOf("mode", "lane", "setup", "candidateVersion")) assertTrue(field, row.isNull(field))
+        assertFalse(row.has("decisionAtMs"))
+        assertEquals("NOT_ASSESSED", row.getString("tradingEligibility"))
+        assertFalse(meta.getBoolean("completeOpenCensus"))
+        assertTrue(meta.getBoolean("uninspectedEntriesPossible"))
+        assertEquals("CONCURRENT_MAP_ITERATION_PREFIX_NOT_OLDEST", meta.getString("selectionOrder"))
+        assertEquals(1, meta.getInt("waitingPastTargetInInspected"))
+        assertEquals(500, meta.getInt("openSizeBeforeApprox"))
+        val exhausted = DiagnosticsPayload9302.waitingSnapshot9309(sample.copy(stopReason = "ITERATION_END"))
+        assertTrue("weak exhaustion cannot rule out unseen concurrent entries", exhausted.getBoolean("uninspectedEntriesPossible"))
+        assertFalse(exhausted.getBoolean("iteratorStoppedEarly"))
+    }
+
+    @Test fun waitingRowsStillOmitWholeRowsAtTheSharedByteCeiling() {
+        val bytes = ByteArrayOutputStream()
+        val out = DiagnosticsPayload9302.Lines(bytes, 4096)
+        assertTrue(out.append(JSONObject().put("kind", "capture")))
+        var written = 0
+        for (i in 0 until 20) {
+            val row = com.lifecyclebot.engine.truth.HeardClock9075.WaitingRow9309(
+                "A" + i.toString().padStart(39, '0'), 1_000L, "PRINT", 700_000L, false)
+            if (out.append(DiagnosticsPayload9302.waitingRow9309(row, 701_000L, 0L, emptyList()))) written++
+        }
+        out.finish(JSONObject().put("timeBudgetReached", false)
+            .put("waitingRowsAvailableInSample", 20).put("waitingRowsWritten", written))
+        val rows = bytes.toString("UTF-8").lineSequence().filter { it.isNotBlank() }.map { JSONObject(it) }.toList()
+        assertTrue(written in 1..19)
+        assertEquals(written, rows.count { it.optString("kind") == "waiting_undecided" })
+        assertEquals(written, rows.last().getInt("waitingRowsWritten"))
+        assertEquals(20 - written, rows.last().getInt("omittedForByteLimit"))
+        assertTrue(bytes.size() <= 4096)
+        assertTrue(rows.first { it.optString("kind") == "waiting_undecided" }.getBoolean("pastExpiryThresholdAtSampleStart"))
+    }
+
     @Test fun episodeKeepsItsModeAndDecisionEconomicsWithoutBorrowingLabelCosts() {
         val episode = DecisionEpisode8535.DiagnosticEpisode9302("FullCaseSensitiveMint", "CASHGEN", 7L,
             100L, 300L, "CASHFLOW_SCALP", "47/100:Y", "ADMIT:NATIVE", "hash", "BLOCK:EXECUTION_ECONOMICS",

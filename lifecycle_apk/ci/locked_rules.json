@@ -262,14 +262,14 @@
     },
     {
       "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
-      "rule": "A fresh, economically qualified named native setup with current V3/V4 evidence can resolve a classified pooled refusal on its first entry. An authoritative model negative still binds; a model that has stood aside is not a raw-positive prerequisite. The established positive-forecast route remains. The new native-only route never waives actual-money discipline, safety, data or execution economics. Keep each decision, native input, horizon, sealed position and receipt by full identity.",
+      "rule": "A fresh, economically qualified named native setup with current V3/V4 evidence can qualify a new mint without a previous trade on that mint. A soft learned refusal may bind only on durable, completed observed lane-design paths from distinct full mints in the same mode, owning lane and canonical setup: at least 50 per side, refused outcomes negative and worse than admitted by two standard errors, with no matured missing members or future evidence. Legacy anonymous/pooled sums are observational only. An authoritative model negative and actual-money discipline, safety, data and execution economics remain independent; the established positive-forecast route remains. Permanent events retain every mint, setup, decision time and outcome basis.",
       "owner": "4 Dec 18:40 'fix where you built code on aggregate data instead of per coin grading'",
       "evidence": "true paths n29,842: admitted +0.29 vs refused +0.81; admitted worse than refused in every meme lane (SHITCOIN -2.8, EXPRESS -6.7, CORE -1.4, MOONSHOT -4.2, PROJECT_SNIPER -3.1)",
       "datamap": "## 361. Every record door graded on the coins it refused (9256)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "verifiedRecordDoor8650(d) && !ownNative && PerCoinTruth9256.binds9256(d, c.mint, c.lane)"
+          "contains": "verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -277,11 +277,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane)"
+          "contains": "PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
-          "contains": "if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane))"
+          "contains": "if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerTokenRank9144.kt",
@@ -297,15 +297,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "val binds = !previouslyCleared9286(mint,lane,door,nowMs)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "return se.isFinite() && refused.mean() - admitted.mean() - 2.0 * se > 0.0"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "return refused.mean() >= admitted.mean()"
+          "contains": "val binds = context != null && recordReady9310() && recordProof9310.protects(context, nowMs, recordWritten9310)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
@@ -318,6 +310,42 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9302NativeAdmissionTest.kt",
           "contains": "fun newNativeRouteNeverWaivesActualMoneySafetyOrLiveDisciplineRefusals()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "authorityRevision <= durableRevision && protects("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "windows[key]?.summary(at), windows[key.copy(door = ADMITTED)]?.summary(at), at)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "return refused.mean + 2.0 * refused.se < 0.0 && admitted.mean - refused.mean > gap"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "s.n >= MIN_N && !s.missingMatured && s.observed <= at"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "LearnedDoorProof9310.mode(mode, recordMode9310())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "pooledDiagnosticsOnly{authority=false"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LearnedDoorProofTest.kt",
+          "contains": "fun validPatternTransfersToANewMintWithoutPoolingOtherLanesSetupsOrModes()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "if (started != null && (t.at < started || t.at - started >= ENTRY_WINDOW)) return full()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LearnedDoorProofTest.kt",
+          "contains": "fun continuousAdmittedTrafficCannotKeepAPermanentlyMissingContextAliveForever()"
         }
       ],
       "history": [
@@ -356,6 +384,12 @@
           "change": "Resolve the NONE-model/raw-positive contradiction and preserve first-entry native evidence across the composed pooled-record check. Retain prior positive grades and all non-record money/safety refusals. No profitable replay is claimed for missing entry facts.",
           "datamap": "## 5.0.9302. Native evidence, retained winners and decision work",
           "approval": "6 Dec: 'its blocking everything on rules im not even sure are being applied properly or were built off bad data'; 'you need to fix all issues as you identify them do not stop until its clean'"
+        },
+        {
+          "version": "5.0.9310",
+          "change": "Replace mistaken same-mint prior-win authority with durable identified lane/setup paths; quarantine legacy pooled summaries, preserve current native and hard-money/safety contracts; bounded pending retention, atomic revision check, whole-context expiry and unlocked JSON encoding are regression-tested. Fixed24h enrollment epochs keep continuously rolling admitted trials from preventing whole-context expiry.",
+          "datamap": "## 5.0.9310. Corrected cross-token learning and bounded decision work",
+          "approval": "7 Dec clarification: 'someone has misinterpreted grading per mint. I meant we had to stop judging everything on corrupted aggregate scoring Claude wrote into code and is still there.'"
         }
       ]
     },
@@ -537,7 +571,7 @@
     },
     {
       "id": "R18_FLUID_BLOCKERS",
-      "rule": "Adaptable native refusals are followed on the individual mint and its lane design. An active refusal or holder concentration failure cannot be waived by the earnings of unrelated coins. A fresh native evaluation can qualify a changed setup.",
+      "rule": "Adaptable native cap, liquidity and age/lane-fit refusals may yield to completed observed profitable paths from distinct mints in the candidate's same mode, owning lane and fired setup, using that lane's own design and same-context admitted comparison. No prior win on this exact mint is required. A current fired setup, current inputs and the lane's intended role remain necessary; unknown setup/path evidence cannot authorize a floor waiver. Holder concentration, hard safety, data, role/scope, live loss discipline and executable economics remain binding independently. Legacy anonymous sums never open a floor.",
       "owner": "5 Dec 12:58 'cant we be smarter about the blockers? surely we have data to support fluid changes'",
       "evidence": "12:03: 161 runners, 4 held; lane floors 34, holder 7 of the 10 largest; one wallet 5-10 % n267 -3.1 +- 3.9 (4x+ 9.0 %) vs under 5 % +5.5 +- 2.2 (6.1 %); 20 %+ -19.9",
       "datamap": "## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)",
@@ -552,7 +586,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
-          "contains": "PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane)"
+          "contains": "PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane, now,"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -560,19 +594,31 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "\"NATIVE_LANE_LIQ_BELOW_FLOOR@EXPRESS\" to Triple(99L, 1641.2447, 1204139.6523)"
+          "contains": "return laneAside9274(key, mint, nowMs, setup, mode)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "refused != null && refused.n >= minN && refused.mean() > 0.0 && fluidAsidePure9270(refused, admitted, minN)"
+          "contains": "val aside = context != null && recordReady9310() && recordProof9310.allowsNativeFloor(context, nowMs, recordWritten9310)"
         },
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "return laneAside9274(key, mint, nowMs)"
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "o.firedSetup8535 ?: \"UNKNOWN\", if (paper) \"PAPER\" else \"LIVE\""
         },
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
-          "contains": "val aside = previouslyCleared9286(mint,lane,key,nowMs)"
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "if (authorityRevision > durableRevision) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "refused.mean - 2.0 * refused.se <= 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "if (window.n != window.rows.size) return full()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedDoorProof9310.kt",
+          "contains": "fun retireExpired(at: Long): List<Trial>"
         }
       ],
       "history": [
@@ -605,6 +651,12 @@
           "change": "Adaptable native refusals are followed on the individual mint and its lane design. An active refusal or holder concentration failure cannot be waived by the earnings of unrelated coins. A fresh native evaluation can qualify a changed setup.",
           "datamap": "## Permanent coin decisions and comparable re-entries (9286)",
           "approval": "6 Dec: 'it all has to be working on a permanent coin grading system.not aggregate scoring and totals'"
+        },
+        {
+          "version": "5.0.9310",
+          "change": "Use current same-pass fired setup and explicit mode for lane-floor evidence; replace exact-mint prior clearance with complete identified lane-design proof, preserving holder/safety and role constraints. Long-hold missing trials stay enrolled; entire stale contexts expire together after all retry horizons.",
+          "datamap": "## 5.0.9310. Corrected cross-token learning and bounded decision work",
+          "approval": "7 Dec clarification: 'someone has misinterpreted grading per mint. I meant we had to stop judging everything on corrupted aggregate scoring Claude wrote into code and is still there.'"
         }
       ]
     },

@@ -8618,3 +8618,16 @@ source references and validation limits are in `docs/forensics/9309-observed-out
 Reported 600%/1100% winners and earlier profitable builds remain preservation evidence. They are not replaced by
 simulated peaks, partial-sale percentages or an invented aggregate performance estimate. This change establishes
 corrected computation and evidence handling; new LIVE results require matched real position and fill receipts.
+
+
+## 5.0.9310. Corrected cross-token learning and bounded decision work
+
+Owner, 7 December 2026 (Brisbane): “some one has miss interpreted grading per mint. I meant that we had to stop judging everything on corrupted aggregate scoring”. Individual identities and causal outcome provenance remain necessary; a previous profitable trade in the same mint is not an entry prerequisite. Clean lane/setup patterns must transfer across tokens.
+
+`LearnedDoorProof9310` and `PerCoinTruth9256` replace the same-mint clearance prerequisite for classified soft learned refusals with corrected, identifiable lane/setup/mode path cohorts. Legacy anonymous sums do not authorize this book. Each lane retains its own designed path/hold; missing matured members, corrupt restore and undurable revisions cannot certify a refusal. New-token decisions still read current native facts, hard safety, executable economics and actual-money discipline. Adaptable floor evidence uses the same-pass named setup where it is available, instead of a snapshot that has not yet been published.
+
+`ChainConfirm8950` no longer withholds STAGE/LANE observations based on a pooled losing origin/age/cap cohort. It decodes wrapped missing-proof names to their concrete readers and explicitly routes missing launch facts. Known birth timestamps no longer prevent authenticated create/creator recovery. Existing bounded queues, per-input clocks, provider admission and hold/exit reserves remain. The downstream `StageRead8950` queue is now bounded and generation-owned; full/expired work releases only its own retry claim.
+
+`LanePlaybook7907` freezes checkpoint-owned data before releasing its live monitor and encoding the snapshot. Static setup menus retain exact order/identity with fresh predicates. The integrated heard-clock race repair, strategy-history eligibility revision and sector dispatch repairs are documented separately. Historical receipt values and the original evidence files remain.
+
+Source report: `docs/forensics/9310-learning-and-runtime-repair.md`. Runtime checkpoint evidence: `docs/forensics/9310-playbook-checkpoint-runtime.md`. This section records the corrected contract and source changes, not phone latency or trading profitability. Full Android regression, signed upgrade and runtime gates apply to the exact published commit.

@@ -2659,21 +2659,23 @@ object DynamicAltTokenRegistry {
 
     fun inferSector(symbol: String): String {
         val s = symbol.uppercase()
-        return when {
-            s in setOf("BTC","ETH","SOL","BNB","ADA","XRP","AVAX","DOT","ATOM","NEAR","APT","SUI","SEI","TON","TRX","FTM","ONE","ALGO","HBAR","EGLD","ICP","THETA","ZIL","NEAR") -> "L1"
-            s in setOf("ARB","OP","STRK","IMX","MANTA","BLAST","LINEA","SCROLL","BASE","ZKSYNC","METIS","BOBA") -> "L2"
-            s in setOf("UNI","SUSHI","CAKE","RAY","ORCA","JUP","1INCH","CRV","BAL","AERO","DODO","RUNE","OSMO","ASTRO") -> "DEX"
-            s in setOf("AAVE","COMP","MKR","SNX","PENDLE","ENA","LIDO","RPL","FRAX","LIQUITY","EULER","RADIANT") -> "Lending"
-            s in setOf("LINK","PYTH","BAND","API3","DIA","UMA","TELLOR") -> "Oracle"
-            s in setOf("RNDR","FIL","AR","STORJ","HNT","WIFI","MOBILE","GEODNET","DIMO") -> "DePIN"
-            s in setOf("AXS","SAND","MANA","ILV","GALA","IMX","RON","MAGIC","GME","BEAM","PYR","SLP","GODS","NYAN") -> "Gaming"
-            s in setOf("WIF","BONK","POPCAT","PEPE","SHIB","DOGE","FLOKI","BRETT","MOG","LADYS","TURBO","BOME","SLERF","PONKE","MYRO","WEN","SILLY","MEW","CATWIFHAT","HARAMBE","PNUT","GOAT","MOODENG","CHILLGUY") -> "Meme"
-            s in setOf("TRUMP","MELANIA","JOE","BODEN","KAMALA","MAGA","BLAZE","JAVIER","MILEI") -> "Political"
-            s in setOf("WLD","TAO","AGIX","FET","OCEAN","RENDER","NMR","AI16Z","AIXBT","ZEREBRO","VIRTUAL","CLANKER","LUNA","FARTCOIN","GRIFFAIN") -> "AI/Agent"
-            s in setOf("GMT","STEPN","GENOPETS","WALKEN","DUSTY","ATLAS") -> "Move2Earn"
-            s in setOf("BLUR","X2Y2","LOOKS","TENSOR","MAGIC","FRACTAL") -> "NFT"
-            s in setOf("JTO","JITO","MSOL","STSOL","BSOL","JSOL","HPSOL","LSOL","RISKSOL") -> "LST"
-            s in setOf("PYUSD","USDC","USDT","DAI","FRAX","LUSD","USDE","SUSD") -> "Stablecoin"
+        // The fixed symbol table must not rebuild up to fourteen sets on every read.
+        // Preserve the original first-match overlaps: IMX=L2, MAGIC=Gaming, FRAX=Lending.
+        return when (s) {
+            "BTC", "ETH", "SOL", "BNB", "ADA", "XRP", "AVAX", "DOT", "ATOM", "NEAR", "APT", "SUI", "SEI", "TON", "TRX", "FTM", "ONE", "ALGO", "HBAR", "EGLD", "ICP", "THETA", "ZIL" -> "L1"
+            "ARB", "OP", "STRK", "IMX", "MANTA", "BLAST", "LINEA", "SCROLL", "BASE", "ZKSYNC", "METIS", "BOBA" -> "L2"
+            "UNI", "SUSHI", "CAKE", "RAY", "ORCA", "JUP", "1INCH", "CRV", "BAL", "AERO", "DODO", "RUNE", "OSMO", "ASTRO" -> "DEX"
+            "AAVE", "COMP", "MKR", "SNX", "PENDLE", "ENA", "LIDO", "RPL", "FRAX", "LIQUITY", "EULER", "RADIANT" -> "Lending"
+            "LINK", "PYTH", "BAND", "API3", "DIA", "UMA", "TELLOR" -> "Oracle"
+            "RNDR", "FIL", "AR", "STORJ", "HNT", "WIFI", "MOBILE", "GEODNET", "DIMO" -> "DePIN"
+            "AXS", "SAND", "MANA", "ILV", "GALA", "RON", "MAGIC", "GME", "BEAM", "PYR", "SLP", "GODS", "NYAN" -> "Gaming"
+            "WIF", "BONK", "POPCAT", "PEPE", "SHIB", "DOGE", "FLOKI", "BRETT", "MOG", "LADYS", "TURBO", "BOME", "SLERF", "PONKE", "MYRO", "WEN", "SILLY", "MEW", "CATWIFHAT", "HARAMBE", "PNUT", "GOAT", "MOODENG", "CHILLGUY" -> "Meme"
+            "TRUMP", "MELANIA", "JOE", "BODEN", "KAMALA", "MAGA", "BLAZE", "JAVIER", "MILEI" -> "Political"
+            "WLD", "TAO", "AGIX", "FET", "OCEAN", "RENDER", "NMR", "AI16Z", "AIXBT", "ZEREBRO", "VIRTUAL", "CLANKER", "LUNA", "FARTCOIN", "GRIFFAIN" -> "AI/Agent"
+            "GMT", "STEPN", "GENOPETS", "WALKEN", "DUSTY", "ATLAS" -> "Move2Earn"
+            "BLUR", "X2Y2", "LOOKS", "TENSOR", "FRACTAL" -> "NFT"
+            "JTO", "JITO", "MSOL", "STSOL", "BSOL", "JSOL", "HPSOL", "LSOL", "RISKSOL" -> "LST"
+            "PYUSD", "USDC", "USDT", "DAI", "LUSD", "USDE", "SUSD" -> "Stablecoin"
             else -> "Other"
         }
     }

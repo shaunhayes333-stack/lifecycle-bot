@@ -1,0 +1,4174 @@
+{
+  "featureCases": [
+    {
+      "matches": {
+        "CORE": [],
+        "MANIPULATED": [],
+        "SHITCOIN": [],
+        "CASHGEN": [],
+        "QUALITY": [],
+        "CYCLIC": [],
+        "EXPRESS": [],
+        "DIP_HUNTER": [],
+        "BLUECHIP": [],
+        "TREASURY": [],
+        "MOONSHOT": [],
+        "PROJECT_SNIPER": []
+      },
+      "case": "unknown"
+    },
+    {
+      "matches": {
+        "CORE": [
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "BREAKOUT_HOLD",
+          "RELATIVE_STRENGTH",
+          "PRE_IGNITION_BASE",
+          "VOLUME_CONTINUATION",
+          "BREAKOUT_RUNNER",
+          "VERIFIED_LAUNCH",
+          "LOW_RUNUP_BASE",
+          "YOUNG_LIQUID_8383",
+          "DEEP_RATIO_8383",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "MANIPULATED": [
+          "BREAKOUT_RUNNER",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "SHITCOIN": [
+          "PRE_IGNITION_BASE",
+          "BREAKOUT_RUNNER",
+          "VOLUME_CONTINUATION",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "CASHGEN": [
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "YOUNG_LIQUID_8383",
+          "BREAKOUT_HOLD",
+          "RELATIVE_STRENGTH",
+          "PRE_IGNITION_BASE",
+          "VOLUME_CONTINUATION",
+          "BREAKOUT_RUNNER",
+          "VERIFIED_LAUNCH",
+          "LOW_RUNUP_BASE",
+          "DEEP_RATIO_8383",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "QUALITY": [
+          "BREAKOUT_HOLD",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M"
+        ],
+        "CYCLIC": [
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "DEEP_RATIO_8383",
+          "BREAKOUT_HOLD",
+          "RELATIVE_STRENGTH",
+          "PRE_IGNITION_BASE",
+          "VOLUME_CONTINUATION",
+          "BREAKOUT_RUNNER",
+          "VERIFIED_LAUNCH",
+          "LOW_RUNUP_BASE",
+          "YOUNG_LIQUID_8383",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "EXPRESS": [
+          "VOLUME_CONTINUATION",
+          "PRE_IGNITION_BASE",
+          "BREAKOUT_RUNNER",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "DIP_HUNTER": [
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M"
+        ],
+        "BLUECHIP": [
+          "RELATIVE_STRENGTH",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M"
+        ],
+        "TREASURY": [
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "YOUNG_LIQUID_8383",
+          "BREAKOUT_HOLD",
+          "RELATIVE_STRENGTH",
+          "PRE_IGNITION_BASE",
+          "VOLUME_CONTINUATION",
+          "BREAKOUT_RUNNER",
+          "VERIFIED_LAUNCH",
+          "LOW_RUNUP_BASE",
+          "DEEP_RATIO_8383",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "MOONSHOT": [
+          "BREAKOUT_RUNNER",
+          "PRE_IGNITION_BASE",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "PROJECT_SNIPER": [
+          "VERIFIED_LAUNCH",
+          "LOW_RUNUP_BASE",
+          "PRE_IGNITION_BASE",
+          "BASE_BREAKOUT_FLOW",
+          "IGNITION_5M",
+          "IGNITION_BREAK",
+          "FRESH_DEEP_POOL_8720",
+          "DISTRIBUTED_HOLDERS_8720"
+        ]
+      },
+      "case": "fresh_deep_pool"
+    },
+    {
+      "matches": {
+        "CORE": [
+          "PLAN_PULLBACK_RECLAIM",
+          "HIGHER_LOW_PULLBACK",
+          "RANGE_LOW_BOUNCE",
+          "LAUNCH_CONTINUATION",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "VERIFIED_LAUNCH",
+          "SUPPORT_FLIP",
+          "DISTRIBUTION_RECLAIM",
+          "YOUNG_LIQUID_8383",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "MANIPULATED": [
+          "DISTRIBUTION_RECLAIM",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "SHITCOIN": [
+          "PLAN_PULLBACK_RECLAIM",
+          "LAUNCH_CONTINUATION",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "HIGHER_LOW_PULLBACK",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "CASHGEN": [
+          "RANGE_LOW_BOUNCE",
+          "YOUNG_LIQUID_8383",
+          "PLAN_PULLBACK_RECLAIM",
+          "HIGHER_LOW_PULLBACK",
+          "LAUNCH_CONTINUATION",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "VERIFIED_LAUNCH",
+          "SUPPORT_FLIP",
+          "DISTRIBUTION_RECLAIM",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "QUALITY": [
+          "PLAN_PULLBACK_RECLAIM",
+          "HIGHER_LOW_PULLBACK"
+        ],
+        "CYCLIC": [
+          "RANGE_LOW_BOUNCE",
+          "SUPPORT_FLIP",
+          "PLAN_PULLBACK_RECLAIM",
+          "HIGHER_LOW_PULLBACK",
+          "LAUNCH_CONTINUATION",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "VERIFIED_LAUNCH",
+          "DISTRIBUTION_RECLAIM",
+          "YOUNG_LIQUID_8383",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "EXPRESS": [
+          "PRE_IGNITION_BASE",
+          "FIRST_PULLBACK",
+          "LAUNCH_CONTINUATION",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "DIP_HUNTER": ["SUPPORT_FLIP"],
+        "BLUECHIP": ["PLAN_PULLBACK_RECLAIM"],
+        "TREASURY": [
+          "RANGE_LOW_BOUNCE",
+          "YOUNG_LIQUID_8383",
+          "PLAN_PULLBACK_RECLAIM",
+          "HIGHER_LOW_PULLBACK",
+          "LAUNCH_CONTINUATION",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "VERIFIED_LAUNCH",
+          "SUPPORT_FLIP",
+          "DISTRIBUTION_RECLAIM",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "MOONSHOT": [
+          "LAUNCH_CONTINUATION",
+          "PRE_IGNITION_BASE",
+          "FIRST_PULLBACK",
+          "HIGHER_LOW_PULLBACK",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ],
+        "PROJECT_SNIPER": [
+          "VERIFIED_LAUNCH",
+          "FIRST_PULLBACK",
+          "PRE_IGNITION_BASE",
+          "POST_IGNITION_RETEST",
+          "DISTRIBUTED_HOLDERS_8720"
+        ]
+      },
+      "case": "retest"
+    },
+    {
+      "matches": {
+        "CORE": ["PLAN_SWEEP_RECLAIM"],
+        "MANIPULATED": ["PLAN_SWEEP_RECLAIM"],
+        "SHITCOIN": [],
+        "CASHGEN": ["PLAN_SWEEP_RECLAIM"],
+        "QUALITY": ["PLAN_SWEEP_RECLAIM"],
+        "CYCLIC": ["PLAN_SWEEP_RECLAIM"],
+        "EXPRESS": [],
+        "DIP_HUNTER": ["PLAN_SWEEP_RECLAIM"],
+        "BLUECHIP": [],
+        "TREASURY": ["PLAN_SWEEP_RECLAIM"],
+        "MOONSHOT": [],
+        "PROJECT_SNIPER": []
+      },
+      "case": "mature_range"
+    },
+    {
+      "matches": {
+        "CORE": ["SPECIALIST_EDGE"],
+        "MANIPULATED": ["SPECIALIST_EDGE"],
+        "SHITCOIN": ["SPECIALIST_EDGE"],
+        "CASHGEN": ["SPECIALIST_EDGE"],
+        "QUALITY": ["SPECIALIST_EDGE"],
+        "CYCLIC": ["SPECIALIST_EDGE"],
+        "EXPRESS": ["SPECIALIST_EDGE"],
+        "DIP_HUNTER": ["SPECIALIST_EDGE"],
+        "BLUECHIP": ["SPECIALIST_EDGE"],
+        "TREASURY": ["SPECIALIST_EDGE"],
+        "MOONSHOT": ["SPECIALIST_EDGE"],
+        "PROJECT_SNIPER": ["SPECIALIST_EDGE"]
+      },
+      "case": "current_specialist"
+    },
+    {
+      "matches": {
+        "CORE": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "MANIPULATED": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "SHITCOIN": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "CASHGEN": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "QUALITY": [],
+        "CYCLIC": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "EXPRESS": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "DIP_HUNTER": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "BLUECHIP": [],
+        "TREASURY": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "MOONSHOT": ["MARKET_SECOND_WAVE_RECLAIM"],
+        "PROJECT_SNIPER": ["MARKET_SECOND_WAVE_RECLAIM"]
+      },
+      "case": "current_reclaim"
+    }
+  ],
+  "scope": "Fixed setup definitions from original production menu; no token, learned record or trade outcome.",
+  "lanes": [
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 1,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 1,
+          "bin": 2,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "BREAKOUT_HOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "RECLAIM_AFTER_WEAKNESS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 13,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 1,
+          "bin": 15,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 18,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 1,
+          "bin": 19,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "PEAK_RECLAIM_8383"
+        }
+      ],
+      "noTriggerBin": 14,
+      "lane": "QUALITY"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 1,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "TREND_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "RELATIVE_STRENGTH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "DEEP_LIQ_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "OPP_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 17,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "STRONG_TREND_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "PEAK_RECLAIM_8383"
+        }
+      ],
+      "noTriggerBin": 12,
+      "lane": "BLUECHIP"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 1,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0,
+          "bin": 2,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 6,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 13,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 14,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "INSIDER_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 1,
+          "bin": 21,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 24,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 1,
+          "bin": 25,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 41,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 55,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 56,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 57,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 58,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 59,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 60,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 66,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 67,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 68,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 69,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 70,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 71,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 72,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 20,
+      "lane": "SHITCOIN"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 1,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 5,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 1,
+          "bin": 18,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0,
+          "bin": 31,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 41,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 54,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 55,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 56,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 57,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 13,
+      "lane": "EXPRESS"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0,
+          "bin": 1,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 6,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 0,
+          "bin": 11,
+          "id": "BOOSTED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 13,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 14,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0,
+          "bin": 18,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 1,
+          "bin": 20,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 23,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 1,
+          "bin": 24,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 41,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 55,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 56,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 62,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 63,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 64,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 65,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 66,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 67,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 19,
+      "lane": "MOONSHOT"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0,
+          "bin": 1,
+          "id": "VERIFIED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "LOW_RUNUP_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 5,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 1,
+          "bin": 18,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 41,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 51,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 52,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 53,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 54,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 13,
+      "lane": "PROJECT_SNIPER"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 1,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "CAPITULATION_HIGHER_LOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "SUPPORT_FLIP"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_DIP_RECOVERY"
+        },
+        {
+          "prior": 1,
+          "bin": 10,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "TREND_DIP_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 1,
+          "bin": 42,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        }
+      ],
+      "noTriggerBin": 9,
+      "lane": "DIP_HUNTER"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 1,
+          "id": "DISTRIBUTION_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0,
+          "bin": 3,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 1,
+          "bin": 7,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 11,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 13,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 14,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 46,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 47,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 48,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 49,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 6,
+      "lane": "MANIPULATED"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 1,
+          "id": "RANGE_LOW_BOUNCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "RECLAIM_AFTER_WEAKNESS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "MICRO_PULLBACK_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "DEEP_LIQ_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_DIP_RECOVERY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "STRONG_TREND_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "YOUNG_LIQUID_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 1,
+          "bin": 41,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 42,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "BREAKOUT_HOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 1,
+          "bin": 10,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 13,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "TREND_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "RELATIVE_STRENGTH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 55,
+          "id": "OPP_CONTINUATION"
+        },
+        {
+          "prior": 0,
+          "bin": 56,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 57,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 58,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 59,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 60,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 62,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 63,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 64,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 65,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 66,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 67,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 68,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 69,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 70,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 71,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 72,
+          "id": "INSIDER_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 73,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 74,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 75,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 76,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 77,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 78,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 79,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 80,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 81,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 82,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 0,
+          "bin": 83,
+          "id": "BOOSTED_LAUNCH"
+        },
+        {
+          "prior": 0,
+          "bin": 84,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 0,
+          "bin": 85,
+          "id": "VERIFIED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 86,
+          "id": "LOW_RUNUP_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 87,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 88,
+          "id": "CAPITULATION_HIGHER_LOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 89,
+          "id": "SUPPORT_FLIP"
+        },
+        {
+          "prior": 0.5,
+          "bin": 90,
+          "id": "DISTRIBUTION_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 91,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "DEEP_RATIO_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "TREND_DIP_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 92,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 93,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 94,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 95,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 96,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 9,
+      "lane": "TREASURY"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 1,
+          "id": "RANGE_LOW_BOUNCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "RECLAIM_AFTER_WEAKNESS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "MICRO_PULLBACK_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "DEEP_LIQ_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "YOUNG_LIQUID_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "STRONG_TREND_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 1,
+          "bin": 41,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 42,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "BREAKOUT_HOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 1,
+          "bin": 10,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 13,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "TREND_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "RELATIVE_STRENGTH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0,
+          "bin": 55,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 56,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 57,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 58,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 59,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 60,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 62,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 63,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 64,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 65,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 66,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 67,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 68,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 69,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 70,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 71,
+          "id": "INSIDER_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 72,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 73,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 74,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 75,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 76,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 77,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 78,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 79,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 80,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 81,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 0,
+          "bin": 82,
+          "id": "BOOSTED_LAUNCH"
+        },
+        {
+          "prior": 0,
+          "bin": 83,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 0,
+          "bin": 84,
+          "id": "VERIFIED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 85,
+          "id": "LOW_RUNUP_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 86,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 87,
+          "id": "CAPITULATION_HIGHER_LOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 88,
+          "id": "SUPPORT_FLIP"
+        },
+        {
+          "prior": 0.5,
+          "bin": 89,
+          "id": "OPP_DIP_RECOVERY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 90,
+          "id": "DISTRIBUTION_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 91,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "DEEP_RATIO_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "TREND_DIP_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 92,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 93,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 94,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 95,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 96,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 9,
+      "lane": "CASHGEN"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 1,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 2,
+          "id": "RANGE_LOW_BOUNCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "SUPPORT_FLIP"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "OPP_DIP_RECOVERY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 12,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 14,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "DEEP_RATIO_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 1,
+          "bin": 41,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "BREAKOUT_HOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "RECLAIM_AFTER_WEAKNESS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 1,
+          "bin": 10,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 13,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "TREND_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "RELATIVE_STRENGTH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "DEEP_LIQ_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 55,
+          "id": "OPP_CONTINUATION"
+        },
+        {
+          "prior": 0,
+          "bin": 56,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 57,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 58,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 59,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 60,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 62,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 63,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 64,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 65,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 66,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 67,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 68,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 69,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 70,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 71,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 72,
+          "id": "INSIDER_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 73,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 74,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 75,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 76,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 77,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 78,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 79,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 80,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 81,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 82,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 0,
+          "bin": 83,
+          "id": "BOOSTED_LAUNCH"
+        },
+        {
+          "prior": 0,
+          "bin": 84,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 0,
+          "bin": 85,
+          "id": "VERIFIED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 86,
+          "id": "LOW_RUNUP_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 87,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 88,
+          "id": "CAPITULATION_HIGHER_LOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 89,
+          "id": "DISTRIBUTION_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 90,
+          "id": "MICRO_PULLBACK_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 11,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 15,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 16,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 91,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "STRONG_TREND_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "YOUNG_LIQUID_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "TREND_DIP_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 92,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 93,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 94,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 95,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 96,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 9,
+      "lane": "CYCLIC"
+    },
+    {
+      "setups": [
+        {
+          "prior": 1,
+          "bin": 0,
+          "id": "PLAN_PULLBACK_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 1,
+          "id": "PLAN_BASE_BREAKOUT"
+        },
+        {
+          "prior": 1,
+          "bin": 2,
+          "id": "PLAN_SWEEP_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 3,
+          "id": "HIGHER_LOW_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 4,
+          "id": "RANGE_LOW_BOUNCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 5,
+          "id": "OPP_BREAKOUT_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 6,
+          "id": "OPP_RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 7,
+          "id": "HOLDER_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 8,
+          "id": "VOLUME_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 9,
+          "id": "DEEP_LIQ_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 10,
+          "id": "CROWD_FORMING"
+        },
+        {
+          "prior": 1,
+          "bin": 12,
+          "id": "HL_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 14,
+          "id": "RANGE_SUPPORT_SWING"
+        },
+        {
+          "prior": 1,
+          "bin": 16,
+          "id": "SPECIALIST_EDGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 19,
+          "id": "HOLDER_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 20,
+          "id": "TURNOVER_SPIKE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 24,
+          "id": "COLOUR_SEQUENCE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 25,
+          "id": "BUYERS_DOMINATING"
+        },
+        {
+          "prior": 0.5,
+          "bin": 26,
+          "id": "BASE_BREAKOUT_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 27,
+          "id": "IGNITION_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 28,
+          "id": "FIRST_PULLBACK_AFTER_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 29,
+          "id": "DIP_IN_UPTREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 30,
+          "id": "QUIET_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 31,
+          "id": "NEW_HIGH_PUSH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 32,
+          "id": "TREND_PULLBACK_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 33,
+          "id": "SWEET_SPOT_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 34,
+          "id": "BAND_MOMENTUM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 35,
+          "id": "RUNUP_HOLD_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 36,
+          "id": "PEAK_RECLAIM_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 43,
+          "id": "BREAKOUT_HOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 44,
+          "id": "RECLAIM_AFTER_WEAKNESS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 45,
+          "id": "OPP_LIQUIDITY_EXPANSION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 46,
+          "id": "LP_LOCKED_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 47,
+          "id": "LOW_VOL_COIL"
+        },
+        {
+          "prior": 0.5,
+          "bin": 48,
+          "id": "SECOND_LEG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 49,
+          "id": "MOMENTUM_PULLBACK_5M"
+        },
+        {
+          "prior": 0.5,
+          "bin": 50,
+          "id": "RS_IN_WEAK_MARKET"
+        },
+        {
+          "prior": 1,
+          "bin": 15,
+          "id": "SECOND_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 51,
+          "id": "TREND_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 52,
+          "id": "RELATIVE_STRENGTH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 53,
+          "id": "FLAG_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 54,
+          "id": "MEAN_REVERSION_OVERSOLD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 55,
+          "id": "OPP_CONTINUATION"
+        },
+        {
+          "prior": 0,
+          "bin": 56,
+          "id": "LAUNCH_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 57,
+          "id": "FIRST_PULLBACK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 58,
+          "id": "PRE_IGNITION_BASE"
+        },
+        {
+          "prior": 1,
+          "bin": 59,
+          "id": "LAUNCH_LADDER_PROVEN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 60,
+          "id": "FAST_CROWD"
+        },
+        {
+          "prior": 0.5,
+          "bin": 61,
+          "id": "BROAD_DISTRIBUTION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 62,
+          "id": "NET_INFLOW_SURGE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 63,
+          "id": "FIRST_DIP_BOUGHT"
+        },
+        {
+          "prior": 0.5,
+          "bin": 64,
+          "id": "DEV_HOLDS_CROWD_BUYS"
+        },
+        {
+          "prior": 0.5,
+          "bin": 65,
+          "id": "CLEAN_DEV_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 66,
+          "id": "ACCELERATING_TAPE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 67,
+          "id": "GRADUATION_RUN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 68,
+          "id": "NO_BUNDLE_CLEAN"
+        },
+        {
+          "prior": 0.5,
+          "bin": 69,
+          "id": "SOCIAL_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 70,
+          "id": "NARRATIVE_WAVE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 71,
+          "id": "INSIDER_ACCUMULATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 72,
+          "id": "OPP_EARLY_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 73,
+          "id": "VOLUME_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 74,
+          "id": "HIGHER_LOW_CONTINUATION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 75,
+          "id": "MICRO_FLAG"
+        },
+        {
+          "prior": 0.5,
+          "bin": 76,
+          "id": "TX_VELOCITY_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 77,
+          "id": "BREAKOUT_RUNNER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 78,
+          "id": "RS_LEADER"
+        },
+        {
+          "prior": 0.5,
+          "bin": 79,
+          "id": "POST_EVENT_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 80,
+          "id": "POST_MIGRATION_HOLD"
+        },
+        {
+          "prior": 0,
+          "bin": 81,
+          "id": "BOOSTED_LAUNCH"
+        },
+        {
+          "prior": 0,
+          "bin": 82,
+          "id": "CTO_REVIVAL"
+        },
+        {
+          "prior": 0,
+          "bin": 83,
+          "id": "VERIFIED_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 84,
+          "id": "LOW_RUNUP_BASE"
+        },
+        {
+          "prior": 0.5,
+          "bin": 85,
+          "id": "SWEEP_RECLAIM_FLOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 86,
+          "id": "CAPITULATION_HIGHER_LOW"
+        },
+        {
+          "prior": 0.5,
+          "bin": 87,
+          "id": "SUPPORT_FLIP"
+        },
+        {
+          "prior": 0.5,
+          "bin": 88,
+          "id": "OPP_DIP_RECOVERY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 89,
+          "id": "DISTRIBUTION_RECLAIM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 90,
+          "id": "MICRO_PULLBACK_TREND"
+        },
+        {
+          "prior": 0.5,
+          "bin": 13,
+          "id": "EXPERT_ENTRY"
+        },
+        {
+          "prior": 0.5,
+          "bin": 17,
+          "id": "FRESH_LAUNCH_MOMENTUM"
+        },
+        {
+          "prior": 0.5,
+          "bin": 18,
+          "id": "MICRO_CAP_IGNITION"
+        },
+        {
+          "prior": 0.5,
+          "bin": 21,
+          "id": "GRADUATION_APPROACH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 22,
+          "id": "LIVESTREAM_LAUNCH"
+        },
+        {
+          "prior": 0.5,
+          "bin": 23,
+          "id": "COPYCAT_BETA"
+        },
+        {
+          "prior": 0.5,
+          "bin": 91,
+          "id": "EARLY_BUYER_EXPANSION_8170"
+        },
+        {
+          "prior": 0.5,
+          "bin": 37,
+          "id": "STRONG_TREND_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 38,
+          "id": "YOUNG_LIQUID_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 39,
+          "id": "DEEP_RATIO_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 40,
+          "id": "TREND_DIP_8383"
+        },
+        {
+          "prior": 0.5,
+          "bin": 41,
+          "id": "IGNITION_BREAK"
+        },
+        {
+          "prior": 0.5,
+          "bin": 42,
+          "id": "POST_IGNITION_RETEST"
+        },
+        {
+          "prior": 0.5,
+          "bin": 92,
+          "id": "EARLY_SUSTAINED_DEMAND"
+        },
+        {
+          "prior": 1,
+          "bin": 93,
+          "id": "MARKET_SECOND_WAVE_RECLAIM"
+        },
+        {
+          "prior": 1,
+          "bin": 94,
+          "id": "FRESH_DEEP_POOL_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 95,
+          "id": "DISTRIBUTED_HOLDERS_8720"
+        },
+        {
+          "prior": 1,
+          "bin": 96,
+          "id": "EARLY_CURVE_AT_HIGH_8720"
+        }
+      ],
+      "noTriggerBin": 11,
+      "lane": "CORE"
+    }
+  ],
+  "sourceCommit": "d053ce3ae419ff88a47e47915630fcf15a24c1b7",
+  "binEdges": [
+    0.5,
+    1.5,
+    2.5,
+    3.5,
+    4.5,
+    5.5,
+    6.5,
+    7.5,
+    8.5,
+    9.5,
+    10.5,
+    11.5,
+    12.5,
+    13.5,
+    14.5,
+    15.5,
+    16.5,
+    17.5,
+    18.5,
+    19.5,
+    20.5,
+    21.5,
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5,
+    27.5,
+    28.5,
+    29.5,
+    30.5,
+    31.5,
+    32.5,
+    33.5,
+    34.5,
+    35.5,
+    36.5,
+    37.5,
+    38.5,
+    39.5,
+    40.5,
+    41.5,
+    42.5,
+    43.5,
+    44.5,
+    45.5,
+    46.5,
+    47.5,
+    48.5,
+    49.5,
+    50.5,
+    51.5,
+    52.5,
+    53.5,
+    54.5,
+    55.5,
+    56.5,
+    57.5,
+    58.5,
+    59.5,
+    60.5,
+    61.5,
+    62.5,
+    63.5,
+    64.5,
+    65.5,
+    66.5,
+    67.5,
+    68.5,
+    69.5,
+    70.5,
+    71.5,
+    72.5,
+    73.5,
+    74.5,
+    75.5,
+    76.5,
+    77.5,
+    78.5,
+    79.5,
+    80.5,
+    81.5,
+    82.5,
+    83.5,
+    84.5,
+    85.5,
+    86.5,
+    87.5,
+    88.5,
+    89.5,
+    90.5,
+    91.5,
+    92.5,
+    93.5,
+    94.5,
+    95.5
+  ]
+}

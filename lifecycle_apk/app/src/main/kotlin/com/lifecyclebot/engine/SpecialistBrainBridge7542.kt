@@ -590,7 +590,9 @@ object SpecialistBrainBridge7542 {
         // aside while the coins it refused do as well as the admitted ones on their own prints (n50 a side); the buy door agrees
         for ((lane, o) in out) {
             if (o.eligible || !o.authoritative) continue
-            if (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane) } catch (_: Throwable) { false }) {
+            // The new snapshot is published below; use this evaluation's fired setup, not a previous cached decision.
+            if (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane, now,
+                    o.firedSetup8535 ?: "UNKNOWN", if (paper) "PAPER" else "LIVE") } catch (_: Throwable) { false }) {
                 out[lane] = o.copy(eligible = true, reason = "NATIVE_FLOOR_STOOD_ASIDE_9270:${o.reason.take(60)}")
                 try { PipelineHealthCollector.labelInc("NATIVE_FLOOR_STOOD_ASIDE_9270_$lane") } catch (_: Throwable) {}
             }

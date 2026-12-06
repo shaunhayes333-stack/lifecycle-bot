@@ -57,8 +57,8 @@ object LearningQuarantineGate6470 {
 
     fun quarantineMint(mint: String, reason: String) {
         if (mint.isBlank()) return
-        val prev = quarantinedMints.putIfAbsent(mint, reason)
-        if (prev == null) {
+        val added = StrategyEligibility9309.change9309 { quarantinedMints.putIfAbsent(mint, reason) == null }
+        if (added) {
             quarantines.incrementAndGet()
             try {
                 ForensicLogger.lifecycle(
@@ -117,7 +117,10 @@ object LearningQuarantineGate6470 {
 
     internal fun resetForTest() {
         quarantinedPositionIds.clear()
-        quarantinedMints.clear()
+        // Position-only membership is not an input to the ledger's existing mint filter.
+        StrategyEligibility9309.change9309 {
+            if (quarantinedMints.isEmpty()) false else { quarantinedMints.clear(); true }
+        }
         quarantines.set(0L)
         learningDrops.set(0L)
     }

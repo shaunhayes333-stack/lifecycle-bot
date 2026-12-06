@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.data.Trade
+import com.lifecyclebot.engine.truth.StrategyEligibility9309
 import kotlin.math.abs
 
 /**
@@ -119,6 +120,9 @@ object StrategyTruthLedger {
         // wall-clock bucket. Any new/edited journal row invalidates immediately;
         // repeated readers of the same immutable corpus reuse one clean result.
         val journalRevision7478 = try { TradeHistoryStore.journalRevision7343() } catch (_: Throwable) { -1L }
+        // V5.0.9309 — membership can change without a journal write. A new reader must not
+        // reuse or join a clean pass from before a quarantine or its proven release.
+        val eligibilityRevision9309 = StrategyEligibility9309.revision9309()
         val first7478 = rawRows.firstOrNull()
         val last7478 = rawRows.lastOrNull()
         val endpointIdentity7478 = listOf(
@@ -127,11 +131,11 @@ object StrategyTruthLedger {
         ).hashCode()
         // V5.0.9306 — endpoints choose a bucket, not the corpus identity. Two
         // equally sized reads with different interior rows must not share truth.
-        val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478)
+        val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478, eligibilityRevision9309)
         val cached = synchronized(cleanCacheLock) {
             cleanCache7319[key]?.value
         }
-        if (cached != null) {
+        if (cached != null && StrategyEligibility9309.isCurrent9309(eligibilityRevision9309)) {
             try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_HIT_6358") } catch (_: Throwable) {}
             return cached
         }
@@ -140,17 +144,22 @@ object StrategyTruthLedger {
         val frozenKey9306 = key.frozen9306()
         return cleanReads9306.read9306(frozenKey9306) {
             val again9306 = synchronized(cleanCacheLock) { cleanCache7319[frozenKey9306]?.value }
-            if (again9306 != null) {
+            if (again9306 != null && StrategyEligibility9309.isCurrent9309(eligibilityRevision9309)) {
                 try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_HIT_6358") } catch (_: Throwable) {}
                 again9306
             } else {
                 try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_MISS_6358") } catch (_: Throwable) {}
                 cleanUncached9306(frozenKey9306.rows9306(), limit).also { result ->
-                    synchronized(cleanCacheLock) {
-                        cleanCache7319[frozenKey9306] = CleanCacheEntry7319(result, System.currentTimeMillis())
-                        if (cleanCache7319.size > 16) {
-                            val stale = cleanCache7319.keys.first()
-                            cleanCache7319.remove(stale)
+                    // The build itself keeps the existing per-row concurrent-read semantics.
+                    // A transition during it prevents reusable publication; no provider is locked
+                    // and no unbounded stabilization retry is added.
+                    StrategyEligibility9309.publishIfCurrent9309(eligibilityRevision9309) {
+                        synchronized(cleanCacheLock) {
+                            cleanCache7319[frozenKey9306] = CleanCacheEntry7319(result, System.currentTimeMillis())
+                            if (cleanCache7319.size > 16) {
+                                val stale = cleanCache7319.keys.first()
+                                cleanCache7319.remove(stale)
+                            }
                         }
                     }
                 }

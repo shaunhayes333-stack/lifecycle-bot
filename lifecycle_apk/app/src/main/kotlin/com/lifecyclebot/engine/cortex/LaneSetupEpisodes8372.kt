@@ -254,6 +254,93 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
         }
     }
 
+    internal data class FrozenContribution9310(val setup: String, val stamp: Double, val net: Double,
+                                               val gross: Double, val timingStamp: Double)
+    internal data class FrozenGrade9310(val decision: Pending, val terminal: Boolean,
+                                       val contributions: List<FrozenContribution9310>)
+    internal data class FrozenObservation9310(val id: String, val atMs: Long, val disposition: String?)
+    internal data class FrozenClock9310(val base: String, val atMs: Long, val retainedAtMs: Long)
+
+    /** All mutable values are copied before leaving the episode monitor. Pending and its proof are immutable. */
+    internal class FrozenSnapshot9310(
+        private val pending: List<Pending>, private val grades: List<FrozenGrade9310>,
+        private val observations: List<FrozenObservation9310>, private val clocks: List<FrozenClock9310>,
+    ) {
+        fun jsonText(sizeHint: Int = 65_536): String {
+            val out = StringBuilder(sizeHint.coerceIn(1_024, 96 * 1024 * 1024))
+            out.append("{\"pending\":{\"v8372\":1,\"rows\":[")
+            pending.distinctBy { it.id }.sortedBy { it.atMs }.forEachIndexed { i, p ->
+                if (i > 0) out.append(',')
+                appendPending9310(out, p); out.append('}')
+            }
+            out.append("]},\"grades\":[")
+            grades.sortedBy { it.decision.atMs }.forEachIndexed { i, g ->
+                if (i > 0) out.append(',')
+                appendPending9310(out, g.decision)
+                out.append(",\"terminal\":").append(g.terminal).append(",\"contributions\":{")
+                g.contributions.forEachIndexed { j, c ->
+                    if (j > 0) out.append(',')
+                    SnapshotEncoding9310.quote(out, c.setup)
+                    out.append(":{\"stamp\":"); SnapshotEncoding9310.number(out, c.stamp)
+                    out.append(",\"net\":"); SnapshotEncoding9310.number(out, c.net)
+                    out.append(",\"gross\":"); SnapshotEncoding9310.nullableNumber(out, c.gross)
+                    out.append(",\"timingStamp\":"); SnapshotEncoding9310.nullableNumber(out, c.timingStamp)
+                    out.append('}')
+                }
+                out.append("}}")
+            }
+            out.append("],\"observations\":[")
+            observations.sortedBy { it.atMs }.forEachIndexed { i, o ->
+                if (i > 0) out.append(',')
+                out.append("{\"id\":"); SnapshotEncoding9310.quote(out, o.id)
+                out.append(",\"at\":").append(o.atMs).append(",\"reason\":")
+                if (o.disposition == null) out.append("null") else SnapshotEncoding9310.quote(out, o.disposition)
+                out.append('}')
+            }
+            out.append("],\"episodeClocks8871\":{\"v8871\":1,\"rows\":{")
+            clocks.forEachIndexed { i, c ->
+                if (i > 0) out.append(',')
+                SnapshotEncoding9310.quote(out, c.base)
+                out.append(":[").append(c.atMs).append(',').append(c.retainedAtMs).append(']')
+            }
+            return out.append("}}}").toString()
+        }
+
+        // Same field and null semantics as encodePending/json; finish the object at the caller.
+        private fun appendPending9310(out: StringBuilder, p: Pending) {
+            out.append("{\"id\":"); SnapshotEncoding9310.quote(out, p.id)
+            out.append(",\"base\":"); SnapshotEncoding9310.quote(out, p.base)
+            out.append(",\"lane\":"); SnapshotEncoding9310.quote(out, p.lane)
+            out.append(",\"decisionAt\":").append(p.atMs).append(",\"tag\":")
+            SnapshotEncoding9310.quote(out, p.tag)
+            out.append(",\"timing\":")
+            if (p.timing == null) out.append("null") else SnapshotEncoding9310.quote(out, p.timing)
+            p.independent8871?.let { proof ->
+                out.append(",\"independent8871\":{\"v\":1,\"epoch\":").append(CortexForwardEpoch8521.EPOCH)
+                    .append(",\"id\":"); SnapshotEncoding9310.quote(out, proof.decisionId)
+                out.append(",\"admitted\":").append(proof.admitted).append(",\"executable\":").append(proof.executable)
+                    .append(",\"stale\":").append(proof.staleMark).append(",\"latencyMeasured\":").append(proof.latencyMeasured)
+                    .append(",\"cohort\":"); SnapshotEncoding9310.quote(out, proof.cohort)
+                out.append(",\"target\":"); SnapshotEncoding9310.quote(out, proof.targetKind)
+                out.append(",\"price\":"); SnapshotEncoding9310.nullableNumber(out, proof.priceUsd)
+                out.append(",\"priceAt\":").append(proof.priceObservedAtMs).append('}')
+            }
+        }
+    }
+
+    @Synchronized
+    internal fun frozenSnapshot9310(nowMs: Long): FrozenSnapshot9310 {
+        pruneEpisodeClocks8871(nowMs, force = true)
+        return FrozenSnapshot9310(
+            pending.values.toList() + inFlight.values.toList(),
+            grades.values.map { g -> FrozenGrade9310(g.decision, g.terminal, g.contributions.map { (setup, c) ->
+                FrozenContribution9310(setup, c.stamp, c.net, c.gross, c.timingStamp)
+            }) },
+            observations.values.map { FrozenObservation9310(it.id, it.atMs, it.disposition) },
+            episodeClocks8871.map { (base, c) -> FrozenClock9310(base, c.decisionAtMs, c.retainedAtMs) },
+        )
+    }
+
     @Synchronized
     fun restoreObservations(rows: JSONArray?, nowMs: Long) {
         if (rows == null) return

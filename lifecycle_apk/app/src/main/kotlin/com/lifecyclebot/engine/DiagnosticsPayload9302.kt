@@ -83,6 +83,33 @@ internal object DiagnosticsPayload9302 {
     private fun inSession(at: Long, started: Long): Any =
         if (started > 0L) at >= started else JSONObject.NULL
 
+    fun waitingSnapshot9309(s: com.lifecyclebot.engine.truth.HeardClock9075.WaitingSnapshot9309): JSONObject =
+        JSONObject().put("kind", "waiting_snapshot").put("scope", "CURRENT_PROCESS_WEAK_NON_ATOMIC_SAMPLE")
+            .put("sampleStartedAtMs", s.sampleStartedAtMs).put("sampleEndedAtMs", s.sampleEndedAtMs)
+            .put("rowLimit", s.rowLimit).put("scanLimit", s.scanLimit)
+            .put("openSizeBeforeApprox", s.openSizeBeforeApprox).put("openSizeAfterApprox", s.openSizeAfterApprox)
+            .put("inspected", s.inspected).put("waitingPastTargetInInspected", s.waitingPastTargetInInspected)
+            .put("changedBeforeIdentityCheck", s.changedBeforeIdentityCheck).put("rowsSelected", s.rows.size)
+            .put("stopReason", s.stopReason).put("completeOpenCensus", false)
+            .put("uninspectedEntriesPossible", true).put("iteratorStoppedEarly", s.stopReason != "ITERATION_END")
+            .put("selectionOrder", "CONCURRENT_MAP_ITERATION_PREFIX_NOT_OLDEST")
+            .put("targetMs", com.lifecyclebot.engine.truth.HeardClock9075.TARGET_MS_9075)
+            .put("expiryMs", com.lifecyclebot.engine.truth.HeardClock9075.EXPIRE_MS_9075)
+            .put("heardClock", "FIRST_ACCEPTED_HEARD_CALLBACK_SOURCE_TIME_NOT_BIRTH_OR_DECISION")
+            .put("nudgeMarkerMeaning", "MARKED_ATTEMPT_NOT_CALLBACK_OR_DECISION_COMPLETION")
+            .put("tradingEligibility", "NOT_ASSESSED")
+
+    fun waitingRow9309(r: com.lifecyclebot.engine.truth.HeardClock9075.WaitingRow9309,
+                       sampleStartedAtMs: Long, sessionStart: Long, secrets: List<String>): JSONObject =
+        JSONObject().put("kind", "waiting_undecided").put("mint", r.mint)
+            .put("heardAtMs", r.heardAtMs).put("firstHeardSource", redact(r.source, secrets))
+            .put("sampleStartedAtMs", sampleStartedAtMs).put("ageAtSampleStartMs", r.ageAtSampleStartMs)
+            .put("inCaptureSession", inSession(r.heardAtMs, sessionStart))
+            .put("state", "OPEN_AT_IDENTITY_READ").put("nudgeMarkerPresent", r.nudgeMarkerPresent)
+            .put("pastExpiryThresholdAtSampleStart", r.ageAtSampleStartMs >= com.lifecyclebot.engine.truth.HeardClock9075.EXPIRE_MS_9075)
+            .put("mode", JSONObject.NULL).put("lane", JSONObject.NULL).put("setup", JSONObject.NULL)
+            .put("candidateVersion", JSONObject.NULL).put("tradingEligibility", "NOT_ASSESSED")
+
     fun episode(e: DecisionEpisode8535.DiagnosticEpisode9302, sessionStart: Long, secrets: List<String>): JSONObject =
         JSONObject().put("kind", "decision_episode").put("mint", e.mint).put("lane", e.lane)
             .put("candidateVersion", e.version).put("decisionAtMs", e.openedMs).put("lastObservedAtMs", e.touchedMs)

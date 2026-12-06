@@ -184,7 +184,10 @@ object AutoDiagnostics9302 {
             val deadline = System.nanoTime() + CAPTURE_BUDGET_NS
             val episodes = DecisionEpisode8535.diagnostics9302(DiagnosticsPayload9302.MAX_EPISODES)
             val trades = TradeHistoryStore.diagnosticRows9302(DiagnosticsPayload9302.MAX_TRADES)
+            val waiting = com.lifecyclebot.engine.truth.HeardClock9075.waitingDiagnostics9309(
+                com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309, deadline)
             var timedOut = false
+            var emittedWaiting = 0
             var emittedEpisodes = 0
             var emittedTrades = 0
             var emittedResearch = 0
@@ -198,9 +201,15 @@ object AutoDiagnostics9302 {
                         .put("runtimeState", rt.state.name).put("runtimeMode", if (rt.paperMode) "PAPER" else "LIVE")
                         .put("scope", "BOUNDED_SAMPLE_NOT_COMPLETE_SESSION_OR_LIFETIME")
                         .put("episodeLimit", DiagnosticsPayload9302.MAX_EPISODES).put("journalRowLimit", DiagnosticsPayload9302.MAX_TRADES)
+                        .put("waitingRowLimit", waiting.rowLimit)
                         .put("researchTailBytesPerSource", DiagnosticsPayload9302.TAIL_BYTES)
                         .put("profitRequiresReconciledPosition", true).put("remoteDelivery", "SEPARATE_RECEIPT_REQUIRED"))
                     out.append(health9302())
+                    out.append(DiagnosticsPayload9302.waitingSnapshot9309(waiting))
+                    for (row in waiting.rows) {
+                        if (System.nanoTime() > deadline) { timedOut = true; break }
+                        if (out.append(DiagnosticsPayload9302.waitingRow9309(row, waiting.sampleStartedAtMs, sessionStart, secrets))) emittedWaiting++
+                    }
                     for (e in episodes) {
                         if (System.nanoTime() > deadline) { timedOut = true; break }
                         if (out.append(DiagnosticsPayload9302.episode(e, sessionStart, secrets))) emittedEpisodes++
@@ -223,6 +232,8 @@ object AutoDiagnostics9302 {
                         }
                     }
                     out.finish(JSONObject().put("timeBudgetReached", timedOut)
+                        .put("waitingRowsAvailableInSample", waiting.rows.size).put("waitingRowsWritten", emittedWaiting)
+                        .put("waitingSnapshotStopReason", waiting.stopReason)
                         .put("episodesAvailableInSample", episodes.size).put("episodesWritten", emittedEpisodes)
                         .put("journalRowsAvailableInSample", trades.size).put("journalRowsWritten", emittedTrades)
                         .put("laterObservationRowsWritten", emittedResearch)

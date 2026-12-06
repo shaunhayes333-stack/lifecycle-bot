@@ -752,7 +752,23 @@ object LanePlaybook7907 {
         Setup("EARLY_CURVE_AT_HIGH_8720", STRUCT) { f -> f.curve7978.isFinite() && f.curve7978 < 0.02 && ge(f.pxPeak, 0.98) },
     )
     private val EXPERT_LANES_7962 = setOf("SHITCOIN", "EXPRESS", "MOONSHOT", "PROJECT_SNIPER")
-    private fun menuOf7962(lane: String): List<Setup>? = MENU[lane]?.let { base ->
+    // V5.0.9309 — fixed setup definitions were rebuilt on every match/prior read. Retain
+    // only the final ordered menus; each predicate still reads the caller's current F.
+    // Lazy initialization runs after all definitions exist and publishes one finite map.
+    private val menus9309: Map<String, List<Setup>> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        val built = LinkedHashMap<String, List<Setup>>(MENU.size)
+        for (lane in MENU.keys) {
+            built[lane] = java.util.Collections.unmodifiableList(ArrayList(checkNotNull(buildMenu9309(lane))))
+        }
+        java.util.Collections.unmodifiableMap(built)
+    }
+
+    private fun menuOf7962(lane: String): List<Setup>? {
+        if (!MENU.containsKey(lane)) return null
+        return menus9309[lane]
+    }
+
+    private fun buildMenu9309(lane: String): List<Setup>? = MENU[lane]?.let { base ->
         val upTo7978 = (if (lane in EXPERT_LANES_7962) base + EXPERT_ENTRY_7962 else base) +
             (if (lane in MEME_LANES_7978) MEME_EXTRAS_7978 else OTHER_EXTRAS_7978)   // V5.0.7978
         val upTo8061 = upTo7978 + extras8061(lane, upTo7978)   // V5.0.8061
@@ -2928,40 +2944,32 @@ object LanePlaybook7907 {
         if (committed && independentWaiting8871.isNotEmpty()) checkpointRequested8372.set(true)
     }
 
-    /** Called only inside our checkpoint ordering boundary; no live/canonical state or Cortex lock is owned. */
-    @Synchronized
-    private fun checkpoint8372(): Map<String, String> {
-        if (!loaded) return emptyMap()
-        return try {
-            val json = synchronized(this) {
-                org.json.JSONObject().also { o ->
-                    books.forEach { (lane, b) -> o.put(lane, org.json.JSONObject().also { j -> b.stats.forEach { (k, v) -> j.put(k, v.encode()) } }) }
-                    val rows = org.json.JSONArray()
-                    graded7997.entries.sortedByDescending { it.value.atMs }.take(600).forEach { (key, g) ->
-                        if (g.net.isFinite()) rows.put(org.json.JSONObject().put("k", key).put("l", g.lane).put("at", g.atMs)
-                            .put("n", g.net).put("g", g.gross.takeIf { it.isFinite() } ?: org.json.JSONObject.NULL)
-                            .put("s", org.json.JSONObject().also { j -> g.stamps.forEach { (id, stamp) ->
-                                if (stamp.isFinite()) j.put(id, stamp)
-                            } }))
-                    }
-                    o.put("_grades8077", rows)
-                    o.put(TIMING_KEY_8094, org.json.JSONObject().also { tj ->
-                        timingBooks8094.forEach { (l, tb) -> tj.put(l, org.json.JSONObject().also { j -> tb.forEach { (k, v) -> j.put(k, v.encode()) } }) }
-                    })
-                    o.put("_outcomeFwd8085", org.json.JSONObject().also { j ->
-                        outcomeForward8084.forEach { (k, a) -> synchronized(a) { if (a[0] > 0.0 && a[1].isFinite()) j.put(k, "${a[0]},${a[1]},${a.getOrElse(2) { -1.0 }}") } }
-                    })
-                }.toString()
-            }
-            val sidecar = org.json.JSONObject().put("pending", episodes8372.pendingSnapshot())
-                .put("grades", episodes8372.gradesSnapshot()).put("observations", episodes8372.observationsSnapshot())
-                .put("episodeClocks8871", episodes8372.episodeClocksSnapshot8871(System.currentTimeMillis())).toString()
-            val legacyPending = org.json.JSONObject().also { o ->
-                pending.entries.take(3_000).forEach { (k, v) -> o.put(k, "${v.first}|${v.second}") }
-            }.toString()
+    @Volatile private var lastBooksLength9310 = 0
+    @Volatile private var lastEpisodesLength9310 = 0
+
+    /** The ordered writer freezes values under the live monitor, then encodes after releasing it. */
+    private fun checkpoint8372(): Map<String, String> = try {
+        SnapshotEncoding9310.encode(this, capture = {
+            if (!loaded) null else PlaybookCheckpointImage9310(
+                books.mapValues { (_, b) -> b.stats.mapValues { (_, stat) -> stat.detached8386() } },
+                graded7997.map { (key, g) -> PlaybookCheckpointImage9310.Grade(key, g.lane, g.atMs,
+                    g.net, g.gross, g.stamps.toMap()) },
+                timingBooks8094.mapValues { (_, stats) -> stats.mapValues { (_, stat) -> stat.detached8386() } },
+                outcomeForward8084.map { (key, a) -> synchronized(a) {
+                    PlaybookCheckpointImage9310.Outcome(key, a[0], a[1], a.getOrElse(2) { -1.0 })
+                } },
+                episodes8372.frozenSnapshot9310(System.currentTimeMillis()),
+                pending.entries.take(3_000).map { it.key to it.value },
+            )
+        }, encode = { image ->
+            val json = image.booksText(TIMING_KEY_8094, CortexLedger7885.sizeHint9028(lastBooksLength9310, 0))
+            val sidecar = image.episodesText(CortexLedger7885.sizeHint9028(lastEpisodesLength9310, 0))
+            val legacyPending = image.pendingText()
+            lastBooksLength9310 = json.length
+            lastEpisodesLength9310 = sidecar.length
             mapOf(BOOKS_KEY_7947 to json, PENDING_KEY_7920 to legacyPending, EPISODES_KEY_8372 to sidecar)
-        } catch (_: Throwable) { emptyMap() }
-    }
+        }) ?: emptyMap()
+    } catch (_: Throwable) { emptyMap() }
 
     fun statusLine(): String {
         ensureLoaded()

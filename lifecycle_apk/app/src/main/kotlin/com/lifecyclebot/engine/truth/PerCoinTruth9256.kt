@@ -31,6 +31,11 @@ import java.util.concurrent.atomic.AtomicLong
  *
  * Superseded by V5.0.9265 (owner, 5 Dec 10:27): a record door keeps binding until it is proven wrong on the coins' own prints
  * ([provenWrongPure9265]); grading per coin is unchanged.
+ *
+ * V5.0.9310 owner correction: prior profit on this same mint is not a learning prerequisite. Legacy pooled summaries
+ * below remain diagnostic only. LearnedDoorProof9310 holds identifiable distinct-mint paths in the same mode/lane/setup;
+ * complete durable evidence may generalize to a new token while its native signal and hard gates still decide.
+ * Fixed24h enrollment epochs and whole-context retirement after all retry horizons bound the working memory lifetime.
  */
 object PerCoinTruth9256 {
     private const val MIN_N_9256 = 200
@@ -75,6 +80,89 @@ object PerCoinTruth9256 {
     private val legacySides9308 = ConcurrentHashMap<String, EdgeTruth9248.Side9248>()
     @Volatile private var pathStoreWritable9308 = true
     private fun side(door: String) = sides.computeIfAbsent(door) { EdgeTruth9248.Side9248() }
+
+    // Correctly observed outcomes can generalize between tokens in the same lane and named setup.
+    // The old anonymous sums and exact-mint previous-win waivers are not learned-door authority.
+    private val recordProof9310 = LearnedDoorProof9310()
+    private val recordOffers9310 = java.util.concurrent.ArrayBlockingQueue<LearnedDoorProof9310.Trial>(2048)
+    @Volatile private var recordLoad9310 = "NOT_LOADED"
+    @Volatile private var recordWritten9310 = 0L
+    private val recordOfferDropped9310 = AtomicLong()
+    private const val RECORD_FILE_9310 = "learned_door_trials_9310.json"
+
+    private fun recordMode9310(): String = when {
+        FdgGate8365.shadowOnly8393() -> "SHADOW"
+        FdgGate8365.paperContext8393() == true || !com.lifecyclebot.engine.RuntimeModeAuthority.isLive() -> "PAPER"
+        else -> "LIVE"
+    }
+
+    private fun recordSetup9310(mint: String, lane: String, at: Long): String? =
+        com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint)?.takeIf {
+            it.mint == mint && at - it.evaluatedAtMs in 0L..5_000L
+        }?.originalOpinions8522?.get(lane)?.firedSetup8535
+
+    private fun recordKey9310(door: String, mint: String, lane: String, at: Long, setup: String? = null,
+                              mode: String? = null): LearnedDoorProof9310.Key? =
+        LearnedDoorProof9310.key(LearnedDoorProof9310.mode(mode, recordMode9310()), lane, setup ?: recordSetup9310(mint, lane, at), door)
+
+    private fun noteRecord9310(key: LearnedDoorProof9310.Key?, mint: String, at: Long) {
+        if (key == null || !live9256()) return
+        val design = LaneGrade9077.DESIGNS_9077[key.lane] ?: return
+        val trial = LearnedDoorProof9310.Trial(key, mint, at, at + 5_000L + design.holdMs + 2 * 60_000L)
+        if (recordLoad9310 == "LOADED") recordProof9310.offer(trial)
+        else if (!recordOffers9310.offer(trial)) recordOfferDropped9310.incrementAndGet()
+        if (worker == null) start9256()
+    }
+
+    /** The existing background grader owns restore/write; a live decision never parses this history. */
+    private fun loadRecord9310() {
+        if (recordLoad9310 == "LOADED") return
+        val file = file9256(RECORD_FILE_9310) ?: return
+        try {
+            if (file.exists() && !recordProof9310.restore(file.readText())) { recordLoad9310 = "LOAD_FAILED"; return }
+            recordWritten9310 = recordProof9310.revision()
+            recordLoad9310 = "LOADED"
+            while (true) recordProof9310.offer(recordOffers9310.poll() ?: break)
+        } catch (_: Exception) { recordLoad9310 = "LOAD_FAILED" }
+    }
+
+    private fun saveRecord9310() {
+        if (recordLoad9310 != "LOADED" || recordProof9310.revision() <= recordWritten9310) return
+        try {
+            val file = file9256(RECORD_FILE_9310) ?: return
+            val (revision, text) = recordProof9310.snapshot()
+            val temp = File(file.parentFile, "$RECORD_FILE_9310.tmp")
+            java.io.FileOutputStream(temp).use { out -> out.write(text.toByteArray(Charsets.UTF_8)); out.fd.sync() }
+            if (temp.renameTo(file)) recordWritten9310 = revision else temp.delete()
+        } catch (_: Exception) { /* preserve the preceding durable book; uncommitted outcomes cannot bind */ }
+    }
+
+    private fun recordReady9310(): Boolean = recordLoad9310 == "LOADED"
+
+    private fun gradeRecords9310(nowMs: Long, laneNet: (String, String, Long) -> Double?) {
+        loadRecord9310()
+        if (recordLoad9310 != "LOADED") return
+        while (true) recordProof9310.offer(recordOffers9310.poll() ?: break)
+        for (trial in recordProof9310.due(nowMs)) {
+            val net = try { laneNet(trial.key.lane, trial.mint, trial.at) } catch (_: Exception) { null }
+            if (!recordProof9310.complete(trial, net, nowMs)) continue
+            CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(trial.mint, trial.key.mode, trial.key.lane, trial.key.setup),
+                trial.at, "LEARNED_DOOR_PATH", trial.key.door, nowMs, org.json.JSONObject()
+                    .put("basis", LearnedDoorProof9310.BASIS).put("pathBasis", EdgeTruth9248.PATH_BASIS_9308)
+                    .put("door", trial.key.door).put("modeledNet", net?.takeIf { it.isFinite() })
+                    .put("completed", net != null).toString(), net))
+        }
+        // A full missing cohort must not freeze future learning. Expire the entire mode/lane/setup together,
+        // only after every member's retry horizon; preserve unknown identities as unknown in permanent history.
+        for (trial in recordProof9310.retireExpired(nowMs)) {
+            CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(trial.mint, trial.key.mode, trial.key.lane, trial.key.setup),
+                trial.at, "LEARNED_DOOR_WINDOW_EXPIRED", trial.key.door, nowMs, org.json.JSONObject()
+                    .put("basis", LearnedDoorProof9310.BASIS).put("pathBasis", EdgeTruth9248.PATH_BASIS_9308)
+                    .put("door", trial.key.door).put("completed", trial.net != null).put("retiredWholeContext", true)
+                    .put("modeledNet", trial.net).toString(), trial.net))
+        }
+        saveRecord9310()
+    }
 
     /** Pure: did the coins a door refused do worse than the admitted ones by two standard errors (each side [MIN_N_9256]+)? */
     internal fun grade9256(refused: EdgeTruth9248.Side9248?, admitted: EdgeTruth9248.Side9248?): Grade9256 {
@@ -195,8 +283,8 @@ object PerCoinTruth9256 {
         return true
     }
 
-    /** The same named exception must have been stamped on this mint's comparable, verified profitable entry. */
-    private fun previouslyCleared9286(mint: String, lane: String, reason: String, nowMs: Long): Boolean {
+    /** Optional R13 forming-run exception only; never a prerequisite for a new mint's native or learned-pattern route. */
+    private fun priorFormingException9286(mint: String, lane: String, reason: String, nowMs: Long): Boolean {
         if (reason.isBlank() || FdgGate8365.shadowOnly8393() || FdgGate8365.paperContext8393() == true ||
             !com.lifecyclebot.engine.RuntimeModeAuthority.isLive()) return false
         val ts = com.lifecyclebot.engine.BotService.status.tokens[mint] ?: return false
@@ -215,8 +303,9 @@ object PerCoinTruth9256 {
      * BotService's lane door and the desk snapshot: a lane's refusal [reason] stands aside for [mint] on its own record.
      * Superseded by V5.0.9272: every adaptable lane refusal, not only the two floors (was FLUID_FLOORS_9270 matched in [reason]).
      */
-    fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean =
-        nativeAside9272(reason, mint, lane, nowMs)
+    fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis(),
+                        setup: String? = null, mode: String? = null): Boolean =
+        nativeAside9272(reason, mint, lane, nowMs, setup, mode)
 
     // ── V5.0.9272 §EVERY_LANE_REFUSAL_FOLLOWS_ITS_RECORD_AND_OPENS_ONLY_ON_MONEY — owner, 5 Dec 13:10: "bluechip quality and
     //    manipulated never see coins to grade neither are multiple other lanes". The 5 Dec 10:20 research export, per lane:
@@ -273,10 +362,11 @@ object PerCoinTruth9256 {
         refused != null && refused.n >= minN && refused.mean() > 0.0 && fluidAsidePure9270(refused, admitted, minN)
 
     /** A lane's adaptable refusal [reason] stands aside for [mint] on its own money record (graded either way). */
-    private fun nativeAside9272(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()): Boolean {
+    private fun nativeAside9272(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis(),
+                                setup: String? = null, mode: String? = null): Boolean {
         if (mint.length !in 32..44 || !live9256()) return false
         val key = nativeKey9272(reason, lane) ?: return false
-        return laneAside9274(key, mint, nowMs)   // superseded by V5.0.9274 — graded on the lane's own design; was !fluidBinds9270(key, mint, MIN_N_POINT_9267, nowMs)
+        return laneAside9274(key, mint, nowMs, setup, mode)   // superseded by V5.0.9274 — graded on the lane's own design; was !fluidBinds9270(key, mint, MIN_N_POINT_9267, nowMs)
     }
 
     // ── V5.0.9274 §EACH_LANE_IS_GRADED_ON_ITS_OWN_DESIGN — owner, 5 Dec 13:22: "its not meant to grade every thing like pumpfun
@@ -378,22 +468,26 @@ object PerCoinTruth9256 {
     }
 
     /** Lane refusal [key] (nativeKey9272) for [mint]: filed to be graded on its lane's design; stands aside on that record. */
-    private fun laneAside9274(key: String, mint: String, nowMs: Long): Boolean {
+    private fun laneAside9274(key: String, mint: String, nowMs: Long, setup: String? = null, mode: String? = null): Boolean {
         val lane = key.substringAfterLast('@')
         val lk = LANE_PREFIX_9274 + key
         noteLane9274(mint, lk, lane, nowMs)
         load9256()
-        // Keep the lane's refusal and its counterfactual path. A later native signal can qualify the mint afresh.
-        val aside = previouslyCleared9286(mint,lane,key,nowMs)
+        val context = recordKey9310(key, mint, lane, nowMs, setup, mode)
+        noteRecord9310(context, mint, nowMs)
+        // A qualified pattern can transfer to a new mint. No historical return relaxes a hard native role or safety rule.
+        val aside = context != null && recordReady9310() && recordProof9310.allowsNativeFloor(context, nowMs, recordWritten9310)
         (if (aside) stoodAside else bound).computeIfAbsent(lk) { AtomicLong(0L) }.incrementAndGet()
         return aside
     }
 
     /** CandidateAdmission8136: lane [lane] admitted [mint] — the side that lane's refusals are graded against. */
-    fun noteLaneAdmitted9274(mint: String, lane: String?, nowMs: Long = System.currentTimeMillis()) {
+    fun noteLaneAdmitted9274(mint: String, lane: String?, nowMs: Long = System.currentTimeMillis(),
+                             setup: String? = null, mode: String? = null) {
         if (!live9256() || lane.isNullOrBlank()) return
         val l = lane.trim().uppercase()
         noteLane9274(mint, laneAdmittedKey9274(l), l, nowMs)
+        noteRecord9310(recordKey9310(LearnedDoorProof9310.ADMITTED, mint, l, nowMs, setup, mode), mint, nowMs)
     }
 
     /** PreTradeHardGate: does a refusing holder reading bind for [mint]? (No app, or no band: yes.) */
@@ -416,21 +510,25 @@ object PerCoinTruth9256 {
      * Does the refusal [reason] bind for this coin? Not a record door: yes (nothing changes). A record door: the coin is filed
      * under it to be graded on its own path, and it binds only while graded SEPARATES. No app (a test process): yes.
      */
-    fun binds9256(reason: String, mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+    fun binds9256(reason: String, mint: String, lane: String, nowMs: Long = System.currentTimeMillis(),
+                  setup: String? = null, mode: String? = null): Boolean {
         val door = door9256(reason) ?: return true
         if (!live9256()) return true
         note9256(mint, door, nowMs)
-        // A record-only refusal is evaluated alongside this decision's native facts by CandidateAdmission8136.
-        // With no current decision at this call site, it cannot borrow a waiver from earlier mints.
-        val binds = !previouslyCleared9286(mint,lane,door,nowMs)
+        val context = recordKey9310(door, mint, lane, nowMs, setup, mode)
+        noteRecord9310(context, mint, nowMs)
+        // Only comparable, complete, identity-bearing lane/setup trials can certify a learned refusal.
+        // Missing/corrupt/legacy evidence is advisory; it is not an additional first-mint buy requirement.
+        val binds = context != null && recordReady9310() && recordProof9310.protects(context, nowMs, recordWritten9310)
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return binds
     }
 
     /** A record door's refusal at [reason] stands aside for this coin (the inverse of [binds9256]); null / blank: false. */
-    fun asideAt9256(reason: String?, mint: String, lane: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        !reason.isNullOrBlank() && !binds9256(reason, mint, lane, nowMs)
+    fun asideAt9256(reason: String?, mint: String, lane: String, nowMs: Long = System.currentTimeMillis(),
+                    setup: String? = null, mode: String? = null): Boolean =
+        !reason.isNullOrBlank() && !binds9256(reason, mint, lane, nowMs, setup, mode)
 
     /** The admission admitted [mint]: filed as the side every record door is graded against. */
     fun noteAdmitted9256(mint: String, nowMs: Long = System.currentTimeMillis()) {
@@ -439,9 +537,13 @@ object PerCoinTruth9256 {
     }
 
     /** V5.0.9257 — a coin passed under an exemption on trial ([door]): filed to be played on its own prints. */
-    fun notePassed9257(mint: String, door: String, nowMs: Long = System.currentTimeMillis()) {
+    fun notePassed9257(mint: String, door: String, nowMs: Long = System.currentTimeMillis(),
+                       lane: String? = null, setup: String? = null, mode: String? = null) {
         if (!live9256()) return
         note9256(mint, door, nowMs)
+        if (lane != null) door9256(door)?.let {
+            noteRecord9310(recordKey9310(it, mint, lane, nowMs, setup, mode), mint, nowMs)
+        }
     }
 
     /** Pure (V5.0.9257): did the passed coins pay on their own prints — n >= 100 and mean - 2 SE > 0 (net of the 3 % cost)? */
@@ -482,7 +584,7 @@ object PerCoinTruth9256 {
         load9256()
         loadForming9302()
         if (formingTrialProven9302(lane, nowMs)) return true
-        return live9256() && previouslyCleared9286(mint, lane, door, nowMs)
+        return live9256() && priorFormingException9286(mint, lane, door, nowMs)
     }
 
     private fun formingTrialProven9302(lane: String, nowMs: Long): Boolean {
@@ -679,6 +781,8 @@ object PerCoinTruth9256 {
     @Synchronized private fun start9256() {
         if (worker != null || !live9256()) return
         worker = Thread({
+            loadRecord9310()
+            saveRecord9310()
             while (true) {
                 try { Thread.sleep(GRADE_EVERY_MS_9256) } catch (_: InterruptedException) {}
                 // V5.0.9273 — a coin off pump.fun's tape is graded on its on-chain follow (VaultFollow9076), so the established lanes' refusals grade too
@@ -692,6 +796,7 @@ object PerCoinTruth9256 {
                               prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
         load9256()
         gradeForming9302(nowMs, prints)
+        gradeRecords9310(nowMs, laneNet)
         val keep = ArrayList<Pending9256>()
         var changed = false
         while (true) {
@@ -795,28 +900,24 @@ object PerCoinTruth9256 {
         val laneKeys = (sides.keys + stoodAside.keys + bound.keys).filter { it.startsWith(LANE_PREFIX_9274) || it.startsWith("NATIVE_") }.toSet()
         val lanes = laneKeys.filter { it.startsWith(LANE_PREFIX_9274) && !it.contains(":ADMITTED@") }.sorted().joinToString(",") { k ->
             val lane = k.substringAfterLast('@')
-            "${k.removePrefix(LANE_PREFIX_9274)}{refused=${s(sides[k])} laneAdmitted=${s(sides[laneAdmittedKey9274(lane)])}" +
-                "${if (laneAsidePure9274(sides[k], sides[laneAdmittedKey9274(lane)])) " MADE_MONEY" else ""} aside=${stoodAside[k]?.get() ?: 0} bound=${bound[k]?.get() ?: 0}}"
+            "${k.removePrefix(LANE_PREFIX_9274)}{observationalOnly=true refused=${s(sides[k])} laneAdmitted=${s(sides[laneAdmittedKey9274(lane)])}}"
         }.ifBlank { "-" }
         val doors = (sides.keys - ADMITTED_9256 - passes - laneKeys + stoodAside.keys + bound.keys - laneKeys).sorted().joinToString(",") { d ->
-            "$d{${gradeOf9256(d)}${if (provenWrong9265(d)) " PROVEN_WRONG" else if (standsAside9267(d)) " REFUSED_DO_BETTER" else ""} refused=${s(sides[d])} aside=${stoodAside[d]?.get() ?: 0} bound=${bound[d]?.get() ?: 0}}"
+            "$d{observationalOnly=true refused=${s(sides[d])}}"
         }.ifBlank { "-" } + passes.sorted().joinToString("") { d -> ",$d{legacyPooled=${s(sides[d])} authority=false}" }
         val forming = FormingRunProof9302.LANES.sorted().joinToString(",") { lane ->
             val e = formingProof9302.evidence(lane, System.currentTimeMillis())
             "$lane{uniquePaper=${s(e.side)} pending=${e.pending} missing=${e.missing} unresolvedMatured=${e.unresolvedMatured} trialProven=${formingTrialProven9302(lane, System.currentTimeMillis())}}"
         }
-        return "perCoinTruth9256[pathBasis=${EdgeTruth9248.PATH_BASIS_9308} legacyAggregateSides=${legacySides9308.size} legacyAggregateAuthority=false pathStoreWritable=$pathStoreWritable9308 admitted=${s(adm)} doors{$doors} lanes9274{$lanes} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
-            "noTape=${noTape.get()} unfilled=${unfilled.get()} forming9302{$forming; modelCost=3%; currentExecutableCostStillBinds} rule=a refusal resting on a pooled record binds only once the coins " +
-            "it refused did worse on their own prints than the admitted coins (two SE, n$MIN_N_9256 each; stop 15 %, trail 15 % " +
-            "from +25 %, 30 min, 3 % cost); superseded by V5.0.9265: a door keeps its authority until the coins it refused did " +
-            "BETTER than the admitted coins by two SE (n$MIN_N_9256 each), then it stands aside (PROVEN_WRONG); superseded by V5.0.9267: " +
-            "with n$MIN_N_POINT_9267+ graded a side a door refuses while its refused coins do worse than the admitted ones and stands " +
-            "aside while they do as well or better (REFUSED_DO_BETTER); V5.0.9274: a lane refusal is graded on its lane's own design " +
-            "(TP / SL / trail / hold of its trader class) on the coin's prints or on-chain follow, against that lane's admitted coins, " +
-            "and stands aside only while its refused coins made money by one SE (n$MIN_N_POINT_9267+, MADE_MONEY)]"
+        return "perCoinTruth9256[pathBasis=${EdgeTruth9248.PATH_BASIS_9308} legacyAggregateSides=${legacySides9308.size} legacyAggregateAuthority=false pathStoreWritable=$pathStoreWritable9308 admitted=${s(adm)} pooledDiagnosticsOnly{authority=false doors{$doors} lanes9274{$lanes}} laneGraded9274=${laneGraded9274.get()} noDesign9274=${noDesign9274.get()} seeded9271=${seeded9271.size} vaultGraded9273=${vaultGraded9273.get()} recorded=${recorded.get()} pending=${pendingN.get()} " +
+            "noTape=${noTape.get()} unfilled=${unfilled.get()} forming9302{$forming; modelCost=3%; currentExecutableCostStillBinds} " +
+            "learnedDoors9310{basis=${LearnedDoorProof9310.BASIS} state=$recordLoad9310 cohorts=${recordProof9310.cohorts()} " +
+            "distinctTrials=${recordProof9310.size()} revision=${recordProof9310.revision()} durable=$recordWritten9310 queued=${recordOffers9310.size} dropped=${recordOfferDropped9310.get()} capacityDeclined=${recordProof9310.capacityRejected()}} " +
+            "rule=soft learned refusals need complete observed paths from distinct mints in this mode/lane/setup; refused outcomes negative and worse than admitted by two SE, n50 each. " +
+            "Legacy pooled summaries are observational only with no authority; matured missing outcomes block learned certainty. A new mint needs its current native signal, not a previous win. Holder, safety, data, money and execution gates remain independent.]"
     }
 
-    internal fun resetForTest9256() { sides.clear(); legacySides9308.clear(); pathStoreWritable9308 = true; stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); formingProof9302.clear(); formingWritten9302.set(0L); formingLoaded9302 = true; formingLoadFailure9308 = null; loaded = true }
+    internal fun resetForTest9256() { sides.clear(); legacySides9308.clear(); pathStoreWritable9308 = true; stoodAside.clear(); bound.clear(); pending.clear(); pendingN.set(0); lastByKey.clear(); formingProof9302.clear(); formingWritten9302.set(0L); formingLoaded9302 = true; formingLoadFailure9308 = null; recordProof9310.clearForTest(); recordOffers9310.clear(); recordLoad9310 = "NOT_LOADED"; recordWritten9310 = 0L; recordOfferDropped9310.set(0L); loaded = true }
     internal fun sideForTest9256(door: String): EdgeTruth9248.Side9248 = side(door)
     internal fun noteForTest9256(mint: String, door: String, atMs: Long) = note9256(mint, door, atMs)
     internal fun noteLaneForTest9274(mint: String, key: String, lane: String, atMs: Long) = noteLane9274(mint, key, lane, atMs)

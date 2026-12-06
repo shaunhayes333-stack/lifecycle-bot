@@ -31,7 +31,7 @@ object ChainConfirm8950 {
     private const val GAP_MS_8950 = 20_000L
     private const val CAP_8950 = 8_000
 
-    enum class Input8950 { PRICE_DEPTH, HISTORY, AUTHORITY, HOLDERS, LP, SAFETY, SUPPLY }
+    enum class Input8950 { PRICE_DEPTH, HISTORY, AUTHORITY, HOLDERS, LP, SAFETY, SUPPLY, LAUNCH_FACTS }
 
     private val lastAsk = ConcurrentHashMap<String, Long>()   // "mint|input" -> last asked
     private val asks = ConcurrentHashMap<String, AtomicLong>()  // "use:input" -> count
@@ -69,17 +69,23 @@ object ChainConfirm8950 {
     fun inputsOf8950(missing: Collection<String>): Set<Input8950> {
         val out = LinkedHashSet<Input8950>()
         for (raw in missing) {
-            val m = raw.substringBefore(':').trim().uppercase().removePrefix("CRITICAL_")
+            val named = raw.substringBefore(':').trim().uppercase()
+            // Admission wraps the concrete missing proof. Decode that field before the
+            // generic safety fallback: a liquidity wait needs its own price/depth read.
+            val m = named.removePrefix("CRITICAL_").removePrefix("BUY_DOOR_PROOF_").removePrefix("CRITICAL_")
             when {
                 m.isEmpty() || m == "FALLING_HOUR" || m == "UNNAMED" -> {}
-                m in PRICE_8950 || m.startsWith("CRITICAL_LIQ") || m.startsWith("LIQ") -> out += Input8950.PRICE_DEPTH
+                m == "LAUNCH_FACTS_UNSEEN" || m == "LAUNCH_FACTS_WAIT_9275" -> out += Input8950.LAUNCH_FACTS
+                m in PRICE_8950 || m.startsWith("PRICE_") || m.startsWith("EXECUTABLE_PRICE_") ||
+                    m.startsWith("DEPTH_") || m.startsWith("LIQ") -> out += Input8950.PRICE_DEPTH
                 m in HISTORY_8950 || m.startsWith("ENTRY_WAIT_FLOW") || m.startsWith("ENTRY_WAIT_STAGE") -> out += Input8950.HISTORY
                 m == "MOVE" || m == "MOVE_UNREAD" -> { out += Input8950.PRICE_DEPTH; out += Input8950.HISTORY }
                 m.contains("AUTHORITY") || m.contains("FREEZE") -> out += Input8950.AUTHORITY
-                m == "SUPPLY" || m == "MCAP" || m.startsWith("MCAP_UNHYDRATED") || m == "DECIMALS" -> { out += Input8950.SUPPLY; out += Input8950.PRICE_DEPTH }
+                m == "SUPPLY" || m.startsWith("SUPPLY_") || m == "MCAP" || m.startsWith("MCAP_UNHYDRATED") ||
+                    m == "DECIMALS" || m.startsWith("DECIMALS_") -> { out += Input8950.SUPPLY; out += Input8950.PRICE_DEPTH }
                 m.contains("HOLDER") -> { out += Input8950.HOLDERS; out += Input8950.SAFETY }
                 m.startsWith("LP") || m.contains("LP_OWNERSHIP") || m.contains("POOL_PROOF") -> out += Input8950.LP
-                m.startsWith("PROOF") || m.startsWith("BUY_DOOR_PROOF") || m.contains("SAFETY") || m.contains("RUGCHECK") || m.contains("CRITICAL_PROOF") ->
+                m.startsWith("PROOF") || named.contains("BUY_DOOR_PROOF") || m.contains("SAFETY") || m.contains("RUGCHECK") || m.contains("CRITICAL_PROOF") ->
                     { out += Input8950.SAFETY; out += Input8950.AUTHORITY; out += Input8950.HOLDERS; out += Input8950.LP }
             }
         }
@@ -114,60 +120,25 @@ object ChainConfirm8950 {
         if (!live8950()) return
         val mint = com.lifecyclebot.perps.DynamicAltTokenRegistry.solanaMintOf8866(ts.mint) ?: return
         val local = if (mint == ts.mint) ts else ts.copy(mint = mint)
-        // V5.0.8969 — a discovery read is not spent on a coin its own cohort's record says cannot be traded
-        if (use.uppercase() in DISCOVERY_USES_8969) {
-            val cohortSkip9048 = skip8969(use,
-                cohortLosing = try { MarketCohort8701.clearlyLosing8969(local, nowMs) } catch (_: Throwable) { null },
-                armed = try { LaunchSniper8748.armedWindow8824(mint, nowMs) } catch (_: Throwable) { false },
-                pocket = try { com.lifecyclebot.engine.market.PocketRecovery8961.pending8969(mint) } catch (_: Throwable) { false },
-                held = try { CanonicalPositionAuthority6441.hasOpenMint(mint) } catch (_: Throwable) { false })
-            val precursorRead9049 = cohortSkip9048 != null &&
-                com.lifecyclebot.engine.market.BuyerFlow8666.freshEvidence9049(mint, nowMs) &&
-                precursorProbe9049.permit(mint, nowMs)
-            if (precursorRead9049) sampledPrecursor9049.incrementAndGet()
-            val skip = if (precursorRead9049) null else if (cohortSkip9048 != null && discoveryProbe9048.permit(mint, nowMs)) {
-                sampledDiscovery9048.incrementAndGet()
-                null
-            } else cohortSkip9048
-            if (skip != null) { noteSkip8969(use, skip); return }
-        }
+        // V5.0.9310 — an origin/pool/age population cannot say what this unread coin will do.
+        // In particular, withholding its stage/flow history prevents its own native setup from
+        // ever earning a decision. Hydrate through the existing bounded, deduplicated queue;
+        // its reserved holding/decision capacity and the providers' budgets still own capacity.
         val inputs = inputsOf8950(missing)
         if (inputs.isEmpty() && missing.isNotEmpty()) unmapped8957.incrementAndGet()
+        if (use.uppercase() in DISCOVERY_USES_8969) discoveryInputs9310.addAndGet(inputs.size.toLong())
         for (input in inputs) ask8950(local, input, use, nowMs)
         // A fallback is armed at actual dispatch, not while a job is waiting.
     }
 
-    /**
-     * V5.0.8969 §DO_NOT_DRAW_WHAT_CANNOT_BE_TRADED — owner, 24 Nov 02:11: "if we know what the garbage is wouldn't it be smarter
-     * to not generate it or not draw it on chain?" 23 Nov 23:47 (5.0.8962, 7.7 min): the stage read asked the chain 3,632 times
-     * for 126,407 UNKNOWN readings, 30 answers landed, and they restaged 20 UNKNOWN / 5 DUMPING / 1 FRESH_LAUNCH / 1 NO_SETUP —
-     * no base found; with the lane reads (HISTORY 1,344, PRICE_DEPTH 1,064, SUPPLY 1,002) that is ~10k discovery reads (a
-     * swap-history page is 100 credits), each parsed into short-lived objects the collector then spends 21 % of the CPU on.
-     * A discovery read (STAGE, LANE) now skips a coin whose own origin x pool x age cohort is CLEARLY losing on the bot's
-     * forward record (MarketCohort8701.clearlyLosing8969: n100+, 75 %+ resolved, mean + 2 SE < 0 — the record is live: a
-     * cohort that stops losing is read again), unless the coin holds an armed rule fire, is a pocket recovery, or is held.
-     * Decision, evidence, exit, hold, execution and rug-verify reads are never skipped; nothing here refuses a buy.
-     */
+    /** Discovery requests use the same per-input queue as decisions, at their existing lower priority. */
     internal val DISCOVERY_USES_8969 = setOf("STAGE", "LANE")
-    private val skipped8969 = ConcurrentHashMap<String, AtomicLong>()
-    private val discoveryProbe9048 = DiscoveryProbe9048()
-    private val sampledDiscovery9048 = AtomicLong(0L)
-    // Separate bounded budget: fresh observed-flow discovery earns earlier proof hydration, never a buy.
-    private val precursorProbe9049 = DiscoveryProbe9048(perMinute = 8, divisor = 1)
-    private val sampledPrecursor9049 = AtomicLong(0L)
+    private val discoveryInputs9310 = AtomicLong(0L)
 
-    /** Pure: the cohort a discovery read of this coin is skipped for, or null when it is read. */
-    internal fun skip8969(use: String, cohortLosing: String?, armed: Boolean, pocket: Boolean, held: Boolean): String? =
-        if (use.uppercase() !in DISCOVERY_USES_8969 || armed || pocket || held) null else cohortLosing
-
-    private fun noteSkip8969(use: String, cohort: String) {
-        val k = use.uppercase() + ":" + cohort.removePrefix("ORIGIN8701_")
-        if (skipped8969.size < 64 || skipped8969.containsKey(k)) skipped8969.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
-    }
-
-    fun skipLine8969(): String = "discoverySkipped8969{" + skipped8969.entries.sortedByDescending { it.value.get() }.take(12)
-        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-        " rule=STAGE / LANE chain reads skip a coin whose cohort is clearly losing (n100+, mean+2SE<0), unless armed, pocket or held; sampledEvidenceOnly9048=${sampledDiscovery9048.get()} (max 2 coins/minute); freshFlowEvidence9049=${sampledPrecursor9049.get()} (max 8 coins/minute; no trade authority)}"
+    // Keep the report entry point so older diagnostic readers can still locate this section.
+    fun skipLine8969(): String = "discoverySkipped8969{legacyCohortVeto=off requestedInputs9310=${discoveryInputs9310.get()}" +
+        " rule=each STAGE / LANE request asks for this coin's missing inputs through the bounded priority queue;" +
+        " per-input freshness, duplicate suppression, provider budgets and reserved hold/exit capacity still apply; no trade authority}"
 
     /**
      * V5.0.8957 §ANSWERED_NOT_LOOPED — owner: "a one time chain ping to fill the data deferral gaps when required. no
@@ -319,6 +290,7 @@ object ChainConfirm8950 {
             Input8950.LP -> poolsOf8950(ts).forEach{PoolLock8895.request8895(mint,it)}
             Input8950.SAFETY -> com.lifecyclebot.engine.SafetyProofPriority8310.noteDeferred8310(mint,"CHAIN_CONFIRM_8950")
             Input8950.SUPPLY -> OnChainSupplyAuthority7075.requestAsync7075(mint)
+            Input8950.LAUNCH_FACTS -> TokenBirthHydrator7441.requestLaunchFacts9310(mint)
         }
         if(ping && needsTimedFallback8959(setOf(req.input))) {
             val run=synchronized(fallbackAt9052){

@@ -313,6 +313,18 @@ object LaunchFacts8840 {
         onCreate8840(mint, creator, signature, atMs, chainSecond = atMs / 1000L, recovered = true)
     }
 
+    /**
+     * Birth hydration owes only a missing creator/create anchor. Once that anchor is known,
+     * entryFacts hands the remaining sniper proof to the existing bounded LaunchWindow reader;
+     * its pending/failed answer remains NaN and does not restart the mint's birth walk.
+     */
+    internal fun needsCreateRecovery9310(mint: String): Boolean {
+        val facts = entryFacts9278(mint)
+        if (facts != null && (facts.first > 0 || facts.second.isFinite())) return false
+        val create = creators[mint] ?: return true
+        return create.creator.isBlank() || create.signature.isBlank() || create.chainMs <= 0L
+    }
+
     internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
         val l = live[mint]
         val create = creators[mint]

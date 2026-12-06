@@ -37,15 +37,78 @@ object HeardClock9075 {
     private val overflow = AtomicLong(0L)
     private val lastSweep = AtomicLong(0L)
 
+    internal const val MAX_WAITING_ROWS_9309 = 256
+    private const val WAITING_READ_BUDGET_NS_9309 = 25_000_000L
+    internal data class WaitingRow9309(val mint: String, val heardAtMs: Long, val source: String,
+                                      val ageAtSampleStartMs: Long, val nudgeMarkerPresent: Boolean)
+    internal data class WaitingSnapshot9309(
+        val sampleStartedAtMs: Long, val sampleEndedAtMs: Long, val rowLimit: Int, val scanLimit: Int,
+        val openSizeBeforeApprox: Int, val openSizeAfterApprox: Int, val inspected: Int,
+        val waitingPastTargetInInspected: Int, val changedBeforeIdentityCheck: Int,
+        val stopReason: String, val rows: List<WaitingRow9309>,
+    )
+
+    /**
+     * A read-only prefix of the existing process clock. No sweep, persistence, nudge or bin lock.
+     * Concurrent changes can occur between every read; neither size nor the inspected prefix is a census.
+     * The caller's existing capture deadline also bounds preparation, with at most 25 ms for this read.
+     */
+    internal fun waitingDiagnostics9309(limit: Int, captureDeadlineNs: Long,
+                                       wallNow: () -> Long = System::currentTimeMillis,
+                                       nanoNow: () -> Long = System::nanoTime): WaitingSnapshot9309 {
+        val started = wallNow()
+        val startedNs = nanoNow()
+        val deadline = minOf(captureDeadlineNs, startedNs + WAITING_READ_BUDGET_NS_9309)
+        val rowLimit = limit.coerceIn(0, MAX_WAITING_ROWS_9309)
+        val before = open.size
+        val rows = ArrayList<WaitingRow9309>(rowLimit)
+        val iterator = open.entries.iterator()
+        var inspected = 0
+        var waiting = 0
+        var changed = 0
+        val stop: String
+        while (true) {
+            if (nanoNow() >= deadline) { stop = "TIME_BUDGET"; break }
+            if (rows.size >= rowLimit) { stop = "ROW_LIMIT"; break }
+            if (inspected >= OPEN_CAP_9075) { stop = "SCAN_LIMIT"; break }
+            if (!iterator.hasNext()) { stop = "ITERATION_END"; break }
+            val entry = iterator.next()
+            val h = entry.value
+            inspected++
+            val age = started - h.atMs
+            if (age <= TARGET_MS_9075) continue
+            waiting++
+            // Opportunistic identity check only: a later decision can still follow this read.
+            if (open[entry.key] !== h || resolved.containsKey(entry.key)) { changed++; continue }
+            rows += WaitingRow9309(entry.key, h.atMs, h.src, age, nudged9079.contains(entry.key))
+        }
+        return WaitingSnapshot9309(started, wallNow(), rowLimit, OPEN_CAP_9075, before, open.size,
+            inspected, waiting, changed, stop, rows)
+    }
+
     /** AdmissionBirth8144 (create frame), LaunchHour8628 (live print): the bot heard [mint] at [atMs] from [src]. */
     fun heard9075(mint: String, atMs: Long, src: String) {
         val m = mint.trim()
-        if (m.length !in 32..44 || resolved.containsKey(m) || open.containsKey(m)) return
-        if (open.size >= OPEN_CAP_9075) { overflow.incrementAndGet(); sweep9075(atMs); return }
-        if (open.putIfAbsent(m, Heard(atMs, src)) == null) {
-            heardN.computeIfAbsent(src) { AtomicLong(0L) }.incrementAndGet()
-            CoinGrades9286.decision(m,"","", "MARKET",atMs,"HEARD",detail = org.json.JSONObject().put("source",src))
+        if (m.length !in 32..44) return
+        var added = false
+        var full = false
+        // The same per-mint transition owns hearing, deciding and expiry. A feed cannot
+        // recreate an open clock after a concurrent first decision has resolved it.
+        open.compute(m) { _, prior ->
+            when {
+                resolved.containsKey(m) -> null
+                prior != null -> prior
+                open.size >= OPEN_CAP_9075 -> { full = true; null }
+                else -> Heard(atMs, src).also {
+                    heardN.computeIfAbsent(src) { AtomicLong(0L) }.incrementAndGet()
+                    added = true
+                }
+            }
         }
+        if (full) { overflow.incrementAndGet(); sweep9075(atMs); return }
+        if (!added) return
+        // This callback can spill to SQLite; it must never run under the map's mint lock.
+        CoinGrades9286.decision(m,"","", "MARKET",atMs,"HEARD",detail = org.json.JSONObject().put("source",src))
         sweep9075(atMs)
     }
 
@@ -55,15 +118,23 @@ object HeardClock9075 {
      */
     fun decided9075(mint: String, atMs: Long, watchlistMs: Long) {
         val m = mint.trim()
-        if (m.isBlank() || resolved.containsKey(m)) return
-        val h = open.remove(m) ?: if (watchlistMs in (atMs - 3_600_000L)..atMs) Heard(watchlistMs, "WATCHLIST")
-            .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
-        resolved[m] = atMs
-        if (h == null) return
-        timing9080[m] = longArrayOf(h.atMs, atMs)
-        decidedN.incrementAndGet()
-        add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
-        sweep9075(atMs)
+        if (m.isBlank()) return
+        var timed = false
+        open.compute(m) { _, prior ->
+            if (!resolved.containsKey(m)) {
+                val h = prior ?: if (watchlistMs in (atMs - 3_600_000L)..atMs) Heard(watchlistMs, "WATCHLIST")
+                    .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
+                resolved[m] = atMs
+                if (h != null) {
+                    timing9080[m] = longArrayOf(h.atMs, atMs)
+                    decidedN.incrementAndGet()
+                    add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
+                    timed = true
+                }
+            }
+            null
+        }
+        if (timed) sweep9075(atMs)
     }
 
     private fun add9075(src: String, ms: Long) {
@@ -92,7 +163,19 @@ object HeardClock9075 {
         for (entry in open.entries) {
             val (m, h) = entry
             val age = nowMs - h.atMs
-            if (age >= EXPIRE_MS_9075 && open.remove(m, h)) { resolved[m] = nowMs; neverN.incrementAndGet(); add9075(h.src, NEVER_9075); continue }
+            if (age >= EXPIRE_MS_9075) {
+                open.computeIfPresent(m) { _, current ->
+                    if (current !== h) current else {
+                        if (!resolved.containsKey(m)) {
+                            resolved[m] = nowMs
+                            neverN.incrementAndGet()
+                            add9075(h.src, NEVER_9075)
+                        }
+                        null
+                    }
+                }
+                continue
+            }
             if (listener == null || !nudgeDue9079(age) || m in nudged9079) continue
             if (age <= TARGET_MS_9075 && h.atMs < (timely?.value?.atMs ?: Long.MAX_VALUE)) timely = entry
             if (h.atMs < (oldest?.value?.atMs ?: Long.MAX_VALUE)) {

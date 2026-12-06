@@ -51,7 +51,8 @@ class Aate9270FluidBlockersTest {
         assertTrue(gate.contains("holderBlock9019(top10, single)?.takeIf { holderBinds9270(top10, single, mint) }"))
         assertTrue(src("engine/BotService.kt").contains("val floor9270 = mint.isNotBlank() && com.lifecyclebot.engine.truth.PerCoinTruth9256.floorAside9270(reason, mint, lane)"))
         assertTrue(src("engine/BotService.kt").contains("grabPick9249 || edge8869 || floor9270 ||"))
-        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane)"))
+        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("PerCoinTruth9256.floorAside9270(o.reason, ts.mint, lane, now,"))
+        assertTrue(src("engine/SpecialistBrainBridge7542.kt").contains("o.firedSetup8535 ?: \"UNKNOWN\", if (paper) \"PAPER\" else \"LIVE\""))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 376. Fluid blockers: lane floors and the holder limit follow their own record (9270)"))
     }
 }

@@ -12,16 +12,18 @@ internal class StrategyCleanCorpus9306<T : Any>(
     private val limit: Int,
     private val rows: List<T>,
     private val endpointHash: Int,
+    private val eligibilityRevision9309: Long = 0L,
 ) {
     // The old endpoint fingerprint is only a hash bucket. It must not decide
     // whether two different interiors are the same input to the strategy ledger.
-    private val hash = 31 * (31 * (31 * revision.hashCode() + rows.size) + limit) + endpointHash
+    private val hash = 31 * (31 * (31 * (31 * revision.hashCode() + rows.size) + limit) + endpointHash) + eligibilityRevision9309.hashCode()
 
     override fun hashCode(): Int = hash
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is StrategyCleanCorpus9306<*> || revision != other.revision ||
+            eligibilityRevision9309 != other.eligibilityRevision9309 ||
             limit != other.limit || endpointHash != other.endpointHash || rows.size != other.rows.size) return false
         if (rows === other.rows) return true
         for (i in rows.indices) if (rows[i] !== other.rows[i]) return false
@@ -30,7 +32,7 @@ internal class StrategyCleanCorpus9306<T : Any>(
 
     /** Only a miss retains a private reference list; trade rows are never copied. */
     fun frozen9306(): StrategyCleanCorpus9306<T> =
-        StrategyCleanCorpus9306(revision, limit, rows.toList(), endpointHash)
+        StrategyCleanCorpus9306(revision, limit, rows.toList(), endpointHash, eligibilityRevision9309)
 
     /** The computation uses the same frozen reference sequence as its key. */
     fun rows9306(): List<T> = rows

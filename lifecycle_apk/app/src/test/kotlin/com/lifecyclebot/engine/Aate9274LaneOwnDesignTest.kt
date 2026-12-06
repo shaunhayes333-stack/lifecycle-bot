@@ -95,11 +95,14 @@ class Aate9274LaneOwnDesignTest {
 
     @Test fun wired() {
         val t = File("src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt").readText()
-        assertTrue(t.contains("return laneAside9274(key, mint, nowMs)   // superseded by V5.0.9274"))
+        assertTrue(t.contains("return laneAside9274(key, mint, nowMs, setup, mode)"))
+        assertTrue(t.contains("recordProof9310.allowsNativeFloor(context, nowMs, recordWritten9310)"))
         assertTrue(t.contains("SEEDS_9274.forEach { (k, v) ->"))
         assertTrue(t.contains("if (nowMs < p.dueMs) { keep.add(p); continue }"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-            .contains("if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs)"))
+            .contains("if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+            .contains("it.chosenSetup ?: candidate.nativeSetup8213 ?: \"UNKNOWN\", mode)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 380. Each lane is graded on its own design (9274)"))
     }
 }
