@@ -12,10 +12,11 @@ from unittest.mock import patch
 import runtime_cpu_profile9306 as profile
 
 
-HELP = """Activity manager commands:
+# Minimal command grammar from run 47671735326's saved Android 30 am_help.txt.
+# The real command printed the full help and returned 255 (onHelp then -1).
+HELP = """Activity manager (activity) commands:
   profile start [--user <USER_ID> current]
           [--sampling INTERVAL | --streaming] <PROCESS> <FILE>
-      Start profiler on a process. Sampling interval is microseconds.
   profile stop [--user <USER_ID> current] <PROCESS>
   dumpheap [--user <USER_ID> current] <PROCESS> <FILE>
 """
@@ -118,6 +119,23 @@ class CpuProfile9306Test(unittest.TestCase):
         self.assertEqual("UNSUPPORTED", meta["status"])
         self.assertEqual(["am_help"], [c["name"] for c in meta["commands"]])
         self.assertEqual([], self.sleeps)
+
+    def test_android_help_exit_255_requires_the_advertised_sampling_command(self):
+        _, meta = self.collect({"am_help_rc": 255})
+        self.assertEqual("CAPTURED", meta["status"])
+        self.assertEqual(1, sum(c["name"] == "profile_start" for c in meta["commands"]))
+        _, unsupported = self.collect({"am_help_rc": 255, "am_help": "Permission denied"})
+        self.assertEqual("UNSUPPORTED", unsupported["status"])
+        self.assertEqual(["am_help"], [c["name"] for c in unsupported["commands"]])
+
+    def test_other_help_status_and_nonzero_profile_results_remain_failures(self):
+        _, meta = self.collect({"am_help_rc": 1})
+        self.assertEqual("HELP_QUERY_FAILED", meta["status"])
+        self.assertEqual(["am_help"], [c["name"] for c in meta["commands"]])
+        for command in ("profile_start", "profile_stop"):
+            with self.subTest(command=command):
+                _, refused = self.collect({command + "_rc": 255})
+                self.assertEqual("NOT_CAPTURED", refused["status"])
 
     def test_unknown_clock_scale_is_not_assumed(self):
         _, meta = self.collect({"clock_ticks": "getconf: unavailable", "clock_ticks_rc": 127})

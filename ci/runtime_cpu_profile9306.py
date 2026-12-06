@@ -157,7 +157,13 @@ def collect(output: Path, root: Path, recorder_type=Recorder) -> dict:
     try:
         meta["source"] = production_identity(root)
         help_result = recorder.adb("am_help", "shell", "am", "help")
-        if help_result.returncode != 0 or not profile_supported(help_result.stdout):
+        # Android 30's BasicShellCommandHandler prints help and returns -1
+        # (ADB exit 255). That documented help status is not a profiler failure.
+        # Only this help query allows it; profile start/stop remain strict.
+        if help_result.returncode not in (0, 255):
+            meta["status"] = "HELP_QUERY_FAILED"
+            raise RuntimeError(f"am help failed with exit {help_result.returncode}; sampling support unverified")
+        if not profile_supported(help_result.stdout + help_result.stderr):
             meta["status"] = "UNSUPPORTED"
             raise RuntimeError("actual emulator am help does not advertise sampling profile support; no workaround attempted")
         hz_result = recorder.adb("clock_ticks", "shell", "getconf", "CLK_TCK")

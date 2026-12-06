@@ -68,6 +68,25 @@ Official syntax source:
 [AOSP Android 30 ActivityManagerShellCommand.java](https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-30/+/refs/heads/androidx-activity-release/com/android/server/am/ActivityManagerShellCommand.java).
 The runtime's own help is included beside the trace.
 
+### Corrected help-query exit handling
+
+The first diagnostic run, `47671735326` at
+`cfaaba594de94c108f78f5dad6cc592fc569f9d7`, passed the existing runtime/device
+checks and source-equivalence checks but captured no trace. Its collector
+incorrectly rejected `am help` exit 255 even though the saved output explicitly
+advertised the required sampling command. No profile start was attempted.
+
+Android 30's
+[BasicShellCommandHandler](https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-30/+/refs/heads/androidx-room-release/android/os/BasicShellCommandHandler.java)
+prints help and returns -1; ADB exposes that result as 255. The repair accepts
+only help statuses 0 or 255 **and** the required advertised profile/sampling
+syntax. Other help-query failures remain explicit, and missing sampling support
+still refuses capture. The actual profile start/stop checks continue to reject
+every nonzero status, including 255. PID, source, age, transfer and overflow
+checks are unchanged. The changed collector is tested with the real failed
+run's help output; this is a repaired diagnostic attempt, not a rerun of
+unchanged code to obtain a green status.
+
 ## Evidence and scope
 
 The separate `cpu-profile-9306-<diagnostic SHA>` artifact contains the raw trace,
