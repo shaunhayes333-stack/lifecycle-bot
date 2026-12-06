@@ -199,9 +199,12 @@ object TradeHistoryStore {
     // rebuilding mint→BUY under the journal lock on the main thread is still enough
     // to steal frames while the bot is trading. Main-thread callers now receive this
     // cached snapshot immediately and refresh it on TradeHistoryIO.
-    @Volatile private var latestBuyByMintCache: Map<String, Trade> = emptyMap()
-    @Volatile private var latestBuyByMintCacheMs: Long = 0L
-    @Volatile private var latestBuyRefreshInFlight: Boolean = false
+    private val latestBuyByMintCache9306 = LatestBuySnapshot9306<Trade>(
+        revision = { journalRevision7343.get() },
+        ceiling = { PaperLearningSanity.configuredMaxTradeSol() },
+        compute = { cap, ceiling -> computeLatestBuyByMintSnapshot(cap, ceiling) },
+        onReuse = { PipelineHealthCollector.labelInc("LATEST_BUY_SNAPSHOT_REUSED_7347") },
+    )
     private const val LATEST_BUY_CACHE_MS = 5_000L
 
 
@@ -1170,7 +1173,7 @@ object TradeHistoryStore {
             }
         } catch (_: Throwable) {}
 
-        synchronized(lock) {
+        val latestBuySource9306 = synchronized(lock) {
             trades.add(tradeToStore)
             rememberBuy8269(tradeToStore)
             journalRevision7343.incrementAndGet()
@@ -1182,6 +1185,7 @@ object TradeHistoryStore {
                 discardTrimmedBuys8269(evicted8269)
                 journalRevision7343.incrementAndGet()
             }
+            journalRevision7343.get() to latestBuyByMintCache9306.generation()
         }
         // V5.0.7948 — journal coverage: this canonical LIVE buy now has its BUY row.
         if (tradeToStore.side.equals("BUY", true) && tradeToStore.mode.equals("live", true)) {
@@ -1189,13 +1193,11 @@ object TradeHistoryStore {
         }
         if (tradeToStore.side.equals("BUY", true) && tradeToStore.mint.isNotBlank()) {
             try {
-                latestBuyByMintCache = LinkedHashMap(latestBuyByMintCache).apply { put(tradeToStore.mint, tradeToStore) }
-                latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
-                latestBuyByMintCacheMs = System.currentTimeMillis()
-            } catch (_: Throwable) { latestBuyByMintCacheMs = 0L }
+                latestBuyByMintCache9306.promote(tradeToStore.mint, tradeToStore,
+                    latestBuySource9306.first, latestBuySource9306.second)
+            } catch (_: Throwable) { latestBuyByMintCache9306.invalidate() }
         } else if (tradeToStore.mint.isNotBlank()) {
-            latestBuyByMintCacheMs = 0L
-            latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
+            latestBuyByMintCache9306.invalidate()
         }
         bumpLifetimeFor(tradeToStore)
         insertTradeAsync(tradeToStore)
@@ -1348,8 +1350,7 @@ object TradeHistoryStore {
         if (toAdd.isNotEmpty()) {
             toAdd.forEach { bumpLifetimeFor(it) }
             toAdd.forEach { insertTradeAsync(it) }
-            latestBuyByMintCacheMs = 0L
-            latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
+            latestBuyByMintCache9306.invalidate()
             ErrorLogger.debug("TradeHistoryStore", "💾 Added ${toAdd.size} new linked trades")
         }
     }
@@ -1586,76 +1587,39 @@ object TradeHistoryStore {
         val now = System.currentTimeMillis()
         val onMain = try { Looper.myLooper() == Looper.getMainLooper() } catch (_: Throwable) { false }
         if (onMain) {
-            val cached = latestBuyByMintCache
-            if (cached.isNotEmpty() && now - latestBuyByMintCacheMs < LATEST_BUY_CACHE_MS) return cached
+            val cached = latestBuyByMintCache9306.cached()
+            if (cached.byMint.isNotEmpty() && now - cached.atMs < LATEST_BUY_CACHE_MS) return cached.byMint
             scheduleLatestBuyRefresh(cap)
             try { PipelineHealthCollector.labelInc("LATEST_BUY_SNAPSHOT_MAIN_CACHE_RETURN") } catch (_: Throwable) {}
-            return cached
+            return cached.byMint
         }
-        // V5.0.7347 §THE_EXIT_SNAPSHOT_REREAD_THE_JOURNAL_FIVE_TIMES_A_SECOND.
-        //
-        // canonicalExitTokenSnapshot6512 calls this from the 500ms rapid monitor,
-        // the 1s tick, the hot-exit manager and twice per exit sweep. Off-main the
-        // cache was never read, so each call copied up to 2,000 rows and validated
-        // every BUY again. The map is a pure function of the journal tail and the
-        // validator's one outside input (the paper entry-size ceiling), so it is
-        // reused while the revision, limit and ceiling are all unchanged.
-        val cfgBits7347 = try {
-            com.lifecyclebot.engine.PaperLearningSanity.configuredMaxTradeSol().toRawBits()
-        } catch (_: Throwable) { 0L }
-        val key7347 = "${journalRevision7343.get()}|$cap|$cfgBits7347"
-        if (key7347 == latestBuyMemoKey7347) {
-            try { PipelineHealthCollector.labelInc("LATEST_BUY_SNAPSHOT_REUSED_7347") } catch (_: Throwable) {}
-            return latestBuyByMintCache
-        }
-        return computeLatestBuyByMintSnapshot(cap).also {
-            latestBuyByMintCache = it
-            latestBuyByMintCacheMs = System.currentTimeMillis()
-            latestBuyMemoKey7347 = key7347
-        }
+        // V5.0.9306 — revision, limit, captured ceiling and answer are one atomic frame.
+        // The 7347 full-journal reuse contract remains, with one validator ceiling per pass.
+        return latestBuyByMintCache9306.read(cap)
     }
 
-    @Volatile private var latestBuyMemoKey7347: String = ""
-
-    private fun computeLatestBuyByMintSnapshot(cap: Int): Map<String, Trade> {
+    private fun computeLatestBuyByMintSnapshot(cap: Int, paperCeiling9306: Double?): LatestBuySnapshot9306.Computed<Trade> {
         ensureInitialized()
-        val out = LinkedHashMap<String, Trade>()
-        // V5.0.7337 — copy the tail under the lock, scan outside it.
-        val tail7337 = synchronized(lock) {
+        // Capture row revision with the tail. No config/ledger/validator call is made under this lock.
+        val (revision9306, tail7337) = synchronized(lock) {
             val n = trades.size
-            ArrayList(trades.subList((n - cap).coerceAtLeast(0), n))
+            journalRevision7343.get() to ArrayList(trades.subList((n - cap).coerceAtLeast(0), n))
         }
-        run {
-            val it = tail7337.asReversed().iterator()
-            var seen = 0
-            while (it.hasNext() && seen < cap) {
-                val t = it.next(); seen++
-                if (t.mint.isBlank() || !t.side.equals("BUY", true)) continue
-                if (!isValidAccountingTrade(t)) continue
-                if (!out.containsKey(t.mint)) out[t.mint] = t
-            }
-        }
-        return out
+        val out = LatestBuySnapshot9306.newestValidByMint(tail7337, cap,
+            mint = { it.mint }, isBuy = { it.side.equals("BUY", true) },
+            valid = { isValidAccountingTrade8397(it, paperCeiling9306) })
+        return LatestBuySnapshot9306.Computed(revision9306, out)
     }
 
     private fun scheduleLatestBuyRefresh(cap: Int) {
-        if (latestBuyRefreshInFlight) return
-        latestBuyRefreshInFlight = true
-        val r = JournalIo8368.statsJob8368(Runnable {  // V5.0.8368 — counted stats job; stays on TradeHistoryIO
+        latestBuyByMintCache9306.scheduleRefresh(cap) { task ->
+            val r = JournalIo8368.statsJob8368(task)
             try {
-                val fresh = computeLatestBuyByMintSnapshot(cap)
-                latestBuyByMintCache = fresh
-                latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
-                latestBuyByMintCacheMs = System.currentTimeMillis()
+                val handler = ioHandler
+                if (handler == null || !handler.post(r)) Thread(r, "TradeLatestBuyRefresh").start()
             } catch (_: Throwable) {
-            } finally {
-                latestBuyRefreshInFlight = false
+                Thread(r, "TradeLatestBuyRefresh").start()
             }
-        })
-        try {
-            ioHandler?.post(r) ?: Thread(r, "TradeLatestBuyRefresh").start()
-        } catch (_: Throwable) {
-            try { Thread(r, "TradeLatestBuyRefresh").start() } catch (_: Throwable) { latestBuyRefreshInFlight = false }
         }
     }
 
@@ -1705,8 +1669,7 @@ object TradeHistoryStore {
                 // Bust the latest-buy cache so any getLatestBuyByMintSnapshot()
                 // consumer (including the QTY_DECIMAL_SKEW_6309 audit and the
                 // learning-quarantine gate) reads the corrected row.
-                latestBuyByMintCacheMs = 0L
-                latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
+                latestBuyByMintCache9306.invalidate()
                 break
             }
         }
@@ -2009,11 +1972,10 @@ object TradeHistoryStore {
      *  trust, FluidLearningAI progress, and the active 30-Day Proof Run
      *  timeline are PRESERVED — only the visible scoreboard resets. */
     fun clearAllTrades() {
-        synchronized(lock) { trades.clear(); rebuildBuyIndex8269(); journalRevision7343.incrementAndGet() }
-        latestBuyByMintCache = emptyMap()
-        latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
-        latestBuyByMintCacheMs = 0L
-        latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
+        synchronized(lock) {
+            trades.clear(); rebuildBuyIndex8269(); journalRevision7343.incrementAndGet()
+            latestBuyByMintCache9306.clear()
+        }
         // V5.0.6389 (S5) — journal reset must generate a fresh cohort so all
         // subsequent positions are classified against a known-clean baseline.
         // Positions opened before this instant become INHERITED_POSITION and
@@ -2070,7 +2032,10 @@ object TradeHistoryStore {
 
     /** FULL RESET — wipe journal AND lifetime counters. Only from BehaviorActivity / FluidLearningAI. */
     fun fullResetIncludingLifetime() {
-        synchronized(lock) { trades.clear(); rebuildBuyIndex8269(); journalRevision7343.incrementAndGet() }
+        synchronized(lock) {
+            trades.clear(); rebuildBuyIndex8269(); journalRevision7343.incrementAndGet()
+            latestBuyByMintCache9306.clear()
+        }
         lifetimeSells          = 0
         lifetimeWins           = 0
         lifetimeLosses         = 0
@@ -3053,10 +3018,7 @@ object TradeHistoryStore {
             val enrichedLoaded = enrichRowsBySequence(loaded)
             synchronized(lock) {
                 trades.clear()
-                latestBuyByMintCache = emptyMap()
-                latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
-                latestBuyByMintCacheMs = 0L
-                latestBuyMemoKey7347 = ""  // V5.0.7347 — any other writer invalidates the revision memo
+                latestBuyByMintCache9306.clear()
                 trades.addAll(enrichedLoaded)
                 rebuildBuyIndex8269()
                 journalRevision7343.incrementAndGet()

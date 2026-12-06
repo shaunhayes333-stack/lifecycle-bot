@@ -449,7 +449,7 @@ class GoldenTapeRegressionTest {
         assertTrue("TradeHistoryStore must expose bounded snapshots for UI/reporting", store.contains("fun getRecentValidTrades") && store.contains("fun getRecentValidClosedTrades") && store.contains("fun getLatestBuyByMintSnapshot") && store.contains("fun getRecentTradeFingerprints"))
         assertTrue("Latest-buy snapshot must be main-thread cached and async refreshed", store.contains("latestBuyByMintCache") && store.contains("scheduleLatestBuyRefresh(cap)") && store.contains("LATEST_BUY_SNAPSHOT_MAIN_CACHE_RETURN"))
         val latestBuyFn = store.substring(store.indexOf("fun getLatestBuyByMintSnapshot"), store.indexOf("private fun computeLatestBuyByMintSnapshot"))
-        assertTrue("getLatestBuyByMintSnapshot must check main thread before any journal lock/init scan", latestBuyFn.indexOf("val onMain") < latestBuyFn.indexOf("computeLatestBuyByMintSnapshot"))
+        assertTrue("getLatestBuyByMintSnapshot must check main thread before any journal lock/init scan", latestBuyFn.indexOf("val onMain") < latestBuyFn.indexOf("latestBuyByMintCache9306.read(cap)"))
         assertFalse("getLatestBuyByMintSnapshot hot wrapper must not call ensureInitialized before the main-thread cache branch", latestBuyFn.contains("ensureInitialized()"))
         assertTrue("MainActivity open-position recovery must not call getAllTrades", main.contains("getLatestBuyByMintSnapshot") && !main.contains("TradeHistoryStore.getAllTrades()"))
         assertTrue("RuntimeDoctor must not materialize the full journal for recent fingerprints", doctor.contains("getRecentTradeFingerprints(50)") && !doctor.contains("TradeHistoryStore.getAllTrades()"))
@@ -3496,6 +3496,7 @@ class GoldenTapeRegressionTest {
         assertTrue("main thread must return cached snapshot and schedule IO refresh", fn.contains("scheduleLatestBuyRefresh(cap)") && fn.contains("return cached"))
         assertFalse("main-thread wrapper must not enter synchronized(lock)", fn.contains("synchronized(lock)"))
         assertFalse("main-thread wrapper must not call ensureInitialized", fn.contains("ensureInitialized()"))
+        assertTrue("UI returns one captured atomic frame without a config read", fn.contains("return cached.byMint") && !fn.contains("configuredMaxTradeSol"))
         assertTrue("actual journal scan must be isolated to computeLatestBuyByMintSnapshot", store.contains("private fun computeLatestBuyByMintSnapshot") && store.substring(store.indexOf("private fun computeLatestBuyByMintSnapshot"), store.indexOf("private fun scheduleLatestBuyRefresh")).contains("synchronized(lock)"))
     }
 
@@ -11463,9 +11464,12 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7319_strategy_clean_cache_keeps_one_slot_per_input() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt").readText()
-        assertTrue(src.contains("private val cleanCache7319 = LinkedHashMap<String, CleanCacheEntry7319>()"))
-        // V5.0.7478 — keyed by the journal's monotonic revision and endpoint identity, not wall-clock buckets.
-        assertTrue(src.contains("val key = \"\$journalRevision7478|\${rawRows.size}|\$limit|\$endpointIdentity7478\""))
+        assertTrue(src.contains("private val cleanCache7319 = LinkedHashMap<StrategyCleanCorpus9306<Trade>, CleanCacheEntry7319>()"))
+        // 9306 keeps revision and limit, and verifies the entire ordered corpus
+        // instead of treating matching endpoints as an exact history identity.
+        assertTrue(src.contains("val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478)"))
+        val corpus = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyCleanReads9306.kt").readText()
+        assertTrue(corpus.contains("rows[i] !== other.rows[i]"))
         assertTrue(src.contains("if (cleanCache7319.size > 16)"))
         assertFalse(src.contains("@Volatile private var cleanCacheKey"))
     }
@@ -11838,7 +11842,10 @@ class GoldenTapeRegressionTest {
         val l = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt").readText()
         assertTrue(l.contains("val forensicReject = forensicVerdictOnce7344(row)"))
         assertFalse(l.contains("val forensicReject = forensicRejectReason(row)"))
-        assertTrue(l.contains("synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] = verdict ?: VERDICT_CLEAN_7344 }"))
+        // 9306 retains the same verdict with immutable dedupe keys in the
+        // existing bounded memo; quarantine reads remain outside that memo.
+        assertTrue(l.contains("synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] = memo9306 }"))
+        assertTrue(l.contains("val memo9306 = ForensicMemo9306(verdict, terminalKey(t), generationKey(t), mintCloseWindowKey(t))"))
         val m = java.io.File("src/main/kotlin/com/lifecyclebot/data/Models.kt").readText()
         assertTrue(m.contains("if (canonicalOpenMints7344 != null && ts.mint !in canonicalOpenMints7344) return@filter false"))
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/HeroSnapshotAuthority6503.kt").readText()
@@ -11880,8 +11887,10 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7347_exit_snapshot_birdeye_regex() {
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
-        assertTrue(h.contains("if (key7347 == latestBuyMemoKey7347) {"))
-        assertTrue(h.contains("latestBuyMemoKey7347 = key7347"))
+        val latest = java.io.File("src/main/kotlin/com/lifecyclebot/engine/LatestBuySnapshot9306.kt").readText()
+        assertTrue("latest-BUY reuse retains revision, raw-tail cap and validator ceiling identity", latest.contains("key.cap == cap") && latest.contains("key.ceilingBits == bits") && latest.contains("key.revision == revision()"))
+        assertTrue("the checked key and returned map belong to one immutable publication", latest.contains("return first.byMint") && latest.contains("published.compareAndSet(before, next)"))
+        assertTrue("production uses the keyed reader and retains reuse telemetry", h.contains("latestBuyByMintCache9306.read(cap)") && h.contains("LATEST_BUY_SNAPSHOT_REUSED_7347"))
         val g = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BirdeyeBudgetGate.kt").readText()
         assertFalse(g.contains("        rolloverIfNeeded()\n        if (!birdeyeKeyIsUsable6275()) return false\n"))
         val b = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()

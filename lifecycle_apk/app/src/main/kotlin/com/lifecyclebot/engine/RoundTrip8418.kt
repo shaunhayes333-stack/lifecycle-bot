@@ -144,9 +144,10 @@ object RoundTrip8418 {
     }
 
     /** Appended to NetEdge8030's breakdown: what the trip was priced on beyond the 8169 fields. */
-    fun breakdownTail8418(slipRtPct: Double, impactRtPct: Double, markPct: Double?, receiptMeasured: Boolean): String {
+    fun breakdownTail8418(slipRtPct: Double, impactRtPct: Double, markPct: Double?, receiptMeasured: Boolean,
+                          sidesMeasured9306: Boolean = RealisedSlip8418.sideMeasured8418("BUY") && RealisedSlip8418.sideMeasured8418("SELL")): String {
         fun p(v: Double) = if (v.isFinite()) com.lifecyclebot.engine.truth.NetEdge8030.fixed8949(v, 2) else "-"
-        return " rt8418[slipRt=${p(slipRtPct)}%(${if (RealisedSlip8418.sideMeasured8418("BUY") && RealisedSlip8418.sideMeasured8418("SELL")) "realised" else "allowance"}) " +
+        return " rt8418[slipRt=${p(slipRtPct)}%(${if (sidesMeasured9306) "realised" else "allowance"}) " +
             "impactRt=${p(impactRtPct)}% markMeasured=${markPct?.let { p(it) } ?: "-"} markLift=${if (receiptMeasured) "off(receipts)" else "on"}]"
     }
 

@@ -61,7 +61,8 @@ object StrategyTruthLedger {
     // evict each other (2,066 misses in 10 minutes, each re-scoring every row:
     // PNL_PCT_RECONCILED_ON_SOLD_COST_7164 = 684,453). Bounded at 16 keys.
     private class CleanCacheEntry7319(val value: Result, val stampMs: Long)
-    private val cleanCache7319 = LinkedHashMap<String, CleanCacheEntry7319>()
+    private val cleanCache7319 = LinkedHashMap<StrategyCleanCorpus9306<Trade>, CleanCacheEntry7319>()
+    private val cleanReads9306 = StrategyCleanReads9306<StrategyCleanCorpus9306<Trade>, Result>()
 
     // V5.0.6404 §A — LIFETIME TERMINAL COUNTER DEDUPER.
     // Operator's V5.0.6404 emergency dump showed STRATEGY_CLEAN_TERMINAL_ROWS
@@ -110,26 +111,10 @@ object StrategyTruthLedger {
     fun clean(rawRows: List<Trade>, limit: Int = rawRows.size): Result {
         if (rawRows.isEmpty()) return Result(emptyList(), Audit(0, 0, 0, 0, 0, 0))
 
-        // V5.0.6378 — TTL cache check. Fingerprint the input by size, newest
-        // row timestamp and the requested limit; if the fingerprint matches
-        // a fresh cache stamp, return the cached Result. Never blocks or
-        // fails hot path — synchronized block is O(1) and the fallback
-        // (cache miss) is identical to the pre-6358 behaviour.
-        //
-        // V5.0.6379 — CACHE BUCKETING to survive rapid-fire new-row churn.
-        // Operator's second V5.0.6308-format emergency dump showed the
-        // fingerprint invalidating on EVERY new SELL row landing:
-        //   STRATEGY_CLEAN_TERMINAL_ROWS = 2,099,412 in 3.5h uptime
-        //   MISS=4015 / HIT=3216  (55% miss rate)
-        // With ~2M output-row emissions and only 55% hit rate the cache
-        // was doing nothing because `newestTs` bumps on every incoming row.
-        // Bucket the fingerprint to `size / 10` and `newestTs / 30_000`
-        // (30-second buckets) so back-to-back callers within the SAME
-        // 10-row batch and 30-second window all hit the same cache slot.
-        // Correctness envelope: outputs may lag a real journal by at most
-        // 10 rows OR 30s (whichever comes first) — well inside the tolerances
-        // strategy learning already runs at (TRIAL_WINDOW=25, PERSIST=40).
-        val now = System.currentTimeMillis()
+        // Reuse a completed exact read before considering a shared build.
+        // The 16-entry cache verifies row-reference equality inside its short
+        // monitor; no sorting, economic provider or quarantine reader runs
+        // there. The earlier time/row-count buckets were retired in 7478.
         // V5.0.7478 — cache by the journal's real monotonic revision, not a
         // wall-clock bucket. Any new/edited journal row invalidates immediately;
         // repeated readers of the same immutable corpus reuse one clean result.
@@ -140,7 +125,9 @@ object StrategyTruthLedger {
             first7478?.mode, first7478?.positionId, first7478?.sig, first7478?.ts,
             last7478?.mode, last7478?.positionId, last7478?.sig, last7478?.ts,
         ).hashCode()
-        val key = "$journalRevision7478|${rawRows.size}|$limit|$endpointIdentity7478"
+        // V5.0.9306 — endpoints choose a bucket, not the corpus identity. Two
+        // equally sized reads with different interior rows must not share truth.
+        val key = StrategyCleanCorpus9306(journalRevision7478, limit, rawRows, endpointIdentity7478)
         val cached = synchronized(cleanCacheLock) {
             cleanCache7319[key]?.value
         }
@@ -148,8 +135,30 @@ object StrategyTruthLedger {
             try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_HIT_6358") } catch (_: Throwable) {}
             return cached
         }
-        try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_MISS_6358") } catch (_: Throwable) {}
+        // Freeze only the reference list on a miss. Same-corpus readers share
+        // one build; no provider runs under the cache or coordinator monitor.
+        val frozenKey9306 = key.frozen9306()
+        return cleanReads9306.read9306(frozenKey9306) {
+            val again9306 = synchronized(cleanCacheLock) { cleanCache7319[frozenKey9306]?.value }
+            if (again9306 != null) {
+                try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_HIT_6358") } catch (_: Throwable) {}
+                again9306
+            } else {
+                try { PipelineHealthCollector.labelInc("STRATEGY_CLEAN_CACHE_MISS_6358") } catch (_: Throwable) {}
+                cleanUncached9306(frozenKey9306.rows9306(), limit).also { result ->
+                    synchronized(cleanCacheLock) {
+                        cleanCache7319[frozenKey9306] = CleanCacheEntry7319(result, System.currentTimeMillis())
+                        if (cleanCache7319.size > 16) {
+                            val stale = cleanCache7319.keys.first()
+                            cleanCache7319.remove(stale)
+                        }
+                    }
+                }
+            }
+        }
+    }
 
+    private fun cleanUncached9306(rawRows: List<Trade>, limit: Int): Result {
         val newestFirst = rawRows.sortedByDescending { it.ts }
         val partialsByPosition7333 = partialLegsByPosition7333(newestFirst)
         val seenTerminalKeys = LinkedHashSet<String>()
@@ -196,9 +205,9 @@ object StrategyTruthLedger {
                 continue
             }
             val forensicReject = forensicVerdictOnce7344(row)
-            if (forensicReject != null) {
+            if (forensicReject.rejection != null) {
                 forensic++
-                inc("STRATEGY_FORENSIC_EXCLUDED_${forensicReject}")
+                inc("STRATEGY_FORENSIC_EXCLUDED_${forensicReject.rejection}")
                 continue
             }
             // V5.0.6501 §1 — SOURCE-LEVEL QUARANTINE. StrategyTruthLedger
@@ -244,9 +253,12 @@ object StrategyTruthLedger {
                 }
             }
 
-            val terminalKey = terminalKey(row)
-            val generationKey = generationKey(row)
-            val mintWindowKey = mintCloseWindowKey(row)
+            // The immutable row identity was already read for its forensic
+            // memo. Reuse its strings; mutable quarantine checks above still
+            // run on every actual clean pass and are never stored in this memo.
+            val terminalKey = forensicReject.terminalKey
+            val generationKey = forensicReject.generationKey
+            val mintWindowKey = forensicReject.mintWindowKey
             val priorCloseTs = seenMintCloseWindows[mintWindowKey]
             val sameMintCloseDuplicate = priorCloseTs != null && row.ts > 0L && kotlin.math.abs(priorCloseTs - row.ts) <= SAME_MINT_TERMINAL_DEDUP_WINDOW_MS
             if (!seenTerminalKeys.add(terminalKey) || !seenGenerationKeys.add(generationKey) || sameMintCloseDuplicate) {
@@ -276,15 +288,6 @@ object StrategyTruthLedger {
             out += foldPartialLegs7333(normalizedStrategyRow(row), partialsByPosition7333)
         }
         val result = Result(out, Audit(out.size, deduped, recovery, partial, badEntry, forensic))
-        // V5.0.6358 — publish to cache. Overwrite is unconditional under lock
-        // so races produce identical Result contents for the same key.
-        synchronized(cleanCacheLock) {
-            cleanCache7319[key] = CleanCacheEntry7319(result, System.currentTimeMillis())
-            if (cleanCache7319.size > 16) {
-                val stale = cleanCache7319.keys.first()
-                cleanCache7319.remove(stale)
-            }
-        }
         return result
     }
 
@@ -344,16 +347,21 @@ object StrategyTruthLedger {
      * not repetitions. Bounded LRU; an evicted row is simply judged again.
      */
     private const val FORENSIC_VERDICT_CAP_7344 = 8_192
-    private const val VERDICT_CLEAN_7344 = "\u0000CLEAN"
     // Primitive economics avoid converting eight prices/amounts to decimal strings on every cache hit.
     private data class ForensicKey9067(
         val mode: String, val positionId: String, val signature: String, val time: Long, val side: String,
         val reason: String, val size: Double, val pnl: Double, val net: Double, val percent: Double,
         val fee: Double, val basis: Double, val soldBasis: Double, val gross: Double, val proof: String,
         val event: String, val consumedRaw: java.math.BigInteger, val soldQty: Double, val mint: String,
+        // Fallback terminal/generation identity uses the entry clock when no
+        // positionId exists. It therefore belongs in the shared memo identity.
+        val entryTime: Long,
     )
-    private val forensicVerdicts7344 = object : java.util.LinkedHashMap<ForensicKey9067, String>(1024, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ForensicKey9067, String>?): Boolean =
+    private data class ForensicMemo9306(
+        val rejection: String?, val terminalKey: String, val generationKey: String, val mintWindowKey: String,
+    )
+    private val forensicVerdicts7344 = object : java.util.LinkedHashMap<ForensicKey9067, ForensicMemo9306>(1024, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ForensicKey9067, ForensicMemo9306>?): Boolean =
             size > FORENSIC_VERDICT_CAP_7344
     }
     private val forensicVerdictHits7344 = java.util.concurrent.atomic.AtomicLong(0L)
@@ -361,19 +369,22 @@ object StrategyTruthLedger {
     private fun forensicVerdictKey7344(t: Trade) = ForensicKey9067(
         t.mode, t.positionId, t.sig, t.ts, t.side, t.reason, t.sol, t.pnlSol, t.netPnlSol, t.pnlPct,
         t.feeSol, t.entryCostSol, t.soldCostBasisSol, t.grossProceedsSol, t.proofState,
-        t.economicEventId, t.canonicalConsumedRaw, t.soldQtyToken, t.mint,
+        t.economicEventId, t.canonicalConsumedRaw, t.soldQtyToken, t.mint, t.entryTsMs,
     )
 
-    private fun forensicVerdictOnce7344(t: Trade): String? {
+    private fun forensicVerdictOnce7344(t: Trade): ForensicMemo9306 {
         val key = forensicVerdictKey7344(t)
         val known = synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] }
         if (known != null) {
             forensicVerdictHits7344.incrementAndGet()
-            return if (known == VERDICT_CLEAN_7344) null else known
+            return known
         }
         val verdict = forensicRejectReason(t)
-        synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] = verdict ?: VERDICT_CLEAN_7344 }
-        return verdict
+        // Reuse the existing bounded memo, not a second retained row archive.
+        // All providers/economic checks execute before taking its short lock.
+        val memo9306 = ForensicMemo9306(verdict, terminalKey(t), generationKey(t), mintCloseWindowKey(t))
+        synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] = memo9306 }
+        return memo9306
     }
 
     private fun forensicRejectReason(t: Trade): String? {

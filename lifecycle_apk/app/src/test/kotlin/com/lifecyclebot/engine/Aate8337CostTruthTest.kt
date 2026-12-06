@@ -81,7 +81,9 @@ class Aate8337CostTruthTest {
         assertTrue(n.contains("val impactLiq8337 = FieldManual7715.depthUsdForImpact8337(mint, if (depthKnown) liquidityUsd else 0.0, solUsd)"))
         assertTrue(n.contains("FieldManual7715.impactRoundTripPct(if (impactLiq8337 > 0.0) sizeUsd else 0.0, impactLiq8337)"))
         assertTrue(n.contains("FieldManual7715.roundTripCostPct7766(size, if (impactLiq8337 > 0.0) sizeUsd else 0.0, impactLiq8337)"))
-        assertTrue(n.contains("lastBreakdown8169 = breakdown8169(lane, size, impactLiq8337, components8151.isFinite(),"))
+        // The deferred receipt still records the same impact depth, captured with its own quote.
+        assertTrue(n.contains("breakdown8169(lane, size, impactLiq8337, components8151.isFinite(),"))
+        assertTrue(n.contains("lastBreakdown8169 = diagnostic9306") && n.contains("tlBreakdown8209.set(diagnostic9306)"))
         // the venue / route / fee components keep the real figure
         assertTrue(n.contains("componentsPct8151(size, mint, if (depthKnown) liquidityUsd else 0.0, mcapUsd)"))
         assertFalse(n.contains("impactRoundTripPct(if (depthKnown) sizeUsd else 0.0, if (depthKnown) liquidityUsd else 0.0)"))

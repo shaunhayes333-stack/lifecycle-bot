@@ -8419,3 +8419,59 @@ repair does not claim that the component directly vetoes CLASSIC buys. Fourteen 
 before/after reproductions and the exact Android release gates cover the fix. See `docs/forensics/9305-drawdown-mode.md`
 for receipts, preserved behavior and the limits of the evidence. LIVE phone fills and latency remain device observations
 to collect after installation, not conclusions supplied by these controlled checks.
+
+## 5.0.9306. Exact history snapshots and less repeated work
+
+The 9304 runtime accepted its current accounting/execution witness, but its seeded 8,192-event PAPER report still showed
+70% session wall time blocked on GC and 4,451 MB/minute allocated since start. Its allocation meter named the lane/gate,
+native and toolkit paths; sampled running stacks named strategy cleaning and cost formatting. These scopes are distinct:
+the first allocation-meter window, the final 21-second GC interval and the post-restart heap image are not one measurement.
+That evidence justified continued investigation. It does not attribute a specific phone trade or all GC to one method.
+
+### Latest-BUY identity, validation and reset ownership
+
+The unchanged latest-BUY reader reproduced three faults. A cold 1,024-BUY snapshot invoked the configuration reader
+1,025 times. A ceiling change between memo-key creation and per-row validation could cache a three-SOL BUY under a
+two-SOL validation ceiling that would reject it. Two overlapping builders could publish the current revision key beside
+an older map, causing subsequent current-revision reads to keep omitting a newer BUY.
+
+`LatestBuySnapshot9306` owns one atomic frame containing source identity, map and observation time. The row revision is
+captured with the journal tail under its monitor. A successfully captured paper ceiling both names and validates the pass;
+the existing validator runs outside the journal monitor. A failed ceiling capture retains the existing validator fallback
+and cannot create a reusable keyed answer. Concurrent readers share a build, and publication cannot overwrite an
+intervening reset or incremental update. Existing clear/load/full-reset operations advance the cache generation under
+the journal monitor, so old scans and delayed BUY promotions cannot restore cleared rows. This does not invoke a reset.
+
+The complete existing raw-tail cap, reverse chronology and newest valid BUY per mint remain. An invalid newer BUY cannot
+hide an older valid one. UI readers keep their immediate cached answer and off-thread refresh; a rejected handler post
+has the existing thread fallback. The repair is not a new retention limit, removal of historical entries or relaxation of
+validation. See `docs/forensics/9306-latest-buy-snapshot.md` for exact source/controlled validation scope.
+
+### One strategy clean result for one exact corpus
+
+Sixteen simultaneous readers of the same unchanged 2,000-close corpus produced sixteen equal full clean results in the
+old production ledger. The actual `LosingPatternMemory.stats` native consumer reproduced that duplicated clean work.
+Strategy cleaning now coordinates a bounded number of in-flight keys and verifies the complete ordered row-reference
+corpus, revision and limit. Endpoint size/hash alone cannot identify an arbitrary interior. A build consumes the same
+frozen reference list that identifies it. Failures release ownership without publishing a successful result; reentrant
+calls and bounded wait fallback preserve progress rather than holding a global cache lock across economic providers.
+
+The existing bounded forensic-row memo also retains immutable terminal/generation/mint-window identity strings. The key
+includes the entry clock used by fallback identities. This avoids recreating those strings on every journal revision;
+actual clean passes still perform dynamic quarantine checks and preserve partial folding, classification and all rows.
+The existing clean-result and forensic-memo bounds remain. Paired controlled JVM measurements are recorded separately
+from Android runtime totals in `docs/forensics/9306-strategy-clean-reads.md`.
+
+### A cost receipt belongs to the quote that produced it
+
+The unchanged cost method could publish LEFT's diagnostic globally, allow RIGHT to overwrite it, then fill LEFT's
+thread-local receipt by reading RIGHT's global string. A failed component read also fell back to another quote's old
+component array. `CostDiagnostic9306` captures this quote's facts and publishes the same local object to both destinations.
+Unknown components stay unknown. The scalar entry-cost wrapper also uses its own thread-local quote.
+
+Numeric-only cost reads defer decimal/string formatting until a diagnostic is requested. Components and slippage
+measurement state are captured during the calculation, so a later render cannot consult another quote or relabel an
+older observation. Candidate quote APIs still return their complete synchronous String receipt. All numeric cost,
+size, impact, fee, expected-move and exit calculations remain unchanged. Controlled allocation was approximately
+8,168 to 256 bytes per numeric quote, with the same 3.7% control cost and identical successful text; it is not a claim
+of overall Android GC reduction. See `docs/forensics/9306-cost-diagnostics.md`.

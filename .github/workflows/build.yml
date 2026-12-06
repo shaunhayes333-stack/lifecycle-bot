@@ -316,6 +316,7 @@ jobs:
             --tests '*Aate9302*' \
             --tests '*Aate9304*' \
             --tests '*Aate9305*' \
+            --tests '*Aate9306*' \
             --tests '*Aate8675*' \
             --tests '*Aate8681*' \
             --tests '*Aate8683*' \

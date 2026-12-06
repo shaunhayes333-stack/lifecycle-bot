@@ -125,18 +125,25 @@ object NetEdge8030 {
         try { com.lifecyclebot.engine.Costs8369.noteModel8369(lane, model) } catch (_: Throwable) {}  // V5.0.8369 — model vs measured
         return maxOf(model, measured ?: 0.0).also {
             lastCostPct = it
-            // V5.0.8169 — what the figure is made of (5.0.8168 printed lastCost=58.64% with no lane, size or depth).
-            lastBreakdown8169 = breakdown8169(lane, size, impactLiq8337, components8151.isFinite(),
-                impact8418, measured, it) + com.lifecyclebot.engine.RoundTrip8418.breakdownTail8418(slip8418, impact8418, mark8418, receipts8418)
-            tlBreakdown8209.set(lastBreakdown8169)   // V5.0.8209 — the same thread reads its own quote's breakdown, not a racing one
+            // V5.0.9306 — capture this quote now; repeated numeric cost reads need no formatted receipt.
+            // Never reread mutable components/measurement state when the diagnostic is finally consumed.
+            val components9306 = tlComponents8252.get()?.copyOf()
+            val slipMeasured9306 = com.lifecyclebot.engine.RealisedSlip8418.sideMeasured8418("BUY") &&
+                com.lifecyclebot.engine.RealisedSlip8418.sideMeasured8418("SELL")
+            val diagnostic9306 = CostDiagnostic9306 {
+                breakdown8169(lane, size, impactLiq8337, components8151.isFinite(),
+                    impact8418, measured, it, components9306) +
+                    com.lifecyclebot.engine.RoundTrip8418.breakdownTail8418(slip8418, impact8418, mark8418, receipts8418, slipMeasured9306)
+            }
+            lastBreakdown8169 = diagnostic9306
+            tlBreakdown8209.set(diagnostic9306) // publish the local frame, never another thread's intervening global write
         }
     }
 
-    @Volatile private var lastBreakdown8169 = "-"
-    @Volatile private var lastEntryBreakdown8169 = "-"
+    @Volatile private var lastBreakdown8169 = CostDiagnostic9306 { "-" }
+    @Volatile private var lastEntryBreakdown8169 = CostDiagnostic9306 { "-" }
     /** V5.0.8204 — the breakdown of the last entry cost (ticket, liquidity, impact, fees) for the refusal that used it. */
-    fun lastEntryBreakdown8204(): String = lastEntryBreakdown8169
-    @Volatile private var lastComponents8169 = doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN)
+    fun lastEntryBreakdown8204(): String = lastEntryBreakdown8169.text()
     /** V5.0.8252 — the components THIS thread's quote priced; the breakdown never mixes another candidate's venue/route. */
     private val tlComponents8252 = ThreadLocal<DoubleArray>()
 
@@ -176,8 +183,9 @@ object NetEdge8030 {
 
     /** V5.0.8169 — one priced round trip, per side: fees per side, the fixed leg, rent, slippage and impact halves. */
     private fun breakdown8169(lane: String, size: Double, liq: Double, componentModel: Boolean, impactRtPct: Double,
-                              measured: Double?, usedPct: Double): String {
-        val c = tlComponents8252.get() ?: lastComponents8169
+                              measured: Double?, usedPct: Double, components9306: DoubleArray?): String {
+        // A component failure has no decomposition; another mint's last successful array is not evidence for this quote.
+        val c = components9306 ?: doubleArrayOf(Double.NaN, Double.NaN, Double.NaN, Double.NaN, Double.NaN)
         val perSideFees = if (componentModel) c[0] + c[1] + c[2] else Double.NaN
         val fixedLegPct = if (componentModel && size > 0.0) c[3] / size * 100.0 else Double.NaN
         val rentPct = if (componentModel && size > 0.0) c[4] / size * 100.0 else Double.NaN
@@ -223,7 +231,6 @@ object NetEdge8030 {
             venuePct, routePct, com.lifecyclebot.engine.CostTrim8151.APP_FEE_PCT_PER_SIDE_8151, fixedLeg, rentSol, sizeSol,
         )
         val components = doubleArrayOf(venuePct, routePct, com.lifecyclebot.engine.CostTrim8151.APP_FEE_PCT_PER_SIDE_8151, fixedLeg, rentSol)
-        lastComponents8169 = components  // V5.0.8169
         tlComponents8252.set(components)
         if (mint.isNotBlank() && sizeSol >= DEFAULT_TICKET_SOL * 0.5) com.lifecyclebot.engine.CostMeter8151.noteRoundTrip8151(rt)
         return rt
@@ -393,7 +400,9 @@ object NetEdge8030 {
 
     /** V5.0.8136 — the round trip [entryRefusal8030] charges this entry: the default ticket against the observed depth. */
     fun entryCostPct8136(ts: TokenState, lane: String): Double =
-        costPct8030(lane, entryTicket8151(), liquidity8037(ts), ts.mint, ts.lastMcap).also { lastEntryBreakdown8169 = lastBreakdown8169 }
+        costPct8030(lane, entryTicket8151(), liquidity8037(ts), ts.mint, ts.lastMcap).also {
+            lastEntryBreakdown8169 = tlBreakdown8209.get() ?: CostDiagnostic9306 { "COST_BREAKDOWN_UNAVAILABLE" }
+        }
 
     /**
      * V5.0.8869 — the round trip a lane would pay on this coin at the current entry ticket, for a forecast read before a
@@ -448,12 +457,12 @@ object NetEdge8030 {
         val size0 = if (proposedSizeSol.isFinite() && proposedSizeSol > 0.0) proposedSizeSol else entryTicket8151()
         val size = if (cryptoLane8976(lane)) maxOf(size0, CRYPTO_MIN_TICKET_SOL_8976) else size0   // V5.0.8976
         val cost = costPct8030(lane, size, liquidity8037(ts), ts.mint, ts.lastMcap)
-        val bd = (tlBreakdown8209.get() ?: "COST_BREAKDOWN_UNAVAILABLE") +
+        val bd = (tlBreakdown8209.get()?.text() ?: "COST_BREAKDOWN_UNAVAILABLE") +
             if (proposedSizeSol.isFinite() && proposedSizeSol > 0.0) " sizeAuthority=CANDIDATE" else " sizeAuthority=PREVIEW"
-        lastEntryBreakdown8169 = bd
+        lastEntryBreakdown8169 = CostDiagnostic9306 { bd }
         return EntryCost8209(cost, size, bd)
     }
-    private val tlBreakdown8209 = ThreadLocal<String>()
+    private val tlBreakdown8209 = ThreadLocal<CostDiagnostic9306>()
 
     private val slowRefused8035 = AtomicLong(0)
 
