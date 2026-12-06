@@ -163,7 +163,12 @@ class Aate8085SignedTxIdentityTest {
         assertFalse(LanePlaybook7907.sameDecision8085("BREAKOUT#O=MATCHED#V=42", "BREAKOUT#O=MATCHED#V=43"))
         assertFalse(LanePlaybook7907.sameDecision8085("", "BREAKOUT#O=MATCHED#V=42"))
         val p = src("engine/cortex/LanePlaybook7907.kt")
-        assertTrue(p.contains("o.put(\"_outcomeFwd8085\""))
+        // 9310 captures the forward stats here and delegates encoding to the checkpoint image.
+        // Aate9310PlaybookSnapshotTest verifies the JSON key and values with the real encoder.
+        val checkpoint = p.substringAfter("private fun checkpoint8372(").substringBefore("fun statusLine(")
+        assertTrue(checkpoint.contains("outcomeForward8084.map"))
+        assertTrue(checkpoint.contains("image.booksText("))
+        assertTrue(checkpoint.contains("BOOKS_KEY_7947 to json"))
         assertTrue(p.contains("o.optJSONObject(\"_outcomeFwd8085\")"))
         assertTrue(src("engine/DataOrchestrator.kt").contains("if (forcePoll8085.remove(mint))"))
         assertTrue(src("engine/truth/EntryStrategySnapshot6450.kt").contains(".put(\"cortexSetup8085\", snap.cortexSetupTag8085)"))
