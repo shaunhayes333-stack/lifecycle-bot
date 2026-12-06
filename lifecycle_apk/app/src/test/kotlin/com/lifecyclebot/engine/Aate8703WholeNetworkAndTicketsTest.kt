@@ -25,9 +25,12 @@ class Aate8703WholeNetworkAndTicketsTest {
         assertNull(PreTradeHardGate.proofWaitOf8705(null))
         val door = src("engine/PreTradeHardGate.kt")
         assertTrue(door.contains("val v = try { requireLiveBuyAllowed(ts, \"ADMISSION_PROBE_8705\") } catch (_: Throwable) { null } finally { probe8705.remove() }"))
-        assertTrue("a probe writes no log, counter or priority note",
-            door.contains("if (probing8705()) return Verdict(false, \"DEFER_SAFETY_PROOF\", \"\$reason|\$detail\")") &&
-                door.contains("if (probing8705()) return Verdict(false, reason, detail)"))
+        val defer = door.substringAfter("private fun deferSafetyProof(").substringBefore("return verdict\n    }")
+        val probeReturn = defer.indexOf("if (probing8705()) return verdict")
+        assertTrue("the probe returns the typed verdict before recording priority, metrics or a log",
+            probeReturn >= 0 && listOf("SafetyProofPriority8310.noteDeferred8310", "ForensicLogger.lifecycle", "PipelineHealthCollector.labelInc")
+                .all { defer.indexOf(it) > probeReturn })
+        assertTrue(door.contains("if (probing8705()) return Verdict(false, reason, detail)"))
         assertFalse(PreTradeHardGate.proofAgeing8703(now - 60_000L, now))
         assertTrue(PreTradeHardGate.proofAgeing8703(now - 60_001L, now))
         assertFalse("never checked is a wait, not ageing", PreTradeHardGate.proofAgeing8703(0L, now))
