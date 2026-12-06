@@ -1,6 +1,6 @@
 # 9306 isolated ART CPU diagnostic
 
-This branch adds one post-check CPU profile to the existing runtime workflow. It
+This branch adds one CPU profile after the heap check to the existing runtime workflow. It
 exists to recover joined method stacks from the severe GC/allocation workload;
 the earlier report's separate owner and method percentages cannot establish
 which owner calls which allocation-heavy method.
@@ -21,21 +21,26 @@ Android project and version authority are identical to the base:
 | root `AATE_VERSION` blob | `3f9efb317836617b8d130a4ec3c52242f3ba33c4` |
 
 The collector verifies those objects, an unchanged working Android project, and
-the exact SHA-256 of the existing runtime/device-check scripts and validators.
+the exact SHA-256 of the unchanged runtime script and Python validators. The
+device-check shell script contains one diagnostic hook: its actual hash is
+recorded, and removing only the exact hook must reconstruct the base script's
+bytes and hash. Its placement is also checked. The raw modified shell-script
+hash is not described as unchanged.
 It records the actual diagnostic commit, debug APK hash, and object/check hashes
 in `metadata.json`. The existing workflow builds a **debug APK**; its generated
 `BuildConfig.GIT_SHA` identifies the diagnostic commit. This establishes equal
 production source, not byte identity with the main release APK.
 
-The existing runtime script, device-check script, execution-spine enforcement,
-device enforcement, original artifact upload, and release workflow are
-unchanged. The additional branch trigger applies only to Runtime Smoke Test.
+The existing runtime script, every original device-check command and its order,
+execution-spine enforcement, device enforcement, original artifact upload and
+release workflow are unchanged. The sole device-script addition is the guarded
+post-heap hook. The additional branch trigger applies only to Runtime Smoke Test.
 The diagnostic branch does not publish an accepted release APK.
 
 ## Collection sequence
 
-After the existing smoke, background, doze, screen, restart, heap-map and
-dashboard-motion checks finish, the collector:
+After the existing smoke, background, doze, screen, restart and heap-map checks,
+and before the separate dashboard-motion test, the collector:
 
 1. Saves the actual emulator's `am help` and checks that sampling profiling is
    advertised. The Android 30 AOSP help specifies
@@ -64,6 +69,11 @@ authentication action or manual trade. Existing smoke fixture setup is retained
 without modification. There is no alternative profiler if the advertised
 command is unsupported or refused.
 
+The workflow supplies `AATE_CPU_PROFILE_9306=1` only for the diagnostic branch.
+Both the shell hook and collector require that explicit flag and the exact
+branch name. The dashboard test still runs after collection even if collection
+fails; its own failure still fails the existing device checks.
+
 Official syntax source:
 [AOSP Android 30 ActivityManagerShellCommand.java](https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-30/+/refs/heads/androidx-activity-release/com/android/server/am/ActivityManagerShellCommand.java).
 The runtime's own help is included beside the trace.
@@ -87,6 +97,21 @@ checks are unchanged. The changed collector is tested with the real failed
 run's help output; this is a repaired diagnostic attempt, not a rerun of
 unchanged code to obtain a green status.
 
+### Corrected capture placement
+
+The original post-device-script placement also missed an existing cleanup:
+`live_dashboard_motion.py` force-stops the app in its `finally` block before
+restoring the original configuration. No app process survives that test for a
+later sample. The help-only follow-up at
+`4580819f5446471473488b8979d025b4b13a6543` still had that incorrect placement.
+
+The collector now runs immediately after the heap-map block, whose existing
+check confirms the restarted process is still the same PID, and before the
+dashboard test deliberately replaces that process. The latter test and its
+cleanup are unmodified and still run afterwards. This avoids starting or
+reconfiguring a process just for sampling. The metadata records the new exact
+boundary and the device script's actual/normalized hashes.
+
 ## Evidence and scope
 
 The separate `cpu-profile-9306-<diagnostic SHA>` artifact contains the raw trace,
@@ -105,7 +130,8 @@ reported as allocated bytes. Unknown formats, truncated records and broken
 stack identity fail the separate analysis step. Raw trace/metadata upload still
 runs after an analysis refusal.
 
-The app has already undergone the existing restart and heap-map checks. This
+The sampled app has already undergone the existing restart and heap-map checks;
+the later dashboard test has not yet replaced or force-stopped it. This
 sample therefore observes the restarted process with the existing seeded PAPER
 history, not necessarily the same process age or activity as a prior
 before-restart report. The sampler adds overhead during its own interval. If the
@@ -122,6 +148,14 @@ commands, unknown clock scale, interrupted/ambiguous starts, process replacement
 transfer bound, stop failure, overflow disclosure and byte-hash validation.
 These tests validate collection control flow; they do not substitute for the
 actual emulator's help, identity and trace evidence.
+
+Integration tests execute the actual post-heap shell tail against controlled
+command boundaries. They verify branch/flag gating, profile-before-dashboard
+order, dashboard continuation after a profile failure, and retention of a failed
+dashboard verdict. The unchanged dashboard `main` is also exercised with
+controlled ADB/UI boundaries to prove its normal and exceptional cleanup both
+force-stop the process and restore the original configuration. Provenance tests
+reject changed original check bytes, missing/duplicated hooks and wrong placement.
 
 `python3 -m unittest discover -s ci -p test_analyze_art_cpu_trace9306.py -v`
 checks joined-stack weighting, thread-CPU versus wall clocks, v2 layout, unwind,

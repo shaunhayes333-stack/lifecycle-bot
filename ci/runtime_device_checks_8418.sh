@@ -389,6 +389,12 @@ echo "--- memory map (first 150 lines) ---"
 head -150 "$OUT/heap_map.txt" 2>/dev/null | cut -c1-260 || true
 echo "::endgroup::"
 
+# BEGIN isolated 9306 CPU diagnostic hook
+if [ "${AATE_CPU_PROFILE_9306:-0}" = "1" ] && [ "${GITHUB_REF_NAME:-}" = "diagnostics/9306-cpu-profile" ]; then
+    python3 "$WS/ci/runtime_cpu_profile9306.py" collect "$WS/cpu_profile_9306" || true
+fi
+# END isolated 9306 CPU diagnostic hook
+
 if motion=$(python3 "$WS/ci/live_dashboard_motion.py" 2>&1); then
     record live_dashboard_motion PASS "$motion"
 else

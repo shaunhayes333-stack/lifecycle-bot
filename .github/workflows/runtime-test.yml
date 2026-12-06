@@ -85,6 +85,7 @@ jobs:
       - name: Build, install, run, capture logcat
         env:
           CAPTURE_SECONDS: ${{ github.event.inputs.capture_seconds || '180' }}
+          AATE_CPU_PROFILE_9306: ${{ github.ref_name == 'diagnostics/9306-cpu-profile' && '1' || '0' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -106,7 +107,6 @@ jobs:
           script: |
             bash ci/runtime-test.sh
             bash ci/runtime_device_checks_8418.sh
-            python3 ci/runtime_cpu_profile9306.py collect "$GITHUB_WORKSPACE/cpu_profile_9306" || true
 
       - name: Enforce current 120-second execution-spine witness
         if: ${{ !cancelled() }}
@@ -180,8 +180,8 @@ jobs:
             device_checks_8418.json
             device_checks_8418/
 
-      # Diagnostic collection is after every existing device check and cannot
-      # replace or relax any execution-spine, restart, heap or release check.
+      # Collection is after heap_map, before the separate dashboard test stops
+      # the process. Every existing check and enforcement step still runs.
       - name: Analyze separate ART sampling evidence
         if: ${{ always() && github.ref_name == 'diagnostics/9306-cpu-profile' }}
         working-directory: .

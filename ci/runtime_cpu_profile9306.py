@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One CI-only ART sample after the unchanged device checks. Never drives the app."""
+"""One CI-only ART sample after heap-map, before dashboard motion. Never drives the app."""
 from __future__ import annotations
 
 import argparse
@@ -28,10 +28,18 @@ EXPECTED_TREES = {
 }
 UNCHANGED_CHECKS = {
     "ci/runtime-test.sh": "e1b0e4089dfd7fa98c1bcc049f1e13d58a55fab9c07a2670d441928f18b41bab",
-    "ci/runtime_device_checks_8418.sh": "59c0594cad5287084d5f0fd61f85958f19cf03f4340a001ef7d255cc8ea82ed4",
     "ci/runtime_evidence.py": "fd09d1344fcbb681b28b0626f388409f8bb0f69f39a519f39a2a036ca2caee65",
     "ci/runtime_device_checks_8418.py": "8b7636f5c0202f1206cce4c52626ea3cfd78c3e00e04e16249a9139c12530c07",
 }
+DEVICE_SCRIPT = "ci/runtime_device_checks_8418.sh"
+DEVICE_SCRIPT_BASE_SHA256 = "59c0594cad5287084d5f0fd61f85958f19cf03f4340a001ef7d255cc8ea82ed4"
+DEVICE_PROFILE_HOOK = '''
+# BEGIN isolated 9306 CPU diagnostic hook
+if [ "${AATE_CPU_PROFILE_9306:-0}" = "1" ] && [ "${GITHUB_REF_NAME:-}" = "diagnostics/9306-cpu-profile" ]; then
+    python3 "$WS/ci/runtime_cpu_profile9306.py" collect "$WS/cpu_profile_9306" || true
+fi
+# END isolated 9306 CPU diagnostic hook
+'''
 AOSP_HELP = "https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-30/+/refs/heads/androidx-activity-release/com/android/server/am/ActivityManagerShellCommand.java"
 
 
@@ -70,6 +78,23 @@ def process_age(stat: str, uptime: str, ticks_per_second: int) -> float:
     return seconds
 
 
+def device_script_identity(script: bytes) -> dict:
+    hook = DEVICE_PROFILE_HOOK.encode("utf-8")
+    if script.count(hook) != 1:
+        raise RuntimeError("expected exactly one diagnostic device-script hook")
+    before, after = script.split(hook, 1)
+    if not before.endswith(b'echo "::endgroup::"\n') or not after.startswith(
+            b'\nif motion=$(python3 "$WS/ci/live_dashboard_motion.py" 2>&1); then\n'):
+        raise RuntimeError("diagnostic hook is not immediately after heap_map and before dashboard cleanup")
+    original_hash = hashlib.sha256(before + after).hexdigest()
+    if original_hash != DEVICE_SCRIPT_BASE_SHA256:
+        raise RuntimeError("removing the exact hook does not reconstruct the unchanged f141 device checks")
+    return {"path": DEVICE_SCRIPT, "actual_sha256": hashlib.sha256(script).hexdigest(),
+            "without_exact_hook_sha256": original_hash, "base_sha256": DEVICE_SCRIPT_BASE_SHA256,
+            "hook_sha256": hashlib.sha256(hook).hexdigest(), "base_checks_byte_equal": True,
+            "placement": "AFTER_HEAP_MAP_BEFORE_LIVE_DASHBOARD_MOTION"}
+
+
 def production_identity(root: Path) -> dict:
     actual = {}
     for path, expected in EXPECTED_TREES.items():
@@ -82,10 +107,12 @@ def production_identity(root: Path) -> dict:
     checks = {path: sha256(root / path) for path in UNCHANGED_CHECKS}
     if checks != UNCHANGED_CHECKS:
         raise RuntimeError("an existing runtime/check script differs from the production base")
+    device_script = device_script_identity((root / DEVICE_SCRIPT).read_bytes())
     apks = [{"path": str(path.relative_to(root)), "bytes": path.stat().st_size, "sha256": sha256(path)}
             for path in sorted((root / "lifecycle_apk/app/build/outputs/apk/debug").glob("*.apk"))]
     return {"base_sha": BASE_SHA, "build_sha": os.environ.get("GITHUB_SHA", "local"),
-            "production_trees": actual, "unchanged_checks_sha256": checks, "debug_apks": apks,
+            "production_trees": actual, "unchanged_checks_sha256": checks,
+            "diagnostic_device_script": device_script, "debug_apks": apks,
             "equivalent_source": True,
             "scope": "Existing seeded debug runtime; BuildConfig.GIT_SHA identifies this diagnostic commit, not the base commit."}
 
@@ -147,7 +174,7 @@ def collect(output: Path, root: Path, recorder_type=Recorder) -> dict:
     meta = {"schema": 9306, "status": "NOT_CAPTURED", "requested_seconds": CAPTURE_SECONDS,
             "sampling_interval_microseconds": SAMPLE_US, "max_warmup_seconds": MAX_WARMUP_SECONDS,
             "minimum_desired_process_uptime_seconds": MIN_UPTIME_SECONDS, "started_utc": utc(),
-            "scope": "After unchanged runtime/device/restart/heap-map/dashboard checks; one existing process; no restart or trading action.",
+            "scope": "After smoke/restart/heap-map checks, before the separate dashboard mode test and its force-stop cleanup; one existing process; no restart or trading action.",
             "help_source": AOSP_HELP, "commands": recorder.commands}
     started = False
     ambiguous_start = False
@@ -271,8 +298,8 @@ def main() -> int:
     args = parser.parse_args()
     if args.mode == "verify":
         return 0 if verify(args.output) else 1
-    if os.environ.get("GITHUB_REF_NAME") != BRANCH:
-        print("CPU diagnostic skipped outside its isolated branch")
+    if os.environ.get("GITHUB_REF_NAME") != BRANCH or os.environ.get("AATE_CPU_PROFILE_9306") != "1":
+        print("CPU diagnostic skipped without its isolated branch and explicit profile flag")
         return 0
     meta = collect(args.output, Path(os.environ.get("GITHUB_WORKSPACE", ".")))
     print(f"CPU diagnostic status: {meta['status']}")
