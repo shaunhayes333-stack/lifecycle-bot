@@ -53,6 +53,24 @@ class Aate8522CurrentLaneElectionTest {
         }
     }
 
+    @Test fun unclassifiedAdvisoryReaderSharesTheFreshWorkersLaneSheetUntilEvidenceChanges() {
+        val ts = TokenState("advisory-${System.nanoTime()}")
+        val classification = ModeRouter.Classification(ModeRouter.TradeType.GRADUATION, 80.0, emptyList(), emptyMap())
+        val native = ToolkitSignalSheet.completedSheet8522(ts, classification) { sheet("EXPRESS", "MOONSHOT", "SHITCOIN") }
+        assertSame(native, ToolkitSignalSheet.snapshot(ts))
+        assertSame(native, ToolkitSignalSheet.completedSheet8522(ts, advisory = true) {
+            fail("queued advisory reader rebuilt unchanged native qualifiers"); sheet()
+        })
+        val reclassified = classification.copy(tradeType = ModeRouter.TradeType.REVERSAL_RECLAIM)
+        val reversal = ToolkitSignalSheet.completedSheet8522(ts, reclassified) { sheet("DIP_HUNTER") }
+        assertEquals(setOf("DIP_HUNTER"), reversal.executableLanes7863)
+        ts.lastMcap = 75_000.0
+        val refreshed = ToolkitSignalSheet.completedSheet8522(ts, advisory = true) { sheet("CORE") }
+        assertEquals(setOf("CORE"), refreshed.executableLanes7863)
+        val elected = ToolkitSignalSheet.completedSheet8522(ts, classification) { sheet("CASHGEN") }
+        assertEquals(setOf("CASHGEN"), elected.executableLanes7863)
+    }
+
     @Test fun oldAsyncCompletionCannotReplaceTheNewerWorkerQualification() {
         var storedId: Long? = null
         var stored = sheet()

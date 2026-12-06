@@ -35,7 +35,17 @@ object ToolkitSignalSheet {
     // whole multi-desk sheet every 2.5s. Real fingerprint changes still refresh
     // immediately; this only extends reuse when the inputs are identical.
     private const val UNCHANGED_CACHE_TTL_MS_7476 = 15_000L
-    private data class CacheEntry(val sheet: Sheet, val tsMs: Long, val fingerprint: Int, val paper: Boolean, val buildId8522: Long)
+    private data class CacheEntry(
+        val sheet: Sheet, val tsMs: Long, val marketFingerprint: Int, val paper: Boolean,
+        val tradeType: ModeRouter.TradeType?, val confidence: Int?, val buildId8522: Long,
+    ) {
+        fun matches(classification: ModeRouter.Classification?, advisory: Boolean, ageMs: Long): Boolean {
+            // A reader with no classification already receives this fresh sheet while queuing a rebuild.
+            // Reuse it directly, including when an advisory job finds it after waiting on the mint lock.
+            if (advisory && classification == null && ageMs in 0L..CACHE_TTL_MS) return true
+            return classification?.tradeType == tradeType && classification?.confidence?.toInt() == confidence
+        }
+    }
     private val cache = ConcurrentHashMap<String, CacheEntry>()
     private val buildSequence8522 = java.util.concurrent.atomic.AtomicLong(0L)
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
@@ -195,11 +205,11 @@ object ToolkitSignalSheet {
 
     fun snapshot(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet {
         val now = System.currentTimeMillis()
-        val fp = fingerprint(ts, classification)
         val existing = cache[ts.mint]?.takeIf { it.paper == RuntimeModeAuthority.isPaper() }
         if (existing != null) {
             val age7476 = now - existing.tsMs
-            if (existing.fingerprint == fp && age7476 <= UNCHANGED_CACHE_TTL_MS_7476) {
+            if (age7476 in 0L..UNCHANGED_CACHE_TTL_MS_7476 && existing.matches(classification, true, age7476) &&
+                existing.marketFingerprint == marketFingerprint(ts)) {
                 if (age7476 > CACHE_TTL_MS) {
                     try { PipelineHealthCollector.labelInc("TOOLKIT_UNCHANGED_SHEET_REUSED_7476") } catch (_: Throwable) {}
                 }
@@ -222,17 +232,19 @@ object ToolkitSignalSheet {
      * build finishes: fencing only the Sheet assignment would leave its native/READY/LOST writes
      * free to overwrite a newer worker's contest. No provider work is awaited in this section. */
     internal fun completedSheet8522(ts: TokenState, classification: ModeRouter.Classification? = null,
-                                   currentBuild: () -> Sheet): Sheet = SpecialistBuild8522.local8522(ts.mint) {
+                                   advisory: Boolean = false, currentBuild: () -> Sheet): Sheet = SpecialistBuild8522.local8522(ts.mint) {
         val nowMs = System.currentTimeMillis()
         val paper = RuntimeModeAuthority.isPaper()
-        val inputs = fingerprint(ts, classification)
+        val inputs = marketFingerprint(ts)
         val prior = cache[ts.mint]
-        electionSheet8522(prior?.sheet, prior?.let { nowMs - it.tsMs } ?: Long.MAX_VALUE,
-            prior?.fingerprint == inputs, prior?.paper == paper) {
+        val ageMs = prior?.let { nowMs - it.tsMs } ?: Long.MAX_VALUE
+        electionSheet8522(prior?.sheet, ageMs,
+            prior != null && prior.marketFingerprint == inputs && prior.matches(classification, advisory, ageMs), prior?.paper == paper) {
             val buildId = buildSequence8522.incrementAndGet()
             val built = currentBuild()
             if (paper == RuntimeModeAuthority.isPaper()) {
-                publish8522(ts.mint, CacheEntry(built, nowMs, inputs, paper, buildId))
+                publish8522(ts.mint, CacheEntry(built, nowMs, inputs, paper, classification?.tradeType,
+                    classification?.confidence?.toInt(), buildId))
                 built
             } else fallbackSheet(ts, classification)
         }
@@ -308,7 +320,7 @@ object ToolkitSignalSheet {
                 } catch (_: Throwable) {}
                 // Same local build/publication path as the worker; a queued advisory refresh
                 // reuses a worker's now-current sheet instead of replaying older qualification.
-                val built = completedSheet8522(ts, classification) { buildLocal8522(ts, classification) }
+                val built = completedSheet8522(ts, classification, advisory = true) { buildLocal8522(ts, classification) }
                 pruneOnInsert8169()  // V5.0.8169 — idle sheets of coins no longer resident
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SIGNAL_SHEET_REFRESHED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SETUP_${built.setup.name}") } catch (_: Throwable) {}
@@ -332,7 +344,7 @@ object ToolkitSignalSheet {
         return try { (kotlin.math.ln(price) * 10_000.0).toLong() } catch (_: Throwable) { price.toBits() }
     }
 
-    private fun fingerprint(ts: TokenState, classification: ModeRouter.Classification?): Int = listOf(
+    private fun marketFingerprint(ts: TokenState): Int = listOf(
         ts.mint,
         // V5.0.7476 — lastPriceUpdate is a clock tick, not analytical evidence.
         // Keeping it here invalidated the full sheet on every quote timestamp
@@ -349,8 +361,6 @@ object ToolkitSignalSheet {
         SpecialistMarketInputs8522.riskFingerprint8522(ts),
         RuntimeModeAuthority.isPaper(),
         com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint),
-        classification?.tradeType?.name,
-        classification?.confidence?.toInt(),
     ).hashCode()
 
     private fun rankDeskCandidates8385(candidates: List<Candidate>, native: SpecialistBrainBridge7542.Snapshot,

@@ -1,5 +1,6 @@
 """Check the LIVE dashboard orbit in the disposable, wallet-free Android smoke emulator."""
 import os
+from pathlib import Path
 import re
 import struct
 import subprocess
@@ -15,13 +16,34 @@ def adb(*args, data=None):
 
 
 def hierarchy():
-    adb("shell", "uiautomator", "dump", "/sdcard/motion.xml")
-    root = ET.fromstring(adb("exec-out", "cat", "/sdcard/motion.xml"))
-    return {node.get("resource-id", "").split("/")[-1]: node for node in root.iter("node")}
+    # Android can return a null accessibility root during the first activity transition.
+    # Remove the previous dump so every observation, especially after sampling, is fresh.
+    path = "/sdcard/motion.xml"
+    adb("shell", "rm", "-f", path)
+    try:
+        adb("shell", "uiautomator", "dump", path)
+        raw = adb("exec-out", "cat", path)
+        root = ET.fromstring(raw)
+    except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return {}
+    evidence = Path(os.environ["GITHUB_WORKSPACE"]) / "device_checks_8418" / "motion_ui.xml"
+    evidence.write_bytes(raw)
+    nodes = list(root.iter("node"))
+    if any(node.get("text") == "Let app always run in background?" for node in nodes):
+        for node in nodes:
+            if node.get("text") == "Allow" and node.get("package") != PKG:
+                tap(node)
+                return {}
+    return {node.get("resource-id", "").split("/")[-1]: node for node in nodes if node.get("package") == PKG}
 
 
 def bounds(node):
     return tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+
+
+def tap(node):
+    left, top, right, bottom = bounds(node)
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
 def running_ring(nodes):
@@ -51,7 +73,7 @@ def orbit_pixels(box):
 
 def check_motion():
     adb("shell", "am", "start", "-W", "-n", PKG + "/com.lifecyclebot.ui.MainActivity")
-    deadline = time.monotonic() + 110
+    deadline = time.monotonic() + 160
     tapped = False
     while time.monotonic() < deadline:
         nodes = hierarchy()
@@ -60,18 +82,24 @@ def check_motion():
             break
         control = nodes.get("btnToggle")
         if control is not None and control.get("text", "").lower() == "start bot" and not tapped:
-            l, t, r, b = bounds(control)
-            adb("shell", "input", "tap", str((l + r) // 2), str((t + b) // 2))
+            tap(control)
             tapped = True
         time.sleep(1)
     else:
-        raise RuntimeError("LIVE mode, Stop Bot and the visible portfolio ring did not appear together")
+        observed = [(key, node.get("text"), node.get("content-desc")) for key, node in nodes.items()
+                    if key in {"btnToggle", "tvMode", "heroHealthRing"}]
+        raise RuntimeError(f"LIVE mode, Stop Bot and the visible portfolio ring did not appear together: {observed}")
     frames = [orbit_pixels(box)]
     for delay in (0.24, 0.41, 0.62, 0.32):
         time.sleep(delay)
         frames.append(orbit_pixels(box))
     changed = [sum(abs(x-y) > 3 for x, y in zip(a, b)) for a, b in zip(frames, frames[1:])]
-    if sum(n >= 8 for n in changed) < 2 or running_ring(hierarchy()) != box:
+    after = hierarchy()
+    deadline = time.monotonic() + 30
+    while not after and time.monotonic() < deadline:
+        time.sleep(1)
+        after = hierarchy()
+    if sum(n >= 8 for n in changed) < 2 or running_ring(after) != box:
         raise RuntimeError(f"No repeatable motion within the stationary LIVE ring: {box}, changed pixels {changed}")
     print(f"LIVE, Stop Bot visible; ring {box}, successive changed-pixel counts {changed}")
 
