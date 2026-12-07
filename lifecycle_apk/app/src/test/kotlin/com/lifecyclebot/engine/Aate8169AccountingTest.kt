@@ -28,11 +28,20 @@ class Aate8169AccountingTest {
 
     @Test fun journalPersistsTheSignatureAcrossRestart() {
         val store = src("engine/TradeHistoryStore.kt")
-        assertTrue(store.contains("const val DB_VERSION = 10"))
+        val schema = Regex("const val DB_VERSION = (\\d+)").find(store)!!.groupValues[1].toInt()
+        assertTrue("signature and partial identities require schema 11 or later", schema >= 11)
         assertTrue(store.contains("ADD COLUMN sig TEXT NOT NULL DEFAULT ''"))
         assertTrue(store.contains("put(\"sig\",           t.sig)"))
         // every SQLite reader of a Trade row reads it back
         assertEquals(3, Regex("sig = c\\.stringOrBlank\\(\"sig\"\\)").findAll(store).count())
+        val partialMigration = store.substringAfter("if (oldVersion < 11) {").substringBefore("\n            }")
+        assertTrue(partialMigration.contains("ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''"))
+        assertTrue(partialMigration.contains("ADD COLUMN partial_sequence INTEGER NOT NULL DEFAULT 0"))
+        assertFalse("upgrade is additive", partialMigration.contains("DROP ") || partialMigration.contains("DELETE "))
+        assertTrue(store.contains("put(\"operation_id\", t.operationId)"))
+        assertTrue(store.contains("put(\"partial_sequence\", t.partialSequence)"))
+        assertEquals(3, Regex("operationId = c\\.stringOrBlank\\(\"operation_id\"\\)").findAll(store).count())
+        assertEquals(3, Regex("partialSequence = c\\.longOrZero\\(\"partial_sequence\"\\)").findAll(store).count())
     }
 
     @Test fun anUnsignedBuyTakesTheOneConfirmedLocalSignatureNearIt() {

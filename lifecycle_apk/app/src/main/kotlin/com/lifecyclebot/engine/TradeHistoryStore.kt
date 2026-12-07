@@ -369,7 +369,8 @@ object TradeHistoryStore {
             // the codebase to v1 throws SQLiteException on startup and breaks
             // the entire learning pipeline. Bump to v4 to force an upgrade instead.
             // V5.0.8169 — v10 persists the LIVE transaction signature (column `sig`).
-            const val DB_VERSION = 10
+            // V5.0.9322 — partial receipt identity must survive a database reload.
+            const val DB_VERSION = 11
             const val TABLE = "trades"
         }
 
@@ -410,6 +411,8 @@ object TradeHistoryStore {
                     economic_event_id TEXT NOT NULL DEFAULT '',
                     sold_cost_basis_sol REAL NOT NULL DEFAULT 0,
                     gross_proceeds_sol REAL NOT NULL DEFAULT 0,
+                    operation_id  TEXT    NOT NULL DEFAULT '',
+                    partial_sequence INTEGER NOT NULL DEFAULT 0,
                     sig           TEXT    NOT NULL DEFAULT '',
                     dedup_key     TEXT    UNIQUE
                 )
@@ -454,6 +457,10 @@ object TradeHistoryStore {
                 // V5.0.8169 — the signature was never written to disk: every LIVE BUY reloaded after a
                 // restart had sig="" and reconcile8144 counted it LIVE_BUY_NO_SIGNATURE (8168: 12 of 17).
                 try { db.execSQL("ALTER TABLE $TABLE ADD COLUMN sig TEXT NOT NULL DEFAULT ''") } catch (_: Throwable) {}
+            }
+            if (oldVersion < 11) {
+                db.execSQL("ALTER TABLE $TABLE ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE $TABLE ADD COLUMN partial_sequence INTEGER NOT NULL DEFAULT 0")
             }
         }
     }
@@ -1435,7 +1442,11 @@ object TradeHistoryStore {
 
     private fun validRowsNewestFirst7346(
         ceilingRead8397: () -> Double = { com.lifecyclebot.engine.PaperLearningSanity.configuredMaxTradeSol() },
-    ): List<Trade> {
+    ): List<Trade> = validRowsFrame9322(ceilingRead8397).newestFirst
+
+    private fun validRowsFrame9322(
+        ceilingRead8397: () -> Double,
+    ): ValidRowsMemo7346 {
         // The persisted-history runtime exposed 6–7 second monitor stalls: each of 8,192 rows
         // entered the synchronized configuration reader twice. One captured ceiling governs this pass.
         val paperCeiling8397 = try { ceilingRead8397() } catch (_: Throwable) { null }
@@ -1443,7 +1454,7 @@ object TradeHistoryStore {
         val memo = validRowsMemo7346
         if (memo != null && memo.rev == journalRevision7343.get() && memo.cfgBits == cfgBits) {
             validRowsReuse7346.incrementAndGet()
-            return memo.newestFirst
+            return memo
         }
         // V5.0.7348 — single-flight: concurrent callers wait for one build and
         // re-check, instead of each walking the whole journal at once.
@@ -1451,7 +1462,7 @@ object TradeHistoryStore {
             val again = validRowsMemo7346
             if (again != null && again.rev == journalRevision7343.get() && again.cfgBits == cfgBits) {
                 validRowsReuse7346.incrementAndGet()
-                return again.newestFirst
+                return again
             }
             // Revision read inside the same lock as the copy, so a list can never be
             // stored under a revision newer than the rows it was built from.
@@ -1459,10 +1470,24 @@ object TradeHistoryStore {
             val out = copy.asReversed()
                 .map { CloseOutcomeLabelSanitizer.canonicalize(it, emit = false) }
                 .filter { isValidAccountingTrade8397(it, paperCeiling8397) }
-            validRowsMemo7346 = ValidRowsMemo7346(rev, cfgBits, out)
+            val built = ValidRowsMemo7346(rev, cfgBits, out)
+            validRowsMemo7346 = built
             validRowsBuilds7346.incrementAndGet()
-            return out
+            return built
         }
+    }
+
+    internal data class ReplayRows9322(val revision: Long, val rows: List<Trade>)
+
+    /** The revision belongs to the exact validated frame, including when this read waited for its build. */
+    internal fun replayRows9322(limit: Int, ceilingRead: () -> Double): ReplayRows9322 {
+        val frame = validRowsFrame9322(ceilingRead)
+        return ReplayRows9322(frame.rev, frame.newestFirst.take(limit.coerceAtLeast(1)))
+    }
+
+    internal fun getReplayTradesSnapshot9322(limit: Int = 20_000): ReplayRows9322 {
+        ensureInitialized()
+        return replayRows9322(limit) { com.lifecyclebot.engine.PaperLearningSanity.configuredMaxTradeSol() }
     }
 
     /** V5.0.7346 — builds vs reuses of the shared validated journal list. */
@@ -1873,8 +1898,10 @@ object TradeHistoryStore {
                         economicEventId = c.stringOrBlank("economic_event_id"),
                         soldCostBasisSol = c.doubleOrZero("sold_cost_basis_sol"),
                         grossProceedsSol = c.doubleOrZero("gross_proceeds_sol"),
+                        operationId = c.stringOrBlank("operation_id"),
+                        partialSequence = c.longOrZero("partial_sequence"),
                         sig = c.stringOrBlank("sig"),  // V5.0.8169 — persisted signature
-                    )
+                    ).let(JournalReceiptIdentity9322::restore)
                     if (!row.mode.equals("live", true)) continue
                     val displayRow = CloseOutcomeLabelSanitizer.canonicalize(row, emit = false)
                     if (isValidAccountingTrade(displayRow)) out.add(displayRow)
@@ -1941,8 +1968,10 @@ object TradeHistoryStore {
                         economicEventId = c.stringOrBlank("economic_event_id"),
                         soldCostBasisSol = c.doubleOrZero("sold_cost_basis_sol"),
                         grossProceedsSol = c.doubleOrZero("gross_proceeds_sol"),
+                        operationId = c.stringOrBlank("operation_id"),
+                        partialSequence = c.longOrZero("partial_sequence"),
                         sig = c.stringOrBlank("sig"),  // V5.0.8169 — persisted signature
-                    )
+                    ).let(JournalReceiptIdentity9322::restore)
                     val displayRow = CloseOutcomeLabelSanitizer.canonicalize(row, emit = false)
                     if (isValidAccountingTrade(displayRow)) loaded.add(displayRow)
                     else try { ErrorLogger.warn("TradeHistoryStore", "TRADE_ACCOUNTING_LEGACY_ROW_FILTERED mint=${row.mint.take(8)} side=${row.side} pnlPct=${row.pnlPct} pnl=${row.pnlSol} reason=${row.reason}") } catch (_: Throwable) {}
@@ -2921,6 +2950,8 @@ object TradeHistoryStore {
         put("economic_event_id", t.economicEventId)
         put("sold_cost_basis_sol", t.soldCostBasisSol)
         put("gross_proceeds_sol", t.grossProceedsSol)
+        put("operation_id", t.operationId)
+        put("partial_sequence", t.partialSequence)
         put("sig",           t.sig)  // V5.0.8169 — LIVE signature survives restart
         put("dedup_key",     liveSellKey8422(t) ?: "${t.ts}_${t.mint}_${t.side}_${tradeSeq.incrementAndGet()}")
     }
@@ -2969,8 +3000,10 @@ object TradeHistoryStore {
                         economicEventId = c.stringOrBlank("economic_event_id"),
                         soldCostBasisSol = c.doubleOrZero("sold_cost_basis_sol"),
                         grossProceedsSol = c.doubleOrZero("gross_proceeds_sol"),
+                        operationId = c.stringOrBlank("operation_id"),
+                        partialSequence = c.longOrZero("partial_sequence"),
                         sig = c.stringOrBlank("sig"),  // V5.0.8169 — persisted signature
-                    )
+                    ).let(JournalReceiptIdentity9322::restore)
                     // V5.0.7058 §6 + §7 — IDENTITY IS NOT ADMISSION.
                     //
                     // Registration used to sit INSIDE the isValidAccountingTrade

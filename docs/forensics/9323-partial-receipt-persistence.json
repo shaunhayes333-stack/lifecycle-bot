@@ -1,0 +1,148 @@
+{
+  "source_parent": "34f9a630dce637aafaecc138e29413ca017b714b",
+  "runtime_run": 47805180002,
+  "runtime_artifact": 16057201860,
+  "runtime_artifact_sha256": "30b4c45b6706f94e73233387bbba320973d479f1e64bdf5b4e5c460538000e86",
+  "observed_position_id": "ALT:2:PAPER:ASSET_5ec3df7f:BUY:CRYPTO:59888071:51",
+  "observed_event_id": "ALT:2:PAPER:ASSET_5ec3df7f:BUY:CRYPTO:59888071:51:2",
+  "observed_skipped_cash_sol": 0.250946,
+  "observed_skipped_realized_sol": 0.002207,
+  "repaired": {
+    "scope": "Exact production schema, writer and public DB-reader method blocks; Android ports use real SQLite JDBC. External sanitization/enrichment ports return the valid supplied rows unchanged. Committed tests execute full Android production owners in CI; this local witness does not claim full-store class coverage.",
+    "mode": "repaired",
+    "source_sha256": "5504c2683d522e1b213848b47c38c9c0172f4f542da689ce77a55ed32402a942",
+    "blocks": {
+      "schema": {
+        "sha256": "b781d8e8cfaae9f99e272e0d65054d267a4f08950a531fe91e681e07ede33a52",
+        "bytes": 7246
+      },
+      "writer": {
+        "sha256": "bf26e036806149ab07e5881563b28cd346a9c0980458982834d440d7c61aa917",
+        "bytes": 1927
+      },
+      "reader": {
+        "sha256": "a67bb4f3fefde5c503717b41cbf09185c88345cbb8580a9e2138405861e4b747",
+        "bytes": 5436
+      },
+      "cursor": {
+        "sha256": "7d20ed9ca041fc9e73cb5180df2f6d105fc8ce90d29a42a8e9b1b2141ad9c935",
+        "bytes": 598
+      },
+      "position": {
+        "sha256": "0f008ee7ee204678d1763435624ae8fc47b194e11fb7e06796f470429f1caaf6",
+        "bytes": 372
+      },
+      "live-key": {
+        "sha256": "cafba8315ac2b1f51dd90d79a60cb7fd3c7e71346ad48fea64891213c4ffb5eb",
+        "bytes": 284
+      }
+    },
+    "steps": [
+      {
+        "name": "production",
+        "returncode": 0
+      },
+      {
+        "name": "test-compile",
+        "returncode": 0
+      },
+      {
+        "name": "test-run",
+        "returncode": 0
+      }
+    ],
+    "results": {
+      "failures": {},
+      "ignoreCount": 0,
+      "methods": {
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#unknown_mismatched_or_noncanonical_legacy_identity_stays_unknown": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#legacy_recovery_changes_only_the_missing_identity_fields": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#all_existing_database_readers_retain_the_receipt_identity": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#v10_upgrade_retains_money_and_recovers_original_operation_identity_only": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#sqlite_writer_and_reload_keep_distinct_partial_receipt_sequences": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#persisted_nonzero_sequence_is_never_rewritten_from_a_different_suffix": "PASSED"
+      },
+      "runCount": 6,
+      "failureCount": 0
+    }
+  },
+  "frozen": {
+    "scope": "Exact production schema, writer and public DB-reader method blocks; Android ports use real SQLite JDBC. External sanitization/enrichment ports return the valid supplied rows unchanged. Committed tests execute full Android production owners in CI; this local witness does not claim full-store class coverage.",
+    "mode": "frozen",
+    "source_sha256": "f4ef3bc42ea23623eb04e32f2909895a73700b922b9b1c7483b2c651c247b277",
+    "blocks": {
+      "schema": {
+        "sha256": "d359db7997d9bd9b8663a415ec11269e976f6470ea23c389508d1d48638e61a2",
+        "bytes": 6781
+      },
+      "writer": {
+        "sha256": "0ad0fbd39bff2b44b0e460ee2a53d496879a440002ce5573d39dab804c942dce",
+        "bytes": 1833
+      },
+      "reader": {
+        "sha256": "de5e88f1629417ef230e1c66be6fce044e91c476c98c3b728d2ba9eb51524287",
+        "bytes": 5248
+      },
+      "cursor": {
+        "sha256": "7d20ed9ca041fc9e73cb5180df2f6d105fc8ce90d29a42a8e9b1b2141ad9c935",
+        "bytes": 598
+      },
+      "position": {
+        "sha256": "0f008ee7ee204678d1763435624ae8fc47b194e11fb7e06796f470429f1caaf6",
+        "bytes": 372
+      },
+      "live-key": {
+        "sha256": "cafba8315ac2b1f51dd90d79a60cb7fd3c7e71346ad48fea64891213c4ffb5eb",
+        "bytes": 284
+      }
+    },
+    "steps": [
+      {
+        "name": "production",
+        "returncode": 0
+      },
+      {
+        "name": "test-compile",
+        "returncode": 0
+      },
+      {
+        "name": "test-run",
+        "returncode": 1
+      }
+    ],
+    "results": {
+      "failures": {
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#sqlite_writer_and_reload_keep_distinct_partial_receipt_sequences": "org.junit.ComparisonFailure: expected:<[ALT:2:PAPER:ASSET_5ec3df7f:BUY:CRYPTO:59888071:51:1]> but was:<[]>\n\tat org.junit.Assert.assertEquals(Assert.java:117)\n\tat org.junit.Assert.assertEquals(Assert.java:146)\n\tat com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest.sqlite_writer_and_reload_keep_distinct_partial_receipt_sequences(Aate9322JournalReceiptPersistenceTest.kt:112)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)\n\tat org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)\n\tat org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)\n\tat org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)\n\tat org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)\n\tat org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)\n\tat org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)\n\tat org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)\n\tat org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)\n\tat org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)\n\tat org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)\n\tat org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.ParentRunner.run(ParentRunner.java:413)\n\tat org.junit.runners.Suite.runChild(Suite.java:128)\n\tat org.junit.runners.Suite.runChild(Suite.java:27)\n\tat org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)\n\tat org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)\n\tat org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)\n\tat org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)\n\tat org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.ParentRunner.run(ParentRunner.java:413)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:137)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:115)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:105)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:94)\n\tat witness.HarnessKt.main(Harness.kt:18)\n",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#v10_upgrade_retains_money_and_recovers_original_operation_identity_only": "java.lang.AssertionError: expected:<1> but was:<0>\n\tat org.junit.Assert.fail(Assert.java:89)\n\tat org.junit.Assert.failNotEquals(Assert.java:835)\n\tat org.junit.Assert.assertEquals(Assert.java:647)\n\tat org.junit.Assert.assertEquals(Assert.java:633)\n\tat com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest.v10_upgrade_retains_money_and_recovers_original_operation_identity_only(Aate9322JournalReceiptPersistenceTest.kt:129)\n\tat java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)\n\tat org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)\n\tat org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)\n\tat org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)\n\tat org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)\n\tat org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)\n\tat org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)\n\tat org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)\n\tat org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)\n\tat org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)\n\tat org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)\n\tat org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.ParentRunner.run(ParentRunner.java:413)\n\tat org.junit.runners.Suite.runChild(Suite.java:128)\n\tat org.junit.runners.Suite.runChild(Suite.java:27)\n\tat org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)\n\tat org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)\n\tat org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)\n\tat org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)\n\tat org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)\n\tat org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)\n\tat org.junit.runners.ParentRunner.run(ParentRunner.java:413)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:137)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:115)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:105)\n\tat org.junit.runner.JUnitCore.run(JUnitCore.java:94)\n\tat witness.HarnessKt.main(Harness.kt:18)\n"
+      },
+      "ignoreCount": 0,
+      "methods": {
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#unknown_mismatched_or_noncanonical_legacy_identity_stays_unknown": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#legacy_recovery_changes_only_the_missing_identity_fields": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#all_existing_database_readers_retain_the_receipt_identity": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#v10_upgrade_retains_money_and_recovers_original_operation_identity_only": "FAILED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#sqlite_writer_and_reload_keep_distinct_partial_receipt_sequences": "FAILED",
+        "com.lifecyclebot.engine.Aate9322JournalReceiptPersistenceTest#persisted_nonzero_sequence_is_never_rewritten_from_a_different_suffix": "PASSED"
+      },
+      "runCount": 6,
+      "failureCount": 2
+    }
+  },
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JournalReceiptIdentity9322.kt",
+      "sha256": "5b2ef3675d45d1e68a0f3c943f7e9ce87889168159585b9d40d4031ca6b1e315"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9322JournalReceiptPersistenceTest.kt",
+      "sha256": "4f89cf30eef35a8e866e2e5b65b244effd32a6c2b2bdf2920159b89734c703f7"
+    }
+  ],
+  "complete_replay_control": {
+    "compile": 0,
+    "run": 0,
+    "scope": "Actual full production journal replay and strict legacy receipt identity decoder. Controlled prevalidated-row/config boundaries. Not Android acceptance.",
+    "output": "ACTUAL_REPLAY_RESTORES_OBSERVED_DELTA cash=0.2509460000000008 realized=0.0022070000000000145 partials=2 remainingBasis=0.0 remainingLots=0\nDUPLICATE_RECEIPT_REMAINS_REJECTED cashNotDoubleCounted=10.150946000000001\n",
+    "receipt_sha256": "f5761d3ebad7dcd6da5c8c67200a7ce4c7b5c3cad3c1271751bd4f7cd4037a7c"
+  }
+}

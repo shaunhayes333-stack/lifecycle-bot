@@ -30,6 +30,7 @@ object NativeHistory8521 {
 
     private data class Point(val atMs: Long, val price: Double, val high: Double, val shape: Boolean,
                              val pool: String, val quality: Int)
+    private val pointOrder9322 = compareBy<Point> { it.atMs }.thenByDescending { it.quality }
 
     fun read8521(ts: TokenState, nowMs: Long): Read {
         val bars = MultiTimeframeCharts8521.snapshot8521(ts, minute, nowMs)
@@ -52,10 +53,12 @@ object NativeHistory8521 {
         }
         val pool = expectedPool.ifBlank { points.filter { it.pool.isNotBlank() }.maxByOrNull { it.atMs }?.pool.orEmpty() }
         fun sameVenue(venue: String): Boolean = pool.isBlank() || venue.isBlank() || venue == pool
-        val ordered = points.filter { nowMs - it.atMs in 0L..WINDOW_MS && sameVenue(it.pool) }
-            .sortedWith(compareBy<Point> { it.atMs }.thenByDescending { it.quality })
-            .distinctBy { it.atMs }
-        if (ordered.isEmpty() || nowMs - ordered.last().atMs !in 0L..FRESH_MS)
+        // The points are private to this read. Filter/sort them in place, then select the first
+        // stable source-quality tie once per timestamp without a boxed timestamp set or copies
+        // of the whole history. The source window and full price history remain unchanged.
+        points.removeAll { nowMs - it.atMs !in 0L..WINDOW_MS || !sameVenue(it.pool) }
+        points.sortWith(pointOrder9322)
+        if (points.isEmpty() || nowMs - points.last().atMs !in 0L..FRESH_MS)
             return Read(emptyList(), emptyList(), null, null, emptyList())
         val volume = tapeVolume8521(tape.filter { sameVenue(it.pool) }, nowMs)
             ?: barVolume8521(closed.filter { sameVenue(CandleCoverage8284.tagOf8284(it)?.pool.orEmpty()) }, nowMs)
@@ -63,10 +66,37 @@ object NativeHistory8521 {
         // them in five minutes (8538: GeckoTerminal served 26 of 1,868 asks, the PumpPortal tape denied) it reads the venue's
         // observed price points instead — price states shape, never volume (volumeRatio above still needs executed prints).
         // 8538 run: DIP_HUNTER WAIT_FOR_DIP_HISTORY_8535 x3,969, 0 qualified.
-        val shape5m = ordered.filter { it.shape && nowMs - it.atMs <= 300_000L }.map { it.price }
-        val bounce8539 = if (shape5m.size >= 4) shape5m else ordered.filter { nowMs - it.atMs <= 300_000L }.map { it.price }
-        return Read(ordered.map { it.price }, ordered.filter { nowMs - it.atMs <= 300_000L }.map { it.price },
-            ordered.maxOf { it.high }, volume, bounce8539)
+        var count = 0
+        var recentCount = 0
+        var shapeCount = 0
+        var lastAt = Long.MIN_VALUE
+        var high = 0.0
+        for (point in points) {
+            if (count > 0 && point.atMs == lastAt) continue
+            high = if (count == 0) point.high else maxOf(high, point.high)
+            count++
+            lastAt = point.atMs
+            if (nowMs - point.atMs <= 300_000L) {
+                recentCount++
+                if (point.shape) shapeCount++
+            }
+        }
+        val prices = ArrayList<Double>(count)
+        val recent = ArrayList<Double>(recentCount)
+        val useShape = shapeCount >= 4
+        val bounce = ArrayList<Double>(if (useShape) shapeCount else recentCount)
+        var first = true
+        for (point in points) {
+            if (!first && point.atMs == lastAt) continue
+            first = false
+            lastAt = point.atMs
+            prices.add(point.price)
+            if (nowMs - point.atMs <= 300_000L) {
+                recent.add(point.price)
+                if (!useShape || point.shape) bounce.add(point.price)
+            }
+        }
+        return Read(prices, recent, high, volume, bounce)
     }
 
     private fun ratio8521(values: List<Double>): Double? {

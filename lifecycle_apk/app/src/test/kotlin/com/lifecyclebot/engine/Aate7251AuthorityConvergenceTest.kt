@@ -61,12 +61,14 @@ class Aate7251AuthorityConvergenceTest {
         // of the held token's own pool (dated by the read), never by a carried number.
         // superseded by V5.0.8866 — the same test, asked after the canonical held mark and with the identity in either spelling
         assertTrue(trader.contains("fresh8800 = heldMark7251.freshObservation && exactIdentity7251 && refreshedPrice.isFinite() && refreshedPrice > 0.0"))
-        // V5.0.9321 (N55) — stricter: every held mark, static feed included, is dated by its own observation; no path
-        // stamps the wall clock onto a carried quote.
-        assertTrue(trader.contains("markUpdatedAtMs = markObservedAt8866) },"))
-        assertTrue(!trader.contains("markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis()"))
-        assertTrue(trader.contains("val observed = staticHeldMark9321(position.market, data, System.currentTimeMillis())"))
+        // Both branches now preserve the source clock. Re-reading a cached
+        // static DTO must no longer renew it to the monitor's current time.
+        assertTrue(trader.contains("markObservedAt8866 = observedAt8866"))
+        assertTrue(trader.contains("staticHeldMark9321(position.market, data, System.currentTimeMillis())"))
         assertTrue(trader.contains("markObservedAt8866 = observed.second"))
+        assertTrue(trader.contains("markUpdatedAtMs = markObservedAt8866"))
+        assertTrue(trader.contains("markUpdatedAtMs = markObservedAt8866) },"))
+        assertTrue(!trader.contains("markUpdatedAtMs = if (position.isDynamic)"))
         assertTrue(trader.contains("DYNAMIC_MARK_MAX_AGE_MS_6654 = 60_000L"))
         assertTrue(trader.contains("CRYPTO_HELD_MARK_REFRESH_COALESCED_7251"))
     }

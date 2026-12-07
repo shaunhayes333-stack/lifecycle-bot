@@ -1,0 +1,139 @@
+{
+  "base_commit": "34f9a630dce637aafaecc138e29413ca017b714b",
+  "base_runtime_run": 47805180002,
+  "status": "SOURCE_REPAIRED_EXACT_ANDROID_AND_RUNTIME_OPEN",
+  "new_methods": 4,
+  "evidence": {
+    "frozen_replay": {
+      "scope": "Complete actual replay() and its output/memo/divergence/economic helpers plus actual validated-frame methods. Android/config/telemetry and prevalidated-row transformation are explicit deterministic boundaries; no economic algorithm rewritten. Not Android acceptance.",
+      "frozen_replay": true,
+      "source_hash": "a9cc2780b561f0c4567068b0fe49dfbab41bef6e1e511bda09dd14ea3b08881e",
+      "steps": [
+        {
+          "step": "compile",
+          "returncode": 0,
+          "tail": ""
+        },
+        {
+          "step": "probe",
+          "returncode": 0,
+          "tail": "DELAYED_SOURCE rows=2 actualRowRevision=101 replayRevision=100 memo=false\nMUTATION_AFTER_CAPTURE_STAYS_UNCACHED revision=100\nUNAVAILABLE_SOURCE revision=101\n"
+        }
+      ]
+    },
+    "repaired_replay": {
+      "scope": "Complete actual replay() and its output/memo/divergence/economic helpers plus actual validated-frame methods. Android/config/telemetry and prevalidated-row transformation are explicit deterministic boundaries; no economic algorithm rewritten. Not Android acceptance.",
+      "frozen_replay": false,
+      "source_hash": "f9aa3cac7e8cc2c50ca790f29cadeeb96464d2971a89727c063c0cb7c000766c",
+      "steps": [
+        {
+          "step": "compile",
+          "returncode": 0,
+          "tail": ""
+        },
+        {
+          "step": "probe",
+          "returncode": 0,
+          "tail": "DELAYED_SOURCE rows=2 actualRowRevision=101 replayRevision=101 memo=true\nMUTATION_AFTER_CAPTURE_STAYS_UNCACHED revision=100\nUNAVAILABLE_SOURCE revision=-1\n"
+        },
+        {
+          "step": "compile-tests",
+          "returncode": 0,
+          "tail": ""
+        },
+        {
+          "step": "junit",
+          "returncode": 0,
+          "tail": "JUnit version 4.13.2\n....\nTime: 0.239\n\nOK (4 tests)\n\n"
+        }
+      ]
+    },
+    "partial_receipt_replay": {
+      "compile": 0,
+      "run": 0,
+      "scope": "Actual full production journal replay and strict legacy receipt identity decoder. Controlled prevalidated-row/config boundaries. Not Android acceptance.",
+      "output": "ACTUAL_REPLAY_RESTORES_OBSERVED_DELTA cash=0.2509460000000008 realized=0.0022070000000000145 partials=2 remainingBasis=0.0 remainingLots=0\nDUPLICATE_RECEIPT_REMAINS_REJECTED cashNotDoubleCounted=10.150946000000001\n"
+    },
+    "original_two_historical_failures": {
+      "base": "34f9a630dce637aafaecc138e29413ca017b714b",
+      "records": [
+        {
+          "version": "frozen9321",
+          "expected_failures": 2,
+          "output": "run=2 failed=2 ignored=0 (full controlled receipt retained in 9323-historical-assertions.json)",
+          "sources": [
+            {
+              "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7251AuthorityConvergenceTest.kt",
+              "scope": "exact complete failing method",
+              "sha256": "e7af9a6f63cc83e9f48f789ade57017cad0bbd78dc7427536cb56751dee67f5b"
+            },
+            {
+              "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
+              "scope": "complete test class including unchanged return fixture",
+              "sha256": "414ae71b247ec46828e483b3a87381de55d83b060cb836d80c745b75ecea7ad4"
+            }
+          ]
+        },
+        {
+          "version": "repaired9322",
+          "expected_failures": 0,
+          "output": "run=2 failed=0 ignored=0\n",
+          "sources": [
+            {
+              "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7251AuthorityConvergenceTest.kt",
+              "scope": "exact complete failing method",
+              "sha256": "823b9e1140367b8668d43b5eaa095e272da54a29bffacc020b9650cfbd0b086d"
+            },
+            {
+              "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
+              "scope": "complete test class including unchanged return fixture",
+              "sha256": "36725c81ba0dd4abf841590e4841fa7e7625feede0884164e5b64006e6572b68"
+            }
+          ]
+        },
+        {
+          "version": "negative-controls",
+          "expected_failures": 2,
+          "output": "FAIL com.lifecyclebot.engine.Aate7251AuthorityConvergenceTest#carried marks cannot be promoted into fresh exit ticks: null\nFAIL com.lifecyclebot.engine.Aate8418FdgEvaluateTextTest#evaluateReturnBlockIsThePre8395Text: expected:<...utableSize7835 > 0.0[ && sealedCostOk8209],\n            mode =...> but was:<...utableSize7835 > 0.0[],\n            mode =...>\nrun=2 failed=2 ignored=0\n",
+          "mutations": [
+            "remove sealed-cost approval from protected return",
+            "replace source mark timestamp with wall clock"
+          ]
+        }
+      ],
+      "pre8395_fixture_sha256": "4583008001384953ccc5fa52b498d36a0a6eb2fea95f3d7067ba5baf9f44b37f",
+      "fixture_unchanged": true,
+      "scope": "Exact 2 historical failing JUnit methods; full return fixture unchanged. Source-contract witness only, not Android or production runtime acceptance."
+    },
+    "retained_replay_source_guards": {
+      "scope": "Three complete retained historical source-guard methods compiled and executed against current actual source. No Android runtime claim.",
+      "methods": [
+        {
+          "class": "Aate8358ReconTest",
+          "method": "hook_sites_are_pinned",
+          "method_sha256": "4fd826c329b376de4650355e92d90c5cfe15032d9686d4cbaddaaa3a46df8339"
+        },
+        {
+          "class": "Aate6619JournalDerivedHeroCoverageTest",
+          "method": "aate6619_replay_authority_exists_with_required_api",
+          "method_sha256": "ec680863351772f4ae57df5e4b9ffdbdc827a4564885f09aeab99cffcb1d2d9f"
+        },
+        {
+          "class": "GoldenTapeRegressionTest",
+          "method": "V5_0_7343_a_finished_trade_is_scored_once",
+          "method_sha256": "bb168557e57f3610290dba7c28804ab9bb94da8820ba2926fa3d8b9c3a683410"
+        }
+      ],
+      "compile": 0,
+      "run": 0,
+      "output": "JUnit version 4.13.2\n...\nTime: 0.102\n\nOK (3 tests)\n\n"
+    }
+  },
+  "unchanged_obligations": [
+    "Forensic accounting currentness and unchanged money tolerances",
+    "Exact successor Android required and full historical suites",
+    "Release signing and previous-release upgrade",
+    "Runtime current-window evidence",
+    "Phone GC and per-token trade-path/economic acceptance"
+  ]
+}

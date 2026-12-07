@@ -199,9 +199,9 @@ object JournalEconomicReplay6619 {
         // report builder timing out at 8s. The result depends only on the
         // journal rows, the starting bankroll and the quarantine scope; while
         // none of those has changed, the stored result IS the answer.
-        val memoKey7343 = "${TradeHistoryStore.journalRevision7343()}|$startingSol|" +
+        var memoKey7343 = "${TradeHistoryStore.journalRevision7343()}|$startingSol|" +
             "${quarantinedPositionIds7251.size}:${quarantinedPositionIds7251.hashCode()}"
-        val memoRevision8372 = memoKey7343.substringBefore('|').toLongOrNull() ?: -1L
+        var memoRevision8372 = memoKey7343.substringBefore('|').toLongOrNull() ?: -1L
         val memo7343 = replayMemo8372.get(memoKey7343, memoRevision8372)
         if (memo7343 != null) {
             replayMemoHits7343.incrementAndGet()
@@ -209,9 +209,16 @@ object JournalEconomicReplay6619 {
             publishLedgerDivergence7343(memo7343.cashSol, memo7343.paperRows, memo7343.paperBuys, memo7343.paperSells, memo7343.paperPartialSells)
             return memo7343
         }
-        val allRows7251 = try {
-            TradeHistoryStore.getAllValidTradesSnapshot(limit = 20_000)
-        } catch (_: Throwable) { emptyList() }
+        // A validated-history build can wait while the journal advances. Its rows and
+        // revision are one frame; the revision sampled before that wait cannot label it.
+        // An unavailable read stays unknown and is never installed as a current memo.
+        val replayRows9322 = try {
+            TradeHistoryStore.getReplayTradesSnapshot9322(limit = 20_000)
+        } catch (_: Throwable) { null }
+        memoRevision8372 = replayRows9322?.revision ?: -1L
+        memoKey7343 = "$memoRevision8372|$startingSol|" +
+            "${quarantinedPositionIds7251.size}:${quarantinedPositionIds7251.hashCode()}"
+        val allRows7251 = replayRows9322?.rows.orEmpty()
         val excludedQuarantineRows7251 = allRows7251.count {
             it.mode.equals("paper", true) && it.positionId.isNotBlank() && it.positionId in quarantinedPositionIds7251
         }
@@ -750,7 +757,7 @@ object JournalEconomicReplay6619 {
             sellBasisByPosition6980 = sellBasis6980.toMap(),
             sellFeeByPosition6980 = sellFee6980.toMap(),
             sellCountByPosition6980 = sellCount6980.toMap(),
-            journalRevision8358 = memoKey7343.substringBefore('|').toLongOrNull() ?: -1L,  // V5.0.8358
+            journalRevision8358 = memoRevision8372,  // Exact validated-history frame, never the pre-wait request revision.
         )
         // A journal mutation during the walk requires another pass; do not install that walk as a reusable memo.
         if (TradeHistoryStore.journalRevision7343() == memoRevision8372) {

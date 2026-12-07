@@ -1,0 +1,184 @@
+{
+  "source_commit": "34f9a630dce637aafaecc138e29413ca017b714b",
+  "run": 47805180002,
+  "artifact": 16057201860,
+  "artifact_sha256": "30b4c45b6706f94e73233387bbba320973d479f1e64bdf5b4e5c460538000e86",
+  "reports": [
+    {
+      "path": "/workspace/scratch/c04b7a8d4539/runtime-9321/device_checks_8418/report_before_restart.txt",
+      "sha256": "47392e48041224eab3d321b40dbbe6017d5f4e44d1464f30ff1c4a9fb56779c0"
+    },
+    {
+      "path": "/workspace/scratch/c04b7a8d4539/runtime-9321/device_checks_8418/report_after_restart.txt",
+      "sha256": "ec147c7e3f86b73525cc468980c2e894a41f4000481a073a95519bd79264a514"
+    }
+  ],
+  "unchanged_observer_sha256": "8b7636f5c0202f1206cce4c52626ea3cfd78c3e00e04e16249a9139c12530c07",
+  "observed_identity": "0dd60f95b5cb6dcad22a423f2f8ba687",
+  "checks": {
+    "unchanged_before": [
+      false,
+      "Cortex report has no 'store (\u00a78324 restore without reset)' line"
+    ],
+    "unchanged_after": [
+      false,
+      "Cortex report has no 'store (\u00a78324 restore without reset)' line"
+    ],
+    "producer_token_only_before": [
+      true,
+      "coin grade store 0dd60f95b5cb6dcad22a423f2f8ba687 | restored8355=0"
+    ],
+    "producer_token_only_after": [
+      true,
+      "coin grade store 0dd60f95b5cb6dcad22a423f2f8ba687 | restored8355=2999"
+    ],
+    "changed_identity_still_refused": [
+      false,
+      "the persistent coin grade store changed or was unavailable before restart"
+    ],
+    "unloaded_identity_still_refused": [
+      false,
+      "Cortex report has no 'store (\u00a78324 restore without reset)' line"
+    ],
+    "missing_shadow_still_refused": [
+      false,
+      "missing shadow restore counters"
+    ]
+  },
+  "scope": "Replays exact exported 9321 reports with only producer token punctuation changed; not a successor device-run acceptance. Separate current-window accounting failure remains.",
+  "local_owner_tests": {
+    "failures": {},
+    "ignoreCount": 0,
+    "methods": {
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#statusDoesNotReadStorageOrWaitForABlockedSample": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#duplicate_finalized_publication_uses_the_sqlite_accepted_economics_and_clocks": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#failed_write_and_worker_interrupt_never_acknowledge_or_drop_the_retained_batch": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#anUnsuccessfulWriteAlsoInvalidatesACachedZero": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#memoryFallbackAndDurableWorkHaveSeparateCountsAndUnchangedDraining": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#failedCountReadReplacesAPreviousZeroWithUnknownAndCanRecover": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#cold_status_reads_never_initialize_sqlite_on_the_report_caller": "PASSED",
+      "com.lifecyclebot.engine.Aate9320LosslessEventQueueTest#interrupted_saturated_producer_keeps_event_then_restores_interrupt": "PASSED",
+      "com.lifecyclebot.engine.Aate9320LosslessEventQueueTest#already_interrupted_fast_handoff_preserves_the_callers_flag": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#saturated_queue_keeps_all_events_and_runs_heard_and_decision_processing_only_on_writer": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#committedInsertCannotPublishOldZeroBeforeTheWriterReturns": "PASSED",
+      "com.lifecyclebot.engine.Aate9320LosslessEventQueueTest#saturation_retains_every_distinct_event_and_records_actual_wait": "PASSED",
+      "com.lifecyclebot.engine.Aate9322CoinGradeStoreStatusTest#loaded_identity_remains_readable_without_losing_queue_diagnostics": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#aWriteOverlappingAnOlderSampleCannotRestoreItsZero": "PASSED",
+      "com.lifecyclebot.engine.Aate9322CoinGradeStoreStatusTest#unloaded_store_is_unavailable_and_status_does_not_load_sqlite": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#aRestartReadsRetainedObligationsWithZeroProcessCounters": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#completedAndNoTapeRowsLeavePendingWithoutBeingReenrolledByADuplicate": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#reentrant_writer_work_cannot_wait_behind_its_own_full_queue": "PASSED",
+      "com.lifecyclebot.engine.Aate9320LosslessEventQueueTest#fence_admission_timeout_never_discards_existing_records": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#existingWorkerRefreshesAtStartupAndAfterAFailedDrain": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#exact_receipt_can_restore_trigger_without_replacing_the_accepted_return": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#expiredOrFutureSamplesNeverClaimACurrentEmptyQueue": "PASSED",
+      "com.lifecyclebot.engine.Aate9320CoinGradePersistenceTest#recovered_close_rejected_by_finalized_sqlite_never_overwrites_the_accepted_ram_row": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#normalDurableQueueCountsKeysRatherThanMemoryOrRepeatedCallbacks": "PASSED",
+      "com.lifecyclebot.engine.Aate9318TruePathPendingTest#cappedCountIsAnExplicitLowerBoundFromThePendingIndex": "PASSED"
+    },
+    "runCount": 25,
+    "failureCount": 0
+  },
+  "local_manifest": {
+    "production": [
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+        "sha256": "0e7f3c2dfe8b4f7f67efcbdebb7ad95ebafaadf5302181bd546ac62d952a5370"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LosslessEventQueue9320.kt",
+        "sha256": "362fe47170952036932c58c33fb7987c34887025f6d356fe601ff14b8082c5b6"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+        "sha256": "42a05bf4a6354b9a2439d3d1b4f8d7ca8740a1b718600bf69882eaa66baa23d9"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeTruth9248.kt",
+        "sha256": "778524df25f97c639cbbaf1fe4decca7ce6bb48e13616eef188b72e14e425b4e"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathCompletion9308.kt",
+        "sha256": "2633741ead2ebe2eb7b96ba2a17cd70bdbea43e959b46e2b4f0412311de43f0a"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexLabelHygiene8144.kt",
+        "sha256": "2d1f31bd757fc094025905cbecd315afcda09e1eab81c2b74bf97d236e552b86"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/SellIntent.kt",
+        "sha256": "0ff25d349a91e97891d64ab3edbec55d8cbb8a15a848effa610c17c65f5f85ba"
+      }
+    ],
+    "tests": [
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9322CoinGradeStoreStatusTest.kt",
+        "sha256": "d766ae7b49d62f4c66369c813c29d7a4cc0ae5ab8f6a449599a66860cf8a5ddd"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+        "sha256": "03ba93ff6d73fd71675d877dd1d5abae2f1588602dddcf9093a60a56c004458e"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320LosslessEventQueueTest.kt",
+        "sha256": "a71b6948e164846dba517ae78f24a8033a7fb1616796dfc88e74d6599aa824f7"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/aate-9322/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318TruePathPendingTest.kt",
+        "sha256": "4d1b884160d34851c2742f375f70dd4a0e20af10e65bd2940e63f19f68e31a8b"
+      }
+    ],
+    "adapters": [
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/AndroidContext.kt",
+        "sha256": "fc6a932ef08304b2eb9c9074c444423c92eec68a76a22fb7641f492e4a0011e2"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/AndroidDatabase.kt",
+        "sha256": "3533afca50630a52ab2d999c3bd3d5df09e557d2fab67ef5a6af525a2a1ca19c"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/AndroidSQLite.kt",
+        "sha256": "2c6e7a9f9535cb97ec26b80fd81db348a81765a9cf87e6707f09c8e6265a4322"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/App.kt",
+        "sha256": "15b86832f01cff6e00af65d475edeff5072fb5c00950ac934fa9e8df22bfe06f"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/EngineBoundaries.kt",
+        "sha256": "81b63984c008f37ba023bc127766a97b551c6cf23b47e04ff32ff5c966fbff02"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/CortexBoundaries.kt",
+        "sha256": "6a80f40318356c13fc14eda9b02f1202cb6d9ae4f9f7b2ffeb8b0a8473e5b52c"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/TruthBoundaries.kt",
+        "sha256": "c4eb2bb252940cc1dde0feeb18ec54382d6bfdf5d767b6dcb2553ba97e0b1492"
+      }
+    ],
+    "scope": "actual full owners; Android Context/SQLite boundary adapted to real SQLite JDBC; production and tests compiled in separate modules"
+  },
+  "frozen_counterexample": {
+    "base_commit": "34f9a630dce637aafaecc138e29413ca017b714b",
+    "actual_frozen_owner_sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9",
+    "scope": "Complete frozen published9321 CoinGrades owner, unchanged production queue and external ports. Same new consumer-compatibility methods run independently per process; observed old loaded identity mismatch is required to fail, unavailable-store negative control must pass.",
+    "expected_failures": 1,
+    "observed_failures": 1,
+    "results": [
+      {
+        "method": "loaded_identity_remains_readable_without_losing_queue_diagnostics",
+        "exit": 1,
+        "log": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/frozen9321/loaded_identity_remains_readable_without_losing_queue_diagnostics.log",
+        "sha256": "d317369a56d3f0962b265585c42d2fcd01b01d838f618c7f5342e9cd8a8733b5"
+      },
+      {
+        "method": "unloaded_store_is_unavailable_and_status_does_not_load_sqlite",
+        "exit": 0,
+        "log": "/workspace/scratch/c04b7a8d4539/runtime-9322-tests/frozen9321/unloaded_store_is_unavailable_and_status_does_not_load_sqlite.log",
+        "sha256": "fd6d476fc2636d5f801fa46af4e093e6f10c4cbb0041237e4f9d91fc15886fe0"
+      }
+    ]
+  }
+}

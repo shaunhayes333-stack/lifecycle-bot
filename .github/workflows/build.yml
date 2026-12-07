@@ -331,6 +331,12 @@ jobs:
             --tests '*Aate9319*' \
             --tests '*Aate9320*' \
             --tests '*Aate9321*' \
+            --tests '*Aate9322*' \
+            --tests '*Aate7251AuthorityConvergenceTest*' \
+            --tests '*Aate8418FdgEvaluateTextTest*' \
+            --tests '*Aate8169AccountingTest*' \
+            --tests '*Aate8358ReconTest*' \
+            --tests '*Aate6619JournalDerivedHeroCoverageTest*' \
             --tests '*Aate8535ForecastIdentityTest.volatility_context_never_invents_a_missing_price_momentum_vote' \
             --tests '*Aate8675*' \
             --tests '*Aate8681*' \

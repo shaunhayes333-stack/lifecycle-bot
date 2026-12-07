@@ -1,0 +1,73 @@
+{
+  "original_two_failures": {
+    "base": "34f9a630dce637aafaecc138e29413ca017b714b",
+    "records": [
+      {
+        "version": "frozen9321",
+        "expected_failures": 2,
+        "output": "    mint = ts.mint,\n                symbol = ts.symbol,\n                safetyTier = ts.safety.tier.name,\n                rugRiskScore = run {\n                    val rc = ts.safety.rugcheckScore\n                    if (rc < 0) 0.0 else (rc.toDouble() / 100.0).coerceIn(0.0, 1.0)\n                },\n                holderConcentration = run {\n                    val pct = ts.safety.topHolderPct\n                    when {\n                        pct < 0 -> \"\"\n                        pct >= 50 -> \"CONC_RUG\"\n                        pct >= 30 -> \"CONC_HIGH\"\n                        pct >= 15 -> \"CONC_MED\"\n                        else      -> \"CONC_LOW\"\n                    }\n                },\n                mintAuthority = when (ts.safety.mintAuthorityDisabled) {\n                    true  -> \"RENOUNCED\"\n                    false -> \"RETAINED\"\n                    null  -> \"UNKNOWN\"\n                },\n                freezeAuthority = when (ts.safety.freezeAuthorityDisabled) {\n                    true  -> \"RENOUNCED\"\n                    false -> \"RETAINED\"\n                    null  -> \"UNKNOWN\"\n                },\n                walletAlreadyHolding = try {\n                    com.lifecyclebot.engine.HostWalletTokenTracker.hasOpenPosition(ts.mint)\n                } catch (_: Throwable) { false },\n                walletOpenCount = try {\n                    com.lifecyclebot.engine.HostWalletTokenTracker.getOpenCount()\n                } catch (_: Throwable) { 0 },\n            )\n            com.lifecyclebot.engine.SymbolicVerdictRegistry.record(\n                mint = ts.mint,\n                verdict = symCtx.symbolicVerdictString(),\n                vote = symCtx.verdict.vote.name,\n                confidence = symCtx.verdict.confidence,\n                expectedFailureMode = symCtx.verdict.expectedFailureMode,\n            )\n        } catch (_: Throwable) {\n            // Symbolic verdict is pure telemetry — never affect the decision.\n        }\n    }\n\n]>\nrun=2 failed=2 ignored=0\n",
+        "sources": [
+          {
+            "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7251AuthorityConvergenceTest.kt",
+            "scope": "exact complete failing method",
+            "sha256": "e7af9a6f63cc83e9f48f789ade57017cad0bbd78dc7427536cb56751dee67f5b"
+          },
+          {
+            "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
+            "scope": "complete test class including unchanged return fixture",
+            "sha256": "414ae71b247ec46828e483b3a87381de55d83b060cb836d80c745b75ecea7ad4"
+          }
+        ]
+      },
+      {
+        "version": "repaired9322",
+        "expected_failures": 0,
+        "output": "run=2 failed=0 ignored=0\n",
+        "sources": [
+          {
+            "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7251AuthorityConvergenceTest.kt",
+            "scope": "exact complete failing method",
+            "sha256": "823b9e1140367b8668d43b5eaa095e272da54a29bffacc020b9650cfbd0b086d"
+          },
+          {
+            "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
+            "scope": "complete test class including unchanged return fixture",
+            "sha256": "36725c81ba0dd4abf841590e4841fa7e7625feede0884164e5b64006e6572b68"
+          }
+        ]
+      },
+      {
+        "version": "negative-controls",
+        "expected_failures": 2,
+        "output": "FAIL com.lifecyclebot.engine.Aate7251AuthorityConvergenceTest#carried marks cannot be promoted into fresh exit ticks: null\nFAIL com.lifecyclebot.engine.Aate8418FdgEvaluateTextTest#evaluateReturnBlockIsThePre8395Text: expected:<...utableSize7835 > 0.0[ && sealedCostOk8209],\n            mode =...> but was:<...utableSize7835 > 0.0[],\n            mode =...>\nrun=2 failed=2 ignored=0\n",
+        "mutations": [
+          "remove sealed-cost approval from protected return",
+          "replace source mark timestamp with wall clock"
+        ]
+      }
+    ],
+    "pre8395_fixture_sha256": "4583008001384953ccc5fa52b498d36a0a6eb2fea95f3d7067ba5baf9f44b37f",
+    "fixture_unchanged": true,
+    "scope": "Exact 2 historical failing JUnit methods; full return fixture unchanged. Source-contract witness only, not Android or production runtime acceptance."
+  },
+  "schema_pins": {
+    "scope": "Exact unchanged complete source-only method bodies extracted with original class/method identities; dependencies limited to java.io.File and JUnit. Production files read from integration worktree. Not full Android classes or SQLite runtime.",
+    "path": "/workspace/scratch/c04b7a8d4539/schema11-pin-evidence/1796646829353092980",
+    "methods": [
+      {
+        "class": "Aate8169AccountingTest",
+        "method": "journalPersistsTheSignatureAcrossRestart",
+        "source_sha256": "3dc7513276958c1f01fce456adc64cc9e2b927edede69266f44507fafe3adcf0",
+        "exact_method_sha256": "af179accdfbbf32ced2675ad9a84ece3050f1fbe6cdb145408cec2e502bd90ca"
+      },
+      {
+        "class": "GoldenTapeRegressionTest",
+        "method": "trade_journal_links_buy_partials_and_terminal_sell_with_entry_snapshot",
+        "source_sha256": "cddd8d5ccb6c4b7a13796d18bdda67ce7480499369337f96877069fc1f77f51e",
+        "exact_method_sha256": "87232df476fe32c879ac1a796692856bc25980b3825d4d66a014f599d5d7d855"
+      }
+    ],
+    "result": "JUnit version 4.13.2\n..\nTime: 0.215\n\nOK (2 tests)\n\n"
+  },
+  "scope": "Every historical method identity and original trading contract remains; exact successor Android execution is mandatory."
+}

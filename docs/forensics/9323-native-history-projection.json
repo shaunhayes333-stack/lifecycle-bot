@@ -1,0 +1,87 @@
+{
+  "schema": "AATE_9322_NATIVE_HISTORY_PROJECTION_REPAIR",
+  "source_parent": "34f9a630dce637aafaecc138e29413ca017b714b",
+  "audit_ids": [
+    "R01",
+    "R04",
+    "R05"
+  ],
+  "finding": "After 9321 volume repair, prepare8521 still created filtered and sorted point lists, a boxed timestamp identity set, and separate filter/map intermediates for each output projection. These repeated within the observed native/Toolkit hot owner.",
+  "change": "Filter and stable-sort the private point list in place, select the identical first source-quality winner at each timestamp, size independently owned output lists from selected counts and project without intermediate point lists or boxed timestamp set.",
+  "source_constraints": [
+    "No price-history truncation or changed horizon",
+    "Same source/pool inference, validity, freshness and quote rules",
+    "Stable equal-time quality/source encounter order",
+    "Unchanged volume summation and ratio code",
+    "No learned policy, threshold or risk change"
+  ],
+  "runtime_anchor": {
+    "path": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/fresh9319-runtime-review.json",
+    "scope": "Native/Toolkit source chain is observed; meter/sampler totals do not attribute a percentage to this leaf. Fresh phone GC/latency remain open."
+  },
+  "validation": {
+    "tests_each_owner": 19,
+    "retained_tests_unchanged": 12,
+    "new_tests": 7,
+    "complete_read_parity_cases": 2500,
+    "observed_volume_cases": 1011,
+    "complete_read_sha256": "c690aacfa4208096e73b110fbb24eb6af7d69562205317df0eadc6ed22737fc2",
+    "same_inputs_all_workload_checksums": true,
+    "frozen_evidence": "/workspace/scratch/c04b7a8d4539/native-projection-evidence/frozen-1796646331920707376",
+    "repaired_evidence": "/workspace/scratch/c04b7a8d4539/native-projection-evidence/repaired-1796646331959158853",
+    "scope": "Complete actual NativeHistory owner and complete CandleCoverage/MultiTimeframe owners. Exact Candle/Print DTOs. External tape, SOL/USD, token holder and provider ports controlled. JVM same-input allocation witness; not Android GC or aggregate Toolkit attribution."
+  },
+  "allocation": [
+    {
+      "workload": "young4",
+      "reads": 2000,
+      "frozen_bytes_per_read": 3392.0,
+      "repaired_bytes_per_read": 2448.0,
+      "allocation_reduction_pct": 27.830188679245282,
+      "frozen_elapsed_ns": 11433082,
+      "repaired_elapsed_ns": 9541983,
+      "output_checksum": 3200000831947830272
+    },
+    {
+      "workload": "window800",
+      "reads": 2000,
+      "frozen_bytes_per_read": 196002.048,
+      "repaired_bytes_per_read": 105285.952,
+      "allocation_reduction_pct": 46.28323883636155,
+      "frozen_elapsed_ns": 579151677,
+      "repaired_elapsed_ns": 220490422,
+      "output_checksum": -503300986663162624
+    },
+    {
+      "workload": "dense800",
+      "reads": 2000,
+      "frozen_bytes_per_read": 251520.0,
+      "repaired_bytes_per_read": 146456.368,
+      "allocation_reduction_pct": 41.77148218829516,
+      "frozen_elapsed_ns": 365142378,
+      "repaired_elapsed_ns": 296430184,
+      "output_checksum": -4613522089199984640
+    },
+    {
+      "workload": "bars300_tape800",
+      "reads": 2000,
+      "frozen_bytes_per_read": 274580.256,
+      "repaired_bytes_per_read": 181779.68,
+      "allocation_reduction_pct": 33.79725015625304,
+      "frozen_elapsed_ns": 467527196,
+      "repaired_elapsed_ns": 257752972,
+      "output_checksum": 7777553381957347584
+    }
+  ],
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeHistory8521.kt",
+      "sha256": "9935397d592dd1dedd7dd974679d3df1d4a0199172da4dc93d0676b40fbbc19f"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9322NativeHistoryProjectionTest.kt",
+      "sha256": "8152bab1ddb82ee8e80cd3e19aa98438c025835b599efed23de48af5b3b6c4e8"
+    }
+  ],
+  "remaining": "Exact-source full Android, ART runtime, release/signing/upgrade and same-work phone performance acceptance. No phone-wide GC reduction or improved trading returns inferred."
+}

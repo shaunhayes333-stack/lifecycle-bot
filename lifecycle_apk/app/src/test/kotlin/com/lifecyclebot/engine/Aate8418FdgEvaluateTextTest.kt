@@ -49,7 +49,12 @@ class Aate8418FdgEvaluateTextTest {
     @Test fun evaluateReturnBlockIsThePre8395Text() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").readText()
         val start = src.indexOf("        // V5.0.8209 — the admission's net-of-cost proof was quoted at proposedSizeSol")
-        val end = src.indexOf("    private fun resolveExecutableSize7835(")
+        // Bound this fixture by evaluate's own closing brace. A helper inserted
+        // between evaluate and resolveExecutableSize must not become part of the
+        // protected return text; every byte of that return stays pinned below.
+        val closing = "\n    }\n\n"
+        val closeAt = src.indexOf(closing, start)
+        val end = if (closeAt >= 0) closeAt + closing.length else -1
         assertTrue(start > 0 && end > start)
         assertTrue("the block sits inside evaluate()", src.lastIndexOf("    fun evaluate(", start) > 0 &&
             src.indexOf("    fun evaluate(", start) !in (start + 1) until end)

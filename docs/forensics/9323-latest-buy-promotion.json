@@ -1,0 +1,97 @@
+{
+  "schema": "AATE_9322_LATEST_BUY_PROMOTION_REPAIR",
+  "source_parent": "34f9a630dce637aafaecc138e29413ca017b714b",
+  "audit_ids": [
+    "R01",
+    "R02",
+    "D01"
+  ],
+  "finding": "Each immediate BUY promotion copies the entire retained latest-BUY LinkedHashMap. Bulk startup recovery repeatedly traverses/copies a growing map; an exact9321 bootstrap stall sample names this promotion owner.",
+  "runtime_anchor": {
+    "path": "/workspace/scratch/c04b7a8d4539/runtime-9321/bootstrap_stage_witness.log",
+    "sha256": "c0632acac748ce5969c259a7cb1e0ce4fbda438752d3de9f353255b0bf432404",
+    "line": "12-07 11:13:22.823 W/AATE_BOOTSTRAP( 6701): SERVICE_BOOTSTRAP_STALL_8144 phase=TRADER_CRYPTO_ALT_INIT_STARTING stalledMs=21620 thread=DefaultDispatcher-worker-9 state=RUNNABLE at=com.lifecyclebot.engine.LatestBuySnapshot9306.promote$lambda$6(LatestBuySnapshot9306.kt:86) <- com.lifecyclebot.engine.LatestBuySnapshot9306.$r8$lambda$SBW5_gVJG0xCBYMzAi5BL85BeQ8(Unknown Source:0) <- com.lifecyclebot.engine.LatestBuySnapshot9306$$ExternalSyntheticLambda0.apply(D8$$SyntheticClass:0) <- com.lifecyclebot.engine.LatestBuySnapshot9306.promote(LatestBuySnapshot9306.kt:81) <- com.lifecyclebot.engine.TradeHistoryStore.recordTrade(TradeHistoryStore.kt:1196) <- com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.ensureOpenProjection6659(CanonicalPaperTransaction6486.kt:293) <- com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.repairCryptoHistory6659(CanonicalPaperTransaction6486.kt:396) <- com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.repairCryptoAtStartup8812$work(CanonicalPaperTransaction6486.kt:346)",
+    "limitation": "The21620ms clock measures elapsed bootstrap phase stagnation; the sampled stack is at promote, but it does not prove21620ms exclusive method time or its share of phone GC."
+  },
+  "repair": "Existing AtomicReference generation/revision publication retains immediate visibility. An immutable overlay shares an owned base with at most64promotions; first iteration materializes once and the following compaction starts a new bounded change chain. Source-owned initial maps are copied once so promotion preserves prior detachment.",
+  "independent_review": [
+    "Found initial overlay could retain a caller-owned mutable computed map; final source copies that first non-overlay base once.",
+    "Stable LinkedHashMap insertion order and replacement/null/missing semantics retained.",
+    "No generation/revision/key/time/cache/recovery policy changed; read/clear/invalidate/scheduleRefresh remain unchanged.",
+    "Captured frames remain unchanged across compaction, replacement, reset and concurrent materialization."
+  ],
+  "validation": {
+    "tests_each_owner": 24,
+    "retained_unchanged_tests": 15,
+    "new_tests": 9,
+    "frozen_evidence": "/workspace/scratch/c04b7a8d4539/latest-buy-promotion-evidence/frozen-1796646626490999987",
+    "repaired_evidence": "/workspace/scratch/c04b7a8d4539/latest-buy-promotion-evidence/repaired-1796646626535346941",
+    "scope": "Complete actual LatestBuySnapshot and PaperLearningSanity, exact complete Trade DTO. Android/config/logging/equity ports declared and controlled. No full TradeHistoryStore integration or ART allocation claim.",
+    "all_output_and_observation_checksums_identical": true,
+    "cases": [
+      "4096 distinct immediate BUY promotions",
+      "8192 replacements over128mints and nullable values",
+      "Stable insertion order across compaction",
+      "Uniterated captured maps remain immutable",
+      "Initial computed map detached from external producer",
+      "8-thread same-revision CAS with1024unique promotions",
+      "Old builder cannot overwrite new promotion",
+      "Stale revisions, invalidate and reset generations",
+      "Validated read replaces current overlay while keeping oldframes",
+      "Concurrent first iteration gives stable ordered values"
+    ]
+  },
+  "allocation": [
+    {
+      "workload": "distinct4096",
+      "promotions": 4096,
+      "iteration_every": 0,
+      "frozen_allocated_bytes": 403423984,
+      "repaired_allocated_bytes": 9469488,
+      "allocation_reduction_pct": 97.65272061762198,
+      "frozen_elapsed_ns": 237185215,
+      "repaired_elapsed_ns": 26548066,
+      "final_checksum": -5844919973353489120,
+      "observed_checksum": 0
+    },
+    {
+      "workload": "mixed8192_128mints",
+      "promotions": 8192,
+      "iteration_every": 0,
+      "frozen_allocated_bytes": 51188736,
+      "repaired_allocated_bytes": 2815896,
+      "allocation_reduction_pct": 94.49899290343876,
+      "frozen_elapsed_ns": 20109660,
+      "repaired_elapsed_ns": 15031109,
+      "final_checksum": -215274243227526352,
+      "observed_checksum": 0
+    },
+    {
+      "workload": "distinct4096_iterate64",
+      "promotions": 4096,
+      "iteration_every": 64,
+      "frozen_allocated_bytes": 403426016,
+      "repaired_allocated_bytes": 10553896,
+      "allocation_reduction_pct": 97.38393272088828,
+      "frozen_elapsed_ns": 225956749,
+      "repaired_elapsed_ns": 42909851,
+      "final_checksum": -5844919973353489120,
+      "observed_checksum": 5595507972530553024
+    }
+  ],
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LatestBuySnapshot9306.kt",
+      "sha256": "c66e742fa7aa60b18ca2a33b46ce346852131ed1d7a9dff999e2aa2955469ef2"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9322LatestBuyPromotionTest.kt",
+      "sha256": "a7da4bd0599a599b74d2c2f9e9eea8b0b3a005c73f455e4e9cfe81fd90ab3b76"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9306LatestBuySnapshotTest.kt",
+      "sha256": "75bc5b4a71906862491133012b17b5fed3f7aff373c1f5a0b8b76073300e59b3"
+    }
+  ],
+  "remaining": "Exact successor Android, ART startup/runtime, full release gates and measured device GC/latency. Local allocation reduction is not a21.62-second device-time saving claim."
+}

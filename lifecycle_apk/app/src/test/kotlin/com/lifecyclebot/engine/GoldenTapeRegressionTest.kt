@@ -2284,7 +2284,18 @@ class GoldenTapeRegressionTest {
         assertTrue("Trade row must persist cost basis snapshot", models.contains("val entryCostSol: Double"))
         assertTrue("Trade row must persist partial accounting quantities", models.contains("val soldQtyToken: Double") && models.contains("val remainingQtyToken: Double"))
 
-        assertTrue("SQLite schema must version immutable receipt columns", store.contains("const val DB_VERSION = 10"))
+        val schema = Regex("const val DB_VERSION = (\\d+)").find(store)!!.groupValues[1].toInt()
+        assertTrue("SQLite schema must version immutable and partial receipt columns", schema >= 11)
+        val partialMigration = store.substringAfter("if (oldVersion < 11) {").substringBefore("\n            }")
+        assertTrue("partial operation migration must be additive", partialMigration.contains("ADD COLUMN operation_id TEXT NOT NULL DEFAULT ''") &&
+            partialMigration.contains("ADD COLUMN partial_sequence INTEGER NOT NULL DEFAULT 0"))
+        assertFalse("partial receipt upgrade cannot discard prior journal rows", partialMigration.contains("DROP ") || partialMigration.contains("DELETE "))
+        assertTrue("journal writes the exact partial operation identity", store.contains("put(\"operation_id\", t.operationId)"))
+        assertTrue("journal writes the exact partial sequence", store.contains("put(\"partial_sequence\", t.partialSequence)"))
+        assertEquals("every SQLite reader restores the operation identity", 3,
+            Regex("operationId = c\\.stringOrBlank\\(\"operation_id\"\\)").findAll(store).count())
+        assertEquals("every SQLite reader restores the partial sequence", 3,
+            Regex("partialSequence = c\\.longOrZero\\(\"partial_sequence\"\\)").findAll(store).count())
         assertTrue("SQLite schema must store position_id", store.contains("position_id   TEXT"))
         assertTrue("SQLite schema must store entry price snapshot", store.contains("entry_price_snapshot"))
         assertTrue("TradeHistoryStore must enrich missing sell linkage from prior BUY", store.contains("fun enrichJournalLinkage") && store.contains("TRADE_JOURNAL_LINKAGE_ENRICHED"))
@@ -11844,7 +11855,9 @@ class GoldenTapeRegressionTest {
     fun V5_0_7343_a_finished_trade_is_scored_once() {
         val r = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicReplay6619.kt").readText()
         assertTrue(r.contains("TradeHistoryStore.journalRevision7343()}|"))
-        assertTrue(r.contains("val memoKey7343 = "))
+        assertTrue(r.contains("var memoKey7343 = "))
+        assertTrue(r.contains("memoRevision8372 = replayRows9322?.revision ?: -1L"))
+        assertTrue(r.contains("val allRows7251 = replayRows9322?.rows.orEmpty()"))
         // The unchanged-input optimization remains, but identity/result are one revision-validated publication.
         // The former two independently written references could cache revision R's result under R+1's key.
         assertTrue(r.contains("private val replayMemo8372 = RevisionedReplayMemo8372<ReplayResult> { it.journalRevision8358 }"))

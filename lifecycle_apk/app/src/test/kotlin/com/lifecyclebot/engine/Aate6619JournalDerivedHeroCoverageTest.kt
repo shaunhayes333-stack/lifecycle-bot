@@ -68,9 +68,11 @@ class Aate6619JournalDerivedHeroCoverageTest {
                 src.contains("val paperRows: Int")
         )
         assertTrue(
-            "V5.0.6619: replay() must walk TradeHistoryStore.getAllValidTradesSnapshot for paper rows",
+            "V5.0.6619: replay() must walk the validated journal rows with their exact captured revision",
             src.contains("fun replay(): ReplayResult") &&
-                src.contains("TradeHistoryStore.getAllValidTradesSnapshot(limit = 20_000)")
+                src.contains("TradeHistoryStore.getReplayTradesSnapshot9322(limit = 20_000)") &&
+                src.contains("val allRows7251 = replayRows9322?.rows.orEmpty()") &&
+                src.contains("memoRevision8372 = replayRows9322?.revision ?: -1L")
         )
         assertTrue(
             "V5.0.6619: divergence probe must emit PAPER_LEDGER_VS_JOURNAL_DIVERGENCE_6619",

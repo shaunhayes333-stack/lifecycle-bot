@@ -83,7 +83,66 @@ internal class LatestBuySnapshot9306<T>(
                 before.generation != sourceGeneration -> before
                 sourceRevision < before.observedRevision -> before.copy(key = null, atMs = 0L)
                 else -> Frame(before.generation, sourceRevision, null,
-                    LinkedHashMap(before.byMint).apply { put(mint, value) }, now)
+                    PromotedBuyMap9322.append(before.byMint, mint, value), now)
+            }
+        }
+    }
+
+    /** Keep immutable UI frames without copying every retained mint for each new BUY.
+     * Lookup walks at most 64 promotions. Iteration materializes a detached, ordered map once;
+     * every 64 promotions also compacts, so neither lookup depth nor retained changes can grow.
+     * A replacement keeps its original insertion position, exactly as LinkedHashMap.put does. */
+    private class PromotedBuyMap9322<T> private constructor(
+        private val base: Map<String, T>,
+        private val latest: Change<T>,
+        private val depth: Int,
+        override val size: Int,
+    ) : AbstractMap<String, T>() {
+        private class Change<T>(val mint: String, val value: T, val previous: Change<T>?)
+
+        private val materialized: Map<String, T> by lazy {
+            val out = LinkedHashMap(base)
+            val changes = ArrayList<Change<T>>(depth)
+            var change: Change<T>? = latest
+            while (change != null) { changes.add(change); change = change.previous }
+            for (i in changes.lastIndex downTo 0) {
+                val row = changes[i]
+                out[row.mint] = row.value
+            }
+            java.util.Collections.unmodifiableMap(out)
+        }
+
+        override val entries: Set<Map.Entry<String, T>> get() = materialized.entries
+
+        override fun containsKey(key: String): Boolean {
+            var change: Change<T>? = latest
+            while (change != null) {
+                if (change.mint == key) return true
+                change = change.previous
+            }
+            return base.containsKey(key)
+        }
+
+        override fun get(key: String): T? {
+            var change: Change<T>? = latest
+            while (change != null) {
+                if (change.mint == key) return change.value
+                change = change.previous
+            }
+            return base[key]
+        }
+
+        companion object {
+            fun <T> append(before: Map<String, T>, mint: String, value: T): Map<String, T> {
+                val size = before.size + if (before.containsKey(mint)) 0 else 1
+                return if (before is PromotedBuyMap9322<T> && before.depth < 64) {
+                    PromotedBuyMap9322(before.base, Change(mint, value, before.latest), before.depth + 1, size)
+                } else {
+                    // A computed Map can be caller-owned and mutable. The old promotion copied it;
+                    // detach that first base once, then share only our own immutable snapshots.
+                    val base = if (before is PromotedBuyMap9322<T>) before.materialized else LinkedHashMap(before)
+                    PromotedBuyMap9322(base, Change(mint, value, null), 1, size)
+                }
             }
         }
     }
