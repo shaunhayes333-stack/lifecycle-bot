@@ -3,6 +3,8 @@ package com.lifecyclebot.engine
 import android.content.Context
 import com.lifecyclebot.network.SolanaWallet
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -12,8 +14,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * V5.9.495z28 — Token Lifecycle Tracker.
@@ -98,7 +101,8 @@ object TokenLifecycleTracker {
     private val records = ConcurrentHashMap<String, Record>(512)
     @Volatile private var appCtx: Context? = null
     @Volatile private var persistJob: Job? = null
-    private val persistDirty = AtomicBoolean(false)
+    private val persistRevision = AtomicLong(0L)
+    private val writtenRevision = AtomicLong(0L)
     private val persistLock = Any()
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -531,25 +535,50 @@ object TokenLifecycleTracker {
     // ─── Persistence ─────────────────────────────────────────────────────────
 
     private fun scheduleSave() {
+        persistRevision.incrementAndGet()
         if (appCtx == null) return
-        persistDirty.set(true)
+        schedulePendingSave()
+    }
+
+    private fun schedulePendingSave() {
         synchronized(persistLock) {
-            if (persistJob?.isActive == true) return
-            persistJob = scope.launch {
-                try {
+            if (persistJob != null || persistRevision.get() == writtenRevision.get() || appCtx == null) return
+            // Register ownership before starting. The scheduling lock is never
+            // held while taking the state monitor, serializing, or touching disk.
+            val job = scope.launch(start = CoroutineStart.LAZY) {
+                do {
                     delay(PERSIST_DEBOUNCE_MS)
-                    if (persistDirty.compareAndSet(true, false)) saveToDisk()
-                } catch (_: Throwable) {}
+                    saveToDisk()
+                } while (persistRevision.get() != writtenRevision.get())
             }
+            persistJob = job
+            job.invokeOnCompletion { failure ->
+                synchronized(persistLock) {
+                    if (persistJob === job) persistJob = null
+                }
+                // A mutation can arrive after the worker's final revision check
+                // but before completion. It still owns a subsequent debounced
+                // save, even if no further trade or wallet update ever arrives.
+                if (failure !is CancellationException) schedulePendingSave()
+            }
+            job.start()
         }
     }
 
-    @Synchronized
+    private data class SaveSnapshot(val revision: Long, val rows: List<Record>)
+
     private fun saveToDisk() {
         val ctx = appCtx ?: return
+        // Only detached records leave the state monitor. In particular sellTxs
+        // cannot share its mutable list with a partial or terminal sale. These
+        // private copies are read only by this single persistence worker.
+        val snapshot = synchronized(this) {
+            SaveSnapshot(persistRevision.get(), records.values.map { it.copy(sellTxs = it.sellTxs.toMutableList()) })
+        }
         try {
+            val file = File(ctx.filesDir, PERSIST_FILE)
             val arr = JSONArray()
-            for (r in records.values) {
+            for (r in snapshot.rows) {
                 arr.put(JSONObject().apply {
                     put("mint", r.mint)
                     put("symbol", r.symbol)
@@ -578,7 +607,19 @@ object TokenLifecycleTracker {
                     put("entryMetadataAtMs", r.entryMetadataAtMs)
                 })
             }
-            File(ctx.filesDir, PERSIST_FILE).writeText(arr.toString())
+            val temp = File(file.parentFile, "$PERSIST_FILE.tmp")
+            try {
+                FileOutputStream(temp).use { output ->
+                    output.write(arr.toString().toByteArray(Charsets.UTF_8))
+                    output.fd.sync()
+                }
+                check(temp.renameTo(file)) { "lifecycle snapshot publication failed" }
+            } finally {
+                if (temp.exists()) temp.delete()
+            }
+            // A failed write keeps the prior revision and prior complete file.
+            // An update made during this write remains newer than this receipt.
+            writtenRevision.set(snapshot.revision)
             ErrorLogger.debug(TAG, "💾 persisted ${arr.length()} lifecycle records")
         } catch (e: Exception) {
             ErrorLogger.warn(TAG, "saveToDisk failed: ${e.message}")

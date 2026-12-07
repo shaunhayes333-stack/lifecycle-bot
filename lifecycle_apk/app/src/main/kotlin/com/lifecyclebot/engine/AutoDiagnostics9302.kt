@@ -181,15 +181,29 @@ object AutoDiagnostics9302 {
             val dir = directory(app)
             val target = File(dir, "aate_auto_diagnostics_$now.jsonl.gz")
             val pending = File(dir, target.name + ".tmp")
-            val deadline = System.nanoTime() + CAPTURE_BUDGET_NS
-            val episodes = DecisionEpisode8535.diagnostics9302(DiagnosticsPayload9302.MAX_EPISODES)
-            val trades = TradeHistoryStore.diagnosticRows9302(DiagnosticsPayload9302.MAX_TRADES)
-            val waiting = com.lifecyclebot.engine.truth.HeardClock9075.waitingDiagnostics9309(
-                com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309, deadline)
-            var timedOut = false
-            var emittedWaiting = 0
-            var emittedEpisodes = 0
-            var emittedTrades = 0
+            val budget = DiagnosticsPayload9302.CaptureBudget9317(CAPTURE_BUDGET_NS)
+            val journalSource = DiagnosticsPayload9302.SampleSource9317("journal", DiagnosticsPayload9302.MAX_TRADES) {
+                // Keep the existing newest-first raw receipt order, including partials/re-entries.
+                val trades = TradeHistoryStore.diagnosticRows9302(DiagnosticsPayload9302.MAX_TRADES)
+                DiagnosticsPayload9302.Sample9317(trades.size, { DiagnosticsPayload9302.trade(trades[it], sessionStart, secrets) })
+            }
+            val healthSource = DiagnosticsPayload9302.SampleSource9317("health", 0) {
+                DiagnosticsPayload9302.Sample9317(0, metadata = health9302())
+            }
+            var waiting: com.lifecyclebot.engine.truth.HeardClock9075.WaitingSnapshot9309? = null
+            val waitingSource = DiagnosticsPayload9302.SampleSource9317("waiting",
+                com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309) {
+                val sampled = com.lifecyclebot.engine.truth.HeardClock9075.waitingDiagnostics9309(
+                    com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309, budget.deadlineNs)
+                waiting = sampled
+                DiagnosticsPayload9302.Sample9317(sampled.rows.size, {
+                    DiagnosticsPayload9302.waitingRow9309(sampled.rows[it], sampled.sampleStartedAtMs, sessionStart, secrets)
+                }, DiagnosticsPayload9302.waitingSnapshot9309(sampled))
+            }
+            val episodeSource = DiagnosticsPayload9302.SampleSource9317("episodes", DiagnosticsPayload9302.MAX_EPISODES) {
+                val episodes = DecisionEpisode8535.diagnostics9302(DiagnosticsPayload9302.MAX_EPISODES)
+                DiagnosticsPayload9302.Sample9317(episodes.size, { DiagnosticsPayload9302.episode(episodes[it], sessionStart, secrets) })
+            }
             var emittedResearch = 0
             try {
                 GZIPOutputStream(pending.outputStream().buffered(16 * 1024)).use { compressed ->
@@ -201,25 +215,12 @@ object AutoDiagnostics9302 {
                         .put("runtimeState", rt.state.name).put("runtimeMode", if (rt.paperMode) "PAPER" else "LIVE")
                         .put("scope", "BOUNDED_SAMPLE_NOT_COMPLETE_SESSION_OR_LIFETIME")
                         .put("episodeLimit", DiagnosticsPayload9302.MAX_EPISODES).put("journalRowLimit", DiagnosticsPayload9302.MAX_TRADES)
-                        .put("waitingRowLimit", waiting.rowLimit)
+                        .put("waitingRowLimit", com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309)
                         .put("researchTailBytesPerSource", DiagnosticsPayload9302.TAIL_BYTES)
                         .put("profitRequiresReconciledPosition", true).put("remoteDelivery", "SEPARATE_RECEIPT_REQUIRED"))
-                    out.append(health9302())
-                    out.append(DiagnosticsPayload9302.waitingSnapshot9309(waiting))
-                    for (row in waiting.rows) {
-                        if (System.nanoTime() > deadline) { timedOut = true; break }
-                        if (out.append(DiagnosticsPayload9302.waitingRow9309(row, waiting.sampleStartedAtMs, sessionStart, secrets))) emittedWaiting++
-                    }
-                    for (e in episodes) {
-                        if (System.nanoTime() > deadline) { timedOut = true; break }
-                        if (out.append(DiagnosticsPayload9302.episode(e, sessionStart, secrets))) emittedEpisodes++
-                    }
-                    for (trade in trades) {
-                        if (System.nanoTime() > deadline) { timedOut = true; break }
-                        if (out.append(DiagnosticsPayload9302.trade(trade, sessionStart, secrets))) emittedTrades++
-                    }
+                    out.samples9317(journalSource, listOf(healthSource, waitingSource, episodeSource), budget)
                     for (name in listOf("edge_dataset_8537.jsonl", "edge_research_8877.jsonl")) {
-                        if (System.nanoTime() > deadline) { timedOut = true; break }
+                        if (!budget.hasTime()) break
                         val source = File(app.filesDir, name)
                         if (!source.isFile) { out.append(JSONObject().put("kind", "source_window").put("source", name).put("state", "MISSING")); continue }
                         val tail = DiagnosticsPayload9302.tail(source)
@@ -227,15 +228,19 @@ object AutoDiagnostics9302 {
                             .put("sourceBytes", tail.sourceBytes).put("startOffset", tail.startOffset).put("endOffset", tail.endOffset)
                             .put("rowsSelected", tail.lines.size).put("completeHistory", false))
                         for (line in tail.lines) {
-                            if (System.nanoTime() > deadline) { timedOut = true; break }
+                            if (!budget.hasTime()) break
                             DiagnosticsPayload9302.research(line, name, secrets)?.let { if (out.append(it)) emittedResearch++ }
                         }
                     }
-                    out.finish(JSONObject().put("timeBudgetReached", timedOut)
-                        .put("waitingRowsAvailableInSample", waiting.rows.size).put("waitingRowsWritten", emittedWaiting)
-                        .put("waitingSnapshotStopReason", waiting.stopReason)
-                        .put("episodesAvailableInSample", episodes.size).put("episodesWritten", emittedEpisodes)
-                        .put("journalRowsAvailableInSample", trades.size).put("journalRowsWritten", emittedTrades)
+                    out.finish(JSONObject().put("timeBudgetReached", !budget.hasTime())
+                        .put("captureElapsedMs", budget.elapsedNs() / 1_000_000L).put("captureBudgetOverrunMs", budget.overrunMs())
+                        .put("waitingRowsAvailableInSample", waitingSource.available()).put("waitingRowsWritten", waitingSource.written)
+                        .put("waitingSnapshotStopReason", waiting?.stopReason ?: waitingSource.state)
+                        .put("episodesAvailableInSample", episodeSource.available()).put("episodesWritten", episodeSource.written)
+                        .put("journalRowsAvailableInSample", journalSource.available()).put("journalRowsWritten", journalSource.written)
+                        .put("sampleStates", JSONObject().put(journalSource.name, journalSource.receipt())
+                            .put(healthSource.name, healthSource.receipt()).put(waitingSource.name, waitingSource.receipt())
+                            .put(episodeSource.name, episodeSource.receipt()))
                         .put("laterObservationRowsWritten", emittedResearch)
                         .put("missingEarlierReceiptsPossible", true).put("fullBankExportStillRequiredForCompleteHistory", true))
                 }

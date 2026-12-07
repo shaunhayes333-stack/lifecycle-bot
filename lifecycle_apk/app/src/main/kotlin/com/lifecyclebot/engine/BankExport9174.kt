@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import android.content.ContentValues
+import android.content.ContentResolver
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.Build
@@ -10,6 +11,8 @@ import java.io.File
 import java.io.FilterOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -26,8 +29,9 @@ import java.util.zip.ZipOutputStream
  *  - any file holding one of the app's real secrets byte for byte (the wallet and treasury private keys, the vault
  *    mnemonic and key, the Hyperliquid agent key, every API key and token in the config): each candidate is scanned for
  *    each secret before it is written, and a hit is skipped and named in the manifest without its contents.
- * The archive is written as zip parts of at most [PART_BYTES_9174] (a part closes after the file that crosses it) to
- * Downloads/AATE, each standalone, with a manifest of what went in and what was skipped and why.
+ * The archive is written as zip parts targeting [PART_BYTES_9174] (a part closes after the file that crosses it) to
+ * Downloads/AATE, each standalone, with a manifest of what went in and what was skipped and why. A part becomes
+ * available only after the complete ZIP and its output stream have closed successfully.
  */
 object BankExport9174 {
     private const val PART_BYTES_9174 = 150L * 1024L * 1024L
@@ -111,24 +115,106 @@ object BankExport9174 {
         override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); bytes += len }
     }
 
-    private class Part(val name: String, val counting: Counting, val zip: ZipOutputStream)
+    /** Own the unfinished destination until close succeeds; failed output must never be published as a bank. */
+    internal class Part(
+        val name: String,
+        open: () -> OutputStream,
+        private val publish: () -> Unit,
+        private val remove: () -> Unit,
+    ) {
+        private val counting: Counting
+        val zip: ZipOutputStream
+        val bytes: Long get() = counting.bytes
+        private var terminal = false
+
+        init {
+            var raw: OutputStream? = null
+            try {
+                raw = open()
+                counting = Counting(raw.buffered(1 shl 16))
+                zip = ZipOutputStream(counting)
+            } catch (failure: Throwable) {
+                try { raw?.close() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
+                try { remove() } catch (cleanup: Throwable) { if (cleanup !== failure) failure.addSuppressed(cleanup) }
+                throw failure
+            }
+        }
+
+        fun finish(manifest: String?) {
+            check(!terminal) { "Bank part already finished" }
+            try {
+                if (manifest != null) {
+                    zip.putNextEntry(ZipEntry("manifest_9174.txt"))
+                    zip.write(manifest.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+                zip.finish()
+                // close also flushes the buffered destination. A close failure is an export failure.
+                zip.close()
+                publish()
+                terminal = true
+            } catch (failure: Throwable) {
+                abort(failure)
+                throw failure
+            }
+        }
+
+        fun abort(cause: Throwable? = null) {
+            if (terminal) return
+            terminal = true
+            var failure = cause
+            try { zip.close() } catch (cleanup: Throwable) {
+                if (failure == null) failure = cleanup else if (cleanup !== failure) failure.addSuppressed(cleanup)
+            }
+            try { remove() } catch (cleanup: Throwable) {
+                if (failure == null) failure = cleanup else if (cleanup !== failure) failure.addSuppressed(cleanup)
+            }
+            if (cause == null) failure?.let { throw it }
+        }
+    }
 
     private fun openPart9174(app: Context, stamp: Long, index: Int): Part {
         val name = "aate_bank_9174_${stamp}_part${index}.zip"
-        val raw: OutputStream = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AATE")
-            }
-            val uri = app.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no Downloads entry")
-            app.contentResolver.openOutputStream(uri) ?: error("no stream")
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            openMediaStorePart9174(app.contentResolver, name)
         } else {
-            val dir = File(app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "AATE").apply { mkdirs() }
-            File(dir, name).outputStream()
+            val parent = requireNotNull(app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)) { "No app Downloads directory" }
+            openLegacyPart9174(File(parent, "AATE"), name)
         }
-        val counting = Counting(raw.buffered(1 shl 16))
-        return Part(name, counting, ZipOutputStream(counting))
+    }
+
+    internal fun openMediaStorePart9174(resolver: ContentResolver, name: String): Part {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/AATE")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("No Downloads entry")
+        return Part(name,
+            open = { resolver.openOutputStream(uri) ?: error("No Downloads stream") },
+            publish = {
+                val published = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                check(resolver.update(uri, published, null, null) == 1) { "Bank part was not published" }
+            },
+            remove = { resolver.delete(uri, null, null) },
+        )
+    }
+
+    internal fun openLegacyPart9174(directory: File, name: String): Part {
+        check(directory.isDirectory || directory.mkdirs()) { "No app Downloads directory" }
+        val target = File(directory, name)
+        check(!target.exists()) { "Bank destination already exists" }
+        // Same app-owned directory/filesystem: an unsupported atomic move fails without exposing a partial ZIP.
+        val pending = File.createTempFile(".aate_bank_9174_", ".pending", directory)
+        return Part(name,
+            open = { pending.outputStream() },
+            publish = {
+                check(!target.exists()) { "Bank destination already exists" }
+                Files.move(pending.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            },
+            remove = { check(!pending.exists() || pending.delete()) { "Could not remove unfinished bank part" } },
+        )
     }
 
     /** Owner's tap: write every data store to Downloads/AATE; [done] gets a one-line result. Runs on its own thread. */
@@ -165,6 +251,11 @@ object BankExport9174 {
     private fun export9174(app: Context): String {
         val secrets = secrets9174(app)
         val stamp = System.currentTimeMillis()
+        return writeBank9174(app, stamp, secrets)
+    }
+
+    internal fun writeBank9174(app: Context, stamp: Long, secrets: List<ByteArray>, partBytes: Long = PART_BYTES_9174): String {
+        require(partBytes > 0L)
         val manifest = StringBuilder("AATE bank export 9174 at $stamp; secrets checked=${secrets.size}\n")
         val parts = ArrayList<String>()
         var part = openPart9174(app, stamp, 1).also { parts.add(it.name) }
@@ -195,8 +286,8 @@ object BankExport9174 {
                             manifest.appendLine("SKIP $rel $why")
                             continue
                         }
-                        if (part.counting.bytes >= PART_BYTES_9174) {
-                            closePart9174(part, null)
+                        if (part.bytes >= partBytes) {
+                            part.finish(null)
                             part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) }
                         }
                         part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
@@ -211,27 +302,19 @@ object BankExport9174 {
                 }
             }
             manifest.append("parts=").append(parts.joinToString(",")).append(" files=").append(files).append(" bytes=").append(bytes).append(" skipped=").append(skipped).append('\n')
-            closePart9174(part, manifest.toString())
-        } finally { part.zip.close() }
+            part.finish(manifest.toString())
+        } catch (failure: Throwable) {
+            part.abort(failure)
+            throw failure
+        } finally { part.abort() }
         return "saved $files files (${bytes shr 20} MB raw) in ${parts.size} part(s) to Downloads/AATE: ${parts.joinToString(", ")}; skipped $skipped (manifest inside)"
-    }
-
-    private fun closePart9174(part: Part, manifest: String?) {
-        try {
-            if (manifest != null) {
-                part.zip.putNextEntry(ZipEntry("manifest_9174.txt"))
-                part.zip.write(manifest.toByteArray(Charsets.UTF_8))
-                part.zip.closeEntry()
-            }
-            part.zip.finish()
-            part.zip.flush()
-        } finally { try { part.zip.close() } catch (_: Throwable) {} }
     }
 
     /** Pure (V5.0.9174): what the export offer says. */
     internal fun offer9174(): String =
         "Saves every data store the bot keeps (the trade journal, every learner's rows and models, the datasets and ledgers) " +
-            "to Downloads/AATE as zip parts of at most ${PART_BYTES_9174 shr 20} MB, for the offline bank.\n\n" +
+            "to Downloads/AATE as complete zip parts targeting ${PART_BYTES_9174 shr 20} MB, for the offline bank. " +
+            "A large data store stays whole and can make a part larger. Each part appears after it finishes.\n\n" +
             "Settings, keys and anything named like a wallet or credential are never included, and every file is checked " +
             "against the app's real keys and API keys before it is written: a file holding one is skipped and listed in the " +
             "manifest. Trading continues while it runs."

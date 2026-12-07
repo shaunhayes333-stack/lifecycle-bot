@@ -39,14 +39,110 @@ internal object DiagnosticsPayload9302 {
         return url.replace(result, "[REDACTED_URL]")
     }
 
+    /** One cooperative deadline, including source sampling. An already-blocked source cannot be interrupted here. */
+    class CaptureBudget9317(private val durationNs: Long, private val nanoTime: () -> Long = System::nanoTime) {
+        private val startedNs = nanoTime()
+        val deadlineNs = startedNs + durationNs
+        private var expired = false
+        init { require(durationNs > 0L) }
+        fun elapsedNs(): Long = (nanoTime() - startedNs).coerceAtLeast(0L)
+        fun hasTime(): Boolean {
+            if (!expired && elapsedNs() >= durationNs) expired = true
+            return !expired
+        }
+        fun overrunMs(): Long = ((elapsedNs() - durationNs).coerceAtLeast(0L) / 1_000_000L)
+    }
+
+    /** A bounded detached source; rows are serialized only when visited, never as a second full JSON batch. */
+    class Sample9317(val rowCount: Int, val rowAt: (Int) -> JSONObject = { error("No sampled rows") },
+                     val metadata: JSONObject? = null)
+
+    class SampleSource9317(val name: String, val rowLimit: Int, internal val load: () -> Sample9317) {
+        var sample: Sample9317? = null; internal set
+        var state = "NOT_SAMPLED_TIME_BUDGET"; internal set
+        var written = 0; internal set
+        var omittedForBytes = 0; internal set
+        var metadataWritten = false; internal set
+        internal var next = 0
+        internal val deferred = java.util.ArrayDeque<Int>()
+        fun available(): Any = sample?.rowCount ?: JSONObject.NULL
+        fun receipt(): JSONObject = JSONObject().put("state", state).put("available", available())
+            .put("written", written).put("omittedForByteLimit", omittedForBytes)
+            .put("rowsConsidered", next).put("deferredBeforeDeadline", deferred.size)
+            .put("notVisitedBeforeDeadline", sample?.let { it.rowCount - next } ?: JSONObject.NULL)
+            .put("notWrittenBeforeDeadline", sample?.let { it.rowCount - written - omittedForBytes } ?: JSONObject.NULL)
+            .put("metadataWritten", metadataWritten)
+    }
+
     class Lines(private val out: OutputStream, private val maxBytes: Int = MAX_PLAIN_BYTES) {
         var bytes = 0; private set
         var rows = 0; private set
         var omitted = 0; private set
+        private val remaining: Int get() = (maxBytes - FOOTER_RESERVE - bytes).coerceAtLeast(0)
+        private fun write(data: ByteArray) {
+            out.write(data); bytes += data.size; rows++
+        }
         fun append(row: JSONObject): Boolean {
             val data = (row.toString() + "\n").toByteArray(Charsets.UTF_8)
-            if (data.size > maxBytes - FOOTER_RESERVE - bytes) { omitted++; return false }
-            out.write(data); bytes += data.size; rows++; return true
+            if (data.size > remaining) { omitted++; return false }
+            write(data); return true
+        }
+
+        /**
+         * Journal receipts get first use of half the remaining payload. Other sampled row groups
+         * share the other half fairly, then reuse any unspent shares in journal-first round-robin
+         * order. A share-deferred row and its tail resume in original source order. A row that
+         * exceeds the total remaining payload is omitted without hiding later small rows.
+         * Empty groups reserve nothing. All visits share the
+         * same deadline and each source's fixed row limit; optional snapshots start after receipts.
+         */
+        fun samples9317(journal: SampleSource9317, other: List<SampleSource9317>, budget: CaptureBudget9317) {
+            val sources = listOf(journal) + other
+            fun load(source: SampleSource9317) {
+                if (!budget.hasTime()) return
+                if (remaining < 3) { source.state = "NOT_SAMPLED_BYTE_BUDGET"; return }
+                val sampled = source.load()
+                require(sampled.rowCount in 0..source.rowLimit)
+                source.sample = sampled
+                source.state = "SAMPLED"
+                if (sampled.metadata != null && budget.hasTime()) source.metadataWritten = append(sampled.metadata)
+            }
+            fun omit(source: SampleSource9317) { source.omittedForBytes++; omitted++ }
+            fun emit(groups: List<SampleSource9317>, shares: IntArray?, reclaim: Boolean) {
+                val paused = BooleanArray(groups.size)
+                while (true) {
+                    var visited = false
+                    for ((index, source) in groups.withIndex()) {
+                        val sampled = source.sample ?: continue
+                        if (paused[index]) continue
+                        val pending = source.deferred.isNotEmpty() || source.next < sampled.rowCount
+                        if (!pending) continue
+                        if (!budget.hasTime()) return
+                        visited = true
+                        val rowIndex = if (reclaim && source.deferred.isNotEmpty()) source.deferred.removeFirst() else source.next++
+                        // Even an empty JSON object plus newline needs three bytes. Once none can
+                        // fit, account for the bounded outstanding rows without allocating them.
+                        if (remaining < 3) { omit(source); continue }
+                        val data = (sampled.rowAt(rowIndex).toString() + "\n").toByteArray(Charsets.UTF_8)
+                        if (data.size > remaining) { omit(source); continue }
+                        if (shares != null && data.size > shares[index]) {
+                            source.deferred.addLast(rowIndex)
+                            paused[index] = true
+                            continue
+                        }
+                        write(data); source.written++
+                        if (shares != null) shares[index] -= data.size
+                    }
+                    if (!visited) return
+                }
+            }
+
+            load(journal)
+            emit(listOf(journal), intArrayOf(remaining / 2), false)
+            for (source in other) load(source)
+            val sampledOther = other.filter { (it.sample?.rowCount ?: 0) > 0 }
+            if (sampledOther.isNotEmpty()) emit(sampledOther, IntArray(sampledOther.size) { remaining / sampledOther.size }, false)
+            emit(sources, null, true)
         }
         fun finish(detail: JSONObject) {
             val footer = detail.put("kind", "capture_end").put("rows", rows).put("omittedForByteLimit", omitted)
