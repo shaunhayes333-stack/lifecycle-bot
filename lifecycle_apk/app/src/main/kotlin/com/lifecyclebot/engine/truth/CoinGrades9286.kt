@@ -50,7 +50,10 @@ object CoinGrades9286 {
         db.rawQuery("SELECT value FROM store_identity WHERE id=1", null).use { check(it.moveToFirst()); it.getString(0) }
     }
     @Volatile private var storeIdentity9320 = "NOT_LOADED"
-    internal fun storeStatus() = "coinGradeStore[identity=$storeIdentity9320 ${queue.status()}]"
+    // V5.0.9322 — the identity closes its own bracket, as 9293 published it and the device restart check reads it
+    // (ci/runtime_device_checks_8418: coinGradeStore[identity=<32 hex>]); 9320 put the queue counters inside the bracket and
+    // every 9321 device report failed that check. The queue counters follow, unchanged.
+    internal fun storeStatus() = "coinGradeStore[identity=$storeIdentity9320] gradeQueue9320{${queue.status()}}"
 
     private val queue = LosslessEventQueue9320<Event>(2048)
     @Volatile private var writer9320: Thread? = null

@@ -6290,156 +6290,6 @@ object FinalDecisionGate {
         ))
     }
 
-    /** Keep the unchanged boxed contributor graph outside the ART-sensitive decision frame. */
-    internal fun buildAateEnvelope9321(
-        ts: TokenState,
-        candidate: CandidateDecision,
-        checks: List<GateCheck>,
-        candidateVersion7623: Long,
-        laneName: String,
-        canonicalPrimaryLane6658: String,
-        mode: TradeMode,
-        proposedSizeSol: Double,
-        finalSize: Double,
-        shouldTradeFinal: Boolean,
-        blockReasonFinal: String?,
-        effectiveGateScore6025: Double,
-        tags: List<String>,
-    ): com.lifecyclebot.engine.truth.AateDecisionEnvelope6512? = try {
-            val hardReason6512 = blockReasonFinal?.uppercase().orEmpty()
-            val trueHard6512 = listOf("CONFIRMED_RUG", "RUGCHECK_100", "RC_SCORE_0", "NO_EXECUTABLE_ROUTE", "TRUE_ZERO_LIQUIDITY", "DUPLICATE_OPEN", "MINT_AUTHORITY_RETAINED", "FREEZE_AUTHORITY_RETAINED", "MANUAL_LIQUIDATION")
-                .filter { hardReason6512.contains(it) }
-            val specialistDeskContributions6512 = try {
-                com.lifecyclebot.engine.ToolkitSignalSheet.snapshot(ts).deskHypotheses.values.map { h ->
-                    com.lifecyclebot.engine.ToolkitSignalSheet.recordDeskStage(h.lane, "FDG", "${ts.mint}:$candidateVersion7623")
-                    com.lifecyclebot.engine.truth.AateBrainContribution6512(
-                        brain = "MemeDesk:${h.lane}:${h.setup.name}", role = "MEME_SPECIALIST_DESK",
-                        weight = (h.conviction / 100.0).coerceIn(0.25, 1.0),
-                        effect = if (h.lane.equals(laneName, true)) 0.25 else 0.10,
-                        pWin = (h.conviction / 100.0).coerceIn(0.0, 1.0),
-                        expectedPnlPct = null,
-                        moonshotP = if (h.lane == "MOONSHOT") (h.conviction / 100.0).coerceIn(0.0, 1.0) else null,
-                        sizeMultiplier = h.sizeMult,
-                    )
-                }
-            } catch (_: Throwable) { emptyList() }
-            val cooperativeDeskSizeMult6599 = if (specialistDeskContributions6512.isEmpty()) 1.0 else {
-                val weightSum = specialistDeskContributions6512.sumOf { it.weight }.coerceAtLeast(0.0001)
-                (specialistDeskContributions6512.sumOf { it.sizeMultiplier * it.weight } / weightSum).coerceIn(0.65, 1.25)
-            }
-            val cooperativeDeskSize6599 = (finalSize * cooperativeDeskSizeMult6599).coerceAtLeast(0.0)
-            val contributions6512 = checks.map { c ->
-                com.lifecyclebot.engine.truth.AateBrainContribution6512(
-                    brain = c.name, role = if (c.name.contains("safety", true) || c.name.contains("rug", true)) "SAFETY" else "CONTRIBUTOR",
-                    weight = if (c.passed) 0.55 else 0.70, effect = if (c.passed) 0.05 else -0.10,
-                    // Confidence is not a calibrated win probability. Keep it
-                    // in scoreFinal; only a mode-matched outcome model may
-                    // populate pWin on the decision envelope.
-                    pWin = null,
-                    sizeMultiplier = if (proposedSizeSol > 0.0) (finalSize / proposedSizeSol).coerceIn(0.05, 3.0) else 1.0,
-                )
-            }.plus(
-                com.lifecyclebot.engine.truth.AateBrainContribution6512(
-                    brain = "PolicySynthesizerInput", role = "INPUT", weight = 1.0,
-                    effect = if (shouldTradeFinal) 0.25 else -0.25,
-                    // V5.0.7724 — do not label scorer confidence as p(win).
-                    pWin = null,
-                    // V5.0.7296 — this was `STRONG -> 15.0; WEAK -> 2.0; SKIP -> -5.0`:
-                    // an expected PnL invented from a three-way label. Every SKIP
-                    // candidate therefore carried "EV=-5.0" into AATE_POLICY, which
-                    // raises UNIFIED_POLICY_BIAS_NEGATIVE into the 6728 consensus —
-                    // one of the three votes behind EXEC_OPEN_BLOCKED_ADAPTIVE_CONSENSUS
-                    // on SHITCOIN/BLUECHIP. No measured expectancy is in hand here, so
-                    // none is reported; the policy family votes only on real evidence.
-                    expectedPnlPct = null,
-                    moonshotP = null,
-                    rugP = if (trueHard6512.any { it.contains("RUG") }) 1.0 else 0.0,
-                    sizeMultiplier = if (proposedSizeSol > 0.0) (finalSize / proposedSizeSol).coerceIn(0.05, 3.0) else 1.0,
-                )
-            ).plus(specialistDeskContributions6512)
-            val context6512 = com.lifecyclebot.engine.truth.AateStrategyContext6512(
-                candidateId = "${ts.mint}:$candidateVersion7623",
-                runtimeGeneration = com.lifecyclebot.engine.BotRuntimeController.currentGeneration(),
-                mode = mode.name, mint = ts.mint, symbol = ts.symbol,
-                candidateVersion = candidateVersion7623,
-                primaryStrategy = canonicalPrimaryLane6658, source = ts.source.ifBlank { "UNKNOWN" },
-                regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "NORMAL" },
-            )
-            com.lifecyclebot.engine.truth.AateDecisionFabric6512.record(
-                com.lifecyclebot.engine.truth.PolicySynthesizer6512.synthesize(
-                    context = context6512,
-                    proposedAction = if (shouldTradeFinal) if (blockReasonFinal == "PROBE_ONLY") "PROBE_ONLY" else "BUY" else "BLOCK",
-                    scoreBase = candidate.entryScore, scoreFinal = effectiveGateScore6025,
-                    sizeBase = proposedSizeSol, sizeFinal = cooperativeDeskSize6599,
-                    tactic = tags.firstOrNull { it.startsWith("tactic:") }?.substringAfter(':') ?: laneName,
-                    hardSafety = trueHard6512, contributors = contributions6512,
-                    learningState = "entryHead=${com.lifecyclebot.engine.UnifiedPolicyHead.currentAuthority(canonicalPrimaryLane6658).name};meta=${"contexts=" + com.lifecyclebot.engine.AutonomousMetaPolicy.contextCount()}",
-                )
-            )
-        } catch (_: Throwable) { null }
-
-    /** Observation keeps its original call order and failure isolation without adding verifier state to evaluate. */
-    private fun recordCandidateSymbolicVerdict9321(ts: TokenState) {
-        // V5.9.810 — SymbolicVerdict capture (the missing Push 6 wiring).
-        // CandidateSymbolicContextBuilder.buildFor() has existed since V5.9.784
-        // but had ZERO callers — CandidateFeatures.symbolicVerdict has stayed
-        // hardcoded to "" since then. Build a per-token verdict here using the
-        // data already in scope (TokenState safety slice + global SymbolicContext
-        // mood) and record it into SymbolicVerdictRegistry. The Executor's
-        // rich-publish site reads it at close time and stamps it into
-        // CanonicalFeatures.symbolicVerdict so BehaviorLearning can finally
-        // calibrate predicted-vs-actual failure mode.
-        //
-        // Fail-soft: full try/catch, no influence on shouldTradeFinal or blockReason.
-        // This is OBSERVATION ONLY. Never a gate, never a veto.
-        try {
-            val symCtx = com.lifecyclebot.engine.CandidateSymbolicContextBuilder.buildFor(
-                mint = ts.mint,
-                symbol = ts.symbol,
-                safetyTier = ts.safety.tier.name,
-                rugRiskScore = run {
-                    val rc = ts.safety.rugcheckScore
-                    if (rc < 0) 0.0 else (rc.toDouble() / 100.0).coerceIn(0.0, 1.0)
-                },
-                holderConcentration = run {
-                    val pct = ts.safety.topHolderPct
-                    when {
-                        pct < 0 -> ""
-                        pct >= 50 -> "CONC_RUG"
-                        pct >= 30 -> "CONC_HIGH"
-                        pct >= 15 -> "CONC_MED"
-                        else      -> "CONC_LOW"
-                    }
-                },
-                mintAuthority = when (ts.safety.mintAuthorityDisabled) {
-                    true  -> "RENOUNCED"
-                    false -> "RETAINED"
-                    null  -> "UNKNOWN"
-                },
-                freezeAuthority = when (ts.safety.freezeAuthorityDisabled) {
-                    true  -> "RENOUNCED"
-                    false -> "RETAINED"
-                    null  -> "UNKNOWN"
-                },
-                walletAlreadyHolding = try {
-                    com.lifecyclebot.engine.HostWalletTokenTracker.hasOpenPosition(ts.mint)
-                } catch (_: Throwable) { false },
-                walletOpenCount = try {
-                    com.lifecyclebot.engine.HostWalletTokenTracker.getOpenCount()
-                } catch (_: Throwable) { 0 },
-            )
-            com.lifecyclebot.engine.SymbolicVerdictRegistry.record(
-                mint = ts.mint,
-                verdict = symCtx.symbolicVerdictString(),
-                vote = symCtx.verdict.vote.name,
-                confidence = symCtx.verdict.confidence,
-                expectedFailureMode = symCtx.verdict.expectedFailureMode,
-            )
-        } catch (_: Throwable) {
-            // Symbolic verdict is pure telemetry — never affect the decision.
-        }
-    }
-
     private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig,
                                           candidateVersion8198: Long, originalProposalSol9320: Double,
                                           sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?): Double {
@@ -6634,6 +6484,158 @@ object FinalDecisionGate {
             ))
         } catch (_: Throwable) {}
         return resolution.finalSizeSol
+    }
+
+    // V5.0.9322 — the two 9321 helpers sit below resolveExecutableSize7835: the text between evaluate()'s return block and that
+    // function is a pinned contract (Aate8418FdgEvaluateTextTest). Bodies and call sites are unchanged.
+    /** Keep the unchanged boxed contributor graph outside the ART-sensitive decision frame. */
+    internal fun buildAateEnvelope9321(
+        ts: TokenState,
+        candidate: CandidateDecision,
+        checks: List<GateCheck>,
+        candidateVersion7623: Long,
+        laneName: String,
+        canonicalPrimaryLane6658: String,
+        mode: TradeMode,
+        proposedSizeSol: Double,
+        finalSize: Double,
+        shouldTradeFinal: Boolean,
+        blockReasonFinal: String?,
+        effectiveGateScore6025: Double,
+        tags: List<String>,
+    ): com.lifecyclebot.engine.truth.AateDecisionEnvelope6512? = try {
+            val hardReason6512 = blockReasonFinal?.uppercase().orEmpty()
+            val trueHard6512 = listOf("CONFIRMED_RUG", "RUGCHECK_100", "RC_SCORE_0", "NO_EXECUTABLE_ROUTE", "TRUE_ZERO_LIQUIDITY", "DUPLICATE_OPEN", "MINT_AUTHORITY_RETAINED", "FREEZE_AUTHORITY_RETAINED", "MANUAL_LIQUIDATION")
+                .filter { hardReason6512.contains(it) }
+            val specialistDeskContributions6512 = try {
+                com.lifecyclebot.engine.ToolkitSignalSheet.snapshot(ts).deskHypotheses.values.map { h ->
+                    com.lifecyclebot.engine.ToolkitSignalSheet.recordDeskStage(h.lane, "FDG", "${ts.mint}:$candidateVersion7623")
+                    com.lifecyclebot.engine.truth.AateBrainContribution6512(
+                        brain = "MemeDesk:${h.lane}:${h.setup.name}", role = "MEME_SPECIALIST_DESK",
+                        weight = (h.conviction / 100.0).coerceIn(0.25, 1.0),
+                        effect = if (h.lane.equals(laneName, true)) 0.25 else 0.10,
+                        pWin = (h.conviction / 100.0).coerceIn(0.0, 1.0),
+                        expectedPnlPct = null,
+                        moonshotP = if (h.lane == "MOONSHOT") (h.conviction / 100.0).coerceIn(0.0, 1.0) else null,
+                        sizeMultiplier = h.sizeMult,
+                    )
+                }
+            } catch (_: Throwable) { emptyList() }
+            val cooperativeDeskSizeMult6599 = if (specialistDeskContributions6512.isEmpty()) 1.0 else {
+                val weightSum = specialistDeskContributions6512.sumOf { it.weight }.coerceAtLeast(0.0001)
+                (specialistDeskContributions6512.sumOf { it.sizeMultiplier * it.weight } / weightSum).coerceIn(0.65, 1.25)
+            }
+            val cooperativeDeskSize6599 = (finalSize * cooperativeDeskSizeMult6599).coerceAtLeast(0.0)
+            val contributions6512 = checks.map { c ->
+                com.lifecyclebot.engine.truth.AateBrainContribution6512(
+                    brain = c.name, role = if (c.name.contains("safety", true) || c.name.contains("rug", true)) "SAFETY" else "CONTRIBUTOR",
+                    weight = if (c.passed) 0.55 else 0.70, effect = if (c.passed) 0.05 else -0.10,
+                    // Confidence is not a calibrated win probability. Keep it
+                    // in scoreFinal; only a mode-matched outcome model may
+                    // populate pWin on the decision envelope.
+                    pWin = null,
+                    sizeMultiplier = if (proposedSizeSol > 0.0) (finalSize / proposedSizeSol).coerceIn(0.05, 3.0) else 1.0,
+                )
+            }.plus(
+                com.lifecyclebot.engine.truth.AateBrainContribution6512(
+                    brain = "PolicySynthesizerInput", role = "INPUT", weight = 1.0,
+                    effect = if (shouldTradeFinal) 0.25 else -0.25,
+                    // V5.0.7724 — do not label scorer confidence as p(win).
+                    pWin = null,
+                    // V5.0.7296 — this was `STRONG -> 15.0; WEAK -> 2.0; SKIP -> -5.0`:
+                    // an expected PnL invented from a three-way label. Every SKIP
+                    // candidate therefore carried "EV=-5.0" into AATE_POLICY, which
+                    // raises UNIFIED_POLICY_BIAS_NEGATIVE into the 6728 consensus —
+                    // one of the three votes behind EXEC_OPEN_BLOCKED_ADAPTIVE_CONSENSUS
+                    // on SHITCOIN/BLUECHIP. No measured expectancy is in hand here, so
+                    // none is reported; the policy family votes only on real evidence.
+                    expectedPnlPct = null,
+                    moonshotP = null,
+                    rugP = if (trueHard6512.any { it.contains("RUG") }) 1.0 else 0.0,
+                    sizeMultiplier = if (proposedSizeSol > 0.0) (finalSize / proposedSizeSol).coerceIn(0.05, 3.0) else 1.0,
+                )
+            ).plus(specialistDeskContributions6512)
+            val context6512 = com.lifecyclebot.engine.truth.AateStrategyContext6512(
+                candidateId = "${ts.mint}:$candidateVersion7623",
+                runtimeGeneration = com.lifecyclebot.engine.BotRuntimeController.currentGeneration(),
+                mode = mode.name, mint = ts.mint, symbol = ts.symbol,
+                candidateVersion = candidateVersion7623,
+                primaryStrategy = canonicalPrimaryLane6658, source = ts.source.ifBlank { "UNKNOWN" },
+                regime = try { com.lifecyclebot.engine.RegimeDetector.currentRegime().name } catch (_: Throwable) { "NORMAL" },
+            )
+            com.lifecyclebot.engine.truth.AateDecisionFabric6512.record(
+                com.lifecyclebot.engine.truth.PolicySynthesizer6512.synthesize(
+                    context = context6512,
+                    proposedAction = if (shouldTradeFinal) if (blockReasonFinal == "PROBE_ONLY") "PROBE_ONLY" else "BUY" else "BLOCK",
+                    scoreBase = candidate.entryScore, scoreFinal = effectiveGateScore6025,
+                    sizeBase = proposedSizeSol, sizeFinal = cooperativeDeskSize6599,
+                    tactic = tags.firstOrNull { it.startsWith("tactic:") }?.substringAfter(':') ?: laneName,
+                    hardSafety = trueHard6512, contributors = contributions6512,
+                    learningState = "entryHead=${com.lifecyclebot.engine.UnifiedPolicyHead.currentAuthority(canonicalPrimaryLane6658).name};meta=${"contexts=" + com.lifecyclebot.engine.AutonomousMetaPolicy.contextCount()}",
+                )
+            )
+        } catch (_: Throwable) { null }
+
+    /** Observation keeps its original call order and failure isolation without adding verifier state to evaluate. */
+    private fun recordCandidateSymbolicVerdict9321(ts: TokenState) {
+        // V5.9.810 — SymbolicVerdict capture (the missing Push 6 wiring).
+        // CandidateSymbolicContextBuilder.buildFor() has existed since V5.9.784
+        // but had ZERO callers — CandidateFeatures.symbolicVerdict has stayed
+        // hardcoded to "" since then. Build a per-token verdict here using the
+        // data already in scope (TokenState safety slice + global SymbolicContext
+        // mood) and record it into SymbolicVerdictRegistry. The Executor's
+        // rich-publish site reads it at close time and stamps it into
+        // CanonicalFeatures.symbolicVerdict so BehaviorLearning can finally
+        // calibrate predicted-vs-actual failure mode.
+        //
+        // Fail-soft: full try/catch, no influence on shouldTradeFinal or blockReason.
+        // This is OBSERVATION ONLY. Never a gate, never a veto.
+        try {
+            val symCtx = com.lifecyclebot.engine.CandidateSymbolicContextBuilder.buildFor(
+                mint = ts.mint,
+                symbol = ts.symbol,
+                safetyTier = ts.safety.tier.name,
+                rugRiskScore = run {
+                    val rc = ts.safety.rugcheckScore
+                    if (rc < 0) 0.0 else (rc.toDouble() / 100.0).coerceIn(0.0, 1.0)
+                },
+                holderConcentration = run {
+                    val pct = ts.safety.topHolderPct
+                    when {
+                        pct < 0 -> ""
+                        pct >= 50 -> "CONC_RUG"
+                        pct >= 30 -> "CONC_HIGH"
+                        pct >= 15 -> "CONC_MED"
+                        else      -> "CONC_LOW"
+                    }
+                },
+                mintAuthority = when (ts.safety.mintAuthorityDisabled) {
+                    true  -> "RENOUNCED"
+                    false -> "RETAINED"
+                    null  -> "UNKNOWN"
+                },
+                freezeAuthority = when (ts.safety.freezeAuthorityDisabled) {
+                    true  -> "RENOUNCED"
+                    false -> "RETAINED"
+                    null  -> "UNKNOWN"
+                },
+                walletAlreadyHolding = try {
+                    com.lifecyclebot.engine.HostWalletTokenTracker.hasOpenPosition(ts.mint)
+                } catch (_: Throwable) { false },
+                walletOpenCount = try {
+                    com.lifecyclebot.engine.HostWalletTokenTracker.getOpenCount()
+                } catch (_: Throwable) { 0 },
+            )
+            com.lifecyclebot.engine.SymbolicVerdictRegistry.record(
+                mint = ts.mint,
+                verdict = symCtx.symbolicVerdictString(),
+                vote = symCtx.verdict.vote.name,
+                confidence = symCtx.verdict.confidence,
+                expectedFailureMode = symCtx.verdict.expectedFailureMode,
+            )
+        } catch (_: Throwable) {
+            // Symbolic verdict is pure telemetry — never affect the decision.
+        }
     }
 
     fun logBlockedTrade(decision: FinalDecision, onLog: (String) -> Unit) {
