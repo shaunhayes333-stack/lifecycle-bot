@@ -1,7 +1,9 @@
 package com.lifecyclebot.engine.truth
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * V5.0.9075 §HEARD_TO_DECISION_INSIDE_FIVE_SECONDS — owner, 29 Nov 17:44: "trade timing to decision has to come down inside
@@ -25,7 +27,10 @@ object HeardClock9075 {
     internal const val NEVER_9075 = Long.MAX_VALUE
     private val SOURCES_9075 = listOf("CREATE", "PRINT", "WATCHLIST")
 
-    private class Heard(val atMs: Long, val src: String)
+    internal class Heard(val atMs: Long, val src: String) {
+        val nudge9321 = AtomicReference<Nudge9321?>(null)
+        @Volatile var attempted9321 = false
+    }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
     private val open = ConcurrentHashMap<String, Heard>()
@@ -80,7 +85,7 @@ object HeardClock9075 {
             waiting++
             // Opportunistic identity check only: a later decision can still follow this read.
             if (open[entry.key] !== h || resolved.containsKey(entry.key)) { changed++; continue }
-            rows += WaitingRow9309(entry.key, h.atMs, h.src, age, nudged9079.contains(entry.key))
+            rows += WaitingRow9309(entry.key, h.atMs, h.src, age, h.attempted9321)
         }
         return WaitingSnapshot9309(started, wallNow(), rowLimit, OPEN_CAP_9075, before, open.size,
             inspected, waiting, changed, stop, rows)
@@ -144,11 +149,25 @@ object HeardClock9075 {
 
     // V5.0.9079 — a coin still undecided after one second is run through the pipeline once more (BotService wires this to
     //    the fast lane, its own key per coin): at most two a sweep, only while it is under 30 s old.
-    @Volatile var nudge9079: ((String) -> Unit)? = null
-    private val nudged9079 = ConcurrentHashMap.newKeySet<String>()
+    @Volatile var nudge9079: ((Nudge9321) -> Unit)? = null
     private val nudges9079 = AtomicLong(0L)
 
-    /** Pure: is a coin heard [ageMs] ago due its one nudge? */
+    /** One pending handoff for this exact heard episode; only a returned full pass consumes its chance. */
+    class Nudge9321 internal constructor(val mint: String, private val heard: Heard) {
+        private val finished = AtomicBoolean(false)
+
+        fun current9321(nowMs: Long = System.currentTimeMillis()): Boolean =
+            !finished.get() && open[mint] === heard && heard.nudge9321.get() === this &&
+                !resolved.containsKey(mint) && nudgeDue9079(nowMs - heard.atMs)
+
+        /** A refusal/cancellation releases only this claim. This never publishes a first decision. */
+        fun finish9321(completedPass: Boolean) {
+            if (!finished.compareAndSet(false, true)) return
+            if (!completedPass) heard.nudge9321.compareAndSet(this, null)
+        }
+    }
+
+    /** Pure: is this original heard age still eligible for the one acknowledged pass? */
     internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
 
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
@@ -159,6 +178,9 @@ object HeardClock9075 {
         var timely: Map.Entry<String, Heard>? = null
         var oldest: Map.Entry<String, Heard>? = null
         var nextOldest: Map.Entry<String, Heard>? = null
+        var retryTimely: Map.Entry<String, Heard>? = null
+        var retryOldest: Map.Entry<String, Heard>? = null
+        var retryNextOldest: Map.Entry<String, Heard>? = null
         val listener = nudge9079
         for (entry in open.entries) {
             val (m, h) = entry
@@ -176,24 +198,46 @@ object HeardClock9075 {
                 }
                 continue
             }
-            if (listener == null || !nudgeDue9079(age) || m in nudged9079) continue
-            if (age <= TARGET_MS_9075 && h.atMs < (timely?.value?.atMs ?: Long.MAX_VALUE)) timely = entry
-            if (h.atMs < (oldest?.value?.atMs ?: Long.MAX_VALUE)) {
-                nextOldest = oldest
-                oldest = entry
-            } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
+            if (listener == null || !nudgeDue9079(age) || h.nudge9321.get() != null) continue
+            if (!h.attempted9321) {
+                if (age <= TARGET_MS_9075 && h.atMs < (timely?.value?.atMs ?: Long.MAX_VALUE)) timely = entry
+                if (h.atMs < (oldest?.value?.atMs ?: Long.MAX_VALUE)) {
+                    nextOldest = oldest
+                    oldest = entry
+                } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
+            } else {
+                if (age <= TARGET_MS_9075 && h.atMs < (retryTimely?.value?.atMs ?: Long.MAX_VALUE)) retryTimely = entry
+                if (h.atMs < (retryOldest?.value?.atMs ?: Long.MAX_VALUE)) {
+                    retryNextOldest = retryOldest
+                    retryOldest = entry
+                } else if (h.atMs < (retryNextOldest?.value?.atMs ?: Long.MAX_VALUE)) retryNextOldest = entry
+            }
         }
-        // One chance before the five-second deadline and one for the oldest eligible waiting mint.
+        // One slot before the five-second deadline and one for the oldest eligible waiting mint.
         // Both slots serve the backlog when there is no new mint. Recheck after concurrent decisions.
         fun dispatch(entry: Map.Entry<String, Heard>?) {
-            if (entry == null || listener == null || open[entry.key] !== entry.value || !nudged9079.add(entry.key)) return
+            if (entry == null || listener == null) return
+            val claim = Nudge9321(entry.key, entry.value)
+            var owned = false
+            open.computeIfPresent(entry.key) { _, current ->
+                if (current === entry.value && !resolved.containsKey(entry.key) && current.nudge9321.compareAndSet(null, claim)) {
+                    current.attempted9321 = true
+                    owned = true
+                }
+                current
+            }
+            if (!owned) return
             nudges9079.incrementAndGet()
-            try { listener(entry.key) } catch (_: Throwable) {}
+            try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }
         }
+        // Preserve the original first-attempt coverage. Released attempts fill otherwise unused
+        // slots; repeated refusals cannot displace a mint that has never reached the callback.
         val first = timely ?: oldest
-        dispatch(first)
-        dispatch(if (first?.key == oldest?.key) nextOldest else oldest)
-        if (nudged9079.size > 20_000) nudged9079.clear()
+        val second = if (first?.key == oldest?.key) nextOldest else oldest
+        val retryFirst = retryTimely ?: retryOldest
+        val retrySecond = if (retryFirst?.key == retryOldest?.key) retryNextOldest else retryOldest
+        dispatch(first ?: retryFirst)
+        dispatch(second ?: if (first != null) retryFirst else retrySecond)
         if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
         if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value[1] > 2 * 3_600_000L }
     }
@@ -283,7 +327,7 @@ object HeardClock9075 {
     internal fun resetForTest9075() {
         timing9080.clear(); filled9080.clear(); fillUntimed9080.set(0L)
         synchronized(decisionToFill9080) { decisionToFill9080.n = 0L }; synchronized(heardToFill9080) { heardToFill9080.n = 0L }
-        nudged9079.clear(); nudges9079.set(0L); nudge9079 = null
+        nudges9079.set(0L); nudge9079 = null
         open.clear(); resolved.clear(); rings.clear(); heardN.clear(); decidedN.set(0L); neverN.set(0L); overflow.set(0L); lastSweep.set(0L)
     }
 }

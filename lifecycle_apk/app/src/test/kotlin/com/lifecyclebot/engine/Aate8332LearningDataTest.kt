@@ -175,6 +175,8 @@ class Aate8332LearningDataTest {
     }
 
     @Test fun curveMarkReadsTheCoinsOwnReservesAtTheirObservedTime() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = System.currentTimeMillis()
         val mint = "Curve8332ActiveAAAAAAAAAAAAAAAAAAAAAAApump"
@@ -252,6 +254,8 @@ class Aate8332LearningDataTest {
     }
 
     @Test fun markRepairReadsTheCurveAndIdentityIsCheckedAtMatchingTimestamps() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val r = src("engine/truth/MarkIdentityRepairAuthority7236.kt")
         assertTrue(r.contains("} else if (curveRepair8332(mint, solUsd)) {"))
         assertTrue(r.contains("cache[mint] = Repaired(m.priceUsd, CurveMark8332.SOURCE_8332, m.observedAtMs, m.observedAtMs)"))

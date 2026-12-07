@@ -61,7 +61,17 @@ class Aate8929TapeDownTest {
         val sanitize = rows.indexOf("val safeLine = try { ResearchEvidence9043.annotate9043(line) }")
         val file = rows.indexOf("AgreementPocket8874.learnLine8929(safeLine)")
         assertTrue("retained research passes the shared quality contract before it can teach the agreement pocket", sanitize >= 0 && file > sanitize)
-        assertFalse("the unsanitized row cannot take a second path into the pocket", rows.contains("AgreementPocket8874.learnLine8929(line)"))
+        val ordinary = rows.substringAfter("fun note8877(").substringBefore("private fun trim8877(")
+        assertFalse("the ordinary raw input cannot bypass annotation", ordinary.contains("AgreementPocket8874.learnLine8929(line)"))
+        val prepare = rows.substringAfter("private fun prepareFollow9320(").substringBefore("internal fun appendFollowBatch9320(")
+        assertTrue("the follow path annotates before stamping", prepare.indexOf("ResearchEvidence9043.annotate9043(line)") >= 0 &&
+            prepare.indexOf("stamp9075(safe)") > prepare.indexOf("ResearchEvidence9043.annotate9043(line)"))
+        assertTrue(rows.contains("prepare: (String) -> String = ::prepareFollow9320"))
+        assertTrue(rows.contains("FiledFollow9320(JSONObject(prepare(row.line))"))
+        val follow = rows.substringAfter("internal fun noteFollowBatch9320(").substringBefore("// ── V5.0.8983")
+        assertTrue("follow consumers read only an accepted prepared row", follow.indexOf("if (result == null) { complete(false); return@execute }") >= 0 &&
+            follow.indexOf("val line = stored.line") > follow.indexOf("appendFollowBatch9320(it, rows, filedAt)") &&
+            follow.indexOf("AgreementPocket8874.learnLine8929(line)") > follow.indexOf("val line = stored.line"))
         assertTrue("full-size admission unchanged", s.contains("else (evidenceOf8874(key, recordOf(key)) ?: coinEvidence8895(raw.lane, recordOf(key)))"))
     }
 

@@ -33,8 +33,11 @@ class Aate8059ProvenOnlyLiveTest {
         val g = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
         // superseded (8480, owner directive "no evidence is not proven bad"): the door is removed; live is still gated by the measured-negative doors
         assertFalse(g.contains("return \"LIVE_PROVEN_SETUP_ONLY_8059\""))
-        assertTrue(g.indexOf("watchFirst7994(ts, lane, nowMs, candidateVersion, admission8136)") > 0)
+        assertTrue(g.indexOf("watchFirst7994(ts, lane, nowMs, candidateVersion, admission8136, paper)") > 0)
         assertTrue(g.contains("if (!paper || rehearsal8393) {\n            val l8059"))
+        val owner = g.substringAfter("private fun watchFirst7994(").substringBefore("// V5.0.8056 — a coin showing")
+        assertTrue(owner.contains("SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion,"))
+        assertTrue(owner.contains("if (FdgGate8365.shadowOnly8393()) null else paper9320"))
         assertTrue(g.contains("val r8094 = \"TACTIC_RECORD_LOSING_8094\""))
     }
 }
@@ -46,7 +49,10 @@ class Aate8060MeasuredEdgeTest {
         assertFalse(com.lifecyclebot.engine.truth.LiveEdgeGate7877.cellProven8060(20, 9.0, 1.0))
         assertFalse(com.lifecyclebot.engine.truth.LiveEdgeGate7877.cellProven8060(100, 1.0, 2.0))
         // superseded (8480): the proven-only door that read this bar is removed; the measured edge still feeds the gate
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
-            .contains("measuredEdge8060(ts, l8059, nowMs) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) }"))
+        val gate = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt").readText()
+        assertTrue(gate.contains("measuredEdge8060(ts, l8059, nowMs, candidateVersion, paper) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) }"))
+        val owner = gate.substringAfter("private fun measuredEdge8060(").substringBefore("// ── V5.0.7994")
+        assertTrue(owner.contains("SpecialistMiner7972.match7972(ts, lane, nowMs, candidateVersion9320,"))
+        assertTrue(owner.contains("if (FdgGate8365.shadowOnly8393()) null else paper9320"))
     }
 }

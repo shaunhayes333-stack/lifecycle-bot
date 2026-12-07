@@ -148,7 +148,14 @@ class Aate8866HeldIdentityTest {
         val trader = src("perps/CryptoAltTrader.kt")
         assertTrue(trader.contains("val canonical8866 = canonicalHeldMark8866(resolved!!)"))
         assertTrue(trader.contains("CanonicalPriceMarkRegistry6522.heldRiskMark(mint)"))
-        assertTrue("the mark's own time, never the tick's", trader.contains("markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis(),"))
+        assertTrue("each mark keeps its source time inside the same-lot publication",
+            trader.contains("CryptoCloseOutcome9320.update(positions, id,") &&
+                trader.contains("markUpdatedAtMs = markObservedAt8866) },"))
+        assertTrue("static cache reads use the existing observed-time gate and keep its original clock",
+            trader.contains("PaperStopLifecycle8521.eligibleMark8521(market, data, nowMs)") &&
+                trader.contains("return data.price to data.lastUpdate") &&
+                trader.contains("markObservedAt8866 = observed.second"))
+        assertFalse("a polling tick cannot renew a cached mark", trader.contains("markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis()"))
         assertTrue(trader.contains("DynamicAltTokenRegistry.sameAsset8866(heldMark7251.canonicalIdentity, positionKey)"))
     }
 

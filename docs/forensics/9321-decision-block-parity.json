@@ -1,0 +1,31 @@
+{
+  "state": "EXTRACTED_PRODUCTION_BLOCK_PARITY_PASSED",
+  "failed_source": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "source_path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+  "candidate_source_sha256": "71449af9ffed61fc55dc64964b99cc8f8c0d7d67ad4bf5e1c3b4dc61f5189eaf",
+  "bodies_identical_ignoring_whitespace": true,
+  "controls": 34,
+  "steps": [
+    {
+      "step": "compile",
+      "exit_code": 0
+    },
+    {
+      "step": "run",
+      "exit_code": 0
+    }
+  ],
+  "actual_source": [
+    "entire original and extracted envelope block",
+    "entire original and extracted symbolic block",
+    "AateBrainContribution/AateStrategyContext/AateDecisionEnvelope DTOs and complete PolicySynthesizer6512"
+  ],
+  "declared_ports": [
+    "TokenState/CandidateDecision field carriers",
+    "desk snapshot/stage diagnostics",
+    "generation/regime/authority/meta readers",
+    "fabric recording",
+    "symbolic context builder/registry and wallet readers"
+  ],
+  "scope": "Behavior and exception/side-effect parity for exact blocks only. Does not prove giant-method DEX/ART verification, Android startup, or release acceptance."
+}

@@ -12,6 +12,8 @@ import java.io.File
 /** V5.0.8046 — a pump.fun curve nobody bought is not a market: real SOL, not the 30 SOL of virtual reserves. */
 class Aate8046EmptyCurveTest {
     @Test fun realSolNotVirtual() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val mint = "Dogo1111111111111111111111111111111111pump"
         // DOGO-like: the create frame's 30.2 SOL of virtual reserves = 0.2 SOL actually bought.

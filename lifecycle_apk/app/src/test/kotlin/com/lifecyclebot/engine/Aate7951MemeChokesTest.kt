@@ -43,6 +43,8 @@ class Aate7951MemeChokesTest {
     }
 
     @Test fun framesAreKeptByMintBeforeAnyTokenRowExists() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val mint = "Curve7951AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
         val now = System.currentTimeMillis()

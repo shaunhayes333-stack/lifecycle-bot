@@ -25,6 +25,8 @@ class Aate8337CostTruthTest {
     private val ticketSol = NetEdge8030.DEFAULT_TICKET_SOL
 
     @Test fun activeCurveDepthIsTheVirtualReserveAndEverythingElsePassesThrough() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = System.currentTimeMillis()
         val curve = "Curve8337FreshAAAAAAAAAAAAAAAAAAAAAAAAApump"
@@ -52,6 +54,8 @@ class Aate8337CostTruthTest {
     }
 
     @Test fun aThreeDollarCurveReadsATenthOfAPercentImpactPerSideNotFifty() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = System.currentTimeMillis()
         val curve = "Curve8337ImpactEEEEEEEEEEEEEEEEEEEEEEEEpump"

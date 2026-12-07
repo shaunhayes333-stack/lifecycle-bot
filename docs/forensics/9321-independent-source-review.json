@@ -1,0 +1,100 @@
+{
+  "state": "INDEPENDENT_READ_ONLY_REVIEW_NO_CONCRETE_SOURCE_BLOCKER",
+  "baseline_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "integrated_head_at_review": "64165548760e1f3b97d7b05d6ac6a75b2073a2de",
+  "source_files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-9321",
+      "sha256": "71449af9ffed61fc55dc64964b99cc8f8c0d7d67ad4bf5e1c3b4dc61f5189eaf"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeHistory8521.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-9321",
+      "sha256": "a4ffc30799d0fc6fb50d2712153d28301a8b3b7c69efed115d4f1e5c505dbbff"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-9321",
+      "sha256": "a4581085ee45f76a594407c84aaddf039d27a413aeeb2d3246b268ada1b812d1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-9321",
+      "sha256": "09a0ac15603ac397b72bb46e0e0d84301d8840332bd8c02cd199acd0b6b62144"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneClaims9321.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-9321",
+      "sha256": "207bf0750902f2bfc7a2f20a4ee524c62a296596d794df3d8975b0f152e777e4"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+      "root": "/workspace/scratch/c7e0d863ce38/aate-crypto-mark-followup",
+      "sha256": "4220939333b9610d4935a509d813014b427d45a53644ab9089d174b1700825ce"
+    }
+  ],
+  "findings": [
+    {
+      "owner": "FinalDecisionGate",
+      "disposition": "Two unchanged decision contributor/symbolic blocks extracted with original call order, arguments, failure isolation and final downstream sealing. Recorded34 exact-block parity controls and integrated source hash verified; actual DEX/ART startup remains required."
+    },
+    {
+      "owner": "NativeHistory8521",
+      "disposition": "Integrated bytes equal reviewed e6c repair. Stable source/pool ordering, original forward sums,8 closed-period window and gap semantics preserved;2500 full-read parity/12 method receipt remains allocation-only host evidence."
+    },
+    {
+      "owner": "HeardClock9075/FastLaneClaims9321/BotService",
+      "disposition": "Exact episode claims release on refusal/cancellation without creating first-decision timestamps. Cancellation before body entry and cooldown children releases exact active owner. Real returned full pass consumes chance and retains60s cooldown; dispatch/runtime generation/mode and original timing/capacity boundaries preserved. Source manifest hashes match integrated bytes."
+    },
+    {
+      "owner": "CryptoAltTrader N55",
+      "disposition": "Static mark requires unchanged eligibleMark8521 exact enum identity, finite positive price and0..30000ms source age. Original provider time reaches existing same-lot/secondary-book update. Stale/future/missing/wrong-market returns stop before publication/exit evaluation. Dynamic path, spike guard and close retry unchanged."
+    },
+    {
+      "owner": "b04c547 historical pins",
+      "disposition": "Exact new entry miss invalidation precedes restore lookup. Ordinary ResearchRows input remains annotation/stamp constrained; appended bytes are exact stamped UTF-8 before index update. Follow input uses prepareFollow and consumers only accepted stored.line after durable append. Ordinary append is not claimed fsynced."
+    },
+    {
+      "owner": "Acceptance scripts",
+      "disposition": "Rejected c8 source and accepted c2e reference remain separate.766 prior requested/3139320 methods preserved;171 accepted and184 c8 audit rows byte-retained.9309 exception pins exact reviewed before/after hashes. Multi-class parser checked against actual8056/8059/8060 and rejects unsupported nested/ignored shapes. Official artifact digest and exact SHA/run/tree/parent, expected-manifest/metadata/TSV hashes remain mandatory."
+    }
+  ],
+  "budget_checks": {
+    "fdg_evaluate": "PASS declarations472<=484; terminal returns11<=11;4573lines",
+    "oversized_methods": "PASS19oversized methods checked against20pinned",
+    "scope": "Existing unchanged source observers; not proof of ART verification."
+  },
+  "evidence": [
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/9321-historical-curve-fixture-disposition.json",
+      "sha256": "f6d9a641b2dadfacd1484c3ecc3c002383aa2b805117905ad810116f96191ee6"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9321/prepare_expected.py",
+      "sha256": "3f0e45141ac0f86bab7b43f9a24c4ec342ea74332f6be778910d2f617e797a18"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9321/preserve_source.py",
+      "sha256": "41a0ab41d42a6ec274645bca32ac90da5836af3ffb3e2fa21e7d8275fcddb256"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9321/refresh_source.py",
+      "sha256": "5224ea7dc8520fb451cc104310e4743d5248578e0c2776c876fb6245c2d5ac23"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9321/verify_xml.py",
+      "sha256": "5b5ba2f7202c04423ed72fa3da4240697b130e14b8f093506ebc3ff864132974"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9321/combine_acceptance.py",
+      "sha256": "dd862635a99ef8dac4b0228c72d3f12495b6bc694bfee525742fee5a8b16a790"
+    }
+  ],
+  "remaining": [
+    "Bind all six reviewed source hashes to final published successor commit/tree.",
+    "Run all25 required source/static gates after final integration.",
+    "Exact-source Android compilation, required/full XML and method retention, signing/upgrade, ART startup, unchanged runtime observer and independently downloaded accepted APK.",
+    "Phone GC/five-second latency and per-token trading/economic acceptance remain open; no source-review closure is claimed."
+  ]
+}

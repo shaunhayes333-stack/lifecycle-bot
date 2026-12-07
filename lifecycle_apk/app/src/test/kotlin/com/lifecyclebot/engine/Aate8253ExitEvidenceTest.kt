@@ -61,6 +61,8 @@ class Aate8253ExitEvidenceTest {
     }
 
     @Test fun inferredCreateFrameCannotBecomeAnObservedEmptyCurveVerdict() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val at = System.currentTimeMillis()
         CurveReserves7951.noteFrame7951(mint, 30.1, 1_000_000.0, at)
         assertEquals(0.1, CurveReserves7951.realSolIfActive8046(mint, at)!!, 0.000001)
@@ -98,6 +100,8 @@ class Aate8253ExitEvidenceTest {
     }
 
     @Test fun incompleteReserveUpdateCannotRefreshAnOlderTokenSideForExitEconomics() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val at = System.currentTimeMillis() - 1_000L
         val quantity = BigInteger("1000000000")
         CurveReserves7951.noteAccount7951(mint, 40.0, 1_000_000.0, 10.0, at)
@@ -115,6 +119,8 @@ class Aate8253ExitEvidenceTest {
     }
 
     @Test fun curveEstimateRetainsObservationTimeAndCannotSpendVirtualSol() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val at = System.currentTimeMillis() - 500L
         CurveReserves7951.noteAccount7951(mint, 40.0, 1_000_000.0, 0.000001, at)
         assertNull(HeldHotMarkAuthority7419.venueReserveSellEstimate(mint, BigInteger("1000000000"), 6, 150.0))

@@ -142,12 +142,13 @@ class Aate9309HeardClockTest {
     }
 
     @Test fun callbackFailureDoesNotRetryTheExistingOneNudgePolicy() {
+        // Historical method identity retained. V9321 proves a failed delivery did not perform the one real pass.
         var calls = 0
         clock.nudge9079 = { calls++; throw IllegalStateException("controlled callback refusal") }
         clock.heard9075(mint, t0, "PRINT")
         clock.sweep9075(t0 + 1_000, true)
         clock.sweep9075(t0 + 2_000, true)
-        assertEquals(1, calls)
+        assertEquals("a refusal releases its handoff without consuming the actual-pass chance", 2, calls)
         assertEquals(0L, clock.decidedTotal9075())
         clock.decided9075(mint, t0 + 3_000, t0)
         assertArrayEquals(longArrayOf(t0, t0 + 3_000), clock.timing9087(mint))

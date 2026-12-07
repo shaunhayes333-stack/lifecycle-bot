@@ -31,7 +31,15 @@ class Aate8527ShitcoinObservedInputsTest {
         val native = src("engine/SpecialistBrainBridge7542.kt")
         assertFalse(bot.contains("ts.lastMcap / 69_000.0"))
         assertTrue(bot.contains("val graduationProgress = shitcoinEvidence8527.graduationProgress"))
-        assertTrue(bot.contains("entryGraduationProgress = graduationProgress"))
+        // N48 seals the entry observation before submission; later token state cannot replace it at registration.
+        assertTrue(bot.contains("NativeEntryProjection9320.read(ts, shitcoinAttemptId)"))
+        assertTrue(bot.contains("entryGraduationProgress = shitcoinEntry9320.observation(\"bondingCurve\")"))
+        val entry = src("engine/truth/NativeEntryContext9320.kt")
+        assertTrue(entry.contains("AdaptiveEntryWitness8527.canonicalFeatures8527(exactSeal, mint,"))
+        assertTrue(entry.contains("if (seal != null && exactSeal == null) return null"))
+        val witness = src("engine/truth/AdaptiveEntryWitness8527.kt")
+        assertTrue(witness.contains("if (tm.migratedOrGraduated) put(\"bondingCurve\", 100.0)"))
+        assertFalse("unknown progress is not promoted to observed zero", witness.contains("put(\"bondingCurve\", 0.0)"))
         assertTrue(native.contains("graduationProgress=shitcoinEvidence8527.graduationProgress"))
     }
 

@@ -42,6 +42,8 @@ class Aate8522SafetyLiquidityTest {
     }
 
     @Test fun newerTradeFramePreservesAccountProofWithoutRefreshingItsOriginalTime() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val mint = "Account8522FrameProofAAAAAAAAAAAAAAAAAApump"
         val curves = com.lifecyclebot.engine.truth.CurveReserves7951
         curves.noteAccount7951(mint, 40.0, 800_000.0, 10.0, now - 10_000L)

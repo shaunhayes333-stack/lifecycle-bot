@@ -1,0 +1,598 @@
+{
+  "baseline_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "repair_commit": "3dbcae68a41f9c3c4b111011e15428e0e909a95e",
+  "official_build_run": 47795723216,
+  "official_failed_methods_sha256": "02a27bd8dfd5b087806fc17b95af89030b3f12cf8016637d1b844fb9feddfa57",
+  "scope": "N54 historical integration failures; tests only; no production, gate, strategy, threshold or method-identity change",
+  "failing_method_count": 23,
+  "changed_test_files": 18,
+  "retained_method_identities_in_changed_files": 215,
+  "new_junit_methods": 0,
+  "local_evidence": {
+    "folder": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839",
+    "frozen_historical": {
+      "tests": 13,
+      "failures": 13,
+      "skipped": 0
+    },
+    "repaired_historical": {
+      "tests": 13,
+      "failures": 0,
+      "skipped": 0
+    },
+    "unchanged_quote_identity_suite": {
+      "tests": 15,
+      "failures": 0
+    },
+    "supplementary_controls": {
+      "tests": 4,
+      "failures": 0,
+      "scope": "Unread raw sources refuse; actual absent-file registry restore permits SOL; explicit unpriced non-SOL pair refuses raw SOL arithmetic; explicitly converted account retains own source and clock"
+    },
+    "source_scopes": "Full actual QuoteTruth8952, MarketKey9107 and CurveReserves7951; whole CurveMark8332 object; exact HeldHotMark/OnChainDepth/LaunchCohort/FieldManual/MintSupply members listed in sources.json; external app/network/supply/telemetry ports are not Android acceptance."
+  },
+  "other_failure_owners": {
+    "root": {
+      "count": 10,
+      "detail": "Five GoldenTape/V5_0_6569 methods in60259be plus8866/8867/8929/8934/9075 source pins transferred; root owns final commit"
+    },
+    "release_evidence": {
+      "count": 7,
+      "commit": "6489e2449448b6c577708071b82c7e8d72b11a6a"
+    }
+  },
+  "items": [
+    {
+      "id": "com.lifecyclebot.engine.Aate7951MemeChokesTest#framesAreKeptByMintBeforeAnyTokenRowExists",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate7951MemeChokesTest#framesAreKeptByMintBeforeAnyTokenRowExists",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate7951MemeChokesTest.framesAreKeptByMintBeforeAnyTokenRowExists(Aate7951MemeChokesTest.kt:51)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate7951MemeChokesTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7951MemeChokesTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8046EmptyCurveTest#realSolNotVirtual",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8046EmptyCurveTest#realSolNotVirtual",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8046EmptyCurveTest.realSolNotVirtual(Aate8046EmptyCurveTest.kt:19)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8046EmptyCurveTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8046EmptyCurveTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8173LaunchCohortTest#runtimeCohortReadsTheCreateFrameAndCurveRowByMint",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8173LaunchCohortTest#runtimeCohortReadsTheCreateFrameAndCurveRowByMint",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8173LaunchCohortTest.runtimeCohortReadsTheCreateFrameAndCurveRowByMint(Aate8173LaunchCohortTest.kt:88)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8173LaunchCohortTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8173LaunchCohortTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8173LaunchCohortTest#runtimeLedgerOutcomeDrivesTheFallbackAndTheLaunchLandingTable",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8173LaunchCohortTest#runtimeLedgerOutcomeDrivesTheFallbackAndTheLaunchLandingTable",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: launch8173[landing{none} urgentBuys=0 pumpFallbacks=3 curvePriceImplied=0 curveStaleReads=0 curveAtIntake=0]"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8173LaunchCohortTest.runtimeLedgerOutcomeDrivesTheFallbackAndTheLaunchLandingTable(Aate8173LaunchCohortTest.kt:173)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8173LaunchCohortTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8173LaunchCohortTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#incompleteReserveUpdateCannotRefreshAnOlderTokenSideForExitEconomics",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#incompleteReserveUpdateCannotRefreshAnOlderTokenSideForExitEconomics",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8253ExitEvidenceTest.incompleteReserveUpdateCannotRefreshAnOlderTokenSideForExitEconomics(Aate8253ExitEvidenceTest.kt:104)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8253ExitEvidenceTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8253ExitEvidenceTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#inferredCreateFrameCannotBecomeAnObservedEmptyCurveVerdict",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#inferredCreateFrameCannotBecomeAnObservedEmptyCurveVerdict",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8253ExitEvidenceTest.inferredCreateFrameCannotBecomeAnObservedEmptyCurveVerdict(Aate8253ExitEvidenceTest.kt:66)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8253ExitEvidenceTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8253ExitEvidenceTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#curveEstimateRetainsObservationTimeAndCannotSpendVirtualSol",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8253ExitEvidenceTest#curveEstimateRetainsObservationTimeAndCannotSpendVirtualSol",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8253ExitEvidenceTest.curveEstimateRetainsObservationTimeAndCannotSpendVirtualSol(Aate8253ExitEvidenceTest.kt:122)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8253ExitEvidenceTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8253ExitEvidenceTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8320CurveExitFloorTest#activeCurveWithHalfSolRealIsExitSafe",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8320CurveExitFloorTest#activeCurveWithHalfSolRealIsExitSafe",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8320CurveExitFloorTest.activeCurveWithHalfSolRealIsExitSafe(Aate8320CurveExitFloorTest.kt:27)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8320CurveExitFloorTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8320CurveExitFloorTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8332LearningDataTest#curveMarkReadsTheCoinsOwnReservesAtTheirObservedTime",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8332LearningDataTest#curveMarkReadsTheCoinsOwnReservesAtTheirObservedTime",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: an active curve read 5 s ago is the mark"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8332LearningDataTest.curveMarkReadsTheCoinsOwnReservesAtTheirObservedTime(Aate8332LearningDataTest.kt:183)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8332LearningDataTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8332LearningDataTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8332LearningDataTest#markRepairReadsTheCurveAndIdentityIsCheckedAtMatchingTimestamps",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8332LearningDataTest#markRepairReadsTheCurveAndIdentityIsCheckedAtMatchingTimestamps",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: expected:<true> but was:<false>"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8332LearningDataTest.markRepairReadsTheCurveAndIdentityIsCheckedAtMatchingTimestamps(Aate8332LearningDataTest.kt:276)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8332LearningDataTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8332LearningDataTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8337CostTruthTest#aThreeDollarCurveReadsATenthOfAPercentImpactPerSideNotFifty",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8337CostTruthTest#aThreeDollarCurveReadsATenthOfAPercentImpactPerSideNotFifty",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: curve impact/side=50.0"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8337CostTruthTest.aThreeDollarCurveReadsATenthOfAPercentImpactPerSideNotFifty(Aate8337CostTruthTest.kt:62)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8337CostTruthTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8337CostTruthTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8337CostTruthTest#activeCurveDepthIsTheVirtualReserveAndEverythingElsePassesThrough",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8337CostTruthTest#activeCurveDepthIsTheVirtualReserveAndEverythingElsePassesThrough",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: expected:<9006.0> but was:<3.0>"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8337CostTruthTest.activeCurveDepthIsTheVirtualReserveAndEverythingElsePassesThrough(Aate8337CostTruthTest.kt:33)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8337CostTruthTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8337CostTruthTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8354CurveTapeTest#anUnwantedMintIsDroppedNotStoredAndAnAskedMintIsKeptOnTheTapeWithItsReserves",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8354CurveTapeTest#anUnwantedMintIsDroppedNotStoredAndAnAskedMintIsKeptOnTheTapeWithItsReserves",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8354CurveTapeTest.anUnwantedMintIsDroppedNotStoredAndAnAskedMintIsKeptOnTheTapeWithItsReserves(Aate8354CurveTapeTest.kt:93)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8354CurveTapeTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8354CurveTapeTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8367DirectiveRegressionTest#d01_activeCurveImpactIsPricedOnVirtualReserves",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8367DirectiveRegressionTest#d01_activeCurveImpactIsPricedOnVirtualReserves",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: expected:<9006.0> but was:<3.0>"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8367DirectiveRegressionTest.d01_activeCurveImpactIsPricedOnVirtualReserves(Aate8367DirectiveRegressionTest.kt:45)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8367DirectiveRegressionTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8367DirectiveRegressionTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8385ReserveWaitTest#onlyAcceptedCurveObservationUpdatesStoredVersionAndFreshness",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8385ReserveWaitTest#onlyAcceptedCurveObservationUpdatesStoredVersionAndFreshness",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8385ReserveWaitTest.onlyAcceptedCurveObservationUpdatesStoredVersionAndFreshness(Aate8385ReserveWaitTest.kt:83)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8385ReserveWaitTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8385ReserveWaitTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8399CurveMcapHydrationTest#unhydratedRowTakesTheCurveMcapAndAnObservedRowKeepsItsOwn",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8399CurveMcapHydrationTest#unhydratedRowTakesTheCurveMcapAndAnObservedRowKeepsItsOwn",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8399CurveMcapHydrationTest.unhydratedRowTakesTheCurveMcapAndAnObservedRowKeepsItsOwn(Aate8399CurveMcapHydrationTest.kt:35)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8399CurveMcapHydrationTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8399CurveMcapHydrationTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8418ExitsDataRoutesTest#anAccountReadWinsATieAgainstAFrame",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8418ExitsDataRoutesTest#anAccountReadWinsATieAgainstAFrame",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8418ExitsDataRoutesTest.anAccountReadWinsATieAgainstAFrame(Aate8418ExitsDataRoutesTest.kt:218)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8418ExitsDataRoutesTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418ExitsDataRoutesTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8418IntakeUnknownIsNotBadTest#v3NonCurveFloorStandsAndAnExitSafeActiveCurveIsScored",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8418IntakeUnknownIsNotBadTest#v3NonCurveFloorStandsAndAnExitSafeActiveCurveIsScored",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8418IntakeUnknownIsNotBadTest.v3NonCurveFloorStandsAndAnExitSafeActiveCurveIsScored(Aate8418IntakeUnknownIsNotBadTest.kt:115)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8418IntakeUnknownIsNotBadTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418IntakeUnknownIsNotBadTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8418MintSupplyTest#theCurveHydratesACapOnlyOnAVerifiedSupply",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8418MintSupplyTest#theCurveHydratesACapOnlyOnAVerifiedSupply",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError: expected:<5425.531914893618> but was:<NaN>"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8418MintSupplyTest.theCurveHydratesACapOnlyOnAVerifiedSupply(Aate8418MintSupplyTest.kt:177)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8418MintSupplyTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418MintSupplyTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8522LiquidityOwnershipTest#curveExceptionNeedsRecentAccountReservesAndCannotSurviveGraduation",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8522LiquidityOwnershipTest#curveExceptionNeedsRecentAccountReservesAndCannotSurviveGraduation",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8522LiquidityOwnershipTest.curveExceptionNeedsRecentAccountReservesAndCannotSurviveGraduation(Aate8522LiquidityOwnershipTest.kt:330)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8522LiquidityOwnershipTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522LiquidityOwnershipTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "SOURCE_FIXTURE_DIFF_VERIFIED_AND_SHARED_PREREQUISITE_PROVED",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8522SafetyLiquidityTest#newerTradeFramePreservesAccountProofWithoutRefreshingItsOriginalTime",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8522SafetyLiquidityTest#newerTradeFramePreservesAccountProofWithoutRefreshingItsOriginalTime",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.NullPointerException",
+            "message": "java.lang.NullPointerException"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8522SafetyLiquidityTest.newerTradeFramePreservesAccountProofWithoutRefreshingItsOriginalTime(Aate8522SafetyLiquidityTest.kt:49)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8522SafetyLiquidityTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8522SafetyLiquidityTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8527ShitcoinObservedInputsTest#nativeAndEntryCannotInferGraduationFromMarketCapOrMetaProxy",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8527ShitcoinObservedInputsTest#nativeAndEntryCannotInferGraduationFromMarketCapOrMetaProxy",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8527ShitcoinObservedInputsTest.nativeAndEntryCannotInferGraduationFromMarketCapOrMetaProxy(Aate8527ShitcoinObservedInputsTest.kt:34)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8527ShitcoinObservedInputsTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527ShitcoinObservedInputsTest.kt",
+      "classification": "STALE_SOURCE_OWNER_PIN",
+      "repair": "Follow observed graduation from AdaptiveEntryWitness8527 through the exact sealed NativeEntryContext9320 and final native registration; keep market-cap proxy refusal and reject invented zero observation.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    },
+    {
+      "id": "com.lifecyclebot.engine.Aate8658StrictPumpCurvePricingTest#non_pump_reserve_writes_and_reads_are_all_closed",
+      "official_failure": {
+        "identity": "com.lifecyclebot.engine.Aate8658StrictPumpCurvePricingTest#non_pump_reserve_writes_and_reads_are_all_closed",
+        "status": "FAILED",
+        "diagnostic": [
+          {
+            "kind": "failure",
+            "type": "java.lang.AssertionError",
+            "message": "java.lang.AssertionError"
+          }
+        ],
+        "test_stack": [
+          "at com.lifecyclebot.engine.Aate8658StrictPumpCurvePricingTest.non_pump_reserve_writes_and_reads_are_all_closed(Aate8658StrictPumpCurvePricingTest.kt:54)"
+        ],
+        "xml": "/workspace/scratch/c7e0d863ce38/acceptance-tests-9320/c8e3464495fd-47795723216-16051426415/full-xml/TEST-com.lifecyclebot.engine.Aate8658StrictPumpCurvePricingTest.xml"
+      },
+      "source_path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8658StrictPumpCurvePricingTest.kt",
+      "classification": "FIXTURE_MISSING_RESTORED_QUOTE_REGISTRY",
+      "repair": "Initialize existing QuoteTruth resetForTest8952 to model the already-restored empty paired-quote registry for an explicit SOL reserve fixture; all prior assertions untouched.",
+      "local_validation": "EXACT_HISTORICAL_METHOD_FROZEN_FAIL_REPAIRED_PASS",
+      "remaining": "Exact-source successor Android required/full suite; no device or economic closure."
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839/sources.json",
+      "sha256": "0e18c2c4783fde702b59ec728dc557728f30837a89159903add6b80903aecbc5"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839/steps.json",
+      "sha256": "d234287e39c00644e71a9b9f503117d9d14ca297bf7dc07ffaff1a4794cf1f6f"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839/run-frozen.log",
+      "sha256": "ac7346cc55d20cf837ab9cd402cf7624901635e6438f813594522f46002f8746"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839/run-repaired.log",
+      "sha256": "48a84438481dd106ed10ff6ab8d5b504116762204faf7d3839f2d252e3c5867b"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/ci-triage-evidence/curve-fixtures-20261207T104839/run-controls.log",
+      "sha256": "e3684eafc860298d3c2f82dc1ff516302aaf247660ab969f9eb95d7fd7b9d8b9"
+    }
+  ],
+  "remaining": "Ten other corrected curve methods were not fully re-executed locally; only their unchanged original body + explicit missing setup and shared actual-owner prerequisite were verified. Successor official full-suite acceptance remains required."
+}

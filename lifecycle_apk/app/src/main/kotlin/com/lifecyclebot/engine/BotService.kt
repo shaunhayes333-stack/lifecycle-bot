@@ -2669,7 +2669,7 @@ class BotService : Service() {
     // gate, every authority — immediately on the websocket event, on IO,
     // bounded to two in flight and once per mint per minute. Nothing is
     // bypassed; the wait is removed.
-    private val fastLaneOnce7277: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val fastLaneOnce7277 = com.lifecyclebot.engine.truth.FastLaneClaims9321()
     // V5.0.7279 — two in flight left 229 of 734 event evaluations to the loop
     // (FAST_LANE_SATURATED_7277=229 on 5.0.7278); each pass is network-bound.
     private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)
@@ -11076,21 +11076,8 @@ class BotService : Service() {
                 }
             }
         }
-        // V5.0.9079 — a coin heard 5 s ago and still undecided by every lane runs its full pipeline once more (HeardClock9075)
-        com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { mint ->
-            if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
-                if (status.tokens.containsKey(mint)) {
-                    fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079")
-                } else {
-                    scope.launch(Dispatchers.IO) {
-                        if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
-                            val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
-                            promoteHotLaunchNow7921(mint, symbol, name, streamGeneration, "HEARD_NUDGE_9079", "$mint|9079")
-                        }
-                    }
-                }
-            }
-        }
+        // The exact heard claim remains pending until its actual full pass returns, or is released for retry.
+        com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }
         // V5.0.8948 — a proven coin's data wait is answered by a direct request: its own full pipeline pass now (the
         // safety refresh it queued runs uncached in that pass), keyed per 20 s slot; every gate stands
         com.lifecyclebot.engine.truth.EvidenceWait8948.direct8948 = { mint, slot ->
@@ -26001,10 +25988,15 @@ if (hotExitHandledSweep) {
                                         source8945: String = "LAUNCH_HEAT_7921", onceKey8945: String = mint,
                                         /** V5.0.9234 — a runner pick's own bar close (SOL per token) when the launch tape holds no price. */
                                         pxSolOverride9234: Double = 0.0,
-                                        runnerPick9311: com.lifecyclebot.engine.truth.RunnerHunter9230.Pick9230? = null) {
-        fun currentRunner9311(): Boolean = source8945 != com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ||
+                                        runnerPick9311: com.lifecyclebot.engine.truth.RunnerHunter9230.Pick9230? = null,
+                                        heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null) {
+        var handedToFastLane9321 = false
+        fun currentRunner9311(): Boolean =
+            (heardNudge9321 == null || (status.running && BotRuntimeController.isLiveGeneration(heardNudge9321.generation) &&
+                RuntimeModeAuthority.isPaper() == heardNudge9321.paper && heardNudge9321.current9321())) &&
+            (source8945 != com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ||
             (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && runnerPick9311 != null &&
-                com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, runnerPick9311, System.currentTimeMillis()) == onceKey8945)
+                com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, runnerPick9311, System.currentTimeMillis()) == onceKey8945))
         try {
             val cfg = ConfigStore.load(applicationContext)
             if (!currentRunner9311()) return
@@ -26046,8 +26038,11 @@ if (hotExitHandledSweep) {
             PipelineHealthCollector.labelInc("${source8945}_FAST_LANE")
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
-            fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945)
-        } catch (_: Throwable) {}
+            fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
+                heardNudge9321 = heardNudge9321)
+            handedToFastLane9321 = true
+        } catch (_: Throwable) {
+        } finally { if (!handedToFastLane9321) heardNudge9321?.finish9321(false) }
     }
 
     /**
@@ -26382,9 +26377,33 @@ if (hotExitHandledSweep) {
         }
     }
 
+    private fun dispatchHeardNudge9321(claim: com.lifecyclebot.engine.truth.HeardClock9075.Nudge9321,
+                                     cfg: BotConfig, generation: Long) {
+        val mint = claim.mint
+        val dispatch = com.lifecyclebot.engine.truth.HeardNudgeDispatch9321(claim, generation, RuntimeModeAuthority.isPaper())
+        fun valid(): Boolean = status.running && BotRuntimeController.isLiveGeneration(dispatch.generation) &&
+            RuntimeModeAuthority.isPaper() == dispatch.paper && claim.current9321()
+        if (!valid()) { claim.finish9321(false); return }
+        if (status.tokens.containsKey(mint)) {
+            fastLaneEvaluate7277(mint, cfg, "HEARD_NUDGE_9079", onceKey = "$mint|9079",
+                heardNudge9321 = dispatch)
+            return
+        }
+        val handedToPromotion = java.util.concurrent.atomic.AtomicBoolean(false)
+        val job = scope.launch(Dispatchers.IO) {
+            if (valid()) {
+                val (symbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                handedToPromotion.set(true)
+                promoteHotLaunchNow7921(mint, symbol, name, generation, "HEARD_NUDGE_9079", "$mint|9079", heardNudge9321 = dispatch)
+            }
+        }
+        job.invokeOnCompletion { if (!handedToPromotion.get()) claim.finish9321(false) }
+    }
+
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
-                                     slotOrigin9302: String = origin) {
-        if (mint.isBlank() || !status.running) return
+                                     slotOrigin9302: String = origin,
+                                     heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null) {
+        if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
         val originalRemaining9311 = armedRemainingMs9311(mint, origin, onceKey, System.currentTimeMillis(), nowNs9311)
@@ -26396,9 +26415,12 @@ if (hotExitHandledSweep) {
             DecisionCycleQueue9302.Key(mint, generation9054, cfg.paperMode) else null
         val copyEvent9311 = if (origin == "COPY_SIGNAL") copySignalHandoff9311.peek(mint, generation9054, cfg.paperMode) else null
         var copyPassStarted9311 = false
+        var completedHeardPass9321 = false
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (heardNudge9321 != null && (generation9054 != heardNudge9321.generation || RuntimeModeAuthority.isPaper() != heardNudge9321.paper ||
+                (!completedHeardPass9321 && !heardNudge9321.current9321()))) return false
             if (replayKey9302 != null) return RuntimeModeAuthority.isPaper() == replayKey9302.paper &&
                 DecisionCycleQueue9302.runtime.isPending(replayKey9302, onceKey.toLongOrNull() ?: return false)
             val now = System.currentTimeMillis()
@@ -26420,10 +26442,10 @@ if (hotExitHandledSweep) {
                 return com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(mint, now) == onceKey
             return true
         }
-        if (!valid9054() || !fastLaneOnce7277.add(key9054)) return
-        scope.launch(Dispatchers.IO + CoroutineName("fast-lane-7277")) {
+        if (!valid9054()) { heardNudge9321?.finish9321(false); return }
+        val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
+            cooldownAfterPass = replayKey9302 == null, onFinished = { heardNudge9321?.finish9321(it) }) {
             val t0 = System.currentTimeMillis()
-            var ran9054 = false
             try {
                 val firstDeadline = com.lifecyclebot.engine.truth.FastLaneWindow9311.firstDeadlineNs(
                     System.nanoTime(), deadline9054, originalRemaining9311 != null)
@@ -26436,13 +26458,14 @@ if (hotExitHandledSweep) {
                 }
                 try {
                     if (!valid9054()) return@launch
-                    ran9054 = true
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
                     val completed9302 = try { processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis()) }
                         finally { fastLanePass9238.set(null); fastLaneOrigin9302.set(null) }
                     if (!completed9302) return@launch  // latest request is retained; do not schedule a duplicate follow-up
+                    completedHeardPass9321 = true
+                    completedPass9321()
                     copyPassStarted9311 = origin == "COPY_SIGNAL"
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277")
                     PipelineHealthCollector.labelInc("FAST_LANE_EVALUATED_7277_$origin")
@@ -26478,11 +26501,9 @@ if (hotExitHandledSweep) {
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 ErrorLogger.debug("BotService", "fast lane ${mint.take(8)}: ${t.message?.take(100)}")
-            } finally {
-                if (ran9054 && replayKey9302 == null) scope.launch(Dispatchers.IO) { delay(60_000L); fastLaneOnce7277.remove(key9054) }
-                else fastLaneOnce7277.remove(key9054)
             }
         }
+        if (!scheduled9321) heardNudge9321?.finish9321(false)
     }
 
     private fun sealedEntryScore7688(decision: FinalDecisionGate.FinalDecision?, fallback: Int): Int {

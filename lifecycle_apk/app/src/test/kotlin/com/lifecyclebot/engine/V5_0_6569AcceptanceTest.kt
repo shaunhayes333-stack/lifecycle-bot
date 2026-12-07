@@ -57,7 +57,9 @@ class V5_0_6569AcceptanceTest {
     @Test fun leveraged_paper_terminal_uses_effective_proceeds_and_quarantines_arithmetic_divergence() {
         val crypto=src("perps/CryptoAltTrader.kt")
         val paper=src("engine/truth/CanonicalPaperTransaction6486.kt")
-        assertTrue(crypto.contains("sol              = (pos.sizeSol + pnlSol).coerceAtLeast(0.0)"))
+        assertTrue(crypto.contains("val settlementPnl6486 = pos.getPnlSol()"))
+        assertTrue(crypto.contains("CanonicalPaperTransaction6486.close("))
+        assertTrue(crypto.contains("grossProceedsSol = (pos.sizeSol + settlementPnl6486).coerceAtLeast(0.0)"))
         assertTrue(crypto.contains("expectedRealizedPnlSol6569 = pos.sizeSol * (pos.getPnlPct() / 100.0)"))
         assertTrue(paper.contains("LEVERAGED_TERMINAL_ARITHMETIC_DIVERGENCE_6569"))
         assertTrue(paper.contains("PaperLearningEligibility6519.record"))

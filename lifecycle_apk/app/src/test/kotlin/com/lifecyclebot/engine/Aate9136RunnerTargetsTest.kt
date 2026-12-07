@@ -40,7 +40,7 @@ class Aate9136RunnerTargetsTest {
             clock.heard9075(other,now-16000,"CREATE")
             clock.heard9075(early,now-4000,"CREATE")
             val events = mutableListOf<String>()
-            clock.nudge9079 = { events.add(it) }
+            clock.nudge9079 = { events.add(it.mint); it.finish9321(true) }
             clock.sweep9075(now,force=true)
             assertEquals(listOf(early,older),events)
         } finally { clock.resetForTest9075() }

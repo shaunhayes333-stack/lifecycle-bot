@@ -81,6 +81,8 @@ class Aate8173LaunchCohortTest {
     }
 
     @Test fun runtimeCohortReadsTheCreateFrameAndCurveRowByMint() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val t = System.currentTimeMillis()
         val mint = "LaunchCohortTestMint8173aaaaaaaaaaaaaaapump"
         CurveReserves7951.noteFrame7951(mint, 32.0, 1_000_000_000.0, t - 60_000L)
@@ -158,6 +160,8 @@ class Aate8173LaunchCohortTest {
     }
 
     @Test fun runtimeLedgerOutcomeDrivesTheFallbackAndTheLaunchLandingTable() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val t = System.currentTimeMillis()
         val mint = "RouteFailMint8173gggggggggggggggggggggggpump"
         CurveReserves7951.noteFrame7951(mint, 35.0, 900_000_000.0, t - 5_000L)

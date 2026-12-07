@@ -1,0 +1,127 @@
+{
+  "schema": "aate-9321-crypto-static-held-mark-source-review-v1",
+  "id": "N55",
+  "linked_ids": [
+    "T02",
+    "T03",
+    "P01"
+  ],
+  "status": "CONFIRMED_SOURCE_DEFECT_REPAIRED_LOCAL_OWNER_VERIFIED",
+  "base_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "repair_commit": "2cf60fadddf68381b20d0a72b428f00794c3ebc1",
+  "source_paths": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt"
+  ],
+  "test_paths": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9321StaticHeldMarkTest.kt"
+  ],
+  "new_junit_method_count": 8,
+  "defect": "Static CryptoAlt monitor accepted a positive cached DTO without market/source-clock proof and replaced the provider timestamp with reception time before marking and exit evaluation.",
+  "repair": "The static held-mark helper reuses the unchanged stop-refresh eligibleMark8521 predicate and returns the original price and lastUpdate. The existing same-lot atomic monitor update writes that observed source clock for static and dynamic marks alike.",
+  "contract": {
+    "authority": "PaperStopLifecycle8521.eligibleMark8521",
+    "same_market": true,
+    "finite_positive_price": true,
+    "positive_source_timestamp": true,
+    "future_timestamp_rejected": true,
+    "max_age_ms": 30000,
+    "boundary_inclusive": true,
+    "threshold_changed": false
+  },
+  "preserved": [
+    "Dynamic canonical/registry/chain price proof and existing dynamic freshness window",
+    "Existing static 0.1x/10x spike refusal",
+    "Exact same-lot openTime/isPaper/canonicalAssetKey atomic update and secondary projection",
+    "Concurrent partial remainder and removed/replaced lot ownership",
+    "Canonical CLOSED LIVE journal retry before any mark/provider dependency",
+    "Existing partial, exit, stop and close authorities"
+  ],
+  "failed_owner_evidence": {
+    "base": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+    "tests": 5,
+    "failures": 5,
+    "manifest": {
+      "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/baseline-/1796640568349670216/manifest.json",
+      "sha256": "d7e560ac420fc9113c1190634ef8fe70596afaa4623a5e30edf3eb09ed1514e1",
+      "bytes": 9498
+    },
+    "result": {
+      "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/baseline-/1796640568349670216/tests.log",
+      "sha256": "0ce2fcbda654e234074464b747916876f0b2711b455b4c21f86f9b35f8774083",
+      "bytes": 6760
+    },
+    "cases": [
+      "stale cached mark reached exit evaluator",
+      "future mark reached exit evaluator",
+      "wrong-market mark reached exit evaluator",
+      "missing timestamp reached exit evaluator",
+      "valid cache timestamp was replaced by now"
+    ]
+  },
+  "passed_owner_evidence": {
+    "tests": 19,
+    "passed": 19,
+    "failures": 0,
+    "committed_methods": 8,
+    "verbatim_monitor_controls": 11,
+    "manifest": {
+      "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/repaired-/1796640630072659825/manifest.json",
+      "sha256": "44e4c9e21d0c7751b6e7fa7955044f3c9b3218c3581981f0150020006dc444d8",
+      "bytes": 9935
+    },
+    "result": {
+      "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/repaired-/1796640630072659825/tests.log",
+      "sha256": "4ad61c06f353e6a91bc1695d9e0da0cf792b3a0a60cb1c04559bf94d4df632e9",
+      "bytes": 69
+    },
+    "cases": [
+      "all five frozen counterexamples",
+      "exact 0/30000/30001ms eligibility boundary",
+      "missing/negative/future source clocks",
+      "positive quote for another enum market",
+      "nonfinite/zero/negative prices",
+      "same cache read cannot renew freshness",
+      "removed lot not resurrected",
+      "replacement lot not overwritten",
+      "concurrent partial retains remaining cost/size",
+      "canonical CLOSED LIVE retries before provider dependency",
+      "static spike refusal retained",
+      "dynamic canonical observed clock unchanged"
+    ]
+  },
+  "source_evidence": [
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/aate-crypto-mark-followup/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+      "sha256": "4220939333b9610d4935a509d813014b427d45a53644ab9089d174b1700825ce",
+      "bytes": 435104
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/aate-crypto-mark-followup/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9321StaticHeldMarkTest.kt",
+      "sha256": "deea42f1c1a5e11c47cebad27b28feb58b59dbd3269f7a58db51fd69270ea329",
+      "bytes": 4142
+    }
+  ],
+  "harness": {
+    "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/run_static_monitor_tests.py",
+    "sha256": "7d03d73bc14866c375ec61808ec674809d3c25aa12e74ddeadb2a5d8bcdbe648",
+    "bytes": 13117
+  },
+  "validation_scope": "Actual full monitorPositions body, full AltPosition DTO, actual atomic update method and original eligibility predicate compiled separately from tests; external provider/platform/exit consumers controlled. Local source-owner proof, not full Android or device acceptance.",
+  "remaining": [
+    "Exact published-source Android compile, all required/full XML identities, ART startup and original runtime/device gates pending.",
+    "This source defect is not claimed as the cause of historical phone behavior, profit, GC or trading outcomes."
+  ],
+  "observer_or_gate_changes": false,
+  "oversized_method_budget": {
+    "result": "PASS",
+    "checked": 19,
+    "pinned": 20,
+    "path": "/workspace/scratch/c7e0d863ce38/crypto-mark-evidence/oversized-budget.log",
+    "sha256": "7cb26de40af869fde52723fb39ee92a35ddf66fc4340e9c2e3667851f7047c2f"
+  },
+  "independent_review": {
+    "reviewer": "/root/audit_continuation",
+    "result": "NO_BLOCKER",
+    "scope": "Static source clock/identity/age, atomic same-lot publication, dynamic path and spike preservation."
+  }
+}

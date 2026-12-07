@@ -1,0 +1,118 @@
+{
+  "state": "HISTORICAL_SOURCE_PINS_REPAIRED_WITH_EXACT_FROZEN_COUNTEREXAMPLES",
+  "base_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "test_only_commits": [
+    "6489e2449448b6c577708071b82c7e8d72b11a6a",
+    "ebe2c9494926e23eaa6490ee9b77285661d9e770"
+  ],
+  "historical_official_c8_failures_repaired": 7,
+  "successor_handoff_source_failures_prevented": 2,
+  "unchanged_nearby_exact_method_controls": 6,
+  "local_executed_repaired_methods": 15,
+  "local_repaired_failures": 0,
+  "all_declared_original_methods_retained": 27,
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6695RuntimeAuthorityRepairTest.kt",
+      "baseline_sha256": "dc615cc5da1ae749de59d8269aeabc2afc30d602a0f6a622d5ea75aca28df035",
+      "repaired_sha256": "1e97b6b3117f2c0f6ad270c3e7423bb9d9bb64118eeb509250a6a9e985361c86",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate6695RuntimeAuthorityRepairTest#core_is_explicit_sol_specialist",
+        "com.lifecyclebot.engine.Aate6695RuntimeAuthorityRepairTest#shitcoin_sizes_with_mint_seal_not_legacy_blank_mint_convenience",
+        "com.lifecyclebot.engine.Aate6695RuntimeAuthorityRepairTest#frozen_restore_accepts_valid_canonical_execution_intent",
+        "com.lifecyclebot.engine.Aate6695RuntimeAuthorityRepairTest#crypto_backlog_is_progress_not_terminal_disposition",
+        "com.lifecyclebot.engine.Aate6695RuntimeAuthorityRepairTest#qty_reconcile_pairs_atomic_journal_side"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7994WatchFirstTest.kt",
+      "baseline_sha256": "23278002030e3006a3aeb5a016907561bdb05c3e888090f1092b1f8f92304b25",
+      "repaired_sha256": "b042705776dab94e50f24bd8e53750a82cd890e2ac4dd0d543a4e515de593e7f",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate7994WatchFirstTest#liveMoneyFollowsTheLabels"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8056ProvenRunnerSetupTest.kt",
+      "baseline_sha256": "5146e6a2b324a2e2eed4a0b0def38d21ab668c024aea4d31c572fb70bc184f8a",
+      "repaired_sha256": "e60de1af78102ab21ba6d476c34983028ccaedc2562651b8c9b0bf0704ab7f6c",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate8056ProvenRunnerSetupTest#provenBar",
+        "com.lifecyclebot.engine.Aate8056ProvenRunnerSetupTest#wired",
+        "com.lifecyclebot.engine.Aate8059ProvenOnlyLiveTest#gateIsFirstAndLiveOnly",
+        "com.lifecyclebot.engine.Aate8060MeasuredEdgeTest#cellBar"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8161AdmissionContinuityTest.kt",
+      "baseline_sha256": "0228c4b13311c3fb6a434652ae91886c8095efb820dc010ffad38aec544da605",
+      "repaired_sha256": "3e86088a4ea38a21456b795324a76e73e05bc6a3257372725962a35915293bb6",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate8161AdmissionContinuityTest#executorScoreIsBoundToMintOwnerModeAndCandidateGeneration",
+        "com.lifecyclebot.engine.Aate8161AdmissionContinuityTest#liveAdmissionAndHandoffTaskCloseOnTheReceiverDecision"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8297RunnerCaptureTest.kt",
+      "baseline_sha256": "a2417df151f4fa109dce6070ff6c2a36ca528c48d898457f419998ede34e776b",
+      "repaired_sha256": "d532deb9f3dfb2958ee9eb3a2afd0fe5d816978a516fbdf6741303b0ddb0018f",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#everyMissedRunnerIsAttributedToItsLosingStage",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#aBoughtRunnerIsNotCaughtUnlessItBankedTheRun",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#summaryCountsStagesAndNamesTheGates",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#runnerAdmitOutcomesSeparateTopBuysFromCappedWins",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#aConfirmedRunPassesOnlyAnOptionalDataDefer",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#aLapsedTicketWindowReArmsBoundedAndNeverAfterAClose",
+        "com.lifecyclebot.engine.Aate8297RunnerCaptureTest#wiredIntoTheLiveDoorTheEscalationTheCycleAndTheReport"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8942LaunchPrintsTest.kt",
+      "baseline_sha256": "332b8e3122351feff13b97e572ee2dcea18d6a7575aa727bf3e6d4ac1a7adc24",
+      "repaired_sha256": "8d4a90650871368bb933eb385a2a93f92dcea8b3166730eadb0f90d626085725",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate8942LaunchPrintsTest#theListenerRunsAtTheMilestonesOnlyAndOnlyInsideTheWindow",
+        "com.lifecyclebot.engine.Aate8942LaunchPrintsTest#theMilestoneRunsTheSamePipelineUnderItsOwnKey"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8945MilestoneIntakeTest.kt",
+      "baseline_sha256": "340f0438f1dcbe0e18eaeb980bbdb022b6fdcdb681a1e5a3d26fbcc2cd298467",
+      "repaired_sha256": "206d695c3a4d43643c7e7ee057079d0771e407ec7729c1ee4ac16a50690e16f4",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate8945MilestoneIntakeTest#anUnwatchedTwentiethPrintGoesThroughTheProtectedIntakeOnce",
+        "com.lifecyclebot.engine.Aate8945MilestoneIntakeTest#theFollowUpNamesItsFailuresAndWordsAreHeldOnce"
+      ]
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9247ReaderOnlyReadsTest.kt",
+      "baseline_sha256": "8b6690043eb111f39fe18847b3e23fdb4314d41e1db7716cbd6603ee85d807c1",
+      "repaired_sha256": "1b9c9f0bd64ccdbfb19c6e074748bd7f8337642e4c1519e0b007f85cdb22edb5",
+      "all_class_method_identities_retained": [
+        "com.lifecyclebot.engine.Aate9247ReaderOnlyReadsTest#theReaderHandsTheFrameOver",
+        "com.lifecyclebot.engine.Aate9247ReaderOnlyReadsTest#theWaitIsBucketed",
+        "com.lifecyclebot.engine.Aate9247ReaderOnlyReadsTest#theEnhancedPingIsThirtySeconds",
+        "com.lifecyclebot.engine.Aate9247ReaderOnlyReadsTest#theDataMapCarriesTheChange"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/historical-pins9321/frozen-c8/receipt.json",
+      "sha256": "1a48772f9fcea4cdd1b17d6b3608fd55b6c9333e9789a3730d51e769dabc9f19"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/historical-pins9321/repaired/receipt.json",
+      "sha256": "754c60a8366a4bc2ca95807319c978ccaa33564f4f9069f55d6ecd571acfd9a7"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/historical-pins9321/handoff-frozen-c8/receipt.json",
+      "sha256": "b14aeca0b3d8dc79ab776f49b5457fb56f6dc51ebeb20adffe23458bf0fa6674"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/historical-pins9321/handoff-repaired/receipt.json",
+      "sha256": "aa800f0a0bd8747ce40a1864c27c43ac93eca02935099f7292d9a180a20813bb"
+    }
+  ],
+  "scope": "All original declarations are preserved across eight files. Focused witnesses execute only the 15 complete selected method bodies stated in receipts; source preservation is not an assertion that other methods have executed. Candidate official Android full suite remains required."
+}

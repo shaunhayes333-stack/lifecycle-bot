@@ -109,7 +109,9 @@ class Aate8867HeapOwnersTest {
         val s = src("engine/truth/EntryStrategySnapshot6450.kt")
         assertTrue("only an open store's answer is remembered",
             s.contains("if (LearningPersistence.ready() && !LearningPersistence.readFailed8086(persistenceKey6567(positionId))) {"))
-        assertTrue("a new entry clears it", s.contains("missAt8867.remove(snap.positionId)   // V5.0.8867"))
+        val clear = s.indexOf("missAt8867.remove(candidateSnap9320.positionId)")
+        val lookup = s.indexOf("val restoredPrior6567 = lookup8332(candidateSnap9320.positionId)")
+        assertTrue("the exact new entry clears its miss before restoration is read", clear >= 0 && lookup > clear)
         assertTrue(s.contains("missAt8867.remove(positionId)\n        snapshots[positionId] = next"))
         assertTrue(EntryStrategySnapshot6450.statusLine().contains("missServed8867="))
     }

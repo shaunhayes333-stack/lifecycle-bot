@@ -28,7 +28,13 @@ class Aate8945MilestoneIntakeTest {
         assertFalse("the later witnessed milestones must reach protected intake", listener.contains("return@listener8942"))
         assertTrue(listener.contains("promoteHotLaunchNow7921(mint, sym8945, name8945, streamGeneration, source8945 = \"LAUNCH_PRINTS_8942\", onceKey8945 = \"\$mint|8942|\$n\")"))
         assertTrue("the same protected intake", bot.contains("                    source = source8945,\n                    marketCapUsd = capUsd8165,"))
-        assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945)"))
+        val promote = bot.substringAfter("private fun promoteHotLaunchNow7921(").substringBefore("private fun catastrophicConfirmed7927(")
+        val intake = promote.indexOf("admitProtectedMemeIntake(")
+        val dispatch = promote.indexOf("fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,\n                heardNudge9321 = heardNudge9321)")
+        assertTrue("the same protected intake precedes the same exact milestone-key dispatch", intake >= 0 && dispatch > intake)
+        assertTrue(promote.indexOf("handedToFastLane9321 = true") > dispatch)
+        assertTrue("an unperformed optional heard handoff is released without asserting a pass", promote.contains(
+            "finally { if (!handedToFastLane9321) heardNudge9321?.finish9321(false) }"))
         assertTrue(src("engine/market/LaunchTape7921.kt").contains("fun symbolName8945(mint: String): Pair<String, String>"))
 
         LaunchPrints8942.resetForTest8942()

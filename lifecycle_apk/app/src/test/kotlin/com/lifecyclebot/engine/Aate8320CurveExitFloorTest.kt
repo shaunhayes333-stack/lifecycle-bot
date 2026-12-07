@@ -20,6 +20,8 @@ class Aate8320CurveExitFloorTest {
     private fun src(rel: String) = File("src/main/kotlin/com/lifecyclebot/$rel").readText()
 
     @Test fun activeCurveWithHalfSolRealIsExitSafe() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = System.currentTimeMillis()
         val mint = "Curve8320ActiveAAAAAAAAAAAAAAAAAAAAAAApump"

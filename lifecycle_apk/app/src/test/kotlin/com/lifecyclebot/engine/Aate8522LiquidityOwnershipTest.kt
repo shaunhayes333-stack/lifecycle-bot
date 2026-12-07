@@ -323,6 +323,8 @@ class Aate8522LiquidityOwnershipTest {
     }
 
     @Test fun curveExceptionNeedsRecentAccountReservesAndCannotSurviveGraduation() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val id = "CurveProof8522AAAAAAAAAAAAAAAAAAAAAAAAAApump"
         CurveReserves7951.noteFrame7951(id, 40.0, 1_000_000.0, now - 5_000L)
         assertFalse(LiquidityOwnership8522.activeCurveVerified(id, now))

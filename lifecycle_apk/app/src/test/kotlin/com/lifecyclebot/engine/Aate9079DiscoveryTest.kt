@@ -41,7 +41,7 @@ class Aate9079DiscoveryTest {
         c.resetForTest9075()
         try {
             val nudged = ArrayList<String>()
-            c.nudge9079 = { nudged += it }
+            c.nudge9079 = { nudged += it.mint; it.finish9321(true) }
             val t0 = 1_800_000_000_000L
             val m = "Nudge${"0".repeat(34)}"
             c.heard9075(m, t0, "CREATE")
@@ -58,8 +58,11 @@ class Aate9079DiscoveryTest {
     @Test fun wired() {
         assertTrue(src("network/HeliusCurveTape8354.kt").contains("AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs)"))
         val bot = src("engine/BotService.kt")
-        assertTrue(bot.contains("HeardClock9075.nudge9079 = { mint ->"))
-        assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, \"HEARD_NUDGE_9079\", onceKey = \"\$mint|9079\")"))
+        assertTrue(bot.contains("HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }"))
+        assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, \"HEARD_NUDGE_9079\", onceKey = \"\$mint|9079\","))
+        assertTrue(bot.contains("HeardNudgeDispatch9321(claim, generation, RuntimeModeAuthority.isPaper())"))
+        assertTrue(bot.contains("heardNudge9321 = dispatch"))
+        assertTrue(bot.contains("onFinished = { heardNudge9321?.finish9321(it) }"))
         assertFalse("a data-deferred launch must retain its 40th/80th-print intake retry",
             bot.contains("if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942"))
     }

@@ -526,12 +526,18 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(bot.contains("AGENTIC_STYLE_APPLIED"))
         assertTrue(bot.contains("val msEffectiveSize = moonshotFdgDecision?.sizeSol"))
-        assertTrue(bot.contains("entrySol = msEffectiveSize"))
+        assertTrue(bot.contains("val msEffectiveSize = requireNotNull(authResult.executionIntent7835).resolvedSize"))
         assertTrue(bot.contains("raw="))
         val start = bot.indexOf("val msEffectiveSize")
         val end = bot.indexOf("MOONSHOT BUY", start)
         assertTrue(start >= 0 && end > start)
         val executionBlock = bot.substring(start, end)
+        assertTrue("Moonshot submits the sealed effective size", executionBlock.contains("executor.moonshotBuy(") && executionBlock.contains("sizeSol = msEffectiveSize"))
+        assertTrue("The native lot gets its actual canonical fill basis, while pending basis remains unknown",
+            executionBlock.contains("NativeEntryProjection9320.read(ts, moonshotAttemptId)") &&
+                executionBlock.contains("entrySol = moonshotEntry9320.remainingCostSol ?: Double.NaN") &&
+                executionBlock.contains("entryContext9320 = moonshotEntry9320") &&
+                executionBlock.contains("NativeEntryProjection9320.refreshVerified(ts, moonshotAttemptId)"))
         assertFalse("Moonshot must not register raw size after final effective size", executionBlock.contains("entrySol = moonshotScore.suggestedSizeSol"))
     }
 
@@ -4505,7 +4511,11 @@ class GoldenTapeRegressionTest {
         val bot = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue("V5.0.4232: ShitCoin dev wallet memory must consume TokenMap creator/mint authority", bot.contains("SHITCOIN_DEV_WALLET_WIRED_4232") && bot.contains("shitDevWalletRaw4232") && bot.contains("ts.tokenMap.creatorOrDevWallet") && bot.contains("devWallet = shitDevWallet4232"))
-        assertTrue("V5.0.4232: ShitCoin AdaptiveLearning must receive entry EMA fan state", bot.contains("entryEmaFanState = ts.meta.emafanAlignment.ifBlank { ts.phase }"))
+        assertTrue("V5.0.4232: ShitCoin AdaptiveLearning receives the sealed entry EMA observation through its exact native context",
+            bot.contains("NativeEntryProjection9320.read(ts, shitcoinAttemptId)") &&
+                bot.contains("entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(shitcoinEntry9320.observation(\"emaFan\"))") &&
+                bot.contains("entryContext9320 = shitcoinEntry9320"))
+        assertFalse("A current phase is not an observed entry EMA fan", bot.contains("entryEmaFanState = ts.meta.emafanAlignment.ifBlank { ts.phase }"))
         assertTrue("V5.0.4232: ShitCoin social score must use cached X/Telegram sentiment without hot-path API calls", bot.contains("SpecialistInputParity8527.shitcoinEvidence8527(ts, shitcoinMarketInputs8527)") && java.io.File("src/main/kotlin/com/lifecyclebot/engine/SpecialistInputParity8527.kt").readText().contains("ts.sentiment.score.takeIf { !ts.sentiment.isStale }"))
         assertTrue("V5.0.4232: ShitCoin collective BUY upload must carry real lane score/confidence", exec.contains("entryScore: Int = 70") && exec.contains("entryConfidence: Int = 70") && exec.contains("entryScore = entryScore.coerceIn(0, 100)") && exec.contains("confidence = entryConfidence.coerceIn(0, 100)"))
     }
@@ -8920,8 +8930,8 @@ class GoldenTapeRegressionTest {
         assertTrue(stocks.contains("MARKETS_STOCK_SIGNAL_SELECTED_6566") &&
             stocks.contains("lane=MARKETS_STOCKS source=CANONICAL_HANDOFF_6566") &&
             contract.contains("PHASE.FDG") && contract.contains("sealed=true assetClass="))
-        assertTrue(perps.contains("lane=PERPS source=") &&
-            perps.contains("LaneExecutionCoordinator.candidateVersionFor(signal.market.symbol)"))
+        assertTrue(perps.contains("lane=PERPS source=") && perps.contains("entryCandidate9320(signal, isPaper, sourceName, entryPrice, requestedSizeSol, balance,") &&
+            Regex("LaneExecutionCoordinator\\s*\\.candidateVersionFor\\(signal\\.market\\.symbol\\)").containsMatchIn(perps))
         assertFalse(perps.contains("candidateVersion = System.currentTimeMillis()"))
 
         assertTrue(gate.contains("val ticketAuthority6564 = resolveSealedIntent6613(") &&
@@ -9170,7 +9180,12 @@ class GoldenTapeRegressionTest {
             crypto.contains("val topDyn = CryptoSignalPriority8961.order(uniqueDynSignals6567, 25,") &&
                 java.io.File("src/main/kotlin/com/lifecyclebot/perps/CryptoSignalPriority8961.kt").readText().contains(".take(limit.coerceAtLeast(0))"))
         assertTrue("6569 advisor causal-domain isolation", advisor.contains("ADVISOR_CROSS_DOMAIN_MUTATION_BLOCKED_6569") && advisor.contains("REPLAY_DRIVEN_ENTRY_COOLDOWN_ROLLED_BACK_6569") && !advisor.contains("""Candidate("entryCooldownSec", +3.0"""))
-        assertTrue("6569 leveraged terminal proceeds and quarantine", crypto.contains("sol              = (pos.sizeSol + pnlSol).coerceAtLeast(0.0)") && paper.contains("LEVERAGED_TERMINAL_ARITHMETIC_DIVERGENCE_6569") && paper.contains("PaperLearningEligibility6519.record"))
+        assertTrue("6569 leveraged terminal proceeds and quarantine",
+            crypto.contains("val settlementPnl6486 = pos.getPnlSol()") &&
+                crypto.contains("CanonicalPaperTransaction6486.close(") &&
+                crypto.contains("grossProceedsSol = (pos.sizeSol + settlementPnl6486).coerceAtLeast(0.0)") &&
+                crypto.contains("expectedRealizedPnlSol6569 = pos.sizeSol * (pos.getPnlPct() / 100.0)") &&
+                paper.contains("LEVERAGED_TERMINAL_ARITHMETIC_DIVERGENCE_6569") && paper.contains("PaperLearningEligibility6519.record"))
     }
 
     @Test

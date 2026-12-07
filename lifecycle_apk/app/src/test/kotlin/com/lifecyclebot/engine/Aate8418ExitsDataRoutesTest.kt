@@ -205,6 +205,8 @@ class Aate8418ExitsDataRoutesTest {
     // ── 7. curve reserves: an ACCOUNT read wins a same-ms tie against a frame ──
 
     @Test fun anAccountReadWinsATieAgainstAFrame() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val c = com.lifecyclebot.engine.truth.CurveReserves7951
         assertTrue(c.accepts8418(1_001L, 1_000L, newAccount = false, storedAccount = true))
         assertTrue("ACCOUNT over FRAME at the same ms", c.accepts8418(1_000L, 1_000L, newAccount = true, storedAccount = false))

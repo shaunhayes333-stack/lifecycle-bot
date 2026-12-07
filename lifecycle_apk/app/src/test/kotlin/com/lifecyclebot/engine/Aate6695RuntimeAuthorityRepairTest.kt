@@ -16,10 +16,18 @@ class Aate6695RuntimeAuthorityRepairTest {
 
     @Test fun shitcoin_sizes_with_mint_seal_not_legacy_blank_mint_convenience() {
         val s = src("v3/scoring/ShitCoinTraderAI.kt")
-        val block = s.substringAfter("val _shitCoinFinalSol").substringBefore("return ShitCoinSignal")
+        val block = s.substringAfter("val shitCoinProposal9320 = try {").substringBefore("return ShitCoinSignal")
+        assertTrue(block.contains("ResolvedSizingProposal9320.resolve(mint, \"SHITCOIN\", isPaperMode, resolvedMint = mint)"))
         assertTrue(block.contains("TraderSizingBridge6444.resolveForLane("))
         assertTrue(block.contains("mintForSeal = mint"))
-        assertTrue(block.contains("bridged.finalSizeSol"))
+        assertTrue(block.contains("laneName = \"SHITCOIN\", requestedSol = positionSol, walletSol = walletSolProxy"))
+        assertTrue(block.contains("val _shitCoinFinalSol = shitCoinProposal9320.amountSol"))
+        val receiptOwner = src("engine/truth/ResolvedSizingProposal9320.kt")
+        assertTrue(receiptOwner.contains("val resolved = resolver()"))
+        assertTrue(receiptOwner.contains("return Proposal(resolved.finalSizeSol, Receipt.fromResolution(mint, lane, paperMode, version, at, resolved, resolvedMint))"))
+        val returned = s.substringAfter("val _shitCoinFinalSol = shitCoinProposal9320.amountSol").substringBefore("takeProfitPct = takeProfitPct")
+        assertTrue(returned.contains("positionSizeSol = _shitCoinFinalSol"))
+        assertTrue(returned.contains("sizingReceipt9320 = shitCoinProposal9320.receipt"))
         assertFalse(block.contains("TraderSizingBridge6444.sizeForLane("))
     }
 

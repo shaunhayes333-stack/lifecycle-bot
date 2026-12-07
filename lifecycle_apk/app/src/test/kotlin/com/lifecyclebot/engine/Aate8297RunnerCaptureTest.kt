@@ -104,7 +104,10 @@ class Aate8297RunnerCaptureTest {
         val door = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(door.contains("when (RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {"))
         // V5.0.8399 — the candidate's own measured edge / lifecycle runner ticket passes the optional-only deferral too (P1 precedence).
-        assertTrue(door.contains("measuredEdge8060(ts, l8059, nowMs) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })"))
+        assertTrue(door.contains("measuredEdge8060(ts, l8059, nowMs, candidateVersion, paper) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })"))
+        val measured = door.substringAfter("private fun measuredEdge8060(").substringBefore("// ── V5.0.7994")
+        assertTrue(measured.contains("SpecialistMiner7972.match7972(ts, lane, nowMs, candidateVersion9320,"))
+        assertTrue(measured.contains("if (FdgGate8365.shadowOnly8393()) null else paper9320"))
         val funnel = src("engine/truth/RunnerFunnel8297.kt")
         assertTrue(funnel.contains("val positive = run || (try { candidatePositive8399() } catch (_: Throwable) { false })"))
         assertTrue(funnel.contains("if (!releases8297(t, missing, positive)) return t"))

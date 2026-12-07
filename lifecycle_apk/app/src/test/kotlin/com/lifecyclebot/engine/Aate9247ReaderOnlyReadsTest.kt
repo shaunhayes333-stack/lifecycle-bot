@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.network.HeliusCurveTape8354
+import com.lifecyclebot.network.LatestFrameQueue9320
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,8 +20,24 @@ class Aate9247ReaderOnlyReadsTest {
         val i = t.indexOf("noteBytes8354(text.length, viaLogs = true)")
         assertTrue(i > 0 && t.indexOf("enqueueLogs9247(text, System.currentTimeMillis())") in i until i + 120)
         assertTrue("one ordered tape thread", t.contains("}, \"curve-tape-9247\").apply { isDaemon = true; start() }"))
-        assertTrue("the oldest frame is dropped past the cap", t.contains("if (logsQueue9247.size >= LOGS_QUEUE_CAP_9247) { logsQueue9247.pollFirst(); logsDropped9247.incrementAndGet() }"))
+        assertTrue("the reader uses the bounded owner and its exact eviction counter", t.contains(
+            "private val logsQueue9247 = LatestFrameQueue9320<Pair<String, Long>>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }"))
+        val enqueue = t.substringAfter("private fun enqueueLogs9247(").substringBefore("@Synchronized private fun startLogsWorker9247(")
+        assertTrue(enqueue.contains("logsQueue9247.offer(text to arrivedMs)"))
+        val worker = t.substringAfter("private fun startLogsWorker9247(").substringBefore("/** Pure: the hand-off wait bucket")
+        assertTrue(worker.contains("val (text, arrivedMs) = try { logsQueue9247.take() }"))
+        assertTrue(worker.contains("onLogsNotification8354(value)"))
         assertEquals(4_096, HeliusCurveTape8354.LOGS_QUEUE_CAP_9247)
+        var evicted = 0
+        val queue = LatestFrameQueue9320<Pair<String, Long>>(HeliusCurveTape8354.LOGS_QUEUE_CAP_9247) { evicted++ }
+        repeat(HeliusCurveTape8354.LOGS_QUEUE_CAP_9247) { queue.offer("frame$it" to it.toLong()) }
+        assertEquals(0, evicted)
+        queue.offer("newest" to 9_247L)
+        assertEquals("one oldest frame is dropped past the unchanged cap", 1, evicted)
+        assertEquals(HeliusCurveTape8354.LOGS_QUEUE_CAP_9247, queue.size)
+        for (i in 1 until HeliusCurveTape8354.LOGS_QUEUE_CAP_9247) assertEquals("frame$i" to i.toLong(), queue.take())
+        assertEquals("the payload and original arrival clock survive handoff", "newest" to 9_247L, queue.take())
+        assertEquals(0, queue.size)
     }
 
     @Test fun theWaitIsBucketed() {

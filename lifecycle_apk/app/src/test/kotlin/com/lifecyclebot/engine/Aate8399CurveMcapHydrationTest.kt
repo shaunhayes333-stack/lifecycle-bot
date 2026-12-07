@@ -21,6 +21,8 @@ class Aate8399CurveMcapHydrationTest {
     }
 
     @Test fun unhydratedRowTakesTheCurveMcapAndAnObservedRowKeepsItsOwn() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         MintSupply8418.resetForTest8418()
         val now = 1_000_000L

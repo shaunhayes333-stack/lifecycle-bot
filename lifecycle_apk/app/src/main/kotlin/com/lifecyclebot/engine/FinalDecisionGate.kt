@@ -6102,64 +6102,7 @@ object FinalDecisionGate {
             }
         } catch (_: Throwable) { /* personality tune must never break entry */ }
 
-        // V5.9.810 — SymbolicVerdict capture (the missing Push 6 wiring).
-        // CandidateSymbolicContextBuilder.buildFor() has existed since V5.9.784
-        // but had ZERO callers — CandidateFeatures.symbolicVerdict has stayed
-        // hardcoded to "" since then. Build a per-token verdict here using the
-        // data already in scope (TokenState safety slice + global SymbolicContext
-        // mood) and record it into SymbolicVerdictRegistry. The Executor's
-        // rich-publish site reads it at close time and stamps it into
-        // CanonicalFeatures.symbolicVerdict so BehaviorLearning can finally
-        // calibrate predicted-vs-actual failure mode.
-        //
-        // Fail-soft: full try/catch, no influence on shouldTradeFinal or blockReason.
-        // This is OBSERVATION ONLY. Never a gate, never a veto.
-        try {
-            val symCtx = com.lifecyclebot.engine.CandidateSymbolicContextBuilder.buildFor(
-                mint = ts.mint,
-                symbol = ts.symbol,
-                safetyTier = ts.safety.tier.name,
-                rugRiskScore = run {
-                    val rc = ts.safety.rugcheckScore
-                    if (rc < 0) 0.0 else (rc.toDouble() / 100.0).coerceIn(0.0, 1.0)
-                },
-                holderConcentration = run {
-                    val pct = ts.safety.topHolderPct
-                    when {
-                        pct < 0 -> ""
-                        pct >= 50 -> "CONC_RUG"
-                        pct >= 30 -> "CONC_HIGH"
-                        pct >= 15 -> "CONC_MED"
-                        else      -> "CONC_LOW"
-                    }
-                },
-                mintAuthority = when (ts.safety.mintAuthorityDisabled) {
-                    true  -> "RENOUNCED"
-                    false -> "RETAINED"
-                    null  -> "UNKNOWN"
-                },
-                freezeAuthority = when (ts.safety.freezeAuthorityDisabled) {
-                    true  -> "RENOUNCED"
-                    false -> "RETAINED"
-                    null  -> "UNKNOWN"
-                },
-                walletAlreadyHolding = try {
-                    com.lifecyclebot.engine.HostWalletTokenTracker.hasOpenPosition(ts.mint)
-                } catch (_: Throwable) { false },
-                walletOpenCount = try {
-                    com.lifecyclebot.engine.HostWalletTokenTracker.getOpenCount()
-                } catch (_: Throwable) { 0 },
-            )
-            com.lifecyclebot.engine.SymbolicVerdictRegistry.record(
-                mint = ts.mint,
-                verdict = symCtx.symbolicVerdictString(),
-                vote = symCtx.verdict.vote.name,
-                confidence = symCtx.verdict.confidence,
-                expectedFailureMode = symCtx.verdict.expectedFailureMode,
-            )
-        } catch (_: Throwable) {
-            // Symbolic verdict is pure telemetry — never affect the decision.
-        }
+        recordCandidateSymbolicVerdict9321(ts)
 
         // V5.0.4526 — AATE core-size restoration / live dust-tuition guard.
         // The bot's core config is a real trade-size system (smallBuySol defaults
@@ -6295,7 +6238,74 @@ object FinalDecisionGate {
         } catch (_: Throwable) {}
         // Contributing desks supply evidence; only the sealed elected owner
         // emits FDG_ALLOW. A proposal cannot stamp approvals for other lanes.
-        val aateEnvelope6512 = try {
+        val aateEnvelope6512 = buildAateEnvelope9321(
+            ts, candidate, checks, candidateVersion7623, laneName, canonicalPrimaryLane6658, mode,
+            proposedSizeSol, finalSize, shouldTradeFinal, blockReasonFinal, effectiveGateScore6025, tags)
+        if (aateEnvelope6512 != null) finalSize = aateEnvelope6512.sizeFinal
+        // Seal only after every advisory input and the canonical envelope have
+        // finished. Downstream paper/live execution must consume this value;
+        // any market change requires a fresh ticket rather than mutation.
+        val canonicalEconomicApproval7548 = when (mode) {
+            TradeMode.LIVE -> approvalClass == ApprovalClass.LIVE
+            TradeMode.PAPER -> approvalClass == ApprovalClass.PAPER_BENCHMARK
+        }
+        // V5.0.7848 — PolicySynthesizer is a contributor, not a second
+        // entry authority after a specialist owner has already been selected.
+        // Non-specialist/trunk paths retain its BLOCK semantics.
+        val policyAllows7848 = specialistLane?.isNotBlank() == true || aateEnvelope6512?.action != "BLOCK"
+        val executableSize7835 = if (shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848) {
+            resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623,
+                proposedSizeSol, sizingReceipt9320)
+        } else 0.0
+        // V5.0.8209 — the admission's net-of-cost proof was quoted at proposedSizeSol; a materially different sealed size is re-quoted here.
+        val sealedCostOk8209 = executableSize7835 <= 0.0 || sealedCostHolds8209(ts, canonicalPrimaryLane6658, candidateAdmission8136, executableSize7835, checks)
+        if (!sealedCostOk8209 && blockReason == null) blockReason = "ADMISSION_COST_REQUOTE_FAILED_8209"
+
+        return rememberFdgVerdict(fdgCacheKey, FinalDecision(
+            shouldTrade = shouldTradeFinal &&
+                canonicalEconomicApproval7548 &&
+                policyAllows7848 && executableSize7835 > 0.0 && sealedCostOk8209,
+            mode = mode,
+            approvalClass = approvalClass,
+            quality = candidate.finalQuality,
+            confidence = adjustedConfidence,
+            edge = edgeVerdict,
+            blockReason = blockReasonFinal ?: when {
+                !policyAllows7848 -> "CANONICAL_ENVELOPE_BLOCK_7835"
+                shouldTradeFinal && !canonicalEconomicApproval7548 -> "NON_ECONOMIC_APPROVAL_7835"
+                shouldTradeFinal && executableSize7835 <= 0.0 -> "SIZE_NOT_EXECUTABLE_7835"
+                !shouldTradeFinal -> "FINAL_NOT_EXECUTABLE_UNNAMED_8203"  // V5.0.8203 — never a denied decision without a terminal
+                else -> null
+            },
+            blockLevel = blockLevelFinal,
+            sizeSol = executableSize7835,
+            tags = tags,
+            mint = ts.mint,
+            symbol = ts.symbol,
+            approvalReason = approvalReason,
+            gateChecks = checks,
+            effectiveEntryScore7687 = effectiveGateScore6025.toInt().coerceIn(0, 100),
+            candidateVersion7835 = candidateVersion7623,
+            canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
+        ))
+    }
+
+    /** Keep the unchanged boxed contributor graph outside the ART-sensitive decision frame. */
+    internal fun buildAateEnvelope9321(
+        ts: TokenState,
+        candidate: CandidateDecision,
+        checks: List<GateCheck>,
+        candidateVersion7623: Long,
+        laneName: String,
+        canonicalPrimaryLane6658: String,
+        mode: TradeMode,
+        proposedSizeSol: Double,
+        finalSize: Double,
+        shouldTradeFinal: Boolean,
+        blockReasonFinal: String?,
+        effectiveGateScore6025: Double,
+        tags: List<String>,
+    ): com.lifecyclebot.engine.truth.AateDecisionEnvelope6512? = try {
             val hardReason6512 = blockReasonFinal?.uppercase().orEmpty()
             val trueHard6512 = listOf("CONFIRMED_RUG", "RUGCHECK_100", "RC_SCORE_0", "NO_EXECUTABLE_ROUTE", "TRUE_ZERO_LIQUIDITY", "DUPLICATE_OPEN", "MINT_AUTHORITY_RETAINED", "FREEZE_AUTHORITY_RETAINED", "MANUAL_LIQUIDATION")
                 .filter { hardReason6512.contains(it) }
@@ -6367,53 +6377,67 @@ object FinalDecisionGate {
                 )
             )
         } catch (_: Throwable) { null }
-        if (aateEnvelope6512 != null) finalSize = aateEnvelope6512.sizeFinal
-        // Seal only after every advisory input and the canonical envelope have
-        // finished. Downstream paper/live execution must consume this value;
-        // any market change requires a fresh ticket rather than mutation.
-        val canonicalEconomicApproval7548 = when (mode) {
-            TradeMode.LIVE -> approvalClass == ApprovalClass.LIVE
-            TradeMode.PAPER -> approvalClass == ApprovalClass.PAPER_BENCHMARK
-        }
-        // V5.0.7848 — PolicySynthesizer is a contributor, not a second
-        // entry authority after a specialist owner has already been selected.
-        // Non-specialist/trunk paths retain its BLOCK semantics.
-        val policyAllows7848 = specialistLane?.isNotBlank() == true || aateEnvelope6512?.action != "BLOCK"
-        val executableSize7835 = if (shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848) {
-            resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623,
-                proposedSizeSol, sizingReceipt9320)
-        } else 0.0
-        // V5.0.8209 — the admission's net-of-cost proof was quoted at proposedSizeSol; a materially different sealed size is re-quoted here.
-        val sealedCostOk8209 = executableSize7835 <= 0.0 || sealedCostHolds8209(ts, canonicalPrimaryLane6658, candidateAdmission8136, executableSize7835, checks)
-        if (!sealedCostOk8209 && blockReason == null) blockReason = "ADMISSION_COST_REQUOTE_FAILED_8209"
 
-        return rememberFdgVerdict(fdgCacheKey, FinalDecision(
-            shouldTrade = shouldTradeFinal &&
-                canonicalEconomicApproval7548 &&
-                policyAllows7848 && executableSize7835 > 0.0 && sealedCostOk8209,
-            mode = mode,
-            approvalClass = approvalClass,
-            quality = candidate.finalQuality,
-            confidence = adjustedConfidence,
-            edge = edgeVerdict,
-            blockReason = blockReasonFinal ?: when {
-                !policyAllows7848 -> "CANONICAL_ENVELOPE_BLOCK_7835"
-                shouldTradeFinal && !canonicalEconomicApproval7548 -> "NON_ECONOMIC_APPROVAL_7835"
-                shouldTradeFinal && executableSize7835 <= 0.0 -> "SIZE_NOT_EXECUTABLE_7835"
-                !shouldTradeFinal -> "FINAL_NOT_EXECUTABLE_UNNAMED_8203"  // V5.0.8203 — never a denied decision without a terminal
-                else -> null
-            },
-            blockLevel = blockLevelFinal,
-            sizeSol = executableSize7835,
-            tags = tags,
-            mint = ts.mint,
-            symbol = ts.symbol,
-            approvalReason = approvalReason,
-            gateChecks = checks,
-            effectiveEntryScore7687 = effectiveGateScore6025.toInt().coerceIn(0, 100),
-            candidateVersion7835 = candidateVersion7623,
-            canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
-        ))
+    /** Observation keeps its original call order and failure isolation without adding verifier state to evaluate. */
+    private fun recordCandidateSymbolicVerdict9321(ts: TokenState) {
+        // V5.9.810 — SymbolicVerdict capture (the missing Push 6 wiring).
+        // CandidateSymbolicContextBuilder.buildFor() has existed since V5.9.784
+        // but had ZERO callers — CandidateFeatures.symbolicVerdict has stayed
+        // hardcoded to "" since then. Build a per-token verdict here using the
+        // data already in scope (TokenState safety slice + global SymbolicContext
+        // mood) and record it into SymbolicVerdictRegistry. The Executor's
+        // rich-publish site reads it at close time and stamps it into
+        // CanonicalFeatures.symbolicVerdict so BehaviorLearning can finally
+        // calibrate predicted-vs-actual failure mode.
+        //
+        // Fail-soft: full try/catch, no influence on shouldTradeFinal or blockReason.
+        // This is OBSERVATION ONLY. Never a gate, never a veto.
+        try {
+            val symCtx = com.lifecyclebot.engine.CandidateSymbolicContextBuilder.buildFor(
+                mint = ts.mint,
+                symbol = ts.symbol,
+                safetyTier = ts.safety.tier.name,
+                rugRiskScore = run {
+                    val rc = ts.safety.rugcheckScore
+                    if (rc < 0) 0.0 else (rc.toDouble() / 100.0).coerceIn(0.0, 1.0)
+                },
+                holderConcentration = run {
+                    val pct = ts.safety.topHolderPct
+                    when {
+                        pct < 0 -> ""
+                        pct >= 50 -> "CONC_RUG"
+                        pct >= 30 -> "CONC_HIGH"
+                        pct >= 15 -> "CONC_MED"
+                        else      -> "CONC_LOW"
+                    }
+                },
+                mintAuthority = when (ts.safety.mintAuthorityDisabled) {
+                    true  -> "RENOUNCED"
+                    false -> "RETAINED"
+                    null  -> "UNKNOWN"
+                },
+                freezeAuthority = when (ts.safety.freezeAuthorityDisabled) {
+                    true  -> "RENOUNCED"
+                    false -> "RETAINED"
+                    null  -> "UNKNOWN"
+                },
+                walletAlreadyHolding = try {
+                    com.lifecyclebot.engine.HostWalletTokenTracker.hasOpenPosition(ts.mint)
+                } catch (_: Throwable) { false },
+                walletOpenCount = try {
+                    com.lifecyclebot.engine.HostWalletTokenTracker.getOpenCount()
+                } catch (_: Throwable) { 0 },
+            )
+            com.lifecyclebot.engine.SymbolicVerdictRegistry.record(
+                mint = ts.mint,
+                verdict = symCtx.symbolicVerdictString(),
+                vote = symCtx.verdict.vote.name,
+                confidence = symCtx.verdict.confidence,
+                expectedFailureMode = symCtx.verdict.expectedFailureMode,
+            )
+        } catch (_: Throwable) {
+            // Symbolic verdict is pure telemetry — never affect the decision.
+        }
     }
 
     private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig,

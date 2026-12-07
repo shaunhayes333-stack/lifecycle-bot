@@ -85,6 +85,8 @@ class Aate8354CurveTapeTest {
     }
 
     @Test fun anUnwantedMintIsDroppedNotStoredAndAnAskedMintIsKeptOnTheTapeWithItsReserves() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         val stranger = ChainLaunchFeed8179.decodeTradeEvent8179(tradeEventBytes(OTHER, true, 1_000_000_000L, 30_000_000_000_000L, 36_000_000_000L, 900_000_000_000_000L))!!
         assertFalse(HeliusCurveTape8354.onTradeEvent8354(stranger, "sigStranger8354", t0))
         // superseded by V5.0.8475 — owner: lean on the Helius data already arriving. The stranger's print is still dropped (not

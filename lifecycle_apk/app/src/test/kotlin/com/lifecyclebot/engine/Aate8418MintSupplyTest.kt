@@ -167,6 +167,8 @@ class Aate8418MintSupplyTest {
     }
 
     @Test fun theCurveHydratesACapOnlyOnAVerifiedSupply() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = 1_000_000L
         CurveReserves7951.noteFrame7951(pumpMint, 34.0, 9.4e8, now - 1_000L)

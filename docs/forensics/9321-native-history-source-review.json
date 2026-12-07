@@ -1,0 +1,451 @@
+{
+  "schema": "AATE_9321_NATIVE_HISTORY_ALLOCATION_REPAIR",
+  "base_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "repair_commit": "e6c3e4bb56b662695e4ebeaebec574d0453b0092",
+  "worktree": "/workspace/scratch/c7e0d863ce38/aate-native-history-followup",
+  "audit_ids": [
+    "R01",
+    "R04"
+  ],
+  "state": "ISOLATED_SOURCE_REPAIRED_AND_LOCAL_PARITY_VERIFIED_FULL_ANDROID_PENDING",
+  "finding": "NativeHistory rebuilt per-print source and period groups across its entire observed tape although volume consumed only eight closed periods. The hot Toolkit/native path repeatedly discarded these temporary lists and maps.",
+  "source_trace": [
+    "ToolkitSignalSheet.buildLocal8522 -> SpecialistBrainBridge7542.evaluate",
+    "SpecialistBrainBridge7542.evaluateLocal8522 -> SpecialistMarketInputs8522.read8522",
+    "SpecialistMarketInputs8522.read8522 -> NativeHistory8521.read8521/prepare8521 -> tapeVolume8521"
+  ],
+  "runtime_anchor": {
+    "receipt": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/fresh9319-runtime-review.json",
+    "toolkit_refresh_metered_mb": 640,
+    "toolkit_outermost_running_stack_pct": 14.5,
+    "separate_restart_heap_toolkit_cache_mb": 0.2,
+    "limitation": "Separate allocation/sampler/heap denominators. No share of the640MB is assigned to NativeHistory, and the retained cache sample does not establish a leak."
+  },
+  "repair": "Eight primitive period sums per exact source/pool, with stable source encounter priority and forward print summation. Existing ratio arithmetic, freshness, closed-period and gap rules retained; all price/recent/bounce history remains unchanged.",
+  "validation": {
+    "retained_tests": 3,
+    "new_tests": 9,
+    "passed_on_each_owner": 12,
+    "complete_read_parity_cases": 2500,
+    "observed_volume_cases": 1011,
+    "complete_read_parity_sha256": "c690aacfa4208096e73b110fbb24eb6af7d69562205317df0eadc6ed22737fc2",
+    "all_313_new_9320_methods_preserved": true,
+    "all_766_requested_source_targets_preserved": true,
+    "scope": "Complete actual NativeHistory owner and complete CandleCoverage/MultiTimeframe owners. Exact Candle/Print DTOs. External tape, SOL/USD, token holder and provider ports controlled. JVM same-input allocation witness; not Android GC or aggregate Toolkit attribution.",
+    "cases": [
+      "exact8-period window without price truncation",
+      "newest incomplete source fallback",
+      "stable equal-time source order",
+      "gaps stay missing",
+      "marks/invalid volume/future/foreign pool",
+      "finite overflow remains unknown",
+      "positive subnormals",
+      "equal-time floating-point sum order",
+      "exact completion and freshness boundaries"
+    ]
+  },
+  "allocation": [
+    {
+      "name": "young4",
+      "reads_per_run": 2000,
+      "bars": 0,
+      "prints": 4,
+      "exact_output_checksum": 3200000831947830272,
+      "conservative_allocation_reduction_fraction": 0.3412288843512159,
+      "allocation_bytes_per_read": {
+        "frozen": {
+          "min": 5063.78,
+          "max": 5096.0
+        },
+        "repaired": {
+          "min": 3304.0,
+          "max": 3335.872
+        }
+      },
+      "all_measurements": {
+        "frozen": [
+          {
+            "name": "young4",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 4,
+            "allocated_bytes": 10192000,
+            "elapsed_ns": 14991364,
+            "checksum": 3200000831947830272
+          },
+          {
+            "name": "young4",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 4,
+            "allocated_bytes": 10127560,
+            "elapsed_ns": 51830602,
+            "checksum": 3200000831947830272
+          }
+        ],
+        "repaired": [
+          {
+            "name": "young4",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 4,
+            "allocated_bytes": 6608000,
+            "elapsed_ns": 51360466,
+            "checksum": 3200000831947830272
+          },
+          {
+            "name": "young4",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 4,
+            "allocated_bytes": 6656112,
+            "elapsed_ns": 14363908,
+            "checksum": 3200000831947830272
+          },
+          {
+            "name": "young4",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 4,
+            "allocated_bytes": 6671744,
+            "elapsed_ns": 29989478,
+            "checksum": 3200000831947830272
+          }
+        ]
+      }
+    },
+    {
+      "name": "window800",
+      "reads_per_run": 2000,
+      "bars": 0,
+      "prints": 800,
+      "exact_output_checksum": -503300986663162624,
+      "conservative_allocation_reduction_fraction": 0.40372978761683564,
+      "allocation_bytes_per_read": {
+        "frozen": {
+          "min": 328781.616,
+          "max": 367423.624
+        },
+        "repaired": {
+          "min": 195956.576,
+          "max": 196042.684
+        }
+      },
+      "all_measurements": {
+        "frozen": [
+          {
+            "name": "window800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 734847248,
+            "elapsed_ns": 577489285,
+            "checksum": -503300986663162624
+          },
+          {
+            "name": "window800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 657563232,
+            "elapsed_ns": 410488185,
+            "checksum": -503300986663162624
+          }
+        ],
+        "repaired": [
+          {
+            "name": "window800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 392085368,
+            "elapsed_ns": 2187561486,
+            "checksum": -503300986663162624
+          },
+          {
+            "name": "window800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 391951776,
+            "elapsed_ns": 305183999,
+            "checksum": -503300986663162624
+          },
+          {
+            "name": "window800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 391913152,
+            "elapsed_ns": 342563237,
+            "checksum": -503300986663162624
+          }
+        ]
+      }
+    },
+    {
+      "name": "dense800",
+      "reads_per_run": 2000,
+      "bars": 0,
+      "prints": 800,
+      "exact_output_checksum": -4613522089199984640,
+      "conservative_allocation_reduction_fraction": 0.24045128403353222,
+      "allocation_bytes_per_read": {
+        "frozen": {
+          "min": 331144.0,
+          "max": 369696.0
+        },
+        "repaired": {
+          "min": 251496.0,
+          "max": 251520.0
+        }
+      },
+      "all_measurements": {
+        "frozen": [
+          {
+            "name": "dense800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 739392000,
+            "elapsed_ns": 378367795,
+            "checksum": -4613522089199984640
+          },
+          {
+            "name": "dense800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 662288000,
+            "elapsed_ns": 427943626,
+            "checksum": -4613522089199984640
+          }
+        ],
+        "repaired": [
+          {
+            "name": "dense800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 503040000,
+            "elapsed_ns": 808604474,
+            "checksum": -4613522089199984640
+          },
+          {
+            "name": "dense800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 503040000,
+            "elapsed_ns": 425860104,
+            "checksum": -4613522089199984640
+          },
+          {
+            "name": "dense800",
+            "reads": 2000,
+            "bars": 0,
+            "prints": 800,
+            "allocated_bytes": 502992000,
+            "elapsed_ns": 358374279,
+            "checksum": -4613522089199984640
+          }
+        ]
+      }
+    },
+    {
+      "name": "bars300_tape800",
+      "reads_per_run": 2000,
+      "bars": 300,
+      "prints": 800,
+      "exact_output_checksum": 7777553381957347584,
+      "conservative_allocation_reduction_fraction": 0.3258096172718351,
+      "allocation_bytes_per_read": {
+        "frozen": {
+          "min": 407600.0,
+          "max": 460568.0
+        },
+        "repaired": {
+          "min": 274596.576,
+          "max": 274800.0
+        }
+      },
+      "all_measurements": {
+        "frozen": [
+          {
+            "name": "bars300_tape800",
+            "reads": 2000,
+            "bars": 300,
+            "prints": 800,
+            "allocated_bytes": 921136000,
+            "elapsed_ns": 541440380,
+            "checksum": 7777553381957347584
+          },
+          {
+            "name": "bars300_tape800",
+            "reads": 2000,
+            "bars": 300,
+            "prints": 800,
+            "allocated_bytes": 815200000,
+            "elapsed_ns": 517985891,
+            "checksum": 7777553381957347584
+          }
+        ],
+        "repaired": [
+          {
+            "name": "bars300_tape800",
+            "reads": 2000,
+            "bars": 300,
+            "prints": 800,
+            "allocated_bytes": 549600000,
+            "elapsed_ns": 969694777,
+            "checksum": 7777553381957347584
+          },
+          {
+            "name": "bars300_tape800",
+            "reads": 2000,
+            "bars": 300,
+            "prints": 800,
+            "allocated_bytes": 549600000,
+            "elapsed_ns": 476509633,
+            "checksum": 7777553381957347584
+          },
+          {
+            "name": "bars300_tape800",
+            "reads": 2000,
+            "bars": 300,
+            "prints": 800,
+            "allocated_bytes": 549193152,
+            "elapsed_ns": 420459051,
+            "checksum": 7777553381957347584
+          }
+        ]
+      }
+    }
+  ],
+  "timing_risk_check": {
+    "runs": [
+      "repaired",
+      "frozen",
+      "repaired"
+    ],
+    "source": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/timing-recheck.json",
+    "conclusion": "The initial slower wall-time observation did not reproduce in the bounded paired recheck. Every dense workload was comparable or faster in both rechecks. CPU execution counters were not measured; no Android latency improvement is claimed."
+  },
+  "remaining": [
+    "Root review/integration and exact successor Android compilation, required/full XML and ART startup.",
+    "Same-workload phone evidence is still required for GC, discovery/decision/exit latency and R01/R04 operational closure.",
+    "No new threshold, source coverage, policy authority, sizing or price-history trimming."
+  ],
+  "evidence": [
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/run.py",
+      "bytes": 4589,
+      "sha256": "a567008c4d082c395d1fa0350eb40d49bb76b3df11b4b4ca7a18f938c2bff116"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/Witness.kt",
+      "bytes": 6553,
+      "sha256": "0002a3fa0533bacc56f33fa2009b85b95e90bbc732a147251cc1a501e4ad12b4"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/DataPorts.kt",
+      "bytes": 514,
+      "sha256": "ff111af8fed61164c793cb5f048c08bd1ebb08e2ce9aeebea011a9dcadc79863"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/EnginePorts.kt",
+      "bytes": 99,
+      "sha256": "34d82c9feabb35cf9279844decdc82fddef9f9b39142c589e73b0a5bfde1fbb9"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/TruthPorts.kt",
+      "bytes": 704,
+      "sha256": "86f13e07e94ab2dcccef2c4fc2d0e111234f21bca594db7dd8f576ed325bbf89"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/timing-recheck.json",
+      "bytes": 3960,
+      "sha256": "57512b53a5bcc7bde90e835298f179eaf959199651ff126c2ee90ef2dd45d7e0"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/aate-native-history-followup/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeHistory8521.kt",
+      "bytes": 9087,
+      "sha256": "a4ffc30799d0fc6fb50d2712153d28301a8b3b7c69efed115d4f1e5c505dbbff"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/aate-native-history-followup/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321NativeHistoryVolumeTest.kt",
+      "bytes": 4777,
+      "sha256": "53822a7d8037acfd520a09b73352422f6217d2f7e12a1ee04c4daa1567714f00"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/receipt.json",
+      "bytes": 3158,
+      "sha256": "e49042463dfa0c6b9d5a8bc5642b841b8da83398c391577292035f8ccf2fcad5"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/compile-owner.log",
+      "bytes": 5828,
+      "sha256": "d8c11cee2b367c057719741e0752c44f77593df440887a82bfd60ad4c1a2f11c"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/compile-tests.log",
+      "bytes": 559,
+      "sha256": "1a120ba8bb8f701ddb28b9c731f1c66618ee1471bc68047a35572200f29f2c74"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/tests.log",
+      "bytes": 62,
+      "sha256": "c6df394a0ee9aefc7d841d9f5ba8be72aaa9bfa9535fc973c52cd6bdededc2cc"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/witness.json",
+      "bytes": 701,
+      "sha256": "8afa361ebb0fc96f498c1968955e204a553322c423036bcfae87e7e8bbdc859d"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/owner.jar",
+      "bytes": 103677,
+      "sha256": "1e75934e86970c249f3a3fd02fd47b9ac459c4b7f7750d961cffbc1846b42bda"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/frozen-1796639129454359158/tests.jar",
+      "bytes": 21333,
+      "sha256": "22ec8d27c1a459fd1ad6fd3b71716b3790895d81e948ad7113027035f2ee01f8"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/receipt.json",
+      "bytes": 3168,
+      "sha256": "94dbec37885ecb69e8a14c65e7e618f88ea1f6bcea04513df939824be32d2035"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/compile-owner.log",
+      "bytes": 5840,
+      "sha256": "538713812c99e1844fa75420fc639a52da263a4592d8e7a4357f6295c1ac21a3"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/compile-tests.log",
+      "bytes": 559,
+      "sha256": "1a120ba8bb8f701ddb28b9c731f1c66618ee1471bc68047a35572200f29f2c74"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/tests.log",
+      "bytes": 62,
+      "sha256": "a4be77314a14071ffcb2c0cf9fc50c03c0bfb4f4d6fb484ebc4dd777df5c9cf2"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/witness.json",
+      "bytes": 701,
+      "sha256": "dd35c8c26014cd1b860b3f2e7fd8ffe9905dea855977e40476bbd02ee4db9189"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/owner.jar",
+      "bytes": 103906,
+      "sha256": "e67f46755473c8e45701624073fddc24bebd226a51bbc2dd7f5d4c3387013064"
+    },
+    {
+      "path": "/workspace/scratch/c7e0d863ce38/followup-evidence/native-history-allocation/repaired-1796639033847230246/tests.jar",
+      "bytes": 21333,
+      "sha256": "22ec8d27c1a459fd1ad6fd3b71716b3790895d81e948ad7113027035f2ee01f8"
+    }
+  ]
+}

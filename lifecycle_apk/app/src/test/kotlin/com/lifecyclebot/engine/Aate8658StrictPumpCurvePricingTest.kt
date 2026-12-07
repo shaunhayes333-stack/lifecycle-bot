@@ -40,6 +40,8 @@ class Aate8658StrictPumpCurvePricingTest {
     }
 
     @Test fun non_pump_reserve_writes_and_reads_are_all_closed() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.noteFrame7951(bonk, 40.0, 700_000_000.0, at)
         CurveReserves7951.noteAccount7951(bonk, 40.0, 700_000_000.0, 10.0, at + 1)
         assertFalse(CurveReserves7951.known7951(bonk))

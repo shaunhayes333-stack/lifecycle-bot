@@ -91,7 +91,11 @@ class Aate9075ReportTruthTest {
             assertEquals("WITNESSED=2r/1c SAMPLED=1r/1c UNPRICED=1r/1c", r.witnessLine9075())
         } finally { r.resetWitnessForTest9075() }
         val rows = src("engine/truth/ResearchRows8877.kt")
-        assertTrue(rows.contains("f.appendText(stamped9075 + \"\\n\")"))
+        val ordinary = rows.substringAfter("fun note8877(").substringBefore("private fun trim8877(")
+        val encoded = ordinary.indexOf("val bytes9320 = (stamped9075 + \"\\n\").toByteArray(Charsets.UTF_8)")
+        val appended = ordinary.indexOf("f.appendBytes(bytes9320)")
+        assertTrue("the exact stamped UTF-8 row is appended before indexing it", encoded >= 0 && appended > encoded &&
+            ordinary.indexOf("followIndex9320.ordinaryAppend(f, stamped9075,") > appended)
         assertTrue(rows.contains("\"witness9075{\${witnessLine9075()}} \""))
     }
 

@@ -102,6 +102,8 @@ class Aate8418IntakeUnknownIsNotBadTest {
     }
 
     @Test fun v3NonCurveFloorStandsAndAnExitSafeActiveCurveIsScored() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         assertTrue(t.v3FloorRefuses8418(200.0, 500.0, false))
         assertFalse(t.v3FloorRefuses8418(200.0, 500.0, true))
         assertFalse(t.v3FloorRefuses8418(800.0, 500.0, false))

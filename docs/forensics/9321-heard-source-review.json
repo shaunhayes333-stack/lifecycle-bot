@@ -1,0 +1,175 @@
+{
+  "state": "SOURCE_REPAIRED_LOCAL_OWNER_VERIFIED_ANDROID_RUNTIME_PENDING",
+  "base_commit": "c8e3464495fd9c19dc68a650d060bf5979da9175",
+  "source_commit": "79f4731e808d3deca296993f3145776e9a6f7629",
+  "worktree": "/workspace/scratch/c7e0d863ce38/aate-heard-followup",
+  "audit_ids": [
+    "D01",
+    "P0-08"
+  ],
+  "unchanged_protection_ids": [
+    "D02"
+  ],
+  "finding": "Refused heard callback consumed only chance; pre-entry cancellation and canceled cooldown cleanup could strand fast-lane keys.",
+  "repair": [
+    "Exact heard-episode typed claim with completion ACK; refusal and cancellation release only that claim.",
+    "Actual dispatch runtime mode and generation frozen independently of stale wiring configuration, carried through promotion and worker.",
+    "Job completion retires acquired key even without body entry; actual returned callback keeps normal60s cooldown.",
+    "Original first-attempt timely/backlog coverage retained ahead of retries; retries fill only spare slots."
+  ],
+  "preserved_limits": {
+    "dispatches_per_sweep": 2,
+    "heard_age_ms_inclusive": [
+      1000,
+      30000
+    ],
+    "timely_bucket_ms": 5000,
+    "ordinary_window_ms": 5000,
+    "first_wait_ms": 3000,
+    "shared_permits": 6,
+    "completed_cooldown_ms": 60000,
+    "ten_minute_never_expiry_ms": 600000,
+    "all_other_gates": "unchanged"
+  },
+  "baseline": {
+    "tests": 3,
+    "failures": 3,
+    "manifest": "/workspace/scratch/c7e0d863ce38/heard-followup-evidence/baseline-/1796639070485183987/manifest.json"
+  },
+  "validation": {
+    "local_passed": 53,
+    "new_committed_methods": 23,
+    "new_method_identities": [
+      "refusalRetriesTheSameHeardEpisodeWithoutInventingAFirstDecision",
+      "aThrowingListenerReleasesOnlyTheUnperformedAttempt",
+      "aPendingHandoffCoalescesUntilItsActualPassAcknowledges",
+      "lateCompletionCannotRetireOrConsumeAReplacementClaim",
+      "theActualFirstLaneCallbackStillOwnsTheDecisionClock",
+      "expiryRemainsNeverEvenWhenAQueuedClaimAcknowledgesLater",
+      "retriesKeepTheOriginalOneToThirtySecondWindow",
+      "anOutstandingClaimCannotRenewItsHeardDeadline",
+      "refusedDispatchesStillUseOnlyTwoSlotsPerSweepAndTheExistingPriority",
+      "refusedOlderClaimsCannotMonopolizeEligibleFirstAttemptsAndResumeAfterCoverage",
+      "listenerRunsOutsideTheMintTransitionLock",
+      "priorEpisodeCompletionCannotAffectANewClockWithTheSameMint",
+      "aCancelledScopeBeforeBodyEntryReleasesTheClaimAndAcknowledgesNoPass",
+      "cancellationAfterSchedulingButBeforeDispatchAlsoReleasesItsClaim",
+      "cancellationWhileWaitingForTheExistingSemaphoreDoesNotConsumeWork",
+      "aCoalescedOrRefusedPassDoesNotCreateTheSixtySecondCooldown",
+      "anActualReturnedPassRetainsExactlyTheExistingSixtySecondCooldown",
+      "cancellingTheCooldownChildReleasesTheCompletedClaimOnce",
+      "aCompletedFirstPassSurvivesCancellationOfTheOptionalFollowup",
+      "rejectingADuplicateKeyCannotReleaseOrAcknowledgeTheActiveOwner",
+      "aNewLifecycleCanRetryTheSameHeardEpisodeAfterOldScopeCancellation",
+      "replayJobsStillHaveNoCompletedPassCooldown",
+      "theRealFastLaneWiresAckAfterTheActualCycleAndRetainsItsCapacityAndDeadlines"
+    ],
+    "retained_local_committed_methods": 19,
+    "actual_extracted_botservice_controls": 11,
+    "manifest": "/workspace/scratch/c7e0d863ce38/heard-followup-evidence/repaired-/1796639923360471498/manifest.json",
+    "scope": "Complete HeardClock/claim/slot owners; complete LaunchPrints; verbatim BotService dispatcher,promotion,evaluator with controlled scheduling/provider/platform boundaries. Separate production/test modules. One changed historical runner test method extracted verbatim; its other unchanged methods await full Android suite."
+  },
+  "historical_identity_preservation": [
+    {
+      "class": "Aate9079DiscoveryTest",
+      "all_original_method_identities_retained": true,
+      "methods": [
+        "theThirdPrintInsideThirtySecondsIsRead",
+        "anUndecidedCoinIsNudgedOnce",
+        "wired"
+      ]
+    },
+    {
+      "class": "Aate9136RunnerTargetsTest",
+      "all_original_method_identities_retained": true,
+      "methods": [
+        "tailStaysOpenPastTenfoldAndKeepsTheStopOrder",
+        "grossTwentyFiveNeedsCostsCovered",
+        "deadlineAndBacklogBothGetService"
+      ]
+    },
+    {
+      "class": "Aate9309HeardClockTest",
+      "all_original_method_identities_retained": true,
+      "methods": [
+        "twoConcurrentDecisionsRecordOneFirstClockAndKeepItsOriginalPrint",
+        "aFeedCannotReopenTheMintWhileItsFirstDecisionPublishes",
+        "anUntimedDecisionStillResolvesOnceWithoutAcceptingALaterFeed",
+        "expiryAndFirstDecisionCannotBothOwnTheSameClock",
+        "aDecisionThatOwnsTheTransitionCannotLaterBeExpired",
+        "callbackFailureDoesNotRetryTheExistingOneNudgePolicy",
+        "aLaterCallbackWithAnEarlierSourceTimeCannotReplaceTheFirstAcceptedClock",
+        "aWaitingReadDoesNotSweepExpireOrNudgeEvenPastTheExpiryThreshold",
+        "aWaitingNudgeMarkerDoesNotAssertCallbackSuccessOrADecision",
+        "waitingRowsHaveAHardBoundAndUseTheExistingCaptureDeadline",
+        "theWaitingReadHasItsOwnShortBudgetWithinTheCaptureDeadline",
+        "scanningYoungEntriesIsBoundedWithoutCopyingOrResolvingTheOpenMap",
+        "aResolvedIteratorEntryIsOmittedWhenItsLiveIdentityNoLongerMatches",
+        "aWaitingReadNeverWaitsForTheClockTransitionLock",
+        "anExhaustedWeakIteratorCanStillMissAnInsertionDuringTheRead"
+      ]
+    }
+  ],
+  "source_paths": [
+    "docs/forensics/9321-heard-handoff.md",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneClaims9321.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9136RunnerTargetsTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309HeardClockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt"
+  ],
+  "source_files": [
+    {
+      "path": "docs/forensics/9321-heard-handoff.md",
+      "bytes": 4969,
+      "sha256": "56c6621bbcda44d856c3c26fd51d57a2b616f62d9ece682a42f8ff99fa014a6a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+      "bytes": 2428349,
+      "sha256": "a4581085ee45f76a594407c84aaddf039d27a413aeeb2d3246b268ada1b812d1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FastLaneClaims9321.kt",
+      "bytes": 2208,
+      "sha256": "207bf0750902f2bfc7a2f20a4ee524c62a296596d794df3d8975b0f152e777e4"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+      "bytes": 18583,
+      "sha256": "09a0ac15603ac397b72bb46e0e0d84301d8840332bd8c02cd199acd0b6b62144"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt",
+      "bytes": 3644,
+      "sha256": "a4402667ac2f97f7e1a1f1ca9d958d3429fa2f7ae6ca9b661e9f8cd213969a59"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9136RunnerTargetsTest.kt",
+      "bytes": 2135,
+      "sha256": "31c27c4c55889ac2ba8755ec59c22e2d1426d12819fcdea74a1466431ab7f135"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309HeardClockTest.kt",
+      "bytes": 13754,
+      "sha256": "945435d9449fc3a5e7a193ddcadf79206aee738884e294cb1c1d5ab88af22475"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt",
+      "bytes": 17655,
+      "sha256": "f056639401d0768c685491497c1660af6a613f3dd36cbac95eb65f0b1bb8283c"
+    }
+  ],
+  "remaining": [
+    "Exact successor Android compile, required/full historical XML, signing/upgrade, original runtime observer and independently downloaded accepted APK.",
+    "D01 five-second phone acceptance remains OPEN; no observed historical waiting-mint population is assigned to this source counterexample.",
+    "A pipeline callback ACK is not a new first decision, lane qualification, trade admission or fill. Existing real lane callbacks own the clock."
+  ],
+  "source_budget_gate": {
+    "unchanged_observer": "lifecycle_apk/ci/oversized_method_budget_7809.py",
+    "result": "PASS",
+    "observed": "19 oversized methods checked against20 pinned; no budget change"
+  }
+}

@@ -36,6 +36,8 @@ class Aate8367DirectiveRegressionTest {
     // ── 8337 FIX 1 / 8350 — curve impact on VIRTUAL reserves ──
 
     @Test fun d01_activeCurveImpactIsPricedOnVirtualReserves() {
+        // SOL-reserve fixture: the persisted non-SOL quote registry has completed restore.
+        com.lifecyclebot.network.QuoteTruth8952.resetForTest8952()
         CurveReserves7951.resetForTest7951()
         val now = System.currentTimeMillis()
         val solUsd = 150.0

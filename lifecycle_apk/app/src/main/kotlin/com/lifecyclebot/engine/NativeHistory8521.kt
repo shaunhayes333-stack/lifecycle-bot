@@ -94,24 +94,73 @@ object NativeHistory8521 {
     /** Equal 15-second periods from executed trades; price-only marks carry no volume.
      * This does not require a completed minute or any higher-timeframe candle.
      */
-    private fun tapeVolume8521(prints: List<TradeTape8100.Print8128>, nowMs: Long): Double? = prints
-        .filter { !it.priceOnly && it.sol.isFinite() && it.sol > 0.0 }
-        .groupBy { it.source to it.pool }.values.sortedByDescending { it.maxOf { p -> p.atMs } }
-        .firstNotNullOfOrNull { source ->
-            val periods = source.groupBy { it.atMs / PRINT_INTERVAL_MS * PRINT_INTERVAL_MS }
-                .filterKeys { it + PRINT_INTERVAL_MS <= nowMs }.toSortedMap()
-            val last = periods.lastKeyOrNull8521() ?: return@firstNotNullOfOrNull null
-            if (nowMs - (last + PRINT_INTERVAL_MS) !in 0L..FRESH_MS) null
-            else {
-                val ordered = periods.entries.toList().takeLast(8)
-                val afterGap = (1 until ordered.size).lastOrNull {
-                    ordered[it].key - ordered[it - 1].key != PRINT_INTERVAL_MS
-                } ?: 0
-                // Missing feed intervals are neither observed zero volume nor adjacent periods.
-                ratio8521(ordered.drop(afterGap).map { it.value.sumOf { print -> print.sol } })
+    private fun tapeVolume8521(prints: List<TradeTape8100.Print8128>, nowMs: Long): Double? {
+        // prepare8521 supplies chronological prints. Keep the original group encounter order so
+        // equal newest source clocks retain the same priority, without one Pair/list per print.
+        val bySource = HashMap<String, MutableMap<String, VolumePeriods9321>>()
+        val sources = ArrayList<VolumePeriods9321>()
+        for (print in prints) {
+            if (print.priceOnly || !print.sol.isFinite() || print.sol <= 0.0) continue
+            val pools = bySource.getOrPut(print.source) { HashMap() }
+            val periods = pools.getOrPut(print.pool) { VolumePeriods9321().also { sources.add(it) } }
+            periods.add9321(print.atMs, print.sol, nowMs)
+        }
+        for (periods in sources.sortedByDescending { it.newestPrintAtMs }) {
+            val ratio = periods.ratio9321(nowMs)
+            if (ratio != null) return ratio
+        }
+        return null
+    }
+
+    /** The result already used only eight closed periods. Retain those sums, not whole print lists.
+     * This changes no price/bounce history or volume window. Each sum still adds its prints in
+     * their original chronological/stable-tie order; finite overflow remains unknown, not capped.
+     */
+    private class VolumePeriods9321 {
+        var newestPrintAtMs: Long = Long.MIN_VALUE
+            private set
+        private val starts = LongArray(8)
+        private val sums = DoubleArray(8)
+        private var first = 0
+        private var size = 0
+
+        fun add9321(atMs: Long, sol: Double, nowMs: Long) {
+            // A valid open-period print still determines its source's priority, as before.
+            newestPrintAtMs = maxOf(newestPrintAtMs, atMs)
+            val start = atMs / PRINT_INTERVAL_MS * PRINT_INTERVAL_MS
+            if (start + PRINT_INTERVAL_MS > nowMs) return
+            if (size > 0) {
+                val last = (first + size - 1) % 8
+                if (starts[last] == start) {
+                    sums[last] += sol
+                    return
+                }
             }
+            val at = if (size < 8) {
+                val next = (first + size) % 8
+                size++
+                next
+            } else {
+                val oldest = first
+                first = (first + 1) % 8
+                oldest
+            }
+            starts[at] = start
+            sums[at] = 0.0 + sol
         }
 
-    private fun java.util.SortedMap<Long, List<TradeTape8100.Print8128>>.lastKeyOrNull8521(): Long? =
-        if (isEmpty()) null else lastKey()
+        fun ratio9321(nowMs: Long): Double? {
+            if (size == 0) return null
+            val last = starts[(first + size - 1) % 8]
+            if (nowMs - (last + PRINT_INTERVAL_MS) !in 0L..FRESH_MS) return null
+            var afterGap = 0
+            for (i in 1 until size) {
+                if (starts[(first + i) % 8] - starts[(first + i - 1) % 8] != PRINT_INTERVAL_MS) afterGap = i
+            }
+            // Missing intervals remain missing; use the unchanged ratio arithmetic and guards.
+            val values = ArrayList<Double>(size - afterGap)
+            for (i in afterGap until size) values.add(sums[(first + i) % 8])
+            return ratio8521(values)
+        }
+    }
 }

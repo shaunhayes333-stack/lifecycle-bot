@@ -5253,6 +5253,12 @@ object CryptoAltTrader {
     // POSITION MONITORING
     // ═══════════════════════════════════════════════════════════════════════════
 
+    /** Static held marks use the existing stop-refresh identity/age contract and the provider's clock. */
+    internal fun staticHeldMark9321(market: PerpsMarket, data: PerpsMarketData, nowMs: Long): Pair<Double, Long>? {
+        if (!com.lifecyclebot.engine.PaperStopLifecycle8521.eligibleMark8521(market, data, nowMs)) return null
+        return data.price to data.lastUpdate
+    }
+
     private suspend fun monitorPositions() {
         // V5.9.221: Evict stagnant/losing positions before checking each one
         evictStagnantAndLosers()
@@ -5335,8 +5341,13 @@ object CryptoAltTrader {
                     validatedMarkKey = position.canonicalAssetKey
                 } else {
                     val data = PerpsMarketDataFetcher.getMarketData(position.market)
-                    if (!data.price.isFinite() || data.price <= 0.0) continue
-                    markPrice = data.price
+                    val observed = staticHeldMark9321(position.market, data, System.currentTimeMillis())
+                    if (observed == null) {
+                        noteHeld8866(id, "STATIC_MARK_UNPROVEN", "FEED", data.lastUpdate, Double.NaN)
+                        continue
+                    }
+                    markPrice = observed.first
+                    markObservedAt8866 = observed.second
                     validatedMarkKey = position.market.name
                 }
 
@@ -5351,7 +5362,7 @@ object CryptoAltTrader {
                 val updated = CryptoCloseOutcome9320.update(positions, id,
                     sameLot = { it.openTime == position.openTime && it.isPaper == position.isPaper && it.canonicalAssetKey == position.canonicalAssetKey },
                     transform = { it.copy(currentPrice = markPrice, markAssetKey = validatedMarkKey,
-                        markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis()) },
+                        markUpdatedAtMs = markObservedAt8866) },
                     publishSecondary = { if (it.isSpot) spotPositions[id] = it else leveragePositions[id] = it }) ?: continue
                 // V5.0.6832 — advisory mark-freshness observation. Value-diff
                 // vs previous tick tells us whether this mark is genuinely
