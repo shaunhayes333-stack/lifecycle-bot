@@ -105,7 +105,7 @@ class Aate9324CarryConsumerRestoreTest {
         assertEquals(.003, p.entryCostSol, 1e-12)
         assertEquals(10L, p.openedAtMs)
         assertEquals("CORE", p.lane)
-        assertEquals(AssetClass.SOLANA_TOKEN, p.assetClass)
+        assertEquals(com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN, p.assetClass)
         assertEquals(.12, p.entryPriceUsd, 0.0)
     }
 
