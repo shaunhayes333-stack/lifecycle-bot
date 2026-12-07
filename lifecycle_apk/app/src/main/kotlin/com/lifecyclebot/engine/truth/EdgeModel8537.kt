@@ -907,7 +907,7 @@ object EdgeModel8537 {
     // every row of that export: 57,428 refused unparsed, none wrongly, none missed.
     private const val T_PREFIX_8863 = "{\"t\":"
     private const val T_KEY_8863 = "\"t\":"
-    private const val FILL_KEY_8863 = "\"fill\":"
+    private const val FILL_KEY_8863 = "\"fill\""
     /** 18 digits always fit a Long; a longer number is left to the parser. */
     private const val T_MAX_DIGITS_8863 = 18
 
@@ -915,19 +915,161 @@ object EdgeModel8537 {
      * Pure: is [line] certain to be refused by [replayAccept8642], judged from its text alone?
      *  - its first key is "t", written once, a plain decimal with no leading zero (the parser reads a leading zero as
      *    octal) ending at a comma, and that time is before the learning line [epochMs]; or
-     *  - "fill" is written once, as the literal false, in a line with no nested object (so the key is the row's own).
-     * A quote inside a JSON string is always escaped, so neither key text can occur inside a value.
+     *  - the root's "fill" is written once, as the literal false.
+     * Frozen recipes add nested objects to every current row. They do not change an unfilled row's replay eligibility.
+     * A bounded text walk verifies the root fields without constructing those objects. Escaped root keys, duplicate
+     * relevant keys and nonstandard or incomplete JSON fall back to the real parser, which remains authoritative.
+     * [requireFilled] is false for age-coverage replay: that consumer must retain admitted, unfilled observations.
      */
-    internal fun refusedUnparsed8863(line: String, epochMs: Long = LearningEpoch8164.epochMs8164()): Boolean {
+    internal fun refusedUnparsed8863(line: String, epochMs: Long = LearningEpoch8164.epochMs8164(),
+                                    requireFilled: Boolean = true): Boolean {
         val from = T_PREFIX_8863.length
+        var beforeEpoch = false
         if (line.startsWith(T_PREFIX_8863) && line.indexOf(T_KEY_8863, from) < 0) {
             var i = from
             var t = 0L
             while (i < line.length && i - from < T_MAX_DIGITS_8863 && line[i] in '0'..'9') { t = t * 10L + (line[i] - '0'); i++ }
-            if (i > from && line[from] != '0' && i < line.length && line[i] == ',' && LearningEpoch8164.preEpoch8164(t, epochMs)) return true
+            beforeEpoch = i > from && line[from] != '0' && i < line.length && line[i] == ',' && LearningEpoch8164.preEpoch8164(t, epochMs)
         }
-        val f = line.indexOf(FILL_KEY_8863)
-        return f >= 0 && line.startsWith("false", f + FILL_KEY_8863.length) && line.indexOf(FILL_KEY_8863, f + 1) < 0 && line.indexOf('{', 1) < 0
+        if (!beforeEpoch) {
+            if (!requireFilled) return false
+            val f = line.indexOf(FILL_KEY_8863)
+            if (f < 0) return false
+            val colon = jsonSpace9316(line, f + FILL_KEY_8863.length)
+            if (colon >= line.length || line[colon] != ':') return false
+            if (!line.startsWith("false", jsonSpace9316(line, colon + 1))) return false
+        }
+        return DatasetRefusalText9316(line).refused(beforeEpoch, requireFilled)
+    }
+
+    private fun jsonSpace9316(line: String, start: Int): Int {
+        var i = start
+        while (i < line.length && (line[i] == ' ' || line[i] == '\t' || line[i] == '\r' || line[i] == '\n')) i++
+        return i
+    }
+
+    /** Strict text recognition only; unsupported input is parsed by the existing consumer, never treated as a refusal. */
+    private class DatasetRefusalText9316(private val line: String) {
+        private var at = 0
+        private var timeKeys = 0
+        private var fillKeys = 0
+        private var unfilled = false
+
+        fun refused(beforeEpoch: Boolean, requireFilled: Boolean): Boolean {
+            space()
+            if (!objectValue(0, root = true)) return false
+            space()
+            return at == line.length && ((beforeEpoch && timeKeys == 1) || (requireFilled && fillKeys == 1 && unfilled))
+        }
+
+        private fun space() { at = jsonSpace9316(line, at) }
+        private fun take(c: Char): Boolean {
+            if (at >= line.length || line[at] != c) return false
+            at++
+            return true
+        }
+
+        private fun objectValue(depth: Int, root: Boolean = false): Boolean {
+            if (depth > 32 || !take('{')) return false
+            space()
+            if (take('}')) return true
+            while (at < line.length) {
+                val keyStart = at + 1
+                if (!stringValue(rootKey = root)) return false
+                val keyLength = at - keyStart - 1
+                val isTime = root && keyLength == 1 && line[keyStart] == 't'
+                val isFill = root && keyLength == 4 && line.regionMatches(keyStart, "fill", 0, 4)
+                if (isTime && ++timeKeys > 1 || isFill && ++fillKeys > 1) return false
+                space()
+                if (!take(':')) return false
+                space()
+                if (isFill) unfilled = line.startsWith("false", at)
+                if (!value(depth + 1)) return false
+                space()
+                if (take('}')) return true
+                if (!take(',')) return false
+                space()
+            }
+            return false
+        }
+
+        private fun arrayValue(depth: Int): Boolean {
+            if (depth > 32 || !take('[')) return false
+            space()
+            if (take(']')) return true
+            while (at < line.length) {
+                if (!value(depth + 1)) return false
+                space()
+                if (take(']')) return true
+                if (!take(',')) return false
+                space()
+            }
+            return false
+        }
+
+        private fun value(depth: Int): Boolean {
+            if (depth > 32 || at >= line.length) return false
+            return when (line[at]) {
+                '{' -> objectValue(depth)
+                '[' -> arrayValue(depth)
+                '"' -> stringValue()
+                't' -> literal("true")
+                'f' -> literal("false")
+                'n' -> literal("null")
+                '-', in '0'..'9' -> numberValue()
+                else -> false
+            }
+        }
+
+        private fun literal(text: String): Boolean {
+            if (!line.startsWith(text, at)) return false
+            at += text.length
+            return true
+        }
+
+        private fun stringValue(rootKey: Boolean = false): Boolean {
+            if (!take('"')) return false
+            while (at < line.length) {
+                val c = line[at++]
+                if (c == '"') return true
+                if (c < ' ') return false
+                if (c == '\\') {
+                    // An escaped root key may be another spelling of t/fill. Let JSONObject resolve it.
+                    if (rootKey || at >= line.length) return false
+                    when (line[at++]) {
+                        '"', '\\', '/', 'b', 'f', 'n', 'r', 't' -> Unit
+                        'u' -> repeat(4) {
+                            if (at >= line.length) return false
+                            val hex = line[at++]
+                            if (hex !in '0'..'9' && hex !in 'a'..'f' && hex !in 'A'..'F') return false
+                        }
+                        else -> return false
+                    }
+                }
+            }
+            return false
+        }
+
+        private fun numberValue(): Boolean {
+            take('-')
+            if (at >= line.length) return false
+            if (line[at] == '0') at++ else {
+                if (line[at] !in '1'..'9') return false
+                while (at < line.length && line[at] in '0'..'9') at++
+            }
+            if (take('.')) {
+                val begin = at
+                while (at < line.length && line[at] in '0'..'9') at++
+                if (at == begin) return false
+            }
+            if (take('e') || take('E')) {
+                if (!take('+')) take('-')
+                val begin = at
+                while (at < line.length && line[at] in '0'..'9') at++
+                if (at == begin) return false
+            }
+            return true
+        }
     }
 
     /**
@@ -1164,8 +1306,9 @@ object EdgeModel8537 {
         val seen = try {
             streamLatestDatasetRows8844(file) row@{ line ->
                 try {
-                    if (refusedUnparsed8863(line)) return@row
+                    if (refusedUnparsed8863(line, requireFilled = false)) return@row
                     val o = org.json.JSONObject(line)
+                    if (LearningEpoch8164.preEpoch8164(o.optLong("t", 0L))) return@row
                     if (!o.optBoolean("admitted")) return@row
                     if (!o.optBoolean("fill", false)) { AgeProof9001.note9001(o.optString("lane"), column8801(o, "age"), Double.NaN, true, false); return@row }   // V5.0.9006
                     if (!replayAccept8642(o)) return@row

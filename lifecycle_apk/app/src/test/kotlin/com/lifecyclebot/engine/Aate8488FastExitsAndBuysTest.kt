@@ -42,8 +42,13 @@ class Aate8488FastExitsAndBuysTest {
     @Test fun everyExitReadsTheWarmHoldingFirst() {
         val planner = src("engine/ProcessorAmountPlanner.kt")
         assertTrue(planner.indexOf("StopLatencyWiring8153.provenHolding8153(ts.mint)") in 0 until planner.indexOf("SellBalanceProof8237.accounts8237("))
-        val auth = src("engine/sell/SellAmountAuthority.kt").substringAfter("fun resolveForExit(")
-        assertTrue(auth.indexOf("StopLatencyWiring8153.provenHolding8153(mint)") in 0 until auth.indexOf("val normal = resolve(mint, wallet)"))
+        val amount = src("engine/sell/SellAmountAuthority.kt")
+        val auth = amount.substringAfter("fun resolveForExit(").substringBefore("\n    /**")
+        assertTrue(auth.indexOf("warmHolding8488(mint)?.let { return it }") in 0 until auth.indexOf("val normal = resolve(mint, wallet)"))
+        val warm = amount.substringAfter("private fun warmHolding8488(").substringBefore("\n    /**")
+        assertTrue(warm.indexOf("WalletTokenAccountStateAuthority7253.isFrozen(mint)) return null") in
+            0 until warm.indexOf("StopLatencyWiring8153.provenHolding8153(mint) ?: return null"))
+        assertTrue(warm.contains("Resolution.Confirmed(p.raw, p.decimals, Source.BALANCE_PROOF_POLLER)"))
         assertTrue(src("engine/Executor.kt").contains("if (emergency8094 || warm8488) null else wallet"))
         assertTrue(src("engine/sell/BalanceProofWaitState.kt").contains("ExitStageTiming7876.noteQueueCause8087(mint, \"BALANCE_PROOF_WAIT_\""))
         assertFalse(src("engine/sell/BalanceProofPoller.kt").substringAfter("private fun emergencyResell8144(")

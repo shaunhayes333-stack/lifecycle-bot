@@ -24469,8 +24469,11 @@ class Executor(
             // lease, and let the reconciler stamp the ledger. We do NOT act on an
             // UNKNOWN/empty-map RPC blip — only a genuine confirmed zero.
             if (!com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason)) run {  // V5.0.8094 — see preSellGuard above
-                val res = try { com.lifecyclebot.engine.sell.SellAmountAuthority.resolve(ts.mint, wallet) } catch (_: Throwable) { null }
-                if (res is com.lifecyclebot.engine.sell.SellAmountAuthority.Resolution.Zero) {
+                // Recheck inside the lease; the earlier preSellGuard proof can expire or be spent meanwhile.
+                val confirmedZero9316 = try {
+                    com.lifecyclebot.engine.sell.SellAmountAuthority.isConfirmedZeroForExit(ts.mint, wallet)
+                } catch (_: Throwable) { false }
+                if (confirmedZero9316) {
                     try { ForensicLogger.lifecycle("SELL_ABORT_WALLET_CONFIRMED_ZERO",
                         "mint=${ts.mint.take(10)} symbol=${ts.symbol} — confirmed-empty wallet, releasing lease (no stale TX_PARSE sell)") } catch (_: Throwable) {}
                     com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "WALLET_CONFIRMED_ZERO")
