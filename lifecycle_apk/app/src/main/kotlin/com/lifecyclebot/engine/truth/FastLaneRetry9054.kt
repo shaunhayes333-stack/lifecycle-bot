@@ -44,7 +44,7 @@ internal class FastLaneRetry9054(
     private fun launch(origin: String) = origin == "LAUNCH_RULE_8949" || origin == "BASE_BREAKOUT_8995" || origin == "LAUNCH_AGE_9073" ||
         origin == RunnerHunter9230.ORIGIN_9234   // V5.0.9234 — a runner pick takes the armed reserve and waits out its window
     private fun retryable(origin: String) = launch(origin) || chain(origin) ||
-        origin == "HEARD_NUDGE_9079" || origin == com.lifecyclebot.engine.DecisionCycleQueue9302.REPLAY_ORIGIN ||
+        origin == "HEARD_NUDGE_9079" || origin == "CHAIN_CURVE_READ_8951" || origin == com.lifecyclebot.engine.DecisionCycleQueue9302.REPLAY_ORIGIN ||
         origin == "EVIDENCE_WAIT_8948" || origin == "ONCHAIN_FLOW_8506" || origin == "COPY_SIGNAL" ||
         origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118"
 

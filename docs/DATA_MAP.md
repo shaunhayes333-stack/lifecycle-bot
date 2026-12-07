@@ -8712,3 +8712,14 @@ The sample handoff retains its original full mint, position ID, entry time, runt
 Voter reads, ledger fusion, calibration and persistence remain on the existing bounded worker. The repair does not move that work back onto the held-position tick, renew the observation clock, change the sampling interval, alter the numerical model or remove valid same-position partial updates. Existing restored pending rows remain grading history; no current-generation ownership is fabricated for them. Asynchronous voter reads are still not a fully sealed historical feature snapshot, and this narrow repair does not claim to solve that separate evidence-clock limitation.
 
 The new owner regressions and all prior 9311/9313 classes remain in the required CI selection. The full historical, signed upgrade and exact-commit runtime gates apply to the successor. The audit retains 108 current stable IDs, including N21, and every one of the 47 historical rows. The full ownership reproduction, tested boundaries and release handoff are recorded in `docs/forensics/9314-exit-learning-ownership.md` and `9314-continuation-handoff.md`.
+
+## 5.0.9326. A parked coin is decided when its curve answers
+
+8 Dec 02:31 (5.0.9325, LIVE, 3.7 min up): prints now arrive inside 5 s, 144 coins heard a minute, yet the first lane decision
+was p50 103 s. 243 coins parked on unread liquidity (`INTAKE_LIQ_UNREAD_PROBATION_8418`); their curve answers were looked at
+3 s, 10 s and 30 s after the ask, and a promoted coin had no TokenState and no pass until a scan loop found it.
+
+`ChainConfirm8950.curveObserved9326` (called by both `CurveReserves7951` writers) promotes the waiting coin on the observation;
+`promoted9326` (BotService) runs the protected intake then the fast lane, origin `CHAIN_CURVE_READ_8951`. Report line:
+`onAnswer9326{pending checks wakes askToPromote{...}}` inside chainConfirm8950. `maxClose9326{...}` in evidenceShadow8344 is the
+largest shadow close per lane (measurement only).

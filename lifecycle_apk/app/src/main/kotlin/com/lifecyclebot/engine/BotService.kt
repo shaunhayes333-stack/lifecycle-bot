@@ -11094,6 +11094,18 @@ class BotService : Service() {
             if (status.running && status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, "CHAIN_ANSWER_8957", onceKey = onceKey)
         }
+        // V5.0.9326 — a coin parked on its unread liquidity is run the moment its curve answers: the protected intake
+        // publishes its TokenState (every intake rule stands), then the fast lane decides it. Priced by the curve it just read.
+        com.lifecyclebot.engine.truth.ChainConfirm8950.promoted9326 = { mint ->
+            if (status.running) scope.launch(Dispatchers.IO) {
+                try {
+                    val (tapeSymbol, tapeName) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
+                    val symbol = tapeSymbol.ifBlank { try { GlobalTradeRegistry.getEntry(mint)?.symbol } catch (_: Throwable) { null } ?: "" }
+                    val px = try { com.lifecyclebot.engine.truth.CurveReserves7951.priceSolFor7951(mint, System.currentTimeMillis(), 30_000L) } catch (_: Throwable) { 0.0 }
+                    promoteHotLaunchNow7921(mint, symbol, tapeName, streamGeneration, "CHAIN_CURVE_READ_8951", "$mint|8951", pxSolOverride9234 = px)
+                } catch (_: Throwable) {}
+            }
+        }
         // V5.0.8950 — a coin whose UNKNOWN stage was read from the chain runs its full pipeline again at once
         com.lifecyclebot.engine.truth.StageRead8950.direct8950 = { mint, slot ->
             if (status.running) recoverPocketDiscovery8961(mint, true, streamGeneration)

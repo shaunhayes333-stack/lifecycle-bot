@@ -67,6 +67,7 @@ object CurveReserves7951 {
         val real8346 = realSolFromVirtual7951(virtualSol)
         if (put(mint, virtualSol, virtualTokens, real8346, atMs, false) == null) return
         try { LiquidityTruth8037.onCurveObserved8346(mint, real8346, fromAccount = false, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the frame writes the tick
+        try { ChainConfirm8950.curveObserved9326(mint.trim()) } catch (_: Throwable) {}   // V5.0.9326 — a coin parked on this answer is promoted now
     }
 
     /** The RPC curve read: virtual and real reserves, in SOL and whole tokens. */
@@ -79,6 +80,7 @@ object CurveReserves7951 {
         if (put(mint, virtualSol, virtualTokens, realSol, atMs, true, converted9106) == null) return
         if (converted9106) pairedWrites9106.incrementAndGet()
         try { LiquidityTruth8037.onCurveObserved8346(mint, realSol, fromAccount = true, atMs = atMs) } catch (_: Throwable) {}   // V5.0.8346 — the curve read writes the tick
+        try { ChainConfirm8950.curveObserved9326(mint.trim()) } catch (_: Throwable) {}   // V5.0.9326
     }
 
     data class AcceptedObservation8385(val atMs: Long, val source: String, val version: Long)

@@ -331,18 +331,75 @@ object ChainConfirm8950 {
         if (mint.length !in 32..44 || !live8950()) return
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) { probationOther8951.incrementAndGet(); return }
         probationAsked8951.incrementAndGet()
+        // V5.0.9326 — the coin waits on its curve answer, not on a clock: the first curve observation promotes it
+        if (pending9326.size < PENDING_CAP_9326 || pending9326.containsKey(mint)) pending9326[mint] = nowMs
         try { OnChainDepth8038.needCurve8039(mint, nowMs) } catch (_: Throwable) {}
+        try { sched8951.execute { probationCheck8951(mint) } } catch (_: Throwable) {}   // V5.0.9326 — a curve already read answers now
         for (d in PROBATION_CHECKS_MS_8951) try {
-            sched8951.schedule({ probationCheck8951(mint) }, d, java.util.concurrent.TimeUnit.MILLISECONDS)
+            sched8951.schedule({ probationCheck8951(mint, d == PROBATION_CHECKS_MS_8951.last()) }, d, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: Throwable) {}
     }
 
-    private fun probationCheck8951(mint: String) {
+    private fun probationCheck8951(mint: String, last9326: Boolean = false) {
         val sol = try { CurveReserves7951.liquiditySol7951(mint) } catch (_: Throwable) { 0.0 }
-        if (!promotes8951(sol)) return
+        if (!promotes8951(sol)) { if (last9326) pending9326.remove(mint); return }
+        val askedAt = pending9326.remove(mint)
         val r = try { com.lifecyclebot.engine.GlobalTradeRegistry.promoteFromProbation(mint, "CHAIN_CURVE_READ_8951") } catch (_: Throwable) { null }
-        if (r?.added == true) probationPromoted8951.incrementAndGet()
+        if (r?.added != true) return
+        probationPromoted8951.incrementAndGet()
+        // V5.0.9326 — and its pipeline runs now (BotService: protected intake, then the fast lane), once per coin per gap
+        val now = System.currentTimeMillis()
+        if (askedAt != null) waitHist9326.incrementAndGet(waitBucket9326(now - askedAt))
+        if (!wakeDue9326(woken9326.put(mint, now), now)) return
+        if (woken9326.size > PENDING_CAP_9326) woken9326.entries.removeIf { now - it.value > WAKE_GAP_MS_9326 }
+        val cb = promoted9326 ?: return
+        try { cb(mint); wakes9326.incrementAndGet() } catch (_: Throwable) {}
     }
+
+    // ── V5.0.9326 §A_PARKED_COIN_IS_DECIDED_WHEN_ITS_CURVE_ANSWERS ─────────────────────────────────────────────────────
+    // 8 Dec 02:31 report (5.0.9325, LIVE, 3.7 min): heard 527 coins, INTAKE_LIQ_UNREAD_PROBATION_8418 243, curveAsked 218,
+    // promoted 155; first decision p50 103 s, 4 % inside 5 s; the heard nudge fired 265 times and 22 reached a pass. A coin
+    // heard before its liquidity is read parks in probation and asks its curve (8951). The answer was then looked at on a
+    // clock (3 s, 10 s, 30 s after the ask) and a promoted coin was only put on the registry watchlist: no TokenState, no
+    // pass, until the next scan loop found it. Owner rule: reassess as soon as the verified answer lands, no added timers.
+    // Now the curve observation itself (CurveReserves7951 account read or frame) promotes the waiting coin and hands it to
+    // BotService, which runs the protected intake and the fast lane at once. Every gate stands; the three clock checks stay
+    // as the fallback for an answer that arrived before the ask was filed. Nothing is decided here.
+    internal const val PENDING_CAP_9326 = 4_000
+    internal const val WAKE_GAP_MS_9326 = 60_000L
+    private val pending9326 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val checking9326: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val woken9326 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val wakes9326 = AtomicLong(0L)
+    private val onAnswer9326 = AtomicLong(0L)
+    private val WAIT_EDGES_MS_9326 = longArrayOf(500L, 1_000L, 3_000L, 10_000L, 30_000L)
+    private val waitHist9326 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9326.size + 1)
+    @Volatile var promoted9326: ((mint: String) -> Unit)? = null
+
+    /** Pure: the bucket of an ask-to-promotion wait. */
+    internal fun waitBucket9326(ms: Long): Int = WAIT_EDGES_MS_9326.indexOfFirst { ms < it }.let { if (it < 0) WAIT_EDGES_MS_9326.size else it }
+
+    /** Pure: may this coin's pipeline be woken now, given when it was last woken? */
+    internal fun wakeDue9326(lastWokenMs: Long?, nowMs: Long): Boolean = lastWokenMs == null || nowMs - lastWokenMs >= WAKE_GAP_MS_9326
+
+    /** CurveReserves7951: a curve observation was stored for [mint]. One map read for a coin nobody is waiting on. */
+    fun curveObserved9326(mint: String) {
+        if (!pending9326.containsKey(mint) || !checking9326.add(mint)) return
+        try {
+            sched8951.execute { try { onAnswer9326.incrementAndGet(); probationCheck8951(mint) } finally { checking9326.remove(mint) } }
+        } catch (_: Throwable) { checking9326.remove(mint) }
+    }
+
+    internal fun probationLine9326(): String = " onAnswer9326{pending=${pending9326.size} checks=${onAnswer9326.get()} wakes=${wakes9326.get()} askToPromote{" +
+        WAIT_EDGES_MS_9326.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9326[it]}ms=${waitHist9326.get(it)}" } +
+        " >=${WAIT_EDGES_MS_9326.last()}ms=${waitHist9326.get(WAIT_EDGES_MS_9326.size)}}}"
+
+    internal fun resetForTest9326() {
+        pending9326.clear(); checking9326.clear(); woken9326.clear(); wakes9326.set(0L); onAnswer9326.set(0L)
+        for (i in 0 until waitHist9326.length()) waitHist9326.set(i, 0L)
+    }
+    internal fun pendingForTest9326(mint: String, atMs: Long) { pending9326[mint] = atMs }
+    internal fun isPendingForTest9326(mint: String): Boolean = pending9326.containsKey(mint)
 
     /** Pure: [liquiditySol] read from the chain promotes a probation coin when it is a real reading. */
     internal fun promotes8951(liquiditySol: Double): Boolean = liquiditySol.isFinite() && liquiditySol > 0.0
@@ -356,7 +413,7 @@ object ChainConfirm8950 {
     /** Brief: asks by use and input. */
     fun statusLine8950(): String =
         "chainConfirm8950[" + asks.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            " marketAnswers8959=${marketAnswers8959.get()} staleWake9053=${staleWake9053.get()} reruns8957=${reruns8957.get()} unmapped8957=${unmapped8957.get()} probation8951{curveAsked=${probationAsked8951.get()} promoted=${probationPromoted8951.get()} otherVenue=${probationOther8951.get()}}" +
+            " marketAnswers8959=${marketAnswers8959.get()} staleWake9053=${staleWake9053.get()} reruns8957=${reruns8957.get()} unmapped8957=${unmapped8957.get()} probation8951{curveAsked=${probationAsked8951.get()} promoted=${probationPromoted8951.get()} otherVenue=${probationOther8951.get()}}" + probationLine9326() +
             " " + queueLine9052() + " rule=a LIVE decision, hold or exit missing an input reads it from the chain now (price/depth: curve or pool vaults; supply: the mint; " +
             "history/stage: the coin's swap history; authority; holders; LP lock; safety report), each (coin, input) at most every " +
             "${GAP_MS_8950 / 1000}s, and the coin's pipeline re-runs when the answers land (2.5 s, 7 s); nothing decided here]"

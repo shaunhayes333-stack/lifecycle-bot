@@ -594,6 +594,23 @@ object EvidenceShadow8344 {
         return EvidenceHold8336.proof8336(nets, nets.map { it * TICKET_SOL_8344 / 100.0 }, l)
     }
 
+    // V5.0.9326 — measurement only. 8 Dec 02:31: EXPRESS n15 pf 211,349 and MOONSHOT n23 pf 203,611 beside means of +90.6 % and
+    // +16.0 % (the mean reads each close up to +1,000 %, the profit factor reads it whole, by the owner's 8530 ruling). One
+    // close carries each figure; the report did not say which. Neither lane's shadow proof was proven (lower -5.7 / -29.7 %),
+    // so the figure unlocked nothing. Each lane's largest proof-eligible close and its time are now printed.
+    /** Pure: the largest finite net % among [rows] since [sinceMs], with its close time. */
+    internal fun maxClose9326(rows: List<DoubleArray>, sinceMs: Long): Pair<Double, Long>? =
+        rows.filter { it.size >= 2 && it[0] >= sinceMs && it[1].isFinite() }.maxByOrNull { it[1] }?.let { it[1] to it[0].toLong() }
+
+    private fun maxCloseLine9326(sinceMs: Long): String = try {
+        val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
+        " maxClose9326{" + closes.keys.sorted().joinToString(" ") { l ->
+            val q = closes[l]
+            val m = if (q == null) null else synchronized(q) { maxClose9326(q.toList(), sinceMs) }
+            if (m == null) "$l=-" else "$l=${"%+.0f".format(m.first)}%@${fmt.format(java.util.Date(m.second))}"
+        }.ifBlank { "-" } + "}"
+    } catch (_: Throwable) { " maxClose9326{?}" }
+
     /** Tests only: a booked close for [lane] at [atMs] (no position, no prefs). */
     internal fun noteCloseForTests8345(lane: String, netPct: Double, atMs: Long) {
         closes.append(listOf(lane), doubleArrayOf(atMs.toDouble(), netPct, 0.0,
@@ -615,6 +632,6 @@ object EvidenceShadow8344 {
             "exits=lane stop+spike tiers+give-back floor+timeout; doctrine lanes (8878): TIERS_7967 rungs+doctrine line on two marks+held clock " +
             "breachWaits8878=${doctrineBreachWaits8878.get()} cost=NetEdge8030 @${TICKET_SOL_8344}SOL | $lanes" +
             " holdRefused{${countLine8345(held)}} openedBy{${countLine8345(bySource)}} skipped{${countLine8345(skipped)}}" +
-            " entryMark8360{${countLine8345(markSrc8360.mapValues { it.value.get() })}}" + recoveryLine8345(sinceMs, nowMs) + "]"
+            " entryMark8360{${countLine8345(markSrc8360.mapValues { it.value.get() })}}" + maxCloseLine9326(sinceMs) + recoveryLine8345(sinceMs, nowMs) + "]"
     }
 }
