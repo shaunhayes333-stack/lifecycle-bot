@@ -82,6 +82,7 @@ object ForensicReconciliation6635 {
         val openCostDelta: Double = 0.0,
         val quantityDeltaRaw: java.math.BigInteger = java.math.BigInteger.ZERO,
         val cashStatus: String = "UNKNOWN",
+        val verifiedReplay9319: JournalEconomicReplay6619.ReplayResult? = null,
     )
     private val completedAccounting8372 = AtomicReference(CompletedAccounting8372())
 
@@ -163,8 +164,9 @@ object ForensicReconciliation6635 {
             return publication8372.needsFollowUpAfterFailedClaim9304(key7387)
         }
         var coherent8372 = false
+        var comparedReplay9319: JournalEconomicReplay6619.ReplayResult? = null
         try {
-            coherent8372 = reconcileClaimed8372(key7387, precomputedReplay6699)
+            coherent8372 = reconcileClaimed8372(key7387, precomputedReplay6699) { comparedReplay9319 = it }
         } finally {
             val published8372 = publication8372.finish(lease8372, stateKey8372(), coherent8372) {
                 completedAccounting8372.set(CompletedAccounting8372(
@@ -173,6 +175,7 @@ object ForensicReconciliation6635 {
                     realizedLedger = lastRealizedLedger.get(), realizedJournal = lastRealizedJournal.get(), realizedDelta = lastRealizedDelta.get(),
                     openCostLedger = lastOpenCostLedger.get(), openCostJournal = lastOpenCostJournal.get(), openCostDelta = lastOpenCostDelta.get(),
                     quantityDeltaRaw = lastQuantityDeltaRaw.get(), cashStatus = lastReconciledStatus.get(),
+                    verifiedReplay9319 = comparedReplay9319,
                 ))
             }
             if (!published8372) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_REVISION_MOVED_8372") } catch (_: Throwable) {}
@@ -183,6 +186,7 @@ object ForensicReconciliation6635 {
     private fun reconcileClaimed8372(
         key7387: String?,
         precomputedReplay6699: JournalEconomicReplay6619.ReplayResult?,
+        captureReplay9319: (JournalEconomicReplay6619.ReplayResult?) -> Unit,
     ): Boolean {
         checks.incrementAndGet()
         // V5.0.7294 — the journal has no treasury transfers, so its cash is
@@ -204,6 +208,9 @@ object ForensicReconciliation6635 {
         val replayFirst8358 = precomputedReplay6699 ?: try { JournalEconomicReplay6619.replay() } catch (_: Throwable) { null }
         // V5.0.8358 — a replay from another journal revision is not evidence for this key (see ReconLag8358).
         val replay6647 = ReconLag8358.currentReplay8358(replayFirst8358, key7387?.substringBefore('|')?.toLongOrNull() ?: -1L, { JournalEconomicReplay6619.replay() }, { lastKey7387.set(null) })
+        // The caller's original replay can be replaced above or by a later bounded pass.
+        // Publish the exact compared value with its key, rather than certifying a caller's older local value.
+        captureReplay9319(replay6647)
         // V5.0.6750 §ACCOUNTING_ERROR_UI_ROOT_CAUSE — operator screenshot
         //   Feb 2026: "ACCOUNTING ERROR" / "ACCOUNT UNAVAILABLE"
         //   painted across every hero surface even during otherwise
@@ -548,6 +555,8 @@ object ForensicReconciliation6635 {
         val cashSideReconciled8397: Boolean = reconciled,
         val healthLine8397: String = "",
         val incompleteReceipts8397: String = "unavailable",
+        val verifiedReplay9319: JournalEconomicReplay6619.ReplayResult? = null,
+        internal val accountingKey9319: String? = null,
     )
 
     fun deltas6647(): Deltas6647 {
@@ -573,18 +582,31 @@ object ForensicReconciliation6635 {
             completed8372.key == stateKeyBefore8397 && completed8372.key == stateKeyAfter8397 &&
             completed8372.cashStatus in setOf("RECONCILED", "FAILED")
         val cashSide8397 = current8397 && completed8372.cashStatus == "RECONCILED"
+        val reconciled8397 = cashSide8397 && eventLine8397.contains("status=RECONCILED")
         return Deltas6647(
             cashSol = completed8372.cashDelta,
             basisSol = completed8372.openCostDelta,
             realizedSol = completed8372.realizedDelta,
             quantityRaw = completed8372.quantityDeltaRaw,
-            reconciled = cashSide8397 && eventLine8397.contains("status=RECONCILED"),
+            reconciled = reconciled8397,
             accountingCurrent8397 = current8397,
             cashSideReconciled8397 = cashSide8397,
             healthLine8397 = healthLine8397(completed8372, eventLine8397, current8397),
             incompleteReceipts8397 = incompleteReceipts8397,
+            verifiedReplay9319 = completed8372.verifiedReplay9319.takeIf { reconciled8397 },
+            accountingKey9319 = completed8372.key,
         )
     }
+
+    /** Cheap publication fence over the same completed pass; no second receipt-ring scan. */
+    internal fun isCurrentProof9319(proof: Deltas6647): Boolean {
+        val completed = completedAccounting8372.get()
+        return proof.reconciled && proof.accountingCurrent8397 && proof.verifiedReplay9319 != null &&
+            proof.verifiedReplay9319 === completed.verifiedReplay9319 &&
+            proof.accountingKey9319 == completed.key && completedCurrent8372(completed)
+    }
+
+    internal fun sourceKey9319(): String? = stateKey8372()
 
     /**
      * V5.0.8367 — the cash/journal side of the verdict alone (ledger vs journal replay totals all agree), without the

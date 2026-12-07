@@ -39,16 +39,15 @@ import java.util.concurrent.atomic.AtomicReference
  * JournalEconomicAuthority6616 is the SINGLE facade every hero binder
  * (MainActivity, MultiAssetActivity, CryptoAltActivity) consumes.
  *
- *   1. Every economic mutation on PaperAccountLedger6430 (onBuy / onSell /
- *      rollbackBuy / onPositionPurged / initialize / persistent restore)
- *      calls `notifyEconomicMutation(kind)` which atomically:
- *         - increments `journalEconomicRevision` (monotonic Long)
- *         - snapshots the canonical economics (cash / openMV / equity /
- *           realized / fees) via CanonicalCapitalAuthority6450.snapshot()
- *         - publishes a new immutable CanonicalEconomicSnapshot
+ *   1. Ledger mutation callbacks advance the economic revision immediately
+ *      and request the existing coalesced projection worker. The worker
+ *      publishes the exact journal replay verified by a current completed
+ *      forensic pass. Revision advancement and snapshot replacement share
+ *      one CAS, so an older projection cannot commit across a newer mutation.
  *
  *   2. `currentSnapshot()` returns the last published snapshot. Cache
- *      hit is O(1). No aggregation on the reader's thread.
+ *      hit is O(1). Incomplete, stale or failed proof retains the prior value;
+ *      no aggregation or repair runs on the reader's thread.
  *
  *   3. `probeHeroBinding(surface, displayedCash, displayedEquity)` is
  *      the invariant check that every hero binder MUST call after
@@ -82,10 +81,16 @@ object JournalEconomicAuthority6616 {
         val startingCashSol: Double,
         val emittedAtMs: Long,
         val source: String = "TRADE_JOURNAL",
+        val journalRevision9319: Long = -1L,
+        internal val publicationOrder9319: Long = 0L,
     )
 
-    private val journalEconomicRevision = AtomicLong(0L)
-    private val cached = AtomicReference<CanonicalEconomicSnapshot?>(null)
+    private data class EconomicPublication9319(
+        val revision: Long = 0L,
+        val snapshot: CanonicalEconomicSnapshot? = null,
+    )
+    private val cached = AtomicReference(EconomicPublication9319())
+    private val publicationOrder9319 = AtomicLong(0L)
     private val parityOk = AtomicLong(0L)
     private val parityFail = AtomicLong(0L)
     private val heroRenders = AtomicLong(0L)
@@ -95,13 +100,22 @@ object JournalEconomicAuthority6616 {
     }
     private val snapshotWork8077 = CoalescedJournalWork8077(
         schedule = { snapshotWorker8077.schedule(it, 250L, java.util.concurrent.TimeUnit.MILLISECONDS) },
-        publish = { publishMutation8077(it, journalEconomicRevision.get()) },
+        publish = { publishMutation8077(it, revision()) },
     )
+
+    /** The revision and cached display share one CAS; no store call runs inside a new lock. */
+    internal fun advanceEconomicRevision9319(): Long {
+        while (true) {
+            val before = cached.get()
+            val after = before.copy(revision = before.revision + 1L)
+            if (cached.compareAndSet(before, after)) return after.revision
+        }
+    }
 
     /** Durability receipts stay synchronous; their expensive display replay is coalesced. */
     fun notifyEconomicMutationAsync8077(kind: String) {
         mutationsObserved.incrementAndGet()
-        journalEconomicRevision.incrementAndGet()
+        advanceEconomicRevision9319()
         snapshotWork8077.request(kind)
     }
 
@@ -111,70 +125,132 @@ object JournalEconomicAuthority6616 {
     }
 
     /**
-     * Called from PaperAccountLedger6430 after every economic mutation.
-     * Atomically increments the revision and republishes the snapshot.
-     * The revision is monotonic; no reader can observe a snapshot with
-     * a revision equal to a prior committed revision but different
-     * economic contents.
+     * Synchronous projection entry point. Ledger callbacks use the asynchronous
+     * variant to keep replay outside their monitor. Both advance the same
+     * monotonic economic revision; a published value also names its journal revision.
      */
     fun notifyEconomicMutation(kind: String) {
         mutationsObserved.incrementAndGet()
-        val rev = journalEconomicRevision.incrementAndGet()
+        val rev = advanceEconomicRevision9319()
         publishMutation8077(kind, rev)
     }
 
     private fun publishMutation8077(kind: String, rev: Long) {
-        // V5.0.8924 — the coalesced economic pass (off the ledger lock) also settles a refused terminal sale's stranded basis
-        if (kind != "STRANDED_8924") try { PaperAccountLedger6430.requestSweep8926() } catch (_: Throwable) {}   // V5.0.8926 — never inline
-        // V5.0.6619 §JOURNAL_DERIVED_HERO_AUTHORITY — the three heroes
-        //   are the journal's mirror. Compute cash/equity/realized from
-        //   the durable journal rows directly (JournalEconomicReplay6619),
-        //   NOT from the ledger accumulators which drift on a fresh
-        //   install (operator screenshot Feb 2026: hero showed +$5,793
-        //   while journal totalled +$146). The ledger keeps running
-        //   for execution paths and the capital-conservation invariant;
-        //   this authority no longer reads it for hero economics.
-        val replay = try {
-            JournalEconomicReplay6619.replay()
-        } catch (_: Throwable) { null }
-        // V5.0.6699 — this mutation already paid for a full durable journal
-        // replay. Reconciliation consumes the SAME immutable replay result;
-        // running JournalEconomicReplay a second time here doubled all replay
-        // work and historical supersession counters on every mutation.
-        try { ForensicReconciliation6635.reconcile6635(replay) } catch (_: Throwable) {}
-        val globallyReconciled6647 = try { ForensicReconciliation6635.deltas6647().reconciled } catch (_: Throwable) { false }
-        // V5.0.7360 — gate on totalsComplete6899 like ForensicReconciliation6635
-        // already does. `reconciled` is "no anomaly at all", and the balanced
-        // TERMINAL_SELL_INCOMPLETE_LOT write-offs (both legs applied) keep it
-        // false forever: 158 blocked publishes on 5.0.7354 with the UI frozen on
-        // a stale balance. The ledger-vs-journal check below still has to pass.
-        if (replay == null || !replay.totalsComplete6899 || !globallyReconciled6647) {
+        // The coalesced pass remains off the ledger lock; never run this sweep inline.
+        if (kind != "STRANDED_8924") try { PaperAccountLedger6430.requestSweep8926() } catch (_: Throwable) {}
+        publish9319(kind, rev, "TRADE_JOURNAL_REPLAY_6619")
+    }
+
+    /** External reads of the existing projection pass, shared by production and deterministic owner tests. */
+    internal interface PublicationSource9319 {
+        fun replay(): JournalEconomicReplay6619.ReplayResult?
+        fun reconcile(replay: JournalEconomicReplay6619.ReplayResult?)
+        fun proof(): ForensicReconciliation6635.Deltas6647?
+        fun isCurrent(proof: ForensicReconciliation6635.Deltas6647): Boolean
+        fun sourceKey(): String?
+        fun treasurySol(): Double
+        fun requestContinuation(kind: String)
+    }
+
+    private object ProductionSource9319 : PublicationSource9319 {
+        override fun replay() = JournalEconomicReplay6619.replay()
+        override fun reconcile(replay: JournalEconomicReplay6619.ReplayResult?) {
+            ForensicReconciliation6635.reconcile6635(replay)
+        }
+        override fun proof() = ForensicReconciliation6635.deltas6647()
+        override fun isCurrent(proof: ForensicReconciliation6635.Deltas6647) =
+            ForensicReconciliation6635.isCurrentProof9319(proof)
+        override fun sourceKey() = ForensicReconciliation6635.sourceKey9319()
+        override fun treasurySol() = PaperAccountLedger6430.snapshotAtomic6643().treasurySol
+        override fun requestContinuation(kind: String) { snapshotWork8077.request(kind) }
+    }
+
+    /** Publish only the immutable replay actually verified by the completed forensic pass.
+     * A refresh may replace the input even at the same journal revision (bankroll/quarantine scope).
+     * Failed or unknown proof never supplies a balance, and an older completion cannot replace a newer one. */
+    internal fun publish9319(
+        kind: String,
+        rev: Long,
+        source: String,
+        inputs: PublicationSource9319 = ProductionSource9319,
+    ): Boolean {
+        val order = publicationOrder9319.incrementAndGet()
+        val before = try { inputs.sourceKey() } catch (_: Throwable) { null }
+        val original = try { inputs.replay() } catch (_: Throwable) { null }
+        try { inputs.reconcile(original) } catch (_: Throwable) {}
+        val proof = try { inputs.proof() } catch (_: Throwable) { null }
+        val replay = proof?.verifiedReplay9319
+
+        fun retain(): Boolean {
+            // A real revision movement owes a fresh projection. An unchanged failed/incomplete
+            // replay does not schedule itself, so this is not an accounting-error polling loop.
+            val after = try { inputs.sourceKey() } catch (_: Throwable) { null }
+            val journalAfter = after?.substringBefore('|')?.toLongOrNull()
+            val moved = revision() != rev ||
+                (before != null && after != null && before != after) ||
+                (original != null && original.journalRevision8358 >= 0L && journalAfter != null &&
+                    journalAfter > original.journalRevision8358)
+            if (moved) try { inputs.requestContinuation("SUPERSEDED_9319") } catch (_: Throwable) {}
             try {
                 PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_PUBLISH_BLOCKED_FAILED_REPLAY_6647")
-                ForensicLogger.lifecycle("JOURNAL_ECONOMIC_PUBLISH_BLOCKED_FAILED_REPLAY_6647", "kind=$kind replayOk=${replay?.totalsComplete6899 == true} globallyReconciled=$globallyReconciled6647 failures=${replay?.invariantFailures?.take(3)} action=retain_last_reconciled")
+                ForensicLogger.lifecycle("JOURNAL_ECONOMIC_PUBLISH_BLOCKED_FAILED_REPLAY_6647",
+                    "kind=$kind replayOk=${replay?.totalsComplete6899 == true} globallyReconciled=${proof?.reconciled == true} " +
+                        "failures=${replay?.invariantFailures?.take(3)} action=retain_last_reconciled")
             } catch (_: Throwable) {}
-            return
+            return false
         }
-        val s = CanonicalEconomicSnapshot(
+
+        // Preserve the failed-read and complete-economics requirements, and require a real
+        // current receipt/accounting proof, not a default five-field Deltas observation.
+        if (original == null || proof == null || !proof.reconciled || !proof.accountingCurrent8397 ||
+            !proof.cashSideReconciled8397 || replay == null || !replay.totalsComplete6899 ||
+            replay.journalRevision8358 < 0L || proof.accountingKey9319 == null ||
+            replay.journalRevision8358 != proof.accountingKey9319.substringBefore('|').toLongOrNull() ||
+            !replay.cashSol.isFinite() || !replay.openCostBasisSol.isFinite() ||
+            !replay.realizedPnlSol.isFinite() || !replay.feesSol.isFinite() ||
+            !replay.equitySol.isFinite() || !replay.startingCashSol.isFinite()
+        ) return retain()
+        val treasury = try { inputs.treasurySol() } catch (_: Throwable) { return retain() }
+        if (!treasury.isFinite() || treasury < 0.0) return retain()
+        val next = CanonicalEconomicSnapshot(
             revision = rev,
             mode = "paper",
-            // V5.0.7294 — journal cash includes SOL moved to the paper treasury.
-            cashSol = (replay.cashSol - PaperCapitalAuthority6577.treasurySol7294()).coerceAtLeast(0.0),
+            cashSol = (replay.cashSol - treasury).coerceAtLeast(0.0),
             reservedSol = 0.0,
-            openMarketValueSol = replay.openCostBasisSol, // UNPRICED COST until authoritative marks land
+            openMarketValueSol = replay.openCostBasisSol,
             unrealizedPnlSol = 0.0,
             realizedPnlSol = replay.realizedPnlSol,
             feesSol = replay.feesSol,
             equitySol = replay.equitySol,
             startingCashSol = replay.startingCashSol,
             emittedAtMs = System.currentTimeMillis(),
-            source = "TRADE_JOURNAL_REPLAY_6619",
+            source = source.ifBlank { "TRADE_JOURNAL_REPLAY_6619" },
+            journalRevision9319 = replay.journalRevision8358,
+            publicationOrder9319 = order,
         )
-        cached.set(s)
+        while (true) {
+            val beforeCommit = cached.get()
+            val previous = beforeCommit.snapshot
+            if (previous != null && (previous.revision > rev ||
+                    previous.journalRevision9319 > replay.journalRevision8358)) return false
+            // Starting earlier does not prove that this work's data is older: its reconciliation
+            // may have reached a newer durable revision. Preserve that proven continuation.
+            if (previous != null && previous.publicationOrder9319 > order) return retain()
+            // These reads acquire no publication lock. Ledger mutation callbacks remain short,
+            // and a treasury move cannot be relabelled with the revision captured before it.
+            if (beforeCommit.revision != rev ||
+                try { !inputs.isCurrent(proof) } catch (_: Throwable) { true }
+            ) return retain()
+            if (cached.compareAndSet(beforeCommit, beforeCommit.copy(snapshot = next))) break
+        }
         try {
-            PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_SNAPSHOT_PUBLISHED_6616")
-            PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_MUTATION_${kind.uppercase()}_6616")
+            if (kind == "FORCE_PUBLISH_9319") PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_SNAPSHOT_FORCE_PUBLISH_6616")
+            else {
+                PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_SNAPSHOT_PUBLISHED_6616")
+                PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_MUTATION_${kind.uppercase()}_6616")
+            }
         } catch (_: Throwable) {}
+        return true
     }
 
     /**
@@ -183,7 +259,7 @@ object JournalEconomicAuthority6616 {
      * the caller must render "Restoring account…" rather than a
      * fabricated balance.
      */
-    fun currentSnapshot(): CanonicalEconomicSnapshot? = cached.get()
+    fun currentSnapshot(): CanonicalEconomicSnapshot? = cached.get().snapshot
 
     /**
      * Force a snapshot rebuild without incrementing the revision.
@@ -191,29 +267,7 @@ object JournalEconomicAuthority6616 {
      * economic state without pretending a mutation just happened.
      */
     fun forcePublish(source: String) {
-        val rev = journalEconomicRevision.get()
-        // V5.0.6619 — same doctrine as notifyEconomicMutation: publish
-        //   journal-replay-derived values, not ledger accumulators.
-        val replay = try { JournalEconomicReplay6619.replay() } catch (_: Throwable) { null } ?: return
-        try { ForensicReconciliation6635.reconcile6635(replay) } catch (_: Throwable) {}
-        val globallyReconciled6647 = try { ForensicReconciliation6635.deltas6647().reconciled } catch (_: Throwable) { false }
-        if (!replay.totalsComplete6899 || !globallyReconciled6647) return  // V5.0.7360 — see notifyEconomicMutation
-        cached.set(
-            CanonicalEconomicSnapshot(
-                revision = rev, mode = "paper",
-                cashSol = (replay.cashSol - PaperCapitalAuthority6577.treasurySol7294()).coerceAtLeast(0.0),
-                reservedSol = 0.0,
-                openMarketValueSol = replay.openCostBasisSol,
-                unrealizedPnlSol = 0.0,
-                realizedPnlSol = replay.realizedPnlSol,
-                feesSol = replay.feesSol,
-                equitySol = replay.equitySol,
-                startingCashSol = replay.startingCashSol,
-                emittedAtMs = System.currentTimeMillis(),
-                source = source.ifBlank { "TRADE_JOURNAL_REPLAY_6619" },
-            )
-        )
-        try { PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_SNAPSHOT_FORCE_PUBLISH_6616") } catch (_: Throwable) {}
+        publish9319("FORCE_PUBLISH_9319", revision(), source)
     }
 
     /**
@@ -232,7 +286,7 @@ object JournalEconomicAuthority6616 {
         displayedEquitySol: Double = -1.0,
         toleranceSol: Double = 0.001,
     ): Boolean {
-        val journalSnap = cached.get() ?: return false
+        val journalSnap = cached.get().snapshot ?: return false
         // Hero surfaces render UnifiedAccountSnapshot6635, including its
         // retained last-reconciled value during an in-flight transaction.
         // Probe that same immutable snapshot; comparing it with an older,
@@ -298,7 +352,7 @@ object JournalEconomicAuthority6616 {
      */
     fun recordHeroRender(screen: String, cashSol: Double, equitySol: Double) {
         heroRenders.incrementAndGet()
-        val snap = cached.get()
+        val snap = cached.get().snapshot
         try {
             PipelineHealthCollector.labelInc("HERO_BALANCE_RENDER_6616")
             PipelineHealthCollector.labelInc("HERO_BALANCE_RENDER_${screen.uppercase()}_6616")
@@ -312,11 +366,11 @@ object JournalEconomicAuthority6616 {
         } catch (_: Throwable) {}
     }
 
-    fun revision(): Long = journalEconomicRevision.get()
+    fun revision(): Long = cached.get().revision
 
     fun statusLine(): String {
-        val s = cached.get()
-        return "rev=${journalEconomicRevision.get()} mutations=${mutationsObserved.get()} " +
+        val s = cached.get().snapshot
+        return "rev=${revision()} mutations=${mutationsObserved.get()} " +
             "renders=${heroRenders.get()} parityOk=${parityOk.get()} parityFail=${parityFail.get()} " +
             (if (s != null)
                 "cash=${"%.4f".format(s.cashSol)} equity=${"%.4f".format(s.equitySol)} " +
@@ -325,8 +379,7 @@ object JournalEconomicAuthority6616 {
     }
 
     internal fun resetForTest() {
-        journalEconomicRevision.set(0L)
-        cached.set(null)
+        cached.set(EconomicPublication9319())
         parityOk.set(0L); parityFail.set(0L); heroRenders.set(0L); mutationsObserved.set(0L)
     }
 }

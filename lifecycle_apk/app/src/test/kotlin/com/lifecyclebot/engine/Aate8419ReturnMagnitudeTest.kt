@@ -6,6 +6,7 @@ import com.lifecyclebot.engine.truth.ForwardReturnLabeler7731
 import com.lifecyclebot.engine.truth.LearnerAttribution8418
 import com.lifecyclebot.engine.truth.ReturnMagnitude8419
 import com.lifecyclebot.engine.truth.SpecialistMiner7972
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -160,7 +161,33 @@ class Aate8419ReturnMagnitudeTest {
     @Test fun the_clamps_are_gone_from_the_miner_and_the_shadow_books_and_the_bus_classifies() {
         val miner = File("src/main/kotlin/com/lifecyclebot/engine/truth/SpecialistMiner7972.kt").readText()
         assertFalse(miner.contains("net.coerceIn(-100.0, NET_CAP)"))
-        assertTrue(miner.contains("if (!ReturnMagnitude8419.classifyLabel8419(net).train) { corruptRefused8419.incrementAndGet(); return DoubleArray(0) }"))
+        // The fixed target no longer returns unused revision arrays. Test the refusal and its
+        // ordering directly: corrupt input cannot create/change a book or consume a valid label.
+        LearnerAttribution8418.resetForTest8418()
+        SpecialistMiner7972.resetForTest7972()
+        try {
+            val keys = SpecialistMiner7972.combosForTest8419("MOONSHOT", facts)
+            assertTrue(keys.isNotEmpty())
+            SpecialistMiner7972.onLabel7972("MOONSHOT", "BASIS8419", facts, -150.0, -150.0, 1_000L)
+            keys.forEach { assertNull("corrupt label created $it", SpecialistMiner7972.statForTest8419(it)) }
+            assertEquals(1L, SpecialistMiner7972.corruptRefused8419())
+
+            // Reuse the exact decision identity: refusal must precede the once-only admission.
+            SpecialistMiner7972.onLabel7972("MOONSHOT", "BASIS8419", facts, 500.0, 520.0, 1_000L)
+            keys.forEach {
+                assertArrayEquals(doubleArrayOf(1.0, 500.0, 250_000.0, 1.0, 1.0),
+                    requireNotNull(SpecialistMiner7972.statForTest8419(it)), 0.0)
+            }
+            val before = keys.associateWith { requireNotNull(SpecialistMiner7972.statForTest8419(it)) }
+            SpecialistMiner7972.onLabel7972("MOONSHOT", "BASIS8419-SECOND", facts, -100.01, -100.01, 1_001L)
+            keys.forEach {
+                assertArrayEquals(before.getValue(it), requireNotNull(SpecialistMiner7972.statForTest8419(it)), 0.0)
+            }
+            assertEquals(2L, SpecialistMiner7972.corruptRefused8419())
+        } finally {
+            SpecialistMiner7972.resetForTest7972()
+            LearnerAttribution8418.resetForTest8418()
+        }
         assertTrue(miner.contains("if (!ReturnMagnitude8419.classifyLabel8419(newNet).train) { corruptRefused8419.incrementAndGet(); return }"))
         val evidence = File("src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceShadow8344.kt").readText()
         assertFalse(evidence.contains("net.coerceIn(-100.0, 1_000.0)"))

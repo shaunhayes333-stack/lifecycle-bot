@@ -20,7 +20,21 @@ class Aate8794LedgerCompleteIsolationTest {
         }
         val async = publisher.substringAfter("fun notifyEconomicMutationAsync8077(")
             .substringBefore("fun refreshAfterDurableJournal()")
-        assertTrue(async.contains("journalEconomicRevision.incrementAndGet()"))
+        // The revision shares the publication CAS so an in-flight display cannot commit
+        // across this mutation. Advancing it must stay cheap and precede the coalesced work.
+        assertTrue(async.contains("advanceEconomicRevision9319()"))
         assertTrue(async.contains("snapshotWork8077.request(kind)"))
+        assertTrue(async.indexOf("advanceEconomicRevision9319()") <
+            async.indexOf("snapshotWork8077.request(kind)"))
+        assertFalse(async.contains("publish9319("))
+        assertFalse(async.contains("JournalEconomicReplay6619.replay("))
+        assertFalse(async.contains("ForensicReconciliation6635.reconcile6635("))
+        val advance = publisher.substringAfter("internal fun advanceEconomicRevision9319()")
+            .substringBefore("fun notifyEconomicMutationAsync8077(")
+        assertTrue(advance.contains("val before = cached.get()"))
+        assertTrue(advance.contains("before.copy(revision = before.revision + 1L)"))
+        assertTrue(advance.contains("cached.compareAndSet(before, after)"))
+        assertFalse(advance.contains("JournalEconomicReplay6619.replay("))
+        assertFalse(advance.contains("PaperAccountLedger6430."))
     }
 }

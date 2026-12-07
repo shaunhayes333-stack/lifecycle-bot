@@ -12095,8 +12095,28 @@ class GoldenTapeRegressionTest {
         assertTrue(r.contains("val rebuiltEventId7858 = \"REBUILT7360:\${terminal.idempotencyKey}\""))
         assertTrue(r.contains("grossProceedsSol = gross, economicEventId = rebuiltEventId7858,"))
         val a = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicAuthority6616.kt").readText()
-        assertTrue(a.contains("if (replay == null || !replay.totalsComplete6899 || !globallyReconciled6647) {"))
-        assertTrue(a.contains("if (!replay.totalsComplete6899 || !globallyReconciled6647) return"))
+        // Both publication entrances use the exact replay named by the current forensic
+        // proof. Closed-lot reconstruction still needs complete receipts and global parity.
+        val mutation = a.substringAfter("private fun publishMutation8077(")
+            .substringBefore("internal interface PublicationSource9319")
+        val forced = a.substringAfter("fun forcePublish(source: String)")
+            .substringBefore("fun probeHeroBinding(")
+        assertTrue(mutation.contains("publish9319(kind, rev, \"TRADE_JOURNAL_REPLAY_6619\")"))
+        assertTrue(forced.contains("publish9319(\"FORCE_PUBLISH_9319\", revision(), source)"))
+        val publication = a.substringAfter("internal fun publish9319(")
+            .substringBefore("fun currentSnapshot()")
+        assertTrue(publication.contains("val replay = proof?.verifiedReplay9319"))
+        val guards = publication.substringAfter("if (original == null")
+            .substringBefore("val treasury =")
+        assertTrue(guards.contains("proof == null") && guards.contains("!proof.reconciled"))
+        assertTrue(guards.contains("!proof.accountingCurrent8397") &&
+            guards.contains("!proof.cashSideReconciled8397"))
+        assertTrue(guards.contains("replay == null") && guards.contains("!replay.totalsComplete6899"))
+        assertTrue(guards.contains("return retain()"))
+        assertTrue(publication.indexOf("val replay = proof?.verifiedReplay9319") <
+            publication.indexOf("val next = CanonicalEconomicSnapshot("))
+        assertTrue(publication.indexOf("!replay.totalsComplete6899") <
+            publication.indexOf("val next = CanonicalEconomicSnapshot("))
         assertFalse(a.contains("!replay.reconciled || !globallyReconciled6647"))
     }
 
