@@ -23,8 +23,11 @@ class Aate7501ForensicPrecomputedReuseTest {
         val unchanged = fn.indexOf("key7387 == lastKey7387.get()")
         val claim = fn.indexOf("publication8372.claim(key7387)")
         val work = fn.indexOf("coherent8372 = reconcileClaimed8372(key7387, precomputedReplay6699)")
-        val finish = fn.indexOf("publication8372.finish(lease8372, stateKey8372(), coherent8372)")
-        assertTrue(unchanged >= 0 && claim > unchanged && work > claim && finish > work)
+        val finishKey = fn.indexOf("val finishKey9324 = stateKey8372()")
+        val finish = fn.indexOf("publication8372.finish(lease8372, finishKey9324, coherent8372)")
+        assertTrue(unchanged >= 0 && claim > unchanged && work > claim && finishKey > work && finish > finishKey)
+        // The diagnostic reuses the same final state read; it cannot insert another source observation.
+        assertEquals(2, Regex("stateKey8372\\(\\)").findAll(fn).count())
         assertFalse(fn.contains("lastKey7387.getAndSet"))
     }
 

@@ -1,0 +1,242 @@
+{
+  "base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "status": "DIAGNOSTIC_ONLY_HOST_VERIFIED_ANDROID_AND_RUNTIME_OPEN",
+  "new_methods": 5,
+  "scope": "Exact frozen/current forensic owners; controlled store boundaries, not Android acceptance.",
+  "controls": {
+    "frozen_behavior_and_exact_external_read_counts": "8/8 identical",
+    "legacy_health_line_after_removing_added_diagnostics": "8/8 byte-identical",
+    "accounting_comparison_sha256": "e60aaf053b5e7b76f64be5d78af9087293d351829a43892a16bd5b531524a99a",
+    "currentness_predicate_sha256": "f91e9d91ddfcfd11e544027c167d6a8c538fc615e368c238681f44caafff0f48",
+    "publication_fence_sha256": "7065bb313d4846622ba8804ec4b3eb6f44d2e3fda18b2f6ff7b82ec823825345",
+    "state_key_read_sites_unchanged": 6
+  },
+  "junit": {
+    "classes": [
+      "Aate9324ForensicDiagnosticsTest",
+      "Aate7501ForensicPrecomputedReuseTest",
+      "Aate9319JournalPublicationTest",
+      "Aate9320ForensicProjectionContinuationTest"
+    ],
+    "output": "JUnit version 4.13.2\n......................................\nTime: 0.19\n\nOK (38 tests)\n\n"
+  },
+  "source_hashes": {
+    "frozen": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicAuthority6616.kt": "e1da03fcd4d482161f0a9005bcb49fca1d050bd2b69aa56e6b8659a13dd985dd",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForensicReconciliation6635.kt": "1b374bc77bd9b9e7d75e37417f5953a0de94e6387ab5843002d3ead1a8d560d8",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconLag8358.kt": "6c2c8f4b13c1336cd405d39c3c9f31b881f00cd54c020c17c3829a030786a141",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RevisionedReplayMemo8372.kt": "387cf98ea8c66d9386afbaf79be5e41ce4a1646c66aee28459e3ccb9846f407f",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconciliationPassRunner9304.kt": "68da9e8551c69e362c2c52edffee460cdd1044069e0227805d8187e94877d7e2",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoalescedJournalWork8077.kt": "63659430a18190e8bd0e490678fbc38f8c9e98ee19dbe990357431a0c7e81b6f"
+    },
+    "instrumented": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicAuthority6616.kt": "e1da03fcd4d482161f0a9005bcb49fca1d050bd2b69aa56e6b8659a13dd985dd",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForensicReconciliation6635.kt": "97552c23599e05811b1c79ef896d6a5f9032ee8b81ee67346ceae4d718a5a220",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconLag8358.kt": "6c2c8f4b13c1336cd405d39c3c9f31b881f00cd54c020c17c3829a030786a141",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RevisionedReplayMemo8372.kt": "387cf98ea8c66d9386afbaf79be5e41ce4a1646c66aee28459e3ccb9846f407f",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconciliationPassRunner9304.kt": "68da9e8551c69e362c2c52edffee460cdd1044069e0227805d8187e94877d7e2",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoalescedJournalWork8077.kt": "63659430a18190e8bd0e490678fbc38f8c9e98ee19dbe990357431a0c7e81b6f",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ReconciliationDiagnostics9324.kt": "47924f2e20b8bdcba7b4aad4464d028c6e549d6a362e327aefe9e2b877f224f9"
+    }
+  },
+  "cases": {
+    "success": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;true;true;true;none;101;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=none pass=published ms=30 ageMs=22]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=101|201|301|5.000000000]"
+    },
+    "stale_journal": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=journal pass=published ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=102|201|301|5.000000000]"
+    },
+    "stale_position": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=position pass=published ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=101|202|301|5.000000000]"
+    },
+    "stale_receipt": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=receipt pass=published ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=101|201|302|5.000000000]"
+    },
+    "stale_cash": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=cash pass=published ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=101|201|301|4.000000000]"
+    },
+    "incomplete": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;null",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=no_completed pass=incomplete ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=? pub=? now=101|201|301|5.000000000]"
+    },
+    "superseded": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "0.0;0.0;0.0;0;false;false;false;none;null;null",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=no_completed pass=superseded ms=0 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=102|201|301|5.000000000 done=? pub=? now=102|201|301|5.000000000]"
+    },
+    "current_failure": {
+      "accounting_fields_equal": true,
+      "result_fields_order": "cashDelta;basisDelta;realizedDelta;quantityDelta;reconciled;current;cashSideReconciled;incompleteReceipts;verifiedReplayRevision;completedKey",
+      "result": "1.0;0.0;0.0;0;false;true;false;none;null;101|201|301|5.000000000",
+      "external_reads_equal": true,
+      "external_reads": {
+        "canonicalParity": 1,
+        "incompleteReceipts": 1,
+        "initialized": 1,
+        "journalRevision": 4,
+        "ledgerAhead": 1,
+        "ledgerSnapshot": 5,
+        "openPositions": 2,
+        "pendingBuy": 1,
+        "positionRevision": 4,
+        "quarantine": 1,
+        "receiptLine": 1,
+        "receiptRevision": 4,
+        "replay": 1
+      },
+      "legacy_health_byte_identical": true,
+      "diagnostic": "recon9324[stale=none pass=published ms=3 ageMs=0]",
+      "keys": "reconKeys9324[req=101|201|301|5.000000000 row=101 end=101|201|301|5.000000000 done=101|201|301|5.000000000 pub=101|201|301|5.000000000 now=101|201|301|5.000000000]"
+    }
+  },
+  "full_host_receipt_sha256": "a38b3203f9fca01fa21a820b7fa551fbb382a5baa724832219ec434bea9f68a0",
+  "unchanged_obligations": [
+    "Exact Android compilation and regression suites",
+    "Original runtime currentness witness",
+    "N58 completion latency and phone GC",
+    "Original accounting tolerances and independent observer"
+  ]
+}

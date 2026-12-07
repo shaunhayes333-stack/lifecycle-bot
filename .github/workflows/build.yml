@@ -332,6 +332,16 @@ jobs:
             --tests '*Aate9320*' \
             --tests '*Aate9321*' \
             --tests '*Aate9322*' \
+            --tests '*Aate9324*' \
+            --tests '*Aate7501ForensicPrecomputedReuseTest*' \
+            --tests '*Aate8793LedgerAnrIsolationTest*' \
+            --tests '*Aate8794JournalReadLockIsolationTest*' \
+            --tests '*GoldenTapeRegressionTest.V5_0_7337_moonshot_hunts_its_own_band_again' \
+            --tests '*GoldenTapeRegressionTest.V5_0_7343_a_finished_trade_is_scored_once' \
+            --tests '*GoldenTapeRegressionTest.V5_0_7346_journal_validated_once_per_revision' \
+            --tests '*GoldenTapeRegressionTest.V5_0_7558_economic_event_log_moves_off_shared_preferences_queued_work' \
+            --tests '*GoldenTapeRegressionTest.V5_0_7706_held_tokens_are_managed_the_reconciler_is_retried_and_live_gates_read_live_closes' \
+            --tests '*Repair6637EconomicEventBoundednessTest*' \
             --tests '*Aate7251AuthorityConvergenceTest*' \
             --tests '*Aate8418FdgEvaluateTextTest*' \
             --tests '*Aate8169AccountingTest*' \

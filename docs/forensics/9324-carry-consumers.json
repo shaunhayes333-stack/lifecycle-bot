@@ -1,0 +1,436 @@
+{
+  "audit_row": "N66",
+  "source_base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "status": "SOURCE_REPAIRED_FOCUSED_CHECKS_PASSED_SUCCESSOR_ACCEPTANCE_OPEN",
+  "owned_source_hashes": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "c0f3c3cc1b7ac06e5f27ba70ae72e031f209b2d64a147d4d2aba5f46797ede8f",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt": "c2146f286b711efd1f3526c194fcd106cbc13189a307016c52ba161a7c8da862",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalLotQuantity6464.kt": "169cc0281bf47201632cf09beb67ab4bcf7d6daeafcadcf6c2d886fc1c6c2b0f",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "2737f4aa81c53f11f44450ebd7e6a95811ea1773a0218b807d5742a671eaf936",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324CarryConsumerRestoreTest.kt": "e36cbdcb53552375ac50f8592cf2ed29618b97537ac9081ec146d461439499e8"
+  },
+  "new_android_test_class": "com.lifecyclebot.engine.Aate9324CarryConsumerRestoreTest",
+  "new_android_test_methods": 13,
+  "frozen_owner_comparison": {
+    "hashes": {
+      "canonical_file_sha256": "ccc1bc0c4d8ac27654c0a481f418a0d418ac9b1aadc0ec6986137c5a9c825446",
+      "canonical_rebuild_sha256": "0065cbc43444cb9615132f5aca1d0a4f9fe7f2108ce526e167d26a0b7bda5abe",
+      "quantity_file_sha256": "a9a6a51e6969baf5d14f70cf63c8ae5881494c2cbfcb5fe7fcff9e7f4df4a415",
+      "refund_method_sha256": "4636ae9a946d25f5631fd05509e202aefeb19d2efe8969f5ed0961d9d0c578b2",
+      "test_sha256": "e36cbdcb53552375ac50f8592cf2ed29618b97537ac9081ec146d461439499e8"
+    },
+    "results": {
+      "exactDuplicateRefundControl": true,
+      "retirementNettingQuantityParity": false
+    },
+    "cases": [
+      {
+        "method": "additional_fill_after_prefix_partial_preserves_original_open_and_owner",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "historical_synthetic_id_collision_does_not_overwrite_exact_or_legacy",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "legacy_exposure_and_exact_same_mint_lot_remain_separate_without_refund",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "original_unit_mismatch_is_quarantined_when_it_moves_to_prefix",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "prefix_partial_then_suffix_partial_keeps_original_quantity_cost_and_fees",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "prefix_storage_boundary_precedes_earlier_clock_suffix",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "repeat_rebuild_is_idempotent_and_disappeared_prefix_lot_is_removed",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "retained_whole_pair_and_same_mint_reentry_preserve_existing_suffix_semantics",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "seed58_closed_pair_split_at_prefix_boundary_stays_closed",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "terminal_then_same_mint_reentry_keeps_new_position_separate",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "two_exact_same_mint_positions_do_not_share_sell_ownership",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "unknown_price_and_metadata_decimals_remain_unknown",
+        "success": false,
+        "count": 1
+      },
+      {
+        "method": "unmatched_suffix_sell_cannot_consume_legacy_same_mint_exposure",
+        "success": true,
+        "count": 1
+      }
+    ]
+  },
+  "repaired_owner_comparison": {
+    "hashes": {
+      "canonical_file_sha256": "c2146f286b711efd1f3526c194fcd106cbc13189a307016c52ba161a7c8da862",
+      "canonical_rebuild_sha256": "c2ec9ddd682b5255d953a6a9c18ae13429bb26bcbf5fba77d04af220d77612f1",
+      "quantity_file_sha256": "169cc0281bf47201632cf09beb67ab4bcf7d6daeafcadcf6c2d886fc1c6c2b0f",
+      "refund_method_sha256": "e0631479a3c2aeff9102c8deffdd7283c1e86a3dc8832cc993b494654213f408",
+      "test_sha256": "e36cbdcb53552375ac50f8592cf2ed29618b97537ac9081ec146d461439499e8"
+    },
+    "results": {
+      "exactDuplicateRefundControl": true,
+      "retirementNettingQuantityParity": true
+    },
+    "cases": [
+      {
+        "method": "additional_fill_after_prefix_partial_preserves_original_open_and_owner",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "historical_synthetic_id_collision_does_not_overwrite_exact_or_legacy",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "legacy_exposure_and_exact_same_mint_lot_remain_separate_without_refund",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "original_unit_mismatch_is_quarantined_when_it_moves_to_prefix",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "prefix_partial_then_suffix_partial_keeps_original_quantity_cost_and_fees",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "prefix_storage_boundary_precedes_earlier_clock_suffix",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "repeat_rebuild_is_idempotent_and_disappeared_prefix_lot_is_removed",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "retained_whole_pair_and_same_mint_reentry_preserve_existing_suffix_semantics",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "seed58_closed_pair_split_at_prefix_boundary_stays_closed",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "terminal_then_same_mint_reentry_keeps_new_position_separate",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "two_exact_same_mint_positions_do_not_share_sell_ownership",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "unknown_price_and_metadata_decimals_remain_unknown",
+        "success": true,
+        "count": 1
+      },
+      {
+        "method": "unmatched_suffix_sell_cannot_consume_legacy_same_mint_exposure",
+        "success": true,
+        "count": 1
+      }
+    ]
+  },
+  "retained_source_methods": {
+    "scope": "Three entire unchanged historical source-test classes and two exact unchanged historical method bodies; reads repaired actual owner source. No method rewrite, skip, or deleted assertion.",
+    "hashes": {
+      "Aate6741ProvenanceOwnerAndBasisSourceTest": "5107dcf3d15c9f2d774123644b02fba4abf87a4e920dee3fb053af8d344f148d",
+      "Aate7495CanonicalMutationRevisionCompletenessTest": "3aa8ce74e03266aa60b9e557357dbd0f0c65f09a785195b7e50380c0f78eb2f4",
+      "Repair6515StartupAnrTest": "73ad7a15dcf6564feaea115c6ec89d74741ecccb6dedc4ad51e4d8a5e8ece6e2",
+      "Aate9017PaperLotLeavesTheBooksTest.fun everyDoorThatCanBeRefusedReportsItAndEveryOwnerDropsItsCopy()": "1fe0a30018154ec08c4034e77bb55fd2bbb2cf2d8d093d79844bc738f3036594",
+      "GoldenTapeRegressionTest.fun V5_0_6490_inventory_dedup_and_executable_floor_are_canonical()": "35bb2a0564621f31ed9dcf80cb52cd95de0e7f4e1945a20b8d237f9564da330d"
+    },
+    "cases": [
+      {
+        "failures": [],
+        "method": "carry position rebuild also restores owner lane from attribution ledger",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate6741ProvenanceOwnerAndBasisSourceTest"
+      },
+      {
+        "failures": [],
+        "method": "carry position rebuild does not fabricate USD entry price from SOL cost divided by qty",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate6741ProvenanceOwnerAndBasisSourceTest"
+      },
+      {
+        "failures": [],
+        "method": "no code path stamps lane equals REPLAY_6486 on a rebuilt canonical position",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate6741ProvenanceOwnerAndBasisSourceTest"
+      },
+      {
+        "failures": [],
+        "method": "abort_and_quarantine_bump_revision",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate7495CanonicalMutationRevisionCompletenessTest"
+      },
+      {
+        "failures": [],
+        "method": "maintenance_lifecycle_mutations_bump_revision",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate7495CanonicalMutationRevisionCompletenessTest"
+      },
+      {
+        "failures": [],
+        "method": "replay_rebuild_bumps_revision_after_reconstruction",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate7495CanonicalMutationRevisionCompletenessTest"
+      },
+      {
+        "failures": [],
+        "method": "complete service failure keeps execution stopped while successful bootstrap resumes one queued start",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6515StartupAnrTest"
+      },
+      {
+        "failures": [],
+        "method": "persisted stores and trader startup are all downstream of IO service bootstrap",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6515StartupAnrTest"
+      },
+      {
+        "failures": [],
+        "method": "service onCreate never performs canonical replay inline before returning",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6515StartupAnrTest"
+      },
+      {
+        "failures": [],
+        "method": "everyDoorThatCanBeRefusedReportsItAndEveryOwnerDropsItsCopy",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Aate9017PaperLotLeavesTheBooksTest"
+      },
+      {
+        "failures": [],
+        "method": "V5_0_6490_inventory_dedup_and_executable_floor_are_canonical",
+        "success": true,
+        "class": "com.lifecyclebot.engine.GoldenTapeRegressionTest"
+      }
+    ]
+  },
+  "retained_default_argument_behavior_methods": {
+    "scope": "Four original unchanged method bodies; Repair6492 original Before method retained. Actual default-argument rebuild/carry API, complete canonical capital owner, exact position mint projection, full quantity conversion owner, actual ledger initialize/onBuy/onBuyAtomic/canAfford and snapshot/read arithmetic. Platform, persistence, paired-journal/telemetry and unrelated projection ports are explicit stubs. No full Android class/suite claim.",
+    "hashes": {
+      "Repair6492AcceptanceTest.    @Test fun replay_carry_restores_one_funded_mode_mint_position_and_quantity(": "fa0367e20533447f2746166d10503ab8c44be459a251e7410cac25f98a029785",
+      "Repair6492AcceptanceTest.    @Test fun missing_quote_keeps_last_good_mark_then_basis_never_zero(": "252818a3a3c9fd1067cee0e690cfa5f2063fc02977cb06a89a5b07db6b565541",
+      "Repair6514PaperExecutionRestoreTest.    fun unknown_decimal_accounting_scale_survives_canonical_event_replay(": "9cee94db2ae66b894be2700c411f830d79d5d208a35f3d8da5426d3846cdc98c",
+      "Repair6519ExecutionAuthorityAcceptanceTest.    @Test fun `unrecoverable zero entry price is quarantined never OPEN`(": "198c8ca8d0d30ca307fa82c575baaeb300b0c12ef2921572c1fb7c78ae4d1be1"
+    },
+    "cases": [
+      {
+        "failures": [],
+        "method": "missing_quote_keeps_last_good_mark_then_basis_never_zero",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6492AcceptanceTest"
+      },
+      {
+        "failures": [],
+        "method": "replay_carry_restores_one_funded_mode_mint_position_and_quantity",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6492AcceptanceTest"
+      },
+      {
+        "failures": [],
+        "method": "unknown_decimal_accounting_scale_survives_canonical_event_replay",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6514PaperExecutionRestoreTest"
+      },
+      {
+        "failures": [],
+        "method": "unrecoverable zero entry price is quarantined never OPEN",
+        "success": true,
+        "class": "com.lifecyclebot.engine.Repair6519ExecutionAuthorityAcceptanceTest"
+      }
+    ]
+  },
+  "verification_counts": {
+    "new_methods_repaired_pass": 13,
+    "new_methods_frozen_pass": 2,
+    "new_methods_frozen_fail": 11,
+    "extra_public_behavior_controls_repaired_pass": 2,
+    "extra_public_behavior_controls_frozen_pass": 1,
+    "retained_source_methods_pass": 11,
+    "retained_default_argument_behavior_methods_pass": 4
+  },
+  "scope": {
+    "canonical": "Exact complete rebuildPaperFromEvents6486, Position/Lifecycle and mint index declarations; original public open-inventory predicate. Host wrapper replaces unrelated class members only.",
+    "quantity": "Complete original CanonicalLotQuantity6464 owner; fixed API and exact implementation are compiled.",
+    "refund": "Exact complete refundDuplicateActiveMintLots6490 and duplicateDetail8820 methods; external settlement port records attempted position ID and refund amount. Positive identified-duplicate path retained.",
+    "event_frame": "Actual EconomicEventSchema6464 and CarryLot9324 helper snapshots from the companion worktree. Direct frame fixtures isolate consumer ownership; durable checkpoint/restart validation is the companion store receipt.",
+    "frozen_adapter": "Host-only overload sets the original replayCarry6489 input to the same frame total and invokes the unmodified published one-argument body. No frozen production method body rewritten.",
+    "boundaries": [
+      "Android context",
+      "telemetry",
+      "projection fanout",
+      "retirement lookup; actual netCarry function",
+      "settlement receipt port"
+    ],
+    "not_claimed": [
+      "Complete Android class/suite execution",
+      "Successor signed APK or release acceptance",
+      "On-device restarted nonrecurrence",
+      "Phone GC or five-second latency closure",
+      "Live-money, learning or trading-return improvement"
+    ]
+  },
+  "compiled_shared_sources": {
+    "repaired": {
+      "EconomicEventSchema6464.kt": "8eb3f1bfe536b471c2da661e5f3645bac40f7556e6b4e81134004fa9afd10e95",
+      "CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    },
+    "frozen": {
+      "EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+      "CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    },
+    "compat": {
+      "EconomicEventSchema6464.kt": "8eb3f1bfe536b471c2da661e5f3645bac40f7556e6b4e81134004fa9afd10e95",
+      "CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    }
+  },
+  "runtime_witness": {
+    "commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "runtime_run_id": 47824334805,
+    "fixture_source": "ci/runtime-test.sh PYSEED, unchanged observed seed generator",
+    "generated_entry_count": 8192,
+    "fixture_buy": {
+      "type": "BUY",
+      "atMs": 1777071600116,
+      "mode": "paper",
+      "positionId": "persisted-position-58",
+      "mint": "PersistedMint00000000000000000000000000000058",
+      "symbol": "P58",
+      "idempotencyKey": "seed_buy_58",
+      "executedCostSol": 0.001,
+      "entryFeesSol": 1e-06,
+      "filledQty": "1000000000",
+      "fillPrice": 0.12,
+      "tokenDecimals": 9,
+      "quantityScale": 9,
+      "lane": "CRYPTO_ALT",
+      "assetClassTag": "CRYPTO_ALT"
+    },
+    "fixture_sell": {
+      "type": "SELL",
+      "atMs": 1777071600117,
+      "mode": "paper",
+      "positionId": "persisted-position-58",
+      "mint": "PersistedMint00000000000000000000000000000058",
+      "symbol": "P58",
+      "idempotencyKey": "seed_sell_58",
+      "partial": false,
+      "soldQty": "1000000000",
+      "allocatedCostBasisSol": 0.001,
+      "grossProceedsSol": 0.0011,
+      "exitFeesSol": 1e-06,
+      "netProceedsSol": 0.001099,
+      "realizedPnlSol": 0.0001,
+      "realizedReturnPct": 10.0,
+      "remainingQty": "0",
+      "remainingCostBasisSol": 0.0,
+      "exitPriceUsd": 0.132,
+      "solUsdAtExit": 120.0
+    },
+    "fixture_expected_net_raw": 0,
+    "fixture_expected_open_cost_sol": 0.0,
+    "observed_restart_carry_position_id": "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058",
+    "observed_restart_carry_raw": 2000000000,
+    "observed_restart_runtime_cost_sol": 0.002,
+    "files": [
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/acceptance-9323-runtime-release/runtime/seed58-runtime-test.sh",
+        "bytes": 29424,
+        "sha256": "e1b0e4089dfd7fa98c1bcc049f1e13d58a55fab9c07a2670d441928f18b41bab"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/acceptance-9323-runtime-release/runtime/generated-canonical-seed.xml",
+        "bytes": 3849602,
+        "sha256": "23731511be9fef9230bfb23f88e031a5bed1b0532b6ac6d36608358562a0cf17"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/acceptance-9323-runtime-release/runtime/artifact/logcat_full.txt",
+        "bytes": 19217831,
+        "sha256": "7b3ffd616fb0d283769015dcb08ea19f6b2ad62155235d5c14f1b3a59dfb171e"
+      },
+      {
+        "path": "/workspace/scratch/c04b7a8d4539/acceptance-9323-runtime-release/runtime/artifact/device_checks_8418/device_logcat.txt",
+        "bytes": 55734552,
+        "sha256": "66f2c71169fc1e92b1266ab8ae52bd39afe0745c6a80c861c00b2b158621482d"
+      }
+    ],
+    "baseline_context": {
+      "commit": "c2e2b59a8f122aab0fd114ec86c1eb6c5df5604a",
+      "source_log": "/workspace/scratch/c7e0d863ce38/acceptance-runtime/runtime/artifact/device_checks_8418/device_logcat.txt",
+      "source_sha256": "4a005537d80a1420090cd6f6142ee9a103c22f8e756214de2c73b91a9c468676",
+      "same_carry_symptom_before9323": [
+        {
+          "line": 235518,
+          "text": "12-07 08:42:24.592 I/AATE.FORENSIC(11710): \ud83e\uddec[LIFECYCLE] #57 FORENSIC_POSITION_SET_DIVERGENCE_6912  journalOnly=0 canonicalOnly=1 qtyMismatched=0 journalOnlyIds= canonicalOnlyIds=PAPER:CARRY6492:PersistedMint00000000000000000000000 qtyMismatchedIds= action=identify_split_write_subject"
+        },
+        {
+          "line": 237464,
+          "text": "12-07 08:42:37.197 I/AATE.FORENSIC(11710): \ud83e\uddec[LIFECYCLE] #511 CANONICAL_EXIT_MARK_REFRESH_QUEUED_6513  positionId=PAPER:CARRY6492:PersistedMint00000000000000000000000000000070 mint=PersistedM assetClass=SOLANA_TOKEN entryPrice=0.12 mark=0.0 markAgeMs=9223372036854775807 provenanceFresh=false action=async_refresh_no_silent_eval"
+        }
+      ],
+      "recorded_late_fail_marker_count": 0,
+      "scope": "The accepted9319 later log already exposed canonical-only carry, while no completed FAIL marker was captured there. Production carry owners and test seed are byte-identical through9323; no regression from9323 is inferred."
+    }
+  },
+  "raw_receipt_join_sha256": "cebb0d305be14a5cd940fadf3d165e481d7f190f67987b7ed5037290b748cf17",
+  "harness_scripts": {
+    "verify.py": {
+      "path": "/workspace/scratch/c04b7a8d4539/carry-consumer9324-evidence/verify.py",
+      "sha256": "95bab0b462669289a7756e1da3397a7cc4a8617108fc6018fc1b4897b2ea70a1"
+    },
+    "retained.py": {
+      "path": "/workspace/scratch/c04b7a8d4539/carry-consumer9324-evidence/retained.py",
+      "sha256": "372a5e10d7d5dcd5e555fa4b53918d8e9e1925cfb539672ce077109c1b5761df"
+    },
+    "compat.py": {
+      "path": "/workspace/scratch/c04b7a8d4539/carry-consumer9324-evidence/compat.py",
+      "sha256": "3abdc3c0098a621e32d006599df14f7c5ea237a981636a3aca0881e504536bf1"
+    }
+  },
+  "same_frame_production_capture": "BotService calls EconomicEventSchema6464.replayFrame9324 once and supplies its events plus the same frame to both reconstruction owners.",
+  "legacy_provenance": "Exposure remains separately retained and explicitly marked LEGACY_UNATTRIBUTED_CARRY_9324; no same-mint owner borrowing or synthetic duplicate refund. Companion canonical replay/forensic completeness gating remains required."
+}

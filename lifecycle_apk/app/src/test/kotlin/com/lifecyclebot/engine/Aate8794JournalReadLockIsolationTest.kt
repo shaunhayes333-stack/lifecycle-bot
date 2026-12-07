@@ -10,7 +10,13 @@ class Aate8794JournalReadLockIsolationTest {
     private val source = File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
 
     @Test fun allJournalReadersValidateOutsideMonitor() {
-        assertTrue(source.contains("private fun validationSnapshot8794(): List<Trade> = synchronized(lock) { ArrayList(trades) }"))
+        assertTrue(source.contains("private fun validationSnapshot8794(): List<Trade> = rawRowsFrame9324().rows"))
+        val capture = source.substringAfter("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {")
+            .substringBefore("\n    }")
+        assertTrue(capture.contains("val revision = journalRevision7343.get()"))
+        assertTrue(capture.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
+        assertFalse(capture.contains("isValidAccountingTrade"))
+        assertFalse(capture.contains("canonicalize"))
         val nestedValidation = Regex("synchronized\\(lock\\)\\s*\\{\\s*trades\\.(?:filter|asReversed|asSequence)\\s*[.(]", RegexOption.DOT_MATCHES_ALL)
         assertFalse("No accounting/paper validator or label sanitizer can run under journal lock", nestedValidation.containsMatchIn(source))
         for (read in listOf("getAllTrades", "getTrades24h", "getSells24h", "getRecentValidClosedForMode",

@@ -1081,7 +1081,9 @@ object ForwardReturnLabeler7731 {
     /** All evidence that changes a replayed return travels with its immutable entry and frozen prediction. */
     private fun observationState8521(o: Obs): org.json.JSONObject = synchronized(o.recent8071) {
         fun rows(values: Collection<DoubleArray>) = org.json.JSONArray().also { out ->
-            values.forEach { row -> out.put(org.json.JSONArray(row.toList())) }
+            // JSONArray copies primitive-array values into its own storage. Avoid building and
+            // then copying a boxed List for every path point; the existing owner lock still binds the read.
+            values.forEach { row -> out.put(org.json.JSONArray(row)) }
         }
         org.json.JSONObject().put("v", 8521).put("entry", o.basis8386.json())
             .put("decision", o.decisionBasis8386.json()).put("last", o.lastMark8386?.json())
@@ -1109,7 +1111,7 @@ object ForwardReturnLabeler7731 {
             .put("labelRecipe9043", o.labelRecipe9043?.json9043()).put("invalidRecipe9043", o.invalidRecipe9043)
             .put("windowEnd", o.windowEnd8379).put("windowRelease8418", o.windowReleasedAtMs8418)
             .put("windowReleaseGross8418", o.windowReleaseGross8418.toString())
-            .put("recent", rows(o.recent8071.toList())).put("recentHonest", rows(o.recent8366.toList()))
+            .put("recent", rows(o.recent8071)).put("recentHonest", rows(o.recent8366))
             .put("lows", rows(o.lows8366)).put("postLows", rows(o.postLows8379))
             .put("longNet", o.bookedLongNet8080.toString()).put("longGross", o.bookedLongGross8080.toString())
             .put("witness", o.witnessed8324).put("bookedWitness", o.bookedWitness8324)

@@ -53,6 +53,9 @@ object CanonicalPaperReplay6464 {
         val orphanOpenCostSol: Double = 0.0,
         val orphanLotCount: Int = 0,
         val eventVersion: Long = 0L,
+        val provenanceComplete9324: Boolean = true,
+        val provenanceReason9324: String = "",
+        val unattributedSells9324: Int = 0,
     )
 
     data class Parity(
@@ -76,6 +79,9 @@ object CanonicalPaperReplay6464 {
         val journalRevisionAtStart: Long = 0L,
         val journalRevisionAtEnd: Long = 0L,
         val revisionRaceObserved: Boolean = false,
+        val provenanceComplete9324: Boolean = true,
+        val provenanceReason9324: String = "",
+        val unattributedSells9324: Int = 0,
     )
 
     private val replays = AtomicLong(0L)
@@ -92,17 +98,24 @@ object CanonicalPaperReplay6464 {
 
     fun replay(startingCashSol: Double): Snapshot {
         replays.incrementAndGet()
-        val eventVersion = try { EconomicEventSchema6464.version() } catch (_: Throwable) { 0L }
-        val events = try { EconomicEventSchema6464.snapshot() } catch (_: Throwable) { emptyList() }
+        // Prefix ownership, retained suffix and version belong to the same capture.
+        val frame9324 = try { EconomicEventSchema6464.replayFrame9324() } catch (_: Throwable) { null }
+        return replayFrame9324(startingCashSol, frame9324)
+    }
 
-        val carry6489 = try { EconomicEventSchema6464.replayCarry6489() }
-            catch (_: Throwable) { EconomicEventSchema6464.ReplayCarry6489() }
+    internal fun replayFrame9324(startingCashSol: Double, frame9324: EconomicEventSchema6464.ReplayFrame9324?): Snapshot {
+        val eventVersion = frame9324?.version ?: 0L
+        val events = frame9324?.events.orEmpty()
+        val carry6489 = frame9324?.carry ?: EconomicEventSchema6464.ReplayCarry6489()
         var cash = startingCashSol.coerceAtLeast(0.0) + carry6489.cashDeltaSol
         var openCost = carry6489.openCostSol
         var realized = carry6489.realizedPnlSol
         var fees = carry6489.feesSol
         var buys = 0; var partials = 0; var fulls = 0
         var dup = 0; var invalid = 0
+        var provenanceComplete9324 = frame9324?.provenanceComplete == true
+        var provenanceReason9324 = frame9324?.provenanceReason ?: "FRAME_UNAVAILABLE"
+        var unattributedSells9324 = 0
         val seen = HashSet<String>()
         val perMintQty = HashMap<String, BigInteger>(carry6489.perMintQty)
         val perMintCost = HashMap<String, Double>(carry6489.perMintCostSol)
@@ -116,6 +129,16 @@ object CanonicalPaperReplay6464 {
         } catch (_: Throwable) { emptySet() }
         val quarantineSignature7251 = if (quarantinedPositionIds7251.isEmpty()) "" else
             "${quarantinedPositionIds7251.size}:${quarantinedPositionIds7251.sorted().hashCode()}"
+
+        // Carry totals already contain these economics. Seed identity and remaining
+        // inventory only, before a retained partial or terminal receipt consumes it.
+        for (lot9324 in frame9324?.exactLots.orEmpty().values) {
+            if (lot9324.mode != "paper" || lot9324.positionId in quarantinedPositionIds7251) continue
+            positionQty6734[lot9324.positionId] = lot9324.remainingQtyRaw
+            positionMint6734[lot9324.positionId] = lot9324.mint
+            perPositionCost7474[lot9324.positionId] = lot9324.remainingCostBasisSol
+            trackedMintQty6734.merge(lot9324.mint, lot9324.remainingQtyRaw) { a, b -> a + b }
+        }
 
         // Oldest-first — events deque adds to head, so reverse.
         for (e in events.asReversed()) {
@@ -173,12 +196,10 @@ object CanonicalPaperReplay6464 {
                     if (positionMint6734[e.positionId] != null && positionMint6734[e.positionId] != e.mint) {
                         invalid++; continue
                     }
-                    // A terminal close closes this lot, not all positions in this mint.
-                    // Unattributed legacy carry may use only the untracked remainder.
-                    val currentRaw6522 = positionQty6734[e.positionId] ?: (
-                        (perMintQty[e.mint] ?: BigInteger.ZERO) -
-                            (trackedMintQty6734[e.mint] ?: BigInteger.ZERO)
-                    )
+                    // A valid money receipt without a matched lot keeps its economics,
+                    // but cannot clear or borrow unresolved legacy inventory or establish parity.
+                    val matchedLot9324 = positionQty6734.containsKey(e.positionId)
+                    val currentRaw6522 = positionQty6734[e.positionId] ?: BigInteger.ZERO
                     // V5.0.7925 — a terminal close that leaves only dust (<= 2% of the lot,
                     // fees/rounding) closes the lot and writes the dust off. Requiring an
                     // exact match quarantined such closes whole, so their proceeds and
@@ -186,7 +207,7 @@ object CanonicalPaperReplay6464 {
                     val dust7925 = currentRaw6522 - e.soldQty
                     val dustOk7925 = !e.partial && e.soldQty > BigInteger.ZERO && dust7925 > BigInteger.ZERO &&
                         dust7925 * BigInteger.valueOf(50L) <= currentRaw6522
-                    if (e.soldQty > currentRaw6522 || (!e.partial && e.soldQty != currentRaw6522 && !dustOk7925)) {
+                    if (matchedLot9324 && (e.soldQty > currentRaw6522 || (!e.partial && e.soldQty != currentRaw6522 && !dustOk7925))) {
                         invalid++
                         try {
                             PipelineHealthCollector.labelInc("PAPER_REPLAY_QTY_DECIMAL_SKEW_QUARANTINED_6522")
@@ -196,6 +217,12 @@ object CanonicalPaperReplay6464 {
                     }
                     val canonicalGrossRealized6487 = e.grossProceedsSol - e.allocatedCostBasisSol
                     if (kotlin.math.abs(canonicalGrossRealized6487) > 30.0) { invalid++; continue }
+                    if (!matchedLot9324) {
+                        provenanceComplete9324 = false
+                        if (unattributedSells9324 == 0) provenanceReason9324 =
+                            "$provenanceReason9324|UNATTRIBUTED_SELL:${e.positionId}"
+                        unattributedSells9324++
+                    }
                     val closedQty7925 = if (dustOk7925) currentRaw6522 else e.soldQty
                     if (dustOk7925) try { PipelineHealthCollector.labelInc("PAPER_REPLAY_TERMINAL_DUST_WRITTEN_OFF_7925") } catch (_: Throwable) {}
                     if (positionQty6734.containsKey(e.positionId)) {
@@ -206,8 +233,10 @@ object CanonicalPaperReplay6464 {
                     openCost = (openCost - e.allocatedCostBasisSol).coerceAtLeast(0.0)
                     realized += canonicalGrossRealized6487
                     fees += e.exitFeesSol
-                    perMintQty.merge(e.mint, closedQty7925.negate()) { a, b -> (a + b).coerceAtLeast(BigInteger.ZERO) }
-                    perMintCost.merge(e.mint, -e.allocatedCostBasisSol) { a, b -> (a + b).coerceAtLeast(0.0) }
+                    if (matchedLot9324) {
+                        perMintQty.merge(e.mint, closedQty7925.negate()) { a, b -> (a + b).coerceAtLeast(BigInteger.ZERO) }
+                        perMintCost.merge(e.mint, -e.allocatedCostBasisSol) { a, b -> (a + b).coerceAtLeast(0.0) }
+                    }
                     if (e.positionId.isNotBlank() && perPositionCost7474.containsKey(e.positionId)) {
                         perPositionCost7474[e.positionId] =
                             ((perPositionCost7474[e.positionId] ?: 0.0) - e.allocatedCostBasisSol).coerceAtLeast(0.0)
@@ -246,6 +275,9 @@ object CanonicalPaperReplay6464 {
             duplicateDiscarded = dup, invalidRowsQuarantined = invalid,
             orphanOpenCostSol = orphanCost, orphanLotCount = orphanLots,
             eventVersion = eventVersion,
+            provenanceComplete9324 = provenanceComplete9324,
+            provenanceReason9324 = provenanceReason9324,
+            unattributedSells9324 = unattributedSells9324,
         )
         lastSnapshot.set(snap)
         return snap
@@ -254,7 +286,7 @@ object CanonicalPaperReplay6464 {
     /** V5.0.6486 — startup restore from already-deduplicated durable typed events. */
     fun migrateLegacyLedgerOnce6487(startingCashSol: Double): Boolean {
         val snap = replay(startingCashSol)
-        if (snap.invalidRowsQuarantined != 0 || snap.orphanLotCount != 0) {
+        if (!snap.provenanceComplete9324 || snap.invalidRowsQuarantined != 0 || snap.orphanLotCount != 0) {
             try { PipelineHealthCollector.labelInc("PAPER_DURABLE_RESTORE_HELD_DIRTY_6486") } catch (_: Throwable) {}
             return false
         }
@@ -318,7 +350,7 @@ object CanonicalPaperReplay6464 {
                 ps.stateMismatch.isEmpty() && ps.qtyMismatch.isEmpty() && ps.costBasisMismatch.isEmpty()
         } catch (_: Throwable) { false }
         val staleCarryDiverged6498 = kotlin.math.abs(cashDelta) > toleranceSol || kotlin.math.abs(realizedDelta) > toleranceSol || kotlin.math.abs(openDelta) > toleranceSol || snap.orphanLotCount > 0
-        if (carry.established && currentConservationClean6498 && positionParityClean6498 && staleCarryDiverged6498) {
+        if (snap.provenanceComplete9324 && carry.established && currentConservationClean6498 && positionParityClean6498 && staleCarryDiverged6498) {
             val canonical6498 = try { CanonicalPositionAuthority6441.activeMintProjections6490("paper") } catch (_: Throwable) { emptyList() }
             val canonicalQty6498 = canonical6498.associate { it.mint to it.remainingQtyRaw }
             val canonicalCost6498 = canonical6498.associate { it.mint to it.remainingCostBasisSol }
@@ -457,6 +489,9 @@ object CanonicalPaperReplay6464 {
             journalRevisionAtStart = journalRevisionAtStart,
             journalRevisionAtEnd = journalRevisionAtEnd,
             revisionRaceObserved = revisionRaceObserved,
+            provenanceComplete9324 = snap.provenanceComplete9324,
+            provenanceReason9324 = snap.provenanceReason9324,
+            unattributedSells9324 = snap.unattributedSells9324,
         )
         lastParity.set(parity)
         lastParityAtMs.set(System.currentTimeMillis())
@@ -469,7 +504,7 @@ object CanonicalPaperReplay6464 {
                 )
             } catch (_: Throwable) {}
         }
-        val diverged = kotlin.math.abs(cashDelta) > toleranceSol ||
+        val diverged = !snap.provenanceComplete9324 || kotlin.math.abs(cashDelta) > toleranceSol ||
                        kotlin.math.abs(realizedDelta) > toleranceSol ||
                        kotlin.math.abs(openDelta) > toleranceSol ||
                        snap.orphanLotCount > 0
@@ -482,6 +517,7 @@ object CanonicalPaperReplay6464 {
         // more than it fixes and is quarantined per Fire-A revert).
         // No state is mutated; only telemetry emitted.
         val divergenceTag6724: String = when {
+            !snap.provenanceComplete9324 -> "PROVENANCE_UNAVAILABLE"
             !diverged && snap.orphanLotCount == 0 -> "CONVERGED"
             snap.orphanLotCount > 0 && !(kotlin.math.abs(cashDelta) > toleranceSol ||
                 kotlin.math.abs(realizedDelta) > toleranceSol || kotlin.math.abs(openDelta) > toleranceSol) ->
@@ -510,7 +546,8 @@ object CanonicalPaperReplay6464 {
                 "cashΔ=${"%.4f".format(cashDelta)} realizedΔ=${"%.4f".format(realizedDelta)} " +
                     "openCostΔ=${"%.4f".format(openDelta)} qtyMismatch=$qtyMismatches " +
                     "dupDiscarded=${parity.duplicateDiscarded} invalidQuarantined=${parity.invalidRowsQuarantined} " +
-                    "diverged=$diverged",
+                    "diverged=$diverged provenanceComplete9324=${snap.provenanceComplete9324} " +
+                    "unattributedSells9324=${snap.unattributedSells9324} provenanceReason9324=${snap.provenanceReason9324}",
             )
             PipelineHealthCollector.labelInc(if (diverged) "PAPER_REPLAY_PARITY_DIVERGED_6464" else "PAPER_REPLAY_PARITY_CONVERGED_6464")
         } catch (_: Throwable) {}
@@ -540,7 +577,9 @@ object CanonicalPaperReplay6464 {
              "orphanOpenCost=${"%.6f".format(p.orphanOpenCostSol)} orphanLots=${p.orphanLotCount} replays=${replays.get()}" +
              // V5.0.7948 — quarantined rows are durable PAPER history kept out of the
              // replayed ledger; nothing here is LIVE inventory or live cash.
-             " scope=paper_durable_history invalidRows=excluded_from_replay liveInventory=none"
+             " scope=paper_durable_history invalidRows=excluded_from_replay liveInventory=none" +
+             " provenanceComplete9324=${p.provenanceComplete9324} unattributedSells9324=${p.unattributedSells9324}" +
+             " provenanceReason9324=${p.provenanceReason9324}"
     }
 
     internal fun resetForTest() {

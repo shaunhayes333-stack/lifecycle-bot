@@ -1,0 +1,114 @@
+{
+  "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "build_run": 47824334708,
+  "scope": "Historical queue-test cleanup only; no production or CI watchdog changes",
+  "required_artifact": {
+    "id": 16065108178,
+    "name": "unit-regression-diag-7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "size_in_bytes": 239436,
+    "url": "https://api.github.com/repos/shaunhayes333-stack/lifecycle-bot/actions/artifacts/16065108178",
+    "archive_download_url": "https://api.github.com/repos/shaunhayes333-stack/lifecycle-bot/actions/artifacts/16065108178/zip",
+    "expired": false,
+    "created_at": "2026-12-07T13:34:09Z",
+    "expires_at": "2027-03-07T12:51:11Z",
+    "updated_at": "2026-12-07T13:34:09Z",
+    "digest": "sha256:0359469dc26e8fdf28646352d361caeb77eeac85007fb359b12200703a27f627",
+    "workflow_run": {
+      "id": 47824334708,
+      "repository_id": 1186225202,
+      "head_repository_id": 1186225202,
+      "head_branch": "main",
+      "head_sha": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f"
+    }
+  },
+  "required_log": {
+    "log": "required/unit-regression-output.txt",
+    "completed_events": 4735,
+    "unique_completed": 4735,
+    "failures": [],
+    "pending": [
+      "com.lifecyclebot.engine.Aate9320LosslessEventQueueTest#saturation_retains_every_distinct_event_and_records_actual_wait"
+    ],
+    "xml_suites": 0,
+    "accepted": false,
+    "reason": "Required watchdog aborted before XML completion; Test worker blocked in LosslessEventQueue9320.take at the pending saturation fixture."
+  },
+  "frozen_repaired_control": {
+    "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "production_unchanged": true,
+    "method_ids_preserved": [
+      "saturation_retains_every_distinct_event_and_records_actual_wait",
+      "interrupted_saturated_producer_keeps_event_then_restores_interrupt",
+      "already_interrupted_fast_handoff_preserves_the_callers_flag",
+      "fence_admission_timeout_never_discards_existing_records"
+    ],
+    "steps": [
+      {
+        "owner": "frozen",
+        "step": "compile-scheduled",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "owner": "frozen",
+        "step": "scheduled-fixture",
+        "returncode": 0,
+        "output": "ACTUAL_CLEANUP_BOUNDARY java.base/jdk.internal.misc.Unsafe.park(Native Method) | java.base/java.util.concurrent.locks.LockSupport.park(LockSupport.java:371) | java.base/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:519) | java.base/java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3780) | java.base/java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3725) | java.base/java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1746) | java.base/java.util.concurrent.ArrayBlockingQueue.take(ArrayBlockingQueue.java:420) | com.lifecyclebot.engine.truth.LosslessEventQueue9320.take(LosslessEventQueue9320.kt:36)\nFROZEN_NO_PRODUCER_NO_ITEM_CLEANUP_STILL_BLOCKED=true\n"
+      },
+      {
+        "owner": "repaired",
+        "step": "compile-scheduled",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "owner": "repaired",
+        "step": "scheduled-fixture",
+        "returncode": 0,
+        "output": "ACTUAL_CLEANUP_BOUNDARY java.base/java.lang.Object.wait0(Native Method) | java.base/java.lang.Object.wait(Object.java:366) | java.base/java.lang.Thread.join(Thread.java:2073) | com.lifecyclebot.engine.Aate9320LosslessEventQueueTest.finishProducer(Fixture.kt:21) | com.lifecyclebot.engine.Aate9320LosslessEventQueueTest.saturation_retains_every_distinct_event_and_records_actual_wait(Fixture.kt:41) | ProbeKt.main$lambda$0(Probe.kt:8) | java.base/java.lang.Thread.run(Thread.java:1583)\nREPAIRED_SAME_INTERLEAVING_ALL_ASSERTIONS_AND_CLEANUP_PASS=true\n"
+      },
+      {
+        "owner": "repaired",
+        "step": "compile-unmodified-fixture",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "owner": "repaired",
+        "step": "junit-original-identities",
+        "returncode": 0,
+        "output": "JUnit version 4.13.2\n....\nTime: 0.036\n\nOK (4 tests)\n\n"
+      }
+    ],
+    "frozen_test_sha256": "a71b6948e164846dba517ae78f24a8033a7fb1616796dfc88e74d6599aa824f7",
+    "repaired_test_sha256": "e13e33929ef1d16df9c3b1b17b2e78761135b53b3ef9695b9371a683452c5222",
+    "queue_owner_sha256": "362fe47170952036932c58c33fb7987c34887025f6d356fe601ff14b8082c5b6",
+    "scope": "Same actual historical fixture with one host-only exit latch after finished.countDown to force the observed interleaving; actual production queue unchanged. Final JUnit executes the committed fixture without instrumentation."
+  },
+  "full_suite": {
+    "source_sha": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "workflow_run": 47824334708,
+    "kind": "full",
+    "artifact_id": 16065358255,
+    "artifact_name": "aate-test-results-7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "zip_sha256": "79b3dcdac426b47e8e8985fc429cca12c702255df0e382f5cddee155beac2432",
+    "zip_bytes": 4822507,
+    "expected_count": 12014,
+    "prior_count": 11984,
+    "xml_suites": 2189,
+    "method_count": 12014,
+    "unique_method_count": 12014,
+    "duplicate_methods": {},
+    "inconsistent_suite_counts": [],
+    "failures": [],
+    "errors": [],
+    "skipped": [],
+    "missing_expected": [],
+    "unexpected_methods": [],
+    "missing_prior": [],
+    "accepted": true
+  },
+  "new_test_method_count": 0,
+  "historical_methods_preserved": 4,
+  "successor_android_acceptance": false
+}

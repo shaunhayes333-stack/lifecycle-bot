@@ -1,0 +1,416 @@
+{
+  "audit_id": "N66",
+  "base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "status": "SOURCE_REPAIRED_EXACT_INTEGRATED_ANDROID_AND_RUNTIME_ACCEPTANCE_REQUIRED",
+  "source_sha256": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt": "92e4679f7861ef5f00a948c9417974f0ca15dd74158424711e9d18b8a893058f"
+  },
+  "test_sha256": {
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324EconomicCheckpointTest.kt": "6834b4bd3de3cf200755b19b0ff2797e464914a7ef27e48e8684d4991eab678a",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt": "6af9a7e9e4a4706c429469d9955dc3ce8cefa792a4c5c79251a703345df6964a",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6637EconomicEventBoundednessTest.kt": "83bb8b3aa7cd647b81e6d1963b06f422c835715d2b86575611bbc0483bf09d87"
+  },
+  "new_methods": 10,
+  "api": {
+    "frame": "EconomicEventSchema6464.ReplayFrame9324",
+    "capture": "EconomicEventSchema6464.replayFrame9324()",
+    "lot": "CarryLot9324",
+    "exact_receipts": "CarryLot9324.prefixEvents",
+    "carry_scope": "TOTAL prefix economics applied once; legacyUnattributed is preserved separately from exact lots",
+    "frontier": "Monotonic storage ordinal; independent of event timestamps"
+  },
+  "frozen_restart": {
+    "base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "source": "/workspace/scratch/c04b7a8d4539/aate-9323/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt",
+    "source_sha256": "7f6fae1e634994540966800791602a80b7802e15619b3a721e0b635a8d5be8fa",
+    "scope": "Complete unmodified EconomicEventSchema6464 actual init, codec, append, eviction, carry persistence and NDJSON IO across three independent JVM processes. Explicit disk-backed Context/SharedPreferences and no-op telemetry/learning projection boundaries; no Android or full canonical-owner claim. 4096 closed BUY/SELL pairs plus117 actual-owner later BUY calls.",
+    "results": [
+      {
+        "phase": "seed",
+        "logRows": 8309,
+        "suffixSellCount": 1,
+        "expectedWholePositionRaw": "0",
+        "carryRealized": 0.005800000000000011,
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "0",
+        "carryCost": 0.001,
+        "suffixBuyCount": 0,
+        "carryRaw": "1000000000",
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSignedRaw": "-1000000000"
+      },
+      {
+        "phase": "restart1",
+        "logRows": 8309,
+        "suffixSellCount": 1,
+        "expectedWholePositionRaw": "0",
+        "carryRealized": 0.011599999999999994,
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "1000000000",
+        "carryCost": 0.002,
+        "suffixBuyCount": 0,
+        "carryRaw": "2000000000",
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSignedRaw": "-1000000000"
+      },
+      {
+        "phase": "restart2",
+        "logRows": 8309,
+        "suffixSellCount": 1,
+        "expectedWholePositionRaw": "0",
+        "carryRealized": 0.01739999999999996,
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "2000000000",
+        "carryCost": 0.003,
+        "suffixBuyCount": 0,
+        "carryRaw": "3000000000",
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSignedRaw": "-1000000000"
+      }
+    ]
+  },
+  "repaired_restart": {
+    "scope": "Complete repaired EconomicEventSchema + CarryLot/codec, disk-backed Android boundary, independent processes; no device claim",
+    "sources": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    },
+    "results": [
+      {
+        "phase": "seed",
+        "logRows": 8310,
+        "expectedWholePositionRaw": "0",
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "0",
+        "carryCost": 0.001,
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSellCount": 1,
+        "carryRealized": 0.005800000000000011,
+        "legacyRaw": "0",
+        "suffixBuyCount": 0,
+        "exactLotIds": "persisted-position-58",
+        "carryRaw": "1000000000",
+        "provenanceComplete": true,
+        "suffixSignedRaw": "-1000000000"
+      },
+      {
+        "phase": "restart1",
+        "logRows": 8310,
+        "expectedWholePositionRaw": "0",
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "0",
+        "carryCost": 0.001,
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSellCount": 1,
+        "carryRealized": 0.005800000000000011,
+        "legacyRaw": "0",
+        "suffixBuyCount": 0,
+        "exactLotIds": "persisted-position-58",
+        "carryRaw": "1000000000",
+        "provenanceComplete": true,
+        "suffixSignedRaw": "-1000000000"
+      },
+      {
+        "phase": "restart2",
+        "logRows": 8310,
+        "expectedWholePositionRaw": "0",
+        "retainedRows": 8192,
+        "prefixPlusSuffixRaw": "0",
+        "carryCost": 0.001,
+        "target": "PersistedMint00000000000000000000000000000058",
+        "suffixSellCount": 1,
+        "carryRealized": 0.005800000000000011,
+        "legacyRaw": "0",
+        "suffixBuyCount": 0,
+        "exactLotIds": "persisted-position-58",
+        "carryRaw": "1000000000",
+        "provenanceComplete": true,
+        "suffixSignedRaw": "-1000000000"
+      }
+    ]
+  },
+  "frozen_canonical_boundary": {
+    "base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "scope": "Complete exact canonical rebuildPaperFromEvents6486 body, exact Position/MintIndexed declarations, actual AssetClass and netCarry function; complete actual EconomicEventSchema owner. External projection/telemetry/retirement source boundaries explicit. Retirements empty. Source rebuild body unchanged; no Android/full canonical class claim.",
+    "canonical_source_sha256": "ccc1bc0c4d8ac27654c0a481f418a0d418ac9b1aadc0ec6986137c5a9c825446",
+    "rebuild_body_sha256": "0065cbc43444cb9615132f5aca1d0a4f9fe7f2108ce526e167d26a0b7bda5abe",
+    "results": {
+      "cases": [
+        {
+          "actual": {},
+          "openCost": 0,
+          "parity": true,
+          "expected": {},
+          "assetClasses": {},
+          "case": "whole_pair"
+        },
+        {
+          "actual": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "1000000000"
+          },
+          "openCost": 0.001,
+          "parity": false,
+          "expected": {},
+          "assetClasses": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "SOLANA_TOKEN"
+          },
+          "case": "split_terminal_single_fold"
+        },
+        {
+          "actual": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "2000000000"
+          },
+          "openCost": 0.002,
+          "parity": false,
+          "expected": {},
+          "assetClasses": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "SOLANA_TOKEN"
+          },
+          "case": "split_terminal_doubled_fold"
+        },
+        {
+          "actual": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "1000000000"
+          },
+          "openCost": 0.001,
+          "parity": false,
+          "expected": {
+            "A": "600000000"
+          },
+          "assetClasses": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "SOLANA_TOKEN"
+          },
+          "case": "split_partial"
+        },
+        {
+          "actual": {
+            "B": "3000000000"
+          },
+          "openCost": 0.003,
+          "parity": false,
+          "expected": {
+            "B": "2000000000"
+          },
+          "assetClasses": {
+            "B": "CRYPTO_ALT"
+          },
+          "case": "split_terminal_then_same_mint_reentry"
+        },
+        {
+          "actual": {
+            "B": "2000000000"
+          },
+          "openCost": 0.002,
+          "parity": true,
+          "expected": {
+            "B": "2000000000"
+          },
+          "assetClasses": {
+            "B": "CRYPTO_ALT"
+          },
+          "case": "whole_two_lots_same_mint"
+        },
+        {
+          "actual": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "1000000000"
+          },
+          "openCost": 0.001,
+          "parity": true,
+          "expected": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "1000000000"
+          },
+          "assetClasses": {
+            "PAPER:CARRY6492:PersistedMint00000000000000000000000000000058": "SOLANA_TOKEN"
+          },
+          "case": "unmatched_legacy_carry_retained"
+        }
+      ]
+    }
+  },
+  "focused_junit": {
+    "scope": "Complete actual EventSchema+CarryLot/codec compiled separately from real tests; Android Context/SharedPreferences and external telemetry/projection adapters explicit. Real production file IO and atomic rename. No full Android/device claim.",
+    "sources": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    },
+    "tests": {
+      "/workspace/scratch/c04b7a8d4539/aate-9324-economic-carry/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324EconomicCheckpointTest.kt": "6834b4bd3de3cf200755b19b0ff2797e464914a7ef27e48e8684d4991eab678a",
+      "/workspace/scratch/c04b7a8d4539/aate-9324-economic-carry/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6637EconomicEventBoundednessTest.kt": "433f10b90fc83c6ade1b085eeaf5346683e5bacd1e58997f75fa124d77865aca",
+      "/workspace/scratch/c04b7a8d4539/aate-9324-economic-carry/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7499EconomicEventSnapshotCacheTest.kt": "32ba502aba2a69b77bb72fb955a3bdea191167f318fee89de1d44f5a8bad3ea3",
+      "/workspace/scratch/c04b7a8d4539/aate-9324-economic-carry/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7500TerminalSellIndexTest.kt": "19212deeec9737145ade5928ffcaa5d2b892fa51070a233e2e682f4779e0554e",
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests/GoldenSelected.kt": "629fa8ef945b4416c72d38917ded61bacef01b6d300147a4dc5796f937af2b69"
+    },
+    "steps": [
+      {
+        "name": "compile-owner",
+        "returncode": 0
+      },
+      {
+        "name": "compile-tests",
+        "returncode": 0
+      },
+      {
+        "name": "junit",
+        "returncode": 0
+      }
+    ],
+    "results": {
+      "failures": {},
+      "ignoreCount": 0,
+      "methods": {
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#currentRunScalarOffsetsStayExactAndCheckpointWithTheirUnchangedTail": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#aClosedPrefixLotDoesNotMergeIntoTheSameMintReentry": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#restartBeforeCompactionDoesNotFoldTheSamePrefixTwice": "PASSED",
+        "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7558_economic_event_log_moves_off_shared_preferences_queued_work": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#tiedAndLateSourceClocksDoNotMoveTheStorageFrontier": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#compactionAndSubsequentAppendRestoreOneCoherentPrefixAndTail": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#malformedAndTruncatedCheckpointsStayUnavailableWithoutRewritingTheirBytes": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#failedAtomicReplacementRetainsThePreviousCompleteFileForRestart": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#additionalBuyFillsAndPartialsRetainOriginalReceiptsAndExactLotIdentity": "PASSED",
+        "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#event_snapshot_is_exact_version_cached": "PASSED",
+        "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#bounded_event_store_semantics_remain": "PASSED",
+        "com.lifecyclebot.engine.Aate7500TerminalSellIndexTest#finalized_reconciler_reuses_terminal_index": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#nonzeroLegacyCarryKeepsOriginalBytesAmountsAndUnavailableIdentity": "PASSED",
+        "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#queuedOldGenerationWritesCannotAppendIntoAReinitializedStore": "PASSED",
+        "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#race_does_not_publish_stale_snapshot": "PASSED",
+        "com.lifecyclebot.engine.Aate7500TerminalSellIndexTest#economic_snapshot_carries_terminal_sell_index": "PASSED",
+        "com.lifecyclebot.engine.Repair6637EconomicEventBoundednessTest#economic event retention stays bounded across a full cold start sized corpus": "PASSED"
+      },
+      "runCount": 17,
+      "failureCount": 0
+    }
+  },
+  "historical_test_whitespace_binding": {
+    "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6637EconomicEventBoundednessTest.kt",
+    "compiled_sha256": "433f10b90fc83c6ade1b085eeaf5346683e5bacd1e58997f75fa124d77865aca",
+    "final_sha256": "83bb8b3aa7cd647b81e6d1963b06f422c835715d2b86575611bbc0483bf09d87",
+    "difference": "Removed four spaces from one otherwise blank line after the passing run; no code or assertion changed.",
+    "line": 28
+  },
+  "protected_contracts": [
+    "8192 retained-event cap",
+    "512-eviction amortized compaction",
+    "original typed receipt IDs and atMs clocks",
+    "original BUY fields for consumer price/unit/quarantine decisions",
+    "same-position partial/fill ownership",
+    "no source-time frontier",
+    "no manufactured BUY or dropped carry to satisfy observer",
+    "nonzero unknown legacy amounts and original bytes preserved",
+    "currentness, conservation tolerances and independent runtime observer unchanged"
+  ],
+  "source_pin_adaptations": [
+    {
+      "method": "GoldenTapeRegressionTest#V5_0_7558_economic_event_log_moves_off_shared_preferences_queued_work",
+      "preserved": [
+        "no prefs edits on append",
+        "private single-thread IO executor",
+        "512 eviction compaction",
+        "successful durable migration before legacy key deletion"
+      ],
+      "strengthened": [
+        "captured header+tail frame",
+        "file/generation bound tasks",
+        "synced temporary file and checked atomic rename"
+      ]
+    },
+    {
+      "method": "Repair6637EconomicEventBoundednessTest#economic event retention stays bounded across a full cold start sized corpus",
+      "change": "Finally reset all singleton state after the unchanged retention/order/version assertions."
+    }
+  ],
+  "evidence_files": {
+    "/workspace/scratch/c04b7a8d4539/economic-carry9324/restart-counterexample.json": "6c0feb4614f80e0c7ead04c73451049137a3de62442949c7a162401bc2bb9c3f",
+    "/workspace/scratch/c04b7a8d4539/economic-carry9324/restart-repaired.json": "f82ce88db9c9cc19181fc89d49e2c8f3f23395809a5f0e595ca146a9c9315b98",
+    "/workspace/scratch/c04b7a8d4539/economic-carry9324/canonical-boundary-counterexample.json": "f3fc265bf1528595100fc8b4d9c1b523a7971e641e698e93b463c47c4f560801",
+    "/workspace/scratch/c04b7a8d4539/economic-carry9324/owner-test-receipt.json": "4c0b37f9ef1d9641adefce9ecd2668807d6242b9a2050db1bd7a3a89206d37c5"
+  },
+  "remaining_requirements": [
+    "Exact integrated Android full/required execution and historical identity preservation",
+    "Signed upgrade and unchanged runtime/restart observer",
+    "Independent accepted APK byte verification",
+    "Resolve opaque legacy provenance from sufficient original receipts; never infer prior restart multiplicity",
+    "Owner-phone performance and actual funded trading outcomes remain separate"
+  ],
+  "integrated_source_validation": {
+    "description": "Final integrated source after source-gate visibility correction; no executable body changed.",
+    "change": {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt",
+      "before": "fun decodeCarry(j: JSONObject)",
+      "after": "private fun decodeCarry(j: JSONObject)",
+      "exact_single_replacement_verified": true,
+      "original_sha256": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4",
+      "final_sha256": "92e4679f7861ef5f00a948c9417974f0ca15dd74158424711e9d18b8a893058f"
+    },
+    "previous_top_level_source_sha256": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt": "00b8c74f09c36d782ea1340f67f0184eb7daaa45adfed3c346982c6202d1fea4"
+    },
+    "previous_top_level_test_sha256": {
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324EconomicCheckpointTest.kt": "6834b4bd3de3cf200755b19b0ff2797e464914a7ef27e48e8684d4991eab678a",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt": "ce807472edb52682d1df8333a0097fff843f11345aaed73ba47b7fef5a1bf1f4",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6637EconomicEventBoundednessTest.kt": "83bb8b3aa7cd647b81e6d1963b06f422c835715d2b86575611bbc0483bf09d87"
+    },
+    "prior_restart_receipts_retained_at_their_recorded_source_hashes": true,
+    "focused_junit": {
+      "scope": "Complete actual EventSchema+CarryLot/codec compiled separately from real tests; Android Context/SharedPreferences and external telemetry/projection adapters explicit. Real production file IO and atomic rename. No full Android/device claim.",
+      "sources": {
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt": "dd103841512915de8a418d5d1097aba6da931b6c73053946abc110eea1b4a407",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CarryLot9324.kt": "92e4679f7861ef5f00a948c9417974f0ca15dd74158424711e9d18b8a893058f"
+      },
+      "tests": {
+        "/workspace/scratch/c04b7a8d4539/aate-9324/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324EconomicCheckpointTest.kt": "6834b4bd3de3cf200755b19b0ff2797e464914a7ef27e48e8684d4991eab678a",
+        "/workspace/scratch/c04b7a8d4539/aate-9324/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Repair6637EconomicEventBoundednessTest.kt": "83bb8b3aa7cd647b81e6d1963b06f422c835715d2b86575611bbc0483bf09d87",
+        "/workspace/scratch/c04b7a8d4539/aate-9324/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7499EconomicEventSnapshotCacheTest.kt": "32ba502aba2a69b77bb72fb955a3bdea191167f318fee89de1d44f5a8bad3ea3",
+        "/workspace/scratch/c04b7a8d4539/aate-9324/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7500TerminalSellIndexTest.kt": "19212deeec9737145ade5928ffcaa5d2b892fa51070a233e2e682f4779e0554e",
+        "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests-integrated/GoldenSelected.kt": "629fa8ef945b4416c72d38917ded61bacef01b6d300147a4dc5796f937af2b69"
+      },
+      "steps": [
+        {
+          "name": "compile-owner",
+          "returncode": 0
+        },
+        {
+          "name": "compile-tests",
+          "returncode": 0
+        },
+        {
+          "name": "junit",
+          "returncode": 0
+        }
+      ],
+      "results": {
+        "failures": {},
+        "ignoreCount": 0,
+        "methods": {
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#currentRunScalarOffsetsStayExactAndCheckpointWithTheirUnchangedTail": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#aClosedPrefixLotDoesNotMergeIntoTheSameMintReentry": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#restartBeforeCompactionDoesNotFoldTheSamePrefixTwice": "PASSED",
+          "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7558_economic_event_log_moves_off_shared_preferences_queued_work": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#tiedAndLateSourceClocksDoNotMoveTheStorageFrontier": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#compactionAndSubsequentAppendRestoreOneCoherentPrefixAndTail": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#malformedAndTruncatedCheckpointsStayUnavailableWithoutRewritingTheirBytes": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#failedAtomicReplacementRetainsThePreviousCompleteFileForRestart": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#additionalBuyFillsAndPartialsRetainOriginalReceiptsAndExactLotIdentity": "PASSED",
+          "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#event_snapshot_is_exact_version_cached": "PASSED",
+          "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#bounded_event_store_semantics_remain": "PASSED",
+          "com.lifecyclebot.engine.Aate7500TerminalSellIndexTest#finalized_reconciler_reuses_terminal_index": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#nonzeroLegacyCarryKeepsOriginalBytesAmountsAndUnavailableIdentity": "PASSED",
+          "com.lifecyclebot.engine.Aate9324EconomicCheckpointTest#queuedOldGenerationWritesCannotAppendIntoAReinitializedStore": "PASSED",
+          "com.lifecyclebot.engine.Aate7499EconomicEventSnapshotCacheTest#race_does_not_publish_stale_snapshot": "PASSED",
+          "com.lifecyclebot.engine.Aate7500TerminalSellIndexTest#economic_snapshot_carries_terminal_sell_index": "PASSED",
+          "com.lifecyclebot.engine.Repair6637EconomicEventBoundednessTest#economic event retention stays bounded across a full cold start sized corpus": "PASSED"
+        },
+        "runCount": 17,
+        "failureCount": 0
+      }
+    },
+    "evidence_files": {
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/integrated-owner-test-receipt.json": "dbaaa99f1b9c7ef65daab49cca36456fb98e8c71d786cf7ef8b30b0e097e6695",
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests_integrated.py": "9e03919116ed0d3a77d45a9349d6b43e09316bd47d653d8df487fb922718f238",
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests-integrated/compile-owner.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests-integrated/compile-tests.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/workspace/scratch/c04b7a8d4539/economic-carry9324/tests-integrated/junit.log": "983e98124c8ff1f5da27df6f1447341e5fa2a464abf662588fe96010eb8cb883"
+    }
+  }
+}

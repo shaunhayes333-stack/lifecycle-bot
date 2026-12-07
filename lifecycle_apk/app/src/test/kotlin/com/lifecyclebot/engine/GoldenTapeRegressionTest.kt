@@ -11798,7 +11798,9 @@ class GoldenTapeRegressionTest {
         assertTrue(a.contains("const val MCAP_FLOOR_USD = com.lifecyclebot.v3.scoring.MoonshotTraderAI.MIN_MARKET_CAP_USD"))
         assertFalse(a.contains("MCAP_RUNNER_CEILING_USD = 150_000.0"))
         val th = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
-        assertTrue(th.contains("val (rev, copy) = synchronized(lock) { journalRevision7343.get() to ArrayList(trades) }"))
+        assertTrue(th.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
+        assertTrue(th.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
+        assertTrue(th.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
     }
 
     @Test
@@ -11869,7 +11871,9 @@ class GoldenTapeRegressionTest {
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertTrue(h.contains("fun journalRevision7343(): Long = journalRevision7343.get()"))
         assertEquals(9, Regex("journalRevision7343\\.incrementAndGet\\(\\)").findAll(h).count())
-        assertTrue(h.contains("val (rev, copy) = synchronized(lock) { journalRevision7343.get() to ArrayList(trades) }"))
+        assertTrue(h.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
+        assertTrue(h.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
+        assertTrue(h.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
     }
 
     @Test
@@ -11901,7 +11905,9 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7346_journal_validated_once_per_revision() {
         val h = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
-        assertTrue(h.contains("val (rev, copy) = synchronized(lock) { journalRevision7343.get() to ArrayList(trades) }"))
+        assertTrue(h.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
+        assertTrue(h.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
+        assertTrue(h.contains("val built = ValidRowsMemo7346(raw.revision, cfgBits, out)"))
         assertTrue(h.contains("return validRowsNewestFirst7346(ceilingRead8397).take(cap)"))
         assertTrue(h.contains("private val NON_ALNUM_7346 = Regex(\"[^A-Z0-9]\")"))
         val st = java.io.File("src/main/kotlin/com/lifecyclebot/engine/StrategyTelemetry.kt").readText()
@@ -12955,26 +12961,28 @@ class GoldenTapeRegressionTest {
     @Test
     fun V5_0_7558_economic_event_log_moves_off_shared_preferences_queued_work() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt").readText()
-        // The per-event hot path must never call SharedPreferences.edit() again —
-        // that is exactly the QueuedWork/ANR mechanism this migration removes.
-        val appendBoundedBody = src.substringAfter("private fun appendBounded(e: Event, persist: Boolean = true): Boolean {")
+        // The per-event hot path remains on the private IO writer, never SharedPreferences/QueuedWork.
+        val appendBoundedBody = src.substringAfter("private fun appendBounded(e: Event, persist: Boolean = true, restoredOrdinal9324: Long? = null): Boolean {")
             .substringBefore("private fun appendEventLine6558")
         assertFalse(appendBoundedBody.contains("prefs?.edit()"))
-        assertTrue(appendBoundedBody.contains("ioExecutor6558.execute { appendEventLine6558(line) }"))
-        assertTrue(appendBoundedBody.contains("compactEventLog6558(snapshotOldestFirst)"))
-        // Compaction is amortized, not per-eviction.
-        assertTrue(src.contains("pendingEvictions6558.addAndGet(evictedN) >= COMPACT_EVERY_6558"))
-        // The writer is a private single-thread executor, never the framework's
-        // QueuedWork-registering apply()/commit() path.
+        assertTrue(appendBoundedBody.contains("ioExecutor6558.execute { appendEventLine6558(line, file, generation) }"))
+        assertTrue(appendBoundedBody.contains("ioExecutor6558.execute { compactEventLog6558(frame, file, generation) }"))
+        // Compaction remains amortized; one captured prefix and tail are written together.
+        assertTrue(src.contains("pendingEvictions6558.addAndGet(evictedN)"))
+        assertTrue(src.contains("pendingEvictions6558.get() >= COMPACT_EVERY_6558"))
+        assertTrue(src.contains("private const val COMPACT_EVERY_6558 = 512"))
         assertTrue(src.contains("Executors.newSingleThreadExecutor"))
         assertTrue(appendBoundedBody.contains("if (persist)"))
-        // init6486 must migrate any legacy SharedPreferences rows into the new
-        // file exactly once, then purge them so persistReplayCarry6489's
-        // commit() (which shares this prefs file) never rewrites stale rows.
+        assertTrue(appendBoundedBody.contains("captureCheckpoint9324()"))
+        assertTrue(src.contains("out.fd.sync()"))
+        assertTrue(src.contains("check(tmp.renameTo(file))"))
+        // Only a successful complete migration can retire the legacy preference rows.
         val init6486Body = src.substringAfter("fun init6486(context: Context) {").substringBefore("fun recordBuy(")
         assertTrue(init6486Body.contains("ECONOMIC_EVENT_LOG_MIGRATED_FROM_PREFS_6558"))
         assertTrue(init6486Body.contains("ECONOMIC_EVENT_LEGACY_PREFS_KEYS_PURGED_6558"))
-        assertTrue(init6486Body.indexOf("logIsAuthoritative") < init6486Body.indexOf("legacyKeys.forEach { editor.remove(it) }"))
+        val checkpoint = init6486Body.indexOf("check(compactEventLog6558(captureCheckpoint9324(), f, generation))")
+        val purge = init6486Body.indexOf("legacyKeys.forEach { editor.remove(it) }")
+        assertTrue(checkpoint >= 0 && purge > checkpoint)
     }
 
     @Test
@@ -13390,7 +13398,13 @@ class GoldenTapeRegressionTest {
         assertTrue(ths.contains("fun liveDecisive7706(): ModeDecisive7706 {"))
         assertTrue(ths.contains("fun rollingWinRatePctLive7706(n: Int): Double {"))
         assertEquals(2, Regex(Regex.escape("isLiveRow7706(it) && isJournalSellLike(it.side) && isValidAccountingTrade(it)")).findAll(ths).count())
-        assertTrue(ths.contains("private fun validationSnapshot8794(): List<Trade> = synchronized(lock) { ArrayList(trades) }"))
+        assertTrue(ths.contains("private fun validationSnapshot8794(): List<Trade> = rawRowsFrame9324().rows"))
+        assertTrue(ths.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
+        val rawCapture9324 = ths.substringAfter("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {")
+            .substringBefore("\n    }")
+        assertTrue(rawCapture9324.contains("val revision = journalRevision7343.get()"))
+        assertTrue(rawCapture9324.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
+        assertFalse(rawCapture9324.contains("isValidAccountingTrade"))
         val wr = java.io.File("src/main/kotlin/com/lifecyclebot/engine/WrRecoveryPartial.kt").readText()
         assertTrue(wr.contains("val liveScoped7706 = try { RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }"))
         assertTrue(wr.contains("if (liveDecisive7706 != null) com.lifecyclebot.engine.TradeHistoryStore.rollingWinRatePctLive7706(50)"))

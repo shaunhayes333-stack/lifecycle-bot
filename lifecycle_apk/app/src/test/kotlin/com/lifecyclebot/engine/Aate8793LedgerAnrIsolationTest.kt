@@ -11,8 +11,11 @@ class Aate8793LedgerAnrIsolationTest {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         val method = s.substringAfter("private fun computeAllSells(): List<Trade>")
             .substringBefore("private fun scheduleAllSellsRefresh()")
-        assertTrue(method.contains("val copy = synchronized(lock) { ArrayList(trades) }"))
+        assertTrue(method.contains("val copy = validationSnapshot8794()"))
+        assertTrue(s.contains("private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {"))
+        assertTrue(s.contains("java.util.Collections.unmodifiableList(ArrayList(trades))"))
         assertTrue(method.contains("return copy.filter { isJournalSellLike(it.side) && isValidAccountingTrade(it) }"))
+        assertFalse(method.contains("synchronized(lock)"))
         assertFalse(method.contains("synchronized(lock) { trades.filter"))
     }
 

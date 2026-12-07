@@ -1,0 +1,176 @@
+{
+  "status": "SOURCE_REPAIRED_RUNTIME_OPEN",
+  "base": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "owner": "TradeHistoryStore",
+  "runtimeEvidence": {
+    "runId": 47805180002,
+    "sourceCommit": "34f9a630dce637aafaecc138e29413ca017b714b",
+    "artifactId": 16057201860,
+    "artifactSha256": "30b4c45b6706f94e73233387bbba320973d479f1e64bdf5b4e5c460538000e86",
+    "beforeReportLine": 1467,
+    "afterReportLine": 1448,
+    "sampledThreadFamily": "AATE-ExitUnit",
+    "sampledLeaf": "TradeHistoryStore.validationSnapshot8794",
+    "beforeLibraryLeaf": "System.arraycopy",
+    "afterLibraryLeaf": "Object.getClass",
+    "cpuStackSharePct": 1.2,
+    "scope": "Sampled CPU stacks, not invocation count or allocation attribution. Pre/restart process windows are separate."
+  },
+  "change": "Reuse one structurally immutable detached row-reference frame per journal revision, captured under the existing journal lock. Preserve existing validation/memo logic outside that lock.",
+  "mutationAudit": {
+    "revisionIncrementSitesUnchanged": 9,
+    "owners": [
+      "initial retention trim",
+      "recordTrade append",
+      "recordTrade retention trim",
+      "recordTrades append",
+      "backfillLastBuyEntryQty6311 replacement",
+      "clearAllTrades clear",
+      "fullResetIncludingLifetime clear",
+      "loadTradesFromDb replace",
+      "migrateFromPrefsIfNeeded append"
+    ],
+    "mutableRowField": "pnlPct",
+    "mutableRowSemantics": "Retain original Trade references exactly as prior shallow snapshots. Do not cache any new derived validation or statistic."
+  },
+  "validationScope": "Exact raw, validated frame, accounting validator, rolling readers, all-sells and predicate-reader methods; complete actual Trade and six validation owners. External initialization/config/equity/telemetry boundaries are explicit. Committed tests target full Android owner in CI. Host allocation is not phone-wide allocation or runtime acceptance.",
+  "productionSourceSha256": "2e305e7541f0dd0eb68ab7e82bb63103b8a7c1e1fbc8eda415273278828ddf61",
+  "compiledBlocks": {
+    "raw-frame": {
+      "sha256": "69ed1bfc5565cd1eaafb76a935fd69b6f8c222a7c658b8546fe5b7921f239162",
+      "bytes": 552
+    },
+    "bounded-head": {
+      "sha256": "090d910ae5d4179d3767ddb31bb1e89e9c28fcec3fbef2e059572dc85927d703",
+      "bytes": 1058
+    },
+    "validated-frame": {
+      "sha256": "4808e4d8d2ae2501f3d4b44c77ac882905f288e4a9b4e6c6a80d4855bfe23e3e",
+      "bytes": 2930
+    },
+    "validator": {
+      "sha256": "3db00bd83d360388a6e2287b27a2c352c95000f57fe3fac12a880cb0e6555c24",
+      "bytes": 7232
+    },
+    "private fun computeAllSells()": {
+      "sha256": "804ccc28c95280d2f2dafa0a2caffd326fd55131a54150e9c6372db9c0ae0895",
+      "bytes": 186
+    },
+    "private fun computeRollingWinRatePct(": {
+      "sha256": "af3e6b0ec05a0b000a715bbce42ff24f5944b4a3a1b68ff4246de9346bee1bf5",
+      "bytes": 791
+    },
+    "private fun computeRollingWinRatePctLive7706(": {
+      "sha256": "07cd9967125f0b756b50d7fd2099d54e8ec7778a0e4944590dd709127783e84c",
+      "bytes": 582
+    },
+    "fun memeWrSnapshot(": {
+      "sha256": "9438345e568501f453f9487bb88771fc38d01c23c4f3b2b813ef5b563ff3dc35",
+      "bytes": 2614
+    },
+    "selected-golden-methods": [
+      "V5_0_7337_moonshot_hunts_its_own_band_again",
+      "V5_0_7343_a_finished_trade_is_scored_once",
+      "V5_0_7346_journal_validated_once_per_revision",
+      "V5_0_7706_held_tokens_are_managed_the_reconciler_is_retried_and_live_gates_read_live_closes"
+    ]
+  },
+  "finalCompiledBlockParity": {
+    "raw-frame": true,
+    "bounded-head": true,
+    "validated-frame": true,
+    "validator": true
+  },
+  "tests": {
+    "frozen": {
+      "runCount": 7,
+      "failureCount": 3,
+      "ignoreCount": 0,
+      "methods": {
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#readerPredicateDoesNotHoldJournalMonitorOrPullInConcurrentAppend": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#journalReaderWaitsUntilAMultiStepMutationAndRevisionComplete": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#unchangedWholeJournalReusesTheSameDetachedReadFrame": "FAILED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#eachJournalMutationReplacesTheFrameWithoutChangingOlderViews": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#mutableRowDataAndAccountingValidationRemainFreshWithoutARevision": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#policyChangeRevalidatesTheSameRawRowsAndDoesNotRebuildTheirContainer": "FAILED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#capturedFrameCannotBeMutatedAndDoesNotTrackContainerWrites": "FAILED"
+      }
+    },
+    "repaired": {
+      "runCount": 24,
+      "failureCount": 0,
+      "ignoreCount": 0,
+      "methods": {
+        "com.lifecyclebot.engine.Aate8397JournalValidationTest#smallReadSharesOnePolicyWithoutBuildingTheWholeJournal": "PASSED",
+        "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7706_held_tokens_are_managed_the_reconciler_is_retried_and_live_gates_read_live_closes": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#readerPredicateDoesNotHoldJournalMonitorOrPullInConcurrentAppend": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#journalReaderWaitsUntilAMultiStepMutationAndRevisionComplete": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#unchangedWholeJournalReusesTheSameDetachedReadFrame": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#eachJournalMutationReplacesTheFrameWithoutChangingOlderViews": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#mutableRowDataAndAccountingValidationRemainFreshWithoutARevision": "PASSED",
+        "com.lifecyclebot.engine.Aate8793LedgerAnrIsolationTest#treasuryMutationsPublishCoalescedAfterTheirDurableWrite": "PASSED",
+        "com.lifecyclebot.engine.Aate8794JournalReadLockIsolationTest#recoveryRowsRemainNewestFirstEvenIfSqliteFails": "PASSED",
+        "com.lifecyclebot.engine.Aate8397JournalValidationTest#persisted8192RowReadUsesOneCeilingAndReusesTheCompletedRevision": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#policyChangeRevalidatesTheSameRawRowsAndDoesNotRebuildTheirContainer": "PASSED",
+        "com.lifecyclebot.engine.Aate9324JournalRawFrameTest#capturedFrameCannotBeMutatedAndDoesNotTrackContainerWrites": "PASSED",
+        "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7337_moonshot_hunts_its_own_band_again": "PASSED",
+        "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7343_a_finished_trade_is_scored_once": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalRevisionFrameTest#replayConsumesTheRowsAndRevisionOfThatSameFrameAndStillFencesPublication": "PASSED",
+        "com.lifecyclebot.engine.Aate8794JournalReadLockIsolationTest#allJournalReadersValidateOutsideMonitor": "PASSED",
+        "com.lifecyclebot.engine.Aate8793LedgerAnrIsolationTest#allSellsCopiesUnderLockAndValidatesAfterReleasingIt": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalRevisionFrameTest#aCapturedFrameKeepsItsOldRevisionAfterTheLiveRowsAdvance": "PASSED",
+        "com.lifecyclebot.engine.Aate8397JournalValidationTest#capturedPolicyPreservesBasisProofAndRealizedRunnerChecks": "PASSED",
+        "com.lifecyclebot.engine.GoldenTapeRegressionTest#V5_0_7346_journal_validated_once_per_revision": "PASSED",
+        "com.lifecyclebot.engine.Aate8397JournalValidationTest#changedCeilingAndJournalRevisionRevalidateWithoutUsingAnotherPolicy": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalRevisionFrameTest#memoReuseAndBoundedReadsKeepTheSameCapturedRevision": "PASSED",
+        "com.lifecyclebot.engine.Aate8794JournalReadLockIsolationTest#callerSuppliedMemePredicateIsOffMonitor": "PASSED",
+        "com.lifecyclebot.engine.Aate9322JournalRevisionFrameTest#aRevisionAdvancingBeforeTheRowCopyCannotLabelNewRowsWithTheRequestClock": "PASSED"
+      }
+    }
+  },
+  "allocation": [
+    {
+      "name": "raw_unchanged",
+      "rows": 8192,
+      "reads": 10000,
+      "frozenAllocatedBytes": 328586336,
+      "repairedAllocatedBytes": 591424,
+      "reductionPct": 99.82000955754899,
+      "outputChecksum": 163830000
+    },
+    {
+      "name": "rolling50_unchanged",
+      "rows": 8192,
+      "reads": 10000,
+      "frozenAllocatedBytes": 340202648,
+      "repairedAllocatedBytes": 13310888,
+      "reductionPct": 96.08736496372009,
+      "outputChecksum": 500000000
+    },
+    {
+      "name": "rolling50_revision_every100",
+      "rows": 8192,
+      "reads": 10000,
+      "frozenAllocatedBytes": 340033280,
+      "repairedAllocatedBytes": 16344720,
+      "reductionPct": 95.19319991266737,
+      "outputChecksum": 510000000
+    }
+  ],
+  "measurementScope": "Same actual journal reader methods and validation owners on HotSpot; per-thread allocation includes reflection. No Android or whole-phone claim.",
+  "requiredFollowup": [
+    "Exact integrated Android/full historical tests",
+    "Original runtime and restart witness with all currentness fences intact",
+    "Same-process equal-work device allocation, GC and latency; no whole-phone claim from host numbers"
+  ],
+  "evidenceFiles": {
+    "run.py": "bbf7c19239b3310a6a4d043c663c6f832a10999be9ac4fac7804f2987b4fc400",
+    "AllocationProbe.kt": "94d9ff35b1d2b52b164ca097459c0676baa723b460c6dca82535f465768bb7bf",
+    "frozen/manifest.json": "5586ab4874d795b40365c2477af1af0bc3d72baf5f9c58d2e735dbeaa9bddfd7",
+    "repaired/manifest.json": "81b215f6bef93edda155544bd94d2cedaffc5f859741062564181457820ebc0f",
+    "frozen/allocation.json": "7336b3b8d5e7ea2dd157e57139b12bef4927443d0c473e71046cfe4223c6ca5f",
+    "repaired/allocation.json": "1f1d13f2802f78f4947aa5e41c493ac711948eaee555eddb70279c9a0101a3d3",
+    "frozen/test-results.json": "d0b4eaa6d7eab66f4bee9a8575d7ead6b6ede0c86876cc1f800271e73e94fa97",
+    "repaired/test-results.json": "905e5a4f4cc6e320d16b89ee25b8cf70903106a5533b72ccf905c5aad67310cd"
+  }
+}

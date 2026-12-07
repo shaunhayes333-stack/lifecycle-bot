@@ -158,6 +158,21 @@ object EconomicEventSchema6464 {
         val perMintQuantityScale: Map<String, Int> = emptyMap(),
     )
 
+    data class ReplayFrame9324(
+        val version: Long,
+        val events: List<Event>,
+        val carry: ReplayCarry6489,
+        val exactLots: Map<String, CarryLot9324>,
+        val legacyUnattributed: ReplayCarry6489,
+        val provenanceComplete: Boolean,
+        val provenanceReason: String,
+    )
+
+    @Synchronized
+    fun replayFrame9324(): ReplayFrame9324 = ReplayFrame9324(eventVersion.get(), snapshot(), replayCarry6489,
+        exactLots9324, legacyUnattributed9324, provenanceComplete9324 && loadFailure9324 == null,
+        loadFailure9324 ?: provenanceReason9324)
+
     private const val CAP = 8192
     private const val PREFS = "canonical_economic_events_6486"
     private const val KEY_PREFIX = "event:"
@@ -199,6 +214,17 @@ object EconomicEventSchema6464 {
     /** An empty snapshot before boot restoration is not proof that canonical sell slices are absent. */
     fun isReady8521(): Boolean = initialized
     @Volatile private var replayCarry6489 = ReplayCarry6489()
+    private var exactLots9324: Map<String, CarryLot9324> = emptyMap()
+    private var legacyUnattributed9324 = ReplayCarry6489()
+    private var provenanceComplete9324 = true
+    private var provenanceReason9324 = "EXACT_CHECKPOINT"
+    @Volatile private var loadFailure9324: String? = null
+    private val storageGeneration9324 = AtomicLong()
+    private val storageIoLock9324 = Any()
+    private val ordinalByKey9324 = HashMap<String, Long>()
+    private var highOrdinal9324 = 0L
+    private var throughOrdinal9324 = 0L
+    private val checkpointRetry9324 = java.util.concurrent.atomic.AtomicBoolean(false)
     private val recordedBuys = AtomicLong(0L)
     private val recordedSells = AtomicLong(0L)
     private val recordedPartials = AtomicLong(0L)
@@ -208,71 +234,96 @@ object EconomicEventSchema6464 {
     @Synchronized
     fun init6486(context: Context) {
         if (initialized) return
+        check(loadFailure9324 == null) { loadFailure9324.orEmpty() }
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = p
-        replayCarry6489 = decodeReplayCarry6489(p.getString(REPLAY_CARRY_KEY_6489, null)) ?: ReplayCarry6489()
-
         val f = java.io.File(context.applicationContext.filesDir, EVENT_LOG_FILE_6558)
         eventLogFile6558 = f
-        val fileHasData = try { f.exists() && f.length() > 0L } catch (_: Throwable) { false }
-        val loadedFromFile = if (fileHasData) {
-            try {
-                f.readLines(Charsets.UTF_8).mapNotNull { decode6486(it) }.sortedBy { it.atMs }
-            } catch (_: Throwable) { emptyList() }
-        } else emptyList()
-
-        val legacyKeys = try {
-            p.all.keys.filter { it.startsWith(KEY_PREFIX) }
-        } catch (_: Throwable) { emptyList() }
-
-        var loaded = loadedFromFile
-        var logIsAuthoritative = fileHasData
-        if (!fileHasData && legacyKeys.isNotEmpty()) {
-            // V5.0.7558 — first boot after this migration: the event log has
-            // always lived in `p` (SharedPreferences) until now. Read it once
-            // from there, write it to the new file, and only then treat the
-            // file as authoritative — never drop the legacy copy on a failed write.
-            val legacyLoaded = legacyKeys.asSequence()
-                .mapNotNull { k -> (p.getString(k, null))?.let { decode6486(it) } }
-                .sortedBy { it.atMs }
-                .toList()
-            loaded = legacyLoaded
-            logIsAuthoritative = try {
-                java.io.FileOutputStream(f, false).use { out ->
-                    legacyLoaded.forEach { out.write((encode6486(it) + "\n").toByteArray(Charsets.UTF_8)) }
-                }
-                PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LOG_MIGRATED_FROM_PREFS_6558")
-                true
-            } catch (_: Throwable) { false }
-        }
-        if (logIsAuthoritative && legacyKeys.isNotEmpty()) {
-            // Best-effort, idempotent: the file already holds every row these
-            // keys represent, so the legacy copies are pure dead weight that
-            // would otherwise force every future replay-carry commit() to
-            // rewrite them too. Safe to retry indefinitely if this ever fails.
-            try {
-                val editor = p.edit()
-                legacyKeys.forEach { editor.remove(it) }
-                editor.apply()
-                PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LEGACY_PREFS_KEYS_PURGED_6558")
-            } catch (_: Throwable) {}
-        }
-
-        loaded.forEach { appendBounded(it, persist = false) }
-        recordedBuys.set(events.count { it is Buy }.toLong())
-        recordedSells.set(events.count { it is Sell && !it.partial }.toLong())
-        recordedPartials.set(events.count { it is Sell && it.partial }.toLong())
-        initialized = true
+        val generation = synchronized(storageIoLock9324) { storageGeneration9324.incrementAndGet() }
         try {
-            PipelineHealthCollector.labelInc("ECONOMIC_EVENTS_DURABLE_LOADED_6486")
-            ForensicLogger.lifecycle("ECONOMIC_EVENTS_DURABLE_LOADED_6486", "events=${events.size}")
-        } catch (_: Throwable) {}
-        // V5.0.7032 — the moment the durable events are in memory is the only
-        // moment the contaminated cohort can be identified, and it must happen
-        // before the first close of the session reaches a learner. Scanning
-        // here rather than from a bootstrap step means it cannot be missed by
-        // an ordering change: the data and the scan arrive together.
-        try { ContaminatedPartialQuarantine7032.scan() } catch (_: Throwable) {}
+            val lines = if (f.isFile && f.length() > 0L) f.readLines(Charsets.UTF_8).filter { it.isNotBlank() } else emptyList()
+            val header = lines.firstOrNull()?.takeIf(EconomicCheckpointCodec9324::isHeader)
+            if (header != null) {
+                val checkpoint = EconomicCheckpointCodec9324.decodeHeader(header)
+                val rows = lines.drop(1).map(EconomicCheckpointCodec9324::decodeRow)
+                var expected = checkpoint.throughOrdinal + 1L
+                for (row in rows) { require(row.ordinal == expected) { "CHECKPOINT_TAIL_ORDINAL_GAP" }; expected++ }
+                require(expected - 1L >= checkpoint.highOrdinal) { "CHECKPOINT_TAIL_TRUNCATED" }
+                replayCarry6489 = checkpoint.carry
+                exactLots9324 = checkpoint.exactLots
+                legacyUnattributed9324 = checkpoint.legacyUnattributed
+                provenanceComplete9324 = checkpoint.provenanceComplete
+                provenanceReason9324 = checkpoint.provenanceReason
+                throughOrdinal9324 = checkpoint.throughOrdinal
+                highOrdinal9324 = checkpoint.throughOrdinal
+                rows.forEach { require(appendBounded(it.event, persist = false, restoredOrdinal9324 = it.ordinal)) { "CHECKPOINT_DUPLICATE_RECEIPT" } }
+            } else {
+                val rawCarry = p.getString(REPLAY_CARRY_KEY_6489, null)
+                val legacyCarry = decodeReplayCarry6489(rawCarry)
+                require(rawCarry.isNullOrBlank() || legacyCarry != null) { "LEGACY_CARRY_UNREADABLE" }
+                val legacyKeys = p.all.keys.filter { it.startsWith(KEY_PREFIX) }
+                // Legacy has no durable frontier. Keep its original bytes and never guess how often its
+                // independently committed carry was already folded. Zero carry is exactly reconstructable.
+                val loaded = if (lines.isNotEmpty()) lines.map { requireNotNull(decode6486(it)) { "EVENT_LOG_UNREADABLE" } }
+                    else legacyKeys.map { requireNotNull(decode6486(requireNotNull(p.getString(it, null)))) }
+                val ordered = loaded.sortedBy { it.atMs }
+                val oldCarry = legacyCarry ?: ReplayCarry6489()
+                val unknown = !EconomicCheckpointCodec9324.isZero(oldCarry)
+                if (unknown) {
+                    preserveLegacyBytes9324(f, rawCarry, legacyKeys.associateWith { p.getString(it, null) })
+                    replayCarry6489 = immutableCarry9324(oldCarry)
+                    legacyUnattributed9324 = replayCarry6489
+                    provenanceComplete9324 = false
+                    provenanceReason9324 = "LEGACY_CARRY_FRONTIER_UNAVAILABLE"
+                    // The old prefix may already be in carry once or several times. Preserve it on disk;
+                    // no amount is subtracted, multiplied, assigned to a new lot or counted again here.
+                    val omitted = (ordered.size - CAP).coerceAtLeast(0)
+                    throughOrdinal9324 = omitted.toLong()
+                    highOrdinal9324 = throughOrdinal9324
+                    ordered.drop(omitted).forEach { appendBounded(it, persist = false) }
+                } else {
+                    replayCarry6489 = immutableCarry9324(oldCarry)
+                    ordered.forEach { appendBounded(it, persist = false) }
+                }
+                // First migration is one atomic header+tail replacement before legacy keys are retired.
+                check(compactEventLog6558(captureCheckpoint9324(), f, generation)) { "CHECKPOINT_MIGRATION_WRITE_FAILED" }
+                if (legacyKeys.isNotEmpty()) {
+                    val editor = p.edit()
+                    legacyKeys.forEach { editor.remove(it) }
+                    editor.apply()
+                    try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LOG_MIGRATED_FROM_PREFS_6558") } catch (_: Throwable) {}
+                    try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LEGACY_PREFS_KEYS_PURGED_6558") } catch (_: Throwable) {}
+                }
+            }
+            recordedBuys.set(events.count { it is Buy }.toLong())
+            recordedSells.set(events.count { it is Sell && !it.partial }.toLong())
+            recordedPartials.set(events.count { it is Sell && it.partial }.toLong())
+            loadFailure9324 = null
+            initialized = true
+            try {
+                PipelineHealthCollector.labelInc("ECONOMIC_EVENTS_DURABLE_LOADED_6486")
+                ForensicLogger.lifecycle("ECONOMIC_EVENTS_DURABLE_LOADED_6486", "events=${events.size}")
+            } catch (_: Throwable) {}
+            try { ContaminatedPartialQuarantine7032.scan() } catch (_: Throwable) {}
+        } catch (failure: Throwable) {
+            // A malformed/truncated checkpoint is unavailable, never an empty successful restore.
+            // No fallback writes or compaction may replace its original bytes.
+            loadFailure9324 = "CHECKPOINT_UNAVAILABLE:${failure.message.orEmpty().take(100)}"
+            provenanceComplete9324 = false
+            initialized = false
+            try { PipelineHealthCollector.labelInc("ECONOMIC_CHECKPOINT_LOAD_UNAVAILABLE_9324") } catch (_: Throwable) {}
+            throw IllegalStateException(loadFailure9324, failure)
+        }
+    }
+
+    private fun preserveLegacyBytes9324(file: java.io.File, rawCarry: String?, values: Map<String, String?>) {
+        if (file.isFile) {
+            val backup = java.io.File(file.parentFile, file.name + ".legacy-before-9324")
+            if (!backup.exists()) file.copyTo(backup, overwrite = false)
+        }
+        val metadata = java.io.File(file.parentFile, file.name + ".legacy-carry-before-9324.json")
+        if (!metadata.exists()) metadata.writeText(JSONObject().put("rawCarry", rawCarry)
+            .put("legacyEventValues", JSONObject(values as Map<*, *>)).toString(), Charsets.UTF_8)
     }
 
     fun recordBuy(
@@ -452,58 +503,104 @@ object EconomicEventSchema6464 {
         )
     } catch (_: Throwable) { null }
 
-    private fun appendBounded(e: Event, persist: Boolean = true): Boolean {
+    @Synchronized
+    private fun appendBounded(e: Event, persist: Boolean = true, restoredOrdinal9324: Long? = null): Boolean {
+        check(loadFailure9324 == null) { loadFailure9324.orEmpty() }
         val durableKey = "${e.mode}:${e.idempotencyKey}"
         if (!eventKeys.add(durableKey)) {
             try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_DUPLICATE_REJECTED_6486") } catch (_: Throwable) {}
+            if (restoredOrdinal9324 != null) highOrdinal9324 = restoredOrdinal9324
             return false
         }
+        val ordinal = restoredOrdinal9324 ?: (highOrdinal9324 + 1L)
+        require(ordinal > highOrdinal9324) { "NONMONOTONIC_STORAGE_ORDINAL" }
+        highOrdinal9324 = ordinal
+        ordinalByKey9324[durableKey] = ordinal
         events.addFirst(e)
         eventCount.incrementAndGet()
         eventVersion.incrementAndGet()
         if (persist) {
-            val line = encode6486(e)
-            ioExecutor6558.execute { appendEventLine6558(line) }
+            val line = EconomicCheckpointCodec9324.encodeRow(StoredEconomicEvent9324(ordinal, e))
+            val file = eventLogFile6558
+            val generation = storageGeneration9324.get()
+            if (file != null) ioExecutor6558.execute { appendEventLine6558(line, file, generation) }
         }
         var evictedN = 0
         while (eventCount.get() > CAP) {
             val evicted = events.pollLast() ?: break
             eventCount.decrementAndGet()
             val evictedKey = "${evicted.mode}:${evicted.idempotencyKey}"
+            throughOrdinal9324 = requireNotNull(ordinalByKey9324.remove(evictedKey))
             foldEvictedIntoReplayCarry6489(evicted)
             eventKeys.remove(evictedKey)
             evictedN++
         }
-        // V5.0.7558 — eviction no longer removes one row per event. The file
-        // only ever holds appended rows; a bounded, infrequent compaction
-        // pass rewrites it down to the live `events` set, instead of a
-        // SharedPreferences remove()+apply() (a full-file rewrite) per evict.
-        if (persist && evictedN > 0 && pendingEvictions6558.addAndGet(evictedN) >= COMPACT_EVERY_6558) {
+        // The prefix remains only in RAM until ONE atomic checkpoint writes carry and its tail together.
+        if (evictedN > 0) pendingEvictions6558.addAndGet(evictedN)
+        if (persist && (pendingEvictions6558.get() >= COMPACT_EVERY_6558 || checkpointRetry9324.get())) {
             pendingEvictions6558.set(0)
-            val snapshotOldestFirst = events.toList().asReversed()
-            ioExecutor6558.execute { compactEventLog6558(snapshotOldestFirst) }
+            queueCheckpoint9324()
         }
         return true
     }
 
-    private fun appendEventLine6558(line: String) {
-        val f = eventLogFile6558 ?: return
-        try {
-            java.io.FileOutputStream(f, true).use { it.write((line + "\n").toByteArray(Charsets.UTF_8)) }
-        } catch (_: Throwable) {}
+    private data class CheckpointWrite9324(val header: EconomicCheckpoint9324, val rows: List<StoredEconomicEvent9324>)
+
+    private fun captureCheckpoint9324(): CheckpointWrite9324 = CheckpointWrite9324(
+        EconomicCheckpoint9324(throughOrdinal9324, highOrdinal9324, replayCarry6489, exactLots9324,
+            legacyUnattributed9324, provenanceComplete9324, provenanceReason9324),
+        events.toList().asReversed().map { e -> StoredEconomicEvent9324(requireNotNull(ordinalByKey9324["${e.mode}:${e.idempotencyKey}"]), e) },
+    )
+
+    @Synchronized
+    private fun queueCheckpoint9324() {
+        if (loadFailure9324 != null) return
+        val file = eventLogFile6558 ?: return
+        val generation = storageGeneration9324.get()
+        val frame = captureCheckpoint9324()
+        ioExecutor6558.execute { compactEventLog6558(frame, file, generation) }
     }
 
-    private fun compactEventLog6558(oldestFirst: List<Event>) {
-        val f = eventLogFile6558 ?: return
+    private fun appendEventLine6558(line: String, file: java.io.File, generation: Long) = synchronized(storageIoLock9324) {
+        if (storageGeneration9324.get() != generation) return@synchronized
         try {
-            val tmp = java.io.File(f.parentFile, f.name + ".tmp")
-            java.io.FileOutputStream(tmp, false).use { out ->
-                oldestFirst.forEach { out.write((encode6486(it) + "\n").toByteArray(Charsets.UTF_8)) }
-            }
-            tmp.renameTo(f)
-            try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LOG_COMPACTED_6558") } catch (_: Throwable) {}
-        } catch (_: Throwable) {}
+            java.io.FileOutputStream(file, true).use { it.write((line + "\n").toByteArray(Charsets.UTF_8)) }
+        } catch (_: Throwable) {
+            checkpointRetry9324.set(true)
+            try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LOG_WRITE_FAILED_9324") } catch (_: Throwable) {}
+        }
     }
+
+    private fun compactEventLog6558(frame: CheckpointWrite9324, file: java.io.File, generation: Long): Boolean = synchronized(storageIoLock9324) {
+        if (storageGeneration9324.get() != generation) return@synchronized false
+        val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+        try {
+            java.io.FileOutputStream(tmp, false).use { out ->
+                out.write((EconomicCheckpointCodec9324.encodeHeader(frame.header) + "\n").toByteArray(Charsets.UTF_8))
+                frame.rows.forEach { out.write((EconomicCheckpointCodec9324.encodeRow(it) + "\n").toByteArray(Charsets.UTF_8)) }
+                out.fd.sync()
+            }
+            if (storageGeneration9324.get() != generation) { tmp.delete(); false }
+            else {
+                check(tmp.renameTo(file)) { "CHECKPOINT_RENAME_FAILED" }
+                checkpointRetry9324.set(false)
+                try { PipelineHealthCollector.labelInc("ECONOMIC_EVENT_LOG_COMPACTED_6558") } catch (_: Throwable) {}
+                true
+            }
+        } catch (_: Throwable) {
+            tmp.delete()
+            checkpointRetry9324.set(true)
+            try { PipelineHealthCollector.labelInc("ECONOMIC_CHECKPOINT_WRITE_FAILED_9324") } catch (_: Throwable) {}
+            false
+        }
+    }
+
+    private fun immutableCarry9324(carry: ReplayCarry6489): ReplayCarry6489 = carry.copy(
+        perMintQty = EconomicCheckpointCodec9324.immutable(carry.perMintQty),
+        perMintCostSol = EconomicCheckpointCodec9324.immutable(carry.perMintCostSol),
+        perMintTokenDecimals = EconomicCheckpointCodec9324.immutable(carry.perMintTokenDecimals),
+        perMintQuantityScale = EconomicCheckpointCodec9324.immutable(carry.perMintQuantityScale),
+    )
 
     @Synchronized
     fun establishReplayCarry6489(
@@ -518,6 +615,12 @@ object EconomicEventSchema6464 {
         replayCarry6489 = ReplayCarry6489(true, cashDeltaSol, openCostSol, realizedPnlSol, feesSol,
             perMintQty.filterValues { it != java.math.BigInteger.ZERO },
             perMintCostSol.filterValues { kotlin.math.abs(it) > 1e-12 })
+        replayCarry6489 = immutableCarry9324(replayCarry6489)
+        legacyUnattributed9324 = replayCarry6489
+        if (EconomicCheckpointCodec9324.hasUnattributedLots(legacyUnattributed9324)) {
+            provenanceComplete9324 = false
+            provenanceReason9324 = "CURRENT_BASELINE_POSITION_IDENTITY_UNAVAILABLE"
+        }
         persistReplayCarry6489()
         eventVersion.incrementAndGet()
         try {
@@ -593,6 +696,21 @@ object EconomicEventSchema6464 {
             perMintTokenDecimals = old.perMintTokenDecimals,
             perMintQuantityScale = old.perMintQuantityScale,
         )
+        replayCarry6489 = immutableCarry9324(replayCarry6489)
+        val legacy = legacyUnattributed9324
+        val legacyQty = legacy.perMintQty.toMutableMap()
+        perMintQtyCorrection.forEach { (mint, delta) -> legacyQty[mint] = (legacyQty[mint] ?: java.math.BigInteger.ZERO) + delta }
+        val legacyCost = legacy.perMintCostSol.toMutableMap()
+        perMintCostCorrection.forEach { (mint, delta) -> legacyCost[mint] = (legacyCost[mint] ?: 0.0) + delta }
+        legacyUnattributed9324 = immutableCarry9324(legacy.copy(established = true,
+            cashDeltaSol = legacy.cashDeltaSol - cashDelta, openCostSol = legacy.openCostSol - openCostDelta,
+            realizedPnlSol = legacy.realizedPnlSol - realizedDelta, feesSol = legacy.feesSol - feesDelta,
+            perMintQty = legacyQty.filterValues { it != java.math.BigInteger.ZERO },
+            perMintCostSol = legacyCost.filterValues { kotlin.math.abs(it) > 1e-12 }))
+        if (perMintQtyCorrection.values.any { it.signum() != 0 } || perMintCostCorrection.values.any { it != 0.0 }) {
+            provenanceComplete9324 = false
+            provenanceReason9324 = "CURRENT_ADJUSTMENT_POSITION_IDENTITY_UNAVAILABLE"
+        }
         persistReplayCarry6489(); eventVersion.incrementAndGet()
         try {
             ForensicLogger.lifecycle("REPLAY_CARRY_RECONCILED_6498", "cashCorrection=${"%.9f".format(cashDelta)} openCorrection=${"%.9f".format(openCostDelta)} realizedCorrection=${"%.9f".format(realizedDelta)} qtyMints=${perMintQtyCorrection.size} costMints=${perMintCostCorrection.size}")
@@ -604,7 +722,25 @@ object EconomicEventSchema6464 {
     @Synchronized
     private fun foldEvictedIntoReplayCarry6489(e: Event) {
         if (e.mode != "paper") return
-        val old = replayCarry6489
+        replayCarry6489 = foldAmounts9324(replayCarry6489, e)
+        val existing = exactLots9324[e.positionId]
+        val lot = when {
+            existing != null -> CarryLot9324.fromEvents(existing.prefixEvents + e)
+            e is Buy -> CarryLot9324.fromEvents(listOf(e))
+            else -> null
+        }
+        if (lot == null) {
+            legacyUnattributed9324 = foldAmounts9324(legacyUnattributed9324, e)
+            provenanceComplete9324 = false
+            provenanceReason9324 = "PREFIX_POSITION_IDENTITY_UNAVAILABLE"
+        } else {
+            val updated = LinkedHashMap(exactLots9324)
+            if (lot.remainingQtyRaw.signum() > 0) updated[e.positionId] = lot else updated.remove(e.positionId)
+            exactLots9324 = EconomicCheckpointCodec9324.immutable(updated)
+        }
+    }
+
+    private fun foldAmounts9324(old: ReplayCarry6489, e: Event): ReplayCarry6489 {
         val qty = old.perMintQty.toMutableMap()
         val cost = old.perMintCostSol.toMutableMap()
         val decimals = old.perMintTokenDecimals.toMutableMap()
@@ -632,24 +768,14 @@ object EconomicEventSchema6464 {
                 cost[e.mint] = (cost[e.mint] ?: 0.0) - e.allocatedCostBasisSol
             }
         }
-        replayCarry6489 = ReplayCarry6489(true, cash, open, realized, fees,
+        return immutableCarry9324(ReplayCarry6489(true, cash, open, realized, fees,
             qty.filterValues { it != java.math.BigInteger.ZERO }, cost.filterValues { kotlin.math.abs(it) > 1e-12 },
-            decimals, scales)
-        persistReplayCarry6489()
+            decimals, scales))
     }
 
     private fun persistReplayCarry6489() {
-        // JVM unit tests do not initialize Android SharedPreferences/JSONObject.
-        if (prefs == null) return
-        val c = replayCarry6489
-        val q = JSONObject(); c.perMintQty.forEach { (k, v) -> q.put(k, v.toString()) }
-        val cost = JSONObject(); c.perMintCostSol.forEach { (k, v) -> cost.put(k, v) }
-        val dec = JSONObject(); c.perMintTokenDecimals.forEach { (k, v) -> dec.put(k, v) }
-        val scale = JSONObject(); c.perMintQuantityScale.forEach { (k, v) -> scale.put(k, v) }
-        val j = JSONObject().put("established", c.established).put("cash", c.cashDeltaSol)
-            .put("open", c.openCostSol).put("realized", c.realizedPnlSol).put("fees", c.feesSol)
-            .put("qty", q).put("cost", cost).put("decimals", dec).put("quantityScale", scale)
-        prefs?.edit()?.putString(REPLAY_CARRY_KEY_6489, j.toString())?.commit()
+        // Current-run scalar adjustments and their unchanged tail are one durable frame too.
+        queueCheckpoint9324()
     }
 
     private fun decodeReplayCarry6489(raw: String?): ReplayCarry6489? = try {
@@ -677,6 +803,7 @@ object EconomicEventSchema6464 {
     private val snapshotCache7499 =
         java.util.concurrent.atomic.AtomicReference<SnapshotCache7499?>(null)
 
+    @Synchronized
     fun snapshot(): List<Event> {
         val version7499 = eventVersion.get()
         snapshotCache7499.get()?.let { c ->
@@ -685,7 +812,7 @@ object EconomicEventSchema6464 {
                 return c.rows
             }
         }
-        val rows7499 = events.toList()
+        val rows7499 = java.util.Collections.unmodifiableList(events.toList())
         if (eventVersion.get() == version7499) {
             val fullTerminal7500 = rows7499.asSequence()
                 .filterIsInstance<Sell>()
@@ -716,7 +843,16 @@ object EconomicEventSchema6464 {
         "events=${eventCount.get()} buys=${recordedBuys.get()} sells=${recordedSells.get()} " +
             "partials=${recordedPartials.get()} arithDivergences=${arithDivergences.get()}"
 
+    @Synchronized
     internal fun resetForTest() {
+        synchronized(storageIoLock9324) { storageGeneration9324.incrementAndGet() }
+        initialized = false
+        prefs = null
+        eventLogFile6558 = null
+        exactLots9324 = emptyMap(); legacyUnattributed9324 = ReplayCarry6489()
+        provenanceComplete9324 = true; provenanceReason9324 = "EXACT_CHECKPOINT"; loadFailure9324 = null
+        ordinalByKey9324.clear(); highOrdinal9324 = 0L; throughOrdinal9324 = 0L
+        pendingEvictions6558.set(0); checkpointRetry9324.set(false)
         events.clear()
         eventKeys.clear()
         eventCount.set(0)

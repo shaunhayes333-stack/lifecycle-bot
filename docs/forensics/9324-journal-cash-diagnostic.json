@@ -1,0 +1,84 @@
+{
+  "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "finding": "N67",
+  "scope": "JournalEconomicReplay6619.publishLedgerDivergence7343 owned cash diagnostic only",
+  "production_diff_only_capture": true,
+  "frozen_source_sha256": "cb48d83182997b4ec264f6d28210bc34bb27f3207921e63cefd5e269e762092d",
+  "repaired_source_sha256": "f42b6e83d5d761f8af14f9aa31ecf62afb152661c63c93bc87b942b050d874e6",
+  "runtime_evidence": {
+    "artifact_id": 16063941771,
+    "artifact_name": "runtime-logcat-7778",
+    "run_id": 47824334805,
+    "head_sha": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "archive": "/workspace/scratch/c04b7a8d4539/acceptance-9323-runtime-release/runtime/runtime-logcat-7778.zip",
+    "bytes": 23655741,
+    "sha256": "af531a1522264a2351e3c4c34d96a706c00ee5603da08da5af1003154bedd1d4",
+    "official_digest_matches": true,
+    "file_count": 108,
+    "decompressed_bytes": 175485923,
+    "reusable_file_id": "file_00000000fef8820b909c4689cbf3058a",
+    "every_file_crc_and_size_verified": true,
+    "bounds": {
+      "members": 4096,
+      "decoded_file_bytes": 536870912,
+      "decoded_total_bytes": 2147483648
+    }
+  },
+  "runtime_evidence_lines": [
+    301650,
+    302082
+  ],
+  "new_junit_methods": 5,
+  "host_frozen": {
+    "scope": "Complete actual replay and diagnostic, actual memo, Trade model, atomic ledger snapshot body and treasury mutation bodies. Counter/failure injection wraps the exact atomic method in the host adapter only. Ledger persistence and async notifications, Android and telemetry are explicit host boundaries. No Android acceptance claim.",
+    "frozen": true,
+    "source_sha": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "replay_sha256": "d167003639f9ce9671a2af287bf260e10553005eae9c30dfe5939b161b5439ff",
+    "atomic_method_sha256": "bbd8b7c28a801f0849d58d11766c84a641b9ea6e43769b0df3d846b1028e0898",
+    "steps": [
+      {
+        "step": "compile",
+        "returncode": 0,
+        "tail": ""
+      },
+      {
+        "step": "probe",
+        "returncode": 0,
+        "tail": "TREASURY_ONLY delta=-0.019382000000000232 atomicCaptures=1\nBACKFUND delta=0.0\nGENUINE_MISSING_CASH delta=-0.26938200000000023 divergentLabel=true\nUNAVAILABLE_ATOMIC_READ prior=-0.26938200000000023 after=0.0 newHealthy=1\nACTUAL_REPLAY_MEMO_HIT sameResult=true cash=9.5 afterTransfer=-0.019382000000000232 afterMissingCash=-0.26938200000000023\nCANONICAL_POLICY cleanSupersedes=true racedDoesNotSupersede=true\n"
+      }
+    ]
+  },
+  "host_repaired": {
+    "scope": "Complete actual replay and diagnostic, actual memo, Trade model, atomic ledger snapshot body and treasury mutation bodies. Counter/failure injection wraps the exact atomic method in the host adapter only. Ledger persistence and async notifications, Android and telemetry are explicit host boundaries. No Android acceptance claim.",
+    "frozen": false,
+    "source_sha": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "replay_sha256": "578374372e3a24f1df8977a8b10147a53abe10ac2fe4f9e465dcb1eb58d9e7e5",
+    "atomic_method_sha256": "bbd8b7c28a801f0849d58d11766c84a641b9ea6e43769b0df3d846b1028e0898",
+    "steps": [
+      {
+        "step": "compile",
+        "returncode": 0,
+        "tail": ""
+      },
+      {
+        "step": "probe",
+        "returncode": 0,
+        "tail": "TREASURY_ONLY delta=0.0 atomicCaptures=1\nBACKFUND delta=0.0\nGENUINE_MISSING_CASH delta=-0.25 divergentLabel=true\nUNAVAILABLE_ATOMIC_READ prior=-0.25 after=-0.25 newHealthy=0\nACTUAL_REPLAY_MEMO_HIT sameResult=true cash=9.5 afterTransfer=0.0 afterMissingCash=-0.25\nCANONICAL_POLICY cleanSupersedes=true racedDoesNotSupersede=true\n"
+      },
+      {
+        "step": "compile-tests",
+        "returncode": 0,
+        "tail": ""
+      },
+      {
+        "step": "junit",
+        "returncode": 0,
+        "tail": "JUnit version 4.13.2\n.....\nTime: 0.11\n\nOK (5 tests)\n\n"
+      }
+    ]
+  },
+  "android_acceptance": false,
+  "observer_changes": false,
+  "replay_economics_or_publication_changes": false,
+  "remaining": "Separate persisted-carry quantity defect and exact successor Android/restart acceptance remain open."
+}

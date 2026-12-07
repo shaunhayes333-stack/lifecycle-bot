@@ -17,14 +17,20 @@ class Aate9322JournalRevisionFrameTest {
             val rows = field("trades").get(TradeHistoryStore) as MutableList<Trade>
             val rev = field("journalRevision7343").get(TradeHistoryStore) as AtomicLong
             val memo = field("validRowsMemo7346")
+            val rawMemo = field("rawRowsMemo9324")
             val previousMemo = memo.get(TradeHistoryStore)
+            val previousRawMemo = rawMemo.get(TradeHistoryStore)
             val previousRev = rev.get()
             val previous = synchronized(journalLock) {
-                rows.toList().also { rows.clear(); rows.add(buy("old")); rev.set(100L); memo.set(TradeHistoryStore, null) }
+                rows.toList().also {
+                    rows.clear(); rows.add(buy("old")); rev.set(100L)
+                    memo.set(TradeHistoryStore, null); rawMemo.set(TradeHistoryStore, null)
+                }
             }
             try { block(rows, rev) } finally {
                 synchronized(journalLock) {
                     rows.clear(); rows.addAll(previous); rev.set(previousRev); memo.set(TradeHistoryStore, previousMemo)
+                    rawMemo.set(TradeHistoryStore, previousRawMemo)
                 }
             }
         }

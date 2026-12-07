@@ -1414,7 +1414,7 @@ object TradeHistoryStore {
             validRowsReuse7346.incrementAndGet()
             return memo.newestFirst.take(cap)
         }
-        val copy = synchronized(lock) { ArrayList(trades) }
+        val copy = validationSnapshot8794()
         return copy.asReversed().asSequence()
             .map { CloseOutcomeLabelSanitizer.canonicalize(it, emit = false) }
             .filter { isValidAccountingTrade8397(it, paperCeiling8397) }
@@ -1466,11 +1466,11 @@ object TradeHistoryStore {
             }
             // Revision read inside the same lock as the copy, so a list can never be
             // stored under a revision newer than the rows it was built from.
-            val (rev, copy) = synchronized(lock) { journalRevision7343.get() to ArrayList(trades) }
-            val out = copy.asReversed()
+            val raw = rawRowsFrame9324()
+            val out = raw.rows.asReversed()
                 .map { CloseOutcomeLabelSanitizer.canonicalize(it, emit = false) }
                 .filter { isValidAccountingTrade8397(it, paperCeiling8397) }
-            val built = ValidRowsMemo7346(rev, cfgBits, out)
+            val built = ValidRowsMemo7346(raw.revision, cfgBits, out)
             validRowsMemo7346 = built
             validRowsBuilds7346.incrementAndGet()
             return built
@@ -2160,7 +2160,7 @@ object TradeHistoryStore {
     /** Canonical per-asset breakdown derived from journal SELL rows. */
     fun getAssetBreakdown(): Map<String, AssetCounts> {
         val out = LinkedHashMap<String, AssetCounts>()
-        val snapshot = synchronized(lock) { trades.toList() }
+        val snapshot = validationSnapshot8794()
         for (t in snapshot) {
             if (!isJournalSellLike(t.side)) continue
             if (!isValidAccountingTrade(t)) continue
@@ -2309,10 +2309,25 @@ object TradeHistoryStore {
     // V5.0.8794 — never call accounting validators (which can read ledger/config)
     // while holding the journal lock. Copy row references atomically; validate
     // and sort only AFTER the lock is released, across all query entry points.
-    private fun validationSnapshot8794(): List<Trade> = synchronized(lock) { ArrayList(trades) }
+    // V5.0.9324 — exit readers repeatedly copied all 8,000–10,000 journal rows to
+    // select the same latest 50 sells. Reuse only the detached row-reference frame;
+    // callers retain their existing validation and memo rules outside this monitor.
+    // Trade.pnlPct remains mutable, exactly as with the previous shallow copies:
+    // the container is immutable, but no derived verdict or statistic is cached here.
+    private class RawRowsFrame9324(val revision: Long, val rows: List<Trade>)
+    private var rawRowsMemo9324: RawRowsFrame9324? = null
+
+    private fun rawRowsFrame9324(): RawRowsFrame9324 = synchronized(lock) {
+        val revision = journalRevision7343.get()
+        rawRowsMemo9324?.takeIf { it.revision == revision } ?: RawRowsFrame9324(
+            revision, java.util.Collections.unmodifiableList(ArrayList(trades)),
+        ).also { rawRowsMemo9324 = it }
+    }
+
+    private fun validationSnapshot8794(): List<Trade> = rawRowsFrame9324().rows
 
     private fun computeAllSells(): List<Trade> {
-        val copy = synchronized(lock) { ArrayList(trades) }
+        val copy = validationSnapshot8794()
         return copy.filter { isJournalSellLike(it.side) && isValidAccountingTrade(it) }
     }
 

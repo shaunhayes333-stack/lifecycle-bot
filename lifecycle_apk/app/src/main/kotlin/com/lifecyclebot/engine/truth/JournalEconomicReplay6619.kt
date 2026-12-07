@@ -773,7 +773,9 @@ object JournalEconomicReplay6619 {
      *  including a reused one, because ledger cash can move without a journal row. */
     private fun publishLedgerDivergence7343(cash: Double, totalRows: Int, buys: Int, sells: Int, partials: Int) {
         try {
-            val ledgerCash = PaperCapitalAuthority6577.cashSol()
+            // Whole-history replay includes owned treasury cash; compare the same basis from one ledger instant.
+            val ledger9324 = PaperAccountLedger6430.snapshotAtomic6643()
+            val ledgerCash = ledger9324.cashSol + ledger9324.treasurySol
             val delta = ledgerCash - cash
             ledgerDivergenceLast.set(delta)
             // V5.0.6751 §LEGACY_DIVERGENCE_SUPERSEDED_BY_CANONICAL — operator
@@ -796,7 +798,7 @@ object JournalEconomicReplay6619 {
             // the operator can measure the frequency.
             val canonicalSupersedes6751 = try {
                 val p = com.lifecyclebot.engine.truth.CanonicalPaperReplay6464.lastParity()
-                p != null && !p.revisionRaceObserved &&
+                p != null && p.provenanceComplete9324 && !p.revisionRaceObserved &&
                     kotlin.math.abs(p.cashDelta) <= 0.001 &&
                     kotlin.math.abs(p.realizedDelta) <= 0.001 &&
                     kotlin.math.abs(p.openCostDelta) <= 0.01

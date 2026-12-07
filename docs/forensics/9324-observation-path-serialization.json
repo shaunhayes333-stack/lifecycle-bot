@@ -1,0 +1,3015 @@
+{
+  "base_commit": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "scope": "Exact production Obs and checkpoint/state/restore members, explicit host ports; AOSP JSON host compatibility; no device GC claim",
+  "source": {
+    "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+    "frozen_sha256": "ee688ef39273f61816239b59bae39b09bde6ca289e3453ad0d1bfd2000114fc7",
+    "repaired_sha256": "a2d6315bb687fc92d3d2c4d523626033ba8c057e839499a0370d3ebd4e090bcb"
+  },
+  "new_test": {
+    "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324ObservationPathCheckpointTest.kt",
+    "methods": 4,
+    "sha256": "840310afae291319e50ffd3f6a22858a3a9679dea246c2cbd0bfc8e850d3f21e"
+  },
+  "host": {
+    "frozen9323": {
+      "tests": 17,
+      "test_logs": {
+        "Aate9313LabelerCheckpointTest": {
+          "log": "JUnit version 4.13.2\n........\nTime: 5.015\n\nOK (8 tests)\n\nOpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended\n",
+          "sha256": "5561347d41aa6cea469ad56fa2a5d55c9c737a4118d7497f6008360dfc49c1f3"
+        },
+        "Aate9318FrozenTargetMemoryTest": {
+          "log": "JUnit version 4.13.2\n.....\nTime: 0.273\n\nOK (5 tests)\n\n",
+          "sha256": "c91cdc077230b8510cc5761834269f008eb62f8100ceeed81d672c7646e5c96b"
+        },
+        "Aate9324ObservationPathCheckpointTest": {
+          "log": "JUnit version 4.13.2\n....\nTime: 0.265\n\nOK (4 tests)\n\n",
+          "sha256": "86ea543a10a4768795a39c32575b701b2cb8d571a847ef1bcadb8778dd2a5d26"
+        }
+      },
+      "members": [
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H15_MS_7731",
+          "start_line": 64,
+          "sha256": "434413b0f7184f4f8e31ee25fcece8460a7cea81d508720b8ea85862df3e5249",
+          "bytes": 49
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H60_MS_7731",
+          "start_line": 65,
+          "sha256": "02682596ca85bbe5a98f6ad844f3ddc961e544e4ca3eb3a73e28005389a006ec",
+          "bytes": 49
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H240_MS_7731",
+          "start_line": 66,
+          "sha256": "febbcf7eb188bdf3111667b84ec150b28afae779d633fa7038b44f6d61df8343",
+          "bytes": 152
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "LOST_GRACE_MS_7731",
+          "start_line": 70,
+          "sha256": "dddf3525cbaae506acb78345269a86b733770618efb171e3b415c567ab7a60d7",
+          "bytes": 148
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CELLS_KEY_7946",
+          "start_line": 77,
+          "sha256": "3b2bb5a7800a15f972ef2f0ce538904799e8804828686c4419c762eb1af4b8f7",
+          "bytes": 52
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PENDING_KEY_7946",
+          "start_line": 78,
+          "sha256": "840f25528b944932e2b8fa650d6883e3d1d2bb3a7efe93021d5dd6a7b410d593",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ModelledCheckpoint8527",
+          "start_line": 80,
+          "sha256": "54d9ef77d64ae0409d55d7fbc7b82b60f6db4dccdf97d446d0e01a63856a8e26",
+          "bytes": 222
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "modelledCheckpoint8527",
+          "start_line": 83,
+          "sha256": "55b2d4f17b14e3f77e4b56df4d412686f140c5af63db7a7cce4238ae9db4795c",
+          "bytes": 518
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PENDING_7731",
+          "start_line": 91,
+          "sha256": "d7f7bb0df52adcd4d32b6b3fe443a5dbf91e5893cf2c481b91f109c8bffd6d9a",
+          "bytes": 238
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PREFS_7731",
+          "start_line": 98,
+          "sha256": "3c52ec9eea3de4586cb3d2b113feeb6356a2904f8b9cca1ff61e00b0e083c398",
+          "bytes": 398
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PERSISTED_PENDING_7735",
+          "start_line": 117,
+          "sha256": "59112ef9e515577d1e6afe1504b4b0e8fc7755e0cdf3b07002e73c6548c3b57b",
+          "bytes": 162
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FIELD_SEP_7735",
+          "start_line": 120,
+          "sha256": "9d0973d23b7f375c7901f65660285243dbbb05ee643d4b6304f880e2ee462ade",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ROW_SEP_7735",
+          "start_line": 121,
+          "sha256": "47c03d6a57f20658e5e7620729e351ee487b63d4aea93b9e1cd9b4c67040a7a1",
+          "bytes": 46
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoredPending7735",
+          "start_line": 122,
+          "sha256": "af6f4482da35eaf06ce0dcabd5deb96433e105e9e032d5147090fbe55a53b116",
+          "bytes": 1261
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "legacyBasisMark8418",
+          "start_line": 323,
+          "sha256": "3afdcf2aee978b894832cf092069f9ab90e7ea896e84f2e033898405005ad3c1",
+          "bytes": 243
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "Obs",
+          "start_line": 394,
+          "sha256": "3ef9a7b5b523c858b6bc309683488744bdd3c9bd107576cfefd65df882458bf1",
+          "bytes": 11564
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "Tally",
+          "start_line": 564,
+          "sha256": "81cf0de3fa80274a356f11ebf653cdbc72b0b197fafc2e68592843fc1a212ead",
+          "bytes": 3979
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pending",
+          "start_line": 640,
+          "sha256": "7259d32ff5aaeee7485c48315f6f76a1ccc9adad57af92e4897f0e34a5d47c2f",
+          "bytes": 215
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FRESH_KEY_8169",
+          "start_line": 655,
+          "sha256": "af4cf9b31fd85e2d3d263a46f0e5d95c461b545feb1c95b87e4e978978605edb",
+          "bytes": 58
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FRESH_EPOCH_KEY_8169",
+          "start_line": 656,
+          "sha256": "a4f61915cc897108722ee98c14462c415f32129600ac67996215032bc355cb10",
+          "bytes": 64
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "fresh8169",
+          "start_line": 658,
+          "sha256": "687bc2a39dc2a82b17cd6c38cf8efbd564ab462a6403dc17d4af229cafed68f2",
+          "bytes": 63
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "freshEpochMs8169",
+          "start_line": 659,
+          "sha256": "5804c730d0996837e76f1926cbc485f9d9bcd93d1da3663cc90666e0a581df92",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastSeenAt",
+          "start_line": 676,
+          "sha256": "fff3faf19c078c47b62568ab7a6e63bd7f94361875a2ad76d9142b356f25a150",
+          "bytes": 88
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "cells",
+          "start_line": 677,
+          "sha256": "5e0eee87b56fdeeb1cc152eb89bcaa13921c1bf688fe02081949f794f5da802e",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "prefs",
+          "start_line": 678,
+          "sha256": "c1a538c8598a12da3e75f7e6c80176d97904e6f7505ce387ba39e4ce39c8021c",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreBlocked9313",
+          "start_line": 679,
+          "sha256": "fff579e20367919bedee4b3780fb1e7a3cdd6e94f72e58583d45a70951aa66ec",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailure9313",
+          "start_line": 680,
+          "sha256": "2de9e49fd5180c3b7aba937ded65c1629eeff2700b811feba4cd58c714c6908d",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreAttemptAtMs9313",
+          "start_line": 681,
+          "sha256": "48fbd08b130accedc0a14cd3b32d35c429583e034a446458b52993d8837c665d",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "checkpointCellsRestored9313",
+          "start_line": 682,
+          "sha256": "654b46699d297f968c693a35df5a5ef95b81d83e1eb411b08e58d733abb6532b",
+          "bytes": 52
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailures9313",
+          "start_line": 683,
+          "sha256": "711e871be6bded8378fa0e695e7a0a4bb615389be2c011a536f51c5448611c8a",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingObservationUnavailable9313",
+          "start_line": 684,
+          "sha256": "40a370c9a12f615abc58324453f558f7ad1b83de4ba5492eb55df87c0eca87d3",
+          "bytes": 66
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingWriteFailure9313",
+          "start_line": 685,
+          "sha256": "3acc9d377c61e8d83df65df8038cab4dd52ccea1cdbd3b84660fc6443beb639d",
+          "bytes": 55
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingWriteRefusals9313",
+          "start_line": 686,
+          "sha256": "09856ce2554f29556d12d49b77a78633d86cdb7c958cef72279283b50eff7d12",
+          "bytes": 254
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingCheckpointDirty9313",
+          "start_line": 689,
+          "sha256": "bf6f008771f614db70b68611d73fd69c3b595e9a936a33445df467c761f09bcf",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "bookingsSincePersist",
+          "start_line": 703,
+          "sha256": "79dd9a2cdfdbe3375dc4519df174ff74a505db5fbc0f91f5ff99ac1bdc596c0a",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastPersistMs",
+          "start_line": 704,
+          "sha256": "452fddf63ceb5b90dc4e694bd798eb371ec1532a360ac310e39d409023c8e95f",
+          "bytes": 45
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persistDeferredCount8144",
+          "start_line": 705,
+          "sha256": "1449d0618a368225904fa513c9c1d7d3876d373a701da4dbb53668e6a2881a64",
+          "bytes": 184
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "attach",
+          "start_line": 834,
+          "sha256": "41013d27e4dd4142b32492247a7146e02c72969f331a2e547d3d14d578eb323a",
+          "bytes": 2063
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoreCheckpointCells9313",
+          "start_line": 863,
+          "sha256": "48f3fab8811fc9a441352d2024b22c2e8d3a519b80d1dcba4b9dfdbd6eab7150",
+          "bytes": 1701
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailed9313",
+          "start_line": 897,
+          "sha256": "54156c4815aa628265dc52fce9293e0c7914a554f22fee9a4571a1fe8e2723ec",
+          "bytes": 532
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "retryPendingRestore9313",
+          "start_line": 906,
+          "sha256": "26fce34f0e8d52c991e09d3d9656979891b1597d0bc29a92c3ed5a4231f43a72",
+          "bytes": 2010
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PRICE_IDENTITIES_KEY_8402",
+          "start_line": 941,
+          "sha256": "71cc3e357b74044faad20caa0f52caa0fb076aaf6385116ed7b3bd160bf50b1c",
+          "bytes": 74
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PAIRED_CORTEX_KEY_8401",
+          "start_line": 942,
+          "sha256": "d98a46a583ada6bb48b2da7e2838b3ed904dc2c29acdb30f0ad939face6e2a78",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pairedRestore8401",
+          "start_line": 943,
+          "sha256": "6870a501753f0c7b9314a68f4a186e32292a80fa4d0bad43dc57adb7c2262670",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pairedSkipped8418",
+          "start_line": 945,
+          "sha256": "2620e7bd22522d5f0b61c846f85060d26418d65e2ed705446ef4f56b6309cc81",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "timingBook8528",
+          "start_line": 951,
+          "sha256": "b262e162563b2c452c217afcb65e72e2b85479ec2797cdd12670e423dcd26965",
+          "bytes": 62
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "trajectoryBook8851",
+          "start_line": 952,
+          "sha256": "983e5c00d931aa9416bac7f8f1b1ed350907d7b2e0ba4a0ea1dd56e720317cc5",
+          "bytes": 65
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "checkpointLock8401",
+          "start_line": 961,
+          "sha256": "69b960d1008e174d5c9a61f5d43d437f6498adfaf3c35d7eaebe9786bec6ffde",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persist",
+          "start_line": 962,
+          "sha256": "906619bfe30a3649e6ea3d481934ed5aa35faa3f2ec4d542b2cfb4532c4d24ef",
+          "bytes": 113
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "commitCheckpoint9313",
+          "start_line": 964,
+          "sha256": "3be886ea4c76e9ca9a368b47f577bda68052f875b4c7daa4fbc4160cec8e1b4b",
+          "bytes": 214
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persistLocked8401",
+          "start_line": 969,
+          "sha256": "bdf3a98d7b46b092ce6f32a77aa345cda6982cb0d9cff160b1f10cd3353d27ea",
+          "bytes": 5922
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "selectedPending8401",
+          "start_line": 1046,
+          "sha256": "e180fb84691fe8b3033c76e6820e24788df2700a2a51a47e2497976a8a326200",
+          "bytes": 440
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "encodePending7735",
+          "start_line": 1052,
+          "sha256": "425790bcebff8c6f1f4f72d2b4ee5cda6d3db6bd21904d9cbc7e4a546d3200e3",
+          "bytes": 2360
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "observationState8521",
+          "start_line": 1082,
+          "sha256": "020986d7b74cd747494445b1405d36ea55151666e8b5706c9ac171f2b26f1899",
+          "bytes": 3280
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoreObservationState8521",
+          "start_line": 1122,
+          "sha256": "f768ed4d22c0c034104fd19cc67bc034732b3ba6ce36eb31ba8183bfc7f1c95f",
+          "bytes": 4757
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "followed8013",
+          "start_line": 1182,
+          "sha256": "f4f04e3c484859d0c8bbe102415a6574f1241931b62caed883257cd494c6fec2",
+          "bytes": 156
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "scheduleOpen8013",
+          "start_line": 1189,
+          "sha256": "f274ee0d9ec3e477156b8a2bcfaa94095874a87f1140c0d6fecbc1e715dfa3ff",
+          "bytes": 157
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restorePendingRows9313",
+          "start_line": 1192,
+          "sha256": "2b2a0f668c34523a5fc24b3092268af0dc541f1fa6ccba624581369d7216d838",
+          "bytes": 4621
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lateFirst8153",
+          "start_line": 2013,
+          "sha256": "2e7c49d8a434609f441206bf30bf6aec9346c9f22d5c79a6635b83a881ac3261",
+          "bytes": 110
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CK_MS_7997",
+          "start_line": 2350,
+          "sha256": "bd52f09810efc7206833b14e9176637251efe11a0b1449c778b513fb28c1c9d9",
+          "bytes": 232
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CK_MS_LEGACY_8416",
+          "start_line": 2352,
+          "sha256": "753dae8cc0f98ffe4c370c7482431bc72ac6f6d0a6db53eb04f856f7eb3b1166",
+          "bytes": 283
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ckField8416",
+          "start_line": 2358,
+          "sha256": "d16343b04b8c727f7d51af9ba96dcbebc9f557452b072075cab304424292c061",
+          "bytes": 228
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ckFromField8416",
+          "start_line": 2361,
+          "sha256": "e2b4ff964357ae694c56ab5eb1181cc4b0deba93c42d6c5c1ad6ba72ac5a6acd",
+          "bytes": 582
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PENDING_MINT_MS_8475",
+          "start_line": 2858,
+          "sha256": "5eeac482bd1022955278917f1aa1e96aed39b095a61f3db465fc32aacec59957",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PENDING_MINTS_8475",
+          "start_line": 2859,
+          "sha256": "62f81f361d3fd555e81b259fe5a1a3487ff0671d176347680556d1d4dd36646e",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingMints8475",
+          "start_line": 2860,
+          "sha256": "5f5a5eb982e9cc279ba3a46869f19384ddd9a3307c01a88f499c2cf607080352",
+          "bytes": 70
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "notePendingMint8475",
+          "start_line": 2862,
+          "sha256": "6a6f6f35927683164049c62cc1ae70dbf13abd3d5ae7cc7a71ac77b01e275205",
+          "bytes": 258
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "prunePendingMints8475",
+          "start_line": 2868,
+          "sha256": "48cdbf251cb147dd4eb7ff5cfba53e34de8aa7220327cac0354e4f4eddcc27c6",
+          "bytes": 455
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "isPendingMint8475",
+          "start_line": 2875,
+          "sha256": "0fc30589dfe83e739c3ece3d2177ad3d75f1e6781aabdb49f62fa90db0c02433",
+          "bytes": 132
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ROWS_NAMESPACE_8409",
+          "start_line": 3421,
+          "sha256": "6d0e6af074dfdec56074c6686394297227d9e61bad8a455d6ff64576b9492b21",
+          "bytes": 64
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowStore8409",
+          "start_line": 3422,
+          "sha256": "688b929812dba800d10d0395fa5899fd543dd2678fdb021117b1ed8ec2602122",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowStoreFailures8409",
+          "start_line": 3423,
+          "sha256": "ca9c87cbdfaac255ba72b99f0d84cb708dd1f6c47a3eca8ae970070fbeed752f",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowsMigrated8409",
+          "start_line": 3424,
+          "sha256": "840c9509f331df2acbbfe5d77b24de8a98fb80b4a84513a9a871a80fdca9db49",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "openRowStore8409",
+          "start_line": 3426,
+          "sha256": "3201d21f81c8b867659881dbe2036ecc913fd42cfb2ef4bbec208b63a762ae38",
+          "bytes": 822
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "removeRows8409",
+          "start_line": 3456,
+          "sha256": "ed1fb677e9de2b97597a10c0e45b72d04604e98a34926c25887c35897166df9e",
+          "bytes": 432
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "loadRows8409",
+          "start_line": 3465,
+          "sha256": "8eb567adeeebbcf130ed42da572286e7cf67785f0004506a732cb67e151e7336",
+          "bytes": 439
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalOutbox8395",
+          "start_line": 3540,
+          "sha256": "3e96f9b0a06bbd979db71dfc877a73768276b900d997f540b102708269b99025",
+          "bytes": 93
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "deliveredTerminals8395",
+          "start_line": 3541,
+          "sha256": "86848d4b42a9314c77eb7f9f9021c9c7450e1007ba34a8bbba1fc40ef5139a6e",
+          "bytes": 100
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalKey8395",
+          "start_line": 3543,
+          "sha256": "1a369acabd8234894f29c370df8b1fcf77a378156959950520afc42c04b325ab",
+          "bytes": 197
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "TERMINAL_PREFIX_8395",
+          "start_line": 3405,
+          "sha256": "de90bb82d7ec5b8d2df4fa9ad2b326f72bf837c362949c1da60600c0c6ae757a",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FORWARD_PREFIX_8404",
+          "start_line": 3406,
+          "sha256": "53bff16c65e0ebcb5279352a2a00f4b2f31ac5aa33b7acb97f547730418eb305",
+          "bytes": 166
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalStorageFailures8401",
+          "start_line": 3594,
+          "sha256": "19178d21ae1240653530ab12f4f0ad3712f8fbe06da246081c5077c53288465f",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastTerminalCleanupFailureAtMs9313",
+          "start_line": 3597,
+          "sha256": "1253985e6664af93ccb072c2d0c843b11df6e7bbe383175ecc1344c01ce9e267",
+          "bytes": 180
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "cleanupTerminals8401",
+          "start_line": 3600,
+          "sha256": "33676d2e2a62f10f0428b6edf1ebeaa61653c877ad24b3bc4c9182bba3a00b2d",
+          "bytes": 2130
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "SKIP_COUNT_8891",
+          "start_line": 3828,
+          "sha256": "293ced705a032fe48f0f095a81c404876bec2b3d463cca9bdbd6b3e8c74ece9e",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MIN_N",
+          "start_line": 45,
+          "sha256": "0bf8a8fb6ae822d69dc49726e5e57af1c0b34c0573aa868afaaaeaec1e59a57c",
+          "bytes": 33
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "BAR_PCT",
+          "start_line": 46,
+          "sha256": "42e74b9e0fee0489c172a345515742cdf976fc6eebd115ed2366c5eac581b4dd",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MIN_WIN",
+          "start_line": 47,
+          "sha256": "dea477e70148f6cac13eb41883228e246610c0531b125e07eae26633e12ed3e7",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "DEMOTE_N",
+          "start_line": 48,
+          "sha256": "b21dd0a7d8d9ef73bb36029a87ad1afbd42ae7137f7b7edf66dc96e65ca238c4",
+          "bytes": 36
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MAX_KEYS",
+          "start_line": 49,
+          "sha256": "ee32882283b1d57541f4294ca3e3a5e039ee9af1673a16e350f4519ad82a34bf",
+          "bytes": 650
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RUNNER_GROSS",
+          "start_line": 55,
+          "sha256": "a78a930d049c37f95be3eddb780a352b9c13825eb6dbbeab99e51dc1379488fe",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "STAT_WINDOW_8014",
+          "start_line": 56,
+          "sha256": "e97947136a009183d34285e59e59eb591f43b243d4500b1368430dd9989770d4",
+          "bytes": 46
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "Stat",
+          "start_line": 58,
+          "sha256": "e26ff4b9d5aec824369afa115e95f864f7f18adfe6f0bd15ff3cf734922a4242",
+          "bytes": 4526
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "Spec",
+          "start_line": 118,
+          "sha256": "7f07ace2fd3ea7ec5996504afa39748c21815b3a6c18896a308437acadb7c128",
+          "bytes": 186
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promotes7972",
+          "start_line": 123,
+          "sha256": "218f13e99f93151b5f07d1c204d4988faab116ddabc1ce1294165f7c41244ee5",
+          "bytes": 261
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "demotes7972",
+          "start_line": 127,
+          "sha256": "e9dff92691b193b1f59a03be7f3217997276eef98e85a099f9b9740120299b85",
+          "bytes": 236
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "CORE",
+          "start_line": 130,
+          "sha256": "0fdc10934ac92487103606542668a47edcba40d4835ee900e3f57127c5e8091d",
+          "bytes": 253
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "combos7972",
+          "start_line": 136,
+          "sha256": "8ed226f1c6a8da774aa7b97231a3a839e5b35968cf5705f336b463e27100be35",
+          "bytes": 1274
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "keys",
+          "start_line": 240,
+          "sha256": "86dc6e7c43b510ffde9b70a4f6fb871c3971b935c73e313b7d17bacc187d4ec6",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promoted",
+          "start_line": 241,
+          "sha256": "45ee0d5c4acbca92e9d3f154643fad5c5e59b2f5affefa79d9d2534de43c1374",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devs",
+          "start_line": 242,
+          "sha256": "9eb526b495ab032b0f1c506421f2b7afc1105a0af90198e4ef03607b4fdcfbbf",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devLabelled",
+          "start_line": 243,
+          "sha256": "aa2f8a32bf90ea4030225fc5ede42a0a37d376c25b5c8c3726997c7240d6eee8",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "labels",
+          "start_line": 244,
+          "sha256": "538978f4e3b7c54e003caee6a1cd83688b659a247ef5e107826d3c646ab009f6",
+          "bytes": 39
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promotions",
+          "start_line": 245,
+          "sha256": "cdad8c5d9dc6ec29dd74882e528314a1a334377d894d21d459b3fb063814f28c",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "demotions",
+          "start_line": 246,
+          "sha256": "13aba9edfe8b49a5d4598929404dbad5b4d216f27d20d273fd5f851ec7966739",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "sinceSave",
+          "start_line": 248,
+          "sha256": "1dfd0a71c302aefcc706aaaad65c64b9a0ee32140518f3951d2e1dbcaded34db",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "file",
+          "start_line": 249,
+          "sha256": "efb1f79f1d998e687c7d1086960f2c12da1d8297d3e266e1c7557ce483288d03",
+          "bytes": 45
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "onLabel7972",
+          "start_line": 282,
+          "sha256": "a2c534b09610f720f08740a9cec53fd86cd34fcd4c0ea2b0062267b481d99507",
+          "bytes": 3135
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "BOOT_8418",
+          "start_line": 332,
+          "sha256": "3ac32d216df8ba0eaa5d1d74f5290addceae5bbabf36fdc031352eee3d15eb2f",
+          "bytes": 337
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "revisionWeight8418",
+          "start_line": 338,
+          "sha256": "bc53e204a01f937c9420d46f9127d0284724b2bf7f61da7797e726ff1123ba4b",
+          "bytes": 526
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "decayedRevisionSkipped8410",
+          "start_line": 348,
+          "sha256": "25005d57553dbb92f746038b1fc31bfb3795a288a6284bca902011d4bcf40e45",
+          "bytes": 87
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "decayedRevisionSkipped8410",
+          "start_line": 349,
+          "sha256": "aa804d057dfc08e479d9ce3421b98c51352d095e7dff470bd0f3263e9616ddd3",
+          "bytes": 205
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "corruptRefused8419",
+          "start_line": 351,
+          "sha256": "19c520d24ee817660738faee22294a7643101c82e2ebdb7385879f7b566e6a21",
+          "bytes": 79
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "corruptRefused8419",
+          "start_line": 352,
+          "sha256": "06fad4f98434375fe47db532a63ef49fb526840bbb42aa536678e2b82c160f4d",
+          "bytes": 63
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "reviseLabel7997",
+          "start_line": 354,
+          "sha256": "ec94fb4c82a46e1b4ee7f8992cc0506e47d312aa5f74962edce7c9a24d60feaa",
+          "bytes": 1764
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RESIDENT_KEYS_8144",
+          "start_line": 410,
+          "sha256": "ce2a925d9b2be87f45c828f0a90ba2381e71b511185c4e1547a36a8d06b26687",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RESIDENT_FLOOR_8144",
+          "start_line": 411,
+          "sha256": "ce658f00c95f321f24ea847120e53d64b3c45385e45eb5e29acb6efde030c2ec",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MAX_DEVS_8144",
+          "start_line": 412,
+          "sha256": "81e5b0f8141b327633e334da77b78fee659b2ba9a88570ad2a4ce3c5ec4c687b",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "KEY_BYTES_8144",
+          "start_line": 413,
+          "sha256": "8a3b1ddab7e0dce632243587de6a2905afc74a50450b035922b828836924db47",
+          "bytes": 36
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "keysEvicted8144",
+          "start_line": 414,
+          "sha256": "8180d51de65298ccd6f7f5a09a713005c0fb525eded356b55e01b7cdec9c52a7",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devsEvicted8144",
+          "start_line": 415,
+          "sha256": "302fab534f803e3d8f8b3cd945a2363eb6e8052a843cf32f606a4054611b01c8",
+          "bytes": 107
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "residentCap8144",
+          "start_line": 418,
+          "sha256": "342d7800410105d082da7f4755c639c20bfd845f8ab948e4a9efdfdf409d1d89",
+          "bytes": 264
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "residentCapAt8144",
+          "start_line": 421,
+          "sha256": "86531ad9513a2b5b026a6dad14de266529431c434cc03f43f8cb24e8b643c0c9",
+          "bytes": 299
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "prune8144",
+          "start_line": 425,
+          "sha256": "6e007d847fd300ee53a1efeb01309c639b0576abc84a301064e2d898d199f1aa",
+          "bytes": 690
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "evictDevs8144",
+          "start_line": 438,
+          "sha256": "b1260e86286b461ae01553a8f6beeb7c22e3bb767eabfc4eb52321b4c8e10288",
+          "bytes": 476
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "WIN_LO_PCT_7962",
+          "start_line": 57,
+          "sha256": "0b7f59fc8c43aee367966262bff2c976e20b4c28bcbab7ef48c48ec31edc46cb",
+          "bytes": 39
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "WIN_HI_PCT_7962",
+          "start_line": 58,
+          "sha256": "bd611bf42eaa08aeed91741b1950e7246f2b7bf7bfa6e8b3102c7c89ecd7a2ee",
+          "bytes": 38
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "MAX_W_7962",
+          "start_line": 72,
+          "sha256": "eec0452649e162c9fa2ee111134b302a324c50bb0e24477602e6cbb82f57d569",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "MAX_NODES_7962",
+          "start_line": 84,
+          "sha256": "fd99bdc74cdf5cb2b29e494fd6459098db20344a4254a429c52641a769896a5c",
+          "bytes": 45
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "Stat7962",
+          "start_line": 90,
+          "sha256": "e2f9f31dabebdaf67ee2692631157bae45faccf10e33995d76258cc7b9fd2c84",
+          "bytes": 1811
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "winsorize7962",
+          "start_line": 125,
+          "sha256": "c53807d577632afcca7bab7947d50c80d9e6137c36d02dd3c37cb182fae4b9c2",
+          "bytes": 172
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_LABEL",
+          "start_line": 272,
+          "sha256": "b4f4f2c76f7df6687b5f3cfdc362439783674101884b2ebbb42a2a40fa90db64",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_LIVE",
+          "start_line": 273,
+          "sha256": "b8e321e4744b8059a411c8d675c613e43d3a64edf2e44e8f319df864a2c21ea6",
+          "bytes": 36
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_PAPER",
+          "start_line": 274,
+          "sha256": "139ee70d72914797d8c2f9ab6c86af06511ac88ae10641932c881d52c61e4ac6",
+          "bytes": 38
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodes",
+          "start_line": 276,
+          "sha256": "b9207719cb1cef156378697f05eab248cac4908b9fd22a24b8b7692815ea339a",
+          "bytes": 63
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "Ref7962",
+          "start_line": 278,
+          "sha256": "619ca093a2aaf130ba90a583784f6019387d7177b6f0faa9e4161a8d69953ee5",
+          "bytes": 104
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "prefs",
+          "start_line": 293,
+          "sha256": "c1a538c8598a12da3e75f7e6c80176d97904e6f7505ce387ba39e4ce39c8021c",
+          "bytes": 59
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "lastPersistMs",
+          "start_line": 294,
+          "sha256": "452fddf63ceb5b90dc4e694bd798eb371ec1532a360ac310e39d409023c8e95f",
+          "bytes": 45
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "updatesSincePersist",
+          "start_line": 295,
+          "sha256": "0da51c654fe7e92c9d77dc29d81cb35a206bff083b35b2c7477d9e594a9f54ab",
+          "bytes": 52
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelsIn",
+          "start_line": 296,
+          "sha256": "d84c9f18d56cf2b8942adad534262d3a7201d5a7da19ec44852a2574716c49e2",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodeKey",
+          "start_line": 304,
+          "sha256": "251b06fa4099b5be1558842431890ae1140e736b304b8c704345ff60ae08ccda",
+          "bytes": 75
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodeKey8527",
+          "start_line": 306,
+          "sha256": "b1946213ad7758ed0877c158a45395fdb4ad0ecc1956481ea2e36dcaeeee7bb5",
+          "bytes": 387
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "laneNode",
+          "start_line": 329,
+          "sha256": "ff66c1005258e8a716dc473138545aa0416b78d402cac8a06df17dff32abc799",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "setupNode",
+          "start_line": 330,
+          "sha256": "41815533d99895bd299aca88936c788bbfc7b843e6246e9aed567614ca69aa18",
+          "bytes": 75
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "cellNode",
+          "start_line": 331,
+          "sha256": "175009f63d9a1383b505e3d15558ce9061fbfc29b404117df1b9bc3358799eb3",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "bandNode",
+          "start_line": 332,
+          "sha256": "9b03e319e41321a0215fa156529865a8748f39ac55b77cc44ddbd58227110ebe",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "GLOBAL_NODE",
+          "start_line": 333,
+          "sha256": "a2deadafdc6ec3175a1fe15c4bb1b3f88229fb1e0363c985cec92fafa95795af",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "canonLane",
+          "start_line": 335,
+          "sha256": "6746f47c42ef8e17c831e45ec3004c0bc773d4e391eb54894924980aa85cb1d9",
+          "bytes": 194
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "bandOf",
+          "start_line": 338,
+          "sha256": "71b4c60fd20a633995bd222bb4bf0193d19c01b9c57a7ef916ca5abc71fa4d8b",
+          "bytes": 154
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "addTo",
+          "start_line": 343,
+          "sha256": "e60cfcc114723705cdb44999aa94bdd39752d21643dc55a80f1e5c0d2d7570c5",
+          "bytes": 354
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "pruneNodes",
+          "start_line": 352,
+          "sha256": "32c207c73af5da526a30378cf48e5e40f5ffeabcba1e555e2a20e99d766dc7ca",
+          "bytes": 324
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "addAll",
+          "start_line": 360,
+          "sha256": "2753f4b51bac6cb893e20e289219feb4770a0361d5c8249893640c30cb322681",
+          "bytes": 657
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelHold8521",
+          "start_line": 397,
+          "sha256": "d7384f4ab05d417788e6e8a96109b71f8752d2181a84ad05724adbaa81f2ad24",
+          "bytes": 227
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "onLabel7962",
+          "start_line": 424,
+          "sha256": "a4c39e9a2d7c7e2041300495b36bfb98e147b3e280e843ee475820caac2609f9",
+          "bytes": 799
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelNodes8410",
+          "start_line": 436,
+          "sha256": "aafc62a60a18a9bc377dd30b27d1e907c11a1756dd1c89709827cc96dcb65c82",
+          "bytes": 292
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "decayedRevisionUnknown8410",
+          "start_line": 442,
+          "sha256": "738bc71d7b00a7aca58ea3dcf729beaaa896290210dc769cc2596eb94a535a66",
+          "bytes": 206
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "reviseLabel7997",
+          "start_line": 445,
+          "sha256": "8345e207116889271aca77bc3658fb9afe9039ec49f367c4432b41896ac17204",
+          "bytes": 1148
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "persist",
+          "start_line": 665,
+          "sha256": "37b8e4ae777a53ea83887972d36d580deed687dd647927bac20c9e154be4d87d",
+          "bytes": 561
+        },
+        {
+          "source": "engine/truth/DecayCount8420.kt",
+          "scope": "whole_file",
+          "sha256": "ebb965c738a6fcd84c12e50677fa0cc9d77aae7c2764b80ec586d9c370795835",
+          "bytes": 1333
+        },
+        {
+          "source": "engine/truth/ReturnMagnitude8419.kt",
+          "scope": "whole_file",
+          "sha256": "bc4f7b33a2cd70026da4175db168507f15debcf917e1da2042caecb4023c540b",
+          "bytes": 5664
+        },
+        {
+          "source": "engine/cortex/ForwardCheckpoint8401.kt",
+          "scope": "whole_file",
+          "sha256": "05e5e022d3bbb6a36ef3c9b86a84b38d190b776e95626ff275c7c10aa17d1c83",
+          "bytes": 11310
+        },
+        {
+          "source": "engine/truth/LabelEvidence8386.kt",
+          "scope": "whole_file",
+          "sha256": "347386f31b178e19fc425eec24c30f3c1ffaea46ee818eed8d2248911b3ddd59",
+          "bytes": 11252
+        },
+        {
+          "source": "engine/truth/LearnerAttribution8418.kt",
+          "scope": "whole_file",
+          "sha256": "ceef5eddd96d4f53d69da601a8086af547a05430fd7b520694c969689d7462fb",
+          "bytes": 10878
+        },
+        {
+          "source": "engine/truth/TerminalOutbox8419.kt",
+          "scope": "whole_file",
+          "sha256": "7010b2509baab2a2b752d92c03155b1470cc8db1f066577bc7f491b33dfb84e9",
+          "bytes": 1600
+        },
+        {
+          "source": "engine/truth/SetupTimingGrades8528.kt",
+          "scope": "whole_file",
+          "sha256": "9fcfaa0d1816d885b3cde665b16e8d754344ee6714cb610e211236b5c8ee4dd4",
+          "bytes": 6135
+        },
+        {
+          "source": "engine/truth/TrajectoryGrades8851.kt",
+          "scope": "whole_file",
+          "sha256": "eb62cb40cdd13b598a61b223dd3fe0c0358f2af60ea7d6c07ccdd31824afc4eb",
+          "bytes": 9301
+        },
+        {
+          "source": "engine/cortex/CortexForwardEpoch8521.kt",
+          "scope": "whole_file",
+          "sha256": "d17e9063e5c528cebe48d6b5df7c28666a74806f57013bbcc3a2a7b0fea41362",
+          "bytes": 6280
+        },
+        {
+          "source": "engine/MemoryBounds8144.kt",
+          "scope": "whole_file",
+          "sha256": "98133d2ccde20a1ea003e3dda94e8b594ac773d701208ddc37711de9382fa3f6",
+          "bytes": 6211
+        },
+        {
+          "source": "engine/truth/IdPool9029.kt",
+          "scope": "whole_file",
+          "sha256": "2fc073ebb6bd850d276ac95fc97f5c1cb8fac45fd5c748ae27c720ef0ff76888",
+          "bytes": 1681
+        },
+        {
+          "source": "engine/truth/CanonicalLaneIdentity6506.kt",
+          "scope": "whole_file",
+          "sha256": "42d367a2858179e10c106f5fcf9c9aad11164dfbf80ea3e4e4e6e5a220c18b53",
+          "bytes": 6996
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "HOUR_GRADED_MANDATE_PCT_8406",
+          "start_line": 26,
+          "sha256": "48232aef8f3b4f85c90d4650eb6206e1dfbd9d3a60dd0ab815d4f6b7f50623bb",
+          "bytes": 182
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "hourGradedByMandate8406",
+          "start_line": 36,
+          "sha256": "b6baca876a7031ebab4978cadcdc141980ef83f05a41bfcf4d74775c91af66c9",
+          "bytes": 158
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "hourGraded8406",
+          "start_line": 39,
+          "sha256": "93918ed1f44dcbf8649c3b43bcb48b1d087c94f09709abe97e4778420e000622",
+          "bytes": 416
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "SetupFamily",
+          "start_line": 67,
+          "sha256": "13f8d858de3e2425a57d6b7f034c04d31527af3fafe6a4db179a3b8b53ba45d0",
+          "bytes": 681
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "LaneMandate",
+          "start_line": 94,
+          "sha256": "2366f159314fac7ff2e082c9f6e91852669e5b22586529d761a6b64eb3da822b",
+          "bytes": 309
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "RUNNER_LANE",
+          "start_line": 218,
+          "sha256": "646c7cafc3ad7daf06bbe36e11ca7d991fb0ad62f4a5ac3938086f5ce1c58c3c",
+          "bytes": 157
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "MOMENTUM_LANE",
+          "start_line": 219,
+          "sha256": "c5752ccdca2a553a372944f42c2536cc5ddf60e08a17e0767e886e238926a22b",
+          "bytes": 165
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "DIP_LANE",
+          "start_line": 220,
+          "sha256": "a6b761b95e3ce52ea80b7fd9919718e363c7b76ade7a37af83f03948673dd34d",
+          "bytes": 160
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "QUALITY_LANE",
+          "start_line": 221,
+          "sha256": "9442583905e73e32df4179f2cdb91f2a5a8afe63f5cac2c423a5f700000d5b4e",
+          "bytes": 169
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "TREASURY_LANE",
+          "start_line": 222,
+          "sha256": "df3766eb3ec9449c8115078763596090c826f03380d2c67aa26d8fdd6fe3ca1a",
+          "bytes": 170
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CRYPTO_LANE",
+          "start_line": 223,
+          "sha256": "2fbed3482e1fa9d7e8191fc5256d05ebefbe9d6bee6955d46274d91541b14c08",
+          "bytes": 169
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "PERPS_LANE",
+          "start_line": 224,
+          "sha256": "044f5070fc63d0a08301c7b0ac7d0b7887a9a01b2c80ab6e6cfbe1fcf968b347",
+          "bytes": 160
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CARRY_LANE",
+          "start_line": 225,
+          "sha256": "f73c07eb0cf3d9c7a9d19880b4fbb23fa451b5ac2882326e1898968d04e76843",
+          "bytes": 159
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "ARB_LANE",
+          "start_line": 226,
+          "sha256": "5153f0a4bf60cbc3db9a7d3e58bd92b23d428eed778901f53970869896b02e6f",
+          "bytes": 733
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CYCLIC_LANE",
+          "start_line": 232,
+          "sha256": "d96ea8918a90e584c84735cdbf2dab9dde17ad0d4eeb9dd77aec33b311f6da2b",
+          "bytes": 168
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "GENERIC_LANE",
+          "start_line": 233,
+          "sha256": "3f363cb89baaeb6b3944dbfcd714f8dbadb895ad6d0046c407fbbd7d42340da9",
+          "bytes": 1552
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "mandateFor",
+          "start_line": 285,
+          "sha256": "9c024ff22234a0a638b9b33c906b6b81cca46ec69f964a8e52b236b648dc6817",
+          "bytes": 2752
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "4d438476160465cc559a9ef66129f4603b7d21f59a2e25e3dba18003eefe41d5"
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318FrozenTargetMemoryTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "af7d590be191f79bc7b179dc714a01b038e27e521e091f5724ec640cfa04d3a5"
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324ObservationPathCheckpointTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "840310afae291319e50ffd3f6a22858a3a9679dea246c2cbd0bfc8e850d3f21e"
+        }
+      ],
+      "witness": {
+        "completeJsonCases": 403,
+        "sha256": "d56830b4a4c6217d5f122d284af0aa9cd1359d1985b8b384bbf745a8ebfc79ca",
+        "allocations": [
+          {
+            "bytes": 39034904,
+            "rowsPerPath": 0,
+            "checksum": -731294186400,
+            "iterations": 1200
+          },
+          {
+            "bytes": 103142400,
+            "rowsPerPath": 8,
+            "checksum": 275805439200,
+            "iterations": 1200
+          },
+          {
+            "bytes": 544051200,
+            "rowsPerPath": 64,
+            "checksum": 2360389221600,
+            "iterations": 1200
+          },
+          {
+            "bytes": 2095257600,
+            "rowsPerPath": 256,
+            "checksum": -1226205415200,
+            "iterations": 1200
+          }
+        ],
+        "nonfiniteOutcomes": [
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers."
+        ],
+        "detachedPathValues": true
+      }
+    },
+    "repaired9324": {
+      "tests": 17,
+      "test_logs": {
+        "Aate9313LabelerCheckpointTest": {
+          "log": "JUnit version 4.13.2\n........\nTime: 5.109\n\nOK (8 tests)\n\nOpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended\n",
+          "sha256": "2b7f15f90ff548fd2ae07ebbc71bf867b7b055b7eeb3499b83acac443feedc9b"
+        },
+        "Aate9318FrozenTargetMemoryTest": {
+          "log": "JUnit version 4.13.2\n.....\nTime: 0.202\n\nOK (5 tests)\n\n",
+          "sha256": "5afbf5bf8fe5258f3a72a6f763a547caab389d43992968155998f0ceb31c0fdd"
+        },
+        "Aate9324ObservationPathCheckpointTest": {
+          "log": "JUnit version 4.13.2\n....\nTime: 0.277\n\nOK (4 tests)\n\n",
+          "sha256": "5423e858f65bfd5642a6802410269824ad9adfaaac802373b5a89aee51355cd3"
+        }
+      },
+      "members": [
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H15_MS_7731",
+          "start_line": 64,
+          "sha256": "434413b0f7184f4f8e31ee25fcece8460a7cea81d508720b8ea85862df3e5249",
+          "bytes": 49
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H60_MS_7731",
+          "start_line": 65,
+          "sha256": "02682596ca85bbe5a98f6ad844f3ddc961e544e4ca3eb3a73e28005389a006ec",
+          "bytes": 49
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "H240_MS_7731",
+          "start_line": 66,
+          "sha256": "febbcf7eb188bdf3111667b84ec150b28afae779d633fa7038b44f6d61df8343",
+          "bytes": 152
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "LOST_GRACE_MS_7731",
+          "start_line": 70,
+          "sha256": "dddf3525cbaae506acb78345269a86b733770618efb171e3b415c567ab7a60d7",
+          "bytes": 148
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CELLS_KEY_7946",
+          "start_line": 77,
+          "sha256": "3b2bb5a7800a15f972ef2f0ce538904799e8804828686c4419c762eb1af4b8f7",
+          "bytes": 52
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PENDING_KEY_7946",
+          "start_line": 78,
+          "sha256": "840f25528b944932e2b8fa650d6883e3d1d2bb3a7efe93021d5dd6a7b410d593",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ModelledCheckpoint8527",
+          "start_line": 80,
+          "sha256": "54d9ef77d64ae0409d55d7fbc7b82b60f6db4dccdf97d446d0e01a63856a8e26",
+          "bytes": 222
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "modelledCheckpoint8527",
+          "start_line": 83,
+          "sha256": "55b2d4f17b14e3f77e4b56df4d412686f140c5af63db7a7cce4238ae9db4795c",
+          "bytes": 518
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PENDING_7731",
+          "start_line": 91,
+          "sha256": "d7f7bb0df52adcd4d32b6b3fe443a5dbf91e5893cf2c481b91f109c8bffd6d9a",
+          "bytes": 238
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PREFS_7731",
+          "start_line": 98,
+          "sha256": "3c52ec9eea3de4586cb3d2b113feeb6356a2904f8b9cca1ff61e00b0e083c398",
+          "bytes": 398
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PERSISTED_PENDING_7735",
+          "start_line": 117,
+          "sha256": "59112ef9e515577d1e6afe1504b4b0e8fc7755e0cdf3b07002e73c6548c3b57b",
+          "bytes": 162
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FIELD_SEP_7735",
+          "start_line": 120,
+          "sha256": "9d0973d23b7f375c7901f65660285243dbbb05ee643d4b6304f880e2ee462ade",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ROW_SEP_7735",
+          "start_line": 121,
+          "sha256": "47c03d6a57f20658e5e7620729e351ee487b63d4aea93b9e1cd9b4c67040a7a1",
+          "bytes": 46
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoredPending7735",
+          "start_line": 122,
+          "sha256": "af6f4482da35eaf06ce0dcabd5deb96433e105e9e032d5147090fbe55a53b116",
+          "bytes": 1261
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "legacyBasisMark8418",
+          "start_line": 323,
+          "sha256": "3afdcf2aee978b894832cf092069f9ab90e7ea896e84f2e033898405005ad3c1",
+          "bytes": 243
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "Obs",
+          "start_line": 394,
+          "sha256": "3ef9a7b5b523c858b6bc309683488744bdd3c9bd107576cfefd65df882458bf1",
+          "bytes": 11564
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "Tally",
+          "start_line": 564,
+          "sha256": "81cf0de3fa80274a356f11ebf653cdbc72b0b197fafc2e68592843fc1a212ead",
+          "bytes": 3979
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pending",
+          "start_line": 640,
+          "sha256": "7259d32ff5aaeee7485c48315f6f76a1ccc9adad57af92e4897f0e34a5d47c2f",
+          "bytes": 215
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FRESH_KEY_8169",
+          "start_line": 655,
+          "sha256": "af4cf9b31fd85e2d3d263a46f0e5d95c461b545feb1c95b87e4e978978605edb",
+          "bytes": 58
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FRESH_EPOCH_KEY_8169",
+          "start_line": 656,
+          "sha256": "a4f61915cc897108722ee98c14462c415f32129600ac67996215032bc355cb10",
+          "bytes": 64
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "fresh8169",
+          "start_line": 658,
+          "sha256": "687bc2a39dc2a82b17cd6c38cf8efbd564ab462a6403dc17d4af229cafed68f2",
+          "bytes": 63
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "freshEpochMs8169",
+          "start_line": 659,
+          "sha256": "5804c730d0996837e76f1926cbc485f9d9bcd93d1da3663cc90666e0a581df92",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastSeenAt",
+          "start_line": 676,
+          "sha256": "fff3faf19c078c47b62568ab7a6e63bd7f94361875a2ad76d9142b356f25a150",
+          "bytes": 88
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "cells",
+          "start_line": 677,
+          "sha256": "5e0eee87b56fdeeb1cc152eb89bcaa13921c1bf688fe02081949f794f5da802e",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "prefs",
+          "start_line": 678,
+          "sha256": "c1a538c8598a12da3e75f7e6c80176d97904e6f7505ce387ba39e4ce39c8021c",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreBlocked9313",
+          "start_line": 679,
+          "sha256": "fff579e20367919bedee4b3780fb1e7a3cdd6e94f72e58583d45a70951aa66ec",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailure9313",
+          "start_line": 680,
+          "sha256": "2de9e49fd5180c3b7aba937ded65c1629eeff2700b811feba4cd58c714c6908d",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreAttemptAtMs9313",
+          "start_line": 681,
+          "sha256": "48fbd08b130accedc0a14cd3b32d35c429583e034a446458b52993d8837c665d",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "checkpointCellsRestored9313",
+          "start_line": 682,
+          "sha256": "654b46699d297f968c693a35df5a5ef95b81d83e1eb411b08e58d733abb6532b",
+          "bytes": 52
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailures9313",
+          "start_line": 683,
+          "sha256": "711e871be6bded8378fa0e695e7a0a4bb615389be2c011a536f51c5448611c8a",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingObservationUnavailable9313",
+          "start_line": 684,
+          "sha256": "40a370c9a12f615abc58324453f558f7ad1b83de4ba5492eb55df87c0eca87d3",
+          "bytes": 66
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingWriteFailure9313",
+          "start_line": 685,
+          "sha256": "3acc9d377c61e8d83df65df8038cab4dd52ccea1cdbd3b84660fc6443beb639d",
+          "bytes": 55
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingWriteRefusals9313",
+          "start_line": 686,
+          "sha256": "09856ce2554f29556d12d49b77a78633d86cdb7c958cef72279283b50eff7d12",
+          "bytes": 254
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingCheckpointDirty9313",
+          "start_line": 689,
+          "sha256": "bf6f008771f614db70b68611d73fd69c3b595e9a936a33445df467c761f09bcf",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "bookingsSincePersist",
+          "start_line": 703,
+          "sha256": "79dd9a2cdfdbe3375dc4519df174ff74a505db5fbc0f91f5ff99ac1bdc596c0a",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastPersistMs",
+          "start_line": 704,
+          "sha256": "452fddf63ceb5b90dc4e694bd798eb371ec1532a360ac310e39d409023c8e95f",
+          "bytes": 45
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persistDeferredCount8144",
+          "start_line": 705,
+          "sha256": "1449d0618a368225904fa513c9c1d7d3876d373a701da4dbb53668e6a2881a64",
+          "bytes": 184
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "attach",
+          "start_line": 834,
+          "sha256": "41013d27e4dd4142b32492247a7146e02c72969f331a2e547d3d14d578eb323a",
+          "bytes": 2063
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoreCheckpointCells9313",
+          "start_line": 863,
+          "sha256": "48f3fab8811fc9a441352d2024b22c2e8d3a519b80d1dcba4b9dfdbd6eab7150",
+          "bytes": 1701
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingRestoreFailed9313",
+          "start_line": 897,
+          "sha256": "54156c4815aa628265dc52fce9293e0c7914a554f22fee9a4571a1fe8e2723ec",
+          "bytes": 532
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "retryPendingRestore9313",
+          "start_line": 906,
+          "sha256": "26fce34f0e8d52c991e09d3d9656979891b1597d0bc29a92c3ed5a4231f43a72",
+          "bytes": 2010
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PRICE_IDENTITIES_KEY_8402",
+          "start_line": 941,
+          "sha256": "71cc3e357b74044faad20caa0f52caa0fb076aaf6385116ed7b3bd160bf50b1c",
+          "bytes": 74
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PAIRED_CORTEX_KEY_8401",
+          "start_line": 942,
+          "sha256": "d98a46a583ada6bb48b2da7e2838b3ed904dc2c29acdb30f0ad939face6e2a78",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pairedRestore8401",
+          "start_line": 943,
+          "sha256": "6870a501753f0c7b9314a68f4a186e32292a80fa4d0bad43dc57adb7c2262670",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pairedSkipped8418",
+          "start_line": 945,
+          "sha256": "2620e7bd22522d5f0b61c846f85060d26418d65e2ed705446ef4f56b6309cc81",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "timingBook8528",
+          "start_line": 951,
+          "sha256": "b262e162563b2c452c217afcb65e72e2b85479ec2797cdd12670e423dcd26965",
+          "bytes": 62
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "trajectoryBook8851",
+          "start_line": 952,
+          "sha256": "983e5c00d931aa9416bac7f8f1b1ed350907d7b2e0ba4a0ea1dd56e720317cc5",
+          "bytes": 65
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "checkpointLock8401",
+          "start_line": 961,
+          "sha256": "69b960d1008e174d5c9a61f5d43d437f6498adfaf3c35d7eaebe9786bec6ffde",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persist",
+          "start_line": 962,
+          "sha256": "906619bfe30a3649e6ea3d481934ed5aa35faa3f2ec4d542b2cfb4532c4d24ef",
+          "bytes": 113
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "commitCheckpoint9313",
+          "start_line": 964,
+          "sha256": "3be886ea4c76e9ca9a368b47f577bda68052f875b4c7daa4fbc4160cec8e1b4b",
+          "bytes": 214
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "persistLocked8401",
+          "start_line": 969,
+          "sha256": "bdf3a98d7b46b092ce6f32a77aa345cda6982cb0d9cff160b1f10cd3353d27ea",
+          "bytes": 5922
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "selectedPending8401",
+          "start_line": 1046,
+          "sha256": "e180fb84691fe8b3033c76e6820e24788df2700a2a51a47e2497976a8a326200",
+          "bytes": 440
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "encodePending7735",
+          "start_line": 1052,
+          "sha256": "425790bcebff8c6f1f4f72d2b4ee5cda6d3db6bd21904d9cbc7e4a546d3200e3",
+          "bytes": 2360
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "observationState8521",
+          "start_line": 1082,
+          "sha256": "8b483c4df7b0b529caa7117c278573ac9f0f5a80a5fbdfe0607ffcdf600aef4d",
+          "bytes": 3458
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restoreObservationState8521",
+          "start_line": 1124,
+          "sha256": "f768ed4d22c0c034104fd19cc67bc034732b3ba6ce36eb31ba8183bfc7f1c95f",
+          "bytes": 4757
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "followed8013",
+          "start_line": 1184,
+          "sha256": "f4f04e3c484859d0c8bbe102415a6574f1241931b62caed883257cd494c6fec2",
+          "bytes": 156
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "scheduleOpen8013",
+          "start_line": 1191,
+          "sha256": "f274ee0d9ec3e477156b8a2bcfaa94095874a87f1140c0d6fecbc1e715dfa3ff",
+          "bytes": 157
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "restorePendingRows9313",
+          "start_line": 1194,
+          "sha256": "2b2a0f668c34523a5fc24b3092268af0dc541f1fa6ccba624581369d7216d838",
+          "bytes": 4621
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lateFirst8153",
+          "start_line": 2015,
+          "sha256": "2e7c49d8a434609f441206bf30bf6aec9346c9f22d5c79a6635b83a881ac3261",
+          "bytes": 110
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CK_MS_7997",
+          "start_line": 2352,
+          "sha256": "bd52f09810efc7206833b14e9176637251efe11a0b1449c778b513fb28c1c9d9",
+          "bytes": 232
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "CK_MS_LEGACY_8416",
+          "start_line": 2354,
+          "sha256": "753dae8cc0f98ffe4c370c7482431bc72ac6f6d0a6db53eb04f856f7eb3b1166",
+          "bytes": 283
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ckField8416",
+          "start_line": 2360,
+          "sha256": "d16343b04b8c727f7d51af9ba96dcbebc9f557452b072075cab304424292c061",
+          "bytes": 228
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ckFromField8416",
+          "start_line": 2363,
+          "sha256": "e2b4ff964357ae694c56ab5eb1181cc4b0deba93c42d6c5c1ad6ba72ac5a6acd",
+          "bytes": 582
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "PENDING_MINT_MS_8475",
+          "start_line": 2860,
+          "sha256": "5eeac482bd1022955278917f1aa1e96aed39b095a61f3db465fc32aacec59957",
+          "bytes": 59
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "MAX_PENDING_MINTS_8475",
+          "start_line": 2861,
+          "sha256": "62f81f361d3fd555e81b259fe5a1a3487ff0671d176347680556d1d4dd36646e",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "pendingMints8475",
+          "start_line": 2862,
+          "sha256": "5f5a5eb982e9cc279ba3a46869f19384ddd9a3307c01a88f499c2cf607080352",
+          "bytes": 70
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "notePendingMint8475",
+          "start_line": 2864,
+          "sha256": "6a6f6f35927683164049c62cc1ae70dbf13abd3d5ae7cc7a71ac77b01e275205",
+          "bytes": 258
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "prunePendingMints8475",
+          "start_line": 2870,
+          "sha256": "48cdbf251cb147dd4eb7ff5cfba53e34de8aa7220327cac0354e4f4eddcc27c6",
+          "bytes": 455
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "isPendingMint8475",
+          "start_line": 2877,
+          "sha256": "0fc30589dfe83e739c3ece3d2177ad3d75f1e6781aabdb49f62fa90db0c02433",
+          "bytes": 132
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "ROWS_NAMESPACE_8409",
+          "start_line": 3423,
+          "sha256": "6d0e6af074dfdec56074c6686394297227d9e61bad8a455d6ff64576b9492b21",
+          "bytes": 64
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowStore8409",
+          "start_line": 3424,
+          "sha256": "688b929812dba800d10d0395fa5899fd543dd2678fdb021117b1ed8ec2602122",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowStoreFailures8409",
+          "start_line": 3425,
+          "sha256": "ca9c87cbdfaac255ba72b99f0d84cb708dd1f6c47a3eca8ae970070fbeed752f",
+          "bytes": 53
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "rowsMigrated8409",
+          "start_line": 3426,
+          "sha256": "840c9509f331df2acbbfe5d77b24de8a98fb80b4a84513a9a871a80fdca9db49",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "openRowStore8409",
+          "start_line": 3428,
+          "sha256": "3201d21f81c8b867659881dbe2036ecc913fd42cfb2ef4bbec208b63a762ae38",
+          "bytes": 822
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "removeRows8409",
+          "start_line": 3458,
+          "sha256": "ed1fb677e9de2b97597a10c0e45b72d04604e98a34926c25887c35897166df9e",
+          "bytes": 432
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "loadRows8409",
+          "start_line": 3467,
+          "sha256": "8eb567adeeebbcf130ed42da572286e7cf67785f0004506a732cb67e151e7336",
+          "bytes": 439
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalOutbox8395",
+          "start_line": 3542,
+          "sha256": "3e96f9b0a06bbd979db71dfc877a73768276b900d997f540b102708269b99025",
+          "bytes": 93
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "deliveredTerminals8395",
+          "start_line": 3543,
+          "sha256": "86848d4b42a9314c77eb7f9f9021c9c7450e1007ba34a8bbba1fc40ef5139a6e",
+          "bytes": 100
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalKey8395",
+          "start_line": 3545,
+          "sha256": "1a369acabd8234894f29c370df8b1fcf77a378156959950520afc42c04b325ab",
+          "bytes": 197
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "TERMINAL_PREFIX_8395",
+          "start_line": 3407,
+          "sha256": "de90bb82d7ec5b8d2df4fa9ad2b326f72bf837c362949c1da60600c0c6ae757a",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "FORWARD_PREFIX_8404",
+          "start_line": 3408,
+          "sha256": "53bff16c65e0ebcb5279352a2a00f4b2f31ac5aa33b7acb97f547730418eb305",
+          "bytes": 166
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "terminalStorageFailures8401",
+          "start_line": 3596,
+          "sha256": "19178d21ae1240653530ab12f4f0ad3712f8fbe06da246081c5077c53288465f",
+          "bytes": 60
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "lastTerminalCleanupFailureAtMs9313",
+          "start_line": 3599,
+          "sha256": "1253985e6664af93ccb072c2d0c843b11df6e7bbe383175ecc1344c01ce9e267",
+          "bytes": 180
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "cleanupTerminals8401",
+          "start_line": 3602,
+          "sha256": "33676d2e2a62f10f0428b6edf1ebeaa61653c877ad24b3bc4c9182bba3a00b2d",
+          "bytes": 2130
+        },
+        {
+          "source": "engine/truth/ForwardReturnLabeler7731.kt",
+          "member": "SKIP_COUNT_8891",
+          "start_line": 3830,
+          "sha256": "293ced705a032fe48f0f095a81c404876bec2b3d463cca9bdbd6b3e8c74ece9e",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MIN_N",
+          "start_line": 45,
+          "sha256": "0bf8a8fb6ae822d69dc49726e5e57af1c0b34c0573aa868afaaaeaec1e59a57c",
+          "bytes": 33
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "BAR_PCT",
+          "start_line": 46,
+          "sha256": "42e74b9e0fee0489c172a345515742cdf976fc6eebd115ed2366c5eac581b4dd",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MIN_WIN",
+          "start_line": 47,
+          "sha256": "dea477e70148f6cac13eb41883228e246610c0531b125e07eae26633e12ed3e7",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "DEMOTE_N",
+          "start_line": 48,
+          "sha256": "b21dd0a7d8d9ef73bb36029a87ad1afbd42ae7137f7b7edf66dc96e65ca238c4",
+          "bytes": 36
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MAX_KEYS",
+          "start_line": 49,
+          "sha256": "ee32882283b1d57541f4294ca3e3a5e039ee9af1673a16e350f4519ad82a34bf",
+          "bytes": 650
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RUNNER_GROSS",
+          "start_line": 55,
+          "sha256": "a78a930d049c37f95be3eddb780a352b9c13825eb6dbbeab99e51dc1379488fe",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "STAT_WINDOW_8014",
+          "start_line": 56,
+          "sha256": "e97947136a009183d34285e59e59eb591f43b243d4500b1368430dd9989770d4",
+          "bytes": 46
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "Stat",
+          "start_line": 58,
+          "sha256": "e26ff4b9d5aec824369afa115e95f864f7f18adfe6f0bd15ff3cf734922a4242",
+          "bytes": 4526
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "Spec",
+          "start_line": 118,
+          "sha256": "7f07ace2fd3ea7ec5996504afa39748c21815b3a6c18896a308437acadb7c128",
+          "bytes": 186
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promotes7972",
+          "start_line": 123,
+          "sha256": "218f13e99f93151b5f07d1c204d4988faab116ddabc1ce1294165f7c41244ee5",
+          "bytes": 261
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "demotes7972",
+          "start_line": 127,
+          "sha256": "e9dff92691b193b1f59a03be7f3217997276eef98e85a099f9b9740120299b85",
+          "bytes": 236
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "CORE",
+          "start_line": 130,
+          "sha256": "0fdc10934ac92487103606542668a47edcba40d4835ee900e3f57127c5e8091d",
+          "bytes": 253
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "combos7972",
+          "start_line": 136,
+          "sha256": "8ed226f1c6a8da774aa7b97231a3a839e5b35968cf5705f336b463e27100be35",
+          "bytes": 1274
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "keys",
+          "start_line": 240,
+          "sha256": "86dc6e7c43b510ffde9b70a4f6fb871c3971b935c73e313b7d17bacc187d4ec6",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promoted",
+          "start_line": 241,
+          "sha256": "45ee0d5c4acbca92e9d3f154643fad5c5e59b2f5affefa79d9d2534de43c1374",
+          "bytes": 61
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devs",
+          "start_line": 242,
+          "sha256": "9eb526b495ab032b0f1c506421f2b7afc1105a0af90198e4ef03607b4fdcfbbf",
+          "bytes": 57
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devLabelled",
+          "start_line": 243,
+          "sha256": "aa2f8a32bf90ea4030225fc5ede42a0a37d376c25b5c8c3726997c7240d6eee8",
+          "bytes": 68
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "labels",
+          "start_line": 244,
+          "sha256": "538978f4e3b7c54e003caee6a1cd83688b659a247ef5e107826d3c646ab009f6",
+          "bytes": 39
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "promotions",
+          "start_line": 245,
+          "sha256": "cdad8c5d9dc6ec29dd74882e528314a1a334377d894d21d459b3fb063814f28c",
+          "bytes": 43
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "demotions",
+          "start_line": 246,
+          "sha256": "13aba9edfe8b49a5d4598929404dbad5b4d216f27d20d273fd5f851ec7966739",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "sinceSave",
+          "start_line": 248,
+          "sha256": "1dfd0a71c302aefcc706aaaad65c64b9a0ee32140518f3951d2e1dbcaded34db",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "file",
+          "start_line": 249,
+          "sha256": "efb1f79f1d998e687c7d1086960f2c12da1d8297d3e266e1c7557ce483288d03",
+          "bytes": 45
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "onLabel7972",
+          "start_line": 282,
+          "sha256": "a2c534b09610f720f08740a9cec53fd86cd34fcd4c0ea2b0062267b481d99507",
+          "bytes": 3135
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "BOOT_8418",
+          "start_line": 332,
+          "sha256": "3ac32d216df8ba0eaa5d1d74f5290addceae5bbabf36fdc031352eee3d15eb2f",
+          "bytes": 337
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "revisionWeight8418",
+          "start_line": 338,
+          "sha256": "bc53e204a01f937c9420d46f9127d0284724b2bf7f61da7797e726ff1123ba4b",
+          "bytes": 526
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "decayedRevisionSkipped8410",
+          "start_line": 348,
+          "sha256": "25005d57553dbb92f746038b1fc31bfb3795a288a6284bca902011d4bcf40e45",
+          "bytes": 87
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "decayedRevisionSkipped8410",
+          "start_line": 349,
+          "sha256": "aa804d057dfc08e479d9ce3421b98c51352d095e7dff470bd0f3263e9616ddd3",
+          "bytes": 205
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "corruptRefused8419",
+          "start_line": 351,
+          "sha256": "19c520d24ee817660738faee22294a7643101c82e2ebdb7385879f7b566e6a21",
+          "bytes": 79
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "corruptRefused8419",
+          "start_line": 352,
+          "sha256": "06fad4f98434375fe47db532a63ef49fb526840bbb42aa536678e2b82c160f4d",
+          "bytes": 63
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "reviseLabel7997",
+          "start_line": 354,
+          "sha256": "ec94fb4c82a46e1b4ee7f8992cc0506e47d312aa5f74962edce7c9a24d60feaa",
+          "bytes": 1764
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RESIDENT_KEYS_8144",
+          "start_line": 410,
+          "sha256": "ce2a925d9b2be87f45c828f0a90ba2381e71b511185c4e1547a36a8d06b26687",
+          "bytes": 42
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "RESIDENT_FLOOR_8144",
+          "start_line": 411,
+          "sha256": "ce658f00c95f321f24ea847120e53d64b3c45385e45eb5e29acb6efde030c2ec",
+          "bytes": 50
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "MAX_DEVS_8144",
+          "start_line": 412,
+          "sha256": "81e5b0f8141b327633e334da77b78fee659b2ba9a88570ad2a4ce3c5ec4c687b",
+          "bytes": 37
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "KEY_BYTES_8144",
+          "start_line": 413,
+          "sha256": "8a3b1ddab7e0dce632243587de6a2905afc74a50450b035922b828836924db47",
+          "bytes": 36
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "keysEvicted8144",
+          "start_line": 414,
+          "sha256": "8180d51de65298ccd6f7f5a09a713005c0fb525eded356b55e01b7cdec9c52a7",
+          "bytes": 48
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "devsEvicted8144",
+          "start_line": 415,
+          "sha256": "302fab534f803e3d8f8b3cd945a2363eb6e8052a843cf32f606a4054611b01c8",
+          "bytes": 107
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "residentCap8144",
+          "start_line": 418,
+          "sha256": "342d7800410105d082da7f4755c639c20bfd845f8ab948e4a9efdfdf409d1d89",
+          "bytes": 264
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "residentCapAt8144",
+          "start_line": 421,
+          "sha256": "86531ad9513a2b5b026a6dad14de266529431c434cc03f43f8cb24e8b643c0c9",
+          "bytes": 299
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "prune8144",
+          "start_line": 425,
+          "sha256": "6e007d847fd300ee53a1efeb01309c639b0576abc84a301064e2d898d199f1aa",
+          "bytes": 690
+        },
+        {
+          "source": "engine/truth/SpecialistMiner7972.kt",
+          "member": "evictDevs8144",
+          "start_line": 438,
+          "sha256": "b1260e86286b461ae01553a8f6beeb7c22e3bb767eabfc4eb52321b4c8e10288",
+          "bytes": 476
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "WIN_LO_PCT_7962",
+          "start_line": 57,
+          "sha256": "0b7f59fc8c43aee367966262bff2c976e20b4c28bcbab7ef48c48ec31edc46cb",
+          "bytes": 39
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "WIN_HI_PCT_7962",
+          "start_line": 58,
+          "sha256": "bd611bf42eaa08aeed91741b1950e7246f2b7bf7bfa6e8b3102c7c89ecd7a2ee",
+          "bytes": 38
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "MAX_W_7962",
+          "start_line": 72,
+          "sha256": "eec0452649e162c9fa2ee111134b302a324c50bb0e24477602e6cbb82f57d569",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "MAX_NODES_7962",
+          "start_line": 84,
+          "sha256": "fd99bdc74cdf5cb2b29e494fd6459098db20344a4254a429c52641a769896a5c",
+          "bytes": 45
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "Stat7962",
+          "start_line": 90,
+          "sha256": "e2f9f31dabebdaf67ee2692631157bae45faccf10e33995d76258cc7b9fd2c84",
+          "bytes": 1811
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "winsorize7962",
+          "start_line": 125,
+          "sha256": "c53807d577632afcca7bab7947d50c80d9e6137c36d02dd3c37cb182fae4b9c2",
+          "bytes": 172
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_LABEL",
+          "start_line": 272,
+          "sha256": "b4f4f2c76f7df6687b5f3cfdc362439783674101884b2ebbb42a2a40fa90db64",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_LIVE",
+          "start_line": 273,
+          "sha256": "b8e321e4744b8059a411c8d675c613e43d3a64edf2e44e8f319df864a2c21ea6",
+          "bytes": 36
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "EV_PAPER",
+          "start_line": 274,
+          "sha256": "139ee70d72914797d8c2f9ab6c86af06511ac88ae10641932c881d52c61e4ac6",
+          "bytes": 38
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodes",
+          "start_line": 276,
+          "sha256": "b9207719cb1cef156378697f05eab248cac4908b9fd22a24b8b7692815ea339a",
+          "bytes": 63
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "Ref7962",
+          "start_line": 278,
+          "sha256": "619ca093a2aaf130ba90a583784f6019387d7177b6f0faa9e4161a8d69953ee5",
+          "bytes": 104
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "prefs",
+          "start_line": 293,
+          "sha256": "c1a538c8598a12da3e75f7e6c80176d97904e6f7505ce387ba39e4ce39c8021c",
+          "bytes": 59
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "lastPersistMs",
+          "start_line": 294,
+          "sha256": "452fddf63ceb5b90dc4e694bd798eb371ec1532a360ac310e39d409023c8e95f",
+          "bytes": 45
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "updatesSincePersist",
+          "start_line": 295,
+          "sha256": "0da51c654fe7e92c9d77dc29d81cb35a206bff083b35b2c7477d9e594a9f54ab",
+          "bytes": 52
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelsIn",
+          "start_line": 296,
+          "sha256": "d84c9f18d56cf2b8942adad534262d3a7201d5a7da19ec44852a2574716c49e2",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodeKey",
+          "start_line": 304,
+          "sha256": "251b06fa4099b5be1558842431890ae1140e736b304b8c704345ff60ae08ccda",
+          "bytes": 75
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "nodeKey8527",
+          "start_line": 306,
+          "sha256": "b1946213ad7758ed0877c158a45395fdb4ad0ecc1956481ea2e36dcaeeee7bb5",
+          "bytes": 387
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "laneNode",
+          "start_line": 329,
+          "sha256": "ff66c1005258e8a716dc473138545aa0416b78d402cac8a06df17dff32abc799",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "setupNode",
+          "start_line": 330,
+          "sha256": "41815533d99895bd299aca88936c788bbfc7b843e6246e9aed567614ca69aa18",
+          "bytes": 75
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "cellNode",
+          "start_line": 331,
+          "sha256": "175009f63d9a1383b505e3d15558ce9061fbfc29b404117df1b9bc3358799eb3",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "bandNode",
+          "start_line": 332,
+          "sha256": "9b03e319e41321a0215fa156529865a8748f39ac55b77cc44ddbd58227110ebe",
+          "bytes": 54
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "GLOBAL_NODE",
+          "start_line": 333,
+          "sha256": "a2deadafdc6ec3175a1fe15c4bb1b3f88229fb1e0363c985cec92fafa95795af",
+          "bytes": 41
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "canonLane",
+          "start_line": 335,
+          "sha256": "6746f47c42ef8e17c831e45ec3004c0bc773d4e391eb54894924980aa85cb1d9",
+          "bytes": 194
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "bandOf",
+          "start_line": 338,
+          "sha256": "71b4c60fd20a633995bd222bb4bf0193d19c01b9c57a7ef916ca5abc71fa4d8b",
+          "bytes": 154
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "addTo",
+          "start_line": 343,
+          "sha256": "e60cfcc114723705cdb44999aa94bdd39752d21643dc55a80f1e5c0d2d7570c5",
+          "bytes": 354
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "pruneNodes",
+          "start_line": 352,
+          "sha256": "32c207c73af5da526a30378cf48e5e40f5ffeabcba1e555e2a20e99d766dc7ca",
+          "bytes": 324
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "addAll",
+          "start_line": 360,
+          "sha256": "2753f4b51bac6cb893e20e289219feb4770a0361d5c8249893640c30cb322681",
+          "bytes": 657
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelHold8521",
+          "start_line": 397,
+          "sha256": "d7384f4ab05d417788e6e8a96109b71f8752d2181a84ad05724adbaa81f2ad24",
+          "bytes": 227
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "onLabel7962",
+          "start_line": 424,
+          "sha256": "a4c39e9a2d7c7e2041300495b36bfb98e147b3e280e843ee475820caac2609f9",
+          "bytes": 799
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "labelNodes8410",
+          "start_line": 436,
+          "sha256": "aafc62a60a18a9bc377dd30b27d1e907c11a1756dd1c89709827cc96dcb65c82",
+          "bytes": 292
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "decayedRevisionUnknown8410",
+          "start_line": 442,
+          "sha256": "738bc71d7b00a7aca58ea3dcf729beaaa896290210dc769cc2596eb94a535a66",
+          "bytes": 206
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "reviseLabel7997",
+          "start_line": 445,
+          "sha256": "8345e207116889271aca77bc3658fb9afe9039ec49f367c4432b41896ac17204",
+          "bytes": 1148
+        },
+        {
+          "source": "engine/CellAllocator7962.kt",
+          "member": "persist",
+          "start_line": 665,
+          "sha256": "37b8e4ae777a53ea83887972d36d580deed687dd647927bac20c9e154be4d87d",
+          "bytes": 561
+        },
+        {
+          "source": "engine/truth/DecayCount8420.kt",
+          "scope": "whole_file",
+          "sha256": "ebb965c738a6fcd84c12e50677fa0cc9d77aae7c2764b80ec586d9c370795835",
+          "bytes": 1333
+        },
+        {
+          "source": "engine/truth/ReturnMagnitude8419.kt",
+          "scope": "whole_file",
+          "sha256": "bc4f7b33a2cd70026da4175db168507f15debcf917e1da2042caecb4023c540b",
+          "bytes": 5664
+        },
+        {
+          "source": "engine/cortex/ForwardCheckpoint8401.kt",
+          "scope": "whole_file",
+          "sha256": "05e5e022d3bbb6a36ef3c9b86a84b38d190b776e95626ff275c7c10aa17d1c83",
+          "bytes": 11310
+        },
+        {
+          "source": "engine/truth/LabelEvidence8386.kt",
+          "scope": "whole_file",
+          "sha256": "347386f31b178e19fc425eec24c30f3c1ffaea46ee818eed8d2248911b3ddd59",
+          "bytes": 11252
+        },
+        {
+          "source": "engine/truth/LearnerAttribution8418.kt",
+          "scope": "whole_file",
+          "sha256": "ceef5eddd96d4f53d69da601a8086af547a05430fd7b520694c969689d7462fb",
+          "bytes": 10878
+        },
+        {
+          "source": "engine/truth/TerminalOutbox8419.kt",
+          "scope": "whole_file",
+          "sha256": "7010b2509baab2a2b752d92c03155b1470cc8db1f066577bc7f491b33dfb84e9",
+          "bytes": 1600
+        },
+        {
+          "source": "engine/truth/SetupTimingGrades8528.kt",
+          "scope": "whole_file",
+          "sha256": "9fcfaa0d1816d885b3cde665b16e8d754344ee6714cb610e211236b5c8ee4dd4",
+          "bytes": 6135
+        },
+        {
+          "source": "engine/truth/TrajectoryGrades8851.kt",
+          "scope": "whole_file",
+          "sha256": "eb62cb40cdd13b598a61b223dd3fe0c0358f2af60ea7d6c07ccdd31824afc4eb",
+          "bytes": 9301
+        },
+        {
+          "source": "engine/cortex/CortexForwardEpoch8521.kt",
+          "scope": "whole_file",
+          "sha256": "d17e9063e5c528cebe48d6b5df7c28666a74806f57013bbcc3a2a7b0fea41362",
+          "bytes": 6280
+        },
+        {
+          "source": "engine/MemoryBounds8144.kt",
+          "scope": "whole_file",
+          "sha256": "98133d2ccde20a1ea003e3dda94e8b594ac773d701208ddc37711de9382fa3f6",
+          "bytes": 6211
+        },
+        {
+          "source": "engine/truth/IdPool9029.kt",
+          "scope": "whole_file",
+          "sha256": "2fc073ebb6bd850d276ac95fc97f5c1cb8fac45fd5c748ae27c720ef0ff76888",
+          "bytes": 1681
+        },
+        {
+          "source": "engine/truth/CanonicalLaneIdentity6506.kt",
+          "scope": "whole_file",
+          "sha256": "42d367a2858179e10c106f5fcf9c9aad11164dfbf80ea3e4e4e6e5a220c18b53",
+          "bytes": 6996
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "HOUR_GRADED_MANDATE_PCT_8406",
+          "start_line": 26,
+          "sha256": "48232aef8f3b4f85c90d4650eb6206e1dfbd9d3a60dd0ab815d4f6b7f50623bb",
+          "bytes": 182
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "hourGradedByMandate8406",
+          "start_line": 36,
+          "sha256": "b6baca876a7031ebab4978cadcdc141980ef83f05a41bfcf4d74775c91af66c9",
+          "bytes": 158
+        },
+        {
+          "source": "engine/cortex/LaneGradeHorizon8406.kt",
+          "member": "hourGraded8406",
+          "start_line": 39,
+          "sha256": "93918ed1f44dcbf8649c3b43bcb48b1d087c94f09709abe97e4778420e000622",
+          "bytes": 416
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "SetupFamily",
+          "start_line": 67,
+          "sha256": "13f8d858de3e2425a57d6b7f034c04d31527af3fafe6a4db179a3b8b53ba45d0",
+          "bytes": 681
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "LaneMandate",
+          "start_line": 94,
+          "sha256": "2366f159314fac7ff2e082c9f6e91852669e5b22586529d761a6b64eb3da822b",
+          "bytes": 309
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "RUNNER_LANE",
+          "start_line": 218,
+          "sha256": "646c7cafc3ad7daf06bbe36e11ca7d991fb0ad62f4a5ac3938086f5ce1c58c3c",
+          "bytes": 157
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "MOMENTUM_LANE",
+          "start_line": 219,
+          "sha256": "c5752ccdca2a553a372944f42c2536cc5ddf60e08a17e0767e886e238926a22b",
+          "bytes": 165
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "DIP_LANE",
+          "start_line": 220,
+          "sha256": "a6b761b95e3ce52ea80b7fd9919718e363c7b76ade7a37af83f03948673dd34d",
+          "bytes": 160
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "QUALITY_LANE",
+          "start_line": 221,
+          "sha256": "9442583905e73e32df4179f2cdb91f2a5a8afe63f5cac2c423a5f700000d5b4e",
+          "bytes": 169
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "TREASURY_LANE",
+          "start_line": 222,
+          "sha256": "df3766eb3ec9449c8115078763596090c826f03380d2c67aa26d8fdd6fe3ca1a",
+          "bytes": 170
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CRYPTO_LANE",
+          "start_line": 223,
+          "sha256": "2fbed3482e1fa9d7e8191fc5256d05ebefbe9d6bee6955d46274d91541b14c08",
+          "bytes": 169
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "PERPS_LANE",
+          "start_line": 224,
+          "sha256": "044f5070fc63d0a08301c7b0ac7d0b7887a9a01b2c80ab6e6cfbe1fcf968b347",
+          "bytes": 160
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CARRY_LANE",
+          "start_line": 225,
+          "sha256": "f73c07eb0cf3d9c7a9d19880b4fbb23fa451b5ac2882326e1898968d04e76843",
+          "bytes": 159
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "ARB_LANE",
+          "start_line": 226,
+          "sha256": "5153f0a4bf60cbc3db9a7d3e58bd92b23d428eed778901f53970869896b02e6f",
+          "bytes": 733
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "CYCLIC_LANE",
+          "start_line": 232,
+          "sha256": "d96ea8918a90e584c84735cdbf2dab9dde17ad0d4eeb9dd77aec33b311f6da2b",
+          "bytes": 168
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "GENERIC_LANE",
+          "start_line": 233,
+          "sha256": "3f363cb89baaeb6b3944dbfcd714f8dbadb895ad6d0046c407fbbd7d42340da9",
+          "bytes": 1552
+        },
+        {
+          "source": "engine/truth/FieldManual7715.kt",
+          "member": "mandateFor",
+          "start_line": 285,
+          "sha256": "9c024ff22234a0a638b9b33c906b6b81cca46ec69f964a8e52b236b648dc6817",
+          "bytes": 2752
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9313LabelerCheckpointTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "4d438476160465cc559a9ef66129f4603b7d21f59a2e25e3dba18003eefe41d5"
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318FrozenTargetMemoryTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "af7d590be191f79bc7b179dc714a01b038e27e521e091f5724ec640cfa04d3a5"
+        },
+        {
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324ObservationPathCheckpointTest.kt",
+          "scope": "unmodified_test_file",
+          "sha256": "840310afae291319e50ffd3f6a22858a3a9679dea246c2cbd0bfc8e850d3f21e"
+        }
+      ],
+      "witness": {
+        "completeJsonCases": 403,
+        "sha256": "d56830b4a4c6217d5f122d284af0aa9cd1359d1985b8b384bbf745a8ebfc79ca",
+        "allocations": [
+          {
+            "bytes": 39110400,
+            "rowsPerPath": 0,
+            "checksum": -731294186400,
+            "iterations": 1200
+          },
+          {
+            "bytes": 100646496,
+            "rowsPerPath": 8,
+            "checksum": 275805439200,
+            "iterations": 1200
+          },
+          {
+            "bytes": 525427200,
+            "rowsPerPath": 64,
+            "checksum": 2360389221600,
+            "iterations": 1200
+          },
+          {
+            "bytes": 2021337600,
+            "rowsPerPath": 256,
+            "checksum": -1226205415200,
+            "iterations": 1200
+          }
+        ],
+        "nonfiniteOutcomes": [
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+          "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers."
+        ],
+        "detachedPathValues": true
+      }
+    }
+  },
+  "aosp": {
+    "scope": "Unmodified AOSP org.json implementations from Android8/11/14 tags compiled on host with no-op annotation stubs. Constructor edge controls and actual compiled Obs/observationState owners from parent harness. No Android process/runtime claim.",
+    "sourceManifest": "sources.json",
+    "results": [
+      {
+        "api": "api26",
+        "constructors": {
+          "cases": 10046,
+          "nonfiniteValuesChecked": 42,
+          "rawBitsAndOrder": true,
+          "compactAndIndentedOutputOrErrorEqual": true,
+          "nestedOutputEqual": true,
+          "detachedSources": true
+        },
+        "owners": {
+          "frozen9323": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          },
+          "repaired9324": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          }
+        },
+        "ownerParity": true
+      },
+      {
+        "api": "api30",
+        "constructors": {
+          "cases": 10046,
+          "nonfiniteValuesChecked": 42,
+          "rawBitsAndOrder": true,
+          "compactAndIndentedOutputOrErrorEqual": true,
+          "nestedOutputEqual": true,
+          "detachedSources": true
+        },
+        "owners": {
+          "frozen9323": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          },
+          "repaired9324": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          }
+        },
+        "ownerParity": true
+      },
+      {
+        "api": "api34",
+        "constructors": {
+          "cases": 10046,
+          "nonfiniteValuesChecked": 42,
+          "rawBitsAndOrder": true,
+          "compactAndIndentedOutputOrErrorEqual": true,
+          "nestedOutputEqual": true,
+          "detachedSources": true
+        },
+        "owners": {
+          "frozen9323": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          },
+          "repaired9324": {
+            "completeJsonCases": 403,
+            "sha256": "6b637d39bfb4b515d0652a726e241a9f5686641a1486f7d015944bf70ec8da71",
+            "detachedPathValues": true,
+            "nonfiniteOutcomes": [
+              "null",
+              "null",
+              "null"
+            ],
+            "allocations": []
+          }
+        },
+        "ownerParity": true
+      }
+    ],
+    "harnessHashes": {
+      "JSONArrayConstructorProbe.java": "aaf768559a916f364faf776a9b44b589b2d8a8e6941d06472a429d22f4eb89f4",
+      "PendingRowsWitness.java": "d0bad830d11b1e16fda1a708a2913a928df54c8621fcfa05fe8a324b386bccaf",
+      "run.py": "2867ee96bf6b77a4cab4c57fdebe31c7ca7c0c62ef6daa32b9be507ba8969e85"
+    }
+  },
+  "aosp_sources": [
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSONTokener",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSONTokener.java?format=TEXT",
+      "bytes": 20619,
+      "sha256": "ea70c92288cf8810b3077a68449ebbffdcafbcc28fc5fe20421e5dd3fd956ef7"
+    },
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSONObject",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSONObject.java?format=TEXT",
+      "bytes": 29462,
+      "sha256": "ea0e722f977844ee4c21da140b054150c3300520682dc16ce2332e196d7c6e9b"
+    },
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSON",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSON.java?format=TEXT",
+      "bytes": 3884,
+      "sha256": "a2cc5e4bf64bfe3edd73c6a14409f3200640454051d9947ee79f16a2396a19b1"
+    },
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSONArray",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSONArray.java?format=TEXT",
+      "bytes": 20592,
+      "sha256": "dd2e3db3deb9cd2b6b2b2d8e945c84a71ae9e353b9da1d3047bf1ea0dca9ea54"
+    },
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSONException",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSONException.java?format=TEXT",
+      "bytes": 1652,
+      "sha256": "2c3ef7315003a16886ec43588534c0bac2371e052a30574065afb01579de1faf"
+    },
+    {
+      "api": "api26",
+      "tag": "android-8.0.0_r1",
+      "name": "JSONStringer",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-8.0.0_r1/json/src/main/java/org/json/JSONStringer.java?format=TEXT",
+      "bytes": 13186,
+      "sha256": "c3e7c8cf9195e01a6851fb9b9fdf1c6c57801778e20400f858def1ac65ebff77"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSONException",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSONException.java?format=TEXT",
+      "bytes": 1824,
+      "sha256": "26e10aae9c209dabbc8f15b4156fe9fdc87f5d9d2cb2d2f078b475a61ba0df7d"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSONObject",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSONObject.java?format=TEXT",
+      "bytes": 30438,
+      "sha256": "89857573db76fab65bcd8a61d34b6a9d0f32e9e0a2c16f0c0c4d977d0b62d22e"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSONTokener",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSONTokener.java?format=TEXT",
+      "bytes": 20899,
+      "sha256": "da4841221e26bcf2f8205905eadb702328d5a45af73cc3318917df73e56f4466"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSONArray",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSONArray.java?format=TEXT",
+      "bytes": 20699,
+      "sha256": "24f10dbe57a9228b8aec8a891355c26285e7fc4e070a2f826a080300e3ca4180"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSONStringer",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSONStringer.java?format=TEXT",
+      "bytes": 13540,
+      "sha256": "8772ac80610cd62e906330152b09864c471a0921f199f4b9d670d98050e3d86c"
+    },
+    {
+      "api": "api30",
+      "tag": "android-11.0.0_r1",
+      "name": "JSON",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-11.0.0_r1/json/src/main/java/org/json/JSON.java?format=TEXT",
+      "bytes": 3884,
+      "sha256": "a2cc5e4bf64bfe3edd73c6a14409f3200640454051d9947ee79f16a2396a19b1"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSONStringer",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSONStringer.java?format=TEXT",
+      "bytes": 13540,
+      "sha256": "8772ac80610cd62e906330152b09864c471a0921f199f4b9d670d98050e3d86c"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSONException",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSONException.java?format=TEXT",
+      "bytes": 1824,
+      "sha256": "26e10aae9c209dabbc8f15b4156fe9fdc87f5d9d2cb2d2f078b475a61ba0df7d"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSON",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSON.java?format=TEXT",
+      "bytes": 3884,
+      "sha256": "a2cc5e4bf64bfe3edd73c6a14409f3200640454051d9947ee79f16a2396a19b1"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSONArray",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSONArray.java?format=TEXT",
+      "bytes": 20699,
+      "sha256": "24f10dbe57a9228b8aec8a891355c26285e7fc4e070a2f826a080300e3ca4180"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSONTokener",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSONTokener.java?format=TEXT",
+      "bytes": 20427,
+      "sha256": "744c9ffb50c2472d7269c8d64a7d8331ea1a1691fb6536619ac9590e9ebbbd4b"
+    },
+    {
+      "api": "api34",
+      "tag": "android-14.0.0_r1",
+      "name": "JSONObject",
+      "url": "https://android.googlesource.com/platform/libcore/+/refs/tags/android-14.0.0_r1/json/src/main/java/org/json/JSONObject.java?format=TEXT",
+      "bytes": 30531,
+      "sha256": "b7770e43fdad8415e8f5c37a7dc06a7c1ffb3a16c557887ded1479f3116c868f"
+    }
+  ]
+}

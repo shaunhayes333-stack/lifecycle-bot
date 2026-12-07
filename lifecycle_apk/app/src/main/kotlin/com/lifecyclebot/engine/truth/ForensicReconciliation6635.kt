@@ -85,6 +85,7 @@ object ForensicReconciliation6635 {
         val verifiedReplay9319: JournalEconomicReplay6619.ReplayResult? = null,
     )
     private val completedAccounting8372 = AtomicReference(CompletedAccounting8372())
+    private val diagnostics9324 = ReconciliationDiagnostics9324()
 
     /**
      * Run one reconciliation cadence. Every non-zero delta emits a forensic
@@ -184,12 +185,14 @@ object ForensicReconciliation6635 {
             try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_COALESCED_8372") } catch (_: Throwable) {}
             return publication8372.needsFollowUpAfterFailedClaim9304(key7387)
         }
+        val startedNanos9324 = System.nanoTime()
         var coherent8372 = false
         var comparedReplay9319: JournalEconomicReplay6619.ReplayResult? = null
         try {
             coherent8372 = reconcileClaimed8372(key7387, precomputedReplay6699) { comparedReplay9319 = it }
         } finally {
-            val published8372 = try { publication8372.finish(lease8372, stateKey8372(), coherent8372) {
+            val finishKey9324 = stateKey8372()
+            val published8372 = try { publication8372.finish(lease8372, finishKey9324, coherent8372) {
                 completedAccounting8372.set(CompletedAccounting8372(
                     key = key7387,
                     cashLedger = lastCashLedger.get(), cashJournal = lastCashJournal.get(), cashDelta = lastCashDelta.get(),
@@ -203,6 +206,11 @@ object ForensicReconciliation6635 {
                 // Its proof becomes available here; only an actually registered waiter owes a delayed projection.
                 try { journalProjectionWake9320.completed() } catch (_: Throwable) {}
             }
+            diagnostics9324.record(ReconciliationDiagnostics9324.Pass(
+                startedNanos = startedNanos9324, finishedNanos = System.nanoTime(),
+                requestedKey = key7387, replayRevision = comparedReplay9319?.journalRevision8358,
+                finishKey = finishKey9324, coherent = coherent8372, published = published8372,
+            ))
             if (!published8372) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_REVISION_MOVED_8372") } catch (_: Throwable) {}
         }
         return false
@@ -510,7 +518,7 @@ object ForensicReconciliation6635 {
         // either, canonicalClean8591 is false, and the status falls through to FAILED (operator mandate 6735 intact).
         val canonicalClean8591 = try {
             val p = CanonicalPaperReplay6464.lastParity()
-            p != null && !p.revisionRaceObserved &&
+            p != null && p.provenanceComplete9324 && !p.revisionRaceObserved &&
                 kotlin.math.abs(p.cashDelta) <= 0.001 &&
                 kotlin.math.abs(p.realizedDelta) <= 0.001 &&
                 kotlin.math.abs(p.openCostDelta) <= 0.01
@@ -536,6 +544,7 @@ object ForensicReconciliation6635 {
 
     private fun healthLine8397(
         completed8372: CompletedAccounting8372, eventLine: String, current8397: Boolean,
+        diagnostic9324: ReconciliationDiagnostics9324.Rendered,
     ): String {
         val cashLedger = completed8372.cashLedger
         val cashJournal = completed8372.cashJournal
@@ -553,6 +562,7 @@ object ForensicReconciliation6635 {
         return buildString {
             append("FORENSIC_ACCOUNTING_RECONCILIATION ")
             append("accountingCurrent=$current8397 accountingStatus=$cashStatus ")
+            append(diagnostic9324.summary)
             append("cashLedger=${"%.6f".format(cashLedger)} ")
             append("cashJournal=${"%.6f".format(cashJournal)} ")
             append("cashDelta=${"%.6f".format(cashDelta)} ")
@@ -564,6 +574,7 @@ object ForensicReconciliation6635 {
             append("openCostDelta=${"%.6f".format(openCostDelta)} ")
             append("quantityDeltaRaw=$quantityDeltaRaw ")
             append("| $eventLine ")
+            append(diagnostic9324.keys)
             append("status=$overallStatus")
         }
     }
@@ -589,7 +600,8 @@ object ForensicReconciliation6635 {
         val before8397 = stateKey8372()
         val eventLine8397 = try { CanonicalEconomicEvent6635.forensicReconciliationLine6635() } catch (_: Throwable) { "" }
         val incomplete8397 = try { CanonicalEconomicEvent6635.incompleteReceipts8253() } catch (_: Throwable) { "unavailable" }
-        return captureAccounting8397(completed8372, lastKey7387.get(), before8397, stateKey8372(), eventLine8397, incomplete8397)
+        return captureAccounting8397(completed8372, lastKey7387.get(), before8397, stateKey8372(), eventLine8397, incomplete8397,
+            diagnostics9324.latest())
     }
 
     /** A completed pass may describe the moment before a real journal receipt landed.
@@ -602,6 +614,7 @@ object ForensicReconciliation6635 {
         stateKeyAfter8397: String?,
         eventLine8397: String,
         incompleteReceipts8397: String = "unavailable",
+        pass9324: ReconciliationDiagnostics9324.Pass? = null,
     ): Deltas6647 {
         val current8397 = completed8372.key != null && completed8372.key == publishedKey8397 &&
             completed8372.key == stateKeyBefore8397 && completed8372.key == stateKeyAfter8397 &&
@@ -616,7 +629,9 @@ object ForensicReconciliation6635 {
             reconciled = reconciled8397,
             accountingCurrent8397 = current8397,
             cashSideReconciled8397 = cashSide8397,
-            healthLine8397 = healthLine8397(completed8372, eventLine8397, current8397),
+            healthLine8397 = healthLine8397(completed8372, eventLine8397, current8397,
+                ReconciliationDiagnostics9324.render(pass9324, completed8372.key, publishedKey8397,
+                    stateKeyBefore8397, stateKeyAfter8397, current8397, System.nanoTime())),
             incompleteReceipts8397 = incompleteReceipts8397,
             verifiedReplay9319 = completed8372.verifiedReplay9319.takeIf { reconciled8397 },
             accountingKey9319 = completed8372.key,
@@ -644,6 +659,7 @@ object ForensicReconciliation6635 {
     }
 
     internal fun resetForTest() {
+        diagnostics9324.clear()
         journalProjectionWake9320.clear()
         passRunner9304.invalidateQueuedWork()
         publication8372.takePending8418()

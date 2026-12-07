@@ -52,6 +52,7 @@ object CanonicalLotQuantity6464 {
     data class Guard(val result: GuardResult, val allowedQty: BigInteger, val sellable: BigInteger, val reason: String)
 
     private val lots = ConcurrentHashMap<String, Lot>()
+    private val paperReplayIds9324 = HashSet<String>()
 
     private val overSellRejects = AtomicLong(0L)
     private val overSellClamps = AtomicLong(0L)
@@ -69,28 +70,37 @@ object CanonicalLotQuantity6464 {
     // ─── Confirmed fill hooks ──────────────────────────────────────────
 
     @Synchronized
-    fun rebuildPaperFromEvents6486(source: List<EconomicEventSchema6464.Event>): Int {
-        val paperIds = source.asSequence().filter { it.mode == "paper" }.map { it.positionId }.toSet()
+    fun rebuildPaperFromEvents6486(
+        source: List<EconomicEventSchema6464.Event>,
+        replayFrame9324: EconomicEventSchema6464.ReplayFrame9324 = EconomicEventSchema6464.replayFrame9324(),
+    ): Int {
+        val prefix9324 = replayFrame9324.exactLots.values.flatMap { it.prefixEvents }
+            .filter { it.mode == "paper" }
+        val paperEvents9324 = prefix9324 + source.filter { it.mode == "paper" }.sortedBy { it.atMs }
+        val paperIds = paperEvents9324.mapTo(HashSet()) { it.positionId }
+        paperReplayIds9324.forEach { lots.remove(it) }
         paperIds.forEach { lots.remove(it) }
         lots.entries.removeIf { it.key.startsWith("PAPER:CARRY6492:") }
+        paperReplayIds9324.clear()
+        paperReplayIds9324.addAll(paperIds)
         replaying7948.set(true)
         try {
-            source.filter { it.mode == "paper" }.sortedBy { it.atMs }.forEach { e ->
+            // A carried BUY must exist before its retained SELL, even across a wall-clock reversal.
+            paperEvents9324.forEach { e ->
                 when (e) {
                     is EconomicEventSchema6464.Buy -> onBuyFilled(e.positionId, e.mint, e.filledQty)
                     is EconomicEventSchema6464.Sell -> onSellFilled(e.positionId, e.mint, e.soldQty)
                 }
             }
         } finally { replaying7948.set(false) }
-        // V5.0.6492 — mirror durable replay carry into the exact active
-        // positionId selected by CanonicalPositionAuthority. Without this,
-        // healUnfundedPaperEntries removes carry-restored positions immediately.
-        val carry6492 = try { EconomicEventSchema6464.replayCarry6489() } catch (_: Throwable) { null }
-        carry6492?.perMintQty?.forEach { (mint, qtyRaw) ->
-            if (mint.isBlank() || qtyRaw <= BigInteger.ZERO) return@forEach
-            val pid = CanonicalPositionAuthority6441.openPositions().filter { it.mint == mint }
-                .firstOrNull { it.mode == "paper" }?.positionId ?: "PAPER:CARRY6492:$mint"
-            onBuyFilled(pid, mint, qtyRaw)
+        // Legacy exposure has no exact receipt owner. Mirror only its separately restored canonical row,
+        // including retirement netting; never lend its quantity to another position of the same mint.
+        CanonicalPositionAuthority6441.openPositions().filter {
+            CanonicalPositionAuthority6441.isUnattributedCarry9324(it) &&
+                replayFrame9324.legacyUnattributed.perMintQty.containsKey(it.mint)
+        }.forEach { p ->
+            onBuyFilled(p.positionId, p.mint, p.remainingQtyRaw)
+            paperReplayIds9324.add(p.positionId)
             try { PipelineHealthCollector.labelInc("CANONICAL_CARRY_LOT_RESTORED_6492") } catch (_: Throwable) {}
         }
         try { PipelineHealthCollector.labelInc("CANONICAL_PAPER_LOTS_REBUILT_6486") } catch (_: Throwable) {}
@@ -315,6 +325,7 @@ object CanonicalLotQuantity6464 {
 
     internal fun resetForTest() {
         lots.clear()
+        paperReplayIds9324.clear()
         overSellRejects.set(0L); overSellClamps.set(0L); invariantViolations.set(0L); replayViolations7948.set(0L)
     }
 }

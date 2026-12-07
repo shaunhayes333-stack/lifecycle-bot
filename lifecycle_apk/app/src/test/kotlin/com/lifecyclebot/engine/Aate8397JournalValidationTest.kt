@@ -30,7 +30,9 @@ class Aate8397JournalValidationTest {
             val builds = field("validRowsBuilds7346").get(TradeHistoryStore) as AtomicLong
             val reuses = field("validRowsReuse7346").get(TradeHistoryStore) as AtomicLong
             val memoField = field("validRowsMemo7346")
+            val rawMemoField = field("rawRowsMemo9324")
             val oldMemo = memoField.get(TradeHistoryStore)
+            val oldRawMemo = rawMemoField.get(TradeHistoryStore)
             val oldRevision = revision.get()
             val oldBuilds = builds.get()
             val oldReuses = reuses.get()
@@ -38,12 +40,14 @@ class Aate8397JournalValidationTest {
                 live.toList().also {
                     live.clear(); live.addAll(rows); revision.incrementAndGet()
                     memoField.set(TradeHistoryStore, null)
+                    rawMemoField.set(TradeHistoryStore, null)
                 }
             }
             try { block(live, revision) } finally {
                 synchronized(journalLock) {
                     live.clear(); live.addAll(original); revision.set(oldRevision)
                     memoField.set(TradeHistoryStore, oldMemo)
+                    rawMemoField.set(TradeHistoryStore, oldRawMemo)
                     builds.set(oldBuilds); reuses.set(oldReuses)
                 }
             }

@@ -73,6 +73,11 @@ object CanonicalPositionAuthority6441 {
         val assetClass: AssetClass = AssetClass.SOLANA_TOKEN,
     )
 
+    /** An aggregate legacy prefix proves exposure, not an independently identified duplicate BUY. */
+    internal fun isUnattributedCarry9324(position: Position): Boolean =
+        position.mode == "paper" && position.positionId.startsWith("PAPER:CARRY6492:") &&
+            position.entryPriceSource.contains("LEGACY_UNATTRIBUTED_CARRY_9324")
+
     enum class MutateResult { APPLIED, DUPLICATE, INVARIANT_VIOLATION, UNKNOWN_POSITION, LIFECYCLE_FORBIDDEN }
 
     data class ExitEligibility6570(val eligible: Boolean, val position: Position?, val reason: String)
@@ -1862,12 +1867,19 @@ object CanonicalPositionAuthority6441 {
     }
 
     /** V5.0.6486 — rebuild paper position authority from durable typed events. */
-    fun rebuildPaperFromEvents6486(source: List<EconomicEventSchema6464.Event>): Int {
+    fun rebuildPaperFromEvents6486(
+        source: List<EconomicEventSchema6464.Event>,
+        replayFrame9324: EconomicEventSchema6464.ReplayFrame9324 = EconomicEventSchema6464.replayFrame9324(),
+    ): Int {
         lock.lock()
         try {
             positions.entries.removeIf { it.value.mode == "paper" }
             mutationKeys.entries.removeIf { it.key.startsWith("REPLAY6486:") }
-            val paperEvents = source.filter { it.mode == "paper" }.sortedBy { it.atMs }
+            // The checkpoint owns the prefix boundary even if a later receipt's clock moved backwards.
+            // Reuse the original policy loop for these actual receipts: no synthetic BUY, price or lane.
+            val prefix9324 = replayFrame9324.exactLots.values.flatMap { it.prefixEvents }
+                .filter { it.mode == "paper" }
+            val paperEvents = prefix9324 + source.filter { it.mode == "paper" }.sortedBy { it.atMs }
             fun repairedEntryPrice6519(fillPrice: Double, costSol: Double, qtyRaw: BigInteger, quantityScale: Int): Double {
                 // V5.0.6541 §REPLAY_UNIT_INTEGRITY — operator P0-A: pre-6541
                 // fallback returned `costSol / qty` = SOL/token and stored it
@@ -2153,14 +2165,12 @@ object CanonicalPositionAuthority6441 {
                     }
                 }
             }
-            // V5.0.6492 — replay carry is the confirmed prefix older than
-            // the bounded event window. 6489 restored it into paper capital but
-            // omitted it here, producing openCost>0 with zero paper positions.
-            val carry6492 = try { EconomicEventSchema6464.replayCarry6489() } catch (_: Throwable) { null }
-            carry6492?.perMintQty?.forEach { (mint, carryQtyRaw9017) ->
+            // Only legacy amounts with no exact position provenance remain here. They stay visible as
+            // separate exposure and cannot be borrowed by a same-mint re-entry or an unmatched suffix SELL.
+            val carry6492 = replayFrame9324.legacyUnattributed
+            carry6492.perMintQty.forEach { (mint, carryQtyRaw9017) ->
                 val carryCostRaw9017 = carry6492.perMintCostSol[mint] ?: 0.0
                 if (mint.isBlank() || carryQtyRaw9017 <= BigInteger.ZERO || !carryCostRaw9017.isFinite() || carryCostRaw9017 <= 0.0) return@forEach
-                // V5.0.9017 — what was retired of this mint's carry is not restored, and never merged into a new position
                 val net9017 = try {
                     val gone = PaperRetire9017.retiredCarry9017(mint)
                     PaperRetire9017.netCarry9017(carryQtyRaw9017, carryCostRaw9017, gone.first, gone.second)
@@ -2171,75 +2181,40 @@ object CanonicalPositionAuthority6441 {
                 }
                 val qtyRaw = net9017.first
                 val carryCost = net9017.second
-                val existing = positions.values.firstOrNull {
-                    it.mode == "paper" && it.mint == mint &&
-                        it.lifecycle in setOf(Lifecycle.OPEN, Lifecycle.PARTIALLY_CLOSED) && it.remainingQtyRaw > BigInteger.ZERO
+                // Even an exact receipt using the historical synthetic ID must not be overwritten or merged.
+                val basePid9324 = "PAPER:CARRY6492:$mint"
+                var pid = basePid9324
+                var collision9324 = 0
+                while (positions.containsKey(pid)) {
+                    collision9324++
+                    pid = "$basePid9324:UNATTRIBUTED9324:$collision9324"
                 }
-                if (existing != null) {
-                    positions[existing.positionId] = existing.copy(
-                        entryCostSol = existing.entryCostSol + carryCost,
-                        remainingQtyRaw = existing.remainingQtyRaw + qtyRaw,
-                        originalQtyRaw = existing.originalQtyRaw + qtyRaw,
-                        lastMutationMs = System.currentTimeMillis(),
-                    )
-                    try { PipelineHealthCollector.labelInc("CANONICAL_CARRY_MERGED_6492") } catch (_: Throwable) {}
-                } else {
-                    val pid = "PAPER:CARRY6492:$mint"
-                    val carryScale6519 = carry6492.perMintQuantityScale[mint] ?: (carry6492.perMintTokenDecimals[mint] ?: 9)
-                    val carryEntryPrice6519 = repairedEntryPrice6519(0.0, carryCost, qtyRaw, carryScale6519)
-                    // V5.0.6741 §OWNER_LANE_RESTORE + §NO_SOL_PER_TOKEN_USD_FABRICATION
-                    //   — the carry-rebuild path now recovers the original
-                    //   owner lane from LaneAttributionLedger6427 (fallback
-                    //   UNRESOLVED_OWNER_6741) and NEVER stamps a SOL-per-
-                    //   token figure into the USD-per-token entryPriceUsd
-                    //   field. See the explicit comment on the entryPriceUsd
-                    //   assignment below for the §2 rationale.
-                    positions[pid] = Position(
-                        positionId = pid, mode = "paper", mint = mint, symbol = mint.take(8),
-                        // V5.0.6879 — the carry pid is synthesised here
-                        // ("PAPER:CARRY6492:<mint>"), so no Buy event ever carried
-                        // it and the ledger has never seen it: getEntryLane(pid) was
-                        // guaranteed to miss and the placeholder was guaranteed to
-                        // win. The carry IS an aggregate of this mint's holdings
-                        // though, so the lane that opened them is recoverable from
-                        // the newest durable Buy event for the same mint.
-                        lane = (try {
-                            com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot()
-                                .asSequence()
-                                .filterIsInstance<com.lifecyclebot.engine.truth.EconomicEventSchema6464.Buy>()
-                                .filter { it.mint == mint && it.lane.isNotBlank() }
-                                .maxByOrNull { it.atMs }?.lane?.trim()
-                        } catch (_: Throwable) { null })
-                            ?: com.lifecyclebot.engine.truth.LaneAttributionLedger6427.getEntryLane(pid)
-                            ?: "UNRESOLVED_OWNER_6741",
-                        runId = "RECOVERED_CARRY_6492",
-                        openedAtMs = System.currentTimeMillis(), entryCostSol = carryCost,
-                        remainingQtyRaw = qtyRaw, originalQtyRaw = qtyRaw,
-                        soldCostBasisSol = 0.0, realizedPnlSol = 0.0, realizedProceedsSol = 0.0,
-                        feesSol = 0.0,
-                        tokenDecimals = carry6492.perMintTokenDecimals[mint] ?: 9,
-                        quantityScale = carryScale6519,
-                        lifecycle = Lifecycle.OPEN,
-                        lastMutationMs = System.currentTimeMillis(),
-                        quarantineReason = "",
-                        // V5.0.6741 §NO_SOL_PER_TOKEN_USD_FABRICATION — the
-                        // prior fallback `carryCost / qtyToken6631` stored a
-                        // SOL-per-token value in the USD-per-token field.
-                        // Operator directive §2 forbids this substitution.
-                        // When the durable carry has a unit-verified USD
-                        // basis (repairedEntryPrice6519), use it; otherwise
-                        // leave entryPriceUsd = 0.0 (basis unknown) and let
-                        // §3 exposure accounting keep the funded qty visible
-                        // without inventing a valuation.
-                        entryPriceUsd = if (carryEntryPrice6519 > 0.0) carryEntryPrice6519 else 0.0,
-                        entryPriceSource = if (carryEntryPrice6519 > 0.0)
-                            "DURABLE_CARRY_COST_QTY_REPAIR_6519"
-                        else
-                            "CARRY_USD_BASIS_UNKNOWN_6741",
-                    )
-                    try { PositionStateLedger6454.onEntry(pid) } catch (_: Throwable) {}
-                    try { PipelineHealthCollector.labelInc("CANONICAL_CARRY_POSITION_RESTORED_6492") } catch (_: Throwable) {}
-                }
+                val carryScale6519 = carry6492.perMintQuantityScale[mint] ?: (carry6492.perMintTokenDecimals[mint] ?: 9)
+                val carryEntryPrice6519 = repairedEntryPrice6519(0.0, carryCost, qtyRaw, carryScale6519)
+                positions[pid] = Position(
+                    positionId = pid, mode = "paper", mint = mint, symbol = mint.take(8),
+                    // An exact attribution for this carry ID is usable; a newer same-mint BUY owns a different lot.
+                    lane = com.lifecyclebot.engine.truth.LaneAttributionLedger6427.getEntryLane(pid)
+                        ?: "UNRESOLVED_OWNER_6741",
+                    runId = "RECOVERED_CARRY_6492",
+                    openedAtMs = System.currentTimeMillis(), entryCostSol = carryCost,
+                    remainingQtyRaw = qtyRaw, originalQtyRaw = qtyRaw,
+                    soldCostBasisSol = 0.0, realizedPnlSol = 0.0, realizedProceedsSol = 0.0,
+                    feesSol = 0.0,
+                    tokenDecimals = carry6492.perMintTokenDecimals[mint] ?: 9,
+                    quantityScale = carryScale6519,
+                    lifecycle = Lifecycle.OPEN,
+                    lastMutationMs = System.currentTimeMillis(),
+                    quarantineReason = "",
+                    // Unknown historical USD basis remains unknown; never manufacture SOL/token as USD/token.
+                    entryPriceUsd = if (carryEntryPrice6519 > 0.0) carryEntryPrice6519 else 0.0,
+                    entryPriceSource = (if (carryEntryPrice6519 > 0.0)
+                        "DURABLE_CARRY_COST_QTY_REPAIR_6519"
+                    else
+                        "CARRY_USD_BASIS_UNKNOWN_6741") + "|LEGACY_UNATTRIBUTED_CARRY_9324",
+                )
+                try { PositionStateLedger6454.onEntry(pid) } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("CANONICAL_CARRY_POSITION_RESTORED_6492") } catch (_: Throwable) {}
             }
             // V5.0.9017 — a lot retired in an earlier run was rebuilt from its BUY event above: it is retired again here,
             // before any projection (state ledger, quantity boundary, occupancy) is built from the open set.

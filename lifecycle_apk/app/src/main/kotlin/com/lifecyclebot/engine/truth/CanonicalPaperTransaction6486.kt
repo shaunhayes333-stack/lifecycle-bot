@@ -1003,8 +1003,18 @@ object CanonicalPaperTransaction6486 {
         }
 
     fun refundDuplicateActiveMintLots6490(): DuplicateMintRepair6490 {
-        val groups = CanonicalPositionAuthority6441.openPositions()
+        val openPaper9324 = CanonicalPositionAuthority6441.openPositions()
             .filter { it.mode == "paper" && it.remainingQtyRaw > BigInteger.ZERO }
+        val unattributed9324 = openPaper9324.filter { CanonicalPositionAuthority6441.isUnattributedCarry9324(it) }
+        if (unattributed9324.isNotEmpty()) try {
+            PipelineHealthCollector.labelInc("DUPLICATE_REFUND_UNATTRIBUTED_CARRY_WITHHELD_9324")
+            com.lifecyclebot.engine.ForensicLogger.lifecycle(
+                "DUPLICATE_REFUND_UNATTRIBUTED_CARRY_WITHHELD_9324",
+                "lots=${unattributed9324.size} action=retain_unattributed_exposure_no_synthetic_refund",
+            )
+        } catch (_: Throwable) {}
+        val groups = openPaper9324
+            .filterNot { CanonicalPositionAuthority6441.isUnattributedCarry9324(it) }
             .groupBy { it.mint }
             .filterValues { it.size > 1 }
         var refunded = 0; var failures = 0; var basisTotal = 0.0

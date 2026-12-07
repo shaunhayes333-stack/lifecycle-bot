@@ -3641,7 +3641,11 @@ class BotService : Service() {
                     markCanonical7438("EVENT_REPLAY_START")
                     com.lifecyclebot.engine.truth.EconomicEventSchema6464.init6486(canonicalCtx6515)
                     markCanonical7438("EVENT_REPLAY_DONE")
-                    val durableEconomicEvents6486 = com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot()
+                    val durableReplayFrame9324 = com.lifecyclebot.engine.truth.EconomicEventSchema6464.replayFrame9324()
+                    val durableEconomicEvents6486 = durableReplayFrame9324.events
+                    try { ForensicLogger.lifecycle("CANONICAL_REPLAY_FRAME_9324",
+                        "version=${durableReplayFrame9324.version} events=${durableEconomicEvents6486.size} exactLots=${durableReplayFrame9324.exactLots.size} " +
+                            "legacyMints=${durableReplayFrame9324.legacyUnattributed.perMintQty.size} provenanceComplete=${durableReplayFrame9324.provenanceComplete} reason=${durableReplayFrame9324.provenanceReason}") } catch (_: Throwable) {}
                     // V5.0.7387 — a paper<->live switch recreates the service in the SAME
                     // process, where the canonical position and lot authorities (process
                     // singletons) already hold this exact event set. Rebuild only when the
@@ -3649,9 +3653,9 @@ class BotService : Service() {
                     val eventsN7387 = durableEconomicEvents6486.size
                     if (CanonicalRebuildMemo7387.builtForEvents != eventsN7387) {
                         markCanonical7438("POSITION_REBUILD_START")
-                        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.rebuildPaperFromEvents6486(durableEconomicEvents6486)
+                        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.rebuildPaperFromEvents6486(durableEconomicEvents6486, durableReplayFrame9324)
                         markCanonical7438("POSITION_REBUILD_DONE")
-                        com.lifecyclebot.engine.truth.CanonicalLotQuantity6464.rebuildPaperFromEvents6486(durableEconomicEvents6486)
+                        com.lifecyclebot.engine.truth.CanonicalLotQuantity6464.rebuildPaperFromEvents6486(durableEconomicEvents6486, durableReplayFrame9324)
                         markCanonical7438("LOT_REBUILD_DONE")
                         CanonicalRebuildMemo7387.builtForEvents = eventsN7387
                     } else {

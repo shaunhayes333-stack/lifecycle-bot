@@ -14,6 +14,13 @@ class Aate9320LosslessEventQueueTest {
         while (!block() && System.nanoTime() < until) Thread.sleep(5)
         assertTrue(message, block())
     }
+    private fun finishProducer(queue: LosslessEventQueue9320<String>, producer: Thread) {
+        // A completion latch may fire before its thread exits. The assertions can
+        // already have drained every item, so cleanup must never wait for another.
+        queue.drainTo(mutableListOf(), Int.MAX_VALUE)
+        producer.join(5_000)
+        assertFalse("producer terminates after cleanup releases queue capacity", producer.isAlive)
+    }
     @Test fun saturation_retains_every_distinct_event_and_records_actual_wait() {
         val queue = LosslessEventQueue9320<String>(2)
         queue.put("first"); queue.put("second")
@@ -31,7 +38,7 @@ class Aate9320LosslessEventQueueTest {
             assertEquals("second", queue.take()); assertEquals("third", queue.take())
             assertTrue(queue.status(), queue.status().contains("producerWaits=1"))
             assertTrue(queue.status(), queue.status().contains("producerWaiting=0"))
-        } finally { if (producer.isAlive) queue.take(); producer.join(5_000) }
+        } finally { finishProducer(queue, producer) }
     }
     @Test fun interrupted_saturated_producer_keeps_event_then_restores_interrupt() {
         val queue = LosslessEventQueue9320<String>(1)
@@ -48,7 +55,7 @@ class Aate9320LosslessEventQueueTest {
             assertEquals("first", queue.take())
             assertTrue(finished.await(5, TimeUnit.SECONDS)); assertTrue(restored.get())
             assertEquals("second", queue.take())
-        } finally { if (producer.isAlive) queue.take(); producer.join(5_000) }
+        } finally { finishProducer(queue, producer) }
     }
     @Test fun already_interrupted_fast_handoff_preserves_the_callers_flag() {
         val queue = LosslessEventQueue9320<String>(1)

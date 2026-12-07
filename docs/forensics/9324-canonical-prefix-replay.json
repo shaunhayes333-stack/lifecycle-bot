@@ -1,0 +1,334 @@
+{
+  "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+  "finding": "N66 canonical replay consumer",
+  "source_hashes": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperReplay6464.kt": "5609214d530010bf0f516c4cd1f9e381fe9be4666230cc54e99119c9c4421bd2",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForensicReconciliation6635.kt": "2623864b04e5c25b55d20a43347ac7419756f2ac8bc679a56b17a6e8f4025b49",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicReplay6619.kt": "778d5c1694644d4dfa8fa480bcf1ac26b302c832036e6a99a0411c56b7cf2f1e",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9324CanonicalPrefixReplayTest.kt": "83d4862f9590453d0c7fef39504d0d8942be832115fe555c626de5311ae47502"
+  },
+  "new_junit_methods": 10,
+  "retained_junit_methods": 3,
+  "all_historical_methods_preserved": true,
+  "positive_supersede_only_guard_change": true,
+  "raw_parity_accessor_preserved": true,
+  "numeric_tolerances_preserved": true,
+  "frozen": {
+    "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "frozen": true,
+    "canonical_owner_sha256": "bd75fad6d305c9b5d4fb1d72ed863cc7ef2f8921e79924eae25c88b16e7f5a20",
+    "actual_carry_lot_sha256": "a6ace5a8e4a2e8927d3d8be67ca80c4bb8952903ee023c36d66250b4c4367609",
+    "actual_event_dtos_sha256": "4035249ba61e7c56362bf7f3912483ac7f2ccf644de6b6a032a78044bb4e3e6e",
+    "scope": "Complete actual CanonicalPaperReplay owner, actual event/frame DTOs and CarryLot.fromEvents. Durable storage/input capture, ledger, canonical inventory/quarantine, telemetry are explicit host boundaries. Persistence/restart acceptance is a separate owner test.",
+    "steps": [
+      {
+        "step": "compile-owner",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "step": "owner-controls",
+        "returncode": 0,
+        "output": "EXACT_PREFIX_TERMINAL cash=7.0 open=3.0 invalid=1 positionCosts={} frameReads=0 splitReads=3\nUNMATCHED_LEGACY_SELL cash=10.19 realized=0.19999999999999996 unresolvedQty={same-mint=0} complete=true\nZERO_DELTAS_UNKNOWN_PROVENANCE complete=true migrated=true status=cash\u0394=0.0000 realized\u0394=0.0000 openCost\u0394=0.0000 qtyMismatch=0 dupDiscarded=0 invalidQuarantined=0 orphanOpenCost=0.000000 orphanLots=0 replays=4 scope=paper_durable_history invalidRows=excluded_from_replay liveInventory=none\nINCOMPLETE_CARRY_HEAL calls=1 rawCashDeltaStillVisible=1.0\n"
+      }
+    ]
+  },
+  "repaired": {
+    "source_parent": "7b8a2a430eab9afa25577add088fc6ac3dd3a87f",
+    "frozen": false,
+    "canonical_owner_sha256": "5609214d530010bf0f516c4cd1f9e381fe9be4666230cc54e99119c9c4421bd2",
+    "actual_carry_lot_sha256": "a6ace5a8e4a2e8927d3d8be67ca80c4bb8952903ee023c36d66250b4c4367609",
+    "actual_event_dtos_sha256": "4035249ba61e7c56362bf7f3912483ac7f2ccf644de6b6a032a78044bb4e3e6e",
+    "scope": "Complete actual CanonicalPaperReplay owner, actual event/frame DTOs and CarryLot.fromEvents. Durable storage/input capture, ledger, canonical inventory/quarantine, telemetry are explicit host boundaries. Persistence/restart acceptance is a separate owner test.",
+    "steps": [
+      {
+        "step": "compile-owner",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "step": "owner-controls",
+        "returncode": 0,
+        "output": "EXACT_PREFIX_TERMINAL cash=8.19 open=2.0 invalid=0 positionCosts={first=0.0, second=2.0} frameReads=1 splitReads=0\nUNMATCHED_LEGACY_SELL cash=10.19 realized=0.19999999999999996 unresolvedQty={same-mint=100} complete=false\nZERO_DELTAS_UNKNOWN_PROVENANCE complete=false migrated=false status=cash\u0394=0.0000 realized\u0394=0.0000 openCost\u0394=0.0000 qtyMismatch=0 dupDiscarded=0 invalidQuarantined=0 orphanOpenCost=0.000000 orphanLots=0 replays=4 scope=paper_durable_history invalidRows=excluded_from_replay liveInventory=none provenanceComplete9324=false unattributedSells9324=0 provenanceReason9324=LEGACY_UNATTRIBUTED\nINCOMPLETE_CARRY_HEAL calls=0 rawCashDeltaStillVisible=1.0\n"
+      },
+      {
+        "step": "compile-tests",
+        "returncode": 0,
+        "output": ""
+      },
+      {
+        "step": "junit",
+        "returncode": 0,
+        "output": "JUnit version 4.13.2\n.............\nTime: 0.132\n\nOK (13 tests)\n\n"
+      }
+    ]
+  },
+  "android_acceptance": false,
+  "requires_integration": [
+    "EconomicEventSchema6464.ReplayFrame9324",
+    "CarryLot9324",
+    "durable checkpoint producer",
+    "canonical and quantity restoration consumers"
+  ],
+  "remaining": "Exact successor Android/restart and current accounting witness required; this receipt covers the canonical consumer only.",
+  "retained_source_pin_verification": {
+    "receipt_path": "/workspace/scratch/c04b7a8d4539/canonical-prefix9324/source-pins/receipt.json",
+    "receipt_sha256": "4ad280032d5274dcf896e3a63fb546ca0441f992854535f441e7845a3a06d5d7",
+    "receipt": {
+      "scope": "Exact retained source-only @Test bodies that reference the three changed owners; original class/method identities. Host src/read helpers only provide the unchanged app-source root. Mixed source/behavioral methods of unchanged orphan, learning and exit classification helpers are outside this source-only selection; no skipped JUnit identities are claimed as run.",
+      "count": 34,
+      "identities": [
+        {
+          "method": "Aate6619JournalDerivedHeroCoverageTest#aate6619_replay_authority_exists_with_required_api",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6619JournalDerivedHeroCoverageTest.kt",
+          "body_sha256": "9b76400f683522cbc3a80e7506a69fa4bc3c2ac02ab3f9b76a269299000d5416"
+        },
+        {
+          "method": "Aate6635ForensicAcceptanceTest#item4_continuous_forensic_reconciliation_wired",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6635ForensicAcceptanceTest.kt",
+          "body_sha256": "d74c937f6078a68654be9452820c9996134d1bfb68a41e41f0b9fd99c6267d84"
+        },
+        {
+          "method": "Aate6640AccountingTruthCoverageTest#journalHeroCashUsesConservationIdentityNotRawSellProceeds",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6640AccountingTruthCoverageTest.kt",
+          "body_sha256": "232cdda5ac3055413d13096c89a6d72f7cdbbbdb4a8103ce37e64ab1e17592a1"
+        },
+        {
+          "method": "Aate6664AuthorityContradictionRegressionTest#strict replay recovers only provable immutable full terminals",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6664AuthorityContradictionRegressionTest.kt",
+          "body_sha256": "4e6975a258ecb561815db4c06b525cd3867c431185fae653cb82340096f78ce6"
+        },
+        {
+          "method": "Aate6697LearningReplayAuthorityRepairTest#replay_supersedes_legacy_6659_projection_when_native_buy_exists",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6697LearningReplayAuthorityRepairTest.kt",
+          "body_sha256": "e909ecbeb571cfd7015e9e1492b3cd1ec87dbb27b7d2e37b7114c63b01d933cc"
+        },
+        {
+          "method": "Aate6699RuntimeLoopConvergenceTest#journal_reconciliation_reuses_existing_replay",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6699RuntimeLoopConvergenceTest.kt",
+          "body_sha256": "29195e67d04dff9ff3776cd75d295714eaf38fc53572a8d9d12adf41e89557a7"
+        },
+        {
+          "method": "Aate6699RuntimeLoopConvergenceTest#replay_supersession_telemetry_is_idempotent_per_historical_event",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6699RuntimeLoopConvergenceTest.kt",
+          "body_sha256": "d753f8506fd8547c31bbfd9bfccc7894a26d443b2577e16f038f6832448d6246"
+        },
+        {
+          "method": "Aate6724PaperHistoryDivergenceCategoryTest#divergence categoricizer is wired into compareToLedger",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6724PaperHistoryDivergenceCategoryTest.kt",
+          "body_sha256": "474070e97be22d772ef6ebfd7e244479edefff22396721778ede08ddff884d97"
+        },
+        {
+          "method": "Aate6737ReplayIsolationAndReconciliationTest#paper replay source calls the isExcludedFromParity gate",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6737ReplayIsolationAndReconciliationTest.kt",
+          "body_sha256": "9a47d8b0779a4a100cf450ca63d4fc916f6c501e8492b2650b79d79730946890"
+        },
+        {
+          "method": "Aate6742RevisionParityAndRoundTripWiringTest#revision-race parity is source-contract enforced to fail open",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6742RevisionParityAndRoundTripWiringTest.kt",
+          "body_sha256": "906c2f5bf57c836e0cf95259702d31514577e8f585fbfd2e29721dbf212380d9"
+        },
+        {
+          "method": "Aate6744ReplayScopeFdgDedupAndMarkRoutingTest#paper replay scopes open-cost delta to the canonical live lot set",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6744ReplayScopeFdgDedupAndMarkRoutingTest.kt",
+          "body_sha256": "b3dc4f2ab3718e012efd1e23724aa95bb41fa48f924c8e1fd5fca4af9e1e6ed9"
+        },
+        {
+          "method": "Aate6750AccountingReconcileMainThreadGuardTest#reconciler preserves prior status when replay was deferred on the main thread",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6750AccountingReconcileMainThreadGuardTest.kt",
+          "body_sha256": "ee4e6129e4a2231274db5b815ca1085302439dfae0809a2cb2daa5d5f5794ba7"
+        },
+        {
+          "method": "Aate6750AccountingReconcileMainThreadGuardTest#reconciler fast-paths trivial boot state to RECONCILED",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6750AccountingReconcileMainThreadGuardTest.kt",
+          "body_sha256": "0fb6f218558a8c30556ccf407a2216d4d6e075782586ddc575d230ee343d02e4"
+        },
+        {
+          "method": "Aate6751LegacyDivergenceSupersededByCanonicalTest#journal replay defers to canonical parity when canonical reports clean",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate6751LegacyDivergenceSupersededByCanonicalTest.kt",
+          "body_sha256": "f4d5dda4497a60c0007af72c8f33ba6d857aacd9dc1b491507f9c2d4dd692004"
+        },
+        {
+          "method": "Aate7251AuthorityConvergenceTest#active accounting replays use the canonical quarantine scope",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7251AuthorityConvergenceTest.kt",
+          "body_sha256": "9f501fb548e57a3cdf69f0b4ad61d6921a8f5d574646d04182a8d2748fb131d4"
+        },
+        {
+          "method": "Aate7407PaperAtomicityRegressionTest#canonical_raw_quantity_outranks_display_rounding_on_replay",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7407PaperAtomicityRegressionTest.kt",
+          "body_sha256": "2366fbc7cb7b3d8a6731fe46d0365bf0c5ba113501faa3c26aa34fc18970ec9f"
+        },
+        {
+          "method": "Aate7544ReplayFinalityConvergenceTest#open_cost_parity_is_hybrid_per_current_position",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7544ReplayFinalityConvergenceTest.kt",
+          "body_sha256": "cd683745df37a19e366e8afb50cc4ef34d45bb77281e14c3679b7f3f3b67c991"
+        },
+        {
+          "method": "Aate7948AccountingTest#residue_status_lines_say_paper_history_not_live_inventory",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7948AccountingTest.kt",
+          "body_sha256": "d0c69385a7686df4159719054b72ae530b78219618eaa58fa0779102c7d3476a"
+        },
+        {
+          "method": "Aate8358ReconTest#hook_sites_are_pinned",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8358ReconTest.kt",
+          "body_sha256": "b897e328f588215fb62282a0237a5a70ca083d60691de597974893b15baaeeb6"
+        },
+        {
+          "method": "Aate8367InFlightTest#source_pins_8367",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8367InFlightTest.kt",
+          "body_sha256": "842cac40828f9dda8d08322c0d71d1cdc76395197f39bd9c8b23dd55c1881133"
+        },
+        {
+          "method": "Aate8579ReceiptRebuildRaceTest#the_runtime_rebuild_and_replay_carry_both_rules",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8579ReceiptRebuildRaceTest.kt",
+          "body_sha256": "ce0ee66413229a7e91d2f0bedf9155abf36f4f4da1b1b6a74449ecac8534ca20"
+        },
+        {
+          "method": "Aate8685ReconcileTearTest#reconcilerAndConservationAuditsReadTheLedgerOnce",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8685ReconcileTearTest.kt",
+          "body_sha256": "7b883346f0ba33228a05f21671e98e82c1cd04f7de396f5f2bff339d57d03184"
+        },
+        {
+          "method": "Aate8685ReconcileTearTest#reconcilerWillNotPublishAPassTakenMidCommit",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8685ReconcileTearTest.kt",
+          "body_sha256": "81b1fe4974266b52282678315e94210928cb0f7d98f04a88f4666cc099bab820"
+        },
+        {
+          "method": "Aate8710LateSellClaimsResidualTest#aLateSellReopensTheWrittenOffResidualWithoutASecondCashDebit",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8710LateSellClaimsResidualTest.kt",
+          "body_sha256": "68916778f6247e5fb2ebbd08f47ced7a4da213aa46aaf5efe1504b81fea21cdd"
+        },
+        {
+          "method": "Aate9199PendingBuyInFlightTest#aDebitedUnstampedBuyIsInFlight",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9199PendingBuyInFlightTest.kt",
+          "body_sha256": "d98b51c07dd14ea6e5e41699c15f5a1082d944de1a3a45bbd887743e5d07d7d1"
+        },
+        {
+          "method": "Aate9322JournalRevisionFrameTest#replayConsumesTheRowsAndRevisionOfThatSameFrameAndStillFencesPublication",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9322JournalRevisionFrameTest.kt",
+          "body_sha256": "754a564676b4140bf778acb3cf20a2614f97ca7ffdacaf7b437974ea25825476"
+        },
+        {
+          "method": "ExecutionSpineAcceptance6647Test#source_contracts_remove_rejected_spine_patterns",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/ExecutionSpineAcceptance6647Test.kt",
+          "body_sha256": "c51f4afb9fd4f027c56f21ac46ef2bca39b152466e26510a0a20d87fd1dab993"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_6487_ledger_is_the_only_capital_authority_and_replay_is_diagnostic",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "6eadb5a042c40ed2c028e2d96c1d324c5ac00c7045ef5dd8804f09c09c6a8e89"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_6476_audit_repairs_fee_replay_occupancy_and_terminal_mux",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "362df0699ea7a6b3916546fc14ff40198e9a52ddf26d619d0e8940b4c0bb74e2"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_6489_correctness_choke_and_canonical_wallet_contract",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "9e23cd17d3ff16c0e6098637b68295fbf273cb9708803851619a46b1bd2b2289"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_7343_a_finished_trade_is_scored_once",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "d35e0feb598191587ff56d9947fe1ce179d76dcecd5a2fe44e830f2555b1b952"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_7360_closed_paper_lots_rebuilt_from_ledger_receipts",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "d7b860ad584d20d42757d79e8b0f39e6c25a8ee8339105f74acedaa53bdf2159"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_7367_orphan_refund_resized_to_current_lot",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "72fbf3acb3d0e85193757c4e0f8bcc5b58e8878323a2289251a0163d1fff80e9"
+        },
+        {
+          "method": "GoldenTapeRegressionTest#V5_0_7387_start_path_is_not_blocked_by_history_passes",
+          "source": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+          "body_sha256": "079dbe508780c29af715c5c708b1a778d50ead8e110a27397c3af0915786afb3"
+        }
+      ],
+      "outside_source_only_scope": [
+        "Aate8559RuntimeRepairTest#theAcceptanceFailureNamesTheReplaysSkippedEvents",
+        "Aate8765NoRefundAtCostTest#an_orphaned_or_quarantined_paper_lot_is_journaled_as_a_zero_proceeds_loss",
+        "Aate8929TapeDownTest#aReceiptRebuildSellsExactlyTheOpenLot",
+        "GoldenTapeRegressionTest#V5_0_7371_snapshot_faults_entry_reprice_exit_class_token_map_helius_watchdog_refund_counters"
+      ],
+      "steps": [
+        {
+          "step": "compile",
+          "returncode": 0,
+          "output": ""
+        },
+        {
+          "step": "junit",
+          "returncode": 0,
+          "output": "JUnit version 4.13.2\n..................................\nTime: 0.282\n\nOK (34 tests)\n\n"
+        }
+      ]
+    },
+    "assertion_repairs_needed": false,
+    "production_changes_needed": false
+  },
+  "acceptance_runner_preparation": {
+    "receipt_path": "/workspace/scratch/c04b7a8d4539/acceptance-9324-tests/preparation-checks.json",
+    "receipt_sha256": "1f4816350f232a87aa63057d8b4bb3bd4d7ef6db33c184dc3ab6cfe382c891ef",
+    "receipt": {
+      "prepared": true,
+      "published_candidate": false,
+      "binding_created": false,
+      "checks": [
+        {
+          "case": "verified9323_full",
+          "official_digest": "79b3dcdac426b47e8e8985fc429cca12c702255df0e382f5cddee155beac2432",
+          "xml_method_count": 12014,
+          "xml_suites": 2189,
+          "accepted_scope": "reference full XML"
+        },
+        {
+          "case": "full_wrong_sha",
+          "rejected": true
+        },
+        {
+          "case": "full_wrong_run",
+          "rejected": true
+        },
+        {
+          "case": "full_wrong_name",
+          "rejected": true
+        },
+        {
+          "case": "verified9323_required",
+          "official_digest": "0359469dc26e8fdf28646352d361caeb77eeac85007fb359b12200703a27f627",
+          "xml_method_count": 0,
+          "xml_suites": 0,
+          "accepted_scope": "correctly remains incomplete/no XML"
+        },
+        {
+          "case": "required_wrong_sha",
+          "rejected": true
+        },
+        {
+          "case": "required_wrong_run",
+          "rejected": true
+        },
+        {
+          "case": "required_wrong_name",
+          "rejected": true
+        }
+      ],
+      "scripts": {
+        "materialize_artifact.py": "0b21732c923761a473db1e63c1428b315d3b87070c21243d5b549858b892364f",
+        "verify_test_artifact.py": "b8d5282389b9e552a53cf5eaf5d628b2408bb1a99330ad077d9a89c1362eacc8"
+      },
+      "suite_status_counters_verified_against_9323_xml": true
+    },
+    "expected_inventory_directory": "/workspace/scratch/c04b7a8d4539/integration9324",
+    "binding_scope": "Bind dynamic final full/required inventories only after exact source publication.",
+    "full_continuity_baseline": 12014,
+    "required_continuity_baseline": 5167,
+    "required_baseline_proof": "Prior required identities are present in verified9323 full XML; the9323 required watchdog remains failed.",
+    "remote_polling_performed": false
+  }
+}
