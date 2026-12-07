@@ -379,8 +379,8 @@ object LaneAuthority8577 {
      */
     fun apply8577(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                   highRefusal8582: String? = null, launchPhase8609: String? = null,
-                  pocket8610: PocketLedger8610.Call? = null): CandidateAdmission8136.Decision8136 {
-        val r = applyLane8577(c, d, highRefusal8582)
+                  pocket8610: PocketLedger8610.Call? = null, nowMs9325: Long = System.currentTimeMillis()): CandidateAdmission8136.Decision8136 {
+        val r = applyLane8577(c, d, highRefusal8582, nowMs9325)
         if (!enabled8577 || !c.live || !r.admitted) return r
         val why = liveCoinStateRefusal8609(c.lane, launchPhase8609, pocket8610) ?: return r
         // V5.0.8620 §REPORT_ONLY_UNTIL_PROVEN — owner (8616 live): "still has 0 live buys". 8607 traded live and was net positive
@@ -588,20 +588,27 @@ object LaneAuthority8577 {
      * After the per-coin rank, restore an average-carried refusal unless the established positive grade or the current
      * native witness has already answered it. The latter is restricted to classified records for this chosen setup.
      */
-    fun rolePerCoin9225(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136): CandidateAdmission8136.Decision8136 {
-        if (!c.live || !d.admitted || !averageCarriedWithoutRank9225(d.trace)) return d
+    fun rolePerCoin9225(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
+                       nowMs9325: Long = System.currentTimeMillis()): CandidateAdmission8136.Decision8136 {
+        if (!c.live || !d.admitted) return d
         val was = d.trace.lastOrNull { it.startsWith(ROLE_TRACE_9221) && it.contains("advisory=") }?.substringAfter("advisory=")?.trim()
+        val restored = was?.takeIf { it.isNotBlank() } ?: ROLE_NOT_STRONG_9225
+        val certified = PerCoinTruth9256.certified9325(restored, c.mint, c.lane, nowMs9325,
+            d.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", "LIVE")
+        if (certified && was != null) return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE,
+            reason = restored, specific = true, trace = d.trace + "certifiedRecord9325 restored=$restored")
+        if (!averageCarriedWithoutRank9225(d.trace)) return d
         // A current native witness can already have answered this pooled record in admission. Carry that exact
         // setup's answer through the downstream role check even when the advisory model has no positive forecast.
         // The restored refusal must itself be a classified record: money, safety and authoritative negatives stand.
         val nativeWitness9302 = d.trace.any { it.startsWith("${NativeRecordPolicy9302.TRACE} ") }
-        if (entryRecordAdvisory9302(c, d, was ?: ROLE_NOT_STRONG_9225, nativeWitness9302)) {
-            PerCoinTruth9256.notePassed9257(c.mint, was ?: ROLE_NOT_STRONG_9225,
+        if (!certified && entryRecordAdvisory9302(c, d, restored, nativeWitness9302)) {
+            PerCoinTruth9256.notePassed9257(c.mint, restored, nowMs9325,
                 lane = c.lane, setup = d.chosenSetup ?: c.nativeSetup8213, mode = "LIVE")
             return d.copy(trace = d.trace + "${NativeRecordPolicy9302.TRACE} roleRecord=${was ?: ROLE_NOT_STRONG_9225} setup=${c.nativeSetup8213}")
         }
         // V5.0.9256 — "not STRONG" is the edge model's rank (graded on the labeler's marks): it binds once graded per coin
-        if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane,
+        if (!certified && PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane, nowMs9325,
                 setup = d.chosenSetup ?: c.nativeSetup8213, mode = "LIVE")) return d.copy(trace = d.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$ROLE_NOT_STRONG_9225")
         roleNotStrong9225.incrementAndGet()
         noteRole9221(c.lane, "NOT_STRONG_9225", was)
@@ -731,8 +738,14 @@ object LaneAuthority8577 {
             "} rule=a LIVE candidate inside an armed fire's graded window is not stopped by a learned short-term refusal at the admission or the gate; safety, the high, critical data, the door's proofs and sizing bind; counted per decision, not per coin]"
 
     private fun applyLane8577(c: CandidateAdmission8136.Candidate8136, d0In9221: CandidateAdmission8136.Decision8136,
-                              highRefusal8582: String?): CandidateAdmission8136.Decision8136 {
+                              highRefusal8582: String?, nowMs9325: Long): CandidateAdmission8136.Decision8136 {
         if (!enabled8577 || !c.live) return d0In9221
+        // A current, durably verified record is not the anonymous historical prior answered by
+        // a role/model/fire or a bounded learning probe. Preserve the exact chosen setup and clock.
+        val certified = certifiedAdmissionDoor9325(c, d0In9221, nowMs9325)
+        if (certified != null) return d0In9221.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE,
+            reason = certified, specific = true, laneQualified8577 = CandidateAdmission8136.specialistQualified8539(c),
+            trace = d0In9221.trace + "certifiedRecord9325 kept=$certified")
         val d0 = roleDecision9221(c, d0In9221)   // V5.0.9221 — the lane's own role at a stage its own record proves
         val d = fireDecision9025(c, pickDecision9022(c, d0))   // V5.0.9022, V5.0.9025
         val qualified = CandidateAdmission8136.specialistQualified8539(c)
@@ -760,7 +773,9 @@ object LaneAuthority8577 {
         // 9022/9025 already adjudicated their learned priors. Reapplying LIVE_STAGE_LOSES here reversed the
         // model/fire's ADMIT after its counter had recorded success. Preserve the actual high, safety and data guards.
         if (highRefusal8582 != null) {
-            if (entryStateAdvisory9043(highRefusal8582, d)) {
+            val certifiedHigh = PerCoinTruth9256.certified9325(highRefusal8582, c.mint, c.lane, nowMs9325,
+                resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", "LIVE")
+            if (!certifiedHigh && entryStateAdvisory9043(highRefusal8582, d)) {
                 try { PipelineHealthCollector.labelInc("ENTRY_STATE_PRIOR_ANSWERED_9043_${highRefusal8582}_${c.lane.uppercase()}") } catch (_: Throwable) {}
                 return resolved.copy(trace = resolved.trace + "entryStateAdvisory9043=$highRefusal8582",
                     laneQualified8577 = qualified)
@@ -768,15 +783,15 @@ object LaneAuthority8577 {
             // 9286 answered record doors in decide8136 but reapplied the same pooled stage/setup
             // refusal here unless this exact mint already had a profitable exception. A first
             // entry can carry the same current native witness through the composed verdict.
-            if (entryRecordAdvisory9302(c, resolved, highRefusal8582, true) &&
-                    CandidateAdmission8136.nativeRecordWitness9302(c, gross = resolved.expectedNetPct + resolved.costPct)) {
-                PerCoinTruth9256.notePassed9257(c.mint, highRefusal8582,
+            if (!certifiedHigh && entryRecordAdvisory9302(c, resolved, highRefusal8582, true) &&
+                    CandidateAdmission8136.nativeRecordWitness9302(c, nowMs9325, gross = resolved.expectedNetPct + resolved.costPct)) {
+                PerCoinTruth9256.notePassed9257(c.mint, highRefusal8582, nowMs9325,
                     lane = c.lane, setup = resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", mode = "LIVE")
                 return resolved.copy(trace = resolved.trace + "${NativeRecordPolicy9302.TRACE} stoodAside=$highRefusal8582 setup=${c.nativeSetup8213}",
                     laneQualified8577 = qualified)
             }
             // V5.0.9256 — a live stage / setup / origin-cohort record binds only once graded on the coins it refused
-            if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane,
+            if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane, nowMs9325,
                     setup = resolved.chosenSetup ?: c.nativeSetup8213 ?: "UNKNOWN", mode = "LIVE"))
                 return resolved.copy(trace = resolved.trace + "${PerCoinTruth9256.TRACE_9256} stoodAside=$highRefusal8582", laneQualified8577 = qualified)
             try { PipelineHealthCollector.labelInc("${highRefusal8582}_${c.lane.uppercase()}") } catch (_: Throwable) {}
@@ -784,6 +799,16 @@ object LaneAuthority8577 {
                 trace = d.trace + "entryState=$highRefusal8582", laneQualified8577 = qualified)
         }
         return if (qualified) resolved.copy(laneQualified8577 = true) else resolved
+    }
+
+    /** Preserve a consulted certified record, including one traced by the legacy one-position probe. */
+    internal fun certifiedAdmissionDoor9325(c: CandidateAdmission8136.Candidate8136,
+                                            d: CandidateAdmission8136.Decision8136, nowMs: Long): String? {
+        if (!c.live) return null
+        val reasons = if (d.admitted) d.trace.filter { it.startsWith("probe8429=") }.map { it.substringAfter('=') }
+            else listOf(d.reason)
+        return reasons.firstOrNull { PerCoinTruth9256.certified9325(it, c.mint, c.lane, nowMs,
+            d.chosenSetup ?: c.selectedSetup ?: c.nativeSetup8213 ?: "UNKNOWN", "LIVE") }
     }
 
     internal fun entryRecordAdvisory9302(c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,

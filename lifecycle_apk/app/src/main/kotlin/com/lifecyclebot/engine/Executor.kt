@@ -5108,7 +5108,7 @@ class Executor(
         // position card $0.00000587 vs sell toast −31%).
         if (tradeWithMint.side.equals("SELL", true) || tradeWithMint.side.equals("PARTIAL_SELL", true)) {
             try {
-                val fill6320 = com.lifecyclebot.engine.CanonicalBuyFillRegistry.get(tradeWithMint.mint)
+                val fill6320 = LiveTerminalJournal9325.legacyMintFill(tradeWithMint)
                 if (fill6320 != null) {
                     // V5.0.6323 — UNITS FIX. Journal Trade.entryPriceSnapshot
                     // is USD/token (mirrors ts.position.entryPrice which is
@@ -8291,7 +8291,7 @@ class Executor(
                                 rawQty = soldRaw,
                                 lamports = recovered,
                                 source = "SELL_TX_PARSE_OK",
-                                note = "sig=${finalSig?.take(16) ?: ""} reason=$reason",
+                                note = "sig=${finalSig ?: ""} reason=$reason",
                             )
                             if (vsr.tokenAccountClosedFullExit) {
                                 com.lifecyclebot.engine.truth.TerminalFinalityAuthority6405
@@ -22417,7 +22417,7 @@ class Executor(
                             rawQty = proof.amountRaw,
                             lamports = entryLamports,
                             source = "LIVE_BUY_LANDED",
-                            note = "sig=${verifySig.take(16)}",
+                            note = "sig=${verifySig}",
                         )
                         com.lifecyclebot.engine.truth.PortfolioStore6405.upsertPosition(
                             com.lifecyclebot.engine.truth.PortfolioStore6405.PositionRow(
@@ -25334,7 +25334,7 @@ class Executor(
                                         rawQty = soldRaw,
                                         lamports = recovered,
                                         source = "PARTIAL_SELL_TX_PARSE_OK",
-                                        note = "sig=${finalSig.take(16)} partial=true",
+                                        note = "sig=${finalSig} partial=true",
                                     )
                                 } catch (_: Throwable) {}
                             }
@@ -29753,7 +29753,7 @@ class Executor(
                                 rawQty = soldRaw,
                                 lamports = recovered,
                                 source = "FULL_SELL_TX_PARSE_OK",
-                                note = "sig=${sig.take(16)}",
+                                note = "sig=${sig}",
                             )
                             if (vsr.tokenAccountClosedFullExit) {
                                 com.lifecyclebot.engine.truth.TerminalFinalityAuthority6405
@@ -30082,40 +30082,19 @@ class Executor(
                 }
             }
 
-            val trade = Trade(
-                side = "SELL", 
-                mode = "live", 
-                // V5.9.1022 — same fix as V5.9.1018c paperSell line 9131. The
-                // live SELL Trade was also recording COST BASIS (pos.costSol)
-                // as the `sol` field, contradicting the proceeds semantic used
-                // by every other SELL row and by CanonicalLearning.exitSol.
-                // V5.9.1018c only fixed the paper path. solBack here is the
-                // actual SOL received from Jupiter (post-slippage gross
-                // proceeds), which is what the field should represent.
-                sol = solBack,
-                price = price,
-                ts = System.currentTimeMillis(),
+            val trade = LiveTerminalJournal9325.create(
+                mint = ts.mint,
+                position = pos,
+                proceedsSol = solBack,
+                exitPrice = price,
+                atMs = System.currentTimeMillis(),
                 reason = finalSellReason,
                 pnlSol = pnl,
                 pnlPct = pnlP,
-                sig = sig,
-                feeSol = feeSol,
+                signature = sig,
+                feesSol = feeSol,
                 netPnlSol = netPnl,
-                tradingMode = pos.tradingMode,
-                tradingModeEmoji = pos.tradingModeEmoji,
-                // V5.0.7785 — this row is the terminal close (markClosedFull above),
-                // so it carries the position it closed: entry qty sold, nothing left.
-                // Without these the journal printed rem = the whole position and
-                // invented "sold" as proceeds/cost, and LiveCanonicalRecovery6686
-                // read that rem as still-held inventory and re-adopted the sold
-                // mint as a phantom open position.
-                mint = ts.mint,
-                positionId = pos.positionId,
-                entryTsMs = pos.entryTime,
-                entryCostSol = pos.costSol,
-                entryQtyToken = pos.qtyToken,
-                soldQtyToken = pos.qtyToken,
-                remainingQtyToken = 0.0,
+                capture = nativeCompletion8527,
             )
             recordTrade(ts, trade)
             security.recordTrade(trade)

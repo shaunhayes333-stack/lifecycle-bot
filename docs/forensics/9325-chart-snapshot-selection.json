@@ -1,0 +1,71 @@
+{
+  "scope": "Complete actual chart and candle-coverage owners; full Candle extracted verbatim; TokenState fields and inactive tape/SQLite/birth/coverage boundaries adapted. Six retained chart-owner tests extracted unchanged; four provider/parser tests outside scope.",
+  "sources": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MultiTimeframeCharts8521.kt": "5782f670520b70a65df015e797a2f6e93ece85f04be82d26ffecff00ffd7a15b",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandleCoverage8284.kt": "9819524a69de958c94174d5cab48d27516fe3d78de97f65ef39d52961ceadfa5",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325ChartSnapshotSelectionTest.kt": "8daa301e8d06b7074831e0a90ab6655bd44a719dc34e1e1eb3942bda5af21a09",
+    "private_analysis/analysis/runtime/chart-snapshot/RetainedDataTest.kt": "f9bb25192c325e8329a525116e748319e32f0f429cb8e997fd3cb78661407839"
+  },
+  "steps": [
+    {
+      "step": "compile.log",
+      "exit": 0
+    },
+    {
+      "step": "compile-tests.log",
+      "exit": 0
+    },
+    {
+      "step": "tests.log",
+      "exit": 0
+    }
+  ],
+  "candidate_version_note": "Integration target is 9326; historical method suffixes retained until root integration.",
+  "full_original_owner_parity": 1250,
+  "workloads": [
+    {
+      "input_rows": 0,
+      "returned_rows": 0,
+      "runs": 1000,
+      "old_allocated_bytes": 256344,
+      "new_allocated_bytes": 24000,
+      "old_ns": 660201,
+      "new_ns": 117781,
+      "exact_equal": true
+    },
+    {
+      "input_rows": 31,
+      "returned_rows": 11,
+      "runs": 1000,
+      "old_allocated_bytes": 6496000,
+      "new_allocated_bytes": 2136000,
+      "old_ns": 14626107,
+      "new_ns": 5172981,
+      "exact_equal": true
+    },
+    {
+      "input_rows": 301,
+      "returned_rows": 97,
+      "runs": 1000,
+      "old_allocated_bytes": 76852520,
+      "new_allocated_bytes": 19064000,
+      "old_ns": 101152975,
+      "new_ns": 30398397,
+      "exact_equal": true
+    },
+    {
+      "input_rows": 2001,
+      "returned_rows": 300,
+      "runs": 1000,
+      "old_allocated_bytes": 526312000,
+      "new_allocated_bytes": 123360000,
+      "old_ns": 701422162,
+      "new_ns": 309919960,
+      "exact_equal": true
+    }
+  ],
+  "tests_passed": 13,
+  "test_scope": "7 new full owner tests and 6 retained chart tests; 4 provider/parser tests outside harness",
+  "parity_scope": "Complete frozen original owner including provenance fields, 250 cases per timeframe across M1/M5/M15/H1/H4",
+  "device_acceptance": "Not claimed: host parity/allocation, not phone ART or profit."
+}

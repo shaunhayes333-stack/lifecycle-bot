@@ -203,9 +203,9 @@ object SpecialistBrainBridge7542 {
      * Returns only the already-evaluated specialist snapshot; never invokes a
      * trader brain or provider from the oracle/planner path.
      */
-    fun cachedSnapshot7650(mint:String):Snapshot? {
+    fun cachedSnapshot7650(mint:String, nowMs:Long=System.currentTimeMillis()):Snapshot? {
         val c=cache[mint]?.snapshot?:return null
-        return if(snapshotReadable8169(c.evaluatedAtMs,System.currentTimeMillis()))c else null
+        return if(snapshotReadable8169(c.evaluatedAtMs,nowMs))c else null
     }
 
     /**
@@ -280,7 +280,7 @@ object SpecialistBrainBridge7542 {
     private const val PRUNE_AT_8169=256
     @Volatile private var lastPrune8169=0L
     /** Pure: may a snapshot evaluated at [evaluatedAtMs] still be served at [nowMs]? */
-    fun snapshotReadable8169(evaluatedAtMs:Long,nowMs:Long):Boolean=nowMs-evaluatedAtMs<=CACHE_MS*2L
+    fun snapshotReadable8169(evaluatedAtMs:Long,nowMs:Long):Boolean=evaluatedAtMs>0L && nowMs-evaluatedAtMs in 0L..CACHE_MS*2L
     fun snapshotCount8169():Int=cache.size
     fun pruneUnreadable8169(nowMs:Long=System.currentTimeMillis()):Int{
         val before=cache.size

@@ -1,0 +1,78 @@
+{
+  "scope": "Complete actual TokenMetaCache and StoredBirth owners. Android API boundaries use JDBC SQLite in the committed test; CanonicalMint.normalize exact expression and unrelated logging/metrics boundaries adapted. Two retained metadata queue tests extracted unchanged.",
+  "sources": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt": "08083834d1226fd750d62e7a5a38bb07544fe470a23ea1a0ca3fccaac23097cc",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StoredBirth8418.kt": "66c140e7149e5a5ca944fd0a496e15e1fe6a42e74ca9fc456214cdc7e79880ff",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325TokenMetaWarmIndexTest.kt": "95043c257aa4b77c2f8199984d7ecc853841756e3c83dd79254740f47bab2d5a",
+    "private_analysis/analysis/runtime/meta-index/RetainedMetaQueueTest.kt": "ec91149dc0d4582fb3e6f6fbad03694e016b8e3ecec61abd72a4034079325859"
+  },
+  "steps": [
+    {
+      "step": "compile.log",
+      "exit": 0
+    },
+    {
+      "step": "compile-tests.log",
+      "exit": 0
+    },
+    {
+      "step": "tests.log",
+      "exit": 0
+    }
+  ],
+  "candidate_version_note": "Integration target is 9326; historical method suffixes retained until root integration.",
+  "host_sqlite_exported_database_witness": {
+    "retained_rows": 683852,
+    "limit": 4000,
+    "all22_columns_exact_equal": true,
+    "selected_rows": 4000,
+    "old_plan": [
+      [
+        4,
+        0,
+        216,
+        "SCAN token_meta"
+      ],
+      [
+        45,
+        0,
+        0,
+        "USE TEMP B-TREE FOR ORDER BY"
+      ]
+    ],
+    "new_plan": [
+      [
+        5,
+        0,
+        223,
+        "SCAN token_meta USING INDEX idx_meta_warm_start_9325"
+      ]
+    ],
+    "old_seconds": [
+      1.201075368997408,
+      1.185651024003164,
+      1.181095001003996
+    ],
+    "new_seconds": [
+      0.01344942300056573,
+      0.014828047002083622,
+      0.013297325000166893
+    ],
+    "one_time_index_build_seconds": 0.44382150899764383,
+    "copied_database_bytes_before": 141307904,
+    "copied_database_bytes_after": 153296896,
+    "selected_canonical_sha256": "e3f680bc9460ddd86dee6d8506195e16319d211385bd492ed128f3e282a6dc9d",
+    "scope": "Host SQLite actual exported database copy; not Android timing. No uploaded bank modified; current source uses the exact same query and limit."
+  },
+  "tests_passed": 6,
+  "frozen_tests": {
+    "total": 6,
+    "failed": 3,
+    "reasons": [
+      "missing warm-start ordering index",
+      "missing index after version5 migration",
+      "oldest archive upgrade attempted indexed column before ALTER"
+    ]
+  },
+  "device_acceptance": "Not claimed: host SQLite and Kotlin actual owner, not phone migration timing."
+}

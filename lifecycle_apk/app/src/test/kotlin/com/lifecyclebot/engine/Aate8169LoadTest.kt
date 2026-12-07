@@ -93,7 +93,7 @@ class Aate8169LoadTest {
         assertFalse(SpecialistBrainBridge7542.snapshotReadable8169(10_000L, 15_001L))
         assertTrue(SpecialistBrainBridge7542.pruneUnreadable8169(System.currentTimeMillis()) >= 0)
         val b = src("engine/SpecialistBrainBridge7542.kt")
-        assertTrue(b.contains("if(snapshotReadable8169(c.evaluatedAtMs,System.currentTimeMillis()))c else null"))
+        assertTrue(b.contains("if(snapshotReadable8169(c.evaluatedAtMs,nowMs))c else null"))
         assertTrue(b.contains("cache.entries.removeIf{!snapshotReadable8169(it.value.snapshot.evaluatedAtMs,nowMs)}"))
         // 8372 moved insertion out of the return expression so all observers see the same complete decision.
         // Keep pruning immediately after publication, before either learning or shadow reads that snapshot.

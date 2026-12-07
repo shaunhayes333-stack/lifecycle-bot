@@ -20,7 +20,8 @@ class Aate8727SetupExecutabilityTest {
         assertEquals("buyers measured, nothing accelerating", Authority.SETUP_FORMING, auth(id, bp = 62.0, chg = 0.5))
         assertEquals("the run already spent", Authority.SETUP_FORMING, auth(id, bp = 62.0, vol = 90.0, run = SetupAuthority8535.WITNESS_MAX_RUNUP_PCT_8535 + 1.0))
         assertEquals(Authority.SETUP_TRIGGERED, auth(id, bp = 62.0, chg = SetupAuthority8535.WITNESS_CHG5M_PCT_8535))
-        assertEquals(Authority.SETUP_TRIGGERED, auth(id, bp = 62.0, tx = SetupAuthority8535.WITNESS_TX_VELOCITY_8535))
+        // 9325: unsigned transaction activity also needs the fallback's observed positive price direction.
+        assertEquals(Authority.SETUP_TRIGGERED, auth(id, bp = 62.0, tx = SetupAuthority8535.WITNESS_TX_VELOCITY_8535, chg = 0.5))
         // the forming-runner identity carries its own observed structure / tape read (RunnerGrab7967.formingNative8260)
         assertEquals(Authority.SETUP_TRIGGERED, auth("RUNNER_FORMING_8260"))
     }

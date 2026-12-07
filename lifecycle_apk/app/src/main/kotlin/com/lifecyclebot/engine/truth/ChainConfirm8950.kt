@@ -328,32 +328,64 @@ object ChainConfirm8950 {
      * read the probation's next sighting asks for).
      */
     fun probation8951(mint: String, nowMs: Long = System.currentTimeMillis()) {
-        if (mint.length !in 32..44 || !live8950()) return
-        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) { probationOther8951.incrementAndGet(); return }
+        if (mint.length !in 32..44) return
+        val generation = probationIo9327.generation()
+        if (!probationIo9327.active(generation)) return
+        if (!probationIo9327.pumpMint(mint)) { probationOther8951.incrementAndGet(); return }
         probationAsked8951.incrementAndGet()
-        // V5.0.9326 — the coin waits on its curve answer, not on a clock: the first curve observation promotes it
-        if (pending9326.size < PENDING_CAP_9326 || pending9326.containsKey(mint)) pending9326[mint] = nowMs
-        try { OnChainDepth8038.needCurve8039(mint, nowMs) } catch (_: Throwable) {}
-        try { sched8951.execute { probationCheck8951(mint) } } catch (_: Throwable) {}   // V5.0.9326 — a curve already read answers now
+        val offered = probationClaims9327.offer(mint, nowMs, generation)
+        // File the exact wait before asking. A full queue leaves the registry candidate and provider request intact.
+        try { probationIo9327.needCurve(mint, nowMs) } catch (_: Throwable) {}
+        val ask = offered?.ask ?: return
+        queueProbationCheck9327(ask, last = false, answer = false)
+        if (!offered.fresh) return // the original three fallback clocks are not multiplied or restarted
         for (d in PROBATION_CHECKS_MS_8951) try {
-            sched8951.schedule({ probationCheck8951(mint, d == PROBATION_CHECKS_MS_8951.last()) }, d, java.util.concurrent.TimeUnit.MILLISECONDS)
+            probationIo9327.schedule(Runnable { runProbationCheck9327(ask, d == PROBATION_CHECKS_MS_8951.last()) }, d)
         } catch (_: Throwable) {}
     }
 
-    private fun probationCheck8951(mint: String, last9326: Boolean = false) {
-        val sol = try { CurveReserves7951.liquiditySol7951(mint) } catch (_: Throwable) { 0.0 }
-        if (!promotes8951(sol)) { if (last9326) pending9326.remove(mint); return }
-        val askedAt = pending9326.remove(mint)
-        val r = try { com.lifecyclebot.engine.GlobalTradeRegistry.promoteFromProbation(mint, "CHAIN_CURVE_READ_8951") } catch (_: Throwable) { null }
-        if (r?.added != true) return
-        probationPromoted8951.incrementAndGet()
-        // V5.0.9326 — and its pipeline runs now (BotService: protected intake, then the fast lane), once per coin per gap
-        val now = System.currentTimeMillis()
-        if (askedAt != null) waitHist9326.incrementAndGet(waitBucket9326(now - askedAt))
-        if (!wakeDue9326(woken9326.put(mint, now), now)) return
-        if (woken9326.size > PENDING_CAP_9326) woken9326.entries.removeIf { now - it.value > WAKE_GAP_MS_9326 }
+    private fun currentProbation9327(ask: CurveAnswerClaims9327.Ask): Boolean =
+        probationClaims9327.current(ask) && probationIo9327.active(ask.generation)
+
+    private fun runProbationCheck9327(ask: CurveAnswerClaims9327.Ask, last: Boolean) {
+        val claim = probationClaims9327.claimCheck(ask) ?: return
+        if (!claim.start()) return
+        try { probationCheck8951(ask, last) } finally { probationClaims9327.releaseCheck(claim) }
+    }
+
+    private fun queueProbationCheck9327(ask: CurveAnswerClaims9327.Ask, last: Boolean, answer: Boolean) {
+        val claim = probationClaims9327.claimCheck(ask) ?: return
+        try {
+            probationIo9327.execute(Runnable {
+                if (claim.start()) try {
+                    if (answer) onAnswer9326.incrementAndGet()
+                    probationCheck8951(ask, last)
+                } finally { probationClaims9327.releaseCheck(claim) }
+            })
+        } catch (_: Throwable) {
+            if (claim.cancelQueued()) probationClaims9327.releaseCheck(claim)
+        }
+    }
+
+    private fun probationCheck8951(ask: CurveAnswerClaims9327.Ask, last9326: Boolean = false) {
+        if (!currentProbation9327(ask)) { probationClaims9327.expire(ask); return }
+        val mint = ask.mint
+        val sol = try { probationIo9327.liquidity(mint) } catch (_: Throwable) { 0.0 }
+        if (!currentProbation9327(ask)) return
+        if (!promotes8951(sol)) { if (last9326) probationClaims9327.expire(ask); return }
+        if (!probationClaims9327.isPromoted(ask)) {
+            val added = try { probationIo9327.promote(mint) } catch (_: Throwable) { false }
+            // Once promoted, retries must not depend on removing the same probation row a second time.
+            val onWatchlist = added || try { probationIo9327.watched(mint) } catch (_: Throwable) { false }
+            if (!onWatchlist || !currentProbation9327(ask) || !probationClaims9327.markPromoted(ask)) return
+            if (added) {
+                probationPromoted8951.incrementAndGet()
+                waitHist9326.incrementAndGet(waitBucket9326(probationIo9327.nowMs() - ask.atMs))
+            }
+        }
         val cb = promoted9326 ?: return
-        try { cb(mint); wakes9326.incrementAndGet() } catch (_: Throwable) {}
+        val dispatch = probationClaims9327.dispatch(ask) ?: return
+        try { cb(dispatch) } catch (_: Throwable) { dispatch.finish(false) }
     }
 
     // ── V5.0.9326 §A_PARKED_COIN_IS_DECIDED_WHEN_ITS_CURVE_ANSWERS ─────────────────────────────────────────────────────
@@ -367,14 +399,35 @@ object ChainConfirm8950 {
     // as the fallback for an answer that arrived before the ask was filed. Nothing is decided here.
     internal const val PENDING_CAP_9326 = 4_000
     internal const val WAKE_GAP_MS_9326 = 60_000L
-    private val pending9326 = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val checking9326: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
-    private val woken9326 = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private val wakes9326 = AtomicLong(0L)
+    internal interface ProbationIo9327 {
+        fun generation(): Long
+        fun active(generation: Long): Boolean
+        fun pumpMint(mint: String): Boolean
+        fun needCurve(mint: String, nowMs: Long)
+        fun liquidity(mint: String): Double
+        fun promote(mint: String): Boolean
+        fun watched(mint: String): Boolean
+        fun execute(task: Runnable)
+        fun schedule(task: Runnable, delayMs: Long)
+        fun nowMs(): Long
+    }
+    @Volatile internal var probationIo9327: ProbationIo9327 = object : ProbationIo9327 {
+        override fun generation() = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
+        override fun active(generation: Long) = live8950() && com.lifecyclebot.engine.BotRuntimeController.isLiveGeneration(generation)
+        override fun pumpMint(mint: String) = com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)
+        override fun needCurve(mint: String, nowMs: Long) = OnChainDepth8038.needCurve8039(mint, nowMs)
+        override fun liquidity(mint: String) = CurveReserves7951.liquiditySol7951(mint)
+        override fun promote(mint: String) = com.lifecyclebot.engine.GlobalTradeRegistry.promoteFromProbation(mint, "CHAIN_CURVE_READ_8951").added
+        override fun watched(mint: String) = com.lifecyclebot.engine.GlobalTradeRegistry.getEntry(mint) != null
+        override fun execute(task: Runnable) { sched8951.execute(task) }
+        override fun schedule(task: Runnable, delayMs: Long) { sched8951.schedule(task, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        override fun nowMs() = System.currentTimeMillis()
+    }
+    private val probationClaims9327 = CurveAnswerClaims9327(PENDING_CAP_9326, WAKE_GAP_MS_9326, 30_000L) { probationIo9327.nowMs() }
     private val onAnswer9326 = AtomicLong(0L)
     private val WAIT_EDGES_MS_9326 = longArrayOf(500L, 1_000L, 3_000L, 10_000L, 30_000L)
     private val waitHist9326 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9326.size + 1)
-    @Volatile var promoted9326: ((mint: String) -> Unit)? = null
+    @Volatile internal var promoted9326: ((CurveAnswerClaims9327.Dispatch) -> Unit)? = null
 
     /** Pure: the bucket of an ask-to-promotion wait. */
     internal fun waitBucket9326(ms: Long): Int = WAIT_EDGES_MS_9326.indexOfFirst { ms < it }.let { if (it < 0) WAIT_EDGES_MS_9326.size else it }
@@ -384,22 +437,25 @@ object ChainConfirm8950 {
 
     /** CurveReserves7951: a curve observation was stored for [mint]. One map read for a coin nobody is waiting on. */
     fun curveObserved9326(mint: String) {
-        if (!pending9326.containsKey(mint) || !checking9326.add(mint)) return
-        try {
-            sched8951.execute { try { onAnswer9326.incrementAndGet(); probationCheck8951(mint) } finally { checking9326.remove(mint) } }
-        } catch (_: Throwable) { checking9326.remove(mint) }
+        val ask = probationClaims9327.get(mint) ?: return
+        queueProbationCheck9327(ask, last = false, answer = true)
     }
 
-    internal fun probationLine9326(): String = " onAnswer9326{pending=${pending9326.size} checks=${onAnswer9326.get()} wakes=${wakes9326.get()} askToPromote{" +
-        WAIT_EDGES_MS_9326.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9326[it]}ms=${waitHist9326.get(it)}" } +
-        " >=${WAIT_EDGES_MS_9326.last()}ms=${waitHist9326.get(WAIT_EDGES_MS_9326.size)}}}"
+    internal fun probationLine9326(): String {
+        val (pending, wakes, full) = probationClaims9327.counts()
+        return " onAnswer9326{pending=$pending checks=${onAnswer9326.get()} wakes=$wakes full=$full askToPromote{" +
+            WAIT_EDGES_MS_9326.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9326[it]}ms=${waitHist9326.get(it)}" } +
+            " >=${WAIT_EDGES_MS_9326.last()}ms=${waitHist9326.get(WAIT_EDGES_MS_9326.size)}}}"
+    }
 
     internal fun resetForTest9326() {
-        pending9326.clear(); checking9326.clear(); woken9326.clear(); wakes9326.set(0L); onAnswer9326.set(0L)
+        probationClaims9327.clear(); onAnswer9326.set(0L)
         for (i in 0 until waitHist9326.length()) waitHist9326.set(i, 0L)
     }
-    internal fun pendingForTest9326(mint: String, atMs: Long) { pending9326[mint] = atMs }
-    internal fun isPendingForTest9326(mint: String): Boolean = pending9326.containsKey(mint)
+    internal fun pendingForTest9326(mint: String, atMs: Long) {
+        probationClaims9327.offer(mint, atMs, probationIo9327.generation())
+    }
+    internal fun isPendingForTest9326(mint: String): Boolean = probationClaims9327.get(mint) != null
 
     /** Pure: [liquiditySol] read from the chain promotes a probation coin when it is a real reading. */
     internal fun promotes8951(liquiditySol: Double): Boolean = liquiditySol.isFinite() && liquiditySol > 0.0

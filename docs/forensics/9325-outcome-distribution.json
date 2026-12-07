@@ -1,0 +1,118 @@
+{
+  "schema": "AATE_OUTCOME_DISTRIBUTION_9325",
+  "related_items": [
+    "L17",
+    "M07",
+    "D10"
+  ],
+  "scope": "Reporting only; no decision, holding, sizing or exit policy changes.",
+  "bands": [
+    "loss",
+    "0-25",
+    "25-50",
+    "50-100",
+    "100-200",
+    "200-500",
+    "500-1000",
+    "1000+",
+    "unknown"
+  ],
+  "bounds": "lower inclusive, upper exclusive",
+  "tests": {
+    "new_methods": 7,
+    "retained_methods": 9,
+    "total": 16,
+    "failures": 0
+  },
+  "historical_test_changes": {
+    "Aate9037ScorecardTest#theBandsAreTheOwnersBands": "Updated old20% band to current25% mandate and nonfinite from loss to unknown. Original method identity retained.",
+    "Aate9037ScorecardTest#aCardIsTheClosesAsTheyWere": "Retains original money/PF/capture assertions; adds trailing unknown band zero and updated200\u2013500 report label."
+  },
+  "evidence": {
+    "scope": "Actual EconomicScorecard9037 report owner with explicit unavailable-provider boundaries.\nFrozen/repaired report witness plus separate production/test module regression.\n",
+    "base": "8441f741272ddf6cc5c1006606ba5d997088360e",
+    "baseline": false,
+    "sources": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "d1f3ef305fc8b1dc2ea2e4ed036989f47601d079986739bb8deee2ce8af044a9",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9037ScorecardTest.kt": "790037e8446296ed7b40cce6e8f0981ca7d0a0d4583329135e78b91080d1b947",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320EconomicSourceAvailabilityTest.kt": "efa4fe7b8d88ee768189e3d1d099ee019c431eee025a3a3ec834fc0b85631635",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325OutcomeDistributionTest.kt": "c7aa9ea4aac77131e2911fed0eb2d40e088f957d847f0ea2bdfbd65b9249909a"
+    },
+    "steps": [
+      {
+        "argv": [
+          "java",
+          "-Xmx1024m",
+          "-cp",
+          "/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+          "-no-stdlib",
+          "-no-reflect",
+          "-jvm-target",
+          "17",
+          "-classpath",
+          "/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "-d",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/production.jar",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/EconomicScorecard9037.kt",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/ReportProbe.kt",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/PersistenceBoundary.kt",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/SourceBoundaries.kt"
+        ],
+        "exit": 0,
+        "log": "compile.log",
+        "sha256": "992b5be300a7188d44f63d086831f7c80fefbab39317d5d83face8f6e1bdbc17"
+      },
+      {
+        "argv": [
+          "java",
+          "-cp",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/production.jar:/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "ReportProbeKt"
+        ],
+        "exit": 0,
+        "log": "probe.log",
+        "sha256": "5da859a09f59a3f27be3cb0ae6271b64acb31da17ed6b535b03af216bb9d2620"
+      },
+      {
+        "argv": [
+          "java",
+          "-Xmx1024m",
+          "-cp",
+          "/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
+          "-no-stdlib",
+          "-no-reflect",
+          "-jvm-target",
+          "17",
+          "-classpath",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/production.jar:/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "-Xfriend-paths=/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/production.jar",
+          "-d",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/tests.jar",
+          "/workspace/scratch/18c0e84564ac/trade-repair/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9037ScorecardTest.kt",
+          "/workspace/scratch/18c0e84564ac/trade-repair/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320EconomicSourceAvailabilityTest.kt",
+          "/workspace/scratch/18c0e84564ac/trade-repair/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325OutcomeDistributionTest.kt"
+        ],
+        "exit": 0,
+        "log": "compile-tests.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "java",
+          "-cp",
+          "/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/tests.jar:/workspace/scratch/18c0e84564ac/analysis/trades/distribution9325/scorecard-repaired-1796664097132945559/production.jar:/workspace/scratch/49e408b8992d/toolchain9316/annotations-13.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/byte-buddy-agent-1.14.15.jar:/workspace/scratch/49e408b8992d/toolchain9316/hamcrest-core-1.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/json-20250517.jar:/workspace/scratch/49e408b8992d/toolchain9316/junit-4.13.2.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-compiler-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-daemon-embeddable-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-reflect-1.6.10.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-script-runtime-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlin-stdlib-1.9.24.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-core-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/kotlinx-coroutines-test-jvm-1.8.1.jar:/workspace/scratch/49e408b8992d/toolchain9316/mockito-core-5.12.0.jar:/workspace/scratch/49e408b8992d/toolchain9316/objenesis-3.3.jar:/workspace/scratch/49e408b8992d/toolchain9316/trove4j-1.0.20200330.jar",
+          "org.junit.runner.JUnitCore",
+          "com.lifecyclebot.engine.Aate9037ScorecardTest",
+          "com.lifecyclebot.engine.Aate9320EconomicSourceAvailabilityTest",
+          "com.lifecyclebot.engine.Aate9325OutcomeDistributionTest"
+        ],
+        "exit": 0,
+        "log": "junit.log",
+        "sha256": "c2e4e7a34c31dbea147e5396660e3a01f071a869db3229fa7d4f8c489b213f5b"
+      }
+    ],
+    "result": "PASS"
+  }
+}

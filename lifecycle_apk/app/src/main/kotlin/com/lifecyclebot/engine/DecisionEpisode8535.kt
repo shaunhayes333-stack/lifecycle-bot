@@ -15,6 +15,45 @@ import java.util.concurrent.atomic.AtomicLong
 object DecisionEpisode8535 {
 
     const val MAX_8535 = 512
+    internal const val MAX_RUNNER_PICKS_9326 = 256
+    /** A journal-owner process token, not the runtime generation or a reconstructed time bucket. */
+    internal val processIdentity9326: String = java.util.UUID.randomUUID().toString()
+
+    private class RunnerPick9326(val mint: String, val pickAtMs: Long, val identity: Long, val priceUsd: Double,
+                                 val mode: String, val generation: Long) {
+        val key = "$mint|9234|$pickAtMs|$identity"
+        var dispatch = "NOT_OBSERVED"
+        var dispatchAtMs = 0L
+        var labelerLane = ""
+        var labelerAtMs = 0L
+        var labelerVerdict = ""
+    }
+    private val runnerPicks9326 = LinkedHashMap<String, RunnerPick9326>()
+
+    /** Called once when the hunter accepts the original immutable pick; it grants no authority. */
+    @Synchronized internal fun noteRunnerPick9326(mint: String, atMs: Long, identity: Long, priceUsd: Double,
+                                                 mode: String, generation: Long) {
+        if (mint.isBlank() || atMs <= 0L || identity <= 0L) return
+        val p = RunnerPick9326(mint, atMs, identity, priceUsd, mode, generation)
+        if (runnerPicks9326.containsKey(p.key)) return
+        runnerPicks9326[p.key] = p
+        while (runnerPicks9326.size > MAX_RUNNER_PICKS_9326) runnerPicks9326.remove(runnerPicks9326.keys.first())
+    }
+
+    @Synchronized internal fun noteRunnerDispatch9326(mint: String, atMs: Long, identity: Long, state: String, nowMs: Long) {
+        val p = runnerPicks9326["$mint|9234|$atMs|$identity"] ?: return
+        if (nowMs < p.pickAtMs || state !in setOf("CALLBACK_INVOKED", "CALLBACK_THROWN", "CALLBACK_ABSENT")) return
+        p.dispatch = state; p.dispatchAtMs = nowMs
+    }
+
+    /** The labeler's first observation is a separate stage: no candidate version, FDG approval or fill is inferred. */
+    @Synchronized internal fun noteRunnerLabeler9326(mint: String, atMs: Long, identity: Long, lane: String,
+                                                    admitted: Boolean, reason: String?, nowMs: Long) {
+        val p = runnerPicks9326["$mint|9234|$atMs|$identity"] ?: return
+        if (nowMs - p.pickAtMs !in 0L..com.lifecyclebot.engine.truth.RunnerHunter9230.FIRE_WINDOW_MS_9230 || p.labelerAtMs > 0L) return
+        p.labelerLane = lane.trim().uppercase(); p.labelerAtMs = nowMs
+        p.labelerVerdict = "${if (admitted) "ADMITTED" else "REFUSED"}:${reason.orEmpty().take(512)}"
+    }
 
     private class Episode(val lane: String, val mint: String, val version: Long, val openedMs: Long) {
         @Volatile var nativeScore: String = ""
@@ -42,6 +81,18 @@ object DecisionEpisode8535 {
         var costPct9302: Double = Double.NaN
         var costSizeSol9302: Double = Double.NaN
         var costMargin9302: Double = Double.NaN
+        var runnerPickKey9326: String = ""
+        var runnerPickConflict9326: Boolean = false
+        var fdgExactCandidate9326: Boolean = false
+        var fdgReason9326: String = ""
+        var ticketExactCandidate9326: Boolean = false
+        var execExactCandidate9326: Boolean = false
+        var closeExactCandidate9326: Boolean = false
+        var ticketEventId9326: String = ""
+        var execEventId9326: String = ""
+        var sourceContext9326: String = ""
+        var scannerContext9326: String = ""
+        var admissionSetup9326: String = ""
         val reached8876 = HashSet<String>()
         fun complete(): Boolean = nativeScore.isNotBlank() && admission.isNotBlank() && fdg.isNotBlank()
         fun line(): String = "${mint.take(8)}|$lane|v$version native=${nativeScore.ifBlank { "-" }} setup=${firedSetup.ifBlank { "-" }} " +
@@ -78,7 +129,9 @@ object DecisionEpisode8535 {
     @Synchronized fun noteAdmission8535(lane: String, mint: String, version: Long, terminal: String, reason: String, setup: String?, trace: List<String>, nowMs: Long = System.currentTimeMillis(),
                                        evidence8876: String = "", mode9302: String = "UNKNOWN_NOT_RECORDED_BY_EPISODE",
                                        expectedNetPct9302: Double = Double.NaN, costPct9302: Double = Double.NaN,
-                                       costSizeSol9302: Double = Double.NaN, costMargin9302: Double = Double.NaN) {
+                                       costSizeSol9302: Double = Double.NaN, costMargin9302: Double = Double.NaN,
+                                       hunterPick9326: com.lifecyclebot.engine.truth.RunnerHunter9230.EntryPick? = null,
+                                       sourceContext9326: String = "", scannerContext9326: String = "") {
         try { com.lifecyclebot.engine.truth.PocketFunnel9125.admission9125(mint, terminal, reason) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         e.admission = "$terminal:$reason"
@@ -88,6 +141,21 @@ object DecisionEpisode8535 {
         e.costPct9302 = costPct9302
         e.costSizeSol9302 = costSizeSol9302
         e.costMargin9302 = costMargin9302
+        e.sourceContext9326 = sourceContext9326.take(512); e.scannerContext9326 = scannerContext9326.take(128)
+        e.admissionSetup9326 = setup.orEmpty()
+        var capturedPickKey9326 = ""
+        // Use only the pick captured by this candidate. A later active pick, same mint, or labeler verdict cannot join it.
+        hunterPick9326?.takeIf { it.mint == mint && nowMs - it.atMs in 0L..com.lifecyclebot.engine.truth.RunnerHunter9230.FIRE_WINDOW_MS_9230 &&
+            it.identity9326 > 0L }?.let { pick ->
+            val pickKey = "$mint|9234|${pick.atMs}|${pick.identity9326}"
+            val original = runnerPicks9326[pickKey]
+            if (original != null && original.priceUsd.toBits() == pick.priceUsd.toBits()) {
+                capturedPickKey9326 = pickKey
+                if (e.runnerPickKey9326.isBlank()) e.runnerPickKey9326 = pickKey
+                else if (e.runnerPickKey9326 != pickKey) e.runnerPickConflict9326 = true
+            }
+        }
+        if (e.runnerPickKey9326.isNotBlank() && capturedPickKey9326 != e.runnerPickKey9326) e.runnerPickConflict9326 = true
         if (evidence8876.isNotBlank()) e.evidence = evidence8876.take(32)
         reach8876(e, "COINS")
         reach8876(e, if (terminal == "ADMIT") "ADMIT" else terminal.take(16), if (terminal == "ADMIT") null else reason)
@@ -105,22 +173,28 @@ object DecisionEpisode8535 {
         e.touchedMs = nowMs; written.incrementAndGet()
     }
 
-    @Synchronized fun noteFdg8535(lane: String, mint: String, version: Long, allow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis()) {
+    @Synchronized fun noteFdg8535(lane: String, mint: String, version: Long, allow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis(),
+                                 exactCandidate9326: Boolean = false) {
         try { com.lifecyclebot.engine.truth.PocketFunnel9125.fdg9125(mint, allow, reason) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         e.fdg = (if (allow) "ALLOW" else "BLOCK") + (reason?.takeIf { it.isNotBlank() }?.let { ":${it.take(48)}" } ?: "")
         e.fdgAtMs9302 = nowMs
+        e.fdgExactCandidate9326 = exactCandidate9326
+        e.fdgReason9326 = reason.orEmpty().take(512)
         reach8876(e, if (allow) "FDG_ALLOW" else "FDG_BLOCK", if (allow) null else reason)
         e.touchedMs = nowMs; written.incrementAndGet()
     }
 
-    @Synchronized fun noteStage8535(lane: String, mint: String, version: Long, stage: String, nowMs: Long = System.currentTimeMillis()) {
+    @Synchronized fun noteStage8535(lane: String, mint: String, version: Long, stage: String, nowMs: Long = System.currentTimeMillis(),
+                                   exactCandidate9326: Boolean = false, eventId9326: String? = null) {
         try { com.lifecyclebot.engine.truth.PocketFunnel9125.stage9125(mint, stage) } catch (_: Throwable) {}   // V5.0.9125
         val e = episode(lane, mint, version, nowMs) ?: return
         when (stage) {
-            "TICKET" -> e.ticketAtMs9302 = nowMs
-            "EXEC" -> e.execAtMs9302 = nowMs
-            "CLOSE" -> e.closeAtMs9302 = nowMs
+            "TICKET" -> { e.ticketAtMs9302 = nowMs; e.ticketExactCandidate9326 = exactCandidate9326
+                e.ticketEventId9326 = eventId9326.orEmpty().take(512) }
+            "EXEC" -> { e.execAtMs9302 = nowMs; e.execExactCandidate9326 = exactCandidate9326
+                e.execEventId9326 = eventId9326.orEmpty().take(512) }
+            "CLOSE" -> { e.closeAtMs9302 = nowMs; e.closeExactCandidate9326 = exactCandidate9326 }
         }
         if (!e.stages.split(',').contains(stage)) e.stages = if (e.stages.isBlank()) stage else e.stages + "," + stage
         if (stage in FUNNEL_STAGES_8876) reach8876(e, stage)
@@ -151,16 +225,50 @@ object DecisionEpisode8535 {
         val nativeAtMs: Long = 0L, val fdgAtMs: Long = 0L, val ticketAtMs: Long = 0L,
         val execAtMs: Long = 0L, val closeAtMs: Long = 0L,
         val nativeObservedAtMs: Long = 0L,
+        val runnerPickKey: String = "", val runnerPickConflict: Boolean = false,
+        val fdgExactCandidate: Boolean = false, val fdgReason: String = "",
+        val ticketExactCandidate: Boolean = false, val execExactCandidate: Boolean = false,
+        val closeExactCandidate: Boolean = false, val ticketEventId: String = "", val execEventId: String = "",
+        val evidenceKind: String = "", val sourceContext: String = "", val scannerContext: String = "",
+        val admissionSetup: String = "",
     )
 
+    private fun diagnostic9326(e: Episode) =
+        DiagnosticEpisode9302(e.mint, e.lane, e.version, e.openedMs, e.touchedMs, e.firedSetup,
+            e.nativeScore, e.admission, e.admissionHash, e.fdg, e.stages, e.label,
+            e.mode9302, e.admissionAtMs9302, e.expectedNetPct9302, e.costPct9302, e.costSizeSol9302, e.costMargin9302,
+            e.labelObservedAtMs9302, e.nativeAtMs9302, e.fdgAtMs9302, e.ticketAtMs9302,
+            e.execAtMs9302, e.closeAtMs9302, e.nativeObservedAtMs9308, e.runnerPickKey9326, e.runnerPickConflict9326,
+            e.fdgExactCandidate9326, e.fdgReason9326, e.ticketExactCandidate9326, e.execExactCandidate9326,
+            e.closeExactCandidate9326, e.ticketEventId9326, e.execEventId9326, e.evidence, e.sourceContext9326, e.scannerContext9326,
+            e.admissionSetup9326)
+
     @Synchronized internal fun diagnostics9302(limit: Int): List<DiagnosticEpisode9302> =
-        ring.values.sortedByDescending { it.touchedMs }.take(limit.coerceIn(0, MAX_8535)).map { e ->
-            DiagnosticEpisode9302(e.mint, e.lane, e.version, e.openedMs, e.touchedMs, e.firedSetup,
-                e.nativeScore, e.admission, e.admissionHash, e.fdg, e.stages, e.label,
-                e.mode9302, e.admissionAtMs9302, e.expectedNetPct9302, e.costPct9302, e.costSizeSol9302, e.costMargin9302,
-                e.labelObservedAtMs9302, e.nativeAtMs9302, e.fdgAtMs9302, e.ticketAtMs9302,
-                e.execAtMs9302, e.closeAtMs9302, e.nativeObservedAtMs9308)
+        ring.values.sortedByDescending { it.touchedMs }.take(limit.coerceIn(0, MAX_8535)).map(::diagnostic9326)
+
+    internal data class RunnerPickDiagnostic9326(val processId: String, val mint: String, val key: String,
+        val pickAtMs: Long, val priceUsd: Double, val mode: String, val generation: Long,
+        val dispatch: String, val dispatchAtMs: Long, val labelerLane: String, val labelerAtMs: Long,
+        val labelerVerdict: String, val candidates: List<DiagnosticEpisode9302>)
+
+    @Synchronized internal fun runnerPickDiagnostics9326(limit: Int): List<RunnerPickDiagnostic9326> =
+        runnerPicks9326.values.toList().asReversed().take(limit.coerceIn(0, MAX_RUNNER_PICKS_9326)).map { p ->
+            RunnerPickDiagnostic9326(processIdentity9326, p.mint, p.key, p.pickAtMs, p.priceUsd, p.mode, p.generation,
+                p.dispatch, p.dispatchAtMs, p.labelerLane, p.labelerAtMs, p.labelerVerdict,
+                ring.values.filter { it.runnerPickKey9326 == p.key }.map(::diagnostic9326))
         }
+
+    /** Existing pipeline export: full pick identity and exact retained candidate stages, bounded at eight picks. */
+    internal fun runnerPickLine9326(): String = runnerPickDiagnostics9326(8).joinToString(" · ",
+        prefix = "runnerPickTrace9326[scope=LATEST_8_OF_256_PICKS_EPISODES_512 process=$processIdentity9326 ", postfix = "]") { p ->
+        "pick=${p.key} mode=${p.mode} generation=${p.generation} dispatch=${p.dispatch}@${p.dispatchAtMs} " +
+            "labelerFirst=${p.labelerLane}:${p.labelerVerdict}@${p.labelerAtMs} candidateRows=${p.candidates.size} " +
+            p.candidates.take(32).joinToString(";", "candidates{", "} omitted=${(p.candidates.size - 32).coerceAtLeast(0)}") { e ->
+                "${e.lane}|v${e.version}|${e.mode}|admissionSetup=${e.admissionSetup}|admission=${e.admission}@${e.admissionAtMs}" +
+                    "|pickConflict=${e.runnerPickConflict}|fdg=${if (e.fdgExactCandidate) e.fdg else "NO_EXACT_VERSION_RECEIPT"}@${e.fdgAtMs}|fdgReason=${e.fdgReason}" +
+                    "|ticket=${if (e.ticketExactCandidate) e.ticketAtMs else 0L}|execCallback=${if (e.execExactCandidate) e.execAtMs else 0L}|execIsFill=false"
+            }
+    }
 
     @Synchronized fun reportLine8535(lane: String? = null): String {
         val l = lane?.trim()?.uppercase()
@@ -287,5 +395,5 @@ object DecisionEpisode8535 {
         return out
     }
 
-    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear(); safety9081.clear() }
+    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear(); safety9081.clear(); runnerPicks9326.clear() }
 }

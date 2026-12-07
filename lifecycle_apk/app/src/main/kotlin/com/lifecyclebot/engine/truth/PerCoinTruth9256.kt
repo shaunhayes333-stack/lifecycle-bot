@@ -57,7 +57,28 @@ object PerCoinTruth9256 {
         "LIVE_PROVEN_SETUP_ONLY_8059", "PICKED_SETUP_RECORD_NEGATIVE_8094", "TIMING_RECORD_NEGATIVE_8094", "TACTIC_RECORD_LOSING_8094",
         "CELL_PROOF_NEGATIVE_7731", "STAGE_PROVEN_LOSING_7928", "LIVE_SOURCE_PROVEN_LOSING_8536", "LIVE_NON_POSITIVE_EXPECTANCY_7828",
         "LIVE_LANE_LABELS_NOT_POSITIVE_8325",
+        "PLAYBOOK_SETUP_PROVEN_LOSING_7907", "PLAYBOOK_SETUP_EXPECTED_NEGATIVE_7948", "PLAYBOOK_NO_TRIGGER_PROVEN_LOSING_7907",
+        "WATCH_FIRST_8019_BAND_NEGATIVE", "WATCH_FIRST_7994_CELL_NEGATIVE", "LANE_PROVEN_LOSING_7938",
+        "RUNNER_CELL_PROVEN_NEGATIVE", "RUNNER_COHORT_PROVEN_LOSING", "CELL_EDGE_BELOW_MARGIN",
+        "CELL_MOSTLY_UNPRICED_8022", "CELL_OUTLIER_SUSPECT_8290",
     )
+
+    private const val CONTEXT_9325 = "@CTX9325:"
+    private val contextChars9325 = Regex("[A-Z0-9_|@.\\-]+")
+
+    /** Preserve the actual cell/band/tactic identity; legacy bare-door trials cannot certify this narrower context. */
+    internal fun contextualDoor9325(reason: String, context: String): String? {
+        val base = door9256(reason)?.substringBefore(CONTEXT_9325) ?: return null
+        val facts = context.trim().uppercase()
+        if (facts.isBlank() || !contextChars9325.matches(facts)) return null
+        val exact = "$base$CONTEXT_9325$facts"
+        if (exact.length <= 128) return exact
+        // Composite runner cohorts can exceed the persisted door limit. Hash the complete normalized
+        // identity instead of truncating/colliding it or silently making its proof impossible to earn.
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(facts.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02X".format(it.toInt() and 255) }
+        return "$base${CONTEXT_9325}SHA256_$digest".takeIf { it.length <= 128 }
+    }
 
     /** Never a record door, whatever else the reason carries: safety, the coin's own facts and reads, money, live fills. */
     private val NEVER_9256: List<String> = listOf(
@@ -69,7 +90,17 @@ object PerCoinTruth9256 {
     /** Pure: the record door [reason] rests on, or null when it is not a record door. */
     fun door9256(reason: String?): String? {
         if (reason.isNullOrBlank()) return null
+        // The shape owner's exact, fully parsed reason is a statistic even for its holder/rug-score bins.
+        // Current safety/holder checks are not shape reasons and still hit NEVER_9256 below.
+        TradeShapeLearner7883.learnedDoor9325(reason)?.let { return it }
         val r = reason.uppercase()
+        // Only an exact known statistical door may carry an owner-supplied cohort identity. Do not collapse it
+        // to the bare rule: that would let a losing cap/age/source band certify every other band in the setup.
+        if (CONTEXT_9325 in r) {
+            val base = r.substringBefore(CONTEXT_9325)
+            val facts = r.substringAfter(CONTEXT_9325)
+            return r.takeIf { base in RECORD_DOORS_9256 && contextChars9325.matches(facts) && it.length <= 128 }
+        }
         if (NEVER_9256.any { r.contains(it) }) return null
         return RECORD_DOORS_9256.firstOrNull { r.contains(it) }
     }
@@ -96,8 +127,10 @@ object PerCoinTruth9256 {
         else -> "LIVE"
     }
 
+    internal fun currentRecordMode9325(): String = recordMode9310()
+
     private fun recordSetup9310(mint: String, lane: String, at: Long): String? =
-        com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint)?.takeIf {
+        com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint, at)?.takeIf {
             it.mint == mint && at - it.evaluatedAtMs in 0L..5_000L
         }?.originalOpinions8522?.get(lane)?.firedSetup8535
 
@@ -523,6 +556,15 @@ object PerCoinTruth9256 {
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
         return binds
+    }
+
+    /** Read-only composition check. A generic positive exemption cannot erase an actually certified negative. */
+    fun certified9325(reason: String?, mint: String, lane: String, nowMs: Long,
+                      setup: String? = null, mode: String? = null): Boolean {
+        val door = door9256(reason) ?: return false
+        if (!live9256() || !recordReady9310()) return false
+        val context = recordKey9310(door, mint, lane, nowMs, setup, mode) ?: return false
+        return recordProof9310.protects(context, nowMs, recordWritten9310)
     }
 
     /** A record door's refusal at [reason] stands aside for this coin (the inverse of [binds9256]); null / blank: false. */

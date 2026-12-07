@@ -11096,16 +11096,7 @@ class BotService : Service() {
         }
         // V5.0.9326 — a coin parked on its unread liquidity is run the moment its curve answers: the protected intake
         // publishes its TokenState (every intake rule stands), then the fast lane decides it. Priced by the curve it just read.
-        com.lifecyclebot.engine.truth.ChainConfirm8950.promoted9326 = { mint ->
-            if (status.running) scope.launch(Dispatchers.IO) {
-                try {
-                    val (tapeSymbol, tapeName) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(mint)
-                    val symbol = tapeSymbol.ifBlank { try { GlobalTradeRegistry.getEntry(mint)?.symbol } catch (_: Throwable) { null } ?: "" }
-                    val px = try { com.lifecyclebot.engine.truth.CurveReserves7951.priceSolFor7951(mint, System.currentTimeMillis(), 30_000L) } catch (_: Throwable) { 0.0 }
-                    promoteHotLaunchNow7921(mint, symbol, tapeName, streamGeneration, "CHAIN_CURVE_READ_8951", "$mint|8951", pxSolOverride9234 = px)
-                } catch (_: Throwable) {}
-            }
-        }
+        com.lifecyclebot.engine.truth.ChainConfirm8950.promoted9326 = ::dispatchCurveAnswer9327
         // V5.0.8950 — a coin whose UNKNOWN stage was read from the chain runs its full pipeline again at once
         com.lifecyclebot.engine.truth.StageRead8950.direct8950 = { mint, slot ->
             if (status.running) recoverPocketDiscovery8961(mint, true, streamGeneration)
@@ -26005,9 +25996,12 @@ if (hotExitHandledSweep) {
                                         /** V5.0.9234 — a runner pick's own bar close (SOL per token) when the launch tape holds no price. */
                                         pxSolOverride9234: Double = 0.0,
                                         runnerPick9311: com.lifecyclebot.engine.truth.RunnerHunter9230.Pick9230? = null,
-                                        heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null) {
+                                        heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
+                                        curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null) {
         var handedToFastLane9321 = false
         fun currentRunner9311(): Boolean =
+            (curveAnswer9327 == null || (status.running && BotRuntimeController.isLiveGeneration(curveAnswer9327.generation) &&
+                RuntimeModeAuthority.isLive() && curveAnswer9327.current())) &&
             (heardNudge9321 == null || (status.running && BotRuntimeController.isLiveGeneration(heardNudge9321.generation) &&
                 RuntimeModeAuthority.isPaper() == heardNudge9321.paper && heardNudge9321.current9321())) &&
             (source8945 != com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ||
@@ -26055,10 +26049,12 @@ if (hotExitHandledSweep) {
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
             fastLaneEvaluate7277(mint, cfg, source8945, onceKey = onceKey8945,
-                heardNudge9321 = heardNudge9321)
+                heardNudge9321 = heardNudge9321, curveAnswer9327 = curveAnswer9327)
             handedToFastLane9321 = true
         } catch (_: Throwable) {
-        } finally { if (!handedToFastLane9321) heardNudge9321?.finish9321(false) }
+        } finally {
+            if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
+        }
     }
 
     /**
@@ -26393,6 +26389,27 @@ if (hotExitHandledSweep) {
         }
     }
 
+    /** A curve answer owns its original generation and is acknowledged only after a real full pass. */
+    private fun dispatchCurveAnswer9327(dispatch: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch) {
+        fun valid(): Boolean = status.running && RuntimeModeAuthority.isLive() &&
+            BotRuntimeController.isLiveGeneration(dispatch.generation) && dispatch.current()
+        if (!valid()) { dispatch.finish(false); return }
+        val handedToPromotion = java.util.concurrent.atomic.AtomicBoolean(false)
+        try {
+            val job = scope.launch(Dispatchers.IO) {
+                if (valid()) {
+                    val (tapeSymbol, name) = com.lifecyclebot.engine.market.LaunchTape7921.symbolName8945(dispatch.mint)
+                    val symbol = tapeSymbol.ifBlank { try { GlobalTradeRegistry.getEntry(dispatch.mint)?.symbol } catch (_: Throwable) { null } ?: "" }
+                    val px = try { com.lifecyclebot.engine.truth.CurveReserves7951.priceSolFor7951(dispatch.mint, System.currentTimeMillis(), 30_000L) } catch (_: Throwable) { 0.0 }
+                    handedToPromotion.set(true)
+                    promoteHotLaunchNow7921(dispatch.mint, symbol, name, dispatch.generation, "CHAIN_CURVE_READ_8951",
+                        "${dispatch.mint}|8951|${dispatch.id}", pxSolOverride9234 = px, curveAnswer9327 = dispatch)
+                }
+            }
+            job.invokeOnCompletion { if (!handedToPromotion.get()) dispatch.finish(false) }
+        } catch (_: Throwable) { dispatch.finish(false) }
+    }
+
     private fun dispatchHeardNudge9321(claim: com.lifecyclebot.engine.truth.HeardClock9075.Nudge9321,
                                      cfg: BotConfig, generation: Long) {
         val mint = claim.mint
@@ -26418,8 +26435,9 @@ if (hotExitHandledSweep) {
 
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
                                      slotOrigin9302: String = origin,
-                                     heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null) {
-        if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); return }
+                                     heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
+                                     curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null) {
+        if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
         val originalRemaining9311 = armedRemainingMs9311(mint, origin, onceKey, System.currentTimeMillis(), nowNs9311)
@@ -26435,6 +26453,8 @@ if (hotExitHandledSweep) {
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (curveAnswer9327 != null && (generation9054 != curveAnswer9327.generation || !RuntimeModeAuthority.isLive() ||
+                (!completedHeardPass9321 && !curveAnswer9327.current()))) return false
             if (heardNudge9321 != null && (generation9054 != heardNudge9321.generation || RuntimeModeAuthority.isPaper() != heardNudge9321.paper ||
                 (!completedHeardPass9321 && !heardNudge9321.current9321()))) return false
             if (replayKey9302 != null) return RuntimeModeAuthority.isPaper() == replayKey9302.paper &&
@@ -26458,9 +26478,9 @@ if (hotExitHandledSweep) {
                 return com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(mint, now) == onceKey
             return true
         }
-        if (!valid9054()) { heardNudge9321?.finish9321(false); return }
+        if (!valid9054()) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
         val scheduled9321 = fastLaneOnce7277.launch(scope, Dispatchers.IO + CoroutineName("fast-lane-7277"), key9054,
-            cooldownAfterPass = replayKey9302 == null, onFinished = { heardNudge9321?.finish9321(it) }) {
+            cooldownAfterPass = replayKey9302 == null, onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
                 val firstDeadline = com.lifecyclebot.engine.truth.FastLaneWindow9311.firstDeadlineNs(
@@ -26519,7 +26539,7 @@ if (hotExitHandledSweep) {
                 ErrorLogger.debug("BotService", "fast lane ${mint.take(8)}: ${t.message?.take(100)}")
             }
         }
-        if (!scheduled9321) heardNudge9321?.finish9321(false)
+        if (!scheduled9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
     }
 
     private fun sealedEntryScore7688(decision: FinalDecisionGate.FinalDecision?, fallback: Int): Int {

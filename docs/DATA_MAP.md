@@ -8723,3 +8723,10 @@ was p50 103 s. 243 coins parked on unread liquidity (`INTAKE_LIQ_UNREAD_PROBATIO
 `promoted9326` (BotService) runs the protected intake then the fast lane, origin `CHAIN_CURVE_READ_8951`. Report line:
 `onAnswer9326{pending checks wakes askToPromote{...}}` inside chainConfirm8950. `maxClose9326{...}` in evidenceShadow8344 is the
 largest shadow close per lane (measurement only).
+
+
+## 5.0.9327. Exact current entry and learned-record context
+
+The full continuation revalidates named setup predicates on the current feature frame, requires an observed directional event for free-text native readiness, and preserves explicit nonfuture decision clocks. Historical shape, cell, source, timing, tactic, watch-first and playbook refusals are qualified by the existing durable mode/lane/setup/identified-cohort proof. A currently certified negative cannot be erased by an older role, native, cohort or rehearsal exemption. Cold, incomplete or mismatched history remains advisory; current safety, price evidence, hard money and executable-cost requirements remain independent.
+
+R11 retains its entire trading rule, minimum samples, distinct full-mint enrollment, missing/future exclusions and durable revision constraint. Two obsolete source-shape pins now follow the common clock-aware falling-hour policy and exact-context final gate consumer. Three additional pins require the certified-negative composition guards. No runtime observer, locked-rule checker, numeric floor, test identity or release gate is weakened. Actual-owner frozen-source counterexamples and repaired results are recorded in [the entry and record authority receipt](forensics/9326-entry-and-record-authority.md); those source tests do not establish a profitable trade or phone latency.

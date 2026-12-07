@@ -370,7 +370,7 @@ class Aate9321HeardHandoffTest {
         assertTrue(method.contains("generation9054 != heardNudge9321.generation"))
         assertTrue(method.contains("RuntimeModeAuthority.isPaper() != heardNudge9321.paper"))
         assertTrue(method.contains("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet"))
-        assertTrue(method.contains("onFinished = { heardNudge9321?.finish9321(it) }"))
+        assertTrue(method.contains("onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }"))
         val dispatch = source.substringAfter("private fun dispatchHeardNudge9321(").substringBefore("private fun fastLaneEvaluate7277(")
         assertTrue(dispatch.contains("HeardNudgeDispatch9321(claim, generation, RuntimeModeAuthority.isPaper())"))
         assertTrue(dispatch.contains("RuntimeModeAuthority.isPaper() == dispatch.paper"))

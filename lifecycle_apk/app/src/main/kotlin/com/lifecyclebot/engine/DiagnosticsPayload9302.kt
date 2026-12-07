@@ -13,6 +13,7 @@ internal object DiagnosticsPayload9302 {
     const val MAX_PLAIN_BYTES = 384 * 1024
     const val TAIL_BYTES = 64 * 1024
     const val MAX_EPISODES = 256
+    const val MAX_RUNNER_PICKS_9326 = 64
     const val MAX_TRADES = 128
     private const val MAX_RESEARCH_ROWS = 24
     private const val FOOTER_RESERVE = 2048
@@ -221,6 +222,20 @@ internal object DiagnosticsPayload9302 {
             .put("laterLabelClock", "RECEIPT_OBSERVED_TIME_NOT_ORIGINAL_DECISION_TIME")
             .put("laterLabelSourceDecisionAtMs", JSONObject.NULL).put("laterLabelIsExactEpisode", false)
             .put("mode", e.mode).put("admissionAtMs", e.admissionAtMs)
+            .put("episodeProcessId", DecisionEpisode8535.processIdentity9326)
+            .put("evidenceKind", e.evidenceKind)
+            .put("admissionSetup", e.admissionSetup.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("sourceContextAtAssessmentStart", redact(e.sourceContext, secrets))
+            .put("scannerContextAtAssessmentStart", redact(e.scannerContext, secrets))
+            .put("sourceContextProvesDispatchOrigin", false)
+            .put("runnerPickKey", e.runnerPickKey.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("runnerPickMatch", when { e.runnerPickConflict -> "CONFLICTING_REASSESSMENT_DO_NOT_ATTRIBUTE";
+                e.runnerPickKey.isNotBlank() -> "CAPTURED_CANDIDATE_PICK_EXACT_IDENTITY"; else -> "NONE" })
+            .put("fdgExactCandidateVersion", e.fdgExactCandidate).put("fdgReasonRetained", redact(e.fdgReason, secrets))
+            .put("ticketExactCandidateVersion", e.ticketExactCandidate).put("execExactCandidateVersion", e.execExactCandidate)
+            .put("closeExactCandidateVersion", e.closeExactCandidate)
+            .put("ticketEventId", e.ticketEventId.takeIf { it.isNotBlank() }?.let { redact(it, secrets) } ?: JSONObject.NULL)
+            .put("execEventId", e.execEventId.takeIf { it.isNotBlank() }?.let { redact(it, secrets) } ?: JSONObject.NULL)
             .put("nativeAtMs", e.nativeAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
             .put("nativeAssessmentSourceAtMs", e.nativeAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
             .put("nativeAtClock", "ASSESSMENT_SOURCE_START_NOT_RESULT_AVAILABILITY")
@@ -238,6 +253,22 @@ internal object DiagnosticsPayload9302 {
             .number("expectedNetPct", e.expectedNetPct).number("costPct", e.costPct)
             .number("costSizeSol", e.costSizeSol).number("costMargin", e.costMargin)
             .put("traceInputs", "NOT_RECORDED_BY_EPISODE")
+
+    fun runnerPick9326(p: DecisionEpisode8535.RunnerPickDiagnostic9326, sessionStart: Long, secrets: List<String>): JSONObject =
+        JSONObject().put("kind", "runner_pick_trace").put("episodeProcessId", p.processId)
+            .put("mint", p.mint).put("pickKey", p.key).put("pickAtMs", p.pickAtMs).number("pickPriceUsd", p.priceUsd)
+            .put("modeAtPick", p.mode).put("runtimeGenerationAtPick", p.generation)
+            .put("dispatch", p.dispatch).put("dispatchObservedAtMs", p.dispatchAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("dispatchIsCompletedEvaluation", false)
+            .put("labelerFirstLane", p.labelerLane.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("labelerFirstVerdict", redact(p.labelerVerdict, secrets))
+            .put("labelerFirstAtMs", p.labelerAtMs.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("labelerFirstStage", "FORWARD_LABELER_OBSERVATION_NOT_CANDIDATE_FDG_OR_FILL")
+            .put("labelerFirstCandidateVersion", JSONObject.NULL)
+            .put("retainedCandidateCount", p.candidates.size)
+            .put("candidates", JSONArray().also { a -> p.candidates.forEach { a.put(episode(it, sessionStart, secrets)) } })
+            .put("scope", "BOUNDED_CURRENT_PROCESS_PICK_256_EPISODE_512_JOURNAL")
+            .put("missingCandidateMeans", "NO_EXACT_CANDIDATE_LINK_RETAINED_NOT_PROOF_OF_NO_EVALUATION")
 
     fun trade(t: Trade, sessionStart: Long, secrets: List<String>): JSONObject = JSONObject()
         .put("kind", "journal_row").put("sourceValidation", "RAW_UNFILTERED_RECEIPT")

@@ -1,0 +1,108 @@
+{
+  "allocation": [
+    {
+      "repairedBytes": 1736000,
+      "stage": "CONTROLLED_MARKUP",
+      "calls": 1000,
+      "checksum": 1140114486000,
+      "candles": 0,
+      "frozenBytes": 1816000,
+      "reductionPct": 4.405286343612335
+    },
+    {
+      "repairedBytes": 1784000,
+      "stage": "DUMPING",
+      "calls": 1000,
+      "checksum": -1132747445000,
+      "candles": 0,
+      "frozenBytes": 1757088,
+      "reductionPct": -1.5316250523593533
+    },
+    {
+      "repairedBytes": 1736000,
+      "stage": "CONTROLLED_MARKUP",
+      "calls": 1000,
+      "checksum": 1140114486000,
+      "candles": 64,
+      "frozenBytes": 5360000,
+      "reductionPct": 67.61194029850745
+    },
+    {
+      "repairedBytes": 2200000,
+      "stage": "DUMPING",
+      "calls": 1000,
+      "checksum": -1132747444000,
+      "candles": 64,
+      "frozenBytes": 5344000,
+      "reductionPct": 58.83233532934131
+    },
+    {
+      "repairedBytes": 1736000,
+      "stage": "CONTROLLED_MARKUP",
+      "calls": 1000,
+      "checksum": 1140114486000,
+      "candles": 300,
+      "frozenBytes": 17184000,
+      "reductionPct": 89.8975791433892
+    },
+    {
+      "repairedBytes": 1928000,
+      "stage": "DUMPING",
+      "calls": 1000,
+      "checksum": -1132747445000,
+      "candles": 300,
+      "frozenBytes": 17168000,
+      "reductionPct": 88.76980428704566
+    },
+    {
+      "repairedBytes": 1592000,
+      "stage": "CONTROLLED_MARKUP",
+      "calls": 1000,
+      "checksum": 1140114486000,
+      "candles": 2000,
+      "frozenBytes": 107401904,
+      "reductionPct": 98.51771715331974
+    },
+    {
+      "repairedBytes": 1784000,
+      "stage": "DUMPING",
+      "calls": 1000,
+      "checksum": -1132747445000,
+      "candles": 2000,
+      "frozenBytes": 107385840,
+      "reductionPct": 98.3387008938981
+    },
+    {
+      "repairedBytes": 1592000,
+      "stage": "CONTROLLED_MARKUP",
+      "calls": 1000,
+      "checksum": 1140114486000,
+      "candles": 10000,
+      "frozenBytes": 530717136,
+      "reductionPct": 99.70002852894503
+    },
+    {
+      "repairedBytes": 1784000,
+      "stage": "DUMPING",
+      "calls": 1000,
+      "checksum": -1132747445000,
+      "candles": 10000,
+      "frozenBytes": 530656000,
+      "reductionPct": 99.66381233793643
+    }
+  ],
+  "sha256": "21c966e4bcba30f489290fe1f3476c8b9e9e4c9b87bbff63c650ba23833e3752",
+  "equalFullVerdicts": 17280,
+  "source_base": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "related_audit_ids": [
+    "R01",
+    "R04",
+    "R05"
+  ],
+  "new_junit_methods": 7,
+  "retained_junit_methods": 10,
+  "passed": 17,
+  "failed": 0,
+  "scope": "Actual extracted full laneFit, Snapshot, lane sheet and established predicate; actual StageHistory and Candle; TokenState field-only platform boundary. Synthetic host workloads, not phone attribution.",
+  "operational_status": "OPEN: exact Android gates and same-work phone allocation, GC, first-decision and valid candidate coverage required"
+}

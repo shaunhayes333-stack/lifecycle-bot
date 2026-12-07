@@ -1,0 +1,61 @@
+{
+  "schema": "AATE_CURVE_ANSWER_CLAIMS_9327",
+  "audit_id": "N69",
+  "base_commit": "4335c007b40072cfd5b4bf88724563fe0d9c0d0e",
+  "source_and_test_sha256": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "2015bca13233e5bfa3c561086d68cbcd31ede2fe7566dd69bfdaa6b6a77a0228",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt": "21d222ab8347cd9b6b912f6a02c406fb81514f252d06c1e9c1d2f4aadd66e76a",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveAnswerClaims9327.kt": "d77a14d8544a95fd42c43d41c49049e13fb278aab9b4e05d14d5534659e0b50b",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt": "d220ee22a44182473de0761f24d362d3c08899eac65abb6bd0c3d315ebf83be2",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt": "81cc7c07b02d94ba6c4cc5652f315cfd2ed9eb4f62cea442aca97baf092c7777",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326ParkedCoinOnAnswerTest.kt": "e25146b67caa982039ac846e450af4db95a6efa9b21dd99e33a323717a1c366f",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9327CurveAnswerClaimTest.kt": "87d787894f591f1cf9346b5f143a63d086b2c546308a289fa91dd22de9893f06"
+  },
+  "tests": {
+    "core": {
+      "passed": 19,
+      "new_committed": 13,
+      "retained_concurrent_main": 6,
+      "scope": "Exact full probation orchestration block; complete claims/runtime mode/runtime generation owners; provider/registry/scheduler boundaries explicit."
+    },
+    "exact_service_method_run": {
+      "passed": 59,
+      "retained": 53,
+      "new_curve_method_cases": 6,
+      "scope": "Actual BotService curve dispatcher, promotion and fast-lane method slices; complete FastLane claims/retry/window/heard owners; controlled platform/intake/cycle ports."
+    },
+    "identical_counterfactuals": {
+      "repaired_passed": 5,
+      "frozen_failed": 5,
+      "cases": [
+        "null callback loses promoted wake",
+        "throwing callback loses promoted wake",
+        "old final fallback removes replacement ask",
+        "repeated ask multiplies fallback timers",
+        "stopped generation promotes queued request"
+      ]
+    }
+  },
+  "evidence_sha256": {
+    "analysis/runtime/curve-answer/receipt.json": "9c06349c9bb9ed26fe4a8e40eab40bbdc3cafe64737a8d8ee0f5c895ea02b540",
+    "analysis/runtime/curve-answer/tests.log": "baa802f9b573f9c88f9aef59e53bfbeeb8ce6a679ef6e00de62c5af6fdedc0e1",
+    "analysis/runtime/curve-answer-fastlane/repaired-/1796667196327332198/manifest.json": "e1d2a14c272f70baf2979da4814388b8f13fc61746073b036a7b934fba7908a5",
+    "analysis/runtime/curve-answer-fastlane/repaired-/1796667196327332198/junit.log": "3bd11b4ca5e3ed5eac08bfc73739d0740c08d3f06d4f8007a1c10a2d5b8bd16b",
+    "analysis/runtime/curve-answer/repaired-control/receipt.json": "571e0394d2685e4d7cf79408a86941031a4e4e23a9dd388802046db6fd70404a",
+    "analysis/runtime/curve-answer/repaired-control/tests.log": "50f8a1d837c8afdfef129bf30eab02132abce0b4972e6749a406dc6f8bb6716f",
+    "analysis/runtime/curve-answer/frozen-control/receipt.json": "7c85c50269879168f4f51a24e798b750e6a447f689d25fc0c6a81681bb261e08",
+    "analysis/runtime/curve-answer/frozen-control/tests.log": "0ebbc215b32550607500a6a334a1f37a55b8bbaa5949abf3c143ee5ecba9acfb"
+  },
+  "preserved_contracts": [
+    "Original six concurrent-main method identities retained",
+    "Both curve observation hooks retained",
+    "Protected intake, lane/FDG/safety/size/exit authorities unchanged",
+    "Registry-symbol fallback retained",
+    "4,000 pending cap and60s completed-wake gap retained",
+    "3/10/30s fallback clocks retained once per exact ask",
+    "Provider request and registry candidate survive wake-cap overflow",
+    "Actual completed cycle, not coroutine launch, acknowledges wake"
+  ],
+  "bounds": "Pending admission/check ownership is atomic; latest4,000 completed-wake receipts are retained. An evicted receipt can allow another protected evaluation; it cannot remove a candidate.",
+  "acceptance_limits": "Host source-owner/counterfactual evidence only. No claim that current103s median or profitability is fixed on phone. Exact integrated Android/runtime acceptance remains required."
+}

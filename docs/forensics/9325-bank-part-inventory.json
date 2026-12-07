@@ -1,0 +1,50 @@
+{
+  "scope": "Complete actual BankExport owner, actual Java ZIP/filesystem/stream I/O, full committed publication and confidentiality tests. Android storage API, unused Config/Vault/HL retrieval and diagnostic boundaries adapted. SQLite snapshot branch excluded (throws if reached). Frozen version omits two tests for newly added streaming API but keeps all 16 retained tests, including changed per-part contract assertions.",
+  "source_hashes": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankExport9174.kt": "6382546849f7b37cf29edcba6fd3f333045ad5c029a2b13ff0742974685e0f39",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9317BankPublicationTest.kt": "b868cc0c93e696f54de9275424354993d1ab8735ec9cebbbffceab7bbf295473",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9174BankExportTest.kt": "bf8cd02d3ed2de09dc5343656c20cb3457517c70ebc7b9ffafe474d74d0e4f80"
+  },
+  "steps": [
+    {
+      "step": "compile.log",
+      "exit": 0,
+      "log_sha256": "c2c131d39ad688eebf727bd9eae4830f8f56a5c98ac8c595edf69343d23619b3"
+    },
+    {
+      "step": "compile-tests.log",
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "step": "tests.log",
+      "exit": 0,
+      "log_sha256": "699d51aa8ec29b70f008413502b2445da8323b25ef8caa9a74b74421f7566acc"
+    }
+  ],
+  "tests_passed": 18,
+  "frozen_tests": {
+    "total": 16,
+    "failed": 2,
+    "reason": "Published rollover parts omit inventory; a failed later part leaves earlier valid ZIP with no completion status. The two new streaming API tests cannot compile against the prior API and are separately identified."
+  },
+  "private_upload_finding": {
+    "supplied_parts": 2,
+    "supplied_members": 357,
+    "zip_crc_status": "parent validated all entries",
+    "terminal_manifest_present": false,
+    "permanent_coin_grades_member_present": false,
+    "name_filter_refuses_permanent_coin_grades": false,
+    "conclusion": "No supplied final manifest proves full export completion or the reason for absent database. No additional uploaded part is assumed."
+  },
+  "preserved_contracts": [
+    "file bytes and CRC",
+    "file extension/name confidentiality filters",
+    "actual secret scanning",
+    "SQLite snapshot path unchanged; outside this host harness",
+    "atomic publish after ZIP/destination close",
+    "failed output removal",
+    "part size threshold unchanged",
+    "owner initiated only"
+  ]
+}

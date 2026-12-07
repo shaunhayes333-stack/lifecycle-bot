@@ -1,0 +1,279 @@
+{
+  "target_version": "5.0.9327",
+  "comparison_parent": "c29c225c7423ac425a6ab003f55b614ceaf5be44",
+  "preserved_concurrent_main": "4335c007b40072cfd5b4bf88724563fe0d9c0d0e",
+  "checks": {
+    "base": "c29c225c7423ac425a6ab003f55b614ceaf5be44",
+    "source_head": "a79358584e632cad731a8cb4b1e28c2a01f91a55",
+    "results": [
+      {
+        "check": "comment_balance",
+        "rc": 0,
+        "seconds": 20.214,
+        "tail": "comment_balance: scanned 4276 Kotlin files\ncomment_balance: OK — every block comment closes\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/comment_balance.log"
+      },
+      {
+        "check": "generate_signal_bible_300",
+        "rc": 0,
+        "seconds": 0.078,
+        "tail": "Signal Bible validated: 240 signals, 60 setups, 30 families; no live authority\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/generate_signal_bible_300.log"
+      },
+      {
+        "check": "golden_tape_literal_scan",
+        "rc": 0,
+        "seconds": 0.149,
+        "tail": "Golden Tape literal static scan passed\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/golden_tape_literal_scan.log"
+      },
+      {
+        "check": "test_edge_replay_8675",
+        "rc": 0,
+        "seconds": 0.099,
+        "tail": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.001s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/test_edge_replay_8675.log"
+      },
+      {
+        "check": "authority_contradiction_scan",
+        "rc": 0,
+        "seconds": 0.189,
+        "tail": "Authority contradiction scan passed (creation/FDG/book/transport/release/position)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/authority_contradiction_scan.log"
+      },
+      {
+        "check": "patch_rot_scan",
+        "rc": 0,
+        "seconds": 3.778,
+        "tail": "Patch-rot scan passed (2102 production Kotlin files; 7 retired writer markers pinned at zero)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/patch_rot_scan.log"
+      },
+      {
+        "check": "test_estate_reviewed_7686",
+        "rc": 0,
+        "seconds": 0.355,
+        "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.252s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/test_estate_reviewed_7686.log"
+      },
+      {
+        "check": "super_intelligence_estate_audit_7655",
+        "rc": 0,
+        "seconds": 3.91,
+        "tail": "SUPER_INTELLIGENCE_ESTATE_CENSUS_7655 {\"all_kotlin\": 2102, \"classifications\": {\"BACKGROUND_RESEARCH_REVIEW\": 5, \"CACHE_OR_READBACK_REVIEW\": 88, \"CANONICAL_LEARNING_INFRASTRUCTURE\": 1, \"CRYPTO_LEARNING_UPSTREAM\": 1, \"CRYPTO_NATIVE_UPSTREAM\": 2, \"CRYPTO_SOURCE_SELECTION_UPSTREAM\": 1, \"DIRECT_SUPER_OR_CACHE\": 3, \"EXECUTION_LEARNED_UPSTREAM\": 1, \"EXIT_EVIDENCE_UPSTREAM\": 1, \"EXIT_LEARNED_UPSTREAM\": 2, \"LAYER_BRAIN_LEARNED_UPSTREAM\": 16, \"PROVIDER_BACKED_REVIEW\": 14, \"REPORT_INFRASTRUCTURE\": 23, \"REPRESENTED_BY_AGGREGATOR\": 61, \"RISK_SHAPING_UPSTREAM\": 1, \"SAFETY_SOVEREIGN_REVIEW\": 4, \"SOURCE_SELECTION_UPSTREAM\": 1, \"STRATEGY_LEARNED_UPSTREAM\": 1, \"SUPER_UPSTREAM_ROOT\": 4, \"UNCLASSIFIED_INTELLIGENCE_REVIEW\": 82}, \"intelligence_candidates\": 312, \"source_reviewed_with_consumer_proof\": 12, \"unclassified\": 82}\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/super_intelligence_estate_audit_7655.log"
+      },
+      {
+        "check": "economic_units_scan",
+        "rc": 0,
+        "seconds": 3.966,
+        "tail": "economic_units_scan: 2102 Kotlin files scanned\neconomic_units_scan: OK — one conversion, one cash writer, one sell-credit path\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/economic_units_scan.log"
+      },
+      {
+        "check": "res_validate",
+        "rc": 0,
+        "seconds": 0.144,
+        "tail": "res_validate: definitions -> color=20, dimen=39, drawable=136, font=7, layout=21, mipmap=2, raw=7, string=7, string-array=3, style=38, xml=4\nres_validate: 0 warning(s)\nres_validate: OK — no fatal resource problems\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/res_validate.log"
+      },
+      {
+        "check": "layout_contract",
+        "rc": 0,
+        "seconds": 2.122,
+        "tail": "layout_contract: 21 layouts, 886 ids, 20 Kotlin files binding ids\nlayout_contract: 10 id(s) bound from a layout the file does not inflate directly (adapters/dialogs — informational)\nlayout_contract: OK — every bound id resolves to a real layout id\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/layout_contract.log"
+      },
+      {
+        "check": "palette_drift",
+        "rc": 0,
+        "seconds": 0.242,
+        "tail": "palette_drift: 18 constants mirrored, 41 ui files scanned\npalette_drift: OK — one palette, two languages\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/palette_drift.log"
+      },
+      {
+        "check": "test_static_call_check",
+        "rc": 0,
+        "seconds": 0.144,
+        "tail": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.009s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/test_static_call_check.log"
+      },
+      {
+        "check": "static_call_check",
+        "rc": 0,
+        "seconds": 3.103,
+        "tail": "static_call_check: 41 changed Kotlin file(s) scanned\nstatic_call_check: OK — no static calls onto non-object classes\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/static_call_check.log"
+      },
+      {
+        "check": "return_telemetry_check",
+        "rc": 0,
+        "seconds": 0.313,
+        "tail": "return_telemetry_check: 7 stamp site(s) checked\nreturn_telemetry_check: OK — every return counter sits on a path that returns\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/return_telemetry_check.log"
+      },
+      {
+        "check": "new_dead_code",
+        "rc": 0,
+        "seconds": 3.137,
+        "tail": "new_dead_code: 43 new declaration(s) checked\nnew_dead_code: OK — everything added in this change is referenced\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/new_dead_code.log"
+      },
+      {
+        "check": "test_locked_rules_check",
+        "rc": 0,
+        "seconds": 0.033,
+        "tail": "test_locked_rules_check: ok\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/test_locked_rules_check.log"
+      },
+      {
+        "check": "locked_rules_check",
+        "rc": 0,
+        "seconds": 0.347,
+        "tail": "locked_rules_check: 30 rules, 0 broken (base c29c225c7423ac425a6ab003f55b614ceaf5be44: read)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/locked_rules_check.log"
+      },
+      {
+        "check": "qualified_reference_check",
+        "rc": 0,
+        "seconds": 1.838,
+        "tail": "qualified_reference_check: 8825 qualified reference(s) checked in 2102 file(s)\nqualified_reference_check: OK — every lifecyclebot package path resolves\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/qualified_reference_check.log"
+      },
+      {
+        "check": "kotlin_expression_body_return",
+        "rc": 0,
+        "seconds": 1.153,
+        "tail": "kotlin_expression_body_return: 4276 Kotlin file(s) scanned\nkotlin_expression_body_return: OK — no expression body contains a bare return\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/kotlin_expression_body_return.log"
+      },
+      {
+        "check": "lane_identity_authority_scan",
+        "rc": 0,
+        "seconds": 2.575,
+        "tail": "lane_identity_authority_scan: 4275 Kotlin file(s) scanned (authority excluded)\nlane_identity_authority_scan: 6 reviewed-local classifier(s), not alias folds:\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:59  AdaptiveLaneReproof6684.kt:BLUE_CHIP->BLUECHIP  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:60  AdaptiveLaneReproof6684.kt:SHIT_COIN->SHITCOIN  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:62  AdaptiveLaneReproof6684.kt:MANIP->MANIPULATED  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:63  AdaptiveLaneReproof6684.kt:DIP->DIP_HUNTER  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6015  Executor.kt:BLUE_CHIP->BLUECHIP  — behaviour bucket for the learners\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6017  Executor.kt:CASHGEN->TREASURY  — behaviour bucket for the learners\nlane_identity_authority_scan: 1 KNOWN parallel lane authority object(s) — recorded, not yet unified:\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneIdentityNormalizer6459.kt  — keys persisted per-lane rewrite counters; folds MICROCAP -> MICRO_CAP, the OPPOSITE direction to the authority\nlane_identity_authority_scan: OK — no unreviewed inline lane-alias fold, and no unrecorded alias table\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/lane_identity_authority_scan.log"
+      },
+      {
+        "check": "kotlin_local_function_modifiers",
+        "rc": 0,
+        "seconds": 14.845,
+        "tail": "kotlin_local_function_modifiers: 4276 Kotlin file(s) scanned\nkotlin_local_function_modifiers: OK — no visibility modifier on a local function\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/kotlin_local_function_modifiers.log"
+      },
+      {
+        "check": "kotlin_val_assignment",
+        "rc": 0,
+        "seconds": 28.778,
+        "tail": "kotlin_val_assignment: 4276 file(s), 4841 type(s) indexed\nkotlin_val_assignment: OK — no assignment to a val property\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/kotlin_val_assignment.log"
+      },
+      {
+        "check": "fdg_evaluate_budget_scan",
+        "rc": 0,
+        "seconds": 0.096,
+        "tail": "fdg_evaluate_budget_scan: evaluate() declarations=472 (max 484) return FinalDecision(=11 (max 11) lines=4573\nfdg_evaluate_budget_scan: OK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/fdg_evaluate_budget_scan.log"
+      },
+      {
+        "check": "oversized_method_budget_7809",
+        "rc": 0,
+        "seconds": 13.658,
+        "tail": "oversized_method_budget: 19 oversized methods checked against 20 pinned\noversized_method_budget: OK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9327/source-check-logs/oversized_method_budget_7809.log"
+      }
+    ],
+    "passed": 25,
+    "total": 25
+  },
+  "test_inventory": {
+    "status": "EXPECTED_SOURCE_IDENTITIES; ACTUAL_ANDROID_PENDING",
+    "baseline_full": 12068,
+    "baseline_required": 5234,
+    "expected_full": 12266,
+    "expected_required": 5457,
+    "new_methods": 198,
+    "newly_required_historical_methods": 25,
+    "selectors": {
+      "before_count": 653,
+      "after_count": 659,
+      "added": [
+        "*Aate9325*",
+        "*Aate9326*",
+        "*Aate9327*",
+        "*Aate8256GenericPriorYieldsTest*",
+        "*Aate8290PredictiveAuditTest*",
+        "*Aate8535StrategyAuthorityTest*"
+      ],
+      "removed": [],
+      "original_order_preserved": true,
+      "preserved_duplicate_selectors": {
+        "*Aate8077*": 2
+      }
+    },
+    "inventory_sha256": {
+      "selectors-before.json": "e3b75ed5fe999b7db4fd23e41821c1a8569bf8020bc56783d464c8ea29e49f67",
+      "selectors-after.json": "cae3711055edd3c0cafec85851db3b0fbc493d88cb302362299a93af44f80796",
+      "expected-full-methods.json": "da545af5c0095b520f56262d19c4cc13773a03b310e7def6f6c205252a871f08",
+      "expected-required-methods.json": "6bb2f9a62be96371d1c62b65385308066a84393e4f3b0494d9d5a78cdd8420a2",
+      "new-methods.json": "d7a0585b4db5d2ba8c7d1410ff81ca517e942ea442e1f9e19795bda5774db90e",
+      "newly-required-historical-methods.json": "7036691f2d914bf729ec34273b8840aaf38fe171eff3672e5c01870e104a94c9"
+    },
+    "workflow_sha256": "a33b54e621255487ff7e36ec7ddbf43e5695fd4292da0f661aae724f862f8a65"
+  },
+  "protected_sources": {
+    "lifecycle_apk/ci/locked_rules.json": "e54fba8f6b4c652b0327ea7c17f0c9da74a62625cc9fcc021de48159fcdfeb30",
+    "ci/runtime_evidence.py": "fd09d1344fcbb681b28b0626f388409f8bb0f69f39a519f39a2a036ca2caee65",
+    "ci/runtime_device_checks_8418.py": "8b7636f5c0202f1206cce4c52626ea3cfd78c3e00e04e16249a9139c12530c07",
+    "ci/live_dashboard_motion.py": "0f240067c61b73fdd5e0408acfd1b1ee4e5e2b92287f1b03ab888056b5db1dd7",
+    "lifecycle_apk/ci/release_apk_verify_8418.py": "4fcf20aa632bfdff466f19807de2235adc70295a5aafb3bf4e8b99ff9162617e",
+    "ci/release-art-startup.py": "0996d83fbbbe949feb9d4e29f1b2ff75367f5b4ab6fcdd1ce725d8ce1fd21ff4"
+  },
+  "locked_rule_pin_refresh": {
+    "id": "R11_RECORD_DOORS_GRADED_PER_COIN",
+    "changed_pins": 2,
+    "additional_composition_pins": 3,
+    "rule_meaning_unchanged": true,
+    "all_other_rules_byte_structurally_unchanged": true,
+    "history_and_owner_authorization_recorded": true
+  },
+  "ledger_integrity": {
+    "prior_row_count": 204,
+    "current_row_count": 222,
+    "prior_rows_equal_in_original_order": true,
+    "prior_item_fields_preserved": [
+      "id",
+      "scope",
+      "description",
+      "original_register_row",
+      "original_status",
+      "closure_required",
+      "review_owner",
+      "implementation_status",
+      "operationally_closed",
+      "source_paths"
+    ],
+    "prior_row_block_sha256": "735686d4afdfe3af79915cdb19a1cc5c1b15969584b5e2a6ff1efd6811da4955",
+    "ledger_sha256": "216ae2f97e5200742ecff7d17fd2866adece3102f013246e17dfa46d1397bc4d",
+    "new_ids": [
+      "N71",
+      "N72",
+      "N73",
+      "N74",
+      "N75",
+      "N76",
+      "N77",
+      "N78",
+      "N79",
+      "N80",
+      "N81",
+      "N82",
+      "N83",
+      "N84",
+      "N85",
+      "N86",
+      "N87",
+      "N88"
+    ]
+  },
+  "scope": "Source verification only; exact committed Android/release artifacts are independently checked after publication."
+}

@@ -1,0 +1,143 @@
+{
+  "scope": "Actual complete frozen and repaired LiveConfidence source with explicit persistence and canonical-bus boundaries; separate fresh JVM per scenario. No policy constants altered. Failed-read boundary preserves earlier LearningPersistence write protection.",
+  "results": [
+    {
+      "variant": "frozen",
+      "owner_sha256": "d1e6af53b1fc354880a6efabd01066b2fc5bfe02f77f8008d895a66333dd693a",
+      "compile": 0,
+      "results": [
+        {
+          "case": "earlyLoss",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: lost early loss: multiplier=1.3",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:11)"
+          ],
+          "sha256": "7d3d5162d9ff80ba9767f9aa564df1ec3103831c45bf748d9edcabd16d568582"
+        },
+        {
+          "case": "earlyDuplicate",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: duplicate durable close grew multiplier=2.515",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:12)"
+          ],
+          "sha256": "addba6439ef712dc466f1e0b306fa9bf554861f0eb239d297ee9f94e15e1ef09"
+        },
+        {
+          "case": "readRetry",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: read failed once and never retried: reads=1",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:13)"
+          ],
+          "sha256": "228eb3fc7ed48318eb1573e1337c2368f1906493525e236db5cf249b1df87555"
+        },
+        {
+          "case": "malformed",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: malformed prior bytes overwritten: {\"livePool\":0,\"lanes\":{\"CORE\":[[20,-2,-0.02]]},\"ids\":[\"new\"]}",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:14)"
+          ],
+          "sha256": "31ee34ed23252ceec9e637f9ce5bf89392834124f75c61af8807c71f5a0eaff3"
+        },
+        {
+          "case": "partialDecode",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: valid prefix of invalid prior book published",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:15)"
+          ],
+          "sha256": "9f8a09c1828010e05048cf35cb466b2d1ce254814b45117c9ee6466e100fbe48"
+        },
+        {
+          "case": "writeRetry",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: failed checkpoint never retried: pool=0.1",
+            "\tat com.lifecyclebot.engine.truth.ConfidenceProbe9325Kt.main(ConfidenceProbe9325.kt:16)"
+          ],
+          "sha256": "f54ba14a39f2db9846c32e2474c1818423821c62cd7dbaaec7d43ec8479e5152"
+        }
+      ]
+    },
+    {
+      "variant": "repaired",
+      "owner_sha256": "46aeaa7f8f8caf957848ec22a00e1c6f16d66542ed1909f7b1e90e808c1cbb12",
+      "compile": 0,
+      "results": [
+        {
+          "case": "earlyLoss",
+          "exit": 0,
+          "output": [
+            "PASS earlyLoss"
+          ],
+          "sha256": "358dc8be279acfc3883608afd009436e54e7866f6dc13683b279829bb007b001"
+        },
+        {
+          "case": "earlyDuplicate",
+          "exit": 0,
+          "output": [
+            "PASS earlyDuplicate"
+          ],
+          "sha256": "5b29b27f528243d11eb66d65bd2e947c09bc02a59a362e7c75504870dcaa9287"
+        },
+        {
+          "case": "readRetry",
+          "exit": 0,
+          "output": [
+            "PASS readRetry"
+          ],
+          "sha256": "ea811d7376520de7dec05fb1602fa2e6c5f4fde8614abbb4abaa032e27aa71e8"
+        },
+        {
+          "case": "malformed",
+          "exit": 0,
+          "output": [
+            "PASS malformed"
+          ],
+          "sha256": "5262660b420ecf0a70e1b263d7f7560d8e962b9fc11f45cf4dbe90f81be9f94a"
+        },
+        {
+          "case": "partialDecode",
+          "exit": 0,
+          "output": [
+            "PASS partialDecode"
+          ],
+          "sha256": "33feb8b6e494837ad8e3ab1a13588ad0cf917513fe5188294717837b7e6341a7"
+        },
+        {
+          "case": "writeRetry",
+          "exit": 0,
+          "output": [
+            "PASS writeRetry"
+          ],
+          "sha256": "c86b24d8c00097d62338d4e55e451716ae790ffeddaef2c143906322946d2be4"
+        }
+      ]
+    }
+  ],
+  "schema": "AATE_LIVE_CONFIDENCE_RESTORE_9325",
+  "base_commit": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "related_items": [
+    "A01",
+    "A02",
+    "L08",
+    "L12",
+    "M07"
+  ],
+  "junit": {
+    "new_methods": 18,
+    "retained_policy_methods": 4,
+    "tests": 22,
+    "failures": 0,
+    "manifest_sha256": "6dff11ba978c6b61768b89ce34bb14bd0aa3fc92fe08e050f52386b8ffa8c16b",
+    "log_sha256": "a97ceef8b8b5d9e1a5577056355d79502dbd7a309f03e73d8d1d2953e0e28541"
+  },
+  "limits": [
+    "Host persistence boundary proves owner restore/order/retry behavior. Android SQL and full release acceptance remain required.",
+    "Existing 400-ID dedup retention and historical replay require separate investigation; this fix does not claim that older evicted IDs were never applied twice.",
+    "Existing live pool and multiplier policy are unchanged. A restored correct history does not establish profitable trading."
+  ]
+}

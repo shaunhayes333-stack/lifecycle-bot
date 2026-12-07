@@ -1,0 +1,34 @@
+{
+  "source_base": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "related_audit_ids": ["R06", "D06"],
+  "owner": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LatestFrameQueue9320.kt",
+  "frozen_probe": {
+    "capacity": 2,
+    "initial_frames": [1, 2],
+    "incoming_frame": 3,
+    "consumer_removes_after_failed_full_offer": 1,
+    "observed_retained": [3],
+    "required_retained": [2, 3],
+    "unnecessary_evictions": 1
+  },
+  "validation": {
+    "framework": "actual owner, Kotlin/JVM and JUnit 4.13.2",
+    "retained_methods": 3,
+    "new_methods": 6,
+    "frozen_failures": ["capacityDecisionEvictionAndReplacementFormOneQueueWrite"],
+    "repaired_passed": 9,
+    "repaired_failed": 0
+  },
+  "unchanged_contracts": [
+    "production capacity 4096",
+    "newest-frame overload policy",
+    "retained-frame FIFO",
+    "exact eviction accounting",
+    "interruptible take",
+    "payload and arrival clock",
+    "positive capacity validation",
+    "null rejected before mutation",
+    "all source and parser acceptance rules"
+  ],
+  "operational_status": "OPEN: exact Android acceptance and same-process phone queue, valid-print, transport and latency evidence required"
+}

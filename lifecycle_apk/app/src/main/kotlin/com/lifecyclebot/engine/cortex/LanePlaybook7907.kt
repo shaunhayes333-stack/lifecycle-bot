@@ -173,6 +173,7 @@ object LanePlaybook7907 {
     /** Pure: buy pressure provenance. A stamped 50/50 is a real balanced tape; an unstamped 50/50 pair is the default. */
     fun bpObs8084(bp: Double, sp: Double, observedAtMs: Long, nowMs: Long): Obs8084 = when {
         !bp.isFinite() || bp < 0.0 || bp > 100.0 -> Obs8084.INVALID
+        observedAtMs > nowMs -> Obs8084.INVALID
         observedAtMs > 0L -> if (nowMs - observedAtMs <= OBS_FRESH_MS_8084) Obs8084.OBSERVED else Obs8084.STALE
         bp == 50.0 && sp == 50.0 -> Obs8084.DEFAULT_UNOBSERVED
         else -> Obs8084.OBSERVED   // an unstamped legacy writer's non-default reading
@@ -181,6 +182,7 @@ object LanePlaybook7907 {
     /** Pure: price-change provenance. A stamped 0.0 is a real flat read; an unstamped 0/0 is the default. */
     fun chgObs8084(chg5m: Double, chg1h: Double, observedAtMs: Long, nowMs: Long): Obs8084 = when {
         !chg5m.isFinite() || !chg1h.isFinite() -> Obs8084.INVALID
+        observedAtMs > nowMs -> Obs8084.INVALID
         observedAtMs > 0L -> if (nowMs - observedAtMs <= OBS_FRESH_MS_8084) Obs8084.OBSERVED else Obs8084.STALE
         chg5m == 0.0 && chg1h == 0.0 -> Obs8084.DEFAULT_UNOBSERVED
         else -> Obs8084.OBSERVED
@@ -832,6 +834,22 @@ object LanePlaybook7907 {
     }
 
     fun menuIds(lane: String): List<String> = menuOf7962(lane)?.map { it.id }.orEmpty()
+
+    private val namedSetups9325: Map<String, Setup> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        menus9309.values.asSequence().flatten().associateBy { it.id }
+    }
+
+    /**
+     * Revalidate a known setup on the admission's exact current feature frame. A recently cached
+     * native opinion can name a predicate that has stopped firing since that opinion was made.
+     * Null means an external native identity, whose own event authority remains with its owner.
+     */
+    fun namedSetupFires9325(lane: String, setup: String, f: F?): Boolean? {
+        val named = menuOf7962(canon(lane))?.firstOrNull { it.id == setup } ?: namedSetups9325[setup] ?: return null
+        if (f == null) return false
+        return try { named.fires(f) } catch (_: Throwable) { false }
+    }
+
     /** V5.0.8383 — the lanes that have a playbook (each must carry an envelope evidence row). */
     fun menuLanes8383(): Set<String> = MENU.keys
 

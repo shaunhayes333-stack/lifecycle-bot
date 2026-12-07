@@ -1,0 +1,329 @@
+{
+  "baseCommit": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "scope": "Exact existing observation writer/restore/cleanup owners. Host JVM with explicit Android preferences/context and unrelated null-only feature adapters. Unmodified AOSP JSON API26/30/34. Not a whole-app Android or phone measurement.",
+  "sourceHashes": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt": "480afc3f51d7bf06c0d7cdd12f6f11622bcf7b00361aa02bd85fbbc4083757e0",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "ce6a5f90697e7fd51f2b1fefce1c7b96d8967a10e3f856216ae7e34d74ffb77e",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt": "40b039e8cd8c1f0746ef4e6c6e1443813a7d2b60f65e1d01351860082cd32da3",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325ObservationTextCheckpointTest.kt": "b1e2b2cd2606b9227c61d8ac3eac2454a255074e8c57c11ea43d1146aded0992"
+  },
+  "tests": {
+    "Aate9313LabelerCheckpointTest": 8,
+    "Aate9318FrozenTargetMemoryTest": 5,
+    "Aate9324ObservationPathCheckpointTest": 4,
+    "Aate9325ObservationTextCheckpointTest": 9
+  },
+  "aospFinalParity": [
+    {
+      "api": "api26",
+      "compile": 0,
+      "methods": {
+        "observationState8521": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationState8521",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        },
+        "observationStateText9325": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationStateText9325",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        }
+      },
+      "tests": {
+        "Aate9324ObservationPathCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n....\nTime: 0.219\n\nOK (4 tests)\n\n",
+          "err": ""
+        },
+        "Aate9325ObservationTextCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n.........\nTime: 0.467\n\nOK (9 tests)\n\n",
+          "err": ""
+        }
+      }
+    },
+    {
+      "api": "api30",
+      "compile": 0,
+      "methods": {
+        "observationState8521": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationState8521",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        },
+        "observationStateText9325": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationStateText9325",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        }
+      },
+      "tests": {
+        "Aate9324ObservationPathCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n....\nTime: 0.221\n\nOK (4 tests)\n\n",
+          "err": ""
+        },
+        "Aate9325ObservationTextCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n.........\nTime: 0.484\n\nOK (9 tests)\n\n",
+          "err": ""
+        }
+      }
+    },
+    {
+      "api": "api34",
+      "compile": 0,
+      "methods": {
+        "observationState8521": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationState8521",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        },
+        "observationStateText9325": {
+          "completeJsonCases": 403,
+          "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+          "method": "observationStateText9325",
+          "nonfiniteOutcomes": [
+            "null",
+            "null",
+            "null"
+          ],
+          "allocations": []
+        }
+      },
+      "tests": {
+        "Aate9324ObservationPathCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n....\nTime: 0.222\n\nOK (4 tests)\n\n",
+          "err": ""
+        },
+        "Aate9325ObservationTextCheckpointTest": {
+          "code": 0,
+          "out": "JUnit version 4.13.2\n.........\nTime: 0.344\n\nOK (9 tests)\n\n",
+          "err": ""
+        }
+      }
+    }
+  ],
+  "aosp34FinalAllocation": {
+    "frozen": {
+      "completeJsonCases": 403,
+      "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+      "method": "observationState8521",
+      "nonfiniteOutcomes": [
+        "null",
+        "null",
+        "null"
+      ],
+      "allocations": [
+        {
+          "rowsPerPath": 0,
+          "iterations": 1200,
+          "bytes": 24441600,
+          "checksum": 456624981600
+        },
+        {
+          "rowsPerPath": 8,
+          "iterations": 1200,
+          "bytes": 53136000,
+          "checksum": -2223541984800
+        },
+        {
+          "rowsPerPath": 64,
+          "iterations": 1200,
+          "bytes": 244308016,
+          "checksum": 2003859496800
+        },
+        {
+          "rowsPerPath": 256,
+          "iterations": 1200,
+          "bytes": 762633600,
+          "checksum": -2529443707200
+        }
+      ]
+    },
+    "repaired": {
+      "completeJsonCases": 403,
+      "sha256": "dd8493e6b6a87f6d4b45d14183eef17ed8198574e77b8cf6a2aae291521e5b22",
+      "method": "observationStateText9325",
+      "nonfiniteOutcomes": [
+        "null",
+        "null",
+        "null"
+      ],
+      "allocations": [
+        {
+          "rowsPerPath": 0,
+          "iterations": 1200,
+          "bytes": 21523200,
+          "checksum": 456624981600
+        },
+        {
+          "rowsPerPath": 8,
+          "iterations": 1200,
+          "bytes": 47337600,
+          "checksum": -2223541984800
+        },
+        {
+          "rowsPerPath": 64,
+          "iterations": 1200,
+          "bytes": 216035952,
+          "checksum": 2003859496800
+        },
+        {
+          "rowsPerPath": 256,
+          "iterations": 1200,
+          "bytes": 654181104,
+          "checksum": -2529443707200
+        }
+      ]
+    }
+  },
+  "terminalCleanup": [
+    {
+      "repair": false,
+      "bytes": 393011496,
+      "scope": "identity-reader",
+      "checksum": 460321546992,
+      "rowCount": 6000,
+      "iterations": 12
+    },
+    {
+      "repair": true,
+      "bytes": 10368384,
+      "scope": "identity-reader",
+      "checksum": 460321546992,
+      "rowCount": 6000,
+      "iterations": 12
+    },
+    {
+      "repair": false,
+      "bytes": 73976832,
+      "scope": "complete-filter-transport",
+      "retainedRows": 5488,
+      "checksum": 9812831552,
+      "rowCount": 6000,
+      "iterations": 1
+    },
+    {
+      "repair": true,
+      "bytes": 42208832,
+      "scope": "complete-filter-transport",
+      "retainedRows": 5488,
+      "checksum": 9812831552,
+      "rowCount": 6000,
+      "iterations": 1
+    }
+  ],
+  "hostMavenBoundary": {
+    "frozen": {
+      "completeJsonCases": 403,
+      "sha256": "42cb286bf4b914710102a942d0bfc0ebfc90db553dfc2c687a3b4ac090133eac",
+      "method": "observationState8521",
+      "allocations": [
+        {
+          "bytes": 39109144,
+          "rowsPerPath": 0,
+          "checksum": -731294186400,
+          "iterations": 1200
+        },
+        {
+          "bytes": 100646400,
+          "rowsPerPath": 8,
+          "checksum": 275805439200,
+          "iterations": 1200
+        },
+        {
+          "bytes": 525427200,
+          "rowsPerPath": 64,
+          "checksum": 2360389221600,
+          "iterations": 1200
+        },
+        {
+          "bytes": 2021337600,
+          "rowsPerPath": 256,
+          "checksum": -1226205415200,
+          "iterations": 1200
+        }
+      ],
+      "nonfiniteOutcomes": [
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers."
+      ]
+    },
+    "repaired": {
+      "completeJsonCases": 403,
+      "sha256": "42cb286bf4b914710102a942d0bfc0ebfc90db553dfc2c687a3b4ac090133eac",
+      "method": "observationStateText9325",
+      "allocations": [
+        {
+          "bytes": 42094984,
+          "rowsPerPath": 0,
+          "checksum": 2452473813600,
+          "iterations": 1200
+        },
+        {
+          "bytes": 95808800,
+          "rowsPerPath": 8,
+          "checksum": -1673476526400,
+          "iterations": 1200
+        },
+        {
+          "bytes": 466819200,
+          "rowsPerPath": 64,
+          "checksum": 1961363486400,
+          "iterations": 1200
+        },
+        {
+          "bytes": 1765737600,
+          "rowsPerPath": 256,
+          "checksum": 476354308800,
+          "iterations": 1200
+        }
+      ],
+      "nonfiniteOutcomes": [
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers.",
+        "EXCEPTION:org.json.JSONException:JSON does not allow non-finite numbers."
+      ]
+    }
+  },
+  "boundaries": [
+    "No phone or all-process allocation claim",
+    "No changed row count, schema, field evidence, policy, monitor or storage ordering",
+    "Whole Android, full historical suite, signing/upgrade/runtime acceptance and real phone timing remain required",
+    "Maven host empty-path allocation increases; Android JSON method measurements are separately identified",
+    "Final nullable fallback binding corrects a reproduced Kotlin/platform nullability mismatch; all three final AOSP implementations preserve null outcome"
+  ]
+}

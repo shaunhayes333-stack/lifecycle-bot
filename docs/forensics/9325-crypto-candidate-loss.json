@@ -1,0 +1,56 @@
+{
+  "schema": "AATE_CRYPTO_LOSS_OWNERSHIP_9325",
+  "base_commit": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "audit_items": [
+    "C06",
+    "T01"
+  ],
+  "defect": "lose read and validated a resident entry, then put LOST in a later compute that could overwrite a replacement READY or recreate a removed entry.",
+  "repair": "The actual map mutation checks identity of the exact captured immutable Entry atomically; different or removed entries do not change and no false loss counter is emitted.",
+  "frozen_result": {
+    "tests": 26,
+    "failures": 4,
+    "failing_cases": [
+      "delayed different revision",
+      "delayed renewed same revision",
+      "removed entry resurrection",
+      "unspecified revision replacement"
+    ]
+  },
+  "repaired_result": {
+    "tests": 26,
+    "failures": 0,
+    "new_methods": 6,
+    "retained_methods": 20
+  },
+  "test_sources": {
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535CryptoLearningTest.kt": "d4da6704d9315e11b65168de6d7d0923175e2adb5be311ef7768c1fb00123050",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CryptoOutcomeAttributionTest.kt": "556b4e6287c189327da21bdf531913df0cdd8fbabff843911685a8081c5f76a4",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8832CryptoModeAuthorityTest.kt": "fbba8510fdc2b0c4a448464f20954d32c3c6942f1e4c02feae5f73cc23052acd",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535CryptoTacticEvidenceTest.kt": "98462530dc63c6a1ced3567b91dcc9ae1d4af958b5cc6a729aeee737895e3910",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325CryptoCandidateLossOwnershipTest.kt": "83213663f20c1a42f41ddef2ef23d453aa988a5110935012cd6bada0c61f29eb"
+  },
+  "production_sources": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoCandidateRevision8535.kt": "cacddc3477ca996b08aa41c0a4450796af31925ddd0c9ceabe35b0fb31f121a1",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoStrategyCandidateBooks7803.kt": "bf2c2f65f21973bb6164820b94310431a2dbba09acdb3079be584108321eb314",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoTacticSwitcher.kt": "3cbecab58f96f696cc81c7ff8fdca403b48861f69060620fef766a00d0640fd2",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoLosingPatternMemory.kt": "78b2f254b56d6e878a1a615e73e179bfef09dbc3408fc6044b1d400377a21daa",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoFluidLearning.kt": "c4a06b9dff191bad37326d8f40df28a47c341b979fe2ddb8c15404fe76e8408f",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoOutcome8535.kt": "78acfb3d81814b85f4e9e74a03ec95a5ce4a7e74ddc0d5e7a3d70ea223f25cc9",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoBehavior.kt": "ea6083187a4fb1a85f6caeb547a959b819a1992f92b0902fd1d1194ba6ee9c30",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/crypto/brain/CryptoTacticEvidence8535.kt": "98c7974c9811e1147d25596e1db39558fbfe66e3642ad5972f7a7d48edafc8e7"
+  },
+  "boundaries": "Actual candidate, revision, tactic and outcome owners compiled as a separate Kotlin production module. Explicit SharedPreferences, CryptoBrainState, telemetry, registry and runner-study boundaries. No network, phone or trade-profit assertion.",
+  "unchanged": [
+    "candidate revision calculation",
+    "scores and conviction",
+    "READY and watch TTLs",
+    "strategy capacity",
+    "execution and safety authorities",
+    "generic WATCH/QUALIFY preservation"
+  ],
+  "evidence_log_sha256": {
+    "frozen_junit": "0f820bcd1e1229cdc9a9188dda22198fea2244b8592f95da441b2a3f7c8b5999",
+    "repaired_junit": "20376111b2ab074395a13759d7fdcff4c4cef4456fe67534bb82b944a13643e1"
+  }
+}

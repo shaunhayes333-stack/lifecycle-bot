@@ -14,7 +14,7 @@ class Aate9174BankExportTest {
 
     @Test fun onlyDataStoresAndNothingNamedLikeAKey() {
         for (ok in listOf("trade_history.db", "lifecycle_trades.db", "runner_rows_8861.bin", "edge_dataset_8537.jsonl", "mind_8842.json",
-                "research_seed_8990.bin", "launch_hour_8628.db", "stop_learner_8042.txt")) assertNull(ok, BankExport9174.refusal9174(ok))
+                "research_seed_8990.bin", "launch_hour_8628.db", "permanent_coin_grades.db", "stop_learner_8042.txt")) assertNull(ok, BankExport9174.refusal9174(ok))
         for (bad in listOf("prefs_offload_8501.db", "bot_config.json", "wallet_ledger_8860.bin", "host_wallet_token_tracker.json",
                 "hl_secure_8795.xml", "aate_signed_tx_8085.db", "voices.bin", "trade_history.db-wal", "trade_history.db-journal",
                 "heapmap_last_8866.txt", "api_keys.json", "mnemonic.txt", "private.bin"))

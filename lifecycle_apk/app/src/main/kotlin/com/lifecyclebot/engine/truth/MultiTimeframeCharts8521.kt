@@ -30,20 +30,37 @@ object MultiTimeframeCharts8521 {
     /** The fetch caller knows the requested interval. Only real provider/trade bars acquire that identity. */
     fun stamp8521(rows: List<Candle?>, frame: Frame8521, source: String, pool: String = "",
                   provider8521: Boolean = false): List<Candle> = rows.mapNotNull { c ->
-        if (c == null || (c.intervalMs8521 != 0L && c.intervalMs8521 != frame.intervalMs)) return@mapNotNull null
+        stampCandle9325(c, frame, source, pool, provider8521)
+    }
+
+    private fun stampCandle9325(c: Candle?, frame: Frame8521, source: String, pool: String,
+                              provider8521: Boolean): Candle? {
+        if (c == null || (c.intervalMs8521 != 0L && c.intervalMs8521 != frame.intervalMs)) return null
         val tag = CandleCoverage8284.tagOf8284(c)
         if (c.intervalMs8521 == frame.intervalMs && tag != null && !c.synthetic &&
-            tag.quality.rank >= CandleCoverage8284.Quality8284.TRADE_AGGREGATED.rank) return@mapNotNull c
+            tag.quality.rank >= CandleCoverage8284.Quality8284.TRADE_AGGREGATED.rank) return c
         val quality = tag?.quality ?: if ((provider8521 || c.intervalMs8521 > 0L) && !c.synthetic)
             CandleCoverage8284.Quality8284.VALID_POOL_OHLCV else CandleCoverage8284.qualityOf8284(c)
         // A polled point or rolling snapshot is not a kline, even when its price is current.
         if (quality.rank < CandleCoverage8284.Quality8284.TRADE_AGGREGATED.rank ||
-            (!provider8521 && tag == null && c.intervalMs8521 == 0L)) return@mapNotNull null
+            (!provider8521 && tag == null && c.intervalMs8521 == 0L)) return null
         val volume = c.periodVolumeUsd8521 ?: if (c.intervalMs8521 == 0L && (provider8521 || tag != null))
             c.vol.takeIf { it.isFinite() && it >= 0.0 } else null
         val stamped = if (c.intervalMs8521 == frame.intervalMs && c.periodVolumeUsd8521 == volume) c
             else c.copy(intervalMs8521 = frame.intervalMs, periodVolumeUsd8521 = volume)
-        CandleCoverage8284.tag8284(stamped, quality, tag?.source ?: source, tag?.pool?.ifBlank { pool } ?: pool)
+        return CandleCoverage8284.tag8284(stamped, quality, tag?.source ?: source, tag?.pool?.ifBlank { pool } ?: pool)
+    }
+
+    private val snapshotOrder9325 = Comparator<Candle> { a, b ->
+        val time = a.ts.compareTo(b.ts)
+        if (time != 0) time else CandleCoverage8284.qualityOf8284(b).rank.compareTo(CandleCoverage8284.qualityOf8284(a).rank)
+    }
+
+    private fun appendSnapshot9325(target: ArrayList<Candle>, rows: List<Candle>, frame: Frame8521, nowMs: Long) {
+        for (c in rows) {
+            val stamped = stampCandle9325(c, frame, "observed8521", "", false) ?: continue
+            if (valid8521(stamped, frame, nowMs)) target.add(stamped)
+        }
     }
 
     /** Chronological distinct bars, with neither the current unfinished candle nor stale data treated as current evidence. */
@@ -57,11 +74,23 @@ object MultiTimeframeCharts8521 {
         val rows = if (frame == Frame8521.M1 && ts.candleTimeframeMinutes > 1) emptyList()
             else try { synchronized(q) { q.toList() } } catch (_: ConcurrentModificationException) { emptyList() }
         val compatible = if (frame == Frame8521.M1) CandleCoverage8284.oneMinuteBars8284(ts.mint) else emptyList()
-        val bars = stamp8521(rows + compatible, frame, "observed8521")
-            .filter { valid8521(it, frame, nowMs) }.sortedByDescending { CandleCoverage8284.qualityOf8284(it).rank }
-            .distinctBy { it.ts }.sortedBy { it.ts }.takeLast(frame.capacity)
-        val close = bars.lastOrNull()?.let { it.ts + frame.intervalMs } ?: return emptyList()
-        return if (nowMs - close in 0L..(2L * frame.intervalMs)) bars else emptyList()
+        val bars = ArrayList<Candle>(rows.size + compatible.size)
+        appendSnapshot9325(bars, rows, frame, nowMs)
+        appendSnapshot9325(bars, compatible, frame, nowMs)
+        // Stable ordering preserves the first encountered bar when quality ties.
+        // Sorting by time first only compares provenance for duplicate timestamps;
+        // no intermediate full-history copies or boxed timestamp set are needed.
+        bars.sortWith(snapshotOrder9325)
+        var count = 0
+        var lastTime = 0L
+        for (i in bars.indices) {
+            val c = bars[i]
+            if (c.ts != lastTime) { bars[count++] = c; lastTime = c.ts }
+        }
+        if (count == 0) return emptyList()
+        val close = bars[count - 1].ts + frame.intervalMs
+        if (nowMs - close !in 0L..(2L * frame.intervalMs)) return emptyList()
+        return bars.subList(maxOf(0, count - frame.capacity), count).toList()
     }
 
     /** Merge completed bars by interval, retaining one venue and the better observation. No append-duplicate weighting. */

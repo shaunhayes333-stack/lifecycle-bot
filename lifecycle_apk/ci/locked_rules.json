@@ -277,7 +277,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
-          "contains": "PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane,"
+          "contains": "FallingHourCohort8418.provenLosing8418(proof8418) && doorBinds8393(FALLING_HOUR_PROVEN_LOSING_8418)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt",
@@ -293,7 +293,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
-          "contains": "PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l)"
+          "contains": "doors8577, ts.mint, l, nowMs, admission8577.chosenSetup, \"LIVE\""
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
@@ -346,6 +346,18 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LearnedDoorProofTest.kt",
           "contains": "fun continuousAdmittedTrafficCannotKeepAPermanentlyMissingContextAliveForever()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "protected && (certified || !ownNative)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "val advisory8577 = !certified9325 &&"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "return recordProof9310.protects(context, nowMs, recordWritten9310)"
         }
       ],
       "history": [
@@ -390,6 +402,12 @@
           "change": "Replace mistaken same-mint prior-win authority with durable identified lane/setup paths; quarantine legacy pooled summaries, preserve current native and hard-money/safety contracts; bounded pending retention, atomic revision check, whole-context expiry and unlocked JSON encoding are regression-tested. Fixed24h enrollment epochs keep continuously rolling admitted trials from preventing whole-context expiry.",
           "datamap": "## 5.0.9310. Corrected cross-token learning and bounded decision work",
           "approval": "7 Dec clarification: 'someone has misinterpreted grading per mint. I meant we had to stop judging everything on corrupted aggregate scoring Claude wrote into code and is still there.'"
+        },
+        {
+          "version": "5.0.9327",
+          "change": "Refresh two obsolete implementation-shape checks to the common decision-clock record policy and exact mode/lane/chosen-setup final consumer; add checks that certified negative evidence survives native and generic advisory composition. The rule wording, evidence thresholds, durable revision and original remaining checks are unchanged.",
+          "datamap": "## 5.0.9327. Exact current entry and learned-record context",
+          "approval": "8 Dec owner continuation: 'I wanted the full 80 plus audit items list addressed and all items fixed now bro'; 'look at all of the data in full in the logs please stop half doing shit.' This is implementation repair under that existing authorization, with no relaxation of the locked trading rule."
         }
       ]
     },

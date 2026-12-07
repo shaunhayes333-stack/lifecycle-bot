@@ -1,0 +1,131 @@
+{
+  "schema": "AATE_MAJOR_TAPE_OWNERSHIP_9325",
+  "base_commit": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "related_ids": [
+    "T01",
+    "T02",
+    "C12",
+    "C13"
+  ],
+  "new_methods": 13,
+  "repaired_owner_tests": 23,
+  "retained_methods": 10,
+  "frozen_parser_failures": 4,
+  "frozen_actual_scheduling_failures": 3,
+  "repaired_actual_scheduling_pass": 3,
+  "evidence": {
+    "parser_and_owner_repaired": {
+      "sources": {
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "f0a456dabd4b22e47b1be0eef798a8962dece99721a8500e5c76d79e438394c4",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorSetups8910.kt": "9b96a23d6b50337930535a627741ceb9b1d6584a2c4b52d88ef20672a9530704",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9320MajorTapeSourceClockTest.kt": "71a50366fc0eedbdbe37fd511ff8eca591fe66fd0c0b2f083e89604b5042596d",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325MajorTapeObservedCandleTest.kt": "ce52a4915b8d10225921d43555c039264ccb5203fb562a89b223c78c5b75bbcf",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325MajorTapeRefreshTest.kt": "1bb5a6f778acfd7aa295a4050fd8937fe4e85f0b45bbf633709ba20f8e05297a"
+      },
+      "steps": [
+        {
+          "log": "compile.log",
+          "exit": 0,
+          "sha256": "f0790fb49646b5edcace2b011ef898d2c68a1cc76742645f0d23a512fc82cf68"
+        },
+        {
+          "log": "compile-tests.log",
+          "exit": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "log": "junit.log",
+          "exit": 0,
+          "sha256": "44c81dc9837736aeed7c7587ba22ecb5e1801199c4afdc6c13f25a8560f15e25"
+        }
+      ],
+      "boundary": "Actual MajorTape/MajorSetups source owners; explicit never-network HTTP boundary.\nSeparate production/test Kotlin modules; --baseline copies exact frozen main.\n"
+    },
+    "parser_frozen": {
+      "sources": {
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "c322064cd7fd07f22a7d329be2ce2b873f6e627f3e81a90dab2cbb2762d52b32",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorSetups8910.kt": "9b96a23d6b50337930535a627741ceb9b1d6584a2c4b52d88ef20672a9530704",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9320MajorTapeSourceClockTest.kt": "71a50366fc0eedbdbe37fd511ff8eca591fe66fd0c0b2f083e89604b5042596d",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325MajorTapeObservedCandleTest.kt": "ce52a4915b8d10225921d43555c039264ccb5203fb562a89b223c78c5b75bbcf"
+      },
+      "steps": [
+        {
+          "log": "compile.log",
+          "exit": 0,
+          "sha256": "240eca8b967e4610864b719375c8a06bcef52355b330f31de4b3c5690b1e67f9"
+        },
+        {
+          "log": "compile-tests.log",
+          "exit": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "log": "junit.log",
+          "exit": 1,
+          "sha256": "a0d2ec7d016426d557d3109e50aa93c634f11e96201acce4e4e3ae0d7b441193"
+        }
+      ],
+      "boundary": "Actual MajorTape/MajorSetups source owners; explicit never-network HTTP boundary.\nSeparate production/test Kotlin modules; --baseline copies exact frozen main.\n"
+    },
+    "actual_queue_repaired": {
+      "sources": {
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "f0a456dabd4b22e47b1be0eef798a8962dece99721a8500e5c76d79e438394c4",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorSetups8910.kt": "9b96a23d6b50337930535a627741ceb9b1d6584a2c4b52d88ef20672a9530704"
+      },
+      "steps": [
+        {
+          "log": "compile.log",
+          "exit": 0,
+          "sha256": "f0790fb49646b5edcace2b011ef898d2c68a1cc76742645f0d23a512fc82cf68"
+        },
+        {
+          "log": "compile-tests.log",
+          "exit": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "log": "junit.log",
+          "exit": 0,
+          "sha256": "97133cbdeb6ae221e69c7de4eda11f0b5bd5004be2d4bd96c47f4cec158ff35c"
+        }
+      ],
+      "boundary": "Only the owner executor initializer is replaced with an explicit queued/rejecting never-network executor; request method bodies remain exact source."
+    },
+    "actual_queue_frozen": {
+      "sources": {
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "c322064cd7fd07f22a7d329be2ce2b873f6e627f3e81a90dab2cbb2762d52b32",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorSetups8910.kt": "9b96a23d6b50337930535a627741ceb9b1d6584a2c4b52d88ef20672a9530704"
+      },
+      "steps": [
+        {
+          "log": "compile.log",
+          "exit": 0,
+          "sha256": "6845c803ccc550d15de2d6a996ab70426b19831e4a8f57042843d9dcfc9a0460"
+        },
+        {
+          "log": "compile-tests.log",
+          "exit": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "log": "junit.log",
+          "exit": 1,
+          "sha256": "017ff7365c224909f44f0fb79c7078c3e5bce9ed84cc15ca7a20e7266acdebf6"
+        }
+      ],
+      "boundary": "Only the owner executor initializer is replaced with an explicit queued/rejecting never-network executor; request method bodies remain exact source."
+    }
+  },
+  "unchanged": [
+    "single worker",
+    "36 major symbols",
+    "5 minute candle cooldown",
+    "15 minute derivative cooldown",
+    "three-hour source freshness",
+    "provider URLs and fallback order",
+    "strategy predicates",
+    "operator enablement",
+    "mandatory-data and execution gates"
+  ],
+  "limitations": "Controlled owners establish these scheduling/data faults and preserve source clocks. They do not establish that either fault caused all missing derivatives in this bank, measure phone-wide coverage, or establish live profit."
+}

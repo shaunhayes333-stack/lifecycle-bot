@@ -264,8 +264,9 @@ class Aate8535StrategyAuthorityTest {
         DecisionEpisode8535.clearForTest8535()
         // producers
         val oc = File("src/main/kotlin/com/lifecyclebot/engine/OwnershipChain8364.kt").readText()
-        assertTrue(oc.contains("DecisionEpisode8535.noteFdg8535(lane, mint, c.version, allow, reason, nowMs)"))
-        assertTrue(oc.contains("DecisionEpisode8535.noteStage8535(lane, mint, c.version, step.name, nowMs)"))
+        assertTrue(oc.contains("DecisionEpisode8535.noteFdg8535(lane, mint, c.version, allow, reason, nowMs,"))
+        assertTrue(oc.contains("DecisionEpisode8535.noteStage8535(lane, mint, c.version, step.name, nowMs,"))
+        assertTrue(oc.contains("exactCandidate9326 = version > 0L && c.version == version"))
         assertTrue("P1-16: the crypto desk's FDG refusal is counted by asset and reason", oc.contains("CRYPTO_FDG_REJECT_8535_\${mint.take(24)}_\${reasonKey8364(reason)}"))
         // superseded by V5.0.8876 — the same call also names the market-cell evidence the candidate carried (the evidence funnel)
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText().contains("DecisionEpisode8535.noteAdmission8535(candidate.lane, ts.mint, version, it.terminal.name, it.reason, it.chosenSetup, it.trace, nowMs,\n                    evidence8876 = candidate.marketCell8723?.kind.orEmpty(), mode9302 = mode,"))

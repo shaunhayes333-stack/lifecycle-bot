@@ -1069,7 +1069,7 @@ object ForwardReturnLabeler7731 {
                     // V5.0.8063 — the coin's kind (field 33).
                     o.kind8063.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
                     o.entryStyle8077,
-                    observationState8521(o).toString(),
+                    observationStateText9325(o),
                     // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
                     // their unused revision stamps are neither retained nor written. All observation evidence stays above.
                     "~",
@@ -1080,12 +1080,29 @@ object ForwardReturnLabeler7731 {
 
     /** All evidence that changes a replayed return travels with its immutable entry and frozen prediction. */
     private fun observationState8521(o: Obs): org.json.JSONObject = synchronized(o.recent8071) {
-        fun rows(values: Collection<DoubleArray>) = org.json.JSONArray().also { out ->
-            // JSONArray copies primitive-array values into its own storage. Avoid building and
-            // then copying a boxed List for every path point; the existing owner lock still binds the read.
-            values.forEach { row -> out.put(org.json.JSONArray(row)) }
+        val out = ObservationCheckpointTree9325()
+        writeObservationState9325(o, out)
+        out.value
+    }
+
+    /** Serialize once without retaining a second graph of every numeric path point. */
+    private fun observationStateText9325(o: Obs): String? = synchronized(o.recent8071) {
+        try {
+            val out = ObservationCheckpointText9325()
+            writeObservationState9325(o, out)
+            out.finish()
+        } catch (_: org.json.JSONException) {
+            // Platform JSON implementations differ on invalid nested values. Preserve their exact
+            // original construction/serialization behavior, including Android's nullable toString.
+            // This fallback is confined to exceptional rows; valid evidence constructs no tree.
+            val compatibility: String? = observationState8521(o).toString()
+            compatibility
         }
-        org.json.JSONObject().put("v", 8521).put("entry", o.basis8386.json())
+    }
+
+    /** One field list feeds both the compatibility tree and ordinary checkpoint text. */
+    private fun writeObservationState9325(o: Obs, out: ObservationCheckpointWriter9325) {
+        out.put("v", 8521).put("entry", o.basis8386.json())
             .put("decision", o.decisionBasis8386.json()).put("last", o.lastMark8386?.json())
             .put("accepted8395", o.lastAcceptedMark8395?.json())
             .put("staged8418", o.staged8418?.joinToString(":") { it.toString() } ?: "")
@@ -1111,8 +1128,8 @@ object ForwardReturnLabeler7731 {
             .put("labelRecipe9043", o.labelRecipe9043?.json9043()).put("invalidRecipe9043", o.invalidRecipe9043)
             .put("windowEnd", o.windowEnd8379).put("windowRelease8418", o.windowReleasedAtMs8418)
             .put("windowReleaseGross8418", o.windowReleaseGross8418.toString())
-            .put("recent", rows(o.recent8071)).put("recentHonest", rows(o.recent8366))
-            .put("lows", rows(o.lows8366)).put("postLows", rows(o.postLows8379))
+            .path("recent", o.recent8071).path("recentHonest", o.recent8366)
+            .path("lows", o.lows8366).path("postLows", o.postLows8379)
             .put("longNet", o.bookedLongNet8080.toString()).put("longGross", o.bookedLongGross8080.toString())
             .put("witness", o.witnessed8324).put("bookedWitness", o.bookedWitness8324)
             .put("nativeTrigger", o.nativeTrigger8468).put("gate", o.gate8418).put("advisoryGate", o.advisoryGate8715)
@@ -1457,7 +1474,7 @@ object ForwardReturnLabeler7731 {
         val l = lane.trim().uppercase().ifBlank { "UNKNOWN" }
         laneVerdicts9268.incrementAndGet()   // V5.0.9268 — every lane verdict, before any skip (StallSentinel9268's heartbeat)
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
-        try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.9230 — what met each pick
+        try { RunnerHunter9230.onDecision9230(ts.mint, admitted, reason, nowMs, lane9326 = l) } catch (_: Throwable) {}   // first labeler verdict, not FDG or fill
         try { HeardClock9075.decided9075(ts.mint, nowMs, ts.addedToWatchlistAt) } catch (_: Throwable) {}   // V5.0.9075 — heard -> first lane decision
         try { VaultFollow9076.follow9076(ts.mint, l, nowMs) } catch (_: Throwable) {}   // V5.0.9076 — the coin is read on chain to its last horizon
         // Capture the decision even when the forward labeler cannot establish an entry mark.
@@ -3609,8 +3626,8 @@ object ForwardReturnLabeler7731 {
         try {
             val old = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PENDING_KEY_7946).orEmpty()
             val retained = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.filterPendingRows9313(old, ROW_SEP_7735) { row ->
-                val f = row.split(FIELD_SEP_7735)
-                f.size < 13 || "$TERMINAL_PREFIX_8395${f[0]}|${f[4]}|${f[12]}" !in acknowledged
+                val identity = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.pendingIdentity9325(row, FIELD_SEP_7735)
+                identity == null || "$TERMINAL_PREFIX_8395$identity" !in acknowledged
             }
             // V5.0.8409 — the checkpoint shrinks in its own commit; the acknowledged rows leave in one store transaction. If the
             // second fails the rows stay queued and acknowledged in memory and are retried next cleanup (receipts are idempotent).
