@@ -134,11 +134,19 @@ object SpecialistMiner7972 {
      * combination has one key), prefixed by the lane.
      */
     fun combos7972(lane: String, facts: List<String>): List<String> {
-        val f = facts.distinct().sorted()
+        // The market is the evidence scope of every combination, not an optional predictive feature. Otherwise
+        // a SOL-curve pair such as bp|mc also matches a custom-quote coin whose third fact says a different market.
+        // Old facts without a market keep their historical keys; current market-stamped candidates never read them.
+        val markets = facts.filter { it.startsWith("mkt=") }.distinct()
+        if (markets.size > 1) return emptyList()
+        val market = markets.singleOrNull()
+        if (market != null && (market == "mkt=" || market == "mkt=NA" || market.endsWith("UNKNOWN"))) return emptyList()
+        val prefix = if (market == null) lane else "$lane|$market"
+        val f = facts.filterNot { it.startsWith("mkt=") }.distinct().sorted()
         val core = f.filter { it.substringBefore('=') in CORE }
         val out = ArrayList<String>(f.size * f.size / 2 + core.size * core.size * core.size / 6)
-        for (i in f.indices) for (j in i + 1 until f.size) out += "$lane|${f[i]}|${f[j]}"
-        for (i in core.indices) for (j in i + 1 until core.size) for (k in j + 1 until core.size) out += "$lane|${core[i]}|${core[j]}|${core[k]}"
+        for (i in f.indices) for (j in i + 1 until f.size) out += "$prefix|${f[i]}|${f[j]}"
+        for (i in core.indices) for (j in i + 1 until core.size) for (k in j + 1 until core.size) out += "$prefix|${core[i]}|${core[j]}|${core[k]}"
         return out
     }
 
@@ -463,8 +471,10 @@ object SpecialistMiner7972 {
     internal fun combosForTest8419(lane: String, facts: List<String>): List<String> = combos7972(lane, facts)
 
     /** The best promoted specialist of [lane] this token matches now, or null. */
-    fun match7972(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis()): Spec? {
-        if (promoted.isEmpty()) return null
+    fun match7972(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis(),
+                  candidateVersion9320: Long = 0L, paper9320: Boolean? = null): Spec? {
+        val scope = paper9320?.let { sizingScope9320(ts.mint, lane, it, candidateVersion9320) }
+        if (promoted.isEmpty()) { rememberMatch9320(scope, null, nowMs, Double.NaN); return null }
         val l = lane.trim().uppercase()
         val facts = features7972(ts, l, nowMs)
         var best: Spec? = null
@@ -474,17 +484,36 @@ object SpecialistMiner7972 {
             val lo = sp.disc.mean() - 2.0 * sp.disc.se()
             if (lo > bestLo) { best = sp; bestLo = lo }
         }
+        rememberMatch9320(scope, best, nowMs, bestLo)
         if (best != null) {
-            matched[ts.mint] = best to nowMs
-            if (matched.size > 2_000) matched.entries.removeIf { nowMs - it.value.second > MATCH_TTL_MS }
             liveMatches.incrementAndGet()
             try { PipelineHealthCollector.labelInc("SPECIALIST_MATCH_7972_$l") } catch (_: Throwable) {}
         }
         return best
     }
 
-    private val matched = ConcurrentHashMap<String, Pair<Spec, Long>>()
+    internal data class SizingScope9320(val mint: String, val lane: String, val paper: Boolean, val candidateVersion: Long)
+    private data class Matched9320(val scope: SizingScope9320, val specialist: Spec, val atMs: Long, val lowerPct: Double)
+    // One retained match per mint, as before. Lane/mode/version are checked values, not a multiplying cache key.
+    private val matched = ConcurrentHashMap<String, Matched9320>()
     private const val MATCH_TTL_MS = 10L * 60_000L
+
+    internal fun sizingScope9320(mint: String, lane: String, paper: Boolean, candidateVersion: Long): SizingScope9320? {
+        val canonical = CanonicalLaneIdentity6506.canonical(lane)
+        return if (mint.isBlank() || canonical.isBlank() || candidateVersion <= 0L) null
+            else SizingScope9320(mint, canonical, paper, candidateVersion)
+    }
+
+    /** Advisory and shadow matches still return the same specialist, but cannot stamp a capital-sizing receipt. */
+    private fun rememberMatch9320(scope: SizingScope9320?, best: Spec?, nowMs: Long, lowerPct: Double) {
+        if (scope == null) return
+        if (best == null) {
+            matched.computeIfPresent(scope.mint) { _, prior -> prior.takeUnless { it.scope == scope } }
+        } else {
+            matched[scope.mint] = Matched9320(scope, best, nowMs, lowerPct)
+            if (matched.size > 2_000) matched.entries.removeIf { nowMs - it.value.atMs !in 0L..MATCH_TTL_MS }
+        }
+    }
 
     /**
      * Pure. V5.0.7974 — size from the specialist's proven floor: 1 + (mean - 2 SE)/100, at
@@ -493,12 +522,23 @@ object SpecialistMiner7972 {
     fun edgeMult7974(lowerPct: Double): Double =
         if (!lowerPct.isFinite() || lowerPct <= 0.0) 1.0 else (1.0 + lowerPct / 100.0).coerceAtMost(2.0)
 
-    /** TraderSizingBridge6444: a buy admitted by a specialist (within 10 min) is sized by its proven floor. */
-    fun sizeMult7974(mint: String, mult: Double, nowMs: Long = System.currentTimeMillis()): Double {
+    /**
+     * A specialist's recorded floor belongs to its exact lane/mode/candidate generation. The caller supplies an existing
+     * active final intent; a provisional signal with no such identity keeps its request. No wall-clock candidate fallback.
+     */
+    fun sizeMult7974(mint: String, mult: Double, nowMs: Long = System.currentTimeMillis(),
+                     intent9320: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? = null): Double {
         val m = if (mult.isFinite() && mult > 0.0) mult else 1.0
-        val (sp, at) = matched[mint] ?: return m
-        if (nowMs - at > MATCH_TTL_MS) return m
-        return maxOf(m, edgeMult7974(sp.disc.mean() - 2.0 * sp.disc.se()))
+        val intent = intent9320 ?: return m
+        if (intent.mint != mint || !intent.fdgAllowed || !intent.fdgVerdict.equals("BUY", true) ||
+            intent.finalDecision6613 != com.lifecyclebot.engine.ExecutableOpenGate.CanonicalFinalDecision6613.BUY ||
+            intent.hardNoReasons.isNotEmpty() || intent.createdAt > nowMs) return m
+        val paper = when (intent.mode.uppercase()) { "PAPER" -> true; "LIVE" -> false; else -> return m }
+        val scope = sizingScope9320(mint, intent.canonicalLane, paper, intent.candidateVersion) ?: return m
+        val found = matched[mint] ?: return m
+        if (found.scope != scope || nowMs - found.atMs !in 0L..MATCH_TTL_MS ||
+            promoted[found.specialist.key] !== found.specialist) return m
+        return maxOf(m, edgeMult7974(found.lowerPct))
     }
 
     /** V5.0.7978 — LanePlaybook7907: does a promoted specialist of [lane] match? No counters, no sizing record. */
@@ -590,5 +630,5 @@ object SpecialistMiner7972 {
 
     fun size7977(): Int = keys.size
 
-    internal fun resetForTest7972() { keys.clear(); promoted.clear(); devs.clear(); devLabelled.clear(); labels.set(0); promotions.set(0); demotions.set(0); liveMatches.set(0); corruptRefused8419.set(0); LearnerAttribution8418.forgetForTest8418("SpecialistMiner7972") }
+    internal fun resetForTest7972() { keys.clear(); promoted.clear(); devs.clear(); devLabelled.clear(); matched.clear(); labels.set(0); promotions.set(0); demotions.set(0); liveMatches.set(0); corruptRefused8419.set(0); LearnerAttribution8418.forgetForTest8418("SpecialistMiner7972") }
 }

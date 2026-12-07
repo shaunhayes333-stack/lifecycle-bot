@@ -100,6 +100,8 @@ object ResearchFollow8884 {
     @Volatile private var loaded = false
     @Volatile private var dirty = false
     @Volatile private var savedAtMs = 0L
+    private val checkpointIo9320 = Any()
+    @Volatile private var checkpointFailure9320: String? = null
     private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "research-follow-8884").apply { isDaemon = true } }
     @Volatile private var started = false
 
@@ -193,7 +195,7 @@ object ResearchFollow8884 {
         w.precursor9049 = ResearchRows8877.validPrecursor9049(o.optString("precursor9049"),w.mint,w.lane,w.atMs)
         w.runnerPath9049 = o.optString("runnerPath9049").takeIf { w.hour8983 && it.length <= 1024 && it.startsWith("{") && it.endsWith("}") }.orEmpty()
         w.observedPath9129 = o.optString("op9129").takeIf { w.hour8983 && it.length <= 256 && it.startsWith("{") && it.endsWith("}") }.orEmpty()   // V5.0.9129
-        w.takeIf { it.mint.isNotBlank() && it.entryUsd > 0.0 && it.next in HORIZONS_8884.indices }
+        w.takeIf { it.atMs > 0L && it.mint.isNotBlank() && it.entryUsd.isFinite() && it.entryUsd > 0.0 && it.next in HORIZONS_8884.indices }
     } catch (_: Throwable) { null }
 
     // ── state ──
@@ -237,34 +239,66 @@ object ResearchFollow8884 {
             60L, 60L, TimeUnit.SECONDS)
     }
 
-    private fun load8884() {
-        if (loaded) return
-        val f = file8884() ?: return
-        loaded = true
-        if (!f.exists()) return
+    internal fun readCheckpoint9320(file: File): List<Wait8884> {
         val restored = ArrayList<Wait8884>()
-        try { f.forEachLine { l -> decode8884(l)?.let { restored += it } } } catch (_: Throwable) { failed.incrementAndGet() }
-        synchronized(pending) {
-            val now = ArrayList(pending); pending.clear()
-            (restored + now).takeLast(MAX_PENDING_8884).forEach { pending.addLast(it) }
+        if (!file.exists()) return restored
+        file.forEachLine { line ->
+            if (line.isNotBlank()) {
+                require(restored.size < MAX_PENDING_8884) { "FOLLOW_CHECKPOINT_CAPACITY" }
+                restored.add(requireNotNull(decode8884(line)) { "FOLLOW_CHECKPOINT_INVALID_ROW" })
+            }
+        }
+        return restored
+    }
+
+    /** A failed/partial read is not a loaded empty book; retry it before any replacement checkpoint is allowed. */
+    internal fun load8884(file: File? = file8884(), read: (File) -> List<Wait8884> = ::readCheckpoint9320): Boolean = synchronized(checkpointIo9320) {
+        if (loaded) return@synchronized true
+        val f = file ?: return@synchronized false
+        try {
+            val restored = read(f)
+            synchronized(pending) {
+                val now = ArrayList(pending)
+                // The pre-existing working-set cap remains explicit; no larger book is silently decoded as its tail.
+                val combined = restored + now
+                dropped.addAndGet((combined.size - MAX_PENDING_8884).coerceAtLeast(0).toLong())
+                pending.clear(); combined.takeLast(MAX_PENDING_8884).forEach { pending.addLast(it) }
+            }
+            loaded = true; checkpointFailure9320 = null
+            true
+        } catch (_: Throwable) {
+            checkpointFailure9320 = "LOAD_FAILED"; failed.incrementAndGet(); false
         }
     }
 
-    private fun save8884(nowMs: Long) {
-        if (labRole8978 && traderOwns8978()) return   // V5.0.8978 — the trading process took the follow back: its file now
-        val f = file8884() ?: return
+    /** The previous durable book survives encode/write/rename failure, and failed dirty work remains retryable. */
+    internal fun save8884(nowMs: Long, file: File? = file8884(),
+                         replace: (File, File) -> Boolean = { tmp, destination -> tmp.renameTo(destination) }): Boolean = synchronized(checkpointIo9320) {
+        if (labRole8978 && traderOwns8978()) return@synchronized false
+        if (!loaded) return@synchronized false
+        val f = file ?: return@synchronized false
         val snapshot = synchronized(pending) { dirty = false; ArrayList(pending) }
+        val tmp = File(f.parentFile, "$FILE_8884.tmp")
         try {
-            val tmp = File(f.parentFile, "$FILE_8884.tmp")
-            tmp.bufferedWriter().use { out -> snapshot.forEach { out.write(encode8884(it)); out.write("\n") } }
-            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
-            savedAtMs = nowMs
-        } catch (_: Throwable) { failed.incrementAndGet() }
+            java.io.FileOutputStream(tmp).use { stream ->
+                val out = stream.bufferedWriter()
+                snapshot.forEach { out.write(encode8884(it)); out.write("\n") }
+                out.flush(); stream.fd.sync()
+            }
+            if (!replace(tmp, f)) throw java.io.IOException("FOLLOW_CHECKPOINT_REPLACE_FAILED")
+            savedAtMs = nowMs; checkpointFailure9320 = null
+            true
+        } catch (_: Throwable) {
+            synchronized(pending) { dirty = true }
+            checkpointFailure9320 = "SAVE_FAILED"; failed.incrementAndGet()
+            try { tmp.delete() } catch (_: Throwable) {}
+            false
+        }
     }
 
     /** One pass: the due decisions (oldest first), read in batches of [BATCH_8884], each read written as a research row. */
     private fun pass8884(nowMs: Long) {
-        load8884()
+        if (!load8884()) return
         try { samplePaths8973(nowMs) } catch (_: Throwable) { failed.incrementAndGet() }
         val due = synchronized(pending) {
             pending.filter { nowMs - it.atMs >= horizonOf8983(it) }.take(BATCH_8884 * CALLS_PER_PASS_8884)
@@ -278,6 +312,7 @@ object ResearchFollow8884 {
                 val dex9015 = try { dexPrices9015(mints.filter { priceOf8884(body, it) == null }) } catch (_: Throwable) { emptyMap() }
                 val done = HashSet<Wait8884>()
                 val again = ArrayList<Wait8884>()
+                val rows9320 = ArrayList<String>()
                 for (w in batch) {
                     val horizon = horizonOf8983(w)
                     val tooLate = nowMs - w.atMs > horizon + LATE_GRACE_MS_8884
@@ -307,20 +342,15 @@ object ResearchFollow8884 {
                             path = if (w.hour8983) w.observedPath9129 else "",   // V5.0.9129 — the hour path it observed before the mark was lost
                             precursor9049 = w.precursor9049, runnerPath9049 = if (w.hour8983) w.runnerPath9049 else "")
                         // V5.0.8993 — a read Jupiter could not price carries what the chain's answer needs to finish it
-                        emit8978(if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993, nowMs)
-                        written.incrementAndGet()
+                        rows9320 += if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993
 
-                    } catch (_: Throwable) { failed.incrementAndGet() }
+                    } catch (_: Throwable) { failed.incrementAndGet(); continue }
                     done += w
                     // V5.0.8983 — a lost mark's hour read is followed by its 4 h and 24 h reads like every other decision
                     if (w.hour8983) again += w.carry8973(w.copy(hour8983 = false))
                     else if (w.next + 1 in HORIZONS_8884.indices) again += w.carry8973(w.copy(next = w.next + 1))
                 }
-                synchronized(pending) {
-                    pending.removeIf { it in done }
-                    again.forEach { pending.addLast(it) }
-                    dirty = true
-                }
+                completeBatch9320(done, again, rows9320, nowMs)
             }
         }
         if (dirty && (due.isNotEmpty() || nowMs - savedAtMs >= 5L * 60_000L)) save8884(nowMs)
@@ -482,7 +512,7 @@ object ResearchFollow8884 {
     private fun ownLine8884(): String {
         val (h4, h24) = synchronized(pending) { pending.count { it.next == 0 } to pending.count { it.next == 1 } }
         return "researchFollow8884[waiting4h=$h4 waiting24h=$h24 written=${written.get()} unpriced=${unpriced.get()} late=${late.get()} " +
-            "failed=${failed.get()} dropped=${dropped.get()} untradeable8923=${untradeable8923.get()} implausible8923=${implausible8923.get()} " +
+            "failed=${failed.get()} dropped=${dropped.get()} checkpoint=${if (loaded) "LOADED" else "UNAVAILABLE"}:${checkpointFailure9320 ?: "OK"} untradeable8923=${untradeable8923.get()} implausible8923=${implausible8923.get()} " +
             "calls8934{keyed=${keyedOk8934.get()} keyless=${keylessOk8934.get()} notSolanaIds=${notSolana8934.get()}} " +
             "pathSampled8973=${sampled8973.get()} ${lostHourLine8983()} ${dexLine9015()} readFailed8945{${why8945.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} rule=each hour row's decision read again at 4 h and 24 h (Jupiter price v3, USD per token), its path sampled every 15 min (8973), same file]"
     }
@@ -496,8 +526,8 @@ object ResearchFollow8884 {
     //  - a decision's wait is one line in a small buffer, written each minute as one file (lab8978/follow_in_*.rows, written
     //    whole then renamed, so the lab never reads half a file);
     //  - the lab answers with the finished research rows (lab8978/follow_out_*.rows) and the trading process files each one
-    //    through ResearchRows8877.note8877 exactly as before, so the pockets, the authority table and the research file see
-    //    the same rows; a row file is deleted once read (a row is filed at most once);
+    //    through the existing ResearchRows8877 writer, so the pockets, the authority table and the research file see
+    //    the same rows; an OUT file is acknowledged only after its exact rows are durably appended;
     //  - each minute the trading process asks Android to keep the lab's follow running (a killed lab restarts on the next ask;
     //    the waits are in the lab's file, as they were in this process's);
     //  - if the lab has not reported for [FALLBACK_MS_8978] (it cannot start, or keeps dying) this process takes the follow
@@ -512,12 +542,13 @@ object ResearchFollow8884 {
     internal const val FALLBACK_MS_8978 = 10L * 60_000L
     private const val MAX_BUFFER_8978 = 5_000
     private const val MAX_OUT_8978 = 20_000
+    private const val MAX_OUT_FILES_9320 = 4
 
     @Volatile private var labMode8978 = false   // the trading process: the lab follows
     @Volatile private var labRole8978 = false   // the lab process: this process follows
     @Volatile private var labSinceMs8978 = 0L
     private val inBuffer8978 = ArrayList<String>()
-    private val outBuffer8978 = ArrayList<String>()
+    private val outFiles9320 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val seq8978 = AtomicLong(0L)
     private val sentIn8978 = AtomicLong(0L)
     private val bufferDropped8978 = AtomicLong(0L)
@@ -538,26 +569,43 @@ object ResearchFollow8884 {
 
     private fun traderOwns8978(): Boolean = try { dir8978()?.let { File(it, OWNER_TRADER_8978).exists() } == true } catch (_: Throwable) { false }
 
-    /** Pure: write [lines] as one file "<prefix><ms>_<seq>.rows" in [dir] (whole, then renamed). */
+    /** Pure: write [lines] as one unique file "<prefix><ms>_<seq>_<nonce>.rows" in [dir] (synced, then renamed). */
     internal fun writeAtomic8978(dir: File, prefix: String, lines: List<String>, nowMs: Long, seq: Long): Boolean = try {
-        val name = prefix + nowMs + "_" + seq.toString().padStart(9, '0') + ROWS_SUFFIX_8978
+        val name = prefix + nowMs + "_" + seq.toString().padStart(9, '0') + "_" + java.util.UUID.randomUUID() + ROWS_SUFFIX_8978
         val tmp = File(dir, "$name.tmp")
-        tmp.bufferedWriter().use { out -> for (l in lines) { out.write(l); out.write("\n") } }
+        java.io.FileOutputStream(tmp).use { stream ->
+            val out = stream.bufferedWriter()
+            for (l in lines) { out.write(l); out.write("\n") }
+            out.flush(); stream.fd.sync()
+        }
         val dest = File(dir, name)
         tmp.renameTo(dest) || run { tmp.delete(); false }
     } catch (_: Throwable) { false }
 
-    /** Pure: every finished "<prefix>*.rows" file in [dir], oldest first, read and deleted; their lines in order. */
-    internal fun takeFiles8978(dir: File, prefix: String): List<String> {
-        val files = (dir.listFiles() ?: return emptyList()).filter { it.name.startsWith(prefix) && it.name.endsWith(ROWS_SUFFIX_8978) }
-            .sortedBy { it.name }
-        val out = ArrayList<String>()
-        for (f in files) {
-            val lines = try { f.readLines() } catch (_: Throwable) { continue }
-            if (!f.delete()) continue   // a file that cannot be deleted is not filed (it would be filed twice)
-            for (l in lines) if (l.isNotBlank()) out.add(l)
+    /** Input obligations are acknowledged only after their complete pending checkpoint commits. Failed or oversized
+     * input files stay on disk; a capacity wait does not evict an older long-horizon decision to make the file disappear. */
+    internal fun ingestFiles9320(dir: File, nowMs: Long,
+                                 checkpoint: () -> Boolean = { save8884(nowMs) }): Boolean {
+        if (!loaded) return false
+        val files = (dir.listFiles() ?: return true).filter {
+            it.name.startsWith(IN_PREFIX_8978) && it.name.endsWith(ROWS_SUFFIX_8978)
+        }.sortedBy { it.name }
+        for (file in files) {
+            val rows = try { readCheckpoint9320(file) } catch (_: Throwable) { channelFailed8978.incrementAndGet(); continue }
+            val accepted = synchronized(pending) {
+                val existing = HashSet(pending)
+                val additions = rows.filter { existing.add(it) }
+                if (pending.size + additions.size > MAX_PENDING_8884) false else {
+                    additions.forEach { pending.addLast(it) }
+                    if (additions.isNotEmpty()) dirty = true
+                    true
+                }
+            }
+            if (!accepted) continue // the raw file remains the bounded-memory backlog until due work frees capacity
+            if (!checkpoint()) return false
+            if (!file.delete()) { channelFailed8978.incrementAndGet(); return false }
         }
-        return out
+        return true
     }
 
     /** Pure: has the lab been silent too long — nothing written since the later of the ask and its last report? */
@@ -570,13 +618,85 @@ object ResearchFollow8884 {
         }
     }
 
-    /** One research row: filed here (the trading process), or held for the trading process (the lab). */
-    private fun emit8978(line: String, nowMs: Long) {
-        if (!labRole8978) { file8993(line, nowMs); return }
-        synchronized(outBuffer8978) {
-            outBuffer8978.add(line)
-            while (outBuffer8978.size > MAX_OUT_8978) { outBuffer8978.removeAt(0); channelFailed8978.incrementAndGet() }
+    /** The existing OUT file owns this batch before its pending obligations advance in LAB and fallback modes alike. */
+    internal fun completeBatch9320(done: Set<Wait8884>, again: List<Wait8884>, rows: List<String>, nowMs: Long,
+                                  stage: (List<String>, Long) -> Boolean = { values, at -> stageOutput9320(values, at) }): Boolean {
+        if (rows.isNotEmpty() && !stage(rows, nowMs)) { failed.incrementAndGet(); return false }
+        written.addAndGet(rows.size.toLong())
+        synchronized(pending) {
+            pending.removeIf { it in done }
+            again.forEach { pending.addLast(it) }
+            dirty = true
         }
+        return true
+    }
+
+    /** Same bounded existing channel in both LAB and fallback; publication precedes pending-checkpoint retirement. */
+    internal fun stageOutput9320(rows: List<String>, nowMs: Long, dir: File? = dir8978()): Boolean {
+        if (dir == null || rows.size > MAX_OUT_8978) return false
+        if (!writeAtomic8978(dir, OUT_PREFIX_8978, rows, nowMs, seq8978.incrementAndGet())) { channelFailed8978.incrementAndGet(); return false }
+        rowsOut8978.addAndGet(rows.size.toLong()); return true
+    }
+
+    internal fun outputReceipt9320(line: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(line.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(java.util.Locale.ROOT, it.toInt() and 255) }
+
+    private fun claimOutputFile9320(identity: String): Boolean = synchronized(outFiles9320) {
+        outFiles9320.size < MAX_OUT_FILES_9320 && outFiles9320.add(identity)
+    }
+
+    /** Read without delete. Chain enrichment may still be pending, and queue admission is not a write ACK. Only the
+     * existing research writer's durable batch completion may delete this file. At most four files occupy memory. */
+    internal fun consumeOutputFiles9320(dir: File, nowMs: Long,
+        prepare: (String, Long, (String, Long) -> Unit) -> Unit = { line, sourceAt, ready ->
+            file8993(line, nowMs, parkAt9320 = sourceAt, sink9320 = ready)
+        },
+        append: (List<ResearchRows8877.FollowRow9320>, (Boolean) -> Unit) -> Unit = { rows, done ->
+            ResearchRows8877.noteFollowBatch9320(rows, maxOf(nowMs, rows.maxOfOrNull { it.observedAtMs } ?: nowMs), done)
+        },
+        acknowledge: (File) -> Boolean = { it.delete() },
+    ): Int {
+        val files = (dir.listFiles() ?: return 0).filter {
+            it.name.startsWith(OUT_PREFIX_8978) && it.name.endsWith(ROWS_SUFFIX_8978)
+        }.sortedBy { it.name }
+        var started = 0
+        for (file in files) {
+            val identity = file.absolutePath
+            if (!claimOutputFile9320(identity)) continue
+            val sourceAt = file.name.removePrefix(OUT_PREFIX_8978).substringBefore('_').toLongOrNull()
+            val lines = try {
+                require(sourceAt != null && sourceAt > 0L && sourceAt <= nowMs)
+                file.useLines { source -> source.filter { it.isNotBlank() }.take(MAX_OUT_8978 + 1).toList() }
+                    .also { require(it.size <= MAX_OUT_8978); it.forEach { line -> JSONObject(line) } }
+            } catch (_: Throwable) { channelFailed8978.incrementAndGet(); outFiles9320.remove(identity); continue }
+            if (lines.isEmpty()) { try { acknowledge(file) } catch (_: Throwable) {}; outFiles9320.remove(identity); continue }
+            started++
+            val ready = arrayOfNulls<ResearchRows8877.FollowRow9320>(lines.size)
+            val left = java.util.concurrent.atomic.AtomicInteger(lines.size)
+            val abandoned = java.util.concurrent.atomic.AtomicBoolean(false)
+            val completed = java.util.concurrent.atomic.AtomicBoolean(false)
+            fun finish(ok: Boolean) {
+                if (!completed.compareAndSet(false, true)) return
+                try {
+                    if (ok && !abandoned.get() && acknowledge(file)) rowsBack8978.addAndGet(lines.size.toLong())
+                    else channelFailed8978.incrementAndGet()
+                } catch (_: Throwable) { channelFailed8978.incrementAndGet() }
+                finally { outFiles9320.remove(identity) }
+            }
+            lines.forEachIndexed { i, line ->
+                if (abandoned.get()) return@forEachIndexed
+                val once = java.util.concurrent.atomic.AtomicBoolean(false)
+                try { prepare(line, requireNotNull(sourceAt)) { prepared, observedAt ->
+                    if (!once.compareAndSet(false, true) || abandoned.get()) return@prepare
+                    ready[i] = ResearchRows8877.FollowRow9320(outputReceipt9320(line), prepared, observedAt)
+                    if (left.decrementAndGet() == 0) {
+                        try { append(ready.map { requireNotNull(it) }, ::finish) }
+                        catch (_: Throwable) { finish(false) }
+                    }
+                } } catch (_: Throwable) { abandoned.set(true); finish(false) }
+            }
+        }
+        return started
     }
 
     private fun ping8978() {
@@ -586,11 +706,7 @@ object ResearchFollow8884 {
 
     /** The trading process, each minute: file the lab's rows; send the waits; keep the lab following, or follow here. */
     private fun tick8978(nowMs: Long) {
-        dir8978()?.let { dir ->
-            for (line in takeFiles8978(dir, OUT_PREFIX_8978)) {
-                try { file8993(line, nowMs); rowsBack8978.incrementAndGet() } catch (_: Throwable) { failed.incrementAndGet() }
-            }
-        }
+        dir8978()?.let { consumeOutputFiles9320(it, nowMs) }
         try { settle8993(nowMs) } catch (_: Throwable) { failed.incrementAndGet() }   // V5.0.8993 — the chain's answers to last minute's asks
         if (labMode8978) {
             val dir = dir8978()
@@ -603,9 +719,20 @@ object ResearchFollow8884 {
             if (!fellSilent8978(nowMs, labSinceMs8978, reported)) { ping8978(); return }
             fallBack8978(nowMs)
         }
-        // a wait buffered while this process was taking the follow back is followed here too
-        ingest8978(synchronized(inBuffer8978) { ArrayList(inBuffer8978).also { inBuffer8978.clear() } })
+        if (!load8884()) return
+        // A wait buffered while ownership changes still becomes a durable input file before its checkpoint ACK.
+        val dir = dir8978()
+        val buffered = synchronized(inBuffer8978) { ArrayList(inBuffer8978).also { inBuffer8978.clear() } }
+        if (buffered.isNotEmpty()) {
+            if (dir == null || !writeAtomic8978(dir, IN_PREFIX_8978, buffered, nowMs, seq8978.incrementAndGet())) {
+                channelFailed8978.incrementAndGet()
+                synchronized(inBuffer8978) { inBuffer8978.addAll(0, buffered) }
+                return
+            }
+        }
+        if (dir != null && !ingestFiles9320(dir, nowMs)) return
         pass8884(nowMs)
+        if (dir != null) consumeOutputFiles9320(dir, nowMs)
     }
 
     /** The lab never reported: this process follows for the rest of the run, from the lab's saved waits and the unsent ones. */
@@ -615,20 +742,7 @@ object ResearchFollow8884 {
         try { PipelineHealthCollector.labelInc("RESEARCH_FOLLOW_LAB_FALLBACK_8978") } catch (_: Throwable) {}
         val dir = dir8978()
         try { dir?.let { File(it, OWNER_TRADER_8978).writeText(nowMs.toString()) } } catch (_: Throwable) {}
-        load8884()
-        val lines = (dir?.let { takeFiles8978(it, IN_PREFIX_8978) } ?: emptyList()) +
-            synchronized(inBuffer8978) { ArrayList(inBuffer8978).also { inBuffer8978.clear() } }
-        ingest8978(lines)
-    }
-
-    private fun ingest8978(lines: List<String>) {
-        if (lines.isEmpty()) return
-        val ws = lines.mapNotNull { decode8884(it) }
-        synchronized(pending) {
-            for (w in ws) pending.addLast(w)
-            while (pending.size > MAX_PENDING_8884) { pending.pollFirst(); dropped.incrementAndGet() }
-            dirty = true
-        }
+        // tick8978 restores and checkpoints complete input files before acknowledging them.
     }
 
     /** The lab process (LabProcess8906, kind FOLLOW): start following here. Idempotent. */
@@ -645,14 +759,8 @@ object ResearchFollow8884 {
     private fun labPass8978(nowMs: Long) {
         val dir = dir8978() ?: return
         if (traderOwns8978()) return   // the trading process took the follow back for this run
-        load8884()
-        ingest8978(takeFiles8978(dir, IN_PREFIX_8978))
+        if (!load8884() || !ingestFiles9320(dir, nowMs)) return
         pass8884(nowMs)
-        val rows = synchronized(outBuffer8978) { ArrayList(outBuffer8978).also { outBuffer8978.clear() } }
-        if (rows.isNotEmpty()) {
-            if (writeAtomic8978(dir, OUT_PREFIX_8978, rows, nowMs, seq8978.incrementAndGet())) rowsOut8978.addAndGet(rows.size.toLong())
-            else { channelFailed8978.incrementAndGet(); synchronized(outBuffer8978) { outBuffer8978.addAll(0, rows) } }
-        }
         try {
             val tmp = File(dir, "$STATUS_8978.tmp"); tmp.writeText(ownLine8884() + " " + channelLine8978())
             if (!tmp.renameTo(File(dir, STATUS_8978))) tmp.delete()
@@ -677,15 +785,15 @@ object ResearchFollow8884 {
      * the same credit economy as every other ask), and at the next minute's tick the answer finishes the row
      * ([CHAIN_PREFIX_8993], net and gross from the chain price against the decision's price, less the same cost). A coin the
      * chain cannot answer inside [WAIT_MS_8993] is written unpriced, as before. One ask per read, never a retry loop.
-     * Stated: the chain read lands up to two minutes after the horizon; a held row lives in memory (a process death inside
-     * those two minutes loses it); the 15-minute path samples are still Jupiter's.
+     * The chain read can land up to two minutes after the horizon; its existing OUT file now survives a process death
+     * while parked, and the original output clock bounds the retry wait. The 15-minute path samples are still Jupiter's.
      */
     internal const val CHAIN_PREFIX_8993 = "CHAIN_8993:"
     private const val UNPRICED_PREFIX_8993 = "NO_PRICE_JUP_8884:"
     internal const val WAIT_MS_8993 = 110_000L
     private const val CHAIN_AGE_MS_8993 = 180_000L
     private const val MAX_PARKED_8993 = 2_000
-    private class Parked8993(val line: String, val mint: String, val atMs: Long)
+    private class Parked8993(val line: String, val mint: String, val atMs: Long, val sink: (String, Long) -> Unit)
     private val parked8993 = ArrayList<Parked8993>()
     private val chainAsked8993 = AtomicLong(0L)
     private val chainPriced8993 = AtomicLong(0L)
@@ -737,22 +845,24 @@ object ResearchFollow8884 {
     }
 
     /** The trading process's row sink: a row the chain can still price is held and asked once; every other row is filed. */
-    internal fun file8993(line: String, nowMs: Long, ask: (String, Long) -> Unit = ::askChain8993) {
+    internal fun file8993(line: String, nowMs: Long, parkAt9320: Long = nowMs,
+                          sink9320: (String, Long) -> Unit = ResearchRows8877::note8877,
+                          ask: (String, Long) -> Unit = ::askChain8993) {
         // V5.0.9076 — a sampled or unpriced read whose coin the chain follow witnessed to its horizon is filed from that path
-        (try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { ResearchRows8877.note8877(it, nowMs); return }
-        if (!wantsChain8993(line)) { ResearchRows8877.note8877(line, nowMs); return }
+        (try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { sink9320(it, nowMs); return }
+        if (!wantsChain8993(line) || nowMs - parkAt9320 >= WAIT_MS_8993) { sink9320(line, nowMs); return }
         val mint = try { ResearchAsset9085.identity(JSONObject(line)) } catch (_: Throwable) { "" }
         if ('|' in mint && com.lifecyclebot.perps.DynamicAltTokenRegistry.solanaMintOf8866(mint) == null) {
             chainUnpriced8993.incrementAndGet()
-            ResearchRows8877.note8877(line, nowMs)
+            sink9320(line, nowMs)
             return
         }
         val full = synchronized(parked8993) { parked8993.size >= MAX_PARKED_8993 }
         if (mint.isBlank() || full) {
             if (full) chainOverflow8993.incrementAndGet()
-            chainUnpriced8993.incrementAndGet(); ResearchRows8877.note8877(line, nowMs); return
+            chainUnpriced8993.incrementAndGet(); sink9320(line, nowMs); return
         }
-        synchronized(parked8993) { parked8993.add(Parked8993(line, mint, nowMs)) }
+        synchronized(parked8993) { parked8993.add(Parked8993(line, mint, parkAt9320, sink9320)) }
         ask(mint, nowMs)
     }
 
@@ -768,7 +878,7 @@ object ResearchFollow8884 {
             val finished = if (usd.isFinite() && usd > 0.0) finish8993(p.line, usd) else null
             if (finished != null) chainPriced8993.incrementAndGet()
             else { if (usd.isFinite() && usd > 0.0) chainImplausible8993.incrementAndGet(); chainUnpriced8993.incrementAndGet() }
-            try { ResearchRows8877.note8877(finished ?: p.line, nowMs) } catch (_: Throwable) { failed.incrementAndGet() }
+            try { p.sink(finished ?: p.line, nowMs) } catch (_: Throwable) { failed.incrementAndGet(); continue }
             done += p
         }
         if (done.isNotEmpty()) synchronized(parked8993) { parked8993.removeAll(done.toSet()) }
@@ -784,6 +894,6 @@ object ResearchFollow8884 {
         chainAsked8993.set(0L); chainPriced8993.set(0L); chainUnpriced8993.set(0L); chainImplausible8993.set(0L); chainOverflow8993.set(0L)
     }
 
-    internal fun resetForTest8884() { synchronized(pending) { pending.clear() }; loaded = true; written.set(0); unpriced.set(0); late.set(0); dropped.set(0) }
+    internal fun resetForTest8884() { synchronized(pending) { pending.clear() }; loaded = true; dirty = false; savedAtMs = 0L; checkpointFailure9320 = null; written.set(0); unpriced.set(0); late.set(0); dropped.set(0) }
     internal fun pendingForTest8884(): List<Wait8884> = synchronized(pending) { ArrayList(pending) }
 }

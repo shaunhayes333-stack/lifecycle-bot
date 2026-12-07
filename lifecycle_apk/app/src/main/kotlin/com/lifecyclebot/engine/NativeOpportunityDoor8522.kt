@@ -15,13 +15,13 @@ object NativeOpportunityDoor8522 {
 
     fun quality8522(s: QualityTraderAI.QualitySignal, p: NativeOpportunityPolicy8522.Decision?): QualityTraderAI.QualitySignal {
         val enter = eligible(s.shouldEnter, s.reason, p)
-        return if (enter == s.shouldEnter) s else s.copy(shouldEnter = enter, positionSizeSol = proposal(s.positionSizeSol, enter),
+        return if (enter == s.shouldEnter) s else s.resized9320(proposal(s.positionSizeSol, enter)).copy(shouldEnter = enter,
             reason = reason(s.reason, p, true))
     }
 
     fun blueChip8522(s: BlueChipTraderAI.BlueChipSignal, p: NativeOpportunityPolicy8522.Decision?): BlueChipTraderAI.BlueChipSignal {
         val enter = eligible(s.shouldEnter, s.reason, p)
-        return if (enter == s.shouldEnter) s else s.copy(shouldEnter = enter, positionSizeSol = proposal(s.positionSizeSol, enter),
+        return if (enter == s.shouldEnter) s else s.resized9320(proposal(s.positionSizeSol, enter)).copy(shouldEnter = enter,
             takeProfitPct = if (enter) tp(s.takeProfitPct, "BLUECHIP") else s.takeProfitPct,
             stopLossPct = if (enter) sl(s.stopLossPct, "BLUECHIP") else s.stopLossPct, reason = reason(s.reason, p, true))
     }
@@ -40,7 +40,7 @@ object NativeOpportunityDoor8522 {
 
     fun moonshot8522(s: MoonshotTraderAI.MoonshotScore, p: NativeOpportunityPolicy8522.Decision?): MoonshotTraderAI.MoonshotScore {
         val enter = eligible(s.eligible, s.rejectReason, p)
-        return if (enter == s.eligible) s else s.copy(eligible = enter, suggestedSizeSol = proposal(s.suggestedSizeSol, enter),
+        return if (enter == s.eligible) s else s.resized9320(proposal(s.suggestedSizeSol, enter)).copy(eligible = enter,
             rejectReason = reason(s.rejectReason, p, true))
     }
 
@@ -60,7 +60,7 @@ object NativeOpportunityDoor8522 {
 
     fun shitcoin8522(s: ShitCoinTraderAI.ShitCoinSignal, p: NativeOpportunityPolicy8522.Decision?): ShitCoinTraderAI.ShitCoinSignal {
         val enter = eligible(s.shouldEnter, s.reason, p)
-        return if (enter == s.shouldEnter) s else s.copy(shouldEnter = enter, positionSizeSol = proposal(s.positionSizeSol, enter),
+        return if (enter == s.shouldEnter) s else s.resized9320(proposal(s.positionSizeSol, enter)).copy(shouldEnter = enter,
             takeProfitPct = if (enter) tp(s.takeProfitPct, "SHITCOIN") else s.takeProfitPct,
             stopLossPct = if (enter) sl(s.stopLossPct, "SHITCOIN") else s.stopLossPct, reason = reason(s.reason, p, true))
     }

@@ -53,6 +53,9 @@ object ForexStrategy {
     /** A setup decided at analysis is executable for this long; after that the entry is cancelled, not re-decided. */
     const val SETUP_TTL_MS_8535 = 15 * 60_000L
 
+    internal fun setupCurrent9320(decidedAtMs: Long, nowMs: Long): Boolean =
+        decidedAtMs > 0L && nowMs - decidedAtMs in 0L..SETUP_TTL_MS_8535
+
     data class ForexSetup(
         val direction: PerpsDirection,
         val conviction: Int,                // 0-100

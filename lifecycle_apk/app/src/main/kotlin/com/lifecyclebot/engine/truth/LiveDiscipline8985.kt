@@ -254,7 +254,10 @@ object LiveDiscipline8985 {
         synchronized(this) {
             for (k in listOfNotNull(parts.getOrNull(0), parts.getOrNull(1)).distinct()) {
                 if (books.size >= MAX_KEYS_8985 && !books.containsKey(k)) continue
-                books.getOrPut(k) { ArrayDeque() }.apply { addLast(doubleArrayOf(t.toDouble(), netPct.coerceIn(-100.0, 10_000.0))); while (size > WINDOW_N_8985 * 2) removeFirst() }
+                // This book stores the canonical realized net. Fee-inclusive losses can exceed -100%, and an
+                // authentic large runner is not a synthetic +10,000% result. Finite validation above remains;
+                // an unrepresentable statistical moment abstains through the existing finite-SE proof check.
+                books.getOrPut(k) { ArrayDeque() }.apply { addLast(doubleArrayOf(t.toDouble(), netPct)); while (size > WINDOW_N_8985 * 2) removeFirst() }
             }
         }
         filed.incrementAndGet()

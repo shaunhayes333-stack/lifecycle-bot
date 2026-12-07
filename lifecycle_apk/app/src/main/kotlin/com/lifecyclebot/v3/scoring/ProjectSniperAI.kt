@@ -177,6 +177,7 @@ object ProjectSniperAI {
         var highestPrice: Double,
         var extractedPct: Int = 0,     // How much profit already taken (0, 33, 66, 100)
         var rank: SniperRank = SniperRank.PENDING,
+        val entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     )
     
     enum class SniperRank(val emoji: String, val title: String) {
@@ -674,6 +675,7 @@ object ProjectSniperAI {
         liquidity: Double,
         mcap: Double,
         buyPressure: Double,
+        entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     ) {
         // V5.9.789 — operator audit Critical Fix 3: FATAL auth breach guard.
         // If this path executes while PROJECT_SNIPER is NOT in the published
@@ -699,12 +701,13 @@ object ProjectSniperAI {
             symbol = symbol,
             entryPrice = entryPrice,
             entrySol = entrySol,
-            entryTime = System.currentTimeMillis(),
-            tokenAgeSecs = assessment.tokenAgeSecs,
+            entryTime = entryContext9320?.entryTimeMs ?: System.currentTimeMillis(),
+            tokenAgeSecs = assessment.tokenAgeSecs.takeIf { it >= 0 } ?: -1,
             entryLiquidity = liquidity,
             entryMcap = mcap,
             entryBuyPressure = buyPressure,
             highestPrice = entryPrice,
+            entryContext9320 = entryContext9320,
         )
         
         activeMissions[mint] = mission
@@ -716,6 +719,24 @@ object ProjectSniperAI {
         ErrorLogger.info(TAG, "🎯 MISSION ENGAGED: $symbol | " +
             "${assessment.threatLevel.emoji} ${assessment.threatLevel.name} | " +
             "size=${entrySol.fmt(3)}◎ | conf=${assessment.confidence}%")
+    }
+
+    fun projectEntry9320(context: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context) {
+        if (context.lane != "PROJECT_SNIPER") return
+        activeMissions.computeIfPresent(context.mint) { _, previous ->
+            if (!com.lifecyclebot.engine.truth.NativeEntryContext9320.canProject(previous.entryContext9320, context) ||
+                previous.entryContext9320 == context) previous
+            else previous.copy(entryPrice = requireNotNull(context.entryPriceUsd),
+                entrySol = requireNotNull(context.remainingCostSol), entryTime = context.entryTimeMs,
+                tokenAgeSecs = previous.tokenAgeSecs.takeIf { it >= 0 }
+                    ?: com.lifecyclebot.engine.truth.NativeEntryContext9320.tokenAgeSeconds(context) ?: -1,
+                entryLiquidity = context.decisionLiquidityUsd ?: Double.NaN,
+                entryMcap = context.decisionMarketCapUsd ?: Double.NaN,
+                entryBuyPressure = context.observation("buyRatio") ?: Double.NaN,
+                highestPrice = com.lifecyclebot.engine.truth.NativeEntryContext9320.highWater(
+                    previous.entryContext9320?.confirmed == true, previous.highestPrice, context.entryPriceUsd),
+                entryContext9320 = context)
+        }
     }
 
     fun restoreMission(mission: SniperMission) {

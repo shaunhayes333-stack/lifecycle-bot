@@ -160,7 +160,8 @@ object CurveReserves7951 {
      * ([realSolFromPrice8418]); a paired curve's observed real quote reserves in SOL (its invariant is not the 30-SOL one).
      */
     fun realSolFor9106(mint: String, priceSol: Double, nowMs: Long = System.currentTimeMillis()): Double =
-        if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint.trim())) realSolIfActive8046(mint, nowMs) ?: 0.0
+        if (!com.lifecyclebot.network.QuoteTruth8952.quoteIdentityReady9320(mint)) 0.0
+        else if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint.trim())) realSolIfActive8046(mint, nowMs) ?: 0.0
         else realSolFromPrice8418(priceSol)
 
     private fun put(mint: String, vSol: Double, vTok: Double, real: Double, atMs: Long, accountObserved: Boolean, converted9106: Boolean = false): AcceptedObservation8385? {
@@ -169,6 +170,7 @@ object CurveReserves7951 {
         // V5.0.8952 — a curve quoted in USDC or another pump.fun coin is not a 30-SOL curve: its reserves are not lamports
         // V5.0.9106 — unless the caller converted them (an event's own quote amounts, or an account read through
         //    QuoteTruth8952.lamportFactor9106)
+        if (!converted9106 && !com.lifecyclebot.network.QuoteTruth8952.quoteIdentityReady9320(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }
         if (!converted9106 && com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) { com.lifecyclebot.network.QuoteTruth8952.noteCurveRefused8952(); return null }
         if (rows.size >= MAX_MINTS && !rows.containsKey(m)) trim(atMs)
         val r = rows.computeIfAbsent(m) { Row(vSol, vTok, real, 0L, accountObserved) }

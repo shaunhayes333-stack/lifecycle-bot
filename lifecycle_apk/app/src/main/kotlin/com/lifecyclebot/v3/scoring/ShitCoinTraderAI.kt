@@ -251,16 +251,17 @@ object ShitCoinTraderAI {
         // close so pattern weights can actually learn from real features
         // instead of all-zero vectors. All optional/defaulted to preserve
         // existing call sites; populated by BotService at construction.
-        val entryBuyPressurePct: Double = 0.0,
-        val entryAgeMinutes: Double = 0.0,
-        val entryHolderCount: Int = 0,
-        val entryTopHolderPct: Double = 0.0,
-        val entryRugcheckScore: Double = 0.0,
+        val entryBuyPressurePct: Double? = null,
+        val entryAgeMinutes: Double? = null,
+        val entryHolderCount: Int? = null,
+        val entryTopHolderPct: Double? = null,
+        val entryRugcheckScore: Double? = null,
         val entryEmaFanState: String = "",
-        val entryHolderGrowthRate: Double = 0.0,
-        val entryVolumeUsd: Double = 0.0,
-        val entryMomentum: Double = 0.0,
-        val entryGraduationProgress: Double = 0.0,
+        val entryHolderGrowthRate: Double? = null,
+        val entryVolumeUsd: Double? = null,
+        val entryMomentum: Double? = null,
+        val entryGraduationProgress: Double? = null,
+        val entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     )
     
     data class ShitCoinSignal(
@@ -280,7 +281,11 @@ object ShitCoinTraderAI {
         // V5.9.435 — entry score so caller can stash it on the Position
         // for outcome-attribution by ScoreExpectancyTracker on close.
         val entryScore: Int = 0,
-    )
+        val sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
+    ) {
+        fun resized9320(sizeSol: Double): ShitCoinSignal = copy(positionSizeSol = sizeSol,
+            sizingReceipt9320 = sizingReceipt9320?.resized(positionSizeSol, sizeSol))
+    }
     
     data class RugRecord(
         val devWallet: String,
@@ -502,6 +507,44 @@ object ShitCoinTraderAI {
         return synchronized(positions) { positions.remove(mint) != null }
     }
     
+    fun projectEntry9320(context: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context) {
+        if (context.lane != "SHITCOIN") return
+        val book = if (context.isPaper) paperPositions else livePositions
+        book.computeIfPresent(context.mint) { _, previous ->
+            if (!com.lifecyclebot.engine.truth.NativeEntryContext9320.canProject(previous.entryContext9320, context) ||
+                previous.entryContext9320 == context) previous
+            else {
+                val price = requireNotNull(context.entryPriceUsd)
+                val projected = previous.copy(entryPrice = price, entrySol = requireNotNull(context.remainingCostSol), entryTime = context.entryTimeMs,
+                entryScore = context.decisionScore?.toInt() ?: previous.entryScore,
+                highWaterMark = com.lifecyclebot.engine.truth.NativeEntryContext9320.highWater(
+                    previous.entryContext9320?.confirmed == true, previous.highWaterMark, price),
+                lastSeenPrice = if (previous.entryContext9320?.confirmed == true) previous.lastSeenPrice else price,
+                entryContext9320 = context, marketCapUsd = context.decisionMarketCapUsd ?: Double.NaN,
+                liquidityUsd = context.decisionLiquidityUsd ?: Double.NaN,
+                trailingStop = if (previous.entryContext9320?.confirmed == true) previous.trailingStop
+                    else price * (1.0 - kotlin.math.abs(previous.stopLossPct) / 100.0),
+                entryBuyPressurePct = context.observation("buyRatio"), entryAgeMinutes = context.observation("tokenAge"),
+                entryHolderCount = com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(context),
+                entryTopHolderPct = context.observation("holderConc"), entryRugcheckScore = context.observation("rugcheck"),
+                entryHolderGrowthRate = context.observation("holderGrowth"), entryVolumeUsd = context.observation("volume24hUsd"),
+                entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(context.observation("emaFan")),
+                entryGraduationProgress = context.observation("bondingCurve"),
+                devWallet = context.decisionDeployer ?: previous.devWallet)
+                if (previous.entryContext9320?.confirmed == false && context.decisionMarketCapUsd != null) {
+                    try { LayerTransitionManager.registerPosition(context.mint, previous.symbol,
+                        LayerTransitionManager.TradingLayer.SHITCOIN, context.decisionMarketCapUsd, price) } catch (_: Throwable) {}
+                }
+                if (previous.entryContext9320?.confirmed == false) try {
+                    UltraFastRugDetectorAI.startMonitoring(context.mint, previous.symbol, price,
+                        context.decisionLiquidityUsd ?: Double.NaN,
+                        com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(context) ?: -1)
+                } catch (_: Throwable) {}
+                projected
+            }
+        }
+    }
+
     fun addPosition(position: ShitCoinPosition) {
         val entryPositions7858 = if (position.isPaper) paperPositions else livePositions
         synchronized(entryPositions7858) {
@@ -511,12 +554,12 @@ object ShitCoinTraderAI {
         dailyTradeCount.incrementAndGet()
         
         // V4.1.3: Start ultra-fast rug monitoring
-        UltraFastRugDetectorAI.startMonitoring(
+        if (position.entryContext9320?.confirmed != false) UltraFastRugDetectorAI.startMonitoring(
             mint = position.mint,
             symbol = position.symbol,
             entryPrice = position.entryPrice,
             entryLiquidity = position.liquidityUsd,
-            entryHolders = 0,  // Will be updated by scanner
+            entryHolders = position.entryHolderCount ?: -1,
         )
         
         ErrorLogger.info(TAG, "💩 SHITCOIN ENTRY: ${position.symbol} | " +
@@ -1634,7 +1677,7 @@ object ShitCoinTraderAI {
         
         // V5.0.6445 LANE TRADER WIRE-THROUGH — ShitCoin sizing routed
         // through the canonical TraderSizingBridge6444 for lane-cap parity.
-        val _shitCoinFinalSol = try {
+        val shitCoinProposal9320 = try {
             // V5.0.7231 §P0_LIVE_SIZING_WALLET_PROXY_AT_SOURCE
             val walletSolProxy = if (isPaperMode) {
                 com.lifecyclebot.engine.truth.PaperCapitalAuthority6577.cashSol().coerceAtLeast(0.0)
@@ -1644,18 +1687,18 @@ object ShitCoinTraderAI {
                 // V5.0.7789 — LIVE_WALLET_AUTHORITY_6686 wins; cache is fallback only.
                 (if (status.isFinite() && status > 0.0) status else cached).coerceAtLeast(0.0)
             }
-            val bridged = com.lifecyclebot.engine.truth.TraderSizingBridge6444.resolveForLane(
-                laneName = "SHITCOIN",
-                requestedSol = positionSol,
-                walletSol = walletSolProxy,
-                paperMode = isPaperMode,
-                mintForSeal = mint,
-            )
-            bridged.finalSizeSol
-        } catch (_: Throwable) { positionSol }
+            com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.resolve(mint, "SHITCOIN", isPaperMode, resolvedMint = mint) {
+                com.lifecyclebot.engine.truth.TraderSizingBridge6444.resolveForLane(
+                    laneName = "SHITCOIN", requestedSol = positionSol, walletSol = walletSolProxy,
+                    paperMode = isPaperMode, mintForSeal = mint,
+                )
+            }
+        } catch (_: Throwable) { com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Proposal(positionSol, null) }
+        val _shitCoinFinalSol = shitCoinProposal9320.amountSol
         return ShitCoinSignal(
             shouldEnter = true,
             positionSizeSol = _shitCoinFinalSol,
+            sizingReceipt9320 = shitCoinProposal9320.receipt,
             takeProfitPct = takeProfitPct,
             stopLossPct = effectiveStopLoss,
             confidence = shitConfidence,

@@ -483,6 +483,7 @@ object CommoditiesTrader {
             return null
         }
         val direction = setup.direction
+        reasons.addAll(setup.reasons)
         layerVotes["CommoditiesStrategy"] = direction
         
         // Add trade type indicator

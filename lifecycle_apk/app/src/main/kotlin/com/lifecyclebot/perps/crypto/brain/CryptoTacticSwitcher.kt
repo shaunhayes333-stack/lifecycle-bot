@@ -29,7 +29,7 @@ object CryptoTacticSwitcher {
     )
 
     /** Pure (V5.0.8535 §C09): may an outcome entered under [executed] move the cell that now holds [cellTactic]? */
-    fun attributable8535(cellTactic: Tactic, executed: Tactic?): Boolean = executed == null || executed == cellTactic
+    fun attributable8535(cellTactic: Tactic, executed: Tactic?): Boolean = executed != null && executed == cellTactic
 
     private val cells = ConcurrentHashMap<String, Cell>()
     private const val LOSS_TRIGGER_FOR_ROTATE = 6
@@ -50,16 +50,20 @@ object CryptoTacticSwitcher {
         val k = keyFor(tier, score, isPaper)
         val c = cells.getOrPut(k) { Cell() }
         synchronized(c) {
+            // An old/restored or independently named setup without the entry
+            // tactic is an unattributed outcome. It cannot rotate this tactic
+            // or erase its attributed loss streak by arriving as a win.
+            if (executed == null) {
+                c.unattributed++
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_TACTIC_OUTCOME_UNATTRIBUTED_8535") } catch (_: Throwable) {}
+                return
+            }
             // V5.0.8535 §C09 — only the executed tactic's outcome trains the cell.
             // An older position must not rotate a newer tactic on its close.
             if (!attributable8535(c.tactic, executed)) {
                 if (win) c.staleWins++ else c.staleLosses++
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_TACTIC_OUTCOME_STALE_8535") } catch (_: Throwable) {}
                 return
-            }
-            if (executed == null) {
-                c.unattributed++
-                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CRYPTO_TACTIC_OUTCOME_UNATTRIBUTED_8535") } catch (_: Throwable) {}
             }
             if (win) {
                 c.losses = 0

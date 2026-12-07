@@ -329,6 +329,12 @@ object CryptoAltTrader {
     }
 
     private val liveCloseRetryAt8866 = ConcurrentHashMap<String, Long>()
+    private val closedJournalWake9320 by lazy {
+        com.lifecyclebot.engine.truth.CoalescedJournalWork8077(
+            schedule = { work -> scope.launch(Dispatchers.IO) { work.run() } },
+            publish = { resumeClosedJournals9320() },
+        )
+    }
 
     /** Pure: a close the operator asked for (their own close of one position, or Stop). */
     internal fun operatorClose8866(reason: String): Boolean = reason.startsWith("USER") || reason == "bot_shutdown"
@@ -869,8 +875,15 @@ object CryptoAltTrader {
                 DynamicAltTokenRegistry.heldMarkSnapshot7251(cp.mint)
             } catch (_: Throwable) { null }
             val projected = restoreCanonicalPosition8521(cp, null, mark) ?: continue
-            positions[projected.id] = projected
-            spotPositions[projected.id] = projected
+            if (!CryptoCloseOutcome9320.restore(positions, projected.id,
+                    stillOpen = {
+                        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(projected.id)?.let {
+                            it.mode == cp.mode && it.mint == cp.mint && it.openedAtMs == cp.openedAtMs &&
+                                it.remainingQtyRaw.signum() > 0 &&
+                                it.lifecycle in setOf(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+                                    com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED)
+                        } == true
+                    }, create = { projected }, publishSecondary = { spotPositions[it.id] = it })) continue
             added++
             try {
                 PipelineHealthCollector.labelInc("CRYPTO_CANONICAL_POSITION_PROJECTED_7255")
@@ -1253,14 +1266,10 @@ object CryptoAltTrader {
                                 }
                             } catch (_: Throwable) { null }
                             if (mark != null) {
-                                val cur = positions[id] ?: return@async
-                                val updated = cur.copy(
-                                    currentPrice = mark.first,
-                                    markAssetKey = mark.second,
-                                    markUpdatedAtMs = mark.third,
-                                )
-                                positions[id] = updated
-                                if (updated.isSpot) spotPositions[id] = updated else leveragePositions[id] = updated
+                                CryptoCloseOutcome9320.update(positions, id,
+                                    sameLot = { it.openTime == position.openTime && it.isPaper == position.isPaper && it.canonicalAssetKey == position.canonicalAssetKey },
+                                    transform = { it.copy(currentPrice = mark.first, markAssetKey = mark.second, markUpdatedAtMs = mark.third) },
+                                    publishSecondary = { if (it.isSpot) spotPositions[id] = it else leveragePositions[id] = it }) ?: return@async
                                 try { PipelineHealthCollector.labelInc("CRYPTO_STOP_MARK_REFRESHED_7298") } catch (_: Throwable) {}
                             } else {
                                 try { PipelineHealthCollector.labelInc("CRYPTO_STOP_MARK_UNANSWERED_7298") } catch (_: Throwable) {}
@@ -1293,10 +1302,10 @@ object CryptoAltTrader {
     }
 
     /** V5.0.9017 — the local copy of a paper lot the canonical book has already ended (closed, or retired as unsellable). */
-    private fun dropTerminalLocal9017(pos: AltPosition) {
-        positions.remove(pos.id)
-        spotPositions.remove(pos.id)
-        leveragePositions.remove(pos.id)
+    private fun dropTerminalLocal9017(pos: AltPosition, owner: CryptoCloseOutcome9320.CloseLease? = null): Boolean {
+        if (!CryptoCloseOutcome9320.prune(positions, pos.id, owner,
+                sameLot = { it.openTime == pos.openTime && it.isPaper == pos.isPaper && it.canonicalAssetKey == pos.canonicalAssetKey },
+                removeSecondary = { spotPositions.remove(pos.id); leveragePositions.remove(pos.id) })) return false
         liveCloseRetryAt8866.remove(pos.id)
         heldEval8866.remove(pos.id)
         tickFloorStrike7264.remove(pos.id)
@@ -1307,14 +1316,15 @@ object CryptoAltTrader {
             com.lifecyclebot.engine.CryptoPositionState.release(pos.marketSymbol, com.lifecyclebot.engine.CryptoPositionState.Bucket.PAPER)
         } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("CRYPTO_PAPER_LOCAL_DROPPED_TERMINAL_9017") } catch (_: Throwable) {}
+        return true
     }
 
     /** V5.0.9017 — every local paper position whose canonical lot has ended is dropped; returns how many. */
     fun pruneTerminalPaper9017(): Int {
         val gone = positions.values.filter { it.isPaper && com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(it.id) }
-        gone.forEach { dropTerminalLocal9017(it) }
-        if (gone.isNotEmpty()) persistAltPositions()
-        return gone.size
+        val removed = gone.count { dropTerminalLocal9017(it) }
+        if (removed > 0) persistAltPositions()
+        return removed
     }
 
     suspend fun closePaperPositions8521(targetIds: Set<String>): com.lifecyclebot.engine.PaperStopLifecycle8521.CloseResult {
@@ -4938,14 +4948,13 @@ object CryptoAltTrader {
         override fun label(name: String) { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(name) }
         override fun forensic(event: String, detail: String) { com.lifecyclebot.engine.ForensicLogger.lifecycle(event, detail) }
         override fun published(p: AltPosition) {
-            positions[id] = p
-            if (p.isSpot) {
-                spotPositions[id] = p
-                leveragePositions.remove(id)
-            } else {
-                leveragePositions[id] = p
-                spotPositions.remove(id)
-            }
+            CryptoCloseOutcome9320.update(positions, id,
+                sameLot = { it.openTime == p.openTime && it.isPaper == p.isPaper && it.canonicalAssetKey == p.canonicalAssetKey },
+                transform = { it.copy(highestPnlPct = maxOf(it.highestPnlPct, p.highestPnlPct)) },
+                publishSecondary = {
+                    if (it.isSpot) { spotPositions[id] = it; leveragePositions.remove(id) }
+                    else { leveragePositions[id] = it; spotPositions.remove(id) }
+                })
         }
     }
 
@@ -5251,6 +5260,11 @@ object CryptoAltTrader {
         try { heldEval8866.keys.retainAll(positions.keys); liveCloseRetryAt8866.keys.retainAll(positions.keys) } catch (_: Throwable) {}
         for ((id, position) in positions.toMap()) {
             try {
+                if (!position.isPaper && com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(id)?.lifecycle ==
+                    com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED) {
+                    closePosition(id, "CONFIRMED_CLOSE_JOURNAL_RETRY_9320")
+                    continue
+                }
                 // V5.0.6654 — never ask PerpsMarketDataFetcher for DYN.  DYN is
                 // one enum sentinel shared by thousands of instruments, so its
                 // enum-keyed cache can only return another asset's quote.
@@ -5334,11 +5348,11 @@ object CryptoAltTrader {
                     ErrorLogger.warn(TAG, "🪙 SPIKE GUARD: ${position.marketSymbol} entry=${position.entryPrice} new=$markPrice ratio=${"%.2f".format(priceRatio)}x — skipping")
                     continue
                 }
-                val updated = position.copy(
-                    currentPrice = markPrice,
-                    markAssetKey = validatedMarkKey,
-                    markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis(),
-                )
+                val updated = CryptoCloseOutcome9320.update(positions, id,
+                    sameLot = { it.openTime == position.openTime && it.isPaper == position.isPaper && it.canonicalAssetKey == position.canonicalAssetKey },
+                    transform = { it.copy(currentPrice = markPrice, markAssetKey = validatedMarkKey,
+                        markUpdatedAtMs = if (position.isDynamic) markObservedAt8866 else System.currentTimeMillis()) },
+                    publishSecondary = { if (it.isSpot) spotPositions[id] = it else leveragePositions[id] = it }) ?: continue
                 // V5.0.6832 — advisory mark-freshness observation. Value-diff
                 // vs previous tick tells us whether this mark is genuinely
                 // moving or is a carry-forward touch. Zero economic effect;
@@ -5351,9 +5365,7 @@ object CryptoAltTrader {
                 } catch (_: Throwable) {}
                 // Exit functions read the map. Publish the validated tick before
                 // any SL/TP/floor decision so settlement cannot use the old mark.
-                positions[id] = updated
                 com.lifecyclebot.engine.truth.ExecutionSpineAcceptanceWindow6647.onTraderExitEvaluation8077(updated.id, updated.isPaper)
-                if (updated.isSpot) spotPositions[id] = updated else leveragePositions[id] = updated
 
                 // ═══════════════════════════════════════════════════════════════
                 // V5.9.1455 — TICK-TIME CATASTROPHIC FLOOR (-10% kill-switch).
@@ -5403,9 +5415,14 @@ object CryptoAltTrader {
             ErrorLogger.warn(TAG, "PAPER PARTIAL REJECTED: ${position.marketSymbol} ${receipt.reason}")
             return
         }
-        val updated = position.copy(sizeSol = receipt.remainingCostSol)
-        positions[positionId] = updated
-        if (updated.isSpot) spotPositions[positionId] = updated else leveragePositions[positionId] = updated
+        val partial9320 = CryptoCloseOutcome9320.partial(positions, positionId, position.isPaper,
+            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId),
+            sameLot = { it.openTime == position.openTime && it.isPaper == position.isPaper && it.canonicalAssetKey == position.canonicalAssetKey },
+            update = { current, remaining -> current.copy(sizeSol = remaining) },
+            publishSecondary = { updated ->
+                if (updated.isSpot) spotPositions[positionId] = updated else leveragePositions[positionId] = updated
+            })
+        if (!partial9320) return
         persistAltPositions()
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("CROSS_ASSET_PARTIAL_APPLIED_6566_CRYPTO") } catch (_: Throwable) {}
     }
@@ -5438,13 +5455,50 @@ object CryptoAltTrader {
     }
 
     private fun closePosition(positionId: String, reason: String) {
+        val owner = CryptoCloseOutcome9320.begin(positionId) ?: return
+        try { closePositionOwned9320(positionId, reason, owner) }
+        finally {
+            CryptoCloseOutcome9320.end(owner)
+            if (positions[positionId]?.isPaper == false &&
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)?.lifecycle ==
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED) wakeClosedJournals9320()
+        }
+    }
+
+    /** Also runs after USER_STOP cancels monitoring. One continuation, no venue retry or competing journal writer. */
+    private fun wakeClosedJournals9320() = closedJournalWake9320.request("confirmed_close")
+
+    private fun resumeClosedJournals9320() {
+        TradeHistoryStore.awaitDurableJournalBoundary6669()
+        for (position in positions.values.toList()) {
+            if (position.isPaper) continue
+            val receipt = confirmedTerminal9320(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(position.id)) ?: continue
+            if (TradeHistoryStore.isDurableEconomicEvent7371("CHAIN_SELL_8422|${receipt.mint}|${receipt.confirmedSignature8422}"))
+                closePosition(position.id, receipt.exitReason8422)
+        }
+    }
+
+    private fun confirmedTerminal9320(position: com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position?) =
+        position?.takeIf { it.mode.equals("live", true) && it.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED }
+            ?.let { p -> com.lifecyclebot.engine.truth.EconomicEventSchema6464.fullTerminalSellsByPosition7500()[p.positionId]
+                .orEmpty().singleOrNull { it.mode.equals("live", true) && it.mint == p.mint && it.confirmedSignature8422.isNotBlank() } }
+
+    private fun closePositionOwned9320(positionId: String, requestedReason: String, owner: CryptoCloseOutcome9320.CloseLease) {
         val pos = positions[positionId] ?: return
+        val before9320 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)
+        val alreadySettled9320 = !pos.isPaper && before9320?.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED
+        val retained9320 = if (alreadySettled9320) confirmedTerminal9320(before9320) else null
+        if (alreadySettled9320 && retained9320 == null) {
+            try { PipelineHealthCollector.labelInc("CRYPTO_CLOSED_JOURNAL_RECEIPT_UNAVAILABLE_9320") } catch (_: Throwable) {}
+            return // A closed canonical lot is never sent to the venue again.
+        }
+        val reason = retained9320?.exitReason8422?.takeIf { it.isNotBlank() } ?: requestedReason
         // V5.0.9017 — a paper lot the canonical book has already ended (closed, or retired as unsellable) has nothing to close
         if (pos.isPaper && com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(pos.id)) {
-            dropTerminalLocal9017(pos); persistAltPositions()
+            dropTerminalLocal9017(pos, owner); persistAltPositions()
             return
         }
-        if (pos.isDynamic && !pos.hasTrustedMark()) {
+        if (!alreadySettled9320 && pos.isDynamic && !pos.hasTrustedMark()) {
             noteHeld8866(pos.id, "CLOSE_DEFERRED_NO_TRUSTED_MARK", "-", pos.markUpdatedAtMs, Double.NaN)
             holdUntrustedDynamicPosition7245(pos, "CLOSE_REQUEST:${reason.take(80)}")
             try { PipelineHealthCollector.labelInc("CRYPTO_DYN_UNTRUSTED_CLOSE_BLOCKED_6654") } catch (_: Throwable) {}
@@ -5454,9 +5508,10 @@ object CryptoAltTrader {
         // V5.0.8866 — a live sale that was not confirmed is asked again after the monitor's own refresh interval, never on
         // the next 1 s tick (each ask is a route quote; the meme risk clock had sent 3,069 it could not complete). The
         // operator's own close and Stop are never spaced.
-        if (liveCloseSpaced8866(pos.isPaper, operatorClose8866(reason), liveCloseRetryAt8866[pos.id] ?: 0L, System.currentTimeMillis())) return
+        if (!alreadySettled9320 && liveCloseSpaced8866(pos.isPaper, operatorClose8866(reason), liveCloseRetryAt8866[pos.id] ?: 0L, System.currentTimeMillis())) return
         val mktSym = pos.marketSymbol
         val settlementPnl6486 = pos.getPnlSol()
+        var closeReceipt9320: MarketsLiveExecutor.MarketsClose6486? = null
         if (pos.isPaper) {
             val canonicalClose6486 = com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.close(
                 exitMarkUsd = pos.currentPrice,
@@ -5468,10 +5523,14 @@ object CryptoAltTrader {
             )
             if (!canonicalClose6486.applied) {
                 // V5.0.9017 — only a lot already terminal in the canonical book (closed, or retired as unsellable) loses its copy here
-                if (com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(pos.id)) { dropTerminalLocal9017(pos); persistAltPositions() }
+                if (com.lifecyclebot.engine.PaperStopLifecycle8521.confirmedClosed(pos.id)) { dropTerminalLocal9017(pos, owner); persistAltPositions() }
                 ErrorLogger.warn(TAG, "PAPER CLOSE REJECTED: $mktSym ${canonicalClose6486.reason}")
                 return
             }
+        } else if (retained9320 != null) {
+            closeReceipt9320 = MarketsLiveExecutor.MarketsClose6486(true, positionId, retained9320.confirmedSignature8422,
+                retained9320.grossProceedsSol, retained9320.soldQty, "CONFIRMED_TYPED_RECEIPT_9320",
+                soldCostBasisSol = retained9320.allocatedCostBasisSol, feesSol = retained9320.exitFeesSol)
         } else {
             val close8866 = try {
                 kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
@@ -5483,7 +5542,7 @@ object CryptoAltTrader {
                         cryptoTargetMintOverride = pos.dynMint,
                         cryptoSymbolOverride = mktSym,
                         exitReason = reason,
-                        entryTactic = if (pos.isSpot) "SPOT" else "FLASH_PERPS",
+                        entryTactic = strategyFromReasons7803(pos.reasons),
                     )
                 }
             } catch (e: Exception) {
@@ -5500,6 +5559,7 @@ object CryptoAltTrader {
                 try { PipelineHealthCollector.labelInc("CRYPTO_LIVE_CLOSE_NOT_CONFIRMED_8866_" + why8866.substringBefore(':').replace(' ', '_')) } catch (_: Throwable) {}
                 return
             }
+            closeReceipt9320 = close8866
         }
 
         // V5.0.6678 — PAPER CLOSE JOURNAL AUTHORITY CONVERGENCE.
@@ -5507,9 +5567,29 @@ object CryptoAltTrader {
 // durably projects that exact receipt into TradeHistoryStore before it
 // returns. CryptoAlt owns only local position cleanup after that boundary.
 // A second paper journal write here would be a contradictory patch stack.
-        positions.remove(positionId)
-        spotPositions.remove(positionId)
-        leveragePositions.remove(positionId)
+        val canonicalClose9320 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(positionId)
+        val liveCloseLeg9320 = if (pos.isPaper) null else {
+            closeReceipt9320?.let {
+                CryptoCloseOutcome9320.liveLeg(canonicalClose9320, positionId, it.signature, it.proceedsSol,
+                    it.soldQtyRaw, it.soldCostBasisSol, it.feesSol)
+            } ?: return
+        }
+        if (!pos.isPaper && liveCloseLeg9320 != null) {
+            val receipt9320 = confirmedTerminal9320(canonicalClose9320)
+                ?.takeIf { it.confirmedSignature8422 == liveCloseLeg9320.signature } ?: return
+            val journalKey9320 = "CHAIN_SELL_8422|${receipt9320.mint}|${receipt9320.confirmedSignature8422}"
+            if (!CryptoCloseOutcome9320.journalReady(
+                    isDurable = { TradeHistoryStore.isDurableEconomicEvent7371(journalKey9320) },
+                    projectExactReceipt = { com.lifecyclebot.engine.truth.JournalEconomicReplay6619.projectConfirmedSell8422(receipt9320) })) {
+                try { PipelineHealthCollector.labelInc("CRYPTO_CLOSE_AWAITS_DURABLE_JOURNAL_9320") } catch (_: Throwable) {}
+                return
+            }
+        }
+        val closedOutcome9320 = CryptoCloseOutcome9320.consume(positions, positionId, pos.isPaper, canonicalClose9320,
+            sameLot = { it.openTime == pos.openTime && it.isPaper == pos.isPaper && it.canonicalAssetKey == pos.canonicalAssetKey },
+            removeSecondary = { spotPositions.remove(positionId); leveragePositions.remove(positionId) }) ?: return
+        val paper = pos.isPaper
+        val timestamp = System.currentTimeMillis()
         liveCloseRetryAt8866.remove(positionId)
         heldEval8866.remove(positionId)
         tickFloorStrike7264.remove(positionId)
@@ -5544,10 +5624,10 @@ object CryptoAltTrader {
         // 10+ open positions causes the same 60-90s freeze as the main Executor did.
         // On bot stop: close fast, credit wallet, done. Learning runs on real closes.
         if (reason == "USER_STOP" || reason == "bot_shutdown" || com.lifecyclebot.engine.BotService.isShuttingDown) {
-            val pnlSolFast = pos.getPnlSol()
+            val pnlSolFast = closedOutcome9320.economics.netSol
             totalPnlSol += pnlSolFast
             if (pos.isPaper) {
-                try { /* V5.0.6972 — pass the REAL exit reason and regime. Both parameters existed and every caller let them default to UNKNOWN@NEUT, collapsing the entire exit-tag learner into one bucket. */ com.lifecyclebot.engine.FluidLearning.recordPaperSell(mktSym, pos.sizeSol, pnlSolFast, reason, regimeTag6972()) } catch (_: Exception) {}
+                try { /* V5.0.6972 — pass the REAL exit reason and regime. Both parameters existed and every caller let them default to UNKNOWN@NEUT, collapsing the entire exit-tag learner into one bucket. */ com.lifecyclebot.engine.FluidLearning.recordPaperSell(mktSym, closedOutcome9320.canonical.entryCostSol, pnlSolFast, reason, regimeTag6972()) } catch (_: Exception) {}
                 paperBalance = com.lifecyclebot.engine.FluidLearning.getSimulatedBalance()
             }
             // Async Turso orphan delete (non-blocking)
@@ -5563,7 +5643,7 @@ object CryptoAltTrader {
             com.lifecyclebot.v3.scoring.HoldTimeOptimizerAI.recordOutcomeSeconds(
                 mint = pos.canonicalAssetKey,
                 actualHoldSeconds = ((System.currentTimeMillis() - pos.openTime) / 1000L).toInt().coerceAtLeast(0),
-                pnlPct = pos.getPnlPct(),
+                pnlPct = closedOutcome9320.economics.returnPct,
                 setupQuality = pos.holdSetupQuality,
             )
         } catch (_: Throwable) {}
@@ -5577,7 +5657,7 @@ object CryptoAltTrader {
             } catch (_: Exception) {}
         }
 
-        val pnlSol = pos.getPnlSol()
+        val pnlSol = closedOutcome9320.economics.netSol
         totalPnlSol += pnlSol
 
         // V5.9.136 — route outcome to the LLM Trade Score scoreboard if
@@ -5590,15 +5670,15 @@ object CryptoAltTrader {
             try {
                 com.lifecyclebot.engine.LlmTradeScore.recordClose(
                     pnlSol = pnlSol,
-                    pnlPct = pos.getPnlPct(),
+                    pnlPct = closedOutcome9320.economics.returnPct,
                     symbol = mktSym,
                 )
             } catch (_: Exception) {}
             try {
                 val heldMin = ((System.currentTimeMillis() - pos.openTime) / 60_000L).toInt().coerceAtLeast(0)
-                val giveback = (pos.highestPnlPct - pos.getPnlPct()).coerceAtLeast(0.0)
+                val giveback = (pos.highestPnlPct - closedOutcome9320.economics.returnPct).coerceAtLeast(0.0)
                 com.lifecyclebot.engine.PersonalityMemoryStore.recordTradeOutcome(
-                    pnlPct = pos.getPnlPct(),
+                    pnlPct = closedOutcome9320.economics.returnPct,
                     gaveBackFromPeakPct = giveback,
                     heldMinutes = heldMin,
                 )
@@ -5608,7 +5688,7 @@ object CryptoAltTrader {
                 } else "aate"
                 com.lifecyclebot.engine.PersonalityMemoryStore.recordPersonaTrade(
                     personaId = personaId,
-                    pnlPct    = pos.getPnlPct(),
+                    pnlPct    = closedOutcome9320.economics.returnPct,
                 )
             } catch (_: Exception) {}
         }
@@ -5622,9 +5702,9 @@ object CryptoAltTrader {
             PerpsUnifiedScorerBridge.recordClose(
                 symbol = mktSym,
                 assetClass = "ALT",
-                pnlPct = pos.getPnlPct(),
+                pnlPct = closedOutcome9320.economics.returnPct,
                 exitReason = reason.ifBlank { "crypto_alt_close" },
-                lossReason = if (pos.getPnlPct() < -2.0) reason else "",
+                lossReason = if (closedOutcome9320.economics.returnPct < -2.0) reason else "",
                 canonicalAssetId6493 = pos.dynMint ?: pos.canonicalAssetKey,
             )
         } catch (_: Exception) {}
@@ -5639,15 +5719,12 @@ object CryptoAltTrader {
         // updates below. Any callee that previously got an Alts-flavoured
         // boolean (FluidLearning markets counters, SentientPersonality)
         // gets a more honest signal but the same API.
-        val pnlPctForWin = pos.getPnlPct()
-        // V5.9.419 — tighten win/loss threshold from ±1.0% → ±0.1%.
-        // The old ±1.0% gate was bucketing 307 of 311 paper alt trades into
-        // "scratch", leaving the UI showing W/L/S = 3/1/307 even though the
-        // engine's effective directional accuracy was much higher. ±0.1%
-        // matches the meme/Moonshot scratch gate and produces honest W/L
-        // counts for the 30-Day card without polluting FluidLearning.
-        val isWinByPct   = pnlPctForWin >= 0.1
-        val isLossByPct  = pnlPctForWin <= -0.1
+        val pnlPctForWin = closedOutcome9320.economics.returnPct
+        // The same completed, after-fee outcome classification owns the
+        // counters, maturity and tactic learning. Do not reinterpret a
+        // CryptoOutcome8535 scratch as a win in another close callback.
+        val isWinByPct = closedOutcome9320.kind == com.lifecyclebot.perps.crypto.brain.CryptoOutcome8535.Kind.NET_WIN
+        val isLossByPct = closedOutcome9320.kind == com.lifecyclebot.perps.crypto.brain.CryptoOutcome8535.Kind.NET_LOSS
         totalTrades.incrementAndGet()
         when {
             isWinByPct -> {
@@ -5658,7 +5735,7 @@ object CryptoAltTrader {
                 // (previously only meme wins fed it). Pool size lifts
                 // future position size ceilings across all traders.
                 try {
-                    val profitSol = pos.getPnlSol()
+                    val profitSol = closedOutcome9320.economics.netSol
                     if (profitSol > 0.0 && !pos.isPaper) {
                         com.lifecyclebot.engine.AutoCompoundEngine.processWin(profitSol)
                     }
@@ -5706,7 +5783,7 @@ object CryptoAltTrader {
         }
 
         if (pos.isPaper) {
-            try { com.lifecyclebot.engine.FluidLearning.recordPaperSell(mktSym, pos.sizeSol, pnlSol) } catch (_: Exception) {}
+            try { com.lifecyclebot.engine.FluidLearning.recordPaperSell(mktSym, closedOutcome9320.canonical.entryCostSol, pnlSol, reason, regimeTag6972()) } catch (_: Exception) {}
             paperBalance = com.lifecyclebot.engine.FluidLearning.getSimulatedBalance()
         } else {
             try {
@@ -5715,17 +5792,14 @@ object CryptoAltTrader {
             } catch (_: Exception) {}
         }
 
-        val pnlPct    = pos.getPnlPct()
+        val pnlPct    = closedOutcome9320.economics.returnPct
         // V5.9.358 — same honest contract for personality routing. Only
         // genuine ≥1% wins fire onTradeWin; only genuine ≤-1% losses fire
         // onTradeLoss. Scratches (|pnlPct|<1%) skip personality entirely so
         // SentientPersonality doesn't drift toward false euphoria on
         // fee-band noise. Alts-only — Meme & Perps unchanged.
-        val isWin     = pnlPct > 0.0
-        val isScratch = pnlPct > -1.0 && pnlPct < 1.0
-        val paper     = pos.isPaper
-        val modeStr   = if (paper) "paper" else "live"
-        val timestamp = System.currentTimeMillis()
+        val isWin = isWinByPct
+        val isScratch = closedOutcome9320.kind == com.lifecyclebot.perps.crypto.brain.CryptoOutcome8535.Kind.SCRATCH
         val holdMs    = timestamp - pos.openTime
 
         // V5.9.9: Sentient personality reacts to trade outcomes
@@ -5802,8 +5876,8 @@ object CryptoAltTrader {
 
         // V5.9.852 — non-meme close → CanonicalOutcomeBus (Layer Readiness fix).
         if (!paper) com.lifecyclebot.engine.CanonicalPublishHelper.publishExit(
-            tradeIdSeed   = "${pos.id}_$timestamp",
-            mint          = mktSym,    // CryptoAlt has no mint — use market symbol
+            tradeIdSeed   = "CRYPTOALT_CLOSE:${pos.id}",
+            mint          = closedOutcome9320.canonical.mint,
             symbol        = mktSym,
             source        = com.lifecyclebot.engine.TradeSource.MARKETS,
             isPaper       = paper,
@@ -5811,8 +5885,8 @@ object CryptoAltTrader {
             exitTimeMs    = timestamp,
             entryPrice    = pos.entryPrice,
             exitPrice     = pos.currentPrice,
-            entrySol      = pos.sizeSol,
-            exitSol       = pos.sizeSol + pnlSol,
+            entrySol      = closedOutcome9320.canonical.entryCostSol,
+            exitSol       = closedOutcome9320.canonical.realizedProceedsSol,
             realizedPnlSol = pnlSol,
             realizedPnlPct = pnlPct,
             maxGainPct    = pos.highestPnlPct.takeIf { it > 0.0 },
@@ -5830,30 +5904,16 @@ object CryptoAltTrader {
             entryScore    = pos.aiScore.toDouble(),
             // V5.9.896 — promote lite→rich for BehaviorLearning.
             entryPattern  = "CRYPTOALT_ENTRY",
+            parentPositionId = pos.id,
         )
-
-        // ── TradeHistoryStore — cross-bot shared log ──────────────────────────
-        if (!paper) try {
-            TradeHistoryStore.recordTrade(Trade(
-                side             = "SELL", mode = modeStr,
-                sol              = (pos.sizeSol + pnlSol).coerceAtLeast(0.0), price = pos.currentPrice,
-                ts               = timestamp, reason = "ALT:STRATEGY7803=${strategyFromReasons7803(pos.reasons)}:$reason",
-                pnlSol           = pnlSol, pnlPct = pnlPct,
-                score            = pos.aiScore.toDouble(),
-                tradingMode      = "CryptoAlt_${if (pos.isSpot) "SPOT" else "${pos.leverage.toInt()}x"}",
-                tradingModeEmoji = "🪙", mint = mktSym,
-                entryPriceSnapshot = pos.entryPrice,
-                entryCostSol      = pos.sizeSol
-            ))
-        } catch (_: Exception) {}
 
         // ── RunTracker30D ─────────────────────────────────────────────────────
         try {
             if (RunTracker30D.isRunActive()) {
                 RunTracker30D.recordTrade(
-                    symbol = mktSym, mint = mktSym,
+                    symbol = mktSym, mint = closedOutcome9320.canonical.mint,
                     entryPrice = pos.entryPrice, exitPrice = pos.currentPrice,
-                    sizeSol = pos.sizeSol, pnlPct = pnlPct,
+                    sizeSol = closedOutcome9320.canonical.entryCostSol, pnlPct = pnlPct,
                     holdTimeSec = holdMs / 1000,
                     mode = "CryptoAlt_${if (pos.isSpot) "SPOT" else "${pos.leverage.toInt()}x"}",
                     score = pos.aiScore, confidence = pos.aiConfidence,
@@ -5900,9 +5960,9 @@ object CryptoAltTrader {
                     else                       -> null
                 }
             }.distinct().ifEmpty { listOf("CryptoAltAI") }
-            PerpsLearningBridge.learnFromAltTrade(
+            if (!isScratch) PerpsLearningBridge.learnFromAltTrade(
                 symbol = mktSym,
-                isWin = pnlPct > 0.0,
+                isWin = isWin,
                 pnlPct = pnlPct,
                 contributingLayers = contributingLayers,
                 isPaper = paper,

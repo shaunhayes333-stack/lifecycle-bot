@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicLong
  *  1. In PAPER mode, every candidate the paper decision ADMITS is also decided the LIVE way (the same candidate rebuilt
  *     with live's inputs, CandidateAdmission8136.decide8136 with its record doors): WOULD_ADMIT, or WOULD_REFUSE:<door>.
  *     It is a what-if of the admission's core decision — the lane-authority, mirror and discipline layers that sit on
- *     top of it in LIVE are not replayed — and it is stamped on the coin until its paper position closes.
+ *     top of it in LIVE are not replayed — and it is stamped on the exact candidate version until its paper position closes.
  *  2. Each terminal PAPER close is filed by that stamp, per lane, with its coin's age band and its setup: closes, mean,
  *     standard error, wins, runners, the two alternating-day halves, and how long winners and losers were held.
  *  3. THE CORRESPONDING RECORD of a lane is its WOULD_ADMIT closes only ([proof9018]). That is the paper record a live
@@ -49,8 +49,10 @@ object PaperCorrespondence9018 {
     private const val MAX_CELLS = 900
     private const val STAMP_KEEP_MS = 48L * 3_600_000L
     private const val FILE = "paper_correspondence_9018.json"
+    internal const val BASIS_9320 = "EXACT_CANDIDATE_POSITION_9320"
 
-    private class Stamp(val verdict: String, val ageBand: String, val setup: String, val atMs: Long)
+    private data class Stamp(val verdict: String, val ageBand: String, val setup: String, val atMs: Long,
+                             val version: Long, val ambiguous: Boolean = false)
 
     internal class Cell {
         var n = 0; var wins = 0; var runners = 0; var sum = 0.0; var sumSq = 0.0
@@ -64,7 +66,12 @@ object PaperCorrespondence9018 {
 
     private val stamps = ConcurrentHashMap<String, Stamp>()
     private val cells = ConcurrentHashMap<String, Cell>()
+    // Older aggregates cannot recover which overwritten latest-mint stamp was consumed. Keep their payload intact,
+    // separately from prospective exact-position evidence; it remains diagnostic, never a newly certified door proof.
+    private var legacy9018: JSONObject? = null
+    private val closedPositions9320 = LinkedHashMap<String, Long>()
     private val stamped = AtomicLong(); private val filed = AtomicLong(); private val doorHeld = AtomicLong()
+    private val missingSeal9320 = AtomicLong()
     @Volatile private var restored = false
     @Volatile private var savedAtMs = 0L
 
@@ -105,19 +112,26 @@ object PaperCorrespondence9018 {
 
     // ── the record ──
 
-    private fun stampKey(lane: String, mint: String) = lane.trim().uppercase() + "|" + mint
+    private fun lane9320(lane: String) = CanonicalLaneIdentity6506.canonical(lane).trim().uppercase()
+    private fun stampKey(lane: String, mint: String, version: Long) = lane9320(lane) + "|" + mint + "|" + version
+    private fun setup9320(setup: String?) = setup.orEmpty().replace("|", "/").take(40)
 
     /**
      * CandidateAdmission8136.assess8136 (PAPER mode, the paper decision admitted [mint] in [lane]): what the LIVE decision
      * said of the same candidate, the coin's age and the setup the paper decision chose.
      */
-    fun noteAdmission9018(mint: String, lane: String, liveAdmitted: Boolean, liveReason: String?, ageMin: Double, setup: String?, nowMs: Long) {
-        if (mint.isBlank() || lane.isBlank()) return
-        restore()
-        if (stamps.size > MAX_STAMPS) stamps.entries.removeIf { nowMs - it.value.atMs > STAMP_KEEP_MS }
-        if (stamps.size > MAX_STAMPS) return
-        stamps[stampKey(lane, mint)] = Stamp(verdictKey9018(liveAdmitted, liveReason), TuningReport8618.ageBand8618(ageMin),
-            setup.orEmpty().replace("|", "/").take(40), nowMs)
+    @Synchronized fun noteAdmission9018(mint: String, lane: String, liveAdmitted: Boolean, liveReason: String?, ageMin: Double, setup: String?, nowMs: Long,
+                                       candidateVersion9320: Long = 0L) {
+        if (mint.isBlank() || lane.isBlank() || candidateVersion9320 <= 0L || nowMs <= 0L) return
+        if (!restore()) return
+        val key = stampKey(lane, mint, candidateVersion9320)
+        if (stamps.size >= MAX_STAMPS) stamps.entries.removeIf { nowMs - it.value.atMs > STAMP_KEEP_MS }
+        if (stamps.size >= MAX_STAMPS && !stamps.containsKey(key)) return
+        val next = Stamp(verdictKey9018(liveAdmitted, liveReason), TuningReport8618.ageBand8618(ageMin), setup9320(setup), nowMs, candidateVersion9320)
+        val prior = stamps[key]
+        // Repeated evaluations cannot rewrite an executed candidate. Conflicting results under the same identity are
+        // unknown, rather than choosing whichever one happened to run last.
+        stamps[key] = if (prior == null) next else prior.copy(ambiguous = prior.ambiguous || prior.verdict != next.verdict || prior.setup != next.setup)
         stamped.incrementAndGet()
         if (nowMs - savedAtMs > 60_000L) save(nowMs)
     }
@@ -140,26 +154,52 @@ object PaperCorrespondence9018 {
     }
 
     /** RunnerCapture8017.onClose8017: a terminal PAPER close of [mint] in [lane] at [netPct] %, held [holdMs]. */
-    fun onClose9018(mode: String, terminal: Boolean, mint: String, lane: String, netPct: Double, holdMs: Long, atMs: Long) {
-        if (!terminal || !mode.equals("paper", true) || !netPct.isFinite() || mint.isBlank() || lane.isBlank()) return
-        restore()
-        val l = lane.trim().uppercase()
-        val s = stamps.remove(stampKey(l, mint))
+    fun onClose9018(mode: String, terminal: Boolean, mint: String, lane: String, netPct: Double, holdMs: Long, atMs: Long,
+                    positionId9320: String = "") {
+        if (!terminal || !mode.equals("paper", true)) return
+        val entry = if (positionId9320.isBlank()) null else EntryStrategySnapshot6450.snapshot(positionId9320)
+        closeWithEntry9320(mode, terminal, mint, lane, netPct, holdMs, atMs, positionId9320, entry)
+    }
+
+    /** The production close uses the immutable seal of this exact canonical position, never latestFor(mint, lane). */
+    @Synchronized internal fun closeWithEntry9320(mode: String, terminal: Boolean, mint: String, lane: String,
+                                                 netPct: Double, holdMs: Long, atMs: Long, positionId: String,
+                                                 entry: EntryStrategySnapshot6450.Snapshot?) {
+        if (!terminal || !mode.equals("paper", true) || !netPct.isFinite() || !(netPct * netPct).isFinite() ||
+            mint.isBlank() || lane.isBlank() || atMs <= 0L) return
+        if (!restore()) return
+        if (positionId.isNotBlank() && closedPositions9320.containsKey(positionId)) return
+        val l = lane9320(lane)
+        val seal = entry?.takeIf { positionId.isNotBlank() && it.positionId == positionId && it.mint == mint &&
+            CanonicalLaneIdentity6506.sameLane(it.entryLane, lane) && it.mode8090.equals("PAPER", true) &&
+            it.candidateVersion8090 > 0L && it.entryTimestampMs in 1L..atMs }
+        // A temporarily unavailable/mismatched seal cannot spend the canonical position's receipt. The canonical
+        // outcome remains owned by its bus; a replay can join this consumer once the exact entry becomes available.
+        if (positionId.isNotBlank() && seal == null) { missingSeal9320.incrementAndGet(); return }
+        val key = seal?.let { stampKey(l, mint, it.candidateVersion8090) }
+        val s = key?.let { stamps[it] }?.takeIf { !it.ambiguous && it.version == seal?.candidateVersion8090 &&
+            it.atMs <= requireNotNull(seal).entryTimestampMs }
         val verdict = s?.verdict ?: UNREAD_9018
         val cls = class9018(verdict)
         add("$l|$verdict", netPct, holdMs, atMs)
         if (s != null) {
             add("$l|$cls|age=${s.ageBand}", netPct, holdMs, atMs)
-            if (s.setup.isNotBlank()) add("$l|$cls|setup=${s.setup}", netPct, holdMs, atMs)
+            if (s.setup.isNotBlank() && s.setup == setup9320(seal?.entrySetup)) add("$l|$cls|setup=${s.setup}", netPct, holdMs, atMs)
         }
+        if (positionId.isNotBlank()) {
+            closedPositions9320[positionId] = atMs
+            while (closedPositions9320.size > MAX_STAMPS * 2) closedPositions9320.remove(closedPositions9320.keys.first())
+        }
+        // Another position can legitimately enter under the same version. Keep the immutable candidate stamp until
+        // its existing expiry/cap, rather than consuming it on whichever of those positions closes first.
         filed.incrementAndGet()
         save(atMs)
     }
 
     /** A lane's record under one stamp ([WOULD_ADMIT_9018] is the lane's CORRESPONDING record), or null when it has none. */
     fun proof9018(lane: String, verdict: String = WOULD_ADMIT_9018): Proof9018? {
-        restore()
-        return cells[lane.trim().uppercase() + "|" + verdict]?.let { proofOf9018(it) }
+        if (!restore()) return null
+        return cells[lane9320(lane) + "|" + verdict]?.let { proofOf9018(it) }
     }
 
     /**
@@ -179,7 +219,8 @@ object PaperCorrespondence9018 {
         com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE) }
     } catch (_: Throwable) { null }
 
-    internal fun encode9018(): String = JSONObject().also { root ->
+    @Synchronized internal fun encode9018(): String = JSONObject().also { root ->
+        root.put("basis", BASIS_9320)
         val c = JSONObject()
         for ((k, v) in cells) synchronized(v) {
             c.put(k, JSONArray().put(v.n).put(v.wins).put(v.runners).put(v.sum).put(v.sumSq).put(v.evenN).put(v.evenSum)
@@ -187,46 +228,62 @@ object PaperCorrespondence9018 {
         }
         root.put("cells", c)
         val s = JSONObject()
-        for ((k, v) in stamps) s.put(k, JSONArray().put(v.verdict).put(v.ageBand).put(v.setup).put(v.atMs))
+        for ((k, v) in stamps) s.put(k, JSONArray().put(v.verdict).put(v.ageBand).put(v.setup).put(v.atMs).put(v.version).put(v.ambiguous))
         root.put("stamps", s)
+        root.put("closedPositions9320", JSONObject(closedPositions9320 as Map<*, *>))
+        legacy9018?.let { root.put("legacy9018", it) }
     }.toString()
 
-    internal fun decode9018(raw: String?) {
-        if (raw.isNullOrBlank()) return
-        try {
+    @Synchronized internal fun decode9018(raw: String?): Boolean {
+        if (raw.isNullOrBlank()) return true
+        return try {
             val root = JSONObject(raw)
+            if (root.optString("basis") != BASIS_9320) { legacy9018 = root; return true }
+            val restoredCells = LinkedHashMap<String, Cell>()
+            val restoredStamps = LinkedHashMap<String, Stamp>()
+            val restoredPositions = LinkedHashMap<String, Long>()
             root.optJSONObject("cells")?.let { c ->
+                require(c.length() <= MAX_CELLS)
                 for (k in c.keys()) {
-                    val a = c.optJSONArray(k) ?: continue
-                    if (a.length() < 11) continue
-                    cells[k] = Cell().apply {
-                        n = a.optInt(0); wins = a.optInt(1); runners = a.optInt(2); sum = a.optDouble(3, 0.0); sumSq = a.optDouble(4, 0.0)
-                        evenN = a.optInt(5); evenSum = a.optDouble(6, 0.0); oddN = a.optInt(7); oddSum = a.optDouble(8, 0.0)
-                        holdWinMs = a.optLong(9); holdLossMs = a.optLong(10)
+                    val a = c.getJSONArray(k); require(a.length() == 11)
+                    restoredCells[k] = Cell().apply {
+                        n = a.getInt(0); wins = a.getInt(1); runners = a.getInt(2); sum = a.getDouble(3); sumSq = a.getDouble(4)
+                        evenN = a.getInt(5); evenSum = a.getDouble(6); oddN = a.getInt(7); oddSum = a.getDouble(8)
+                        holdWinMs = a.getLong(9); holdLossMs = a.getLong(10)
+                        require(n >= 0 && wins in 0..n && runners in 0..wins && evenN >= 0 && oddN >= 0 && evenN.toLong() + oddN == n.toLong())
+                        require(sum.isFinite() && sumSq.isFinite() && sumSq >= 0.0 && evenSum.isFinite() && oddSum.isFinite() && holdWinMs >= 0L && holdLossMs >= 0L)
                     }
                 }
             }
             root.optJSONObject("stamps")?.let { s ->
+                require(s.length() <= MAX_STAMPS)
                 for (k in s.keys()) {
-                    val a = s.optJSONArray(k) ?: continue
-                    if (a.length() < 4) continue
-                    stamps[k] = Stamp(a.optString(0), a.optString(1), a.optString(2), a.optLong(3))
+                    val a = s.getJSONArray(k); require(a.length() == 6 && a.getLong(3) > 0L && a.getLong(4) > 0L)
+                    require(k.substringAfterLast('|').toLongOrNull() == a.getLong(4))
+                    restoredStamps[k] = Stamp(a.getString(0), a.getString(1), a.getString(2), a.getLong(3), a.getLong(4), a.getBoolean(5))
                 }
             }
-        } catch (_: Throwable) {}
+            root.optJSONObject("closedPositions9320")?.let { p ->
+                require(p.length() <= MAX_STAMPS * 2)
+                for (k in p.keys()) { val at = p.getLong(k); require(k.isNotBlank() && at > 0L); restoredPositions[k] = at }
+            }
+            cells.clear(); cells.putAll(restoredCells); stamps.clear(); stamps.putAll(restoredStamps)
+            closedPositions9320.clear(); closedPositions9320.putAll(restoredPositions); legacy9018 = root.optJSONObject("legacy9018")
+            true
+        } catch (_: Throwable) { false }
     }
 
-    @Synchronized private fun restore() {
-        if (restored) return
-        val f = file() ?: return   // no application context yet: asked again
-        restored = true
-        try { if (f.exists()) decode9018(f.readText()) } catch (_: Throwable) {}
+    @Synchronized private fun restore(): Boolean {
+        if (restored) return true
+        val f = file() ?: return false   // no application context yet: asked again
+        try { if (!f.exists() || decode9018(f.readText())) restored = true } catch (_: Throwable) {}
+        return restored
     }
 
     @Synchronized private fun save(nowMs: Long) {
         val f = file() ?: return
-        savedAtMs = nowMs
-        try { val tmp = java.io.File(f.parentFile, f.name + ".tmp"); tmp.writeText(encode9018()); if (!tmp.renameTo(f)) tmp.delete() } catch (_: Throwable) {}
+        if (!restored) return
+        try { val tmp = java.io.File(f.parentFile, f.name + ".tmp"); tmp.writeText(encode9018()); if (tmp.renameTo(f)) savedAtMs = nowMs else tmp.delete() } catch (_: Throwable) {}
     }
 
     // ── report ──
@@ -260,10 +317,10 @@ object PaperCorrespondence9018 {
             }.ifBlank { "-" }
         return "paperCorrespondence9018[closes=${filed.get()} liveWouldAdmit=${total("ADMIT")} liveWouldRefuse=${total("REFUSE")} unread=${total("UNREAD")} " +
             "corresponding{$corresponding} doorsProvenLosing{$doorsLosing} mirrorHeldByDoor=${doorHeld.get()} pocketHypotheses{$pockets} " +
-            "holds{$holds} stamped=${stamped.get()} awaitingClose=${stamps.size} " +
+            "holds{$holds} stamped=${stamped.get()} retainedCandidates=${stamps.size} missingSealAttempts=${missingSeal9320.get()} basis=$BASIS_9320 legacyRetained=${legacy9018 != null} " +
             "rule=a PAPER close is filed by what the LIVE decision said of the same candidate; a lane's corresponding record is its WOULD_ADMIT closes; " +
             "a pocket here is a hypothesis (n$MIN_N_9018+, mean-2SE>0, both day halves positive), served to live only by its own research-row proof]"
     }
 
-    internal fun resetForTest9018() { stamps.clear(); cells.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); restored = false; savedAtMs = 0L }
+    @Synchronized internal fun resetForTest9018() { stamps.clear(); cells.clear(); legacy9018 = null; closedPositions9320.clear(); stamped.set(0L); filed.set(0L); doorHeld.set(0L); missingSeal9320.set(0L); restored = true; savedAtMs = 0L }
 }

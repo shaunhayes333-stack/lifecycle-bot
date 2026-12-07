@@ -19,14 +19,20 @@ class Aate8978FollowInLabTest {
     @Test fun aChannelFileIsWholeOrNotThereAndIsReadOnceInOrder() {
         val dir = Files.createTempDirectory("lab8978").toFile()
         try {
-            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf("b1", "b2"), 1_000L, 2L))
-            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf("a1"), 1_000L, 1L))
-            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf("c1"), 2_000L, 10L))
+            fun row(id: String) = org.json.JSONObject().put("id", id).toString()
+            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf(row("b1"), row("b2")), 1_000L, 2L))
+            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf(row("a1")), 1_000L, 1L))
+            assertTrue(f.writeAtomic8978(dir, f.OUT_PREFIX_8978, listOf(row("c1")), 2_000L, 10L))
             assertTrue(f.writeAtomic8978(dir, f.IN_PREFIX_8978, listOf("w1"), 1_000L, 3L))
             File(dir, f.OUT_PREFIX_8978 + "999_000000001" + f.ROWS_SUFFIX_8978 + ".tmp").writeText("half\n")   // a file still being written
-            assertEquals(listOf("a1", "b1", "b2", "c1"), f.takeFiles8978(dir, f.OUT_PREFIX_8978))
-            assertEquals(emptyList<String>(), f.takeFiles8978(dir, f.OUT_PREFIX_8978))   // filed once
-            assertEquals(listOf("w1"), f.takeFiles8978(dir, f.IN_PREFIX_8978))
+            val filed = ArrayList<String>()
+            val append: (List<com.lifecyclebot.engine.truth.ResearchRows8877.FollowRow9320>, (Boolean) -> Unit) -> Unit = { rows, ack ->
+                filed.addAll(rows.map { org.json.JSONObject(it.line).getString("id") }); ack(true)
+            }
+            assertEquals(3, f.consumeOutputFiles9320(dir, 3_000L, prepare = { line, _, ready -> ready(line, 3_000L) }, append = append))
+            assertEquals(listOf("a1", "b1", "b2", "c1"), filed)
+            assertEquals(0, f.consumeOutputFiles9320(dir, 3_000L, prepare = { line, _, ready -> ready(line, 3_000L) }, append = append))
+            assertTrue("output ACK does not consume an input obligation", dir.listFiles()!!.any { it.name.startsWith(f.IN_PREFIX_8978) && it.readText() == "w1\n" })
             assertTrue("the unfinished file is left alone", dir.listFiles()!!.any { it.name.endsWith(".tmp") })
         } finally { dir.deleteRecursively() }
     }
@@ -51,10 +57,11 @@ class Aate8978FollowInLabTest {
     @Test fun wired() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ResearchFollow8884.kt").readText()
         assertTrue(src.contains("if (labMode8978) { buffer8978(encode8884(w)); return }"))
-        // superseded by V5.0.8993: the trading process files through file8993 (an unpriced read is asked of the chain once)
-        assertTrue(src.contains("if (!labRole8978) { file8993(line, nowMs); return }"))
+        // 9320 preserves this test identity while strengthening whole-file handoff to a durable write ACK.
+        assertTrue(src.contains("completeBatch9320(done, again, rows9320, nowMs)"))
         assertTrue(src.contains("if (labRole8978 && traderOwns8978()) return"))
-        assertTrue(src.contains("try { file8993(line, nowMs); rowsBack8978.incrementAndGet() }"))
+        assertTrue(src.contains("dir8978()?.let { consumeOutputFiles9320(it, nowMs) }"))
+        assertTrue(src.contains("ResearchRows8877.noteFollowBatch9320(rows, maxOf(nowMs, rows.maxOfOrNull { it.observedAtMs } ?: nowMs), done)"))
         val lab = File("src/main/kotlin/com/lifecyclebot/engine/LabProcess8906.kt").readText()
         assertTrue(lab.contains("if (kind == KIND_FOLLOW_8978) {"))
         assertTrue(lab.contains("if (!com.lifecyclebot.engine.truth.ResearchFollow8884.labFollowing8978()) stopSelf(startId)"))

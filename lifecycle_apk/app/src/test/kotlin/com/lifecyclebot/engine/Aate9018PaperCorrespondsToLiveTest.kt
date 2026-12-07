@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.PaperCorrespondence9018
+import com.lifecyclebot.engine.truth.EntryStrategySnapshot6450
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -15,6 +16,16 @@ import java.io.File
  * on paper is a hypothesis, never an authority.
  */
 class Aate9018PaperCorrespondsToLiveTest {
+    private val entries9320 = HashMap<String, EntryStrategySnapshot6450.Snapshot>()
+    private fun noteAdmission9018(mint: String, lane: String, admitted: Boolean, reason: String?, age: Double, setup: String, at: Long) {
+        PaperCorrespondence9018.noteAdmission9018(mint, lane, admitted, reason, age, setup, at, at)
+        entries9320[mint] = EntryStrategySnapshot6450.Snapshot("position-$mint", mint, lane, "", "", "", "", "fixture", 0, 0.0, 0.0, at, "",
+            entrySetup = setup, candidateVersion8090 = at, mode8090 = "PAPER")
+    }
+    private fun onClose9018(mode: String, terminal: Boolean, mint: String, lane: String, net: Double, hold: Long, at: Long) {
+        val seal = entries9320[mint]
+        PaperCorrespondence9018.closeWithEntry9320(mode, terminal, mint, lane, net, hold, at, seal?.positionId.orEmpty(), seal)
+    }
     private val day = 86_400_000L
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
@@ -35,23 +46,23 @@ class Aate9018PaperCorrespondsToLiveTest {
         val t0 = 20_000L * day
         // 40 MOONSHOT paper trades on coins live would also have bought: small steady losses
         repeat(40) { i ->
-            c.noteAdmission9018("admit$i", "moonshot", true, "", 12.0, "MOMENTUM", t0 + i)
-            c.onClose9018("paper", true, "admit$i", "MOONSHOT", if (i % 5 == 0) 6.0 else -9.0, 20 * 60_000L, t0 + (i % 2) * day)
+            noteAdmission9018("admit$i", "moonshot", true, "", 12.0, "MOMENTUM", t0 + i)
+            onClose9018("paper", true, "admit$i", "MOONSHOT", if (i % 5 == 0) 6.0 else -9.0, 20 * 60_000L, t0 + (i % 2) * day + 1_000L)
         }
         // 40 on coins live's edge door refuses: they lose more
         repeat(40) { i ->
-            c.noteAdmission9018("edge$i", "MOONSHOT", false, "CANDIDATE_ADMISSION_8136_EDGE_MODEL_NEGATIVE_8537:x", 400.0, "MOMENTUM", t0 + i)
-            c.onClose9018("paper", true, "edge$i", "MOONSHOT", if (i % 8 == 0) 4.0 else -14.0, 15 * 60_000L, t0 + (i % 2) * day)
+            noteAdmission9018("edge$i", "MOONSHOT", false, "CANDIDATE_ADMISSION_8136_EDGE_MODEL_NEGATIVE_8537:x", 400.0, "MOMENTUM", t0 + i)
+            onClose9018("paper", true, "edge$i", "MOONSHOT", if (i % 8 == 0) 4.0 else -14.0, 15 * 60_000L, t0 + (i % 2) * day + 1_000L)
         }
         // 40 on coins live's data door defers: they pay, on both day halves
         repeat(40) { i ->
-            c.noteAdmission9018("data$i", "MOONSHOT", false, "DATA_INCOMPLETE_DEFER_8136", 0.5, "LAUNCH", t0 + i)
-            c.onClose9018("paper", true, "data$i", "MOONSHOT", if (i % 4 == 0) -20.0 else 30.0, (if (i % 4 == 0) 5 else 12) * 60_000L, t0 + (i % 2) * day)
+            noteAdmission9018("data$i", "MOONSHOT", false, "DATA_INCOMPLETE_DEFER_8136", 0.5, "LAUNCH", t0 + i)
+            onClose9018("paper", true, "data$i", "MOONSHOT", if (i % 4 == 0) -20.0 else 30.0, (if (i % 4 == 0) 5 else 12) * 60_000L, t0 + (i % 2) * day + 1_000L)
         }
         // never stamped, a live close, a partial: UNREAD / not filed
-        c.onClose9018("paper", true, "nostamp", "MOONSHOT", 250.0, 60_000L, t0)
-        c.onClose9018("live", true, "admit0", "MOONSHOT", 999.0, 60_000L, t0)
-        c.onClose9018("paper", false, "admit1", "MOONSHOT", 999.0, 60_000L, t0)
+        onClose9018("paper", true, "nostamp", "MOONSHOT", 250.0, 60_000L, t0)
+        onClose9018("live", true, "admit0", "MOONSHOT", 999.0, 60_000L, t0)
+        onClose9018("paper", false, "admit1", "MOONSHOT", 999.0, 60_000L, t0)
 
         val corresponding = c.proof9018("MOONSHOT")!!
         assertEquals("the corresponding record is the WOULD_ADMIT closes only", 40, corresponding.n)
@@ -83,11 +94,11 @@ class Aate9018PaperCorrespondsToLiveTest {
         assertTrue("the entry state travels with the stamp", line.contains("MOONSHOT|REFUSE|age=") && line.contains("MOONSHOT|REFUSE|setup=LAUNCH"))
 
         // the record and the open stamps survive their own encoding
-        c.noteAdmission9018("stillOpen", "EXPRESS", true, "", 3.0, "IGNITION", t0)
+        noteAdmission9018("stillOpen", "EXPRESS", true, "", 3.0, "IGNITION", t0)
         val saved = c.encode9018()
         c.resetForTest9018(); c.decode9018(saved)
         assertEquals(40, c.proof9018("MOONSHOT")!!.n); assertEquals(-6.0, c.proof9018("MOONSHOT")!!.mean, 1e-9)
-        c.onClose9018("paper", true, "stillOpen", "EXPRESS", 5.0, 60_000L, t0)
+        onClose9018("paper", true, "stillOpen", "EXPRESS", 5.0, 60_000L, t0)
         assertEquals(1, c.proof9018("EXPRESS")!!.n)
         c.resetForTest9018()
     }
@@ -112,7 +123,7 @@ class Aate9018PaperCorrespondsToLiveTest {
         assertTrue(adm.contains("val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)"))
         // superseded by V5.0.9256 — the what-if takes the same per-coin door test; was ::verifiedRecordDoor8650
         assertTrue(adm.contains("val whatIf9018 = decide8136(live9018, recordDoor9256(live9018))"))
-        assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("PaperCorrespondence9018.onClose9018(env.mode, env.terminal, env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs, env.atMs)"))
+        assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("PaperCorrespondence9018.onClose9018(env.mode, env.terminal, env.mint, env.lane, env.realizedReturnPct, env.holdingTimeMs, env.atMs, env.positionId)"))
         val mirror = src("engine/truth/PaperMirror8757.kt").substringAfter("fun mirror8757(").substringBefore("internal fun bookLosing8883(")
         val held = mirror.indexOf("PaperCorrespondence9018.doorProvenLosing9018(c.lane, d.reason)")
         assertTrue("after the hard list and the book's own stop, before the paper decision is asked",

@@ -93,6 +93,7 @@ object MetaCognitionAI {
         INSIDER_TRACKER("InsiderTrackerAI", "insider"),
         FEAR_GREED("FearGreedAI", "market"),
         SOCIAL_VELOCITY("SocialVelocityAI", "narrative"),
+        VOLUME_PROFILE("VolumeProfileAI", "flow"), // Append: preserve every pre-existing enum identity/order.
     }
 
     enum class SignalType {
@@ -307,14 +308,12 @@ object MetaCognitionAI {
     private val layerPerformance = ConcurrentHashMap<AILayer, LayerPerformance>()
     internal data class PendingForecast8527(
         val predictions: List<Prediction>,
-        val metaAtEntry: MetaConfidenceResult,
+        val metaAtEntry: MetaConfidenceResult?,
     )
-    private val pendingPredictions = ConcurrentHashMap<String, PendingForecast8527>()
-    // V5.9.717 — dedup set: mints already counted by recordTradeOutcome() so
-    // onCanonicalSettlement() can skip the duplicate totalTradesAnalyzed increment.
-    private val recentlyCountedMints = java.util.Collections.newSetFromMap(
-        java.util.concurrent.ConcurrentHashMap<String, Boolean>()
-    )
+    // Exact identities are persisted with the model. Exposure and roster learning have separate ACKs,
+    // so the canonical counter arriving first cannot consume the later sealed forecast.
+    private val settlementLock9320 = Any()
+    private val countedExposures9320 = LinkedHashSet<String>()
 
     private val recentOutcomes = CopyOnWriteArrayList<TradeOutcome>()
     private val winningPatterns = ConcurrentHashMap<String, ConsensusPattern>()
@@ -356,26 +355,52 @@ object MetaCognitionAI {
             predictionFromScore8527(layer, comp.value.toDouble())
         }.associateBy { it.layer }.values.toList()
 
-    fun recordEntryPredictions(
-        mint: String,
-        symbol: String,
-        predictions: Map<AILayer, Pair<SignalType, Double>>,
-    ) {
-        val normalized = predictions.mapNotNull { (layer, pair) ->
-            if (!pair.second.isFinite()) return@mapNotNull null
-            Prediction(layer, pair.first, pair.second.coerceIn(0.0, 100.0), pair.second)
+    // V5.0.9320 — Meta learning is owned by the immutable position seal. The old (mode,mint) staging map
+    // is retired: it cannot identify which re-score or parallel candidate executed. Unexecuted score paths
+    // retain their observations through ScoreLedger9121, without a second indefinitely retained mint cache.
+    private val countedSettlements8535 = LinkedHashSet<String>()
+    private const val MAX_SETTLEMENT_RECEIPTS_9320 = 4_000
+
+    private fun retainReceipt9320(receipts: MutableSet<String>, key: String): Boolean {
+        if (!receipts.add(key)) return false
+        while (receipts.size > MAX_SETTLEMENT_RECEIPTS_9320) {
+            val oldest = receipts.iterator()
+            if (oldest.hasNext()) { oldest.next(); oldest.remove() }
         }
-        recordForecast8527(mint, symbol, normalized)
+        return true
     }
 
-    // ── V5.0.8535 §C03 — a forecast belongs to a decision, not to a mint ──
-    // The pre-entry staging slot is keyed by (account mode, mint): a paper scan never replaces the live forecast and the
-    // reverse. At settlement the forecast is rebuilt from the components the entry SEALED by position
-    // (EntryStrategySnapshot6450.educationScores8491 — the same record EducationSubLayerAI.restoreSealedScores8491 reads),
-    // so a rescore before the fill, a second position on the same mint, a partial or a restart cannot consume or overwrite
-    // another position's votes. Each position (or trade id) is learnt from exactly once. superseded: pendingPredictions[mint]
-    // / recentlyCountedMints[mint].
-    private val countedSettlements8535 = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+    private fun roster9320(predictions: List<Prediction>): String = predictions.sortedBy { it.layer.name }
+        .joinToString(";") { "${it.layer.name}:${it.signal.name}:${it.confidence}:${it.rawScore}" }
+
+    /** Called while sealing this entry, before its outcome exists. A close never recomputes this probability. */
+    fun freezeEntryForecast9320(positionId: String, mint: String, mode: String, educationScores: String): String {
+        if (positionId.isBlank() || mint.isBlank() || mode.isBlank()) return ""
+        val scores = EducationSubLayerAI.decodeEntryScores8491(educationScores)
+        val predictions = predictionsFromComponents8527(scores.map { (name, value) -> ScoreComponent(name, value, "entry9320") })
+        if (predictions.isEmpty()) return ""
+        val meta = calculateMetaConfidence(predictions)
+        return JSONObject().put("schema", 1).put("positionId", positionId).put("mint", mint)
+            .put("mode", mode.trim().lowercase()).put("roster", roster9320(predictions))
+            .put("confidence", meta.confidence).put("dominantSignal", meta.dominantSignal)
+            .put("agreementRatio", meta.agreementRatio).put("weightedBias", meta.weightedBias)
+            .put("factors", JSONArray(meta.factors)).toString()
+    }
+
+    private fun thawEntryForecast9320(raw: String, positionId: String, mint: String, mode: String,
+                                     predictions: List<Prediction>): MetaConfidenceResult? = try {
+        val j = JSONObject(raw)
+        val confidence = j.optDouble("confidence", Double.NaN)
+        val agreement = j.optDouble("agreementRatio", Double.NaN)
+        val bias = j.optDouble("weightedBias", Double.NaN)
+        val signal = j.optString("dominantSignal")
+        if (j.optInt("schema") != 1 || j.optString("positionId") != positionId || j.optString("mint") != mint ||
+            j.optString("mode") != mode.trim().lowercase() || j.optString("roster") != roster9320(predictions) ||
+            !confidence.isFinite() || confidence !in 0.0..100.0 || !agreement.isFinite() || agreement !in 0.0..1.0 ||
+            !bias.isFinite() || bias !in -100.0..100.0 || signal !in setOf("BULLISH", "BEARISH", "MIXED", "NONE")) null
+        else MetaConfidenceResult(confidence, signal,
+            j.optJSONArray("factors")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(), agreement, bias)
+    } catch (_: Throwable) { null }
 
     /** Pure: the staging key of a pre-entry forecast. */
     fun stagingKey8535(mode: String, mint: String): String = "${mode.trim().lowercase().ifBlank { "live" }}|${mint.trim()}"
@@ -393,40 +418,31 @@ object MetaCognitionAI {
     internal fun sealedForecast8535(positionId: String, mint: String, mode: String): PendingForecast8527? {
         if (positionId.isBlank()) return null
         val entry = try { com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(positionId) } catch (_: Throwable) { null } ?: return null
-        if (entry.mint != mint || (mode.isNotBlank() && !entry.mode8090.equals(mode, true))) return null
+        if (entry.positionId != positionId || entry.mint != mint || (mode.isNotBlank() && !entry.mode8090.equals(mode, true))) return null
         val scores = try { EducationSubLayerAI.decodeEntryScores8491(entry.educationScores8491) } catch (_: Throwable) { emptyMap() }
         if (scores.isEmpty()) return null
         val normalized = predictionsFromComponents8527(scores.map { (name, v) -> ScoreComponent(name, v, "sealed8535") })
         if (normalized.isEmpty()) return null
-        return PendingForecast8527(normalized, calculateMetaConfidence(normalized))
-    }
-
-    private fun recordForecast8527(mint: String, symbol: String, normalized: List<Prediction>, mode: String = currentMode8535()) {
-        if (mint.isBlank() || normalized.isEmpty()) return
-        val key = stagingKey8535(mode, mint)
-        val alreadyOpen = try {
-            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.hasOpenMint(mint)
-        } catch (_: Throwable) { false }
-        // Keep the existing immutable-entry boundary; roster and forecast are one atomic map value.
-        if (alreadyOpen && pendingPredictions.containsKey(key)) return
-        recentlyCountedMints.remove(mint)
-        val captured = PendingForecast8527(normalized.toList(), calculateMetaConfidence(normalized))
-        pendingPredictions.compute(key) { _, existing ->
-            if (alreadyOpen && existing != null) existing else captured
-        }
-        Log.d(TAG, "Recorded " + normalized.size + " meta predictions for " + symbol)
+        // Old entries retain their real layer votes; absent frozen meta confidence remains unknown.
+        return PendingForecast8527(normalized, thawEntryForecast9320(entry.metaForecast9320, positionId, mint, mode, normalized))
     }
 
     fun recordFromScoreCard(mint: String, symbol: String, components: List<ScoreComponent>, mode8535: String = currentMode8535()) {
-        recordForecast8527(mint, symbol, predictionsFromComponents8527(components), mode8535)
+        // Prospective scan grades already have a durable owner. Executed Meta forecasts are sealed by position;
+        // retaining another unconsumed mint cache here both loses identity and accumulates missed candidates.
         // V5.0.9121 — every unified component is kept for the decision record, so each one is graded at every horizon
         try { com.lifecyclebot.engine.truth.ScoreLedger9121.note9121(mint, components.associate { it.name to it.value.toDouble() }) } catch (_: Throwable) {}
     }
 
+    private val sealedLayerNames9320 = AILayer.values().associateBy { it.displayName.lowercase() }
+
     internal fun mapComponentToLayer(name: String): AILayer? {
-        return when (name.lowercase()) {
+        val key = name.trim().lowercase()
+        sealedLayerNames9320[key]?.let { return it }
+        return when (key) {
             "volatility", "volatility_regime" -> AILayer.VOLATILITY_REGIME
-            "volume", "orderflow", "order_flow", "flow_imbalance" -> AILayer.ORDER_FLOW_IMBALANCE
+            "volume" -> AILayer.VOLUME_PROFILE
+            "orderflow", "order_flow", "flow_imbalance" -> AILayer.ORDER_FLOW_IMBALANCE
             "smartmoney", "smart_money" -> AILayer.SMART_MONEY_DIVERGENCE
             "holdtime", "hold_time" -> AILayer.HOLD_TIME_OPTIMIZER
             "liquiditycycle", "liquidity_cycle", "liq_cycle" -> AILayer.LIQUIDITY_CYCLE
@@ -436,7 +452,7 @@ object MetaCognitionAI {
             "narrative" -> AILayer.NARRATIVE_DETECTOR
             "time", "time_opt" -> AILayer.TIME_OPTIMIZATION
             "liquidity", "liq_depth" -> AILayer.LIQUIDITY_DEPTH
-            "entry" -> AILayer.ENTRY_INTELLIGENCE
+            "entry", "entryai" -> AILayer.ENTRY_INTELLIGENCE
             "exit" -> AILayer.EXIT_INTELLIGENCE
             "edge" -> AILayer.EDGE_LEARNING
             "memory", "win_memory" -> AILayer.TOKEN_WIN_MEMORY
@@ -467,7 +483,7 @@ object MetaCognitionAI {
             "moonshottraderai", "moonshot" -> AILayer.MOONSHOT_TRADER
             "bluechiptraderai", "bluechip", "blue_chip" -> AILayer.BLUECHIP_TRADER
             "diphunter", "diphunterai", "dip_hunter" -> AILayer.DIP_HUNTER
-            "behaviorai", "behavior" -> AILayer.BEHAVIOR_AI
+            "behaviorai", "behavior", "behaviorlearning" -> AILayer.BEHAVIOR_AI
             "insidertrackerai", "insider_tracker" -> AILayer.INSIDER_TRACKER
             "feargreed", "feargreedai", "fear_greed" -> AILayer.FEAR_GREED
             "social", "socialvelocityai", "social_velocity" -> AILayer.SOCIAL_VELOCITY
@@ -490,20 +506,15 @@ object MetaCognitionAI {
         tradeId8535: String = "",
     ) {
         if (!pnlPct.isFinite()) return
-        // V5.0.8535 §C03 — one learning update per position / trade id.
-        val settleKey = settlementKey8535(positionId8535, tradeId8535, mint, System.currentTimeMillis())
-        if (!settleKey.startsWith("M|") && !countedSettlements8535.add(settleKey)) return
-        if (countedSettlements8535.size > 4_000) countedSettlements8535.clear()
+        // A latest mint scan is not proof of an executed entry. Unknown/legacy identity stays untrained.
+        if (positionId8535.isBlank()) return
         val mode = mode8535.ifBlank { currentMode8535() }
-        // The entry's sealed votes first; the (mode, mint) staging slot only for an entry that sealed none (older rows).
-        val captured = sealedForecast8535(positionId8535, mint, mode)
-            ?: pendingPredictions.remove(stagingKey8535(mode, mint))
-            ?: return
-        if (positionId8535.isBlank()) pendingPredictions.remove(stagingKey8535(mode, mint))
+        val captured = sealedForecast8535(positionId8535, mint, mode) ?: return
+        val settleKey = settlementKey8535(positionId8535, tradeId8535, mint, 0L)
+        synchronized(settlementLock9320) {
+        // Claim only after the exact entry is available; delayed entry restoration remains retryable.
+        if (!retainReceipt9320(countedSettlements8535, settleKey)) return
         val preds = captured.predictions
-        // V5.9.717 — mark mint so onCanonicalSettlement() skips the duplicate increment
-        recentlyCountedMints.add(mint)
-        if (recentlyCountedMints.size > 2000) recentlyCountedMints.clear()
 
         val outcome = TradeOutcome(
             mint = mint,
@@ -525,15 +536,16 @@ object MetaCognitionAI {
         }
 
         updateConsensusPatterns(outcome)
-        updateMetaCalibration(outcome, captured.metaAtEntry)
+        if (captured.metaAtEntry != null) updateMetaCalibration(outcome, captured.metaAtEntry)
 
-        totalTradesAnalyzed++
+        if (retainReceipt9320(countedExposures9320, settleKey)) totalTradesAnalyzed++
         lastMetaUpdate = System.currentTimeMillis()
 
         Log.i(
             TAG,
             "Meta learned $symbol ${if (outcome.isWin) "WIN" else "LOSS"} ${pnlPct.toInt()}% from ${preds.size} layers"
         )
+        }
     }
 
     private fun updateLayerPerformance(pred: Prediction, outcome: TradeOutcome) {
@@ -1167,8 +1179,10 @@ object MetaCognitionAI {
         try { loadFromJson(org.json.JSONObject(json)) } catch (_: Throwable) { /* fail-open */ }
     }
 
-    fun saveToJson(): JSONObject {
+    fun saveToJson(): JSONObject = synchronized(settlementLock9320) {
         val root = JSONObject()
+        root.put("learnedSettlements9320", JSONArray(countedSettlements8535.toList()))
+        root.put("countedExposures9320", JSONArray(countedExposures9320.toList()))
 
         root.put("totalTradesAnalyzed", totalTradesAnalyzed)
         root.put("metaAccuracy", metaAccuracy)
@@ -1224,8 +1238,18 @@ object MetaCognitionAI {
         return root
     }
 
-    fun loadFromJson(json: JSONObject) {
+    fun loadFromJson(json: JSONObject) = synchronized(settlementLock9320) {
         try {
+            fun restoreReceipts9320(name: String, target: MutableSet<String>) {
+                target.clear()
+                val rows = json.optJSONArray(name) ?: return
+                for (i in 0 until rows.length()) {
+                    val key = rows.optString(i)
+                    if ((key.startsWith("P|") || key.startsWith("T|")) && key.length > 2) retainReceipt9320(target, key)
+                }
+            }
+            restoreReceipts9320("learnedSettlements9320", countedSettlements8535)
+            restoreReceipts9320("countedExposures9320", countedExposures9320)
             totalTradesAnalyzed = json.optInt("totalTradesAnalyzed", 0)
             metaAccuracy = json.optDouble("metaAccuracy", 50.0)
             metaCalibrationError = json.optDouble("metaCalibrationError", 0.25)
@@ -1310,69 +1334,30 @@ object MetaCognitionAI {
     // CANONICAL BUS SETTLEMENT HOOK
     // -------------------------------------------------------------------------
 
-    /**
-     * V5.9.683-FIX: Called by CanonicalSubscribers when a settled WIN/LOSS
-     * arrives on the CanonicalOutcomeBus for a trade that had NO matching
-     * pendingPredictions entry (i.e. token never reached V3 Execute).
-     *
-     * This advances totalTradesAnalyzed so MetaCognition's readiness counter
-     * correctly reflects the volume of real settled outcomes the model has
-     * been exposed to, even for non-V3 paths (ShitCoin, Treasury, etc.).
-     * No double-counting: CanonicalSubscribers uses LRU dedup per (tradeId, layer).
-     */
-    fun onCanonicalSettlement(isWin: Boolean, mint: String = "") {
-        // V5.9.717 — dedup against recentlyCountedMints.
-        // recordTradeOutcome() already incremented totalTradesAnalyzed for any trade
-        // that had pendingPredictions. If we see that mint in recentlyCountedMints,
-        // the direct path already ran — skip the increment to avoid double-counting.
-        // If mint is blank or not in the set, this is a trade that never reached V3 Execute
-        // (e.g. ShitCoin, Treasury short-circuit paths) — count it here as originally intended.
-        if (mint.isNotBlank() && recentlyCountedMints.contains(mint)) return
-        totalTradesAnalyzed++
-        // No prediction roster exists on this path. Count exposure/readiness,
-        // but never relabel raw strategy win-rate as metacognitive accuracy.
-    }
+    /** Legacy identity-free notification cannot establish a distinct settlement. Use onCanonicalOutcome. */
+    fun onCanonicalSettlement(isWin: Boolean, mint: String = "") { }
 
-    // -------------------------------------------------------------------------
-    // V5.9.783 — CANONICAL BUS ADAPTER (operator audit item B)
-    // -------------------------------------------------------------------------
-
-    /**
-     * Real adapter for CanonicalOutcomeBus. Subscribed via CanonicalSubscribers.
-     *
-     * Counter behavior identical to onCanonicalSettlement(isWin, mint).
-     *
-     * Strategy-learning rule (audit item J): when outcome.featuresIncomplete=true
-     * we still tick totalTradesAnalyzed (visibility/readiness counter). The
-     * ConsensusPattern strategy memory in winningPatterns/losingPatterns is
-     * fed from the direct recordTradeOutcome() path because it requires the
-     * per-AILayer Prediction roster — which the canonical outcome does not
-     * carry. When Push 5 lands a richer producer that includes the AILayer
-     * vote roster, this adapter will be extended to also update the
-     * ConsensusPattern memory; until then this path counts exposure only.
-     */
+    /** Counts exposure by canonical position/trade, independently of whether a prediction roster has arrived. */
     fun onCanonicalOutcome(outcome: com.lifecyclebot.engine.CanonicalTradeOutcome) {
-        try {
-            if (outcome.result != com.lifecyclebot.engine.TradeResult.WIN &&
-                outcome.result != com.lifecyclebot.engine.TradeResult.LOSS) return
-            // Counter behavior (same dedup as onCanonicalSettlement)
-            if (outcome.mint.isNotBlank() && recentlyCountedMints.contains(outcome.mint)) return
-            // V5.0.8535 §C03 — and never twice for one trade id.
-            if (outcome.tradeId.isNotBlank() && !countedSettlements8535.add("T|${outcome.tradeId}")) return
-            totalTradesAnalyzed++
-            // No entry forecast was supplied here. Exposure is real; prediction accuracy is unknown.
-            // The attributed direct path records the roster and frozen meta forecast above.
-        } catch (_: Throwable) {}
+        if (!outcome.isTrainable || outcome.isPartial ||
+            (outcome.result != com.lifecyclebot.engine.TradeResult.WIN &&
+             outcome.result != com.lifecyclebot.engine.TradeResult.LOSS)) return
+        val positionId = outcome.parentPositionId.orEmpty()
+        if (positionId.isBlank() && outcome.tradeId.isBlank()) return
+        val key = settlementKey8535(positionId, outcome.tradeId, outcome.mint, 0L)
+        synchronized(settlementLock9320) {
+            if (retainReceipt9320(countedExposures9320, key)) totalTradesAnalyzed++
+        }
+        // No forecast was supplied here. Accuracy is updated only by the attributed position path.
     }
 
     // -------------------------------------------------------------------------
     // RESET
     // -------------------------------------------------------------------------
 
-    fun reset() {
+    fun reset() = synchronized(settlementLock9320) {
         layerPerformance.clear()
-        pendingPredictions.clear()
-        recentlyCountedMints.clear()
+        countedExposures9320.clear()
         countedSettlements8535.clear()
         recentOutcomes.clear()
         winningPatterns.clear()

@@ -11,7 +11,7 @@ import com.lifecyclebot.v3.scoring.MomentumAI
 import com.lifecyclebot.v3.scoring.ScoreComponent
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -21,8 +21,9 @@ import org.junit.Test
  * close could consume another decision's votes) and C04 (one buy-pressure reading scored as two independent layers).
  */
 class Aate8535ForecastIdentityTest {
+    private val entries = MetaEntryFixture9320()
     @Before fun setup() { Meta.reset() }
-    @After fun cleanup() { Meta.reset() }
+    @After fun cleanup() { entries.clear(); Meta.reset() }
 
     private fun analysed() = Meta.saveToJson().optInt("totalTradesAnalyzed", -1)
     private val mint = "FORECAST8535pumpAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -38,30 +39,30 @@ class Aate8535ForecastIdentityTest {
     }
 
     @Test fun a_paper_settlement_cannot_consume_the_live_forecast() {
-        Meta.recordFromScoreCard(mint, "X", listOf(ScoreComponent("momentum", 20, "obs")), mode8535 = "live")
-        Meta.recordFromScoreCard(mint, "X", listOf(ScoreComponent("momentum", -20, "obs")), mode8535 = "paper")
+        entries.record(mint, "X", listOf(ScoreComponent("momentum", 20, "obs")), mode8535 = "live")
+        entries.record(mint, "X", listOf(ScoreComponent("momentum", -20, "obs")), mode8535 = "paper")
         val before = analysed()
-        Meta.recordTradeOutcome(mint, "X", 5.0, 60_000L, "tp", mode8535 = "paper")
+        Meta.recordTradeOutcome(mint, "X", 5.0, 60_000L, "tp", mode8535 = "paper", positionId8535 = entries.id(mint, "paper"))
         assertEquals("the paper close learnt from the paper slot", before + 1, analysed())
-        Meta.recordTradeOutcome(mint, "X", -5.0, 60_000L, "sl", mode8535 = "live")
+        Meta.recordTradeOutcome(mint, "X", -5.0, 60_000L, "sl", mode8535 = "live", positionId8535 = entries.id(mint))
         assertEquals("the live slot was still there for the live close", before + 2, analysed())
-        Meta.recordTradeOutcome(mint, "X", -5.0, 60_000L, "sl", mode8535 = "live")
+        Meta.recordTradeOutcome(mint, "X", -5.0, 60_000L, "sl", mode8535 = "live", positionId8535 = entries.id(mint))
         assertEquals("nothing left to learn from", before + 2, analysed())
     }
 
     @Test fun one_position_is_learnt_from_once_and_a_shadow_close_never_takes_a_live_slot() {
-        Meta.recordFromScoreCard(mint, "X", listOf(ScoreComponent("momentum", 20, "obs")), mode8535 = "live")
+        entries.record(mint, "X", listOf(ScoreComponent("momentum", 20, "obs")), mode8535 = "live")
         val before = analysed()
         // a shadow close of the same mint: its own cohort, no live slot consumed
         Meta.recordTradeOutcome(mint, "X", 9.0, 60_000L, "shadow_long", mode8535 = "shadow", tradeId8535 = "shadow|1")
         assertEquals(before, analysed())
-        // the live position (no sealed snapshot in a unit test -> the live staging slot) settles once
-        Meta.recordTradeOutcome(mint, "X", 3.0, 60_000L, "tp", positionId8535 = "LIVE:p1", mode8535 = "live")
+        // The real sealed live entry settles once; a latest-mint fallback is not an entry witness.
+        Meta.recordTradeOutcome(mint, "X", 3.0, 60_000L, "tp", positionId8535 = entries.id(mint), mode8535 = "live")
         assertEquals(before + 1, analysed())
         // the same position id reported again (partial / replay / restart) does not learn twice
-        Meta.recordTradeOutcome(mint, "X", 3.0, 60_000L, "tp", positionId8535 = "LIVE:p1", mode8535 = "live")
+        Meta.recordTradeOutcome(mint, "X", 3.0, 60_000L, "tp", positionId8535 = entries.id(mint), mode8535 = "live")
         assertEquals(before + 1, analysed())
-        assertNull("no sealed snapshot in a unit test", Meta.sealedForecast8535("LIVE:p1", mint, "live"))
+        assertNotNull("exact sealed entry retained", Meta.sealedForecast8535(entries.id(mint), mint, "live"))
     }
 
     // ── C04 ──
@@ -90,4 +91,11 @@ class Aate8535ForecastIdentityTest {
         val shortHistory = cand(75.0, mapOf("buyPressureKnown" to true, "momentumKnown" to true, "momentumUp" to true))
         assertTrue(MomentumAI().score(shortHistory, ctx).value in 2..4)
     }
+    @Test fun volatility_context_never_invents_a_missing_price_momentum_vote() {
+        for (vol in listOf("CALM", "HIGH", "EXTREME")) {
+            val c = cand(75.0, mapOf("buyPressureKnown" to true, "momentumKnown" to false, "volatilityRegime" to vol))
+            assertEquals("missing momentum stays unknown in $vol", 0, MomentumAI().score(c, ctx).value)
+        }
+    }
+
 }

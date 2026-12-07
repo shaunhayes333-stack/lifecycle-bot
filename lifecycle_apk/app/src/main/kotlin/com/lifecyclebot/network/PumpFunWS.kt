@@ -525,6 +525,7 @@ object PumpFunWS {
      */
     fun deserve8952(mint: String, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val m = mint.trim()
+        if (!QuoteTruth8952.quoteIdentityReady9320(m)) return false
         if (!PumpCurveKeys7269.isPumpMint8658(m) || QuoteTruth8952.nonSol8952(m)) return false
         deserveAsked8952.computeIfAbsent(reason.take(16)) { AtomicLong(0L) }.incrementAndGet()
         if (tradeStreamEnabled8354) return tradeSubscriptions7278.contains(m)
@@ -1139,6 +1140,7 @@ object PumpFunWS {
                         if (!pumpCurveFrame8657(j.optString("pool", ""), mint)) { nonPumpCurveFrame8657("TRADE"); return }
                         // V5.0.8952 — a curve quoted in USDC or another pump.fun coin: its frame's "SOL" fields are not lamports
                         // (the program tape decodes and converts it from the event's own quote mint)
+                        if (!QuoteTruth8952.quoteIdentityReady9320(mint)) { nonPumpCurveFrame8657("QUOTE_IDENTITY_UNAVAILABLE_9320"); return }
                         if (QuoteTruth8952.nonSol8952(mint)) { nonPumpCurveFrame8657("NON_SOL_QUOTE_8952"); return }
                         try { PumpCurveKeys7269.remember(mint, j.optString("bondingCurveKey", "")) } catch (_: Throwable) {}
                         val vSol = j.optDouble("vSolInBondingCurve", 0.0)

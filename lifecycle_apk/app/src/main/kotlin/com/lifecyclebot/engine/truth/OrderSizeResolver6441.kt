@@ -239,12 +239,15 @@ object OrderSizeResolver6441 {
         // re-resolved by FinalDecisionGate. Its shaping multipliers (SSI, lab
         // reproof, inventory pressure, lane redistribution, EXPRESS admission,
         // contributor merge, Field Manual probe) were applied the first time;
-        // applying them again squared every one (MOONSHOT 0.67 -> 0.45, pressure
-        // 0.5 -> 0.25). Caps, floors and the minimum still apply.
+        // applying them again squared every one (an active pressure factor
+        // 0.5 -> 0.25). Caps, floors and the minimum still apply. The old Moonshot
+        // 0.67 redistribution example is historical: RuntimeTune6833 has returned 1.0 since 7403.
         alreadyShaped7925: Boolean = false,
         // V5.0.7925 — ColdStreakDamper already ran upstream (SmartSizer on the generic
         // path, the trader's own resolve on specialist paths); count it once.
         streakAlreadyApplied7925: Boolean = false,
+        // V5.0.9320: a blank-mint upstream resolve did apply common factors, but not these mint-specific ones.
+        mintShapingAlreadyApplied9320: Boolean = alreadyShaped7925,
     ): Resolution {
         totalResolves.incrementAndGet()
 
@@ -317,8 +320,8 @@ object OrderSizeResolver6441 {
             com.lifecyclebot.engine.truth.InventoryPressureGovernor6829.intakeMultiplier(if (paperMode) "PAPER" else "LIVE")
         } catch (_: Throwable) { 1.0 }
         // V5.0.6833 §EDGE_CAPACITY_REDISTRIBUTION — per-lane multiplier that
-        // shifts capital toward QUALITY/CORE/PROJECT_SNIPER while keeping
-        // MOONSHOT damped at 0.67 (per operator directive Feb 2026). Hard
+        // historically shifted capital toward QUALITY/CORE/PROJECT_SNIPER while damping Moonshot;
+        // RuntimeTune6833 now returns 1.0 for every lane (7403), so this remains neutral. Hard
         // risk/cash/lane clamps below still bound the output, so this can
         // never manufacture an oversized order.
         val laneRedistMult6833 = try {
@@ -358,7 +361,7 @@ object OrderSizeResolver6441 {
         // runner ladder so subsequent hard caps (risk/cash/lane/ladder) can
         // still clip it — the merge cannot break sealed authority.
         val contribMult6612 = try {
-            if (mint.isNotBlank() && !alreadyShaped7925)
+            if (mint.isNotBlank() && !mintShapingAlreadyApplied9320)
                 com.lifecyclebot.engine.truth.SpecialistContributorMerge6612
                     .boundedSizeMultiplier6612(mint)
             else 1.0
@@ -402,7 +405,7 @@ object OrderSizeResolver6441 {
         } catch (_: Throwable) { Double.POSITIVE_INFINITY }
         if (policyFinal8153) try { PipelineHealthCollector.labelInc("ORDER_SIZE_POLICY_FINAL_NO_SECOND_STOP_SIZING_8153") } catch (_: Throwable) {}
         val probeMult7715 = try {
-            if (mint.isNotBlank() && !alreadyShaped7925) FieldManual7715.probeSizeMultiplier(mint) else 1.0
+            if (mint.isNotBlank() && !mintShapingAlreadyApplied9320) FieldManual7715.probeSizeMultiplier(mint) else 1.0
         } catch (_: Throwable) { 1.0 }
         val cashClamped1 = (cashClamped0 * probeMult7715).coerceAtMost(manualCap7715)
         if (cashClamped1 < cashClamped0 - 1e-9) {

@@ -474,6 +474,28 @@ object PerpsExecutionEngine {
     // EXECUTION
     // ═══════════════════════════════════════════════════════════════════════════
     
+    /** Preserve the trader's original proposal and constraints; canonical admission resolves it exactly once. */
+    internal fun entryCandidate9320(signal: PerpsSignal, isPaper: Boolean, sourceName: String,
+                                    entryPrice: Double, requestedSizeSol: Double, walletSol: Double,
+                                    effectiveLeverage: Double, candidateVersion: Long) =
+        com.lifecyclebot.engine.truth.CanonicalAssetEntryCandidate6551(
+            assetId = signal.market.symbol, symbol = signal.market.symbol,
+            assetClass = com.lifecyclebot.engine.truth.AssetClass.PERPS,
+            mode = if (isPaper) "PAPER" else "LIVE", direction = signal.direction.name,
+            requestedVenue = com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.Venue.MARKETS_PERPS.name,
+            adapter = "PerpsExecutionEngine", source = sourceName, specialist = "PERPS",
+            score = signal.score.toDouble(), confidence = signal.confidence.toDouble() / 100.0,
+            evidence = mapOf("leverage" to effectiveLeverage.toString(), "walletSol" to walletSol.toString(),
+                // The removed producer bridge used its existing 1 SOL ceiling; preserve it at the sole resolver.
+                "laneRiskCapSol" to "1.0", "laneMinExecutableSol" to "0.001",
+                com.lifecyclebot.engine.truth.SpotScale8418.evidence(signal.market.isCrypto, effectiveLeverage)),
+            requestedSizeSol = requestedSizeSol, price = entryPrice, liquidityUsd = 0.0,
+            routeAvailable = isPaper || signal.market.symbol in MarketsLiveExecutor.FLASH_SUPPORTED_PUBLIC || signal.market.isCrypto,
+            candidateVersion = candidateVersion, diagnosticSignal = "BUY",
+            // This is the existing producer refusal floor, not a request to promote a smaller order.
+            minimumFinalSizeSol9320 = if (isPaper) 0.01 else 0.05,
+        )
+
     /**
      * Execute a trading signal (open position)
      */
@@ -525,73 +547,13 @@ object PerpsExecutionEngine {
                     note = "requestedSol=$requestedSizeSol",
                 )
             } catch (_: Throwable) {}
-            // V5.0.6532 §CANONICAL_SIZING_BRIDGE.
-            val perpsSizingRes = com.lifecyclebot.engine.truth.CanonicalSizingBridge6532.resolve(
-                requestedSol = requestedSizeSol,
-                assetClass = com.lifecyclebot.engine.truth.AssetClass.PERPS,
-                laneName = "PERPS_${signal.market.symbol}",
-                walletSol = balance,
-                paperMode = isPaper,
-                canonicalAssetId = signal.market.symbol, symbol = signal.market.symbol, price = entryPrice, source = "PerpsExecutionEngine",
-            )
-            if (!perpsSizingRes.executable) {
-                try {
-                    com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markAuthBlock(
-                        venue = perpsVenue6540, symbol = signal.market.symbol,
-                        reason = "SIZE_NOT_EXECUTABLE:${perpsSizingRes.reason}",
-                    )
-                } catch (_: Throwable) {}
-                ErrorLogger.warn(TAG, "PERPS sizing gate declined ${signal.market.symbol}: ${perpsSizingRes.reason}")
-                failedExecutions.incrementAndGet()
-                return null
-            }
-            val sizeSol = perpsSizingRes.finalSizeSol
-            try {
-                com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markSized(
-                    venue = perpsVenue6540, symbol = signal.market.symbol,
-                )
-                com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markAuthAllow(
-                    venue = perpsVenue6540, symbol = signal.market.symbol,
-                )
-            } catch (_: Throwable) {}
-
-            if (sizeSol < (if (isPaper) 0.01 else 0.05)) {
-                try {
-                    com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markAuthBlock(
-                        venue = perpsVenue6540, symbol = signal.market.symbol,
-                        reason = "SIZE_BELOW_FLOOR:${sizeSol}",
-                    )
-                } catch (_: Throwable) {}
-                ErrorLogger.warn(TAG, "Position size too small: $sizeSol SOL (raw=$rawSizeSol × sym=$symSizeAdj) [floor=${if (isPaper) 0.01 else 0.05}]")
-                failedExecutions.incrementAndGet()
-                return null
-            }
-            try {
-                // V5.0.6592 §CLASS_ATTRIBUTED_DISPATCH — class-attribute
-                // PERPS dispatch so the CanonicalEntryAuthority per-class
-                // counter reflects PERPS reality (was going to Venue only,
-                // never bumpClass6567(PERPS)).
-                com.lifecyclebot.engine.truth.CanonicalEntryAuthority6540.markAdapterDispatchFor6551(
-                    com.lifecyclebot.engine.truth.AssetClass.PERPS, signal.market.symbol,
-                )
-            } catch (_: Throwable) {}
-
+            // The canonical admission below owns the one sizing pass. The former pre-pass shaped the same
+            // proposal again under PERPS_<symbol>, then discarded its wallet evidence at the canonical handoff.
             // V5.0.6570 — one typed PERPS admission owns FDG, sizing and intent.
             val perpsAdmission6570 = com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.submit(
-                com.lifecyclebot.engine.truth.CanonicalAssetEntryCandidate6551(
-                    assetId = signal.market.symbol, symbol = signal.market.symbol,
-                    assetClass = com.lifecyclebot.engine.truth.AssetClass.PERPS,
-                    mode = if (isPaper) "PAPER" else "LIVE", direction = signal.direction.name,
-                    requestedVenue = perpsVenue6540.name, adapter = "PerpsExecutionEngine",
-                    source = sourceName, specialist = "PERPS", score = signal.score.toDouble(),
-                    confidence = signal.confidence.toDouble() / 100.0,
-                    evidence = mapOf("leverage" to effectiveLeverage.toString(),
-                        com.lifecyclebot.engine.truth.SpotScale8418.evidence(signal.market.isCrypto, effectiveLeverage)),
-                    requestedSizeSol = sizeSol, price = entryPrice, liquidityUsd = 0.0,
-                    routeAvailable = isPaper || signal.market.symbol in MarketsLiveExecutor.FLASH_SUPPORTED_PUBLIC || signal.market.isCrypto,
-                    candidateVersion = com.lifecyclebot.engine.LaneExecutionCoordinator.candidateVersionFor(signal.market.symbol).coerceAtLeast(1L),
-                    diagnosticSignal = "BUY",
-                )
+                entryCandidate9320(signal, isPaper, sourceName, entryPrice, requestedSizeSol, balance,
+                    effectiveLeverage, com.lifecyclebot.engine.LaneExecutionCoordinator
+                        .candidateVersionFor(signal.market.symbol).coerceAtLeast(1L))
             )
             val sealedPerpIntent6570 = when (perpsAdmission6570) {
                 is com.lifecyclebot.engine.truth.CanonicalAssetEntryResult6551.Allowed -> perpsAdmission6570.intent
@@ -697,7 +659,7 @@ object PerpsExecutionEngine {
                 
                 ErrorLogger.info(TAG, "⚡ EXECUTED [${scanner?.displayName ?: "Manual"}]: " +
                     "${position.direction.emoji} ${position.market.symbol} | " +
-                    "${position.leverage}x (sym×${"%.2f".format(symLevCapMult)}) | size=${sizeSol.fmt(3)}◎ (sym×${"%.2f".format(symSizeAdj)}) | " +
+                    "${position.leverage}x (sym×${"%.2f".format(symLevCapMult)}) | size=${canonicalPerpsSize6570.fmt(3)}◎ (sym×${"%.2f".format(symSizeAdj)}) | " +
                     "entry=\$${entryPrice.fmt(2)} [${if (isPaper) "PAPER" else "LIVE"}]")
                 return position
             } else {

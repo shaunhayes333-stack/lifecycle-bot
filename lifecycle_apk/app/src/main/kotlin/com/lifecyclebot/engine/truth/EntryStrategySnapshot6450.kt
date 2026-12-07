@@ -91,6 +91,7 @@ object EntryStrategySnapshot6450 {
         val launchEdge9278: Boolean = false,
         val hunterPickAtMs: Long = 0L,
         val copyEntry9311: com.lifecyclebot.engine.CopyEntryEvidence9311? = null,
+        val metaForecast9320: String = "",
     )
 
     private val snapshots = ConcurrentHashMap<String, Snapshot>() // positionId -> Snapshot
@@ -108,15 +109,16 @@ object EntryStrategySnapshot6450 {
                 ?.substringAfter('=').orEmpty()
         }
         val frozen8527 = snapIn.copy(adaptiveEntry8527 = entryWitness8527)
-        val snap = if (exact == null) frozen8527 else frozen8527.copy(
+        val candidateSnap9320 = if (exact == null) frozen8527 else frozen8527.copy(
             entryTradeType = exact[0], entrySetup = exact[1], entryStyle = exact[2], entryTactic = exact[3],
             cortexSetupTag8085 = com.lifecyclebot.engine.StrategyHypothesisEngine.entrySetupTag8091(
                 snapIn.positionId, snapIn.mint, snapIn.entryLane, snapIn.candidateVersion8090))
         // A missing Cortex tag stays unknown. Looking up the current mint classification
         // here could attach a later decision to an already executed position.
         flushPending8332()   // V5.0.8332 — a seal the store could not take earlier goes first
-        missAt8867.remove(snap.positionId)   // V5.0.8867 — this position is about to have an entry
-        val restoredPrior6567 = lookup8332(snap.positionId)
+        missAt8867.remove(candidateSnap9320.positionId)   // V5.0.8867 — this position is about to have an entry
+        val restoredPrior6567 = lookup8332(candidateSnap9320.positionId)
+        val snap = freezeSnapshot9320(candidateSnap9320, restoredPrior6567)
         val prior = restoredPrior6567 ?: snapshots.putIfAbsent(snap.positionId, snap)
         if (prior != null) {
             // V5.0.8332 — the same entry sealed twice (a retried commit, a replayed fill) is idempotent: durable copy re-checked, no reject.
@@ -160,6 +162,15 @@ object EntryStrategySnapshot6450 {
         return true
     }
 
+    internal fun freezeSnapshot9320(candidateSnap9320: Snapshot, restoredPrior6567: Snapshot?): Snapshot =
+        candidateSnap9320.copy(metaForecast9320 = candidateSnap9320.metaForecast9320.ifBlank {
+            // An idempotent re-seal reuses the original forecast even after the model has learnt other trades.
+            restoredPrior6567?.metaForecast9320 ?: try {
+                com.lifecyclebot.v3.scoring.MetaCognitionAI.freezeEntryForecast9320(candidateSnap9320.positionId,
+                    candidateSnap9320.mint, candidateSnap9320.mode8090, candidateSnap9320.educationScores8491)
+            } catch (_: Throwable) { "" }
+        })
+
     internal fun persistenceKey6567(positionId: String) = "entry_strategy_6450_$positionId"
     internal fun encodeSnapshot(snap: Snapshot): JSONObject = JSONObject()
                 .put("positionId", snap.positionId).put("mint", snap.mint)
@@ -171,6 +182,7 @@ object EntryStrategySnapshot6450 {
                 .put("threshold", snap.entryThresholdSnapshot).put("regime", snap.entryMarketRegime)
                 .put("snapshotId", snap.entryPolicySnapshotId).put("tacticVersion", snap.entryTacticVersion)
                 .put("educationScores8491", snap.educationScores8491)
+                .put("metaForecast9320", snap.metaForecast9320)
                 .put("v4EntryContext8491", snap.v4EntryContext8491)
                 .put("adaptiveEntry8527", snap.adaptiveEntry8527)
                 .put("v3", snap.v3Components).put("brain", snap.brainConsensusVerdict)
@@ -319,6 +331,7 @@ object EntryStrategySnapshot6450 {
             entryThresholdSnapshot = j.optString("threshold", ""), entryMarketRegime = j.optString("regime", ""),
             entryPolicySnapshotId = j.optString("snapshotId", positionId), entryTacticVersion = j.optString("tacticVersion", ""),
             educationScores8491 = j.optString("educationScores8491", ""),
+            metaForecast9320 = j.optString("metaForecast9320", ""),
             v4EntryContext8491 = j.optString("v4EntryContext8491", ""),
             adaptiveEntry8527 = j.optString("adaptiveEntry8527", ""),
             v3Components = j.optString("v3", ""), brainConsensusVerdict = j.optString("brain", "UNKNOWN"),

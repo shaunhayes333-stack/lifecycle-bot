@@ -470,11 +470,20 @@ object HeliusCurveTape8354 {
     private val hydratedMints9257 = AtomicLong(0L)
     private val hydratedPrints9257 = AtomicLong(0L)
     private val hydrateEmpty9257 = AtomicLong(0L)
+    private val hydrateDeferred9320 = AtomicLong(0L)
+    private val hydrateFailed9320 = AtomicLong(0L)
     private val hydrator9257 by lazy {
         java.util.concurrent.ThreadPoolExecutor(1, 1, 30L, java.util.concurrent.TimeUnit.SECONDS,
             java.util.concurrent.LinkedBlockingQueue<Runnable>(2_000)) { r -> Thread(r, "tape-hydrate-9257").apply { isDaemon = true } }
-            .apply { rejectedExecutionHandler = java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy() }
+            .apply { rejectedExecutionHandler = java.util.concurrent.ThreadPoolExecutor.AbortPolicy() }
     }
+    private val hydration9320 by lazy { HistoryHydrationScheduler9320(
+        completedAt = hydratedAt9257,
+        due = ::hydrateDue9257,
+        enqueue = { hydrator9257.execute(it) },
+        read = ::replayHistory9257,
+        failed = { hydrateFailed9320.incrementAndGet() },
+    ) }
 
     /** Pure: is a hydration due for a coin last hydrated at [lastMs] ([null] = never)? */
     internal fun hydrateDue9257(lastMs: Long?, nowMs: Long): Boolean = lastMs == null || nowMs - lastMs >= HYDRATE_AGAIN_MS_9257
@@ -483,15 +492,16 @@ object HeliusCurveTape8354 {
     internal fun curveFeed9257(src: String): Boolean = src == SRC_HELIUS_CURVE_8354 || src == com.lifecyclebot.engine.truth.TradeTape8100.SRC_CURVE_8169
 
     private fun hydrate9257(mint: String, nowMs: Long) {
-        if (!PumpCurveKeys7269.isPumpMint8658(mint) || !hydrateDue9257(hydratedAt9257[mint], nowMs)) return
-        hydratedAt9257[mint] = nowMs
+        if (!PumpCurveKeys7269.isPumpMint8658(mint)) return
         if (hydratedAt9257.size > 6_000) hydratedAt9257.entries.removeIf { nowMs - it.value > HYDRATE_AGAIN_MS_9257 }
-        try { hydrator9257.execute { replayHistory9257(mint, nowMs) } } catch (_: Throwable) {}
+        if (hydration9320.request(mint, nowMs) == HistoryHydrationScheduler9320.Admission.DEFERRED)
+            hydrateDeferred9320.incrementAndGet()
     }
 
     private fun replayHistory9257(mint: String, nowMs: Long) {
-        val rows = try { com.lifecyclebot.engine.truth.LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257) } catch (_: Throwable) { null }
-        if (rows.isNullOrEmpty()) { hydrateEmpty9257.incrementAndGet(); return }
+        val rows = com.lifecyclebot.engine.truth.LaunchHour8628.history9257(mint, nowMs - HYDRATE_WINDOW_MS_9257, HYDRATE_MAX_9257)
+            ?: throw IllegalStateException("launch history unavailable")
+        if (rows.isEmpty()) { hydrateEmpty9257.incrementAndGet(); return }
         var n = 0L
         for (h in rows) {
             if (!curveFeed9257(h.src) || !(h.price > 0.0 && h.sol > 0.0) || h.sig.isBlank()) continue
@@ -516,7 +526,7 @@ object HeliusCurveTape8354 {
     }
 
     fun hydrateLine9257(): String = "tapeHydrate9257{coins=${hydratedMints9257.get()} prints=${hydratedPrints9257.get()} " +
-        "noHistory=${hydrateEmpty9257.get()} queued=${try { hydrator9257.queue.size } catch (_: Throwable) { 0 }} rule=when a lane first looks " +
+        "noHistory=${hydrateEmpty9257.get()} deferred9320=${hydrateDeferred9320.get()} failed9320=${hydrateFailed9320.get()} queued=${try { hydrator9257.queue.size } catch (_: Throwable) { 0 }} rule=when a lane first looks " +
         "at a pump.fun coin its whole witnessed history on this phone (launch-hour record, 65 min, 800 prints) is replayed into the " +
         "lanes' tape (history only, signature-deduplicated) so its features read everything the coin did}"
 
@@ -833,10 +843,11 @@ object HeliusCurveTape8354 {
     // on the same thread). A logs frame is now handed to one ordered tape thread at arrival; the reader goes straight back to
     // the socket. The wait in the hand-off is measured apart from the work, so the report tells network lag from tape lag.
     // A print's receive time stays the time its work starts (what the bot can act on). The queue is bounded: past
-    // [LOGS_QUEUE_CAP_9247] frames the oldest is dropped and counted (a frame that old is past every live check).
+    // [LOGS_QUEUE_CAP_9247] frames the oldest is dropped and counted. Capacity alone does not prove a frame stale;
+    // valid-print coverage under overload remains an explicit runtime acceptance check.
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
-    private val logsQueue9247 = java.util.concurrent.LinkedBlockingDeque<Pair<String, Long>>()
     private val logsDropped9247 = AtomicLong(0L)
+    private val logsQueue9247 = LatestFrameQueue9320<Pair<String, Long>>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
     private val logsWaitHist9247 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9247.size + 1)
     @Volatile private var logsWorker9247: Thread? = null
 
@@ -846,8 +857,7 @@ object HeliusCurveTape8354 {
             logsFailed8829.incrementAndGet()
             return
         }
-        if (logsQueue9247.size >= LOGS_QUEUE_CAP_9247) { logsQueue9247.pollFirst(); logsDropped9247.incrementAndGet() }
-        logsQueue9247.offerLast(text to arrivedMs)
+        logsQueue9247.offer(text to arrivedMs)
         if (logsWorker9247 == null) startLogsWorker9247()
     }
 
@@ -855,7 +865,7 @@ object HeliusCurveTape8354 {
         if (logsWorker9247 != null) return
         logsWorker9247 = Thread({
             while (true) {
-                val (text, arrivedMs) = try { logsQueue9247.takeFirst() } catch (_: InterruptedException) { continue }
+                val (text, arrivedMs) = try { logsQueue9247.take() } catch (_: InterruptedException) { continue }
                 val t0 = System.nanoTime()
                 logsWaitHist9247.incrementAndGet(waitBucket9247(System.currentTimeMillis() - arrivedMs))
                 // V5.0.9301 — measurement only: the bytes this thread allocates per frame (parse + the whole tape fan-out), beside
@@ -879,7 +889,7 @@ object HeliusCurveTape8354 {
     fun handoffLine9247(): String = "logsHandoff9247{queued=${logsQueue9247.size} dropped=${logsDropped9247.get()} wait{" +
         WAIT_EDGES_MS_9247.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9247[it]}ms=${logsWaitHist9247.get(it)}" } +
         " >=${WAIT_EDGES_MS_9247.last()}ms=${logsWaitHist9247.get(WAIT_EDGES_MS_9247.size)}} rule=a logs frame's wait between the socket " +
-        "reader handing it over and the tape thread starting it; tape lag minus this wait is the network's}"
+        "reader handing it over and the tape thread starting it; remaining lag may include source, transport or scheduling}"
 
     // ── report ──
 

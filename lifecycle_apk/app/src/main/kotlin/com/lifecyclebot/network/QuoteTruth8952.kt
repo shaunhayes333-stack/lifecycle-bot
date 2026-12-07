@@ -113,7 +113,10 @@ object QuoteTruth8952 {
     /** CurveReserves7951 and every SOL-curve reader: [mint]'s curve is not quoted in SOL (the 30-SOL math does not apply). */
     fun nonSol8952(mint: String): Boolean {
         if (!loaded9107) loadSoon9107()
-        return nonSol.containsKey(mint.trim())
+        val m = mint.trim()
+        // Authenticated create/pool facts can name the quote before any priced trade arrives. The kind cache is
+        // bounded independently, so the retained exact quote mapping remains authoritative if that cache evicts it.
+        return nonSol.containsKey(m) || quoteOf9105[m]?.let { kind8952(it) != SOL } == true
     }
 
     // ── V5.0.9107 — the pairs outlive a restart: a held paired coin's curve account must never be read as lamports while
@@ -125,6 +128,10 @@ object QuoteTruth8952 {
     private val saving9107 = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile private var savedAt9107 = 0L
     @Volatile private var dirty9107 = false
+    private val pairIo9320 = Any()
+    @Volatile private var loadAttempt9320 = 0L
+    @Volatile private var saveAttempt9320 = 0L
+    @Volatile private var pairFailure9320: String? = null
 
     private fun file9107(): java.io.File? =
         try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9107) } } catch (_: Throwable) { null }
@@ -136,33 +143,79 @@ object QuoteTruth8952 {
         val kind = kind8952(p[1])
         if (kind == SOL) return
         quoteOf9105.putIfAbsent(p[0], p[1])
-        nonSol.putIfAbsent(p[0], kind)
+    }
+
+    /** An unread persisted quote registry cannot certify the default SOL denomination. Explicit observed pairs can. */
+    fun quoteIdentityReady9320(mint: String): Boolean {
+        val m = mint.trim()
+        if (quoteOf9105.containsKey(m) || nonSol.containsKey(m)) return true
+        if (!loaded9107) loadSoon9107()
+        return loaded9107
+    }
+
+    internal fun restorePairs9320(file: java.io.File?): Boolean = synchronized(pairIo9320) {
+        if (loaded9107) return@synchronized true
+        val source = file ?: return@synchronized false
+        try {
+            val pairs = LinkedHashMap<String, String>()
+            if (source.exists()) source.forEachLine { line ->
+                if (line.isNotBlank()) {
+                    val p = line.trim().split(' ')
+                    require(p.size == 2 && p[0].length in 32..44 && p[1].length in 32..44 && kind8952(p[1]) != SOL)
+                    require(pairs.size < CAP_8952 * 8 && pairs.put(p[0], p[1]) == null)
+                }
+            }
+            // Live create/pool observations received during restore own their mapping; old disk cannot overwrite them.
+            pairs.forEach { (mint, quote) -> quoteOf9105.putIfAbsent(mint, quote) }
+            loaded9107 = true; pairFailure9320 = null
+            true
+        } catch (_: Throwable) { pairFailure9320 = "LOAD_FAILED"; false }
     }
 
     private fun loadSoon9107() {
+        val now = System.currentTimeMillis()
+        if (now - loadAttempt9320 in 0L until 1_000L) return
         if (!loading9107.compareAndSet(false, true)) return
+        loadAttempt9320 = now
         try {
             Thread({
-                try { file9107()?.takeIf { it.isFile }?.forEachLine { loadLine9107(it) } } catch (_: Throwable) {} finally { loaded9107 = true }
+                try {
+                    if (restorePairs9320(file9107()) && dirty9107) saveSoon9107(System.currentTimeMillis())
+                } finally { loading9107.set(false) }
             }, "AATE-paired-quotes-9107").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
-        } catch (_: Throwable) { loaded9107 = true }
+        } catch (_: Throwable) { pairFailure9320 = "LOAD_START_FAILED"; loading9107.set(false) }
+    }
+
+    internal fun savePairs9320(file: java.io.File?, nowMs: Long,
+                              replace: (java.io.File, java.io.File) -> Boolean = { tmp, target -> tmp.renameTo(target) }): Boolean = synchronized(pairIo9320) {
+        if (!loaded9107) return@synchronized false
+        val target = file ?: return@synchronized false
+        dirty9107 = false
+        val tmp = java.io.File(target.parentFile, target.name + ".tmp")
+        try {
+            val rows = quoteOf9105.entries.map { it.key to it.value }
+            java.io.FileOutputStream(tmp).use { stream ->
+                val out = stream.bufferedWriter()
+                for ((mint, quote) in rows) { out.write("$mint $quote"); out.write("\n") }
+                out.flush(); stream.fd.sync()
+            }
+            if (!replace(tmp, target)) throw java.io.IOException("PAIR_CHECKPOINT_REPLACE_FAILED")
+            savedAt9107 = nowMs; pairFailure9320 = null
+            true
+        } catch (_: Throwable) {
+            dirty9107 = true; pairFailure9320 = "SAVE_FAILED"
+            try { tmp.delete() } catch (_: Throwable) {}
+            false
+        }
     }
 
     private fun saveSoon9107(nowMs: Long) {
         dirty9107 = true
-        if (!loaded9107 || nowMs - savedAt9107 < SAVE_EVERY_MS_9107 || !saving9107.compareAndSet(false, true)) return
-        savedAt9107 = nowMs
+        if (!loaded9107 || nowMs - maxOf(savedAt9107, saveAttempt9320) < SAVE_EVERY_MS_9107 || !saving9107.compareAndSet(false, true)) return
+        saveAttempt9320 = nowMs
         try {
             Thread({
-                try {
-                    val f = file9107()
-                    if (f != null && dirty9107) {
-                        dirty9107 = false
-                        val tmp = java.io.File(f.parentFile, f.name + ".tmp")
-                        tmp.writeText(quoteOf9105.entries.take(8_000).joinToString("\n") { "${it.key} ${it.value}" })
-                        if (!tmp.renameTo(f)) tmp.delete()
-                    }
-                } catch (_: Throwable) {} finally { saving9107.set(false) }
+                try { if (dirty9107) savePairs9320(file9107(), nowMs) } finally { saving9107.set(false) }
             }, "AATE-paired-quotes-save-9107").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
         } catch (_: Throwable) { saving9107.set(false) }
     }
@@ -208,7 +261,7 @@ object QuoteTruth8952 {
     fun noteQuoteMint9105(quoteMint: String, baseMint: String, rateSol: Double, decimalsKnown: Boolean, nowMs: Long = System.currentTimeMillis()) {
         if (quoteMint.isBlank() || baseMint.isBlank() || kind8952(quoteMint) == SOL) return
         if (quoteOf9105.size > CAP_8952 * 4) quoteOf9105.keys.take(CAP_8952 / 2).forEach { quoteOf9105.remove(it) }
-        if (quoteOf9105.put(baseMint, quoteMint) != quoteMint) saveSoon9107(nowMs)
+        if (quoteOf9105.put(baseMint.trim(), quoteMint) != quoteMint) saveSoon9107(nowMs)
         if (byQuote9105.size >= 400 && !byQuote9105.containsKey(quoteMint)) return
         val q = byQuote9105.computeIfAbsent(quoteMint) { Quote9105() }
         if (q.coins.size < 2_000) q.coins.add(baseMint)
@@ -240,6 +293,7 @@ object QuoteTruth8952 {
      */
     fun lamportFactor9106(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
         val m = mint.trim()
+        if (!quoteIdentityReady9320(m)) return null
         if (!nonSol8952(m)) return 1.0
         val q = quoteOf9105[m]
         val stable = q == ChainLaunchFeed8179.USDC_8179 || q == ChainLaunchFeed8179.USDT_8179
@@ -271,7 +325,7 @@ object QuoteTruth8952 {
     fun statusLine8952(): String =
         "quoteTruth8952[events{quoteLayout=${quoteLayout.get()} legacyLayout=${legacyLayout.get()}} nonSol{" +
             byKind.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} nonSolMints=${nonSol.size} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} rule=a pump.fun curve is read in its own " +
+            "} nonSolMints=${nonSol.size} pairRestore=${if (loaded9107) "LOADED" else "UNAVAILABLE"}:${pairFailure9320 ?: "OK"} solCurveWritesRefused=${curveWritesRefused.get()} accountReads9106{converted=${lamportReadsConverted9106.get()},unpriced=${lamportReadsUnpriced9106.get()}} rule=a pump.fun curve is read in its own " +
             "quote: USDC via SOL/USD, a pump.fun quote coin via its own chain price; the 30-SOL curve math never runs on a non-SOL " +
             "curve; an unpriced quote is dropped, never read as SOL]"
 
@@ -279,5 +333,6 @@ object QuoteTruth8952 {
         nonSol.clear(); convertedPx.clear(); byKind.clear(); legacyLayout.set(0L); quoteLayout.set(0L); curveWritesRefused.set(0L)
         byQuote9105.clear(); quoteOf9105.clear(); lamportReadsConverted9106.set(0L); lamportReadsUnpriced9106.set(0L)
         loaded9107 = true; loading9107.set(true); savedAt9107 = Long.MAX_VALUE / 2
+        dirty9107 = false; saveAttempt9320 = 0L; loadAttempt9320 = 0L; pairFailure9320 = null
     }
 }

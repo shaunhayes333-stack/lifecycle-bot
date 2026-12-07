@@ -13599,7 +13599,8 @@ class GoldenTapeRegressionTest {
         // Seam 2: the one sizing authority applies the risk cap and the probe multiplier as ceilings.
         val osr = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/OrderSizeResolver6441.kt").readText()
         assertTrue(osr.contains("FieldManual7715.riskCapSol(laneName, paperMode, authoritativeCash)"))
-        assertTrue(osr.contains("if (mint.isNotBlank() && !alreadyShaped7925) FieldManual7715.probeSizeMultiplier(mint) else 1.0"))
+        // Superseded by 9320: common blank-mint shaping cannot erase this mint's first probe factor.
+        assertTrue(osr.contains("if (mint.isNotBlank() && !mintShapingAlreadyApplied9320) FieldManual7715.probeSizeMultiplier(mint) else 1.0"))
         assertTrue(osr.contains("val cashClamped1 = (cashClamped0 * probeMult7715).coerceAtMost(manualCap7715)"))
         assertTrue(osr.contains("val cashClamped = cashClamped1"))
         assertTrue(osr.indexOf("val cashClamped = cashClamped1") < osr.indexOf("val laneClamped = cashClamped.coerceAtMost(laneRiskCapSol)"))

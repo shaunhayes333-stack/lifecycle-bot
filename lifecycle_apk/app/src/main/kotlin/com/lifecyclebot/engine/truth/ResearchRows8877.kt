@@ -36,6 +36,146 @@ object ResearchRows8877 {
     @Volatile private var lastAtMs = 0L
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "research8877").apply { isDaemon = true } }
 
+    internal data class FollowRow9320(val receipt: String, val line: String, val observedAtMs: Long = 0L)
+    internal data class FiledFollow9320(val line: String, val observedAtMs: Long, val appended: Boolean)
+    private const val FOLLOW_RECEIPT_9320 = "followReceipt9320"
+    private const val FOLLOW_FILED_AT_9320 = "followFiledAt9320"
+    private const val FOLLOW_PREPARED_AT_9320 = "followPreparedAt9320"
+
+    /** A bounded negative lookup accelerator, never proof that a row exists. Positive matches are checked against the
+     * retained research file. It uses 1 MiB of bits, rather than retaining another copy of every row or receipt String. */
+    internal class FollowIndex9320 {
+        private val bits = java.util.BitSet(1 shl 23)
+        private var path = ""
+        private var length = -1L
+        private var modified = -1L
+        private fun offsets(receipt: String): IntArray = IntArray(4) { receipt.substring(it * 8, it * 8 + 8).toLong(16).toInt() and ((1 shl 23) - 1) }
+        fun add(receipt: String) { offsets(receipt).forEach { bits.set(it) } }
+        fun maybe(receipt: String): Boolean = offsets(receipt).all { bits[it] }
+        fun invalidate() { path = ""; length = -1L; modified = -1L; bits.clear() }
+        fun ensure(file: File) {
+            if (path == file.absolutePath && length == file.length() && modified == file.lastModified()) return
+            invalidate()
+            if (file.exists()) file.forEachLine { receiptOf9320(it)?.let(::add) }
+            remember(file)
+        }
+        fun remember(file: File) { path = file.absolutePath; length = file.length(); modified = file.lastModified() }
+        fun ordinaryAppend(file: File, line: String, beforeLength: Long, beforeModified: Long, writtenBytes: Int) {
+            // Only our exact append can extend a known index. An external append/replacement since ensure must
+            // cause a rebuild; adopting its new length without reading its receipts would create false negatives.
+            if (path != file.absolutePath || length != beforeLength || modified != beforeModified ||
+                writtenBytes < 0 || file.length() != beforeLength + writtenBytes.toLong()) {
+                invalidate(); return
+            }
+            receiptOf9320(line)?.let(::add); remember(file)
+        }
+    }
+    private val followIndex9320 = FollowIndex9320() // only the existing research writer owns it
+
+    internal fun receiptOf9320(line: String): String? {
+        val prefix = "\"$FOLLOW_RECEIPT_9320\":\""
+        val at = line.indexOf(prefix).takeIf { it >= 0 }?.plus(prefix.length) ?: return null
+        if (at + 64 >= line.length || line[at + 64] != '"') return null
+        return line.substring(at, at + 64).takeIf { id -> id.all { it in '0'..'9' || it in 'a'..'f' } }
+    }
+
+    private fun prepareFollow9320(line: String): String {
+        val safe = ResearchEvidence9043.annotate9043(line)
+        if (safe.contains("\"quality9043\":\"QUARANTINED\"")) quarantined9043.incrementAndGet()
+        return try { LaneGrade9077.stamp9077(stamp9075(safe)) } catch (_: Exception) { stamp9075(safe) }
+    }
+
+    /** The research file is the receipt owner. A retry uses the exact already-filed row, including its original clock,
+     * rather than recomputing a different grade at the retry time. A failed/partial append never acknowledges its OUT. */
+    internal fun appendFollowBatch9320(file: File, incoming: List<FollowRow9320>, nowMs: Long,
+                                      index: FollowIndex9320 = followIndex9320,
+                                      prepare: (String) -> String = ::prepareFollow9320,
+                                      append: (File, List<String>) -> Unit = ::appendRows9320): List<FiledFollow9320>? {
+        var originalLength = -1L
+        return try {
+            require(nowMs > 0L)
+            val unique = LinkedHashMap<String, FollowRow9320>()
+            incoming.forEach { row ->
+                require(row.receipt.length == 64 && row.receipt.all { it in '0'..'9' || it in 'a'..'f' })
+                val old = unique.putIfAbsent(row.receipt, row)
+                require(old == null || old.line == row.line)
+            }
+            index.ensure(file)
+            val wanted = unique.keys.filterTo(HashSet()) { index.maybe(it) }
+            val found = HashMap<String, FiledFollow9320>()
+            if (wanted.isNotEmpty() && file.exists()) file.forEachLine { line ->
+                val receipt = receiptOf9320(line)
+                if (receipt != null && receipt in wanted) {
+                    val row = try { JSONObject(line) } catch (_: Exception) { null }
+                    if (row != null) {
+                        val observed = row.getLong(FOLLOW_FILED_AT_9320); require(observed > 0L)
+                        val prior = found.putIfAbsent(receipt, FiledFollow9320(line, observed, false))
+                        require(prior == null || prior.line == line)
+                    }
+                }
+            }
+            val fresh = unique.filterKeys { it !in found }.mapValues { (receipt, row) ->
+                val observed = if (row.observedAtMs > 0L) row.observedAtMs else nowMs
+                require(observed <= nowMs)
+                FiledFollow9320(JSONObject(prepare(row.line)).put(FOLLOW_RECEIPT_9320, receipt)
+                    .put(FOLLOW_PREPARED_AT_9320, observed).put(FOLLOW_FILED_AT_9320, nowMs).toString(), nowMs, true)
+            }
+            originalLength = file.length()
+            // Even an exact duplicate is synced before ACK; finding bytes in a cache alone is not durability.
+            append(file, fresh.values.map { it.line })
+            fresh.keys.forEach(index::add); index.remember(file)
+            unique.keys.map { found[it] ?: fresh.getValue(it) }
+        } catch (_: Throwable) {
+            if (originalLength >= 0L) try { java.io.RandomAccessFile(file, "rw").use { it.setLength(originalLength); it.fd.sync() } } catch (_: Throwable) {}
+            index.invalidate(); failed.incrementAndGet(); null
+        }
+    }
+
+    private fun appendRows9320(file: File, rows: List<String>) {
+        java.io.RandomAccessFile(file, "rw").use { out ->
+            val size = out.length()
+            if (rows.isNotEmpty() && size > 0L) {
+                out.seek(size - 1L)
+                val terminated = out.read() == '\n'.code
+                out.seek(size)
+                // Preserve an interrupted old tail as raw evidence; do not concatenate the next valid JSON onto it.
+                if (!terminated) out.write('\n'.code)
+            } else out.seek(size)
+            rows.forEach { out.write((it + "\n").toByteArray(Charsets.UTF_8)) }
+            out.fd.sync()
+        }
+    }
+
+    /** Completion means the existing research file durably owns the rows, not that an enqueue succeeded or a trade
+     * executed. Its ordinary consumer replay paths rebuild from that file; duplicate delivery does not append again. */
+    internal fun noteFollowBatch9320(rows: List<FollowRow9320>, nowMs: Long, complete: (Boolean) -> Unit) {
+        try { io.execute {
+            // Grading/stamping happens on this worker, so a delayed queue cannot claim those facts were available at
+            // intake. Preserve the preparation clock separately and publish with this actual writer-read clock.
+            val filedAt = maxOf(nowMs, System.currentTimeMillis())
+            val result = file8877()?.let { appendFollowBatch9320(it, rows, filedAt) }
+            if (result == null) { complete(false); return@execute }
+            for (stored in result) {
+                val line = stored.line
+                try { AuthorityTable8887.ensureStarted8887() } catch (_: Throwable) {}
+                try { BasePocket8904.learnLine8904(line) } catch (_: Throwable) {}
+                try { AgreementPocket8874.learnLine8929(line) } catch (_: Throwable) {}
+                try { LanePocket8934.learnLine8934(line) } catch (_: Throwable) {}
+                try { FilterLedger9078.learn9078(line) } catch (_: Throwable) {}
+                val row = JSONObject(line)
+                try { CoinGrades9286.outcome(row, stored.observedAtMs)?.let(CoinGrades9286::note) } catch (_: Throwable) {}
+                try { ScoreLedger9121.observeFiled(row) } catch (_: Throwable) {}
+                // Retried rows restore the journal's idempotent in-memory historical view; do not append a second
+                // SharedRunnerLab journal record. Its existing research-file restore also covers restart gaps.
+                try { if (stored.appended) SharedRunnerLab9051.note(line) else SharedRunnerLab9051.restore9098(row) } catch (_: Throwable) {}
+                if (stored.appended) { written.incrementAndGet(); lastAtMs = filedAt }
+            }
+            complete(true)
+            if (result.any { it.appended } && written.get() % CHECK_EVERY_8877 < result.size)
+                file8877()?.let { try { trim8877(it) } catch (_: Throwable) { failed.incrementAndGet() } }
+        } } catch (_: Throwable) { failed.incrementAndGet(); complete(false) }
+    }
+
     // ── V5.0.8983 §A_DEAD_COIN_IS_A_ROW ──
     // Owner, 24 Nov 12:11: "nope. much worse". The 11:52 capture: the authority table's 1 h cells held 0 unpriced reads in
     // every lane (MOONSHOT n1158, EXPRESS n901, CORE n1264) against 9 % at 4 h and 15 % at 24 h, while the labeler's own
@@ -343,7 +483,11 @@ object ResearchRows8877 {
                 val f = file8877() ?: return@execute
                 val row9286 = org.json.JSONObject(stamped9075)
                 CoinGrades9286.outcome(row9286,nowMs)?.let(CoinGrades9286::note)
-                f.appendText(stamped9075 + "\n")
+                val bytes9320 = (stamped9075 + "\n").toByteArray(Charsets.UTF_8)
+                val beforeLength9320 = f.length()
+                val beforeModified9320 = f.lastModified()
+                f.appendBytes(bytes9320)
+                followIndex9320.ordinaryAppend(f, stamped9075, beforeLength9320, beforeModified9320, bytes9320.size)
                 try { ScoreLedger9121.observeFiled(org.json.JSONObject(stamped9075)) } catch (_: Exception) {}
                 SharedRunnerLab9051.note(stamped9075)
                 lastAtMs = nowMs
@@ -360,8 +504,16 @@ object ResearchRows8877 {
         val skip = lines - KEEP_LINES_8877
         val tmp = File(file.parentFile, "$FILE_8877.trim")
         var idx = 0
-        tmp.bufferedWriter().use { out -> file.forEachLine { l -> if (idx++ >= skip) { out.write(l); out.write("\n") } } }
-        if (!tmp.renameTo(file)) tmp.delete()
+        // The original file may already own acknowledged follow rows. Persist the replacement before renaming it
+        // over that owner; a buffered close alone would weaken the completed append's durability guarantee.
+        java.io.FileOutputStream(tmp).use { bytes ->
+            bytes.bufferedWriter(Charsets.UTF_8).use { out ->
+                file.forEachLine { l -> if (idx++ >= skip) { out.write(l); out.write("\n") } }
+                out.flush()
+                bytes.fd.sync()
+            }
+        }
+        if (!tmp.renameTo(file)) tmp.delete() else followIndex9320.invalidate()
     }
 
     // V5.0.8891 — hour reads booked on a stale last mark, by the check that refused the marks after it (measurement only)

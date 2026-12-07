@@ -45,6 +45,7 @@ object MarketKey9107 {
     fun of9107(mint: String): String {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m)) return OTHER
+        if (!QuoteTruth8952.quoteIdentityReady9320(m)) return "PUMP_QUOTE_UNKNOWN"
         if (QuoteTruth8952.nonSol8952(m)) return pairedKey9107(QuoteTruth8952.quoteMintOf9105(m))
         return if (PumpCurveKeys7269.hasSuffix9107(m)) PUMP_SOL else PUMP_SOL_NS
     }

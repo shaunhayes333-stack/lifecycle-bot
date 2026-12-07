@@ -79,7 +79,11 @@ object DGradeLooperTracker {
             if (recentProposals.size >= MAX_MINTS_8535 && !recentProposals.containsKey(mint)) return
             val records = recentProposals.getOrPut(mint) { ArrayDeque() }
             records.addLast(ProposalRecord(timestamp = nowMs, quality = quality, confidence = confidence))
-            while (records.size > MAX_PER_MINT_8535) records.removeFirst()
+            // Callback arrival order is not source-clock order. Preserve the newest bounded observations.
+            while (records.size > MAX_PER_MINT_8535) {
+                val oldest = records.minByOrNull { it.timestamp } ?: break
+                records.remove(oldest)
+            }
         }
     }
 
@@ -94,14 +98,14 @@ object DGradeLooperTracker {
         synchronized(lock8535) {
             cleanOldRecords(nowMs)
             val records = recentProposals[mint] ?: return false
-            val recentDGradeCount = records.count { it.quality == "D" && it.confidence < D_GRADE_CONF_THRESHOLD }
+            val recentDGradeCount = records.count { it.timestamp <= nowMs && it.quality == "D" && it.confidence < D_GRADE_CONF_THRESHOLD }
             return recentDGradeCount >= MAX_D_GRADE_PROPOSALS
         }
     }
 
     /** V5.0.8535 — the proposals of [mint] inside the window (tests / diagnostics). */
     fun proposalCount8535(mint: String, nowMs: Long = System.currentTimeMillis()): Int = synchronized(lock8535) {
-        cleanOldRecords(nowMs); recentProposals[mint]?.size ?: 0
+        cleanOldRecords(nowMs); recentProposals[mint]?.count { it.timestamp <= nowMs } ?: 0
     }
 
     /**
@@ -117,7 +121,9 @@ object DGradeLooperTracker {
         val it = recentProposals.entries.iterator()
         while (it.hasNext()) {
             val records = it.next().value
-            while (records.isNotEmpty() && records.first().timestamp < cutoff) records.removeFirst()
+            // A producer can capture its clock before another thread, then acquire the lock later.
+            // Removing only from the head leaves that expired tail counted as a current proposal.
+            records.removeAll { it.timestamp < cutoff }
             if (records.isEmpty()) it.remove()
         }
     }

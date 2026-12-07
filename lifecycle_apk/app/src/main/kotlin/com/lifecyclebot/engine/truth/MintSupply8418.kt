@@ -39,8 +39,15 @@ object MintSupply8418 {
         val observedAtMs: Long,
         val source: Source8418,
     ) {
+        // These constructor values are immutable. A replacement/copy owns a fresh lazy memo;
+        // raw base units, decimal conversion, validation and serialization remain unchanged.
+        @Volatile private var wholeTokens9320 = Double.NaN
         /** Whole tokens: raw / 10^decimals, computed from the exact base-unit integer. */
-        val wholeTokens: Double get() = BigDecimal(rawAmount).movePointLeft(decimals).toDouble()
+        val wholeTokens: Double get() {
+            val cached = wholeTokens9320
+            if (!cached.isNaN()) return cached
+            return BigDecimal(rawAmount).movePointLeft(decimals).toDouble().also { wholeTokens9320 = it }
+        }
     }
 
     const val SPL_TOKEN_PROGRAM_8418 = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"

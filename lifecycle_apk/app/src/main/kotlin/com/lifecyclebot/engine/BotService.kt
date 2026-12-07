@@ -1231,7 +1231,7 @@ class BotService : Service() {
         val projected = NativeOpportunityDoor8522.moonshot8522(s, choice)
         if (choice?.action == NativeOpportunityPolicy8522.Action.REFUSE) return projected
         return if (laneDoor8105("MOONSHOT", projected.eligible, projected.rejectReason, mint))
-            projected.copy(eligible = true, rejectReason = "", suggestedSizeSol = projected.suggestedSizeSol.coerceAtLeast(0.01)) else projected
+            projected.resized9320(projected.suggestedSizeSol.coerceAtLeast(0.01)).copy(eligible = true, rejectReason = "") else projected
     }
 
     private fun laneDoor8105(s: com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipSignal, mint: String = ""): com.lifecyclebot.v3.scoring.ManipulatedTraderAI.ManipSignal {
@@ -1257,7 +1257,7 @@ class BotService : Service() {
         val projected = NativeOpportunityDoor8522.shitcoin8522(s, choice)
         if (choice?.action == NativeOpportunityPolicy8522.Action.REFUSE) return projected
         return if (laneDoor8105("SHITCOIN", projected.shouldEnter, projected.reason, mint))
-            projected.copy(shouldEnter = true, positionSizeSol = projected.positionSizeSol.coerceAtLeast(0.01)) else projected
+            projected.resized9320(projected.positionSizeSol.coerceAtLeast(0.01)).copy(shouldEnter = true) else projected
     }
 
     private fun moonshotMcapInZone7792(ts: com.lifecyclebot.data.TokenState): Boolean = try {
@@ -29506,6 +29506,7 @@ if (hotExitHandledSweep) {
                         val qualitySignal6022 = if (qualityBridge6022 != null) qualitySignal.copy(
                             shouldEnter = true,
                             positionSizeSol = qualityBridge6022.sizeSol,
+                            sizingReceipt9320 = null, // The toolkit proposal is independent of the declined native resolution.
                             takeProfitPct = qualityBridge6022.tpPct,
                             stopLossPct = qualityBridge6022.slPct,
                             reason = qualityBridge6022.reason,
@@ -29531,6 +29532,7 @@ if (hotExitHandledSweep) {
                                     laneScore = qualitySignal6022.qualityScore.toDouble(),
                                     config = cfg,
                                     proposedSizeSol = qualitySignal6022.positionSizeSol,
+                                    sizingReceipt9320 = qualitySignal6022.sizingReceipt9320,
                                     brain = executor.brain,
                                     tradingModeTag = try { ModeSpecificGates.fromTradingMode("QUALITY") } catch (_: Exception) { null },
                                     specialistLane = "QUALITY",
@@ -29650,34 +29652,28 @@ if (hotExitHandledSweep) {
                                 ts.position.tradingMode = "QUALITY"
                                 ts.position.tradingModeEmoji = "⭐"
 
-                                // Record Quality position
-                                com.lifecyclebot.v3.scoring.QualityTraderAI.addPosition(
-                                    com.lifecyclebot.v3.scoring.QualityTraderAI.QualityPosition(
-                                        mint = ts.mint,
-                                        symbol = ts.symbol,
-                                        entryPrice = ts.ref,
-                                        entrySol = qualityAuthorizedSize7835,
-                                        entryTime = System.currentTimeMillis(),
-                                        entryMcap = ts.lastMcap,
-                                        takeProfitPct = qualityTp,
-                                        stopLossPct = qualitySignal6022.stopLossPct,
-                                        entryScore = qualitySignal6022.qualityScore,  // V5.9.436
-                                    ),
-                                    isPaper = ts.position.isPaperPosition,
-                                )
-                                
-                                // V5.6.8 FIX: Notify V3 exposure guards
-                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
-                                
-                                // Register with Layer Transition Manager
-                                com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
-                                    mint = ts.mint,
-                                    symbol = ts.symbol,
-                                    layer = com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.QUALITY,
-                                    entryMcap = ts.lastMcap,
-                                    entryPrice = ts.ref,
-                                )
-                                
+                                val qualityEntry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts, qualityAuth6494.attemptId)
+                                if (qualityEntry9320 != null) {
+                                    com.lifecyclebot.v3.scoring.QualityTraderAI.addPosition(
+                                        com.lifecyclebot.v3.scoring.QualityTraderAI.QualityPosition(
+                                            mint = ts.mint, symbol = ts.symbol,
+                                            entryPrice = qualityEntry9320.entryPriceUsd ?: Double.NaN,
+                                            entrySol = qualityEntry9320.remainingCostSol ?: Double.NaN,
+                                            entryTime = qualityEntry9320.entryTimeMs,
+                                            entryMcap = qualityEntry9320.decisionMarketCapUsd ?: Double.NaN,
+                                            takeProfitPct = qualityTp, stopLossPct = qualitySignal6022.stopLossPct,
+                                            entryScore = qualitySignal6022.qualityScore, entryContext9320 = qualityEntry9320,
+                                        ), isPaper = qualityEntry9320.isPaper,
+                                    )
+                                    com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, qualityAuth6494.attemptId)
+                                    if (qualityEntry9320.confirmed && qualityEntry9320.decisionMarketCapUsd != null)
+                                        com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
+                                            ts.mint, ts.symbol, com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.QUALITY,
+                                            qualityEntry9320.decisionMarketCapUsd, requireNotNull(qualityEntry9320.entryPriceUsd))
+                                }
+                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen)
+                                    com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
+
                                 FinalExecutionPermit.releaseExecution(ts.mint)
                                 addLog("⭐ QUALITY: ${ts.symbol} | \$${(ts.lastMcap/1000).toInt()}K mcap", ts.mint)
                             }
@@ -29756,6 +29752,7 @@ if (hotExitHandledSweep) {
                         val blueChipSignal6022 = if (blueChipBridge6022 != null) blueChipSignal.copy(
                             shouldEnter = true,
                             positionSizeSol = blueChipBridge6022.sizeSol,
+                            sizingReceipt9320 = null, // The toolkit proposal is independent of the declined native resolution.
                             takeProfitPct = blueChipBridge6022.tpPct,
                             stopLossPct = blueChipBridge6022.slPct,
                             confidence = maxOf(blueChipSignal.confidence, blueChipBridge6022.score),
@@ -29779,6 +29776,7 @@ if (hotExitHandledSweep) {
                                     laneScore = blueChipSignal6022.entryScore.toDouble(),
                                     config = cfg,
                                     proposedSizeSol = blueChipSignal6022.positionSizeSol,
+                                    sizingReceipt9320 = blueChipSignal6022.sizingReceipt9320,
                                     brain = executor.brain,
                                     tradingModeTag = try { ModeSpecificGates.fromTradingMode("BLUE_CHIP") } catch (_: Exception) { null },
                                     specialistLane = "BLUECHIP",
@@ -29903,34 +29901,30 @@ if (hotExitHandledSweep) {
 
                                 // V5.9.270 FIX: Use qtyToken > 0 || pendingVerify (not just isOpen).
                                 // For live buys, liveBuy() leaves pendingVerify=true making isOpen=false.
-                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify) com.lifecyclebot.v3.scoring.BlueChipTraderAI.addPosition(
-                                    com.lifecyclebot.v3.scoring.BlueChipTraderAI.BlueChipPosition(
-                                        mint = ts.mint,
-                                        symbol = ts.symbol,
-                                        entryPrice = ts.ref.takeIf { it > 0 } ?: ts.lastPrice.takeIf { it > 0 } ?: ts.position.entryPrice,
-                                        entrySol = blueChipAuthorizedSize7835,
-                                        entryTime = System.currentTimeMillis(),
-                                        marketCapUsd = ts.lastMcap,
-                                        liquidityUsd = ts.lastLiquidityUsd,
-                                        isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
-                                        takeProfitPct = blueChipTp,
-                                        stopLossPct = blueChipSignal6022.stopLossPct,
-                                        entryScore = blueChipSignal6022.entryScore,  // V5.9.436
+                                val blueChipEntry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts, blueChipAuth6494.attemptId)
+                                if ((ts.position.qtyToken > 0.0 || ts.position.pendingVerify) && blueChipEntry9320 != null) {
+                                    com.lifecyclebot.v3.scoring.BlueChipTraderAI.addPosition(
+                                        com.lifecyclebot.v3.scoring.BlueChipTraderAI.BlueChipPosition(
+                                            mint = ts.mint, symbol = ts.symbol,
+                                            entryPrice = blueChipEntry9320.entryPriceUsd ?: Double.NaN,
+                                            entrySol = blueChipEntry9320.remainingCostSol ?: Double.NaN,
+                                            entryTime = blueChipEntry9320.entryTimeMs,
+                                            marketCapUsd = blueChipEntry9320.decisionMarketCapUsd ?: Double.NaN,
+                                            liquidityUsd = blueChipEntry9320.decisionLiquidityUsd ?: Double.NaN,
+                                            isPaper = blueChipEntry9320.isPaper,
+                                            takeProfitPct = blueChipTp, stopLossPct = blueChipSignal6022.stopLossPct,
+                                            entryScore = blueChipSignal6022.entryScore, entryContext9320 = blueChipEntry9320,
+                                        )
                                     )
-                                )
-                                
-                                // V5.6.8 FIX: Notify V3 exposure guards
-                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
-                                
-                                // Register with Layer Transition Manager
-                                com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
-                                    mint = ts.mint,
-                                    symbol = ts.symbol,
-                                    layer = com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.BLUE_CHIP,
-                                    entryMcap = ts.lastMcap,
-                                    entryPrice = ts.ref,
-                                )
-                                
+                                    com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, blueChipAuth6494.attemptId)
+                                    if (blueChipEntry9320.confirmed && blueChipEntry9320.decisionMarketCapUsd != null)
+                                        com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
+                                            ts.mint, ts.symbol, com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.BLUE_CHIP,
+                                            blueChipEntry9320.decisionMarketCapUsd, requireNotNull(blueChipEntry9320.entryPriceUsd))
+                                }
+                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen)
+                                    com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
+
                                 // Release permit
                                 FinalExecutionPermit.releaseExecution(ts.mint)
                                 
@@ -30109,10 +30103,9 @@ if (hotExitHandledSweep) {
                                  moonshotEdge.sizeMultiplier != 1.0)) {
                                 val edgeSized = (moonshotScore.suggestedSizeSol * moonshotEdge.sizeMultiplier)
                                     .coerceAtLeast(0.01)
-                                moonshotScore = moonshotScore.copy(
+                                moonshotScore = moonshotScore.resized9320(edgeSized).copy(
                                     score = (moonshotScore.score + moonshotEdge.scoreNudge.toInt()).coerceIn(0, 150),
                                     confidence = (moonshotScore.confidence + moonshotEdge.confidenceNudge).coerceIn(0.0, 100.0), // V5.0.7389 — 0-100 scale
-                                    suggestedSizeSol = edgeSized
                                 )
                             }
 
@@ -30124,8 +30117,8 @@ if (hotExitHandledSweep) {
                             try {
                                 val style = AgenticStyleRouter.decide(ts, modeClassification, "MOONSHOT")
                                 if (moonshotScore.eligible) {
-                                    moonshotScore = moonshotScore.copy(
-                                        suggestedSizeSol = (moonshotScore.suggestedSizeSol * style.tunedSizeMult).coerceIn(0.01, 0.60),
+                                    moonshotScore = moonshotScore.resized9320(
+                                        (moonshotScore.suggestedSizeSol * style.tunedSizeMult).coerceIn(0.01, 0.60)).copy(
                                         takeProfitPct = (moonshotScore.takeProfitPct * style.tunedTpMult).coerceAtLeast(20.0),
                                     )
                                     ForensicLogger.lifecycle(
@@ -30171,6 +30164,7 @@ if (hotExitHandledSweep) {
                                         laneScore = moonshotScore.score.coerceIn(0, 100).toDouble(),
                                         config = cfg,
                                         proposedSizeSol = moonshotScore.suggestedSizeSol,
+                                        sizingReceipt9320 = moonshotScore.sizingReceipt9320,
                                         brain = executor.brain,
                                         tradingModeTag = moonshotModeTag,
                                         specialistLane = "MOONSHOT",
@@ -30306,46 +30300,43 @@ if (hotExitHandledSweep) {
                                                 return
                                             }
 
-                                            // V5.9.270 FIX: Use qtyToken > 0 || pendingVerify (not just isOpen).
-                                            // For live buys, liveBuy() leaves pendingVerify=true making isOpen=false.
-                                            if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify) com.lifecyclebot.v3.scoring.MoonshotTraderAI.addPosition(
-                                                com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
-                                                    mint = ts.mint,
-                                                    symbol = ts.symbol,
-                                                    entryPrice = ts.ref,
-                                                    entrySol = msEffectiveSize,
-                                                    entryTime = System.currentTimeMillis(),
-                                                    takeProfitPct = moonshotEffectiveTpPct,  // V5.2.8: Use effective TP
-                                                    stopLossPct = moonshotEffectiveSlPct,    // V5.2.8: Use effective SL
-                                                    marketCapUsd = ts.lastMcap,
-                                                    liquidityUsd = ts.lastLiquidityUsd,
-                                                    entryScore = moonshotScore.score.toDouble(),
-                                                    spaceMode = moonshotScore.spaceMode,
-                                                    isPaperMode = cfg.paperMode,
-                                                    isCollectiveWinner = moonshotScore.isCollectiveBoost,
-                                                    // V5.9.618 — capture real entry context for AdaptiveLearningEngine
-                                                    entryBuyPressurePct = ts.lastBuyPressurePct,
-                                                    entryAgeMinutes = ((System.currentTimeMillis() - ts.addedToWatchlistAt) / 60_000.0).coerceAtLeast(0.0),
-                                                    entryHolderCount = ts.history.lastOrNull()?.holderCount ?: 0,
-                                                    entryTopHolderPct = ts.topHolderPct ?: ts.safety.topHolderPct.takeIf { it >= 0 } ?: 0.0,
-                                                    entryRugcheckScore = ts.safety.rugcheckScore.toDouble(),
-                                                    entryHolderGrowthRate = ts.holderGrowthRate,
-                                                    entryVolumeUsd = ts.lastLiquidityUsd * 0.05,
+                                            // Pending ownership carries no quoted/requested fill basis. The exact finality callback refreshes it.
+                                            val moonshotEntry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts, moonshotAttemptId)
+                                            if ((ts.position.qtyToken > 0.0 || ts.position.pendingVerify) && moonshotEntry9320 != null) {
+                                                com.lifecyclebot.v3.scoring.MoonshotTraderAI.addPosition(
+                                                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
+                                                        mint = ts.mint, symbol = ts.symbol,
+                                                        entryPrice = moonshotEntry9320.entryPriceUsd ?: Double.NaN,
+                                                        entrySol = moonshotEntry9320.remainingCostSol ?: Double.NaN,
+                                                        entryTime = moonshotEntry9320.entryTimeMs,
+                                                        takeProfitPct = moonshotEffectiveTpPct, stopLossPct = moonshotEffectiveSlPct,
+                                                        marketCapUsd = moonshotEntry9320.decisionMarketCapUsd ?: Double.NaN,
+                                                        liquidityUsd = moonshotEntry9320.decisionLiquidityUsd ?: Double.NaN,
+                                                        entryScore = moonshotScore.score.toDouble(), spaceMode = moonshotScore.spaceMode,
+                                                        isPaperMode = moonshotEntry9320.isPaper, isCollectiveWinner = moonshotScore.isCollectiveBoost,
+                                                        entryBuyPressurePct = moonshotEntry9320.observation("buyRatio"),
+                                                        entryAgeMinutes = moonshotEntry9320.observation("tokenAge"),
+                                                        entryHolderCount = com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(moonshotEntry9320),
+                                                        entryTopHolderPct = moonshotEntry9320.observation("holderConc"),
+                                                        entryRugcheckScore = moonshotEntry9320.observation("rugcheck"),
+                                                        entryHolderGrowthRate = moonshotEntry9320.observation("holderGrowth"),
+                                                        entryVolumeUsd = moonshotEntry9320.observation("volume24hUsd"),
+                                                        entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(moonshotEntry9320.observation("emaFan")),
+                                                        entryContext9320 = moonshotEntry9320,
+                                                    )
                                                 )
-                                            )
-                                            
-                                            // V5.6.8 FIX: Notify V3 exposure guards
-                                            if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
-                                            
-                                            // Register with LayerTransitionManager for tracking
-                                            com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
-                                                mint = ts.mint,
-                                                symbol = ts.symbol,
-                                                layer = com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.MOONSHOT,
-                                                entryMcap = ts.lastMcap,
-                                                entryPrice = ts.ref,
-                                            )
-                                            
+                                                com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, moonshotAttemptId)
+                                                if (moonshotEntry9320.confirmed && moonshotEntry9320.decisionMarketCapUsd != null)
+                                                    com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
+                                                        mint = ts.mint, symbol = ts.symbol,
+                                                        layer = com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.MOONSHOT,
+                                                        entryMcap = moonshotEntry9320.decisionMarketCapUsd,
+                                                        entryPrice = requireNotNull(moonshotEntry9320.entryPriceUsd),
+                                                    )
+                                            }
+                                            if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen)
+                                                com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
+
                                             ts.position.tradingMode = "MOONSHOT_${moonshotScore.spaceMode.name}"
                                             ts.position.tradingModeEmoji = moonshotScore.spaceMode.emoji
                                             
@@ -30763,6 +30754,7 @@ if (hotExitHandledSweep) {
                                     laneScore = shitCoinSignal.entryScore.toDouble(),
                                     config = cfg,
                                     proposedSizeSol = adjustedSize,
+                                    sizingReceipt9320 = shitCoinSignal.sizingReceipt9320?.resized(shitCoinSignal.positionSizeSol, adjustedSize),
                                     brain = executor.brain,
                                     tradingModeTag = try { ModeSpecificGates.fromTradingMode("SHIT_COIN") } catch (_: Exception) { null },
                                     specialistLane = "SHITCOIN",
@@ -30949,15 +30941,6 @@ if (hotExitHandledSweep) {
                                 // V5.6.8 FIX: Notify V3 exposure guards
                                 if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify || ts.position.isOpen) com.lifecyclebot.v3.V3EngineManager.onPositionOpened(ts.mint)
 
-                                // Register with Layer Transition Manager
-                                com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
-                                    mint = ts.mint,
-                                    symbol = ts.symbol,
-                                    layer = com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.SHITCOIN,
-                                    entryMcap = ts.lastMcap,
-                                    entryPrice = ts.ref,
-                                )
-
                                 // V5.0 FIX: Mark position as shitcoin so checkExit uses correct thresholds
                                 ts.position.isShitCoinPosition = true
                                 ts.position.tradingMode = "SHITCOIN"
@@ -30967,21 +30950,21 @@ if (hotExitHandledSweep) {
                                 // V5.9.270 FIX: For LIVE buys, liveBuy() sets pendingVerify=true which makes
                                 // isOpen=false — so checking isOpen alone skips registration for all live trades!
                                 // Correct check: qtyToken > 0 (paper) OR pendingVerify=true (live, awaiting confirm).
-                                if (ts.position.qtyToken > 0.0 || ts.position.pendingVerify) {
-                                    val actualEntryPrice = ts.position.entryPrice.takeIf { it > 0 } ?: ts.ref
-                                    val shitDevWalletRaw4232 = ts.tokenMap.creatorOrDevWallet.ifBlank { ts.tokenMap.mintAuthority.orEmpty() }
+                                val shitcoinEntry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts, shitcoinAttemptId)
+                                if ((ts.position.qtyToken > 0.0 || ts.position.pendingVerify) && shitcoinEntry9320 != null) {
+                                    val shitDevWalletRaw4232 = shitcoinEntry9320.decisionDeployer.orEmpty()
                                     val shitDevWallet4232 = shitDevWalletRaw4232.takeIf { it.isNotBlank() }
                                     if (shitDevWallet4232 != null) try { PipelineHealthCollector.labelInc("SHITCOIN_DEV_WALLET_WIRED_4232") } catch (_: Throwable) {}
                                     com.lifecyclebot.v3.scoring.ShitCoinTraderAI.addPosition(
                                         com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ShitCoinPosition(
                                             mint = ts.mint,
                                             symbol = ts.symbol,
-                                            entryPrice = actualEntryPrice,
-                                            entrySol = adjustedSize,
-                                            entryTime = System.currentTimeMillis(),
-                                            marketCapUsd = ts.lastMcap,
-                                            liquidityUsd = ts.lastLiquidityUsd,
-                                            isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
+                                            entryPrice = shitcoinEntry9320.entryPriceUsd ?: Double.NaN,
+                                            entrySol = shitcoinEntry9320.remainingCostSol ?: Double.NaN,
+                                            entryTime = shitcoinEntry9320.entryTimeMs,
+                                            marketCapUsd = shitcoinEntry9320.decisionMarketCapUsd ?: Double.NaN,
+                                            liquidityUsd = shitcoinEntry9320.decisionLiquidityUsd ?: Double.NaN,
+                                            isPaper = shitcoinEntry9320.isPaper,
                                             takeProfitPct = shitcoinEffectiveTpPct,
                                             stopLossPct = shitcoinEffectiveSlPct,
                                             launchPlatform = shitCoinSignal.launchPlatform,
@@ -30991,18 +30974,24 @@ if (hotExitHandledSweep) {
                                             // V5.9.435 — preserve entry score for outcome attribution
                                             entryScore = shitCoinSignal.entryScore,
                                             // V5.9.618 — capture real entry context for AdaptiveLearningEngine
-                                            entryBuyPressurePct = ts.lastBuyPressurePct,
-                                            entryAgeMinutes = tokenAgeMinutes,
-                                            entryHolderCount = ts.history.lastOrNull()?.holderCount ?: 0,
-                                            entryTopHolderPct = ts.topHolderPct ?: ts.safety.topHolderPct.takeIf { it >= 0 } ?: 0.0,
-                                            entryRugcheckScore = ts.safety.rugcheckScore.toDouble(),
-                                            entryEmaFanState = ts.meta.emafanAlignment.ifBlank { ts.phase },
-                                            entryHolderGrowthRate = ts.holderGrowthRate,
-                                            entryVolumeUsd = ts.lastLiquidityUsd * 0.05,  // 5% L estimate (real volume not always plumbed)
-                                            entryMomentum = ts.momentum ?: 0.0,
-                                            entryGraduationProgress = graduationProgress,
+                                            entryBuyPressurePct = shitcoinEntry9320.observation("buyRatio"),
+                                            entryAgeMinutes = shitcoinEntry9320.observation("tokenAge"),
+                                            entryHolderCount = com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(shitcoinEntry9320),
+                                            entryTopHolderPct = shitcoinEntry9320.observation("holderConc"),
+                                            entryRugcheckScore = shitcoinEntry9320.observation("rugcheck"),
+                                            entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(shitcoinEntry9320.observation("emaFan")),
+                                            entryHolderGrowthRate = shitcoinEntry9320.observation("holderGrowth"),
+                                            entryVolumeUsd = shitcoinEntry9320.observation("volume24hUsd"),
+                                            entryMomentum = null,
+                                            entryGraduationProgress = shitcoinEntry9320.observation("bondingCurve"),
+                                            entryContext9320 = shitcoinEntry9320,
                                         )
                                     )
+                                    com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, shitcoinAttemptId)
+                                    if (shitcoinEntry9320.confirmed && shitcoinEntry9320.decisionMarketCapUsd != null)
+                                        com.lifecyclebot.v3.scoring.LayerTransitionManager.registerPosition(
+                                            ts.mint, ts.symbol, com.lifecyclebot.v3.scoring.LayerTransitionManager.TradingLayer.SHITCOIN,
+                                            shitcoinEntry9320.decisionMarketCapUsd, requireNotNull(shitcoinEntry9320.entryPriceUsd))
                                 } else {
                                     ErrorLogger.warn("BotService", "💩 SHITCOIN BUY did not open position for ${ts.symbol} — skipping ShitCoinTraderAI registration")
                                 }
@@ -31764,16 +31753,20 @@ if (hotExitHandledSweep) {
                                     return
                                 }
 
-                                com.lifecyclebot.v3.scoring.ProjectSniperAI.engageMission(
-                                    mint = ts.mint,
-                                    symbol = ts.symbol,
-                                    entryPrice = ts.ref,
-                                    entrySol = sniperSizedSol7054,  // V5.0.7054 shaped
-                                    assessment = assessment,
-                                    liquidity = ts.lastLiquidityUsd,
-                                    mcap = ts.lastMcap,
-                                    buyPressure = ts.lastBuyPressurePct,
-                                )
+                                val sniperEntry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts, projectSniperAttemptId)
+                                if (sniperEntry9320 != null) {
+                                    com.lifecyclebot.v3.scoring.ProjectSniperAI.engageMission(
+                                        mint = ts.mint, symbol = ts.symbol,
+                                        entryPrice = sniperEntry9320.entryPriceUsd ?: Double.NaN,
+                                        entrySol = sniperEntry9320.remainingCostSol ?: Double.NaN,
+                                        assessment = assessment,
+                                        liquidity = sniperEntry9320.decisionLiquidityUsd ?: Double.NaN,
+                                        mcap = sniperEntry9320.decisionMarketCapUsd ?: Double.NaN,
+                                        buyPressure = sniperEntry9320.observation("buyRatio") ?: Double.NaN,
+                                        entryContext9320 = sniperEntry9320,
+                                    )
+                                    com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, projectSniperAttemptId)
+                                }
                                 PipelineHealthCollector.labelInc("PROJECT_SNIPER_MISSION_AFTER_BUY_4218")
                                 
                                 addLog("🎯 SNIPER: ${ts.symbol} | ${assessment.threatLevel.emoji} ENGAGED | " +
@@ -34848,10 +34841,11 @@ if (hotExitHandledSweep) {
      * lane exit branch exactly as before and from the fallback for a position tagged with that lane.
      */
     private fun adoptMoonshot9088(ts: TokenState, cfg: BotConfig) {
+        val entry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts)?.takeIf { it.confirmed } ?: return
         val msHasRealPosition = ts.position.isOpen ||
             (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
         if (!com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(ts.mint)
-                && msHasRealPosition && ts.position.entryPrice > 0) {
+                && msHasRealPosition && requireNotNull(entry9320.entryPriceUsd) > 0) {
             val rawMode = ts.position.tradingMode ?: "MOONSHOT_ORBITAL"
             val spaceMode = try {
                 com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.valueOf(
@@ -34863,40 +34857,50 @@ if (hotExitHandledSweep) {
             // recovered positions. A token that peaked +1034% and was re-registered
             // at peak=0% would dump all the way to 0% with no lock firing.
             val recoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
-            val recoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
-                ?: ts.position.entryPrice
+            val recoveredHW   = ts.position.highestPrice.takeIf { it > requireNotNull(entry9320.entryPriceUsd) }
+                ?: requireNotNull(entry9320.entryPriceUsd)
             val slPct = spaceMode.baseSL.let { if (it >= 0) -15.0 else it.coerceAtLeast(-15.0) }
-            val recoveredTrail = if (recoveredHW > ts.position.entryPrice) {
+            val recoveredTrail = if (recoveredHW > requireNotNull(entry9320.entryPriceUsd)) {
                 val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(recoveredPeak)
                 recoveredHW * (1.0 - dynamicTrail / 100.0)
             } else {
-                ts.position.entryPrice * (1.0 - kotlin.math.abs(slPct) / 100.0)
+                requireNotNull(entry9320.entryPriceUsd) * (1.0 - kotlin.math.abs(slPct) / 100.0)
             }
             com.lifecyclebot.v3.scoring.MoonshotTraderAI.addPosition(
                 com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
                     mint = ts.mint, symbol = ts.symbol,
-                    entryPrice = ts.position.entryPrice,
-                    entrySol = ts.position.costSol,
-                    entryTime = ts.position.entryTime.takeIf { it > 0 } ?: (System.currentTimeMillis() - 30 * 60_000L),
-                    marketCapUsd = ts.lastMcap.takeIf { it > 0 } ?: 100_000.0,
-                    liquidityUsd = ts.lastLiquidityUsd.takeIf { it > 0 } ?: 5_000.0,
-                    entryScore = 50.0,
+                    entryPrice = requireNotNull(entry9320.entryPriceUsd),
+                    entrySol = requireNotNull(entry9320.remainingCostSol),
+                    entryTime = entry9320.entryTimeMs,
+                    marketCapUsd = entry9320.decisionMarketCapUsd ?: Double.NaN,
+                    liquidityUsd = entry9320.decisionLiquidityUsd ?: Double.NaN,
+                    entryScore = entry9320.decisionScore ?: Double.NaN,
                     takeProfitPct = spaceMode.baseTP,
                     stopLossPct = slPct,
                     spaceMode = spaceMode,
-                    isPaperMode = cfg.paperMode,
+                    isPaperMode = entry9320.isPaper,
+                    entryBuyPressurePct = entry9320.observation("buyRatio"),
+                    entryAgeMinutes = entry9320.observation("tokenAge"),
+                    entryHolderCount = com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(entry9320),
+                    entryTopHolderPct = entry9320.observation("holderConc"),
+                    entryRugcheckScore = entry9320.observation("rugcheck"),
+                    entryHolderGrowthRate = entry9320.observation("holderGrowth"),
+                    entryVolumeUsd = entry9320.observation("volume24hUsd"),
+                    entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(entry9320.observation("emaFan")),
+                    entryContext9320 = entry9320,
                     peakPnlPct = recoveredPeak,
                     highWaterMark = recoveredHW,
                     trailingStop = recoveredTrail,
                 )
             )
-            addLog("🌙 [MOONSHOT RECOVERY] ${ts.symbol} | mode=$rawMode entry=${ts.position.entryPrice} peak=+${recoveredPeak.toInt()}% HW=${"%.8f".format(recoveredHW)}", ts.mint)
+            addLog("🌙 [MOONSHOT RECOVERY] ${ts.symbol} | mode=$rawMode entry=${requireNotNull(entry9320.entryPriceUsd)} peak=+${recoveredPeak.toInt()}% HW=${"%.8f".format(recoveredHW)}", ts.mint)
         }
 
     }
 
     /** V5.0.9088 — the ShitCoin lane's restart recovery (see [adoptMoonshot9088]). */
     private fun adoptShitCoin9088(ts: TokenState) {
+        val entry9320 = com.lifecyclebot.engine.truth.NativeEntryProjection9320.read(ts)?.takeIf { it.confirmed } ?: return
         val scHasRealPosition = ts.position.isOpen ||
             (ts.position.qtyToken > 0.0 && ts.position.pendingVerify)
         if (!com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(ts.mint) && scHasRealPosition) {
@@ -34906,24 +34910,25 @@ if (hotExitHandledSweep) {
             // Without this, a ShitCoin position that peaked +300% would re-register
             // with peak=0.0 and ALL protection disarmed — same root cause as Moonshot fix.
             val scRecoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
-            val scRecoveredHW   = ts.position.highestPrice.takeIf { it > ts.position.entryPrice }
-                ?: ts.position.entryPrice
-            val scRecoveredTrail = if (scRecoveredHW > ts.position.entryPrice) {
+            val scRecoveredHW   = ts.position.highestPrice.takeIf { it > requireNotNull(entry9320.entryPriceUsd) }
+                ?: requireNotNull(entry9320.entryPriceUsd)
+            val scRecoveredTrail = if (scRecoveredHW > requireNotNull(entry9320.entryPriceUsd)) {
                 val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(scRecoveredPeak)
                 scRecoveredHW * (1.0 - dynamicTrail / 100.0)
             } else {
-                ts.position.entryPrice * (1.0 - kotlin.math.abs(recSl) / 100.0)
+                requireNotNull(entry9320.entryPriceUsd) * (1.0 - kotlin.math.abs(recSl) / 100.0)
             }
             com.lifecyclebot.v3.scoring.ShitCoinTraderAI.addPosition(
                 com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ShitCoinPosition(
                     mint = ts.mint,
                     symbol = ts.symbol,
-                    entryPrice = ts.position.entryPrice,
-                    entrySol = ts.position.costSol,
-                    entryTime = System.currentTimeMillis(),  // V5.9.192b: safe fallback (no holdTime field)
-                    marketCapUsd = ts.lastMcap,
-                    liquidityUsd = ts.lastLiquidityUsd,
-                    isPaper = com.lifecyclebot.engine.RuntimeModeAuthority.isPaper(),  // V5.9.1563 — runtime authority, not stale cfg
+                    entryPrice = requireNotNull(entry9320.entryPriceUsd),
+                    entrySol = requireNotNull(entry9320.remainingCostSol),
+                    entryTime = entry9320.entryTimeMs,
+                    marketCapUsd = entry9320.decisionMarketCapUsd ?: Double.NaN,
+                    liquidityUsd = entry9320.decisionLiquidityUsd ?: Double.NaN,
+                    isPaper = entry9320.isPaper,
+                    entryContext9320 = entry9320,
                     takeProfitPct = recTp,
                     stopLossPct = recSl,
                     launchPlatform = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.LaunchPlatform.PUMP_FUN,
@@ -34934,7 +34939,7 @@ if (hotExitHandledSweep) {
             )
             ErrorLogger.warn("BotService",
                 "💩 [SHITCOIN RECOVERY] ${ts.symbol} | Re-registered | " +
-                "entry=${ts.position.entryPrice} tp=${recTp.toInt()}% sl=${recSl.toInt()}% peak=+${scRecoveredPeak.toInt()}%")
+                "entry=${requireNotNull(entry9320.entryPriceUsd)} tp=${recTp.toInt()}% sl=${recSl.toInt()}% peak=+${scRecoveredPeak.toInt()}%")
         }
 
     }

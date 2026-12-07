@@ -1,0 +1,596 @@
+{
+  "base_commit": "c2e2b59a8f122aab0fd114ec86c1eb6c5df5604a",
+  "commits": [
+    "31c37af3c9927464ae6eee7254b470d307c4aab0",
+    "555010fc43102f8b3538b373f3a76c57e64ee74f"
+  ],
+  "new_junit_methods": 19,
+  "preserved_historical_methods_run": 8,
+  "focused_passed": 60,
+  "focused_total": 60,
+  "frozen_owner_counterexamples": 17,
+  "lanes": [
+    {
+      "lane": "CORE",
+      "disposition": "No duplicate upstream common resolver on the native path; first final-gate shaping is preserved. Existing exact-current native election and immutable submitted size retained.",
+      "eligibility": "CoreNativeDispatch8527 requires elected CORE, same mode, unoccupied position, matching current candidate version/READY book, unchanged native fingerprint/opinions and both snapshots aged0..5000ms. An eligible native CORE proposal is allowed even when generic V3 says WATCH. No new market-cap floor or age wait added.",
+      "size_chain": "native.requestedSizeSol (positive finite), otherwise executor.calculateBuySize -> FDG -> authorizer.executionIntent.resolvedSize -> executor.v3Buy.",
+      "sources": [
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CoreNativeDispatch8527.kt",
+          "line": 24,
+          "member": "fun currentCore8527(",
+          "sha256": "8cc10ad8a94df5896c9dab3615424acad0f96a4909fdbe8a797fbbcaf3cd2906"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "line": 14147,
+          "member": "private fun executeNativeCore8527(",
+          "sha256": "4c0f0ad9808326fe5813aa663080a2e1fea3421287d655b0a85e8caf274b7b73"
+        }
+      ],
+      "local_controls": [
+        "core_without_upstream_resolution_keeps_first_shaping",
+        "finalExecutorStillConsumesTheExactSealedAmount"
+      ],
+      "operational_acceptance": "Join full mint/source time/native READY/election/FDG/seal/submission/verified fill. Current phone entry latency, early cap and realized size distributions remain unmeasured for9320."
+    },
+    {
+      "lane": "CYCLIC",
+      "disposition": "Repaired future mark clocks in both native candidacy and actual candidate/held mark resolver. First common sizing, funded ring allocation and final exact size remain unchanged.",
+      "eligibility": "Native and ring use CyclicEntryPolicy8527; score and confidence retain different units. Unknown birth stays unknown rather than confirmed mature. Actual candidate selection requires fresh source-aware price, sellability, no existing economic occupancy and native score. Tick scheduling has no5000USD wallet gate; existing90s price window retained. Future timestamps no longer become age0.",
+      "size_chain": "funded ring allocation -> existing cold/proven-edge/calibration shaping -> live wallet20% limit -> FDG -> fitsAllocation -> authorizer exact resolved size -> executor.treasuryBuy with CYCLIC lane.",
+      "sources": [
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicEntryPolicy8527.kt",
+          "line": 7,
+          "member": "fun observedPriceAgeMs9320(",
+          "sha256": "757cb51477997be40f30e2fe2d4b4916532ce57eca775c4b057c03acb28e3a33"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "line": 208,
+          "member": "fun evaluateCandidate7542(",
+          "sha256": "ac17c3fd3330119c74e7861ba8280daa0560fcd1ac1caf8232738e2d03b90cc3"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "line": 339,
+          "member": "private fun resolveCyclicPrice(",
+          "sha256": "ac17c3fd3330119c74e7861ba8280daa0560fcd1ac1caf8232738e2d03b90cc3"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "line": 1063,
+          "member": "val sizeSol = if (isLiveMode",
+          "sha256": "ac17c3fd3330119c74e7861ba8280daa0560fcd1ac1caf8232738e2d03b90cc3"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+          "line": 1106,
+          "member": "val cyclicFdg = try",
+          "sha256": "ac17c3fd3330119c74e7861ba8280daa0560fcd1ac1caf8232738e2d03b90cc3"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "line": 9899,
+          "member": "private fun maybeTickCyclicTradeEngine(",
+          "sha256": "4c0f0ad9808326fe5813aa663080a2e1fea3421287d655b0a85e8caf274b7b73"
+        }
+      ],
+      "local_controls": [
+        "cyclic_without_upstream_resolution_keeps_first_shaping",
+        "future_cyclic_native_deferred",
+        "future_cyclic_ring_entry_deferred",
+        "future_cyclic_held_exit_deferred",
+        "all7unchangedAate8527CyclicEntryParityTestmethods"
+      ],
+      "operational_acceptance": "Exact funded ring/cash reservation, early candidate timing and final fill amount must be joined on the9320process. This patch does not enlarge proven-risk budgets or label a future mark as current."
+    },
+    {
+      "lane": "MOONSHOT",
+      "disposition": "Confirmed duplicate common factors repaired using actual resolver-output receipt. Blank-mint upstream resolution still leaves first mint contributor/probe to final gate. Entry-context reconstruction belongs to accounting follow-through.",
+      "eligibility": "Actual source floor is LaneHunter7297.floorFor(MOONSHOT,1500USD), actual ceiling500000USD, observed liquidity floor500USD in both learning branches. Old5M and0.67 comments are historical. Native scoreToken still enforces this lane band and near-high/flow/score rules; outer runner/unknown-cap routing does not fabricate a cap or bypass final safety.",
+      "size_chain": "native base/behavior/expectancy/pattern/score/edge sizing -> unchanged blank-mint TraderSizingBridge resolve -> immutable receipt in MoonshotScore -> named MemeEdge/style/door transformations retaining original clock -> FDG applies each already-consumed common factor once, first mint factors still apply -> exact authorizer size -> executor.moonshotBuy.",
+      "sources": [
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "line": 74,
+          "member": "fun minMarketCapUsdFluid7719(",
+          "sha256": "e263305aa2877b2e7d03bd9cc92bdde06ffa9065b18fea4b98be259bdbd4f2c4"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "line": 87,
+          "member": "const val MAX_MARKET_CAP_USD = 500_000.0",
+          "sha256": "e263305aa2877b2e7d03bd9cc92bdde06ffa9065b18fea4b98be259bdbd4f2c4"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "line": 983,
+          "member": "val moonshotProposal9320 = try",
+          "sha256": "e263305aa2877b2e7d03bd9cc92bdde06ffa9065b18fea4b98be259bdbd4f2c4"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "line": 30177,
+          "member": "sizingReceipt9320 = moonshotScore.sizingReceipt9320",
+          "sha256": "4c0f0ad9808326fe5813aa663080a2e1fea3421287d655b0a85e8caf274b7b73"
+        }
+      ],
+      "local_controls": [
+        "actual_SSI_factor_once",
+        "actual_lab_and_inventory_deepest_factor_once",
+        "actual_paper_live_factor_once",
+        "blank_mint_resolution_keeps_first_mint_contributor_and_probe",
+        "same_proposal_repeated_does_not_erode"
+      ],
+      "operational_acceptance": "Exact proposal/receipt/FDG/fill amounts on real early eligible candidates; current wallet/depth/loss limits still bind. No measured phone increase or profit claim."
+    },
+    {
+      "lane": "PROJECT_SNIPER",
+      "disposition": "Repaired future-only launch history masquerading as observed first-price basis. Kept earliest real sorted-by-source-time basis,0..180s launch window and existing native+final sizing. Exact native context/fill projection belongs to accounting follow-through.",
+      "eligibility": "Canonical birth or documented AdmissionBirth evidence; no watchlist-age birth substitute.0..180s, LaneHunter floor2000USD, maximum500000USD, observed liquidity500..250000USD, pre-ignition/proven-ignition route, actual early buying evidence (3distinct buyers,rising acceleration,60%buy share). Native price change stays-5..35%; future/synthetic/undated/nonpositive basis now UNKNOWN.",
+      "size_chain": "native assessment (base0.08SOL/max0.25SOL with existing native shaping) -> existing low-score shaper -> FDG first common shaping -> authorizer exact resolvedSize -> executor.shitCoinBuy(executionLane=PROJECT_SNIPER). Native registration now separately repaired from verified fill, not a mutable tick.",
+      "sources": [
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+          "line": 260,
+          "member": "fun assessTarget(",
+          "sha256": "fcf2841ae7835d1e855e11283b56e614c27c18cdf6bcb142944042d8e5e0fddb"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SniperPriceBasis8535.kt",
+          "line": 18,
+          "member": "fun firstTradablePrice8535(",
+          "sha256": "7e7edc26d61084d5964f6642bc3ff972d65f38a9bc322d8c1019dd30f4d8427d"
+        },
+        {
+          "path": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "line": 31676,
+          "member": "val sniperFdg8527 = FdgOutcomeContinuity8197.evaluate(",
+          "sha256": "4c0f0ad9808326fe5813aa663080a2e1fea3421287d655b0a85e8caf274b7b73"
+        }
+      ],
+      "local_controls": [
+        "sniper_without_upstream_resolution_keeps_first_shaping",
+        "future_sniper_basis_unknown",
+        "future_sniper_change_unknown",
+        "the_sniper_price_basis_is_the_earliest_real_print_or_unknown_by_name"
+      ],
+      "operational_acceptance": "Per-mint first feed/birth proof/native decision/intent/submission/fill before actual launch window expiry, with correct source basis; no early-entry/profit guarantee from local fixtures."
+    }
+  ],
+  "shared_consumers": [
+    {
+      "consumer": "QualityTraderAI -> BotService QUALITY FDG",
+      "status": "REPAIRED",
+      "detail": "Blank-mint producer now carries common-factor receipt; original min(bridge,native request) preserved by explicit transform. Independent toolkit replacement drops receipt."
+    },
+    {
+      "consumer": "BlueChipTraderAI -> BotService BLUECHIP FDG",
+      "status": "REPAIRED",
+      "detail": "Blank-mint producer now carries common-factor receipt; canonical BLUE_CHIP alias remains BLUECHIP. Independent toolkit replacement drops receipt."
+    },
+    {
+      "consumer": "ShitCoinTraderAI -> BotService SHITCOIN FDG",
+      "status": "PRESERVED_WITH_SCOPED_RECEIPT",
+      "detail": "Existing mint-bearing resolver already applies common+mint factors; actual immutable receipt preserves once-only output without mint-global reuse."
+    },
+    {
+      "consumer": "SolanaArbAI.executeArb",
+      "status": "NO_SECOND_RESOLVER_FOUND",
+      "detail": "Calls sizeForLane(TREASURY), min(bridged,actualSize), stores internal ArbPosition. Whole-source search found no executeArb caller; BotService init/mode/sync only and report_only=true. No unsupported receipt authority added."
+    },
+    {
+      "consumer": "PerpsExecutionEngine -> CanonicalAssetEntryAuthority6551",
+      "status": "ROOT_IMPLEMENTATION_STREAM",
+      "detail": "Actual trace found two resolves under different lane names and omitted LIVE wallet evidence. Root owns single canonical resolution preserving actual risk/quantity contract; no forged cross-lane receipt."
+    },
+    {
+      "consumer": "TokenizedStockTrader -> CanonicalAssetEntryAuthority6551",
+      "status": "ROOT_IMPLEMENTATION_STREAM",
+      "detail": "Actual trace found two resolves under same STOCK_SPOT/LEV lane. Root owns eliminating duplicate resolution while retaining pre-existing physical cap/floor and actual final output."
+    },
+    {
+      "consumer": "CanonicalAssetEntryContract6551 direct producers",
+      "status": "ROOT_REVIEW_STREAM",
+      "detail": "Global mint cache was never read by this contract, so retirement does not change its existing behavior. Root retains single canonical entry authority."
+    }
+  ],
+  "evidence": {
+    "sizing": {
+      "frozen9319": {
+        "witnesses": [
+          {
+            "actual": 0.25,
+            "pass": false,
+            "expected": 0.5,
+            "case": "actual_SSI_factor_once"
+          },
+          {
+            "actual": 0.16,
+            "pass": false,
+            "expected": 0.4,
+            "case": "actual_lab_and_inventory_deepest_factor_once"
+          },
+          {
+            "actual": 0.64,
+            "pass": false,
+            "expected": 0.8,
+            "case": "actual_paper_live_factor_once"
+          },
+          {
+            "actual": 0.1,
+            "pass": false,
+            "expected": 0.2,
+            "case": "blank_mint_resolution_keeps_first_mint_contributor_and_probe"
+          },
+          {
+            "actual": 0.2,
+            "pass": true,
+            "expected": 0.2,
+            "case": "mint_resolution_does_not_repeat_its_mint_factors"
+          },
+          {
+            "actual": 0.2,
+            "pass": false,
+            "expected": 0.4,
+            "case": "named_style_transform_retains_applied_factor"
+          },
+          {
+            "actual": 0.3,
+            "pass": true,
+            "expected": 0.3,
+            "case": "changed_amount_without_transform_is_not_authority"
+          },
+          {
+            "actual": 0.25,
+            "pass": false,
+            "expected": 0.5,
+            "case": "quality_common_factor_once"
+          },
+          {
+            "actual": 0.25,
+            "pass": false,
+            "expected": 0.5,
+            "case": "bluechip_common_factor_once"
+          },
+          {
+            "actual": 0,
+            "pass": false,
+            "expected": 1,
+            "case": "same_proposal_repeated_does_not_erode"
+          },
+          {
+            "actual": 0.5,
+            "pass": false,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_lane"
+          },
+          {
+            "actual": 0.5,
+            "pass": false,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_mode"
+          },
+          {
+            "actual": 0.5,
+            "pass": false,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_generation"
+          },
+          {
+            "actual": 0.6,
+            "pass": false,
+            "expected": 0.3,
+            "case": "mint_cached_resolution_cannot_shape_another_amount"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "core_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "cyclic_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "sniper_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_depth_cap_still_binds"
+          },
+          {
+            "actual": 0,
+            "pass": true,
+            "expected": 0,
+            "case": "unknown_depth_never_becomes_wallet_capacity"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_wallet_cap_still_binds"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_risk_decision_cap_still_binds"
+          },
+          {
+            "actual": 0,
+            "pass": true,
+            "expected": 0,
+            "case": "current_risk_refusal_remains_a_refusal"
+          }
+        ],
+        "passed": 10,
+        "total": 22,
+        "log": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-sizing/frozen9319/tests.log"
+      },
+      "repaired": {
+        "witnesses": [
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "actual_SSI_factor_once"
+          },
+          {
+            "actual": 0.4,
+            "pass": true,
+            "expected": 0.4,
+            "case": "actual_lab_and_inventory_deepest_factor_once"
+          },
+          {
+            "actual": 0.8,
+            "pass": true,
+            "expected": 0.8,
+            "case": "actual_paper_live_factor_once"
+          },
+          {
+            "actual": 0.2,
+            "pass": true,
+            "expected": 0.2,
+            "case": "blank_mint_resolution_keeps_first_mint_contributor_and_probe"
+          },
+          {
+            "actual": 0.2,
+            "pass": true,
+            "expected": 0.2,
+            "case": "mint_resolution_does_not_repeat_its_mint_factors"
+          },
+          {
+            "actual": 0.4,
+            "pass": true,
+            "expected": 0.4,
+            "case": "named_style_transform_retains_applied_factor"
+          },
+          {
+            "actual": 0.3,
+            "pass": true,
+            "expected": 0.3,
+            "case": "changed_amount_without_transform_is_not_authority"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "quality_common_factor_once"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "bluechip_common_factor_once"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "same_proposal_repeated_does_not_erode"
+          },
+          {
+            "actual": 0.25,
+            "pass": true,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_lane"
+          },
+          {
+            "actual": 0.25,
+            "pass": true,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_mode"
+          },
+          {
+            "actual": 0.25,
+            "pass": true,
+            "expected": 0.25,
+            "case": "mint_cached_resolution_cannot_shape_another_generation"
+          },
+          {
+            "actual": 0.3,
+            "pass": true,
+            "expected": 0.3,
+            "case": "mint_cached_resolution_cannot_shape_another_amount"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "core_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "cyclic_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 0.5,
+            "pass": true,
+            "expected": 0.5,
+            "case": "sniper_without_upstream_resolution_keeps_first_shaping"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_depth_cap_still_binds"
+          },
+          {
+            "actual": 0,
+            "pass": true,
+            "expected": 0,
+            "case": "unknown_depth_never_becomes_wallet_capacity"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_wallet_cap_still_binds"
+          },
+          {
+            "actual": 1,
+            "pass": true,
+            "expected": 1,
+            "case": "current_risk_decision_cap_still_binds"
+          },
+          {
+            "actual": 0,
+            "pass": true,
+            "expected": 0,
+            "case": "current_risk_refusal_remains_a_refusal"
+          }
+        ],
+        "passed": 22,
+        "total": 22,
+        "log": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-sizing/repaired/tests.log"
+      }
+    },
+    "clocks": {
+      "frozen9319": {
+        "witnesses": [
+          {
+            "pass": false,
+            "case": "future_sniper_basis_unknown"
+          },
+          {
+            "pass": false,
+            "case": "future_sniper_change_unknown"
+          },
+          {
+            "pass": false,
+            "case": "future_cyclic_native_deferred"
+          },
+          {
+            "pass": false,
+            "case": "future_cyclic_ring_entry_deferred"
+          },
+          {
+            "pass": false,
+            "case": "future_cyclic_held_exit_deferred"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_native_preserved"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_ring_entry_preserved"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_held_mark_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_native_refusal_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_ring_entry_refusal_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_held_mark_refusal_preserved"
+          }
+        ],
+        "passed": 6,
+        "total": 11,
+        "log": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-clocks/frozen9319/tests.log"
+      },
+      "repaired": {
+        "witnesses": [
+          {
+            "pass": true,
+            "case": "future_sniper_basis_unknown"
+          },
+          {
+            "pass": true,
+            "case": "future_sniper_change_unknown"
+          },
+          {
+            "pass": true,
+            "case": "future_cyclic_native_deferred"
+          },
+          {
+            "pass": true,
+            "case": "future_cyclic_ring_entry_deferred"
+          },
+          {
+            "pass": true,
+            "case": "future_cyclic_held_exit_deferred"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_native_preserved"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_ring_entry_preserved"
+          },
+          {
+            "pass": true,
+            "case": "fresh_cyclic_held_mark_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_native_refusal_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_ring_entry_refusal_preserved"
+          },
+          {
+            "pass": true,
+            "case": "stale_cyclic_held_mark_refusal_preserved"
+          }
+        ],
+        "passed": 11,
+        "total": 11,
+        "log": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-clocks/repaired/tests.log"
+      }
+    }
+  },
+  "limits": [
+    "Sizing witness compiles complete OrderSizeResolver,CanonicalSizingBridge,TraderSizingBridge,ResolvedSizingProposal,RuntimeTune and SealedExecutionSize; exact whole FDG sizing method. Upstream factor/current capital/LiveRiskPolicy provider decisions are controlled ports, not a full device-risk acceptance.",
+    "Clock witness compiles complete SniperPriceBasis,CyclicEntryPolicy,NativeOpportunityPolicy and actual Candle DTO; exact complete Cyclic native and price-resolution methods. External quote/occupancy/mark/policy inputs are declared ports.",
+    "Whole Android compilation,required/fullJUnitXML,ART/device startup,runtime economics and phone performance remain final integrated release gates.",
+    "RuntimeTune lane capacity factor is1.0;0.5/0.4/0.8 fixture outputs are controlled observations, not measurements of current phone amounts.",
+    "Proposal generation is only matching evidence for repeated-factor handling; it is not final intent,promotion or Specialist capital authority. No provisional producer borrows active/latest intent for up-sizing."
+  ],
+  "independent_non_meme_review": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-sizing/non-meme-independent-review.json",
+  "latest_scope_note": "Root reviewed and integrated31c37af/555010f. Independent follow-up reviewed root non-meme single-canonical-resolution handoff; actual producer controls and integrated Android gates remain pending."
+}

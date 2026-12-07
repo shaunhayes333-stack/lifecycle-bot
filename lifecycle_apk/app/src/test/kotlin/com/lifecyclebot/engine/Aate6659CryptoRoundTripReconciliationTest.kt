@@ -91,7 +91,7 @@ class Aate6659CryptoRoundTripReconciliationTest {
         assertTrue(reducerClose.contains("grossProceedsSol = gross"))
 
         val close = crypto.substringAfter("private fun closePosition(positionId: String, reason: String)")
-        val localCleanup = close.indexOf("positions.remove(positionId)")
+        val localCleanup = close.indexOf("CryptoCloseOutcome9320.consume(positions, positionId")
         val canonicalClose = close.indexOf("CanonicalPaperTransaction6486.close(")
         val fastStop = close.indexOf("if (reason == \"USER_STOP\"")
         assertTrue("canonical close must finish before local cleanup", canonicalClose in 1 until localCleanup)
@@ -108,9 +108,16 @@ class Aate6659CryptoRoundTripReconciliationTest {
     @Test
     fun `paper close has one canonical terminal publisher and live journal stays live only`() {
         assertTrue(crypto.contains("if (!paper) com.lifecyclebot.engine.CanonicalPublishHelper.publishExit("))
-        assertTrue(crypto.contains("if (!paper) try {\n            TradeHistoryStore.recordTrade(Trade("))
+        assertTrue(crypto.contains("if (!pos.isPaper && liveCloseLeg9320 != null) {"))
+        assertTrue(crypto.contains("JournalEconomicReplay6619.projectConfirmedSell8422(receipt9320)"))
+        assertTrue(crypto.contains("TradeHistoryStore.isDurableEconomicEvent7371(journalKey9320)"))
+        assertTrue(crypto.indexOf("CryptoCloseOutcome9320.journalReady(") < crypto.indexOf("CryptoCloseOutcome9320.consume(positions, positionId"))
+        val markets = File("src/main/kotlin/com/lifecyclebot/perps/MarketsLiveExecutor.kt").readText()
+        assertTrue(markets.contains("confirmedSignature8422 = bridgeExit.evmTransactionHash"))
+        assertTrue(markets.contains("confirmedSignature8422 = sig, exitReason8422 = exitReason"))
+        assertTrue(replay.contains("fun projectConfirmedSell8422(e:"))
         val close = crypto.substringAfter("private fun closePosition(positionId: String, reason: String)")
-        val paperPrefix = close.substringBefore("positions.remove(positionId)")
+        val paperPrefix = close.substringBefore("CryptoCloseOutcome9320.consume(positions, positionId")
         assertTrue(paperPrefix.contains("CanonicalPaperTransaction6486.close("))
         assertFalse(paperPrefix.contains("TradeHistoryStore.recordTrade("))
     }

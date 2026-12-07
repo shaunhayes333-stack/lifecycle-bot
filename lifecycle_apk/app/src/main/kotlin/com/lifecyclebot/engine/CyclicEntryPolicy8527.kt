@@ -3,6 +3,10 @@ package com.lifecyclebot.engine
 /** One score contract for CYCLIC's native opinion, normal ring and starvation probe.
  * Physical checks, ring sizing, FDG, ownership and the ring's position lifecycle stay with their existing owners. */
 internal object CyclicEntryPolicy8527 {
+    /** A future source timestamp cannot be converted to a fresh mark by clamping its age to zero. */
+    fun observedPriceAgeMs9320(observedAtMs: Long, nowMs: Long): Long? =
+        observedAtMs.takeIf { it > 0L && it <= nowMs }?.let { nowMs - it }
+
     /** Unknown birth is not an old/mature token. Long.MAX_VALUE is the launch authority's unknown sentinel. */
     fun observedAgeMinutes8527(safetyAgeMinutes: Double, canonicalAgeMs: Long?): Double? =
         safetyAgeMinutes.takeIf { it.isFinite() && it >= 0.0 }

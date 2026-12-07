@@ -179,6 +179,7 @@ object BlueChipTraderAI {
         var lastSeenPrice: Double = entryPrice,
         // V5.9.436 — entry score preserved for outcome attribution.
         val entryScore: Int = 0,
+        val entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     )
     
     // Evaluation result
@@ -193,7 +194,11 @@ object BlueChipTraderAI {
         val isPaperMode: Boolean,
         // V5.9.436 — entry score so caller can stash it on the Position.
         val entryScore: Int = 0,
-    )
+        val sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
+    ) {
+        fun resized9320(sizeSol: Double): BlueChipSignal = copy(positionSizeSol = sizeSol,
+            sizingReceipt9320 = sizingReceipt9320?.resized(positionSizeSol, sizeSol))
+    }
     
     enum class BlueChipMode {
         HUNTING,      // Looking for quality setups
@@ -362,6 +367,30 @@ object BlueChipTraderAI {
         synchronized(livePositions) { livePositions[mint]?.lastSeenPrice = price }
     }
     
+    fun projectEntry9320(context: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context) {
+        if (context.lane != "BLUECHIP") return
+        val book = if (context.isPaper) paperPositions else livePositions
+        book.computeIfPresent(context.mint) { _, previous ->
+            if (!com.lifecyclebot.engine.truth.NativeEntryContext9320.canProject(previous.entryContext9320, context) ||
+                previous.entryContext9320 == context) previous
+            else {
+                val price = requireNotNull(context.entryPriceUsd)
+                val projected = previous.copy(entryPrice = price, entrySol = requireNotNull(context.remainingCostSol), entryTime = context.entryTimeMs,
+                entryScore = context.decisionScore?.toInt() ?: previous.entryScore,
+                highWaterMark = com.lifecyclebot.engine.truth.NativeEntryContext9320.highWater(
+                    previous.entryContext9320?.confirmed == true, previous.highWaterMark, price),
+                lastSeenPrice = if (previous.entryContext9320?.confirmed == true) previous.lastSeenPrice else price,
+                entryContext9320 = context, marketCapUsd = context.decisionMarketCapUsd ?: Double.NaN,
+                liquidityUsd = context.decisionLiquidityUsd ?: Double.NaN)
+                if (previous.entryContext9320?.confirmed == false && context.decisionMarketCapUsd != null) {
+                    try { LayerTransitionManager.registerPosition(context.mint, previous.symbol,
+                        LayerTransitionManager.TradingLayer.BLUE_CHIP, context.decisionMarketCapUsd, price) } catch (_: Throwable) {}
+                }
+                projected
+            }
+        }
+    }
+
     fun addPosition(position: BlueChipPosition) {
         val entryPositions7858 = if (position.isPaper) paperPositions else livePositions
         synchronized(entryPositions7858) {
@@ -1043,7 +1072,7 @@ object BlueChipTraderAI {
         
         // V5.0.6445 LANE TRADER WIRE-THROUGH — BlueChip sizing routed
         // through the canonical TraderSizingBridge6444 for lane-cap parity.
-        val _blueChipFinalSol = try {
+        val blueChipProposal9320 = try {
             // V5.0.7231 §P0_LIVE_SIZING_WALLET_PROXY_AT_SOURCE
             val walletSolProxy = if (isPaperMode) {
                 com.lifecyclebot.engine.truth.PaperCapitalAuthority6577.cashSol().coerceAtLeast(0.0)
@@ -1053,17 +1082,19 @@ object BlueChipTraderAI {
                 // V5.0.7789 — LIVE_WALLET_AUTHORITY_6686 wins; cache is fallback only.
                 (if (status.isFinite() && status > 0.0) status else cached).coerceAtLeast(0.0)
             }
-            val bridged = com.lifecyclebot.engine.truth.TraderSizingBridge6444.sizeForLane(
-                laneName = "BLUECHIP",
-                requestedSol = positionSol,
-                walletSol = walletSolProxy,
-                paperMode = isPaperMode,
-            )
-            bridged
-        } catch (_: Throwable) { positionSol }
+            com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.resolve(mint, "BLUECHIP", isPaperMode) {
+                com.lifecyclebot.engine.truth.TraderSizingBridge6444.resolveForLane(
+                    laneName = "BLUECHIP",
+                    requestedSol = positionSol,
+                    walletSol = walletSolProxy,
+                    paperMode = isPaperMode,
+                )
+            }
+        } catch (_: Throwable) { com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Proposal(positionSol, null) }
         return BlueChipSignal(
             shouldEnter = true,
-            positionSizeSol = _blueChipFinalSol,
+            positionSizeSol = blueChipProposal9320.amountSol,
+            sizingReceipt9320 = blueChipProposal9320.receipt,
             takeProfitPct = takeProfitPct,
             stopLossPct = stopLossPct,
             confidence = blueChipConfidence,

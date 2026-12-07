@@ -2269,7 +2269,7 @@ object CandidateAdmission8136 {
                     .copy(candidateVersion = version, live = true), cryptoNative8871, nowMs)
                 val whatIf9018 = decide8136(live9018, recordDoor9256(live9018))   // superseded by V5.0.9256 — was ::verifiedRecordDoor8650
                 PaperCorrespondence9018.noteAdmission9018(ts.mint, candidate.lane, whatIf9018.admitted, whatIf9018.reason,
-                    AgeProof9001.ageOf9004(ts, nowMs), it.chosenSetup ?: candidate.selectedSetup, nowMs)
+                    AgeProof9001.ageOf9004(ts, nowMs), it.chosenSetup ?: candidate.selectedSetup, nowMs, version)
             } catch (_: Throwable) {}
             // V5.0.8725 — a coin in its lane's paying cell is filed by what the live buy door says of it (measured, never bought on).
             if (mode == "LIVE" && candidate.marketCell8723 != null && !FdgGate8365.shadowOnly8393()) LpStateRecord8725.note8725(ts, nowMs)

@@ -1,0 +1,1462 @@
+{
+  "base_commit": "c2e2b59a8f122aab0fd114ec86c1eb6c5df5604a",
+  "patch_commit": "fcfdc630c3e252a748330caaf8452d0336c8229a",
+  "worktree": "/workspace/scratch/c7e0d863ce38/aate-runtime-audit",
+  "scope": "All25 assigned current IDs plus all47 historical IDs retained with named owner. Source/JVM evidence is distinct from phone, economics and release acceptance.",
+  "current_count": 25,
+  "historical_count": 47,
+  "unowned_historical": [],
+  "new_test_methods": 40,
+  "focused_new_behavior_result": "40/40 new methods plus17/17 unchanged historical methods passed;57/57 total. Four complete CoinGrades methods fail frozen published9319 and pass repaired; four enqueue-throw controls fail before ticket CAS and pass repaired. Complete MintSupply owner old/new each pass10 numeric/persistence methods;500000 equal-checksum reads allocate193625296 bytes frozen and320 repaired on this JVM, not an Android allocation claim.",
+  "runtime_open": "Fresh9319 reported by root:619s process GC50% cumulative, latest48s96%,4060MB/min; separate30s restart34%. No allocation acceptance inferred.",
+  "current": [
+    {
+      "id": "R01",
+      "status": "SOURCE_REPAIRS_READY_RUNTIME_OPEN",
+      "finding": "Sustained allocation and blocking GC remain excessive: `gc9246` and `allocMeter9261`; 42% since start, 76% latest interval.",
+      "original_status": "**OPEN — runtime.** Earlier allocation repairs have not established an acceptable phone result.",
+      "closure_required": "Same-process ART deltas, process identity, workload and stage allocation before/after; materially lower blocking and queue latency without reducing valid trade coverage.",
+      "disposition": "Root LaunchAge buffer retirement and this branch bounded queue/lifecycle fixes remove demonstrated retention and owner faults. A fresh9319 hot-stack sample identifies repeated immutable MintSupply whole-token conversion; a per-record lazy Double memo preserves exact conversion and metadata. Fresh 9319 runtime still shows severe GC; no phone improvement claimed.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt",
+          "sha256": "0460a75f289bf0ad7bec4984922f3ea85641dfba45821b01cc4b518030012b98"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "sha256": "340672da3f063a63407bb889636eac2687106ccad2c0ec721c0ded4cde9a7ace"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
+          "sha256": "9e8cd7c4c0965b86df213313c36e798f25c145b035430171dea14a78cd826d45"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320FrameQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320FrameQueueTest.kt",
+          "methods": 3
+        },
+        {
+          "class": "Aate9320LosslessEventQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320LosslessEventQueueTest.kt",
+          "methods": 4
+        },
+        {
+          "class": "Aate9320MintSupplyMemoTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MintSupplyMemoTest.kt",
+          "methods": 5
+        },
+        {
+          "class": "Aate8418SupplyPersistenceTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418SupplyPersistenceTest.kt",
+          "methods": 5
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R02",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Android recorded a recent ANR, excessive CPU exits and several low-memory kills. Main RSS reached 853 MB in the ANR record. `PipelineHealthActivity`, process-exit recorder §9030.",
+      "original_status": "**OPEN — runtime.** Exact build/process and offending main-thread stacks for each exit need joining; the older exits are not all the current 526-second process.",
+      "closure_required": "Main-thread/lock trace for each identified ANR; no repeat under the corresponding capture/export/live workload, with bounded worker load.",
+      "disposition": "CoinGrades status previously initialized SQLite synchronously on its first report caller. Status now reads cached identity and queue counters; only storage owner initializes the store. Exact historical ANR stacks remain separate.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320CoinGradePersistenceTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+          "methods": 7
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R03",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "Historical build 9296 OOM occurred in `CoinGrades9286.export` while parsing stored payloads into a second `JSONObject` tree.",
+      "original_status": "**CODE 9300**, commit `78ceb7937`: direct streamed envelope and reusable character buffer. The stale crash record does not prove 9307 repeated that exact export defect.",
+      "closure_required": "Export the same large store under realistic heap pressure; preserve all complete rows/identity while bounding peak working memory; distinguish export completion from old crash history.",
+      "disposition": "Streamed grade envelopes and reusable CharArrayBuffer remain intact; no second payload JSONObject tree in export. Full realistic-heap export/phone evidence remains outstanding.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9300LaunchAndExportTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9300LaunchAndExportTest.kt",
+          "methods": 4
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R04",
+      "status": "TARGETED_SOURCE_REVIEW_RUNTIME_OPEN",
+      "finding": "Native-core allocation is 110 MB / 2,570 KB per metered pass; V3-to-native 40 MB; tail lanes 44 MB. `BotService`, specialist/strategy readers.",
+      "original_status": "**OPEN — runtime.** Meter windows identify priority areas, not all-process attribution.",
+      "closure_required": "Allocation traces identify remaining object producers and locks; equal candidate/strategy inputs produce equivalent judgments with less allocation.",
+      "disposition": "Reviewed native shared history/input owner and Toolkit per-mint build serialization. No additional producer-specific defect established from allocation totals alone; root/learning repairs address their separately assigned owners. No arbitrary evidence reduction.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistMarketInputs8522.kt",
+          "sha256": "43552ce23b97bb40fcd9699c1d9b69976a22011d05601b562ad95f8b94436f99"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeHistory8521.kt",
+          "sha256": "71778505f692a661f6298bf1858fca01a6a21cdf8edb89d277ef705c8cb0faea"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "sha256": "db7ef9f9ed0fdec733556906855fca3fbea68f4475293a65663b24f1159d5cbc"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "sha256": "fc379d2136c818aedd1a684b2d87612db8a1ce9139f8003ce538be6990c93d02"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9311RuntimeAllocationTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9311RuntimeAllocationTest.kt",
+          "methods": 10
+        },
+        {
+          "class": "Aate9304HotReadTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304HotReadTest.kt",
+          "methods": 6
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R05",
+      "status": "PRIOR_SOURCE_REPAIRS_RETAINED_RUNTIME_OPEN",
+      "finding": "Toolkit refresh allocates 120 MB / 2,159 KB per run in the sample. `ToolkitSignalSheet.refreshAsync` → specialist/strategy history.",
+      "original_status": "**OPEN — runtime** despite 9278/9285/9304/9306 bounded-history and cache changes.",
+      "closure_required": "Exact source workload and feature/output parity; fresh evidence invalidates caches correctly; stage bytes/run and latency improve on-device.",
+      "disposition": "Toolkit keeps generation/mode/fingerprint reuse, per-mint serialized local build and independently collected 30 priced bars/eight real-volume samples. No cache timeout or feature window changed. Same-work source and on-device allocation attribution still required.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "sha256": "fc379d2136c818aedd1a684b2d87612db8a1ce9139f8003ce538be6990c93d02"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBuild8522.kt",
+          "sha256": "a989e945e73618cc9cda0771321927b1956f9fba655fc111732465da599e0a19"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate7476ToolkitUnchangedReuseTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7476ToolkitUnchangedReuseTest.kt",
+          "methods": 2
+        },
+        {
+          "class": "Aate9304HotReadTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9304HotReadTest.kt",
+          "methods": 6
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R06",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Curve-frame job allocates 224 MB in the sample; feed received 186,119 frames with a very large failed-transaction share. `HeliusCurveTape8354`, §9301 allocation meter.",
+      "original_status": "**OPEN — runtime / attribution.** Frame rejection, parsing and fan-out need separate costs.",
+      "closure_required": "Failed/irrelevant frames rejected with minimal work; valid create, quote-pair and trade events preserved; accepted print parity and reader lag measured.",
+      "disposition": "Failed log envelopes still reject before JSON parsing. Enforce the existing4096 handoff bound atomically, retaining the same oldest-frame overload policy and counting actual evictions. Hydration has independent completion/claim acknowledgement. No claim that overload loses no valid frames.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "sha256": "340672da3f063a63407bb889636eac2687106ccad2c0ec721c0ded4cde9a7ace"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LatestFrameQueue9320.kt",
+          "sha256": "40dbb34dfd0982c26f3eb5cba2d90011e1a9be9bc2d300acd6c26050df2cc22c"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HistoryHydrationScheduler9320.kt",
+          "sha256": "afa67df7f87faf17111369eb2c8beb9649fd328b74fa166b589981f3f45ff72b"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LogsEnvelope9290.kt",
+          "sha256": "1cea482706bdf1c55a662de0e7a2045f00adb401b188c2b8cc7b29cb270b1af9"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320FrameQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320FrameQueueTest.kt",
+          "methods": 3
+        },
+        {
+          "class": "Aate9320HistoryHydrationTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt",
+          "methods": 9
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R07",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "`playbookCheckpoint8901` reports 28,749 ms for its last save and 759 waiting. Source encoded a large checkpoint while holding a monitor shared with live readers.",
+      "original_status": "**CODE 9310 — source repaired; runtime open.** `LanePlaybook7907.checkpoint8372` freezes detached state, then `SnapshotEncoding9310` and `PlaybookCheckpointImage9310` encode outside the live monitor; ordered write/restore schema retained. Actual Cortex JVM suite passed 303/303; scoped snapshot allocation fell about 72% in an equivalent synthetic JVM workload, not whole-phone allocation.",
+      "closure_required": "Final Android compile and restore parity; measure real snapshot lock holds, checkpoint cost, GC and decision latency on the phone. No claim that a 28.7-second report value equals a 28.7-second exclusive lock hold.",
+      "disposition": "checkpoint8372 still captures detached values under the live monitor and encodes with SnapshotEncoding9310 after releasing it. No checkpoint schema, lock or persistence gate loosened.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "sha256": "fc8f649a0d6046dcd861be896607e3c0e3988cec4af77bcb06fd6100b1a6ffe6"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SnapshotEncoding9310.kt",
+          "sha256": "32c20ac688ac969c773d8ffe1fcc0d3aa54b8465f7d83dd89ef79362767c1705"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/PlaybookCheckpointImage9310.kt",
+          "sha256": "03ee6eaf01824be9539af9f1d54edc08954efc288a9df2468e38aa278b11e0ce"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9310PlaybookSnapshotTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310PlaybookSnapshotTest.kt",
+          "methods": 6
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R08",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "`CoinGrades9286.note` falls back to synchronous SQLite `save` on the producer thread when its 2,048-event queue fills. This is a potential backpressure path into discovery/decision work.",
+      "original_status": "**CHECK.** Source behavior confirmed; queue saturation causing this run's delay is not established.",
+      "closure_required": "Producer backpressure counters and latency; lossless bounded persistence strategy with no synchronous disk work on socket/UI/live decision paths under saturation.",
+      "disposition": "All event producers now use the unchanged2048 bounded lossless handoff; only the writer performs persistence and HEARD/DECISION processing. Saturation records waiters/count/total/max/interruption, preserves events through interrupts, restores caller interrupt, retries failed batches without ACK, and handles writer reentrancy inline. SQLite accepted FINALIZED payload/clocks/net own RAM. Process-lifetime writer is intentionally not stopped with scanners. Permanent storage failure can still block producers; abrupt process death can lose not-yet-durable in-memory submissions.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LosslessEventQueue9320.kt",
+          "sha256": "362fe47170952036932c58c33fb7987c34887025f6d356fe601ff14b8082c5b6"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320CoinGradePersistenceTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+          "methods": 7
+        },
+        {
+          "class": "Aate9320LosslessEventQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320LosslessEventQueueTest.kt",
+          "methods": 4
+        },
+        {
+          "class": "Aate9318TruePathPendingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318TruePathPendingTest.kt",
+          "methods": 12
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R09",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "Repeated fixed sector sets were allocated in `DynamicAltTokenRegistry.inferSector`; fixed playbook strategy menus also allocated repeatedly.",
+      "original_status": "**CODE 9310** integrated equivalent fixed lookups and menu caching. The runtime reviewer reports 13/13 menu behavior/cold-publication tests. Local equal-work allocation comparisons exist; overall Android benefit unproven.",
+      "closure_required": "All 165 sector symbols, overlaps, normalization and unknown cases and all strategy-menu outcomes equivalent; final compilation plus same-work Android allocation evidence.",
+      "disposition": "Existing fixed sector membership/menu caching unchanged. Existing parity tests remain selected; no Android allocation claim from JVM parity.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/DynamicAltTokenRegistry.kt",
+          "sha256": "8e12aac7c41febae07104f7c51cb0166779c1dfda936f6a732a3b56af49ff879"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "sha256": "fc8f649a0d6046dcd861be896607e3c0e3988cec4af77bcb06fd6100b1a6ffe6"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9309PlaybookMenuTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309PlaybookMenuTest.kt",
+          "methods": 9
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R10",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RELEASE_OPEN",
+      "finding": "`OffloadedPrefs8501` doubled small-value query work and could truncate NUL-containing stored text; namespace durability/order is separately repaired.",
+      "original_status": "**CODE 9308**, `d053ce3ae`; predecessor integrity repair `770a7dd77`.",
+      "closure_required": "Real SQLite tests for Unicode/NUL/large values, complete restore and failure atomicity; final release gates. Do not translate SQL query savings into unmeasured phone GC claims.",
+      "disposition": "OffloadedPrefs read/Unicode/NUL/blob transport, ordered durability and retention repairs untouched. Existing real-SQLite regressions preserved.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OffloadedPrefs8501.kt",
+          "sha256": "7d5c211bb66d51e25d34c30b515b3c4154ea440f402f0a40c6d7639a64b63c69"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9307OffloadedPrefsTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9307OffloadedPrefsTest.kt",
+          "methods": 22
+        },
+        {
+          "class": "Aate9308OffloadedReadsTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9308OffloadedReadsTest.kt",
+          "methods": 15
+        },
+        {
+          "class": "Aate9318OffloadedBindRetentionTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318OffloadedBindRetentionTest.kt",
+          "methods": 12
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R11",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED",
+      "finding": "`StrategyTruthLedger` cache missed mutable quarantine state, so a released winner could remain excluded or newly quarantined evidence stay included without a journal change.",
+      "original_status": "**CODE 9310**, integrated `StrategyEligibility9309` and cache-key/publication fences. Synthetic 1,100% test is not the owner's historical trade.",
+      "closure_required": "Production authority release/mark with unchanged rows/limit/revision changes eligibility; concurrent old reads cannot republish stale cache; actual financial values unchanged.",
+      "disposition": "StrategyEligibility membership revision and publication fence remain part of cache eligibility. No journal or economic evidence altered.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyEligibility9309.kt",
+          "sha256": "e92ebe5f2ecf6caffcb5ab9aa7b6504939433741c9eaaddb1baed61c4574938d"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt",
+          "sha256": "03578dd270aec570d4db2d1ab23b906b7da07c1ae696be561fef16914ec2ed45"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9309StrategyEligibilityTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309StrategyEligibilityTest.kt",
+          "methods": 12
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "R12",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Live animations become unresponsive in earlier user evidence; this snapshot has a main UI ANR. UI budget and live-worker interaction remain part of runtime acceptance.",
+      "original_status": "**OPEN — runtime**, exact animation fault not retested here.",
+      "closure_required": "Main-thread frame timing while each trader runs; no expensive learner/report build on UI; compare with stopped state and same screen.",
+      "disposition": "Removed the demonstrated first-report SQLite identity read; cached diagnostic status is pure. Whole UI animation/frame and worker interaction acceptance remains unmeasured.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/ReportCopyDialog8198.kt",
+          "sha256": "d9e4e00969edaf999284965d6975bfa97622c215a5ec6a12c7952bba19c26926"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320CoinGradePersistenceTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+          "methods": 7
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D01",
+      "status": "SOURCE_REPAIRS_READY_RUNTIME_OPEN",
+      "finding": "First-decision target is missed: 474 heard, 109 decided, 365 open; 364 waiting beyond five seconds. `HeardClock9075`, `DecisionLatency8882`, pipeline cycle clocks.",
+      "original_status": "**OPEN — runtime.** Its 473-observation acceptance sample mixes completed/expired/waiting; do not label all as completed latencies.",
+      "closure_required": "Per full mint, first source receipt → first actual lane callback, plus waiting/expired identities; p90 within the owner's five-second target and no hidden unserved population.",
+      "disposition": "Timeout ownership, scanner child cancellation and history acknowledgement repairs remove observed source defects without changing the five-second goal or candidate filters. HeardClock still includes open/expired population. Need exact per-mint receipt-to-callback traces.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "sha256": "3cc18371f09839bf1f3b11c60f6e49d05d7da542ef713055f6672c96141458c1"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
+          "sha256": "b068ff7a775c4799ba72ed694e097eb40b951d0f0f34c9e55d27f5c8335d99f7"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+          "sha256": "dfc6ba855770daf6058826d61d52f7c192ae00775629314d29b6f2e2346b0ae0"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320ScannerSourceOwnershipTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ScannerSourceOwnershipTest.kt",
+          "methods": 5
+        },
+        {
+          "class": "Aate9320EstablishedLifecycleTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320EstablishedLifecycleTest.kt",
+          "methods": 4
+        },
+        {
+          "class": "Aate9309HeardClockTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309HeardClockTest.kt",
+          "methods": 15
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D02",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED",
+      "finding": "Heard-clock check/remove/publish races can double-count one mint, reopen a resolved mint or record both expiry and decision.",
+      "original_status": "**CODE 9310** integrated `HeardClock9075` per-mint atomic transitions plus bounded waiting projection.",
+      "closure_required": "Concurrent callbacks/feed/expiry test one lifecycle per mint; exact waiting sample explicitly partial and non-atomic; trading clocks not fabricated.",
+      "disposition": "Per-mint compute transitions own hearing/decision/expiry, with source event persistence outside the map lock. Bounded diagnostic waiting projection stays explicitly partial/non-atomic.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeardClock9075.kt",
+          "sha256": "dfc6ba855770daf6058826d61d52f7c192ae00775629314d29b6f2e2346b0ae0"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9309HeardClockTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9309HeardClockTest.kt",
+          "methods": 15
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D03",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "A nudge could be consumed before slot acquisition; overlapping per-mint full passes repeated work; unwatched intake missed later print milestones.",
+      "original_status": "**CODE 9302**, `e053ee6b5`, retained through 9303 contracts. Current no-slot/expiry counts mean operational closure is still open.",
+      "closure_required": "Full-mint event retained until actually claimed; no concurrent same-mode/generation pass; healthy first events receive timely decision even under slot contention.",
+      "disposition": "DecisionCycleQueue/scheduling ownership and launch milestone retries remain unchanged. No nudge clock fabrication or duplicate same-generation worker introduced.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionCycleQueue9302.kt",
+          "sha256": "969971be74826468b055967940bdca07c0596452eca9da12f375d7acdca5feb7"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt",
+          "sha256": "90ce6e4c80f8f42d457699942fb16734dfa81aad10e6d9dd5d07db440475f87e"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt",
+          "sha256": "a830d15275d007c5147173aa622531efea81fe6fba65f26997ecf32a3d339198"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "sha256": "ba70b1aff18e9263a8381160149e4aeff5115d69837b93276b02dcf444e3869f"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9302DecisionSchedulingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302DecisionSchedulingTest.kt",
+          "methods": 2
+        },
+        {
+          "class": "Aate9302DecisionCycleQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302DecisionCycleQueueTest.kt",
+          "methods": 8
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D04",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Several scanners time out on every recorded attempt; `scanDexGainers`, `scanFreshLaunches`, `scanDexTrending`, `scanMeteoraPools8703`. `SolanaMarketScanner`, `ScannerSourceCircuitBreaker6363`.",
+      "original_status": "**OPEN — runtime.** Reported zero completed-duration means no completion, not zero network latency.",
+      "closure_required": "Source start, queue wait, request, emit and cancellation tracked independently; healthy sources get a fair clock; timeout releases work without overlap/leaks.",
+      "disposition": "ScannerSourceWindow owns only its5s timeout; enclosing8s batch and nested provider cancellation propagate and cannot increment source breaker failures. Canceled sources no longer enter completed-source set. Existing deadlines/concurrency/breaker thresholds untouched.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerSourceWindow9320.kt",
+          "sha256": "ce88941c8cabe5d74b8020cc2da7ea515725ed17b335ba29c765d2585b56c1ed"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "sha256": "3cc18371f09839bf1f3b11c60f6e49d05d7da542ef713055f6672c96141458c1"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerSourceCircuitBreaker6363.kt",
+          "sha256": "0fd63b9402bb9cd5ace3118ce01aa73416b45f0e2bb9aafb8d1a19cda3fc5122"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320ScannerSourceOwnershipTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ScannerSourceOwnershipTest.kt",
+          "methods": 5
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D05",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Established-source diagnostic shows large `stillRunning` counts despite done/cut counts. `establishedIntake9273`.",
+      "original_status": "**CHECK.** Determine whether counter means actual concurrent jobs or historically skipped overlapping invocations; do not infer 22 leaked jobs from its label alone.",
+      "closure_required": "Gauge definition matches actual active jobs; each source has the advertised single owner and bounded cancellation; emitted candidates continue to their correct desks.",
+      "disposition": "Replace misleading cumulative stillRunning with actual active gauge plus overlapSkipped and cancellation counters. Established work is child of scanner scope, stops with scanner, and releases exact lazy-job claims even if parent canceled before dispatch.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
+          "sha256": "b068ff7a775c4799ba72ed694e097eb40b951d0f0f34c9e55d27f5c8335d99f7"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "sha256": "3cc18371f09839bf1f3b11c60f6e49d05d7da542ef713055f6672c96141458c1"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320EstablishedLifecycleTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320EstablishedLifecycleTest.kt",
+          "methods": 4
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D06",
+      "status": "SOURCE_REPAIR_READY_RUNTIME_OPEN",
+      "finding": "Enhanced socket repeatedly times out on PONG; byte fallback lasts 1,732 seconds; logs handoff dropped 14,077 frames.",
+      "original_status": "**OPEN — runtime.** GC, parser work, quota and transport failures may overlap.",
+      "closure_required": "Same-process frame/byte budget, ping cadence, handoff lag/drops and valid print coverage; no blanket removal of useful program traffic without parity evidence.",
+      "disposition": "Real4096 bound/exact handoff eviction and post-read hydration acknowledgement fixed. Existing PONG/decode/allocation/valid-print acceptance remains open; queue-size does not prove frame staleness and remaining lag is not labeled uniquely network.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "sha256": "340672da3f063a63407bb889636eac2687106ccad2c0ec721c0ded4cde9a7ace"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LatestFrameQueue9320.kt",
+          "sha256": "40dbb34dfd0982c26f3eb5cba2d90011e1a9be9bc2d300acd6c26050df2cc22c"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HistoryHydrationScheduler9320.kt",
+          "sha256": "afa67df7f87faf17111369eb2c8beb9649fd328b74fa166b589981f3f45ff72b"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320FrameQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320FrameQueueTest.kt",
+          "methods": 3
+        },
+        {
+          "class": "Aate9320HistoryHydrationTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt",
+          "methods": 9
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D07",
+      "status": "PRIOR_SOURCE_REPAIRS_RETAINED_COVERAGE_OPEN",
+      "finding": "Runner hunter skips many prints for `noBirth=2764`; birth walks resolve 40 of 783 in this scope. `AdmissionBirth8144`, launch registry, `RunnerHunter9230`.",
+      "original_status": "**OPEN — coverage.** Exact missed launches require full-mint raw joins.",
+      "closure_required": "Birth provenance restored once per mint; known old tokens distinguished from unresolved new ones; valid young setups receive data before their decision deadline.",
+      "disposition": "BirthHydrationRequests retains one exact request per mint, promotes launch-facts purpose/generation and returns a bounded continuation. TokenBirthHydrator retries unavailable/provenance-missing input; inherited queued-walk eviction releases its exact claim. No invented birth. History rehydration repair prevents failed/evicted work spending its30min cooldown.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionBirth8144.kt",
+          "sha256": "db15eb9ecc83b8d6eca82bd6e7f7bbcea6987b19eccec496b9fe13405a520178"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "sha256": "ef3402307b8fa14ed00afbf1513174484c26eb05a9b7e66a0b677d60ddf7035c"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/BirthHydrationRequests9310.kt",
+          "sha256": "8c6181afe73f6304987c5f0cf0d7d93d7c2896cb1861200ead60be28d3eb3a3c"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HistoryHydrationScheduler9320.kt",
+          "sha256": "afa67df7f87faf17111369eb2c8beb9649fd328b74fa166b589981f3f45ff72b"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9310LaunchFactsRecoveryTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
+          "methods": 8
+        },
+        {
+          "class": "Aate7441BirthHydrationClosureTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7441BirthHydrationClosureTest.kt",
+          "methods": 5
+        },
+        {
+          "class": "Aate8527BirthHydrationRetryTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527BirthHydrationRetryTest.kt",
+          "methods": 7
+        },
+        {
+          "class": "Aate9320HistoryHydrationTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt",
+          "methods": 9
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D08",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "Pooled losing cohorts suppress STAGE/LANE chain reads in `ChainConfirm8950.confirm8950`, preventing the new coin's own stage/flow evidence from being established.",
+      "original_status": "**CODE 9310**: root removed the categorical cohort veto. Independent review confirms existing queue, dedup, freshness, priorities and provider admission remain.",
+      "closure_required": "Candidate-own missing inputs request bounded hydration regardless of legacy pooled result; preserve 16 held / 32 urgent queue reserves and provider budgets; measure actual eligible-read volume and downstream backlog.",
+      "disposition": "ChainConfirm categorical losing-cohort suppression remains removed. Existing held/urgent queue reserves, freshness/dedup and provider budgets unchanged.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt",
+          "sha256": "28d66616f210a20c823c9906c319e7ee73bfa4e1019ed1cadd0789e6fa7e0d72"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageRead8950.kt",
+          "sha256": "119ed3e4f9da8aa64048d298adfdef79dc3cc8d67dc07e340aaa0280c6b32b6a"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageReadQueue9310.kt",
+          "sha256": "67b90ac652464b0a165f1269309cae444cc93ee95d48d41be3969b9c3f6039eb"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9310ChainInputRoutingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310ChainInputRoutingTest.kt",
+          "methods": 5
+        },
+        {
+          "class": "Aate9310StageReadQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310StageReadQueueTest.kt",
+          "methods": 4
+        },
+        {
+          "class": "Aate9310StageReadLifecycleTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310StageReadLifecycleTest.kt",
+          "methods": 2
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D09",
+      "status": "SOURCE_REPAIR_READY_TRACEABILITY_OPEN",
+      "finding": "`launchPrints8942` has 211 not-watched launches and only 10 admitted by intake in its current scope.",
+      "original_status": "**OPEN — traceability**, not proof all 211 deserved admission.",
+      "closure_required": "Each full mint has a documented intake result, later milestone retry and current source facts; appropriate lane receives it once data becomes sufficient.",
+      "disposition": "Hydration accepted tasks are not silently evicted for newer asks; queued/failed/deferred work is not acknowledged as completed. Per-mint requests coalesce and failed/full requests remain due for the next existing ask/cared print. Ticket pending/running/done/cancelled CAS handles enqueue-then-throw without orphan reads or stolen claims. Deferred work is not guaranteed eventual delivery without another request. Existing intake milestones unchanged.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "sha256": "340672da3f063a63407bb889636eac2687106ccad2c0ec721c0ded4cde9a7ace"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HistoryHydrationScheduler9320.kt",
+          "sha256": "afa67df7f87faf17111369eb2c8beb9649fd328b74fa166b589981f3f45ff72b"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt",
+          "sha256": "90ce6e4c80f8f42d457699942fb16734dfa81aad10e6d9dd5d07db440475f87e"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchPrints8942.kt",
+          "sha256": "a830d15275d007c5147173aa622531efea81fe6fba65f26997ecf32a3d339198"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320HistoryHydrationTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt",
+          "methods": 9
+        },
+        {
+          "class": "Aate9302DecisionSchedulingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302DecisionSchedulingTest.kt",
+          "methods": 2
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D10",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "Chain confirmations are scheduled, but 94 missing-input uses are unmapped; wrapped `BUY_DOOR_PROOF_LIQUIDITY_UNKNOWN_PENDING_TOKEN_MAP` fell through generic proof routing without the needed price/depth request. Launch-fact waits lacked their own targeted route.",
+      "original_status": "**CODE 9310 — source repaired; runtime open.** `ChainConfirm8950.inputsOf8950` maps wrapped liquidity reasons to `PRICE_DEPTH` and launch waits to new `LAUNCH_FACTS`; source reason retained.",
+      "closure_required": "Exact report reason strings select the appropriate bounded operation; no automatic safety-bundle fan-out for a sole liquidity need; targeted launch reply re-enters the same candidate with authenticated facts and current generation.",
+      "disposition": "Wrapped liquidity maps to PRICE_DEPTH; launch-fact waits map to LAUNCH_FACTS and targeted TokenBirthHydrator request. No broadened safety fanout or generation bypass.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt",
+          "sha256": "28d66616f210a20c823c9906c319e7ee73bfa4e1019ed1cadd0789e6fa7e0d72"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TokenBirthHydrator7441.kt",
+          "sha256": "ef3402307b8fa14ed00afbf1513174484c26eb05a9b7e66a0b677d60ddf7035c"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9310ChainInputRoutingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310ChainInputRoutingTest.kt",
+          "methods": 5
+        },
+        {
+          "class": "Aate9310LaunchFactsRecoveryTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310LaunchFactsRecoveryTest.kt",
+          "methods": 8
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "D11",
+      "status": "PRIOR_SOURCE_REPAIR_RETAINED_RUNTIME_OPEN",
+      "finding": "`StageRead8950.io` was a single-thread executor with an unbounded queue introduced in `ce388ea64`; it retained TokenState jobs before Helius admission/budget checks. Removing categorical cohort suppression exposes this existing downstream backlog risk.",
+      "original_status": "**CODE 9310 — implemented and focused tests passed**. Replaced unbounded executor with 128 pending + one admission worker, 8s monotonic queue deadline, exact generation/request claim cleanup and stop/restart wake fencing. Actual phone effect not yet measured.",
+      "closure_required": "Four helper behavior tests, two full-owner lifecycle tests and one full-owner overload harness pass locally; the latter uses controlled provider/runtime boundaries. Final Android compilation and overloaded phone evidence still required; Helius 2-inflight/24-per-minute/720-per-hour and credit reservation unchanged.",
+      "disposition": "128pending plus one StageRead admission worker,8s monotonic queue-age bound and exact-once declined callbacks remain. Shutdown drains queued claims, canceled/stale claims cannot remove newer work. Helius budget unchanged.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageReadQueue9310.kt",
+          "sha256": "67b90ac652464b0a165f1269309cae444cc93ee95d48d41be3969b9c3f6039eb"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StageRead8950.kt",
+          "sha256": "119ed3e4f9da8aa64048d298adfdef79dc3cc8d67dc07e340aaa0280c6b32b6a"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9310StageReadQueueTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310StageReadQueueTest.kt",
+          "methods": 4
+        },
+        {
+          "class": "Aate9310StageReadLifecycleTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9310StageReadLifecycleTest.kt",
+          "methods": 2
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "P02",
+      "status": "SOURCE_REPAIRS_COORDINATED_COVERAGE_OPEN",
+      "finding": "Label marks due 13, priced zero; mark fan-out retryable deadlines 741 and empty-provider failures 212 in displayed scopes.",
+      "original_status": "**OPEN — runtime.** Per-mint observation coverage is required before grading correctness/quality.",
+      "closure_required": "Mark source, time, venue and failure cause recorded; complete obligations survive restart; unknown outcomes do not become losses or disappear.",
+      "disposition": "Observation fanout still separates source/leaf and held/background pools, cancels actual HTTP and rejects expired queued work without inventing provider absence. Durable path_due and 9318 pending-count proof retained. Learning agent owns TruePath source-time and ResearchFollow checkpoint/intake-ACK repairs; this branch repairs CoinGrades event processing. Due13/priced0 cannot be declared resolved without exact source marks.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationFanout8527.kt",
+          "sha256": "ca35374b080b1297165fbe25dcbe7061999a11c100480224676a5d6aa651be1e"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ObservationHttpScope8527.kt",
+          "sha256": "661aa9562d7579128dac658a178129a4ae4e2296b258de32be48a8a7d46c5280"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+          "sha256": "9371d75c5c860b19576ddaefb4db4275c672b0105311b93476554d963cf98ce9"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt",
+          "sha256": "bf747541fa04b415bd1ffac5ce3ac5d1bd0f5cee0642bfdb9ae996251a757f44"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchFollow8884.kt",
+          "sha256": "02d39bed87dd730eb5cf806ff51e015849ac18a648dc2cc0cc14c4eb7df8d2d6"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9318TruePathPendingTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9318TruePathPendingTest.kt",
+          "methods": 12
+        },
+        {
+          "class": "Aate9320CoinGradePersistenceTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+          "methods": 7
+        }
+      ],
+      "operationally_closed": false
+    },
+    {
+      "id": "P10",
+      "status": "SOURCE_REPAIR_READY_CAUSAL_PROOF_OPEN",
+      "finding": "Multi-provider failures are labeled “device network” despite simultaneous heavy GC and socket PONG stalls.",
+      "original_status": "**CHECK diagnosis wording / attribution**. Correlated timeouts prove degraded service, not uniquely a bad phone connection.",
+      "closure_required": "Distinguish DNS, scheduling/GC, cancellation, request timeout, HTTP status and provider outages; blame connection only with direct corroboration.",
+      "disposition": "NetworkVerdict reports correlated transport failure with cause UNRESOLVED and empty/thin samples UNKNOWN. DiagnosisBrief no longer asserts phone connection cause. Existing host counts/degradation thresholds retained. Scanner parent cancellation no longer inflates source timeout/breaker blame.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NetworkVerdict8894.kt",
+          "sha256": "35d4b97325f44180e519f7d1dd0a8cd210b45cca66072f4e17492acb83a6d582"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt",
+          "sha256": "a51dd9412ef01db83758ec0df40391c0b70afa53de8f4dcb951b2cebfa0524ce"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerSourceWindow9320.kt",
+          "sha256": "ce88941c8cabe5d74b8020cc2da7ea515725ed17b335ba29c765d2585b56c1ed"
+        }
+      ],
+      "missing_source_locator": [],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate9320NetworkAttributionTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320NetworkAttributionTest.kt",
+          "methods": 3
+        },
+        {
+          "class": "Aate9320ScannerSourceOwnershipTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ScannerSourceOwnershipTest.kt",
+          "methods": 5
+        }
+      ],
+      "operationally_closed": false
+    }
+  ],
+  "historical": [
+    {
+      "id": "P0-01",
+      "finding": "Price-label pipeline cannot deliver promised learning population",
+      "register_mapping": "P02, L01–L08, L16",
+      "closure_required": "Join discovery/decision to due marks and completed outcomes by full mint/time; every missing mark retains its cause and obligation, and produced labels reach the intended learner.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Runtime/discovery component reviewed in linked current IDs; causal learner/owner closure coordinated and still open."
+    },
+    {
+      "id": "P0-02",
+      "finding": "Downtime/backfill must reconcile before treating unpriced cohort as learned",
+      "register_mapping": "P02, L08, L16",
+      "closure_required": "Restart with outstanding labels; replay available historical marks once, retain unrecoverable outcomes as unknown, and reconcile due/complete/missing counts without survivor-only proof.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Runtime/discovery component reviewed in linked current IDs; causal learner/owner closure coordinated and still open."
+    },
+    {
+      "id": "P0-03",
+      "finding": "Generic NO_RECLAIM overrides setup-specific early pullbacks",
+      "register_mapping": "G05, lane-specific native/setup/FDG replay",
+      "closure_required": "Replay early reclaim and non-reclaim examples for each named setup; the generic NO_RECLAIM rule cannot override a valid setup whose own trigger has fired.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-04",
+      "finding": "Recent-run consumption exempts every fresh launch window",
+      "register_mapping": "G04, X07–X08",
+      "closure_required": "Trace first launch and repeat opportunity identities; fresh age alone cannot repeatedly spend one consumed run or create a new opportunity clock.",
+      "status": "EXISTING_SOURCE_REPAIR_REVIEWED_RUNTIME_OPEN",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Current StrategyMove8153 in StrategyRunner8153.kt applies remaining8529 to documented spent moves even inside the launch window. The existing launch exemption applies only before a documented run (launchRunDocumented8535); the original25% boundary is unchanged. The +70% in-window fixture is costed on remaining move while the first-block base retains its read. This is the actual source owner for the historical fresh-window exemption; it does not establish new opportunity identity or phone trace closure.",
+      "current_owner_mapping": "StrategyMove8153.expected8153/launchRunDocumented8535/remaining8529 in StrategyRunner8153.kt; NetEdge8030 producer.",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt"
+      ],
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+          "sha256": "d6cb4203b5f169372c98ce9deb3fe7b0388bf14821bc1084acb4842db47c91f5"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "sha256": "6302489f7a07516b39ad3e9ce4a527fef6e5084535104fce9af6613875279b31"
+        }
+      ],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate8535StrategyClockTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyClockTest.kt",
+          "method_names": [
+            "a_launch_that_already_ran_is_costed_on_what_is_left_and_a_first_block_base_keeps_its_read"
+          ],
+          "rerun_in_this_final_review": false
+        }
+      ]
+    },
+    {
+      "id": "P0-05",
+      "finding": "Native specialist unobserved inputs become positive defaults",
+      "register_mapping": "P03, P11; broader input audit still needed",
+      "closure_required": "Missing buy flow, volume, age, price history and V3 remain explicitly unobserved; supplying each genuine input changes only its intended predicates.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-06",
+      "finding": "Generic lane label replaces actual fired strategy identity",
+      "register_mapping": "L12–L13, X07, all lane owners",
+      "closure_required": "The fired named setup survives native evaluation, admission, final gate, fill and outcome; generic lane display names cannot overwrite it.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-07",
+      "finding": "Score scale above 100 discarded; native allow counted before revisions",
+      "register_mapping": "A03, exact native comparison/eligibility check",
+      "closure_required": "Compare actual multi-scale opinions without clipping the stronger eligible specialist; READY/allowed counters reflect the final revised result exactly once.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-08",
+      "finding": "Unevaluated ownership/receiver handoffs",
+      "register_mapping": "D01–D03, G01, X01",
+      "closure_required": "For a full-mint candidate, record the evaluated owner, any receiver handoff and the receiver actual decision; no handoff is treated as an evaluation it never performed.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Runtime/discovery component reviewed in linked current IDs; causal learner/owner closure coordinated and still open."
+    },
+    {
+      "id": "P0-09",
+      "finding": "PROJECT_SNIPER birth hydration pre-empts its launch window",
+      "register_mapping": "D07, P09, PROJECT_SNIPER owner",
+      "closure_required": "A launch with unresolved birth reaches bounded hydration and a current-generation sniper re-evaluation before its valid window ends; old or unproved birth is never invented.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Runtime/discovery component reviewed in linked current IDs; causal learner/owner closure coordinated and still open."
+    },
+    {
+      "id": "P0-10",
+      "finding": "DIP_HUNTER discovery lacks the price path necessary for a dip signal",
+      "register_mapping": "P11, DIP_HUNTER owner",
+      "closure_required": "Supply real dip/recovery paths and missing-path controls; DIP_HUNTER receives the needed history and fires only the documented dip trigger.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-11",
+      "finding": "Cortex inversion cannot earn authority with incomplete outcomes",
+      "register_mapping": "L01–L08, L14; graph policy changed subsequently",
+      "closure_required": "Only complete and causally observed comparable labels can grant an inversion authority; current deliberately disabled graph state remains explicit.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P0-12",
+      "finding": "Emergency sale broadcast misses protective SLA",
+      "register_mapping": "X02–X05",
+      "closure_required": "An emergency exit on the held lot progresses from trigger to broadcast within the agreed budget under concurrent entry, report and provider-pressure workloads.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-01",
+      "finding": "Being near high treated as positive setup evidence",
+      "register_mapping": "P03, X07; actual known high remains distinct from unknown",
+      "closure_required": "Unknown peak and a genuinely observed at-high state remain different; neither missing data nor mere proximity to a high substitutes for the setup entry event.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-02",
+      "finding": "LAUNCH_CONTINUATION skips actual IGNITION",
+      "register_mapping": "Per-setup predicate/current positive-path replay",
+      "closure_required": "Replay the ordered transition from ignition to continuation; continuation cannot claim the earlier ignition event without its contemporaneous trigger.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-03",
+      "finding": "Evidence-built setups contain quality conditions without entry event",
+      "register_mapping": "G05, L12, exact setup trigger",
+      "closure_required": "For every evidence-built setup, demonstrate a specific observed entry event beyond quality/score eligibility and a negative case lacking that event.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-04",
+      "finding": "MOONSHOT highest pressure rewards possible one-sided blow-off",
+      "register_mapping": "P08, MOONSHOT owner",
+      "closure_required": "Replay high-pressure healthy demand and one-wallet/distribution exits separately; pressure alone cannot outrank observed adverse structure.",
+      "status": "EXISTING_SOURCE_REPAIR_REVIEWED_RUNTIME_OPEN",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Current SaturationPenalty8535.moonshot8535 and MoonshotTraderAI retain the existing high-pressure saturation deduction. The scorer applies score -= saturation8535, and crowded demand earns no higher base pressure reward than the healthy-demand band. The retained regression covers healthy, saturated and one-sided/fade boundaries and source wiring. Actual one-wallet distribution and filled exits remain the original operational evidence requirement; no threshold was changed.",
+      "current_owner_mapping": "SaturationPenalty8535.moonshot8535 -> MoonshotTraderAI.scoreToken; independent ownership/safety inputs remain separate.",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SaturationPenalty8535.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt"
+      ],
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SaturationPenalty8535.kt",
+          "sha256": "f2aa69796d9086eae47d294fd245678a03416ac2a1349a3560a62e899ff50ee9"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+          "sha256": "3a44f555dc8f2a9aa66e892b56ec1e64235d9b16d8c56bbc5c8b2555e1d64362"
+        }
+      ],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate8535StrategyAuthorityTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyAuthorityTest.kt",
+          "method_names": [
+            "saturation_is_docked_in_every_lane_and_every_recovery_mode"
+          ],
+          "rerun_in_this_final_review": false
+        }
+      ]
+    },
+    {
+      "id": "P1-05",
+      "finding": "CASHGEN/TREASURY momentum rewards mismatch modest scalp goals",
+      "register_mapping": "CASHGEN/TREASURY owners, exact net economics",
+      "closure_required": "CASHGEN and TREASURY rank setups by their own holding period, current depth and after-cost attainable move; long-run momentum does not impersonate a short scalp trigger.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-06",
+      "finding": "Scalp economics demands prior realized move instead of expected strategy move",
+      "register_mapping": "G05, X06, CASHGEN owner",
+      "closure_required": "A setup with independently justified remaining move can pass economics without requiring that move to have already occurred; all actual route costs still bind.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-07",
+      "finding": "Falling-hour gate suppresses opposite-clock rebound setups",
+      "register_mapping": "G07, setup-specific decision replay",
+      "closure_required": "Rebound and continuation examples use their intended clocks; a falling-hour prior cannot override a valid contrary setup without compatible verified evidence.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-08",
+      "finding": "PROJECT_SNIPER uses first-list rather than earliest-time price",
+      "register_mapping": "D07, ordered source-history regression",
+      "closure_required": "Feed deliberately out-of-order price records; sniper first-price and age calculations use earliest valid source time, preserving source order ambiguity.",
+      "status": "SOURCE_CLOCK_REPAIR_VERIFIED_RUNTIME_OPEN",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Current SniperPriceBasis8535 selects the earliest source-dated, finite positive, non-synthetic print, independent of list order. ProjectSniperAI directly consumes changeFromFirstPct8535 and returns named UNKNOWN when no basis exists. The9320 residual repair excludes future prints until their own observation time; the existing earliest-print contract and thresholds remain. Four new source-clock methods and the retained shuffled-history regression distinguish unknown, invalid, synthetic and observed evidence.",
+      "source": [
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SniperPriceBasis8535.kt",
+          "sha256": "7e7edc26d61084d5964f6642bc3ff972d65f38a9bc322d8c1019dd30f4d8427d"
+        },
+        {
+          "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+          "sha256": "389f4638a50fa14e77c0a9bce029248bb4695bde57c36f1d2717e727928f947b"
+        }
+      ],
+      "entry_follow_through9320": "Exact old and repaired SniperPriceBasis owners retain earliest-real-history behavior; future-only basis fails old and is UNKNOWN repaired. See four-lane-entry-audit9320.json; phone coverage remains open.",
+      "current_owner_mapping": "SniperPriceBasis8535.firstTradablePrice8535/changeFromFirstPct8535 -> ProjectSniperAI.assessThreat; birth hydration is a separate D07/P0-09 prerequisite.",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SniperPriceBasis8535.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt"
+      ],
+      "tests_preserved_or_added": [
+        {
+          "class": "Aate8535StrategyAuthorityTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyAuthorityTest.kt",
+          "method_names": [
+            "the_sniper_price_basis_is_the_earliest_real_print_or_unknown_by_name"
+          ],
+          "rerun_in_this_final_review": false
+        },
+        {
+          "class": "Aate9320SniperPriceClockTest",
+          "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320SniperPriceClockTest.kt",
+          "method_names": [
+            "futureOnlyHistoryDoesNotFabricateAnObservedLaunchBasis",
+            "firstObservedPrintStillWinsAcrossShuffledAndFutureRows",
+            "aPrintBecomesObservableAtItsOwnTimestamp",
+            "syntheticUndatedAndInvalidPricesRemainUnknown"
+          ],
+          "rerun_in_this_final_review": false
+        }
+      ],
+      "evidence_log": "/workspace/scratch/c7e0d863ce38/runtime-audit-tests/entry-clocks/repaired/tests.log"
+    },
+    {
+      "id": "P1-09",
+      "finding": "Native READY can be only a score band without an entry event",
+      "register_mapping": "G03, G05, L12",
+      "closure_required": "A high score without a named trigger stays ineligible; genuine trigger plus required current facts yields READY and preserves the setup identity.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-10",
+      "finding": "Default opinions inflate selection without age/liquidity/setup",
+      "register_mapping": "P03, P08–P11, native witness contract",
+      "closure_required": "Default opinions cannot promote candidates with unknown required age, depth or setup; observed inputs enable only the appropriate lane and role.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-11",
+      "finding": "Cost/quote economics may be materially miscalibrated",
+      "register_mapping": "X02, X06, A01",
+      "closure_required": "Reconcile quote amounts, minimum trade size, fixed fees/tips and round-trip slippage against confirmed legs; retain units and route-specific cost provenance.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-12",
+      "finding": "Runner opportunity capture and profit capture are broken separate handoffs",
+      "register_mapping": "G01, G04, X07–X09",
+      "closure_required": "Join runner detection through ownership, entry and protective/profit exits for the same lot; quantify entry opportunity and banked profit separately.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-13",
+      "finding": "Unknown/observed-only setup becomes firing predicate through helper defaults",
+      "register_mapping": "P03, P11, per-setup truth audit",
+      "closure_required": "Unknown or observation-only helper values never become true firing predicates through defaults; exercise every intended setup with absent and present evidence.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-14",
+      "finding": "MOONSHOT RugCheck dangerous 2..14 handling/comments disagree",
+      "register_mapping": "Current risk normalization/chain-safety reader regression",
+      "closure_required": "Risk score normalization, thresholds and comments agree on exact boundary values; chain proof and provider risk categories preserve their intended safety decisions.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P1-15",
+      "finding": "Partial outcome delivery leaves setup cold-start indefinitely",
+      "register_mapping": "P02, L08, L09, L16",
+      "closure_required": "Complete, partial, missing and late outcome callbacks leave distinct durable states; the actual eligible learner eventually receives a valid terminal result once.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "release_evidence + audit_continuation",
+      "source_review": "Runtime/discovery component reviewed in linked current IDs; causal learner/owner closure coordinated and still open."
+    },
+    {
+      "id": "P1-16",
+      "finding": "Crypto alternative uses a different FDG than Solana specialists",
+      "register_mapping": "T01–T03, exact canonical authority trace",
+      "closure_required": "Trace identical crypto candidate identity through canonical decision and final authorization; no separate desk gate silently bypasses or duplicates the chosen authority.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P2-01",
+      "finding": "Missing joined lineage/profit-opportunity accounting",
+      "register_mapping": "G01, L11–L13, X01, A01, A07",
+      "closure_required": "Retain a joinable candidate-to-position-to-partial/close lineage; every claimed missed or captured opportunity has full-mint contemporaneous evidence and net receipts.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "audit_continuation",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P2-02",
+      "finding": "V3 proposal tracking mutable unsynchronized map",
+      "register_mapping": "Current map ownership/concurrency review",
+      "closure_required": "Concurrent native readers and writers cannot corrupt V3 proposal state, lose a final verdict or publish a mixed candidate/version snapshot.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "P2-03",
+      "finding": "Native/FDG/label counters mix units and epochs",
+      "register_mapping": "A03–A04",
+      "closure_required": "Reports distinguish coin, decision, lane-pair, ticket, fill, close, session and retained epoch; counters reconcile by their declared identities.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C01",
+      "finding": "UNIFIED V3 soft caps can erase negative risk votes",
+      "register_mapping": "V3 arithmetic/property-test closure review",
+      "closure_required": "Boundary/property checks preserve negative risk votes through all V3 caps; report raw and adjusted contribution arithmetic and final eligibility on exact inputs.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C02",
+      "finding": "MetaCognition clamps 44-layer total to incompatible ±100 scale",
+      "register_mapping": "V3 arithmetic/selection scale closure review",
+      "closure_required": "Voter aggregation and MetaCognition limits use documented compatible scales; strong positive/negative test cases retain intended order and magnitude.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C03",
+      "finding": "Entry MetaCog keyed by mint rather than position/decision",
+      "register_mapping": "L11–L13, exact immutable entry identity",
+      "closure_required": "Two positions/re-entries for the same mint retain their own sealed MetaCog at entry; closing either cannot train the other entry state.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C04",
+      "finding": "One pressure input counted as independent votes twice",
+      "register_mapping": "Feature dependency/correlation closure review",
+      "closure_required": "The same underlying pressure observation is not treated as independent corroboration twice; correlated feature contributions remain explicit.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C05",
+      "finding": "Expected returns above about +5% collapse into same playbook score",
+      "register_mapping": "Lane ranking and expected-net scale closure review",
+      "closure_required": "Comparable setups with genuinely different expected net returns remain distinguishable above the old saturation point without amplifying fabricated forecasts.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "root",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C06",
+      "finding": "Crypto WATCHING/QUALIFIED can downgrade READY",
+      "register_mapping": "T01–T03, resident candidate lifecycle",
+      "closure_required": "A later WATCHING or generic QUALIFIED update cannot overwrite an already READY crypto candidate unless fresh evidence explicitly invalidates that decision.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C07",
+      "finding": "Crypto version is 30-second wall bucket rather than decision revision",
+      "register_mapping": "T01–T03, immutable candidate identity",
+      "closure_required": "Crypto candidate revision changes with relevant facts/plan changes and stays stable without them; a clock bucket alone cannot create or erase a decision.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C08",
+      "finding": "Scratch outcomes distort crypto mean-loss denominator",
+      "register_mapping": "Correct net/scratch/unknown accounting in exact tactic",
+      "closure_required": "Loss means use actual losses as denominator; scratches, unresolved outcomes and opens are distinct; exact receipt-based examples match calculated expectancy.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C09",
+      "finding": "Crypto tactic learns by score tier rather than executed tactic",
+      "register_mapping": "T03, position-sealed strategy outcome",
+      "closure_required": "Each closed crypto position updates the exact tactic/strategy sealed at entry, never whichever score tier happens to apply when the close arrives.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C10",
+      "finding": "Crypto maturity uses incompatible win/scratch definitions and opens",
+      "register_mapping": "Completed attributable learning denominator review",
+      "closure_required": "Learning maturity counts completed attributable examples under one explicit win/loss/scratch definition; open or incomparable rows do not satisfy the sample.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C11",
+      "finding": "Synthetic neutral buyer percentage may produce native action",
+      "register_mapping": "P11, T01–T03, observed/unknown flow",
+      "closure_required": "Absent buyer flow remains unknown and cannot satisfy a native-flow predicate; measured neutral flow is a separately observed value.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C12",
+      "finding": "Crypto 24h displacement called volatility; missing BTC dominance",
+      "register_mapping": "T02 and CRYPTO_ALT feature provenance",
+      "closure_required": "Volatility is computed from an appropriate return path rather than signed 24h displacement; BTC dominance is supplied from a valid source or declared unavailable.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C13",
+      "finding": "PERPS lacks OI/RSI and uses displacement as volatility",
+      "register_mapping": "PERPS owner, T04",
+      "closure_required": "PERPS requirements receive real OI/RSI/volatility observations and preserve long/short risk plans; absent inputs explicitly disable only the affected setup.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C14",
+      "finding": "FOREX execution recomputation drops RSI/reversal and plan identity",
+      "register_mapping": "Markets owner, immutable specialist plan",
+      "closure_required": "A Forex specialist plan keeps its observed RSI/reversal and intended risk/exit parameters through execution; recomputation cannot substitute a different plan.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C15",
+      "finding": "Metals/commodities omit DXY/VIX and ignore specialist risk contracts",
+      "register_mapping": "Markets owner, source input and held plan",
+      "closure_required": "Metals/commodity decisions identify observed DXY/VIX inputs or their absence; the filled position retains and follows the originating specialist risk contract.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    },
+    {
+      "id": "C16",
+      "finding": "Forex static session boundaries mismatch intended opening periods",
+      "register_mapping": "Markets owner, session provenance",
+      "closure_required": "Forex session selection matches intended venue/calendar opening periods, including timezone and daylight-saving transitions; tests use explicit source dates.",
+      "status": "CARRY_FORWARD_WITH_NAMED_OWNER",
+      "operationally_closed": false,
+      "owner": "accounting_repair",
+      "source_review": "Assigned outside this runtime branch; do not claim this agent independently verified the other owner patch."
+    }
+  ],
+  "entry_follow_through9320": {
+    "commits": [
+      "31c37af3c9927464ae6eee7254b470d307c4aab0",
+      "555010fc43102f8b3538b373f3a76c57e64ee74f"
+    ],
+    "report": "/workspace/scratch/c7e0d863ce38/four-lane-entry-audit9320.json",
+    "new_junit_methods": 19,
+    "focused_controls": "60/60",
+    "frozen_counterexamples": 17,
+    "operationally_closed": false,
+    "lanes": [
+      "CORE",
+      "CYCLIC",
+      "MOONSHOT",
+      "PROJECT_SNIPER"
+    ],
+    "shared_consumers": [
+      "QUALITY",
+      "BLUECHIP",
+      "SHITCOIN",
+      "SOLANA_ARB",
+      "PERPS",
+      "STOCKS"
+    ]
+  }
+}

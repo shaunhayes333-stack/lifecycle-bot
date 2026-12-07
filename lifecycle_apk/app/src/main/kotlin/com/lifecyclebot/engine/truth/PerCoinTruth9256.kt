@@ -769,12 +769,51 @@ object PerCoinTruth9256 {
      * at three points or more. Established coins (BLUECHIP, QUALITY, TREASURY, CASHGEN, DIP_HUNTER) have no pump.fun prints, so
      * until 9273 their refusals could never be graded on the phone.
      */
+    internal class ObservedPath9320(
+        private val points: List<Pair<Long, Double>>,
+        val source9320: String,
+        val denomination9320: String,
+        val tapeState9320: String,
+    ) : List<Pair<Long, Double>> by points
+
+    /**
+     * A short tape does not prove that the independently observed follow has no outcome. Keep a completed tape exit,
+     * invalid evidence and ambiguous ordering as recorded. Only missing entry/unfinished coverage may use a separately
+     * completed follow; its return's sign never selects the source. The two price denominations must never be joined.
+     * The List-compatible wrapper carries the chosen basis to existing export consumers without a second price cache.
+     */
+    internal fun pathChoice9320(
+        fromMs: Long, toMs: Long, prints: List<Pair<Long, Double>>?,
+        vaultRead: () -> List<Pair<Long, Double>>?,
+    ): ObservedPath9320? {
+        if (fromMs < 0L || toMs <= fromMs || fromMs > Long.MAX_VALUE - 3_600_000L) return null
+        val hasTape = !prints.isNullOrEmpty()
+        val tapeReplay = if (hasTape) EdgeTruth9248.replay9308(prints!!, fromMs) else null
+        val tapeState = when {
+            !hasTape -> "NO_TAPE"
+            tapeReplay != null -> tapeReplay.status
+            !PathCompletion9308.ordered(prints!!) || prints.any { !it.second.isFinite() || it.second <= 0.0 } -> "INVALID_TAPE"
+            else -> "NO_ENTRY"
+        }
+        fun tape() = prints?.takeIf { it.isNotEmpty() }?.let {
+            ObservedPath9320(it, "LAUNCH_HOUR_8628", "SOL_PER_TOKEN", tapeState)
+        }
+        if (hasTape && (tapeReplay?.completedNet != null ||
+                tapeState != "NO_ENTRY" && tapeState != "OPEN" && tapeState != "STALE_HORIZON")) return tape()
+        val raw = try { vaultRead() } catch (_: Throwable) { null } ?: return tape()
+        val vault = raw.filter { it.first in fromMs..toMs }
+        if (vault.size < 3) return tape()
+        // Let the replay validate the causal prefix. A bad quote after an independently witnessed exit cannot erase it.
+        val replay = EdgeTruth9248.replay9308(vault, fromMs)
+        // This bound is for overriding an existing unfinished tape only; it is not the follow's variable-age cadence.
+        if (hasTape && (replay?.completedNet == null || replay.maxGapMs > 90_000L)) return tape()
+        return ObservedPath9320(vault, "VAULT_FOLLOW_9076", "USD_PER_TOKEN", tapeState)
+    }
+
     internal fun pathOf9273(mint: String, fromMs: Long, toMs: Long): List<Pair<Long, Double>>? {
         val prints = try { LaunchHour8628.prints9248(mint, fromMs, toMs) } catch (_: Throwable) { null }
-        if (!prints.isNullOrEmpty()) return prints
-        val vault = try { VaultFollow9076.points9077(mint) } catch (_: Throwable) { null } ?: return null
-        return vault.filter { it.first in fromMs..toMs && it.second.isFinite() && it.second > 0.0 }.takeIf { it.size >= 3 }
-            ?.also { vaultGraded9273.incrementAndGet() }
+        return pathChoice9320(fromMs, toMs, prints) { VaultFollow9076.points9077(mint) }
+            ?.also { if (it.source9320 == "VAULT_FOLLOW_9076") vaultGraded9273.incrementAndGet() }
     }
     private val vaultGraded9273 = AtomicLong(0L)
 

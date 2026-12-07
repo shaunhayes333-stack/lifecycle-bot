@@ -53,7 +53,7 @@ class Aate8549MemeDataSupplyTest {
 
     @Test fun aPriceIsAsOldAsItsFetchAndLiveNeedsAFreshOne() {
         assertEquals(100_000L - 45_000L, PriceAge8549.pairEvidenceAt8549(100_000L, 45_000L))
-        assertEquals("unknown cache age: now (never older)", 100_000L, PriceAge8549.pairEvidenceAt8549(100_000L, Long.MAX_VALUE))
+        assertEquals("unknown cache age is undated", 0L, PriceAge8549.pairEvidenceAt8549(100_000L, Long.MAX_VALUE))
         assertFalse(CandidateAdmission8136.priceStale8136(20_000L, hotLaunch = false, live = true))
         assertTrue(CandidateAdmission8136.priceStale8136(45_000L, hotLaunch = false, live = true))
         assertTrue(CandidateAdmission8136.priceStale8136(20_000L, hotLaunch = true, live = true))

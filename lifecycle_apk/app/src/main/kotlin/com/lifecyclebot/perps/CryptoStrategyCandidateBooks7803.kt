@@ -76,6 +76,10 @@ internal object CryptoStrategyCandidateBooks7803 {
             // V5.0.8535 §C06 — a WATCH / QUALIFY of the same revision never demotes a live READY (transition8535).
             val t = transition8535(old, state, candidateVersion, now)
             kept8535 = old != null && t.first == State.READY && state != State.READY
+            // Keeping the fired revision also keeps its evidence. A generic
+            // qualification cannot silently rewrite the score/conviction or
+            // symbol beneath the previous READY identity and clock.
+            if (kept8535) return@compute old
             Entry(
                 assetKey = assetKey,
                 symbol = symbol.ifBlank { old?.symbol.orEmpty() },
@@ -85,9 +89,9 @@ internal object CryptoStrategyCandidateBooks7803 {
                 score = s,
                 confidence = cf,
                 conviction = conv,
-                reason = if (kept8535) old!!.reason else reason.ifBlank { old?.reason.orEmpty() },
+                reason = reason.ifBlank { old?.reason.orEmpty() },
                 firstSeenMs = old?.firstSeenMs ?: now,
-                updatedAtMs = if (kept8535) old!!.updatedAtMs else now,   // a kept READY keeps its own clock; it is not refreshed by a watch tick
+                updatedAtMs = now,
             )
         } ?: return null
         if (kept8535) try { PipelineHealthCollector.labelInc("CRYPTO_RESIDENT_READY_KEPT_8535") } catch (_: Throwable) {}

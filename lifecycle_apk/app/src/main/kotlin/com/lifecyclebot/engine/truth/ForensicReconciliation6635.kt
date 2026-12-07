@@ -94,6 +94,27 @@ object ForensicReconciliation6635 {
     /** V5.0.7387 — state key of the last full reconcile (journal revision, canonical mutations, cash). */
     private val lastKey7387 = java.util.concurrent.atomic.AtomicReference<String?>(null)
     private val publication8372 = ReconciliationPublication8372(lastKey7387)
+    /** One existing journal projector may await the pass already owning reconciliation.
+     * Registration straddling its completion still wakes once; this never polls a failed pass. */
+    internal class JournalProjectionWake9320(
+        private val busy: () -> Boolean,
+        private val resume: () -> Unit,
+    ) {
+        private val waiting = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun awaitActivePass(): Boolean {
+            if (!busy()) return false
+            waiting.set(true)
+            if (!busy()) completed()
+            return true
+        }
+        fun completed() { if (waiting.getAndSet(false)) resume() }
+        fun clear() { waiting.set(false) }
+    }
+    private val journalProjectionWake9320 = JournalProjectionWake9320(
+        busy = { publication8372.isBusy() },
+        resume = { JournalEconomicAuthority6616.refreshAfterReconciliation9320() },
+    )
+    internal fun awaitCurrentPassForJournal9320(): Boolean = journalProjectionWake9320.awaitActivePass()
     private val continuationWorker9304 by lazy {
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "AATE-Forensic-FollowUp-9304").apply { isDaemon = true }
@@ -168,7 +189,7 @@ object ForensicReconciliation6635 {
         try {
             coherent8372 = reconcileClaimed8372(key7387, precomputedReplay6699) { comparedReplay9319 = it }
         } finally {
-            val published8372 = publication8372.finish(lease8372, stateKey8372(), coherent8372) {
+            val published8372 = try { publication8372.finish(lease8372, stateKey8372(), coherent8372) {
                 completedAccounting8372.set(CompletedAccounting8372(
                     key = key7387,
                     cashLedger = lastCashLedger.get(), cashJournal = lastCashJournal.get(), cashDelta = lastCashDelta.get(),
@@ -177,6 +198,10 @@ object ForensicReconciliation6635 {
                     quantityDeltaRaw = lastQuantityDeltaRaw.get(), cashStatus = lastReconciledStatus.get(),
                     verifiedReplay9319 = comparedReplay9319,
                 ))
+            } } finally {
+                // A same-key journal caller can have coalesced behind this pass without seeing a source revision move.
+                // Its proof becomes available here; only an actually registered waiter owes a delayed projection.
+                try { journalProjectionWake9320.completed() } catch (_: Throwable) {}
             }
             if (!published8372) try { PipelineHealthCollector.labelInc("FORENSIC_RECONCILE_REVISION_MOVED_8372") } catch (_: Throwable) {}
         }
@@ -619,6 +644,7 @@ object ForensicReconciliation6635 {
     }
 
     internal fun resetForTest() {
+        journalProjectionWake9320.clear()
         passRunner9304.invalidateQueuedWork()
         publication8372.takePending8418()
         lastCashLedger.set(0.0); lastCashJournal.set(0.0); lastCashDelta.set(0.0)

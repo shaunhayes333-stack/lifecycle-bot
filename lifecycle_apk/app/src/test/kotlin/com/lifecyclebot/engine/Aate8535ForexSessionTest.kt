@@ -58,5 +58,11 @@ class Aate8535ForexSessionTest {
 
     @Test fun a_setup_is_executable_for_a_bounded_window_after_it_was_decided() {
         assertEquals(15 * 60_000L, ForexStrategy.SETUP_TTL_MS_8535)
+        val at = 1_000_000L
+        assertTrue(ForexStrategy.setupCurrent9320(at, at))
+        assertTrue(ForexStrategy.setupCurrent9320(at, at + ForexStrategy.SETUP_TTL_MS_8535))
+        org.junit.Assert.assertFalse(ForexStrategy.setupCurrent9320(at, at + ForexStrategy.SETUP_TTL_MS_8535 + 1))
+        org.junit.Assert.assertFalse(ForexStrategy.setupCurrent9320(at + 1, at))
+        org.junit.Assert.assertFalse(ForexStrategy.setupCurrent9320(0, at))
     }
 }

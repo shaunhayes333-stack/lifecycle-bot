@@ -97,9 +97,9 @@ class Aate8910MajorsPlaybookTest {
         assertEquals("the hour still open is dropped", 1, c.size)
         assertEquals(7.0 / 12.0, c[0].buyShare, 1e-9)
         assertEquals(-0.0002, MajorTape8910.bybitFunding8910("{\"result\":{\"list\":[{\"fundingRate\":\"-0.0002\"}]}}")!!, 1e-12)
-        assertEquals(-10.0, MajorTape8910.bybitOi4h8910("{\"result\":{\"list\":[{\"openInterest\":\"90\"},{\"openInterest\":\"95\"},{\"openInterest\":\"97\"},{\"openInterest\":\"99\"},{\"openInterest\":\"100\"}]}}")!!, 1e-9)
+        assertEquals(-10.0, MajorTape8910.bybitOi4h8910("{\"result\":{\"list\":[{\"timestamp\":\"18000000\",\"openInterest\":\"90\"},{\"timestamp\":\"14400000\",\"openInterest\":\"95\"},{\"timestamp\":\"10800000\",\"openInterest\":\"97\"},{\"timestamp\":\"7200000\",\"openInterest\":\"99\"},{\"timestamp\":\"3600000\",\"openInterest\":\"100\"}]}}")!!, 1e-9)
         assertEquals(0.0001, MajorTape8910.okxFunding8910("{\"data\":[{\"fundingRate\":\"0.0001\"}]}")!!, 1e-12)
-        assertEquals(-5.0, MajorTape8910.okxOi4h8910("{\"data\":[[\"5\",\"95\"],[\"4\",\"96\"],[\"3\",\"97\"],[\"2\",\"99\"],[\"1\",\"100\"]]}")!!, 1e-9)
+        assertEquals(-5.0, MajorTape8910.okxOi4h8910("{\"data\":[[\"18000000\",\"95\"],[\"14400000\",\"96\"],[\"10800000\",\"97\"],[\"7200000\",\"99\"],[\"3600000\",\"100\"]]}")!!, 1e-9)
         assertNull(MajorTape8910.bybitOi4h8910("{\"result\":{\"list\":[]}}"))
         assertNull("not a major", MajorTape8910.candles8910("NOTAMAJOR8910"))
     }

@@ -94,6 +94,16 @@ object CortexExit7897 {
         doubleArrayOf(1.0, 30.0, 60.0),
     )
 
+    // Registry labels and bucket edges are immutable schema, not per-position evidence. JSON restore previously kept
+    // a separate decoded String for every voter in every pending sample. Share only equal, known registry identities;
+    // unknown labels remain their original strings, and no sample/observation is evicted to achieve this saving.
+    private val sampleIds9320: List<String> by lazy { java.util.Collections.unmodifiableList(POS_IDS + CortexVoters7885.IDS) }
+    private val sampleEdges9320: List<DoubleArray> by lazy { java.util.Collections.unmodifiableList(POS_EDGES + CortexVoters7885.EDGES) }
+    private val knownIds9320: Map<String, String> by lazy { sampleIds9320.associateWith { it } }
+    internal fun canonicalVoterId9320(id: String): String = knownIds9320[id] ?: id
+    internal fun reuseVoterIds9320(ids: List<String>): List<String> =
+        if (ids == sampleIds9320) sampleIds9320 else ids.map(::canonicalVoterId9320)
+
     class Read(
         val positionId: String,
         val mint: String,
@@ -244,8 +254,8 @@ object CortexExit7897 {
             val heldMin = if (key.entryTime > 0L) (nowMs - key.entryTime) / 60_000.0 else Double.NaN
             val posRaws = doubleArrayOf(sample.pnlPct, sample.peakPct,
                 (sample.peakPct - sample.pnlPct).coerceAtLeast(0.0), heldMin, sample.partialSoldPct)
-            val ids = POS_IDS + CortexVoters7885.IDS
-            val edges = POS_EDGES + CortexVoters7885.EDGES
+            val ids = sampleIds9320
+            val edges = sampleEdges9320
             val raws = DoubleArray(ids.size) { i -> if (i < posRaws.size) posRaws[i] else tokenRaws[i - posRaws.size] }
             val evidence = POS_IDS.map { setOf("position_state") } + CortexVoters7885.ALL.map { it.evidence }
             val votes = ids.indices.map { i -> CortexLedger7885.Vote(ids[i], edges[i], raws[i], evidence[i]) }
@@ -663,8 +673,8 @@ object CortexExit7897 {
     }
 
     private fun decodePending7960(arr: org.json.JSONArray, nowMs: Long) {
-        val allIds = POS_IDS + CortexVoters7885.IDS
-        val allEdges = POS_EDGES + CortexVoters7885.EDGES
+        val allIds = sampleIds9320
+        val allEdges = sampleEdges9320
         val edgeById = allIds.indices.associate { allIds[it] to allEdges[it] }
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
@@ -674,15 +684,16 @@ object CortexExit7897 {
             val rawsArr = o.optJSONArray("raws") ?: continue
             val ids = ArrayList<String>(); val edges = ArrayList<DoubleArray>(); val raws = ArrayList<Double>()
             for (j in 0 until minOf(idsArr.length(), rawsArr.length())) {
-                val id = idsArr.optString(j); val e = edgeById[id] ?: continue
+                val id = canonicalVoterId9320(idsArr.optString(j)); val e = edgeById[id] ?: continue
                 ids += id; edges += e; raws += rawsArr.optDouble(j, Double.NaN)
             }
             val bucket = try { Bucket.valueOf(o.optString("bucket")) } catch (_: Throwable) { continue }
             val px = o.optDouble("px", 0.0)
             if (ids.isEmpty() || !(px > 0.0)) continue
             val fused = CortexLedger7885.Fused(o.optDouble("edge", 0.0), 0.0, o.optDouble("mean", 0.0), 0.0, 0.0, 0.0, 0.0, emptyList())
+            val retainedIds = reuseVoterIds9320(ids)
             pending[o.optString("k")] = Read(o.optString("pid"), o.optString("mint"), o.optString("lane"), o.optBoolean("runner"),
-                ids, edges, raws.toDoubleArray(), fused, bucket, px, at, o.optString("regime"))
+                retainedIds, if (retainedIds === allIds) allEdges else edges, raws.toDoubleArray(), fused, bucket, px, at, o.optString("regime"))
         }
         if (arr.length() > 0) inc("PENDING_RESTORED_7960")
     }

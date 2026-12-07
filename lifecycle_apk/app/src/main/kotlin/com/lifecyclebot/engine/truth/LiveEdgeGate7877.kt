@@ -627,7 +627,7 @@ object LiveEdgeGate7877 {
                 (admission.reason == "SPECIFIC_EDGE_PROVEN_8136" || admission.reason == CandidateAdmission8136.EDGE_MODEL_PROVEN_8537),
             try { com.lifecyclebot.engine.cortex.LanePlaybook7907.provenSetup8056(ts, l, nowMs) != null } catch (_: Throwable) { false },
             try { cellOrKindProven8094(ts, l, nowMs) } catch (_: Throwable) { false },
-            try { SpecialistMiner7972.match7972(ts, l, nowMs) != null } catch (_: Throwable) { false },
+            try { SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion9320 = candidateVersion, paper9320 = false) != null } catch (_: Throwable) { false },
         )
         if (proven) return null
         // V5.0.8538 — every 5.0.8069–8114 live edge is proof too (8536 narrowed it to four and cut the runner edges).
@@ -754,7 +754,7 @@ object LiveEdgeGate7877 {
             genericNative8211 = genericNativeClearsProvenOnly8211(admission8136)
             when (RunnerDefer8297.terminalFor8297(ts, admission8136, nowMs) {   // V5.0.8297 — a confirmed run passes an optional-only data defer
                 // V5.0.8399 — so does the candidate's own measured edge or lifecycle runner ticket (P1 precedence)
-                measuredEdge8060(ts, l8059, nowMs) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })
+                measuredEdge8060(ts, l8059, nowMs, candidateVersion, paper) || (try { com.lifecyclebot.engine.RunnerTicket8073.admits8073(ts, nowMs) } catch (_: Throwable) { false })
             }) {
                 CandidateAdmission8136.Terminal8136.DEFER_DATA -> {
                     val d = admission8136!!  // V5.0.8297 — terminalFor8297 is null when the decision is null
@@ -906,13 +906,13 @@ object LiveEdgeGate7877 {
             // Keep watch-first on the same immutable admission snapshot as the preceding live checks.
             // 8213: the same qualified native admission also clears an UNMEASURED thin-cell wait.
             // A measured-negative band/cell and every other watch refusal still bind in watchFirst7994.
-            watchFirst7994(ts, lane, nowMs, candidateVersion, admission8136)?.let {
+            watchFirst7994(ts, lane, nowMs, candidateVersion, admission8136, paper)?.let {
                 if (!Rehearsal8339.doorBindsNow8342(it, l8059)) return@let
                 if (candidateSpecificAdmission8136) admittedTerminal8201(ts, lane, it, candidateVersion)
                 observeTail7996(ts, lane, it, nowMs); return it
             }
         }
-        val why = liveRefusalCore7970(ts, lane, paper, nowMs, candidateSpecificAdmission8136, genericNative8211, resolvedAdmission)
+        val why = liveRefusalCore7970(ts, lane, paper, nowMs, candidateSpecificAdmission8136, genericNative8211, resolvedAdmission, candidateVersion)
         if (!paper) observeTail7996(ts, lane, why, nowMs)
         if (!paper && !FdgGate8365.shadowOnly8393() && candidateSpecificAdmission8136) admittedTerminal8201(ts, lane, why ?: "ALLOW", candidateVersion)
         // V5.0.8083 — one immutable assessment per candidate: the verdict FDG / sizing / trade plan read, and the setup
@@ -1215,7 +1215,8 @@ object LiveEdgeGate7877 {
         return ok
     }
 
-    private fun measuredEdge8060(ts: TokenState, lane: String, nowMs: Long): Boolean {
+    private fun measuredEdge8060(ts: TokenState, lane: String, nowMs: Long,
+                                 candidateVersion9320: Long = 0L, paper9320: Boolean? = null): Boolean {
         val st = try { ForwardReturnLabeler7731.cellStatFor(ts, lane, nowMs) } catch (_: Throwable) { null }
         val ok = LiveAdmissionProof8290.cellSurvives8290(st, lane, nowMs) ||   // V5.0.8290
             // V5.0.8468 — the lane's own brain qualifies the coin and that trigger is proven at the lane's horizon (LaneTrigger8468).
@@ -1223,7 +1224,8 @@ object LiveEdgeGate7877 {
             // V5.0.8063 — or the coin's kind has proven it pays in this lane (venue x cap band, or narrative).
             kindProven8063(ts, lane) ||
             (try { com.lifecyclebot.engine.RunnerGrab7967.cellBeatsLane7970(ts, lane, nowMs) } catch (_: Throwable) { false }) ||
-            (try { SpecialistMiner7972.match7972(ts, lane, nowMs) } catch (_: Throwable) { null }) != null ||
+            (try { SpecialistMiner7972.match7972(ts, lane, nowMs, candidateVersion9320,
+                if (FdgGate8365.shadowOnly8393()) null else paper9320) } catch (_: Throwable) { null }) != null ||
             // V5.0.8064 — a tail ticket is no longer live money: it is proven on a replayed exit ladder at the peak, the
             // exit live cannot bank (spike tiers fired=0 in 5.0.8063). It still clears watch-first for a proven coin.
             // V5.0.8062 — an expert wallet (owner / top trader) bought it in the last 15 min and the copy book clears
@@ -1282,6 +1284,7 @@ object LiveEdgeGate7877 {
     private fun watchFirst7994(
         ts: TokenState, lane: String, nowMs: Long, candidateVersion: Long = 0L,
         candidateAdmission: CandidateAdmission8136.Decision8136? = null,
+        paper9320: Boolean? = null,
     ): String? {
         // V5.0.8072 — a runner ticket is the deliberate unproven buy: it is not watched first.
         if (try { com.lifecyclebot.engine.RunnerTicket8073.isTicket8073(ts.mint, nowMs) } catch (_: Throwable) { false }) {
@@ -1302,7 +1305,8 @@ object LiveEdgeGate7877 {
             return null
         }
         val l = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
-        val specialist = try { SpecialistMiner7972.match7972(ts, l, nowMs) } catch (_: Throwable) { null }
+        val specialist = try { SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion,
+            if (FdgGate8365.shadowOnly8393()) null else paper9320) } catch (_: Throwable) { null }
         if (specialist != null) { cleared7994.incrementAndGet(); return null }
         // V5.0.8056 — a coin showing a setup this lane has PROVEN pays (30+ labels, mean - SE > 0) is bought now, not
         // watched for its thin cell: runners live in thin cells by nature (5.0.8051: 10 runners 4x+, caught 0). It is
@@ -1440,7 +1444,7 @@ object LiveEdgeGate7877 {
 
     private fun liveRefusalCore7970(ts: TokenState, lane: String, paper: Boolean, nowMs: Long,
                                     candidateSpecificAdmission8136: Boolean = false, genericNative8211: Boolean = false,
-                                    admission: CandidateAdmission8136.Decision8136? = null): String? {
+                                    admission: CandidateAdmission8136.Decision8136? = null, candidateVersion9320: Long = 0L): String? {
         // V5.0.7885 — the Cortex refuses first, in both modes, once its record has
         // earned that authority (bar V1); until then this returns null.
         val cortex7950 = com.lifecyclebot.engine.cortex.Cortex7885.entryRefusal(ts, lane, paper)
@@ -1483,7 +1487,8 @@ object LiveEdgeGate7877 {
         // cleared +15% net after 2 SE on 25+ decisions, still holding out of sample) admits.
         // Hard safety (HARD_BLOCK) and Mayhem have already refused above / at the door.
         if (ts.safety.tier != com.lifecyclebot.engine.SafetyTier.HARD_BLOCK) {
-            SpecialistMiner7972.match7972(ts, l, nowMs)?.let { sp ->
+            SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion9320,
+                if (FdgGate8365.shadowOnly8393()) null else paper)?.let { sp ->
                 if (SpecialistMiner7972.runs7972(sp) && !FdgGate8365.shadowOnly8393()) try { com.lifecyclebot.engine.RunnerGrab7967.holdAsRunner7972(ts, nowMs) } catch (_: Throwable) {}
                 notePositive7975(ts.mint, nowMs)
                 return null

@@ -92,7 +92,7 @@ class MomentumAI : ScoringModule {
         }
 
         // Volatility regime modifier — extreme vol makes momentum signals less reliable
-        val volAdjust = when (volRegime) {
+        val volAdjust = if (!momKnown || baseScore == 0) 0 else when (volRegime) {
             "EXTREME" -> -2
             "HIGH"    -> -1
             "CALM"    -> +1  // Clean momentum in calm markets

@@ -417,6 +417,26 @@ object PositionPersistence {
             val sealed8384 = saved.positionId8384.takeIf { it.isNotBlank() }?.let {
                 com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(it)
             }?.takeIf { it.mint == mint && it.mode8090.equals(if (saved.isPaperPosition) "paper" else "live", true) }
+            val nativeEntry9320 = com.lifecyclebot.engine.truth.NativeEntryContext9320.confirmed(
+                CanonicalPositionAuthority6441.getPosition(saved.positionId8384), sealed8384,
+                saved.positionId8384, mint, saved.isPaperPosition, saved.entryTime)
+                ?: if (saved.pendingVerify) com.lifecyclebot.engine.truth.NativeEntryContext9320.pending(
+                    mint, saved.isPaperPosition, "", saved.entryTime, saved.positionId8384,
+                    CanonicalPositionAuthority6441.getPosition(saved.positionId8384)?.lane
+                        ?: sealed8384?.entryLane ?: saved.tradingMode) else null
+            val nativePrice9320 = com.lifecyclebot.engine.truth.NativeEntryContext9320.restoredBasis(
+                nativeEntry9320?.entryPriceUsd, saved.entryPrice, saved.pendingVerify) ?: Double.NaN
+            val nativeCost9320 = com.lifecyclebot.engine.truth.NativeEntryContext9320.restoredBasis(
+                nativeEntry9320?.remainingCostSol, saved.costSol, saved.pendingVerify) ?: Double.NaN
+            val nativeTime9320 = nativeEntry9320?.entryTimeMs ?: saved.entryTime
+            val nativeFeatures9320 = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.canonicalFeatures8527(
+                sealed8384?.takeIf { it.positionId == saved.positionId8384 }, mint,
+                if (saved.isPaperPosition) TradeEnvironment.PAPER else TradeEnvironment.LIVE,
+                sealed8384?.entryTimestampMs ?: saved.entryTime)
+            val nativeMcap9320 = nativeFeatures9320["ale8527.mcap"]
+                ?: saved.entryMcap.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
+            val nativeLiquidity9320 = nativeFeatures9320["ale8527.liquidity"]
+                ?: saved.entryLiquidityUsd.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
             existingTokens[mint]?.let {
                 it.styleHoldMult = saved.styleHoldMult8384
                 it.styleTpMult = saved.styleTpMult8384
@@ -469,7 +489,7 @@ object PositionPersistence {
                     )
                     PipelineHealthCollector.labelInc("MANIPULATED_RESTORED_ACTIVE_POSITION_4214")
                 }
-                if (restoredLayer.equals("QUALITY", ignoreCase = true) &&
+                if (restoredLayer.equals("QUALITY", ignoreCase = true) && (!saved.pendingVerify || nativeEntry9320 != null) &&
                     !com.lifecyclebot.v3.scoring.QualityTraderAI.hasPosition(mint)) {
                     val qTp = com.lifecyclebot.v3.scoring.QualityTraderAI.getFluidTakeProfit()
                     val qSl = com.lifecyclebot.v3.scoring.QualityTraderAI.getFluidStopLoss()
@@ -477,23 +497,24 @@ object PositionPersistence {
                         com.lifecyclebot.v3.scoring.QualityTraderAI.QualityPosition(
                             mint = mint,
                             symbol = saved.symbol,
-                            entryPrice = saved.entryPrice,
-                            entryTime = saved.entryTime,
-                            entrySol = saved.costSol,
-                            entryMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
+                            entryContext9320 = nativeEntry9320,
+                            entryPrice = nativePrice9320,
+                            entryTime = nativeTime9320,
+                            entrySol = nativeCost9320,
+                            entryMcap = nativeMcap9320,
                             takeProfitPct = qTp,
                             stopLossPct = qSl,
                             highWaterMark = saved.highestPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
                             peakPnlPct = saved.peakGainPct,
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
                             lastPriceUpdateMs = saved.savedAt,
-                            entryScore = saved.entryScore.toInt(),
+                            entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
                         ),
                         saved.isPaperPosition,
                     )
                     PipelineHealthCollector.labelInc("QUALITY_RESTORED_ACTIVE_POSITION_4215")
                 }
-                if (restoredLayer.equals("BLUE_CHIP", ignoreCase = true) &&
+                if (restoredLayer.equals("BLUE_CHIP", ignoreCase = true) && (!saved.pendingVerify || nativeEntry9320 != null) &&
                     !com.lifecyclebot.v3.scoring.BlueChipTraderAI.hasPosition(mint)) {
                     val bTp = com.lifecyclebot.v3.scoring.BlueChipTraderAI.getFluidTakeProfit()
                     val bSl = com.lifecyclebot.v3.scoring.BlueChipTraderAI.getFluidStopLoss()
@@ -501,18 +522,19 @@ object PositionPersistence {
                         com.lifecyclebot.v3.scoring.BlueChipTraderAI.BlueChipPosition(
                             mint = mint,
                             symbol = saved.symbol,
-                            entryPrice = saved.entryPrice,
-                            entrySol = saved.costSol,
-                            entryTime = saved.entryTime,
-                            marketCapUsd = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
-                            liquidityUsd = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
+                            entryContext9320 = nativeEntry9320,
+                            entryPrice = nativePrice9320,
+                            entrySol = nativeCost9320,
+                            entryTime = nativeTime9320,
+                            marketCapUsd = nativeMcap9320,
+                            liquidityUsd = nativeLiquidity9320,
                             isPaper = saved.isPaperPosition,
                             takeProfitPct = bTp,
                             stopLossPct = bSl,
                             highWaterMark = saved.highestPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
                             peakPnlPct = saved.peakGainPct,
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
-                            entryScore = saved.entryScore.toInt(),
+                            entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
                         ),
                         saved.isPaperPosition,
                     )
@@ -561,34 +583,36 @@ object PositionPersistence {
                     )
                     PipelineHealthCollector.labelInc("EXPRESS_RESTORED_ACTIVE_RIDE_4223")
                 }
-                if (restoredLayer.equals("PROJECT_SNIPER", ignoreCase = true) &&
+                if (restoredLayer.equals("PROJECT_SNIPER", ignoreCase = true) && (!saved.pendingVerify || nativeEntry9320 != null) &&
                     !com.lifecyclebot.v3.scoring.ProjectSniperAI.hasMission(mint)) {
-                    val sniperEntry = saved.entryPrice.takeIf { it > 0.0 } ?: saved.lastKnownPrice
+                    val sniperEntry = nativePrice9320
                     val sniperHigh = saved.highestPrice.takeIf { it > sniperEntry } ?: sniperEntry
-                    val ageSecs = ((System.currentTimeMillis() - saved.entryTime) / 1000L).coerceAtLeast(0L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    val ageSecs = nativeFeatures9320["ale8527.tokenAge"]?.takeIf { it >= 0.0 }
+                        ?.times(60.0)?.takeIf { it.isFinite() && it <= Int.MAX_VALUE }?.toInt() ?: -1
                     com.lifecyclebot.v3.scoring.ProjectSniperAI.restoreMission(
                         com.lifecyclebot.v3.scoring.ProjectSniperAI.SniperMission(
                             mint = mint,
                             symbol = saved.symbol,
+                            entryContext9320 = nativeEntry9320,
                             entryPrice = sniperEntry,
-                            entrySol = saved.costSol,
-                            entryTime = saved.entryTime,
+                            entrySol = nativeCost9320,
+                            entryTime = nativeTime9320,
                             tokenAgeSecs = ageSecs,
-                            entryLiquidity = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
-                            entryMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
-                            entryBuyPressure = 0.0,
+                            entryLiquidity = nativeLiquidity9320,
+                            entryMcap = nativeMcap9320,
+                            entryBuyPressure = nativeFeatures9320["ale8527.buyRatio"] ?: Double.NaN,
                             highestPrice = sniperHigh,
                             rank = com.lifecyclebot.v3.scoring.ProjectSniperAI.SniperRank.PENDING,
                         )
                     )
                     PipelineHealthCollector.labelInc("PROJECT_SNIPER_RESTORED_ACTIVE_MISSION_4226")
                 }
-                if (restoredLayer.equals("MOONSHOT", ignoreCase = true) &&
+                if (restoredLayer.equals("MOONSHOT", ignoreCase = true) && (!saved.pendingVerify || nativeEntry9320 != null) &&
                     !com.lifecyclebot.v3.scoring.MoonshotTraderAI.hasPosition(mint)) {
-                    val moonEntry = saved.entryPrice.takeIf { it > 0.0 } ?: saved.lastKnownPrice
+                    val moonEntry = nativePrice9320
                     val moonHigh = saved.highestPrice.takeIf { it > moonEntry } ?: moonEntry
-                    val moonMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap
-                    val moonLiq = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity
+                    val moonMcap = nativeMcap9320
+                    val moonLiq = nativeLiquidity9320
                     val moonMode = when {
                         moonMcap >= 2_000_000.0 -> com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.JUPITER
                         moonMcap >= 500_000.0 -> com.lifecyclebot.v3.scoring.MoonshotTraderAI.SpaceMode.MARS
@@ -599,14 +623,22 @@ object PositionPersistence {
                         com.lifecyclebot.v3.scoring.MoonshotTraderAI.MoonshotPosition(
                             mint = mint,
                             symbol = saved.symbol,
+                            entryContext9320 = nativeEntry9320,
+                            entryBuyPressurePct = nativeFeatures9320["ale8527.buyRatio"],
+                            entryAgeMinutes = nativeFeatures9320["ale8527.tokenAge"],
+                            entryHolderCount = nativeFeatures9320["ale8527.holderCount"]?.takeIf { it >= 0.0 && it <= Int.MAX_VALUE && it % 1.0 == 0.0 }?.toInt(),
+                            entryTopHolderPct = nativeFeatures9320["ale8527.holderConc"],
+                            entryRugcheckScore = nativeFeatures9320["ale8527.rugcheck"],
+                            entryVolumeUsd = nativeFeatures9320["ale8527.volume24hUsd"],
+                            entryHolderGrowthRate = nativeFeatures9320["ale8527.holderGrowth"],
                             entryPrice = moonEntry,
-                            entrySol = saved.costSol,
-                            entryTime = saved.entryTime,
+                            entrySol = nativeCost9320,
+                            entryTime = nativeTime9320,
                             takeProfitPct = moonMode.baseTP,
                             stopLossPct = moonMode.baseSL,
                             marketCapUsd = moonMcap,
                             liquidityUsd = moonLiq,
-                            entryScore = saved.entryScore,
+                            entryScore = nativeEntry9320?.decisionScore ?: saved.entryScore,
                             spaceMode = moonMode,
                             isPaperMode = saved.isPaperPosition,
                             highWaterMark = moonHigh,
@@ -617,26 +649,34 @@ object PositionPersistence {
                     )
                     PipelineHealthCollector.labelInc("MOONSHOT_RESTORED_ACTIVE_POSITION_4227")
                 }
-                if (restoredLayer.equals("SHITCOIN", ignoreCase = true) &&
+                if (restoredLayer.equals("SHITCOIN", ignoreCase = true) && (!saved.pendingVerify || nativeEntry9320 != null) &&
                     !com.lifecyclebot.v3.scoring.ShitCoinTraderAI.hasPosition(mint)) {
-                    val shitEntry = saved.entryPrice.takeIf { it > 0.0 } ?: saved.lastKnownPrice
+                    val shitEntry = nativePrice9320
                     val shitHigh = saved.highestPrice.takeIf { it > shitEntry } ?: shitEntry
                     com.lifecyclebot.v3.scoring.ShitCoinTraderAI.restorePosition(
                         com.lifecyclebot.v3.scoring.ShitCoinTraderAI.ShitCoinPosition(
                             mint = mint,
                             symbol = saved.symbol,
+                            entryContext9320 = nativeEntry9320,
+                            entryBuyPressurePct = nativeFeatures9320["ale8527.buyRatio"],
+                            entryAgeMinutes = nativeFeatures9320["ale8527.tokenAge"],
+                            entryHolderCount = nativeFeatures9320["ale8527.holderCount"]?.takeIf { it >= 0.0 && it <= Int.MAX_VALUE && it % 1.0 == 0.0 }?.toInt(),
+                            entryTopHolderPct = nativeFeatures9320["ale8527.holderConc"],
+                            entryRugcheckScore = nativeFeatures9320["ale8527.rugcheck"],
+                            entryVolumeUsd = nativeFeatures9320["ale8527.volume24hUsd"],
+                            entryHolderGrowthRate = nativeFeatures9320["ale8527.holderGrowth"],
                             entryPrice = shitEntry,
-                            entrySol = saved.costSol,
-                            entryTime = saved.entryTime,
-                            marketCapUsd = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
-                            liquidityUsd = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
+                            entrySol = nativeCost9320,
+                            entryTime = nativeTime9320,
+                            marketCapUsd = nativeMcap9320,
+                            liquidityUsd = nativeLiquidity9320,
                             isPaper = saved.isPaperPosition,
                             takeProfitPct = 25.0,
                             stopLossPct = -15.0,
                             launchPlatform = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.LaunchPlatform.UNKNOWN,
                             highWaterMark = shitHigh,
                             peakPnlPct = saved.peakGainPct.coerceAtLeast(0.0),
-                            entryScore = saved.entryScore.toInt(),
+                            entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: shitEntry,
                         ),
                         saved.isPaperPosition,

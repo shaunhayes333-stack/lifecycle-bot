@@ -28,7 +28,7 @@ class Aate8079SetupSelectionTest {
         assertTrue(check > 0)
         assertTrue(check > g.indexOf("cortex7950?.let { return it }"))
         assertTrue(check < g.indexOf("if (chartAdmits7950(ts, lane, nowMs)) return null"))
-        assertTrue(check < g.indexOf("SpecialistMiner7972.match7972(ts, l, nowMs)?.let { sp ->"))
+        assertTrue(check < g.indexOf("SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion9320,"))
         assertTrue(g.contains("Cortex7885.vetoRefusesWinners8006(r, l8079)"))
         assertTrue(g.contains("Cortex7885.fullAuthorityOverrules8078(ts, l8079, r)"))
         val pb = src("engine/cortex/LanePlaybook7907.kt")

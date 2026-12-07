@@ -18,9 +18,9 @@ object PriceAge8549 {
     const val LIVE_STALE_MS_8549 = 30_000L
     const val LIVE_HOT_STALE_MS_8549 = 15_000L
 
-    /** Pure: the evidence time of a pair served [cacheAgeMs] after its fetch, read at [nowMs]; unknown age = now. */
+    /** The original fetch time; invalid/unknown cache age is undated, never refreshed by the polling clock. */
     fun pairEvidenceAt8549(nowMs: Long, cacheAgeMs: Long): Long =
-        if (cacheAgeMs in 0L..(10L * 60_000L)) nowMs - cacheAgeMs else nowMs
+        if (nowMs > 0L && cacheAgeMs in 0L..nowMs) nowMs - cacheAgeMs else 0L
 
     private val buckets = longArrayOf(5_000L, 15_000L, 30_000L, 60_000L, 300_000L)
     private val counts = ConcurrentHashMap<String, LongArray>()   // lane -> [<=5s, <=15s, <=30s, <=60s, <=5m, older/unknown]

@@ -15,15 +15,16 @@ object SniperPriceBasis8535 {
     const val UNKNOWN_8535 = "PRICE_BASIS_UNKNOWN_8535"
 
     /** Pure: the earliest real print's price, or null when no dated non-synthetic positive print exists. */
-    fun firstTradablePrice8535(history: List<Candle>): Double? =
+    fun firstTradablePrice8535(history: List<Candle>, nowMs: Long = System.currentTimeMillis()): Double? =
         history.asSequence()
-            .filter { !it.synthetic && it.ts > 0L && it.priceUsd.isFinite() && it.priceUsd > 0.0 }
+            // V5.0.9320: a future print is not an observed launch basis at this decision's clock.
+            .filter { !it.synthetic && it.ts > 0L && it.ts <= nowMs && it.priceUsd.isFinite() && it.priceUsd > 0.0 }
             .minByOrNull { it.ts }
             ?.priceUsd
 
     /** Pure: the signed change (%) from the first tradable price to [currentPrice]; null when the basis is unknown. */
-    fun changeFromFirstPct8535(history: List<Candle>, currentPrice: Double): Double? {
-        val first = firstTradablePrice8535(history) ?: return null
+    fun changeFromFirstPct8535(history: List<Candle>, currentPrice: Double, nowMs: Long = System.currentTimeMillis()): Double? {
+        val first = firstTradablePrice8535(history, nowMs) ?: return null
         if (!currentPrice.isFinite() || currentPrice <= 0.0) return null
         return (currentPrice - first) / first * 100.0
     }

@@ -229,14 +229,15 @@ object MoonshotTraderAI {
         // close so pattern weights can actually learn from real features
         // instead of all-zero vectors. All optional/defaulted to preserve
         // existing call sites; populated by BotService at construction.
-        val entryBuyPressurePct: Double = 0.0,
-        val entryAgeMinutes: Double = 0.0,
-        val entryHolderCount: Int = 0,
-        val entryTopHolderPct: Double = 0.0,
-        val entryRugcheckScore: Double = 0.0,
+        val entryBuyPressurePct: Double? = null,
+        val entryAgeMinutes: Double? = null,
+        val entryHolderCount: Int? = null,
+        val entryTopHolderPct: Double? = null,
+        val entryRugcheckScore: Double? = null,
         val entryEmaFanState: String = "",
-        val entryHolderGrowthRate: Double = 0.0,
-        val entryVolumeUsd: Double = 0.0,
+        val entryHolderGrowthRate: Double? = null,
+        val entryVolumeUsd: Double? = null,
+        val entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     )
     
     data class PromotionCandidate(
@@ -285,7 +286,11 @@ object MoonshotTraderAI {
         val effectiveFloor8535: Int = 0,
         /** V5.0.8535 §P0-07 — MOONSHOT's native scale tops out at 150, not 100. */
         val scaleMax8535: Int = 150,
-    )
+        val sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
+    ) {
+        fun resized9320(sizeSol: Double): MoonshotScore = copy(suggestedSizeSol = sizeSol,
+            sizingReceipt9320 = sizingReceipt9320?.resized(suggestedSizeSol, sizeSol))
+    }
     
     // ═══════════════════════════════════════════════════════════════════════════
     // PERSISTENCE - V5.6.29c: Save/restore learning state across app restarts
@@ -976,7 +981,7 @@ object MoonshotTraderAI {
         // through the canonical bridge for lane-cap parity. MIN preserves
         // the trader's own reductions. Wallet SOL sourced from canonical
         // paper cash (Moonshot's scoreToken has no wallet param).
-        val _moonshotFinalSol = try {
+        val moonshotProposal9320 = try {
             // V5.0.7231 §P0_LIVE_SIZING_WALLET_PROXY_AT_SOURCE — read the
             //   live wallet directly when we're in live mode.  The
             //   TraderSizingBridge6444 substitution was a downstream
@@ -991,20 +996,21 @@ object MoonshotTraderAI {
                 // V5.0.7789 — LIVE_WALLET_AUTHORITY_6686 wins; cache is fallback only.
                 (if (status.isFinite() && status > 0.0) status else cached).coerceAtLeast(0.0)
             }
-            val bridged = com.lifecyclebot.engine.truth.TraderSizingBridge6444.sizeForLane(
-                laneName = "MOONSHOT",
-                requestedSol = sizeSol,
-                walletSol = walletSolProxy,
-                paperMode = isPaper,
-            )
-            bridged
-        } catch (_: Throwable) { sizeSol }
+            com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.resolve(mint, "MOONSHOT", isPaper) {
+                // Same pre-existing sizing inputs: recording provenance must not enable additional mint contributors.
+                com.lifecyclebot.engine.truth.TraderSizingBridge6444.resolveForLane(
+                    laneName = "MOONSHOT", requestedSol = sizeSol, walletSol = walletSolProxy, paperMode = isPaper,
+                )
+            }
+        } catch (_: Throwable) { com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Proposal(sizeSol, null) }
+        val _moonshotFinalSol = moonshotProposal9320.amountSol
         return MoonshotScore(
             eligible = true,
             score = score,
             confidence = confidence,
             effectiveFloor8535 = effectiveMinScore,
             suggestedSizeSol = _moonshotFinalSol,
+            sizingReceipt9320 = moonshotProposal9320.receipt,
             takeProfitPct = fluidTp,
             stopLossPct = clampedSl,  // V5.9.235: hard floor applied
             spaceMode = mode,
@@ -1203,7 +1209,7 @@ object MoonshotTraderAI {
 
     fun stopFor(mint: String): Double? {
         val pos = posOf8083(mint) ?: return null
-        val predictiveSlPct: Double? = try {
+        val predictiveSlPct: Double? = if (!pos.entryScore.isFinite()) null else try {
             com.lifecyclebot.engine.ExitDoctrine8169.recommendedSlPct8169(  // V5.0.8169 — never inside the lane's 15% invalidation
                 tradingMode = "MOONSHOT",
                 v3Score = pos.entryScore.toInt(),
@@ -1333,6 +1339,41 @@ object MoonshotTraderAI {
         return synchronized(positions) { positions.remove(mint) != null }
     }
     
+    /** Refresh only this native generation after canonical fill proof; pending quotes never become a price basis. */
+    fun projectEntry9320(context: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context) {
+        if (context.lane != "MOONSHOT") return
+        val book = if (context.isPaper) paperPositions else livePositions
+        book.computeIfPresent(context.mint) { _, previous ->
+            if (!com.lifecyclebot.engine.truth.NativeEntryContext9320.canProject(previous.entryContext9320, context) ||
+                previous.entryContext9320 == context) previous
+            else {
+                val price = requireNotNull(context.entryPriceUsd)
+                val high = com.lifecyclebot.engine.truth.NativeEntryContext9320.highWater(
+                    previous.entryContext9320?.confirmed == true, previous.highWaterMark, price)
+                val projected = previous.copy(entryPrice = price, entrySol = requireNotNull(context.remainingCostSol),
+                    entryTime = context.entryTimeMs,
+                entryScore = context.decisionScore ?: previous.entryScore, marketCapUsd = context.decisionMarketCapUsd ?: Double.NaN,
+                    liquidityUsd = context.decisionLiquidityUsd ?: Double.NaN,
+                    highWaterMark = high,
+                    trailingStop = if (previous.entryContext9320?.confirmed == true) previous.trailingStop
+                        else price * 0.85,
+                    lastSeenPrice = if (previous.entryContext9320?.confirmed == true) previous.lastSeenPrice else price,
+                    entryBuyPressurePct = context.observation("buyRatio"), entryAgeMinutes = context.observation("tokenAge"),
+                    entryHolderCount = com.lifecyclebot.engine.truth.NativeEntryContext9320.holderCount(context),
+                    entryTopHolderPct = context.observation("holderConc"), entryRugcheckScore = context.observation("rugcheck"),
+                    entryHolderGrowthRate = context.observation("holderGrowth"), entryVolumeUsd = context.observation("volume24hUsd"),
+                    entryEmaFanState = com.lifecyclebot.engine.truth.AdaptiveEntryWitness8527.emaName8527(context.observation("emaFan")),
+                    entryContext9320 = context)
+                activePositions.replace(context.mint, previous, projected)
+                if (previous.entryContext9320?.confirmed == false && context.decisionMarketCapUsd != null) {
+                    try { LayerTransitionManager.registerPosition(context.mint, previous.symbol,
+                        LayerTransitionManager.TradingLayer.MOONSHOT, context.decisionMarketCapUsd, price) } catch (_: Throwable) {}
+                }
+                projected
+            }
+        }
+    }
+
     fun addPosition(position: MoonshotPosition) {
         val entryPositions7858 = if (position.isPaperMode) paperPositions else livePositions
         synchronized(entryPositions7858) {
@@ -1345,13 +1386,13 @@ object MoonshotTraderAI {
         }
         
         dailyTradeCount.incrementAndGet()
-        try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(position.mint, position.symbol, "MOONSHOT", position.spaceMode.name, position.entryScore.toInt().coerceIn(0, 100), "moonshot_open_size_${position.entrySol.fmt(4)}") } catch (_: Throwable) {}
+        if (position.entryScore.isFinite()) try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(position.mint, position.symbol, "MOONSHOT", position.spaceMode.name, position.entryScore.toInt().coerceIn(0, 100), "moonshot_open_size_${position.entrySol.fmt(4)}") } catch (_: Throwable) {}
         
         val promoLabel = if (position.promotedFrom != null) "[PROMOTED from ${position.promotedFrom}] " else ""
         
         ErrorLogger.info(TAG, "🚀 ${position.spaceMode.emoji} MOONSHOT ENTRY: ${position.symbol} | $promoLabel" +
             "${position.spaceMode.displayName} | " +
-            "mcap=\$${(position.marketCapUsd/1_000).toInt()}K | " +
+            "mcapUsd=${position.marketCapUsd.takeIf { it.isFinite() } ?: "unknown"} | " +
             "size=${position.entrySol.fmt(3)} SOL | " +
             "TP=${position.takeProfitPct.toInt()}% SL=${position.stopLossPct.toInt()}%")
 
@@ -1363,7 +1404,7 @@ object MoonshotTraderAI {
         // the consensus verdict so operator can see what it WOULD say,
         // but do not block the entry yet. Once we trust the signal across
         // a few hundred MOONSHOT trades we can promote to binding.
-        try {
+        if (position.entryScore.isFinite()) try {
             val bucket = com.lifecyclebot.engine.LosingPatternMemory.bucketKey(
                 tradingMode = "MOONSHOT",
                 score = position.entryScore.toInt(),
@@ -1603,7 +1644,7 @@ object MoonshotTraderAI {
         // -3 / -5 / -7. ADVISORY + TIGHTENING ONLY via minOf(...) — we
         // never widen the existing HARD_FLOOR. Read-only over the journal;
         // no impact on entry sizing or open scripting.
-        val predictiveSlPct: Double? = try {
+        val predictiveSlPct: Double? = if (!pos.entryScore.isFinite()) null else try {
             com.lifecyclebot.engine.ExitDoctrine8169.recommendedSlPct8169(  // V5.0.8169 — never inside the lane's 15% invalidation
                 tradingMode = "MOONSHOT",
                 v3Score = pos.entryScore.toInt(),
@@ -1694,7 +1735,8 @@ object MoonshotTraderAI {
         if (runnerLevel8527.isFinite()) pos.trailingStop = pos.entryPrice * (1.0 + runnerLevel8527 / 100.0)
         
         // Check for space mode upgrade
-        val newMode = detectSpaceMode(pos.marketCapUsd * (1 + pnlPct / 100))
+        val newMode = if (pos.marketCapUsd.isFinite() && pos.marketCapUsd > 0.0)
+            detectSpaceMode(pos.marketCapUsd * (1 + pnlPct / 100)) else pos.spaceMode
         if (newMode.ordinal > pos.spaceMode.ordinal) {
             ErrorLogger.info(TAG, "🚀⬆️ MODE UPGRADE: ${pos.symbol} | " +
                 "${pos.spaceMode.emoji} → ${newMode.emoji} | +${pnlPct.toInt()}%")

@@ -181,6 +181,14 @@ object FinalDecisionGate {
     internal fun fdgCacheKey(ts: TokenState, candidate: CandidateDecision, lane: String, side: String, laneScore: Double, candidateVersion: Long, proposedSizeSol: Double): String =
         "${proposedSizeSol}|${runtimeGenerationKey()}|${ts.mint}|${RuntimeModeAuthority.isPaper()}|${candidateVersionOf(ts, candidate, laneScore, candidateVersion)}|${lane.uppercase()}|${side.uppercase()}"
 
+    private fun candidateSide9320(candidate: CandidateDecision): String =
+        candidate.finalSignal.ifBlank { candidate.signal }.ifBlank { "UNKNOWN" }
+
+    private fun sizingAwareCacheKey9320(
+        key: String,
+        receipt: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?,
+    ): String = key + "|priorShape9320=${receipt?.cacheKey ?: "NONE"}"
+
     private fun cachedFdgVerdict(key: String): FinalDecision? {
         val now = System.currentTimeMillis()
         val e = fdgVerdictCache[key] ?: return null
@@ -1706,6 +1714,7 @@ object FinalDecisionGate {
         // and the next cycles' V3 execution call (the only one that creates an
         // executable intent) was capped: 173 FDG_FANOUT_CAP_7232 blocks on 7354.
         fanoutRole: String = "",
+        sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
     ): FinalDecision {
         // V5.0.6548 §P0-C — FDG background progress beacon. Every FDG
         // evaluation is a decision boundary that must show up in the
@@ -1980,8 +1989,9 @@ object FinalDecisionGate {
         val canonicalPrimaryLane6658 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(
             specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
         val laneName = canonicalPrimaryLane6658
-        val fdgSide = candidate.finalSignal.ifBlank { candidate.signal }.ifBlank { "UNKNOWN" }
-        val fdgCacheKey = fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol)
+        val fdgSide = candidateSide9320(candidate)
+        val fdgCacheKey = sizingAwareCacheKey9320(
+            fdgCacheKey(ts, candidate, canonicalPrimaryLane6658, fdgSide, laneScore, candidateVersion7623, proposedSizeSol), sizingReceipt9320)
         cachedFdgVerdict(fdgCacheKey)?.let { return it }
 
         if (mode == TradeMode.LIVE && !KeyValidator.isLive("helius")) {
@@ -6370,7 +6380,8 @@ object FinalDecisionGate {
         // Non-specialist/trunk paths retain its BLOCK semantics.
         val policyAllows7848 = specialistLane?.isNotBlank() == true || aateEnvelope6512?.action != "BLOCK"
         val executableSize7835 = if (shouldTradeFinal && canonicalEconomicApproval7548 && policyAllows7848) {
-            resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623)
+            resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623,
+                proposedSizeSol, sizingReceipt9320)
         } else 0.0
         // V5.0.8209 — the admission's net-of-cost proof was quoted at proposedSizeSol; a materially different sealed size is re-quoted here.
         val sealedCostOk8209 = executableSize7835 <= 0.0 || sealedCostHolds8209(ts, canonicalPrimaryLane6658, candidateAdmission8136, executableSize7835, checks)
@@ -6405,7 +6416,9 @@ object FinalDecisionGate {
         ))
     }
 
-    private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig, candidateVersion8198: Long): Double {
+    private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig,
+                                          candidateVersion8198: Long, originalProposalSol9320: Double,
+                                          sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt?): Double {
         if (!requested.isFinite() || requested <= 0.0) return TicketExec8304.fdgSizeZero8304(lane, "REQUESTED_ZERO")
         val configuredMinimum7835 = if (config.paperMode) PaperPreTicketSizeFloor6511.boundedMinimum(config.minLiveBuySol)
             else if (config.allowLiveMicroProbe) 0.005 else config.minLiveBuySol.coerceAtLeast(0.0)
@@ -6551,6 +6564,8 @@ object FinalDecisionGate {
         val sealedMinimum8269 = com.lifecyclebot.engine.truth.LiveSizeTarget8094.sealedCostViableMinimum8269(
             minimum, risk8094?.reason, risk8094?.sizeSol ?: 0.0)
         val ceiling8552 = TicketExec8304.sealCeiling8552(config.paperMode, riskSized, depthCap, curveCap, sealedMinimum8269)  // V5.0.8552 paper = live parity
+        val priorShaping9320 = com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.applied(
+            sizingReceipt9320, ts.mint, lane, config.paperMode, candidateVersion8198, originalProposalSol9320)
         val resolution = com.lifecyclebot.engine.truth.OrderSizeResolver6441.resolve(
             requestedSol = riskSized, laneName = lane, walletSol = cash, paperMode = config.paperMode,
             laneRiskCapSol = minOf(configuredCap, ceiling8552), laneMinExecutableSol = sealedMinimum8269,
@@ -6559,11 +6574,11 @@ object FinalDecisionGate {
             // (SmartSizer on the generic path, the trader's own resolve on specialist
             // paths); a specialist proposal was also already shaped (incl. the bridge).
             streakAlreadyApplied7925 = true,
-            // V5.0.8094 — a live size is the LiveRiskPolicy7807 decision: drawdown, governor, expectancy and daily-loss
-            // shrink are already in it. The resolver keeps every cap and the conviction refusal, but does not re-apply
-            // the adaptive / streak / bridge multipliers (they pushed approved sizes under the route minimum, where
-            // they were "promoted" back to it).
-            alreadyShaped7925 = com.lifecyclebot.engine.truth.CanonicalSizingBridge6532.shapedRecently7925(ts.mint),
+            // V5.0.9320 — 8094 risk limits remain authoritative. They do not prove adaptive or bridge factors ran.
+            // Only this proposal's actual resolver receipt suppresses its repeated common shaping. Blank-mint
+            // producers did not apply mint contributors/probe; those still run here for the first time.
+            alreadyShaped7925 = priorShaping9320,
+            mintShapingAlreadyApplied9320 = priorShaping9320 && sizingReceipt9320?.mintFactorsApplied == true,
         )
         if (!resolution.executable) TicketExec8304.fdgSizeZero8304(lane, "RESOLVER_" + resolution.reason)
         if (!resolution.executable) return 0.0

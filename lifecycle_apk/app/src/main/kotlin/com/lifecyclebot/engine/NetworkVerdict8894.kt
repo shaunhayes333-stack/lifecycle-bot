@@ -6,7 +6,8 @@ package com.lifecyclebot.engine
  * transport failures), jupiter_price_keyed 10 % (112), dexscreener 67 % (58), raydium 68 % (55), helius 70 % (44), each at
  * 2-9x its 12:48 latency; held-quantity quotes 0 of 260 (5.0.8882: 517 of 911); the wallet read failed long enough for 69
  * WALLET_BLIND_8074 refusals. At 12:48 on 5.0.8889 every one of those hosts was at 100 %. Calls that never get an answer from
- * several unrelated providers at once are the device's network, not a provider and not a gate — and every gate downstream of
+ * several unrelated providers at once demonstrate degraded transport, without distinguishing device connectivity,
+ * scheduling/GC stalls or provider failures. Every gate downstream of
  * a price, a wallet read or a quote then defers or refuses. The FDG admitted 0 of 554 there; 5.0.8882 admitted 1 of 1942.
  *
  * This names it on the brief's first section: a provider is failing on transport when at least [SHARE_8894] of its recent
@@ -18,7 +19,7 @@ object NetworkVerdict8894 {
     internal const val SHARE_8894 = 0.25
     internal const val PROVIDERS_8894 = 3
     /**
-     * V5.0.8898 — the share of the providers in use that must fail together before the phone's network is blamed. 20 Nov 20:53
+     * V5.0.8898 — the share of the providers in use that must fail together before a broad transport fault is reported. 20 Nov 20:53
      * (5.0.8894): helius-enhanced (55 % no answer, 4.8 s average), defillama (37 %) and the public Solana RPC (28 %) timed out
      * while dexscreener, geckoterminal, groq, helius, helius_curve, the Meteora APIs and Jupiter's keyed price answered 90-100 %:
      * three providers out of more than ten, each its own provider's timeouts, read as DEGRADED and raised a FAULT. At 17:57
@@ -46,7 +47,7 @@ object NetworkVerdict8894 {
 
     /**
      * Pure: several unrelated providers failing on transport together. V5.0.8898 — and at least [ACTIVE_SHARE_8898] of the
-     * providers in use: a few providers timing out while the rest answer are those providers, not the phone.
+     * providers in use. This comparison describes the breadth of failures; it does not identify their cause.
      */
     internal fun degraded8894(hosts: List<Host8894>): Boolean {
         val failing = failing8894(hosts).map { provider8894(it.host) }.distinct().size
@@ -57,10 +58,10 @@ object NetworkVerdict8894 {
     internal fun line8894(hosts: List<Host8894>): String {
         val bad = failing8894(hosts)
         val providers = bad.map { provider8894(it.host) }.distinct().size
-        val verdict = if (degraded8894(hosts)) "DEGRADED" else if (bad.isEmpty()) "OK" else "PROVIDER"
+        val verdict = if (active8898(hosts) == 0) "UNKNOWN" else if (degraded8894(hosts)) "DEGRADED" else if (bad.isEmpty()) "OK" else "PROVIDER"
         val list = bad.take(6).joinToString(" · ") { "${it.host} net${it.net}/${it.calls} ${"%.0f".format(it.netShare * 100.0)}%" }.ifBlank { "-" }
         return "network8894[$verdict failingProviders=$providers $list active8898=${active8898(hosts)} rule=a provider fails on transport when >=${(SHARE_8894 * 100).toInt()}% of " +
-            "its last >=$MIN_CALLS_8894 calls got no answer; $PROVIDERS_8894+ providers and >=${(ACTIVE_SHARE_8898 * 100).toInt()}% of those in use at once = the device's network, not a provider or a gate]"
+            "its last >=$MIN_CALLS_8894 calls got no answer; $PROVIDERS_8894+ providers and >=${(ACTIVE_SHARE_8898 * 100).toInt()}% of those in use at once = correlated transport failures; cause=UNRESOLVED (connectivity, scheduling/GC, provider or cancellation)]"
     }
 
     /** ApiHealthMonitor's hosts now (recent, decayed counters). */

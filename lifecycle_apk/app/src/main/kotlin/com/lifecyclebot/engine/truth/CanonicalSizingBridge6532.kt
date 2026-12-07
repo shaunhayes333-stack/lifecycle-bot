@@ -32,20 +32,11 @@ import com.lifecyclebot.engine.PipelineHealthCollector
  * caller's own SIGNAL_SKIPPED_BELOW_MINIMUM telemetry).
  */
 object CanonicalSizingBridge6532 {
-    // V5.0.7925 — mints whose proposal already went through OrderSizeResolver6441's shaping.
-    private val shapedAt7925 = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private const val SHAPED_TTL_MS_7925 = 30_000L
-
-    private fun noteShaped7925(mint: String) {
-        val now = System.currentTimeMillis()
-        if (shapedAt7925.size > 2_000) shapedAt7925.entries.removeIf { now - it.value > SHAPED_TTL_MS_7925 }
-        shapedAt7925[mint] = now
-    }
-
-    /** FinalDecisionGate.resolveExecutableSize7835: was this mint's proposal shaped by the resolver in the last 30 s? */
-    fun shapedRecently7925(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
-        mint.isNotBlank() && (shapedAt7925[mint]?.let { nowMs - it <= SHAPED_TTL_MS_7925 } == true)
-
+    // Superseded by V5.0.9320: mint/TTL membership was not proof that this lane, mode, generation or amount
+    // passed the resolver. ResolvedSizingProposal9320 now travels with the actual proposal into FDG.
+    @Deprecated("Carry the actual ResolvedSizingProposal9320.Receipt; a mint cache is not sizing authority")
+    @Suppress("UNUSED_PARAMETER")
+    fun shapedRecently7925(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean = false
 
     fun resolve(
         requestedSol: Double,
@@ -220,8 +211,7 @@ object CanonicalSizingBridge6532 {
         )
         if (sealedTicket8304 != null) com.lifecyclebot.engine.TicketExec8304.advisorySizeOnSealedTicket8304(
             laneName, sealedTicket8304.canonicalLane, res.executable, res.reason)
-        // V5.0.7925 — FinalDecisionGate re-resolves this proposal; it must not shape it twice.
-        if (canonicalAssetId.isNotBlank()) noteShaped7925(canonicalAssetId)
+        // V5.0.9320: the caller carries the returned resolution's provenance explicitly; no mint-global skip stamp.
         // V5.0.7458 — bind the specialist capital proposal to the same
         // canonical asset + lane that produced this resolution. Multiple
         // specialist desks may legitimately propose the same mint.

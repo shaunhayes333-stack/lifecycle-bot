@@ -1,0 +1,127 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.EntryStrategySnapshot6450
+import com.lifecyclebot.engine.truth.PaperCorrespondence9018
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Before
+import org.junit.Assert.*
+import org.junit.Test
+
+class Aate9320PaperCorrespondenceIdentityTest {
+    private val mint = "FE3Ks2qEkpqELyJzGaGPKQePM1wwawTJR6csS1pApump"
+    private val at = 1_796_581_725_599L
+    private val c get() = PaperCorrespondence9018
+    @Before @After fun clear() = c.resetForTest9018()
+
+    private fun seal(version: Long = 7L, position: String = "paper-position-7", lane: String = "MOONSHOT",
+                     mode: String = "PAPER", mint: String = this.mint, entryAt: Long = at + 10L, setup: String = "LAUNCH") =
+        EntryStrategySnapshot6450.Snapshot(position, mint, lane, "", "", "", "", "fixture", 0, 0.0, 0.0, entryAt, "",
+            entrySetup = setup, candidateVersion8090 = version, mode8090 = mode)
+    private fun admit(version: Long = 7L, admitted: Boolean = true, time: Long = at, setup: String = "LAUNCH") =
+        c.noteAdmission9018(mint, "MOONSHOT", admitted, "EDGE_DOOR", 0.5, setup, time, version)
+    private fun close(entry: EntryStrategySnapshot6450.Snapshot? = seal(), position: String = entry?.positionId ?: "paper-position-7",
+                      net: Double = 12.0, mode: String = "PAPER", terminal: Boolean = true) =
+        c.closeWithEntry9320(mode, terminal, mint, "MOONSHOT", net, 60_000L, at + 60_010L, position, entry)
+
+    @Test fun laterCandidateCannotRelabelTheEarlierPosition() {
+        admit(7L, true)
+        admit(8L, false, at + 20L)
+        close()
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+        assertNull(c.proof9018("MOONSHOT", "WOULD_REFUSE:EDGE_DOOR"))
+        close(seal(8L, "paper-position-8", entryAt = at + 30L), net = -9.0)
+        assertEquals(-9.0, c.proof9018("MOONSHOT", "WOULD_REFUSE:EDGE_DOOR")!!.mean, 0.0)
+    }
+
+    @Test fun reentryPositionsWithTheSameVersionRemainSeparateAndCloseOrderIndependent() {
+        admit()
+        close(seal(position = "second"), net = -4.0)
+        close(seal(position = "first"), net = 20.0)
+        assertEquals(2, c.proof9018("MOONSHOT")!!.n)
+        assertEquals(8.0, c.proof9018("MOONSHOT")!!.mean, 0.0)
+    }
+
+    @Test fun duplicateTerminalReceiptCannotTrainTwiceEvenAfterRestart() {
+        admit(); close()
+        val raw = c.encode9018(); clear(); assertTrue(c.decode9018(raw))
+        close(net = 9_999.0)
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+        assertEquals(12.0, c.proof9018("MOONSHOT")!!.mean, 0.0)
+    }
+
+    @Test fun missingSealDoesNotConsumeTheReceiptAndCanJoinOnReplay() {
+        admit(); close(null)
+        assertNull(c.proof9018("MOONSHOT"))
+        close()
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
+    @Test fun wrongPositionMintLaneOrModeCannotBorrowAStamp() {
+        admit()
+        close(seal(position = "wrong"), position = "right")
+        close(seal(mint = "other-full-mint"))
+        close(seal(lane = "CASHGEN"))
+        close(seal(mode = "LIVE"))
+        assertNull(c.proof9018("MOONSHOT"))
+        close()
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
+    @Test fun stampProducedAfterEntryIsUnreadInsteadOfBackfilledIntoThatEntry() {
+        admit(time = at + 20L)
+        close()
+        assertNull(c.proof9018("MOONSHOT"))
+        assertEquals(1, c.proof9018("MOONSHOT", c.UNREAD_9018)!!.n)
+    }
+
+    @Test fun conflictingDecisionsUnderOneVersionAreUnread() {
+        admit(); admit(admitted = false, time = at + 1L); close()
+        assertNull(c.proof9018("MOONSHOT"))
+        assertNull(c.proof9018("MOONSHOT", "WOULD_REFUSE:EDGE_DOOR"))
+        assertEquals(1, c.proof9018("MOONSHOT", c.UNREAD_9018)!!.n)
+    }
+
+    @Test fun unversionedLegacyStampCannotCertifyAnExactPosition() {
+        c.noteAdmission9018(mint, "MOONSHOT", true, "", 0.5, "LAUNCH", at)
+        close()
+        assertNull(c.proof9018("MOONSHOT"))
+        assertEquals(1, c.proof9018("MOONSHOT", c.UNREAD_9018)!!.n)
+    }
+
+    @Test fun setupPocketRequiresTheSealedSetupAlthoughTheSameCandidateVerdictIsKnown() {
+        admit(); close(seal(setup = "DIFFERENT_SETUP"))
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+        assertFalse(JSONObject(c.encode9018()).getJSONObject("cells").has("MOONSHOT|ADMIT|setup=LAUNCH"))
+    }
+
+    @Test fun livePartialAndInvalidNumbersNeverConsumePaperReceipt() {
+        admit()
+        close(mode = "LIVE"); close(terminal = false); close(net = Double.NaN); close(net = Double.POSITIVE_INFINITY)
+        assertNull(c.proof9018("MOONSHOT"))
+        close(net = 5_688.0)
+        assertEquals(5_688.0, c.proof9018("MOONSHOT")!!.mean, 0.0)
+    }
+
+    @Test fun legacyCellsAndStampsAreRetainedWithoutNewProofAuthority() {
+        val old = JSONObject().put("cells", JSONObject().put("MOONSHOT|WOULD_REFUSE:EDGE_DOOR",
+            JSONArray().put(40).put(0).put(0).put(-400.0).put(4_000.0).put(20).put(-200.0).put(20).put(-200.0).put(0L).put(40_000L)))
+            .put("stamps", JSONObject().put("MOONSHOT|$mint", JSONArray().put("WOULD_ADMIT").put("LAUNCH").put("LAUNCH").put(at)))
+        assertTrue(c.decode9018(old.toString()))
+        assertFalse(c.doorProvenLosing9018("MOONSHOT", "EDGE_DOOR"))
+        assertNull(c.proof9018("MOONSHOT"))
+        val retained = JSONObject(c.encode9018()).getJSONObject("legacy9018")
+        assertEquals(old.toString(), retained.toString())
+        admit(); close()
+        assertEquals(1, c.proof9018("MOONSHOT")!!.n)
+    }
+
+    @Test fun corruptCheckpointPublishesNoPartialCellsOrStamps() {
+        admit(); close()
+        val before = c.encode9018()
+        val corrupt = JSONObject(before).put("stamps", JSONObject().put("MOONSHOT|$mint|8", JSONArray().put("short")))
+        assertFalse(c.decode9018(corrupt.toString()))
+        assertEquals(before, c.encode9018())
+    }
+}

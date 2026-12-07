@@ -8,7 +8,6 @@ import com.lifecyclebot.AATEApp
 import com.lifecyclebot.engine.PipelineHealthCollector
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -50,27 +49,30 @@ object CoinGrades9286 {
         db.execSQL("INSERT OR IGNORE INTO store_identity VALUES(1,lower(hex(randomblob(16))))")
         db.rawQuery("SELECT value FROM store_identity WHERE id=1", null).use { check(it.moveToFirst()); it.getString(0) }
     }
-    internal fun storeStatus() = "coinGradeStore[identity=" + runCatching { storeIdentity }.getOrDefault("unavailable") + "]"
+    @Volatile private var storeIdentity9320 = "NOT_LOADED"
+    internal fun storeStatus() = "coinGradeStore[identity=$storeIdentity9320 ${queue.status()}]"
 
-    private val queue = ArrayBlockingQueue<Event>(2048)
+    private val queue = LosslessEventQueue9320<Event>(2048)
+    @Volatile private var writer9320: Thread? = null
     private val started = AtomicBoolean()
     private val importing = AtomicBoolean()
     private val reads = object : LinkedHashMap<Key, Event>(256, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Event>?) = size > 512
     }
     private fun fail() { runCatching { PipelineHealthCollector.labelInc("PERMANENT_COIN_GRADE_IO_FAILED_9286") } }
-    private fun save(db: SQLiteDatabase, e: Event) {
+    private fun save(db: SQLiteDatabase, e: Event): Event {
         val k = e.key
         if (e.kind == "RECOVERED_CLOSE" && db.rawQuery("SELECT 1 FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=? AND kind='FINALIZED' AND managed_net IS NOT NULL AND event_id=? LIMIT 1",
-            arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { it.moveToFirst() }) return
+            arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { it.moveToFirst() }) return e
         if (e.kind == "FINALIZED") {
             // A repeated publication of a pre-9293 composite setup is the same position.
             // Keep its original row and economics. An exact receipt can restore its exit trigger.
-            db.rawQuery("""SELECT setup,at_ms,payload FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=?
+            db.rawQuery("""SELECT setup,at_ms,payload,observed_ms,managed_net FROM coin_events WHERE mint=? AND mode=? AND lane=? AND $PRIMARY_SETUP=?
                 AND kind='FINALIZED' AND event_id=? AND managed_net IS NOT NULL LIMIT 1""",
                 arrayOf(k.mint,k.mode,k.lane,k.primary().setup,e.id)).use { row ->
                 if (row.moveToFirst()) {
-                    val original = JSONObject(row.getString(2))
+                    var acceptedPayload = row.getString(2)
+                    val original = JSONObject(acceptedPayload)
                     val incoming = JSONObject(e.payload)
                     val eventId = incoming.optString("economicEventId")
                     val trigger = incoming.optString("exitReason")
@@ -79,11 +81,14 @@ object CoinGrades9286 {
                         com.lifecyclebot.engine.sell.ExitReason.values().none { it.name == trigger } &&
                         original.optString("exitReason") in setOf("HARD_STOP", "RUG_DRAIN", "UNKNOWN", "")) {
                         original.put("exitReason",trigger)
+                        acceptedPayload = original.toString()
                         db.execSQL("""UPDATE coin_events SET payload=? WHERE mint=? AND mode=? AND lane=? AND setup=?
                             AND at_ms=? AND kind='FINALIZED' AND event_id=?""",
-                            arrayOf(original.toString(),k.mint,k.mode,k.lane,row.getString(0),row.getLong(1),e.id))
+                            arrayOf(acceptedPayload,k.mint,k.mode,k.lane,row.getString(0),row.getLong(1),e.id))
                     }
-                    return
+                    // Publish the row SQLite retained, including its original clocks and economics.
+                    return e.copy(key=k.copy(setup=row.getString(0)), at=row.getLong(1),
+                        observed=row.getLong(3), payload=acceptedPayload, net=row.getDouble(4))
                 }
             }
         }
@@ -92,6 +97,7 @@ object CoinGrades9286 {
         // A corrected, qualified path can resolve a previously unpriced horizon. A duplicate cannot demote it.
         if (e.net != null) db.execSQL("UPDATE coin_events SET observed_ms=?,payload=?,managed_net=? WHERE mint=? AND mode=? AND lane=? AND setup=? AND at_ms=? AND kind=? AND event_id=? AND managed_net IS NULL",
             arrayOf(e.observed,e.payload,e.net,k.mint,k.mode,k.lane,k.setup,e.at,e.kind,e.id))
+        return e
     }
     private fun publish(e: Event) {
         if (e.net == null || (e.kind != "FINALIZED" && e.kind != "RECOVERED_CLOSE")) return
@@ -161,45 +167,70 @@ object CoinGrades9286 {
         }
     }
 
+    /** Only the writer reaches this path; a commit and all dependent work precede a fence acknowledgement. */
+    private fun persistAndProcess9320(batch: List<Event>) {
+        val db = store.writableDatabase
+        storeIdentity9320 = storeIdentity
+        val accepted = ArrayList<Event>(batch.size)
+        db.beginTransaction()
+        try {
+            for (event in batch) accepted.add(if (event.fence == null) save(db,event) else event)
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        for (e in accepted) {
+            if (e.kind != "RECOVERED_CLOSE") publish(e)
+            when (e.kind) {
+                "HEARD" -> warmOnDiscovery(db,e.key.mint,e.at)
+                "DECISION" -> {
+                    warm(db,e)
+                    if (e.key.mode == "LIVE") {
+                        val detail = JSONObject(e.payload)
+                        if (prior(e.key, e.at) != null) recordComparableCases(db, e, detail)
+                        if (detail.optString("terminal") == "REFUSE") {
+                            val door = PerCoinTruth9256.priorDoorWouldStandAside9290(detail.optString("reason"))
+                            if (door != null) save(db, e.copy(kind="DOOR_REPLAY", id=door,
+                                observed=System.currentTimeMillis(), payload=JSONObject().put("door",door)
+                                    .put("actual","REFUSED").put("priorPolicyAtReview","STANDS_ASIDE").toString()))
+                        }
+                    }
+                }
+            }
+            e.fence?.countDown()
+        }
+    }
+
     fun start() {
         if (AATEApp.appContextOrNull() == null) return
-        if (started.compareAndSet(false,true)) Thread({
-            val batch = ArrayList<Event>(128)
-            while (true) {
-                try {
-                    if (batch.isEmpty()) { batch.add(queue.take()); queue.drainTo(batch,127) }
-                    val db = store.writableDatabase
-                    db.beginTransaction()
-                    try { batch.forEach { if (it.fence == null) save(db,it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
-                    batch.forEach { e -> if (e.kind != "RECOVERED_CLOSE") publish(e); when (e.kind) {
-                        "HEARD" -> warmOnDiscovery(db,e.key.mint,e.at)
-                        "DECISION" -> {
-                            warm(db,e)
-                            if (e.key.mode == "LIVE") {
-                                val detail = JSONObject(e.payload)
-                                if (prior(e.key, e.at) != null) recordComparableCases(db, e, detail)
-                                if (detail.optString("terminal") == "REFUSE") {
-                                    val door = PerCoinTruth9256.priorDoorWouldStandAside9290(detail.optString("reason"))
-                                    if (door != null) save(db, e.copy(kind="DOOR_REPLAY", id=door,
-                                        observed=System.currentTimeMillis(), payload=JSONObject().put("door",door)
-                                            .put("actual","REFUSED").put("priorPolicyAtReview","STANDS_ASIDE").toString()))
-                                }
-                            }
-                        }
-                    }; e.fence?.countDown() }
-                    batch.clear()
-                } catch (_: Exception) { fail(); Thread.sleep(1000) }
+        if (started.compareAndSet(false,true)) {
+            val worker = Thread({
+                val batch = ArrayList<Event>(128)
+                // Process lifetime owner: stopping a scanner must not discard its already submitted receipts.
+                while (true) {
+                    try {
+                        if (batch.isEmpty()) { batch.add(queue.take()); queue.drainTo(batch,127) }
+                        persistAndProcess9320(batch)
+                        batch.clear()
+                    } catch (_: InterruptedException) {
+                        // An interrupt neither acknowledges nor clears the retained batch.
+                    } catch (_: Exception) {
+                        fail()
+                        try { Thread.sleep(1000) } catch (_: InterruptedException) { }
+                    }
+                }
+            }, "coin-grade-writer").apply { isDaemon = true }
+            writer9320 = worker
+            try { worker.start() } catch (error: Throwable) {
+                writer9320 = null; started.set(false); throw error
             }
-        }, "coin-grade-writer").apply { isDaemon = true; start() }
+        }
     }
     internal fun note(e: Event) {
         if (e.key.mint.isBlank() || e.at <= 0 || AATEApp.appContextOrNull() == null) return
         start()
-        // Bounded backpressure, never discard a decision to admit a newer one.
-        if (!queue.offer(e)) {
-            // Under sustained load spill the individual event to SQLite, without waiting on a failed worker.
-            try { save(store.writableDatabase,e); if (e.kind != "RECOVERED_CLOSE") publish(e) } catch (_: Exception) { fail() }
-        }
+        // Reentrant derived work stays on the storage owner; it must never wait behind its own full queue.
+        if (Thread.currentThread() === writer9320) { persistAndProcess9320(listOf(e)); return }
+        // Every accepted event follows the same save/publication/HEARD/DECISION path. No producer-side SQLite.
+        queue.put(e)
     }
     /** Only explicit, signed-off gate exemptions may be replayed. A refusal mention is not a waiver. */
     internal fun clearedDoors(reason: String): org.json.JSONArray {

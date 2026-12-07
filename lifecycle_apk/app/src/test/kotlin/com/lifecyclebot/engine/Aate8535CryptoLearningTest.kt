@@ -67,7 +67,7 @@ class Aate8535CryptoLearningTest {
     // ── C09 ──
 
     @Test fun an_outcome_trains_only_the_tactic_it_was_entered_under() {
-        assertTrue(CryptoTacticSwitcher.attributable8535(Tactic.MOMENTUM, null))
+        assertFalse(CryptoTacticSwitcher.attributable8535(Tactic.MOMENTUM, null))
         assertTrue(CryptoTacticSwitcher.attributable8535(Tactic.MOMENTUM, Tactic.MOMENTUM))
         assertFalse(CryptoTacticSwitcher.attributable8535(Tactic.MOMENTUM, Tactic.PULLBACK))
         val tier = "T8535C09"

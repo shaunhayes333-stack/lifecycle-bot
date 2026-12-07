@@ -35,7 +35,8 @@ object MajorTape8910 {
     private const val KLINES_8910 = 56
 
     private class Tape(@Volatile var candles: List<MajorSetups8910.Candle8910>, @Volatile var atMs: Long)
-    private class Derivs(@Volatile var funding8h: Double?, @Volatile var oi4hPct: Double?, @Volatile var atMs: Long, @Volatile var src: String)
+    internal data class ObservedOi9320(val changePct: Double, val observedAtMs: Long)
+    private class Derivs(@Volatile var funding8h: Double?, @Volatile var oi: ObservedOi9320?, @Volatile var atMs: Long, @Volatile var src: String)
 
     private val tapes = ConcurrentHashMap<String, Tape>()
     private val derivs = ConcurrentHashMap<String, Derivs>()
@@ -59,7 +60,7 @@ object MajorTape8910 {
             val k = a.optJSONArray(i) ?: continue
             val openMs = k.optLong(0, 0L)
             val closeMs = k.optLong(6, 0L)
-            if (openMs <= 0L || closeMs >= nowMs) continue
+            if (openMs <= 0L || closeMs < openMs || closeMs >= nowMs) continue
             fun d(j: Int) = k.optString(j, "").toDoubleOrNull() ?: Double.NaN
             val c = MajorSetups8910.Candle8910(openMs, d(1), d(2), d(3), d(4), d(5), d(9))
             if (c.open > 0.0 && c.high >= c.low && c.low > 0.0 && c.close > 0.0 && c.volume.isFinite()) out += c
@@ -72,12 +73,16 @@ object MajorTape8910 {
         JSONObject(body).optJSONObject("result")?.optJSONArray("list")?.optJSONObject(0)?.optString("fundingRate")?.toDoubleOrNull()?.takeIf { it.isFinite() }
 
     /** Pure: the open-interest change (%) between the newest and the 4-hours-older point of a Bybit v5 open-interest [body]. */
-    internal fun bybitOi4h8910(body: String): Double? {
+    internal fun bybitOi4h8910(body: String): Double? = bybitOiSource9320(body)?.changePct
+    internal fun bybitOiSource9320(body: String): ObservedOi9320? {
         val l = JSONObject(body).optJSONObject("result")?.optJSONArray("list") ?: return null
-        if (l.length() < 5) return null
-        val now = l.optJSONObject(0)?.optString("openInterest")?.toDoubleOrNull() ?: return null
-        val then = l.optJSONObject(4)?.optString("openInterest")?.toDoubleOrNull() ?: return null
-        return if (then > 0.0 && now.isFinite()) (now / then - 1.0) * 100.0 else null
+        val rows = (0 until l.length()).map { i ->
+            val row = l.optJSONObject(i) ?: return null
+            val at = row.optString("timestamp").toLongOrNull() ?: return null
+            val oi = row.optString("openInterest").toDoubleOrNull() ?: return null
+            at to oi
+        }
+        return oi4hFromSource9320(rows)
     }
 
     /** Pure: the funding rate in an OKX v5 funding-rate [body]; null when absent. */
@@ -85,12 +90,39 @@ object MajorTape8910 {
         JSONObject(body).optJSONArray("data")?.optJSONObject(0)?.optString("fundingRate")?.toDoubleOrNull()?.takeIf { it.isFinite() }
 
     /** Pure: the four-hour open-interest change (%) in an OKX v5 open-interest-history [body] (rows newest first: ts, oi, ...). */
-    internal fun okxOi4h8910(body: String): Double? {
+    internal fun okxOi4h8910(body: String): Double? = okxOiSource9320(body)?.changePct
+    internal fun okxOiSource9320(body: String): ObservedOi9320? {
         val d = JSONObject(body).optJSONArray("data") ?: return null
-        if (d.length() < 5) return null
-        val now = d.optJSONArray(0)?.optString(1)?.toDoubleOrNull() ?: return null
-        val then = d.optJSONArray(4)?.optString(1)?.toDoubleOrNull() ?: return null
-        return if (then > 0.0 && now.isFinite()) (now / then - 1.0) * 100.0 else null
+        val rows = (0 until d.length()).map { i ->
+            val row = d.optJSONArray(i) ?: return null
+            val at = row.optString(0).toLongOrNull() ?: return null
+            val oi = row.optString(1).toDoubleOrNull() ?: return null
+            at to oi
+        }
+        return oi4hFromSource9320(rows)
+    }
+
+    /** The declared interval is four source hours, independent of response row order. */
+    private fun oi4hFromSource9320(rows: List<Pair<Long, Double>>): ObservedOi9320? {
+        if (rows.size < 5 || rows.any { it.first <= 0L || !it.second.isFinite() || it.second < 0.0 } ||
+            rows.map { it.first }.toSet().size != rows.size) return null
+        val latest = rows.maxByOrNull { it.first } ?: return null
+        val earlier = rows.firstOrNull { it.first == latest.first - 4 * HOUR_MS } ?: return null
+        val pct = if (earlier.second > 0.0) ((latest.second / earlier.second - 1.0) * 100.0).takeIf { it.isFinite() } else null
+        return pct?.let { ObservedOi9320(it, latest.first) }
+    }
+
+    private fun currentOi9320(oi: ObservedOi9320?, nowMs: Long): Double? =
+        oi?.takeIf { it.observedAtMs > 0L && nowMs - it.observedAtMs in 0L until STALE_MS_8910 }?.changePct
+
+    private fun currentTape9320(t: Tape, nowMs: Long): Boolean {
+        if (nowMs - t.atMs !in 0L until STALE_MS_8910 || t.candles.size < 24) return false
+        val open = t.candles.lastOrNull()?.openMs ?: return false
+        if (open <= 0L || open > nowMs) return false
+        // These are hourly candles; a fresh fetch cannot refresh an old source
+        // close. Keep the existing three-hour budget on both observations.
+        val sourceClose = open + HOUR_MS - 1L
+        return nowMs - sourceClose in 0L until STALE_MS_8910
     }
 
     // ── reads (cache only; a stale entry asks for a background refresh) ──
@@ -101,13 +133,13 @@ object MajorTape8910 {
         if (sym !in MAJORS_8910) return null
         val t = tapes[sym]
         if (t == null || nowMs - t.atMs >= CANDLE_TTL_MS_8910) refresh8910(sym, nowMs)
-        if (t == null || nowMs - t.atMs !in 0L until STALE_MS_8910 || t.candles.size < 24) return null
+        if (t == null || !currentTape9320(t, nowMs)) return null
         return t.candles
     }
 
     /** Every major with a fresh tape (for the relative-strength rank). */
     fun fresh8910(nowMs: Long = System.currentTimeMillis()): Map<String, List<MajorSetups8910.Candle8910>> =
-        tapes.entries.filter { nowMs - it.value.atMs in 0L until STALE_MS_8910 && it.value.candles.size >= 24 }.associate { it.key to it.value.candles }
+        tapes.entries.filter { currentTape9320(it.value, nowMs) }.associate { it.key to it.value.candles }
 
     /** [symbol]'s (funding per interval, 4 h open-interest change %), each null when unobserved; null when never read. */
     fun derivs8910(symbol: String, nowMs: Long = System.currentTimeMillis()): Pair<Double?, Double?>? {
@@ -116,7 +148,7 @@ object MajorTape8910 {
         val c = tapes[sym]?.candles
         if (c != null && MajorSetups8910.flushIndex8910(c, 6) >= 0 && (d == null || nowMs - d.atMs >= DERIV_TTL_MS_8910)) refreshDerivs8910(sym, nowMs)
         if (d == null || nowMs - d.atMs !in 0L until 2 * DERIV_TTL_MS_8910) return null
-        return d.funding8h to d.oi4hPct
+        return d.funding8h to currentOi9320(d.oi, nowMs)
     }
 
     private fun get8910(url: String): String? = try {
@@ -152,14 +184,14 @@ object MajorTape8910 {
         derivAsked[sym] = nowMs
         try {
             io.execute {
-                fun read(url: String, parse: (String) -> Double?): Double? = try {
+                fun <T> read(url: String, parse: (String) -> T?): T? = try {
                     val body = get8910(url)
                     if (body.isNullOrEmpty()) null else parse(body)
                 } catch (_: Throwable) { null }
                 val bybitFunding = read("https://api.bybit.com/v5/market/tickers?category=linear&symbol=${sym}USDT") { bybitFunding8910(it) }
                 val funding = bybitFunding ?: read("https://www.okx.com/api/v5/public/funding-rate?instId=$sym-USDT-SWAP") { okxFunding8910(it) }
-                val oi = read("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}USDT&intervalTime=1h&limit=5") { bybitOi4h8910(it) }
-                    ?: read("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=$sym-USDT-SWAP&period=1H&limit=5") { okxOi4h8910(it) }
+                val oi = read("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}USDT&intervalTime=1h&limit=5") { bybitOiSource9320(it) }
+                    ?: read("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=$sym-USDT-SWAP&period=1H&limit=5") { okxOiSource9320(it) }
                 val src = when { bybitFunding != null -> "bybit"; funding != null -> "okx"; oi != null -> "oi"; else -> "-" }
                 if (funding == null && oi == null) derivFailed.incrementAndGet() else derivFetched.incrementAndGet()
                 derivs[sym] = Derivs(funding, oi, System.currentTimeMillis(), src)
@@ -171,13 +203,16 @@ object MajorTape8910 {
     fun statusLine8910(nowMs: Long = System.currentTimeMillis()): String {
         val fresh = fresh8910(nowMs).size
         val d = derivs.entries.filter { nowMs - it.value.atMs < 2 * DERIV_TTL_MS_8910 }.joinToString(",") { (s, v) ->
-            "$s:f${v.funding8h?.let { "%.3f".format(it * 100) } ?: "-"}/oi${v.oi4hPct?.let { "%.1f".format(it) } ?: "-"}@${v.src}"
+            "$s:f${v.funding8h?.let { "%.3f".format(it * 100) } ?: "-"}/oi${currentOi9320(v.oi, nowMs)?.let { "%.1f".format(it) } ?: "-"}@${v.src} oiSourceAtMs=${v.oi?.observedAtMs ?: 0L} fundingClock=reception"
         }.ifBlank { "-" }
         return "tape8910{fresh=$fresh/${MAJORS_8910.size} fetched=${fetched.get()} failed=${failed.get()} unlisted=${unlisted.size} derivs=${derivFetched.get()}/${derivFailed.get()} {$d}}"
     }
 
     internal fun putForTest8910(symbol: String, c: List<MajorSetups8910.Candle8910>, atMs: Long) {
         tapes[symbol] = Tape(c, atMs); asked[symbol] = atMs
+    }
+    internal fun putDerivsForTest9320(symbol: String, funding: Double?, oi: ObservedOi9320?, fetchedAtMs: Long) {
+        derivs[symbol] = Derivs(funding, oi, fetchedAtMs, "observed_test")
     }
     internal fun resetForTest8910() { tapes.clear(); derivs.clear(); asked.clear(); derivAsked.clear(); unlisted.clear() }
 }

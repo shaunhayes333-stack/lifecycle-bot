@@ -15,8 +15,10 @@ object CryptoCandidateRevision8535 {
         for (p in parts) {
             val s = when (p) {
                 null -> "null"
-                is Double -> if (p.isNaN()) "NaN" else String.format(java.util.Locale.ROOT, "%.6g", p)
-                is Float -> String.format(java.util.Locale.ROOT, "%.6g", p.toDouble())
+                // Decisive price/stop/target changes must survive the revision.
+                // Six significant digits merged distinct observed inputs.
+                is Double -> p.toString()
+                is Float -> p.toString()
                 is Iterable<*> -> p.joinToString(",") { it.toString() }
                 else -> p.toString()
             }

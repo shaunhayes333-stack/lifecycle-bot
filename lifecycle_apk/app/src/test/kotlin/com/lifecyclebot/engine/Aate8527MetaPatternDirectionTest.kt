@@ -10,6 +10,7 @@ import org.junit.Before
 import org.junit.Test
 
 class Aate8527MetaPatternDirectionTest {
+    private val entries = MetaEntryFixture9320()
     private var oldMood = "NEUTRAL"
     private val layer = Meta.AILayer.MOMENTUM_PREDICTOR
 
@@ -18,7 +19,7 @@ class Aate8527MetaPatternDirectionTest {
         oldMood = SymbolicContext.emotionalState
         SymbolicContext.emotionalState = "NEUTRAL"
     }
-    @After fun cleanup() { Meta.reset(); SymbolicContext.emotionalState = oldMood }
+    @After fun cleanup() { entries.clear(); Meta.reset(); SymbolicContext.emotionalState = oldMood }
 
     private fun votes(score: Int) = Meta.predictionsFromComponents8527(
         listOf(ScoreComponent("momentum", score, "observed")))
@@ -84,8 +85,8 @@ class Aate8527MetaPatternDirectionTest {
 
     @Test fun flatAndSmallPositiveFinancialLossesNeverBecomeBearishProof() {
         for ((i, pnl) in listOf(0.0, 0.5, -0.5).withIndex()) {
-            Meta.recordFromScoreCard("flat$i", "FLAT", listOf(ScoreComponent("momentum", -15, "observed")))
-            Meta.recordTradeOutcome("flat$i", "FLAT", pnl, 60_000L, "CONFIRMED")
+            entries.record("flat$i", "FLAT", listOf(ScoreComponent("momentum", -15, "observed")))
+            Meta.recordTradeOutcome("flat$i", "FLAT", pnl, 60_000L, "CONFIRMED", positionId8535 = entries.id("flat$i"), mode8535 = "live")
         }
         val saved = Meta.saveToJson().getJSONArray("losingPatterns").getJSONObject(0)
         assertEquals(3, saved.getInt("losses"))
@@ -97,8 +98,8 @@ class Aate8527MetaPatternDirectionTest {
 
     @Test fun prospectiveDirectionCountsSurviveHistoryRoundTripAndUseExactOnePercentBoundaries() {
         for ((i, pnl) in listOf(1.0, -1.0, 0.0).withIndex()) {
-            Meta.recordFromScoreCard("boundary$i", "B", listOf(ScoreComponent("momentum", 15, "observed")))
-            Meta.recordTradeOutcome("boundary$i", "B", pnl, 60_000L, "CONFIRMED")
+            entries.record("boundary$i", "B", listOf(ScoreComponent("momentum", 15, "observed")))
+            Meta.recordTradeOutcome("boundary$i", "B", pnl, 60_000L, "CONFIRMED", positionId8535 = entries.id("boundary$i"), mode8535 = "live")
         }
         val original = Meta.exportState()
         Meta.reset(); Meta.importState(original)

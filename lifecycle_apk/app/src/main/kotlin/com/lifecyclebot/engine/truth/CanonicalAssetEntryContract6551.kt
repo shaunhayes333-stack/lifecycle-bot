@@ -30,6 +30,8 @@ data class CanonicalAssetEntryCandidate6551(
     val priceSource8870: String = "",
     val priceAssetId8870: String = "",
     val cryptoNativeSignal8871: com.lifecyclebot.perps.CryptoNativeSignal8871.Witness? = null,
+    // Optional producer refusal floor, applied after canonical shaping without raising the requested size.
+    val minimumFinalSizeSol9320: Double = 0.0,
 )
 
 data class CanonicalAssetEntryShaping6551(
@@ -100,6 +102,13 @@ object CanonicalEntryAuthority6551 {
             } catch (_: Throwable) {}
             expired
         }
+    }
+
+    internal fun finalSizeRefusal9320(resolvedSol: Double, minimumSol: Double): String? = when {
+        !minimumSol.isFinite() || minimumSol < 0.0 -> "INVALID_PRODUCER_SIZE_FLOOR_9320"
+        !resolvedSol.isFinite() || resolvedSol <= 0.0 -> "INVALID_RESOLVED_SIZE_9320"
+        resolvedSol < minimumSol -> "SIZE_BELOW_PRODUCER_FLOOR_9320:$resolvedSol<$minimumSol"
+        else -> null
     }
 
     fun submit(candidate: CanonicalAssetEntryCandidate6551): CanonicalAssetEntryResult6551 {
@@ -503,6 +512,9 @@ object CanonicalEntryAuthority6551 {
             causalEventId = sizingCausalEventId6892,
         )
         if (!sizing.executable) return blocked(candidate, venue, "SIZE_NOT_EXECUTABLE:${sizing.reason}")
+        finalSizeRefusal9320(sizing.finalSizeSol, candidate.minimumFinalSizeSol9320)?.let {
+            return blocked(candidate, venue, it)
+        }
         CanonicalEntryAuthority6540.markSizedFor6551(candidate.assetClass, candidate.symbol)
 
         // V5.0.7458 — continuity proof between specialist sizing and the

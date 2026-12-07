@@ -1,0 +1,443 @@
+{
+  "base_commit": "c2e2b59a8f122aab0fd114ec86c1eb6c5df5604a",
+  "items": [
+    {
+      "id": "C01",
+      "status": "EXISTING_SOURCE_REPAIR_VERIFIED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SignedCap8535.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt"
+      ],
+      "source_hashes": {
+        "v3/scoring/SignedCap8535.kt": "3fbd4c9ce5d9bdcb013bf35c416838a9318c20625865aa0dd856307e23b54ae6",
+        "v3/scoring/UnifiedScorer.kt": "b776895a9bf9457b7ddad7d2e9ef94742734ffdf0b2eda05b49a2c56640366ce"
+      },
+      "evidence": "Existing exact negative-cap/group-scaling arithmetic preserved; retained 8535 score math controls pass.",
+      "remaining": "Exact full release regression; operational ranking/trade outcomes are separate.",
+      "operationally_closed": false
+    },
+    {
+      "id": "C02",
+      "status": "EXISTING_SOURCE_REPAIR_VERIFIED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MetaCognitionAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/UnifiedScorer.kt"
+      ],
+      "source_hashes": {
+        "v3/scoring/MetaCognitionAI.kt": "27e46a6ab4ae2eb8cc80ff47c3686adeaae008f222857880265fc261177bb920",
+        "v3/scoring/UnifiedScorer.kt": "b776895a9bf9457b7ddad7d2e9ef94742734ffdf0b2eda05b49a2c56640366ce"
+      },
+      "evidence": "Existing bounded delta preserves raw aggregate ordering; retained 8535 score math controls pass.",
+      "remaining": "Exact release gate and operational causal examples.",
+      "operationally_closed": false
+    },
+    {
+      "id": "C03",
+      "status": "SOURCE_REPAIRED_9320",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MetaCognitionAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt"
+      ],
+      "source_hashes": {
+        "v3/scoring/MetaCognitionAI.kt": "27e46a6ab4ae2eb8cc80ff47c3686adeaae008f222857880265fc261177bb920",
+        "engine/truth/EntryStrategySnapshot6450.kt": "100f8a09cb5fa685bab22b8dc0eead7123c0891d58a4ecb5788e47af80c72aed"
+      },
+      "evidence": "Exact sealed position/mint/mode, canonical roster names, distinct volume/flow, frozen prospective calibration, retry after unavailable seal and independent durable-state receipt identities. Removed obsolete mint staging; retained prospective ScoreLedger owner.",
+      "remaining": "Old unidentified history has unknown attribution; bounded receipts do not establish unlimited crash-proof deduplication. Exact successor Android/runtime and phone evidence remain.",
+      "operationally_closed": false
+    },
+    {
+      "id": "C04",
+      "status": "SOURCE_REPAIRED_9320",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ScoringModules.kt"
+      ],
+      "source_hashes": {
+        "v3/scoring/ScoringModules.kt": "1a401b541fd46f4619638cd5dbb1a3800e4025d25728c90d6c0bc5e77f552746"
+      },
+      "evidence": "Volatility context cannot create momentum without an observed nonzero price-momentum base; existing pressure/price separation retained.",
+      "remaining": "Exact successor regression and live feature provenance.",
+      "operationally_closed": false
+    },
+    {
+      "id": "C05",
+      "status": "EXISTING_SOURCE_REPAIR_VERIFIED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt"
+      ],
+      "source_hashes": {
+        "engine/cortex/LanePlaybook7907.kt": "fc8f649a0d6046dcd861be896607e3c0e3988cec4af77bcb06fd6100b1a6ffe6",
+        "engine/FinalDecisionGate.kt": "ca841513640798b78982c4f1317fc091bda0c49e49d683bd8d3e5470f99d4eb7",
+        "engine/truth/LiveEdgeGate7877.kt": "21918760f93f09216bafa63eeb66dcc6041177417a1f75c3d5e8144a7522e28e"
+      },
+      "evidence": "Native expected net, error and runner rate remain distinct; existing nonlinear display regression passes. FDG retains its compatible display floor plus native-positive check; no new floor tuning.",
+      "remaining": "Full release acceptance and actual executable-cost ranking examples.",
+      "operationally_closed": false
+    },
+    {
+      "id": "P0-07",
+      "status": "EXISTING_SOURCE_REPAIR_VERIFIED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistExecution7948.kt"
+      ],
+      "source_hashes": {
+        "engine/SpecialistBrainBridge7542.kt": "db7ef9f9ed0fdec733556906855fca3fbea68f4475293a65663b24f1159d5cbc",
+        "engine/SpecialistExecution7948.kt": "3caf074bdf1605e041d18e389ae26babb8d84ee9faf73e488e36bdf0ca45cfbe"
+      },
+      "evidence": "Native raw scores above100 retain their original scale and lane-relative conviction; counters use final effective opinions. Three retained identity/scale tests pass.",
+      "remaining": "Same release acceptance and observed selected/fill receipts; source counters do not prove profitability.",
+      "operationally_closed": false
+    },
+    {
+      "id": "P2-02",
+      "status": "SOURCE_REPAIRED_9320",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/eligibility/EligibilityGate.kt"
+      ],
+      "source_hashes": {
+        "v3/eligibility/EligibilityGate.kt": "2ea06da55691a143f7b2f87d6e3268e4c2b29bc4eac73b94ebbbc94f7e39e30e"
+      },
+      "evidence": "Retained lock/bounds; source-clock expiry and capacity handle delayed/out-of-order callbacks without counting future records. Three baseline defects reproduced; five repaired controls pass.",
+      "remaining": "Exact successor Android gate; no attribution of old abbreviated runtime exceptions without full stack.",
+      "operationally_closed": false
+    },
+    {
+      "id": "M01",
+      "status": "SOURCE_CONTRACT_INVENTORY_OPERATIONAL_OPEN",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneCheatSheet8323.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt"
+      ],
+      "source_hashes": {
+        "engine/SpecialistBrainBridge7542.kt": "db7ef9f9ed0fdec733556906855fca3fbea68f4475293a65663b24f1159d5cbc",
+        "engine/cortex/LaneCheatSheet8323.kt": "1c3d9b50927f7bc1d366983b9f8976d828c96b1691f94decf7ef730bee052996",
+        "engine/cortex/LanePlaybook7907.kt": "fc8f649a0d6046dcd861be896607e3c0e3988cec4af77bcb06fd6100b1a6ffe6"
+      },
+      "evidence": "Versioned twenty-producer matrix and739 retained native lane/setup rows with exact owner, plan, stable bin and retirement rule references.",
+      "remaining": "Every applicable enabled lane/setup still needs joined positive/negative/unavailable discovery-to-final-receipt examples; source menu presence is not runtime enablement.",
+      "operationally_closed": false
+    },
+    {
+      "id": "M08",
+      "status": "REGISTER_CONTINUED_ACCEPTANCE_OPEN",
+      "source_paths": [],
+      "source_hashes": {},
+      "evidence": "Full original stable IDs and closure requirements retained; source/runtime/economic statuses remain separate. All new findings extend the register.",
+      "remaining": "Overall audit remains open until each operational/economic closure requirement is met; no source patch or successful build substitutes for that evidence.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N38",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchAge9073.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320LaunchAgeBufferTest.kt"
+      ],
+      "related_ids": [
+        "R01",
+        "R09",
+        "D09"
+      ],
+      "evidence": "Evaluate a due age before overflow retirement. The 400th valid print remains eligible; the first excess print retires an unscorable buffer rather than growing all backing arrays indefinitely. Retired overflow cannot later fire from an old prefix.",
+      "remaining": "Exact-source release regression and same-process Android allocation/queue evidence with unchanged valid launch coverage. This buffer is distinct from the sampled LaunchAge.rows heap owner.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N39",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TruePathLabel9264.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320PathSourceCoverageTest.kt"
+      ],
+      "related_ids": [
+        "L01",
+        "L02",
+        "L04",
+        "L05",
+        "L06",
+        "L12",
+        "P02"
+      ],
+      "evidence": "Retain source and denomination provenance, grade independently, and select a completed qualified alternative only when the original path is missing, open or stale. Never mix SOL and USD observations; preserve earlier completed exits, invalid/ambiguous controls and actual source times.",
+      "remaining": "Exact Android and restart checks, then joined full-mint real source paths and resulting learner delivery. Real mint IDs in synthetic controls do not establish those tokens' historical returns.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N40",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FdgOutcomeContinuity8197.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/NativeOpportunityDoor8522.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalSizingBridge6532.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResolvedSizingProposal9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpecialistMiner7972.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TraderSizingBridge6444.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320SizingProposalTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320SpecialistSizingScopeTest.kt"
+      ],
+      "related_ids": [
+        "G05",
+        "X06",
+        "M01",
+        "M03"
+      ],
+      "evidence": "Bind specialist sizing evidence to its exact mint/lane/mode/candidate and source clock. Carry an actual sizing-resolution receipt with the proposal through explicit amount transformations, so one resolution is not applied again by the final gate. Unrelated or stale evidence cannot exempt another proposal.",
+      "remaining": "Actual-owner once-only, wrong-scope, replacement, expiry and hard-limit controls; exact Android gate; then decision-to-fill traces for CORE, CYCLIC, MOONSHOT and PROJECT_SNIPER showing original cap/source clock, approved quantity and actual submitted/fill amounts. Larger orders alone are not profit evidence.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N41",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForensicReconciliation6635.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalEconomicAuthority6616.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ForensicProjectionContinuationTest.kt"
+      ],
+      "related_ids": [
+        "N37",
+        "A01",
+        "A02"
+      ],
+      "evidence": "A completed forensic pass hands its exact immutable verified replay to the existing coalesced publication continuation. No polling, cached proof relaxation or replacement accounting authority is introduced.",
+      "remaining": "Currentness, changed-scope, incomplete proof, concurrent publication and busy-completion owner controls; exact runtime acceptance using the unchanged observer; real-money reconciliation remains separate.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N42",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EstablishedIntake9273.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ScannerSourceWindow9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320EstablishedLifecycleTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ScannerSourceOwnershipTest.kt"
+      ],
+      "related_ids": [
+        "R04",
+        "D04",
+        "D05",
+        "P10"
+      ],
+      "evidence": "Own established-intake jobs by scanner generation, preserve exact in-flight claims through stop/restart, report actual active work, and distinguish the source's own deadline from cancellation of its parent batch.",
+      "remaining": "Cancellation-before-start, stop/restart overlap and deadline controls; exact Android release and same-process provider/scheduler clocks without reducing valid candidate delivery.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N43",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HistoryHydrationScheduler9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LatestFrameQueue9320.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320FrameQueueTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320HistoryHydrationTest.kt"
+      ],
+      "related_ids": [
+        "D06",
+        "P11",
+        "N04"
+      ],
+      "evidence": "A pending/running/done/cancelled claim fence prevents an enqueue-then-throw orphan from reading or releasing replacement work. Atomic frame insertion enforces the existing 4096 bound and reports actual oldest-frame evictions without pretending they were delivered.",
+      "remaining": "Queued/running/completed/fatal scheduling counterexamples, concurrent bounds and Android integration; overloaded real print coverage and observation delivery remain measured obligations.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N44",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CoinGrades9286.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LosslessEventQueue9320.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CoinGradePersistenceTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320LosslessEventQueueTest.kt"
+      ],
+      "related_ids": [
+        "R01",
+        "R06",
+        "P02",
+        "A03",
+        "N34"
+      ],
+      "evidence": "Use the unchanged bounded 2048-event lossless handoff, worker-only SQLite, explicit producer waiting/interruption and retained failed batches. Publish the database's accepted FINALIZED record; ignored recovered/duplicate rows cannot replace its economics or clocks.",
+      "remaining": "Actual storage-owner failure/retry/reentrancy/export-fence controls and exact Android/restart acceptance. Producer waits under permanent storage stalls and uncommitted process-death loss are not claimed solved.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N45",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveReserves7951.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/MarketKey9107.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/QuoteTruth8952.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320QuoteIdentityTest.kt"
+      ],
+      "related_ids": [
+        "P04",
+        "P05",
+        "P11"
+      ],
+      "evidence": "Pair registration immediately owns quote identity. Unknown or failed/incomplete restore remains unavailable; non-SOL pairs cannot enter SOL curve/depth math by default. Complete known pairs survive atomic checkpoint publication without silent 8000-row truncation.",
+      "remaining": "Full-owner unknown/known quote, partial-read, retry, complete-row and failed-write preservation controls; exact Android gate and real base/quote price-to-cap reconciliation.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N46",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchFollow8884.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ResearchCheckpointTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320ResearchOutputAckTest.kt"
+      ],
+      "related_ids": [
+        "L08",
+        "L16",
+        "M07"
+      ],
+      "evidence": "Restore a complete validated book before publication, preserve prior bytes on failure, retain dirty ownership until successful checkpoint commit, and acknowledge transferred input/output only after its owning durable write succeeds. Capacity-blocked obligations remain deferred.",
+      "remaining": "Full-owner failed restore/write/append, successful retry, duplicate/restart and input/output ACK controls, exact Android/restart gate, then actual pending-to-completed learning delivery.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N47",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CanonicalPublishHelper.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoCloseOutcome9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MarketsLiveExecutor.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CryptoOutcomeAttributionTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9320CryptoCloseOutcomeTest.kt"
+      ],
+      "related_ids": [
+        "C09",
+        "C10",
+        "A01",
+        "T03",
+        "X09"
+      ],
+      "evidence": "Bind completed outcomes to the exact canonical CLOSED position and whole-position receipts including prior partials. One close owns local cleanup/learning; delayed marks, peaks, restore and pruning cannot recreate or steal it. Persist the exact signed final leg through the existing typed-event/journal owner before local outcome consumption; retry a closed lot's journal without reselling.",
+      "remaining": "Partial/final, failure, mode/identity, concurrency, journal-durability and restart controls; exact Android/runtime gates and joined actual signed whole-position receipts. Recorded reducer fees are not independent proof of all network fees.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N48",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdaptiveEntryWitness8527.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeEntryContext9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NativeEntryProjection9320.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320MoonshotEntryContextTest.kt"
+      ],
+      "related_ids": [
+        "P04",
+        "P11",
+        "L11",
+        "M01",
+        "M03"
+      ],
+      "evidence": "Preserve pending native ownership without presenting a quote as a fill. Bind verified finality to the exact attempt, mint, mode and entry time, then project canonical USD/token and remaining SOL into that position. Retain immutable witnessed entry facts and unknowns; no watchlist/holding duration as token age, synthetic volume/holders or later marks as entry context. Same-lot registration/finality order and restart cannot resurrect or overwrite a replacement position. Canonical lane and sealed native score retain their exact source scale, including scores above 100; only the same lane receives finality. Pending monitor bases refresh once on the confirmed fill.",
+      "remaining": "Actual-owner unknown/observed, lane/mode/position, raw native scale, decision/fill/source-clock, same-lot/re-entry and persisted pending-ID controls; full Android and runtime acceptance, then actual native entry-to-exit traces. No threshold or risk-limit relaxation substitutes for a valid entry event.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N49",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalAssetEntryContract6551.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/PerpsExecutionEngine.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/TokenizedStockTrader.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CrossAssetSizingHandoffTest.kt"
+      ],
+      "related_ids": [
+        "T04",
+        "A03",
+        "X06",
+        "M01"
+      ],
+      "evidence": "Send the original producer-adjusted proposal to the one canonical sizing authority. Carry actual wallet evidence and both existing hard ceilings. Enforce the existing Perps PAPER/LIVE refusal floor after final shaping before creating an intent, without raising a smaller proposal. Dispatch and report the returned immutable intent size.",
+      "remaining": "Actual producer-to-resolver controls for one sizing pass, wallet evidence, former hard ceilings, refusal floors and actual sealed dispatch; exact Android gates. Source availability does not assert these legacy producers are enabled or that a live trade improved.",
+      "operationally_closed": false
+    },
+    {
+      "id": "N50",
+      "status": "SOURCE_REPAIRED_9320_EXACT_RELEASE_GATE_REQUIRED",
+      "source_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicEntryPolicy8527.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/SniperPriceBasis8535.kt"
+      ],
+      "test_paths": [
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320CyclicPriceClockTest.kt",
+        "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9320SniperPriceClockTest.kt"
+      ],
+      "related_ids": [
+        "P01",
+        "G04",
+        "X07",
+        "M03",
+        "P1-08"
+      ],
+      "evidence": "Future/nonpositive source clocks remain unavailable. Sniper first-price/change basis uses only an actually observed source time; CYCLIC native entry and held-price readers share a positive, nonfuture age check. The existing 90-second cyclic freshness window and entry/exit policies remain unchanged.",
+      "remaining": "Frozen owner counterexamples and fresh/stale preservation controls, full Android release, then attributable candidate-source clocks and actual entry/held-exit decisions.",
+      "operationally_closed": false
+    }
+  ],
+  "focused_tests": {
+    "meta_scoring_native_proposal": 77,
+    "launch_owner": 8,
+    "baseline_defect_witnesses_failed": 9,
+    "baseline_proposal_controls_passed": 2,
+    "integrated_meta_evidence": "/workspace/scratch/c7e0d863ce38/meta-evidence/meta-20261207T090805",
+    "cross_asset": {
+      "junit_methods": 10,
+      "actual_owner_witnesses": 22,
+      "scope": "Exact producer builders/canonical shaping and sizing block, full canonical bridge and resolver; controlled admission and external sizing providers."
+    }
+  },
+  "report": "docs/forensics/9320-entry-ownership-and-buffers.md"
+}

@@ -72,7 +72,8 @@ class Aate8993ChainPricesResearchTest {
 
     @Test fun wired() {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ResearchFollow8884.kt").readText()
-        assertTrue(src.contains("emit8978(if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993, nowMs)"))
+        assertTrue(src.contains("rows9320 += if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993"))
+        assertTrue(src.contains("completeBatch9320(done, again, rows9320, nowMs)"))
         assertTrue(src.contains("try { settle8993(nowMs) } catch (_: Throwable) { failed.incrementAndGet() }"))
         assertTrue(src.contains("ChainConfirm8950.confirmMint8950(mint, listOf(\"PRICE\"), \"RESEARCH\", nowMs)"))
         assertTrue(f.statusLine8884().contains("chainRead8993[asked="))

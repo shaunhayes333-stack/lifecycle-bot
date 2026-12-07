@@ -2,8 +2,11 @@ package com.lifecyclebot.engine
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -25,16 +28,28 @@ object EstablishedIntake9273 {
     internal val SOURCES_9273: Set<String> = setOf(
         "scanSolanaBlueChipWatchlist", "scanTopVolumeTokens", "scanCoinGeckoEstablished", "scanGeckoTopPoolsByVolume",
     )
-    private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    private val ownerLock9320 = Any()
+    private var ownerScope9320: CoroutineScope? = null
+    private val inFlight = ConcurrentHashMap<String, Job>()
     private val ran = ConcurrentHashMap<String, AtomicLong>()
     private val done = ConcurrentHashMap<String, AtomicLong>()
     private val cut = ConcurrentHashMap<String, AtomicLong>()
     private val overlapped = ConcurrentHashMap<String, AtomicLong>()
+    private val cancelled9320 = ConcurrentHashMap<String, AtomicLong>()
 
     private fun inc(m: ConcurrentHashMap<String, AtomicLong>, k: String) { m.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 
     /** Pure: is [name] an established-coin source that runs on its own clock? */
     internal fun isEstablished9273(name: String): Boolean = name in SOURCES_9273
+
+    /** Independent source clocks still belong to the scanner lifecycle, never to GlobalScope. */
+    internal fun start9320(scope: CoroutineScope) { synchronized(ownerLock9320) { ownerScope9320 = scope } }
+
+    internal fun stop9320() {
+        val jobs = synchronized(ownerLock9320) { ownerScope9320 = null; inFlight.values.toList() }
+        jobs.forEach { it.cancel() }
+        // Keep each claim until its actual job completes; a restart must not overlap a still-unwinding source.
+    }
 
     /**
      * SolanaMarketScanner's batch: true when [name] is an established-coin source — it is started on its own clock (or is
@@ -42,22 +57,30 @@ object EstablishedIntake9273 {
      */
     fun detached9273(name: String, block: suspend () -> Unit): Boolean {
         if (!isEstablished9273(name)) return false
-        if (!inFlight.add(name)) { inc(overlapped, name); return true }
-        inc(ran, name)
-        GlobalScope.launch(Dispatchers.IO) {
-            val t0 = System.currentTimeMillis()
-            try {
-                val ok = withTimeoutOrNull(CUT_MS_9273) { block(); true } == true
-                if (ok) { inc(done, name); try { ScannerSourceCircuitBreaker6363.noteDone8924(name, System.currentTimeMillis() - t0) } catch (_: Throwable) {} }
-                else inc(cut, name)
-            } catch (_: Throwable) { inc(cut, name) }
-            finally { inFlight.remove(name) }
+        val job = synchronized(ownerLock9320) {
+            val owner = ownerScope9320 ?: return true
+            if (inFlight.containsKey(name)) { inc(overlapped, name); return true }
+            val next = owner.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+                val t0 = System.currentTimeMillis()
+                try {
+                    val ok = withTimeoutOrNull(CUT_MS_9273) { block(); true } == true
+                    if (ok) { inc(done, name); try { ScannerSourceCircuitBreaker6363.noteDone8924(name, System.currentTimeMillis() - t0) } catch (_: Throwable) {} }
+                    else inc(cut, name)
+                } catch (cancelled: CancellationException) { inc(cancelled9320, name); throw cancelled }
+                catch (_: Throwable) { inc(cut, name) }
+            }
+            inFlight[name] = next
+            // A job cancelled before its body starts still releases its exact claim.
+            next.invokeOnCompletion { synchronized(ownerLock9320) { inFlight.remove(name, next) } }
+            inc(ran, name)
+            next
         }
+        job.start()
         return true
     }
 
     fun statusLine9273(): String = "establishedIntake9273[" + SOURCES_9273.sorted().joinToString(" ") { n ->
-        "$n{ran=${ran[n]?.get() ?: 0} done=${done[n]?.get() ?: 0} cut=${cut[n]?.get() ?: 0} stillRunning=${overlapped[n]?.get() ?: 0}}"
+        "$n{ran=${ran[n]?.get() ?: 0} done=${done[n]?.get() ?: 0} cut=${cut[n]?.get() ?: 0} active=${if (inFlight.containsKey(n)) 1 else 0} overlapSkipped=${overlapped[n]?.get() ?: 0} cancelled=${cancelled9320[n]?.get() ?: 0}}"
     } + " rule=established-coin sources run on their own clock off the meme batch (${CUT_MS_9273 / 1000} s each, one at a time); " +
         "their coins enter through the same emitters and gates]"
 }

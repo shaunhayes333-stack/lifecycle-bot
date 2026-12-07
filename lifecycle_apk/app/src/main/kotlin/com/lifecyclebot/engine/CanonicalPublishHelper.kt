@@ -78,6 +78,7 @@ object CanonicalPublishHelper {
         holderConcentrationBucket: String = "",  // optional
         safetyTier: String = "",            // optional
         venue: String = "",                 // optional — RAYDIUM / JUPITER / ...
+        parentPositionId: String = "",      // exact canonical lot when the caller owns one
     ) {
         try {
             val tradeId = tradeIdSeed
@@ -172,7 +173,7 @@ object CanonicalPublishHelper {
                 candidate        = laneCandidate,                // V5.9.896
                 featuresIncomplete = (laneCandidate == null),    // V5.9.896 — true only on legacy lite
                 isPartial        = closeReason?.contains("partial", ignoreCase = true) == true,
-                parentPositionId = mint,
+                parentPositionId = parentPositionId.ifBlank { mint },
                 costBasisSol     = entrySol.takeIf { it > 0.0 },
                 proceedsSol      = exitSol?.coerceAtLeast(0.0),
                 isTrainable      = entryPrice > 0.0 && (exitPrice ?: 0.0) > 0.0 && entrySol > 0.0,

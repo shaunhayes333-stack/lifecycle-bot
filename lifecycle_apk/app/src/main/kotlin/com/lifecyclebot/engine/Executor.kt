@@ -21582,6 +21582,7 @@ class Executor(
                 entryScore = score,
                 entryPolicySnapshot = livePolicySnapshot,
             ) else Position(
+                positionId = canonicalAttemptPosition7863,
                 qtyToken     = finalQty,
                 entryPrice   = price,
                 entryTime    = System.currentTimeMillis(),
@@ -22058,6 +22059,9 @@ class Executor(
                         positionId = canonicalPositionId6636,
                     )
                     ts.position = promoted
+                    // Native lanes own the pending attempt, then acquire this exact finalized lot's USD basis.
+                    try { com.lifecyclebot.engine.truth.NativeEntryProjection9320.refreshVerified(ts, requireNotNull(sealedIntent7835).attemptId) }
+                    catch (_: Throwable) {}
                     // V5.0.3686 — SOURCE FIX: every verified live-buy promotion must
                     // atomically restore the TokenState into BotService.status.tokens.
                     // 3501 worked because the TokenState generally survived the verify

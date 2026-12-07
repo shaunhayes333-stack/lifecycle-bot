@@ -413,6 +413,7 @@ object LaunchAge9073 {
     private val admitted = ConcurrentHashMap<String, Pair<Double, Long>>()
     private val scoredLive = AtomicLong(); private val shadowFires = AtomicLong(); private val armedFires = AtomicLong()
     private val served = AtomicLong(); private val admits = AtomicLong(); private val held = AtomicLong()
+    private val overflow9320 = AtomicLong()
     /** BotService: an armed fire runs the coin's full pipeline at once (mint, fire key). */
     @Volatile var onArmed9073: ((mint: String, fireKey: String) -> Unit)? = null
 
@@ -450,7 +451,18 @@ object LaunchAge9073 {
                     if (p.model.predict(x) >= p.theta) { s.done = true; fire = Fire9073(recvMs, a, STOPS_9073[p.stopIdx], "$mint|9073|$a"); break }
                 }
                 if (s.next >= AGES_S_9073.size) s.done = true
-                if (!s.done) s.add(age, priceSol, sol, isBuy, if (wallet.isBlank()) UNNAMED else wallet.hashCode().let { if (it == UNNAMED) 0 else it })
+                if (!s.done) {
+                    // Evaluate due ages above with all 400 permitted prints before retiring an
+                    // excess print. The old 401st print made every later age unscorable, yet
+                    // kept growing all five arrays. Freezing n at 400 without done would instead
+                    // invent later eligible scores from an obsolete prefix.
+                    if (s.n < RunnerModel8861.MAX_PRINTS_8861) {
+                        s.add(age, priceSol, sol, isBuy, if (wallet.isBlank()) UNNAMED else wallet.hashCode().let { if (it == UNNAMED) 0 else it })
+                    } else {
+                        s.done = true
+                        overflow9320.incrementAndGet()
+                    }
+                }
                 fire
             }
             hit ?: return
@@ -519,7 +531,7 @@ object LaunchAge9073 {
     fun statusLine9073(): String {
         val p = policy
         return "launchAge9073[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every launch ${p.base.line()}} ") +
-            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} " +
+            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} overflow9320=${overflow9320.get()} " +
             "live{scored=${scoredLive.get()} notScored9215{noPolicy=${noPolicy9215.get()} under3prints=${thin9215.get()} noBirthPrints=${noBirth9215.get()}} restoredMs9215=$warmMs9215 shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
             "target9172=$target9172 rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop (or the banked net, 9172) under the live ladder at the bot's delay; " +
             "stop and share chosen on the next 20% of launches, armed on the newest 20% (n>=$MIN_TEST_PICKS_9073, mean-2SE>0, positive without its best) while the forward record is not losing]"

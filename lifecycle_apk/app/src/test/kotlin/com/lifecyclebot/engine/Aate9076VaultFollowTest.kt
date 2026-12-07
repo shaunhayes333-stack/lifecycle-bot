@@ -120,7 +120,7 @@ class Aate9076VaultFollowTest {
 
     @Test fun wired() {
         assertTrue(src("engine/truth/ForwardReturnLabeler7731.kt").contains("VaultFollow9076.follow9076(ts.mint, l, nowMs)"))
-        assertTrue(src("engine/truth/ResearchFollow8884.kt").contains("(try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { ResearchRows8877.note8877(it, nowMs); return }"))
+        assertTrue(src("engine/truth/ResearchFollow8884.kt").contains("(try { VaultFollow9076.upgrade9076(line) } catch (_: Throwable) { null })?.let { sink9320(it, nowMs); return }"))
         assertTrue(src("engine/truth/ResearchEvidence9043.kt").contains("\"VAULT_9076:\")"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("VaultFollow9076.statusLine9076()"))
         assertTrue(src("engine/truth/PrintWitness8750.kt").contains("\${physicsLine9076()}"))

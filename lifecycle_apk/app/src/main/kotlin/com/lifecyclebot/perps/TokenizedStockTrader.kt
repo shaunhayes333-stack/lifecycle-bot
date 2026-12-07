@@ -1202,6 +1202,25 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
     }
 
     // V5.7.6b: Updated to support SPOT vs LEVERAGE + LIVE mode
+    /** Original fluid/hive proposal with both pre-existing ceilings, resolved once by canonical admission. */
+    internal fun entryCandidate9320(signal: StockSignal, isSpot: Boolean, isPaper: Boolean,
+                                    requestedSizeSol: Double, walletSol: Double, leverage: Double,
+                                    candidateVersion: Long) = com.lifecyclebot.engine.truth.CanonicalAssetEntryCandidate6551(
+        assetId = signal.market.symbol, symbol = signal.market.symbol,
+        assetClass = com.lifecyclebot.engine.truth.AssetClass.STOCK,
+        mode = if (isPaper) "PAPER" else "LIVE", direction = signal.direction.name,
+        requestedVenue = "STOCK", adapter = if (isSpot) "STOCK_SPOT" else "STOCK_LEV",
+        source = "TokenizedStockTrader", specialist = if (isSpot) "STOCK_SPOT" else "STOCK_LEV",
+        score = signal.score.toDouble(), confidence = (signal.confidence / 100.0).coerceIn(0.0, 1.0),
+        evidence = mapOf("walletSol" to walletSol.toString(),
+            "laneRiskCapSol" to minOf(1.0, walletSol * 0.30).toString(),
+            "laneMinExecutableSol" to "0.001",
+            com.lifecyclebot.engine.truth.SpotScale8418.evidence(signal.market.isCrypto, leverage)),
+        requestedSizeSol = requestedSizeSol, price = signal.price, liquidityUsd = 10_000_000.0,
+        routeAvailable = isPaper || TokenizedAssetRegistry.hasRealRoute(signal.market.symbol),
+        candidateVersion = candidateVersion, diagnosticSignal = "BUY",
+    )
+
     private suspend fun executeSignal(signal: StockSignal, isSpot: Boolean = false) {
         // V5.9.953 — DO NOT open stock positions outside extended trading
         // hours. Pre-V5.9.953 behaviour: stock signals fired 24/7. Pyth
@@ -1315,21 +1334,8 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
         // V5.8.0: Apply Hivemind size/TP modifier (stacked with fluid multipliers)
         val (_, hiveSizeMult, hiveTpAdj) = hiveEntryModifier(signal.market.symbol)
         val requestedHiveSizeSol = (sizeSol * hiveSizeMult * fluidSizeMult).coerceIn(0.01, balance * 0.30)
-        // V5.0.6532 §CANONICAL_SIZING_BRIDGE — route through OrderSizeResolver6441
-        // so acceptance audit stops flagging "OrderSizeResolver resolves=0".
-        val stockSizingRes = com.lifecyclebot.engine.truth.CanonicalSizingBridge6532.resolve(
-            requestedSol = requestedHiveSizeSol,
-            assetClass = com.lifecyclebot.engine.truth.AssetClass.STOCK,
-            laneName = if (isSpot) "STOCK_SPOT" else "STOCK_LEV",
-            walletSol = balance,
-            paperMode = isPaperMode.get(),
-            canonicalAssetId = signal.market.symbol, symbol = signal.market.symbol, price = signal.price, source = "TokenizedStockTrader",
-        )
-        if (!stockSizingRes.executable) {
-            ErrorLogger.warn(TAG, "📈 sizing gate declined ${signal.market.symbol}: ${stockSizingRes.reason}")
-            return
-        }
-        val hiveSizeSol = stockSizingRes.finalSizeSol
+        // The canonical handoff owns the one shared sizing pass; do not submit an already-shaped size
+        // for the same adaptive/streak/contributor multipliers again.
         // V5.0.6561 — Markets must enter through the canonical FDG authority.
         // Previously this specialist scored a stock, sized it, and opened a
         // local position directly; the central FDG funnel therefore saw zero
@@ -1338,31 +1344,8 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
             .candidateVersionFor(signal.market.symbol)
         try { com.lifecyclebot.engine.ForensicLogger.phase(com.lifecyclebot.engine.ForensicLogger.PHASE.LANE_EVAL, signal.market.symbol, "lane=MARKETS_STOCKS source=CANONICAL_HANDOFF_6566 score=${signal.score} confidence=${signal.confidence} mode=${if (isPaperMode.get()) "PAPER" else "LIVE"}") } catch (_: Throwable) {}
         val marketAuthority6561 = com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.submit(
-            com.lifecyclebot.engine.truth.CanonicalAssetEntryCandidate6551(
-                assetId = signal.market.symbol,
-                symbol = signal.market.symbol,
-                assetClass = com.lifecyclebot.engine.truth.AssetClass.STOCK,
-                mode = if (isPaperMode.get()) "PAPER" else "LIVE",
-                direction = signal.direction.name,
-                requestedVenue = "STOCK",
-                adapter = if (isSpot) "STOCK_SPOT" else "STOCK_LEV",
-                source = "TokenizedStockTrader",
-                specialist = if (isSpot) "STOCK_SPOT" else "STOCK_LEV",
-                score = signal.score.toDouble(),
-                confidence = (signal.confidence / 100.0).coerceIn(0.0, 1.0),
-                evidence = mapOf(
-                    "walletSol" to balance.toString(),
-                    "laneRiskCapSol" to (balance * 0.30).toString(),
-                    "laneMinExecutableSol" to "0.001",
-                    com.lifecyclebot.engine.truth.SpotScale8418.evidence(signal.market.isCrypto, leverage),
-                ),
-                requestedSizeSol = hiveSizeSol,
-                price = signal.price,
-                liquidityUsd = 10_000_000.0,
-                routeAvailable = isPaperMode.get() || TokenizedAssetRegistry.hasRealRoute(signal.market.symbol),
-                candidateVersion = marketCandidateVersion6561,
-                diagnosticSignal = "BUY",
-            ),
+            entryCandidate9320(signal, isSpot, isPaperMode.get(), requestedHiveSizeSol, balance,
+                leverage, marketCandidateVersion6561),
         )
         val marketIntent6561 = when (marketAuthority6561) {
             is com.lifecyclebot.engine.truth.CanonicalAssetEntryResult6551.Allowed -> marketAuthority6561.intent
@@ -1429,7 +1412,7 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
         )
         
         // V5.9.114: UNIFIED capital-move. Paper debits paper wallet;
-        // live fires a Jupiter swap at the EXACT same hiveSizeSol so
+        // live fires a Jupiter swap at the EXACT same sealed size so
         // sizing learnt in paper carries 1:1 into live. If the live swap
         // fails, we DO NOT keep the position in our map (roll back).
         if (isPaperMode.get()) {
@@ -1521,7 +1504,7 @@ fun isLiveReady(): Boolean = totalTrades.get() >= 5000 && getWinRate() >= 50.0
         } catch (_: Exception) {}
 
         ErrorLogger.info(TAG, "📈 OPENED: ${signal.direction.emoji} ${signal.market.symbol} @ \$${signal.price.fmt(2)} | " +
-            "$leverageStr | size=${sizeSol.fmt(3)}◎ | score=${signal.score} | TP=\$${tp.fmt(2)} SL=\$${sl.fmt(2)}")
+            "$leverageStr | size=${fdgSizeSol6561.fmt(3)}◎ | score=${signal.score} | TP=\$${tp.fmt(2)} SL=\$${sl.fmt(2)}")
         
         signal.reasons.take(3).forEach { reason ->
             ErrorLogger.debug(TAG, "   → $reason")

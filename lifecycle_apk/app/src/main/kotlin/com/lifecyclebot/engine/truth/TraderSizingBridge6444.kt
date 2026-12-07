@@ -61,6 +61,8 @@ object TraderSizingBridge6444 {
         mintForSeal: String = "",
         walletRiskPct: Double = DEFAULT_WALLET_RISK_PCT_6552,
         portfolioCapSol: Double = DEFAULT_PORTFOLIO_CAP_SOL_6552,
+        proposalCandidateVersion9320: Long? = null,
+        proposalIntent9320: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? = null,
     ): OrderSizeResolver6441.Resolution {
         invocations.incrementAndGet()
         perLaneInvocations.computeIfAbsent(laneName) { AtomicLong(0L) }.incrementAndGet()
@@ -117,11 +119,17 @@ object TraderSizingBridge6444 {
         // toward quarter-Kelly of that record, never below the request, at most 2x;
         // the resolver's lane, wallet and liquidity caps below still bound it.
         // V5.0.7962 — times the decision cell's Kelly multiple (CellAllocator7962), under the same 2.5x cap.
+        // Lane signals are provisional. A latest active intent for the same mint/lane is not proof that this
+        // proposal belongs to that candidate. Only a caller's explicitly bound proposal version AND intent can
+        // present Specialist sizing authority; resolver-shaping receipts are not execution intents.
+        val specialistIntent9320 = specialistIntentForProposal9320(
+            mintForSeal, laneKey, paperMode, proposalCandidateVersion9320, proposalIntent9320,
+        )
         val requestedSol7893 = requestedSol * try {
             com.lifecyclebot.engine.cortex.FirstSight8026.sizeMult8026(mintForSeal, com.lifecyclebot.engine.RunnerPlay8018.sizeMult8018(mintForSeal, TailHunter7996.sizeMult7996(mintForSeal, com.lifecyclebot.engine.RunnerGrab7967.sizeMult7967(mintForSeal, SpecialistMiner7972.sizeMult7974(mintForSeal, com.lifecyclebot.engine.CellAllocator7962.combinedSizeMult7962(
                 com.lifecyclebot.engine.cortex.Cortex7885.convictionMult(mintForSeal, laneKey, requestedSol, walletSol7226),
                 mintForSeal, laneKey, paperMode, requestedSol,
-            ))))))  // V5.0.8026 — a first-sight probe opens at the request; V5.0.8018 — a re-entry opens at the minimum; V5.0.7967 — a grabbed runner opens at 1.5x; V5.0.7974 — a specialist admit sized by its proven floor; V5.0.7996 — a tail ticket opens at the minimum
+            ), intent9320 = specialistIntent9320)))))  // V5.0.8026 — a first-sight probe opens at the request; V5.0.8018 — a re-entry opens at the minimum; V5.0.7967 — a grabbed runner opens at 1.5x; V5.0.7974 — a specialist admit sized by its proven floor; V5.0.7996 — a tail ticket opens at the minimum
         } catch (_: Throwable) { 1.0 }
         // V5.0.7828 — specialists use CanonicalSizingBridge6532 as their primary route.
         // The old "generic misroute -> auto-reroute" wording/counters described a fixed
@@ -212,6 +220,21 @@ object TraderSizingBridge6444 {
         walletSol: Double,
         paperMode: Boolean,
     ): Double = resolveForLane(laneName, requestedSol, walletSol, paperMode).finalSizeSol
+
+    internal fun specialistIntentForProposal9320(
+        mint: String,
+        lane: String,
+        paper: Boolean,
+        proposalVersion: Long?,
+        proposalIntent: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent?,
+    ): com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? {
+        if (mint.isBlank() || proposalVersion == null || proposalVersion <= 0L) return null
+        return proposalIntent?.takeIf {
+            it.candidateVersion == proposalVersion && it.mint == mint.trim() &&
+                it.mode.equals(if (paper) "PAPER" else "LIVE", ignoreCase = true) &&
+                CanonicalLaneIdentity6506.sameLane(it.canonicalLane, lane)
+        }
+    }
 
     fun statusLine(): String {
         val n = invocations.get()

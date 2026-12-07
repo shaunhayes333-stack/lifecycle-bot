@@ -110,7 +110,8 @@ class Aate6658HotLoopUnchokeTest {
         )
         assertTrue(
             "executable sizing must receive canonicalPrimaryLane6658 as its lane",
-            src.contains("resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623)"),
+            // Superseded by 9320: the same canonical lane now travels with the exact original proposal receipt.
+            src.contains("resolveExecutableSize7835(ts, canonicalPrimaryLane6658, finalSize, config, candidateVersion7623,\n                proposedSizeSol, sizingReceipt9320)"),
         )
     }
 

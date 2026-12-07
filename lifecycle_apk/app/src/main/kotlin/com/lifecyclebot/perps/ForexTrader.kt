@@ -746,8 +746,9 @@ object ForexTrader {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FOREX_SETUP_MISSING_8535") } catch (_: Throwable) {}
             return
         }
-        val setupAgeMs8535 = System.currentTimeMillis() - signal.decidedAtMs8535
-        if (setupAgeMs8535 > com.lifecyclebot.perps.strategy.ForexStrategy.SETUP_TTL_MS_8535) {
+        val setupNow9320 = System.currentTimeMillis()
+        val setupAgeMs8535 = setupNow9320 - signal.decidedAtMs8535
+        if (!com.lifecyclebot.perps.strategy.ForexStrategy.setupCurrent9320(signal.decidedAtMs8535, setupNow9320)) {
             com.lifecyclebot.engine.truth.CanonicalEntryAuthority6551.markFailed(executionIntent6565, "FOREX_SETUP_EXPIRED_8535")
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FOREX_SETUP_EXPIRED_8535") } catch (_: Throwable) {}
             ErrorLogger.warn(TAG, "💱 ${signal.market.symbol}: setup expired (${setupAgeMs8535 / 1000}s) — entry cancelled, not re-decided")

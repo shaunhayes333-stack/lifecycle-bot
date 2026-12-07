@@ -64,8 +64,8 @@ object EconomicScorecard9037 {
 
     /** Pure: the growth the trading made over the day, in percent of the opening equity; NaN without an opening. */
     fun tradingGrowthPct9037(openSol: Double, nowSol: Double, externalFlowsSol: Double): Double =
-        if (!openSol.isFinite() || openSol <= 0.0 || !nowSol.isFinite()) Double.NaN
-        else (nowSol - openSol - (if (externalFlowsSol.isFinite()) externalFlowsSol else 0.0)) / openSol * 100.0
+        if (!openSol.isFinite() || openSol <= 0.0 || !nowSol.isFinite() || !externalFlowsSol.isFinite()) Double.NaN
+        else (nowSol - openSol - externalFlowsSol) / openSol * 100.0
 
     /** Pure: the UTC day's start for [nowMs]. */
     fun utcDayStartMs9037(nowMs: Long): Long = nowMs - Math.floorMod(nowMs, DAY_MS_9037)
@@ -82,9 +82,9 @@ object EconomicScorecard9037 {
             (if (c.runs20 > 0) " | runs that reached +20%: ${c.runs20}, median share banked ${"%.0f".format(c.medianShareOfRun * 100.0)}%" else "")
     }
 
-    private fun rows9037(sinceMs: Long): List<Row9037> = try {
+    private fun rows9037(sinceMs: Long): List<Row9037>? = try {
         CanonicalFinalizedTradeBus6464.terminalEnvelopes7863("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState) }
-    } catch (_: Throwable) { emptyList() }
+    } catch (_: Throwable) { null }
 
     // ── V5.0.9040 §THE_GROWTH_IS_RECONCILED — the first 9039 report printed tradingGrowth=+92.31 % (open 0.1951, now 0.3752,
     //    no external flows) on a day whose live closes realised -0.0260 SOL. The line divided the change in marked equity by
@@ -104,13 +104,13 @@ object EconomicScorecard9037 {
         val f = raw?.split(',') ?: return null
         if (f.size != 4) return null
         val e = f[1].toDoubleOrNull() ?: return null; val u = f[2].toDoubleOrNull() ?: return null; val t = f[3].toLongOrNull() ?: return null
-        return if (f[0].isNotBlank() && e.isFinite() && u.isFinite() && t > 0L) Open9040(f[0], e, u, t) else null
+        return if (f[0].isNotBlank() && e.isFinite() && !u.isInfinite() && t > 0L) Open9040(f[0], e, u, t) else null
     }
 
     /** LiveRiskPolicy7807.noteEquity8057, when a UTC day's opening equity is set. */
     fun noteDayOpen9040(day: String, equitySol: Double, nowMs: Long) {
-        val upnl = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol ?: 0.0 } catch (_: Throwable) { 0.0 }
-        val rec = Open9040(day, equitySol, if (upnl.isFinite()) upnl else 0.0, nowMs)
+        val upnl = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol ?: Double.NaN } catch (_: Throwable) { Double.NaN }
+        val rec = Open9040(day, equitySol, if (upnl.isFinite()) upnl else Double.NaN, nowMs)
         open9040 = rec
         try { com.lifecyclebot.engine.LearningPersistence.save(OPEN_KEY_9040, "${rec.day},${rec.equitySol},${rec.unrealisedSol},${rec.atMs}") } catch (_: Throwable) {}
     }
@@ -127,17 +127,27 @@ object EconomicScorecard9037 {
         val tradingSol: Double get() = realisedSol + unrealisedChangeSol
     }
 
+    /** Missing source reads stay unknown; zero is an observed amount, never a failure fallback. */
+    internal fun observedSplit9320(open: Open9040, nowSol: Double, realisedSol: Double?,
+                                  unrealisedSol: Double?, flowsSol: Double?): Split9040 =
+        Split9040(nowSol - open.equitySol, realisedSol ?: Double.NaN,
+            (unrealisedSol ?: Double.NaN) - open.unrealisedSol, flowsSol ?: Double.NaN)
+
     /** Pure: is the change explained by trades and flows, within the tolerance? */
     fun reconciled9040(split: Split9040, openSol: Double): Boolean =
-        split.unreconciledSol.isFinite() && kotlin.math.abs(split.unreconciledSol) <= maxOf(RECONCILE_TOL_SOL_9040, 0.02 * openSol)
+        openSol.isFinite() && openSol > 0.0 && split.unreconciledSol.isFinite() &&
+            kotlin.math.abs(split.unreconciledSol) <= maxOf(RECONCILE_TOL_SOL_9040, 0.02 * openSol)
 
     /** Pure: the reconciliation line. */
     fun splitLine9040(split: Split9040, openSol: Double): String {
         val ok = reconciled9040(split, openSol)
         val trading = if (openSol > 0.0) split.tradingSol / openSol * 100.0 else Double.NaN
-        return "change=${"%+.4f".format(split.changeSol)} = realised ${"%+.4f".format(split.realisedSol)} + open positions ${"%+.4f".format(split.unrealisedChangeSol)} " +
-            "+ flows ${"%+.4f".format(split.flowsSol)} + UNRECONCILED ${"%+.4f".format(split.unreconciledSol)} SOL | " +
+        fun amount(v: Double) = if (v.isFinite()) "%+.4f".format(v) else "UNAVAILABLE"
+        val missing = listOf(split.changeSol, split.realisedSol, split.unrealisedChangeSol, split.flowsSol).any { !it.isFinite() }
+        return "change=${amount(split.changeSol)} = realised ${amount(split.realisedSol)} + open positions ${amount(split.unrealisedChangeSol)} " +
+            "+ flows ${amount(split.flowsSol)} + UNRECONCILED ${amount(split.unreconciledSol)} SOL | " +
             (if (ok) "tradingGrowth=${if (trading.isFinite()) "%+.2f%%".format(trading) else "-"} (reconciled)"
+             else if (missing) "tradingGrowth=-; the equity change is NOT reconciled: required source amounts are unavailable"
              else "tradingGrowth=${if (trading.isFinite()) "%+.2f%%".format(trading) else "-"} from trades only; the equity change is NOT reconciled: the opening or a balance moved without a recorded trade or flow")
     }
 
@@ -158,15 +168,19 @@ object EconomicScorecard9037 {
             sb.append("equity change ").append(if (growth.isFinite()) "%+.2f%%".format(growth) else "-")
                 .append(" NOT reconciled: this day's opening was recorded before 9040 without its parts (the next UTC day's is)\n")
         } else {
-            val upnlNow = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol ?: 0.0 } catch (_: Throwable) { 0.0 }
-            val realised = all.filter { it.atMs >= rec.atMs }.sumOf { it.sol }
-            val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs) } catch (_: Throwable) { 0.0 }
-            val split = Split9040(now - rec.equitySol, realised, (if (upnlNow.isFinite()) upnlNow else 0.0) - rec.unrealisedSol, if (flowsSince.isFinite()) flowsSince else 0.0)
+            val upnlNow = try { HeroSnapshotAuthority6503.current()?.liveTotalUnrealizedSol } catch (_: Throwable) { null }
+            val realised = all?.filter { it.atMs >= rec.atMs }?.sumOf { it.sol }
+            val flowsSince = try { CapitalDrawdown7948.flowsSince8136(rec.atMs) } catch (_: Throwable) { null }
+            val split = observedSplit9320(rec, now, realised, upnlNow, flowsSince)
             sb.append(splitLine9040(split, rec.equitySol)).append('\n')
         }
-        sb.append("               money9037 ").append(cardLine9037("today", card9037(all.filter { it.atMs >= dayStart }))).append('\n')
-        sb.append("               money9037 ").append(cardLine9037("7 days", card9037(all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }))).append('\n')
-        sb.append("               money9037 ").append(cardLine9037("all kept", card9037(all))).append('\n')
+        if (all == null) {
+            sb.append("               money9037 today / 7 days / all kept closes=UNAVAILABLE (canonical source read failed)\n")
+        } else {
+            sb.append("               money9037 ").append(cardLine9037("today", card9037(all.filter { it.atMs >= dayStart }))).append('\n')
+            sb.append("               money9037 ").append(cardLine9037("7 days", card9037(all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }))).append('\n')
+            sb.append("               money9037 ").append(cardLine9037("all kept", card9037(all))).append('\n')
+        }
         val missed = try { Regex("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
         sb.append("               money9037 missed runners by the stage that lost them: ").append(missed ?: "-").append('\n')
         return sb.toString()

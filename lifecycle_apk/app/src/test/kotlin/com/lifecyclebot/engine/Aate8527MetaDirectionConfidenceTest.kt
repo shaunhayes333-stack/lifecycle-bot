@@ -10,12 +10,13 @@ import org.junit.Test
 import java.io.File
 
 class Aate8527MetaDirectionConfidenceTest {
-    @Before fun reset() = Meta.reset()
-    @After fun cleanup() = Meta.reset()
+    private val entries = MetaEntryFixture9320()
+    @Before fun reset() { Meta.reset(); entries.clear() }
+    @After fun cleanup() { Meta.reset(); entries.clear() }
     private val layer = Meta.AILayer.MOMENTUM_PREDICTOR
     private fun component(value: Int) = listOf(ScoreComponent("momentum", value, "observed"))
     private fun close(mint: String, pnl: Double) =
-        Meta.recordTradeOutcome(mint, "TEST", pnl, 60_000L, "TEST_CONFIRMED")
+        Meta.recordTradeOutcome(mint, "TEST", pnl, 60_000L, "TEST_CONFIRMED", positionId8535 = entries.id(mint), mode8535 = "live")
     private fun outcome(id: String, win: Boolean) = CanonicalTradeOutcome(
         tradeId = id, mint = id, symbol = "TEST", assetClass = AssetClass.MEME,
         mode = TradeMode.MOONSHOT, source = TradeSource.V3, environment = TradeEnvironment.LIVE,
@@ -25,7 +26,7 @@ class Aate8527MetaDirectionConfidenceTest {
         realizedPnlPct = if (win) 10.0 else -10.0,
         maxGainPct = null, maxDrawdownPct = null, holdSeconds = 60L,
         result = if (win) TradeResult.WIN else TradeResult.LOSS,
-        executionResult = ExecutionResult.EXECUTED, closeReason = "TEST",
+        executionResult = ExecutionResult.EXECUTED, closeReason = "TEST", parentPositionId = entries.id(id),
     )
 
     @Test fun equalStrengthBullishAndBearishComponentsHaveEqualDirectionalConfidence() {
@@ -51,18 +52,18 @@ class Aate8527MetaDirectionConfidenceTest {
         assertEquals(Meta.SignalType.BEARISH, Meta.predictionFromScore8527(layer, -6.0)!!.signal)
         assertNull(Meta.predictionFromScore8527(layer, Double.NaN))
         assertNull(Meta.predictionFromScore8527(layer, Double.POSITIVE_INFINITY))
-        Meta.recordEntryPredictions("bad", "BAD", mapOf(layer to (Meta.SignalType.BULLISH to Double.NaN)))
+        assertNull("nonfinite predictions never form an entry", Meta.predictionFromScore8527(layer, Double.NaN))
         close("bad", 10.0)
         assertEquals(0, Meta.saveToJson().getInt("totalTradesAnalyzed"))
     }
 
     @Test fun realOutcomeLearningDoesNotPunishACorrectBearishWarningForItsNegativeSign() {
-        Meta.recordFromScoreCard("bull", "BULL", component(15))
+        entries.record("bull", "BULL", component(15))
         close("bull", 10.0)
         val bull = Meta.getAllLayerPerformance()[layer]!!
         val bullMeta = Meta.saveToJson().getDouble("metaCalibrationError")
         reset()
-        Meta.recordFromScoreCard("bear", "BEAR", component(-15))
+        entries.record("bear", "BEAR", component(-15))
         close("bear", -10.0)
         val bear = Meta.getAllLayerPerformance()[layer]!!
         assertEquals(1, bear.correctPredictions)
@@ -75,7 +76,7 @@ class Aate8527MetaDirectionConfidenceTest {
     }
 
     @Test fun aWrongBearishWarningIsPenalizedAndCannotGainAccuracyFromAStrategyWin() {
-        Meta.recordFromScoreCard("wrong", "WRONG", component(-15))
+        entries.record("wrong", "WRONG", component(-15))
         close("wrong", 10.0)
         val bad = Meta.getAllLayerPerformance()[layer]!!
         assertEquals(0, bad.correctPredictions)
@@ -88,25 +89,27 @@ class Aate8527MetaDirectionConfidenceTest {
         val votes = Meta.predictionsFromComponents8527(listOf(
             ScoreComponent("volume", 15, "volume"),
             ScoreComponent("orderflow", -15, "flow"),
+            ScoreComponent("OrderFlowImbalanceAI", -15, "same flow alias"),
             ScoreComponent("feargreed", 10, "fear"),
             ScoreComponent("social", 8, "social"),
             ScoreComponent("liquiditycycle", 9, "liq"),
             ScoreComponent("collective_ai", 12, "hive"),
             ScoreComponent("source", 8, "not a metacog layer"),
         ))
-        assertEquals(5, votes.size)
+        assertEquals(6, votes.size)
+        assertEquals(1, votes.count { it.layer == Meta.AILayer.VOLUME_PROFILE })
         assertEquals(1, votes.count { it.layer == Meta.AILayer.ORDER_FLOW_IMBALANCE })
         assertEquals(Meta.SignalType.BEARISH, votes.first { it.layer == Meta.AILayer.ORDER_FLOW_IMBALANCE }.signal)
-        assertEquals(5, votes.map { it.layer }.distinct().size)
+        assertEquals(6, votes.map { it.layer }.distinct().size)
     }
 
     @Test fun calibrationUsesTheEntryForecastNotTheModelAfterItHasSeenLaterOutcomes() {
         val comps = listOf("momentum", "narrative", "liquidity").map { ScoreComponent(it, 15, "observed") }
         val predictions = Meta.predictionsFromComponents8527(comps)
         val atEntry = Meta.calculateMetaConfidence(predictions)
-        Meta.recordFromScoreCard("frozen", "FROZEN", comps)
+        entries.record("frozen", "FROZEN", comps)
         repeat(30) { i ->
-            Meta.recordFromScoreCard("intervening$i", "OTHER", comps)
+            entries.record("intervening$i", "OTHER", comps)
             close("intervening$i", 10.0)
         }
         val latest = Meta.calculateMetaConfidence(predictions)
@@ -118,7 +121,7 @@ class Aate8527MetaDirectionConfidenceTest {
     }
 
     @Test fun mixedOrMissingDirectionDoesNotInventBearishAccuracy() {
-        Meta.recordFromScoreCard("mixed", "MIXED", component(0))
+        entries.record("mixed", "MIXED", component(0))
         close("mixed", -10.0)
         assertEquals(50.0, Meta.saveToJson().getDouble("metaAccuracy"), 0.0)
         assertEquals(0.5, Meta.upwardProbability8527("MIXED", 99.0), 0.0)
@@ -134,7 +137,7 @@ class Aate8527MetaDirectionConfidenceTest {
     }
 
     @Test fun invalidOutcomeDoesNotConsumeThePendingEntryAndDuplicateSettlementDoesNotRelearn() {
-        Meta.recordFromScoreCard("once", "ONCE", component(-15))
+        entries.record("once", "ONCE", component(-15))
         close("once", Double.NaN)
         assertEquals(0, Meta.saveToJson().getInt("totalTradesAnalyzed"))
         close("once", -10.0)
@@ -145,7 +148,7 @@ class Aate8527MetaDirectionConfidenceTest {
     }
 
     @Test fun historicalStateRoundTripIsPreservedWithoutClaimingItWasRetroactivelyRecalibrated() {
-        Meta.recordFromScoreCard("history", "H", component(15))
+        entries.record("history", "H", component(15))
         close("history", 10.0)
         val original = Meta.exportState()
         reset()
@@ -161,11 +164,13 @@ class Aate8527MetaDirectionConfidenceTest {
         assertEquals(3, scorer.split("MetaCognitionAI.predictionsFromComponents8527(").size - 1)
         assertFalse(scorer.contains("confidence = (50.0 + comp.value * 2)"))
         val meta = File("src/main/kotlin/com/lifecyclebot/v3/scoring/MetaCognitionAI.kt").readText()
-        // V5.0.8535 §C03 — superseded: the forecast is staged under its account mode as well.
-        assertTrue(meta.contains("recordForecast8527(mint, symbol, predictionsFromComponents8527(components), mode8535)"))
-        assertTrue(meta.contains("ConcurrentHashMap<String, PendingForecast8527>"))
+        // V5.0.9320 — prospective scan grading stays wired; executed forecasts come only from a sealed position.
+        assertTrue(meta.contains("ScoreLedger9121.note9121(mint, components.associate"))
+        assertTrue(meta.contains("sealedForecast8535(positionId8535, mint, mode) ?: return"))
+        assertFalse(meta.contains("ConcurrentHashMap<String, PendingForecast8527>"))
         assertTrue(meta.contains("updateMetaCalibration(outcome, captured.metaAtEntry)"))
-        // V5.0.8535 §C03 — superseded: `alreadyOpen && pendingPredictions.containsKey(mint)`; the staging slot is keyed (mode, mint).
-        assertTrue(meta.contains("alreadyOpen && pendingPredictions.containsKey(key)"))
+        assertTrue(meta.contains("if (positionId8535.isBlank()) return"))
+        val seals = File("src/main/kotlin/com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt").readText()
+        assertTrue(seals.contains("restoredPrior6567?.metaForecast9320 ?: try"))
     }
 }

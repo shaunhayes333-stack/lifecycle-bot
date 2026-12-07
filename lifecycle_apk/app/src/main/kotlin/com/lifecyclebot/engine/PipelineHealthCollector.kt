@@ -153,6 +153,7 @@ object PipelineHealthCollector {
         modeSnapshot = mode
         canonicalBuySeen7863.clear()
         executionCounterStart7863 = System.currentTimeMillis()
+        fdgCounterStart9320 = executionCounterStart7863
         fdgLiveAllow.set(0L)
         fdgLiveBlock.set(0L)
         fdgPaperAllow.set(0L)
@@ -191,6 +192,8 @@ object PipelineHealthCollector {
     private val fdgFinalLiveBlock7685 = AtomicLong(0L)
     private val fdgFinalPaperAllow7685 = AtomicLong(0L)
     private val fdgFinalPaperBlock7685 = AtomicLong(0L)
+    // These counters survive an ordinary report reset, but reset on a runtime mode change.
+    @Volatile private var fdgCounterStart9320 = System.currentTimeMillis()
 
     private val execLiveAttempt  = AtomicLong(0L)
     private val execLiveBuyOk    = AtomicLong(0L)
@@ -1829,6 +1832,17 @@ object PipelineHealthCollector {
                 sb.append('\n')
             }
 
+    private fun appendInterpretationHeader9320(
+        sb: StringBuilder,
+        snapshot: Snapshot,
+        hasFinalFdg: Boolean,
+        observedPaperJournalRows: Long?,
+    ) {
+        sb.append("===== Interpretation cheat-sheet =====\n")
+        sb.append(MetricTag8535.pipelineScopes9320(snapshot.startedAtMs, fdgCounterStart9320, executionCounterStart7863,
+            hasFinalFdg, observedPaperJournalRows != null))
+    }
+
     fun dumpText(): String {
         inFlightDumpEnteredMs8398 = System.currentTimeMillis()   // V5.0.8398b — before snapshot(), so a slow snapshot is visible
         val s = snapshot()
@@ -2427,7 +2441,8 @@ object PipelineHealthCollector {
         sb.append("  Failed live buys (§8726, last 16, with the facts each failed on): ${try { ExecutionAttemptLease.buyTerminalsForReport8726() } catch (_: Throwable) { "unavailable" }}\n")
         try { sb.append("  ${SourceChokeDiagnostics4584.summary()}\n") } catch (_: Throwable) {}
         sb.append("\n")
-        val paperJournalRows = labelCounts["PAPER_JOURNAL_ROWS"]?.get() ?: paperRecentRows.toLong()
+        val observedPaperJournalRows9320 = labelCounts["PAPER_JOURNAL_ROWS"]?.get()
+        val paperJournalRows = observedPaperJournalRows9320 ?: paperRecentRows.toLong()
         val paperQuarantinedRows = labelCounts["PAPER_LEARNING_ROW_QUARANTINED"]?.get() ?: 0L
         val jrnlLiveRows = labelCounts["TRADEJRNL_REC_LIVE"]?.get() ?: 0L
         val jrnlPaperRows = labelCounts["TRADEJRNL_REC_PAPER"]?.get() ?: 0L
@@ -4167,7 +4182,7 @@ object PipelineHealthCollector {
         val safetyBlock = s.phaseBlock["SAFETY"]    ?: 0L
         val safetyAllow = s.phaseAllow["SAFETY"]    ?: 0L
 
-        sb.append("===== Interpretation cheat-sheet =====\n")
+        appendInterpretationHeader9320(sb, s, hasFinalFdg7685, observedPaperJournalRows9320)
 
         // ── Funnel health ───────────────────────────────────────────────
         sb.append("\n  [FUNNEL]\n")

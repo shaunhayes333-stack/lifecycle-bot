@@ -329,6 +329,8 @@ jobs:
             --tests '*Aate9317*' \
             --tests '*Aate9318*' \
             --tests '*Aate9319*' \
+            --tests '*Aate9320*' \
+            --tests '*Aate8535ForecastIdentityTest.volatility_context_never_invents_a_missing_price_momentum_vote' \
             --tests '*Aate8675*' \
             --tests '*Aate8681*' \
             --tests '*Aate8683*' \

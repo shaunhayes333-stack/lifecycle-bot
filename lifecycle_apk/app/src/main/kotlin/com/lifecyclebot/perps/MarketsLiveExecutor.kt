@@ -1547,6 +1547,9 @@ object MarketsLiveExecutor {
         val soldQtyRaw: java.math.BigInteger,
         val proofState: String,
         val reason: String = "",
+        // Exact values committed by this close's canonical reducer, distinct from prior partials.
+        val soldCostBasisSol: Double = Double.NaN,
+        val feesSol: Double = Double.NaN,
     )
 
     suspend fun closeLivePositionProof6486(
@@ -1609,6 +1612,13 @@ object MarketsLiveExecutor {
                     if (closed.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED)
                         return@withContext MarketsClose6486(false, positionId, bridgeExit.evmTransactionHash,
                             bridgeExit.receivedSol, bridgeExit.soldRaw, "NOT_TERMINAL_${closed.lifecycle}")
+                    if (traderType.equals("CryptoAlt", true)) com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordSell(
+                        mode = "live", positionId = positionId, mint = closed.mint, symbol = closed.symbol,
+                        idempotencyKey = "CRYPTO_BRIDGE6649:CLOSE:$positionId:${bridgeExit.evmTransactionHash}",
+                        partial = false, soldQty = bridgeExit.soldRaw, preRemainingQty = pos.remainingQtyRaw,
+                        preRemainingCostBasisSol = basis, grossProceedsSol = bridgeExit.receivedSol, exitFeesSol = 0.0,
+                        confirmedSignature8422 = bridgeExit.evmTransactionHash, exitReason8422 = exitReason,
+                    )
                     val economics = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(closed)
                     val pnl = economics.netSol
                     val pct = economics.returnPct
@@ -1626,7 +1636,8 @@ object MarketsLiveExecutor {
                         )
                     )
                     return@withContext MarketsClose6486(true, positionId, bridgeExit.evmTransactionHash,
-                        bridgeExit.receivedSol, bridgeExit.soldRaw, "DLN_ROUND_TRIP_FINALIZED")
+                        bridgeExit.receivedSol, bridgeExit.soldRaw, "DLN_ROUND_TRIP_FINALIZED",
+                        soldCostBasisSol = basis, feesSol = 0.0)
                 }
             }
         }
@@ -1675,6 +1686,13 @@ object MarketsLiveExecutor {
         if (closed.lifecycle != com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED) {
             return@withContext MarketsClose6486(false, positionId, sig, proceedsSol, soldQty, "NOT_TERMINAL_${closed.lifecycle}")
         }
+        if (traderType.equals("CryptoAlt", true)) com.lifecyclebot.engine.truth.EconomicEventSchema6464.recordSell(
+            mode = "live", positionId = positionId, mint = closed.mint, symbol = closed.symbol,
+            idempotencyKey = "MARKETS6486:CLOSE:$positionId:$sig", partial = false,
+            soldQty = soldQty, preRemainingQty = pos.remainingQtyRaw, preRemainingCostBasisSol = basis,
+            grossProceedsSol = proceedsSol, exitFeesSol = 0.0, solUsdAtExit = solPrice8418 ?: 0.0,
+            confirmedSignature8422 = sig, exitReason8422 = exitReason,
+        )
         val economics = com.lifecyclebot.engine.truth.WholePositionEconomics7835.from(closed)
         val pnl = economics.netSol
         val pct = economics.returnPct
@@ -1689,7 +1707,8 @@ object MarketsLiveExecutor {
                 closed.feesSol, closed.lane, closed.runId, entryTactic, exitReason,
                 (System.currentTimeMillis() - closed.openedAtMs).coerceAtLeast(0L),
                 "CONFIRMED_WALLET_RETURN_DELTA", "ROUTE_VERIFIED_SELLABLE", "live", System.currentTimeMillis()))
-        MarketsClose6486(true, positionId, sig, proceedsSol, soldQty, "INPUT_BURN_AND_RETURN_DELTA_CONFIRMED")
+        MarketsClose6486(true, positionId, sig, proceedsSol, soldQty, "INPUT_BURN_AND_RETURN_DELTA_CONFIRMED",
+            soldCostBasisSol = basis, feesSol = 0.0)
     }
 
     @Deprecated("Use closeLivePositionProof6486 with canonical positionId")

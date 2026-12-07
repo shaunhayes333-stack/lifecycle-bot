@@ -124,6 +124,11 @@ object JournalEconomicAuthority6616 {
         snapshotWork8077.request("JOURNAL_DURABLE")
     }
 
+    /** Completion wakes only a projector that actually waited for the existing forensic owner. */
+    internal fun refreshAfterReconciliation9320() {
+        snapshotWork8077.request("FORENSIC_COMPLETED_9320")
+    }
+
     /**
      * Synchronous projection entry point. Ledger callbacks use the asynchronous
      * variant to keep replay outside their monitor. Both advance the same
@@ -150,6 +155,7 @@ object JournalEconomicAuthority6616 {
         fun sourceKey(): String?
         fun treasurySol(): Double
         fun requestContinuation(kind: String)
+        fun awaitActiveReconciliation(): Boolean = false
     }
 
     private object ProductionSource9319 : PublicationSource9319 {
@@ -163,6 +169,7 @@ object JournalEconomicAuthority6616 {
         override fun sourceKey() = ForensicReconciliation6635.sourceKey9319()
         override fun treasurySol() = PaperAccountLedger6430.snapshotAtomic6643().treasurySol
         override fun requestContinuation(kind: String) { snapshotWork8077.request(kind) }
+        override fun awaitActiveReconciliation() = ForensicReconciliation6635.awaitCurrentPassForJournal9320()
     }
 
     /** Publish only the immutable replay actually verified by the completed forensic pass.
@@ -191,6 +198,18 @@ object JournalEconomicAuthority6616 {
                 (original != null && original.journalRevision8358 >= 0L && journalAfter != null &&
                     journalAfter > original.journalRevision8358)
             if (moved) try { inputs.requestContinuation("SUPERSEDED_9319") } catch (_: Throwable) {}
+            else if (original != null && proof?.accountingCurrent8397 != true) {
+                // A competing pass can own this exact source key. Waiting for its completion avoids both a lost
+                // publication and a timer polling loop. If it finished before registration, verify its new proof once.
+                val waiting = try { inputs.awaitActiveReconciliation() } catch (_: Throwable) { false }
+                if (!waiting) {
+                    val completed = try { inputs.proof() } catch (_: Throwable) { null }
+                    if (completed?.reconciled == true && completed.accountingCurrent8397 &&
+                        completed.verifiedReplay9319 != null &&
+                        try { inputs.isCurrent(completed) } catch (_: Throwable) { false }
+                    ) try { inputs.requestContinuation("RECONCILED_9320") } catch (_: Throwable) {}
+                }
+            }
             try {
                 PipelineHealthCollector.labelInc("JOURNAL_ECONOMIC_PUBLISH_BLOCKED_FAILED_REPLAY_6647")
                 ForensicLogger.lifecycle("JOURNAL_ECONOMIC_PUBLISH_BLOCKED_FAILED_REPLAY_6647",

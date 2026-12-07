@@ -1158,7 +1158,21 @@ class SolanaMarketScanner(
         val rawBefore = telemetryRawScanned
         val enqBefore = telemetryEnqueued
         try {
-            withTimeout(SOURCE_SCAN_TIMEOUT_MS) { block() }
+            if (!ScannerSourceWindow9320.completed(SOURCE_SCAN_TIMEOUT_MS, block)) {
+                telemetrySourceErrors++
+                val streak = (sourceTimeoutStreak[name] ?: 0) + 1  // V5.9.1497
+                sourceTimeoutStreak[name] = streak
+                // V5.0.6363 — feed the breaker; may trip after TRIP_THRESHOLD consecutive.
+                val tripped = ScannerSourceCircuitBreaker6363.onTimeout(name)
+                try { ScannerSourceCircuitBreaker6363.noteTimeout8924(name, (telemetryEnqueued - enqBefore).toLong(), tripped) } catch (_: Throwable) {}   // V5.0.8924
+                ErrorLogger.warn("Scanner", "$name timed out after ${SOURCE_SCAN_TIMEOUT_MS}ms (streak=$streak)")
+                try { ForensicLogger.lifecycle("SCANNER_SOURCE_TIMEOUT", "name=$name raw=${telemetryRawScanned - rawBefore} enq=${telemetryEnqueued - enqBefore} durMs=${System.currentTimeMillis() - startedAt}") } catch (_: Throwable) {}
+                if (tripped) {
+                    try { ForensicLogger.lifecycle("SCANNER_SOURCE_CIRCUIT_BREAKER_TRIPPED_6363", "name=$name streak=$streak cooldownMs=${ScannerSourceCircuitBreaker6363.COOLDOWN_MS}") } catch (_: Throwable) {}
+                    try { PipelineHealthCollector.labelInc("SCANNER_SOURCE_CIRCUIT_BREAKER_TRIPPED_6363") } catch (_: Throwable) {}
+                }
+                return
+            }
             telemetrySourceSuccesses++
             sourceTimeoutStreak.remove(name)  // V5.9.1497 — healthy → reset deprioritization
             ScannerSourceCircuitBreaker6363.onSuccess(name)  // V5.0.6363 — clear breaker on success
@@ -1169,19 +1183,6 @@ class SolanaMarketScanner(
                     "name=$name raw=${telemetryRawScanned - rawBefore} enq=${telemetryEnqueued - enqBefore} durMs=${System.currentTimeMillis() - startedAt}"
                 )
             } catch (_: Throwable) {}
-        } catch (e: TimeoutCancellationException) {
-            telemetrySourceErrors++
-            val streak = (sourceTimeoutStreak[name] ?: 0) + 1  // V5.9.1497
-            sourceTimeoutStreak[name] = streak
-            // V5.0.6363 — feed the breaker; may trip after TRIP_THRESHOLD consecutive.
-            val tripped = ScannerSourceCircuitBreaker6363.onTimeout(name)
-            try { ScannerSourceCircuitBreaker6363.noteTimeout8924(name, (telemetryEnqueued - enqBefore).toLong(), tripped) } catch (_: Throwable) {}   // V5.0.8924
-            ErrorLogger.warn("Scanner", "$name timed out after ${SOURCE_SCAN_TIMEOUT_MS}ms (streak=$streak)")
-            try { ForensicLogger.lifecycle("SCANNER_SOURCE_TIMEOUT", "name=$name raw=${telemetryRawScanned - rawBefore} enq=${telemetryEnqueued - enqBefore} durMs=${System.currentTimeMillis() - startedAt}") } catch (_: Throwable) {}
-            if (tripped) {
-                try { ForensicLogger.lifecycle("SCANNER_SOURCE_CIRCUIT_BREAKER_TRIPPED_6363", "name=$name streak=$streak cooldownMs=${ScannerSourceCircuitBreaker6363.COOLDOWN_MS}") } catch (_: Throwable) {}
-                try { PipelineHealthCollector.labelInc("SCANNER_SOURCE_CIRCUIT_BREAKER_TRIPPED_6363") } catch (_: Throwable) {}
-            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1327,7 +1328,7 @@ class SolanaMarketScanner(
                     // V5.0.9273 — an established-coin source runs on its own clock, off this batch (EstablishedIntake9273)
                     if (EstablishedIntake9273.detached9273(name, block)) { completed7152.add(name); return@async }
                     gate.acquire()
-                    try { runScan(name, block) } finally { gate.release(); completed7152.add(name) }
+                    try { runScan(name, block); completed7152.add(name) } finally { gate.release() }
                 }
             }.awaitAll()
             true
@@ -1368,6 +1369,7 @@ class SolanaMarketScanner(
         lastSourceAttemptMs = now
         lastNewTokenFoundMs = now
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + scannerExceptionHandler)
+        scope?.let { EstablishedIntake9273.start9320(it) }
 
         // V5.9.639 — 2461 scanner-authority restore.
         // Do NOT run the cold API test before the real scan loop. On device,
@@ -1392,6 +1394,7 @@ class SolanaMarketScanner(
     fun stop() {
         ErrorLogger.info("Scanner", "SolanaMarketScanner.stop() called")
         isRunning = false
+        EstablishedIntake9273.stop9320()
         scanJob?.cancel()
         scanJob = null
         scope?.cancel()

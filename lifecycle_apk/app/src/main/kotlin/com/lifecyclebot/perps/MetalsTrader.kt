@@ -464,6 +464,7 @@ object MetalsTrader {
             return null
         }
         val direction = setup.direction
+        reasons.addAll(setup.reasons)
         layerVotes["MetalsStrategy"] = direction
         
         // 1. Momentum analysis — V5.0.7403 directionally honest.

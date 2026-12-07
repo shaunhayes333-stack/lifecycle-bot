@@ -29,6 +29,7 @@ object FdgOutcomeContinuity8197 {
         laneScore: Double = candidate.entryScore,
         specialistLane: String? = null,
         fanoutRole: String = "",
+        sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
     ): FinalDecisionGate.FinalDecision {
         val lane = CanonicalLaneIdentity6506.canonical(
             specialistLane?.takeIf { it.isNotBlank() } ?: tradingModeTag?.name ?: "CORE")
@@ -36,7 +37,7 @@ object FdgOutcomeContinuity8197 {
         // must not make an early return's receipt belong to a later candidate.
         val version = try { LaneExecutionCoordinator.candidateVersionFor(ts.mint) } catch (_: Throwable) { 0L }
         val result = FinalDecisionGate.evaluate(ts, candidate, config, proposedSizeSol, brain,
-            tradingModeTag, laneScore, specialistLane, fanoutRole)
+            tradingModeTag, laneScore, specialistLane, fanoutRole, sizingReceipt9320)
         shadowObserveAdmittedBlock8233(ts, lane, version, result, proposedSizeSol, laneScore)
         recordEarlyVerdict8397(ts.mint, lane, version, result)
         return result

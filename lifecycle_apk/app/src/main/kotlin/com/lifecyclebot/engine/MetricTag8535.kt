@@ -19,4 +19,20 @@ object MetricTag8535 {
     val CHAIN_8535 = Tag("count", "candidate_records_not_unique_tokens", "runtime_generation", "candidate_ttl", "stage_stamps", "none", "lane|mint|version")
 
     fun tagged(label: String, tag: Tag): String = "$label${tag.line()}"
+
+    /** The three existing reset populations are independent; formatting never changes their counters. */
+    internal fun pipelineScopes9320(reportResetMs: Long, fdgResetMs: Long, executionResetMs: Long,
+                                    finalFdg: Boolean, observedPaperJournalRows: Boolean): String {
+        fun epoch(name: String, at: Long) = if (at > 0L) "${name}_at_ms:$at" else "${name}_unavailable"
+        val report = epoch("report_reset", reportResetMs)
+        val fdg = epoch("mode_reset", fdgResetMs)
+        val execution = epoch("execution_reset", executionResetMs)
+        return buildString {
+            appendLine("  COUNTER_SCOPES_9320 phases/unit=forensic_emissions epoch=$report dedup=none")
+            appendLine("    FDG/unit=${if (finalFdg) "final_decision_emissions" else "legacy_gate_emissions"} epoch=${if (finalFdg) fdg else report} dedup=none; FDG_PER_MODE epoch=$fdg")
+            appendLine("    EXEC_ATTEMPT_FAIL_PENDING/unit=callback_events epoch=$execution; LIVE_BUY_OK/unit=unique_position_id; LIVE_SELL_OK/unit=canonical_terminal_position epoch=$execution")
+            appendLine("    PAPER_BUY_SELL_PARTIAL/unit=journal_callbacks epoch=$execution; PAPER_JOURNAL_ROWS/unit=${if (observedPaperJournalRows) "journal_callbacks" else "retained_recent_rows"} epoch=${if (observedPaperJournalRows) execution else "retained_window_not_session"}")
+            appendLine("    native/unit=reviewed_opinion_calls epoch=runtime_generation; forward_labels=declared_label_epoch_and_horizon; no coin-to-decision-to-fill ratio is implied")
+        }
+    }
 }

@@ -204,6 +204,7 @@ object QualityTraderAI {
         var lastPriceUpdateMs: Long = 0L,
         // V5.9.436 — entry quality score for outcome attribution.
         val entryScore: Int = 0,
+        val entryContext9320: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context? = null,
     )
     
     data class QualitySignal(
@@ -213,7 +214,11 @@ object QualityTraderAI {
         val stopLossPct: Double = STOP_LOSS_BOOTSTRAP,
         val reason: String = "",
         val qualityScore: Int = 0,
-    )
+        val sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
+    ) {
+        fun resized9320(sizeSol: Double): QualitySignal = copy(positionSizeSol = sizeSol,
+            sizingReceipt9320 = sizingReceipt9320?.resized(positionSizeSol, sizeSol))
+    }
     
     enum class ExitSignal {
         HOLD,
@@ -555,7 +560,7 @@ object QualityTraderAI {
         // sizing through the canonical TraderSizingBridge6444 so every
         // lane respects the same risk-cap + ladder + cash-cap + min-
         // executable pipeline. Parity-preserving: MIN(bridge, trader).
-        val _qualityFinalSol = try {
+        val qualityProposal9320 = try {
             // V5.0.7231 §P0_LIVE_SIZING_WALLET_PROXY_AT_SOURCE
             //   QualityTraderAI's downstream call passes paperMode=true
             //   unconditionally so this branch always resolves to paper
@@ -569,18 +574,21 @@ object QualityTraderAI {
                 // V5.0.7789 — LIVE_WALLET_AUTHORITY_6686 wins; cache is fallback only.
                 (if (status.isFinite() && status > 0.0) status else cached).coerceAtLeast(0.0)
             }
-            val bridged = com.lifecyclebot.engine.truth.TraderSizingBridge6444.sizeForLane(
-                laneName = "QUALITY",
-                requestedSol = _qualitySizedSol,
-                walletSol = walletSolProxy,
-                // V5.0.7550 — do not send LIVE Quality sizing through PAPER capital rules.
-                paperMode = isPaperMode,
-            )
-            kotlin.math.min(bridged, _qualitySizedSol)
-        } catch (_: Throwable) { _qualitySizedSol }
+            com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.resolve(mint, "QUALITY", isPaperMode) {
+                com.lifecyclebot.engine.truth.TraderSizingBridge6444.resolveForLane(
+                    laneName = "QUALITY",
+                    requestedSol = _qualitySizedSol,
+                    walletSol = walletSolProxy,
+                    // V5.0.7550 — do not send LIVE Quality sizing through PAPER capital rules.
+                    paperMode = isPaperMode,
+                )
+            }
+        } catch (_: Throwable) { com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Proposal(_qualitySizedSol, null) }
+        val _qualityFinalSol = kotlin.math.min(qualityProposal9320.amountSol, _qualitySizedSol)
         return QualitySignal(
             shouldEnter = true,
             positionSizeSol = _qualityFinalSol,
+            sizingReceipt9320 = qualityProposal9320.receipt?.resized(qualityProposal9320.amountSol, _qualityFinalSol),
             takeProfitPct = tp,
             stopLossPct = sl,
             reason = "Quality setup: score=$qualityScore",
@@ -757,6 +765,31 @@ object QualityTraderAI {
     // POSITION MANAGEMENT
     // ═══════════════════════════════════════════════════════════════════════════
     
+    fun projectEntry9320(context: com.lifecyclebot.engine.truth.NativeEntryContext9320.Context) {
+        if (context.lane != "QUALITY") return
+        val book = if (context.isPaper) paperPositions else livePositions
+        book.computeIfPresent(context.mint) { _, previous ->
+            if (!com.lifecyclebot.engine.truth.NativeEntryContext9320.canProject(previous.entryContext9320, context) ||
+                previous.entryContext9320 == context) previous
+            else {
+                val price = requireNotNull(context.entryPriceUsd)
+                val projected = previous.copy(entryPrice = price, entrySol = requireNotNull(context.remainingCostSol), entryTime = context.entryTimeMs,
+                entryScore = context.decisionScore?.toInt() ?: previous.entryScore,
+                highWaterMark = com.lifecyclebot.engine.truth.NativeEntryContext9320.highWater(
+                    previous.entryContext9320?.confirmed == true, previous.highWaterMark, price),
+                lastSeenPrice = if (previous.entryContext9320?.confirmed == true) previous.lastSeenPrice else price,
+                entryContext9320 = context, entryMcap = context.decisionMarketCapUsd ?: Double.NaN,
+                trailingStop = if (previous.entryContext9320?.confirmed == true) previous.trailingStop
+                    else price * (1.0 + previous.stopLossPct / 100.0))
+                if (previous.entryContext9320?.confirmed == false && context.decisionMarketCapUsd != null) {
+                    try { LayerTransitionManager.registerPosition(context.mint, previous.symbol,
+                        LayerTransitionManager.TradingLayer.QUALITY, context.decisionMarketCapUsd, price) } catch (_: Throwable) {}
+                }
+                projected
+            }
+        }
+    }
+
     fun addPosition(position: QualityPosition, isPaper: Boolean = isPaperMode) {
         (if (isPaper) paperPositions else livePositions)[position.mint] = position
         try { com.lifecyclebot.engine.UltimateEdgeEngine.enqueueRefresh(position.mint, position.symbol, "QUALITY", "QUALITY_OPEN", position.entryScore.coerceIn(0, 100), "open_size_${position.entrySol.fmt(4)}") } catch (_: Throwable) {}
