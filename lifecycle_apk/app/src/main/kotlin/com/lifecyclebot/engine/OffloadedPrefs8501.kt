@@ -74,7 +74,7 @@ object OffloadedPrefs8501 {
                 val db = h.writableDatabase
                 try { db.enableWriteAheadLogging() } catch (_: Throwable) {}
                 migrate8501(app, db, name)
-                Store(name, db).also { stores[name] = it }
+                Store(name, db).also { it.utf8BlobTransport9318(); stores[name] = it }
             }
         }
     }
@@ -98,7 +98,8 @@ object OffloadedPrefs8501 {
         try {
             if (xml.exists()) {
                 val old = app.getSharedPreferences(name, Context.MODE_PRIVATE).all
-                for ((k, v) in old) { if (k != null && v != null && upsert(db, name, k, v)) n++ }
+                val utf8Transport = utf8BlobTransport9318(db)
+                for ((k, v) in old) { if (k != null && v != null && upsert(db, name, k, v, utf8Transport)) n++ }
             }
             val marker = db.insertWithOnConflict("migrated", null, ContentValues().apply { put("ns", name) }, SQLiteDatabase.CONFLICT_IGNORE)
             check(marker != -1L) { "PREFS_OFFLOAD_MIGRATION_MARKER_FAILED_9307" }
@@ -109,15 +110,57 @@ object OffloadedPrefs8501 {
         try { PipelineHealthCollector.labelInc("PREFS_OFFLOAD_MIGRATED_8501") } catch (_: Throwable) {}
     }
 
-    private fun upsert(db: SQLiteDatabase, ns: String, k: String, v: Any): Boolean {
+    private fun upsert(db: SQLiteDatabase, ns: String, k: String, v: Any, utf8Transport: Boolean): Boolean {
         val (t, s) = encode(v) ?: return false
-        val inserted = db.insertWithOnConflict("kv", null, ContentValues().apply { put("ns", ns); put("k", k); put("t", t); put("v", s) },
-            SQLiteDatabase.CONFLICT_REPLACE)
+        // Android's recent-operation ring retains String bind arguments after execution, but replaces
+        // byte[] arguments with an empty placeholder. Keep the existing TEXT schema and reader by
+        // casting only the transport bytes; the statement and its payload are closed after this write.
+        val inserted = db.compileStatement("INSERT OR REPLACE INTO kv (ns,k,t,v) VALUES (?,?,?,CAST(? AS TEXT))").use { statement ->
+            statement.bindString(1, ns)
+            statement.bindString(2, k)
+            statement.bindLong(3, t.toLong())
+            if (utf8Transport && canBindUtf8Blob9318(s)) statement.bindBlob(4, s.toByteArray(Charsets.UTF_8))
+            else statement.bindString(4, s)
+            statement.executeInsert()
+        }
         // executeInsert can report no inserted row without throwing. Treat that as a failed transaction,
         // including migration, so neither a commit nor an XML deletion can acknowledge missing data.
         check(inserted != -1L) { "PREFS_OFFLOAD_UPSERT_FAILED_9307" }
         return true
     }
+
+    /** Preserve Android's native UTF-16 String binding for inputs whose conversion is not equivalent. */
+    private fun canBindUtf8Blob9318(text: String): Boolean {
+        // sqlite3_bind_text16 consumes a leading BOM (or reverses byte order for U+FFFE). Java's UTF-8
+        // encoder also replaces unpaired surrogates differently. Let the existing native path handle
+        // those cases; a UTF-16 database likewise keeps its original String transport.
+        if (text.firstOrNull() == '\uFEFF' || text.firstOrNull() == '\uFFFE') return false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i++]
+            if (c.isHighSurrogate()) {
+                if (i == text.length || !text[i].isLowSurrogate()) return false
+                i++
+            } else if (c.isLowSurrogate()) return false
+        }
+        return true
+    }
+
+    private fun textCharset9308(db: SQLiteDatabase): Charset = db.rawQuery("PRAGMA encoding", emptyArray()).use { c ->
+        check(c.moveToFirst()) { "PREFS_OFFLOAD_ENCODING_MISSING_9308" }
+        when (c.getString(0).lowercase(java.util.Locale.ROOT)) {
+            "utf-8" -> Charsets.UTF_8
+            "utf-16le" -> Charsets.UTF_16LE
+            "utf-16be" -> Charsets.UTF_16BE
+            else -> error("PREFS_OFFLOAD_ENCODING_UNKNOWN_9308")
+        }
+    }
+
+    // Eligibility is optional: metadata failure must not block an otherwise valid open/migration/write.
+    // Cache false in the Store and keep native String binding; strict reader failures remain unchanged.
+    private fun utf8BlobTransport9318(db: SQLiteDatabase): Boolean = try {
+        textCharset9308(db) == Charsets.UTF_8
+    } catch (_: Throwable) { false }
 
     /** Pure: a preference value as (type, text). */
     internal fun encode(v: Any): Pair<Int, String>? = when (v) {
@@ -205,19 +248,16 @@ object OffloadedPrefs8501 {
         private var nextRevision9307 = 0L
         private var pendingClearRevision9307 = 0L
         private var cachedTextCharset9308: Charset? = null
+        private var cachedUtf8BlobTransport9318: Boolean? = null
+
+        // Separate immutable write eligibility from the existing lazy reader decoder. Opening/writing
+        // must not change the reader's established first-read query or failure behavior.
+        fun utf8BlobTransport9318(): Boolean = cachedUtf8BlobTransport9318
+            ?: OffloadedPrefs8501.utf8BlobTransport9318(db).also { cachedUtf8BlobTransport9318 = it }
 
         /** SQLite's nonempty database encoding is immutable; cache only that metadata, never row payloads. */
-        fun textCharset9308(): Charset = cachedTextCharset9308 ?: db.rawQuery("PRAGMA encoding", emptyArray()).use { c ->
-            check(c.moveToFirst()) { "PREFS_OFFLOAD_ENCODING_MISSING_9308" }
-            val charset = when (c.getString(0).lowercase(java.util.Locale.ROOT)) {
-                "utf-8" -> Charsets.UTF_8
-                "utf-16le" -> Charsets.UTF_16LE
-                "utf-16be" -> Charsets.UTF_16BE
-                else -> error("PREFS_OFFLOAD_ENCODING_UNKNOWN_9308")
-            }
-            cachedTextCharset9308 = charset
-            charset
-        }
+        fun textCharset9308(): Charset = cachedTextCharset9308 ?: OffloadedPrefs8501.textCharset9308(db)
+            .also { cachedTextCharset9308 = it }
 
         private fun read(key: String): Any? = synchronized(this) {
             pending[key]?.let { return@synchronized if (it.value === Removed) null else it.value }
@@ -340,7 +380,7 @@ object OffloadedPrefs8501 {
             try {
                 if (clear) db.delete("kv", "ns=?", arrayOf(ns))
                 for ((k, v) in changes) {
-                    if (v === Removed) db.delete("kv", "ns=? AND k=?", arrayOf(ns, k)) else upsert(db, ns, k, v)
+                    if (v === Removed) db.delete("kv", "ns=? AND k=?", arrayOf(ns, k)) else upsert(db, ns, k, v, utf8BlobTransport9318())
                 }
                 db.setTransactionSuccessful()
             } finally { db.endTransaction() }

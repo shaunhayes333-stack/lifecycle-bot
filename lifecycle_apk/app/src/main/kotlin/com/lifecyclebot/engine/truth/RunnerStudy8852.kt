@@ -383,25 +383,34 @@ internal object RunnerStudy8852 {
             .put("metricReason", r.metricsExitReason).put("metricN", r.metricsSamples)
             .put("metricGap", r.metricsMaxGapMs)) } }).toString()
 
-    /** Save report: full durable result rows, plus today's unresolved READY cohort. */
-    @Synchronized fun export(dir: File, nowMs: Long): File? {
+    /** Save durable rows without holding the READY/mark owner during file I/O. */
+    fun export(dir: File, nowMs: Long): File? {
         val app = AATEApp.appContextOrNull() ?: return null
+        // Only the bounded in-memory book needs this monitor. Detach its encoded
+        // rows before copying the potentially large append-only journal; READY
+        // nomination and source-mark observation must keep progressing meanwhile.
+        val snapshot = synchronized(this) {
+            val meta = JSONObject().put("kind", "RUNNER_STUDY_META_8852").put("exportMs", nowMs)
+                .put("nominated", selected).put("active", active.size)
+                .put("complete", complete).put("entryUnavailable", noEntry)
+                .put("exitUnavailable", noExit).put("capacityRefused", refusedCapacity)
+                .put("liveAuthority", false).put("quoteBackedUsd10", false)
+                .put("routeQuoteEvidence", "INDICATIVE_ONLY_8853").toString()
+            val pending = active.values.map { e ->
+                JSONObject().put("kind", "RUNNER_STUDY_PENDING_8852")
+                    .put("snapshotMs", nowMs).put("episode", e.encode()).toString()
+            }
+            meta to pending
+        }
+        val routePending = RunnerRouteQuotes8853.pendingRows(nowMs)
         val out = File.createTempFile("runner_study_8852_", ".jsonl", dir)
         try {
             out.bufferedWriter().use { w ->
-                w.appendLine(JSONObject().put("kind", "RUNNER_STUDY_META_8852").put("exportMs", nowMs)
-                    .put("nominated", selected).put("active", active.size)
-                    .put("complete", complete).put("entryUnavailable", noEntry)
-                    .put("exitUnavailable", noExit).put("capacityRefused", refusedCapacity)
-                    .put("liveAuthority", false).put("quoteBackedUsd10", false)
-                    .put("routeQuoteEvidence", "INDICATIVE_ONLY_8853").toString())
+                w.appendLine(snapshot.first)
                 val original = File(app.filesDir, JOURNAL)
                 if (original.exists()) original.forEachLine { row -> w.appendLine(row) }
-                active.values.forEach { e ->
-                    w.appendLine(JSONObject().put("kind", "RUNNER_STUDY_PENDING_8852")
-                        .put("snapshotMs", nowMs).put("episode", e.encode()).toString())
-                }
-                RunnerRouteQuotes8853.pendingRows(nowMs).forEach { w.appendLine(it) }
+                snapshot.second.forEach { w.appendLine(it) }
+                routePending.forEach { w.appendLine(it) }
             }
             return out
         } catch (e: Exception) { out.delete(); throw e }

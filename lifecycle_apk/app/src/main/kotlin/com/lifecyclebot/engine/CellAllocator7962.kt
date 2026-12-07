@@ -421,19 +421,16 @@ object CellAllocator7962 {
     // ── evidence hooks ─────────────────────────────────────────────────────
 
     /** One net label at its frozen lane target (cost + chase already charged). */
-    /** Returns the EV_LABEL nodes' forgetting at booking, in [reviseLabel7997] node order (V5.0.8410). */
     fun onLabel7962(cell: String, lane: String, setup: String, netPct: Double, id8418: String = "",
-                    holdMin8521: Double = labelHold8521(lane)): DoubleArray {
-        if (cell.isBlank() || !netPct.isFinite()) return DoubleArray(0)
+                    holdMin8521: Double = labelHold8521(lane)) {
+        if (cell.isBlank() || !netPct.isFinite()) return
         val l = canonLane(lane)
-        if (l.startsWith("PLANWAIT_") || l.startsWith("PLANADMIT_")) return DoubleArray(0)
+        if (l.startsWith("PLANWAIT_") || l.startsWith("PLANADMIT_")) return
         val ref = Ref7962(cell, bandOf(cell), l, setup.trim())
-        val scales = labelNodes8410(ref).map { node -> nodes[nodeKey(EV_LABEL, node)]?.let { s -> synchronized(s) { s.logScale } } ?: 0.0 }.toDoubleArray()
-        // V5.0.8418 — one booking per labelled decision (a recovered horizon re-books it); the scales still return.
-        if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("CellAllocator7962.label", id8418, "LABEL")) return scales
+        // One booking per fixed target, including a recovered horizon. No later entry-target revision consumes stamps.
+        if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("CellAllocator7962.label", id8418, "LABEL")) return
         addAll(EV_LABEL, ref, netPct, 1.0, holdMin8521.takeIf { it.isFinite() && it > 0.0 } ?: labelHold8521(lane))
         labelsIn.incrementAndGet()
-        return scales
     }
 
     private fun labelNodes8410(ref: Ref7962): List<String> = buildList {

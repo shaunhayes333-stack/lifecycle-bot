@@ -59,8 +59,11 @@ class Aate8410WeightedRevisionTest {
         val w = ForwardReturnLabeler7731.CELL_WINDOW_8014.toDouble()
         assertEquals((0 until 50).sumOf { ln(w / (w + 1)) }, t.logScale60, 1e-9)
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
-        assertTrue(src.contains("if (horizon == 60) o.tallyScales8410 = scales8410"))
-        assertTrue(src.contains("o.allocScales8410 = com.lifecyclebot.engine.CellAllocator7962.onLabel7962("))
+        // Retain this historical test identity and the actual decay arithmetic above. The fixed entry target
+        // no longer consumes per-observation revision stamps; keeping them was an obsolete source assertion.
+        val obs = Class.forName("com.lifecyclebot.engine.truth.ForwardReturnLabeler7731\$Obs")
+        assertFalse(obs.declaredFields.any { it.name == "tallyScales8410" || it.name == "allocScales8410" })
+        assertEquals(java.lang.Void.TYPE, CellAllocator7962.javaClass.declaredMethods.single { it.name == "onLabel7962" }.returnType)
         // Frozen entry targets no longer change when a later, selected survivor receives another path read.
         assertTrue(src.contains("private fun bookEntryTarget8521("))
         assertFalse(src.contains("CellAllocator7962.reviseLabel7997("))

@@ -60,12 +60,29 @@ object TruePathLabel9264 {
     internal fun withColumns9264(line: String, columns: String): String =
         if (columns.isEmpty() || !line.endsWith("}")) line else line.dropLast(1) + columns + "}"
 
-    fun statusLine9264(): String = "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} hour9266{queued=${queued9266.get()} " +
-        "pending=${pendingN9266.get()} written=${written9266.get()} noTape=${noTape9266.get()} dropped=${dropped9266.get()}} rule=each " +
+    fun statusLine9264(): String {
+        val sample = pendingStatus9318
+        val count = sample.count
+        val ageMs = (System.currentTimeMillis() - sample.startedAtMs).takeIf { sample.startedAtMs > 0L && it >= 0L }
+        val state = when {
+            count == null -> sample.state
+            !CoinGrades9286.pendingPathSampleCurrent9318(count.revision) -> "DIRTY"
+            ageMs == null || ageMs > 120_000L -> "STALE"
+            else -> sample.state
+        }
+        val sampledCount = count?.let { (if (it.exact) "" else ">=") + it.observed } ?: "unknown"
+        val pending = if (state == "EXACT" || state == "LOWER_BOUND") sampledCount else "unknown"
+        return "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} hour9266{queued=${queued9266.get()} " +
+        "pending=$pending pendingBasis=PATH_DUE_SNAPSHOT pendingState=$state pendingSampleCount=$sampledCount " +
+        "pendingSampleStartMs=${sample.startedAtMs} pendingSampleEndMs=${sample.finishedAtMs} " +
+        "pendingSampleAgeMs=${ageMs ?: "unknown"} " +
+        "memoryPending=${pendingN9266.get()} counters=PROCESS_CALLBACKS " +
+        "written=${written9266.get()} noTape=${noTape9266.get()} dropped=${dropped9266.get()}} rule=each " +
         "edge-dataset row carries its coin's real path from the decision to the label (5 or 15 min: tp*9264); the full hour " +
         "(managed net stop 15, trail 15 from +25, 30 min, 3 % cost; 60-min peak and low; print count) is written 61 min after " +
         "the decision to $FILE_9266 (tp*9266, joined by mint and t); tpNet is null unless a modeled exit is witnessed; " +
         "tpMarkedNet9308 and later peaks remain diagnostic; no wallet realization is implied; the old label is unchanged}"
+    }
 
     // ── V5.0.9266 §THE_REAL_PATH_IS_READ_AFTER_IT_HAPPENED ──
     // 9264 read the path when the dataset row was written: the label's own horizon, 5 min (n151) or 15 min (n420) after the
@@ -87,6 +104,21 @@ object TruePathLabel9264 {
     private val dropped9266 = AtomicLong(0L)
     @Volatile private var worker9266: Thread? = null
 
+    private data class PendingStatus9318(val count: CoinGrades9286.PendingPathCount9318? = null,
+        val state: String = "NOT_SAMPLED", val startedAtMs: Long = 0L, val finishedAtMs: Long = 0L)
+    @Volatile private var pendingStatus9318 = PendingStatus9318()
+
+    /** Called only by the existing IO worker. Reports remain nonblocking cache reads, even if SQLite is unavailable. */
+    internal fun refreshPendingStatus9318() {
+        val startedAtMs = System.currentTimeMillis()
+        pendingStatus9318 = try {
+            val count = CoinGrades9286.pendingPathCount9318()
+            PendingStatus9318(count, if (count.exact) "EXACT" else "LOWER_BOUND", startedAtMs, System.currentTimeMillis())
+        } catch (_: Exception) {
+            PendingStatus9318(state = "UNAVAILABLE", startedAtMs = startedAtMs, finishedAtMs = System.currentTimeMillis())
+        }
+    }
+
     /** EdgeModel8537.appendDataset: [mint]'s decision at [atMs] is read 61 min later (one entry per mint and time). */
     fun queue9266(mint: String, atMs: Long) {
         if (mint.length !in 32..44 || atMs <= 0L) return
@@ -106,6 +138,7 @@ object TruePathLabel9264 {
     @Synchronized internal fun start9266() {
         if (worker9266 != null || com.lifecyclebot.AATEApp.appContextOrNull() == null) return
         worker9266 = Thread({
+            refreshPendingStatus9318()
             while (true) {
                 try { Thread.sleep(60_000L) } catch (_: InterruptedException) {}
                 // V5.0.9273 — off pump.fun's tape the coin's on-chain follow is its path (PerCoinTruth9256.pathOf9273)
@@ -119,6 +152,7 @@ object TruePathLabel9264 {
                         (if (line.isEmpty()) noTape9266 else written9266).incrementAndGet()
                     }
                 } catch (_: Exception) { dropped9266.incrementAndGet() }
+                finally { refreshPendingStatus9318() }
             }
         }, "true-path-9266").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }

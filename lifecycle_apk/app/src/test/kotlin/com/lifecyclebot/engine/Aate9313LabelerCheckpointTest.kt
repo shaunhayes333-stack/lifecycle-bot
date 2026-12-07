@@ -60,6 +60,38 @@ class Aate9313LabelerCheckpointTest {
         return call("restorePendingRows9313", rows, now) as Int
     }
 
+    private fun decodedRows(encoded: String): List<List<String>> = ArrayList<List<String>>().also { result ->
+        ForwardCheckpoint8401.validatedPendingRows9313(encoded, '\u001E').invoke { result.add(it.split('\u001F')) }
+    }
+
+    /** Actual pre-9318 field 36, including the exact-boot miner stamp and nonfinite placeholders. */
+    private fun withLegacyStamps(encoded: String, indices: Set<Int>): String = ForwardCheckpoint8401.packRows8521(
+        decodedRows(encoded).asSequence().mapIndexed { index, fields ->
+            assertEquals(36, fields.size)
+            fields.toMutableList().apply {
+                this[35] = if (index in indices) "1.00000:0.75000~0.50000~7.0:0.25:NaN" else "~"
+            }.joinToString("\u001F")
+        }, '\u001E')
+
+    private fun assertJsonEvidenceEquals(before: Any?, after: Any?) {
+        when (before) {
+            is org.json.JSONObject -> {
+                assertTrue(after is org.json.JSONObject)
+                val actual = after as org.json.JSONObject
+                val keys = before.keys().asSequence().toSet()
+                assertEquals(keys, actual.keys().asSequence().toSet())
+                keys.forEach { assertJsonEvidenceEquals(before.get(it), actual.get(it)) }
+            }
+            is org.json.JSONArray -> {
+                assertTrue(after is org.json.JSONArray)
+                val actual = after as org.json.JSONArray
+                assertEquals(before.length(), actual.length())
+                for (i in 0 until before.length()) assertJsonEvidenceEquals(before.get(i), actual.get(i))
+            }
+            else -> assertEquals(before, after)
+        }
+    }
+
     private fun corruptFinalCrc(encoded: String): String {
         assertTrue(encoded.startsWith("gzip8401:"))
         val bytes = Base64.getDecoder().decode(encoded.substringAfter(':'))
@@ -123,11 +155,17 @@ class Aate9313LabelerCheckpointTest {
             set(obs, "setup7955", "SET\u001FUP\u001E9313")
             set(obs, "reason7967", "GATE\u001FREASON")
             set(obs, "feats7972", listOf("FLOW\u001EOK", "DEPTH\u001FOK"))
-            set(obs, "tallyScales8410", doubleArrayOf(1.0, 0.75))
-            set(obs, "allocScales8410", doubleArrayOf(0.5))
-            set(obs, "minerScales8418", doubleArrayOf(7.0, 0.25))
+            set(obs, "bookedNet7997", 17.5)
+            set(obs, "bookedGross7997", 20.5)
+            set(obs, "bookedWitness8324", true)
+            set(obs, "ck7997", 1)
+            set(obs, "staged8418", doubleArrayOf(17.5, 20.5, 0.0, 1.0, 12.0, 13.0, 14.0, 15.0))
+            set(obs, "pathNet8855", 23.0)
+            set(obs, "qualifiedLong8851", true)
+            set(obs, "windowReleasedAtMs8418", now - 10_000L)
+            set(obs, "windowReleaseGross8418", 19.0)
         }
-        val encoded = encode(rows, now)
+        val encoded = withLegacyStamps(encode(rows, now), samples.toSet())
         // The graph reader keeps its phone-heap guard; the pending-row reader owns this larger book.
         expectFailure { ForwardCheckpoint8401.unpack(encoded) }
         assertEquals(6_000, restore(encoded, now))
@@ -146,12 +184,27 @@ class Aate9313LabelerCheckpointTest {
             assertEquals("SET UP 9313", get(after, "setup7955"))
             assertEquals("GATE REASON", get(after, "reason7967"))
             assertEquals(listOf("FLOW OK", "DEPTH OK"), get(after, "feats7972"))
-            for (name in listOf("tallyScales8410", "allocScales8410", "minerScales8418"))
-                assertArrayEquals(get(before, name) as DoubleArray, get(after, name) as DoubleArray, 0.0)
+            // Since 8521 the entry target is immutable. Legacy revision stamps have no consumer;
+            // their former round-trip expectation retained dead arrays without protecting any learner.
+            assertFalse(after.javaClass.declaredFields.any {
+                it.name in setOf("tallyScales8410", "allocScales8410", "minerScales8418")
+            })
+            assertEquals(17.5, get(after, "bookedNet7997") as Double, 0.0)
+            assertEquals(20.5, get(after, "bookedGross7997") as Double, 0.0)
+            assertArrayEquals(get(before, "staged8418") as DoubleArray, get(after, "staged8418") as DoubleArray, 0.0)
             assertEquals(get(before, "atMs"), map("lastSeenAt")[identity(before)])
             assertTrue(ForwardReturnLabeler7731.isPendingMint8475(get(before, "mint") as String, now))
         }
         assertEquals("A B C🙂", get(requireNotNull(map("pending")[identity(rows[0])]), "symbol"))
+        // Every original usable field survives the real Obs reader and writer; only obsolete field 36 is retired.
+        val originalFields = decodedRows(encoded)
+        val rewritten = decodedRows(encode(rows.map { requireNotNull(map("pending")[identity(it)]) }, now))
+        assertEquals(originalFields.size, rewritten.size)
+        for (i in originalFields.indices) {
+            assertEquals(originalFields[i].take(34), rewritten[i].take(34))
+            assertJsonEvidenceEquals(org.json.JSONObject(originalFields[i][34]), org.json.JSONObject(rewritten[i][34]))
+            assertEquals("~", rewritten[i][35])
+        }
     }
 
     @Test fun finalCrcFailurePublishesNeitherEarlierRowsNorTheirLateEntryState() = isolated {

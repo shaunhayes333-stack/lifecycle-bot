@@ -444,8 +444,6 @@ object ForwardReturnLabeler7731 {
         @Volatile var gateFlags8856 = 0
         @Volatile var interimUnavailable8521 = false
         @Volatile var firstReadValid8521 = false
-        /** V5.0.8418 — SpecialistMiner7972 booking stamps [boot, per combination] (a revision's remaining weight there). */
-        @Volatile var minerScales8418: DoubleArray = DoubleArray(0)
         var entryPrice: Double
             get() = basis8386.mark.usd
             set(value) { basis8386 = basis8386.copy(mark = basis8386.mark.copy(usd = value)) }
@@ -542,9 +540,6 @@ object ForwardReturnLabeler7731 {
         @Volatile var due15_8535 = false
         @Volatile var due240_8535 = false
         @Volatile var lateMark8418 = false
-        /** V5.0.8410 — decay each destination carried at booking (tally keys / allocator nodes); empty = legacy, weight unknown. */
-        @Volatile var tallyScales8410: DoubleArray = DoubleArray(0)
-        @Volatile var allocScales8410: DoubleArray = DoubleArray(0)
         /** V5.0.8418 — the first buy-path gate that ruled on this candidate (GateOutcome8418), "" = none; not persisted. */
         @Volatile var gate8418: String = ""
         /** V5.0.8715 — the learned door lane authority overrode to admit this coin; its outcome is that door's record too. */
@@ -1075,11 +1070,9 @@ object ForwardReturnLabeler7731 {
                     o.kind8063.replace(FIELD_SEP_7735, ' ').replace(ROW_SEP_7735, ' '),
                     o.entryStyle8077,
                     observationState8521(o).toString(),
-                    // V5.0.8410 (field 36) — booking-time decay per tally key / allocator node; a revision's remaining weight.
-                    o.tallyScales8410.joinToString(":") { "%.5f".format(java.util.Locale.ROOT, it) } + "~" +
-                        o.allocScales8410.joinToString(":") { "%.5f".format(java.util.Locale.ROOT, it) } +
-                        // V5.0.8418 — the miner stamps ride as a third half (the boot id exact; NaN stamps stay NaN).
-                        (if (o.minerScales8418.isEmpty()) "" else "~" + o.minerScales8418.joinToString(":") { it.toString() }),
+                    // 9318: field 36 remains readable by older builds. Entry targets have been frozen since 8521;
+                    // their unused revision stamps are neither retained nor written. All observation evidence stays above.
+                    "~",
                 ).joinToString(fs)
             }
         return com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.packRows8521(rows, ROW_SEP_7735)
@@ -1230,12 +1223,8 @@ object ForwardReturnLabeler7731 {
             if (f.size >= 32) o.reason7967 = f[31]
             if (f.size >= 33) o.kind8063 = f[32]
             if (f.size >= 34) o.entryStyle8077 = f[33]
-            if (f.size >= 36) try {   // V5.0.8410
-                val halves = f[35].split('~')
-                fun arr(x: String?) = x.orEmpty().split(':').mapNotNull { it.toDoubleOrNull() }.toDoubleArray()
-                o.tallyScales8410 = arr(halves.getOrNull(0)); o.allocScales8410 = arr(halves.getOrNull(1))
-                o.minerScales8418 = halves.getOrNull(2)?.split(':')?.map { it.toDoubleOrNull() ?: Double.NaN }?.toDoubleArray() ?: DoubleArray(0)   // V5.0.8418
-            } catch (_: Exception) {}
+            // 9318: accept legacy field 36 without materializing obsolete revision arrays. The fixed target,
+            // booking receipt, typed evidence and later path obligations retain their original fields and clocks.
             if (f.size >= 35) try {
                 val e = org.json.JSONObject(f[34])
                 o.basis8386 = LabelBasis8386.decode(e.getJSONObject("entry"))
@@ -1686,10 +1675,8 @@ object ForwardReturnLabeler7731 {
         // V5.0.8546 — every 5-minute meme label feeds the market regime (breadth: mean net, share rising)
         if (horizon == 60 && MemePaperTrader8544.memeLane8544(o.lane)) try { MemeRegime8546.note8546(System.currentTimeMillis(), net, gross) } catch (_: Throwable) {}
         val keys = horizonScoped8766(keysOf7928(o), horizon, o.targetHorizon8521)
-        val scales8410 = DoubleArray(keys.size)   // V5.0.8410 — the 60-slot decay each key had when this label was booked
-        for ((i, k) in keys.withIndex()) {
+        for (k in keys) {
             val t = tallyFor(k)
-            scales8410[i] = synchronized(t) { t.logScale60 }
             // V5.0.8776 — code audit (data P1-10): a cross-lane book (admitted / refused aggregate, source) counts one coin once
             // per horizon, not once per lane that judged it (up to 12x, shrinking its standard error the same way).
             if (crossLaneKey8776(k) && !firstCrossLane8776(horizon, k, o.mint, o.atMs)) continue
@@ -1703,7 +1690,6 @@ object ForwardReturnLabeler7731 {
                 t.window8014(CELL_WINDOW_8014)
             }
         }
-        if (horizon == 60) o.tallyScales8410 = scales8410
         val allLanes8766 = horizon != 60 || o.targetHorizon8521 <= H60_MS_7731   // V5.0.8766 — an hour target books its lane only
         if (horizon == 60 && o.gate8418.isNotEmpty()) try { GateOutcome8418.book8418(o.gate8418, o.lane, net, gross >= RUNNER_PCT_7731, o.mint, allLanes8766 = allLanes8766) } catch (_: Throwable) {}  // V5.0.8418
         if (horizon == 60 && o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
@@ -2325,9 +2311,9 @@ object ForwardReturnLabeler7731 {
     /** The same frozen target teaches all entry learners, whether the decision was taken or refused. */
     private fun teachForwardLearners8521(o: Obs, net: Double, gross: Double, nowMs: Long) {
         // The same net target grades the decision cell for slot / size / priority.
-        try { o.allocScales8410 = com.lifecyclebot.engine.CellAllocator7962.onLabel7962(o.cell, o.lane, o.setup7955, net, "${o.mint}|${o.lane}|${o.atMs}", o.targetHorizon8521 / 60_000.0) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.CellAllocator7962.onLabel7962(o.cell, o.lane, o.setup7955, net, "${o.mint}|${o.lane}|${o.atMs}", o.targetHorizon8521 / 60_000.0) } catch (_: Throwable) {}
         // V5.0.7972 — the same label grades every pair/triple of the decision's facts (specialist miner).
-        try { o.minerScales8418 = SpecialistMiner7972.onLabel7972(o.lane, o.mint, o.feats7972, net, gross, o.atMs) } catch (_: Throwable) {}   // V5.0.8418
+        try { SpecialistMiner7972.onLabel7972(o.lane, o.mint, o.feats7972, net, gross, o.atMs) } catch (_: Throwable) {}
         try { SignalSourceProof7291.onForwardLabel7731(o.mint, net / 100.0, nowMs) } catch (_: Throwable) {}
         // V5.0.7734 — the same label teaches the forecast model the admission stack reads.
         try { com.lifecyclebot.engine.ForwardOutcomeModel.recordLabel7734(o.lane, o.score, o.quality, o.regime, o.phase, net, "${o.mint}|${o.lane}|${o.atMs}") } catch (_: Throwable) {}

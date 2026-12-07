@@ -10,6 +10,8 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** Append-only decision history. The full case-sensitive asset ID and decision instance are never pooled. */
 object CoinGrades9286 {
@@ -277,7 +279,7 @@ object CoinGrades9286 {
         },"coin-grade-history").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
     // Called from the dataset writer. The insert commits before it acknowledges the decision.
-    internal fun owePath(mint: String, at: Long) {
+    internal fun owePath(mint: String, at: Long) = changePath9318 {
         store.writableDatabase.execSQL("INSERT OR IGNORE INTO path_due(mint,at_ms) VALUES(?,?)", arrayOf(mint, at))
     }
 
@@ -286,7 +288,42 @@ object CoinGrades9286 {
             arrayOf(cutoff.toString())).use { c -> while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) }
     }
 
-    internal fun settlePath(mint: String, at: Long, line: String) {
+    internal const val PATH_PENDING_SAMPLE_LIMIT9318 = 20_000
+    private val pathPendingRevision9318 = AtomicLong()
+    private val pathWrites9318 = AtomicInteger()
+    internal fun pendingPathSampleCurrent9318(revision: Long): Boolean =
+        pathWrites9318.get() == 0 && revision == pathPendingRevision9318.get()
+    internal data class PendingPathCount9318(val observed: Int, val exact: Boolean, val revision: Long)
+
+    // Invalidate before SQL can commit, and again on completion. A sample overlapping either a successful,
+    // failed or no-op write stays unknown until a later read; neither reports nor writers wait on a sample.
+    private inline fun changePath9318(write: () -> Unit) {
+        pathWrites9318.incrementAndGet()
+        pathPendingRevision9318.incrementAndGet()
+        try { write() } finally {
+            pathPendingRevision9318.incrementAndGet()
+            pathWrites9318.decrementAndGet()
+        }
+    }
+
+    /**
+     * IO worker only. Count the durable obligations, including those not due yet, from one SQLite snapshot.
+     * The existing partial index supplies at most limit + 1 keys; no mint or outcome is deserialized. A capped
+     * result is a lower bound, never an exact population or a difference between process callback counters.
+     */
+    internal fun pendingPathCount9318(): PendingPathCount9318 {
+        val revision = pathPendingRevision9318.get()
+        return store.readableDatabase.rawQuery("""SELECT COUNT(*) FROM
+            (SELECT at_ms FROM path_due WHERE outcome IS NULL ORDER BY at_ms LIMIT ?)""",
+            arrayOf((PATH_PENDING_SAMPLE_LIMIT9318 + 1).toString())).use { c ->
+            check(c.moveToFirst()) { "Pending path count unavailable" }
+            val observed = c.getInt(0)
+            check(observed in 0..PATH_PENDING_SAMPLE_LIMIT9318 + 1) { "Invalid pending path count" }
+            PendingPathCount9318(observed, observed <= PATH_PENDING_SAMPLE_LIMIT9318, revision)
+        }
+    }
+
+    internal fun settlePath(mint: String, at: Long, line: String) = changePath9318 {
         store.writableDatabase.execSQL("UPDATE path_due SET outcome=? WHERE mint=? AND at_ms=? AND outcome IS NULL", arrayOf(line, mint, at))
     }
 

@@ -271,15 +271,13 @@ object SpecialistMiner7972 {
     }
 
     /** ForwardReturnLabeler7731 (frozen lane target): book [net] to every combination of the decision's facts. */
-    fun onLabel7972(lane: String, mint: String, facts: List<String>, net: Double, gross: Double, decidedAtMs: Long): DoubleArray {
-        if (facts.size < 3 || !net.isFinite() || lane.startsWith("PLAN")) return DoubleArray(0)
+    fun onLabel7972(lane: String, mint: String, facts: List<String>, net: Double, gross: Double, decidedAtMs: Long) {
+        if (facts.size < 3 || !net.isFinite() || lane.startsWith("PLAN")) return
         // V5.0.8419 — classify, never clamp: a value below a total loss is a basis / unit break and is refused by name.
-        if (!ReturnMagnitude8419.classifyLabel8419(net).train) { corruptRefused8419.incrementAndGet(); return DoubleArray(0) }
+        if (!ReturnMagnitude8419.classifyLabel8419(net).train) { corruptRefused8419.incrementAndGet(); return }
         // V5.0.8418 — one label per decision (lane, coin, decision time), across restarts.
-        if (!LearnerAttribution8418.admit8418("SpecialistMiner7972", "$lane|$mint|$decidedAtMs", "LABEL")) return DoubleArray(0)
+        if (!LearnerAttribution8418.admit8418("SpecialistMiner7972", "$lane|$mint|$decidedAtMs", "LABEL")) return
         val combos8418 = combos7972(lane, facts)
-        // V5.0.8418 — [boot, stamp per combination]: a revision applies at the weight its label still owns in each one.
-        val stamps8418 = DoubleArray(combos8418.size + 1) { Double.NaN }.also { it[0] = BOOT_8418 }
         labels.incrementAndGet()
         // Dev reputation: one label per coin.
         try {
@@ -291,7 +289,7 @@ object SpecialistMiner7972 {
                 if (devLabelled.size > 10_000) devLabelled.clear()
             }
         } catch (_: Throwable) {}
-        for ((ci8418, k) in combos8418.withIndex()) {
+        for (k in combos8418) {
             promoted[k]?.let { sp ->
                 if (decidedAtMs >= sp.promotedAtMs) {
                     val demote = synchronized(sp.live) { sp.live.add(net, gross); demotes7972(sp.live.n, sp.live.mean(), sp.live.se()) }
@@ -307,7 +305,7 @@ object SpecialistMiner7972 {
                 keys.getOrPut(k) { Stat() }
             }
             s.touchedAtMs8144 = decidedAtMs
-            val promote = synchronized(s) { stamps8418[ci8418 + 1] = s.add(net, gross); !promoted.containsKey(k) && promotes7972(s.n, s.mean(), s.se(), s.wins) }
+            val promote = synchronized(s) { s.add(net, gross); !promoted.containsKey(k) && promotes7972(s.n, s.mean(), s.se(), s.wins) }
             if (promote) {
                 val snap = synchronized(s) { Stat(s.n, s.sum, s.sumSq, s.wins, s.runners) }
                 if (promoted.putIfAbsent(k, Spec(k, System.currentTimeMillis(), snap)) == null) {
@@ -320,7 +318,6 @@ object SpecialistMiner7972 {
             }
         }
         if (sinceSave.incrementAndGet() >= 500) { sinceSave.set(0); file?.let { f -> Thread({ save(f) }, "specialists-7972-save").apply { isDaemon = true }.start() } }
-        return stamps8418
     }
 
     /** V5.0.8418 — this process's stamp coordinate id: a stamp from another boot (the decay coordinate is session-scoped) is unknown. */

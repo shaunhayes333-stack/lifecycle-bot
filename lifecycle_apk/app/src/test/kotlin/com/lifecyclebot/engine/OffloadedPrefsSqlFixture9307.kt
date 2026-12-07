@@ -6,6 +6,8 @@ import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteStatement
 import org.mockito.ArgumentMatchers.*
 import org.mockito.MockedConstruction
 import org.mockito.Mockito.*
@@ -30,8 +32,13 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
     private val db = mock(SQLiteDatabase::class.java)
     private val construction: MockedConstruction<ContentValues>
     val failNextRead = AtomicBoolean(false)
+    val failNextEncodingRead9318 = AtomicBoolean(false)
+    @Volatile var reportedEncoding9318: String? = null
     var maxRowBytes9308: Int = Int.MAX_VALUE
     @Volatile var onCursorClose: ((String) -> Unit)? = null
+    /** Observes actual production bind values during execution, without adding a payload history. */
+    @Volatile var onStatement9318: ((String, List<Any?>) -> Unit)? = null
+    @Volatile var onStatementClosed9318: (() -> Unit)? = null
 
     private fun writer(): ExecutorService = OffloadedPrefs8501::class.java.getDeclaredField("writer")
         .apply { isAccessible = true }.get(OffloadedPrefs8501) as ExecutorService
@@ -72,10 +79,12 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
         doAnswer { a ->
             val sql = a.getArgument<String>(0)
             if (failNextRead.compareAndSet(true, false)) throw IllegalStateException("injected read failure")
+            if (sql == "PRAGMA encoding" && failNextEncodingRead9318.compareAndSet(true, false))
+                throw IllegalStateException("injected encoding metadata failure")
             val rows = connection().prepareStatement(sql).use { p ->
                 a.getArgument<Array<String>?>(1)?.forEachIndexed { i, value -> p.setString(i + 1, value) }
                 p.executeQuery().use { r -> buildList { while (r.next()) add((1..r.metaData.columnCount).map { r.getObject(it) }) } }
-            }
+            }.let { rows -> if (sql == "PRAGMA encoding" && reportedEncoding9318 != null) listOf(listOf(reportedEncoding9318)) else rows }
             // A controlled per-row CursorWindow limit; default fixture behavior is unchanged.
             if (maxRowBytes9308 != Int.MAX_VALUE) check(rows.none { row -> 32L + row.sumOf { value -> when (value) {
                 is String -> value.toByteArray(Charsets.UTF_8).size.toLong()
@@ -100,6 +109,7 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
             val fields = checkNotNull(values[a.getArgument<ContentValues>(2)])
             val conflict = if (a.getArgument<Int>(3) == SQLiteDatabase.CONFLICT_IGNORE) "IGNORE" else "REPLACE"
             val query = "INSERT OR $conflict INTO $table (${fields.keys.joinToString(",")}) VALUES (${fields.keys.joinToString(",") { "?" }})"
+            onStatement9318?.invoke(query, fields.values.toList())
             val changed = connection().prepareStatement(query).use { p ->
                 fields.values.forEachIndexed { i, value -> p.setObject(i + 1, value) }
                 p.executeUpdate()
@@ -109,6 +119,33 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
                 p.executeQuery("SELECT last_insert_rowid()").use { it.next(); it.getLong(1) }
             }
         }.`when`(db).insertWithOnConflict(anyString(), isNull(), any(ContentValues::class.java), anyInt())
+        doAnswer { a ->
+            val query = a.getArgument<String>(0)
+            val parameters = sortedMapOf<Int, Any?>()
+            var closed = false
+            mock(SQLiteStatement::class.java).also { statement ->
+                doAnswer { b -> parameters[b.getArgument<Int>(0)] = b.getArgument<String>(1); null }
+                    .`when`(statement).bindString(anyInt(), anyString())
+                doAnswer { b -> parameters[b.getArgument<Int>(0)] = b.getArgument<Long>(1); null }
+                    .`when`(statement).bindLong(anyInt(), anyLong())
+                doAnswer { b -> parameters[b.getArgument<Int>(0)] = b.getArgument<ByteArray>(1); null }
+                    .`when`(statement).bindBlob(anyInt(), any(ByteArray::class.java))
+                `when`(statement.executeInsert()).thenAnswer {
+                    check(!closed)
+                    onStatement9318?.invoke(query, parameters.values.toList())
+                    val changed = connection().prepareStatement(query).use { p ->
+                        parameters.forEach { (index, value) ->
+                            if (value is ByteArray) p.setBytes(index, value) else p.setObject(index, value)
+                        }
+                        p.executeUpdate()
+                    }
+                    if (changed == 0) -1L else connection().createStatement().use { p ->
+                        p.executeQuery("SELECT last_insert_rowid()").use { it.next(); it.getLong(1) }
+                    }
+                }
+                doAnswer { closed = true; parameters.clear(); onStatementClosed9318?.invoke(); null }.`when`(statement).close()
+            }
+        }.`when`(db).compileStatement(anyString())
         doAnswer { a ->
             connection().prepareStatement("DELETE FROM ${a.getArgument<String>(0)} WHERE ${a.getArgument<String>(1)}").use { p ->
                 a.getArgument<Array<String>>(2).forEachIndexed { i, value -> p.setString(i + 1, value) }
@@ -130,12 +167,42 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
         constructor.isAccessible = true
         return constructor.newInstance(namespace, db) as SharedPreferences
     }
+    /** Exercise the real singleton open path with only its Context/SQLiteOpenHelper boundary supplied. */
+    fun <T> withOpenContext9318(namespace: String, block: (Context) -> T): T {
+        val helperField = OffloadedPrefs8501::class.java.getDeclaredField("helper").apply { isAccessible = true }
+        val storesField = OffloadedPrefs8501::class.java.getDeclaredField("stores").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val stores = storesField.get(OffloadedPrefs8501) as MutableMap<String, Any>
+        check(!stores.containsKey(namespace))
+        val previousHelper = helperField.get(OffloadedPrefs8501)
+        val helperClass = Class.forName("com.lifecyclebot.engine.OffloadedPrefs8501\$Helper").asSubclass(SQLiteOpenHelper::class.java)
+        val helper = mock(helperClass)
+        `when`(helper.writableDatabase).thenReturn(db)
+        val app = mock(Context::class.java)
+        `when`(app.applicationContext).thenReturn(app)
+        `when`(app.applicationInfo).thenReturn(ApplicationInfo().apply { dataDir = directory.path })
+        `when`(app.getSharedPreferences(namespace, Context.MODE_PRIVATE)).thenReturn(mock(SharedPreferences::class.java))
+        helperField.set(OffloadedPrefs8501, helper)
+        try { return block(app) }
+        finally { stores.remove(namespace); helperField.set(OffloadedPrefs8501, previousHelper) }
+    }
     fun sql(sql: String) { connection().createStatement().use { it.execute(sql) } }
     fun rawValue(namespace: String, key: String): String? = connection()
         .prepareStatement("SELECT v FROM kv WHERE ns=? AND k=?").use { p ->
             p.setString(1, namespace); p.setString(2, key)
             p.executeQuery().use { if (it.next()) it.getString(1) else null }
         }
+    fun storageType9318(namespace: String, key: String): String? = connection()
+        .prepareStatement("SELECT typeof(v) FROM kv WHERE ns=? AND k=?").use { p ->
+            p.setString(1, namespace); p.setString(2, key)
+            p.executeQuery().use { if (it.next()) it.getString(1) else null }
+        }
+    /** A pre-existing TEXT row through the same JDBC String boundary used before the transport change. */
+    fun legacyString9318(namespace: String, key: String, value: String) {
+        connection().prepareStatement("INSERT OR REPLACE INTO kv(ns,k,t,v) VALUES(?,?,0,?)").use { p ->
+            p.setString(1, namespace); p.setString(2, key); p.setString(3, value); p.executeUpdate()
+        }
+    }
     fun legacyExists(namespace: String): Boolean = directory.resolve("shared_prefs/$namespace.xml").exists()
     fun migrationMarked(namespace: String): Boolean = connection()
         .prepareStatement("SELECT 1 FROM migrated WHERE ns=?").use { p ->
@@ -170,6 +237,8 @@ internal class OffloadedPrefsSqlFixture9307(private val databaseEncoding9308: St
     fun drain() { writer().submit {}.get(5, TimeUnit.SECONDS) }
     override fun close() {
         onCursorClose = null
+        onStatement9318 = null
+        onStatementClosed9318 = null
         drain()
         writer().submit { construction.close() }.get(5, TimeUnit.SECONDS)
         connections.values.forEach { it.close() }
