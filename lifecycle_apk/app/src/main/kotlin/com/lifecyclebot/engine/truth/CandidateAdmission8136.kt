@@ -2655,7 +2655,10 @@ object CandidateAdmission8136 {
             // with no breakout witness, a quality condition or a partial fire no longer re-enters as the native strategy
             // (8535 live: BREAKOUT_RUNNER -15.6 %, TURNOVER_SPIKE -23.4 % came in this way).
             nativeSetup8213 = nativeIdentity8650,
-            sheet8323 = try { com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setups.map { it.id }, selected, ts.mint, nowMs) } catch (_: Throwable) { emptyMap() },
+            sheet8323 = (try { com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setups.map { it.id }, selected, ts.mint, nowMs) } catch (_: Throwable) { emptyMap() }).let { sheet ->
+                // V5.0.9342 — each fired setup's own buy band at this coin's cap (SetupBand9342) laid over the lane's sheet
+                try { SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap) } catch (_: Throwable) { sheet }
+            },
             tailLaneRate8324 = pond8324?.pBook ?: Double.NaN,
             tailPremium8324 = pond8324?.premium ?: Double.NaN,
             laneRealised8325 = if (live8290) (try { com.lifecyclebot.engine.cortex.Cortex7885.laneRealised8295(lane) } catch (_: Throwable) { null }) else null,

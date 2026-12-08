@@ -1,0 +1,74 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.CandidateAdmission8136
+import com.lifecyclebot.engine.truth.SetupBand9342
+import com.lifecyclebot.engine.truth.SetupBand9342.Verdict
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.zip.GZIPInputStream
+
+/** V5.0.9342 — owner, 9 Dec: "per set up bands everywhere". Each lane x setup x cap zone carries its own record. */
+class Aate9342SetupBandTest {
+    @Test fun zonesAndThePureVerdict() {
+        assertEquals(-1, SetupBand9342.zone(Double.NaN)); assertEquals(-1, SetupBand9342.zone(0.0))
+        assertEquals("<5k", SetupBand9342.zoneName(SetupBand9342.zone(4_999.0)))
+        assertEquals("10-20k", SetupBand9342.zoneName(SetupBand9342.zone(15_000.0)))
+        assertEquals("1B+", SetupBand9342.zoneName(SetupBand9342.zone(2e9)))
+        assertEquals("thin", Verdict.UNPROVEN, SetupBand9342.verdict(11, -330.0, 9_900.0, 6, -180.0, 5, -150.0))
+        assertEquals(Verdict.LOSES, SetupBand9342.verdict(12, -360.0, 10_800.0, 6, -180.0, 6, -180.0))
+        assertEquals("a flat hour's cost-sized drift is not a loss", Verdict.UNPROVEN, SetupBand9342.verdict(16, -48.0, 144.0, 8, -24.0, 8, -24.0))
+        assertEquals(Verdict.PAYS, SetupBand9342.verdict(20, 800.0, 32_000.0, 10, 400.0, 10, 400.0))
+        assertEquals("one half negative", Verdict.UNPROVEN, SetupBand9342.verdict(20, 800.0, 33_000.0, 10, 900.0, 10, -100.0))
+    }
+
+    @Test fun theShippedRowsGiveEachLaneAndSetupItsOwnBand() {
+        SetupBand9342.resetForTest()
+        GZIPInputStream(File("src/main/assets/research_seed_8990.bin").inputStream()).bufferedReader().forEachLine { l ->
+            if (l.isBlank()) return@forEachLine
+            val o = JSONObject(l); val lane = o.optString("lane")
+            if (lane.startsWith("LPSTATE") || lane.startsWith("SETUP") || lane.startsWith("PLANWAIT") || o.isNull("net")) return@forEachLine
+            SetupBand9342.learn(lane, o.optString("setup"), o.optString("mint"), o.optDouble("mcap", Double.NaN), o.optDouble("net", Double.NaN))
+        }
+        // the same launch setup pays in one zone and loses in the next, and each lane reads its own record
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("SHITCOIN", "LAUNCH_CONTINUATION", 4_000.0))
+        assertEquals(Verdict.PAYS, SetupBand9342.verdictOf("SHITCOIN", "LAUNCH_CONTINUATION", 15_000.0))
+        assertEquals(Verdict.PAYS, SetupBand9342.verdictOf("MOONSHOT", "LAUNCH_CONTINUATION", 15_000.0))
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("EXPRESS", "IGNITION_5M", 7_000.0))
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("QUALITY", "IGNITION_5M", 200_000.0))
+        assertEquals("a different setup of the same lane in the same zone is its own record", Verdict.UNPROVEN, SetupBand9342.verdictOf("QUALITY", "HIGHER_LOW_PULLBACK", 20_000.0))
+        assertEquals("flat, not losing", Verdict.UNPROVEN, SetupBand9342.verdictOf("QUALITY", "QUIET_ACCUMULATION", 2_000_000.0))
+        assertEquals(Verdict.UNPROVEN, SetupBand9342.verdictOf("SHITCOIN", "NO_TRIGGER", 4_000.0))
+        assertEquals(Verdict.UNPROVEN, SetupBand9342.verdictOf("SHITCOIN", "LAUNCH_CONTINUATION", Double.NaN))
+        assertTrue(SetupBand9342.statusLine().contains("SHITCOIN{pays[LAUNCH_CONTINUATION@10-20k"))
+        SetupBand9342.resetForTest()
+    }
+
+    @Test fun aCoinCountsOncePerLaneAndSetup() {
+        SetupBand9342.resetForTest()
+        repeat(40) { SetupBand9342.learn("EXPRESS", "X_SETUP", "MINT1", 7_000.0, -50.0) }
+        assertEquals(Verdict.UNPROVEN, SetupBand9342.verdictOf("EXPRESS", "X_SETUP", 7_000.0))
+        for (k in 0 until 12) SetupBand9342.learn("EXPRESS", "X_SETUP", "M$k", 7_000.0, -50.0)
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("EXPRESS", "X_SETUP", 7_500.0))
+        assertEquals("the next zone is untouched", Verdict.UNPROVEN, SetupBand9342.verdictOf("EXPRESS", "X_SETUP", 12_000.0))
+        assertEquals("another lane is untouched", Verdict.UNPROVEN, SetupBand9342.verdictOf("MOONSHOT", "X_SETUP", 7_500.0))
+        SetupBand9342.resetForTest()
+    }
+
+    @Test fun theBandIsLaidOverTheLanesSheetAndWired() {
+        val avoid = CandidateAdmission8136.SHEET_AVOID_8323; val favour = CandidateAdmission8136.SHEET_FAVOUR_8323
+        val sheet = mapOf("C" to avoid, "D" to favour)
+        val v = mapOf("A" to Verdict.LOSES, "B" to Verdict.PAYS, "C" to Verdict.PAYS, "D" to Verdict.LOSES, "E" to Verdict.UNPROVEN)
+        val out = SetupBand9342.overlay("X", sheet, listOf("A", "B", "C", "D", "E"), 1.0) { v.getValue(it) }
+        assertEquals(mapOf("A" to avoid, "B" to favour, "C" to avoid, "D" to avoid), out)
+        assertSame("nothing proven: the sheet itself", sheet, SetupBand9342.overlay("X", sheet, listOf("E"), 1.0) { Verdict.UNPROVEN })
+        val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+        assertTrue(adm.contains("SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap)"))
+        val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
+        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net)") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
+        assertTrue(pocket.contains("SetupBand9342.statusLine()"))
+    }
+}

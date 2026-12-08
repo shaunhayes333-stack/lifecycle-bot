@@ -1,0 +1,140 @@
+package com.lifecyclebot.engine.truth
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9342 §EVERY_LANE_AND_SETUP_HAS_ITS_OWN_BUY_BAND — owner, 9 Dec: "per set up bands everywhere". A setup fired
+ * anywhere inside its lane's whole cap band (of ~90 setup definitions, 6 carry a cap condition), and the lane pocket's cap
+ * word lumps everything under $10k together. The shipped research rows (13,022 hour rows, each coin once per lane and
+ * setup, net of cost, clamped -100..+300 %) say where each setup pays, and it is not the same place for any two:
+ *   LAUNCH_CONTINUATION   SHITCOIN  <5k n33 -18 %   5-10k n13 +23 %   10-20k n39 +48 %   20-50k n10 +14 %
+ *                         MOONSHOT  <5k n26 -21 %   5-10k n11 +34 %   10-20k n29 +55 %
+ *                         EXPRESS   <5k n26 -18 %   5-10k n11 +17 %   10-20k n32 +52 %
+ *   LAUNCH_LADDER_PROVEN  CORE      <5k n19 -23 %   5-10k n27 +22 %   10-20k n59 +50 %   20-50k n36 +7 %
+ *                         EXPRESS   <5k n18 -27 %   5-10k n20 +29 %   10-20k n32 +40 %   20-50k n24 -7 %
+ *   IGNITION_5M           SHITCOIN  <5k n33 -36 %   5-10k n32 -17 %   10-20k n30 +10 %   20-50k n16 +6 %
+ *                         EXPRESS   <5k n28 -30 %   5-10k n30 -34 %   20-50k n11 +19 %
+ *                         QUALITY   20-50k n18 +16 %   50-100k n9 +21 %   100-350k n14 -32 %
+ * This book is every (lane, setup, cap zone) record, built from the same research rows the lane pockets read (the shipped
+ * seed, then the phone's own rows as they are written), for every lane the rows name: the twelve desks and CRYPTO_*.
+ * A zone whose own record LOSES (12+ coins, mean + SE under -5 %) makes that setup AVOID for a coin in that zone (LaneCheatSheet8323's existing path: the
+ * lane pivots to another fired setup of its own, and refuses only where it has none, through the learnt SHEET_AVOID door).
+ * A zone that PAYS on a stricter proof marks the setup FAVOUR where the sheet says nothing. Unproven zones change nothing.
+ * No band is shared between lanes or setups; every record is refused or admitted coins alike, so a band re-opens itself.
+ */
+object SetupBand9342 {
+    private val CUTS = doubleArrayOf(5e3, 1e4, 2e4, 5e4, 1e5, 3.5e5, 1e6, 5e6, 5e7, 1e9)
+    private val NAMES = arrayOf("<5k", "5-10k", "10-20k", "20-50k", "50-100k", "100-350k", "350k-1M", "1-5M", "5-50M", "50M-1B", "1B+")
+    private const val LOSES_MIN_N = 12
+    /** A zone loses when its mean + SE is under this: past the cost-sized drift of a flat hour (-2..-4 % rows), a real loss. */
+    private const val LOSES_BELOW_PCT = -5.0
+    private const val PAYS_MIN_N = 20
+    private const val MAX_KEYS = 12_000
+    private val NO_SETUP = setOf("", "NA", "NONE", "NO_TRIGGER", "NO_SETUP", "UNKNOWN")
+
+    enum class Verdict { LOSES, PAYS, UNPROVEN }
+
+    /** Pure: the cap zone of [mcapUsd] (index into the zone names); -1 = unknown. */
+    fun zone(mcapUsd: Double): Int {
+        if (!mcapUsd.isFinite() || mcapUsd <= 0.0) return -1
+        for (i in CUTS.indices) if (mcapUsd < CUTS[i]) return i
+        return CUTS.size
+    }
+    fun zoneName(z: Int): String = NAMES.getOrElse(z) { "?" }
+
+    /** Pure: the verdict of a zone record ([nA]/[sumA], [nB]/[sumB]: its two alternating halves). */
+    fun verdict(n: Int, sum: Double, sumSq: Double, nA: Int, sumA: Double, nB: Int, sumB: Double): Verdict {
+        if (n < LOSES_MIN_N) return Verdict.UNPROVEN
+        val mean = sum / n
+        val se = Math.sqrt(((sumSq / n) - mean * mean).coerceAtLeast(0.0) * n / (n - 1).coerceAtLeast(1)) / Math.sqrt(n.toDouble())
+        if (mean + se < LOSES_BELOW_PCT) return Verdict.LOSES
+        if (n >= PAYS_MIN_N && mean - 2.0 * se > 0.0 && nA > 0 && nB > 0 && sumA / nA > 0.0 && sumB / nB > 0.0) return Verdict.PAYS
+        return Verdict.UNPROVEN
+    }
+
+    private class Stat { var n = 0; var sum = 0.0; var sumSq = 0.0; var nA = 0; var sumA = 0.0; var nB = 0; var sumB = 0.0 }
+    private val stats = ConcurrentHashMap<String, Stat>()
+    private fun key(lane: String, setup: String, z: Int) = "$lane|$setup|$z"
+
+    // each coin once per lane and setup: a fixed primitive table (512 KB), cleared when it fills (rows arrive in time order)
+    private val seen = LongArray(1 shl 16)
+    private var seenN = 0
+    private fun firstSight(h0: Long): Boolean {
+        val h = if (h0 == 0L) 1L else h0
+        if (seenN > seen.size * 6 / 10) { java.util.Arrays.fill(seen, 0L); seenN = 0 }
+        var i = ((h xor (h ushr 29)).toInt() and Int.MAX_VALUE) and (seen.size - 1)
+        while (true) {
+            val k = seen[i]
+            if (k == h) return false
+            if (k == 0L) { seen[i] = h; seenN++; return true }
+            i = (i + 1) and (seen.size - 1)
+        }
+    }
+    private fun hash(s: String): Long { var h = 1125899906842597L; for (ch in s) h = 31L * h + ch.code; return h }
+
+    private val learned = AtomicLong(); private val avoided = AtomicLong(); private val favoured = AtomicLong()
+
+    /** LanePocket8934.file: one hour row of [lane] ([net] % net of cost; NaN = unread, not filed). */
+    @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double) {
+        val s = setup.trim().uppercase()
+        val z = zone(mcapUsd)
+        if (lane.isBlank() || mint.isBlank() || z < 0 || !net.isFinite() || s in NO_SETUP) return
+        if (!firstSight(hash("$lane|$s|$mint"))) return
+        val k = key(lane, s, z)
+        val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) return; Stat().also { stats[k] = it } }
+        val v = net.coerceIn(-100.0, 300.0)
+        st.n++; st.sum += v; st.sumSq += v * v
+        if (st.n % 2 == 1) { st.nA++; st.sumA += v } else { st.nB++; st.sumB += v }
+        learned.incrementAndGet()
+    }
+
+    /** The verdict of [setup] in [lane] at [mcapUsd]; UNPROVEN for an unknown cap, a setup-less read or a thin record. */
+    fun verdictOf(lane: String, setup: String?, mcapUsd: Double): Verdict {
+        val s = setup?.trim()?.uppercase().orEmpty()
+        val z = zone(mcapUsd)
+        if (z < 0 || s in NO_SETUP) return Verdict.UNPROVEN
+        val st = stats[key(lane.trim().uppercase(), s, z)] ?: return Verdict.UNPROVEN
+        return synchronized(this) { verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB) }
+    }
+
+    /**
+     * CandidateAdmission8136 (candidate build): [sheet] (the lane's cheat-sheet verdict per fired setup) with each setup's own
+     * band at this coin's cap laid over it. LOSES -> AVOID always; PAYS -> FAVOUR only where the sheet is silent.
+     */
+    fun overlay(lane: String, sheet: Map<String, String>, setups: Collection<String>, mcapUsd: Double,
+                verdictFor: (String) -> Verdict = { verdictOf(lane, it, mcapUsd) }): Map<String, String> {
+        var out: HashMap<String, String>? = null
+        for (id in setups) {
+            val put = when (verdictFor(id)) {
+                Verdict.LOSES -> if (sheet[id] != CandidateAdmission8136.SHEET_AVOID_8323) CandidateAdmission8136.SHEET_AVOID_8323.also { avoided.incrementAndGet() } else null
+                Verdict.PAYS -> if (sheet[id] == null) CandidateAdmission8136.SHEET_FAVOUR_8323.also { favoured.incrementAndGet() } else null
+                Verdict.UNPROVEN -> null
+            } ?: continue
+            (out ?: HashMap(sheet).also { out = it })[id] = put
+        }
+        return out ?: sheet
+    }
+
+    /** The report: each lane's proven zones, paying first. */
+    fun statusLine(): String {
+        val rows = ArrayList<Triple<String, Verdict, String>>()
+        synchronized(this) {
+            for ((k, st) in stats) {
+                val v = verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB)
+                if (v == Verdict.UNPROVEN) continue
+                val p = k.split('|')
+                rows += Triple(p[0], v, "${p[1]}@${zoneName(p[2].toIntOrNull() ?: -1)} n${st.n} ${"%+.0f".format(st.sum / st.n)}%")
+            }
+        }
+        val by = rows.groupBy { it.first }.toSortedMap().entries.joinToString(" ") { (lane, r) ->
+            "$lane{pays[${r.filter { it.second == Verdict.PAYS }.take(6).joinToString(", ") { it.third }.ifEmpty { "-" }}] " +
+                "loses[${r.filter { it.second == Verdict.LOSES }.take(8).joinToString(", ") { it.third }.ifEmpty { "-" }}]}"
+        }
+        return "setupBand9342[rows=${learned.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
+            "rule=each lane x setup x cap zone has its own record from the research rows; a setup is AVOID where its own zone loses " +
+            "(${LOSES_MIN_N}+ coins, mean+SE<${LOSES_BELOW_PCT.toInt()}%: the lane pivots to another fired setup) and FAVOUR where it pays (${PAYS_MIN_N}+ coins, mean-2SE>0, both halves)]"
+    }
+
+    @Synchronized internal fun resetForTest() { stats.clear(); java.util.Arrays.fill(seen, 0L); seenN = 0; learned.set(0); avoided.set(0); favoured.set(0) }
+}

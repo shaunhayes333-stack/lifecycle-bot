@@ -419,6 +419,8 @@ object LanePocket8934 {
         val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null
         val net = ResearchRows8877.rowNet8983(o) // endpoint only; never substitute -100% for an unread endpoint
         val mcap = d("mcap")
+        // V5.0.9342 — every lane x setup x cap zone keeps its own record (before the hunt-band cut: a zone outside it is a zone too)
+        try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net) } catch (_: Throwable) {}
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
@@ -640,7 +642,7 @@ object LanePocket8934 {
         }.ifBlank { "-" }
         return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} laneGraded9077=${laneGraded9077.get()} unavailableManaged9308=${unavailableManaged9308.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
             "rule=each lane's in-band coins at its declared research horizon (BLUECHIP 4 h, others 1 h); native 1h designs that fit use witnessed managed exits, longer designs and extended horizons use endpoint research, not realized profit; one coin once; a single feature or a pair proves at 30+ coins, " +
-            "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]"
+            "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]" + " " + SetupBand9342.statusLine()
     }
 
     internal fun provenExtForTest8991(lane: String, horizonMs: Long): List<Cell8934> = provenExt8991[extKey8991(lane, horizonMs)].orEmpty()
