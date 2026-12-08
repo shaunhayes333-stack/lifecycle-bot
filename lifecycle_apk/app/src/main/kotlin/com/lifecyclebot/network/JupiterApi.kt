@@ -185,6 +185,18 @@ class JupiterApi(
                 m.contains("Jupiter POST network error") || m.contains("Cannot resolve Jupiter host") || m.contains("Empty Jupiter POST response") ||
                 m.contains("Jupiter POST LOCAL_LOCKOUT")   // V5.0.8169 — our own refusal: pivot venue, the candidate is fine
         }
+        // V5.0.9333 — owner, 8 Dec: every buy, partial and sell inside 5 s. A v6 swap build had no deadline of its own: 12 s
+        // a call, three tries with 1.5 s and 3 s sleeps, per host (two hosts with a key) — tens of seconds on the send
+        // thread. One build now has one budget across its tries and hosts; when it is spent the build fails as the same
+        // transient "Jupiter POST timeout" the venue pivot and the sell ladder already handle. /execute is untouched.
+        internal const val BUILD_BUDGET_MS_9333 = 3_500L
+        internal const val BUILD_ATTEMPT_MS_9333 = 2_000L
+        internal const val BUILD_RETRY_GAP_MS_9333 = 250L
+        /** Pure: this try's call timeout inside the build's deadline (0 = the budget is spent, do not send). */
+        internal fun buildAttemptMs9333(deadlineAtMs: Long, nowMs: Long): Long {
+            val left = deadlineAtMs - nowMs
+            return if (left < 150L) 0L else minOf(left, BUILD_ATTEMPT_MS_9333)
+        }
         private const val ORDER_ENDPOINT = "$BASE_URL/swap/v2/order"
         private const val EXECUTE_ENDPOINT = "$BASE_URL/swap/v2/execute"
 
@@ -964,8 +976,9 @@ class JupiterApi(
              else ""))
         var swapErr7397: Exception? = null
         var body: String? = null
+        val buildDeadline9333 = System.currentTimeMillis() + BUILD_BUDGET_MS_9333
         for (base in v6Hosts7397()) {
-            try { body = postOrThrow("$base/swap", payload.toString()); break } catch (e: Exception) { swapErr7397 = e }
+            try { body = postOrThrow("$base/swap", payload.toString(), buildDeadline9333); break } catch (e: Exception) { swapErr7397 = e }
         }
         if (body == null) throw swapErr7397 ?: RuntimeException("Jupiter v6 swap build failed")
         val elapsed = System.currentTimeMillis() - startMs
@@ -1211,8 +1224,9 @@ class JupiterApi(
         val payload = JSONObject().put("quoteResponse", quote.raw).put("userPublicKey", userPublicKey).put("wrapAndUnwrapSol", true)
             .put("dynamicComputeUnitLimit", false)
         var err: Exception? = null
+        val buildDeadline9333 = System.currentTimeMillis() + BUILD_BUDGET_MS_9333
         for (base in v6Hosts7397()) {
-            try { return quote to JSONObject(postOrThrow("$base/swap-instructions", payload.toString())) } catch (e: Exception) { err = e }
+            try { return quote to JSONObject(postOrThrow("$base/swap-instructions", payload.toString(), buildDeadline9333)) } catch (e: Exception) { err = e }
         }
         throw err ?: RuntimeException("Jupiter swap-instructions failed")
     }
@@ -1310,7 +1324,7 @@ class JupiterApi(
         throw lastErr
     }
 
-    private fun postOrThrow(url: String, json: String): String {
+    private fun postOrThrow(url: String, json: String, buildDeadlineAtMs9333: Long = 0L): String {
         val endpoint = if (url.contains("/execute", true)) "JUPITER_SEND" else "JUPITER_SWAP_BUILD"
         // V5.0.3959 — Jupiter quote is core Solana routing and must never be
         // endpoint-disabled. Transient 429/503s are retried/fail this candidate,
@@ -1332,9 +1346,18 @@ class JupiterApi(
 
         var lastErr: RuntimeException = RuntimeException("Jupiter POST failed")
         for (attempt in 0..2) {
-            if (attempt > 0) Thread.sleep(1500L * attempt)
+            // V5.0.9333 — a build with a deadline: a short gap between tries, each try timed inside what is left
+            val client9333 = if (buildDeadlineAtMs9333 > 0L) {
+                if (attempt > 0) Thread.sleep(BUILD_RETRY_GAP_MS_9333)
+                val ms = buildAttemptMs9333(buildDeadlineAtMs9333, System.currentTimeMillis())
+                if (ms <= 0L) {
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("JUPITER_BUILD_BUDGET_SPENT_9333") } catch (_: Throwable) {}
+                    throw RuntimeException("Jupiter POST timeout (build budget ${BUILD_BUDGET_MS_9333}ms)")
+                }
+                http.newBuilder().callTimeout(ms, TimeUnit.MILLISECONDS).build()
+            } else { if (attempt > 0) Thread.sleep(1500L * attempt); http }
             try {
-                com.lifecyclebot.engine.HealthAwareHttp.execute(http, req, host = endpoint.lowercase(), allowDuringLockout = true).use { resp ->
+                com.lifecyclebot.engine.HealthAwareHttp.execute(client9333, req, host = endpoint.lowercase(), allowDuringLockout = true).use { resp ->
                     val code = resp.code
                     val body = resp.body?.string()
                     // V5.0.8169 — a local refusal is not Jupiter's reply: never a 5xx for the gauge, never retried here.

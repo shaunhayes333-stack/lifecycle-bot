@@ -8749,3 +8749,7 @@ R11 retains its entire trading rule, minimum samples, distinct full-mint enrollm
 `onAnswer9326{... } intakeParked9333=N` (chainConfirm8950): promotions the protected intake answered by keeping the coin in probation.
 `tick9333[runs avgMs maxMs perObs{noMark cacheRead copy expired accepted}]` (Forward labels line): how each pending observation left the label tick.
 Label `BUILD_RETRY_IMMEDIATE_9333`: a second trade build sent without the former one-second sleep.
+
+## 5.0.9334. Swap build budget
+
+Label `JUPITER_BUILD_BUDGET_SPENT_9333`: a v6 swap build that used its whole 3.5 s budget and went to the venue pivot.

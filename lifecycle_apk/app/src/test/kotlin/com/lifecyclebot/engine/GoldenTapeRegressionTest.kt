@@ -12804,7 +12804,7 @@ class GoldenTapeRegressionTest {
         assertTrue(jup.contains("private const val KEYED_V6_7397 = \"https://api.jup.ag/swap/v1\""))
         assertTrue(jup.contains("if (apiKey.isNotBlank()) listOf(KEYED_V6_7397, BASE_V6) else listOf(BASE_V6)"))
         assertTrue(jup.contains("if (msg.contains(\" 429\")) continue@hosts"))
-        assertTrue(jup.contains("body = postOrThrow(\"\$base/swap\", payload.toString()); break"))
+        assertTrue(jup.contains("body = postOrThrow(\"\$base/swap\", payload.toString(), buildDeadline9333); break"))
         assertTrue(jup.contains("JUPITER_OBSERVATION_YIELDED_TO_TRADES_7397"))
         val fan = java.io.File("src/main/kotlin/com/lifecyclebot/network/ParallelMarkFanout7088.kt").readText()
         assertTrue(fan.contains("JupiterApi(\"\", observationOnly7397 = true)"))

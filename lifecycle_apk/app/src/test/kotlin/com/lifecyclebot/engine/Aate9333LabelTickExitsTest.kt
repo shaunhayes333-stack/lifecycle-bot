@@ -60,4 +60,18 @@ class Aate9333LabelTickExitsTest {
         val at = svc.indexOf("_NO_WATCH_ROW_8958\")")
         assertTrue(at > 0 && svc.indexOf("curveAnswer9327?.intakeParked()", at) in at until at + 200)
     }
+
+    @Test fun aSwapBuildHasOneBudgetAcrossItsTriesAndHosts() {
+        val J = com.lifecyclebot.network.JupiterApi
+        assertTrue(J.BUILD_BUDGET_MS_9333 <= 3_500L)
+        assertTrue(J.buildAttemptMs9333(10_000L, 6_500L) == J.BUILD_ATTEMPT_MS_9333)
+        assertTrue(J.buildAttemptMs9333(10_000L, 9_000L) == 1_000L)
+        assertTrue("spent", J.buildAttemptMs9333(10_000L, 9_900L) == 0L)
+        assertTrue("the spent budget is the transient the venue pivot handles",
+            J.isTransientPostFailure8089("Jupiter POST timeout (build budget 3500ms)"))
+        val src = File("src/main/kotlin/com/lifecyclebot/network/JupiterApi.kt").readText()
+        assertTrue(src.contains("postOrThrow(\"\$base/swap\", payload.toString(), buildDeadline9333)"))
+        assertTrue(src.contains("postOrThrow(\"\$base/swap-instructions\", payload.toString(), buildDeadline9333)"))
+        assertTrue("/execute keeps its own handling", src.contains("postOrThrow(EXECUTE_ENDPOINT, payload.toString())"))
+    }
 }
