@@ -333,7 +333,8 @@ object CandidateAdmission8136 {
      * 8965 fallback owns that — or a move already at or above the bound).
      */
     internal fun pocketGross9177(market: Evidence8136?, gross: Double, costPct: Double): Double? {
-        if (market == null || market.kind != ReadyPocket9161.KIND_9161 || !gross.isFinite()) return null
+        // V5.0.9328 — the FULL-proven base pocket answers the same way (see the call site)
+        if (market == null || (market.kind != ReadyPocket9161.KIND_9161 && market.kind != BasePocket8904.KIND_8904) || !gross.isFinite()) return null
         val lower = market.lowerPct
         if (!lower.isFinite() || lower <= 0.0 || !costPct.isFinite() || costPct < 0.0) return null
         val g = if (market.netOfCost) lower + costPct else lower
@@ -956,12 +957,23 @@ object CandidateAdmission8136 {
         }
 
         // V5.0.9177 — the measured READY pocket's after-cost lower bound answers a weaker hand-built move (ReadyPocket9161 doc).
+        // V5.0.9328 §A_BASE_IS_FLAT_BY_DEFINITION — owner, 8 Dec: "sniper, moonshot entries need to be rapid and in a developing
+        // move". 8 Dec 02:31 stage records (5-min net, per lane): BASE pays in every meme lane (MOONSHOT n1235 +15.9 % run 20 %,
+        // EXPRESS n1239 +16.6 %, SHITCOIN n1234 +16.0 %, PROJECT_SNIPER n583 +31.0 %); LAUNCH, BREAKOUT, PULLBACK, PEAK and DUMP
+        // all lose. The base pocket (BASE_START, pool $5k-$100k, off pump.fun) is FULL-proven: n200 +38.6 % lower +27.4 %, each
+        // coin at its worst read under the lane's own exits, both halves positive. Yet 6 Dec: 12 of 12 and 3 of 3 base-pocket
+        // coins were refused, 13 of those 15 by this economics test: a coin at its base has, by definition, a small current
+        // move, and the weak hand-built move outranked the pocket's own record (8846). The pocket's after-cost lower bound,
+        // read past the live shortfall, now answers that weaker move exactly as the measured READY pocket's does (9177).
+        // Only a FULL proof serves base evidence (8947). Safety, holders, data, the buy door and sizing are untouched.
         val pocket9177 = pocketGross9177(market8723, decisionGross, c.costPct)
         if (pocket9177 != null) {
-            trace += "grossFromReadyPocket9177=${fmt8136(pocket9177)} over=${fmt8136(decisionGross)} lower=${fmt8136(market8723?.lowerPct ?: Double.NaN)} cost=${fmt8136(c.costPct)}"
+            val base9328 = market8723?.kind == BasePocket8904.KIND_8904
+            trace += "${if (base9328) "grossFromBasePocket9328" else "grossFromReadyPocket9177"}=${fmt8136(pocket9177)} over=${fmt8136(decisionGross)} lower=${fmt8136(market8723?.lowerPct ?: Double.NaN)} cost=${fmt8136(c.costPct)}"
             decisionGross = pocket9177
             net = pocket9177 - c.costPct
-            ReadyPocket9161.noteAnswered9177("ECONOMICS", quiet = !c.live)
+            if (base9328) BasePocket8904.noteEconomicsAnswered9328(c.lane, quiet = !c.live)
+            else ReadyPocket9161.noteAnswered9177("ECONOMICS", quiet = !c.live)
         }
 
         // 4. execution economics: the expected executable move must clear NetEdge8030.EDGE_MULT x the round trip.

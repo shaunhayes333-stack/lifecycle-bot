@@ -68,6 +68,13 @@ object BasePocket8904 {
     @Volatile private var loading = false
     private val learned = AtomicLong(0L)
     private val served = AtomicLong(0L)
+    private val economicsAnswered9328 = AtomicLong(0L)
+    /** V5.0.9328 — the pocket's proven bound answered a weaker hand-built move at the economics test (LIVE decisions counted). */
+    fun noteEconomicsAnswered9328(lane: String, quiet: Boolean = false) {
+        if (quiet) return
+        economicsAnswered9328.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("BASE_POCKET_ECONOMICS_9328_${lane.uppercase()}") } catch (_: Throwable) {}
+    }
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "basePocket8904").apply { isDaemon = true } }
 
     /** Pure: is a coin minted at [mint], in [stage], with a pool of [liqUsd], in the pocket? */
@@ -234,7 +241,7 @@ object BasePocket8904 {
         val r = record8904()
         val p = recordPump8910()
         return "basePocket8904[${tag(r)} ${rec(r)} hold8910{${rec(recordOf8910(coins, hold = true))}} pump8910{${tag(p)} ${rec(p)} " +
-            "hold=${rec(recordOf8910(pumpCoins, hold = true))}} loaded=$ready learned=${learned.get()} served=${served.get()} " +
+            "hold=${rec(recordOf8910(pumpCoins, hold = true))}} loaded=$ready learned=${learned.get()} served=${served.get()} economicsAnswered9328=${economicsAnswered9328.get()} " +
             "rule=stage BASE_START, pool \$5k-\$100k (8921), off pump.fun and pump.fun graded apart; each coin at its worst meme-lane HOUR read under " +
             "the lane's own exits (stop first, then the doctrine line from +10 %; 8910); admits once 30+ coins and mean-2SE>0] " +
             "proof8947{base=${ProofBar8947.line8947(values8947(coins))} pump=${ProofBar8947.line8947(values8947(pumpCoins))} full size needs FULL}"

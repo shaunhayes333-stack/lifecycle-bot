@@ -8728,3 +8728,9 @@ largest shadow close per lane (measurement only).
 
 `PumpLocalProof9117.restore9248`: a stored failure run at `OFF_AFTER_9117` restores as one short of it, with the buy and sell
 proofs at zero (simulate first). `localPump9117{... on= rearmedAtStart9327=}`.
+
+## 5.0.9328. A base-stage coin is priced by the proven base pocket
+
+`CandidateAdmission8136.pocketGross9177` now also answers for `BasePocket8904.KIND_8904` (FULL proof only): the pocket's after-cost
+lower bound replaces a weaker hand-built move before the economics test. Trace `grossFromBasePocket9328`; report
+`basePocket8904[... economicsAnswered9328=N]`; label `BASE_POCKET_ECONOMICS_9328_<LANE>`.
