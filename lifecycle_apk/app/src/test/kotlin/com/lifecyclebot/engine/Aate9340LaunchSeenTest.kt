@@ -58,4 +58,27 @@ class Aate9340LaunchSeenTest {
         assertTrue(s.contains("val anchor = if (create != null && create.liveAtBirth9340) create.chainMs else Long.MIN_VALUE"))
         assertTrue("the hour sweep and the early leave retire the same way", s.split("retire9340(m, l, nowMs)").size - 1 == 2)
     }
+
+    @Test fun everyDecisionOnARunnerPickNamesWhatStoppedIt() {
+        val a = com.lifecyclebot.engine.truth.CandidateAdmission8136
+        assertEquals("ADMIT", a.pickStopKey9341("ADMIT", "SPECIFIC_EDGE_PROVEN_8136", emptyList(), null))
+        assertEquals("DEFER_DATA:DATA_INCOMPLETE_DEFER_8136>PRICE_STALE+CRITICAL_ROUTE",
+            a.pickStopKey9341("DEFER_DATA", "DATA_INCOMPLETE_DEFER_8136", listOf("PRICE_STALE", "CRITICAL_ROUTE"), null))
+        assertEquals("REFUSE:SAFETY_REFUSED_8136>TOP_HOLDER_CONCENTRATION",
+            a.pickStopKey9341("REFUSE", "SAFETY_REFUSED_8136", emptyList(), "TOP_HOLDER_CONCENTRATION"))
+        val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+        assertTrue(s.contains("""if (mode == "LIVE") notePick9341(candidate, d)"""))
+        assertTrue(s.contains("pickStops9341{"))
+    }
+
+    @Test fun aPickIsNotChargedItsCostTwice() {
+        val g = RunnerGrabLane8343
+        assertEquals(1.0, g.pickMargin9341(g.EVIDENCE_HUNTER_9240, 1.5), 0.0)
+        assertEquals(1.5, g.pickMargin9341("TAPE", 1.5), 0.0)
+        assertEquals(1.5, g.pickMargin9341(null, 1.5), 0.0)
+        // record +10.4 net -> gross 13.4: at a 9.5 % round trip the old 1.5x test refused, the pick still pays +3.9 % after cost
+        assertFalse(com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 9.5, 1.5))
+        assertTrue(com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 9.5, g.pickMargin9341(g.EVIDENCE_HUNTER_9240, 1.5)))
+        assertFalse("a cost above the whole move still refuses", com.lifecyclebot.engine.truth.NetEdge8030.entryClears8030(13.4, 14.0, 1.0))
+    }
 }

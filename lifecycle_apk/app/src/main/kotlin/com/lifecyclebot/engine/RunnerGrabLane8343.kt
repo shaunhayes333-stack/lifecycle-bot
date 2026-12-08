@@ -171,6 +171,15 @@ object RunnerGrabLane8343 {
     fun chaseLeg8343(movePct: Double, expectedGrossPct: Double, costPct: Double, margin: Double = NetEdge8030.EDGE_MULT): String? =
         EntryEconomics8329.consumed8329(movePct, EntryEconomics8329.CAP_LAUNCH_PCT_8329, expectedGrossPct, costPct, margin)
 
+    /**
+     * V5.0.9341 §A_PICK_IS_NOT_CHARGED_ITS_COST_TWICE — 9 Dec reports: runner-hunter picks 83 -> 9 admitted (9335), 10 -> 1 (9339),
+     * the grab lane's own refusals led by ECONOMICS_1_5X_COST. A pick's expected move is its walk-forward record, already net
+     * of a round trip, with that round trip added back; asking it to clear 1.5x the modelled cost charged the cost again.
+     * LaneAuthority8577 (9022 / 9025) already treats EXECUTION_ECONOMICS as advisory for a pick at admission. Here a pick
+     * clears when its record still pays after THIS coin's actual cost (margin 1.0); every other evidence keeps its margin.
+     */
+    internal fun pickMargin9341(evidence: String?, margin: Double): Double = if (evidence == EVIDENCE_HUNTER_9240) 1.0 else margin
+
     /** Pure: why the legs refuse, else null (admit). Nothing here reads a mandate. */
     fun refusal8343(l: Legs8343): String? {
         if (l.positionOpen) return "POSITION_OPEN"
@@ -306,7 +315,7 @@ object RunnerGrabLane8343 {
         val gross = if (evidence == EVIDENCE_HUNTER_9240) (try { com.lifecyclebot.engine.truth.RunnerHunter9230.fireRecord9230(mint, nowMs) } catch (_: Throwable) { null })
                 ?.let { it + 3.0 }?.takeIf { it.isFinite() } ?: Double.NaN
             else try { NetEdge8030.expectedGrossFor8153(ts, l, SETUP_8343, cost) } catch (_: Throwable) { Double.NaN }
-        val legs = Legs8343(false, safety, mayhem, venue, evidence, gross, cost, movePct(ts, nowMs), openGrabs8343(nowMs, !live), null, NetEdge8030.margin8391(l, size, cost))
+        val legs = Legs8343(false, safety, mayhem, venue, evidence, gross, cost, movePct(ts, nowMs), openGrabs8343(nowMs, !live), null, pickMargin9341(evidence, NetEdge8030.margin8391(l, size, cost)))
         var why = refusal8343(legs)
         if (why == "MOVE_UNVERIFIED") {
             try { com.lifecyclebot.engine.cortex.LanePlaybook7907.requestEvidence8153(ts, listOf("shape:HISTORY_SPARSE", "chg:UNOBSERVED")) } catch (_: Throwable) {}
@@ -324,7 +333,7 @@ object RunnerGrabLane8343 {
             }
         }
         if (why != null) {
-            count(why)
+            count(if (evidence == EVIDENCE_HUNTER_9240) "PICK:$why" else why)   // V5.0.9341 — a pick's refusals are counted apart
             try {
                 ForensicLogger.lifecycle("RUNNER_GRAB_REFUSED_8343", "mint=${mint.take(10)} sym=${ts.symbol} lane=$l why=$why evidence=$evidence venue=${venue ?: "-"} " +
                     "gross=${"%.1f".format(gross)}% cost=${"%.1f".format(cost)}% size=${"%.4f".format(size)} open=${legs.openGrabs} action=refuse_by_name")

@@ -1772,6 +1772,7 @@ object CandidateAdmission8136 {
                                  candidateVersion: Long, mode: String, nowMs: Long, evidenceRevision8870: Long) {
         if (mint.isBlank()) return
         val key = "$mint|$laneRaw"
+        if (mode == "LIVE") notePick9341(candidate, d)
         if (d.terminal == Terminal8136.DEFER_DATA) {
             val f = features8144(missingOf8144(d))
             if (mode == "LIVE") deferCauses8700(d.trace).forEach { deferCauseCounts8700.computeIfAbsent("${candidate.lane}|$it") { AtomicLong(0) }.incrementAndGet() }
@@ -2077,13 +2078,30 @@ object CandidateAdmission8136 {
         return out.ifEmpty { listOf("UNNAMED") }
     }
 
+    /**
+     * V5.0.9341 §WHAT_STOPS_A_RUNNER_PICK — 9 Dec reports (9335: 83 picks, 9339: 10 picks): band{in=0 out=0}, so no pick reached
+     * the buy path in either run, and the report names only the pick's first labeler verdict and its last gate after the
+     * window. Every LIVE admission decision on a coin carrying the pick's evidence is counted here by terminal, reason and the
+     * causes its own trace names (the wait behind a data defer, the wall behind a safety refusal). Counting only.
+     */
+    private val pickStops9341 = ConcurrentHashMap<String, AtomicLong>()
+    internal fun pickStopKey9341(terminal: String, reason: String, causes: List<String>, safety: String?): String =
+        (if (terminal == "ADMIT") "ADMIT" else "$terminal:${reason.take(36)}" +
+            (if (terminal == "DEFER_DATA") ">" + causes.take(3).joinToString("+") else safety?.let { ">" + it.take(32) }.orEmpty())).take(96)
+    private fun notePick9341(c: Candidate8136, d: Decision8136) {
+        if (c.marketCell8723?.kind != RunnerHunter9230.KIND_9230) return
+        val k = pickStopKey9341(d.terminal.name, d.reason, if (d.terminal == Terminal8136.DEFER_DATA) deferCauses8700(d.trace) else emptyList(), c.safetyRefusal)
+        if (pickStops9341.size < 96 || pickStops9341.containsKey(k)) pickStops9341.computeIfAbsent(k) { AtomicLong(0) }.incrementAndGet()
+    }
+
     private fun deferCauseLine8700(): String =
         "deferCause8700{" + deferCauseCounts8700.entries.sortedByDescending { it.value.get() }.take(12).joinToString(",") { "${it.key}=${it.value.get()}" } + "}" +
             // V5.0.8980 — the crypto desk's own causes: the shared top 12 is all meme lanes, so crypto's 196 defers named nothing
             " crypto8980{" + cryptoDeferCauses8980(deferCauseCounts8700.mapValues { it.value.get() }).joinToString(",") { "${it.first}=${it.second}" }.ifBlank { "-" } + "}" +
             // V5.0.9010 — the buy door's pending proofs by name, and how often a launch fire answered the curve amount
             " " + (try { com.lifecyclebot.engine.PreTradeHardGate.pendingProofLine9010() } catch (_: Throwable) { "" }) +
-            " " + (try { OnChainDepth8038.fireAnsweredLine9010() } catch (_: Throwable) { "" })
+            " " + (try { OnChainDepth8038.fireAnsweredLine9010() } catch (_: Throwable) { "" }) +
+            " pickStops9341{" + pickStops9341.entries.sortedByDescending { it.value.get() }.take(14).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
 
     /** Pure (V5.0.8980): the crypto lanes' defer causes ("lane|cause" keys), most first, at most 10. */
     internal fun cryptoDeferCauses8980(counts: Map<String, Long>): List<Pair<String, Long>> =
