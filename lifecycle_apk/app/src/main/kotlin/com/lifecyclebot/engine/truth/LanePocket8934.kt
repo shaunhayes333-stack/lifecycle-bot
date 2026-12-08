@@ -173,6 +173,13 @@ object LanePocket8934 {
     }
 
     /** Pure: is [mcap] inside [lane]'s hunt band ([lo], [hi])? */
+    /** V5.0.9336 — pure-ish: is [mcap] inside [lane]'s own hunt band? Unknown cap, an unbanded lane and CRYPTO_* read true. */
+    internal fun inLaneBand9336(lane: String, mcap: Double): Boolean {
+        val l = lane.trim().uppercase()
+        if (l.startsWith("CRYPTO_") || !mcap.isFinite() || mcap <= 0.0) return true
+        val (lo, hi) = band(l) ?: return true
+        return inBand8934(mcap, lo, hi)
+    }
     internal fun inBand8934(mcap: Double, lo: Double, hi: Double): Boolean = mcap.isFinite() && mcap > 0.0 && mcap >= lo && mcap <= hi
 
     /**

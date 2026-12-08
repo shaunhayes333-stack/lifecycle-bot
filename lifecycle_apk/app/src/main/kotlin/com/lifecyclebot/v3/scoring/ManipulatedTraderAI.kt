@@ -87,6 +87,9 @@ object ManipulatedTraderAI {
     // Net reward:risk stays favourable (+14 / -11 ≈ 1.27:1) but is now ACHIEVABLE.
     private const val TAKE_PROFIT_PCT = 20.0                   // 8485: was 14 (25 had been unreachable inside the 4-minute ride)
     private const val STOP_LOSS_PCT = -11.0                    // survive normal pump noise (was -5 — noise-tight)
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_PCT
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_PCT
     private const val FORCE_EXIT_MINUTES = 4.0                 // Hard 4-minute time exit
     private const val TRAILING_STOP_ACTIVATION_PCT = 7.0       // activate trail earlier — lock the bounce (was 10)
     private const val TRAILING_STOP_FROM_HWM_PCT = 10.0        // tighter trail — these reverse hard (was 15)

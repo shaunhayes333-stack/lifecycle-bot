@@ -58,6 +58,26 @@ object LaneExitContract8468 {
         return acts
     }
 
+    /**
+     * V5.0.9336 §THE_LANE_EXIT_BEFORE_THE_SHARED_LADDER — both sell doors asked RunnerDoctrine8584 first, so a contract lane's
+     * own rungs, trail, time and momentum exits (EXPRESS +30 / +50, SHITCOIN's ladder, MANIPULATED's 4-minute ride) were held
+     * above the doctrine line from the first tick, on six lanes alike. Before promotion (plan SCALP, verified peak under +50 %)
+     * the lane's own designed exit acts; from promotion the doctrine owns the position as before. Keyed on the ENTRY lane.
+     */
+    @Volatile var laneFirst9336: Boolean = true
+    private val firstActed9336 = AtomicLong(0)
+    fun beforeDoctrine9336(ts: TokenState, entryLane: String?, reason: String?, count: Boolean): Boolean {
+        if (!laneFirst9336 || !designedExit8468(entryLane, reason)) return false
+        val plan = try { RunnerLive8153.plan8153(ts) } catch (_: Throwable) { RunnerPlan8153.Plan8153.SCALP }
+        val acts = acts8468(entryLane, reason, plan)
+        if (acts && count) {
+            firstActed9336.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("LANE_EXIT_BEFORE_DOCTRINE_9336_${entryLane?.trim()?.uppercase().orEmpty().take(16)}") } catch (_: Throwable) {}
+        }
+        return acts
+    }
+
     fun statusLine8468(): String =
+        "laneExitFirst9336[on=$laneFirst9336 acted=${firstActed9336.get()}] " +
         "laneExitContract8468[acted=${acted8468.get()} promotedRunner=${promotedPassed8468.get()} promoteAt=+${RunnerExitProfile7277.CONTRACT_PROMOTE_PEAK_PCT_8468.toInt()}%]"
 }

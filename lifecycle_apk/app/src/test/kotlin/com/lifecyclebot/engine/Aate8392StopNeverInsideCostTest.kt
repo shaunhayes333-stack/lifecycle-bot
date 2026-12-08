@@ -16,7 +16,7 @@ class Aate8392StopNeverInsideCostTest {
     private val trip = 9.28   // 5.0.8390 live measured median round trip at a 0.031 SOL ticket
 
     @Test fun memeDesksWidenToTheTripTheyPay() {
-        assertEquals(5.0, FieldManual7715.mandateFor("TREASURY").invalidationPct, 0.0)
+        assertEquals(8.0, FieldManual7715.mandateFor("TREASURY").invalidationPct, 0.0)  // V5.0.9336 — CashGenerationAI's own stop (was the shared 5 %)
         assertEquals(1.5 * trip, FieldManual7715.stopPct8392("TREASURY", trip), 1e-9)
         assertEquals(1.5 * trip, FieldManual7715.stopPct8392("CASHGEN", trip), 1e-9)
         assertEquals(1.5 * trip, FieldManual7715.stopPct8392("QUALITY", trip), 1e-9)
@@ -26,8 +26,9 @@ class Aate8392StopNeverInsideCostTest {
 
     @Test fun runnerLanesAlreadyOutsideTheTripDoNotMove() {
         assertEquals(15.0, FieldManual7715.stopPct8392("MOONSHOT", trip), 0.0)
-        assertEquals(15.0, FieldManual7715.stopPct8392("SHITCOIN", trip), 0.0)
-        assertEquals(15.0, FieldManual7715.stopPct8392("MANIPULATED", trip), 0.0)
+        // V5.0.9336 — SHITCOIN (10 %) and MANIPULATED (11 %) carry their own trader's stop, widened to the trip like any desk
+        assertEquals(1.5 * trip, FieldManual7715.stopPct8392("SHITCOIN", trip), 1e-9)
+        assertEquals(1.5 * trip, FieldManual7715.stopPct8392("MANIPULATED", trip), 1e-9)
     }
 
     @Test fun assetClassAwareThroughTheCostItself() {
@@ -38,12 +39,12 @@ class Aate8392StopNeverInsideCostTest {
     }
 
     @Test fun aBiggerTicketTightensBackTowardTheMandateAndTheCapHolds() {
-        assertEquals(10.0, FieldManual7715.stopPct8392("QUALITY", 4.0), 0.0)        // 6 < 10: mandate
+        assertEquals(8.0, FieldManual7715.stopPct8392("QUALITY", 4.0), 0.0)         // 6 < 8: the desk's own mandate (9336)
         assertEquals(10.5, FieldManual7715.stopPct8392("QUALITY", 7.0), 1e-9)
         // superseded by V5.0.8418 — a non-runner desk caps at 25 % without its own evidence (was STOP_CAP_PCT_8392 = 40 %).
         assertEquals(FieldManual7715.NON_RUNNER_STOP_CAP_PCT_8418, FieldManual7715.stopPct8392("QUALITY", 60.0), 0.0)
-        assertEquals(10.0, FieldManual7715.stopPct8392("QUALITY", Double.NaN), 0.0)   // unknown cost: the mandate, never a guess
-        assertEquals(10.0, FieldManual7715.stopPct8392("QUALITY", 0.0), 0.0)
+        assertEquals(8.0, FieldManual7715.stopPct8392("QUALITY", Double.NaN), 0.0)   // unknown cost: the mandate, never a guess
+        assertEquals(8.0, FieldManual7715.stopPct8392("QUALITY", 0.0), 0.0)
     }
 
     @Test fun theHoldLayerNeverTradesAStopInsideTheTripAndHoldsTheGradedWindow() {

@@ -69,6 +69,9 @@ object CashGenerationAI {
     private const val TAKE_PROFIT_PCT = 15.0
     private const val TAKE_PROFIT_MAX_PCT = 40.0      // was 20
     private const val STOP_LOSS_PCT = -8.0            // was -5: a -5 % stop sat 1.7 points past a 3.3 % round trip
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_PCT
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_PCT
     private const val TRAILING_STOP_PCT = 8.0         // was 2: give-back from the high, armed above TRAIL_ARM_PCT
     private const val TRAIL_ARM_PCT = 12.0            // was a bare 5.0 at both call sites
     private const val MAX_HOLD_MINUTES = 45           // V5.6.6: Extended from 30 - let winners run

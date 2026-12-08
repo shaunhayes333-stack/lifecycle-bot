@@ -298,7 +298,8 @@ class Aate8418ExitsDataRoutesTest {
         val fm = com.lifecyclebot.engine.truth.FieldManual7715
         assertEquals(25.0, fm.stopPct8392("TREASURY", 30.0), 1e-9)
         assertEquals(25.0, fm.stopPct8392("QUALITY", 60.0), 1e-9)
-        assertEquals(7.5, fm.stopPct8392("TREASURY", 5.0), 1e-9)          // 1.5 x a 5 % trip
+        assertEquals(8.0, fm.stopPct8392("TREASURY", 5.0), 1e-9)          // V5.0.9336 — the desk's own 8 % stop is wider than 1.5 x a 5 % trip
+        assertEquals(9.0, fm.stopPct8392("TREASURY", 6.0), 1e-9)          // 1.5 x a 6 % trip
         assertEquals(40.0, fm.stopPct8392("MOONSHOT", 60.0), 1e-9)       // runner mandate keeps the 40 % cap
         assertEquals(25.0, fm.nonRunnerCap8418(null), 0.0)
         assertEquals(25.0, fm.nonRunnerCap8418(18.0), 0.0)

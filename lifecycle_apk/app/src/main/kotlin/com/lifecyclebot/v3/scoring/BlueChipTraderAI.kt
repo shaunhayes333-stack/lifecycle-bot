@@ -80,6 +80,9 @@ object BlueChipTraderAI {
     // V5.0.7389 — a -4% stop on an 8h swing lane stopped out on ordinary $1M+
     // meme noise before the swing began. Sized to the lane's volatility.
     private const val STOP_LOSS_BOOTSTRAP = -8.0       // was -4.0
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_BOOTSTRAP
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_BOOTSTRAP
     private const val STOP_LOSS_MATURE = -10.0         // was -7.0
     // V5.0.6303 — BLUECHIP is not a scalper. 30-minute cap forced the trader
     // to close winners before the swing developed; raise to 8h so real

@@ -1099,7 +1099,7 @@ object CandidateAdmission8136 {
         // only positive stage. LIVE money buys a fresh launch only on that stage's own SUPPORTED record;
         // a learnt door (doorBinds8393); paper and the paper book keep entering launches and grading them.
         if (c.live && liveIntoLaunch8559(c.stage) && !supported8136(c.stageLoss8169 ?: c.stageRecord, c.costPct) &&
-            doorBinds8393(LIVE_LAUNCH_UNPROVEN_8559)) {
+            !launchNativePasses9336(c, trace) && doorBinds8393(LIVE_LAUNCH_UNPROVEN_8559)) {
             trace += "liveLaunch8559 stage=${c.stage} record=${(c.stageLoss8169 ?: c.stageRecord)?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${LIVE_LAUNCH_UNPROVEN_8559}_${c.lane.uppercase()}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, LIVE_LAUNCH_UNPROVEN_8559, true, chosen)
@@ -1161,6 +1161,30 @@ object CandidateAdmission8136 {
     const val LIVE_INTO_HIGH_UNPROVEN_8545 = "LIVE_INTO_HIGH_UNPROVEN_8545"
     const val LIVE_REGIME_COLD_8546 = "LIVE_REGIME_COLD_8546"
     const val LIVE_LAUNCH_UNPROVEN_8559 = "LIVE_LAUNCH_UNPROVEN_8559"
+
+    /**
+     * V5.0.9336 §A_LAUNCH_DESK_IS_NOT_REFUSED_FOR_BUYING_LAUNCHES — the lanes whose designed entry window IS the launch
+     * (ProjectSniperAI 0-180 s, ManipulatedTraderAI 8-12 min). The launch door below refused every lane alike while the launch
+     * record was merely unproven; for these two it binds only when the lane's OWN launch record is losing ([losing8136]).
+     */
+    internal val LAUNCH_NATIVE_9336: Set<String> = setOf("PROJECT_SNIPER", "MANIPULATED")
+    internal fun launchNative9336(lane: String?): Boolean = CanonicalLaneIdentity6506.desk8392(lane) in LAUNCH_NATIVE_9336
+    internal fun launchNativePasses9336(c: Candidate8136, trace: MutableList<String>? = null): Boolean {
+        if (!launchNative9336(c.lane) || losing8136(c.stageLoss8169 ?: c.stageRecord)) return false
+        trace?.add("launchNative9336 lane=${c.lane} record=${(c.stageLoss8169 ?: c.stageRecord)?.compact ?: "-"}")
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_LAUNCH_NATIVE_DESK_PASSES_9336_${c.lane.uppercase()}") } catch (_: Throwable) {}
+        return true
+    }
+    /**
+     * V5.0.9336 §A_MARKET_POCKET_ADMITS_ONLY_INSIDE_THE_LANE_BAND — the paying cell, agreement pocket and base pocket are
+     * records about small young coins ($5k-$100k); they were carried for QUALITY ($75k+), BLUECHIP ($1M+), TREASURY and
+     * DIP_HUNTER too. A lane carries one only for a coin inside its own hunt band (LanePocket8934 already read that way).
+     */
+    internal fun marketPocket9336(lane: String, mcap: Double, e: Evidence8136?): Evidence8136? {
+        if (e == null || LanePocket8934.inLaneBand9336(lane, mcap)) return e
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MARKET_POCKET_OUT_OF_LANE_BAND_9336_${lane.trim().uppercase().take(16)}") } catch (_: Throwable) {}
+        return null
+    }
 
     /** Pure (V5.0.8559): the coin is in its launch stage (the brief's LAUNCH column). */
     fun liveIntoLaunch8559(stage: String?): Boolean = stage?.trim()?.uppercase() == "FRESH_LAUNCH"
@@ -2514,7 +2538,7 @@ object CandidateAdmission8136 {
                 yield(try { RunnerHunter9230.evidence9230(ts.mint, nowMs) } catch (_: Throwable) { null })
                 // V5.0.9177 — the measured READY pocket is read first: a carried coin is judged on the record the hour measured
                 if (nativeOpinionId8650 != null || nativeSetupBook8217 != null) yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))   // V5.0.9161 — the READY pocket's proven lane record
-                yield(PayingCell8723.evidence8723(ts, lane, nowMs))
+                yield(marketPocket9336(lane, ts.lastMcap, PayingCell8723.evidence8723(ts, lane, nowMs)))
                 yield(LaunchSniper8748.evidence8748(ts.mint, nowMs, launchFire9043))
                 yield(ManualRead8806.evidence8806(ts.mint, nowMs))
                 yield(com.lifecyclebot.engine.chart.ColourShape8807.evidence8807(ts.mint, nowMs))
@@ -2524,8 +2548,8 @@ object CandidateAdmission8136 {
                 yield(try { LaunchAge9073.evidence9073(ts.mint, nowMs) } catch (_: Throwable) { null })   // V5.0.9073 — the launch-age head's fire
                 yield(BaseBreakout8995.evidence8995(ts.mint, nowMs))   // V5.0.8995 — an armed base breakout past the first hour
                 yield(try { com.lifecyclebot.engine.lab.StrategyLab8755.evidence8755(ts, lane, nowMs) } catch (_: Throwable) { null })
-                yield(AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs))
-                yield(BasePocket8904.evidence8904(ts, lane, nowMs))
+                yield(marketPocket9336(lane, ts.lastMcap, AgreementPocket8874.evidence8874(ts, lane, edge8874?.predPct, nowMs)))
+                yield(marketPocket9336(lane, ts.lastMcap, BasePocket8904.evidence8904(ts, lane, nowMs)))
                 yield(LanePocket8934.evidence8934(ts, lane, edge8874?.predPct, nowMs, nativeSetup9061=selected.orEmpty()))
                 yield(LlmBands8875.evidence8875(ts, lane, nowMs))
             }, extra8290, cost8153),

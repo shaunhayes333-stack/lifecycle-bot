@@ -25603,7 +25603,9 @@ class Executor(
     /** V5.0.8584 — RunnerDoctrine8584 at a sell door: a meme winner's profit exit above the doctrine line is held. */
     private fun runnerDoctrineHolds8584(ts: TokenState, reason: String, door: String?): Boolean =
         // V5.0.9275 — a launch bought on the creator / sniper edge holds its tail (LaunchEdge9275.holds9275)
-        (try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) || try {
+        (try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) ||
+        // V5.0.9336 — an un-promoted contract lane's own designed exit acts before the shared ladder (LaneExitContract8468)
+        !(try { LaneExitContract8468.beforeDoctrine9336(ts, RunnerDoctrine8584.entryLane8630(ts), reason, door != null) } catch (_: Throwable) { false }) && try {
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
         val pnl = if (ts.position.entryPrice > 0.0) ((px - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
         val lane8630 = RunnerDoctrine8584.entryLane8630(ts)  // V5.0.8630 — the entry lane, folded

@@ -103,7 +103,7 @@ class Aate9177MeasuredPocketAuthorityTest {
     @Test fun wired() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         val pocketAt = adm.indexOf("yield(ReadyPocket9161.evidence9161(ts, lane, edge8874?.predPct, nowMs))")
-        assertTrue("the measured pocket is read first", pocketAt > 0 && pocketAt < adm.indexOf("yield(PayingCell8723.evidence8723(ts, lane, nowMs))"))
+        assertTrue("the measured pocket is read first", pocketAt > 0 && pocketAt < adm.indexOf("yield(marketPocket9336(lane, ts.lastMcap, PayingCell8723.evidence8723(ts, lane, nowMs)))"))
         // V5.0.9178 — the LP band answer is read inside it
         assertTrue(adm.contains("safetyRefusal = ReadyPocket9161.answerHolder9177(ReadyPocket9161.answerLpBand9178(safety, ts.safety.hardBlockReasons, ts.mint, nowMs), ts.mint, nowMs)"))
         assertTrue("after the market evidence (argument order)", adm.indexOf("safetyRefusal = ReadyPocket9161.answerHolder9177") > adm.indexOf("marketCell8723 = selectMarketEvidence8961(sequence {"))

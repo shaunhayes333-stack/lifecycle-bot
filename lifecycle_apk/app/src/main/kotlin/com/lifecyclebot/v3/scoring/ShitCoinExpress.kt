@@ -80,6 +80,9 @@ object ShitCoinExpress {
     
     // TIGHT stop losses - Cut fast if wrong
     private const val STOP_LOSS_PCT = -8.0            // Very tight 8%
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = MIN_TAKE_PROFIT_PCT
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_PCT
     private const val TRAILING_STOP_PCT = 5.0         // Super tight trailing
     
     // V5.2: Removed max hold time - let runners run!

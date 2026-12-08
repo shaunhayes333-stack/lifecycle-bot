@@ -67,6 +67,9 @@ object ProjectSniperAI {
     private const val TAKE_PROFIT_1_PCT = 25.0         // 8485: first extract (was 15)
     private const val TAKE_PROFIT_2_PCT = 50.0         // 8485: was 35
     private const val TAKE_PROFIT_3_PCT = 100.0        // 8485: was 75
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_2_PCT
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_PCT
     private const val MOONSHOT_PCT = 150.0             // Let it run if mooning
     
     // Daily limits

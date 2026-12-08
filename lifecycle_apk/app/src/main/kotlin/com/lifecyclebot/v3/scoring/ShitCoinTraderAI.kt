@@ -105,6 +105,9 @@ object ShitCoinTraderAI {
     private const val TAKE_PROFIT_BOOTSTRAP = 25.0    // 8485: trade-1 target (was 12)
     private const val TAKE_PROFIT_MATURE = 40.0       // 8485: was 20
     private const val STOP_LOSS_BOOTSTRAP = -10.0     // 8485: was -8; fresh launches swing 15-30 %, the target is now 25 %
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_BOOTSTRAP
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_BOOTSTRAP
     private const val STOP_LOSS_MATURE = -10.0        // 8485: was -6 (tightened with maturity, a third of a 20 % target)
     private const val TRAILING_STOP_PCT = 8.0         // Tighter trailing for volatile moves
     // V5.2: REMOVED max hold time - ShitCoins can moon anytime, let them run!

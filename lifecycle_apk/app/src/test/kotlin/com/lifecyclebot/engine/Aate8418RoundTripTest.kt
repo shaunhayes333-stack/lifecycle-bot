@@ -174,8 +174,9 @@ class Aate8418RoundTripTest {
         assertEquals(13.92, FieldManual7715.stopPct8392("TREASURY", 9.28), 1e-9)
         assertEquals(13.92, FieldManual7715.stopPct8392("QUALITY", 9.28), 1e-9)
         // at the receipt trip (~2.41 % at 0.031) every desk trades its mandate again
-        assertEquals(5.0, FieldManual7715.stopPct8392("TREASURY", 2.41), 1e-9)
-        assertEquals(10.0, FieldManual7715.stopPct8392("QUALITY", 2.41), 1e-9)
+        // V5.0.9336 — the desk's own mandate: CashGenerationAI and QualityTraderAI both stop at 8 %
+        assertEquals(8.0, FieldManual7715.stopPct8392("TREASURY", 2.41), 1e-9)
+        assertEquals(8.0, FieldManual7715.stopPct8392("QUALITY", 2.41), 1e-9)
         // the entry bar: 1.5 x cost
         assertFalse(NetEdge8030.entryClears8030(12.0, 9.28))
         assertTrue(NetEdge8030.entryClears8030(12.0, 2.41))

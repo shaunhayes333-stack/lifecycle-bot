@@ -91,6 +91,9 @@ object DipHunterAI {
     private const val TARGET_RECOVERY_BOOTSTRAP = 20.0   // 8485: trade-1 target (was 12)
     private const val TARGET_RECOVERY_MATURE = 35.0      // 8485: was 25
     private const val STOP_LOSS_BOOTSTRAP = -12.0        // 12% stop at start (tighter)
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TARGET_RECOVERY_BOOTSTRAP
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_BOOTSTRAP
     private const val STOP_LOSS_MATURE = -18.0           // 18% stop when experienced (wider, let it breathe)
     private const val MAX_HOLD_HOURS = 6.0               // 6 hour max hold
     

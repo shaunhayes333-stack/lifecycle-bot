@@ -282,8 +282,30 @@ object FieldManual7715 {
     fun laneStopPct8392(lane: String?): Double =
         stopPct8392(lane, try { CostLedger7962.laneCostPct7962(lane.orEmpty()) } catch (_: Throwable) { Double.NaN })
 
+    /**
+     * V5.0.9336 §EACH_DESK_ITS_OWN_MANDATE — owner, 8 Dec: "you must not force every lane into the same bands or pockets that
+     * isnt their design". The name match below gave twelve desks five mandates: SHITCOIN, PROJECT_SNIPER and MANIPULATED all
+     * traded MOONSHOT's +50 % / 15 %, QUALITY and BLUECHIP one +20 % / 10 %, TREASURY and CASHGEN +12 % / 5 % — and that number
+     * is the hold target and stop (HoldingLogicLayer.getHoldParams), the move the entry cost test is judged on (NetEdge8030),
+     * the shadow books' stop and the grading window. A named desk now carries its own trader's trade-1 target and stop, read
+     * from the trader. Setup family, risk fraction (sizing) and the runner flag are the desk's previous ones, unchanged;
+     * MOONSHOT, CORE, CYCLIC and every non-meme lane keep their rows.
+     */
+    private fun desk9336(l: String): LaneMandate? = when (l) {
+        "SHITCOIN" -> LaneMandate(l, SetupFamily.LAUNCH, com.lifecyclebot.v3.scoring.ShitCoinTraderAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.ShitCoinTraderAI.DESK_STOP_PCT_9336, 0.09, runner = true)
+        "PROJECT_SNIPER" -> LaneMandate(l, SetupFamily.LAUNCH, com.lifecyclebot.v3.scoring.ProjectSniperAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.ProjectSniperAI.DESK_STOP_PCT_9336, 0.09, runner = true)
+        "MANIPULATED" -> LaneMandate(l, SetupFamily.LAUNCH, com.lifecyclebot.v3.scoring.ManipulatedTraderAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.ManipulatedTraderAI.DESK_STOP_PCT_9336, 0.09, runner = true)
+        "EXPRESS" -> LaneMandate(l, SetupFamily.MOMENTUM, com.lifecyclebot.v3.scoring.ShitCoinExpress.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.ShitCoinExpress.DESK_STOP_PCT_9336, 0.065, runner = false)
+        "DIP_HUNTER" -> LaneMandate(l, SetupFamily.SWEEP_RECLAIM, com.lifecyclebot.v3.scoring.DipHunterAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.DipHunterAI.DESK_STOP_PCT_9336, 0.065, runner = false)
+        "QUALITY" -> LaneMandate(l, SetupFamily.TREND_PULLBACK, com.lifecyclebot.v3.scoring.QualityTraderAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.QualityTraderAI.DESK_STOP_PCT_9336, 0.065, runner = false)
+        "BLUECHIP" -> LaneMandate(l, SetupFamily.TREND_PULLBACK, com.lifecyclebot.v3.scoring.BlueChipTraderAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.BlueChipTraderAI.DESK_STOP_PCT_9336, 0.065, runner = false)
+        "TREASURY", "CASHGEN" -> LaneMandate(l, SetupFamily.RANGE_REVERSION, com.lifecyclebot.v3.scoring.CashGenerationAI.DESK_TARGET_PCT_9336, com.lifecyclebot.v3.scoring.CashGenerationAI.DESK_STOP_PCT_9336, 0.04, runner = false)
+        else -> null
+    }
+
     fun mandateFor(lane: String?): LaneMandate {
         val l = CanonicalLaneIdentity6506.desk8392(lane)
+        desk9336(l)?.let { return it }
         return when {
             l.isEmpty() -> GENERIC_LANE
             l.contains("CYCLIC") -> CYCLIC_LANE.copy(lane = l)  // V5.0.8418

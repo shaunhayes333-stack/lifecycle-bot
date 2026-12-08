@@ -84,6 +84,9 @@ object QualityTraderAI {
     // TP is 15-50%, SL must be < half of TP. -6% bootstrap → -8% mature (not -12%!)
     // Losses MUST be smaller than wins. -12% SL with 15% TP = terrible R:R
     private const val STOP_LOSS_BOOTSTRAP = -8.0         // V5.9.316: REVERT V5.9.218 -6→-8 (build #1941)
+    // V5.0.9336 — this desk's own trade-1 contract, read by FieldManual7715.mandateFor (was one shared mandate per lane family)
+    internal const val DESK_TARGET_PCT_9336 = TAKE_PROFIT_BOOTSTRAP
+    internal const val DESK_STOP_PCT_9336 = -STOP_LOSS_BOOTSTRAP
     private const val STOP_LOSS_MATURE = -12.0           // V5.9.316: REVERT V5.9.218 -8→-12 (build #1941)
     private const val MAX_HOLD_MINUTES = 60             // Up to 1 hour hold
     

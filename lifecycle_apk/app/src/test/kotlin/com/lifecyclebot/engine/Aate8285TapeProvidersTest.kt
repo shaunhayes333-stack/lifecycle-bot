@@ -148,7 +148,7 @@ class Aate8285TapeProvidersTest {
         assertNull(TradeTape8100.buyPressureTx8285(listOf(true, false)))
         assertEquals(50.0, TradeTape8100.buyPressureTx8285(List(6) { it % 2 == 0 })!!, 1e-9)
         assertEquals(75.0, TradeTape8100.buyPressure8100(List(6) { it to 1.0 }.map { (i, v) -> (i < 4) to (if (i < 4) 1.5 else 1.0) })!!, 0.01)
-        assertTrue(src("engine/truth/TradeTape8100.kt").contains("val bpTx8285 = buyPressureTx8285(flow8285.map { it.isBuy })"))
+        assertTrue(src("engine/truth/TradeTape8100.kt").contains("val bpTx8285 = if (flowCount9333 >= MIN_TRADES_BP) flowBuys9333 * 100.0 / flowCount9333 else null"))  // 9335 counts in place
     }
 
     // ── P2: event timestamps, receive timestamps and latency ──
