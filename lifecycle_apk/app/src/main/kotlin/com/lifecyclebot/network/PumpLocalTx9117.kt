@@ -239,7 +239,19 @@ object PumpLocalProof9117 {
         val v = text.trim().split(',').mapNotNull { it.trim().toIntOrNull() }
         if (v.size != 3 || v.any { it < 0 }) return
         cleanInRow.set(v[0].coerceAtMost(1_000)); sellClean9206.set(v[1].coerceAtMost(1_000)); failedInRow.set(v[2].coerceAtMost(1_000))
+        // V5.0.9327 §THE_OFF_SWITCH_IS_FOR_THE_SESSION — owner, 8 Dec: "5 seconds or below from decision to action ... no
+        // exceptions". 8 Dec 02:31 (5.0.9325): localPump9117{built=0 ... on=false}, localRoute9206{sellTried=0 ...}; BUY
+        // call->send 3.8 s and SELL 2.4 s p50 on the quoted routes, 38 of 101 buys and 31 of 99 sells inside 5 s. The off
+        // switch was written for the session (9117); 9248 put the failure run on disk with the proof, and a build that is off
+        // builds nothing, so nothing could ever reset the run: three failures once switched the only route with no quote and
+        // no remote build off for good. A stored run at the switch now starts the session one failure short of it with both
+        // proofs dropped: every local build simulates before it is signed, a clean one restores the route, the next failure
+        // switches it off for this session as before. Nothing is sent that did not simulate clean.
+        if (failedInRow.get() >= OFF_AFTER_9117) {
+            failedInRow.set(OFF_AFTER_9117 - 1); cleanInRow.set(0); sellClean9206.set(0); rearmed9327 = true
+        }
     }
+    @Volatile private var rearmed9327 = false
 
     internal fun stored9248(): String = "${cleanInRow.get()},${sellClean9206.get()},${failedInRow.get()}"
 
@@ -261,9 +273,9 @@ object PumpLocalProof9117 {
         save9248()
     }
     fun statusLine9117(): String = "localPump9117{" + listOf("built", "simClean", "simFailed", "sent", "chainOk", "chainFailed", "refused", "fallback")
-        .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()}" +
+        .joinToString(" ") { "$it=${counts[it]?.get() ?: 0}" } + " proven=${!mustSimulate9117()} on=${enabled9117()} rearmedAtStart9327=$rearmed9327" +
         (if (lastError.isNotBlank()) " lastSimError=$lastError" else "") + "}"
-    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear(); buyStops9210.clear(); loaded9248 = true }
+    internal fun resetForTest9117() { cleanInRow.set(0); failedInRow.set(0); counts.clear(); lastError = ""; sellClean9206.set(0); sellNotBefore9206.clear(); buyStops9210.clear(); loaded9248 = true; rearmed9327 = false }
 
     // ── V5.0.9206 §THE_LOCAL_ROUTE_IS_ITS_OWN_ROUTE_AND_IT_GOES_FIRST ──
     // Every live report 22 Nov - 3 Dec: the local build sent 3 trades in total. 1 Dec 02:30: 29 pump-route buy requests,

@@ -224,3 +224,5 @@ The integrated source inventory expects 12,068 full / 5,234 required methods (54
 Preserve every CORE/CYCLIC/MOONSHOT/PROJECT_SNIPER source-time and sizing target, canonical fill basis, full asset/entry/position ownership, original winners/losses and complete learning obligations. Owner-phone GC, five-second waiting-population timing, actual-money reconciliation and realized after-cost results remain open. The paused monitor and prior browser handoff remain untouched; authorized foreground repairs and exact delivery continue.
 
 9326 (on accepted 9325 c29c225c7): parked coins are promoted and run on their curve answer instead of a 3/10/30 s clock (ledger N69); shadow largest-close readout (N70). Owner 8 Dec: no cuts to live buys, lane hold stays off. No gate, size, safety or exit change.
+
+9327: the local pump route's off switch no longer survives restarts (ledger N71); it re-arms each session behind a simulation. Owner 8 Dec: decision to chain inside 5 s for every buy, partial and sell. Open: remote swap build has no hedge/deadline; deferred-buy retries.

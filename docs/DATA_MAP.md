@@ -8723,3 +8723,8 @@ was p50 103 s. 243 coins parked on unread liquidity (`INTAKE_LIQ_UNREAD_PROBATIO
 `promoted9326` (BotService) runs the protected intake then the fast lane, origin `CHAIN_CURVE_READ_8951`. Report line:
 `onAnswer9326{pending checks wakes askToPromote{...}}` inside chainConfirm8950. `maxClose9326{...}` in evidenceShadow8344 is the
 largest shadow close per lane (measurement only).
+
+## 5.0.9327. The local route's off switch is for the session
+
+`PumpLocalProof9117.restore9248`: a stored failure run at `OFF_AFTER_9117` restores as one short of it, with the buy and sell
+proofs at zero (simulate first). `localPump9117{... on= rearmedAtStart9327=}`.
