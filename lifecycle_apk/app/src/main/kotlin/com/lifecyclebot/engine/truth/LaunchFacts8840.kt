@@ -59,8 +59,34 @@ object LaunchFacts8840 {
      * The wallets are now 64-bit keys in an open-addressed table of primitive arrays that grows from 32 slots to at most
      * [WALLET_SLOTS_8853] (40 bytes a slot), the creator matched by the same key. Same definitions, same results.
      */
-    class Fold8840(val creator: String, val createSig: String) {
-        private val creatorKey = if (creator.isBlank()) 0L else walletKey8853(creator)
+    class Fold8840(creator: String, createSig: String) {
+        var creator: String = creator; private set
+        var createSig: String = createSig; private set
+        private var creatorKey = if (creator.isBlank()) 0L else walletKey8853(creator)
+        // V5.0.9340 — the first prints' signatures (hashed) and times, so a create heard AFTER its own first print still anchors
+        private val earlySig = LongArray(8); private val earlyMs = LongArray(8); private var earlyN = 0
+        private var overflowFirstMs = Long.MAX_VALUE
+
+        /**
+         * V5.0.9340 §A_CREATE_HEARD_AFTER_ITS_FIRST_PRINT — the fold is opened by the first print; when the create frame arrived
+         * after it (two streams, one transaction) the fold kept a blank creator and create signature for its whole hour, so its
+         * 2 s sniper share was never read and the launch stayed UNSEEN at the launch-edge door. The late create attaches here.
+         */
+        fun attach9340(c: String, sig: String): Boolean {
+            if (c.isBlank() || (creator.isNotBlank() && creator != c)) return false
+            var changed = false
+            if (creator.isBlank()) {
+                creator = c; creatorKey = walletKey8853(c); changed = true
+                val i = slot(creatorKey, insert = false)
+                if (i >= 0) { devBought = bought[i]; devSold = sold[i]; devSold10m = sold[i] }
+            }
+            if (createSig.isBlank() && sig.isNotBlank()) { createSig = sig; changed = true }
+            if (createMs == Long.MIN_VALUE && createSig.isNotBlank()) {
+                val h = walletKey8853(createSig)
+                for (k in 0 until earlyN) if (earlySig[k] == h) { createMs = earlyMs[k]; changed = true; break }
+            }
+            return changed
+        }
         private var keys = LongArray(32); private var bought = DoubleArray(32); private var sold = DoubleArray(32)
         private var firstBuyMs = LongArray(32) { Long.MAX_VALUE }; private var firstTokens = DoubleArray(32)
         private var used = 0
@@ -103,6 +129,7 @@ object LaunchFacts8840 {
             if (!(priceSol > 0.0) || !priceSol.isFinite() || !(sol > 0.0) || !sol.isFinite()) return
             prints++
             if (firstMs == Long.MIN_VALUE) firstMs = tMs
+            if (earlyN < earlySig.size && sig.isNotBlank()) { earlySig[earlyN] = walletKey8853(sig); earlyMs[earlyN] = tMs; earlyN++ }
             if (createMs == Long.MIN_VALUE && createSig.isNotBlank() && sig == createSig) createMs = tMs
             if (priceSol > peakPrice) peakPrice = priceSol
             val tokens = sol / priceSol
@@ -113,7 +140,7 @@ object LaunchFacts8840 {
                 if (buy) devBought += tokens else { devSold += tokens; if (tMs - created <= 600_000L) devSold10m += tokens }
             }
             val i = slot(key, insert = true)
-            if (i < 0) { overflow++; return }
+            if (i < 0) { overflow++; if (overflowFirstMs == Long.MAX_VALUE) overflowFirstMs = tMs; return }
             if (buy) {
                 bought[i] += tokens
                 if (firstBuyMs[i] == Long.MAX_VALUE) { firstBuyMs[i] = tMs; firstTokens[i] = tokens }
@@ -121,11 +148,17 @@ object LaunchFacts8840 {
             } else sold[i] += tokens
         }
 
-        fun sniperShare9278(creatorWallet: String): Double {
-            if (creatorWallet.isBlank() || used == 0 || overflow > 0) return Double.NaN
+        /**
+         * V5.0.9340 — [anchorMs]: the create's own chain time, given only for a create this phone heard live at birth; it anchors
+         * the window when no print rode the create transaction (the creator did not buy in it). A wallet table that filled AFTER
+         * the 2 s window still holds every sniper, so only an overflow inside the window leaves the share unknown.
+         */
+        fun sniperShare9278(creatorWallet: String, anchorMs: Long = Long.MIN_VALUE): Double {
+            if (creatorWallet.isBlank() || used == 0) return Double.NaN
             val creatorId = walletKey8853(creatorWallet)
-            val created = createMs // only a print in the create transaction anchors this live window
-            if (created == Long.MIN_VALUE) return Double.NaN
+            val created = if (createMs != Long.MIN_VALUE) createMs else anchorMs // a print in the create transaction, else a live-heard create
+            if (created == Long.MIN_VALUE || created <= 0L) return Double.NaN
+            if (overflow > 0 && overflowFirstMs / 1000L - created / 1000L <= 2L) return Double.NaN
             var tokens = 0.0
             for (i in keys.indices) {
                 if (keys[i] == 0L || keys[i] == creatorId || firstBuyMs[i] == Long.MAX_VALUE) continue
@@ -256,10 +289,10 @@ object LaunchFacts8840 {
 
     // ── live ──
 
-    private class Live(val bornMs: Long, val fold: Fold8840, val prior: Triple<Int, Int, Int>)
+    private class Live(val bornMs: Long, val fold: Fold8840, @Volatile var prior: Triple<Int, Int, Int>)
     private val live = ConcurrentHashMap<String, Live>()
     private data class Create(val creator: String, val signature: String, val prior: Triple<Int, Int, Int>,
-                              val chainMs: Long, val recovered: Boolean)
+                              val chainMs: Long, val recovered: Boolean, val liveAtBirth9340: Boolean = false)
     private val creators = ConcurrentHashMap<String, Create>()
     private val creates = AtomicLong(); private val printsSeen = AtomicLong(); private val retired = AtomicLong(); private val full = AtomicLong()
 
@@ -274,14 +307,19 @@ object LaunchFacts8840 {
             when {
                 old == null -> {
                     first = true
-                    Create(creator, createSig, DevHistory8840.of(creator), chainMs, recovered)
+                    Create(creator, createSig, DevHistory8840.of(creator), chainMs, recovered, liveAtBirth9340(chainMs, recovered, nowMs))
                 }
                 old.creator == creator && createSig.isNotBlank() && (old.signature.isBlank() || old.signature == createSig) &&
                     (old.signature.isBlank() || old.chainMs == 0L && chainMs > 0) ->
-                    old.copy(signature = createSig, chainMs = chainMs, recovered = old.recovered || recovered)
+                    old.copy(signature = createSig, chainMs = chainMs, recovered = old.recovered || recovered,
+                        liveAtBirth9340 = old.liveAtBirth9340 || liveAtBirth9340(chainMs, old.recovered || recovered, nowMs))
                 else -> old
             }
         } ?: return
+        // V5.0.9340 — a fold a print opened before this create was heard learns its creator, create signature and creator record
+        live[mint]?.let { l ->
+            if (synchronized(l.fold) { l.fold.attach9340(receipt.creator, receipt.signature) }) { l.prior = receipt.prior; attached9340.incrementAndGet() }
+        }
         if (!first) return
         creates.incrementAndGet()
         if (creators.size > MAX_LIVE * 2) creators.keys.take(creators.size - MAX_LIVE).forEach { creators.remove(it) }
@@ -298,6 +336,7 @@ object LaunchFacts8840 {
         var l = live[mint]
         if (l == null) {
             if (live.size >= MAX_LIVE) sweep8840(nowMs)
+            if (live.size >= MAX_LIVE) evictDead9340(nowMs)
             if (live.size >= MAX_LIVE) { full.incrementAndGet(); return }
             val create = creators[mint]
             val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null } ?: eventMs
@@ -332,9 +371,11 @@ object LaunchFacts8840 {
         val prior = create?.prior?.first ?: l?.prior?.first ?: return null
         if (prior > 0) return prior to Double.NaN
         if (l != null && create?.recovered != true && l.fold.creator == creator) {
-            val pct = synchronized(l.fold) { l.fold.sniperShare9278(creator) }
+            val anchor = if (create != null && create.liveAtBirth9340) create.chainMs else Long.MIN_VALUE
+            val pct = synchronized(l.fold) { l.fold.sniperShare9278(creator, anchor) }
             if (pct.isFinite()) return prior to pct
-        }
+            unseen9340("WINDOW_UNANCHORED_OR_OVERFLOWED")
+        } else unseen9340(if (l == null) "NO_FOLD" else if (create?.recovered == true) "CREATE_RECOVERED" else "FOLD_WITHOUT_CREATOR")
         // A late create or a create with no trade has no witnessed opening print. Its signed chain
         // time can still recover the entire window even if no live trade fold exists on this phone.
         val pct = if (create != null && create.chainMs > 0L)
@@ -349,10 +390,43 @@ object LaunchFacts8840 {
     }
 
     /** Retires launches past their hour into their creator's history. */
+    /** Pure: this phone heard the create at birth (not recovered, a chain time, heard within 10 s of it). */
+    internal fun liveAtBirth9340(chainMs: Long, recovered: Boolean, heardMs: Long): Boolean =
+        !recovered && chainMs > 0L && heardMs - chainMs in -2_000L..10_000L
+
+    private val attached9340 = AtomicLong(); private val evictedDead9340 = AtomicLong()
+    private val unseenWhy9340 = ConcurrentHashMap<String, AtomicLong>()
+    private fun unseen9340(why: String) { unseenWhy9340.computeIfAbsent(why) { AtomicLong() }.incrementAndGet() }
+    @Volatile private var lastEvictMs9340 = 0L
+
+    /**
+     * V5.0.9340 §A_FULL_TABLE_DROPPED_EVERY_NEW_LAUNCH — 9 Dec report (129 min): live=1238/1500 full=33,164: once 1,500 launches
+     * of the last hour were held, every print of a NEW launch was dropped until one aged out, so the newest launches (the ones
+     * the launch-edge door is asked about) had no fold and read UNSEEN. When the table is full the dead ones leave early:
+     * 10+ minutes old with 3 or fewer prints, retired into their creator's history exactly as at the hour. At most every 5 s.
+     */
+    private fun evictDead9340(nowMs: Long) {
+        if (nowMs - lastEvictMs9340 < 5_000L) return
+        lastEvictMs9340 = nowMs
+        var n = 0
+        for ((m, l) in live) {
+            if (n >= 128) break
+            if (nowMs - l.bornMs < 600_000L || l.fold.prints > 3) continue
+            if (!live.remove(m, l)) continue
+            retire9340(m, l, nowMs); evictedDead9340.incrementAndGet(); n++
+        }
+    }
+
     internal fun sweep8840(nowMs: Long) {
         for ((m, l) in live) {
             if (nowMs - l.bornMs < HOUR) continue
             if (!live.remove(m, l)) continue
+            retire9340(m, l, nowMs)
+        }
+    }
+
+    private fun retire9340(m: String, l: Live, nowMs: Long) {
+        run {
             retired.incrementAndGet()
             creators.remove(m)
             val f = synchronized(l.fold) { l.fold.snapshot() }
@@ -363,11 +437,14 @@ object LaunchFacts8840 {
         }
     }
 
+    internal fun liveSize9340(): Int = live.size
+
     fun statusLine8840(): String {
         return "launchFacts8840[creates=${creates.get()} prints=${printsSeen.get()} live=${live.size}/$MAX_LIVE full=${full.get()} retired=${retired.get()} " +
-            "creatorsKnown=${DevHistory8840.size()} rule=creator, dev buy/hold/sell, creation-second bundle, 2 s snipers, top holders, distinct buyers — " +
+            "creatorsKnown=${DevHistory8840.size()} lateCreateAttached9340=${attached9340.get()} evictedDead9340=${evictedDead9340.get()} " +
+            "sniperUnread9340{${unseenWhy9340.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifEmpty { "-" }}} rule=creator, dev buy/hold/sell, creation-second bundle, 2 s snipers, top holders, distinct buyers — " +
             "from the decoded pump.fun create and trade events; a creator's history as of the launch's birth]"
     }
 
-    internal fun resetForTest8840() { live.clear(); creators.clear(); creates.set(0); printsSeen.set(0); retired.set(0); full.set(0) }
+    internal fun resetForTest8840() { live.clear(); creators.clear(); creates.set(0); printsSeen.set(0); retired.set(0); full.set(0); attached9340.set(0); evictedDead9340.set(0); unseenWhy9340.clear(); lastEvictMs9340 = 0L }
 }
