@@ -1,0 +1,15 @@
+# 9331 Android test compiler boundary — N95
+
+The actual9330 Build47988728151 at c1d72d82c9e7d6f03f87ac84b8fa27f390562e06 passed release compilation and signing/security, then both regression selections stopped at `compileReleaseUnitTestJavaWithJavac`. Its new Java `org.json.JSONStringer` declaration conflicts with the Android Java system image: `package exists in another module: java.base`. Subsequent missing-superclass and incompatible-type errors are retained in the complete original log. Required artifact16136614760 is46,277bytes, SHA-256 d0a59b07841f5b83450ef3e19d44ea42fd3b94a0a4eb61c33ed45af1997709f5, containing two diagnostic files and no JUnit XML. The full test artifact was not produced. Source expectations12303/5494 were not executed results. The skipped release gate and unverified APK remain rejected.
+
+## Narrow correction
+
+The adapter moves from Java test source to Kotlin test source. Its nine fluent methods preserve the Android-covariant return descriptors and call the unchanged real desktop JSONWriter superclass. The writer's incomplete null and completed string behavior remain. Production serialization, its dependency, all application sources, all2192 retained test files and every workflow/comparator/observer remain unchanged. There is no Java test source left for this failing Java compiler stage; Kotlin emits the actual runtime compatibility class. The adapter is excluded from the application APK by its test-source location.
+
+## Measured compiler and ABI boundary
+
+The witness uses the exact Temurin17.0.21.1+2 runtime from official metadata, verified by its published digest. Android34 core-for-system-modules and AGP8.3.2 JdkImageTransformDelegate source supply the same module-descriptor, javac, jmod and jlink commands. The reconstructed image contains83 packages, including org.json in java.base. Original Java source compiled with source17/target17 against that image reproduces the actual package collision and missing JSONWriter errors.
+
+Kotlin1.9.24 at JVM target17 compiles the equivalent adapter with Android-first, desktop-first and combined adapter/test source arrangements. All three arrangements execute the same four unchanged ABI methods with zero failures/errors/skips against the complete unchanged production checkpoint writer, independently compiled against official Android34, and real JSON20250517. The desktop counterexample still fails all four. Classfile inspection confirms every covariant descriptor and direct real JSONWriter delegation. The original18 affected test identities remain unchanged in their five historical classes.
+
+This is a faithful standalone compiler/ABI witness, not execution of the complete Android Gradle project or those18 historical methods. The successor must still compile and execute all12303 full and5494 required identities and pass signing, same-signer API35 upgrade, original runtime/device observers and independently matched accepted APK bytes. The exact receipt and input hashes are bound in9331-source-validation.json. No phone latency, funded trade or compounding result follows from this test integration correction.
