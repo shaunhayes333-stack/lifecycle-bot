@@ -3888,7 +3888,34 @@ object ForwardReturnLabeler7731 {
             try { PipelineHealthCollector.labelInc("FORWARD_TICK_OVERLAP_SKIPPED_8442") } catch (_: Throwable) {}
             return
         }
-        try { tickOnce8442(priceFor0, nowMs) } finally { ticking8442.set(false) }
+        val began9333 = System.nanoTime()
+        try {
+            try { tickOnce8442(priceFor0, nowMs) } finally { ticking8442.set(false) }
+        } finally {
+            val ms = (System.nanoTime() - began9333) / 1_000_000L
+            tickRuns9333.incrementAndGet(); tickMsSum9333.addAndGet(ms); tickMsMax9333.accumulateAndGet(ms) { a, b -> maxOf(a, b) }
+        }
+    }
+
+    // V5.0.9333 — measurement only. 8 Dec 17:58 (5.0.9329, 20.5 min LIVE): 1 of 519 due five-minute labels booked while the
+    // horizon pricer priced 7,367 marks, and FORWARD_LABEL_CHAIN_STEP_8912 (every chain-priced mark that reaches the step
+    // guard; 19,153 on 9301) was absent. An observation leaves the tick before that guard by four exits, three of them
+    // uncounted: no mark, a cache read, a re-stamped copy, expiry. Each is counted per observation per tick, with the tick's
+    // own run time, so the next report names the exit. No rule, window or booking changes.
+    private const val TW_NO_MARK_9333 = 0
+    private const val TW_CACHE_9333 = 1
+    private const val TW_COPY_9333 = 2
+    private const val TW_EXPIRED_9333 = 3
+    private const val TW_ACCEPTED_9333 = 4
+    private val tickWhy9333 = Array(5) { AtomicLong(0L) }
+    private val tickRuns9333 = AtomicLong(0L)
+    private val tickMsSum9333 = AtomicLong(0L)
+    private val tickMsMax9333 = AtomicLong(0L)
+    internal fun tickLine9333(): String {
+        val n = tickRuns9333.get()
+        return "tick9333[runs=$n avgMs=${if (n > 0L) tickMsSum9333.get() / n else 0L} maxMs=${tickMsMax9333.get()} " +
+            "perObs{noMark=${tickWhy9333[TW_NO_MARK_9333].get()} cacheRead=${tickWhy9333[TW_CACHE_9333].get()} " +
+            "copy=${tickWhy9333[TW_COPY_9333].get()} expired=${tickWhy9333[TW_EXPIRED_9333].get()} accepted=${tickWhy9333[TW_ACCEPTED_9333].get()}}]"
     }
 
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
@@ -3976,9 +4003,10 @@ object ForwardReturnLabeler7731 {
                 gradeTiming8528(o, null, nowMs)
                 gradeTrajectory8851(o, null, nowMs)
             }
-            if (expired8395(key,o,observed8386,nowMs)) continue
+            if (expired8395(key,o,observed8386,nowMs)) { tickWhy9333[TW_EXPIRED_9333].incrementAndGet(); continue }
             val px = observed8386?.usd
             if (px == null) {
+                tickWhy9333[TW_NO_MARK_9333].incrementAndGet()
                 // V5.0.8187 — an unpriced observation inside its re-base window asks the off-watch batch FIRST: its label can
                 // only start from a buyable price if a mark lands inside 60 s (else LATE_FIRST_PRICE: observed only, and its
                 // cohort unresolved — the walk-forward's UNRESOLVED_COHORT). Its due time is its decision, so it sorts first.
@@ -4027,9 +4055,10 @@ object ForwardReturnLabeler7731 {
                 continue
             }
             if (mark8386.observedAtMs <= o.lastPxAtMs) skip8891(o, SKIP_CACHE_8891, "CACHE_READ", mark8386)   // V5.0.8891 — counted
+            if (mark8386.observedAtMs <= o.lastPxAtMs) tickWhy9333[TW_CACHE_9333].incrementAndGet()
             if (mark8386.observedAtMs <= o.lastPxAtMs) continue // a cache read is not a new path event
             // nor is a copy re-stamped with a new clock: a non-market mark repeating the last price observed nothing new
-            if (!liveMark8454(mark8386) && o.lastPxAtMs > 0L && px == o.lastPx) { skip8891(o, SKIP_COPY_8891, "RESTAMPED_COPY", mark8386); continue }
+            if (!liveMark8454(mark8386) && o.lastPxAtMs > 0L && px == o.lastPx) { tickWhy9333[TW_COPY_9333].incrementAndGet(); skip8891(o, SKIP_COPY_8891, "RESTAMPED_COPY", mark8386); continue }
             // V5.0.8167 — validate before rebasing or deleting the observation. The chain witness: a mark the coin's own active bonding curve contradicts is a basis error, not a
             // move. Rejecting it must leave the entry basis and rebase eligibility unchanged.
             // V5.0.8912 — a pump.fun curve read is no price of a coin already past the curve's completion price at its decision
@@ -4113,6 +4142,7 @@ object ForwardReturnLabeler7731 {
             o.lastAcceptedMark8395=mark8386
             try { NativeZoneLab9058.acceptedMark(mark8386,nowMs) } catch (_: Exception) {}
             o.accepted8891++
+            tickWhy9333[TW_ACCEPTED_9333].incrementAndGet()
             val gross = (px / o.entryPrice - 1.0) * 100.0
             noteRunnerPath9049(o, mark8386, gross)
             noteWindowRelease8418(o, gross, mark8386.observedAtMs)   // V5.0.8418 — before the low is graded
@@ -4406,7 +4436,7 @@ object ForwardReturnLabeler7731 {
         val lanes = cells.keys.filter { it.startsWith("LANE|") }.map { it.removePrefix("LANE|") }.sorted()
             .mapNotNull { l -> laneStat(l)?.let { "$l[${fmtStat(it)}]" } }
         return "read=5m(slot60) early=1m late=60m pending=${pending.size} restored7735=${restoredPending7735.get()} observed=${observed.get()} booked15=${booked15.get()} booked60=${booked60.get()} booked240=${booked240.get()} " +
-            "lostMark=${lostMark.get()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} underObservedHours9191=${underObservedHours9191.get()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
+            "lostMark=${lostMark.get()} ${tickLine9333()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} underObservedHours9191=${underObservedHours9191.get()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
             "      admitted60[${fmtStat(cellStat(AGG_ADMITTED))}] refused60[${fmtStat(cellStat(AGG_REFUSED))}]\n" +
             "      best60: ${best.joinToString(" · ") { "${it.key}[${fmtStat(it)}]" }.ifBlank { "none at n>=30" }}\n" +
             "      tail8303: ${best.joinToString(" · ") { CellTail8303.line8303(it.key, it.meanNet60Pct, it.winRate60, it.runnerRate60) }.ifBlank { "-" }}\n" +  // V5.0.8303

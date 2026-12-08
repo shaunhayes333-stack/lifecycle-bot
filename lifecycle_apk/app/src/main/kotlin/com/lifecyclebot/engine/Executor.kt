@@ -31794,7 +31794,9 @@ class Executor(
             // V5.0.8089 — a Jupiter 5xx was already retried per host inside postOrThrow; a second full build
             // only burns the buy window, so the transient error goes straight to the venue pivot.
             if (JupiterApi.isTransientPostFailure8089(e.message)) throw e
-            Thread.sleep(1000)
+            // V5.0.9333 — owner, 8 Dec: every buy, partial and sell inside 5 s of its decision, no added timers. The second
+            // build went out after a fixed one-second sleep on the send thread; it goes at once (it is a fresh request).
+            try { PipelineHealthCollector.labelInc("BUILD_RETRY_IMMEDIATE_9333") } catch (_: Throwable) {}
             try {
                 jupiter.buildSwapTx(quote, pubkey, dynamicSlippageMaxBps, senderTipLamports, senderComputeUnitPriceMicroLamports, ordinary8151)
             } catch (e2: Exception) {

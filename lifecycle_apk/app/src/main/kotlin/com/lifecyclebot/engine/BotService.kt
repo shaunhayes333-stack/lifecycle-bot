@@ -26042,6 +26042,7 @@ if (hotExitHandledSweep) {
             }
             if (!status.tokens.containsKey(mint)) {
                 PipelineHealthCollector.labelInc("${source8945}_NO_WATCH_ROW_8958")
+                curveAnswer9327?.intakeParked()   // V5.0.9333 — the intake answered: not re-run on every later curve frame
                 return // do not consume the evaluation key for an unadmitted mint
             }
             if (!currentRunner9311()) return

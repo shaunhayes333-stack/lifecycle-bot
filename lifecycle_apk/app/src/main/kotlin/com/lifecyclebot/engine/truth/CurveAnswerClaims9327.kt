@@ -26,6 +26,8 @@ internal class CurveAnswerClaims9327(
         val id: Long get() = ask.id
         fun current(): Boolean = owner.current(this)
         fun finish(completedPass: Boolean) = owner.finish(this, completedPass)
+        /** V5.0.9333 — the protected intake answered and kept the coin in probation: the ask is spent and the wake gap applies. */
+        fun intakeParked() = owner.intakeParked(this)
     }
 
     private val pending = LinkedHashMap<String, Ask>()
@@ -99,8 +101,24 @@ internal class CurveAnswerClaims9327(
         }
     }
 
+    // V5.0.9333 — 8 Dec 17:58 (5.0.9329, 20.5 min LIVE): CHAIN_CURVE_READ_8951_NO_WATCH_ROW_8958 2,723 and
+    // INTAKE_PROBATION_ONLY 3,154, the same coin twice in 17 ms (B9pe6p, liq $484, cap $2,690). The intake keeps a cold
+    // dust coin in probation by its own rule; that left the promotion "not completed", so the ask stayed pending and
+    // promoted and every later curve frame ran the intake again. An intake that answered is an answer: the ask is
+    // removed and the per-coin wake gap starts, so the coin is next run on a new ask after the gap. No intake rule changes.
+    private var parked = 0L
+    @Synchronized private fun intakeParked(dispatch: Dispatch) {
+        if (!current(dispatch)) return
+        dispatch.ask.dispatch = null
+        pending.remove(dispatch.mint)
+        woken.remove(dispatch.mint)
+        woken[dispatch.mint] = clockMs()
+        parked++
+    }
+    @Synchronized fun parkedByIntake(): Long = parked
+
     @Synchronized fun counts(): Triple<Int, Long, Long> = Triple(pending.size, delivered, full)
     @Synchronized fun clear() {
-        pending.clear(); woken.clear(); generation = Long.MIN_VALUE; sequence = 0L; delivered = 0L; full = 0L
+        pending.clear(); woken.clear(); generation = Long.MIN_VALUE; sequence = 0L; delivered = 0L; full = 0L; parked = 0L
     }
 }

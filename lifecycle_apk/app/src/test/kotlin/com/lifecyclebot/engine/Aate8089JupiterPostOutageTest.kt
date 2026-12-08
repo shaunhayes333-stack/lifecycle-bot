@@ -47,7 +47,7 @@ class Aate8089JupiterPostOutageTest {
         assertTrue("build 5xx → Raydium, not abort", ex.contains("buildBuyTxOrRaydium8089(ts, wallet, sol, tradeKey, executionQuote7688, c, submission8397, intent8198) { raydiumBuy7325 = it }"))
         assertTrue("non-transient build errors keep their true cause", ex.contains("if (!JupiterApi.isTransientPostFailure8089(e.message)) throw e"))
         assertTrue("Raydium miss keeps the Jupiter error", ex.contains("LIVE_BUY_BUILD_5XX_NO_VENUE_8089"))
-        assertTrue("no second full build on a transient", ex.contains("if (JupiterApi.isTransientPostFailure8089(e.message)) throw e\n            Thread.sleep(1000)"))
+        assertTrue("no second full build on a transient", ex.indexOf("if (JupiterApi.isTransientPostFailure8089(e.message)) throw e").let { t -> t > 0 && t < ex.indexOf("BUILD_RETRY_IMMEDIATE_9333") })   // 9333: no fixed sleep before the retry
         assertTrue("non-RFQ /execute 5xx → RPC self-broadcast", wal.contains("if (post5xx8089 && !isRfqRoute) {"))
         // Jupiter is still attempted when degraded (venue ordering only): the degraded branch sits before the quote ladder, not around it.
         val deg = ex.indexOf("if (JupiterApi.swapBuildDegraded8089()) {")

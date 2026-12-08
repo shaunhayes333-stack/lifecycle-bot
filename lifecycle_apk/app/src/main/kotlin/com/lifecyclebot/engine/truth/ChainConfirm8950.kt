@@ -445,7 +445,7 @@ object ChainConfirm8950 {
         val (pending, wakes, full) = probationClaims9327.counts()
         return " onAnswer9326{pending=$pending checks=${onAnswer9326.get()} wakes=$wakes full=$full askToPromote{" +
             WAIT_EDGES_MS_9326.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9326[it]}ms=${waitHist9326.get(it)}" } +
-            " >=${WAIT_EDGES_MS_9326.last()}ms=${waitHist9326.get(WAIT_EDGES_MS_9326.size)}}}"
+            " >=${WAIT_EDGES_MS_9326.last()}ms=${waitHist9326.get(WAIT_EDGES_MS_9326.size)}}} intakeParked9333=${probationClaims9327.parkedByIntake()}"
     }
 
     internal fun resetForTest9326() {
