@@ -58,17 +58,32 @@ class Aate9342SetupBandTest {
         SetupBand9342.resetForTest()
     }
 
+    @Test fun liquidityAndAgeZonesKeepTheirOwnRecords9345() {
+        SetupBand9342.resetForTest()
+        assertEquals(-1, SetupBand9342.liqZone(0.0)); assertEquals(0, SetupBand9342.ageZone(0.0)); assertEquals(-1, SetupBand9342.ageZone(Double.NaN))
+        // same cap zone throughout; thin pools lose, deep pools pay; young coins lose
+        for (k in 0 until 12) SetupBand9342.learn("EXPRESS", "Y_SETUP", "T$k", Double.NaN, -40.0, liqUsd = 3_000.0, ageMin = 1.0)
+        for (k in 0 until 20) SetupBand9342.learn("EXPRESS", "Y_SETUP", "D$k", Double.NaN, 40.0 + k, liqUsd = 30_000.0, ageMin = 30.0)
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("EXPRESS", "Y_SETUP", 15_000.0, liqUsd = 3_500.0))
+        assertEquals(Verdict.PAYS, SetupBand9342.verdictOf("EXPRESS", "Y_SETUP", 15_000.0, liqUsd = 40_000.0))
+        assertEquals("a losing zone outranks a paying one", Verdict.LOSES, SetupBand9342.verdictOf("EXPRESS", "Y_SETUP", 15_000.0, liqUsd = 40_000.0, ageMin = 1.5))
+        assertEquals(Verdict.UNPROVEN, SetupBand9342.verdictOf("EXPRESS", "Y_SETUP", 15_000.0))
+        assertTrue(SetupBand9342.statusLine().contains("Y_SETUP@liq25-50k"))
+        SetupBand9342.resetForTest()
+    }
+
     @Test fun theBandIsLaidOverTheLanesSheetAndWired() {
         val avoid = CandidateAdmission8136.SHEET_AVOID_8323; val favour = CandidateAdmission8136.SHEET_FAVOUR_8323
         val sheet = mapOf("C" to avoid, "D" to favour)
         val v = mapOf("A" to Verdict.LOSES, "B" to Verdict.PAYS, "C" to Verdict.PAYS, "D" to Verdict.LOSES, "E" to Verdict.UNPROVEN)
-        val out = SetupBand9342.overlay("X", sheet, listOf("A", "B", "C", "D", "E"), 1.0) { v.getValue(it) }
+        val out = SetupBand9342.overlay("X", sheet, listOf("A", "B", "C", "D", "E"), 1.0, verdictFor = { v.getValue(it) })
         assertEquals(mapOf("A" to avoid, "B" to favour, "C" to avoid, "D" to avoid), out)
-        assertSame("nothing proven: the sheet itself", sheet, SetupBand9342.overlay("X", sheet, listOf("E"), 1.0) { Verdict.UNPROVEN })
+        assertSame("nothing proven: the sheet itself", sheet, SetupBand9342.overlay("X", sheet, listOf("E"), 1.0, verdictFor = { Verdict.UNPROVEN }))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(adm.contains("SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap)"))
+        assertTrue(adm.contains("SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap,"))
+        assertTrue(adm.contains("ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN })"))
         val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
-        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net)") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
+        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net, d(\"liq\"), rowExtras9002(o).first)") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
         assertTrue(pocket.contains("SetupBand9342.statusLine()"))
     }
 }

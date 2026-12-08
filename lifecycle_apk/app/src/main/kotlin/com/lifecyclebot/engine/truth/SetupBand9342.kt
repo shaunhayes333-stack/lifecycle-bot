@@ -30,7 +30,24 @@ object SetupBand9342 {
     /** A zone loses when its mean + SE is under this: past the cost-sized drift of a flat hour (-2..-4 % rows), a real loss. */
     private const val LOSES_BELOW_PCT = -5.0
     private const val PAYS_MIN_N = 20
-    private const val MAX_KEYS = 12_000
+    private const val MAX_KEYS = 30_000
+    // V5.0.9345 — the same record per liquidity zone and per age zone (owner: bands across market cap, age and liquidity)
+    private val LIQ_CUTS = doubleArrayOf(2e3, 5e3, 1e4, 2.5e4, 5e4, 1e5, 2.5e5, 1e6)
+    private val LIQ_NAMES = arrayOf("liq<2k", "liq2-5k", "liq5-10k", "liq10-25k", "liq25-50k", "liq50-100k", "liq100-250k", "liq250k-1M", "liq1M+")
+    private val AGE_CUTS = doubleArrayOf(2.0, 5.0, 15.0, 60.0, 360.0, 1440.0, 10080.0)
+    private val AGE_NAMES = arrayOf("age<2m", "age2-5m", "age5-15m", "age15-60m", "age1-6h", "age6-24h", "age1-7d", "age7d+")
+    private fun cut(v: Double, cuts: DoubleArray, zeroOk: Boolean): Int {
+        if (!v.isFinite() || v < 0.0 || (!zeroOk && v == 0.0)) return -1
+        for (i in cuts.indices) if (v < cuts[i]) return i
+        return cuts.size
+    }
+    /** Pure: the liquidity zone of [liqUsd] / the age zone of [ageMin]; -1 = unknown. */
+    fun liqZone(liqUsd: Double): Int = cut(liqUsd, LIQ_CUTS, false)
+    fun ageZone(ageMin: Double): Int = cut(ageMin, AGE_CUTS, true)
+    private fun dimName(dz: String): String {
+        val z = dz.drop(1).toIntOrNull() ?: -1
+        return when (dz.firstOrNull()) { 'L' -> LIQ_NAMES.getOrElse(z) { "?" }; 'A' -> AGE_NAMES.getOrElse(z) { "?" }; else -> zoneName(z) }
+    }
     private val NO_SETUP = setOf("", "NA", "NONE", "NO_TRIGGER", "NO_SETUP", "UNKNOWN")
 
     enum class Verdict { LOSES, PAYS, UNPROVEN }
@@ -55,7 +72,7 @@ object SetupBand9342 {
 
     private class Stat { var n = 0; var sum = 0.0; var sumSq = 0.0; var nA = 0; var sumA = 0.0; var nB = 0; var sumB = 0.0 }
     private val stats = ConcurrentHashMap<String, Stat>()
-    private fun key(lane: String, setup: String, z: Int) = "$lane|$setup|$z"
+    private fun key(lane: String, setup: String, z: Int, dim: Char = 'M') = "$lane|$setup|$dim$z"
 
     // each coin once per lane and setup: a fixed primitive table (512 KB), cleared when it fills (rows arrive in time order)
     private val seen = LongArray(1 shl 16)
@@ -76,26 +93,41 @@ object SetupBand9342 {
     private val learned = AtomicLong(); private val avoided = AtomicLong(); private val favoured = AtomicLong()
 
     /** LanePocket8934.file: one hour row of [lane] ([net] % net of cost; NaN = unread, not filed). */
-    @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double) {
+    @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double,
+                            liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN) {
         val s = setup.trim().uppercase()
-        val z = zone(mcapUsd)
-        if (lane.isBlank() || mint.isBlank() || z < 0 || !net.isFinite() || s in NO_SETUP) return
+        val z = zone(mcapUsd); val lz = liqZone(liqUsd); val az = ageZone(ageMin)
+        if (lane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0) || !net.isFinite() || s in NO_SETUP) return
         if (!firstSight(hash("$lane|$s|$mint"))) return
-        val k = key(lane, s, z)
-        val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) return; Stat().also { stats[k] = it } }
         val v = net.coerceIn(-100.0, 300.0)
-        st.n++; st.sum += v; st.sumSq += v * v
-        if (st.n % 2 == 1) { st.nA++; st.sumA += v } else { st.nB++; st.sumB += v }
+        fun add(k: String) {
+            val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) return; Stat().also { stats[k] = it } }
+            st.n++; st.sum += v; st.sumSq += v * v
+            if (st.n % 2 == 1) { st.nA++; st.sumA += v } else { st.nB++; st.sumB += v }
+        }
+        if (z >= 0) add(key(lane, s, z))
+        if (lz >= 0) add(key(lane, s, lz, 'L'))
+        if (az >= 0) add(key(lane, s, az, 'A'))
         learned.incrementAndGet()
     }
 
     /** The verdict of [setup] in [lane] at [mcapUsd]; UNPROVEN for an unknown cap, a setup-less read or a thin record. */
-    fun verdictOf(lane: String, setup: String?, mcapUsd: Double): Verdict {
+    fun verdictOf(lane: String, setup: String?, mcapUsd: Double, liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN): Verdict {
         val s = setup?.trim()?.uppercase().orEmpty()
-        val z = zone(mcapUsd)
-        if (z < 0 || s in NO_SETUP) return Verdict.UNPROVEN
-        val st = stats[key(lane.trim().uppercase(), s, z)] ?: return Verdict.UNPROVEN
-        return synchronized(this) { verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB) }
+        if (s in NO_SETUP) return Verdict.UNPROVEN
+        val l = lane.trim().uppercase()
+        // the coin's cap, liquidity and age zones each have their own record: one that loses avoids; else one that pays favours
+        var pays = false
+        for ((z, dim) in listOf(zone(mcapUsd) to 'M', liqZone(liqUsd) to 'L', ageZone(ageMin) to 'A')) {
+            if (z < 0) continue
+            val st = stats[key(l, s, z, dim)] ?: continue
+            when (synchronized(this) { verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB) }) {
+                Verdict.LOSES -> return Verdict.LOSES
+                Verdict.PAYS -> pays = true
+                Verdict.UNPROVEN -> {}
+            }
+        }
+        return if (pays) Verdict.PAYS else Verdict.UNPROVEN
     }
 
     /**
@@ -103,7 +135,8 @@ object SetupBand9342 {
      * band at this coin's cap laid over it. LOSES -> AVOID always; PAYS -> FAVOUR only where the sheet is silent.
      */
     fun overlay(lane: String, sheet: Map<String, String>, setups: Collection<String>, mcapUsd: Double,
-                verdictFor: (String) -> Verdict = { verdictOf(lane, it, mcapUsd) }): Map<String, String> {
+                liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN,
+                verdictFor: (String) -> Verdict = { verdictOf(lane, it, mcapUsd, liqUsd, ageMin) }): Map<String, String> {
         var out: HashMap<String, String>? = null
         for (id in setups) {
             val put = when (verdictFor(id)) {
@@ -124,7 +157,7 @@ object SetupBand9342 {
                 val v = verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB)
                 if (v == Verdict.UNPROVEN) continue
                 val p = k.split('|')
-                rows += Triple(p[0], v, "${p[1]}@${zoneName(p[2].toIntOrNull() ?: -1)} n${st.n} ${"%+.0f".format(st.sum / st.n)}%")
+                rows += Triple(p[0], v, "${p[1]}@${dimName(p[2])} n${st.n} ${"%+.0f".format(st.sum / st.n)}%")
             }
         }
         val by = rows.groupBy { it.first }.toSortedMap().entries.joinToString(" ") { (lane, r) ->
@@ -132,7 +165,7 @@ object SetupBand9342 {
                 "loses[${r.filter { it.second == Verdict.LOSES }.take(8).joinToString(", ") { it.third }.ifEmpty { "-" }}]}"
         }
         return "setupBand9342[rows=${learned.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
-            "rule=each lane x setup x cap zone has its own record from the research rows; a setup is AVOID where its own zone loses " +
+            "rule=each lane x setup has its own record per cap zone, liquidity zone and age zone from the research rows; a setup is AVOID where its own zone loses " +
             "(${LOSES_MIN_N}+ coins, mean+SE<${LOSES_BELOW_PCT.toInt()}%: the lane pivots to another fired setup) and FAVOUR where it pays (${PAYS_MIN_N}+ coins, mean-2SE>0, both halves)]"
     }
 
