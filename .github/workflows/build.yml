@@ -339,6 +339,7 @@ jobs:
             --tests '*Aate9328*' \
             --tests '*Aate9329*' \
             --tests '*Aate9330*' \
+            --tests '*Aate9332*' \
             --tests '*Aate8256GenericPriorYieldsTest*' \
             --tests '*Aate8290PredictiveAuditTest*' \
             --tests '*Aate8535StrategyAuthorityTest*' \

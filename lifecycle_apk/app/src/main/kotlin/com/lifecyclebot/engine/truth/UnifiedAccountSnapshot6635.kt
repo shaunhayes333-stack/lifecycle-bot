@@ -131,6 +131,14 @@ object UnifiedAccountSnapshot6635 {
         return healthLine9126
     }
 
+    /** The event sub-line has its own status; only the producer's final token is the account verdict. */
+    internal fun statusFromHealthLine9332(forensicLine: String): Status =
+        when (forensicLine.trimEnd().substringAfterLast(' ')) {
+            "status=RECONCILED" -> Status.RECONCILED
+            "status=FAILED" -> Status.FAILED
+            else -> Status.WARMUP
+        }
+
     @Synchronized
     fun read(surface: String, mode: String = "paper"): Snapshot {
         reads.incrementAndGet()
@@ -158,11 +166,7 @@ object UnifiedAccountSnapshot6635 {
         }?.coerceAtLeast(0.0) ?: 0.0)
 
         val forensicLine = healthLine9126()   // V5.0.9126 — never computed under this lock (see [healthLine9126])
-        val status = when {
-            forensicLine.contains("status=RECONCILED") -> Status.RECONCILED
-            forensicLine.contains("status=FAILED") -> Status.FAILED
-            else -> Status.WARMUP
-        }
+        val status = statusFromHealthLine9332(forensicLine)
         val snap = Snapshot(
             mode = mode, cashSol = cashLedger, equitySol = equity,
             realizedPnlSol = realized, unrealizedPnlSol = unrealized,
