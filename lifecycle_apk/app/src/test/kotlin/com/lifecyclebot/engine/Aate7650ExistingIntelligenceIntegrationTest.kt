@@ -11,7 +11,17 @@ class Aate7650ExistingIntelligenceIntegrationTest {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt").readText()
         assertTrue(a.contains("SpecialistBrainBridge7542.cachedSnapshot7650(mint)"))
         assertTrue(!a.contains("SpecialistBrainBridge7542.evaluate("))
-        assertTrue(s.contains("fun cachedSnapshot7650(mint:String):Snapshot?"))
+        val start = s.indexOf("fun cachedSnapshot7650(")
+        val end = s.indexOf("\n    }", start)
+        assertTrue(start >= 0 && end > start)
+        val reader = s.substring(start, end)
+        assertTrue(reader.contains("val c=cache[mint]?.snapshot?:return null"))
+        assertTrue(reader.contains("return if(snapshotReadable8169(c.evaluatedAtMs,nowMs))c else null"))
+        assertTrue("the cache reader invokes no evaluator", !reader.contains("evaluate("))
+        assertTrue(SpecialistBrainBridge7542.snapshotReadable8169(100L, 100L))
+        assertTrue(!SpecialistBrainBridge7542.snapshotReadable8169(101L, 100L))
+        assertTrue(!SpecialistBrainBridge7542.snapshotReadable8169(100L, Long.MAX_VALUE))
+        assertTrue(!SpecialistBrainBridge7542.snapshotReadable8169(0L, 100L))
     }
 
     @Test fun existingBrainsAndLearningStacksFeedPlanner() {

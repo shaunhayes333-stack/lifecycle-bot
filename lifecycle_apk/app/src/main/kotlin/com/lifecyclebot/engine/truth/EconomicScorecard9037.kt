@@ -8,8 +8,8 @@ package com.lifecyclebot.engine.truth
  *   equity   the day's opening and current marked live equity (LiveRiskPolicy7807's UTC-day record, the one the sizing and
  *            the capital creed already read), the external flows since the day began (CapitalDrawdown7948), and the growth
  *            the trading made: (now - open - flows) / open.
- *   closes   live positions closed (CanonicalFinalizedTradeBus6464.terminalEnvelopes7863("live"): one row per position, its
- *            realised SOL and return), today / 7 days / all kept: count, chain-finalised count, net SOL, profit factor,
+ *   closes   live positions closed (CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live"): one row per position,
+ *            retaining unknown realised SOL and return), today / 7 days / all kept: count, chain-finalised count, net SOL, profit factor,
  *            expectancy per trade, the realised return distribution in the owner's bands, and for closes whose run reached
  *            +20 % the median share of that run the close banked.
  *   missed   the runners of the window and the first stage that lost each (RunnerFunnel8297, as RunnerCapture8017 prints it).
@@ -97,7 +97,7 @@ object EconomicScorecard9037 {
     }
 
     private fun rows9037(sinceMs: Long): List<Row9037>? = try {
-        CanonicalFinalizedTradeBus6464.terminalEnvelopes7863("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState) }
+        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState) }
     } catch (_: Throwable) { null }
 
     // ── V5.0.9040 §THE_GROWTH_IS_RECONCILED — the first 9039 report printed tradingGrowth=+92.31 % (open 0.1951, now 0.3752,

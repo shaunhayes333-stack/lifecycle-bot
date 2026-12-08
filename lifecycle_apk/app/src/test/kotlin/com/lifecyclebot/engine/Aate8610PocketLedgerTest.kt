@@ -73,7 +73,12 @@ class Aate8610PocketLedgerTest {
         assertTrue(a.contains("if (pocket != null) return if (pocket == PocketLedger8610.Call.LOSES) POCKET_LOSES_8610 else null"))
         assertTrue("the paper aggregate is recorded without a second veto",
             a.contains("val resolved = withPaperPrior(d, paperLosing)"))
-        assertTrue(a.contains("val r = applyLane8577(c, d, highRefusal8582)"))
+        assertTrue("the lane authority retains the original decision clock", a.contains("val r = applyLane8577(c, d, highRefusal8582, nowMs9325)"))
+        val laneStart = a.indexOf("private fun applyLane8577(")
+        val certified = a.indexOf("val certified = certifiedAdmissionDoor9325(c, d0In9221, nowMs9325)", laneStart)
+        val prior = a.indexOf("val resolved = withPaperPrior(d, paperLosing)", laneStart)
+        assertTrue("a certified negative precedes pooled paper-prior composition", laneStart >= 0 && certified > laneStart && prior > certified)
+        assertTrue(a.substring(certified, prior).contains("if (certified != null) return d0In9221.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE,"))
         assertTrue("both pocket refusals bind at the gate", LaneAuthority8577.binding8577(LaneAuthority8577.POCKET_UNPROVEN_8610) &&
             LaneAuthority8577.binding8577(LaneAuthority8577.POCKET_LOSES_8610))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()

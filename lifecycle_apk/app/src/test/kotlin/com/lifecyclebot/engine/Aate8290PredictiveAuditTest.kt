@@ -159,7 +159,9 @@ class Aate8290PredictiveAuditTest {
         assertTrue(cok.contains("LiveAdmissionProof8290.cellSurvives8290(st, lane, nowMs)"))
         assertTrue(g.substringAfter("private fun kindProven8063(").substringBefore("return ok").contains("LiveAdmissionProof8290.cellSurvives8290(it, lane)"))
         assertTrue(g.substringAfter("private fun measuredEdge8060(").substringBefore("kindProven8063(ts, lane)").contains("LiveAdmissionProof8290.cellSurvives8290(st, lane, nowMs)"))
-        assertTrue(g.contains("if (st != null && !st.outlierSuspect8185 && cellEarnsLive7994(st.n60, watchMean8290))"))
+        // The unchanged robust earning predicate is named once and used by both the positive path
+        // and certified-negative precedence. A certified shape cannot yield to a pooled exemption.
+        HistoricalSourceContracts9330.executableProof(g)
         // 8243: a specific ADMIT no longer stands the spike-chase rule down — superseded by V5.0.8298: only a lane whose
         // realised live record earned it (RegressionRestore8298) stands it down; every other admit refuses the chase.
         val chaseCall = g.substringAfter("if (snap8065 != null) chaseRefusal8397(", "")

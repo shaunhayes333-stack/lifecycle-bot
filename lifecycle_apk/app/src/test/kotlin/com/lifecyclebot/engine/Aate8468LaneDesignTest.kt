@@ -179,7 +179,15 @@ class Aate8468LaneDesignTest {
         // superseded (8480, owner directive "no evidence is not proven bad"): the thin-cell wait no longer binds anyone, so the trigger needs no release from it
         assertTrue(gate.contains("if (why == \"WATCH_FIRST_7994_THIN_CELL\") {"))
         // the realised-loss tactic refusal still binds a proven trigger
-        assertTrue(gate.contains("if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, l8059)"))
+        val tacticStart = gate.indexOf("if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs))")
+        val tacticEnd = gate.indexOf("// V5.0.8060", tacticStart)
+        assertTrue("the original proven-trigger exclusions still bound the tactic door", tacticStart >= 0 && tacticEnd > tacticStart)
+        val tactic = gate.substring(tacticStart, tacticEnd)
+        assertTrue("the tactic is the candidate's exact setup", tactic.contains("TacticSwitcher.losingTacticFor8094(ts, l8059, setup8083)"))
+        val proof = tactic.indexOf("bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t) ?: return@let")
+        val refusal = tactic.indexOf("recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)")
+        assertTrue("compatible mode/setup/cohort proof precedes the actual refusal", proof >= 0 && refusal > proof)
+        assertTrue(tactic.contains("observeTail7996(ts, lane, binding, nowMs); return binding"))
     }
 
     // ── 4. entry timing ──

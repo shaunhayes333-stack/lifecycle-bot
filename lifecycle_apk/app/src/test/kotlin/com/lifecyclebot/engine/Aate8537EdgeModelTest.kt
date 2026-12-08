@@ -169,7 +169,29 @@ class Aate8537EdgeModelTest {
         assertTrue(o.selN >= EdgeModel8537.AUTH_MIN_N)
         assertTrue(EdgeModel8537.authority(o.selN, o.selMean, o.selSe, o.allMean))
         assertTrue(o.negMean < 0.0)
-        assertTrue(EdgeModel8537.statusLine().contains("SHITCOIN[") && EdgeModel8537.statusLine().contains("AUTHORITY"))
+        // The raw-learning seam above trains the ridge only. Other test classes may leave an
+        // independently warm Mind/tree, whose own OOS record correctly takes over the report.
+        // Select this fixture's ridge for this assertion, then restore both unrelated owners.
+        withRidgeReport8537 {
+            val status = EdgeModel8537.statusLine()
+            assertTrue(status, status.contains("SHITCOIN[by=SHITCOIN ") && status.contains("AUTHORITY"))
+        }
+    }
+
+    private fun withRidgeReport8537(body: () -> Unit) {
+        val mind = com.lifecyclebot.engine.truth.Mind8746
+        val tree = com.lifecyclebot.engine.truth.TreeRanker8737
+        fun field(owner: Any, name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+        val weights = field(mind, "w"); val previousWeights = weights.get(mind)
+        val restored = field(mind, "restored8749").get(mind) as java.util.concurrent.atomic.AtomicBoolean
+        val previousRestored = restored.get()
+        val model = field(tree, "model"); val previousModel = model.get(tree)
+        try {
+            restored.set(true); weights.set(mind, null); model.set(tree, null)
+            body()
+        } finally {
+            weights.set(mind, previousWeights); restored.set(previousRestored); model.set(tree, previousModel)
+        }
     }
 
     @Test fun authority_needs_thirty_picks_that_paid_past_one_se_and_beat_the_lane() {

@@ -155,6 +155,16 @@ class Aate8539CortexEarnsAndFluidFloorsTest {
         val demoted = CandidateAdmission8136.decide8136(c) { it != CandidateAdmission8136.LIVE_NATIVE_OPINION_UNPROVEN_8536 }
         assertEquals("a door its own record demotes stops binding", "NATIVE_QUALIFIED_ADMIT_8259", demoted.reason)
         assertTrue(demoted.trace.contains("liveNativeOpinionDoorDemoted8539"))
-        assertTrue(src("engine/truth/LiveEdgeGate7877.kt").contains("?.takeIf { Rehearsal8339.doorBindsNow8342(it, l) }  // V5.0.8539"))
+        val gate = src("engine/truth/LiveEdgeGate7877.kt")
+        val start = gate.indexOf("internal fun retainFinalProof9326(")
+        val end = gate.indexOf("\n\n", start)
+        assertTrue(start >= 0 && end > start)
+        val retaining = gate.substring(start, end)
+        assertTrue("the door still learns and unlearns, but an exact certified negative stays binding",
+            retaining.contains("PerCoinTruth9256.certified9325(it, ts.mint, lane, nowMs, setup, \"LIVE\") ||") &&
+                retaining.contains("Rehearsal8339.doorBindsNow8342(it, lane)"))
+        val proof = gate.substringAfter("val proof8536 =").substringBefore("val doors8577 =")
+        assertTrue("the final proof path uses that composition with the original setup and clock",
+            proof.contains("retainFinalProof9326(ts, l, it, nowMs, proofAdmission9325?.chosenSetup)"))
     }
 }

@@ -50,9 +50,7 @@ class Aate9225PerCoinNotAverageTest {
 
     @Test fun itRunsRightAfterThePerCoinRank() {
         val a = src("engine/truth/CandidateAdmission8136.kt")
-        val rank = a.indexOf(".let { PerTokenRank9144.gate9144(ts, candidate, it, nowMs) }")
-        val per = a.indexOf(".let { LaneAuthority8577.rolePerCoin9225(candidate, it) }")
-        assertTrue(rank > 0 && per > rank && per < a.indexOf(".let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }"))
+        HistoricalSourceContracts9330.roleRankOrder(a)
     }
 
     @Test fun theDataMapCarriesTheChange() {

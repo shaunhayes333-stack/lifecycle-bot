@@ -433,7 +433,9 @@ class Aate8094ClosedPositionAndPretradeTest {
         assertFalse(SpecialistOwnership7951.readyCellProvenEvaluates8094("MANIPULATED", "NO_SUCH_MINT_8094", "MOONSHOT"))
         assertFalse(SpecialistOwnership7951.readyCellProvenEvaluates8094("MOONSHOT", "NO_SUCH_MINT_8094", "MOONSHOT"))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
-        assertTrue(gate.contains("if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, l8059)"))
+        // Proven cells still stand this tactic read down. An applicable losing record must additionally
+        // bind to this candidate's setup, decision clock, mode and cohort before it can refuse.
+        HistoricalSourceContracts9330.provenCellTactic(gate)
     }
 
     @Test fun runnersAreEnteredOnTheirCellsProofAndHeldOnTheRunnerRules() {

@@ -70,14 +70,12 @@ class Aate9256PerCoinTruthTest {
     @Test fun wired() {
         val adm = src("engine/truth/CandidateAdmission8136.kt")
         assertTrue(adm.contains("verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,"))
-        assertTrue(adm.contains("protected && !ownNative"))
-        assertTrue(adm.contains("c.selectedSetup ?: c.nativeSetup8213 ?: \"UNKNOWN\", if (c.live) \"LIVE\" else \"PAPER\""))
         assertTrue(adm.contains("decide8136(candidate, recordDoor9256(candidate, nowMs)),"))
-        assertTrue(adm.contains("PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane,"))
         assertTrue(adm.contains("if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)"))
         val la = src("engine/truth/LaneAuthority8577.kt")
-        assertTrue(la.contains("if (PerCoinTruth9256.asideAt9256(highRefusal8582, c.mint, c.lane,"))
-        assertTrue(la.contains("if (PerCoinTruth9256.asideAt9256(ROLE_NOT_STRONG_9225, c.mint, c.lane,"))
+        // The one explicit decision-clock door handles falling-hour records too. Native/advisory
+        // exemptions remain available only when they do not erase a certified compatible negative.
+        HistoricalSourceContracts9330.perCoinWiring(adm, la)
         val rank = src("engine/truth/PerTokenRank9144.kt")
         assertTrue(rank.contains("val similar = history != null && cortex.comparable("))
         assertFalse(rank.contains("terminal = CandidateAdmission8136.Terminal8136.REFUSE"))

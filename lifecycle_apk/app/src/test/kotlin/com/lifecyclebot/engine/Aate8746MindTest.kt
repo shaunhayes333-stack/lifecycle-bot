@@ -44,7 +44,9 @@ class Aate8746MindTest {
         assertTrue(edge.contains("mind != null -> mind to Mind8746.KEY_8746"))
         // superseded by V5.0.8767 — the frozen voters are keyed by lane; was: Mind8746.learn8746(s.mint, s.atMs, y).
         assertTrue(edge.contains("Mind8746.learn8746(s.mint, s.raw.lane, s.atMs, y)"))
-        assertTrue(edge.contains("predict8737(raw, x, ts.mint, ts, freezeAtMs = nowMs)"))
+        // Ridge initialization can be pending; the same decision-time voter snapshot still freezes
+        // on its original mint/lane/clock and remains available to the existing outcome consumer.
+        HistoricalSourceContracts9330.mindSnapshot(edge)
         for (id in listOf("MIND_STACKED_PRED", "TREE_RANKER_PRED", "LLM_ANALYST_P_UP", "BRAIN_DISAGREEMENT_SSI"))
             assertNotNull(id, CortexVoters7885.edgesFor(id))
     }

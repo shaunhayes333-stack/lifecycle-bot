@@ -440,6 +440,29 @@ object CanonicalFinalizedTradeBus6464 {
         }.sortedByDescending { it.atMs }.distinctBy { it.positionId.ifBlank { it.tradeId } }.toList()
     fun terminalCacheLine9026(): String = "terminals9026[reused=${terminalReuse9026.get()} built=${terminalBuilds9026.get()}]"
 
+    /**
+     * Reporting-only census of retained terminal positions, including unknown SOL or return.
+     * Missing economics must remain visible in counts and make incomplete report totals unavailable.
+     * Trading and learning readers retain the finite-economics contract of [terminalEnvelopes7863].
+     */
+    internal fun reportTerminalCensus9330(mode: String, sinceMs: Long = 0L): List<Envelope> {
+        // Match the predicate's case-insensitive mode equality; whitespace is not a different mode's alias.
+        val key = mode.lowercase()
+        val revision = canonicalRevision7493.get()
+        val cached = reportTerminals9330[key]?.takeIf { it.revision == revision }?.list
+        val all = cached ?: canonicalSeen.values.asSequence()
+            .filter { it.terminal && it.mode.equals(mode, true) }
+            .sortedByDescending { it.atMs }
+            .distinctBy { it.positionId.ifBlank { it.tradeId } }
+            .toList().also {
+                if (canonicalRevision7493.get() == revision) reportTerminals9330[key] = ReportTerminals9330(revision, it)
+            }
+        return if (sinceMs <= 0L) all else all.filter { it.atMs >= sinceMs }
+    }
+
+    private class ReportTerminals9330(val revision: Long, val list: List<Envelope>)
+    private val reportTerminals9330 = ConcurrentHashMap<String, ReportTerminals9330>()
+
 
     /**
      * V5.0.7018 — the positionIds this bus has actually seen.
@@ -588,6 +611,7 @@ object CanonicalFinalizedTradeBus6464 {
         publishes.set(0L); duplicates.set(0L); canonicalRevision7493.set(0L)
         positionTerminals8136.clear(); positionDuplicates8136.set(0L)
         consumerParityRevision7494.set(0L); parityCache7494.set(null); canonicalProjectionCache7497.set(null); terminals9026.clear()
+        reportTerminals9330.clear()
         retryRunning6486.set(false); deliveryInFlight6734.clear()
     }
 }

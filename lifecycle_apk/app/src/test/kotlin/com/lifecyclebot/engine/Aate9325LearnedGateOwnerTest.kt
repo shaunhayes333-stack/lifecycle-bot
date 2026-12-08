@@ -10,8 +10,6 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.withSettings
-import org.mockito.MockMakers
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -54,7 +52,9 @@ class Aate9325LearnedGateOwnerTest {
         PerCoinTruth9256.resetForTest9256()
         field(PerCoinTruth9256, "worker").set(PerCoinTruth9256, Thread("no-background-grader-in-owner-test"))
         field(PerCoinTruth9256, "recordLoad9310").set(PerCoinTruth9256, "LOADED")
-        app.set(null, mock(Context::class.java, withSettings().mockMaker(MockMakers.SUBCLASS)))
+        // Keep the suite's default maker: mixing the subclass and inline makers for Context
+        // makes both recognize the proxy and breaks later stubbing under Mockito assertions.
+        app.set(null, mock(Context::class.java))
         @Suppress("UNCHECKED_CAST")
         stats = field(TradeShapeLearner7883, "stats").get(TradeShapeLearner7883) as ConcurrentHashMap<String, TradeShapeLearner7883.Stat>
         @Suppress("UNCHECKED_CAST")

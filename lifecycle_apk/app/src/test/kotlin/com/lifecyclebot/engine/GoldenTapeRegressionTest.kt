@@ -15271,10 +15271,57 @@ class GoldenTapeRegressionTest {
     @org.junit.Test
     fun `V5_0_7785 terminal live SELL row carries the closed quantity and no phantom remainder`() {
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        val row = ex.substringAfter("// V5.0.7785 — this row is the terminal close").substringBefore("recordTrade(ts, trade)")
-        assertTrue(row.contains("soldQtyToken = pos.qtyToken"))
-        assertTrue(row.contains("remainingQtyToken = 0.0"))
-        assertTrue(row.contains("positionId = pos.positionId"))
+        val start = ex.indexOf("val trade = LiveTerminalJournal9325.create(")
+        assertTrue(start >= 0)
+        val end = ex.indexOf("recordTrade(ts, trade)", start)
+        assertTrue(end > start)
+        val row = ex.substring(start, end)
+        assertTrue(row.contains("position = pos"))
+        assertTrue(row.contains("mint = ts.mint"))
+        assertTrue(row.contains("signature = sig"))
+        assertTrue(row.contains("capture = nativeCompletion8527"))
+        // The existing journal owner now carries the terminal receipt; stale native
+        // quantity after partials must not replace that already-applied final slice.
+        val mint = "synthetic-terminal-7785"
+        val pid = "LIVE:$mint:original-lot"
+        val signature = "synthetic-terminal-7785-signature"
+        val before = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Position(
+            positionId = pid, mode = "live", mint = mint, symbol = "SYNTHETIC", lane = "EXPRESS",
+            runId = "fixture", openedAtMs = 1_000L, entryCostSol = 0.08,
+            remainingQtyRaw = java.math.BigInteger("3750000"),
+            originalQtyRaw = java.math.BigInteger("10000000"), soldCostBasisSol = 0.05,
+            realizedPnlSol = 0.02, realizedProceedsSol = 0.07, feesSol = 0.0,
+            tokenDecimals = 6,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED,
+            lastMutationMs = 2_000L, quarantineReason = "",
+        )
+        val after = before.copy(remainingQtyRaw = java.math.BigInteger.ZERO,
+            soldCostBasisSol = 0.08, realizedPnlSol = 0.02899,
+            realizedProceedsSol = 0.109, feesSol = 0.00001,
+            lifecycle = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.CLOSED,
+            lastMutationMs = 3_000L)
+        val capture = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527().apply {
+            recordApplied8527(before, after, "SELL:$pid:$signature")
+        }
+        val pos = com.lifecyclebot.data.Position(positionId = pid, isPaperPosition = false,
+            entryTime = 1_000L, qtyToken = 10.0, costSol = 0.08, tradingMode = "EXPRESS")
+        fun terminal(c: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527) =
+            com.lifecyclebot.engine.LiveTerminalJournal9325.create(mint, pos, 0.039, 1.04, 3_050L,
+                "SYNTHETIC_TERMINAL", 0.009, 30.0, signature, 0.00001, 0.00899, c)
+        val applied = terminal(capture)
+        assertEquals(pid, applied.positionId)
+        assertEquals(3.75, applied.soldQtyToken, 0.0)
+        assertEquals(0.0, applied.remainingQtyToken, 0.0)
+        assertEquals(java.math.BigInteger("10000000"), applied.entryRawQty)
+        assertEquals(java.math.BigInteger("3750000"), applied.canonicalConsumedRaw)
+        assertEquals(java.math.BigInteger.ZERO, applied.remainingRawQty)
+        assertTrue(com.lifecyclebot.engine.LiveTerminalJournal9325.hasAppliedTerminalWitness(applied))
+        val fallback = terminal(com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527())
+        assertEquals(pos.qtyToken, fallback.soldQtyToken, 0.0)
+        assertEquals(0.0, fallback.remainingQtyToken, 0.0)
+        assertEquals(pos.positionId, fallback.positionId)
+        assertEquals(java.math.BigInteger.ZERO, fallback.canonicalConsumedRaw)
+        assertFalse(com.lifecyclebot.engine.LiveTerminalJournal9325.hasAppliedTerminalWitness(fallback))
         val th = java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt").readText()
         assertFalse(th.contains("(entryQty * (row.sol / entryCost))"))
         assertFalse(th.contains("(entryQty * (t.sol / entryCost))"))

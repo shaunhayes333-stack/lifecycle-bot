@@ -42,7 +42,14 @@ class Aate8536LiveProvenOnlyTest {
         // verdict (final) is that answer unless lane authority makes it advisory for a lane-qualified LIVE candidate.
         assertTrue(gate.contains("val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536"))
         assertTrue(gate.contains("val final = if (advisory8577) null else doors8577"))
-        assertTrue(gate.contains("else (sourceRefusal8536(ts) ?: unprovenLive8536(ts, l, nowMs, candidateVersion, context.evaluatedAdmission ?: candidateAdmission))"))
+        val proofStart = gate.indexOf("val proofAdmission9325 = context.evaluatedAdmission ?: candidateAdmission")
+        val proofEnd = gate.indexOf("val doors8577 =", proofStart)
+        assertTrue(proofStart >= 0 && proofEnd > proofStart)
+        val proof = gate.substring(proofStart, proofEnd)
+        assertTrue("the same live source door now requires its exact candidate proof", proof.contains("sourceRefusal8536(ts)?.let { raw ->"))
+        assertTrue(proof.contains("bindingReason9325(ts, l, raw, nowMs, proofAdmission9325?.chosenSetup, false, sources)"))
+        assertTrue(proof.contains("unprovenLive8536(ts, l, nowMs, candidateVersion, proofAdmission9325)"))
+        assertTrue("certified proof survives the legacy pooled-door waiver", proof.contains("retainFinalProof9326(ts, l, it, nowMs, proofAdmission9325?.chosenSetup)"))
         assertTrue(gate.contains("admission.reason == \"SPECIFIC_EDGE_PROVEN_8136\""))
         assertEquals("LIVE_UNPROVEN_EDGE_8536", CandidateAdmission8136.LIVE_UNPROVEN_EDGE_8536)
     }

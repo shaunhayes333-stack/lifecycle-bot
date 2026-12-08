@@ -37,8 +37,9 @@ class Aate8161AdmissionContinuityTest {
         assertTrue(gate.contains("candidateSpecificAdmission8136 = admission8136?.specific == true"))
         // superseded (8480, owner: "no evidence is not proven bad"): the proven-only door this admission cleared is removed
         assertFalse(gate.contains("return \"LIVE_PROVEN_SETUP_ONLY_8059\""))
-        assertTrue(gate.contains("if (candidateSpecificAdmission8136 && !provenNegativeRefusal8136(prior)"))
-        assertTrue(gate.contains("if (candidateSpecificAdmission8136 && !v.allow && !provenNegativeRefusal8136(v.why))"))
+        // A specific admission still answers advisory priors; it cannot erase a certified compatible
+        // negative. Check both paths with the actual decision clock/setup and their precedence.
+        HistoricalSourceContracts9330.admissionContinuity(gate)
 
         val wrapper = bot.substringAfter("private fun laneQualifiedBuyDecision(").substringBefore("private fun laneQualifiedBuyDecisionCore(")
         assertTrue(wrapper.indexOf("val result = laneQualifiedBuyDecisionCore") in 0 until wrapper.indexOf("onNativeCandidate8153"))

@@ -333,10 +333,9 @@ class Aate8153StrategyTest {
         assertNull(w.release8153(w.THIN_CELL_8153, Tier8153.UNPROVEN, false, false, false, false))
         assertNull(w.release8153(w.THIN_CELL_8153, Tier8153.REJECTED, false, false, false, false))
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
-        val wf = gate.substringAfter("private fun watchFirst7994(").substringBefore("private val planSkips7995")
-        val release = wf.indexOf("specificRelease8153(ts, l, why, nowMs, candidateVersion, candidateAdmission)")
-        assertTrue(release in 0 until wf.indexOf("watched7994.incrementAndGet()"))
-        assertTrue(wf.indexOf("bandNegative -> \"WATCH_FIRST_8019_BAND_NEGATIVE\"") in 0 until release)
+        // The earlier watched counter belongs to a certified compatible negative; the existing
+        // strategy release still precedes the advisory path's qualified terminal refusal.
+        HistoricalSourceContracts9330.thinWatch(gate)
         // A pooled cohort never outweighs the strategy's own losing record.
         assertTrue(gate.contains("LanePlaybook7907.selectedLosing8153(ts, lane, nowMs)"))
     }
