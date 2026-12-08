@@ -476,10 +476,43 @@ object EdgeModel8537 {
     @Volatile private var loadDirectoryForTest9329: File? = null
 
     /** A decision's frozen features and the prediction made at that moment. */
-    class Snap(val raw: Raw, val x: DoubleArray, val pred: Double, val modelKey: String, val atMs: Long, val mint: String,
+    class Snap(val raw: Raw, x: DoubleArray, val pred: Double, val modelKey: String, val atMs: Long, val mint: String,
                val admitted: Boolean, val horizonMs: Long = 0L, val modelEpoch: Int = MODEL_EPOCH_8642,
                val targetStopPct9043: Double = Double.NaN, val targetRecipe9043: String = "",
-               val targetStopBasis9043: String = "LEGACY_NOT_CAPTURED", val labelRecipe9043: String = "")
+               val targetStopBasis9043: String = "LEGACY_NOT_CAPTURED", val labelRecipe9043: String = "") {
+        @Volatile private var vector9333: Any = x
+
+        /** Public construction retains the caller's array; an expanded frozen vector also has stable identity. */
+        val x: DoubleArray get() {
+            val current = vector9333
+            if (current is DoubleArray) return current
+            return synchronized(this) {
+                val latest = vector9333
+                if (latest is DoubleArray) latest else
+                    (latest as FrozenFeatureVector9333).materialize().also { vector9333 = it }
+            }
+        }
+
+        /** Only the two owner factories call this, before publishing their privately built vector. */
+        internal fun compactBeforePublication9333(): Snap = apply {
+            val current = vector9333
+            if (current is DoubleArray) FrozenFeatureVector9333.compactOrNull(current)?.let { vector9333 = it }
+        }
+
+        internal val vectorSize9333: Int get() = when (val current = vector9333) {
+            is DoubleArray -> current.size
+            else -> (current as FrozenFeatureVector9333).size
+        }
+
+        /** Called under the model monitor; the model consumes the scratch vector without retaining it. */
+        internal fun trainingVector9333(scratch: DoubleArray): DoubleArray = when (val current = vector9333) {
+            is DoubleArray -> current
+            else -> (current as FrozenFeatureVector9333).copyInto(scratch)
+        }
+    }
+
+    // Reused only inside synchronized(this) in learn; pending snapshots never own this array.
+    private val trainingVector9333 = DoubleArray(DIM)
 
     // V5.0.8571 — the frozen decision snapshot travels with the labeler's pending checkpoint. It was memory-only, so every
     // observation restored after a restart (2,414 in the 8562 session) could never train the model: an hour-graded meme
@@ -524,7 +557,7 @@ object EdgeModel8537 {
             Snap(raw, vectorOf(raw), d8571(j, "pred"), j.optString("key"), j.optLong("at"), j.optString("mint"),
                 j.optBoolean("admitted"), j.optLong("horizonMs"), j.optInt("modelEpoch", 0),
                 d8571(j, "targetStopPct9043"), j.optString("targetRecipe9043"), j.optString("targetStopBasis9043", "LEGACY_NOT_CAPTURED"),
-                j.optString("labelRecipe9043"))
+                j.optString("labelRecipe9043")).compactBeforePublication9333()
         } catch (_: Throwable) { null }
     }
 
@@ -638,7 +671,7 @@ object EdgeModel8537 {
         Snap(raw, x, p, key, nowMs, ts.mint, admitted, PocketLedger8610.targetHorizon(raw.lane),
             targetStopPct9043 = FrozenEdgeTarget9043.effectiveStop9043(stop), targetRecipe9043 = FrozenEdgeTarget9043.RECIPE,
             targetStopBasis9043 = if (stop.isFinite() && stop > 0.0) "LANE_POLICY" else "DEFAULT_STOP_UNAVAILABLE",
-            labelRecipe9043 = labelRecipe9043)
+            labelRecipe9043 = labelRecipe9043).compactBeforePublication9333()
     } catch (_: Throwable) { null }
 
     /**
@@ -734,7 +767,7 @@ object EdgeModel8537 {
             // V5.0.9204 — the pick / conviction authority files only a label that saw its coin (LabelSight9204)
             if (s.modelEpoch == MODEL_EPOCH_8642 && s.pred.isFinite() && LabelSight9204.seen9204())
                 seen9204.getOrPut(recordKey(s.raw.lane, s.modelKey)) { Oos() }.add(s.pred, y)
-            val x = if (s.modelEpoch == MODEL_EPOCH_8642 && s.x.size == DIM) s.x else vectorOf(s.raw)
+            val x = if (s.modelEpoch == MODEL_EPOCH_8642 && s.vectorSize9333 == DIM) s.trainingVector9333(trainingVector9333) else vectorOf(s.raw)
             if (onceAcrossLanes8776(s.mint, s.atMs)) global.learn(x, y)   // V5.0.8776 — one coin decision, once
             ownModel8722(s.raw.lane)?.learn(x, y)
         }

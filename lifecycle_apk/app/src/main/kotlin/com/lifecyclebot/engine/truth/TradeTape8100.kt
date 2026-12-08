@@ -456,9 +456,20 @@ object TradeTape8100 {
         if (trades.isEmpty() || nowMs - trades.last().atMs > FRESH_MS) return null
         reads.incrementAndGet()
         val last = trades.last().priceSol
-        val flow8285 = trades.filter { !it.priceOnly && nowMs - it.atMs in 0L..BP_WINDOW_MS }
-        val bp = buyPressure8100(flow8285.map { it.isBuy to it.sol })
-        val bpTx8285 = buyPressureTx8285(flow8285.map { it.isBuy })
+        // V5.0.9333: keep the original detached venue snapshot, but aggregate flow without temporary
+        // print/side/Pair lists. Both sums retain source order, including zero or nonfinite amounts.
+        var flowBuys9333 = 0; var flowSells9333 = 0
+        var flowSol9333 = 0.0; var buySol9333 = 0.0
+        for (trade in trades) {
+            if (trade.priceOnly || nowMs - trade.atMs !in 0L..BP_WINDOW_MS) continue
+            flowSol9333 += trade.sol
+            if (trade.isBuy) {
+                flowBuys9333++; buySol9333 += trade.sol
+            } else flowSells9333++
+        }
+        val flowCount9333 = flowBuys9333 + flowSells9333
+        val bp = if (flowCount9333 >= MIN_TRADES_BP && flowSol9333 > 0.0) buySol9333 / flowSol9333 * 100.0 else null
+        val bpTx8285 = if (flowCount9333 >= MIN_TRADES_BP) flowBuys9333 * 100.0 / flowCount9333 else null
         val chg = run {
             val launchAt = try { com.lifecyclebot.network.PumpCurveKeys7269.createdAtMs7280(mint) } catch (_: Throwable) { null }
             val launchPx = try { com.lifecyclebot.network.PumpCurveKeys7269.createPriceSol7280(mint) } catch (_: Throwable) { null }
@@ -478,7 +489,7 @@ object TradeTape8100 {
         // never mixes sources, never fills a coin that already has minute bars.
         val shape = shape8100(closes) ?: youngShape8220(trades, nowMs)
         if (bp != null || chg != null || shape != null) filled.incrementAndGet()
-        return Read(bp, chg, shape, bpTx8285, flow8285.count { it.isBuy }, flow8285.count { !it.isBuy }, venue8285)
+        return Read(bp, chg, shape, bpTx8285, flowBuys9333, flowSells9333, venue8285)
     }
 
     /** LanePlaybook7907: an input the usual source left unobserved was filled from the trade tape. */

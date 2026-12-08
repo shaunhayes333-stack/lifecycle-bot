@@ -23,7 +23,14 @@ object FinalizedLearningReconciler7423 {
     data class Missing(val positionId: String, val reason: Reason, val detail: String)
     data class Snapshot(val canonicalClosed: Int, val finalizedPublished: Int, val missing: List<Missing>) {
         val unexplained: Int get() = missing.count { it.reason == Reason.UNKNOWN }
-        val explicitExcluded: Int get() = missing.count { it.reason in setOf(Reason.ECONOMICS_QUARANTINED, Reason.LEGACY_REPLAY, Reason.DUPLICATE, Reason.CORRUPT_ENTRY, Reason.DURABLE_TERMINAL_UNREPAIRABLE) }
+        val explicitExcluded: Int get() = missing.count {
+            // V5.0.9333: classify each retained row without building the same five-entry set for it.
+            when (it.reason) {
+                Reason.ECONOMICS_QUARANTINED, Reason.LEGACY_REPLAY, Reason.DUPLICATE,
+                Reason.CORRUPT_ENTRY, Reason.DURABLE_TERMINAL_UNREPAIRABLE -> true
+                else -> false
+            }
+        }
     }
 
     private data class SnapshotCache7493(val key: String, val value: Snapshot)

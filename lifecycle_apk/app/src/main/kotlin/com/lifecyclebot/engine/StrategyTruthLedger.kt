@@ -360,13 +360,13 @@ object StrategyTruthLedger {
     private const val FORENSIC_VERDICT_CAP_7344 = 8_192
     // Primitive economics avoid converting eight prices/amounts to decimal strings on every cache hit.
     private data class ForensicKey9067(
-        val mode: String, val positionId: String, val signature: String, val time: Long, val side: String,
-        val reason: String, val size: Double, val pnl: Double, val net: Double, val percent: Double,
-        val fee: Double, val basis: Double, val soldBasis: Double, val gross: Double, val proof: String,
-        val event: String, val consumedRaw: java.math.BigInteger, val soldQty: Double, val mint: String,
+        var mode: String = "", var positionId: String = "", var signature: String = "", var time: Long = 0L, var side: String = "",
+        var reason: String = "", var size: Double = 0.0, var pnl: Double = 0.0, var net: Double = 0.0, var percent: Double = 0.0,
+        var fee: Double = 0.0, var basis: Double = 0.0, var soldBasis: Double = 0.0, var gross: Double = 0.0, var proof: String = "",
+        var event: String = "", var consumedRaw: java.math.BigInteger = java.math.BigInteger.ZERO, var soldQty: Double = 0.0, var mint: String = "",
         // Fallback terminal/generation identity uses the entry clock when no
         // positionId exists. It therefore belongs in the shared memo identity.
-        val entryTime: Long,
+        var entryTime: Long = 0L,
     )
     private data class ForensicMemo9306(
         val rejection: String?, val terminalKey: String, val generationKey: String, val mintWindowKey: String,
@@ -376,20 +376,46 @@ object StrategyTruthLedger {
             size > FORENSIC_VERDICT_CAP_7344
     }
     private val forensicVerdictHits7344 = java.util.concurrent.atomic.AtomicLong(0L)
-
-    private fun forensicVerdictKey7344(t: Trade) = ForensicKey9067(
-        t.mode, t.positionId, t.sig, t.ts, t.side, t.reason, t.sol, t.pnlSol, t.netPnlSol, t.pnlPct,
-        t.feeSol, t.entryCostSol, t.soldCostBasisSol, t.grossProceedsSol, t.proofState,
-        t.economicEventId, t.canonicalConsumedRaw, t.soldQtyToken, t.mint, t.entryTsMs,
-    )
+    // Used only while holding forensicVerdicts7344. It is never inserted into the retained book.
+    // Stored copies are never mutated; generated equality retains NaN and signed-zero semantics.
+    private val forensicLookupKey9333 = ForensicKey9067()
+    private var forensicLookupInUse9333 = false
 
     private fun forensicVerdictOnce7344(t: Trade): ForensicMemo9306 {
-        val key = forensicVerdictKey7344(t)
-        val known = synchronized(forensicVerdicts7344) { forensicVerdicts7344[key] }
+        // Capture the same twenty fields in their original order before waiting on the cache lock.
+        // Scalar locals avoid a throwaway key on hits without changing the row's observation boundary.
+        val mode = t.mode; val positionId = t.positionId; val signature = t.sig; val time = t.ts; val side = t.side
+        val reason = t.reason; val size = t.sol; val pnl = t.pnlSol; val net = t.netPnlSol; val percent = t.pnlPct
+        val fee = t.feeSol; val basis = t.entryCostSol; val soldBasis = t.soldCostBasisSol; val gross = t.grossProceedsSol; val proof = t.proofState
+        val event = t.economicEventId; val consumedRaw = t.canonicalConsumedRaw; val soldQty = t.soldQtyToken; val mint = t.mint; val entryTime = t.entryTsMs
+        val known: ForensicMemo9306?
+        val frozen: ForensicKey9067?
+        synchronized(forensicVerdicts7344) {
+            // A reentrant hash/equals callback cannot overwrite the outer lookup's in-progress fields.
+            val reusable = !forensicLookupInUse9333
+            val lookup = if (reusable) forensicLookupKey9333 else ForensicKey9067()
+            if (reusable) forensicLookupInUse9333 = true
+            lookup.mode = mode; lookup.positionId = positionId; lookup.signature = signature; lookup.time = time; lookup.side = side
+            lookup.reason = reason; lookup.size = size; lookup.pnl = pnl; lookup.net = net; lookup.percent = percent
+            lookup.fee = fee; lookup.basis = basis; lookup.soldBasis = soldBasis; lookup.gross = gross; lookup.proof = proof
+            lookup.event = event; lookup.consumedRaw = consumedRaw; lookup.soldQty = soldQty; lookup.mint = mint; lookup.entryTime = entryTime
+            try {
+                known = forensicVerdicts7344[lookup]
+                frozen = if (known == null) { if (reusable) lookup.copy() else lookup } else null
+            } finally {
+                // Do not retain the last queried row's strings/quantity after it leaves the bounded book.
+                if (reusable) {
+                    lookup.mode = ""; lookup.positionId = ""; lookup.signature = ""; lookup.side = ""; lookup.reason = ""
+                    lookup.proof = ""; lookup.event = ""; lookup.mint = ""; lookup.consumedRaw = java.math.BigInteger.ZERO
+                    forensicLookupInUse9333 = false
+                }
+            }
+        }
         if (known != null) {
             forensicVerdictHits7344.incrementAndGet()
             return known
         }
+        val key = checkNotNull(frozen)
         val verdict = forensicRejectReason(t)
         // Reuse the existing bounded memo, not a second retained row archive.
         // All providers/economic checks execute before taking its short lock.

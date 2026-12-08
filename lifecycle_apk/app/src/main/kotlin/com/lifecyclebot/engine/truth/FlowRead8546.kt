@@ -31,19 +31,45 @@ object FlowRead8546 {
 
     /** Pure: the flow read of [prints] (oldest first) at [nowMs], with [smartWallets] already counted. */
     fun of8546(prints: List<TradeTape8100.Print8128>, nowMs: Long, smartWallets: Int = 0): Flow8546 {
-        val exec = prints.filter { !it.priceOnly && it.sol.isFinite() && it.sol > 0.0 && nowMs - it.atMs in 0L..300_000L }
-        if (exec.size < MIN_PRINTS_8546) return UNKNOWN_8546.copy(smartWallets5m = smartWallets)
-        val last2 = exec.filter { nowMs - it.atMs <= 120_000L }
-        val prior3 = exec.filter { nowMs - it.atMs > 120_000L }
-        val b2 = last2.filter { it.isBuy }; val s2 = last2.filter { !it.isBuy }
-        val b5 = exec.filter { it.isBuy }; val s5 = exec.filter { !it.isBuy }
-        val bPrior = prior3.filter { it.isBuy }
-        val trend = if (b2.isNotEmpty() && bPrior.isNotEmpty()) b2.map { it.sol }.average() / bPrior.map { it.sol }.average() else Double.NaN
-        val sold2 = s2.sumOf { it.sol }; val bought2 = b2.sumOf { it.sol }
-        val low2 = last2.filter { it.priceSol > 0.0 }.minOfOrNull { it.priceSol }
-        val lowPrior = prior3.filter { it.priceSol > 0.0 }.minOfOrNull { it.priceSol }
-        val absorbing = bought2 + sold2 > 0.0 && sold2 / (bought2 + sold2) >= 0.35 && low2 != null && lowPrior != null && low2 > lowPrior
-        return Flow8546(true, b2.size, s2.size, bought2, sold2, b5.size, s5.size, b5.sumOf { it.sol }, s5.sumOf { it.sol },
+        var buys2 = 0; var sells2 = 0; var buys5 = 0; var sells5 = 0; var buysPrior = 0
+        var bought2 = 0.0; var sold2 = 0.0; var bought5 = 0.0; var sold5 = 0.0; var boughtPrior = 0.0
+        var low2 = Double.POSITIVE_INFINITY; var lowPrior = Double.POSITIVE_INFINITY
+        var hasLow2 = false; var hasLowPrior = false
+        // V5.0.9333: aggregate the same snapshot without retaining filtered copies or boxed buy amounts.
+        // Keep each window's sums in source order: adding the two window totals would change rounding.
+        for (print in prints) {
+            if (print.priceOnly || !print.sol.isFinite() || print.sol <= 0.0) continue
+            val ageMs = nowMs - print.atMs
+            if (ageMs !in 0L..300_000L) continue
+            if (print.isBuy) {
+                buys5++; bought5 += print.sol
+            } else {
+                sells5++; sold5 += print.sol
+            }
+            if (ageMs <= 120_000L) {
+                if (print.isBuy) {
+                    buys2++; bought2 += print.sol
+                } else {
+                    sells2++; sold2 += print.sol
+                }
+                if (print.priceSol > 0.0) {
+                    hasLow2 = true
+                    if (print.priceSol < low2) low2 = print.priceSol
+                }
+            } else {
+                if (print.isBuy) {
+                    buysPrior++; boughtPrior += print.sol
+                }
+                if (print.priceSol > 0.0) {
+                    hasLowPrior = true
+                    if (print.priceSol < lowPrior) lowPrior = print.priceSol
+                }
+            }
+        }
+        if (buys5 + sells5 < MIN_PRINTS_8546) return UNKNOWN_8546.copy(smartWallets5m = smartWallets)
+        val trend = if (buys2 > 0 && buysPrior > 0) (bought2 / buys2) / (boughtPrior / buysPrior) else Double.NaN
+        val absorbing = bought2 + sold2 > 0.0 && sold2 / (bought2 + sold2) >= 0.35 && hasLow2 && hasLowPrior && low2 > lowPrior
+        return Flow8546(true, buys2, sells2, bought2, sold2, buys5, sells5, bought5, sold5,
             trend, absorbing, smartWallets)
     }
 

@@ -1,0 +1,82 @@
+{
+  "schema": "AATE_MEMORY_REVIEW_CANONICAL_ID_MAP_9335",
+  "mappings": [
+    {
+      "draft_private_id": "N97",
+      "canonical_id": "N101",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FlowRead8546.kt"
+      ],
+      "private_receipt": "integration9333/hot_allocation/flow_owner_receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    },
+    {
+      "draft_private_id": "N98",
+      "canonical_id": "N102",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExpertTraderKnowledge7813.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExpertSnapshotValues9333.kt"
+      ],
+      "private_receipt": "integration9333/heap_retention/receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    },
+    {
+      "draft_private_id": "N99",
+      "canonical_id": "N103",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeTape8100.kt"
+      ],
+      "private_receipt": "integration9333/hot_allocation/tape_owner_receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    },
+    {
+      "draft_private_id": "N100",
+      "canonical_id": "N104",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt",
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FrozenFeatureVector9333.kt"
+      ],
+      "private_receipt": "integration9333/edge_snapshot/receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    },
+    {
+      "draft_private_id": "N101",
+      "canonical_id": "N105",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedLearningReconciler7423.kt"
+      ],
+      "private_receipt": "integration9333/reconcile_summary/receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    },
+    {
+      "draft_private_id": "N102",
+      "canonical_id": "N106",
+      "delivering_version": "5.0.9335",
+      "draft_base": "d3a55cd1964827ec7288e6f6309be8eaf0b17bc5",
+      "integrated_main": "69100f5078cae88ccb6b6c49d334c74dbb888ffc",
+      "owner_paths": [
+        "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StrategyTruthLedger.kt"
+      ],
+      "private_receipt": "integration9333/forensic_lookup/receipt.json",
+      "reason": "Concurrent main published9333/9334 and used N97-N100 while this isolated memory review was running."
+    }
+  ],
+  "original_private_receipts_unchanged": true,
+  "main_N97_N100_preserved": true,
+  "source_suffix_note": "Existing implementation/helper/test names ending9333 remain byte-bound to their focused receipts. Release identity is5.0.9335/code9835."
+}

@@ -190,9 +190,9 @@ object ExpertTraderKnowledge7813 {
         holderTopPct: Double,
         routeKnown: Boolean,
         priceChangeH1Pct: Double = 0.0,
-    ): Map<Feature, Double> {
+    ): ExpertSnapshotValues9333.Builder {
         val setup = o?.setup.orEmpty()
-        val values = linkedMapOf<Feature, Double>()
+        val values = ExpertSnapshotValues9333.Builder()
         values[Feature.IGNITION] = if (setup == "EARLY_MOMENTUM_IGNITION") 1.0 else 0.0
         values[Feature.BREAKOUT_EXPANSION] = if (setup == "BREAKOUT_EXPANSION") 1.0 else 0.0
         values[Feature.RECLAIM] = if (setup == "DIP_RECOVERY") 1.0 else 0.0
@@ -265,7 +265,7 @@ object ExpertTraderKnowledge7813 {
             providerAgreementFallback = 0,
             holderTopPct = top,
             routeKnown = routeKnown,
-        ).toMutableMap()
+        )
         values[Feature.REGIME_FIT] = regimeFit(l, regime)
         return Snapshot(
             mint = ts.mint,
@@ -275,7 +275,7 @@ object ExpertTraderKnowledge7813 {
             regime = regime,
             score = score.coerceIn(0, 100),
             confidence = clamp01(confidence),
-            values = values,
+            values = values.freeze(),
         )
     }
 
@@ -293,9 +293,9 @@ object ExpertTraderKnowledge7813 {
             holderTopPct = 0.0,
             routeKnown = r.liquidityUsd > 0.0,
             priceChangeH1Pct = r.priceChangeH1Pct,
-        ).toMutableMap()
+        )
         values[Feature.REGIME_FIT] = regimeFit(l, regime)
-        return Snapshot(r.mint, l, modeNow(), r.providers.joinToString("+"), regime, 50, 0.50, values)
+        return Snapshot(r.mint, l, modeNow(), r.providers.joinToString("+"), regime, 50, 0.50, values.freeze())
     }
 
     /** Current-policy evidence only; legacy mixed totals are an exportable archive. */
@@ -358,18 +358,32 @@ object ExpertTraderKnowledge7813 {
         )
     }
 
+    /** The retained representation stays compact without allocating entries on each live/learning read. */
+    private inline fun forEachValue9333(values: Map<Feature, Double>, action: (Feature, Double) -> Unit) {
+        if (values is ExpertSnapshotValues9333) {
+            for (i in 0 until values.size) action(values.keyAt(i), values.valueAt(i))
+        } else {
+            // Public Snapshot construction still accepts ordinary maps, including restored/test callers.
+            for ((feature, value) in values) action(feature, value)
+        }
+    }
+
     private fun priorFor(s: Snapshot): Prior {
         if (s.values.isEmpty()) return Prior.NEUTRAL
-        val active = s.values.filterValues { abs(it) >= 0.12 }
-        if (active.isEmpty()) return Prior.NEUTRAL
+        // Ordinary externally supplied maps keep the original detached active-view behavior.
+        val active = if (s.values is ExpertSnapshotValues9333) s.values else s.values.filterValues { abs(it) >= 0.12 }
+        var activeCount = 0
+        forEachValue9333(active) { _, value -> if (abs(value) >= 0.12) activeCount++ }
+        if (activeCount == 0) return Prior.NEUTRAL
 
         var doctrineSum = 0.0
         var doctrineWeight = 0.0
         var learnedSum = 0.0
         var learnedWeight = 0.0
-        val parts = ArrayList<String>(active.size)
+        val parts = ArrayList<String>(activeCount)
 
-        active.forEach { (feature, value) ->
+        forEachValue9333(active) { feature, value ->
+            if (!(abs(value) >= 0.12)) return@forEachValue9333
             val w = laneWeight(s.lane, feature)
             doctrineSum += value * w
             doctrineWeight += w
@@ -391,9 +405,14 @@ object ExpertTraderKnowledge7813 {
         val doctrine = if (doctrineWeight > 0.0) doctrineSum / doctrineWeight * 4.0 else 0.0
         val learned = if (learnedWeight > 0.0) learnedSum / learnedWeight * 4.0 else 0.0
         val delta = (doctrine + learned).coerceIn(-6.0, 6.0)
-        val learnedConf = active.mapNotNull { (feature, value) ->
-            evidence(s.mode, s.lane, s.regime, feature, value)?.confidence
-        }.averageOrNull()
+        var confidenceCount = 0
+        var confidenceSum = 0.0
+        forEachValue9333(active) { feature, value ->
+            if (!(abs(value) >= 0.12)) return@forEachValue9333
+            val confidence = evidence(s.mode, s.lane, s.regime, feature, value)?.confidence
+            if (confidence != null && confidence.isFinite()) { confidenceSum += confidence; confidenceCount++ }
+        }
+        val learnedConf = if (confidenceCount > 0) confidenceSum / confidenceCount else null
         val conf = (0.25 + (learnedConf ?: 0.0) * 0.75).coerceIn(0.0, 1.0)
         return Prior(
             deltaPct = delta,
@@ -401,13 +420,6 @@ object ExpertTraderKnowledge7813 {
             label = "expert7813(${s.lane},d=${"%+.1f".format(doctrine)},l=${"%+.1f".format(learned)},c=${"%.2f".format(conf)})",
             contributions = parts.take(8),
         )
-    }
-
-    private fun Iterable<Double>.averageOrNull(): Double? {
-        var n = 0
-        var sum = 0.0
-        for (v in this) { if (v.isFinite()) { sum += v; n++ } }
-        return if (n > 0) sum / n else null
     }
 
     fun captureDecision7813(
@@ -469,7 +481,9 @@ object ExpertTraderKnowledge7813 {
     ) {
         if (!returnPct.isFinite() || weight <= 0.0) return
         val ret = returnPct.coerceIn(-95.0, StrategyTelemetry.LEARNABLE_GAIN_CEILING_PCT_7349)
-        s.values.filterValues { abs(it) >= 0.12 }.forEach { (feature, value) ->
+        val active = if (s.values is ExpertSnapshotValues9333) s.values else s.values.filterValues { abs(it) >= 0.12 }
+        forEachValue9333(active) { feature, value ->
+            if (!(abs(value) >= 0.12)) return@forEachValue9333
             for (regime in listOf(s.regime, "ALL")) {
                 val st = target.computeIfAbsent(statKey(s.mode, s.lane, regime, feature, value)) { Stat() }
                 synchronized(st) {
@@ -561,11 +575,11 @@ object ExpertTraderKnowledge7813 {
     internal fun snapshotJson(s: Snapshot): JSONObject = JSONObject().apply {
         put("mint", s.mint); put("lane", s.lane); put("mode", s.mode); put("source", s.source)
         put("regime", s.regime); put("score", s.score); put("confidence", s.confidence); put("at", s.atMs)
-        put("v", JSONObject().apply { s.values.forEach { (k, v) -> if (v.isFinite()) put(k.name, v) } })
+        put("v", JSONObject().apply { forEachValue9333(s.values) { k, v -> if (v.isFinite()) put(k.name, v) } })
     }
 
     internal fun snapshotFromJson(o: JSONObject): Snapshot? = try {
-        val values = linkedMapOf<Feature, Double>()
+        val values = ExpertSnapshotValues9333.Builder()
         val vo = o.optJSONObject("v") ?: JSONObject()
         val it = vo.keys()
         while (it.hasNext()) {
@@ -576,7 +590,7 @@ object ExpertTraderKnowledge7813 {
         Snapshot(
             mint = o.optString("mint"), lane = o.optString("lane"), mode = o.optString("mode"),
             source = o.optString("source"), regime = o.optString("regime"), score = o.optInt("score", 0),
-            confidence = o.optDouble("confidence", 0.5), values = values, atMs = o.optLong("at", System.currentTimeMillis()),
+            confidence = o.optDouble("confidence", 0.5), values = values.freeze(), atMs = o.optLong("at", System.currentTimeMillis()),
         ).takeIf { it.mint.isNotBlank() && it.lane.isNotBlank() }
     } catch (_: Throwable) { null }
 
