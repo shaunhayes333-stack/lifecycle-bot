@@ -23,7 +23,9 @@ class Aate8545LiveEntryAtHighTest {
     )
 
     @Test fun liveRefusesAnUnprovenBuyIntoTheHigh() {
-        for (lane in listOf("MOONSHOT", "SHITCOIN", "EXPRESS", "QUALITY", "CASHGEN")) {
+        // V5.0.9337 — MOONSHOT and EXPRESS are built to enter a controlled markup: the door binds them only on their own losing record
+        for (lane in listOf("MOONSHOT", "EXPRESS")) assertTrue(lane, CandidateAdmission8136.decide8136(markup(lane)).reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
+        for (lane in listOf("SHITCOIN", "QUALITY", "CASHGEN")) {
             val d = CandidateAdmission8136.decide8136(markup(lane))
             assertEquals(lane, CandidateAdmission8136.Terminal8136.REFUSE, d.terminal)
             assertEquals(lane, CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545, d.reason)
@@ -36,11 +38,11 @@ class Aate8545LiveEntryAtHighTest {
     @Test fun aSupportedStageRecordOrPaperOrADemotedDoorStillAdmits() {
         val proven = CandidateAdmission8136.Evidence8136(CandidateAdmission8136.KIND_STAGE, "CONTROLLED_MARKUP", 60, 9.0, 1.0)
         assertTrue("the stage's own supported record carries LIVE",
-            CandidateAdmission8136.decide8136(markup().copy(stageLoss8169 = proven, lossEpochAware8169 = true)).reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
+            CandidateAdmission8136.decide8136(markup("SHITCOIN").copy(stageLoss8169 = proven, lossEpochAware8169 = true)).reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
         assertTrue("paper keeps entering and grading these coins",
-            CandidateAdmission8136.decide8136(markup().copy(live = false)) { false }.reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
+            CandidateAdmission8136.decide8136(markup("SHITCOIN").copy(live = false)) { false }.reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
         assertTrue("a door its refused record has demoted no longer binds",
-            CandidateAdmission8136.decide8136(markup()) { it != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545 }.reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
+            CandidateAdmission8136.decide8136(markup("SHITCOIN")) { it != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545 }.reason != CandidateAdmission8136.LIVE_INTO_HIGH_UNPROVEN_8545)
     }
 
     @Test fun onlyMarkupAndPeakAreIntoTheHigh() {

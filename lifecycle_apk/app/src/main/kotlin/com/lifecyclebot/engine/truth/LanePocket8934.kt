@@ -86,7 +86,7 @@ object LanePocket8934 {
             val b=band(lane)?:return null
             if(!inBand8934(mcap,b.first,b.second))return null
         }
-        val feats=features8934(mint,stage,setup,v3,pred,liq,mcap,age,buyers).toSet()
+        val feats=features8934(mint,stage,setup,v3,pred,liq,mcap,age,buyers,lane).toSet()
         val c=match9061(lane,feats,ageBlindBarred9003(lane,age),at,p)
         // A lane with no mined book is unknown, not evidence of no pocket.
         if(c==null && lane !in p.native && EXT_HORIZONS_8991.none{extKey8991(lane,it) in p.extended})return null
@@ -109,7 +109,7 @@ object LanePocket8934 {
 
     /** Pure: the seven features of a decision, as the research row records them (each feature word held once, 8945). */
     internal fun features8934(mint: String, stage: String, setup: String, v3: Double, pred: Double, liq: Double, mcap: Double,
-                              ageMin: Double = Double.NaN, buyers60: Double = Double.NaN): List<String> = (listOf(
+                              ageMin: Double = Double.NaN, buyers60: Double = Double.NaN, lane: String = ""): List<String> = (listOf(
         "origin=" + MarketCohort8701.cohortOrigin9107(mint),   // V5.0.9110 — a paired coin's pockets are its own (PUMP_PAIRED)
         "stage=" + stage.ifBlank { "NA" },
         "setup=" + setup.ifBlank { "NA" },
@@ -117,7 +117,48 @@ object LanePocket8934 {
         "pred=" + bucket(pred, doubleArrayOf(-5.0, 0.0, 5.0, 10.0), arrayOf("<-5", "-5-0", "0-5", "5-10", "10+")),
         "liq=" + bucket(liq, doubleArrayOf(5e3, 2e4, 1e5, 5e5), arrayOf("<5k", "5-20k", "20-100k", "100-500k", "500k+")),
         "mcap=" + bucket(mcap, doubleArrayOf(1e4, 2e4, 1e5, 1e6), arrayOf("<10k", "10-20k", "20-100k", "100k-1M", "1M+")),
-    ) + moreFeatures9002(ageMin, buyers60)).map { word8945(it) }
+    ) + moreFeatures9002(ageMin, buyers60) + listOfNotNull(laneBandWord9337(lane, mcap))).map { word8945(it) }
+
+    /**
+     * V5.0.9337 §EACH_LANE_MINES_ITS_OWN_BUY_BAND — owner, 8 Dec: "it must find the right pockets and buy bands for each
+     * individual lane trader and set up". The cap feature above is one market-wide cut (<10k / 10-20k / 20-100k / 100k-1M /
+     * 1M+): QUALITY's whole $75k-$1M band is two words of it, BLUECHIP's and TREASURY's one, so those desks could never mine
+     * WHERE inside their own band they pay, alone or per setup. This word is the coin's place in the lane's own hunt band
+     * (LaneCheatSheet8323, the trader's constants): the low, middle or top third on a log scale; an open-ended band is read
+     * over two decades from its floor. Alone and paired with setup / stage / age like every feature, under the same proof.
+     * A coin outside the band, an unknown cap, a CRYPTO_* lane or a call without a lane adds no word, so existing cells
+     * mine and match exactly as before.
+     */
+    internal fun laneBandWord9337(lane: String, mcap: Double): String? {
+        val l = lane.trim().uppercase()
+        if (l.isBlank() || l.startsWith("CRYPTO_") || !mcap.isFinite() || mcap <= 0.0) return null
+        val (lo0, hi0) = band(l) ?: return null
+        if (mcap < lo0 || (hi0.isFinite() && hi0 < 1e15 && mcap > hi0)) return null
+        // the trader's own zones where it declares them; a lane without declared zones reads thirds of its own band
+        designedZone9337(l, mcap)?.let { return "band=$it" }
+        return bandThird9337(mcap, lo0, hi0)?.let { "band=$it" }
+    }
+    /**
+     * Pure: the zone a trader's own code puts [mcap] in. MOONSHOT: MoonshotTraderAI.detectSpaceMode (ORBITAL under $100k,
+     * LUNAR to the $500k entry ceiling). QUALITY: QualityTraderAI's cap score ladder ($100-350k sweet spot, $350-600k,
+     * $600k-1M, and the $75-100k entry edge below it). BLUECHIP: BlueChipTraderAI's cap score ladder ($1-2M, 2-3M, 3-5M,
+     * 5-10M, 10M+). SHITCOIN: before / after ShitCoinTraderAI's $30k graduation threshold. Null for a lane with no zones.
+     */
+    internal fun designedZone9337(lane: String, mcap: Double): String? = when (lane) {
+        "MOONSHOT" -> if (mcap < 100_000.0) "ORBITAL" else "LUNAR"
+        "QUALITY" -> when { mcap < 100_000.0 -> "EDGE"; mcap <= 350_000.0 -> "SWEET"; mcap <= 600_000.0 -> "GOOD"; else -> "UPPER" }
+        "BLUECHIP" -> when { mcap < 2e6 -> "1-2M"; mcap < 3e6 -> "2-3M"; mcap < 5e6 -> "3-5M"; mcap < 1e7 -> "5-10M"; else -> "10M+" }
+        "SHITCOIN" -> if (mcap < 30_000.0) "PRE_GRAD" else "GRADUATED"
+        else -> null
+    }
+    /** Pure: LOW / MID / HIGH third of [lo]..[hi] on a log scale ([hi] unbounded reads as [lo] x 100); null outside it. */
+    internal fun bandThird9337(mcap: Double, lo: Double, hi: Double): String? {
+        if (!mcap.isFinite() || !lo.isFinite() || lo <= 0.0) return null
+        val top = if (hi.isFinite() && hi < 1e15 && hi > lo) hi else lo * 100.0
+        if (mcap < lo || (hi.isFinite() && hi < 1e15 && mcap > hi)) return null
+        val t = (kotlin.math.ln(mcap) - kotlin.math.ln(lo)) / (kotlin.math.ln(top) - kotlin.math.ln(lo))
+        return when { t < 1.0 / 3.0 -> "LOW"; t < 2.0 / 3.0 -> "MID"; else -> "HIGH" }
+    }
 
     /**
      * V5.0.9002 §EVERY_LANE_MINES_WHERE_ITS_WINNERS_FORM — owner, 25 Nov 15:55: "this shouldn't just be a meme coin thing.
@@ -318,7 +359,7 @@ object LanePocket8934 {
         }
         val mint = ResearchAsset9085.identity(o)
         if (mint.isBlank()) return
-        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), net)
+        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane), net)
         val book = extBooks8991.getOrPut(extKey8991(lane, horizonMs)) { LinkedHashMap() }
         synchronized(book) {
             val previous = book[mint]
@@ -405,7 +446,7 @@ object LanePocket8934 {
         // A native/extended horizon shorter than the lane design (e.g. CORE 1h / BLUECHIP 4h)
         // remains endpoint research, not a completed longer-held position. Crypto endpoints remain separate.
         if (graded != net) exitsGraded8971.incrementAndGet()
-        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second), graded)
+        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane), graded)
         val book = books.getOrPut(lane) { LinkedHashMap() }
         synchronized(book) {
             val previous = book[mint]
@@ -520,7 +561,7 @@ object LanePocket8934 {
             val setup = nativeSetup9061 ?: try { com.lifecyclebot.engine.ExitProfile7955.entrySetup7955(ts, l, nowMs) } catch (_: Throwable) { "" }
             val liq = (try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd }).let { if (it.isFinite()) it else 0.0 }
             val buyers9002 = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(ts.mint, nowMs)?.distinctBuyers60s?.toDouble() ?: Double.NaN } catch (_: Throwable) { Double.NaN }
-            val feats = features8934(ts.mint, stage, setup, raw.v3, predPct ?: Double.NaN, liq, ts.lastMcap, raw.ageMin, buyers9002).toSet()
+            val feats = features8934(ts.mint, stage, setup, raw.v3, predPct ?: Double.NaN, liq, ts.lastMcap, raw.ageMin, buyers9002, l).toSet()
             val blind9003 = ageBlindBarred9003(l, raw.ageMin)
             val match=match9061(l,feats,blind9003,nowMs)?:return null
             val c=match.first;val horizon=match.second
@@ -580,7 +621,7 @@ object LanePocket8934 {
         val cells = proven[laneKey].orEmpty()
         if (!ready || cells.isEmpty()) return research
         val sweep = features8934(mint, "NA", "NA", Double.NaN, Double.NaN,
-            liq.takeIf { it > 0.0 } ?: Double.NaN, mcap.takeIf { it > 0.0 } ?: Double.NaN).toSet()
+            liq.takeIf { it > 0.0 } ?: Double.NaN, mcap.takeIf { it > 0.0 } ?: Double.NaN, lane = laneKey).toSet()
         val observed = PocketHunt8961.withDecision(sweep, decision, nowMs)
         return cells.map { PocketHunt8961.match(it.conds, observed, observedAtMs, nowMs) }
             .maxByOrNull { it.ordinal }?.let { maxOf(it, research) } ?: research

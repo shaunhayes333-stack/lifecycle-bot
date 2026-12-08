@@ -27,6 +27,7 @@ def extract(source: str) -> str:
     setup = one_block(source, "    enum class SetupFamily(val code: Char, val label: String) {", "    }")
     mandate = one_block(source, "    data class LaneMandate(", "    )")
     lookup = one_block(source, "    fun mandateFor(lane: String?): LaneMandate {", "    }")
+    desks = one_block(source, "    private fun desk9336(l: String): LaneMandate? = when (l) {", "    }")  # V5.0.9336
     starts = re.findall(r"(?m)^    private val ([A-Z_]+_LANE) = LaneMandate\(", source)
     declarations = re.findall(r"(?m)^    private val [A-Z_]+_LANE = LaneMandate\([^\n]+\)$", source)
     if not starts or len(starts) != len(set(starts)) or len(starts) != len(declarations):
@@ -37,7 +38,7 @@ def extract(source: str) -> str:
     return ("package com.lifecyclebot.engine.truth\n\n"
             "// Generated from the checked-out production FieldManual7715; no copied policy table.\n"
             "object FieldManual7715 {\n" + setup + "\n" + mandate + "\n"
-            + "\n".join(declarations) + "\n\n" + lookup + "}\n")
+            + "\n".join(declarations) + "\n\n" + desks + "\n" + lookup + "}\n")
 
 
 def main() -> None:

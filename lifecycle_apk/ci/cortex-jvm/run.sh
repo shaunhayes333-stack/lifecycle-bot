@@ -62,6 +62,7 @@ python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
   "$sources/truth/NativeRecordPolicy9302.kt"
+  "$sources/truth/DeskMandate9336.kt"
   "$sources/DiagnosticLocalFiles9302.kt"
   "$sources/RealizedReturn8163.kt"
   "$sources/DecisionCycleQueue9302.kt"

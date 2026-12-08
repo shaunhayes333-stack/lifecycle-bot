@@ -26,6 +26,18 @@ class Aate9336LaneDesignTest {
         assertTrue(m("SHITCOIN").runner && m("MANIPULATED").runner && !m("EXPRESS").runner && !m("QUALITY").runner)
     }
 
+    @Test fun everyDeskRowIsItsTradersOwnContract() {
+        val d = com.lifecyclebot.engine.truth.DeskMandate9336
+        assertEquals(com.lifecyclebot.v3.scoring.ShitCoinTraderAI.DESK_TARGET_PCT_9336, d.SHITCOIN_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.ShitCoinTraderAI.DESK_STOP_PCT_9336, d.SHITCOIN_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.ProjectSniperAI.DESK_TARGET_PCT_9336, d.SNIPER_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.ProjectSniperAI.DESK_STOP_PCT_9336, d.SNIPER_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.ManipulatedTraderAI.DESK_TARGET_PCT_9336, d.MANIPULATED_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.ManipulatedTraderAI.DESK_STOP_PCT_9336, d.MANIPULATED_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.ShitCoinExpress.DESK_TARGET_PCT_9336, d.EXPRESS_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.ShitCoinExpress.DESK_STOP_PCT_9336, d.EXPRESS_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.DipHunterAI.DESK_TARGET_PCT_9336, d.DIP_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.DipHunterAI.DESK_STOP_PCT_9336, d.DIP_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.QualityTraderAI.DESK_TARGET_PCT_9336, d.QUALITY_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.QualityTraderAI.DESK_STOP_PCT_9336, d.QUALITY_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.BlueChipTraderAI.DESK_TARGET_PCT_9336, d.BLUECHIP_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.BlueChipTraderAI.DESK_STOP_PCT_9336, d.BLUECHIP_STOP, 0.0)
+        assertEquals(com.lifecyclebot.v3.scoring.CashGenerationAI.DESK_TARGET_PCT_9336, d.CASH_TARGET, 0.0); assertEquals(com.lifecyclebot.v3.scoring.CashGenerationAI.DESK_STOP_PCT_9336, d.CASH_STOP, 0.0)
+    }
+
     @Test fun moonshotCoreAndCyclicKeepTheirRowsAndSizingIsNotMoved() {
         assertEquals(50.0, m("MOONSHOT").expectedGrossPct, 0.0); assertEquals(15.0, m("MOONSHOT_ORBITAL").invalidationPct, 0.0)
         assertEquals(20.0, m("CORE").expectedGrossPct, 0.0); assertEquals(10.0, m("CORE").invalidationPct, 0.0)
@@ -62,5 +74,40 @@ class Aate9336LaneDesignTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(src.contains("!launchNativePasses9336(c, trace) && doorBinds8393(LIVE_LAUNCH_UNPROVEN_8559)"))
         assertTrue(src.contains("if (!launchNative9336(c.lane) || losing8136(c.stageLoss8169 ?: c.stageRecord)) return false"))
+    }
+
+    @Test fun eachLaneMinesItsOwnBuyBandAndOldCellsAreUnchanged() {
+        val p = LanePocket8934
+        assertEquals("LOW", p.bandThird9337(100_000.0, 75_000.0, 1_000_000.0))
+        assertEquals("MID", p.bandThird9337(300_000.0, 75_000.0, 1_000_000.0))
+        assertEquals("HIGH", p.bandThird9337(800_000.0, 75_000.0, 1_000_000.0))
+        assertNull(p.bandThird9337(10_000.0, 75_000.0, 1_000_000.0)); assertNull(p.bandThird9337(2_000_000.0, 75_000.0, 1_000_000.0))
+        assertEquals("an open-ended band is read over two decades", "MID", p.bandThird9337(10_000_000.0, 1_000_000.0, Double.MAX_VALUE))
+        assertEquals("HIGH", p.bandThird9337(500_000_000.0, 1_000_000.0, Double.MAX_VALUE))
+        assertEquals("band=SWEET", p.laneBandWord9337("QUALITY", 300_000.0))
+        assertNull(p.laneBandWord9337("QUALITY", 10_000.0)); assertNull(p.laneBandWord9337("CRYPTO_ALT", 300_000.0)); assertNull(p.laneBandWord9337("", 300_000.0))
+        val old = p.features8934("m", "BASE_START", "S", 30.0, 12.0, 25_000.0, 300_000.0)
+        val now = p.features8934("m", "BASE_START", "S", 30.0, 12.0, 25_000.0, 300_000.0, lane = "QUALITY")
+        assertEquals(old + "band=SWEET", now)
+        assertEquals("the same cap is a different place in another desk's band", "band=GRADUATED", p.laneBandWord9337("SHITCOIN", 300_000.0))
+        assertEquals("band=LUNAR", p.laneBandWord9337("MOONSHOT", 300_000.0)); assertEquals("band=ORBITAL", p.laneBandWord9337("MOONSHOT", 20_000.0))
+        assertEquals("band=PRE_GRAD", p.laneBandWord9337("SHITCOIN", 8_000.0)); assertEquals("band=3-5M", p.laneBandWord9337("BLUECHIP", 4_000_000.0))
+        org.junit.Assert.assertNull("above the moonshot entry ceiling", p.laneBandWord9337("MOONSHOT", 900_000.0))
+        org.junit.Assert.assertNotNull("a lane without declared zones reads thirds of its own band", p.laneBandWord9337("EXPRESS", 50_000.0))
+        val sc = "src/main/kotlin/com/lifecyclebot/v3/scoring/"
+        assertTrue(File(sc + "QualityTraderAI.kt").readText().contains("marketCapUsd in 100_000.0..350_000.0 -> 25"))
+        assertTrue(File(sc + "MoonshotTraderAI.kt").readText().contains("marketCapUsd >= 100_000.0 -> SpaceMode.LUNAR"))
+        assertTrue(File(sc + "ShitCoinTraderAI.kt").readText().contains("GRADUATION_MCAP_THRESHOLD = 30_000.0"))
+        assertTrue(File(sc + "BlueChipTraderAI.kt").readText().contains("marketCapUsd >= 2_000_000 -> 12"))
+    }
+
+    @Test fun aMomentumDeskEntersAControlledMarkupUnlessItsOwnRecordLoses() {
+        val a = CandidateAdmission8136
+        assertTrue(a.markupNative9337("MOONSHOT", "CONTROLLED_MARKUP") && a.markupNative9337("EXPRESS", "controlled_markup"))
+        assertFalse("the peak binds for every lane", a.markupNative9337("MOONSHOT", "PEAK_EXHAUSTION"))
+        assertFalse(a.markupNative9337("QUALITY", "CONTROLLED_MARKUP") || a.markupNative9337("SHITCOIN", "CONTROLLED_MARKUP"))
+        val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+        assertTrue(src.contains("!markupNativePasses9337(c, trace) && doorBinds8393(LIVE_INTO_HIGH_UNPROVEN_8545)"))
+        assertTrue(src.contains("if (!markupNative9337(c.lane, c.stage) || losing8136(c.stageLoss8169 ?: c.stageRecord)) return false"))
     }
 }

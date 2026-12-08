@@ -1089,7 +1089,7 @@ object CandidateAdmission8136 {
         // markup or at its peak. A door: learnt and unlearnt through the refused record (doorBinds8393); paper and
         // the paper book keep entering these coins and grading them.
         if (c.live && liveIntoHigh8545(c.stage) && !supported8136(c.stageLoss8169 ?: c.stageRecord, c.costPct) &&
-            doorBinds8393(LIVE_INTO_HIGH_UNPROVEN_8545)) {
+            !markupNativePasses9337(c, trace) && doorBinds8393(LIVE_INTO_HIGH_UNPROVEN_8545)) {
             trace += "liveIntoHigh8545 stage=${c.stage} record=${(c.stageLoss8169 ?: c.stageRecord)?.compact ?: "-"}"
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("${LIVE_INTO_HIGH_UNPROVEN_8545}_${c.lane.uppercase()}_${c.stage}") } catch (_: Throwable) {}
             return done(Terminal8136.REFUSE, LIVE_INTO_HIGH_UNPROVEN_8545, true, chosen)
@@ -1184,6 +1184,22 @@ object CandidateAdmission8136 {
         if (e == null || LanePocket8934.inLaneBand9336(lane, mcap)) return e
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("MARKET_POCKET_OUT_OF_LANE_BAND_9336_${lane.trim().uppercase().take(16)}") } catch (_: Throwable) {}
         return null
+    }
+
+    /**
+     * V5.0.9337 §A_MOMENTUM_DESK_BUYS_THE_DEVELOPING_MOVE — owner, 8 Dec: "sniper, moonshot entries need to be rapid and in a
+     * developing move". MOONSHOT (hunts a rising hour) and EXPRESS (momentum ride) are built to enter a controlled markup; the
+     * into-high door refused them there on a merely unproven record, like every other lane. For these two it binds in
+     * CONTROLLED_MARKUP only when the lane's OWN markup record is losing. PEAK_EXHAUSTION still binds for every lane.
+     */
+    internal val MARKUP_NATIVE_9337: Set<String> = setOf("MOONSHOT", "EXPRESS")
+    internal fun markupNative9337(lane: String?, stage: String?): Boolean =
+        stage?.trim()?.uppercase() == "CONTROLLED_MARKUP" && CanonicalLaneIdentity6506.desk8392(lane) in MARKUP_NATIVE_9337
+    internal fun markupNativePasses9337(c: Candidate8136, trace: MutableList<String>? = null): Boolean {
+        if (!markupNative9337(c.lane, c.stage) || losing8136(c.stageLoss8169 ?: c.stageRecord)) return false
+        trace?.add("markupNative9337 lane=${c.lane} record=${(c.stageLoss8169 ?: c.stageRecord)?.compact ?: "-"}")
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_MARKUP_NATIVE_DESK_PASSES_9337_${c.lane.uppercase()}") } catch (_: Throwable) {}
+        return true
     }
 
     /** Pure (V5.0.8559): the coin is in its launch stage (the brief's LAUNCH column). */
