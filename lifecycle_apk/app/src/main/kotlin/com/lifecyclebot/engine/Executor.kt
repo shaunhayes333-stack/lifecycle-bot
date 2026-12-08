@@ -2379,6 +2379,14 @@ class Executor(
             com.lifecyclebot.network.PumpLocalProof9117.noteIneligible9290(ts.mint)
             return false
         }
+        val started9343 = System.nanoTime()
+        val sent = localSellAttempt9343(ts, wallet, reason, confirmedSellUiQty, sellTradeKey, drain, fast)
+        if (!sent) noteLocalMiss9343(ts, sellTradeKey, (System.nanoTime() - started9343) / 1_000_000L)
+        return sent
+    }
+
+    private fun localSellAttempt9343(ts: TokenState, wallet: SolanaWallet, reason: String, confirmedSellUiQty: Double, sellTradeKey: String,
+                                     drain: Boolean, fast: Boolean): Boolean {
         return try {
             val raw = recalcSellPlanForProcessor(ts = ts, wallet = wallet, processor = "PUMP_LOCAL_EXIT_9206", requestedUiQty = confirmedSellUiQty,
                 exitReason = reason, sellTradeKey = sellTradeKey, traderTag = "MEME")?.rawAmount ?: run {
@@ -2394,6 +2402,16 @@ class Executor(
             true
         } catch (_: Throwable) { false }
     }
+
+    /** V5.0.9343 — a local route that sent nothing names the time it took in the sell's own path (and counts a slow one). */
+    private fun noteLocalMiss9343(ts: TokenState, sellTradeKey: String, ms: Long) {
+        try {
+            if (ms >= 1_000L) PipelineHealthCollector.labelInc("LOCAL_SELL_MISS_SLOW_9343")
+            LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.INFO,
+                "LOCAL_ROUTE_NOT_USED_9343 after ${ms}ms; the quoted routes sell", traderTag = "MEME")
+        } catch (_: Throwable) {}
+    }
+    private val LOCAL_PREFLIGHT_MS_9343 = 1_500L
 
     /** liveSellInScope7314's route step when PumpPortal's build is not first: the local sell's signature, else the skip is noted (was inline). */
     private fun localSigOrSkipNote9206(ts: TokenState): String? {
@@ -2437,7 +2455,12 @@ class Executor(
         var amm = true
         return try {
             // 8168: a profit exit is not sold under its slice cost on any route
-            if (!preflighted && !ProfitExitTruth8163.preflight(ts, reason, tokenUnits, jupiter, releaseLocks = false)) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
+            // V5.0.9343 — the local route goes FIRST, so its profit-exit requote may not spend the sell's five seconds: the Jupiter
+            //    quote behind it ran unbudgeted (9 Dec: pwease, 5.3 s from the balance check to the ladder's first quote with no local
+            //    build). Bounded here; past the bound the local route steps aside and the ladder (its own acceptQuote) sells.
+            val preBudget9343 = if (preflighted) null else com.lifecyclebot.network.ExitQuoteBudget7863.begin(budgetMs = LOCAL_PREFLIGHT_MS_9343)
+            val preOk9343 = try { preflighted || ProfitExitTruth8163.preflight(ts, reason, tokenUnits, jupiter, releaseLocks = false) } finally { preBudget9343?.close() }
+            if (!preOk9343) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
             val emergency = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(reason) || isEmergencySellReason(reason)
             PumpLanding8288.prefetchBlockhash8337(wallet)
             val b = localSellBuild9206(ts, wallet, tokenUnits, slipPct, if (urgent) 0.0005 else 0.0001, if (emergency) null else SELL_SLIPPAGE_ABORT_PCT)
