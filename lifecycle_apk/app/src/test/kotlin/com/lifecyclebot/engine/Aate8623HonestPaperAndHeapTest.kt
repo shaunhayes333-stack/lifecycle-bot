@@ -43,10 +43,12 @@ class Aate8623HonestPaperAndHeapTest {
         // The inverted voter graph has no live authority and repeatedly exhausted the phone.
         // superseded by V5.0.8684 (owner: "the Cortex returned to use"): production runs the BOUNDED sampled graph by default;
         // the unbounded graph stays test-only and "off" still retires it.
-        assertEquals("off", Cortex7885.graphMode8684(null))
+        // V5.0.9344 (owner, 9 Dec): the bounded sampled graph is the production default again; "off" still retires it.
+        assertEquals("sampled", Cortex7885.graphMode8684(null))
         assertEquals("off", Cortex7885.graphMode8684("off"))
-        assertTrue(Cortex7885.voterGraphRetired8623(Cortex7885.graphMode8684(null)))
-        assertFalse(Cortex7885.voterGraphBounded8644(Cortex7885.graphMode8684(null)))
+        assertFalse(Cortex7885.voterGraphRetired8623(Cortex7885.graphMode8684(null)))
+        assertTrue(Cortex7885.voterGraphBounded8644(Cortex7885.graphMode8684(null)))
+        assertTrue(Cortex7885.heapAllows9344(0.80)); assertFalse("no sample at the HARD heap line", Cortex7885.heapAllows9344(0.88))
         assertTrue(Cortex7885.voterGraphRetired8623(Cortex7885.graphMode8684("off")))
         assertTrue(Cortex7885.voterGraphRetired8623(null))
         assertTrue(Cortex7885.voterGraphRetired8623("off"))

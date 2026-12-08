@@ -234,9 +234,22 @@ object Cortex7885 {
      */
     private val VOTER_GRAPH_RETIRED_8623: Boolean = voterGraphRetired8623(graphMode8684(System.getProperty("aate.cortexVoterGraph8623")))
 
-    // Production consumes the scores already emitted by V3, V4 and the lane brains.
-    // The polling graph remains available for explicit diagnostic runs and replay.
-    internal const val GRAPH_MODE_DEFAULT_8684 = "off"
+    // V5.0.9344 — owner, 9 Dec: "the Cortex voter graph ... switched off in production, so the Cortex assesses nothing" — back
+    // on in its BOUNDED sampled form (8644 / 8649 / 8684: one worker read per sample gap, never inline on a decision, pending
+    // capped). 9286 had set "off". Its authority is unchanged: a read binds nothing on a lane until the Cortex's picks beat
+    // the main stack's admits there (provenOverStack8539), so a cold Cortex only learns. No read is taken while the heap is at
+    // the retention policy's HARD line ([heapAllows9344]): the 8623 crash was the unbounded graph on a full heap.
+    internal const val GRAPH_MODE_DEFAULT_8684 = "sampled"
+
+    /** Pure: may a graph sample be taken with the heap at [frac] of its limit? */
+    internal fun heapAllows9344(frac: Double): Boolean =
+        !frac.isFinite() || frac < com.lifecyclebot.engine.RetentionPolicy8136.HARD_FRAC_8136
+    private fun heapOk9344(): Boolean {
+        val rt = Runtime.getRuntime()
+        val ok = heapAllows9344((rt.totalMemory() - rt.freeMemory()).toDouble() / rt.maxMemory().toDouble())
+        if (!ok) inc("CORTEX_SAMPLE_HEAP_HELD_9344")
+        return ok
+    }
     fun graphMode8684(prop: String?): String = prop?.trim()?.takeIf { it.isNotEmpty() } ?: GRAPH_MODE_DEFAULT_8684
 
     /** Owner authority: the inverted voter graph stays OFF on live APKs until proven.
@@ -269,6 +282,7 @@ object Cortex7885 {
 
     private fun reserveSample8644(): Boolean {
         if (!BOUNDED_VOTER_GRAPH_8644) return true
+        if (!heapOk9344()) return false
         return when (sampleBudget8871.claim()) {
             CortexSampleBudget8871.Claim.GRANTED -> { inc("CORTEX_SAMPLE_GRANTED_8644"); true }
             CortexSampleBudget8871.Claim.WAIT -> { inc("CORTEX_SAMPLE_QUOTA_8644"); false }
@@ -284,6 +298,7 @@ object Cortex7885 {
 
     private fun reserveAdmitted8684(): Boolean {
         if (!BOUNDED_VOTER_GRAPH_8644) return true
+        if (!heapOk9344()) return false
         return when (admittedBudget8871.claim()) {
             CortexSampleBudget8871.Claim.GRANTED -> { inc("CORTEX_ADMITTED_SAMPLE_GRANTED_8684"); true }
             CortexSampleBudget8871.Claim.WAIT -> { inc("CORTEX_ADMITTED_QUOTA_8684"); false }
@@ -294,6 +309,7 @@ object Cortex7885 {
     /** Prewarm does not consume every graph slot ahead of real native decision captures. */
     private fun reservePrewarm8649(): Boolean {
         if (!BOUNDED_VOTER_GRAPH_8644) return true
+        if (!heapOk9344()) return false
         return when (prewarmBudget8871.claim()) {
             CortexSampleBudget8871.Claim.GRANTED -> { inc("CORTEX_PREWARM_GRANTED_8649"); true }
             CortexSampleBudget8871.Claim.WAIT -> { inc("CORTEX_PREWARM_QUOTA_8649"); false }
