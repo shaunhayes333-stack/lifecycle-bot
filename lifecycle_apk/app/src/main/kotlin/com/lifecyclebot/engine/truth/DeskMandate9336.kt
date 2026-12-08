@@ -25,7 +25,7 @@ object DeskMandate9336 {
      * +100 % (gross %, fraction of the holding); from +100 % the shared runner ladder is unchanged.
      * MOONSHOT is not a contract lane (RunnerExitProfile7277.contractLane8468): live holds its early takes, so it has none here. Pinned to the traders by test.
      */
-    val EARLY_RUNGS_9338: Map<String, List<Pair<Double, Double>>> = mapOf(
+    private val EARLY_RUNGS_9338: Map<String, List<Pair<Double, Double>>> = mapOf(
         "SHITCOIN" to listOf(20.0 to 0.25, 50.0 to 0.25),
         "MANIPULATED" to listOf(20.0 to 0.20, 50.0 to 0.20),
         "EXPRESS" to listOf(30.0 to 0.20, 50.0 to 0.20),

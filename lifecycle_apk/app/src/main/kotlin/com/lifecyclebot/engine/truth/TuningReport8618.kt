@@ -178,9 +178,9 @@ object TuningReport8618 {
      * and 3+ closes at 2x, and the desk's own LIVE-graded record of the same door (GateOutcome8418, 40+ graded) must not
      * prove those coins lose. Reads memory only; the stored record is loaded once off the decision thread.
      */
-    const val PAYS_MIN_N_9338 = 100
-    const val PAYS_MIN_MEAN_9338 = 5.0
-    const val PAYS_MIN_RUNNERS_9338 = 3
+    private const val PAYS_MIN_N_9338 = 100
+    private const val PAYS_MIN_MEAN_9338 = 5.0
+    private const val PAYS_MIN_RUNNERS_9338 = 3
     internal fun pays9338(n: Int, sumPct: Double, pnlSol: Double, runners: Int, liveProvesLoss: Boolean = false): Boolean =
         !liveProvesLoss && n >= PAYS_MIN_N_9338 && sumPct / n >= PAYS_MIN_MEAN_9338 && pnlSol > 0.0 && runners >= PAYS_MIN_RUNNERS_9338
     @Volatile var actsLive9338: Boolean = false
