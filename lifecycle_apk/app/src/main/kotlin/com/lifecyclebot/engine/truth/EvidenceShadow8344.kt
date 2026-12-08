@@ -598,13 +598,15 @@ object EvidenceShadow8344 {
     // +16.0 % (the mean reads each close up to +1,000 %, the profit factor reads it whole, by the owner's 8530 ruling). One
     // close carries each figure; the report did not say which. Neither lane's shadow proof was proven (lower -5.7 / -29.7 %),
     // so the figure unlocked nothing. Each lane's largest proof-eligible close and its time are now printed.
-    /** Pure: the largest finite net % among [rows] since [sinceMs], with its close time. */
+    /** Largest finite net % in the same contract/entry epoch cohort as proof8344.
+     * Retained aggregate rows have no mint/position identity; value/time cannot attribute a trade. */
     internal fun maxClose9326(rows: List<DoubleArray>, sinceMs: Long): Pair<Double, Long>? =
-        rows.filter { it.size >= 2 && it[0] >= sinceMs && it[1].isFinite() }.maxByOrNull { it[1] }?.let { it[1] to it[0].toLong() }
+        rows.filter { it.size >= 2 && it[0] >= sinceMs && it[1].isFinite() &&
+            ShadowPersist8355.proofEligible8394(it.getOrNull(3), it.getOrNull(4), sinceMs) }.maxByOrNull { it[1] }?.let { it[1] to it[0].toLong() }
 
     private fun maxCloseLine9326(sinceMs: Long): String = try {
         val fmt = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.US)
-        " maxClose9326{" + closes.keys.sorted().joinToString(" ") { l ->
+        " maxClose9326{cohort=proofEligible8394 identity=UNAVAILABLE " + closes.keys.sorted().joinToString(" ") { l ->
             val q = closes[l]
             val m = if (q == null) null else synchronized(q) { maxClose9326(q.toList(), sinceMs) }
             if (m == null) "$l=-" else "$l=${"%+.0f".format(m.first)}%@${fmt.format(java.util.Date(m.second))}"

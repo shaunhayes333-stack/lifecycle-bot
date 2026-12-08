@@ -100,6 +100,14 @@ object OwnershipChain8364 {
         return null
     }
 
+    /** Diagnostic exactness only: a legacy carried version or a different attempt lane is not an exact receipt. */
+    internal fun exactDeskEvent9326(lane: String, mint: String, version: Long, eventId: String): Boolean {
+        val id = parseCandidate8364(eventId) ?: return false
+        if (version <= 0L || id.version != version || id.mint != mint) return false
+        val p = eventId.split(':')
+        return p.size < 7 || !(p[1].equals("PAPER", true) || p[1].equals("LIVE", true)) || lane8364(p[4]) == lane8364(lane)
+    }
+
     /** The furthest step a candidate reached (null = none). */
     private fun furthest8364(steps: Collection<Step8364>): Step8364? = steps.maxByOrNull { it.ordinal }
 
@@ -249,7 +257,8 @@ object OwnershipChain8364 {
                 val c = (if (version > 0L) recordFor8364(lane, CandidateId8364(mint, version), qualify = false, create = opens, nowMs = nowMs) else
                     latestByLaneMint8364["$lane|$mint"]?.let { records8364[it] }) ?: return
                 addStep8364(c, step)
-                DecisionEpisode8535.noteStage8535(lane, mint, c.version, step.name, nowMs)   // V5.0.8535 §P2-01
+                DecisionEpisode8535.noteStage8535(lane, mint, c.version, step.name, nowMs,
+                    exactCandidate9326 = version > 0L && c.version == version)   // V5.0.8535 §P2-01
                 if (step == Step8364.CLOSE && c.terminal.isBlank()) c.terminal = "CLOSED"
             }
         } catch (_: Throwable) {}
@@ -279,7 +288,8 @@ object OwnershipChain8364 {
                 val c = recordFor8364(lane, id, qualify = step == Step8364.QUALIFIED,
                     create = step == Step8364.QUALIFIED || step == Step8364.OWNER || step == Step8364.INTENT, nowMs = nowMs) ?: return
                 if (step != null) addStep8364(c, step)
-                if (step != null) DecisionEpisode8535.noteStage8535(lane, id.mint, c.version, step.name, nowMs)   // V5.0.8535 §P2-01
+                if (step != null) DecisionEpisode8535.noteStage8535(lane, id.mint, c.version, step.name, nowMs,
+                    exactCandidate9326 = exactDeskEvent9326(lane, id.mint, c.version, eventId), eventId9326 = eventId)   // V5.0.8535 §P2-01
                 when {
                     step == Step8364.TICKET -> c.terminal = "TICKET"
                     step == null && c.terminal != "TICKET" -> c.terminal = "AUTH_$st"
@@ -298,7 +308,8 @@ object OwnershipChain8364 {
                 val c = (if (version > 0L) recordFor8364(lane, CandidateId8364(mint, version), qualify = false, create = false, nowMs = nowMs) else
                     latestByLaneMint8364["$lane|$mint"]?.let { records8364[it] }) ?: return
                 addStep8364(c, Step8364.FDG_SEEN)   // V5.0.8535 §P0-08 — the FDG saw this candidate, whatever it answered
-                DecisionEpisode8535.noteFdg8535(lane, mint, c.version, allow, reason, nowMs)   // V5.0.8535 §P2-01
+                DecisionEpisode8535.noteFdg8535(lane, mint, c.version, allow, reason, nowMs,
+                    exactCandidate9326 = version > 0L && c.version == version)   // V5.0.8535 §P2-01
                 // V5.0.8535 §P1-16 — the crypto desk's exact FDG refusal by asset (8529: CRYPTO_ALT 245 blocks, no reason by asset).
                 if (!allow && lane == "CRYPTO_ALT") try { PipelineHealthCollector.labelInc("CRYPTO_FDG_REJECT_8535_${mint.take(24)}_${reasonKey8364(reason)}") } catch (_: Throwable) {}
                 if (FdgReceipt8397.outcome(allow, reason) == FdgReceipt8397.Outcome.DEFER_DATA) {

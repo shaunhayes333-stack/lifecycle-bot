@@ -1,0 +1,149 @@
+{
+  "scope": "Synthetic actual-owner SQLite probes with explicit Android/JDBC boundary; seven comparative cases and one repaired PAPER-control case. Private bank data excluded.",
+  "results": [
+    {
+      "variant": "frozen",
+      "source_sha256": {
+        "PortfolioStore6405.kt": "79fa6523c5c9d623624d731ce6df63c061d1f6ef11bbe50144c4ff99afaf572a",
+        "PositionGenerationBridge6405.kt": "30c89bac41b516a346794499bdd4f212b6fb37682e563770ba4d0663c049ce1f",
+        "PortfolioReceiptProjection9325.kt": "186eb4b660e7226cafca986719c446a8a425eb9bc7fb9cc0d14c35b1bf7f27c8"
+      },
+      "compile": 0,
+      "cases": [
+        {
+          "case": "full",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: fully verified sale resurrected by openPositions",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:13)"
+          ]
+        },
+        {
+          "case": "partial",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: partial receipt omitted from durable raw checkpoint",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:14)"
+          ]
+        },
+        {
+          "case": "lateBuy",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: late BUY reopened consumed checkpoint",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:15)"
+          ]
+        },
+        {
+          "case": "atomicFailure",
+          "exit": 1,
+          "output": [
+            "\tat org.sqlite.core.DB.prepare(DB.java:264)",
+            "\tat org.sqlite.jdbc3.JDBC3Statement.lambda$executeQuery$1(JDBC3Statement.java:86)",
+            "\tat org.sqlite.jdbc3.JDBC3Statement.withConnectionTimeout(JDBC3Statement.java:454)",
+            "\tat org.sqlite.jdbc3.JDBC3Statement.executeQuery(JDBC3Statement.java:84)",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:16)"
+          ]
+        },
+        {
+          "case": "markerFailure",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: receipt without marker did not retry from ordinary open scan",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:17)"
+          ]
+        },
+        {
+          "case": "legacy",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: legacy fully consumed checkpoint restored open",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:18)"
+          ]
+        },
+        {
+          "case": "generation",
+          "exit": 1,
+          "output": [
+            "Exception in thread \"main\" java.lang.IllegalStateException: old startup generation overwrote live generation",
+            "\tat com.lifecyclebot.engine.truth.PortfolioProbeKt.main(PortfolioProbe.kt:19)"
+          ]
+        }
+      ],
+      "junit": null
+    },
+    {
+      "variant": "repaired",
+      "source_sha256": {
+        "PortfolioStore6405.kt": "fadbc9aec8f3592631b379642864a8bd0ce5a70957274f43a65d4db2c0d1b8e9",
+        "PositionGenerationBridge6405.kt": "29d1661f0b8e7abfeb919549ec4fbd68697c31faeb65535f6ae54165049a3bc6",
+        "PortfolioReceiptProjection9325.kt": "186eb4b660e7226cafca986719c446a8a425eb9bc7fb9cc0d14c35b1bf7f27c8"
+      },
+      "compile": 0,
+      "cases": [
+        {
+          "case": "full",
+          "exit": 0,
+          "output": [
+            "PASS full"
+          ]
+        },
+        {
+          "case": "partial",
+          "exit": 0,
+          "output": [
+            "PASS partial"
+          ]
+        },
+        {
+          "case": "lateBuy",
+          "exit": 0,
+          "output": [
+            "PASS lateBuy"
+          ]
+        },
+        {
+          "case": "atomicFailure",
+          "exit": 0,
+          "output": [
+            "PASS atomicFailure"
+          ]
+        },
+        {
+          "case": "markerFailure",
+          "exit": 0,
+          "output": [
+            "PASS markerFailure"
+          ]
+        },
+        {
+          "case": "legacy",
+          "exit": 0,
+          "output": [
+            "PASS legacy"
+          ]
+        },
+        {
+          "case": "generation",
+          "exit": 0,
+          "output": [
+            "PASS generation"
+          ]
+        },
+        {
+          "case": "paperMarker",
+          "exit": 0,
+          "output": [
+            "PASS paperMarker"
+          ]
+        }
+      ],
+      "junit": {
+        "exit": 0,
+        "output": "JUnit version 4.13.2\n..............\nTime: 0.051\n\nOK (14 tests)\n\n"
+      }
+    }
+  ],
+  "executor_signature_sources": 4,
+  "receipt_failure_policy": "Receipt commits first; secondary projection/marker failure cannot roll it back; ordinary read/restore retries exact receipts."
+}

@@ -922,8 +922,7 @@ object CandidateAdmission8136 {
         if ((!decisionGross.isFinite() || grossFromModel8868 || grossFromCell8965 || grossFromRole9223) && moveWaitChosen8418 == NetEdge8030.MOVE_WAIT_FALLING_8418 && !paperExplore8539) {
             val proof8418 = c.fallingHourProof8418
             // V5.0.9256 — the falling hour's cohort is a pooled record: it binds only once graded on the coins it refused
-            if (FallingHourCohort8418.provenLosing8418(proof8418) && PerCoinTruth9256.binds9256(FALLING_HOUR_PROVEN_LOSING_8418, c.mint, c.lane,
-                    setup = chosen ?: c.nativeSetup8213 ?: "UNKNOWN", mode = if (c.live) "LIVE" else "PAPER") &&
+            if (FallingHourCohort8418.provenLosing8418(proof8418) && doorBinds8393(FALLING_HOUR_PROVEN_LOSING_8418) &&
                 !probe8429(c, trace, FALLING_HOUR_PROVEN_LOSING_8418)) {
                 trace += "fallingHour8418 setup=${chosen ?: "-"} noSupportedStrategy provenLosing=${proof8418?.compact} cost=${fmt8136(c.costPct)}"
                 FallingHourCohort8418.noteDecision8418(c.lane, refused = true)
@@ -1190,6 +1189,7 @@ object CandidateAdmission8136 {
      */
     private val VERIFIED_RECORD_DOORS_8650 = setOf(
         "SETUP_RECORD_LOSING_8136", "TIMING_ADVERSE_8136", "CELL_PROVEN_LOSING_8136",
+        FALLING_HOUR_PROVEN_LOSING_8418, // 9325: this door now uses the same explicit decision-clock policy.
         "SHEET_AVOID_8323", "EDGE_MODEL_NEGATIVE_8537",
         // V5.0.8865 — a forecast loss beyond the lane's one position is the same model verdict, bound by the same rule
         "EDGE_FORECAST_LOSS_SLOT_TAKEN_8865",
@@ -1206,11 +1206,14 @@ object CandidateAdmission8136 {
         // At most one native witness, and only if a pooled record is actually consulted.
         var nativeReady: Boolean? = null
         return { d ->
+            val setup = c.selectedSetup ?: c.nativeSetup8213 ?: "UNKNOWN"
+            val mode = if (c.live) "LIVE" else "PAPER"
+            val certified = PerCoinTruth9256.certified9325(d, c.mint, c.lane, atMs, setup, mode)
             val ownNative = PerTokenRank9144.aggregate9144(d) &&
                 (nativeReady ?: nativeRecordWitness9302(c, atMs).also { nativeReady = it })
             val protected = verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,
-                c.selectedSetup ?: c.nativeSetup8213 ?: "UNKNOWN", if (c.live) "LIVE" else "PAPER")
-            protected && !ownNative
+                setup, mode)
+            protected && (certified || !ownNative)
         }
     }
 
@@ -2194,6 +2197,8 @@ object CandidateAdmission8136 {
         }
         val sizeForQuote8223 = if (admissionSize8212.isFinite() && admissionSize8212 > 0.0) admissionSize8212 else prior8223?.sizeSol ?: admissionSize8212
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
+        val sourceContext9326 = ts.source
+        val scannerContext9326 = ts.tokenMap.sourceScanner
         val built = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223)
         val rawCandidate = if (prior8223 != null) built.copy(genericScore = prior8223.score, genericFloor = prior8223.floor) else built
         val candidate = withCryptoNative8871(rawCandidate.copy(candidateVersion = version, live = mode == "LIVE"), cryptoNative8871, nowMs)
@@ -2210,12 +2215,12 @@ object CandidateAdmission8136 {
             if (candidate.live) LaneAuthority8577.memeEntryRefusal8626(ts, candidate.lane, candidate.stage, nowMs,
                 pocket8874 = LaneAuthority8577.answersPriors8874(candidate.marketCell8723?.kind)) else null,  // V5.0.8626 / 8874
             launchPhase8609 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.features(ts, nowMs).launchPhase } catch (_: Throwable) { null },
-            pocket8610 = if (candidate.live) PocketLedger8610.verdict8610(ts, candidate.lane, nowMs) else null)
+            pocket8610 = if (candidate.live) PocketLedger8610.verdict8610(ts, candidate.lane, nowMs) else null, nowMs9325 = nowMs)
             .let { PaperMirror8757.mirror8757(candidate, it, nowMs) }   // V5.0.8757 — owner: live MOONSHOT mirrors the paper book
             .let { awaitBuyDoorProof8703(ts, candidate.live, it, nowMs, candidate.lane) }   // V5.0.8758 — the proof wait runs on the mirror's output
             .let { LiveDiscipline8985.discipline8985(candidate, it, nowMs) }   // V5.0.8985 — the door answers for its live money
             .let { PerTokenRank9144.gate9144(ts, candidate, it, nowMs) }   // V5.0.9144 — each token judged on its own rank
-            .let { LaneAuthority8577.rolePerCoin9225(candidate, it) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
+            .let { LaneAuthority8577.rolePerCoin9225(candidate, it, nowMs) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
@@ -2248,7 +2253,9 @@ object CandidateAdmission8136 {
                 try { com.lifecyclebot.engine.DecisionEpisode8535.noteAdmission8535(candidate.lane, ts.mint, version, it.terminal.name, it.reason, it.chosenSetup, it.trace, nowMs,
                     evidence8876 = candidate.marketCell8723?.kind.orEmpty(), mode9302 = mode,
                     expectedNetPct9302 = it.expectedNetPct, costPct9302 = it.costPct,
-                    costSizeSol9302 = it.costSizeSol, costMargin9302 = it.costMargin8391) } catch (_: Throwable) {}   // V5.0.8876 — the evidence funnel
+                    costSizeSol9302 = it.costSizeSol, costMargin9302 = it.costMargin8391,
+                    hunterPick9326 = candidate.marketCell8723?.hunterPick,
+                    sourceContext9326 = sourceContext9326, scannerContext9326 = scannerContext9326) } catch (_: Throwable) {}   // V5.0.8876 — the evidence funnel
                 // V5.0.8948 — a LIVE evidence coin's data wait asks every live proof at once and rides the cycle until decided
                 if (mode == "LIVE") try {
                     val evidence9043 = candidate.marketCell8723
@@ -2279,7 +2286,7 @@ object CandidateAdmission8136 {
                 val built9018 = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223, liveOverride9018 = true)
                 val live9018 = withCryptoNative8871((if (prior8223 != null) built9018.copy(genericScore = prior8223.score, genericFloor = prior8223.floor) else built9018)
                     .copy(candidateVersion = version, live = true), cryptoNative8871, nowMs)
-                val whatIf9018 = decide8136(live9018, recordDoor9256(live9018))   // superseded by V5.0.9256 — was ::verifiedRecordDoor8650
+                val whatIf9018 = decide8136(live9018, recordDoor9256(live9018, nowMs))   // superseded by V5.0.9256 — was ::verifiedRecordDoor8650
                 PaperCorrespondence9018.noteAdmission9018(ts.mint, candidate.lane, whatIf9018.admitted, whatIf9018.reason,
                     AgeProof9001.ageOf9004(ts, nowMs), it.chosenSetup ?: candidate.selectedSetup, nowMs, version)
             } catch (_: Throwable) {}
@@ -2335,7 +2342,7 @@ object CandidateAdmission8136 {
         val live8290 = liveOverride9018 ?: (try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
         val extra8290 = if (live8290) (try { LiveAdmissionProof8290.laneExtra8290(lane, nowMs) } catch (_: Throwable) { 0.0 }) else 0.0
         val nativeOpinion8213 = try {
-            com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint)
+            com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint, nowMs)
                 ?.takeIf { it.mint == ts.mint }?.opinions?.get(lane)
                 ?.takeIf { it.eligible && it.authoritative &&
                     com.lifecyclebot.engine.LaneExecutionCoordinator.laneCanOwnExecution6910(lane) }
@@ -2346,10 +2353,15 @@ object CandidateAdmission8136 {
         // V5.0.8535 §P1-01 / §P1-03 / §P1-13 — a fire's AUTHORITY (SetupAuthority8535): a token-quality condition, a fire on
         //    partial evidence or a near-high read with no fresh breakout witness is graded, never the executable strategy or a
         //    fired option; the candidate then takes the generic path like a coin with no fired setup.
-        val features8535 = try { pb.features(ts, nowMs) } catch (_: Throwable) { null }
+        val features8535 = try { pb.features(ts, nowMs).also { frame ->
+            // This one lane-scoped feature is normally added by classify8084. Revalidation must
+            // read the same current miner evidence, rather than treating its default false as a fact.
+            frame.specialistEdge7978 = try { SpecialistMiner7972.peek7978(ts, lane, nowMs) } catch (_: Throwable) { false }
+        } } catch (_: Throwable) { null }
         val pick8153 = try { pb.strategyPick8153(ts, lane, nowMs, features8535) } catch (_: Throwable) { null }
         fun triggered8535(id: String): Boolean =
-            com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535)
+            com.lifecyclebot.engine.cortex.SetupAuthority8535.executable8535(id, features8535) &&
+                pb.namedSetupFires9325(lane, id, features8535) != false
         val options8153 = try { pb.strategyOptions8153(ts, lane, nowMs).filter { triggered8535(it.id) } } catch (_: Throwable) { emptyList() }
         val selectedRaw8535 = pick8153?.id
         val selected = selectedRaw8535?.takeIf { triggered8535(it) }

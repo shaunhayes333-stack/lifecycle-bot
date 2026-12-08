@@ -42,6 +42,8 @@ object MajorTape8910 {
     private val derivs = ConcurrentHashMap<String, Derivs>()
     private val asked = ConcurrentHashMap<String, Long>()       // symbol -> last refresh request
     private val derivAsked = ConcurrentHashMap<String, Long>()
+    private val refreshing9325 = ConcurrentHashMap<String, Any>()
+    private val derivRefreshing9325 = ConcurrentHashMap<String, Any>()
     private val unlisted = ConcurrentHashMap<String, Long>()
     private val fetched = AtomicLong(0L)
     private val failed = AtomicLong(0L)
@@ -62,8 +64,12 @@ object MajorTape8910 {
             val closeMs = k.optLong(6, 0L)
             if (openMs <= 0L || closeMs < openMs || closeMs >= nowMs) continue
             fun d(j: Int) = k.optString(j, "").toDoubleOrNull() ?: Double.NaN
-            val c = MajorSetups8910.Candle8910(openMs, d(1), d(2), d(3), d(4), d(5), d(9))
-            if (c.open > 0.0 && c.high >= c.low && c.low > 0.0 && c.close > 0.0 && c.volume.isFinite()) out += c
+            val volume = d(5)
+            val takerBuy = d(9).takeIf { it.isFinite() && it >= 0.0 && it <= volume } ?: Double.NaN
+            val c = MajorSetups8910.Candle8910(openMs, d(1), d(2), d(3), d(4), volume, takerBuy)
+            if (c.open.isFinite() && c.high.isFinite() && c.low.isFinite() && c.close.isFinite() &&
+                c.open > 0.0 && c.low > 0.0 && c.high >= maxOf(c.open, c.close) && c.low <= minOf(c.open, c.close) &&
+                c.volume.isFinite() && c.volume >= 0.0) out += c
         }
         return out.sortedBy { it.openMs }
     }
@@ -156,48 +162,65 @@ object MajorTape8910 {
     } catch (_: Throwable) { null }
 
     private fun refresh8910(sym: String, nowMs: Long) {
-        val last = asked[sym]
-        if (last != null && nowMs - last in 0L until CANDLE_TTL_MS_8910) return
         val un = unlisted[sym]
         if (un != null && nowMs - un in 0L until UNLISTED_MS_8910) return
-        asked[sym] = nowMs
-        try {
-            io.execute {
-                val body = get8910("https://data-api.binance.vision/api/v3/klines?symbol=${sym}USDT&interval=1h&limit=$KLINES_8910")
-                when {
-                    body == null -> failed.incrementAndGet()
-                    body.isEmpty() -> { unlisted[sym] = System.currentTimeMillis() }   // 400: the exchange lists no such pair
-                    else -> try {
-                        val now = System.currentTimeMillis()
-                        val c = parseKlines8910(body, now)
-                        if (c.isNotEmpty()) { tapes[sym] = Tape(c, now); fetched.incrementAndGet() } else failed.incrementAndGet()
-                    } catch (_: Throwable) { failed.incrementAndGet() }
-                }
-                Unit
+        submitRefresh9325(sym, nowMs, CANDLE_TTL_MS_8910, asked, refreshing9325) {
+            val body = get8910("https://data-api.binance.vision/api/v3/klines?symbol=${sym}USDT&interval=1h&limit=$KLINES_8910")
+            when {
+                body == null -> failed.incrementAndGet()
+                body.isEmpty() -> { unlisted[sym] = System.currentTimeMillis() }   // 400: the exchange lists no such pair
+                else -> try {
+                    val now = System.currentTimeMillis()
+                    val c = parseKlines8910(body, now)
+                    if (c.isNotEmpty()) { tapes[sym] = Tape(c, now); fetched.incrementAndGet() } else failed.incrementAndGet()
+                } catch (_: Throwable) { failed.incrementAndGet() }
             }
-        } catch (_: Throwable) {}
+            Unit
+        }
     }
 
     private fun refreshDerivs8910(sym: String, nowMs: Long) {
-        val last = derivAsked[sym]
-        if (last != null && nowMs - last in 0L until DERIV_TTL_MS_8910) return
-        derivAsked[sym] = nowMs
+        submitRefresh9325(sym, nowMs, DERIV_TTL_MS_8910, derivAsked, derivRefreshing9325) {
+            fun <T> read(url: String, parse: (String) -> T?): T? = try {
+                val body = get8910(url)
+                if (body.isNullOrEmpty()) null else parse(body)
+            } catch (_: Throwable) { null }
+            val bybitFunding = read("https://api.bybit.com/v5/market/tickers?category=linear&symbol=${sym}USDT") { bybitFunding8910(it) }
+            val funding = bybitFunding ?: read("https://www.okx.com/api/v5/public/funding-rate?instId=$sym-USDT-SWAP") { okxFunding8910(it) }
+            val oi = read("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}USDT&intervalTime=1h&limit=5") { bybitOiSource9320(it) }
+                ?: read("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=$sym-USDT-SWAP&period=1H&limit=5") { okxOiSource9320(it) }
+            val src = when { bybitFunding != null -> "bybit"; funding != null -> "okx"; oi != null -> "oi"; else -> "-" }
+            if (funding == null && oi == null) derivFailed.incrementAndGet() else derivFetched.incrementAndGet()
+            derivs[sym] = Derivs(funding, oi, System.currentTimeMillis(), src)
+            Unit
+        }
+    }
+
+    /** One queued or running request per symbol and source family, even after its TTL expires. */
+    internal fun submitRefresh9325(sym: String, nowMs: Long, ttlMs: Long,
+        lastAsked: ConcurrentHashMap<String, Long>, inFlight: ConcurrentHashMap<String, Any>,
+        executor: java.util.concurrent.Executor = io, work: () -> Unit) {
+        val claim = Any()
+        if (inFlight.putIfAbsent(sym, claim) != null) return
+        var timestampWritten = false
+        var submitted = false
         try {
-            io.execute {
-                fun <T> read(url: String, parse: (String) -> T?): T? = try {
-                    val body = get8910(url)
-                    if (body.isNullOrEmpty()) null else parse(body)
-                } catch (_: Throwable) { null }
-                val bybitFunding = read("https://api.bybit.com/v5/market/tickers?category=linear&symbol=${sym}USDT") { bybitFunding8910(it) }
-                val funding = bybitFunding ?: read("https://www.okx.com/api/v5/public/funding-rate?instId=$sym-USDT-SWAP") { okxFunding8910(it) }
-                val oi = read("https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}USDT&intervalTime=1h&limit=5") { bybitOiSource9320(it) }
-                    ?: read("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-history?instId=$sym-USDT-SWAP&period=1H&limit=5") { okxOiSource9320(it) }
-                val src = when { bybitFunding != null -> "bybit"; funding != null -> "okx"; oi != null -> "oi"; else -> "-" }
-                if (funding == null && oi == null) derivFailed.incrementAndGet() else derivFetched.incrementAndGet()
-                derivs[sym] = Derivs(funding, oi, System.currentTimeMillis(), src)
-                Unit
+            val last = lastAsked[sym]
+            if (last != null && nowMs - last in 0L until ttlMs) return
+            lastAsked[sym] = nowMs
+            timestampWritten = true
+            executor.execute {
+                try { work() } finally { inFlight.remove(sym, claim) }
             }
-        } catch (_: Throwable) {}
+            submitted = true
+        } catch (_: Throwable) {
+            // A rejected submission did no I/O and must not suppress the next valid request.
+        } finally {
+            if (!submitted) {
+                if (timestampWritten) lastAsked.remove(sym, nowMs)
+                inFlight.remove(sym, claim)
+            }
+        }
     }
 
     fun statusLine8910(nowMs: Long = System.currentTimeMillis()): String {
@@ -214,5 +237,5 @@ object MajorTape8910 {
     internal fun putDerivsForTest9320(symbol: String, funding: Double?, oi: ObservedOi9320?, fetchedAtMs: Long) {
         derivs[symbol] = Derivs(funding, oi, fetchedAtMs, "observed_test")
     }
-    internal fun resetForTest8910() { tapes.clear(); derivs.clear(); asked.clear(); derivAsked.clear(); unlisted.clear() }
+    internal fun resetForTest8910() { tapes.clear(); derivs.clear(); asked.clear(); derivAsked.clear(); unlisted.clear(); refreshing9325.clear(); derivRefreshing9325.clear() }
 }

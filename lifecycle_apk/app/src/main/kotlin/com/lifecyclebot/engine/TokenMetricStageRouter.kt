@@ -456,12 +456,16 @@ object TokenMetricStageRouter {
         // V5.0.7425 — DIP_HUNTER is a reclaim desk, not a falling-knife desk.
         // A post-pump/dumping token needs an actual turn in the local tape before
         // any non-MANIPULATED lane can convert the observation into live capital.
-        val recent7425 = try { ts.history.toList().map { it.priceUsd }.filter { it.isFinite() && it > 0.0 }.takeLast(5) } catch (_: Throwable) { emptyList() }
-        val reclaimConfirmed7425 = recent7425.size >= 3 &&
-            recent7425.last() > recent7425.minOrNull()!! * 1.06 &&
-            recent7425.takeLast(3).zipWithNext().all { (a, b) -> b >= a * 0.985 } &&
-            (flow?.move ?: ts.lastPriceChange5m.takeIf { LaneInputTruth8236.fresh8491(ts.priceChangeObservedAtMs8084, now) } ?: Double.NaN) > 0.0 &&
-            s.buyPressurePct >= 56.0 && s.sellPressurePct <= 50.0
+        // Only these two stages consume a reclaim read. Keep their exact five valid-price
+        // rule without copying/boxing the entire retained history for every other lane fit.
+        val reclaimConfirmed7425 = if (s.stage == Stage.PEAK_EXHAUSTION || s.stage == Stage.DUMPING) {
+            val recent7425 = try { StageHistory9311.reclaimPrices9325(ts.history) } catch (_: Throwable) { emptyList() }
+            recent7425.size >= 3 &&
+                recent7425.last() > recent7425.minOrNull()!! * 1.06 &&
+                recent7425.takeLast(3).zipWithNext().all { (a, b) -> b >= a * 0.985 } &&
+                (flow?.move ?: ts.lastPriceChange5m.takeIf { LaneInputTruth8236.fresh8491(ts.priceChangeObservedAtMs8084, now) } ?: Double.NaN) > 0.0 &&
+                s.buyPressurePct >= 56.0 && s.sellPressurePct <= 50.0
+        } else false
         // V5.0.4091 — established-token lane-fit override mirrors the primary
         // routing override above. Without this, the primary picks BLUECHIP but
         // the per-stage laneFit allowlist rejects it (e.g. CONTROLLED_MARKUP

@@ -1,0 +1,63 @@
+{
+  "scope": "Complete actual TopMemory owner. LearningPersistence/worker transport is explicit controlled boundary; original step/dead/codec/source wiring test extracted unchanged;4 identical whole-owner counterfactual cases against old and new owner.11 new committed owner tests only on new API. Not actual Android SQLite transport.",
+  "source_hashes": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TopMemory9031.kt": "ebdca4204948b106ce089d349bbdad324cd91bf05f7c408b5c7d4f3a32c3b028",
+    "private_analysis/analysis/runtime/top-memory/RetainedTopTest.kt": "bfd3fc022713561b2ed26f991636631d47aa134ea4d0ae0ebccd7702f6071278",
+    "private_analysis/analysis/runtime/top-memory/CounterfactualTest.kt": "fbe403f1182886fbab4ac93f8684d714014852128ab8c185db98e8a83a85224b",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326TopMemoryPersistenceTest.kt": "6bcb37b3015b1cc654221c2269823282e43cdb36670aaeaa4192ee67dc31fa77"
+  },
+  "steps": [
+    {
+      "step": "compile.log",
+      "exit": 0,
+      "log_sha256": "5ef17ddc75808c210f1ae5ba54232f0e9b6324ce7c13967a6a1bb0f979f24885"
+    },
+    {
+      "step": "compile-tests.log",
+      "exit": 0,
+      "log_sha256": "9ceb147b3e2c45b5fa5132162b01e21ea2a80b5071e813a16748b9446d30ca0e"
+    },
+    {
+      "step": "tests.log",
+      "exit": 0,
+      "log_sha256": "0e39f63aac08bd66b51f5e8f4e93abb6da64a1a049b198da8bc9ad09e6304206"
+    }
+  ],
+  "audit_ids": [
+    "N87",
+    "M03",
+    "R01"
+  ],
+  "tests": {
+    "new_committed_methods": 11,
+    "retained_historical_method": 1,
+    "identical_counterfactual_methods": 4,
+    "repaired_total_passed": 16,
+    "frozen_total": 5,
+    "frozen_failed": 4,
+    "frozen_failures": [
+      "read exception marked loaded",
+      "readFailed null marked loaded",
+      "malformed suffix publishes prefix",
+      "unverified failed write clears dirty"
+    ]
+  },
+  "full_private_book_witness": {
+    "rows": 6000,
+    "characters": 682556,
+    "exact_text_roundtrip": true,
+    "writes": 0,
+    "sha256": "865bf39b4b2a949c7130a51c3041a643835e6804b45ec0d546504bab496d5af0"
+  },
+  "live_claim": "No failure in this valid supplied book or causal link to the latest phone loss is claimed.",
+  "preserved_rules": [
+    "MAX_9031=6000",
+    "SAVE_GAP_MS_9031=300000",
+    "step9031 unchanged",
+    "both finite price/cap second highs required",
+    "DEAD_RATIO=5 unchanged",
+    "no new entry score, size or exit policy"
+  ],
+  "changed_restore_contract": "Read/decode failure stays unready and write-held; valid complete book publishes atomically; pre-ready high summaries merge without inventing distinct-minute confirmation; later failures retry at5s, successful save cadence unchanged.",
+  "changed_save_contract": "Single exact writer claim; synchronous verified transaction; dirty clears only for captured revision on success; failed writes/worker start remain retryable; queued task canceled on failed submit cannot later save."
+}

@@ -181,6 +181,10 @@ class TokenMetaCache private constructor(ctx: Context) :
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_meta_last_seen ON token_meta(last_seen_ms DESC);")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_meta_hit_count ON token_meta(hit_count DESC);")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_meta_interacted ON token_meta(last_interacted_ms DESC);")
+        // Match the existing warm-start priority exactly. An index on interacted alone
+        // cannot serve the leading expression and forced a full archive scan/sort.
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_meta_warm_start_9325 ON token_meta(" +
+            "(last_interacted_ms > 0) DESC,last_interacted_ms DESC,last_seen_ms DESC);")
     }
 
     /**
@@ -201,7 +205,6 @@ class TokenMetaCache private constructor(ctx: Context) :
      * cannot cost us the table.
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        onCreate(db) // CREATE TABLE IF NOT EXISTS — no-op on an existing archive
         val additive = listOf(
             "ALTER TABLE token_meta ADD COLUMN decimals INTEGER NOT NULL DEFAULT -1",
             "ALTER TABLE token_meta ADD COLUMN last_interacted_ms INTEGER NOT NULL DEFAULT 0",
@@ -215,9 +218,9 @@ class TokenMetaCache private constructor(ctx: Context) :
         for (stmt in additive) {
             try { db.execSQL(stmt); applied++ } catch (_: Throwable) { /* already present */ }
         }
-        try {
-            db.execSQL("CREATE INDEX IF NOT EXISTS idx_meta_interacted ON token_meta(last_interacted_ms DESC);")
-        } catch (_: Throwable) {}
+        // Index creation must follow additive columns: old archives did not yet have
+        // last_interacted_ms, so running onCreate first aborted those upgrades.
+        onCreate(db) // CREATE TABLE IF NOT EXISTS; never removes an archived row
         ErrorLogger.info(
             TAG,
             "onUpgrade $oldVersion->$newVersion applied=$applied/${additive.size} additive columns; archive preserved",
@@ -740,7 +743,8 @@ class TokenMetaCache private constructor(ctx: Context) :
         // an archive that already has the columns is untouched and nothing is
         // dropped.
         // V5.0.8418 — 4 -> 5 delivers the additive birth_proof_8418 column (default 0 = unproven); nothing is dropped.
-        private const val DB_VERSION = 5
+        // V5.0.9325 — 5 -> 6 adds only the exact warm-start ordering index; archive bytes remain owned by existing rows.
+        private const val DB_VERSION = 6
         private const val MAX_LIVE_ROWS = 50_000
         /** V5.0.7979 — memory working set; the rest of the archive stays on the device. */
         private const val MEMORY_ROWS_7979 = 4_000

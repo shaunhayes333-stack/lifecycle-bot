@@ -173,7 +173,7 @@ class Aate8290PredictiveAuditTest {
         assertTrue(chase.contains("return \"CHASING_SPIKE_8065\""))
         assertTrue(g.contains("val admittedJudged8201 = candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l8059, nowMs)"))
         // 8256: the measured shape bin binds over a specific admission (the earned Cortex overrule stays the one exit)
-        val shape = g.substringAfter("val shape = try { TradeShapeLearner7883.shapeRefusal(ts, l) }").substringBefore("val v = verdictFor(ts, l, nowMs)")
+        val shape = g.substringAfter("val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup, if (paper) \"PAPER\" else \"LIVE\") }").substringBefore("val v = verdictFor(ts, l, nowMs, boundSetup,")
         // superseded by V5.0.8298: the shape yields only on the lane's earned realised record, else binds (counted 8290)
         assertTrue(shape.contains("RegressionRestore8298.specificStandDownEarned8298(l, nowMs)"))
         assertTrue(shape.contains("LIVE_EDGE_SHAPE_BINDS_OVER_ADMISSION_8290"))

@@ -8734,3 +8734,12 @@ proofs at zero (simulate first). `localPump9117{... on= rearmedAtStart9327=}`.
 `CandidateAdmission8136.pocketGross9177` now also answers for `BasePocket8904.KIND_8904` (FULL proof only): the pocket's after-cost
 lower bound replaces a weaker hand-built move before the economics test. Trace `grossFromBasePocket9328`; report
 `basePocket8904[... economicsAnswered9328=N]`; label `BASE_POCKET_ECONOMICS_9328_<LANE>`.
+
+
+## 5.0.9327. Exact current entry and learned-record context
+
+Prepared on the independent repair branch in 9327; combined with main 9328 and delivered in 5.0.9329.
+
+The full continuation revalidates named setup predicates on the current feature frame, requires an observed directional event for free-text native readiness, and preserves explicit nonfuture decision clocks. Historical shape, cell, source, timing, tactic, watch-first and playbook refusals are qualified by the existing durable mode/lane/setup/identified-cohort proof. A currently certified negative cannot be erased by an older role, native, cohort or rehearsal exemption. Cold, incomplete or mismatched history remains advisory; current safety, price evidence, hard money and executable-cost requirements remain independent.
+
+R11 retains its entire trading rule, minimum samples, distinct full-mint enrollment, missing/future exclusions and durable revision constraint. Two obsolete source-shape pins now follow the common clock-aware falling-hour policy and exact-context final gate consumer. Three additional pins require the certified-negative composition guards. No runtime observer, locked-rule checker, numeric floor, test identity or release gate is weakened. Actual-owner frozen-source counterexamples and repaired results are recorded in [the entry and record authority receipt](forensics/9326-entry-and-record-authority.md); those source tests do not establish a profitable trade or phone latency.

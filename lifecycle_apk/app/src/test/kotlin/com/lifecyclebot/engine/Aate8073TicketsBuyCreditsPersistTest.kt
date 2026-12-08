@@ -10,9 +10,11 @@ class Aate8073TicketsBuyCreditsPersistTest {
 
     @Test fun ticketIsAPositiveAdmit() {
         val g = src("engine/truth/LiveEdgeGate7877.kt")
-        val wf = g.substringAfter("private fun watchFirst7994(").substringBefore("val st = ")
+        val wf = g.substringAfter("private fun watchFirst7994(").substringBefore("val specialist = ")
         assertTrue(wf.contains("RunnerTicket8073.isTicket8073(ts.mint, nowMs)"))
         assertTrue(wf.contains("notePositive7975(ts.mint, nowMs)"))
+        assertTrue("an applicable attributable negative is checked before the unproven ticket exemption",
+            wf.indexOf("PerCoinTruth9256.certified9325(") < wf.indexOf("RunnerTicket8073.isTicket8073("))
     }
 
     @Test fun heliusDayRestoresWhenTheStoreIsReady() {

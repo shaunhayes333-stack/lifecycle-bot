@@ -22,6 +22,9 @@ class CanonicalPartialReceipt8527 private constructor(
     val remainingCostSol: Double,
     val soldCostSol: Double,
     val realizedPnlSol: Double,
+    /** Cash/fees from this same applied transition, before another slice can mutate the lot. */
+    val grossProceedsSol: Double,
+    val feesSol: Double,
     private val cumulativeSoldCostSol: Double,
 ) {
     val terminal: Boolean get() = remainingRaw.signum() == 0
@@ -131,7 +134,10 @@ class CanonicalPartialReceipt8527 private constructor(
                 },
                 preRaw = before.remainingQtyRaw, remainingRaw = after.remainingQtyRaw,
                 remainingCostSol = remaining.coerceAtLeast(0.0), soldCostSol = soldCost,
-                realizedPnlSol = realized, cumulativeSoldCostSol = after.soldCostBasisSol,
+                realizedPnlSol = realized,
+                grossProceedsSol = after.realizedProceedsSol - before.realizedProceedsSol,
+                feesSol = after.feesSol - before.feesSol,
+                cumulativeSoldCostSol = after.soldCostBasisSol,
             )
         }
     }

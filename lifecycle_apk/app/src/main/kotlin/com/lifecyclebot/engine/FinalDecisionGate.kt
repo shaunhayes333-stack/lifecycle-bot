@@ -1074,12 +1074,17 @@ object FinalDecisionGate {
         candidateAdmission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136? = null,
     ): FinalDecision? = try {
         val lane = specialistLane?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: laneName
-        val raw = com.lifecyclebot.engine.truth.CellProofLadder7731.liveBlockReason(ts, lane, paper)
+        val cellNow9325 = System.currentTimeMillis()
+        val raw = com.lifecyclebot.engine.truth.CellProofLadder7731.liveBlockReason(
+            ts, lane, paper, cellNow9325, setup9325 = candidateAdmission?.chosenSetup,
+        )
         // V5.0.8244 — the cell (source|lane|mcap|age) is a lane-wide prior the candidate admission has already weighed
         // against this coin's SUPPORTED strategy (8240: a supported setup carries a losing cell). A candidate-specific
         // ADMIT is not re-vetoed by the same prior read a second time here.
         val canonicalAdmission8392 = candidateAdmission  // V5.0.8326 — 8114: no admission
-        val admitted8244 = canonicalAdmission8392 != null && canonicalAdmission8392.specific &&
+        val certified9325 = com.lifecyclebot.engine.truth.PerCoinTruth9256.certified9325(raw, ts.mint, lane,
+            cellNow9325, candidateAdmission?.chosenSetup, if (paper) "PAPER" else "LIVE")
+        val admitted8244 = !certified9325 && canonicalAdmission8392 != null && canonicalAdmission8392.specific &&
             canonicalAdmission8392.terminal == com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT &&
             (com.lifecyclebot.engine.truth.LaunchEdge9275.passesAtGate9277(raw, canonicalAdmission8392) ||
                 com.lifecyclebot.engine.truth.RegressionRestore8298.restoredDoorStandsDown8298(raw, lane))

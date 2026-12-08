@@ -466,6 +466,14 @@ object EdgeModel8537 {
     @Volatile private var replayStatus8642 = "not-needed"
     @Volatile private var loaded = false
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "AATE-EdgeModel8537").apply { isDaemon = true } }
+    // Initialization owns the same model monitor as before, but a decision must never
+    // wait for its binary/dataset read. A cold observation still freezes every input.
+    private class LoadAttempt9329 { val started = java.util.concurrent.atomic.AtomicBoolean(false) }
+    private val loadAttempt9329 = java.util.concurrent.atomic.AtomicReference<LoadAttempt9329?>()
+    @Volatile private var loadOutcome9329 = "NOT_STARTED"
+    @Volatile private var loadSubmitForTest9329: ((Runnable) -> Unit)? = null
+    @Volatile private var loadBeforeReadForTest9329: (() -> Unit)? = null
+    @Volatile private var loadDirectoryForTest9329: File? = null
 
     /** A decision's frozen features and the prediction made at that moment. */
     class Snap(val raw: Raw, val x: DoubleArray, val pred: Double, val modelKey: String, val atMs: Long, val mint: String,
@@ -550,12 +558,14 @@ object EdgeModel8537 {
      * so it earns authority from nothing on its own out-of-sample picks and refusals. Until then the ridge answers.
      */
     private fun predict8737(raw: Raw, x: DoubleArray, mint: String, ts: TokenState? = null, freezeAtMs: Long? = null,
-                            quiet8869: Boolean = false): Pair<Double, String> {
+                            quiet8869: Boolean = false, ridgeReady9329: Boolean = true): Pair<Double, String> {
         val now = System.currentTimeMillis()
         if (!quiet8869) try { TreeRanker8737.maybeRetrain8737(dir()?.let { File(it, DATASET_FILE) }, now) } catch (_: Throwable) {}
         val tree = try { TreeRanker8737.predict8737(raw, mint) } catch (_: Throwable) { null }
         // V5.0.8746 — the mind: every voter, stacked; it answers only once it has learned (else tree / ridge as before).
-        val ridge = predictLocked(x, raw.lane)
+        // A cold ridge cannot take the loader's monitor. The other voters still belong
+        // to this decision and must be frozen now for their own later learning.
+        val ridge = if (ridgeReady9329) predictLocked(x, raw.lane) else Double.NaN to "COLD"
         val cell = cellCached8747(ts, raw.lane, now)
         if (!quiet8869 && tree != null && tree >= 0.0) try { LlmAnalyst8746.request8746(raw, mint, now) } catch (_: Throwable) {}
         val llmP = try { LlmAnalyst8746.prob8746(mint, raw.lane, now) } catch (_: Throwable) { null }
@@ -618,10 +628,12 @@ object EdgeModel8537 {
     /** ForwardReturnLabeler7731.observe: freeze this decision's features and the model's prediction now. */
     fun snapshot(ts: TokenState, laneRaw: String, costPct: Double, admitted: Boolean, nowMs: Long = System.currentTimeMillis(),
                  labelRecipe9043: String = ""): Snap? = try {
-        ensureLoaded()
+        val ready9329 = ensureLoaded()
         val raw = rawOf(ts, laneRaw, costPct, nowMs)
         val x = vectorOf(raw)
-        val (p, key) = predict8737(raw, x, ts.mint, ts, freezeAtMs = nowMs)
+        // The unavailable ridge contributes NaN; independently ready voters and their
+        // frozen inputs retain this decision's clock. Nothing is rescored after restore.
+        val (p, key) = predict8737(raw, x, ts.mint, ts, freezeAtMs = nowMs, ridgeReady9329 = ready9329)
         val stop = try { FieldManual7715.laneStopPct8392(raw.lane) } catch (_: Throwable) { Double.NaN }
         Snap(raw, x, p, key, nowMs, ts.mint, admitted, PocketLedger8610.targetHorizon(raw.lane),
             targetStopPct9043 = FrozenEdgeTarget9043.effectiveStop9043(stop), targetRecipe9043 = FrozenEdgeTarget9043.RECIPE,
@@ -704,6 +716,11 @@ object EdgeModel8537 {
             return
         }
         val y = target9043.value
+        // Labels retain their original caller/order. Unlike a decision, this background
+        // mutation must finish initialization before adding a label that restore could erase.
+        // The existing no-app-context path still learns in memory; it cannot claim a restored file.
+        // Initialize inline when necessary: never await a task queued on this same IO worker.
+        loadBlocking9329()
         if (target9043.origin == FrozenEdgeTarget9043.DECISION_FROZEN) decisionTargets9043.incrementAndGet() else legacyTargets9043.incrementAndGet()
         // V5.0.8875 — the analyst's answer frozen with this decision, read before the mind consumes the frozen voters
         val llmP8875 = try { LlmBands8875.frozenP8875(Mind8746.frozenFor8767(s.mint, s.raw.lane, s.atMs)) } catch (_: Throwable) { Double.NaN }
@@ -739,8 +756,8 @@ object EdgeModel8537 {
 
     /** The current verdict for [ts] in [laneRaw]: the prediction and whether this lane's model has earned authority. */
     fun verdict(ts: TokenState, laneRaw: String, costPct: Double, nowMs: Long = System.currentTimeMillis()): Verdict? = try {
-        ensureLoaded()
-        verdictOfRaw8869(ts, rawOf(ts, laneRaw, costPct, nowMs), try { TrajectoryVerdict8855.stageOf8855(ts, nowMs) } catch (_: Throwable) { "UNKNOWN" }, quiet = false)
+        if (!ensureLoaded()) null else
+            verdictOfRaw8869(ts, rawOf(ts, laneRaw, costPct, nowMs), try { TrajectoryVerdict8855.stageOf8855(ts, nowMs) } catch (_: Throwable) { "UNKNOWN" }, quiet = false)
     } catch (_: Throwable) { null }
 
     /**
@@ -752,7 +769,7 @@ object EdgeModel8537 {
     fun quietVerdicts8869(ts: TokenState, lanes: Collection<String>, nowMs: Long = System.currentTimeMillis()): Map<String, Verdict> {
         if (lanes.isEmpty()) return emptyMap()
         return try {
-            ensureLoaded()
+            if (!ensureLoaded()) return emptyMap()
             val base = rawOf(ts, lanes.first(), Double.NaN, nowMs)
             val stage = try { TrajectoryVerdict8855.stageOf8855(ts, nowMs) } catch (_: Throwable) { "UNKNOWN" }
             val out = LinkedHashMap<String, Verdict>()
@@ -825,7 +842,7 @@ object EdgeModel8537 {
 
     // ── persistence and dataset ──────────────────────────────────────────────────────────────────────────────────────
 
-    private fun dir(): File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir } catch (_: Throwable) { null }
+    private fun dir(): File? = loadDirectoryForTest9329 ?: try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir } catch (_: Throwable) { null }
 
     /** V5.0.9069 — CatchHead9069 reads the labelled dataset beside the hour research rows. */
     fun datasetFile9069(): File? = dir()?.let { File(it, DATASET_FILE) }
@@ -833,11 +850,34 @@ object EdgeModel8537 {
     /** V5.0.8755 — StrategyLab8755 grades lab strategies on the same labelled decisions the edge model and the trees learn from. */
     internal fun datasetFile8755(): File? = dir()?.let { File(it, DATASET_FILE) }
 
-    private fun ensureLoaded() {
+    /** Schedule at most one cold load; decision readers never acquire the model's loading monitor. */
+    private fun ensureLoaded(): Boolean {
+        if (loaded) return true
+        val attempt = LoadAttempt9329()
+        if (!loadAttempt9329.compareAndSet(null, attempt)) return false
+        val task = Runnable {
+            if (attempt.started.compareAndSet(false, true)) {
+                try { loadBlocking9329() }
+                finally { loadAttempt9329.compareAndSet(attempt, null) }
+            }
+        }
+        try { (loadSubmitForTest9329 ?: { work: Runnable -> io.execute(work) })(task) }
+        catch (_: Exception) {
+            // If submission queued then threw, a cancelled unstarted task becomes a no-op.
+            // A task that actually started keeps ownership until its own finally completes.
+            if (attempt.started.compareAndSet(false, true)) loadAttempt9329.compareAndSet(attempt, null)
+            try { PipelineHealthCollector.labelInc("EDGE_MODEL_LOAD_SUBMIT_FAILED_9329") } catch (_: Throwable) {}
+        }
+        return loaded
+    }
+
+    /** Existing exclusive restore/replay body, also used inline by learning and synchronous saves. */
+    private fun loadBlocking9329() {
         if (loaded) return
         synchronized(this) {
             if (loaded) return
             try {
+                loadBeforeReadForTest9329?.invoke()
                 val f = File(dir() ?: return, MODEL_FILE)
                 val current = f.exists() && DataInputStream(f.inputStream().buffered()).use { readLocked(it) }
                 if (!current) {
@@ -855,10 +895,13 @@ object EdgeModel8537 {
                 if (current) { val ds9005 = File(f.parentFile, DATASET_FILE); io.execute { seedAgeProof9005(ds9005) } } else AgeProof9001.noteSeed9005("replayed")
                 // V5.0.9204 — the seen-label authority is rebuilt from the dataset's "sawLow9204" rows on every load
                 com.lifecyclebot.engine.JobCost8813.measureBackground8817("edgeSeenSeed9204") { seedSeen9204(File(f.parentFile, DATASET_FILE)) }
+                loadOutcome9329 = if (current) "RESTORED" else "REPLAYED"
                 loaded = true
                 if (!current || convictionSeed8868.startsWith("seeded")) saveAsync()
             } catch (_: Throwable) {
-                clearModel8642(); loaded = true; replayStatus8642 = "failed-cold"
+                // Preserve the existing failure-to-cold policy, but do not describe a
+                // cleared failed restore as restored authority or expose partial books.
+                clearModel8642(); loadOutcome9329 = "FAILED_COLD"; loaded = true; replayStatus8642 = "failed-cold"
                 try { PipelineHealthCollector.labelInc("EDGE_MODEL_LOAD_FAILED_8537") } catch (_: Throwable) {}
             }
         }
@@ -1259,9 +1302,12 @@ object EdgeModel8537 {
         }
         seenSeed9204 = "seeded:$used/$seen"
     }
-    internal fun seenLine9204(): String = synchronized(this) {
-        "seenAuthority9204[$seenSeed9204 records=${seen9204.size} picks=${seen9204.values.sumOf { it.selN }} " +
-            "rule=a POSITIVE call (pick authority, conviction tier) rests only on labels that saw the coin (>3 marks); refusals read every label]"
+    internal fun seenLine9204(): String {
+        if (!loaded) return "seenAuthority9204[state=${loadState9329()} records=UNKNOWN picks=UNKNOWN]"
+        return synchronized(this) {
+            "seenAuthority9204[$seenSeed9204 records=${seen9204.size} picks=${seen9204.values.sumOf { it.selN }} " +
+                "rule=a POSITIVE call (pick authority, conviction tier) rests only on labels that saw the coin (>3 marks); refusals read every label]"
+        }
     }
 
     internal fun tierSeedRow8868(o: org.json.JSONObject): Triple<String, Double, Double>? {
@@ -1327,7 +1373,7 @@ object EdgeModel8537 {
     private val checkpointWriter = Any()
 
     fun saveNow() {
-        ensureLoaded()
+        loadBlocking9329()
         synchronized(checkpointWriter) { saveFrozen9290() }
     }
 
@@ -1446,7 +1492,9 @@ object EdgeModel8537 {
     }
 
     /** Brief: per lane, the out-of-sample record and authority. */
-    fun statusLine(): String = synchronized(this.also { ensureLoaded() }) {
+    fun statusLine(): String {
+        if (!ensureLoaded()) return "edge8537[state=${loadState9329()} authority=UNAVAILABLE replay8642=$replayStatus8642]"
+        return synchronized(this) {
         val lanes = byLane.keys.toSortedSet()
         val rows = lanes.joinToString(" · ") { l ->
             // V5.0.8767 — code audit (learning 5, buy 5): the line printed the ridge's record while the mind (or the tree)
@@ -1456,7 +1504,32 @@ object EdgeModel8537 {
             val auth = o != null && authority(o.selN, o.selMean, o.selSe, o.allMean)
             "$l[by=$key8767 n${r?.count ?: 0} oosPicks=n${o?.selN ?: 0}/${pct(o?.selMean)}±${pct(o?.selSe)} all=${pct(o?.allMean)} avoid=${pct(o?.negMean)} refuse8715=n${o?.refN ?: 0}/${pct(o?.refMean)}±${pct(o?.refSe)}vsKept=n${o?.keepN ?: 0}/${pct(o?.keepMean)}±${pct(o?.keepSe)} conv8868=${convictionLine8868(o)} ${if (auth) "AUTHORITY" else if (o != null && refusalAuthority8715(o.refN, o.refMean, o.refSe, o.keepN, o.keepMean, o.keepSe)) "REFUSES" else "learning"}]"
         }
-        seenLine9204() + " " + "edge8537[trained=${global.count} learned=${learned.get()} cold=${skippedCold.get()} implausible8617=${implausible8617.get()} noNewPrice8803=${noNewPriceCount8803.get()} oldPredIgnored8642=${oldPredictionsIgnored8642.get()} replay8642=$replayStatus8642 convSeed8868=$convictionSeed8868 target9043=decision:${decisionTargets9043.get()}/legacyLabelTime:${legacyTargets9043.get()}/invalid:${invalidTargets9043.get()} legacyReplay=LEGACY_RECOMPUTED minEdge=+${MIN_EDGE_PCT}% authBar=n$AUTH_MIN_N,mean-se>0,>lane] ${rows.ifBlank { "no labels yet" }}"
+        seenLine9204() + " " + "edge8537[trained=${global.count} learned=${learned.get()} cold=${skippedCold.get()} implausible8617=${implausible8617.get()} noNewPrice8803=${noNewPriceCount8803.get()} oldPredIgnored8642=${oldPredictionsIgnored8642.get()} replay8642=$replayStatus8642 convSeed8868=$convictionSeed8868 target9043=decision:${decisionTargets9043.get()}/legacyLabelTime:${legacyTargets9043.get()}/invalid:${invalidTargets9043.get()} legacyReplay=LEGACY_RECOMPUTED minEdge=+${MIN_EDGE_PCT}% authBar=n$AUTH_MIN_N,mean-se>0,>lane state=${loadState9329()}] ${rows.ifBlank { "no labels yet" }}"
+        }
+    }
+
+    internal fun loadState9329(): String = if (loaded) loadOutcome9329 else
+        if (loadAttempt9329.get() != null) "LOADING" else "NOT_STARTED"
+
+    /** Actual-owner IO boundary controls; tests retain the production decoder, learner and writer. */
+    internal fun coldLoadForTest9329(directory: File, submit: ((Runnable) -> Unit)? = null, beforeRead: (() -> Unit)? = null) {
+        check(loadAttempt9329.get() == null) { "Prior load still owns its claim" }
+        synchronized(this) {
+            resetForTest8537()
+            globalSeen8776.clear()
+            loadDirectoryForTest9329 = directory
+            loadSubmitForTest9329 = submit
+            loadBeforeReadForTest9329 = beforeRead
+            loadOutcome9329 = "NOT_STARTED"
+            loaded = false
+        }
+    }
+
+    internal fun ioForTest9329(task: () -> Unit) = io.submit(task)
+    internal fun clearLoadPortsForTest9329() {
+        check(loadAttempt9329.get() == null) { "Prior load still owns its claim" }
+        loadSubmitForTest9329 = null; loadBeforeReadForTest9329 = null; loadDirectoryForTest9329 = null
+        resetForTest8537()
     }
 
     private fun pct(v: Double?) = if (v != null && v.isFinite()) "%+.1f%%".format(v) else "-"
@@ -1469,7 +1542,7 @@ object EdgeModel8537 {
 
     internal fun resetForTest8537() = synchronized(this) {
         byLane.clear(); oos.clear(); seen9204.clear(); learned.set(0); skippedCold.set(0); loaded = true
-        global.clear8642(); oldPredictionsIgnored8642.set(0); replayStatus8642 = "test"
+        global.clear8642(); oldPredictionsIgnored8642.set(0); replayStatus8642 = "test"; loadOutcome9329 = "TEST_READY"
     }
 
     /** Test seam: learn one labelled raw observation directly (no file IO). */

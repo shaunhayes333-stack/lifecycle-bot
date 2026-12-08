@@ -62,13 +62,21 @@ internal object CryptoStrategyCandidateBooks7803 {
         score: Int,
         confidence: Int,
         reason: String,
+        expectedEntry9325: Entry? = null,
     ): Entry? {
         if (assetKey.isBlank() || strategyRaw.isBlank()) return null
         val strategy = key(strategyRaw)
         val now = System.currentTimeMillis()
         val b = books.computeIfAbsent(strategy) { ConcurrentHashMap() }
         var kept8535 = false
+        var replaced9325 = false
         val next = b.compute(assetKey) { _, old ->
+            // A delayed loss belongs to the exact entry it read. A new READY (even the same
+            // revision with new evidence) cannot be retired by an earlier assessment's callback.
+            if (expectedEntry9325 != null && old !== expectedEntry9325) {
+                replaced9325 = true
+                return@compute old
+            }
             val s = score.takeIf { it >= 0 } ?: old?.score ?: -1
             val cf = confidence.takeIf { it >= 0 } ?: old?.confidence ?: -1
             val conv = if (s >= 0 && cf >= 0) s.coerceIn(0,100) * 0.60 + cf.coerceIn(0,100) * 0.40
@@ -94,6 +102,7 @@ internal object CryptoStrategyCandidateBooks7803 {
                 updatedAtMs = now,
             )
         } ?: return null
+        if (replaced9325) return null
         if (kept8535) try { PipelineHealthCollector.labelInc("CRYPTO_RESIDENT_READY_KEPT_8535") } catch (_: Throwable) {}
         prune(strategy, now)
         try {
@@ -141,7 +150,7 @@ internal object CryptoStrategyCandidateBooks7803 {
     internal fun lose(assetKey:String,strategy:String,candidateVersion:Long,reason:String) {
         val k=key(strategy); val cur=books[k]?.get(assetKey) ?: return
         if(candidateVersion>0L && cur.candidateVersion>0L && candidateVersion!=cur.candidateVersion) return
-        put(assetKey,cur.symbol,k,cur.candidateVersion,State.LOST,cur.score,cur.confidence,reason)
+        put(assetKey,cur.symbol,k,cur.candidateVersion,State.LOST,cur.score,cur.confidence,reason,cur)
     }
 
     internal fun readyFor(assetKey:String,candidateVersion:Long): List<Entry> =

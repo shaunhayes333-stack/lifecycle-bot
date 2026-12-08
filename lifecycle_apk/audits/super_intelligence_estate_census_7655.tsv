@@ -167,6 +167,7 @@ ChainHistoryMark8541	PROVIDER_BACKED_REVIEW	com/lifecyclebot/engine/truth/ChainH
 ChainPrice8963	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/ChainPrice8963.kt	False
 CoinPolicyReceipt9288	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/CoinPolicyReceipt9288.kt	False
 Council7740	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/engine/truth/Council7740.kt	False
+CurveAnswerClaims9327	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/truth/CurveAnswerClaims9327.kt	False
 DataWaitRecovery8957	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/truth/DataWaitRecovery8957.kt	False
 EdgeModel8537	REPRESENTED_BY_AGGREGATOR	com/lifecyclebot/engine/truth/EdgeModel8537.kt	False
 TraderLane	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/engine/truth/EntryAuthorityModels6398.kt	False

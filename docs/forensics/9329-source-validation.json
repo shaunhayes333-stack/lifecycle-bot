@@ -1,0 +1,336 @@
+{
+  "target_version": "5.0.9329",
+  "comparison_parent": "72ab68026774e39a6ce933c2bd1911f0a9f5706d",
+  "review_parent": "0f5525fc46b16fc266d5997ba3bc8e854ed470c9",
+  "checks": {
+    "base": "72ab68026774e39a6ce933c2bd1911f0a9f5706d",
+    "source_head": "72ab68026774e39a6ce933c2bd1911f0a9f5706d",
+    "results": [
+      {
+        "check": "comment_balance",
+        "rc": 0,
+        "seconds": 5.668,
+        "tail": "comment_balance: scanned 4279 Kotlin files\ncomment_balance: OK — every block comment closes\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/comment_balance.log"
+      },
+      {
+        "check": "generate_signal_bible_300",
+        "rc": 0,
+        "seconds": 0.063,
+        "tail": "Signal Bible validated: 240 signals, 60 setups, 30 families; no live authority\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/generate_signal_bible_300.log"
+      },
+      {
+        "check": "golden_tape_literal_scan",
+        "rc": 0,
+        "seconds": 0.09,
+        "tail": "Golden Tape literal static scan passed\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/golden_tape_literal_scan.log"
+      },
+      {
+        "check": "test_edge_replay_8675",
+        "rc": 0,
+        "seconds": 0.038,
+        "tail": ".....\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/test_edge_replay_8675.log"
+      },
+      {
+        "check": "authority_contradiction_scan",
+        "rc": 0,
+        "seconds": 0.158,
+        "tail": "Authority contradiction scan passed (creation/FDG/book/transport/release/position)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/authority_contradiction_scan.log"
+      },
+      {
+        "check": "patch_rot_scan",
+        "rc": 0,
+        "seconds": 1.579,
+        "tail": "Patch-rot scan passed (2102 production Kotlin files; 7 retired writer markers pinned at zero)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/patch_rot_scan.log"
+      },
+      {
+        "check": "test_estate_reviewed_7686",
+        "rc": 0,
+        "seconds": 0.184,
+        "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.143s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/test_estate_reviewed_7686.log"
+      },
+      {
+        "check": "super_intelligence_estate_audit_7655",
+        "rc": 0,
+        "seconds": 0.642,
+        "tail": "SUPER_INTELLIGENCE_ESTATE_CENSUS_7655 {\"all_kotlin\": 2102, \"classifications\": {\"BACKGROUND_RESEARCH_REVIEW\": 5, \"CACHE_OR_READBACK_REVIEW\": 88, \"CANONICAL_LEARNING_INFRASTRUCTURE\": 1, \"CRYPTO_LEARNING_UPSTREAM\": 1, \"CRYPTO_NATIVE_UPSTREAM\": 2, \"CRYPTO_SOURCE_SELECTION_UPSTREAM\": 1, \"DIRECT_SUPER_OR_CACHE\": 3, \"EXECUTION_LEARNED_UPSTREAM\": 1, \"EXIT_EVIDENCE_UPSTREAM\": 1, \"EXIT_LEARNED_UPSTREAM\": 2, \"LAYER_BRAIN_LEARNED_UPSTREAM\": 16, \"PROVIDER_BACKED_REVIEW\": 14, \"REPORT_INFRASTRUCTURE\": 23, \"REPRESENTED_BY_AGGREGATOR\": 61, \"RISK_SHAPING_UPSTREAM\": 1, \"SAFETY_SOVEREIGN_REVIEW\": 4, \"SOURCE_SELECTION_UPSTREAM\": 1, \"STRATEGY_LEARNED_UPSTREAM\": 1, \"SUPER_UPSTREAM_ROOT\": 4, \"UNCLASSIFIED_INTELLIGENCE_REVIEW\": 82}, \"intelligence_candidates\": 312, \"source_reviewed_with_consumer_proof\": 12, \"unclassified\": 82}\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/super_intelligence_estate_audit_7655.log"
+      },
+      {
+        "check": "economic_units_scan",
+        "rc": 0,
+        "seconds": 0.636,
+        "tail": "economic_units_scan: 2102 Kotlin files scanned\neconomic_units_scan: OK — one conversion, one cash writer, one sell-credit path\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/economic_units_scan.log"
+      },
+      {
+        "check": "res_validate",
+        "rc": 0,
+        "seconds": 0.038,
+        "tail": "res_validate: definitions -> color=20, dimen=39, drawable=136, font=7, layout=21, mipmap=2, raw=7, string=7, string-array=3, style=38, xml=4\nres_validate: 0 warning(s)\nres_validate: OK — no fatal resource problems\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/res_validate.log"
+      },
+      {
+        "check": "layout_contract",
+        "rc": 0,
+        "seconds": 0.676,
+        "tail": "layout_contract: 21 layouts, 886 ids, 20 Kotlin files binding ids\nlayout_contract: 10 id(s) bound from a layout the file does not inflate directly (adapters/dialogs — informational)\nlayout_contract: OK — every bound id resolves to a real layout id\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/layout_contract.log"
+      },
+      {
+        "check": "palette_drift",
+        "rc": 0,
+        "seconds": 0.068,
+        "tail": "palette_drift: 18 constants mirrored, 41 ui files scanned\npalette_drift: OK — one palette, two languages\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/palette_drift.log"
+      },
+      {
+        "check": "test_static_call_check",
+        "rc": 0,
+        "seconds": 0.08,
+        "tail": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.004s\n\nOK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/test_static_call_check.log"
+      },
+      {
+        "check": "static_call_check",
+        "rc": 0,
+        "seconds": 1.193,
+        "tail": "static_call_check: 40 changed Kotlin file(s) scanned\nstatic_call_check: OK — no static calls onto non-object classes\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/static_call_check.log"
+      },
+      {
+        "check": "return_telemetry_check",
+        "rc": 0,
+        "seconds": 0.086,
+        "tail": "return_telemetry_check: 7 stamp site(s) checked\nreturn_telemetry_check: OK — every return counter sits on a path that returns\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/return_telemetry_check.log"
+      },
+      {
+        "check": "new_dead_code",
+        "rc": 0,
+        "seconds": 1.521,
+        "tail": "new_dead_code: 43 new declaration(s) checked\nnew_dead_code: OK — everything added in this change is referenced\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/new_dead_code.log"
+      },
+      {
+        "check": "test_locked_rules_check",
+        "rc": 0,
+        "seconds": 0.023,
+        "tail": "test_locked_rules_check: ok\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/test_locked_rules_check.log"
+      },
+      {
+        "check": "locked_rules_check",
+        "rc": 0,
+        "seconds": 0.2,
+        "tail": "locked_rules_check: 30 rules, 0 broken (base 72ab68026774e39a6ce933c2bd1911f0a9f5706d: read)\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/locked_rules_check.log"
+      },
+      {
+        "check": "qualified_reference_check",
+        "rc": 0,
+        "seconds": 1.062,
+        "tail": "qualified_reference_check: 8825 qualified reference(s) checked in 2102 file(s)\nqualified_reference_check: OK — every lifecyclebot package path resolves\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/qualified_reference_check.log"
+      },
+      {
+        "check": "kotlin_expression_body_return",
+        "rc": 0,
+        "seconds": 0.502,
+        "tail": "kotlin_expression_body_return: 4279 Kotlin file(s) scanned\nkotlin_expression_body_return: OK — no expression body contains a bare return\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/kotlin_expression_body_return.log"
+      },
+      {
+        "check": "lane_identity_authority_scan",
+        "rc": 0,
+        "seconds": 1.299,
+        "tail": "lane_identity_authority_scan: 4278 Kotlin file(s) scanned (authority excluded)\nlane_identity_authority_scan: 6 reviewed-local classifier(s), not alias folds:\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:59  AdaptiveLaneReproof6684.kt:BLUE_CHIP->BLUECHIP  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:60  AdaptiveLaneReproof6684.kt:SHIT_COIN->SHITCOIN  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:62  AdaptiveLaneReproof6684.kt:MANIP->MANIPULATED  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:63  AdaptiveLaneReproof6684.kt:DIP->DIP_HUNTER  — self-consistent private key space\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6015  Executor.kt:BLUE_CHIP->BLUECHIP  — behaviour bucket for the learners\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6017  Executor.kt:CASHGEN->TREASURY  — behaviour bucket for the learners\nlane_identity_authority_scan: 1 KNOWN parallel lane authority object(s) — recorded, not yet unified:\n    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneIdentityNormalizer6459.kt  — keys persisted per-lane rewrite counters; folds MICROCAP -> MICRO_CAP, the OPPOSITE direction to the authority\nlane_identity_authority_scan: OK — no unreviewed inline lane-alias fold, and no unrecorded alias table\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/lane_identity_authority_scan.log"
+      },
+      {
+        "check": "kotlin_local_function_modifiers",
+        "rc": 0,
+        "seconds": 5.881,
+        "tail": "kotlin_local_function_modifiers: 4279 Kotlin file(s) scanned\nkotlin_local_function_modifiers: OK — no visibility modifier on a local function\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/kotlin_local_function_modifiers.log"
+      },
+      {
+        "check": "kotlin_val_assignment",
+        "rc": 0,
+        "seconds": 13.403,
+        "tail": "kotlin_val_assignment: 4279 file(s), 4844 type(s) indexed\nkotlin_val_assignment: OK — no assignment to a val property\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/kotlin_val_assignment.log"
+      },
+      {
+        "check": "fdg_evaluate_budget_scan",
+        "rc": 0,
+        "seconds": 0.033,
+        "tail": "fdg_evaluate_budget_scan: evaluate() declarations=472 (max 484) return FinalDecision(=11 (max 11) lines=4573\nfdg_evaluate_budget_scan: OK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/fdg_evaluate_budget_scan.log"
+      },
+      {
+        "check": "oversized_method_budget_7809",
+        "rc": 0,
+        "seconds": 5.876,
+        "tail": "oversized_method_budget: 19 oversized methods checked against 20 pinned\noversized_method_budget: OK\n",
+        "log": "/workspace/scratch/18c0e84564ac/integration9329/source-check-logs/oversized_method_budget_7809.log"
+      }
+    ],
+    "passed": 25,
+    "total": 25,
+    "checked_working_tree_source_sha256": {
+      ".github/workflows/build.yml": "3995c32df8beb65fdee457fb46f9b25435b2369bd2e0b735a8b774ee2fcc368e",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AutoDiagnostics9302.kt": "d3089aa7440f98b2e5f34f6583cb06c815881c51c73ddfb23ed9a2b7b40c38ba",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BankExport9174.kt": "6382546849f7b37cf29edcba6fd3f333045ad5c029a2b13ff0742974685e0f39",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": "2015bca13233e5bfa3c561086d68cbcd31ede2fe7566dd69bfdaa6b6a77a0228",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionEpisode8535.kt": "ae997bf7683efe5746dbba5710abe0967ff25ab259cf3cfe43548c72ea297941",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DiagnosticsPayload9302.kt": "056a0f245e435eaed529b8b0b6205b9aafa66839d9c722187d52affa6474ae0e",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "bab0b67fd6550ff363cdf2a9fe1656f29c7ec076e1756f79fa8d1f9bb63a2263",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt": "cf61d1f68740fe69c079d0859325ff4b90cce53ba3f5f712a8b4b7e7d27d88da",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveTerminalJournal9325.kt": "f57dac884542e6635909c1e298ec07ddad85c358c1153e15d9a2eb4af22b624b",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OwnershipChain8364.kt": "bc807d0cdb3922441c83e853be4c278b9781cc291db06d23a798382379825833",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt": "6d2ae6da42ec2e45055ec3e1c9f676143fb2440623d5bbebc0b0cdb100ff2557",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StageHistory9311.kt": "28685c56dfc73e787368cf8b20b985c03a8c14222c43db4a1104fab286c836f9",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetaCache.kt": "08083834d1226fd750d62e7a5a38bb07544fe470a23ea1a0ca3fccaac23097cc",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt": "942caefa34c6b999713e2d7ee399bffc8f0d23f8c75667ea81607cdc24430f36",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/ForwardCheckpoint8401.kt": "480afc3f51d7bf06c0d7cdd12f6f11622bcf7b00361aa02bd85fbbc4083757e0",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt": "22769517a409d820a42ff108e51abb7ff70220b6f54ba5d7891dfdb93ce0e1ff",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/SetupAuthority8535.kt": "ed131cf08c13262e542ed307b7a8003bb1f5956c726eb601156427e5f6012b84",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt": "0bbe30662d23381098f1ed316c3842801fc0608f1a76b62f59ea4e40d177acca",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPartialReceipt8527.kt": "8f87944a15481c363c6f4e5f9f058fca7fd7df9b713902b0efcc16a55b232cc1",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CellProofLadder7731.kt": "26c08f9897494cc748fad36628fecac05651662203a7804c6e5e7af11b302006",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ChainConfirm8950.kt": "21d222ab8347cd9b6b912f6a02c406fb81514f252d06c1e9c1d2f4aadd66e76a",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveAnswerClaims9327.kt": "d77a14d8544a95fd42c43d41c49049e13fb278aab9b4e05d14d5534659e0b50b",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "d1f3ef305fc8b1dc2ea2e4ed036989f47601d079986739bb8deee2ce8af044a9",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt": "e73d4b15bd3b410e9fd6c2c4662cfa7e84ebe4867c26645eb9c28997af63090d",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceShadow8344.kt": "375ccacc2e96b5cd00f7ea589940d5ccb8aeac38ae5e09d978fa4a8037fc4cea",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": "add142de2aa2b89d1cc77f6d2c4bc93ed271f218bea7ae188da18c6fb3df858d",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt": "7d156271a7686a237de1f47f8c2fb0665097c08625746d693ef99d969a58f682",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveConfidence8296.kt": "cd555e2c7ebc3451d74ab102211553b0c394eb75143e5a49bdbf307e20557735",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt": "9afa058ad95646904531416ecd01b3f529d546c4015bd48d64dd5ed3595e67ed",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/MultiTimeframeCharts8521.kt": "5782f670520b70a65df015e797a2f6e93ece85f04be82d26ffecff00ffd7a15b",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ObservationCheckpointWriter9325.kt": "40b039e8cd8c1f0746ef4e6c6e1443813a7d2b60f65e1d01351860082cd32da3",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt": "215257820d16e3ecc6716ab6f51bce6cd662a9f31a94296e1d0900d96e1ece92",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PortfolioReceiptProjection9325.kt": "186eb4b660e7226cafca986719c446a8a425eb9bc7fb9cc0d14c35b1bf7f27c8",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PortfolioStore6405.kt": "fadbc9aec8f3592631b379642864a8bd0ce5a70957274f43a65d4db2c0d1b8e9",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionGenerationBridge6405.kt": "29d1661f0b8e7abfeb919549ec4fbd68697c31faeb65535f6ae54165049a3bc6",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt": "9b6b19e30681d4294a8b6ed70bdb1a7d25a70bf70939c5298152d1ee3dbc239b",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TopMemory9031.kt": "ebdca4204948b106ce089d349bbdad324cd91bf05f7c408b5c7d4f3a32c3b028",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeShapeLearner7883.kt": "19b9548756487f0aed2a9570b60d143906dbb135cb67d480366e5fae307347c7",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/LatestFrameQueue9320.kt": "6de64fd044f75c1cdd052b6b42cce87c71ada1b19f4076214001afcbb3857d2c",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/CryptoStrategyCandidateBooks7803.kt": "bf2c2f65f21973bb6164820b94310431a2dbba09acdb3079be584108321eb314",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/perps/MajorTape8910.kt": "3a78dbfc528dee14c30eb6f6b512fd13699d495518e12de6e2708a648dd35abf",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8073TicketsBuyCreditsPersistTest.kt": "caadd91b92a47312d8e4c1dbbaa1234502c9763f85315f689410497319980fcf",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8169LoadTest.kt": "419a3c5fdfc0c09198abca3360972eaf1129bb48e827696ac104c8315f495afd",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8256GenericPriorYieldsTest.kt": "f5ecc9a51104da062ecb393043f3f718bfc72dfb7b59fff5c48bb41a7fef71d2",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8290PredictiveAuditTest.kt": "f261a49ce41811daca48cb49c67b419e69751844bff32943b541c9a45acbd26e",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8535StrategyAuthorityTest.kt": "8515b52de15792970ac7c62d4f14cac06d04b0c302cad823503b6001ee586491",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8727SetupExecutabilityTest.kt": "1d9a9b2eebbb46421e1641de2ad9e6586eadc3ad26ce9a3a173d34a3674b22b1",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9037ScorecardTest.kt": "790037e8446296ed7b40cce6e8f0981ca7d0a0d4583329135e78b91080d1b947",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt": "d220ee22a44182473de0761f24d362d3c08899eac65abb6bd0c3d315ebf83be2",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9174BankExportTest.kt": "bf8cd02d3ed2de09dc5343656c20cb3457517c70ebc7b9ffafe474d74d0e4f80",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9230RunnerHunterTest.kt": "e73263ca9ba94fd6a37e5283092732396e31fa420b7990d1af5e5e649eed2f8e",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9256PerCoinTruthTest.kt": "a989877342db71440158142d69c7ff452ddcb6cb9cd9f1baae91de6772a2c45d",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9317BankPublicationTest.kt": "b868cc0c93e696f54de9275424354993d1ab8735ec9cebbbffceab7bbf295473",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9321HeardHandoffTest.kt": "81cc7c07b02d94ba6c4cc5652f315cfd2ed9eb4f62cea442aca97baf092c7777",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325ChartSnapshotSelectionTest.kt": "8daa301e8d06b7074831e0a90ab6655bd44a719dc34e1e1eb3942bda5af21a09",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325CurrentSetupAuthorityTest.kt": "5ef9ff3fe2369a4fa767513013cbb1f7aa15bade1ff8c9c1e57ba49d7ef477b5",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325FrameHandoffAtomicityTest.kt": "58cb37a398fff0343cd5844dc50796ed5278465b5cec4d176d16580a9d32611d",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LaneReclaimReadTest.kt": "4ae97edc433baf76da53a3adb2118f794d3c2afe2194feaa27a1589f6631c924",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LearnedGateOwnerTest.kt": "a65248c65e03ee41f95d67571a61469f0645bb80673d8996ed2ef7fbc0074ee3",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LiveConfidenceReceiptTest.kt": "96ef4f90a855547f4aefe6a7c05302be6dacc164c17a5fe4e2c9f97354d21676",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325LiveConfidenceRestoreTest.kt": "9a52cbd6359b0e6e110a5c37a03565443fd7d9c90c314a51b123e254da0fa099",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325ObservationTextCheckpointTest.kt": "b1e2b2cd2606b9227c61d8ac3eac2454a255074e8c57c11ea43d1146aded0992",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325OutcomeDistributionTest.kt": "c7aa9ea4aac77131e2911fed0eb2d40e088f957d847f0ea2bdfbd65b9249909a",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325PortfolioReceiptProjectionTest.kt": "1e95ee7decf3666e498073e6230b633df66cb9496c2f1e3414b9bcb9b1af61b7",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325TerminalJournalReceiptTest.kt": "4cad519a2f04e1b44ae33889cf25e7d9882dfbbb8aed1319fbf657de90d41cb0",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9325TokenMetaWarmIndexTest.kt": "95043c257aa4b77c2f8199984d7ecc853841756e3c83dd79254740f47bab2d5a",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326ParkedCoinOnAnswerTest.kt": "8bd260a48d72d4cbb792c87179afd29feb0f1daf8f60d8fdd2bf6ff005ee2398",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326RunnerPickTraceTest.kt": "3c44ef176302bc16282859c6a97c1c98f24bc97306f713366a1de42bc34fe3f7",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326TopMemoryPersistenceTest.kt": "6bcb37b3015b1cc654221c2269823282e43cdb36670aaeaa4192ee67dc31fa77",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9327CurveAnswerClaimTest.kt": "87d787894f591f1cf9346b5f143a63d086b2c546308a289fa91dd22de9893f06",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9327EvidenceShadowProofMaximumTest.kt": "b597bf42108a55ce37d03c1ad54d4f752403fc3ac069e12db9b92bdd1b41a97b",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325CryptoCandidateLossOwnershipTest.kt": "83213663f20c1a42f41ddef2ef23d453aa988a5110935012cd6bada0c61f29eb",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325MajorTapeObservedCandleTest.kt": "ce52a4915b8d10225921d43555c039264ccb5203fb562a89b223c78c5b75bbcf",
+      "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/perps/Aate9325MajorTapeRefreshTest.kt": "1bb5a6f778acfd7aa295a4050fd8937fe4e85f0b45bbf633709ba20f8e05297a"
+    },
+    "source_head_scope": "Comparison HEAD; checked source is the merged working tree identified by source hashes, not the unmodified HEAD tree."
+  },
+  "test_inventory": {
+    "status": "EXPECTED_SOURCE_IDENTITIES; ACTUAL_ANDROID_PENDING",
+    "expected_full": 12284,
+    "expected_required": 5475,
+    "baseline_full": 12077,
+    "baseline_required": 5234,
+    "selectors": {
+      "before_count": 653,
+      "after_count": 661,
+      "added": [
+        "*Aate9325*",
+        "*Aate9326*",
+        "*Aate9327*",
+        "*Aate9328*",
+        "*Aate9329*",
+        "*Aate8256GenericPriorYieldsTest*",
+        "*Aate8290PredictiveAuditTest*",
+        "*Aate8535StrategyAuthorityTest*"
+      ],
+      "removed": [],
+      "original_order_preserved": true,
+      "preserved_duplicate_selectors": {
+        "*Aate8077*": 2
+      }
+    },
+    "hashes": {
+      "expected-full-methods.json": "e88a86f0ec469222a1be5d4e8f4b702f8227c29e3481ffcd61fb66b7a0642085",
+      "expected-required-methods.json": "2293bbc354d1ad94c1a0bcd7ad8383dd97a0fd655ca3e16c9352005a6639b307",
+      "selectors-before.json": "e3b75ed5fe999b7db4fd23e41821c1a8569bf8020bc56783d464c8ea29e49f67",
+      "selectors-after.json": "64b8eafc578bb31ef1a7e0d8625e0e1529d6a65636f377af1462cae123c8a679",
+      "new-methods.json": "db93ceb52c4caa908dcb3c52383f1b4eecf116b2e861da8ecd9a4368223dd951",
+      "newly-required-historical-methods.json": "1594ee0dc5a636ce4b2cf08b6fa3500c80972b04629464895c72bbe51f8ff868"
+    }
+  },
+  "protected_sources": {
+    "lifecycle_apk/ci/locked_rules.json": "e54fba8f6b4c652b0327ea7c17f0c9da74a62625cc9fcc021de48159fcdfeb30",
+    "ci/runtime_evidence.py": "fd09d1344fcbb681b28b0626f388409f8bb0f69f39a519f39a2a036ca2caee65",
+    "ci/runtime_device_checks_8418.py": "8b7636f5c0202f1206cce4c52626ea3cfd78c3e00e04e16249a9139c12530c07",
+    "ci/live_dashboard_motion.py": "0f240067c61b73fdd5e0408acfd1b1ee4e5e2b92287f1b03ab888056b5db1dd7",
+    "lifecycle_apk/ci/release_apk_verify_8418.py": "4fcf20aa632bfdff466f19807de2235adc70295a5aafb3bf4e8b99ff9162617e",
+    "ci/release-art-startup.py": "0996d83fbbbe949feb9d4e29f1b2ff75367f5b4ab6fcdd1ce725d8ce1fd21ff4"
+  },
+  "ledger_integrity": {
+    "prior_row_count": 206,
+    "current_row_count": 225,
+    "prior_rows_equal_in_original_order": true,
+    "ledger_sha256": "319cf6c06b58a88fdf68077be85c8f6a5aa524d8cdf59e2940f394026a23c054",
+    "new_canonical_ids": [
+      "N73",
+      "N74",
+      "N75",
+      "N76",
+      "N77",
+      "N78",
+      "N79",
+      "N80",
+      "N81",
+      "N82",
+      "N83",
+      "N84",
+      "N85",
+      "N86",
+      "N87",
+      "N88",
+      "N89",
+      "N90",
+      "N91"
+    ],
+    "review_archive_sha256": "216ae2f97e5200742ecff7d17fd2866adece3102f013246e17dfa46d1397bc4d"
+  },
+  "scope": "Source verification and frozen method expectations only. Exact candidate release and owner-phone trade outcomes remain separate."
+}

@@ -228,3 +228,24 @@ Preserve every CORE/CYCLIC/MOONSHOT/PROJECT_SNIPER source-time and sizing target
 9327: the local pump route's off switch no longer survives restarts (ledger N71); it re-arms each session behind a simulation. Owner 8 Dec: decision to chain inside 5 s for every buy, partial and sell. Open: remote swap build has no hedge/deadline; deferred-buy retries.
 
 9328: a coin at its base is priced by the FULL-proven base pocket instead of its own flat move (ledger N72). Evidence: BASE is the only paying stage in every meme lane. No safety, size or exit change.
+
+
+## Archived review checkpoint before main integration
+
+The following describes the independent review branch at `0f5525fc46b16fc266d5997ba3bc8e854ed470c9`; its N71–N88 aliases map to canonical N73–N90. Its target version and test counts are historical source expectations.
+
+## 9327 complete bank and entry/exit continuation
+
+Preserve concurrent 9326 `4335c007b40072cfd5b4bf88724563fe0d9c0d0e`, including N69/N70, and accepted 9325 `c29c225c7423ac425a6ab003f55b614ceaf5be44`. Read `docs/forensics/9327-complete-audit-handoff.md` and `9327-audit-disposition.json`. Every one of the 204 prior IDs has a current item review; N71–N88 extend the stable register to 175 current + 47 historical = 222. Preserve every original row and operational closure condition. Current setup predicates, free-text event authority, learned context and certified-negative composition, receipt-based terminal/restart state, durable confidence/high-book restore, bounded runtime work and exact decision provenance are repaired together. Missing legacy facts remain unknown. A fixed source counterexample or accepted emulator APK is not a profitable LIVE result.
+
+Target 5.0.9327 / code 9827; expected full 12266 / required 5457, retaining all 12,068/5,234 accepted-parent identities. Original selector order and duplicate occurrences remain. All 25 source checks pass. All 30 trading-rule meanings/thresholds are preserved; only R11 implementation pins are refreshed with history and strengthened composition checks. Exact successor full/required XML, signing, upgrade, original runtime/device checks including later restarts, and accepted APK byte matching remain required. Keep every input hash, all retained positions and all audit items in the private evidence deliverable. The existing paused monitor/handoff remain untouched.
+
+
+## 9329 combined delivery and new-data continuation
+
+Preserve latest main 9328 `72ab68026774e39a6ce933c2bd1911f0a9f5706d`, including its N71 route re-arm, N72 proven base-pocket economics and all seven added methods. The owner explicitly authorized checking latest main and pushing the repair directly to main on 8 December. The combined register retains all 206 main rows verbatim and maps the eighteen archived review additions to N73–N90: 178 current plus 47 historical, 225 total. Read `docs/forensics/9329-complete-audit-handoff.md`, `9329-review-id-map.json` and `9329-audit-disposition.json`. The four new uploaded files are completely read with physical and semantic lineage retained; the two runner payloads are byte-identical. The new LIVE main9327 capture still misses the five-second target and contains three session closes with negative journal returns. The larger review repair was not installed in that capture. Never call source repairs or a green build profitable LIVE improvement. Require exact candidate Android methods, original runtime/restart observers, signing, API35 upgrade and accepted APK hash matching. After delivery, original individual phone and trade closure requirements remain explicit.
+
+
+### 9329 model-loading source follow-through
+
+N91 removes synchronous binary/dataset initialization from decision readers, retaining original observation/voter snapshots, caller-local learning and inline restore-before-mutation for learning/saves. All eleven actual-owner host controls pass; the held-loader decision returns at millisecond-resolution zero while the synchronous-dispatch control remains blocked until cleanup. Preserve the stated failed-cold, absent-storage and cache-clock limits. This is not attribution of the entire late-session native timing boundary. Read `docs/forensics/9329-model-initialization.md`. The final source inventory is 12,284 full / 5,475 required methods, with all latest-main identities retained; exact candidate Android and operational evidence remain required.

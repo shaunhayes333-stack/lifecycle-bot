@@ -46,6 +46,8 @@ object SetupAuthority8535 {
 
     /** The prefix CandidateAdmission8136 gives a lane READY verdict that names no playbook setup. */
     const val NATIVE_READY_PREFIX_8727 = "NATIVE_READY_8270:"
+    /** SpecialistBrainBridge's free-text reason is an identity, not a measured event. */
+    private const val NATIVE_RULE_PREFIX_9325 = "NATIVE_RULE_8535:"
     const val WITNESS_VOL_ACCEL_8535 = 55.0
     const val WITNESS_TX_VELOCITY_8535 = 2.0
     const val WITNESS_CHG5M_PCT_8535 = 2.0
@@ -64,6 +66,16 @@ object SetupAuthority8535 {
             (chg5m.isFinite() && chg5m >= WITNESS_CHG5M_PCT_8535)
     }
 
+    /**
+     * Free-text readiness has no named predicate to supply direction. Turnover and transaction
+     * velocity include sells, so they cannot on their own turn a falling/seller-led read into a
+     * breakout. Preserve the existing window and acceleration bounds; known reclaim predicates
+     * keep their own clock and do not use this fallback.
+     */
+    private fun nativeEventWitness9325(bp: Double, volAccel: Double, txVelocity: Double, chg5m: Double, runup: Double): Boolean =
+        bp.isFinite() && bp > 50.0 && bp <= 100.0 && chg5m.isFinite() && chg5m > 0.0 &&
+            breakoutWitness8535(bp, volAccel, txVelocity, chg5m, runup)
+
     /** Pure: the authority a fire of [setup] carries on the observed inputs. */
     fun authorityOf8535(setup: String, bp: Double, volAccel: Double, txVelocity: Double, chg5m: Double, runup: Double): Authority = when {
         setup in QUALITY_ONLY_8535 -> Authority.TOKEN_QUALITY
@@ -74,7 +86,8 @@ object SetupAuthority8535 {
         // verdict carried as free text when no playbook setup fired (CandidateAdmission8136.candidateFor8136); it fell to
         // the `else` below and was a triggered entry on its name alone. It is an entry only with the same observed witness
         // a near-high read needs: buyers measured, an observed acceleration, and the run not already spent.
-        setup.startsWith(NATIVE_READY_PREFIX_8727) && !breakoutWitness8535(bp, volAccel, txVelocity, chg5m, runup) -> Authority.SETUP_FORMING
+        (setup.startsWith(NATIVE_READY_PREFIX_8727) || setup.startsWith(NATIVE_RULE_PREFIX_9325)) &&
+            !nativeEventWitness9325(bp, volAccel, txVelocity, chg5m, runup) -> Authority.SETUP_FORMING
         else -> Authority.SETUP_TRIGGERED
     }
 

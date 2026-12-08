@@ -206,6 +206,44 @@ object TradeShapeLearner7883 {
     }
 
     /**
+     * A rendered statistic is not a learned authority identity. Keep the feature and value bin, but never
+     * split a trial cohort when its printed sample count or mean changes. Match only this owner's complete
+     * reason, so a current holder/safety/data refusal that happens to mention a shape cannot become advisory.
+     */
+    internal fun learnedDoor9325(reason: String): String? {
+        val raw = reason.uppercase().removePrefix("EDGE_7877_")
+        if (!raw.startsWith("SHAPE_7883_")) return null
+        for (feature in Feature.values()) {
+            val prefix = "SHAPE_7883_${feature.name}_"
+            if (!raw.startsWith(prefix)) continue
+            val detail = raw.removePrefix(prefix)
+            for (bin in 0..feature.edges.size) {
+                val key = "${prefix}BIN_$bin"
+                if (raw == key) return key
+                val printed = binLabel(feature, bin).uppercase() + "_N"
+                if (!detail.startsWith(printed)) continue
+                val statistic = detail.removePrefix(printed)
+                val count = statistic.substringBefore('_').toIntOrNull() ?: continue
+                val mean = statistic.substringAfter('_', "").removeSuffix("PCT").replace(',', '.').toDoubleOrNull()
+                if (count >= 0 && statistic.endsWith("PCT") && mean?.isFinite() == true) return key
+            }
+        }
+        return null
+    }
+
+    /**
+     * The raw lane/feature tally stays available above for diagnosis and ranking. A trading refusal also
+     * needs the existing durable, completed, distinct-mint proof for this mode, lane, setup and exact bin.
+     * Consult that owner after releasing the shape-stat monitor; an unproved bin cannot veto a new mint.
+     */
+    fun bindingRefusal9325(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis(),
+                           setup: String? = null, mode: String? = null): String? {
+        val reason = shapeRefusal(ts, lane) ?: return null
+        if ((mode ?: PerCoinTruth9256.currentRecordMode9325()).equals("PAPER", true)) return reason
+        return reason.takeIf { PerCoinTruth9256.binds9256(it, ts.mint, canon(lane), nowMs, setup, mode) }
+    }
+
+    /**
      * V5.0.8293 — the hunters' read (HunterShape8293): the proven-losing bin [value] falls in on [feature] for [lane]
      * ("MCAP_USD_<10k"), or null. The same rule [shapeRefusal] enforces at the live gate; read-only, no side effects.
      */

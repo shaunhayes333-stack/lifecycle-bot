@@ -15,8 +15,8 @@ package com.lifecyclebot.engine.truth
  *   missed   the runners of the window and the first stage that lost each (RunnerFunnel8297, as RunnerCapture8017 prints it).
  */
 object EconomicScorecard9037 {
-    /** The owner's bands of realised return (%): loss, 0-19, 20-49, 50-99, 100-199, 200-499, 500-999, 1000+. */
-    val BANDS_9037 = listOf("loss", "0-19", "20-49", "50-99", "100-199", "200-499", "500-999", "1000+")
+    /** Realised percent bands, lower inclusive / upper exclusive; unavailable returns are not losses. */
+    val BANDS_9037 = listOf("loss", "0-25", "25-50", "50-100", "100-200", "200-500", "500-1000", "1000+", "unknown")
     internal const val FINAL_PROOF_9037 = "LIVE_FINALIZED"
     private const val DAY_MS_9037 = 24L * 60L * 60_000L
 
@@ -24,6 +24,8 @@ object EconomicScorecard9037 {
         val n: Int, val finalized: Int, val netSol: Double, val winSol: Double, val lossSol: Double,
         val meanPct: Double, val bands: IntArray, val runs20: Int, val medianShareOfRun: Double,
         val finalizedNetSol9040: Double = Double.NaN,   // V5.0.9040 — the chain-finalised closes' own net
+        val observedReturnN9325: Int = n,
+        val unknownSolN9325: Int = 0,
     ) {
         /** Gross won over gross lost; +infinity with wins and no loss, NaN with neither. */
         val profitFactor: Double get() = if (lossSol > 0.0) winSol / lossSol else if (winSol > 0.0) Double.POSITIVE_INFINITY else Double.NaN
@@ -32,8 +34,9 @@ object EconomicScorecard9037 {
 
     /** Pure: the band of a realised return in percent. */
     fun band9037(pct: Double): Int = when {
-        !pct.isFinite() || pct < 0.0 -> 0
-        pct < 20.0 -> 1
+        !pct.isFinite() -> 8
+        pct < 0.0 -> 0
+        pct < 25.0 -> 1
         pct < 50.0 -> 2
         pct < 100.0 -> 3
         pct < 200.0 -> 4
@@ -46,18 +49,27 @@ object EconomicScorecard9037 {
     fun card9037(rows: List<Row9037>): Card9037 {
         val bands = IntArray(BANDS_9037.size)
         var net = 0.0; var win = 0.0; var loss = 0.0; var pctSum = 0.0; var fin = 0; var finNet = 0.0
+        var observedPct = 0; var unknownSol = 0; var unknownFinalSol = false
         val shares = ArrayList<Double>()
         for (r in rows) {
-            net += r.sol
-            if (r.sol > 0.0) win += r.sol else loss -= r.sol
-            pctSum += r.pct
+            if (r.sol.isFinite()) {
+                net += r.sol
+                if (r.sol > 0.0) win += r.sol else loss -= r.sol
+            } else unknownSol++
+            if (r.pct.isFinite()) { pctSum += r.pct; observedPct++ }
             bands[band9037(r.pct)]++
-            if (r.proof == FINAL_PROOF_9037) { fin++; finNet += r.sol }
-            if (r.mfePct.isFinite() && r.mfePct >= 20.0) shares.add((r.pct / r.mfePct).coerceIn(-5.0, 1.0))
+            if (r.proof == FINAL_PROOF_9037) {
+                fin++
+                if (r.sol.isFinite()) finNet += r.sol else unknownFinalSol = true
+            }
+            if (r.pct.isFinite() && r.mfePct.isFinite() && r.mfePct >= 20.0) shares.add((r.pct / r.mfePct).coerceIn(-5.0, 1.0))
         }
         shares.sort()
         val median = if (shares.isEmpty()) Double.NaN else if (shares.size % 2 == 1) shares[shares.size / 2] else (shares[shares.size / 2 - 1] + shares[shares.size / 2]) / 2.0
-        return Card9037(rows.size, fin, net, win, loss, if (rows.isEmpty()) Double.NaN else pctSum / rows.size, bands, shares.size, median, finNet)
+        return Card9037(rows.size, fin, if (unknownSol == 0) net else Double.NaN,
+            if (unknownSol == 0) win else Double.NaN, if (unknownSol == 0) loss else Double.NaN,
+            if (observedPct == 0) Double.NaN else pctSum / observedPct, bands, shares.size, median,
+            if (unknownFinalSol) Double.NaN else finNet, observedPct, unknownSol)
     }
 
     data class Row9037(val atMs: Long, val sol: Double, val pct: Double, val mfePct: Double, val proof: String)
@@ -71,14 +83,16 @@ object EconomicScorecard9037 {
     fun utcDayStartMs9037(nowMs: Long): Long = nowMs - Math.floorMod(nowMs, DAY_MS_9037)
 
     private fun f4(v: Double) = if (v.isFinite()) "%.4f".format(v) else "-"
+    private fun signed4(v: Double) = if (v.isFinite()) "%+.4f".format(v) else "UNAVAILABLE"
     private fun pf(v: Double) = when { v.isNaN() -> "-"; v.isInfinite() -> "inf"; else -> "%.2f".format(v) }
 
     /** Pure: one card as a report line. */
     fun cardLine9037(label: String, c: Card9037): String {
         if (c.n == 0) return "$label closes=0"
         val dist = BANDS_9037.indices.joinToString(" ") { "${BANDS_9037[it]}:${c.bands[it]}" }
-        return "$label closes=${c.n} (chain-finalised ${c.finalized}, net ${"%+.4f".format(c.finalizedNetSol9040)}) net=${"%+.4f".format(c.netSol)} SOL pf=${pf(c.profitFactor)} " +
-            "expectancy=${"%+.4f".format(c.expectancySol)} SOL / ${"%+.1f".format(c.meanPct)}% per close | realised % {$dist}" +
+        return "$label closes=${c.n} (chain-finalised ${c.finalized}, net ${signed4(c.finalizedNetSol9040)}) net=${signed4(c.netSol)} SOL pf=${pf(c.profitFactor)} " +
+            "expectancy=${signed4(c.expectancySol)} SOL / ${if (c.meanPct.isFinite()) "%+.1f".format(c.meanPct) else "UNAVAILABLE"}% " +
+            "per observed return (n=${c.observedReturnN9325}, unknownSol=${c.unknownSolN9325}) | realised % {$dist}" +
             (if (c.runs20 > 0) " | runs that reached +20%: ${c.runs20}, median share banked ${"%.0f".format(c.medianShareOfRun * 100.0)}%" else "")
     }
 

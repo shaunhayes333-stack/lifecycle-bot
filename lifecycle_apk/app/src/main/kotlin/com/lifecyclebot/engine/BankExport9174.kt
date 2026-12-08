@@ -140,12 +140,16 @@ object BankExport9174 {
             }
         }
 
-        fun finish(manifest: String?) {
+        fun finish(manifest: String?) = finishManifest9174(manifest?.let { text ->
+            { out: OutputStream -> out.write(text.toByteArray(Charsets.UTF_8)) }
+        })
+
+        internal fun finishManifest9174(writeManifest: ((OutputStream) -> Unit)?) {
             check(!terminal) { "Bank part already finished" }
             try {
-                if (manifest != null) {
+                if (writeManifest != null) {
                     zip.putNextEntry(ZipEntry("manifest_9174.txt"))
-                    zip.write(manifest.toByteArray(Charsets.UTF_8))
+                    writeManifest(zip)
                     zip.closeEntry()
                 }
                 zip.finish()
@@ -254,67 +258,88 @@ object BankExport9174 {
         return writeBank9174(app, stamp, secrets)
     }
 
+    /** Cumulative inventory stays on disk; every published part carries its prefix and completion state. */
+    private class Manifest9174(private val file: File) : java.io.Closeable {
+        private val writer = try { file.bufferedWriter() } catch (failure: Throwable) {
+            file.delete()
+            throw failure
+        }
+        fun appendLine(line: String) { writer.appendLine(line) }
+        fun finishPart(part: Part, complete: Boolean, parts: List<String>, files: Int, bytes: Long, skipped: Int) {
+            writer.flush()
+            part.finishManifest9174 { out ->
+                file.inputStream().use { it.copyTo(out, 1 shl 16) }
+                val footer = "export_complete=$complete part=${part.name}\n" +
+                    "parts=${parts.joinToString(",")} files=$files bytes=$bytes skipped=$skipped\n"
+                out.write(footer.toByteArray(Charsets.UTF_8))
+            }
+        }
+        override fun close() { try { writer.close() } finally { file.delete() } }
+    }
+
     internal fun writeBank9174(app: Context, stamp: Long, secrets: List<ByteArray>, partBytes: Long = PART_BYTES_9174): String {
         require(partBytes > 0L)
-        val manifest = StringBuilder("AATE bank export 9174 at $stamp; secrets checked=${secrets.size}\n")
-        val parts = ArrayList<String>()
-        var part = openPart9174(app, stamp, 1).also { parts.add(it.name) }
-        var files = 0; var bytes = 0L; var skipped = 0
-        try {
-            for ((label, root) in roots9174(app)) {
-                val all = root.walkTopDown().onEnter { it.name != "shared_prefs" && it.name != "cache" }.filter { it.isFile }.toList()
-                for (f in all) {
-                    val rel = "$label/" + f.relativeTo(root).path
-                    val denied = refusal9174(f.name)
-                    if (denied != null) {
-                        skipped++
-                        manifest.appendLine("SKIP $rel $denied")
-                        continue
-                    }
-                    val snapshot = if (f.extension.equals("db", true)) {
-                        try { databaseSnapshot(app, f) } catch (e: Exception) {
+        return Manifest9174(File.createTempFile("bank_manifest_", ".txt", app.cacheDir)).use { manifest ->
+            manifest.appendLine("AATE bank export 9174 at $stamp; secrets checked=${secrets.size}")
+            val parts = ArrayList<String>()
+            var part = openPart9174(app, stamp, 1).also { parts.add(it.name) }
+            var files = 0; var bytes = 0L; var skipped = 0
+            try {
+                for ((label, root) in roots9174(app)) {
+                    val all = root.walkTopDown().onEnter { it.name != "shared_prefs" && it.name != "cache" }.filter { it.isFile }.toList()
+                    for (f in all) {
+                        val rel = "$label/" + f.relativeTo(root).path
+                        val denied = refusal9174(f.name)
+                        if (denied != null) {
                             skipped++
-                            manifest.appendLine("SKIP $rel SQLITE_SNAPSHOT_FAILED ${e.javaClass.simpleName}")
+                            manifest.appendLine("SKIP $rel $denied")
                             continue
                         }
-                    } else null
-                    try {
-                        val data = snapshot ?: f
-                        val why = if (try { data.inputStream().use { holdsSecret9174(it, secrets) } } catch (_: Throwable) { true }) "HOLDS_A_SECRET_OR_UNREADABLE" else null
-                        if (why != null) {
-                            skipped++
-                            manifest.appendLine("SKIP $rel $why")
-                            continue
+                        val snapshot = if (f.extension.equals("db", true)) {
+                            try { databaseSnapshot(app, f) } catch (e: Exception) {
+                                skipped++
+                                manifest.appendLine("SKIP $rel SQLITE_SNAPSHOT_FAILED ${e.javaClass.simpleName}")
+                                continue
+                            }
+                        } else null
+                        try {
+                            val data = snapshot ?: f
+                            val why = if (try { data.inputStream().use { holdsSecret9174(it, secrets) } } catch (_: Throwable) { true }) "HOLDS_A_SECRET_OR_UNREADABLE" else null
+                            if (why != null) {
+                                skipped++
+                                manifest.appendLine("SKIP $rel $why")
+                                continue
+                            }
+                            if (part.bytes >= partBytes) {
+                                manifest.finishPart(part, false, parts, files, bytes, skipped)
+                                part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) }
+                            }
+                            part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
+                            val copied = data.inputStream().use { it.copyTo(part.zip, 1 shl 16) }
+                            part.zip.closeEntry()
+                            files++
+                            bytes += copied
+                            manifest.appendLine("FILE $rel $copied")
+                        } finally {
+                            snapshot?.let { SQLiteDatabase.deleteDatabase(it) }
                         }
-                        if (part.bytes >= partBytes) {
-                            part.finish(null)
-                            part = openPart9174(app, stamp, parts.size + 1).also { parts.add(it.name) }
-                        }
-                        part.zip.putNextEntry(ZipEntry(rel).apply { time = f.lastModified() })
-                        val copied = data.inputStream().use { it.copyTo(part.zip, 1 shl 16) }
-                        part.zip.closeEntry()
-                        files++
-                        bytes += copied
-                        manifest.appendLine("FILE $rel $copied")
-                    } finally {
-                        snapshot?.let { SQLiteDatabase.deleteDatabase(it) }
                     }
                 }
-            }
-            manifest.append("parts=").append(parts.joinToString(",")).append(" files=").append(files).append(" bytes=").append(bytes).append(" skipped=").append(skipped).append('\n')
-            part.finish(manifest.toString())
-        } catch (failure: Throwable) {
-            part.abort(failure)
-            throw failure
-        } finally { part.abort() }
-        return "saved $files files (${bytes shr 20} MB raw) in ${parts.size} part(s) to Downloads/AATE: ${parts.joinToString(", ")}; skipped $skipped (manifest inside)"
+                manifest.finishPart(part, true, parts, files, bytes, skipped)
+            } catch (failure: Throwable) {
+                part.abort(failure)
+                throw failure
+            } finally { part.abort() }
+            "saved $files files (${bytes shr 20} MB raw) in ${parts.size} part(s) to Downloads/AATE: ${parts.joinToString(", ")}; skipped $skipped (manifest in each part)"
+        }
     }
 
     /** Pure (V5.0.9174): what the export offer says. */
     internal fun offer9174(): String =
         "Saves every data store the bot keeps (the trade journal, every learner's rows and models, the datasets and ledgers) " +
             "to Downloads/AATE as complete zip parts targeting ${PART_BYTES_9174 shr 20} MB, for the offline bank. " +
-            "A large data store stays whole and can make a part larger. Each part appears after it finishes.\n\n" +
+            "A large data store stays whole and can make a part larger. Each part appears after it finishes and contains " +
+            "an inventory; the final part marks the export complete.\n\n" +
             "Settings, keys and anything named like a wallet or credential are never included, and every file is checked " +
             "against the app's real keys and API keys before it is written: a file holding one is skipped and listed in the " +
             "manifest. Trading continues while it runs."

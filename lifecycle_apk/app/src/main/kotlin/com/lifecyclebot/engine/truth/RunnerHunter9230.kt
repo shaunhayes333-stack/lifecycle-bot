@@ -65,7 +65,7 @@ object RunnerHunter9230 {
     internal const val BAR_MS_9230 = 10_000L
     private const val HOUR = 3_600_000L
     const val FIRE_WINDOW_MS_9230 = 30_000L
-    data class EntryPick(val mint: String, val atMs: Long, val priceUsd: Double)
+    data class EntryPick(val mint: String, val atMs: Long, val priceUsd: Double, val identity9326: Long = 0L)
     internal const val BAND_LOW_9230 = -0.10
     internal const val BAND_HIGH_9230 = 0.40
     internal const val TRAIL_ARM_PCT_9230 = 25.0
@@ -360,6 +360,11 @@ object RunnerHunter9230 {
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         picks[mint] = p
         picksN.incrementAndGet()
+        try {
+            val rt = com.lifecyclebot.engine.BotRuntimeController.snapshot()
+            com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerPick9326(mint, p.atMs, p.dispatchIdentity9311,
+                p.decisionPxUsd, if (rt.paperMode) "PAPER" else "LIVE", rt.runtimeGeneration)
+        } catch (_: Throwable) {}
         if (picks.size > 5_000) picks.entries.removeIf { p.atMs - it.value.atMs > 6L * HOUR }
         val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
         val how = try { com.lifecyclebot.engine.GlobalTradeRegistry.seatFloorCross8856(mint, p.capSol * maxOf(solUsd, 0.0), p.atMs) } catch (_: Throwable) { "ERROR" }
@@ -369,7 +374,21 @@ object RunnerHunter9230 {
         // V5.0.9234 — the pick is run through the full pipeline now (BotService: a row priced at the pick's own bar, then the
         //    fast lane on the armed reserve); the registry seat alone left it waiting on the supervisor and DexScreener.
         val go = dispatch9234
-        if (go != null) { dispatched9234.incrementAndGet(); try { go(mint, p) } catch (_: Throwable) {} } else undispatched9234.incrementAndGet()
+        if (go != null) {
+            dispatched9234.incrementAndGet()
+            try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerDispatch9326(mint, p.atMs, p.dispatchIdentity9311,
+                "CALLBACK_INVOKED", System.currentTimeMillis()) } catch (_: Throwable) {}
+            try {
+                go(mint, p)
+            } catch (_: Throwable) {
+                try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerDispatch9326(mint, p.atMs, p.dispatchIdentity9311,
+                    "CALLBACK_THROWN", System.currentTimeMillis()) } catch (_: Throwable) {}
+            }
+        } else {
+            undispatched9234.incrementAndGet()
+            try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerDispatch9326(mint, p.atMs, p.dispatchIdentity9311,
+                "CALLBACK_ABSENT", System.currentTimeMillis()) } catch (_: Throwable) {}
+        }
     }
 
     /** Closes bars the chain clock has passed and grades coins past their hour. Bounded by the tracked set. */
@@ -508,11 +527,11 @@ object RunnerHunter9230 {
     /** CandidateAdmission8136: the live pick as market-cell evidence (its record: own once measured, else shipped), or null. */
     fun evidence9230(mint: String, nowMs: Long): CandidateAdmission8136.Evidence8136? {
         val p = picks[mint] ?: return null
-        if (activePickAt(mint, nowMs) != p.atMs || !p.decisionPxUsd.isFinite() || p.decisionPxUsd <= 0.0) return null
+        if (activePick9311(mint, nowMs) !== p || !p.decisionPxUsd.isFinite() || p.decisionPxUsd <= 0.0) return null
         val r = recordFor9231(mint)
         served.incrementAndGet()
         return CandidateAdmission8136.Evidence8136(KIND_9230, "runner hunter pick, cap threshold ${p.thrIdx}",
-            r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true, hunterPick = EntryPick(mint, p.atMs, p.decisionPxUsd))
+            r[0].toInt(), r[1], r[2], runnerRate = r[3], netOfCost = true, hunterPick = EntryPick(mint, p.atMs, p.decisionPxUsd, p.dispatchIdentity9311))
     }
 
     /** HunterWindow8293: the live picks among [pool], newest first. */
@@ -571,10 +590,12 @@ object RunnerHunter9230 {
     private val admitted = AtomicLong()
 
     /** ForwardReturnLabeler7731.observe: a decision on [mint]; the first one inside a pick's window is filed by its gate. */
-    fun onDecision9230(mint: String, admittedNow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis()) {
+    fun onDecision9230(mint: String, admittedNow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis(), lane9326: String = "UNKNOWN") {
         val p = picks[mint] ?: return
         if (nowMs - p.atMs !in 0L..FIRE_WINDOW_MS_9230) return
-        if (!decided.add("$mint@${p.atMs}")) return
+        if (!decided.add(pickKey9311(mint, p))) return
+        try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerLabeler9326(mint, p.atMs, p.dispatchIdentity9311,
+            lane9326, admittedNow, reason, nowMs) } catch (_: Throwable) {}
         if (decided.size > 5_000) decided.clear()
         if (admittedNow) admitted.incrementAndGet()
         val k = if (admittedNow) "ADMITTED" else (reason ?: "-").removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':').take(44)
@@ -637,7 +658,7 @@ object RunnerHunter9230 {
             "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
             "live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
-            "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} " +
+            "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " +
             "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
@@ -646,6 +667,7 @@ object RunnerHunter9230 {
             "${RunnerLlm9230.line9230()} rule=pump.fun launches: a launch's first 10 s bar and each bar closing over a cap (35..1,100 SOL) is scored by trees trained on 57,077 launches' paths; " +
             "a score in the model's top tenth is a pick: seated at the head of the cycle, an armed fire for ${FIRE_WINDOW_MS_9230 / 1000}s, its own price band " +
             "(${(BAND_LOW_9230 * 100).toInt()}%..+${(BAND_HIGH_9230 * 100).toInt()}%) and its own trail (from +${TRAIL_ARM_PCT_9230.toInt()}% sells on a ${(TRAIL_GIVE_9230 * 100).toInt()}% fall); " +
-            "safety, proofs and sizing still bind; disarms on its own losing record]"
+            "safety, proofs and sizing still bind; disarms on its own losing record] " +
+            com.lifecyclebot.engine.DecisionEpisode8535.runnerPickLine9326()
     }
 }

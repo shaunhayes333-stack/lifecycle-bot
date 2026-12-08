@@ -1,0 +1,34 @@
+{
+  "baseline_commit": "8441f741272ddf6cc5c1006606ba5d997088360e",
+  "baseline_version": "5.0.9324",
+  "failed_build_run": 47838668223,
+  "failed_job": 146696230965,
+  "error": "Aate9324CarryConsumerRestoreTest.kt:108:33 Unresolved reference: SOLANA_TOKEN",
+  "cause": "Unqualified AssetClass resolves to the same-package learning enum, not truth.AssetClass from the wildcard import. The prior reduced owner harness omitted the other enum.",
+  "repair": "The concurrent accepted 9325 parent uses fully qualified com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN in the original method. That exact upstream source replaces the prepared local alias and is preserved in the combined successor.",
+  "local_evidence": {
+    "Frozen": {
+      "exit": 1,
+      "output": "analysis/compile_repair/Frozen.kt:108:33: error: unresolved reference: SOLANA_TOKEN\n        assertEquals(AssetClass.SOLANA_TOKEN, p.assetClass)\n                                ^\n"
+    },
+    "Repaired": {
+      "exit": 0,
+      "output": ""
+    },
+    "owner_tests": {
+      "exit": 0,
+      "output": "JUnit version 4.13.2\n.............\nTime: 0.23\n\nOK (13 tests)\n\n"
+    }
+  },
+  "boundary": "The local alias harness is historical preparation evidence. The delivering source uses the exact fully qualified accepted parent fix; independently checked parent XML executes all original methods. Combined successor Android/release acceptance remains separately required.",
+  "prepared_local_repair": "Explicit aliased import of the unchanged canonical position AssetClass; original test identities and assertions preserved.",
+  "accepted_parent": {
+    "commit": "c29c225c7423ac425a6ab003f55b614ceaf5be44",
+    "build_run": 47857234564,
+    "full_artifact": 16080247868,
+    "full_method_count": 12068,
+    "required_artifact": 16080105079,
+    "required_method_count": 5234,
+    "exact_xml_independently_verified": true
+  }
+}

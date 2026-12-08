@@ -81,7 +81,7 @@ class Aate9256PerCoinTruthTest {
         val rank = src("engine/truth/PerTokenRank9144.kt")
         assertTrue(rank.contains("val similar = history != null && cortex.comparable("))
         assertFalse(rank.contains("terminal = CandidateAdmission8136.Terminal8136.REFUSE"))
-        assertTrue(src("engine/truth/LiveEdgeGate7877.kt").contains("(!paper && admission8577?.admitted == true && PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l))"))
+        assertTrue(src("engine/truth/LiveEdgeGate7877.kt").contains("doors8577, ts.mint, l, nowMs, admission8577.chosenSetup, \"LIVE\")))"))
         assertTrue(src("engine/TradePath9074.kt").contains("PerCoinTruth9256.statusLine9256()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 361. Every record door graded on the coins it refused (9256)"))
     }

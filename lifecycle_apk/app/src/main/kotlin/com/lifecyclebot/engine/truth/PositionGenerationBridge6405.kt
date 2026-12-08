@@ -26,7 +26,7 @@ object PositionGenerationBridge6405 {
 
     fun set(mint: String, positionGeneration: Long) {
         if (mint.isBlank() || positionGeneration <= 0L) return
-        currentGeneration[mint] = positionGeneration
+        currentGeneration.merge(mint, positionGeneration) { prior, incoming -> maxOf(prior, incoming) }
     }
 
     fun get(mint: String): Long = currentGeneration[mint] ?: 0L

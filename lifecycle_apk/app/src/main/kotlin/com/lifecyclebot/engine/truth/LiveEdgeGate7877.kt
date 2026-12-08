@@ -193,10 +193,39 @@ object LiveEdgeGate7877 {
     fun runnerCohortAllows(stat: ForwardReturnLabeler7731.CellStat?): Boolean =
         stat != null && stat.n60 >= CELL_MIN_N && runnerVerdict(stat).allow
 
-    /** Side-effect-free read for sizing and diagnostics. */
-    fun verdictFor(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis()): Verdict {
+    /**
+     * A historical refusal is a proposal, not proof of authority. Continue through the remaining current-data,
+     * safety and economics checks when its exact mode/lane/setup/cohort has no complete durable path evidence.
+     * Returning the qualified reason preserves that identity at the final consumer too. Paper policy is unchanged.
+     */
+    internal fun bindingReason9325(ts: TokenState, lane: String, reason: String, nowMs: Long, setup: String?,
+                                  paper: Boolean, cohort: String? = null, mode: String? = if (paper) "PAPER" else "LIVE"): String? {
+        if (paper) return reason
+        val door = PerCoinTruth9256.door9256(reason) ?: return reason
+        val qualified = if (cohort == null) reason else PerCoinTruth9256.contextualDoor9325(door, cohort) ?: return null
+        return qualified.takeIf { PerCoinTruth9256.binds9256(it, ts.mint, lane, nowMs, setup, mode) }
+    }
+
+    /** A completed compatible LIVE proof is not demoted by the older pooled veto/rehearsal audit. */
+    internal fun retainFinalProof9326(ts: TokenState, lane: String, reason: String, nowMs: Long, setup: String?): String? =
+        reason.takeIf { PerCoinTruth9256.certified9325(it, ts.mint, lane, nowMs, setup, "LIVE") ||
+            Rehearsal8339.doorBindsNow8342(it, lane) }
+
+    /** A neutral learned read is not a positive cell proof; native signal and the remaining gates still decide. */
+    internal fun historicalVerdict9325(ts: TokenState, lane: String, verdict: Verdict, nowMs: Long,
+                                       setup: String?, mode: String?, cohort: String?): Verdict {
+        if (verdict.allow) return verdict
+        val effectiveMode = mode ?: PerCoinTruth9256.currentRecordMode9325()
+        val qualified = bindingReason9325(ts, lane, verdict.why, nowMs, setup, effectiveMode.equals("PAPER", true), cohort, effectiveMode)
+        return if (qualified == null) Verdict(true, Source.NONE, 0.0, "LEARNED_RECORD_ADVISORY_9325")
+            else verdict.copy(why = qualified)
+    }
+
+    /** Evidence-qualified read for sizing and decisions; raw shape tallies remain in their diagnostic owner. */
+    fun verdictFor(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis(),
+                   setup9325: String? = null, mode9325: String? = null): Verdict {
         val l = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
-        try { TradeShapeLearner7883.shapeRefusal(ts, l) }
+        try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, setup9325, mode9325) }
             catch (_: Throwable) { null }?.let { return Verdict(false, Source.CELL, 0.0, it) }
         // V5.0.7932 — a launch the ladder has proven is judged on the ladder (the trade
         // the plan will actually run), not on 60-minute hold cohorts.
@@ -218,7 +247,9 @@ object LiveEdgeGate7877 {
             // V5.0.7948 review — a pooled cross-lane cohort never overrules the lane's own proven loss
             // (the exact borrowed-cohort admission 7938 was written to stop).
             if (!(own.allow && own.source == Source.CELL)) {
-                return Verdict(false, Source.CELL, laneStat7938?.meanNet60Pct ?: 0.0, "LANE_PROVEN_LOSING_7938_${"%.1f".format(laneStat7938?.meanNet60Pct ?: 0.0)}PCT")
+                val raw = Verdict(false, Source.CELL, laneStat7938?.meanNet60Pct ?: 0.0, "LANE_PROVEN_LOSING_7938_${"%.1f".format(laneStat7938?.meanNet60Pct ?: 0.0)}PCT")
+                val qualified = historicalVerdict9325(ts, l, raw, nowMs, setup9325, mode9325, laneStat7938?.key)
+                if (!qualified.allow) return qualified
             }
         }
         val laneProven = try {
@@ -232,6 +263,12 @@ object LiveEdgeGate7877 {
             judgeRunner(cell, cohorts, laneProven)
         }
         if (v.allow) return v
+        val cohortIdentity = if (v.why == "RUNNER_COHORT_PROVEN_LOSING")
+            (listOfNotNull(cell?.key) + TradePlan7739.runnerCohortKeys7878(ts, nowMs)).distinct().sorted().joinToString("|")
+            else cell?.key
+        val qualified = historicalVerdict9325(ts, l, v, nowMs, setup9325, mode9325, cohortIdentity)
+        if (!qualified.allow && !(mode9325 ?: PerCoinTruth9256.currentRecordMode9325()).equals("PAPER", true) &&
+            PerCoinTruth9256.certified9325(qualified.why, ts.mint, l, nowMs, setup9325, mode9325)) return qualified
         // V5.0.7948 — the candidate's own cell refused on fewer labels than the proven cohort it sits in.
         val cohort = cohort7948
         if (cohort != null && cohortOverrulesSmaller7948(cohort, cell?.n60 ?: 0)) {
@@ -247,7 +284,7 @@ object LiveEdgeGate7877 {
             try { PipelineHealthCollector.labelInc("LIVE_EDGE_SETUP_AUTHORITY_7955_$l") } catch (_: Throwable) {}
             return Verdict(true, Source.CELL, 0.0, "SETUP_AUTHORITY_7955_${"%.2f".format(setup7955?.getOrNull(0) ?: 0.0)}")
         }
-        return v
+        return qualified
     }
 
     /**
@@ -565,18 +602,25 @@ object LiveEdgeGate7877 {
         } catch (_: Throwable) {}
         // V5.0.8536 — owner: LIVE buys only on proven evidence. Whatever door admitted it (lane opinion, chart read, canonical
         // prior, watchlist re-check), a live entry with no proven record is refused here; paper is untouched.
+        val proofAdmission9325 = context.evaluatedAdmission ?: candidateAdmission
         val proof8536 = if (paper || core != null || hold != null || niche != null || wait != null) null
-            else (sourceRefusal8536(ts) ?: unprovenLive8536(ts, l, nowMs, candidateVersion, context.evaluatedAdmission ?: candidateAdmission))
-                ?.takeIf { Rehearsal8339.doorBindsNow8342(it, l) }  // V5.0.8539 — learnt and unlearnt (FdgGate8365 demotion)
+            else (sourceRefusal8536(ts)?.let { raw ->
+                val sources = (ts.source.split(',') + ts.tokenMap.sourceScanner).map { ForwardReturnLabeler7731.sourceFamily(it) }.distinct().sorted().joinToString("|")
+                bindingReason9325(ts, l, raw, nowMs, proofAdmission9325?.chosenSetup, false, sources)
+            } ?: unprovenLive8536(ts, l, nowMs, candidateVersion, proofAdmission9325))
+                ?.let { retainFinalProof9326(ts, l, it, nowMs, proofAdmission9325?.chosenSetup) }
         val doors8577 = core ?: hold ?: niche ?: wait ?: proof8536
         // V5.0.8577 §LANE_AUTHORITY — a lane-qualified LIVE candidate is refused only by a binding door (safety, structure,
         // the executable minimum, the kill switch); every learned door's refusal is advisory: counted, traced and filed on
         // its forward record below (observeTail7996 / noteFinal8365 read the door's answer), never the verdict.
         val admission8577 = context.evaluatedAdmission ?: candidateAdmission ?: (if (!paper && doors8577 != null)
             try { CandidateAdmission8136.assess8136(ts, l, nowMs, candidateVersion) } catch (_: Throwable) { null } else null)
-        val advisory8577 = !paper && LaneAuthority8577.advisoryAtGate8577(doors8577, admission8577) ||
+        val certified9325 = !paper && PerCoinTruth9256.certified9325(doors8577, ts.mint, l, nowMs,
+            admission8577?.chosenSetup, "LIVE")
+        val advisory8577 = !certified9325 && (!paper && LaneAuthority8577.advisoryAtGate8577(doors8577, admission8577) ||
             // V5.0.9256 — a gate refusal resting on a pooled record binds an admitted coin once graded on the coins it refused
-            (!paper && admission8577?.admitted == true && PerCoinTruth9256.asideAt9256(doors8577, ts.mint, l))
+            (!paper && admission8577?.admitted == true && PerCoinTruth9256.asideAt9256(
+                doors8577, ts.mint, l, nowMs, admission8577.chosenSetup, "LIVE")))
         if (advisory8577) {
             LaneAuthority8577.noteAdvisory8577(doors8577!!, l)
             try { ForwardReturnLabeler7731.noteOverriddenDoor8715(ts.mint, l, doors8577!!, nowMs) } catch (_: Throwable) {}   // V5.0.8715
@@ -838,9 +882,10 @@ object LiveEdgeGate7877 {
             if (!admittedJudged8201 && !trigger8468 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.timingNegative8094(ts, l8059, nowMs) } catch (_: Throwable) { null })?.let { at ->
                 val r8094 = "TIMING_RECORD_NEGATIVE_8094"
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
+                val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, at) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$at") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.DEFER, r8094, 1.0, nowMs)
-                observeTail7996(ts, lane, r8094, nowMs); return r8094
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.DEFER, binding, 1.0, nowMs)
+                observeTail7996(ts, lane, binding, nowMs); return binding
             }
             val prior8083 = try { LiveTruth8064.lanePrior8083(l8059, nowMs) } catch (_: Throwable) { null }
             val proven8059 = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.provenSetup8056(ts, l8059, nowMs) } catch (_: Throwable) { null }
@@ -849,9 +894,10 @@ object LiveEdgeGate7877 {
             if (proven8059 == null && !admittedJudged8201 && !trigger8468 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.pickedSetupNegative8094(ts, l8059, nowMs) } catch (_: Throwable) { null })?.let { neg ->
                 val r8094 = "PICKED_SETUP_RECORD_NEGATIVE_8094"
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
+                val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, neg) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$neg") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, r8094, 1.0, nowMs)
-                observeTail7996(ts, lane, r8094, nowMs); return r8094
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)
+                observeTail7996(ts, lane, binding, nowMs); return binding
             }
             // V5.0.8094 — the tactic this coin would trade as has a losing realised record in this lane: only a proven setup
             // (honest labels, mean - SE > 0 on 30+) may still trade it, so the tactic can re-prove itself; nothing else does.
@@ -863,12 +909,13 @@ object LiveEdgeGate7877 {
                     ?: (try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, l8059) } catch (_: Throwable) { null })?.let { "TACTIC" }
                 if (dup != null) PipelineHealthCollector.labelInc("ADMITTED_SPECIFIC_DUPLICATE_VETO_STOOD_DOWN_8201_${dup}_$l8059")
             } catch (_: Throwable) {}
-            if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, l8059) } catch (_: Throwable) { null })?.let { t ->
+            if (proven8059 == null && !admittedJudged8201 && !cellOrKindProven8094(ts, l8059, nowMs)) (try { com.lifecyclebot.engine.learning.TacticSwitcher.losingTacticFor8094(ts, l8059, setup8083) } catch (_: Throwable) { null })?.let { t ->
                 val r8094 = "TACTIC_RECORD_LOSING_8094"
                 if (!Rehearsal8339.doorBindsNow8342(r8094, l8059)) return@let
+                val binding = bindingReason9325(ts, l8059, r8094, nowMs, setup8083, paper, t) ?: return@let
                 try { PipelineHealthCollector.labelInc("${r8094}_${l8059}_$t") } catch (_: Throwable) {}
-                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, r8094, 1.0, nowMs)
-                observeTail7996(ts, lane, r8094, nowMs); return r8094
+                recordAssessment8083(ts, l8059, setup8083, Verdict8083.REFUSE, binding, 1.0, nowMs)
+                observeTail7996(ts, lane, binding, nowMs); return binding
             }
             // V5.0.8060 — any MEASURED edge counts, not only a named setup: 5.0.8059 refused 4,879 vs 145 admitted and
             // turned away POKEMON +1,077% and Gemini +708% — runners often fire no named setup. The coin's own cell
@@ -1286,17 +1333,49 @@ object LiveEdgeGate7877 {
         candidateAdmission: CandidateAdmission8136.Decision8136? = null,
         paper9320: Boolean? = null,
     ): String? {
+        val st = try { ForwardReturnLabeler7731.cellStatFor(ts, lane, nowMs) } catch (_: Throwable) { null }
+        // V5.0.8290 — watch-first clears on a point estimate: never on an outlier-suspect record (its upper bound), and its
+        // mean is read past the lane's realised shortfall.
+        val watchMean8290 = if (st == null) Double.NaN else st.meanNet60Pct - LiveAdmissionProof8290.laneExtra8290(lane, nowMs)
+        val l = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
+        val watchEarns9326 = st != null && !st.outlierSuspect8185 && cellEarnsLive7994(st.n60, watchMean8290)
+        val band = if (st == null || st.n60 < WATCH_MIN_N_7994) try { ForwardReturnLabeler7731.bandStatFor8019(ts, l) } catch (_: Throwable) { null } else null
+        // V5.0.8504 §SURVIVOR_RECORD_IS_NOT_A_VERDICT — a band / cell whose labels mostly went unpriced (resolvedShare below
+        // DiagnosisBrief8438.MIN_COVERAGE_8474) holds only the survivors; it is no measured loss. It reads as thin (no evidence
+        // either way) so V3/FDG's call stands; a covered negative record still refuses. 8502: 16 BAND_NEGATIVE refusals at 24-37% coverage.
+        // V5.0.8505 — 8504 read only the cell's own lifetime share (56-78% on every lane) and never stood down while the
+        // labeler's CURRENT pricing was 20-33% (admitted/refused aggregates, the same cohorts the brief judges): 214
+        // CELL/BAND_NEGATIVE refusals, 0 stand-downs, 0 buys. The book-wide coverage now gates both verdicts too.
+        val bookCovered8505 = bookCovered8505(nowMs)
+        val bandMeasured8504 = bookCovered8505 && band != null && band.resolvedShare >= com.lifecyclebot.engine.DiagnosisBrief8438.MIN_COVERAGE_8474
+        val cellMeasured8504 = bookCovered8505 && st != null && st.resolvedShare >= com.lifecyclebot.engine.DiagnosisBrief8438.MIN_COVERAGE_8474
+        val cellComparable9326 = st != null && !st.outlierSuspect8185 && watchMean8290.isFinite()
+        val bandNegative = band != null && bandMeasured8504 && bandLoses8019(band.n60, band.meanNet60Pct, band.stderr60Pct)
+        val why = when {
+            bandNegative -> "WATCH_FIRST_8019_BAND_NEGATIVE"
+            st == null || st.n60 < WATCH_MIN_N_7994 -> "WATCH_FIRST_7994_THIN_CELL"
+            !cellMeasured8504 || !cellComparable9326 -> "WATCH_FIRST_7994_THIN_CELL"
+            else -> "WATCH_FIRST_7994_CELL_NEGATIVE"
+        }
+        val cohort9325 = if (why == "WATCH_FIRST_8019_BAND_NEGATIVE") band?.key else st?.key
+        // Only a currently applicable negative with a completed compatible durable record outranks the older
+        // ticket/specialist/pooled-positive exemptions. Cold, uncovered and positive cells retain their existing paths.
+        if (paper9320 != true && !watchEarns9326 && why != "WATCH_FIRST_7994_THIN_CELL" && cohort9325 != null) {
+            val qualified9326 = PerCoinTruth9256.contextualDoor9325(why, cohort9325)
+            if (qualified9326 != null && PerCoinTruth9256.certified9325(qualified9326, ts.mint, l, nowMs,
+                    candidateAdmission?.chosenSetup, "LIVE")) {
+                watched7994.incrementAndGet()
+                try { PipelineHealthCollector.labelInc(why) } catch (_: Throwable) {}
+                return qualified9326
+            }
+        }
         // V5.0.8072 — a runner ticket is the deliberate unproven buy: it is not watched first.
         if (try { com.lifecyclebot.engine.RunnerTicket8073.isTicket8073(ts.mint, nowMs) } catch (_: Throwable) { false }) {
             // V5.0.8073 — and it is a positive admit: planned at once (no plan wait) and sized up to the route minimum.
             // 5.0.8072: 3 tickets issued, 0 bought — the size resolver refused them sub-routable (288 refusals).
             cleared7994.incrementAndGet(); notePositive7975(ts.mint, nowMs); return null
         }
-        val st = try { ForwardReturnLabeler7731.cellStatFor(ts, lane, nowMs) } catch (_: Throwable) { null }
-        // V5.0.8290 — watch-first clears on a point estimate: never on an outlier-suspect record (its upper bound), and its
-        // mean is read past the lane's realised shortfall.
-        val watchMean8290 = if (st == null) Double.NaN else st.meanNet60Pct - LiveAdmissionProof8290.laneExtra8290(lane, nowMs)
-        if (st != null && !st.outlierSuspect8185 && cellEarnsLive7994(st.n60, watchMean8290)) {
+        if (watchEarns9326 && st != null) {
             cleared7994.incrementAndGet()
             // V5.0.7995 — a cell that pays (+5% or better at 5 minutes) is bought now, not made to wait
             // for a chart setup: NO_PLAN_WAIT_7739 cost the biggest runners (BUM +32,922%, hehe +2,906%,
@@ -1304,7 +1383,6 @@ object LiveEdgeGate7877 {
             if (cellSkipsPlanWait7995(st.n60, watchMean8290)) { notePositive7975(ts.mint, nowMs); planSkips7995.incrementAndGet() }
             return null
         }
-        val l = CanonicalLaneIdentity6506.canonical(lane).uppercase().ifBlank { lane.trim().uppercase() }
         val specialist = try { SpecialistMiner7972.match7972(ts, l, nowMs, candidateVersion,
             if (FdgGate8365.shadowOnly8393()) null else paper9320) } catch (_: Throwable) { null }
         if (specialist != null) { cleared7994.incrementAndGet(); return null }
@@ -1332,33 +1410,20 @@ object LiveEdgeGate7877 {
         // source and age, mean + SE < 0) is refused on the band's record, not waved through as merely thin:
         // 8018's floor-price launches (filed under $10k once the cap agrees with the price) rode the
         // THIN_CELL stand-down into the bot's worst group (27 live closes, -17.4%).
-        val band = if (st == null || st.n60 < WATCH_MIN_N_7994) try { ForwardReturnLabeler7731.bandStatFor8019(ts, l) } catch (_: Throwable) { null } else null
-        // V5.0.8504 §SURVIVOR_RECORD_IS_NOT_A_VERDICT — a band / cell whose labels mostly went unpriced (resolvedShare below
-        // DiagnosisBrief8438.MIN_COVERAGE_8474) holds only the survivors; it is no measured loss. It reads as thin (no evidence
-        // either way) so V3/FDG's call stands; a covered negative record still refuses. 8502: 16 BAND_NEGATIVE refusals at 24-37% coverage.
-        // V5.0.8505 — 8504 read only the cell's own lifetime share (56-78% on every lane) and never stood down while the
-        // labeler's CURRENT pricing was 20-33% (admitted/refused aggregates, the same cohorts the brief judges): 214
-        // CELL/BAND_NEGATIVE refusals, 0 stand-downs, 0 buys. The book-wide coverage now gates both verdicts too.
-        val bookCovered8505 = bookCovered8505(nowMs)
-        val bandMeasured8504 = bookCovered8505 && band != null && band.resolvedShare >= com.lifecyclebot.engine.DiagnosisBrief8438.MIN_COVERAGE_8474
-        val cellMeasured8504 = bookCovered8505 && st != null && st.resolvedShare >= com.lifecyclebot.engine.DiagnosisBrief8438.MIN_COVERAGE_8474
-        val bandNegative = band != null && bandMeasured8504 && bandLoses8019(band.n60, band.meanNet60Pct, band.stderr60Pct)
         if (bandNegative) bandRefused8019.incrementAndGet()
         if (band != null && !bandMeasured8504 && bandLoses8019(band.n60, band.meanNet60Pct, band.stderr60Pct))
             try { PipelineHealthCollector.labelInc("WATCH_FIRST_BAND_UNCOVERED_STOOD_DOWN_8504") } catch (_: Throwable) {}
-        val why = when {
-            bandNegative -> "WATCH_FIRST_8019_BAND_NEGATIVE"
-            st == null || st.n60 < WATCH_MIN_N_7994 -> "WATCH_FIRST_7994_THIN_CELL"
-            !cellMeasured8504 -> {
-                try { PipelineHealthCollector.labelInc("WATCH_FIRST_CELL_UNCOVERED_STOOD_DOWN_8504") } catch (_: Throwable) {}
-                "WATCH_FIRST_7994_THIN_CELL"
-            }
-            else -> "WATCH_FIRST_7994_CELL_NEGATIVE"
-        }
+        if (why == "WATCH_FIRST_7994_THIN_CELL" && st != null && st.n60 >= WATCH_MIN_N_7994 && !cellMeasured8504)
+            try { PipelineHealthCollector.labelInc("WATCH_FIRST_CELL_UNCOVERED_STOOD_DOWN_8504") } catch (_: Throwable) {}
+        if (st != null && !cellComparable9326)
+            try { PipelineHealthCollector.labelInc("WATCH_FIRST_CELL_INVALID_STOOD_DOWN_9326") } catch (_: Throwable) {}
         // A thin cell (too few labels to measure) is no evidence either way: it no longer holds the coin (it was released only
         // by an audited admission). A band or cell MEASURED negative still refuses below.
         if (why == "WATCH_FIRST_7994_THIN_CELL") {
-            cleared7994.incrementAndGet(); notePositive7975(ts.mint, nowMs)
+            cleared7994.incrementAndGet()
+            // Missing/invalid LIVE cohort evidence abstains; it cannot give TradePlan a positive-evidence receipt.
+            // Explicit ticket/proven-cell/specialist/Cortex paths above retain their own positive authority.
+            if (paper9320 == true) notePositive7975(ts.mint, nowMs)
             return null
         }
         // V5.0.8153 — the candidate's OWN evidence releases a thin cell (every launch's cell is thin): its strategy valid on
@@ -1384,9 +1449,11 @@ object LiveEdgeGate7877 {
             cortexCleared8016.incrementAndGet(); cleared7994.incrementAndGet(); notePositive7975(ts.mint, nowMs)
             return null
         }
+        val binding = bindingReason9325(ts, l, why, nowMs, candidateAdmission?.chosenSetup,
+            paper9320 == true, cohort9325 ?: return null) ?: return null
         watched7994.incrementAndGet()
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc(why) } catch (_: Throwable) {}
-        return why
+        return binding
     }
 
     private val planSkips7995 = java.util.concurrent.atomic.AtomicLong(0)
@@ -1471,9 +1538,11 @@ object LiveEdgeGate7877 {
         (try { com.lifecyclebot.engine.cortex.LanePlaybook7907.provenLosingNamedSetupRefusal(l8079, boundSetup) } catch (_: Throwable) { null })?.let { r ->
             val retired = try { com.lifecyclebot.engine.cortex.Cortex7885.vetoRefusesWinners8006(r, l8079) } catch (_: Throwable) { false }
             val full = !retired && (try { com.lifecyclebot.engine.cortex.Cortex7885.fullAuthorityOverrules8078(ts, l8079, r) } catch (_: Throwable) { false })
-            if (!retired && !full && Rehearsal8339.doorBindsNow8342(r, l8079)) {
+            val binding = bindingReason9325(ts, l8079, r, nowMs, boundSetup, paper)
+            val certified = PerCoinTruth9256.certified9325(binding, ts.mint, l8079, nowMs, boundSetup, if (paper) "PAPER" else "LIVE")
+            if (binding != null && (certified || (!retired && !full && Rehearsal8339.doorBindsNow8342(r, l8079)))) {
                 try { PipelineHealthCollector.labelInc("LIVE_SETUP_PROVEN_LOSING_NO_SIDE_DOOR_8079_$l8079") } catch (_: Throwable) {}
-                return r
+                return binding
             }
             try { PipelineHealthCollector.labelInc("LIVE_SETUP_PROVEN_LOSING_CLEARED_8079_${if (retired) "AUDIT" else "FULL_CORTEX"}_$l8079") } catch (_: Throwable) {}
         }
@@ -1509,6 +1578,10 @@ object LiveEdgeGate7877 {
         // to measured evidence, and any measured refusal yields to a proven cohort on more labels.
         val cohort7948 by lazy { provenCohort7948(ts, nowMs) }
         for (prior in priors7930) {
+            // Preserve the qualified record before legacy role/cohort/audit exemptions can erase it.
+            val cohort9325 = if (prior.startsWith("STAGE_PROVEN_LOSING_7928_")) prior.removePrefix("STAGE_PROVEN_LOSING_7928_") else null
+            val binding9325 = bindingReason9325(ts, l, prior, nowMs, boundSetup, paper, cohort9325) ?: continue
+            if (!paper && PerCoinTruth9256.certified9325(binding9325, ts.mint, l, nowMs, boundSetup, "LIVE")) return binding9325
             if (stagePriorAlreadyResolved(admission, l, prior)) {
                 try { PipelineHealthCollector.labelInc("LIVE_STAGE_PRIOR_RESOLVED_BY_ADMISSION") } catch (_: Throwable) {}
                 continue
@@ -1540,13 +1613,16 @@ object LiveEdgeGate7877 {
                 try { PipelineHealthCollector.labelInc("LIVE_PRIOR_REFUSAL_OUTWEIGHED_BY_COHORT_7948") } catch (_: Throwable) {}
                 continue
             }
-            if (Rehearsal8339.doorBindsNow8342(prior, l)) return prior
+            if (Rehearsal8339.doorBindsNow8342(prior, l)) {
+                return binding9325
+            }
         }
         // V5.0.7883 — a learned shape rule of this lane (tokenomics/timing bin it
         // has proven to lose in) refuses before the cohort read.
-        val shape = try { TradeShapeLearner7883.shapeRefusal(ts, l) } catch (_: Throwable) { null }
+        val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup, if (paper) "PAPER" else "LIVE") } catch (_: Throwable) { null }
         // Shape is an independently measured loss rule and remains binding even for a positive setup/cell elsewhere.
-        if (shape != null && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null
+        val shapeCertified9325 = !paper && PerCoinTruth9256.certified9325(shape, ts.mint, l, nowMs, boundSetup, "LIVE")
+        if (shape != null && !shapeCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null
         // V5.0.8256 — 5.0.8255 (433 s): admission8136 ADMIT=244, FDG allow=0; 116 of those admits died here on
         // lane-wide shape bins (AGE_MIN_60-240 n107, PEAK_POS_0.70-0.88, AGE_MIN_3-15). A bin keyed on age / peak
         // position across the whole lane is a generic prior; the admission that reached this line is the candidate's
@@ -1554,7 +1630,7 @@ object LiveEdgeGate7877 {
         // the specific record: it stands down and is counted. Hard safety, economics, sizing and the proven-negative
         // records (setup / stage / cell) are untouched — they refuse inside the admission itself.
         // V5.0.8298 — only on the lane's earned realised record (RegressionRestore8298); 8114 refused on the shape bin.
-        val shapeYields8298 = candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)
+        val shapeYields8298 = !shapeCertified9325 && candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)
         if (shape != null && candidateSpecificAdmission8136 && !shapeYields8298) RegressionRestore8298.note8298("SHAPE", l)
         if (shape != null && shapeYields8298) {
             try { PipelineHealthCollector.labelInc("LIVE_EDGE_SHAPE_YIELDS_TO_CANDIDATE_ADMISSION_8256") } catch (_: Throwable) {}
@@ -1565,8 +1641,9 @@ object LiveEdgeGate7877 {
             refused.computeIfAbsent("$l|SHAPE") { AtomicLong(0) }.incrementAndGet()
             return "EDGE_7877_$shape"
         }
-        val v = verdictFor(ts, l, nowMs)
-        if (candidateSpecificAdmission8136 && !v.allow && !provenNegativeRefusal8136(v.why)) {
+        val v = verdictFor(ts, l, nowMs, boundSetup, if (paper) "PAPER" else "LIVE")
+        val verdictCertified9325 = !paper && PerCoinTruth9256.certified9325(v.why, ts.mint, l, nowMs, boundSetup, "LIVE")
+        if (candidateSpecificAdmission8136 && !v.allow && !verdictCertified9325 && !provenNegativeRefusal8136(v.why)) {
             try { PipelineHealthCollector.labelInc("LIVE_EDGE_PRIOR_CLEARED_BY_CANDIDATE_ADMISSION_8161") } catch (_: Throwable) {}
             notePositive7975(ts.mint, nowMs)
             return null
@@ -1577,7 +1654,7 @@ object LiveEdgeGate7877 {
             return null
         }
         // V5.0.7885 — a proven Cortex STRONG read overrules the cohort refusal.
-        if (com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, v.why)) return null
+        if (!verdictCertified9325 && com.lifecyclebot.engine.cortex.Cortex7885.overrulesEdgeRefusal(ts, l, v.why)) return null
         refused.computeIfAbsent("$l|${v.why.substringBefore("_PCT").take(28)}") { AtomicLong(0) }.incrementAndGet()
         try {
             PipelineHealthCollector.labelInc("LIVE_EDGE_REFUSED_7877")
@@ -1589,7 +1666,8 @@ object LiveEdgeGate7877 {
                 )
             }
         } catch (_: Throwable) {}
-        return "EDGE_7877_${v.why}_$l"
+        // A qualified key is consumed again at liveRefusal's final composition. Prefixing/suffixing it changes its identity.
+        return if (v.why.contains("@CTX9325:")) v.why else "EDGE_7877_${v.why}_$l"
     }
 
     /** A candidate-specific positive never overrules a measured loss at its own binding layer. */

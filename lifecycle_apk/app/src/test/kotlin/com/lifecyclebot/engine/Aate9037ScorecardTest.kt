@@ -11,11 +11,12 @@ import java.io.File
 /** V5.0.9037 — the owner's specification, section 13: the report opens with the money the wallet kept. */
 class Aate9037ScorecardTest {
     @Test fun theBandsAreTheOwnersBands() {
-        assertEquals(listOf("loss", "0-19", "20-49", "50-99", "100-199", "200-499", "500-999", "1000+"), EconomicScorecard9037.BANDS_9037)
+        assertEquals(listOf("loss", "0-25", "25-50", "50-100", "100-200", "200-500", "500-1000", "1000+", "unknown"), EconomicScorecard9037.BANDS_9037)
         assertEquals(0, EconomicScorecard9037.band9037(-0.1))
-        assertEquals(0, EconomicScorecard9037.band9037(Double.NaN))
+        assertEquals(8, EconomicScorecard9037.band9037(Double.NaN))
         assertEquals(1, EconomicScorecard9037.band9037(0.0))
-        assertEquals(2, EconomicScorecard9037.band9037(20.0))
+        assertEquals(1, EconomicScorecard9037.band9037(20.0))
+        assertEquals(2, EconomicScorecard9037.band9037(25.0))
         assertEquals(3, EconomicScorecard9037.band9037(99.9))
         assertEquals(4, EconomicScorecard9037.band9037(100.0))
         assertEquals(5, EconomicScorecard9037.band9037(385.0))
@@ -37,13 +38,13 @@ class Aate9037ScorecardTest {
         assertEquals(0.12 / 0.04, c.profitFactor, 1e-9)
         assertEquals(0.02, c.expectancySol, 1e-12)
         assertEquals((385.0 - 12.0 - 30.0 + 25.0) / 4.0, c.meanPct, 1e-9)
-        assertEquals(listOf(2, 0, 1, 0, 0, 1, 0, 0), c.bands.toList())
+        assertEquals(listOf(2, 0, 1, 0, 0, 1, 0, 0, 0), c.bands.toList())
         // runs that reached +20 %: 400 (banked 385 = 96 %) and 200 (banked 25 = 12.5 %); the median of two is their mean
         assertEquals(2, c.runs20)
         assertEquals((385.0 / 400.0 + 25.0 / 200.0) / 2.0, c.medianShareOfRun, 1e-9)
         // superseded by V5.0.9040 — the card line also prints the chain-finalised closes' own net (0.10 - 0.01 + 0.02)
         val line = EconomicScorecard9037.cardLine9037("today", c)
-        assertTrue(line, line.contains("closes=4 (chain-finalised 3, net +0.1100)") && line.contains("pf=3.00") && line.contains("200-499:1"))
+        assertTrue(line, line.contains("closes=4 (chain-finalised 3, net +0.1100)") && line.contains("pf=3.00") && line.contains("200-500:1"))
         assertEquals("today closes=0", EconomicScorecard9037.cardLine9037("today", EconomicScorecard9037.card9037(emptyList())))
         assertTrue(EconomicScorecard9037.card9037(listOf(Row9037(1L, 0.01, 5.0, Double.NaN, ""))).profitFactor.isInfinite())
     }

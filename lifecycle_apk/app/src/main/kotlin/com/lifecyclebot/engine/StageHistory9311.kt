@@ -12,6 +12,22 @@ internal object StageHistory9311 {
         val recentRealCount: Int,
     )
 
+    /** The reclaim rule consumes five valid prices in insertion order, including synthetic rows.
+     * This is a new read of the original history; no timestamp filter, cache or pruning is introduced. */
+    fun reclaimPrices9325(history: List<Candle>): List<Double> {
+        val prices = ArrayList<Double>(5)
+        synchronized(history) {
+            for (index in history.lastIndex downTo 0) {
+                val price = history[index].priceUsd
+                if (!price.isFinite() || price <= 0.0) continue
+                prices.add(price)
+                if (prices.size == 5) break
+            }
+        }
+        prices.reverse()
+        return prices
+    }
+
     /**
      * Price and corroborated-wick calculations consume the last 24 valid rows in insertion order.
      * Stage eligibility counts ALL valid/recent real rows, including rows before that window.

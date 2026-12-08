@@ -2,6 +2,7 @@ package com.lifecyclebot.engine.truth
 
 import com.lifecyclebot.engine.LearningPersistence
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -24,6 +25,28 @@ object TopMemory9031 {
     internal const val MAX_9031 = 6_000
     internal const val SAVE_GAP_MS_9031 = 5L * 60_000L
     private const val KEY_9031 = "TOP_MEMORY_9031"
+    private const val RETRY_MS_9326 = 5_000L
+
+    internal interface Store9326 {
+        fun ready(): Boolean
+        fun load(): String?
+        fun readFailed(): Boolean
+        fun save(text: String): Boolean
+        fun start(task: Runnable)
+        fun clockMs(): Long = System.currentTimeMillis()
+    }
+
+    private object DeviceStore9326 : Store9326 {
+        override fun ready() = LearningPersistence.ready()
+        override fun load() = LearningPersistence.load(KEY_9031)
+        override fun readFailed() = LearningPersistence.readFailed8086(KEY_9031)
+        override fun save(text: String) = LearningPersistence.saveTogetherVerified8386(mapOf(KEY_9031 to text))
+        override fun start(task: Runnable) {
+            Thread(task, "top-memory-9031").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+        }
+    }
+
+    @Volatile internal var store9326: Store9326 = DeviceStore9326
 
     /** One coin: the minute of its highest print, the highest and second-highest minute of price and of cap. */
     class Top9031(var minute: Long, var p1: Double, var p2: Double, var c1: Double, var c2: Double)
@@ -34,6 +57,11 @@ object TopMemory9031 {
     @Volatile private var loaded = false
     @Volatile private var dirty = false
     @Volatile private var lastSaveMs = 0L
+    @Volatile private var lastReadAttempt9326 = Long.MIN_VALUE
+    @Volatile private var lastFailedSave9326 = Long.MIN_VALUE
+    @Volatile private var restoreFailure9326: String? = null
+    private var revision9326 = 0L // under tops
+    private val loading9326 = AtomicBoolean(false)
     private val saving = AtomicBoolean(false)
     private val deadByMemory = AtomicLong(0L)
     private val notes = AtomicLong(0L)
@@ -67,12 +95,43 @@ object TopMemory9031 {
 
     private fun ensureLoaded() {
         if (loaded) return
-        if (!(try { LearningPersistence.ready() } catch (_: Throwable) { false })) return
-        synchronized(tops) {
+        val store = store9326
+        if (!(try { store.ready() } catch (_: Throwable) { false })) return
+        val now = store.clockMs()
+        if (retryWaiting9326(now, lastReadAttempt9326) || !loading9326.compareAndSet(false, true)) return
+        try {
             if (loaded) return
-            try { decode9031(LearningPersistence.load(KEY_9031)).forEach { (k, v) -> if (!tops.containsKey(k)) tops[k] = v } } catch (_: Throwable) {}
-            loaded = true
+            lastReadAttempt9326 = now
+            val raw = store.load()
+            if (store.readFailed()) { restoreFailure9326 = "READ_FAILED"; return }
+            val restored = try { decodeRows9326(raw, strict = true) } catch (_: IllegalArgumentException) {
+                restoreFailure9326 = "INVALID_BOOK"; return
+            }
+            synchronized(tops) {
+                // No partial decode becomes live. Recent accepted observations stay most-recently used.
+                val recent = tops.toMap()
+                tops.clear()
+                tops.putAll(restored)
+                for ((mint, local) in recent) tops[mint] = mergeRestored9326(tops[mint], local)
+                loaded = true
+                restoreFailure9326 = null
+            }
+        } catch (_: Throwable) {
+            restoreFailure9326 = "READ_FAILED"
+        } finally {
+            loading9326.set(false)
         }
+    }
+
+    private fun retryWaiting9326(now: Long, last: Long): Boolean =
+        last != Long.MIN_VALUE && now >= last && now - last < RETRY_MS_9326
+
+    /** Each side's second high is already confirmed; two summaries cannot prove two distinct new minutes. */
+    private fun mergeRestored9326(saved: Top9031?, local: Top9031): Top9031 {
+        if (saved == null) return local
+        val minute = if ((ok(local.p1) && local.p1 >= saved.p1) || (ok(local.c1) && local.c1 >= saved.c1)) local.minute else saved.minute
+        return Top9031(minute, maxOf(saved.p1, local.p1), maxOf(saved.p2, local.p2),
+            maxOf(saved.c1, local.c1), maxOf(saved.c2, local.c2))
     }
 
     /** A price / cap the bot has accepted for [mint] (LearnerColumns8798: every decision's own facts). */
@@ -82,9 +141,13 @@ object TopMemory9031 {
         synchronized(tops) {
             val before = tops[mint]
             val p1 = before?.p1 ?: 0.0; val p2 = before?.p2 ?: 0.0; val c1 = before?.c1 ?: 0.0; val c2 = before?.c2 ?: 0.0
+            val minute = before?.minute
             val after = step9031(before, price, cap, nowMs / 60_000L)
             if (before == null) tops[mint] = after
-            if (before == null || after.p1 != p1 || after.p2 != p2 || after.c1 != c1 || after.c2 != c2) dirty = true
+            if (before == null || after.p1 != p1 || after.p2 != p2 || after.c1 != c1 || after.c2 != c2 || after.minute != minute) {
+                dirty = true
+                revision9326++
+            }
         }
         notes.incrementAndGet()
         maybeSave(nowMs)
@@ -108,41 +171,65 @@ object TopMemory9031 {
         return sb.toString()
     }
 
-    internal fun decode9031(raw: String?): Map<String, Top9031> {
+    internal fun decode9031(raw: String?): Map<String, Top9031> = decodeRows9326(raw, strict = false)
+
+    private fun decodeRows9326(raw: String?, strict: Boolean): Map<String, Top9031> {
         val out = LinkedHashMap<String, Top9031>()
-        if (raw.isNullOrBlank()) return out
-        for (row in raw.split(';')) {
-            val f = row.split(',')
-            if (f.size != 6 || f[0].isBlank()) continue
-            val minute = f[1].toLongOrNull() ?: continue
-            val p1 = f[2].toDoubleOrNull() ?: continue; val p2 = f[3].toDoubleOrNull() ?: continue
-            val c1 = f[4].toDoubleOrNull() ?: continue; val c2 = f[5].toDoubleOrNull() ?: continue
-            if (!(p1 >= 0.0 && p2 >= 0.0 && c1 >= 0.0 && c2 >= 0.0) || !p1.isFinite() || !c1.isFinite()) continue
-            out[f[0]] = Top9031(minute, p1, p2, c1, c2)
+        if (raw.isNullOrEmpty()) return out
+        if (raw.isBlank()) { require(!strict) { "Blank top-memory book" }; return out }
+        var start = 0
+        while (start <= raw.length) {
+            val end = raw.indexOf(';', start).let { if (it < 0) raw.length else it }
+            val f = raw.substring(start, end).split(',')
+            start = end + 1
+            val minute = f.getOrNull(1)?.toLongOrNull()
+            val p1 = f.getOrNull(2)?.toDoubleOrNull(); val p2 = f.getOrNull(3)?.toDoubleOrNull()
+            val c1 = f.getOrNull(4)?.toDoubleOrNull(); val c2 = f.getOrNull(5)?.toDoubleOrNull()
+            val valid = f.size == 6 && f[0].isNotBlank() && minute != null && p1 != null && p2 != null && c1 != null && c2 != null &&
+                p1 >= 0.0 && p2 >= 0.0 && c1 >= 0.0 && c2 >= 0.0 && p1.isFinite() && c1.isFinite() &&
+                (!strict || (minute >= 0L && p2.isFinite() && c2.isFinite() && f[0] !in out && out.size < MAX_9031))
+            if (!valid) { require(!strict) { "Invalid top-memory row" }; continue }
+            // Validity establishes every nullable parse before this private map can be published.
+            out[f[0]] = Top9031(minute!!, p1!!, p2!!, c1!!, c2!!)
         }
         return out
     }
 
     private fun maybeSave(nowMs: Long) {
-        if (!dirty || !loaded || nowMs - lastSaveMs < SAVE_GAP_MS_9031) return
+        if (!dirty || !loaded || nowMs - lastSaveMs < SAVE_GAP_MS_9031 || retryWaiting9326(nowMs, lastFailedSave9326)) return
         if (!saving.compareAndSet(false, true)) return
-        lastSaveMs = nowMs
+        val store = store9326
+        val claim = AtomicInteger(0) // queued / running / cancelled; a failed submit cannot release a running writer
         try {
-            Thread({
+            store.start(Runnable {
+                if (!claim.compareAndSet(0, 1)) return@Runnable
                 try {
-                    val text = synchronized(tops) { dirty = false; encode9031(tops) }
-                    LearningPersistence.save(KEY_9031, text)
-                } catch (_: Throwable) { dirty = true } finally { saving.set(false) }
-            }, "top-memory-9031").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
-        } catch (_: Throwable) { saving.set(false) }
+                    val (revision, text) = synchronized(tops) { revision9326 to encode9031(tops) }
+                    if (store.save(text)) synchronized(tops) {
+                        lastSaveMs = nowMs
+                        lastFailedSave9326 = Long.MIN_VALUE
+                        if (revision9326 == revision) dirty = false
+                    } else lastFailedSave9326 = nowMs
+                } catch (_: Throwable) { lastFailedSave9326 = nowMs } finally { saving.set(false) }
+            })
+        } catch (_: Throwable) {
+            if (claim.compareAndSet(0, 2)) {
+                lastFailedSave9326 = nowMs
+                saving.set(false)
+            }
+        }
     }
 
     fun line9031(): String = "topMemory9031[coins=${synchronized(tops) { tops.size }} notes=${notes.get()} deadByMemory=${deadByMemory.get()} loaded=$loaded " +
+        "dirty=$dirty saving=${saving.get()} restoreFailure=${restoreFailure9326 ?: "none"} " +
         "rule=a coin's top is the second-highest minute of the price and of the cap the bot has accepted for it, kept across restarts; " +
         "DEAD_RUNNER_8027 calls a coin dead from it only when both are ${com.lifecyclebot.engine.FlatChart8027.DEAD_RATIO.toInt()}x or more under their tops]"
 
     internal fun resetForTest9031() {
-        synchronized(tops) { tops.clear() }
+        check(!loading9326.get() && !saving.get()) { "Top-memory owner is still running" }
+        synchronized(tops) { tops.clear(); revision9326 = 0L }
         loaded = false; dirty = false; lastSaveMs = 0L; deadByMemory.set(0L); notes.set(0L)
+        lastReadAttempt9326 = Long.MIN_VALUE; lastFailedSave9326 = Long.MIN_VALUE; restoreFailure9326 = null
+        store9326 = DeviceStore9326
     }
 }

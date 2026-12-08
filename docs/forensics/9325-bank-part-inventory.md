@@ -1,0 +1,11 @@
+# Every exported bank part identifies its coverage
+
+The two supplied bank ZIPs have valid central directories and 357 validated entries, but neither contains the terminal inventory. `permanent_coin_grades.db` is absent. Its filename passes the existing confidentiality filters and its database directory is included by the exporter. The supplied parts cannot distinguish a later part from a missing source, failed database snapshot, secret match, unreadable file or interrupted export. The investigation does not assume that the user omitted another part.
+
+The source explains the ambiguity: rollover called `Part.finish(null)`, while only the final part received the cumulative manifest. The exporter now writes a cumulative FILE/SKIP prefix into each completed ZIP. Each prefix explicitly identifies its part and `export_complete=false`; only the final part carries `export_complete=true`. Counts and listed parts on an incomplete inventory are cumulative through that part, not a claim of the final total.
+
+The inventory is streamed from a temporary buffered journal, then removed on success or failure. It no longer builds an ever-growing inventory string and an additional complete UTF-8 copy in memory. Payload copying remains streamed. File bytes, confidentiality filters, actual secret scans, SQLite snapshots, part threshold, owner initiation and atomic publication remain unchanged. A failed inventory read or ZIP write cannot publish a completed part.
+
+The full actual exporter passes 18 tests with real ZIP streams/filesystem operations and explicit Android storage adapters. These include all retained confidentiality/publication tests, nonterminal prefix and final inventory validation, source-byte/CRC parity, failure after an earlier published part, temporary cleanup, a streamed inventory failure, and a 2.16 MB incremental inventory before publication. The frozen owner fails the two changed per-part contract assertions among 16 compatible retained tests; the two newly added streaming API tests are separately identified. SQLite snapshot SQL is unchanged and outside this scoped harness.
+
+The [receipt](9325-bank-part-inventory.json) records exact hashes and limits. This improves future evidence coverage; it cannot reconstruct a missing decision database from previously exported files.

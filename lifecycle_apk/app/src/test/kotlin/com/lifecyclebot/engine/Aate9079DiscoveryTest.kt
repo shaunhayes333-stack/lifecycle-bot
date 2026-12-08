@@ -62,7 +62,7 @@ class Aate9079DiscoveryTest {
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, \"HEARD_NUDGE_9079\", onceKey = \"\$mint|9079\","))
         assertTrue(bot.contains("HeardNudgeDispatch9321(claim, generation, RuntimeModeAuthority.isPaper())"))
         assertTrue(bot.contains("heardNudge9321 = dispatch"))
-        assertTrue(bot.contains("onFinished = { heardNudge9321?.finish9321(it) }"))
+        assertTrue(bot.contains("onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }"))
         assertFalse("a data-deferred launch must retain its 40th/80th-print intake retry",
             bot.contains("if (n != 20 && n != com.lifecyclebot.engine.truth.LaunchPrints8942.EARLY_N_9079) return@listener8942"))
     }

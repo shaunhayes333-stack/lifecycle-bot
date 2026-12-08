@@ -306,8 +306,13 @@ class Aate9317BankPublicationTest {
             val names = (1..3).map { "aate_bank_9174_123_part$it.zip" }
             assertEquals(names.toSet(), f.output.listFiles()!!.map { it.name }.toSet())
             val parts = names.map { entries(File(f.output, it)) }
-            assertFalse(parts[0].containsKey("manifest_9174.txt"))
-            assertFalse(parts[1].containsKey("manifest_9174.txt"))
+            // A completed part is independently reviewable even when a later part never arrives.
+            for (i in 0..1) {
+                val prefix = parts[i].getValue("manifest_9174.txt").toString(Charsets.UTF_8)
+                assertTrue(prefix.contains("export_complete=false part=${names[i]}\n"))
+                assertFalse(prefix.contains("export_complete=true"))
+                assertEquals(i + 1, prefix.lineSequence().count { it.startsWith("FILE ") })
+            }
             val combined = parts.flatMap { it.entries }.associate { it.key to it.value }
             source.forEach { (name, text) ->
                 assertArrayEquals(text.toByteArray(), combined.getValue("files/$name"))
@@ -320,9 +325,11 @@ class Aate9317BankPublicationTest {
             assertTrue(manifest.contains("SKIP files/wallet.json NAME_SENSITIVE\n"))
             assertTrue(manifest.contains("SKIP files/payload.txt HOLDS_A_SECRET_OR_UNREADABLE\n"))
             assertTrue(manifest.contains("SKIP files/image.png NOT_A_DATA_STORE\n"))
+            assertTrue(manifest.contains("export_complete=true part=${names.last()}\n"))
             assertTrue(manifest.endsWith("parts=${names.joinToString(",")} files=3 bytes=$rawBytes skipped=3\n"))
             assertTrue(result.startsWith("saved 3 files"))
             assertTrue(result.contains("in 3 part(s)"))
+            assertTrue("temporary inventory must not survive success", f.cache.listFiles()!!.isEmpty())
         }
     }
 
@@ -336,10 +343,50 @@ class Aate9317BankPublicationTest {
             thrown { BankExport9174.writeBank9174(f.app, 456L, emptyList(), partBytes = 1L) }
             val first = File(f.output, "aate_bank_9174_456_part1.zip")
             val rows = entries(first)
-            assertEquals(1, rows.size)
-            assertFalse(rows.containsKey("manifest_9174.txt"))
+            assertEquals(2, rows.size)
+            val partial = rows.getValue("manifest_9174.txt").toString(Charsets.UTF_8)
+            assertTrue(partial.contains("export_complete=false part=${first.name}\n"))
+            assertFalse(partial.contains("export_complete=true"))
             assertEquals("unrelated existing output", earlier.readText())
             assertEquals(setOf(first.name, earlier.name), f.output.listFiles()!!.map { it.name }.toSet())
+            assertTrue("temporary inventory must not survive failure", f.cache.listFiles()!!.isEmpty())
         }
+    }
+
+    @Test fun streamedManifestFailureKeepsTheOriginalFailureAndNeverPublishes() {
+        MediaFixture().use { f ->
+            val part = f.open()
+            put(part)
+            val failure = IOException("inventory input failed after a prefix")
+            val caught = thrown { part.finishManifest9174 { out ->
+                out.write("partial inventory".toByteArray())
+                throw failure
+            } }
+            assertSame(failure, caught)
+            assertTrue(f.deleted)
+            assertFalse(f.visible)
+            assertFalse(f.events.contains("publish"))
+            part.abort()
+            assertEquals(1, f.events.count { it == "delete" })
+        }
+    }
+
+    @Test fun streamedManifestIsCompleteBeforePublicationWithoutAnAllBytesInput() {
+        val sink = Destination()
+        var published = false
+        val part = BankExport9174.Part("part.zip", { sink }, { published = true }, {})
+        put(part)
+        val block = ByteArray(65_536) { (it % 251).toByte() }
+        part.finishManifest9174 { out ->
+            repeat(33) {
+                assertFalse(published)
+                out.write(block)
+            }
+        }
+        assertTrue(published)
+        assertTrue(sink.closed)
+        val bytes = entries(sink.data.toByteArray()).getValue("manifest_9174.txt")
+        assertEquals(33 * block.size, bytes.size)
+        for (i in bytes.indices) assertEquals(block[i % block.size], bytes[i])
     }
 }

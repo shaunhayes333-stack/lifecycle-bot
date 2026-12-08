@@ -58,6 +58,27 @@ internal object ForwardCheckpoint8401 {
         return output.toString(Charsets.US_ASCII.name())
     }
 
+    /** The cleanup owner needs three early fields, never copies or splits the trailing evidence. */
+    fun pendingIdentity9325(row: String, separator: Char): String? {
+        var start = 0
+        var mintEnd = -1
+        var laneStart = -1
+        var laneEnd = -1
+        for (field in 0 until 12) {
+            val end = row.indexOf(separator, start)
+            if (end < 0) return null
+            if (field == 0) mintEnd = end
+            if (field == 4) { laneStart = start; laneEnd = end }
+            start = end + 1
+        }
+        val atEnd = row.indexOf(separator, start).let { if (it < 0) row.length else it }
+        return buildString(mintEnd + laneEnd - laneStart + atEnd - start + 2) {
+            append(row, 0, mintEnd).append('|')
+            append(row, laneStart, laneEnd).append('|')
+            append(row, start, atEnd)
+        }
+    }
+
     /**
      * Validate EOF/CRC and every transport bound with no owner callbacks, then visit the exact immutable
      * input again one row at a time. A bad late chunk cannot partially restore pending, lateFirst or Mind.

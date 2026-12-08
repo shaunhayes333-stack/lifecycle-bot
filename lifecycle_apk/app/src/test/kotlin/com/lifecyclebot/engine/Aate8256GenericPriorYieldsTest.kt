@@ -16,11 +16,11 @@ class Aate8256GenericPriorYieldsTest {
     // AUDIT_PREDICTIVE_8290.md F5). The Cortex overrule stays the one exit, then the refusal.
     @Test fun aLaneShapeBinStandsDownForTheCandidatesSupportedSetup() {
         val gate = src("engine/truth/LiveEdgeGate7877.kt")
-        val shape = gate.substringAfter("val shape = try { TradeShapeLearner7883.shapeRefusal(ts, l) }").substringBefore("val v = verdictFor(ts, l, nowMs)")
+        val shape = gate.substringAfter("val shape = try { TradeShapeLearner7883.bindingRefusal9325(ts, l, nowMs, boundSetup, if (paper) \"PAPER\" else \"LIVE\") }").substringBefore("val v = verdictFor(ts, l, nowMs, boundSetup,")
         val overrule = shape.indexOf("Cortex7885.overrulesEdgeRefusal(ts, l, shape)) return null")
         // V5.0.8298 — the yield is earned by the lane's realised record (RegressionRestore8298), else the shape refuses as in 8114
         val yields = shape.indexOf("if (shape != null && shapeYields8298) {")
-        assertTrue(shape.contains("val shapeYields8298 = candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)"))
+        assertTrue(shape.contains("val shapeYields8298 = !shapeCertified9325 && candidateSpecificAdmission8136 && RegressionRestore8298.specificStandDownEarned8298(l, nowMs)"))
         val refuse = shape.indexOf("return \"EDGE_7877_\$shape\"")
         // superseded by V5.0.8298/8290: yields only on the lane's earned realised record; otherwise binds and is counted
         assertTrue(overrule in 0 until yields)

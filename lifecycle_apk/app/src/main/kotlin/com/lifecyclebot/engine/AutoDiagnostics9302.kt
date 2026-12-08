@@ -204,6 +204,10 @@ object AutoDiagnostics9302 {
                 val episodes = DecisionEpisode8535.diagnostics9302(DiagnosticsPayload9302.MAX_EPISODES)
                 DiagnosticsPayload9302.Sample9317(episodes.size, { DiagnosticsPayload9302.episode(episodes[it], sessionStart, secrets) })
             }
+            val runnerPickSource = DiagnosticsPayload9302.SampleSource9317("runnerPicks", DiagnosticsPayload9302.MAX_RUNNER_PICKS_9326) {
+                val picks = DecisionEpisode8535.runnerPickDiagnostics9326(DiagnosticsPayload9302.MAX_RUNNER_PICKS_9326)
+                DiagnosticsPayload9302.Sample9317(picks.size, { DiagnosticsPayload9302.runnerPick9326(picks[it], sessionStart, secrets) })
+            }
             var emittedResearch = 0
             try {
                 GZIPOutputStream(pending.outputStream().buffered(16 * 1024)).use { compressed ->
@@ -215,10 +219,11 @@ object AutoDiagnostics9302 {
                         .put("runtimeState", rt.state.name).put("runtimeMode", if (rt.paperMode) "PAPER" else "LIVE")
                         .put("scope", "BOUNDED_SAMPLE_NOT_COMPLETE_SESSION_OR_LIFETIME")
                         .put("episodeLimit", DiagnosticsPayload9302.MAX_EPISODES).put("journalRowLimit", DiagnosticsPayload9302.MAX_TRADES)
+                        .put("runnerPickLimit", DiagnosticsPayload9302.MAX_RUNNER_PICKS_9326)
                         .put("waitingRowLimit", com.lifecyclebot.engine.truth.HeardClock9075.MAX_WAITING_ROWS_9309)
                         .put("researchTailBytesPerSource", DiagnosticsPayload9302.TAIL_BYTES)
                         .put("profitRequiresReconciledPosition", true).put("remoteDelivery", "SEPARATE_RECEIPT_REQUIRED"))
-                    out.samples9317(journalSource, listOf(healthSource, waitingSource, episodeSource), budget)
+                    out.samples9317(journalSource, listOf(healthSource, waitingSource, episodeSource, runnerPickSource), budget)
                     for (name in listOf("edge_dataset_8537.jsonl", "edge_research_8877.jsonl")) {
                         if (!budget.hasTime()) break
                         val source = File(app.filesDir, name)
@@ -240,7 +245,7 @@ object AutoDiagnostics9302 {
                         .put("journalRowsAvailableInSample", journalSource.available()).put("journalRowsWritten", journalSource.written)
                         .put("sampleStates", JSONObject().put(journalSource.name, journalSource.receipt())
                             .put(healthSource.name, healthSource.receipt()).put(waitingSource.name, waitingSource.receipt())
-                            .put(episodeSource.name, episodeSource.receipt()))
+                            .put(episodeSource.name, episodeSource.receipt()).put(runnerPickSource.name, runnerPickSource.receipt()))
                         .put("laterObservationRowsWritten", emittedResearch)
                         .put("missingEarlierReceiptsPossible", true).put("fullBankExportStillRequiredForCompleteHistory", true))
                 }

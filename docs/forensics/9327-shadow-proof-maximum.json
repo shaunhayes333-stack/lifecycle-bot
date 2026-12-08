@@ -1,0 +1,36 @@
+{
+  "schema": "SHADOW_MAXIMUM_COHORT_PROOF_9327",
+  "baseline": "4335c007b40072cfd5b4bf88724563fe0d9c0d0e",
+  "scope": "Exact maxClose function extracted from full frozen/repaired source plus exact existing ShadowPersist eligibility method/contract constant. LearningEpoch is an explicit fixed-clock boundary. Six new focused tests plus exact existing largest-close method; whole Android owner integration and all six retained on-answer methods are parent CI gates.",
+  "retained_9326_test_ids": [
+    "aWakeIsOncePerCoinPerGap",
+    "askToPromotionWaitsAreBucketedByTheirEdges",
+    "anObservationForACoinNobodyWaitsOnDoesNothing",
+    "aWaitingCoinWithNoCurveReadingStaysWaiting",
+    "bothCurveWritersTellTheWaitingCoinAndTheServiceRunsIt",
+    "theLargestShadowCloseIsReadWholeAndDated"
+  ],
+  "retained_9326_id_count": 6,
+  "frozen": {
+    "tests": 7,
+    "failures": 4,
+    "passes": 3
+  },
+  "repaired": {
+    "tests": 7,
+    "failures": 0,
+    "passes": 7
+  },
+  "actual_eligibility_sha256": "71579499dcb369640f89a8770376086abc2578709b93d7c31ed24ed125c232ef",
+  "sources": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceShadow8344.kt": "375ccacc2e96b5cd00f7ea589940d5ccb8aeac38ae5e09d978fa4a8037fc4cea",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ShadowPersist8355.kt": "21ab3f40f1d21ba0b18eaad16d3c8acd9329360b0568471d366aba5ab68801b8",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9326ParkedCoinOnAnswerTest.kt": "65c2d1d52b01aa67af52b82dbeaa25fba1fd73d4184181387d1a8ae358266763",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9327EvidenceShadowProofMaximumTest.kt": "b597bf42108a55ce37d03c1ad54d4f752403fc3ac069e12db9b92bdd1b41a97b"
+  },
+  "limits": [
+    "Diagnostic only; no changed proof gate or cap.",
+    "Rows do not retain mint or position ID.",
+    "Exact extracted function host proof; parent runs full Android integration."
+  ]
+}

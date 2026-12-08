@@ -1,0 +1,104 @@
+{
+  "schema": "AATE_REVIEW_ID_MAP_9329",
+  "latest_main_commit": "72ab68026774e39a6ce933c2bd1911f0a9f5706d",
+  "review_commit": "0f5525fc46b16fc266d5997ba3bc8e854ed470c9",
+  "reason": "Two branches independently allocated N71 and N72 after their shared 9326 parent. Latest-main identities remain canonical; the full original review register is archived unchanged.",
+  "preserved_main_rows": 206,
+  "archived_review_ledger_sha256": "216ae2f97e5200742ecff7d17fd2866adece3102f013246e17dfa46d1397bc4d",
+  "archived_review_disposition_sha256": "72a46b073e7e6d8417a96a865306d14fcd3c04d35783f984abc9c447de501f68",
+  "aliases": [
+    {
+      "review_branch_id": "N71",
+      "canonical_main_id": "N73",
+      "description": "The published 9324 Android test source refers to AssetClass without its namespace and cannot compile."
+    },
+    {
+      "review_branch_id": "N72",
+      "canonical_main_id": "N74",
+      "description": "Pending observation checkpoint serialization and terminal identity cleanup create redundant containers and string splits."
+    },
+    {
+      "review_branch_id": "N73",
+      "canonical_main_id": "N75",
+      "description": "Several historical shape, cell, source, timing, tactic, watch-first and playbook consumers bypass the durable per-coin learned-record contract; generic positive exemptions can also erase a certified negative."
+    },
+    {
+      "review_branch_id": "N74",
+      "canonical_main_id": "N76",
+      "description": "The terminal journal fallback can omit the final raw slice and original entry identity after the canonical terminal receipt has already been applied."
+    },
+    {
+      "review_branch_id": "N75",
+      "canonical_main_id": "N77",
+      "description": "A full curve-frame queue can evict an extra frame when its consumer frees capacity between offer failure and the producer eviction."
+    },
+    {
+      "review_branch_id": "N76",
+      "canonical_main_id": "N78",
+      "description": "An old crypto candidate loss callback can overwrite a replacement READY candidate or resurrect a removed candidate."
+    },
+    {
+      "review_branch_id": "N77",
+      "canonical_main_id": "N79",
+      "description": "Lane reclaim checks repeatedly copy complete candle history to consume only five valid prices."
+    },
+    {
+      "review_branch_id": "N78",
+      "canonical_main_id": "N80",
+      "description": "MajorTape can enqueue repeated refreshes for a still-pending symbol/source and can admit malformed candle values."
+    },
+    {
+      "review_branch_id": "N79",
+      "canonical_main_id": "N81",
+      "description": "Live confidence treats failed or malformed restore as a loaded empty book and can reorder deferred wins and losses at the zero floor."
+    },
+    {
+      "review_branch_id": "N80",
+      "canonical_main_id": "N82",
+      "description": "The 400-ID confidence cache is used as lifetime duplicate protection, so an evicted old close can credit compounding again."
+    },
+    {
+      "review_branch_id": "N81",
+      "canonical_main_id": "N83",
+      "description": "Realized outcome reporting collapses large-return ranges and can present missing/nonfinite returns or incomplete monetary totals as known results."
+    },
+    {
+      "review_branch_id": "N82",
+      "canonical_main_id": "N84",
+      "description": "A cached named setup can remain executable after its predicate stops firing; free-text native rules can appear triggered without an observed directional event, and future clocks can appear fresh."
+    },
+    {
+      "review_branch_id": "N83",
+      "canonical_main_id": "N85",
+      "description": "Verified auxiliary BUY/SELL receipts are retained without consuming the restart position checkpoint; a late BUY or old generation can resurrect sold raw quantity."
+    },
+    {
+      "review_branch_id": "N84",
+      "canonical_main_id": "N86",
+      "description": "Chart snapshots duplicate full history containers, sort twice and allocate a timestamp set for the same selected bars."
+    },
+    {
+      "review_branch_id": "N85",
+      "canonical_main_id": "N87",
+      "description": "Metadata warm start scans and sorts the entire retained archive, and old-schema migration can create an index before adding its missing column."
+    },
+    {
+      "review_branch_id": "N86",
+      "canonical_main_id": "N88",
+      "description": "Only the final bank part contains an inventory, so otherwise valid earlier ZIPs cannot establish coverage or export completion."
+    },
+    {
+      "review_branch_id": "N87",
+      "canonical_main_id": "N89",
+      "description": "TopMemory can overwrite the remembered-high book after failed restore and clear dirty state before a save is durably acknowledged."
+    },
+    {
+      "review_branch_id": "N88",
+      "canonical_main_id": "N90",
+      "description": "Runner-hunter aggregate labeler counters lack an exact pick-to-candidate/FDG trace and can be mistaken for executable admissions or fills."
+    }
+  ],
+  "main_rows_sha256": "1cbd6769510259b1cb024fcb78572519b0d305a6a422ea761ef2eae7019060dc",
+  "main_rows_preserved_verbatim_in_original_order": true,
+  "operational_closure_requirements_preserved": true
+}

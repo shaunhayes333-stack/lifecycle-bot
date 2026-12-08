@@ -333,6 +333,14 @@ jobs:
             --tests '*Aate9321*' \
             --tests '*Aate9322*' \
             --tests '*Aate9324*' \
+            --tests '*Aate9325*' \
+            --tests '*Aate9326*' \
+            --tests '*Aate9327*' \
+            --tests '*Aate9328*' \
+            --tests '*Aate9329*' \
+            --tests '*Aate8256GenericPriorYieldsTest*' \
+            --tests '*Aate8290PredictiveAuditTest*' \
+            --tests '*Aate8535StrategyAuthorityTest*' \
             --tests '*Aate7501ForensicPrecomputedReuseTest*' \
             --tests '*Aate8793LedgerAnrIsolationTest*' \
             --tests '*Aate8794JournalReadLockIsolationTest*' \
