@@ -110,4 +110,43 @@ class Aate9336LaneDesignTest {
         assertTrue(src.contains("!markupNativePasses9337(c, trace) && doorBinds8393(LIVE_INTO_HIGH_UNPROVEN_8545)"))
         assertTrue(src.contains("if (!markupNative9337(c.lane, c.stage) || losing8136(c.stageLoss8169 ?: c.stageRecord)) return false"))
     }
+
+    @Test fun thePaperBookBanksOnEachDesksOwnLadder() {
+        val d = com.lifecyclebot.engine.truth.DeskMandate9336
+        val shared = com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967
+        assertEquals(listOf(20.0 to 0.25, 50.0 to 0.25) + shared, d.ladder9338("SHITCOIN", shared))
+        assertEquals(30.0, d.ladder9338("EXPRESS", shared).first().first, 0.0)
+        assertSame("MOONSHOT is not a contract lane: live holds its early takes", shared, d.ladder9338("MOONSHOT", shared))
+        assertSame("a lane with no early rungs keeps the shared ladder", shared, d.ladder9338("QUALITY", shared))
+        val sc = "src/main/kotlin/com/lifecyclebot/"
+        assertTrue(File(sc + "v3/scoring/ShitCoinTraderAI.kt").readText().contains("PARTIAL_TAKE_LADDER_8527 = doubleArrayOf(20.0, 50.0, 100.0"))
+        assertTrue(File(sc + "v3/scoring/ShitCoinExpress.kt").readText().contains("val rungs = doubleArrayOf(30.0, 50.0, 100.0"))
+        assertTrue(File(sc + "v3/scoring/ManipulatedTraderAI.kt").readText().contains("val rungs = doubleArrayOf(20.0, 50.0, 100.0"))
+        val bs = File(sc + "engine/BotService.kt").readText()
+        assertTrue(bs.contains("SHITCOIN_PARTIAL_TAKE_25PCT") && bs.contains("MANIP_PARTIAL_TAKE_20PCT") && bs.contains("_PARTIAL_20PCT"))
+        assertTrue(File(sc + "engine/truth/MemePaperTrader8544.kt").readText().contains("DeskMandate9336.ladder9338(p.exitLane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967)"))
+    }
+
+    @Test fun aDoorThatRefusesOneDesksWinnersDoesNotBindThatDesk() {
+        val r = com.lifecyclebot.engine.truth.TuningReport8618
+        assertTrue("EXPRESS, 8 Dec", r.pays9338(274, 274 * 16.6, 4.556, 4))
+        assertFalse("its own live record proves a loss", r.pays9338(274, 274 * 16.6, 4.556, 4, liveProvesLoss = true))
+        assertFalse("CASHGEN, 8 Dec", r.pays9338(233, 233 * -4.4, -1.027, 0))
+        assertFalse("too few closes", r.pays9338(66, 66 * 7.5, 0.492, 2))
+        assertFalse("thin mean", r.pays9338(295, 295 * 4.0, 1.189, 5))
+        assertFalse("no record, the door binds", r.refusedPays9338("NO_SUCH_LANE", "EXECUTION_ECONOMICS_8136"))
+        val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+        assertTrue(src.contains("""TuningReport8618.refusedPays9338(c.lane, "EXECUTION_ECONOMICS_8136")"""))
+    }
+
+    @Test fun aTighterDeskStopDoesNotBuyABiggerPositionAndThePaperLiftOnlyCounts() {
+        val f = com.lifecyclebot.engine.truth.FieldManual7715
+        assertEquals(15.0, f.sizingStopPct9338("SHITCOIN", 10.0), 0.0)
+        assertEquals(10.0, f.sizingStopPct9338("EXPRESS", 8.0), 0.0)
+        assertEquals("a wider desk stop sizes smaller", 12.0, f.sizingStopPct9338("DIP_HUNTER", 12.0), 0.0)
+        assertEquals(8.0, f.sizingStopPct9338("CASHGEN", 8.0), 0.0)
+        assertEquals(25.0, f.sizingStopPct9338("MOONSHOT", 25.0), 0.0)
+        assertFalse(com.lifecyclebot.engine.truth.TuningReport8618.actsLive9338)
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt").readText().contains("var size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, sizeStop9338, cost0)"))
+    }
 }

@@ -169,6 +169,41 @@ object TuningReport8618 {
         return sb.toString()
     }
 
+    /**
+     * V5.0.9338 §A_DOOR_THAT_REFUSES_ONE_DESKS_WINNERS — owner, 8 Dec: "getting the lanes traders specialists actually buying
+     * into profitable trade opportunities". 5.0.9329 report, paper closes of the coins LIVE refused, under each lane's own
+     * exits: EXPRESS | EXECUTION_ECONOMICS n274 +16.6 % 4 runners +4.556 SOL, while the same door over every lane reads
+     * n116 -2.8 % (protecting) and CASHGEN's reads n233 -4.4 %. The door is right for the market and wrong for one desk.
+     * Does this desk's own traded record of what [reason] refused pay? 100+ closes, mean +5 % or better, net SOL positive
+     * and 3+ closes at 2x, and the desk's own LIVE-graded record of the same door (GateOutcome8418, 40+ graded) must not
+     * prove those coins lose. Reads memory only; the stored record is loaded once off the decision thread.
+     */
+    const val PAYS_MIN_N_9338 = 100
+    const val PAYS_MIN_MEAN_9338 = 5.0
+    const val PAYS_MIN_RUNNERS_9338 = 3
+    internal fun pays9338(n: Int, sumPct: Double, pnlSol: Double, runners: Int, liveProvesLoss: Boolean = false): Boolean =
+        !liveProvesLoss && n >= PAYS_MIN_N_9338 && sumPct / n >= PAYS_MIN_MEAN_9338 && pnlSol > 0.0 && runners >= PAYS_MIN_RUNNERS_9338
+    @Volatile var actsLive9338: Boolean = false
+    private val restoreAsked9338 = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun refusedPays9338(lane: String, reason: String): Boolean {
+        if (!restored8744) {
+            if (restoreAsked9338.compareAndSet(false, true))
+                try { Thread({ try { restore8744() } catch (_: Throwable) {} }, "tuning-restore-9338").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start() } catch (_: Throwable) {}
+            return false
+        }
+        val a = byVerdict["${lane.trim().uppercase()}|${verdictKey8618(false, reason)}"] ?: return false
+        val liveLoses = try {
+            GateOutcome8418.protects8715(GateOutcome8418.stat8418(FdgGate8365.gateKey8392("CANDIDATE_ADMISSION_8136_$reason"), lane)) ||
+                GateOutcome8418.protects8715(GateOutcome8418.stat8418(FdgGate8365.gateKey8392(reason), lane))
+        } catch (_: Throwable) { false }
+        val pays = synchronized(a) { pays9338(a.n, a.sum, a.pnl, a.runners, liveLoses) }
+        // 9 Dec report: the EXPRESS record that passes this test (n274 +16.6 %, 14 % wins) sits in a book whose priced exits net
+        // -12.9 SOL and whose closes at a LOST price net +10.3 SOL; a verdict row cannot be split by exit, so it is not proof a
+        // live buy can bank. Counted, never admitted on, until [actsLive9338] is turned on by a record of priced closes.
+        if (pays && !actsLive9338) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ECONOMICS_REFUSED_PAYS_WOULD_ADMIT_9338_${lane.trim().uppercase().take(16)}") } catch (_: Throwable) {}; return false }
+        return pays
+    }
+
     /** The report section. */
     fun section8618(): String = buildString {
         restore8744()

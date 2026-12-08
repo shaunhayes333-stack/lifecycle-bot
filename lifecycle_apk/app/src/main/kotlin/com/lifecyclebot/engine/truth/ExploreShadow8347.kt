@@ -1047,7 +1047,8 @@ object ExploreShadow8347 {
             if (breached && MemePaperTrader8544.paperStopConfirmed8683(leg.breachSeenAt8879, t.lastPxAtMs, g))
                 return if (leg.peak > 0.0 && level > -t.stopPct) EvidenceShadow8344.DOCTRINE_TRAIL_8878 else "STOP"
             if (breached) return if (lost) "LOST_MARK" else null
-            val rung = MemePaperTrader8544.rung8544(com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967, leg.tiers, g)
+            // V5.0.9338 — the shadow walks the ladder the live desk trades: its own early rungs, then the shared runner ladder
+            val rung = MemePaperTrader8544.rung8544(DeskMandate9336.ladder9338(t.lane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967), leg.tiers, g)
             if (rung != null) { requestSlice8394(t, leg, rung.second, EvidenceShadow8344.DOCTRINE_RUNG_8878, nowMs, tier = rung.first); return null }
         }
         if (nowMs - leg.entryAtMs >= (if (t.runner) RUNNER_TIMEOUT_MS_8347 else OTHER_TIMEOUT_MS_8347) &&

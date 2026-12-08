@@ -66,11 +66,11 @@ class Aate8879ExploreDoctrineTest {
 
     @Test fun theClockPassesUnderHalfAGainAndIsHeldAboveTheLineFromIt() {
         val horizon = CortexLabelHygiene8144.executableHorizonMs8392(true)
-        val small = ticket("SHITCOIN")
+        val small = ticket("MOONSHOT")   // V5.0.9338 — SHITCOIN banks its own +20 / +50 rungs first
         step(small, 120.0, 50_000L)
         step(small, 120.0, 1_000L + horizon + 1)
         assertEquals("peak +20 %: the doctrine lets the clock pass", "TIMEOUT", leg(small).exitWhy8366)
-        val big = ticket("SHITCOIN")
+        val big = ticket("MOONSHOT")   // V5.0.9338 — SHITCOIN banks its own +20 / +50 rungs first
         step(big, 180.0, 50_000L)
         step(big, 170.0, 1_000L + horizon + 1)
         assertEquals("peak +80 %, +70 % above the +40 % line: the doctrine holds the clock", "", leg(big).exitWhy8366)
@@ -101,7 +101,7 @@ class Aate8879ExploreDoctrineTest {
         assertTrue("the doctrine decides first on a doctrine lane", runner.contains("return doctrineLegWhy8879(t, leg, g, px, lost, nowMs)"))
         val fn = ex.substringAfter("private fun doctrineLegWhy8879(").substringBefore("private fun scalpWhy8366(")
         assertTrue(fn.contains("com.lifecyclebot.engine.RunnerDoctrine8584.paperStopLevel8584(t.stopPct, leg.peak)"))
-        assertTrue(fn.contains("MemePaperTrader8544.rung8544(com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967, leg.tiers, g)"))
+        assertTrue(fn.contains("MemePaperTrader8544.rung8544(DeskMandate9336.ladder9338(t.lane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967), leg.tiers, g)"))
         assertTrue(fn.contains("!com.lifecyclebot.engine.RunnerDoctrine8584.holds8584(t.lane, \"CLOCK_TIME\", g, leg.peak, t.stopPct)) return \"TIMEOUT\""))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 68. The exploration book's runner leg trades the live doctrine (8879)"))
     }

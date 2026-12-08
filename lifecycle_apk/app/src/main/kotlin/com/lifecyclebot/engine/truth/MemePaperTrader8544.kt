@@ -303,7 +303,7 @@ object MemePaperTrader8544 {
         val doctrine8584 = com.lifecyclebot.engine.RunnerDoctrine8584.rides8584(p.exitLane)
         val level = if (doctrine8584) com.lifecyclebot.engine.RunnerDoctrine8584.paperStopLevel8584(stopPct, p.peak)
             else try { ShadowAlign8366.liveStopLevel8366(p.runner, stopPct, p.peak, p.costPct) } catch (_: Throwable) { -stopPct }
-        val ladder = if (doctrine8584) com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967 else if (p.runner) com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967 else com.lifecyclebot.engine.SpikeCapture7943.TIERS
+        val ladder = if (doctrine8584) DeskMandate9336.ladder9338(p.exitLane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967) else if (p.runner) com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967 else com.lifecyclebot.engine.SpikeCapture7943.TIERS
         val rung = rung8544(ladder, p.tiers, g)
         // V5.0.8683 — a breach must be seen on two observed marks (a wick is one print); a recovery clears it.
         val breached8683 = level.isFinite() && g <= level

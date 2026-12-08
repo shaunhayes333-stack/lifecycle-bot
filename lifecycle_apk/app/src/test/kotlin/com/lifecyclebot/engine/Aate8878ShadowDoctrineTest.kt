@@ -96,7 +96,7 @@ class Aate8878ShadowDoctrineTest {
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/EvidenceShadow8344.kt").readText()
         val fn = src.substringAfter("private fun doctrineWhy8878(").substringBefore("internal const val DOCTRINE_TRAIL_8878")
         assertTrue(fn.contains("com.lifecyclebot.engine.RunnerDoctrine8584.paperStopLevel8584(p.stopPct, p.peakPct)"))
-        assertTrue(fn.contains("MemePaperTrader8544.rung8544(com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967, p.tiersHit, g)"))
+        assertTrue(fn.contains("MemePaperTrader8544.rung8544(DeskMandate9336.ladder9338(p.lane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967), p.tiersHit, g)"))
         assertTrue(fn.contains("!com.lifecyclebot.engine.RunnerDoctrine8584.holds8584(p.lane, \"CLOCK_TIME\", g, p.peakPct, p.stopPct)) return \"TIMEOUT\""))
         assertTrue("a doctrine lane is never promoted into the lifecycle hold here",
             src.contains("if (!doctrine8878 && !p.hold8366 && fresh != null && ShadowAlign8366.holdPromotes8366(g, p.peakPct))"))

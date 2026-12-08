@@ -34,7 +34,7 @@ class Aate9135LaneKeepWiredTest {
     @Test fun onlyTheLiveSitesPassIt() {
         val d = src("engine/RunnerDoctrine8584.kt")
         assertTrue(d.contains("trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane))"))
-        assertTrue(src("engine/Executor.kt").contains("keep = RunnerDoctrine8584.liveKeep9135(lane8630))   // V5.0.9135"))
+        assertTrue(src("engine/Executor.kt").contains("keep = RunnerDoctrine8584.liveKeep9135(lane8630)) &&   // V5.0.9135"))
         assertTrue("the grade's own baseline stays the doctrine's", d.contains("keep: Double = KEEP_8584): Boolean {        // V5.0.9135"))
     }
 }

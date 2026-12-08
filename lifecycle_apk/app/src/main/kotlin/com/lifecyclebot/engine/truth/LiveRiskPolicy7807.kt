@@ -734,9 +734,10 @@ object LiveRiskPolicy7807 {
 
         val baseRisk8489 = if (i.tradeOneRisk8489) tradeOneRiskFrac8489(b.baseRiskFrac, i.equitySol) else b.baseRiskFrac
         if (baseRisk8489 > b.baseRiskFrac + 1e-12) labels += "TRADE_ONE_RISK_SIZE_8489"
-        var size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, stop, cost0)
+        val sizeStop9338 = if (!planless) stop else try { FieldManual7715.sizingStopPct9338(canonicalLane(i.lane), stop) } catch (_: Throwable) { stop }   // V5.0.9338 — a planless (lane-mandate) stop sizes no tighter than before 9336; a plan's own stop is untouched
+        var size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, sizeStop9338, cost0)
         val cost1 = if (size > 0.0) costAtSizePct8153(i, size) else cost0
-        size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, stop, cost1)
+        size = sizeFromInvalidation(i.equitySol, baseRisk8489, total, sizeStop9338, cost1)
         val laneCap = i.equitySol * b.maxPositionEquityFrac
         // V5.0.8337 — the impact cap is sized on the depth the trade moves (an active curve's virtual reserve), not real SOL.
         val impactLiq8337 = FieldManual7715.depthUsdForImpact8337(i.mint8329, i.liquidityUsd, i.solUsd)
@@ -751,11 +752,11 @@ object LiveRiskPolicy7807 {
         // V5.0.8153 — the Kelly share is re-netted at the round trip of the size it buys (labels are net of the cost
         // they were charged, not of the impact at a compounding size); a second pass uses the cost at the Kelly size.
         val netFrac0 = SizingNetEdge8153.netKellyFrac8153(i.edgeKellyFrac8057, i.edgeRecord8153, cost1)
-        val kellySol0 = edgeKellySizeSol8057(i.equitySol, netFrac0 * dampMult8094, laneCap, liqCap, stop, cost1)
+        val kellySol0 = edgeKellySizeSol8057(i.equitySol, netFrac0 * dampMult8094, laneCap, liqCap, sizeStop9338, cost1)
         val kellySol = if (i.edgeRecord8153 == null || kellySol0 <= 0.0) kellySol0 else {
             val costK = maxOf(cost1, costAtSizePct8153(i, kellySol0))
             edgeKellySizeSol8057(i.equitySol, minOf(netFrac0, SizingNetEdge8153.netKellyFrac8153(i.edgeKellyFrac8057, i.edgeRecord8153, costK)) * dampMult8094,
-                laneCap, liqCap, stop, costK)
+                laneCap, liqCap, sizeStop9338, costK)
         }
         if (i.edgeKellyFrac8057 > 0.0 && netFrac0 < i.edgeKellyFrac8057 - 1e-12)
             labels += if (netFrac0 <= 0.0) "KELLY_EDGE_CONSUMED_BY_COST_AT_SIZE_8153" else "KELLY_NET_OF_COST_AT_SIZE_8153"
@@ -766,7 +767,7 @@ object LiveRiskPolicy7807 {
         val upstreamCeil8094 = LiveSizeTarget8094.upstreamCeiling8094(i.upstreamSol, kellySol, i.compoundingCeilingSol8094)
         if (upstreamCeil8094 > 0.0 && size > upstreamCeil8094 && !i.tradeOneRisk8489) size = upstreamCeil8094
         val sizing8094 = if (i.edgeKellyFrac8057 > 0.0) {
-            val hardLoss8094 = i.equitySol * hardPerTradeRiskCapFrac(i.equitySol) / ((stop + cost1) / 100.0).coerceAtLeast(0.005)
+            val hardLoss8094 = i.equitySol * hardPerTradeRiskCapFrac(i.equitySol) / ((sizeStop9338 + cost1) / 100.0).coerceAtLeast(0.005)
             val raw8094 = i.equitySol * i.edgeKellyFrac8057
             Sizing8094(raw8094, kellySol, riskBudget8094, laneCap, liqCap, hardLoss8094, ddMult, dampMult8094,
                 LiveSizeTarget8094.firstBindingCap8094(raw8094, dampMult8094, ddMult, laneCap, liqCap, hardLoss8094, i.compoundingCeilingSol8094))
@@ -782,7 +783,7 @@ object LiveRiskPolicy7807 {
         // at the stop at the cost of THIS size). Never binds on a correctly shaped size; named if it ever does.
         val hardLossFinal8153 = if (size > 0.0) {
             val c = costAtSizePct8153(i, size)
-            i.equitySol * hardPerTradeRiskCapFrac(i.equitySol) / ((stop + c) / 100.0).coerceAtLeast(0.005)
+            i.equitySol * hardPerTradeRiskCapFrac(i.equitySol) / ((sizeStop9338 + c) / 100.0).coerceAtLeast(0.005)
         } else Double.POSITIVE_INFINITY
         val envelope8153 = SizingNetEdge8153.envelopeCapSol8153(laneCap, liqCap, hardLossFinal8153, tradeable8153, laneRoom8153)
         if (size > envelope8153 + 1e-12) { size = envelope8153; labels += "ENVELOPE_CLAMP_8153" }

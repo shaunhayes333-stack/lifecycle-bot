@@ -846,6 +846,20 @@ object FieldManual7715 {
     private val riskCapFloorWins = AtomicLong(0)
 
     /**
+     * V5.0.9338 §A_TIGHTER_DESK_STOP_DOES_NOT_BUY_A_BIGGER_POSITION — 9336 gave each desk its own stop (SHITCOIN 10 %, EXPRESS 8 %,
+     * QUALITY 8 % ... where the shared mandate read 15 / 10 %). Size is risk budget / loss at the stop, so the tighter stop sized
+     * those desks up 15-30 % on a live book at PF 0.22 whose stops fill far past their level (9 Dec report: paper STOP closes
+     * mean -28.8 %). The stop a desk is SIZED at is never tighter than the mandate it was sized at before 9336; its exits use
+     * its own stop. A desk whose own stop is wider (CASHGEN / TREASURY 8 %, DIP_HUNTER 12 %) is sized at the wider one.
+     */
+    private val SIZING_STOP_FLOOR_9338: Map<String, Double> = mapOf(
+        "SHITCOIN" to 15.0, "PROJECT_SNIPER" to 15.0, "MANIPULATED" to 15.0,
+        "EXPRESS" to 10.0, "DIP_HUNTER" to 10.0, "QUALITY" to 10.0, "BLUECHIP" to 10.0,
+    )
+    fun sizingStopPct9338(lane: String?, stopPct: Double): Double =
+        maxOf(stopPct, SIZING_STOP_FLOOR_9338[CanonicalLaneIdentity6506.desk8392(lane)] ?: 0.0)
+
+    /**
      * §8.1 risk-from-the-stop ceiling for one position in a lane, in SOL.
      * The loss fraction is the lane's invalidation plus the conservative
      * round-trip cost. On live the ceiling never undercuts the routable
@@ -856,7 +870,7 @@ object FieldManual7715 {
     fun riskCapSol(lane: String?, paper: Boolean, equitySol: Double): Double {
         if (!active()) return Double.POSITIVE_INFINITY
         val m = mandateFor(lane)
-        val lossPct = m.invalidationPct + BASE_ROUND_TRIP_COST_PCT_7715 + SLIPPAGE_ALLOWANCE_PCT_7715
+        val lossPct = sizingStopPct9338(lane, m.invalidationPct) + BASE_ROUND_TRIP_COST_PCT_7715 + SLIPPAGE_ALLOWANCE_PCT_7715
         val cap = sizeFromStop(equitySol, m.riskFraction, lossPct)
         if (cap <= 0.0) return Double.POSITIVE_INFINITY
         if (paper) return cap

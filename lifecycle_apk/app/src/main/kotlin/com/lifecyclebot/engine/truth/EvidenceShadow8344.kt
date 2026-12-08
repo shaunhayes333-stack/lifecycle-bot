@@ -526,7 +526,7 @@ object EvidenceShadow8344 {
             if (breached && MemePaperTrader8544.paperStopConfirmed8683(p.breachSeenAt8878, p.lastPxAtMs, g))
                 return if (p.peakPct > 0.0 && level > -p.stopPct) DOCTRINE_TRAIL_8878 else "STOP"
             if (breached) { doctrineBreachWaits8878.incrementAndGet(); return if (lost) "LOST_MARK" else null }
-            val rung = MemePaperTrader8544.rung8544(com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967, p.tiersHit, g)
+            val rung = MemePaperTrader8544.rung8544(DeskMandate9336.ladder9338(p.lane, com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967), p.tiersHit, g)
             if (rung != null) { requestSlice8394(p, rung.second, DOCTRINE_RUNG_8878, nowMs, tier = rung.first); return WAIT_8366 }
         }
         if (nowMs - p.atMs >= p.timeoutMs &&
