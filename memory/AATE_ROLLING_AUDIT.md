@@ -289,3 +289,11 @@ Do not delete LaunchAge/LaunchReplay histories, pending label observations or ch
 ## 9352 continuation checkpoint
 
 Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live export were read per row. 9352 (on 9351 ade6a91) changes five things, ledger N121–N124, rules R31–R34: an active SOL curve's last-trade price and its tape's witnessed volume at promotion; no LP hard block or ban while a pump.fun program proof is unanswered; the launch holder read for curve coins at most two minutes old (9138 untouched); and no sliding-lock routing on a forecast EdgeTruth9248 grades as not separating. It was authored without a local compile, a device run or a tape backtest: all four ledger rows stay OPEN until a phone capture shows promoteFate9346 / heardToDecision9075 and per-position exits. The owner's +25–200 % / 2x–50x target is not shown met; R10's sub-2x line is unchanged and is the next exit item to test on the fair harness. Separate lead, not acted on: pump.fun rotated protocol fee recipients with a 25 November 2026 cutoff (pump-public-docs) — check the local pump.fun sell builder's recipients against the capture's 22–76 s sell builds and SELL_FAILED rows.
+
+## 9353 continuation checkpoint
+
+- Owner 10 Dec: buys arrive too late; memory pressure is killing the app; move out of the main loop what need not be there.
+- Measured on 5.0.9349: GC blocking 298 s of 626 s; 52.9 GB allocated; launchReplay one run 158 s beside 29.9 GB; pass p90 20.9 s against p50 1.4 s.
+- 9353: JobCost8813.pauseNanos9353 parks a research batch job holding the turn (2 s HARD, 100 ms SOFT, 5 min budget per turn). R35, N125 OPEN.
+- Round-two rule review: the phone's graded ledgers do not show the micro-cap holder rule, safety refusals, the peak-capture trail or the time culls losing money; none was changed. All 59 live buys were at $19,955 market cap or higher.
+- Next read: GC blockingMs, parkedForPressureS9353, cycleClock9238 TOTAL p90, promoteFate9346 after 9352.

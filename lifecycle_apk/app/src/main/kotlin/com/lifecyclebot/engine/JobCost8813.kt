@@ -121,11 +121,44 @@ object JobCost8813 {
         val now = System.nanoTime()
         if (now < (nextYield9043.get() ?: 0L)) return
         val pressure = pressureName9033()
-        val pause = if (pressure == "HARD" || pressure == "CRITICAL") 32_000_000L else 1_000_000L
+        val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true)   // V5.0.9353
+        val parkAt9353 = System.nanoTime()
         java.util.concurrent.locks.LockSupport.parkNanos(pause)
         if (Thread.currentThread().isInterrupted) throw InterruptedException("batch cancelled")
         yielded9043.incrementAndGet()
+        if (pause >= SOFT_PARK_MS_9353 * 1_000_000L) {
+            val ms = (System.nanoTime() - parkAt9353) / 1_000_000L
+            turnParkedMs9353.set((turnParkedMs9353.get() ?: 0L) + ms)
+            parkedMs9353.addAndGet(ms)
+        }
         nextYield9043.set(System.nanoTime() + 8_000_000L)
+    }
+
+    // ── V5.0.9353 §A_BATCH_JOB_STOPS_ALLOCATING_WHILE_THE_COLLECTOR_BLOCKS_THE_TRADE — the 10 Dec 01:59 report (5.0.9349,
+    //    LIVE, 626 s up): collector 517 s, blocking 298 s; 52.9 GB allocated; launchReplay alone ran once for 158 s and the
+    //    process allocated 29.9 GB while it did; liveFirst9269 pressure=HARD, headroomWaitS=0, yielded9043=8260; a coin's pass
+    //    through the pipeline p50 1.4 s, p90 20.9 s, max 72 s. A job takes its turn at NORMAL pressure and then makes the
+    //    pressure itself; once inside, HARD slowed it by 32 ms in every 40 and SOFT by 1 ms in every 9. Now a research batch
+    //    job that holds the turn parks [HARD_PARK_MS_9353] per slice at HARD / CRITICAL and [SOFT_PARK_MS_9353] at SOFT, so
+    //    it stops allocating while the collector is blocking the trading threads, and resumes at full rate at NORMAL. At
+    //    most [PARK_BUDGET_MS_9353] per turn, then the old slices (no wait is unbounded). A job the decision reads
+    //    ([DECISION_INPUTS_9042]) keeps the old slices. Nothing is skipped: the same job runs to the same result. ──
+    internal const val HARD_PARK_MS_9353 = 2_000L
+    internal const val SOFT_PARK_MS_9353 = 100L
+    internal const val PARK_BUDGET_MS_9353 = 5L * 60_000L
+    private val parkedMs9353 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val turnParkedMs9353 = ThreadLocal<Long>()
+    private val turnDecisionInput9353 = ThreadLocal<Boolean>()
+
+    /** Pure (V5.0.9353): nanoseconds a batch job holding the turn pauses at [pressure], having parked [parkedMs] this turn. */
+    fun pauseNanos9353(pressure: String, parkedMs: Long, decisionInput: Boolean): Long {
+        val hard = pressure.equals("HARD", true) || pressure.equals("CRITICAL", true)
+        if (decisionInput || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L
+        return when {
+            hard -> HARD_PARK_MS_9353 * 1_000_000L
+            pressure.equals("SOFT", true) -> SOFT_PARK_MS_9353 * 1_000_000L
+            else -> 1_000_000L
+        }
     }
 
     /** Pure: does a job that waits for headroom keep waiting at this [pressure] after [waitedMs]? */
@@ -182,18 +215,19 @@ object JobCost8813 {
         if (!got) { deferredTurns9043.incrementAndGet(); throw BatchDeferred9043(name) }
         heavyDepth9033.set(1)
         nextYield9043.set(System.nanoTime() + 8_000_000L)
+        turnParkedMs9353.set(0L); turnDecisionInput9353.set(name in DECISION_INPUTS_9042)   // V5.0.9353
         return true
     }
 
     /** Ends what [heavyEnter9033] began: releases the turn it took, or steps out of a job nested in one. */
     @PublishedApi internal fun heavyExit9033(heldTurn: Boolean) {
-        if (heldTurn) { heavyDepth9033.remove(); nextYield9043.remove(); heavyTurn9033.release(); return }
+        if (heldTurn) { heavyDepth9033.remove(); nextYield9043.remove(); turnParkedMs9353.remove(); turnDecisionInput9353.remove(); heavyTurn9033.release(); return }
         val depth = heavyDepth9033.get() ?: 0
         if (depth > 1) heavyDepth9033.set(depth - 1)
     }
 
     fun turnsLine9033(): String = "batchTurns9033[waitedForTurn=${turnWaits9033.get()} turnWaitS=${turnWaitedMs9033.get() / 1000} headroomWaitS=${headroomWaitedMs9033.get() / 1000} " +
-        "ranWithoutTurn=${withoutTurn9033.get()} deferred9043=${deferredTurns9043.get()} yielded9043=${yielded9043.get()} " +
+        "ranWithoutTurn=${withoutTurn9033.get()} deferred9043=${deferredTurns9043.get()} yielded9043=${yielded9043.get()} parkedForPressureS9353=${parkedMs9353.get() / 1000} " +
         "rule=decision seed first; batch jobs hold one exclusive turn, yield CPU in bounded slices and defer on timeout; " +
         "a research job first waits up to ${HEADROOM_WAIT_MAX_MS_9033 / 60_000} min for headroom; no wait is unbounded]"
 

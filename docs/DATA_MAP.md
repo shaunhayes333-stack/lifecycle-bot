@@ -8781,3 +8781,32 @@ Owner, 10 Dec 2026 (Brisbane): 02:09 "win sizes are way too small"; 02:17 "we ar
 **Not established.** No backtest of these five on the launch tape was possible in the authoring session; R10's line below 2x (the lower of half the peak gain and the peak less the stop distance) is unchanged and still exits a +26 % peak near +11 %. Whether realised wins reach the owner's +25 % to +200 % / 2x-50x target is a phone result to be read trade by trade from the next export; it is not claimed here. The 9175 header's bank result (sliding +5.6 to +7.5 per trade under the split) is not withdrawn: it is set against the true-path grade above and yields while the forecast stands aside.
 
 **Report lines / labels.** `curveTruth9352{curveReserves= lastPrint= none= volumeWitnessed=}`; `LP_UNLOCKED_FLAG_AWAITS_PUMP_PROOF_9352`; `YOUNG_CURVE_TAPE_WALLET_READ_9352`, `YOUNG_CURVE_CHAIN_WALLET_READ_9352`, `YOUNG_CURVE_NO_WALLET_READ_GENERIC_RULE_9352`; `forecastStoodAside9352`. Read next: promoteFate9346 NO_PRICE and INTAKE_REFUSED_PRICED against FAST_LANE, heardToDecision9075 PRINT, and each live close's exit reason.
+
+## 5.0.9353. A batch job stops allocating while the collector blocks the trade
+
+**Owner, 10 Dec:** "I want it to buy at the start of break outs, pumps, launches etc. it still arrives way too late.
+memory pressure is killing the app. we have to move things out of the main CPU loop that dont need to be there."
+
+**Measured (5.0.9349 LIVE report, 10 Dec 01:59, 626 s up; heap map 8866 of the same minute).**
+- HEAP LOG: `GC count=525 timeMs=517291 blocking=92 blockingMs=297809 allocatedMB=52906`. The retained census is about
+  96 MB; the pressure is allocation rate, not what is kept.
+- `jobCost8813`: `launchReplay:runs1 last=29880MB/157922ms/cpu49825ms`; cortexSnapshot 5 runs 6357 MB; cortexCloseCommit
+  9 runs 3275 MB; edgeSeenSeed9204 2100 MB; strategyLab 1432 MB; catchHead9069 1425 MB; treeParse 1275 MB. The MB
+  column is an upper bound (everything the process allocated while the job ran).
+- `batchTurns9033[waitedForTurn=3 turnWaitS=291 headroomWaitS=0 ... yielded9043=8260]`, `liveFirst9269[pressure=HARD`.
+  The job entered at NORMAL, made the pressure, and inside the turn HARD cost it 32 ms per 8 ms slice.
+- `cycleClock9238 TOTAL{n=1970 p50=1421ms p90=20946ms max=72094ms}`, fast lane p90 18904 ms; NATIVE_CORE p50 603 ms /
+  p90 8563 ms; PAIR_TO_V3 p50 106 ms / p90 8876 ms. The medians are the work; the p90s are the stalls.
+- Hot frames by job: launch-replay 9.6 % of running stacks, BankExport, FilterLedger9078.learn, LanePocket8934.fileLine.
+
+**Change.** `JobCost8813.cooperate9043` reads `pauseNanos9353`: a research batch job holding the turn parks 2 s per
+slice at HARD / CRITICAL and 100 ms at SOFT, 1 ms at NORMAL as before; at most 5 min parked per turn, then the old
+slices. A job the decision reads (`DECISION_INPUTS_9042`) keeps the old slices. The turn line prints
+`parkedForPressureS9353`. No job is skipped, no threshold of any gate, size or exit moves.
+
+**Not changed, and why.** cortexSnapshot / cortexCloseCommit (durability; not gated since 9033) and edgeSeenSeed9204
+(runs inside the model's load lock). BankExport, FilterLedger and LanePocket do not call the cooperation point yet.
+
+**Unverified.** No local build, no device run. Whether blocking GC and the pass p90 fall is read from the next report:
+`GC blockingMs`, `parkedForPressureS9353`, `cycleClock9238 TOTAL p90`, launchReplay wall ms. The owner's entry-timing
+goal is not shown met by this change.

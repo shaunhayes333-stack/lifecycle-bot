@@ -1267,6 +1267,31 @@
           "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
         }
       ]
+    },
+    {
+      "id": "R35_BATCH_JOBS_PARK_UNDER_PRESSURE",
+      "rule": "A research batch job that holds the batch turn parks while memory pressure is SOFT, HARD or CRITICAL, bounded per turn, so it stops allocating while the collector blocks the trading threads. A job the live decision reads keeps its short slices. No job is skipped.",
+      "owner": "10 Dec owner: \"memory pressure is killing the app. we have to move things out of the main CPU loop that dont need to be there\".",
+      "evidence": "5.0.9349 LIVE report 10 Dec 01:59: GC blocking 297809 ms of 626 s up, 52906 MB allocated; launchReplay one run 157922 ms beside 29880 MB; liveFirst9269 pressure=HARD, headroomWaitS=0; cycleClock9238 TOTAL p50 1421 ms p90 20946 ms. No device run of the change.",
+      "datamap": "## 5.0.9353. A batch job stops allocating while the collector blocks the trade",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "if (decisionInput || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9353",
+          "change": "Lock the pressure parking rule for batch jobs.",
+          "datamap": "## 5.0.9353. A batch job stops allocating while the collector blocks the trade",
+          "approval": "10 Dec owner: \"we have to move things out of the main CPU loop that dont need to be there\"."
+        }
+      ]
     }
   ]
 }
