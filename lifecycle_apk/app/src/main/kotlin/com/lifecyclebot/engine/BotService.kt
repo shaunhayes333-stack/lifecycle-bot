@@ -25999,6 +25999,8 @@ if (hotExitHandledSweep) {
                                         heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
                                         curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null) {
         var handedToFastLane9321 = false
+        var fate9346 = "CLAIM_LAPSED_BEFORE_INTAKE"   // V5.0.9346 — what this promotion ended on (PromoteFate9346), noted once in finally
+        var px9346 = Double.NaN; var liq9346 = Double.NaN; var cap9346 = Double.NaN
         fun currentRunner9311(): Boolean =
             (curveAnswer9327 == null || (status.running && BotRuntimeController.isLiveGeneration(curveAnswer9327.generation) &&
                 RuntimeModeAuthority.isLive() && curveAnswer9327.current())) &&
@@ -26007,10 +26009,10 @@ if (hotExitHandledSweep) {
             (source8945 != com.lifecyclebot.engine.truth.RunnerHunter9230.ORIGIN_9234 ||
             (status.running && BotRuntimeController.isLiveGeneration(streamGeneration) && runnerPick9311 != null &&
                 com.lifecyclebot.engine.truth.RunnerHunter9230.dispatchKey9311(mint, runnerPick9311, System.currentTimeMillis()) == onceKey8945))
+        try {   // V5.0.9346 — the outer try only notes what the promotion ended on
         try {
             val cfg = ConfigStore.load(applicationContext)
-            if (!currentRunner9311()) { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, "CLAIM_LAPSED_BEFORE_INTAKE"); return }
-            var px9346 = Double.NaN; var liq9346 = Double.NaN; var cap9346 = Double.NaN
+            if (!currentRunner9311()) return
             if (!status.tokens.containsKey(mint)) {
                 // V5.0.8165 — the tape's own executed price is the cap (pump supply 1e9) and the curve gives the depth: a
                 // promoted launch admitted with liq=0 and mcap=0 read as dust and was refused (INTAKE_LIQ_ZERO_REJECT).
@@ -26029,7 +26031,7 @@ if (hotExitHandledSweep) {
                         else com.lifecyclebot.engine.truth.CurveReserves7951.curveDepthUsdFromPrice8418(pxSol8165, solUsd8165) ?: 0.0)
                 else Double.NaN
                 px9346 = pxSol8165; liq9346 = liqUsd8165; cap9346 = capUsd8165
-                if (!currentRunner9311()) { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, "CLAIM_LAPSED_BEFORE_INTAKE"); return }
+                if (!currentRunner9311()) return
                 admitProtectedMemeIntake(
                     mint = mint,
                     symbol = symbol.ifBlank { mint.take(6) },
@@ -26044,14 +26046,15 @@ if (hotExitHandledSweep) {
             }
             if (!status.tokens.containsKey(mint)) {
                 PipelineHealthCollector.labelInc("${source8945}_NO_WATCH_ROW_8958")
-                com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
-                    try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
-                    px9346, liq9346, cap9346))
                 curveAnswer9327?.intakeParked()   // V5.0.9333 — the intake answered: not re-run on every later curve frame
+                fate9346 = com.lifecyclebot.engine.truth.PromoteFate9346.fateOf9346(
+                    try { if (ScannerHardRejectStore.isRejected(mint)) ScannerHardRejectStore.reason(mint) else null } catch (_: Throwable) { null },
+                    px9346, liq9346, cap9346)
                 return // do not consume the evaluation key for an unadmitted mint
             }
-            if (!currentRunner9311()) { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, "CLAIM_LAPSED_AFTER_INTAKE"); return }
-            com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, "FAST_LANE")
+            fate9346 = "CLAIM_LAPSED_AFTER_INTAKE"
+            if (!currentRunner9311()) return
+            fate9346 = "FAST_LANE"
             PipelineHealthCollector.labelInc("${source8945}_FAST_LANE")
             if (source8945 == "LAUNCH_PRINTS_8942" && status.tokens.containsKey(mint))   // V5.0.8949 — the print milestones' own count
                 com.lifecyclebot.engine.truth.LaunchPrints8942.noteAdmitted8945()
@@ -26062,6 +26065,7 @@ if (hotExitHandledSweep) {
         } finally {
             if (!handedToFastLane9321) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false) }
         }
+        } finally { try { com.lifecyclebot.engine.truth.PromoteFate9346.note9346(source8945, fate9346) } catch (_: Throwable) {} }
     }
 
     /**
