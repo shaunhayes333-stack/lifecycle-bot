@@ -367,8 +367,8 @@ object LaunchFacts8840 {
     internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
         val l = live[mint]
         val create = creators[mint]
-        val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: return null
-        val prior = create?.prior?.first ?: l?.prior?.first ?: return null
+        val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: run { unseen9340("NO_CREATE_HEARD_9348"); return null }
+        val prior = create?.prior?.first ?: l?.prior?.first ?: run { unseen9340("CREATOR_HISTORY_UNREAD_9348"); return null }
         if (prior > 0) return prior to Double.NaN
         if (l != null && create?.recovered != true && l.fold.creator == creator) {
             val anchor = if (create != null && create.liveAtBirth9340) create.chainMs else Long.MIN_VALUE

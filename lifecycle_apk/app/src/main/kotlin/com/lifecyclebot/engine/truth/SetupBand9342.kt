@@ -59,6 +59,18 @@ object SetupBand9342 {
     /** Pure: a mode name as a band key ("" = unknown: letters, digits and underscores only, 24 at most). */
     internal fun modeKey9347(mode: String?): String = mode?.trim()?.uppercase().orEmpty().takeIf { it.length in 1..24 && it.all { c -> c.isLetterOrDigit() || c == '_' } }.orEmpty()
 
+    /**
+     * V5.0.9348 — measurement only. 9 Dec, the shipped bank: 931 of 12,826 hour rows end exactly at their own peak with no
+     * low seen. With them the $5-20k cap x $10-50k liquidity coins read +47.7 %, without them -5.4 %, so the paying bands
+     * rest on these rows. Whether they are real straight-line wins or prices that stopped answering is NOT known (a
+     * DexScreener look two weeks later did not separate them from seen runners: 26 % vs 16 % still had a pool). They are
+     * counted here and still filed; nothing a band decides changes.
+     */
+    internal fun frozenHigh9348(grossPct: Double, peakPct: Double, minPct: Double): Boolean =
+        grossPct.isFinite() && peakPct.isFinite() && peakPct > 10.0 && Math.abs(grossPct - peakPct) < 1.0 && !(minPct.isFinite() && minPct < -0.5)
+    private val frozenSkipped9348 = AtomicLong(0L)
+    fun noteFrozen9348() { frozenSkipped9348.incrementAndGet() }
+
     private fun dimName(dz: String): String {
         if (dz.startsWith("T")) return "mode:" + dz.drop(1)
         val z = dz.drop(1).toIntOrNull() ?: -1
@@ -183,10 +195,10 @@ object SetupBand9342 {
             "$lane{pays[${r.filter { it.second == Verdict.PAYS }.take(6).joinToString(", ") { it.third }.ifEmpty { "-" }}] " +
                 "loses[${r.filter { it.second == Verdict.LOSES }.take(8).joinToString(", ") { it.third }.ifEmpty { "-" }}]}"
         }
-        return "setupBand9342[rows=${learned.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
+        return "setupBand9342[rows=${learned.get()} endsAtOwnHigh9348=${frozenSkipped9348.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
             "rule=each lane x setup has its own record per cap zone, liquidity zone, age zone and trading mode from the research rows; a setup is AVOID where its own zone loses " +
             "(${LOSES_MIN_N}+ coins, mean+SE<${LOSES_BELOW_PCT.toInt()}%: the lane pivots to another fired setup) and FAVOUR where it pays (${PAYS_MIN_N}+ coins, mean-2SE>0, both halves)]"
     }
 
-    @Synchronized internal fun resetForTest() { stats.clear(); java.util.Arrays.fill(seen, 0L); seenN = 0; learned.set(0); avoided.set(0); favoured.set(0) }
+    @Synchronized internal fun resetForTest() { stats.clear(); java.util.Arrays.fill(seen, 0L); seenN = 0; learned.set(0); avoided.set(0); favoured.set(0); frozenSkipped9348.set(0) }
 }

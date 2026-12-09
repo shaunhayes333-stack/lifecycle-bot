@@ -20,8 +20,16 @@ internal object LaunchWindow9292 {
         ThreadPoolExecutor(2, 2, 15L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(16),
             { r -> Thread(r, "launch-window-proof").apply { isDaemon = true } }, ThreadPoolExecutor.AbortPolicy()).apply { allowCoreThreadTimeOut(true) }
     }
+    // V5.0.9348 — measurement: 9 Dec 17:55 (5.0.9347) launchEdge9275 PASS=2 against UNSEEN=460 with the 9346 walk-back in:
+    //    nothing reported what a window read ended on.
+    private val ends9348 = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    private fun end9348(k: String) { ends9348.computeIfAbsent(k) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet() }
+    fun statusLine9348(): String = "launchWindow9348{" + ends9348.entries.sortedByDescending { it.value.get() }
+        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + " answers=${answers.size} pending=${pending.size} rule=what each sniper-window read of a launch ended on; measurement only}"
+
     fun read(mint: String, creator: String, signature: String, birth: Long): Double {
         val now = System.currentTimeMillis()
+        if (signature.isBlank() || creator.isBlank()) end9348("NO_SIGNATURE_OR_CREATOR") else if (now - birth !in 3_000L..3_600_000L) end9348("OUTSIDE_3S_TO_1H")
         if (signature.isBlank() || creator.isBlank() || now - birth !in 3_000L..3_600_000L) return Double.NaN
         answers[mint]?.takeIf { it.birth == birth && it.signature == signature && it.creator == creator }?.let {
             if (it.pct.isFinite() || now - it.received < 30_000L) return it.pct
@@ -35,6 +43,7 @@ internal object LaunchWindow9292 {
                     // Queue saturation is not evidence about the coin. A later pass may retry.
                     if (System.nanoTime() >= deadline) return@execute
                     val result = runCatching { recover(mint, creator, signature, birth, deadline) }.getOrNull() ?: Double.NaN
+                    end9348(if (result.isFinite()) "READ_OK" else if (System.nanoTime() >= deadline) "BUDGET_SPENT_UNREAD" else "UNREAD")
                     if (answers.size >= 1500) answers.entries.removeIf { now - it.value.birth > 3_600_000L }
                     if (answers.size < 1500 || answers.containsKey(mint)) {
                         val received = System.currentTimeMillis()
@@ -43,7 +52,7 @@ internal object LaunchWindow9292 {
                     }
                 } finally { pending.remove(mint) }
             }
-        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint) }
+        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint); end9348("QUEUE_FULL") }
         return Double.NaN
     }
 

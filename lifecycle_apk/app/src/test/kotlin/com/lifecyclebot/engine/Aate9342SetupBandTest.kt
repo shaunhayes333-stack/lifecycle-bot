@@ -5,6 +5,7 @@ import com.lifecyclebot.engine.truth.SetupBand9342
 import com.lifecyclebot.engine.truth.SetupBand9342.Verdict
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -87,6 +88,15 @@ class Aate9342SetupBandTest {
         val lab = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
         assertTrue(lab.contains("it.mode9347 = SetupBand9342.modeOf9347(ts, nowMs)") && lab.contains("mode9347 = o.mode9347))"))
         SetupBand9342.resetForTest()
+    }
+
+    @Test fun aRowThatEndsAtItsOwnHighWithNoLowIsCounted9348() {
+        assertTrue(SetupBand9342.frozenHigh9348(53.7, 53.7, 0.0)); assertTrue(SetupBand9342.frozenHigh9348(120.0, 120.4, Double.NaN))
+        assertFalse("a seen win gave something back", SetupBand9342.frozenHigh9348(40.0, 61.0, 0.0))
+        assertFalse("a seen low", SetupBand9342.frozenHigh9348(53.7, 53.7, -12.0))
+        assertFalse("a flat hour", SetupBand9342.frozenHigh9348(3.0, 3.0, 0.0)); assertFalse(SetupBand9342.frozenHigh9348(-30.0, 0.0, -45.0))
+        val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
+        assertTrue(src.contains("if (SetupBand9342.frozenHigh9348(d(\"gross\"), d(\"peakPct\"), d(\"minPct\"))) SetupBand9342.noteFrozen9348()   // V5.0.9348"))
     }
 
     @Test fun theBandIsLaidOverTheLanesSheetAndWired() {
