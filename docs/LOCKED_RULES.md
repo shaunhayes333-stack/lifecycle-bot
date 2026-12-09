@@ -75,6 +75,7 @@ approval.
 | R35 | A research batch job that holds the turn parks while memory pressure is SOFT, HARD or CRITICAL (bounded per turn); a job the decision reads keeps its slices; no job is skipped. | 10 Dec "memory pressure is killing the app" | GC blocking 298 s of 626 s; launchReplay beside 29.9 GB; pass p90 20.9 s |
 | R36 | The sizer's cost test reads the move the trade is held for: the larger of the plan's first target and its full target. | 10 Dec "it has to actually target higher" | 7 approved buys sized to zero COST_CONSUMES_MOVE_7807 in 6 min |
 | R37 | In a LIVE session the shadow trader opens no ticket while live-first pressure (blocking GC included) is HARD or CRITICAL; paper books and open tickets are untouched. | 10 Dec "the shadow traders performance is dragging the live trader down" | GC blocking 873 s of 1,226 s; shadow opened 2,102 |
+| R38 | The launch replay's half-hour gap is counted from the end of a run, not its start. | 10 Dec "do something different about the garbage collection" | one run 1,127 s beside 67 GB |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.

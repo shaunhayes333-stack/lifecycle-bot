@@ -533,6 +533,14 @@ object LaunchReplay8744 {
         publishedProofs9047 = ProofSet9047(publishedProofs9047.generation + 1L, results, forward8856.values.toList())
     }
 
+    /**
+     * V5.0.9357 — 5.0.9352, 1,226 s up: `launchReplay last=67251MB/1127409ms/cpu67044ms`. [RUN_EVERY_MS] was counted from the
+     * START of a run, so a run that took 18.8 minutes was followed by the next 11 minutes after it ended: the replay held the
+     * batch turn for most of every half hour. Pure: the gap is counted from the later of the start and the END of the run.
+     * Each run replays the same launches against the same rules and publishes the same proofs as before.
+     */
+    internal fun nextGapStart9357(startedMs: Long, endedMs: Long): Long = maxOf(startedMs, endedMs)
+
     /** Re-run in the background when due; never blocks the caller. */
     private fun maybeRun8744(nowMs: Long = System.currentTimeMillis()) {
         if (nowMs - lastRunMs < RUN_EVERY_MS || !running.compareAndSet(false, true)) return
@@ -591,7 +599,10 @@ object LaunchReplay8744 {
                     val births = try { LaunchHour8628.births8749(nowMs) } catch (_: Throwable) { -1 }
                     status = "ran births48h=$births launches>=3prints=${set.size} withLivePrints=$liveN needDelay=${need / 1000}s spikesDropped=$spikes solUsd=${"%.0f".format(solUsd)} cost=${"%.1f".format(cost)}%"
                 }
-            } catch (t: Throwable) { status = "failed:${t.javaClass.simpleName}" } finally { running.set(false) }
+            } catch (t: Throwable) { status = "failed:${t.javaClass.simpleName}" } finally {
+                lastRunMs = nextGapStart9357(lastRunMs, System.currentTimeMillis())   // V5.0.9357 — the gap runs from the END of a run
+                running.set(false)
+            }
         }
     }
 

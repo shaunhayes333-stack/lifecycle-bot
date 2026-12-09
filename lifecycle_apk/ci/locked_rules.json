@@ -1338,6 +1338,27 @@
           "approval": "10 Dec 03:45 owner instruction."
         }
       ]
+    },
+    {
+      "id": "R38_REPLAY_GAP_FROM_RUN_END",
+      "rule": "The launch replay's repeat gap is counted from the end of a run, not its start. Each run's inputs and published proofs are unchanged.",
+      "owner": "10 Dec 03:48 owner: \"we need to do something different about the garbage collection. if its real data handle it. if its rubbish stop it arriving at all\".",
+      "evidence": "5.0.9352 full report 03:42: launchReplay runs1 last=67251MB/1127409ms; GC blockingMs=873380 of 1226 s. No device run of the change.",
+      "datamap": "## 5.0.9357. The launch replay's gap runs from the end of a run",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "lastRunMs = nextGapStart9357(lastRunMs, System.currentTimeMillis())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9357",
+          "change": "Lock the replay gap on the run's end.",
+          "datamap": "## 5.0.9357. The launch replay's gap runs from the end of a run",
+          "approval": "10 Dec 03:51 owner: \"make a list and work thru them\"."
+        }
+      ]
     }
   ]
 }

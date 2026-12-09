@@ -8850,3 +8850,21 @@ tickets, their closes and their learning are unchanged.
 
 **Unverified.** No local build or device run. That the shadow's records lower live profits or picks is the owner's
 hypothesis and is not measured here; this change addresses the measured part (speed, memory).
+
+## 5.0.9357. The launch replay's gap runs from the end of a run
+
+**Owner, 10 Dec 03:48-03:51:** "we need to do something different about the garbage collection. if its real data handle
+it. if its rubbish stop it arriving at all"; "make a list and work thru them. it has to address the issues in a manner
+that will improve the win rate, profits, ev and volume."
+
+**Measured (5.0.9352 full report, 03:42, 1,226 s up).** `launchReplay:runs1 last=67251MB/1127409ms/cpu67044ms`;
+`GC blockingMs=873380`; `allocMeter9261[global=2080MB/min stages{NATIVE_CORE{897MB 5711KB/pass} TAIL_LANES_AND_GATES{328MB
+1517KB/pass} ...} jobs{CURVE_TAPE_FRAME_9301{214MB 5KB/run} TOOLKIT_SHEET_REFRESH{204MB 2985KB/run} ...}]`.
+`RUN_EVERY_MS` is 30 min from the start of a run.
+
+**Change.** `LaunchReplay8744` sets `lastRunMs` to the end of the run (`nextGapStart9357`). Same launches, same rules,
+same published proofs; fewer runs per hour when a run is long.
+
+**Owner list, open:** the replay recomputing finished launches; NATIVE_CORE 5.7 MB per coin pass; the Cortex close commit
+re-encoding its blob; approved buys sized to zero by the lane cap; the under-$20k holder rule and stale price on early
+curves. **Unverified:** no build, no device run; no effect on win rate, profit, EV or volume is measured by this change.
