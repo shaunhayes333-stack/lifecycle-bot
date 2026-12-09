@@ -271,9 +271,24 @@ object PreTradeHardGate {
                 com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)
         } catch (_: Throwable) { false }
         if (!firing) return null
-        val witnessed = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first ?: return null
+        // V5.0.9349 — 9 Dec 17:55 (5.0.9347): pickStops9341 SAFETY_REFUSED>TOP_HOLDER_CONCENTRATION=40 of 61 pick looks while
+        //    pickHolderArm9347 stayed empty: every one was refused at admission by the generic rule (one wallet 5 %, top-10
+        //    35/50 %), because the tape had not followed the pick's launch. The pick's graded rule is its largest wallet
+        //    (walk-forward: >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %). When the tape has no reading, a complete on-chain
+        //    holder read of the same fact answers it at the same 10 %. No reading at all: the generic rule, as before.
+        val witnessed = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
+            ?: return pickChainSingle9349(mint, nowMs)
         if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null
         return singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
+    }
+
+    /** V5.0.9349 — a live runner pick's largest unnamed wallet from a fresh complete on-chain holder read; null = no such read (or not a pick). */
+    internal fun pickChainSingle9349(mint: String, nowMs: Long): Double? {
+        if (!(try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })) return null
+        val chain = try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS, nowMs)?.top1UnnamedPct } catch (_: Throwable) { null }
+        val read = chain?.takeIf { it.isFinite() && it >= 0.0 }
+        if (!probing8705()) pickHolder9347.computeIfAbsent(if (read == null) "NO_WALLET_READ_GENERIC_RULE_9349" else if (read >= LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219) "CHAIN_READ_ONE_WALLET_10PCT_9349" else "CHAIN_READ_PASSED_9349") { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+        return read
     }
 
     // V5.0.9347 — measurement: which holder arm refused a live runner-hunter pick (9 Dec: pickStops9341 TOP_HOLDER_CONCENTRATION=31

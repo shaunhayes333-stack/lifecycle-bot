@@ -24,6 +24,16 @@ class Aate9236RunnerPickHolderReadTest {
         assertTrue(PreTradeHardGate.launchHolderBlock9219(6.0) == null)
     }
 
+    @Test fun aPickWithNoTapeReadIsAnsweredByTheChainReadOrTheGenericRule9349() {
+        val g = File("src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt").readText()
+        assertTrue(g.contains("?: return pickChainSingle9349(mint, nowMs)"))
+        val i = g.indexOf("internal fun pickChainSingle9349(mint: String, nowMs: Long): Double? {")
+        val body = g.substring(i, g.indexOf("\n    }", i))
+        assertTrue("only a live pick", body.contains("RunnerHunter9230.liveFire9230(mint, nowMs)") && body.contains("return null"))
+        assertTrue("only a fresh complete chain read", body.contains("OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS, nowMs)?.top1UnnamedPct"))
+        assertTrue("a coin that is not a live pick has no such read", PreTradeHardGate.pickChainSingle9349("NotAPick1111111111111111111111111111111pump", System.currentTimeMillis()) == null)
+    }
+
     @Test fun theDataMapCarriesTheChange() {
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 341. A runner pick's holders are read as a launch's (9236)"))
     }
