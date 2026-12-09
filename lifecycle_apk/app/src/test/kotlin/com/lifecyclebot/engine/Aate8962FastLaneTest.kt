@@ -68,6 +68,7 @@ class Aate8962FastLaneTest {
 
     @org.junit.Test fun twentyFiveSharedSlotsAndSixUnderHeapPressure9350() {
         org.junit.Assert.assertEquals(25, FastLane8962.SHARED_SLOTS_9350)
+        org.junit.Assert.assertEquals(6, FastLane8962.SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350)
         org.junit.Assert.assertFalse(FastLane8962.heapHoldsPure9350(0, "NORMAL"))
         org.junit.Assert.assertFalse(FastLane8962.heapHoldsPure9350(0, "SOFT"))
         org.junit.Assert.assertFalse("the first six are always given", FastLane8962.heapHoldsPure9350(19, "CRITICAL"))
