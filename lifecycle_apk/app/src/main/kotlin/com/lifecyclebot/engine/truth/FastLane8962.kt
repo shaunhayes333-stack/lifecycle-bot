@@ -27,7 +27,18 @@ object FastLane8962 {
     const val ARMED_SLOTS_9209 = 3
     private const val ARMED_ORIGIN_9209 = "LAUNCH_RULE_8949"
     private val chainAnswerSlots = Semaphore(CHAIN_ANSWER_SLOTS_8962)
-    private val retry9054 = FastLaneRetry9054(chainAnswerSlots, Semaphore(ARMED_SLOTS_9209))
+    /** V5.0.9350 — the shared event slots (were 6), and how many of them a heap under HARD / CRITICAL pressure still gives. */
+    const val SHARED_SLOTS_9350 = 25
+    const val SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 = 6
+    private val heapHeld9350 = AtomicLong(0L)
+    /** Pure: with [free] of the shared slots left after taking one, is that slot one of the extra ones a [pressure]d heap withholds? */
+    internal fun heapHoldsPure9350(free: Int, pressure: String): Boolean =
+        (pressure == "HARD" || pressure == "CRITICAL") && SHARED_SLOTS_9350 - free > SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350
+    private fun heapHolds9350(slots: Semaphore): Boolean {
+        val p = try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" }
+        return heapHoldsPure9350(slots.availablePermits(), p).also { if (it) heapHeld9350.incrementAndGet() }
+    }
+    private val retry9054 = FastLaneRetry9054(chainAnswerSlots, Semaphore(ARMED_SLOTS_9209)).also { it.heapHolds9350 = ::heapHolds9350 }
     private val ran = ConcurrentHashMap<String, AtomicLong>()
     private val refused = ConcurrentHashMap<String, AtomicLong>()
     private val yielded = AtomicLong(0L)
@@ -80,7 +91,7 @@ object FastLane8962 {
         fun show(m: Map<String, AtomicLong>) = m.entries.sortedByDescending { it.value.get() }.take(12)
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         return "fastLane8962[ran{${show(ran)}} noSlot{${show(refused)}} chainAnswerYielded=${yielded.get()} ${retry9054.line()} " +
-            "rule=six event slots; chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping; " +
+            "heapHeld9350=${heapHeld9350.get()} rule=$SHARED_SLOTS_9350 event slots ($SHARED_SLOTS_UNDER_HEAP_PRESSURE_9350 under heap pressure); chain-answer re-runs hold at most $CHAIN_ANSWER_SLOTS_8962, an UNKNOWN-stage read is not a decision ping; " +
             "$ARMED_SLOTS_9209 more slots are an armed fire's alone (9209)]"
     }
 

@@ -2672,7 +2672,10 @@ class BotService : Service() {
     private val fastLaneOnce7277 = com.lifecyclebot.engine.truth.FastLaneClaims9321()
     // V5.0.7279 — two in flight left 229 of 734 event evaluations to the loop
     // (FAST_LANE_SATURATED_7277=229 on 5.0.7278); each pass is network-bound.
-    private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)
+    // V5.0.9350 — owner, 9 Dec: "theres meant to be 25 slots". 9 Dec 17:55 (5.0.9347): retry9054 expired=490 full=82 and
+    // noSlot on every origin with six shared slots. 25 shared slots; under HARD / CRITICAL heap only the first six are
+    // given (FastLane8962.heapHolds9350), as before.
+    private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)
     @Volatile private var loopJob: Job? = null
     @Volatile private var rapidStopLossMonitorJob: Job? = null
     @Volatile private var openPositionTickJob: Job? = null

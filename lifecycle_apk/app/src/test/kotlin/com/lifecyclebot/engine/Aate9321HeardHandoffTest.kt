@@ -363,7 +363,7 @@ class Aate9321HeardHandoffTest {
         val source = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         val method = source.substringAfter("private fun fastLaneEvaluate7277(").substringBefore("private fun sealedEntryScore7688(")
         assertTrue(source.contains("private val fastLaneOnce7277 = com.lifecyclebot.engine.truth.FastLaneClaims9321()"))
-        assertTrue(source.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))
+        assertTrue(source.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)"))
         assertTrue(method.contains("FastLaneWindow9311.firstDeadlineNs("))
         assertTrue(method.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277"))
         assertTrue(method.indexOf("if (!completed9302) return@launch") < method.indexOf("completedPass9321()"))

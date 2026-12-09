@@ -18,6 +18,8 @@ internal class FastLaneRetry9054(
     private val monotonicNs: () -> Long = { System.nanoTime() },
     private val pauseMs: suspend (Long) -> Unit = { delay(it) },
 ) {
+    /** V5.0.9350 — true when the shared slot just taken is one a pressured heap withholds (it is given straight back). */
+    @Volatile internal var heapHolds9350: (Semaphore) -> Boolean = { false }
     companion object {
         /** Replays keep a chain answer's capacity limit, but never inherit an armed fire's reserve. */
         internal fun replaySlotOrigin9302(origin: String): String =
@@ -55,6 +57,7 @@ internal class FastLaneRetry9054(
         // V5.0.9209 — an armed fire takes a reserved slot first; the shared six stay as its second chance
         if (armedSlots != null && launch(origin) && armedSlots.tryAcquire()) { armedHeld9209.incrementAndGet(); armedTaken9209.incrementAndGet() }
         else if (!slots.tryAcquire()) { if (c) chainSlots.release(); return false }
+        else if (heapHolds9350(slots)) { slots.release(); if (c) chainSlots.release(); return false }   // V5.0.9350
         var keep = false
         try {
             keep = deadlineNs - monotonicNs() > 0L && valid()

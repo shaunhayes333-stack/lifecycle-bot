@@ -140,7 +140,7 @@ class Aate9209ArmedFireSlotsTest {
     @Test fun wired() {
         val bot = src("engine/BotService.kt")
         val lane = bot.substringAfter("private fun fastLaneEvaluate7277(").substringBefore("private fun sealedEntryScore7688")
-        assertTrue("the six shared slots are unchanged", bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))
+        assertTrue("the shared slots (25 since 9350)", bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)"))
         val slot = lane.indexOf("FastLane8962.noteFire9209(origin, onceKey, first)")
         val pass = lane.indexOf("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())")
         val end = lane.indexOf("FastLane8962.notePassEnd9209(origin, onceKey)")

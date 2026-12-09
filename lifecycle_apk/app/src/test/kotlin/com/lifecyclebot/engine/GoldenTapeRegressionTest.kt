@@ -10531,7 +10531,7 @@ class GoldenTapeRegressionTest {
         // superseded by V5.0.8869 — through the cycle's trace wrapper, same arguments
         assertTrue(bot.contains("processTokenCycleTraced8869(mint, cycleCfg8779(cfg), wallet, System.currentTimeMillis())"))
         assertTrue(bot.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
-        assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))  // V5.0.7279: admits six
+        assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)"))  // V5.0.7279: admits six
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, liveCfg, \"PUMP_PORTAL_WS\")"))
         assertTrue(bot.contains("requestCopyIntake9311(mint, wallet, observedAtMs, c)"))
 
@@ -10661,7 +10661,7 @@ class GoldenTapeRegressionTest {
         // LLM 402 is terminal; USDF pegged; fast lane six.
         assertTrue(llm.contains("b.contains(\"payment required\") || code == 402 ||"))
         assertTrue(peg.contains("\"USDF\", \"SUSDF\", \"USDF.E\","))
-        assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))
+        assertTrue(bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)"))
 
         assertTrue(phc.contains("\"FDG_ALLOW_SUPERSEDED_STALE_STATE_CLEARED_7279\","))
         assertTrue(phc.contains("\"PUMP_CURVE_RPC_CIRCUIT_BLOCKED_7279\","))

@@ -45,7 +45,7 @@ class Aate8942LaunchPrintsTest {
         assertTrue(worker.indexOf("if (!valid9054())") in 0 until worker.indexOf("fastLaneOnce7277.launch("))
         assertTrue(worker.contains("key9054,\n            cooldownAfterPass = replayKey9302 == null"))
         assertTrue(worker.contains("val key9054 = \"\$generation9054|\$origin|\$onceKey\""))
-        assertTrue("the existing shared capacity still owns the real pipeline pass", bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(6)"))
+        assertTrue("the existing shared capacity still owns the real pipeline pass", bot.contains("private val fastLaneSemaphore7277 = java.util.concurrent.Semaphore(com.lifecyclebot.engine.truth.FastLane8962.SHARED_SLOTS_9350)"))
         assertTrue(worker.contains("FastLaneWindow9311.deadlineNs(nowNs9311, originalRemaining9311)"))
         assertTrue(worker.contains("FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)"))
         val returned = worker.indexOf("if (!completed9302) return@launch")
