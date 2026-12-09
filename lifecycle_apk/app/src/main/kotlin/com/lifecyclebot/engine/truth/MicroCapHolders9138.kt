@@ -83,7 +83,7 @@ object MicroCapHolders9138 {
         }
         // V5.0.9219 — an armed launch fire followed on the tape answers the top-10 share and an unread one from its own trades
         // (PreTradeHardGate §A_LAUNCH_FIRE_IS_READ_AS_A_LAUNCH); thin liquidity still refuses
-        if (launchFireAnswers9219(v, try { com.lifecyclebot.engine.PreTradeHardGate.launchSingleRead9219(ts.mint, nowMs) } catch (_: Throwable) { null })) {
+        if (launchFireAnswers9219(v, try { com.lifecyclebot.engine.PreTradeHardGate.armedLaunchSingleRead9352(ts.mint, nowMs) } catch (_: Throwable) { null })) {
             answeredFire9219.incrementAndGet()
             return d.copy(trace = d.trace + "$line answeredByLaunchFire9219")
         }

@@ -263,13 +263,17 @@ object PreTradeHardGate {
     internal fun launchSingleRead9219(mint: String, nowMs: Long): Double? {
         // V5.0.9220 — and a coin carrying the proven launch rule's live armed fire (LaunchSniper8748): 12:50 on 5.0.9216,
         // `LAUNCH_RULE_8748{COINS=21 REFUSE=18 DEFER_DATA=3 ... safety8943{TOP_HOLDER_CONCENTRATION=17}}` (DATA_MAP §326)
-        val firing = try {
+        val armed9352 = try {
             com.lifecyclebot.engine.truth.LaunchAge9073.firing9219(mint, nowMs) || com.lifecyclebot.engine.truth.LaunchSniper8748.firing9220(mint, nowMs) ||
                 // V5.0.9236 — a runner-hunter pick is read the same way: its model was trained on these tape facts. Walk-forward picks
                 //    (20 s fill): largest wallet >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %; 01:35 report: 6 of 7 pick refusals were
                 //    MICRO_CAP_HOLDERS_9138 on the top-10 read, which the picks were never graded on
                 com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs)
         } catch (_: Throwable) { false }
+        // V5.0.9352 — and a pump.fun coin still on its curve in its first two minutes: the measurement the launch rule rests on
+        //    (9219, above) was taken on EVERY pump.fun coin first decided at two minutes old or less, not only on armed fires
+        val young9352 = !armed9352 && armedOnly9352.get() != true && youngCurve9352(mint, nowMs)
+        val firing = armed9352 || young9352
         if (!firing) return null
         // V5.0.9349 — 9 Dec 17:55 (5.0.9347): pickStops9341 SAFETY_REFUSED>TOP_HOLDER_CONCENTRATION=40 of 61 pick looks while
         //    pickHolderArm9347 stayed empty: every one was refused at admission by the generic rule (one wallet 5 %, top-10
@@ -277,9 +281,52 @@ object PreTradeHardGate {
         //    (walk-forward: >= 10 % n15 -23.7 %, < 10 % n357 +16.5 %). When the tape has no reading, a complete on-chain
         //    holder read of the same fact answers it at the same 10 %. No reading at all: the generic rule, as before.
         val witnessed = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
-            ?: return pickChainSingle9349(mint, nowMs)
+            ?: return pickChainSingle9349(mint, nowMs) ?: (if (young9352) youngCurveChainSingle9352(mint, nowMs) else null)
         if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null
+        if (young9352 && !probing8705()) try { PipelineHealthCollector.labelInc("YOUNG_CURVE_TAPE_WALLET_READ_9352") } catch (_: Throwable) {}
         return singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
+    }
+
+    // ── V5.0.9352 §A_YOUNG_CURVE_COIN_IS_READ_AS_A_LAUNCH — owner, 10 Dec 02:17: "pumpfun born coins are handled totally wrong".
+    //    On the curve the first buyers ARE the ten largest wallets: 793.1M of 1,000M tokens are sold along it, 38.9 % of supply
+    //    by a $5k cap and 59 % by $10k at SOL $72.6 (pump-public-docs constants; docs/DATA_MAP.md section 5.0.9352), so the
+    //    generic top-10 arm (35 %, 50 % with a wallet reading) refuses by arithmetic. The 9219 measurement above (pump.fun
+    //    coins first decided at two minutes old or less, 30 Nov-3 Dec): top-10 50 %+ ran 64 of 165 (39 %), under 35 % 92 of
+    //    297 (31 %); largest wallet 5-10 % 25 of 70 (36 %), under 5 % 104 of 316 (33 %), 10-20 % 7 of 32 (22 %). The top-10
+    //    arm and the 5 % wallet arm did not separate; a wallet at 10 %+ did. 9219 applied that only to armed fires. It now
+    //    reads every coin the pump.fun program made that is still on its curve and at most [YOUNG_CURVE_MAX_AGE_MS_9352] old,
+    //    when its largest unnamed wallet has a reading (the launch tape, else a complete on-chain holder read). No reading,
+    //    an unknown birth, an older or graduated coin: the generic rule, as before ("past 2 minutes the 5-10 % wallet band
+    //    read 0 RUN / 9 STOP"). Authorities, sellability, the risk text, LP custody and depth are unchanged. ──
+    internal const val YOUNG_CURVE_MAX_AGE_MS_9352 = 120_000L
+
+    /** Pure: a coin the pump.fun program made, still on its curve, with a known birth at most two minutes ago. */
+    internal fun youngCurveOf9352(programMade: Boolean, graduated: Boolean, ageMs: Long?): Boolean =
+        programMade && !graduated && ageMs != null && ageMs in 0L..YOUNG_CURVE_MAX_AGE_MS_9352
+
+    internal fun youngCurve9352(mint: String, nowMs: Long): Boolean = try {
+        val made = com.lifecyclebot.engine.truth.PumpFunCoin9032.programKnows9032(mint)
+        made && youngCurveOf9352(true, com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint),
+            FreshLaunchIntake8303.createBirthMs8303(mint)?.let { nowMs - it })
+    } catch (_: Throwable) { false }
+
+    /**
+     * MicroCapHolders9138's read: the ARMED fire alone. Its own measurement (3,794 coins under $20k: top-10 under 19 % ran
+     * 16.1 % against 2.8 %) is a breadth-of-buyers reading the two-minute launch measurement does not contradict, so the
+     * young-curve read does not answer it.
+     */
+    private val armedOnly9352 = ThreadLocal<Boolean>()
+    fun armedLaunchSingleRead9352(mint: String, nowMs: Long): Double? {
+        armedOnly9352.set(true)
+        return try { launchSingleRead9219(mint, nowMs) } finally { armedOnly9352.remove() }
+    }
+
+    /** A young curve coin's largest unnamed wallet from a fresh complete on-chain holder read; null = no such read. */
+    internal fun youngCurveChainSingle9352(mint: String, nowMs: Long): Double? {
+        val chain = try { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS, nowMs)?.top1UnnamedPct } catch (_: Throwable) { null }
+        val read = chain?.takeIf { it.isFinite() && it >= 0.0 }
+        if (!probing8705()) try { PipelineHealthCollector.labelInc(if (read == null) "YOUNG_CURVE_NO_WALLET_READ_GENERIC_RULE_9352" else "YOUNG_CURVE_CHAIN_WALLET_READ_9352") } catch (_: Throwable) {}
+        return read
     }
 
     /** V5.0.9349 — a live runner pick's largest unnamed wallet from a fresh complete on-chain holder read; null = no such read (or not a pick). */

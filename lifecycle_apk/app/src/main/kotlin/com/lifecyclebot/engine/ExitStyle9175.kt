@@ -68,10 +68,40 @@ object ExitStyle9175 {
     fun slides9175(mint: String?): Boolean {
         if (mint.isNullOrBlank()) return false
         val e = held[mint] ?: admitted[mint] ?: return false
-        val s = styleOf9175(e.lane, e.pred) == "SLIDE"
+        val slide = styleOf9175(e.lane, e.pred) == "SLIDE"
+        // V5.0.9352 — the split is the edge model's forecast: it routes no position while that forecast stands aside (R03)
+        val s = slide && !forecastStandsAside9352()
+        if (slide && !s) stoodAside9352.incrementAndGet()
         if (s) reads.incrementAndGet()
         return s
     }
+
+    /**
+     * V5.0.9352 §A_FORECAST_THAT_DOES_NOT_SEPARATE_ROUTES_NO_EXIT — owner, 10 Dec 02:09: "win sizes are way too small";
+     * 02:16: "anything less is unacceptable" (the 25-200 % wins and the 2x-50x winners).
+     *
+     * The split above routes a position by the edge model's entry forecast. EdgeTruth9248 grades that same forecast on the
+     * coins' real paths, and locked rule R03 has the model stand aside until it separates. 10 Dec 01:59 report (5.0.9349):
+     * edgeTruth9248 grade=DOES_NOT_SEPARATE modelCalls=STAND_ASIDE (forecast loss n1015 -10.2 %, forecast gain n40 -13.0 %),
+     * so admissions already ignored the forecast — and this split still read it, sending nearly every runner-lane buy
+     * (a forecast under +16 %) to the sliding lock. 64 live closes 8-10 Dec: the largest win the bot's own exits booked was
+     * +13.1 %; PEAK_CAPTURE_TRAIL_6394 (reachable only when the doctrine does not own the position's profit) closed 9, six
+     * at a loss from peaks of +0 % to +9 % (2V1VcRwb peak 0 -> -10.9 %, ForeFork peak 3 -> -12.6 % and +28.9 % in the next
+     * hour); nHNRQxyP was sold at +9.2 % from a +26 % peak and reached +155 % in the next hour. LaneExitGrade8888 on the
+     * stored launches' own prints reads the sliding lock the SAME as the doctrine in every lane (MOONSHOT +1.0 +- 1.7,
+     * EXPRESS +1.0 +- 1.3, SHITCOIN +0.3 +- 1.6): no measured mean is given up, and the doctrine keeps the tail the header
+     * above says the lock gives away (docs/DATA_MAP.md, section 5.0.9352).
+     *
+     * While the forecast stands aside ([EdgeTruth9248.standsAside9248]) no position slides on it: every runner-lane
+     * position rides the locked runner exit (R10: its stop, the +25 % arm, the doctrine line and ladder). When the model's
+     * forecasts separate again the split binds again, unchanged. A lane whose own replay proves the sliding lock
+     * (LaneExitGrade8888.provenSliding9169) still runs it; stops, rugs and safety exits are untouched.
+     */
+    private val stoodAside9352 = AtomicLong(0L)
+    /** Tests of the split itself pin the grade ([resetForTests9175] = the forecast binds); null = the model's own grade. */
+    @Volatile internal var standsAsideForTest9352: Boolean? = null
+    internal fun forecastStandsAside9352(): Boolean = standsAsideForTest9352
+        ?: try { com.lifecyclebot.engine.truth.EdgeTruth9248.standsAside9248() } catch (_: Throwable) { false }
 
     /**
      * A runner lane's fluid floor read [clamped] (held to the runner trail) for the position on [mint]: the sliding lock's own
@@ -84,8 +114,8 @@ object ExitStyle9175 {
     fun statusLine9175(): String =
         "exitStyle9175[split=+${SPLIT_PRED_PCT_9175.toInt()}% held=${held.size} styled{" +
             styled.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} slideReads=${reads.get()} rule=a runner-lane position admitted on an edge forecast under the split exits by the sliding " +
+            "} slideReads=${reads.get()} forecastStoodAside9352=${stoodAside9352.get()} rule=a runner-lane position admitted on an edge forecast under the split exits by the sliding " +
             "lock (fluid floor unclamped, give-back lock armed, doctrine not owning profit); at or over it, or unknown, the runner doctrine]"
 
-    internal fun resetForTests9175() { admitted.clear(); held.clear(); styled.clear(); reads.set(0L) }
+    internal fun resetForTests9175() { admitted.clear(); held.clear(); styled.clear(); reads.set(0L); stoodAside9352.set(0L); standsAsideForTest9352 = false }
 }

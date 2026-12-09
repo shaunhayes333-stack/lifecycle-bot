@@ -363,6 +363,26 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         return yes
     }
 
+    /**
+     * V5.0.9352 — a pump.fun-shaped coin whose origin the program has not answered yet is unanswered, not unlocked
+     * (PumpFunCoin9032.proofOpen9352): the LP-unlocked overlay and the LP lock band do not hard-block it (a hard block is
+     * stamped for good by BotService) — it carries a soft penalty until the proof lands. The buy door's own LP proof
+     * (LiquidityOwnership8522) still refuses it until then.
+     */
+    private fun pumpProofUnanswered9352(mint: String): Boolean = try {
+        com.lifecyclebot.engine.truth.PumpFunCoin9032.proofPending9290(mint) || com.lifecyclebot.engine.truth.PumpFunCoin9032.proofOpen9352(mint)
+    } catch (_: Throwable) { false }
+
+    /** [pumpProofUnanswered9352] for the LP-unlocked overlay: true = no hard block, the soft finding is filed in [soft]. */
+    private fun pumpProofAwaits9352(mint: String, soft: MutableList<Pair<String, Int>>): Boolean {
+        val open = try { com.lifecyclebot.engine.truth.PumpFunCoin9032.proofOpen9352(mint) } catch (_: Throwable) { false }
+        if (open) {
+            soft.add("LP unlocked flag on a pump.fun-shaped coin awaiting its program proof" to 12)
+            try { PipelineHealthCollector.labelInc("LP_UNLOCKED_FLAG_AWAITS_PUMP_PROOF_9352") } catch (_: Throwable) {}
+        }
+        return open
+    }
+
     fun check(
         mint: String,
         symbol: String,
@@ -647,7 +667,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
                 val lpUnlockedRugCombo = lpUnlockedRisk &&
                     (lowLiquidityRisk || currentLiquidityUsd in 0.0..2_500.0) &&
                     (lowHolderRisk || lowLpProviderRisk || redFlagCount >= 4)
-                if (lpUnlockedRugCombo && !isPaperMode) {
+                if (lpUnlockedRugCombo && !isPaperMode && !pumpProofAwaits9352(mint, soft).also { if (it) penalty += 12 }) {   // V5.0.9352 — unanswered, not unlocked
                     hard.add("LP unlocked with low liquidity/holder/provider risk — live rug overlay block")
                     ErrorLogger.error(TAG, "🚫 LIVE_RUG_OVERLAY_BLOCK_4199: $symbol LP-unlocked + low-liq/holders/providers risk flags")
                     try { ForensicLogger.lifecycle("LIVE_RUG_OVERLAY_BLOCK_4199", "mint=${mint.take(10)} symbol=$symbol redFlags=$redFlagCount lpUnlocked=$lpUnlockedRisk lowLiq=$lowLiquidityRisk lowHolders=$lowHolderRisk lowLpProviders=$lowLpProviderRisk liq=${currentLiquidityUsd.toInt()} action=hard_block_live") } catch (_: Throwable) {}
@@ -937,7 +957,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         when {
             pumpLpAnswers9032(mint, "LP_LOCK_BAND_NOT_APPLIED_PUMP_FUN_9032") -> Unit   // V5.0.9032 — a pool's lock % is not this coin's LP question
             lpLockPct < 0 || (lpLockPct == 0.0 &&
-                com.lifecyclebot.engine.truth.PumpFunCoin9032.proofPending9290(mint)) -> {
+                pumpProofUnanswered9352(mint)) -> {   // V5.0.9352 — in flight (9290) or not yet answered
                 // V5.9.495o — operator: was hard-blocking live on UNKNOWN
                 // (RPC race). Demote to soft penalty in live; the LP-locked
                 // % bands below still hard-block on actually-low locks.

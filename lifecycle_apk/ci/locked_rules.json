@@ -1155,6 +1155,118 @@
           "approval": "7 Dec owner: keep working on additive code repairs; fix newly confirmed and related bugs immediately; preserve working whole-position trades, avoid stacked patches and dead code."
         }
       ]
+    },
+    {
+      "id": "R31_CURVE_PRICE_AND_VOLUME_AT_PROMOTION",
+      "rule": "A promoted launch on an active SOL pump.fun curve with no fresher price is priced from the curve's last reserves or last witnessed print (at most 60 min old), and carries the hour volume its own tape witnessed into intake. Never for a graduated coin, a paired curve, a Mayhem coin or a price past the curve's completion. Fresher sources come first; the decision path's own price reads and the 2 % / 30 s decision window are unchanged.",
+      "owner": "10 Dec owner: \"we are reading and handling pumpfun coins wrong ... its not the sell routes its at discovery\"; \"do all 5 please and push to main\".",
+      "evidence": "10 Dec 01:59 capture: 473 promotions ended NO_PRICE (155 print milestones), 406 INTAKE_REFUSED_PRICED, 99 reached the fast lane; heard-to-decision p50 155 s. pump-public-docs: price is a function of the virtual reserves and changes only on a trade.",
+      "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val pxSol8165 = if (pxSolFresh9352 > 0.0) pxSolFresh9352 else com.lifecyclebot.engine.truth.CurveTruth9352.pxSol9352(mint) ?: 0.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "volumeH1 = com.lifecyclebot.engine.truth.CurveTruth9352.witnessedVolumeUsd9352(mint, solUsd8165),"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
+          "contains": "if (!pump || nonSol || graduated || mayhem) return null"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9352CurveCoinsReadAsCurvesTest.kt",
+          "contains": "fun anActiveCurveIsPricedFromItsLastTrade()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9352",
+          "change": "Lock the curve's last-trade price and witnessed volume at promotion.",
+          "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+          "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        }
+      ]
+    },
+    {
+      "id": "R32_UNANSWERED_PUMP_PROOF_IS_NOT_UNLOCKED",
+      "rule": "A pump.fun-shaped mint whose origin the program has not yet answered is not hard-blocked (and so never stamped rejected or banned) on an LP-unlocked flag or a 0 % LP lock; it carries a soft penalty until the proof lands. A mint read and found not to be the program's is judged as any other coin. The buy door's own LP proof still refuses an unproven coin.",
+      "owner": "10 Dec owner: \"we are reading and handling pumpfun coins wrong ... its not the sell routes its at discovery\"; \"do all 5 please and push to main\".",
+      "evidence": "Source read: proofPending9290 covered only the in-flight read; after a failed read (pumpFunLp9032 rpcFailed=2 in the 10 Dec capture) or between asks the report hard-blocked, and BotService stamps a hard block permanently. pump-public-docs: no LP token exists on the curve.",
+      "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "if (lpUnlockedRugCombo && !isPaperMode && !pumpProofAwaits9352(mint, soft).also { if (it) penalty += 12 }) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "pumpShaped && !programKnows && !(absentAgeMs != null && absentAgeMs in 0L until ABSENT_RETRY_MS_9032)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9352",
+          "change": "Lock the unanswered-proof guard on the two LP hard blocks.",
+          "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+          "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        }
+      ]
+    },
+    {
+      "id": "R33_YOUNG_CURVE_HOLDERS_READ_AS_A_LAUNCH",
+      "rule": "A coin the pump.fun program made that is still on its curve, born at most two minutes ago and with a wallet reading, is judged by the launch holder rule: one unnamed wallet at 10 %+ refuses; the top-10 arm and the holder-data waits are not asked. No reading, unknown birth, older or graduated: the generic rule. The micro-cap breadth rule (9138) keeps the armed-fire read alone.",
+      "owner": "10 Dec owner: \"we are reading and handling pumpfun coins wrong ... its not the sell routes its at discovery\"; \"do all 5 please and push to main\".",
+      "evidence": "The 9219 measurement (pump.fun coins first decided at two minutes or less, 30 Nov-3 Dec): top-10 50 %+ 64 RUN / 101 STOP vs under 35 % 92 / 205; wallet 10-20 % 7 / 25. Not re-run for 9352. Curve arithmetic: 38.9 % of supply is sold by 17 real SOL.",
+      "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "val young9352 = !armed9352 && armedOnly9352.get() != true && youngCurve9352(mint, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "internal const val YOUNG_CURVE_MAX_AGE_MS_9352 = 120_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MicroCapHolders9138.kt",
+          "contains": "PreTradeHardGate.armedLaunchSingleRead9352(ts.mint, nowMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9352",
+          "change": "Lock the young-curve launch holder read.",
+          "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+          "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        }
+      ]
+    },
+    {
+      "id": "R34_STANDING_ASIDE_FORECAST_ROUTES_NO_EXIT",
+      "rule": "While the edge model's forecasts stand aside (EdgeTruth9248 DOES_NOT_SEPARATE), the forecast split sends no position to the sliding lock: runner-lane positions ride the locked runner exit (R10) with the doctrine owning their profit. The split binds again, unchanged, when the forecasts separate. A lane whose own replay proves the sliding lock keeps it.",
+      "owner": "10 Dec owner: \"win sizes are way too small\"; \"average profit target for most lanes is hundreds of 25-200% wins, and a handful of 2x - 50x winners. anything less is unacceptable\".",
+      "evidence": "64 live closes 8-10 Dec read per row: largest bot-made win +13.1 %; PEAK_CAPTURE_TRAIL_6394 closed nine, six red from peaks of 0-9 %. edgeTruth9248 DOES_NOT_SEPARATE; laneExits8888 slide vs doctrine SAME in every lane. No tape backtest of the change itself.",
+      "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ExitStyle9175.kt",
+          "contains": "val s = slide && !forecastStandsAside9352()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ExitStyle9175.kt",
+          "contains": "com.lifecyclebot.engine.truth.EdgeTruth9248.standsAside9248()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9352",
+          "change": "Lock the stand-aside rule on the exit split.",
+          "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
+          "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        }
+      ]
     }
   ]
 }

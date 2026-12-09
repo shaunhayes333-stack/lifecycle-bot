@@ -1,0 +1,95 @@
+package com.lifecyclebot.engine.truth
+
+import com.lifecyclebot.network.PumpCurveKeys7269
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9352 §A_CURVE_COIN_IS_READ_AS_A_CURVE_AT_DISCOVERY — owner, 10 Dec 02:17: "we are reading and handling pumpfun coins
+ * wrong ... for the most part pumpfun born coins are handled totally wrong"; 02:22: "its not the sell routes its at
+ * discovery"; 02:26: "do all 5 please and push to main".
+ *
+ * 10 Dec 01:59 report (5.0.9349, LIVE, 603 s): promoteFate9346 — 473 promotions of launches ended NO_PRICE (155 of them
+ * print milestones, promoted BECAUSE the coin had just traded) and 406 ended INTAKE_REFUSED_PRICED; heard -> decision
+ * p50 155.4 s, PRINT within 5 s 0 % (docs/DATA_MAP.md, section 5.0.9352).
+ *
+ *  1. PRICE. A promotion priced a launch from the launch tape's last price, the pick's bar, or a trade-tape print at most
+ *     30 s old (tapePxSol9237), else 0 — and a 0 parks the coin in probation as liquidity-unread. A pump.fun bonding
+ *     curve's price is a function of its reserves alone (pump-public-docs, PUMP_PROGRAM_README: constant product on the
+ *     virtual reserves): it moves only when a buy or a sell executes. The curve's last observed reserves, or its last
+ *     witnessed print, IS its price until the next trade. An ACTIVE (not graduated) SOL curve is now priced from them
+ *     ([pxSol9352]) when the three fresher sources have nothing. A graduated coin, a paired (non-SOL) curve, a Mayhem coin and any
+ *     price past the curve's completion are never priced here (R26 unchanged).
+ *  2. VOLUME. A promotion passed no hour volume, so intake read `volumeH1 <= 0` and its three cold-dust parks (the
+ *     PumpPortal cold park under $1,500, the source-brain park under $7,500 and the supervisor-pressure park) read a
+ *     coin promoted for trading as a coin nobody trades. The curve's "liquidity" there is its real SOL: under $7,500
+ *     until about 60 real SOL are in. The promotion now passes the SOL its own tape witnessed in the last hour
+ *     ([witnessedVolumeUsd9352]). No park rule, threshold or budget changes; they read a true input.
+ *
+ * Neither is a decision price: the coin's pipeline re-reads price and depth from the chain on its decision path
+ * (ChainConfirm8950, every 4 s), the buy is quoted, and DecisionWindow9145's 2 % / 30 s rule binds as before.
+ */
+object CurveTruth9352 {
+    /** A curve reading or print older than this prices nothing here (the tape's own retention, TradeTape8100.KEEP_MS). */
+    internal const val MAX_AGE_MS_9352 = 60L * 60_000L
+    internal const val VOLUME_WINDOW_MS_9352 = 60L * 60_000L
+    /** pump.fun's curve completes near 85 real SOL; a price implying more is not an active curve's price. */
+    internal const val MAX_ACTIVE_REAL_SOL_9352 = 85.02
+
+    private val counts = ConcurrentHashMap<String, AtomicLong>()
+    private fun note(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
+
+    /**
+     * Pure: the SOL-per-token price of an active SOL curve from its last reserves reading [reservePxSol], else its last
+     * witnessed print [printPxSol] aged [printAgeMs]; null when the coin is not a pump.fun coin, is paired, has
+     * graduated, has neither, or the price lies beyond the curve's completion.
+     */
+    internal fun pick9352(pump: Boolean, nonSol: Boolean, graduated: Boolean, reservePxSol: Double,
+                          printPxSol: Double, printAgeMs: Long, mayhem: Boolean = false): Double? {
+        if (!pump || nonSol || graduated || mayhem) return null
+        val px = when {
+            reservePxSol.isFinite() && reservePxSol > 0.0 -> reservePxSol
+            printPxSol.isFinite() && printPxSol > 0.0 && printAgeMs in 0L..MAX_AGE_MS_9352 -> printPxSol
+            else -> return null
+        }
+        val real = CurveReserves7951.realSolFromPrice8418(px)
+        return if (real.isFinite() && real <= MAX_ACTIVE_REAL_SOL_9352) px else null
+    }
+
+    /** The last price of [mint]'s active SOL curve (reserves first, then its last print), or null. Counted by source. */
+    fun pxSol9352(mint: String, nowMs: Long = System.currentTimeMillis()): Double? = try {
+        val m = mint.trim()
+        val pump = PumpCurveKeys7269.isPumpMint8658(m)
+        val nonSol = pump && com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)
+        val graduated = pump && PumpCurveKeys7269.isGraduated7392(m)
+        // a Mayhem curve's virtual reserves are rewritten outside trades (pump.json set_mayhem_virtual_params): never priced here
+        val mayhem = pump && (try { com.lifecyclebot.engine.MayhemMode7943.mayhemSupply(OnChainSupplyAuthority7075.supplyOf7075(m)) } catch (_: Throwable) { false })
+        val reserve = if (pump && !nonSol && !graduated && !mayhem) CurveReserves7951.priceSolFor7951(m, nowMs, MAX_AGE_MS_9352) else 0.0
+        val print = if (pump && !nonSol && !graduated && !mayhem && !(reserve > 0.0)) TradeTape8100.lastPrint8360(m) else null
+        val px = pick9352(pump, nonSol, graduated, reserve, print?.first ?: 0.0, nowMs - (print?.second ?: 0L), mayhem)
+        note(when {
+            px == null -> "none"
+            reserve > 0.0 -> "curveReserves"
+            else -> "lastPrint"
+        })
+        px
+    } catch (_: Throwable) { null }
+
+    /** Pure: USD of [sol] SOL traded; 0.0 for an unread side. */
+    internal fun volumeUsd9352(sol: Double, solUsd: Double): Double =
+        if (sol.isFinite() && sol > 0.0 && solUsd.isFinite() && solUsd > 0.0) sol * solUsd else 0.0
+
+    /** The USD [mint]'s own tape witnessed traded in the last hour (executed prints of a SOL curve only); 0.0 = none witnessed. */
+    fun witnessedVolumeUsd9352(mint: String, solUsd: Double, nowMs: Long = System.currentTimeMillis()): Double = try {
+        val m = mint.trim()
+        if (!PumpCurveKeys7269.isPumpMint8658(m) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) 0.0
+        else volumeUsd9352(TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352), solUsd).also { if (it > 0.0) note("volumeWitnessed") }
+    } catch (_: Throwable) { 0.0 }
+
+    /** DiagnosisBrief8438: what the curve's own facts answered at promotion this run. */
+    fun line9352(): String = "curveTruth9352{" + counts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
+        " rule=a promoted launch on an active SOL curve with no fresher price is priced from the curve's last reserves or last print" +
+        " (a curve's price moves only on a trade) and carries the hour volume its own tape witnessed; graduated and paired coins are not}"
+
+    internal fun resetForTest9352() { counts.clear() }
+}

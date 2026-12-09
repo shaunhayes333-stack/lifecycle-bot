@@ -599,6 +599,25 @@ object TradeTape8100 {
         return n
     }
 
+    /** Pure (V5.0.9352): the SOL the executed prints of the tape [q] traded inside [windowMs] before [nowMs] (one venue, no price-only print). */
+    internal fun executedSolOf9352(q: ArrayDeque<Trade>, nowMs: Long, windowMs: Long): Double {
+        val venue = venueLocked9211(q, true)
+        var sol = 0.0
+        for (i in 0 until q.size) {
+            val t = q[i]
+            if (t.priceOnly || nowMs - t.atMs !in 0L..windowMs) continue
+            if (venue.isNotBlank() && t.pool.isNotBlank() && t.pool != venue) continue
+            if (t.sol.isFinite() && t.sol > 0.0) sol += t.sol
+        }
+        return sol
+    }
+
+    /** V5.0.9352 — the SOL [mint]'s witnessed executed prints traded inside [windowMs]; 0.0 when the tape has none (CurveTruth9352). */
+    fun executedSol9352(mint: String, nowMs: Long, windowMs: Long): Double {
+        val q = tapes[mint] ?: return 0.0
+        return synchronized(q) { executedSolOf9352(q, nowMs, windowMs) }
+    }
+
     /**
      * V5.0.8287 — [mint]'s observed PRICES inside [windowMs] before [nowMs], oldest first, from ONE venue: executed prints
      * and price-only prints (curve snapshots, pool-state prices) alike, each flagged. They state price and shape only: a

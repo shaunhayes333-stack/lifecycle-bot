@@ -26020,11 +26020,14 @@ if (hotExitHandledSweep) {
                 // V5.0.8165 — the tape's own executed price is the cap (pump supply 1e9) and the curve gives the depth: a
                 // promoted launch admitted with liq=0 and mcap=0 read as dust and was refused (INTAKE_LIQ_ZERO_REJECT).
                 val solUsd8165 = try { WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-                val pxSol8165 = (try { com.lifecyclebot.engine.market.LaunchTape7921.lastPriceSol8165(mint) } catch (_: Throwable) { 0.0 })
+                val pxSolFresh9352 = (try { com.lifecyclebot.engine.market.LaunchTape7921.lastPriceSol8165(mint) } catch (_: Throwable) { 0.0 })
                     .takeIf { it > 0.0 } ?: pxSolOverride9234.takeIf { it.isFinite() && it > 0.0 }
                     // V5.0.9237 — a launch the launch tape has no record of still has its witnessed prints: the trade tape's last
                     //    print (<= 30 s old, SOL curve) prices it, so it is not filed as liquidity-unread dust
                     ?: tapePxSol9237(mint) ?: 0.0
+                // V5.0.9352 — a curve's price moves only on a trade: with no fresher source, an active SOL curve's last reserves
+                //    or last print IS its price (CurveTruth9352). 10 Dec 01:59: 473 promotions ended NO_PRICE, 155 of them print milestones.
+                val pxSol8165 = if (pxSolFresh9352 > 0.0) pxSolFresh9352 else com.lifecyclebot.engine.truth.CurveTruth9352.pxSol9352(mint) ?: 0.0
                 val capUsd8165 = com.lifecyclebot.engine.truth.MintSupply8418.capSol8418(mint, pxSol8165) * solUsd8165   // V5.0.8418 — verified supply x print; NaN = unknown (was x 1e9)
                 // A non-pump launch obtains its depth from the actual venue, never the pump.fun invariant.
                 val liqUsd8165 = if (com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint))
@@ -26042,6 +26045,8 @@ if (hotExitHandledSweep) {
                     source = source8945,
                     marketCapUsd = capUsd8165,
                     liquidityUsd = liqUsd8165,
+                    // V5.0.9352 — the hour volume the coin's own tape witnessed: a launch promoted for trading is not read as untraded
+                    volumeH1 = com.lifecyclebot.engine.truth.CurveTruth9352.witnessedVolumeUsd9352(mint, solUsd8165),
                     confidence = if (runnerPick9234(source8945, mint)) 60 else 45,   // V5.0.9234 — a live pick is not a low-confidence single source
                     allSources = FreshLaunchIntake8303.heatSourcesFor8303(mint) + (if (runnerPick9234(source8945, mint)) setOf(source8945) else emptySet()),  // V5.0.8303 — a witnessed PumpPortal create is filed under its feed
                     expectedRuntimeGeneration = streamGeneration,

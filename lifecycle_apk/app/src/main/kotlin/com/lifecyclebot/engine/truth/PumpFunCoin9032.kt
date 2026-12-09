@@ -91,6 +91,26 @@ object PumpFunCoin9032 {
         return ok
     }
 
+    /**
+     * V5.0.9352 §AN_UNANSWERED_PUMP_PROOF_IS_NOT_AN_UNLOCKED_POOL — a coin with pump.fun's mint shape whose origin the program
+     * has not yet answered (no attestation, its bonding-curve account not yet read, or the read failed) is UNANSWERED, not
+     * a pool a dev can pull. [proofPending9290] is true only while the read is in flight: in the gap after a failed read
+     * (pumpFunLp9032 rpcFailed) or between asks ([ASK_GAP_MS_9032]) the safety report read the curve's "0 % LP locked" as a
+     * rug, and BotService stamped the mint rejected and banned for good (ScannerHardRejectStore / BannedTokens) before the
+     * proof could land. True from the first look until the program answers either way; a mint whose curve address was
+     * read and is NOT the program's ([ABSENT_RETRY_MS_9032]) is answered: false, judged as any other coin.
+     */
+    internal fun open9352(pumpShaped: Boolean, programKnows: Boolean, absentAgeMs: Long?): Boolean =
+        pumpShaped && !programKnows && !(absentAgeMs != null && absentAgeMs in 0L until ABSENT_RETRY_MS_9032)
+
+    fun proofOpen9352(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean = try {
+        val m = mint.trim()
+        val pump = PumpCurveKeys7269.isPumpMint8658(m)
+        val known = pump && programKnows9032(m)
+        if (pump && !known) request9032(m, nowMs)
+        open9352(pump, known, absent[m]?.let { nowMs - it })
+    } catch (_: Throwable) { false }
+
     /** Read [mint]'s bonding-curve address once (single flight, at most every [ASK_GAP_MS_9032]; an absent one again after [ABSENT_RETRY_MS_9032]). */
     internal fun proofPending9290(mint: String): Boolean = inFlight.contains(mint.trim())
 
