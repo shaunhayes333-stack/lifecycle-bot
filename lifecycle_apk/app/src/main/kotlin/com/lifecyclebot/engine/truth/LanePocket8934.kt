@@ -420,7 +420,7 @@ object LanePocket8934 {
         val net = ResearchRows8877.rowNet8983(o) // endpoint only; never substitute -100% for an unread endpoint
         val mcap = d("mcap")
         // V5.0.9342 — every lane x setup x cap zone keeps its own record (before the hunt-band cut: a zone outside it is a zone too)
-        try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net, d("liq"), rowExtras9002(o).first) } catch (_: Throwable) {}
+        try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net, d("liq"), rowExtras9002(o).first, o.optString("mode9347")) } catch (_: Throwable) {}
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return

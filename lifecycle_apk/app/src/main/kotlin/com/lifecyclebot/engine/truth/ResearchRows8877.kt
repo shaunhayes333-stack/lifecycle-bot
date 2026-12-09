@@ -283,7 +283,7 @@ object ResearchRows8877 {
                  pred: Double, v3: Double, mcapUsd: Double, liqUsd: Double, costPct: Double, net: Double, gross: Double,
                  peakPct: Double, heldPeakPct: Double, minPct: Double, reason: String, diag: String = "", flow: String = "",
                  ageMin: Double = Double.NaN, path: String = "", priceProof9043: String = "", labelRecipe9043: String = "",
-                 precursor9049: String = "", runnerPath9049: String = ""): String {
+                 precursor9049: String = "", runnerPath9049: String = "", mode9347: String = ""): String {
         fun n(v: Double) = if (v.isFinite()) "%.6g".format(java.util.Locale.US, v) else "null"
         fun s(v: String, max: Int) = v.replace("\\", "").replace("\"", "").take(max)
         return "{\"t\":$atMs,\"horizonMs\":$horizonMs,\"mint\":${org.json.JSONObject.quote(s(mint, mint.length))},\"lane\":\"${s(lane, 32)}\",\"admitted\":$admitted," +
@@ -297,6 +297,8 @@ object ResearchRows8877 {
              else ",\"labelRecipeOrigin9043\":" + org.json.JSONObject.quote(ForwardLabelRecipe9043.LEGACY)) +
             // V5.0.9002 — the coin's age at the decision, when it was known (LanePocket8934 mines it per lane)
             (if (ageMin.isFinite() && ageMin >= 0.0) ",\"age\":${n(ageMin)}" else "") +
+            // V5.0.9347 — the trading mode the executor would have filed the coin under at the decision (SetupBand9342 mines it)
+            (SetupBand9342.modeKey9347(mode9347).let { if (it.isNotEmpty()) ",\"mode9347\":\"$it\"" else "" }) +
             // V5.0.8891 — the hour read's path diagnostics (ForwardReturnLabeler7731.diagJson8891), when the labeler gives them
             (if (diag.startsWith("{") && diag.endsWith("}")) ",\"diag8891\":$diag" else "") +
             // V5.0.9013 — the hour's path: the low before the peak, when the peak came, the give-back after it (pathJson9013)

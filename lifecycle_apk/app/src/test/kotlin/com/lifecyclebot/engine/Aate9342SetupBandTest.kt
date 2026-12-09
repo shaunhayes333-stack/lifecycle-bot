@@ -72,6 +72,23 @@ class Aate9342SetupBandTest {
         SetupBand9342.resetForTest()
     }
 
+    @Test fun eachTradingModeKeepsItsOwnRecord9347() {
+        SetupBand9342.resetForTest()
+        assertEquals("PUMP_SNIPER", SetupBand9342.modeKey9347(" pump_sniper ")); assertEquals("", SetupBand9342.modeKey9347("a b")); assertEquals("", SetupBand9342.modeKey9347(null))
+        for (k in 0 until 12) SetupBand9342.learn("MOONSHOT", "Z_SETUP", "P$k", Double.NaN, -40.0, mode = "MICRO_CAP")
+        for (k in 0 until 20) SetupBand9342.learn("MOONSHOT", "Z_SETUP", "Q$k", Double.NaN, 40.0 + k, mode = "PUMP_SNIPER")
+        assertEquals(Verdict.LOSES, SetupBand9342.verdictOf("MOONSHOT", "Z_SETUP", Double.NaN, mode = "MICRO_CAP"))
+        assertEquals(Verdict.PAYS, SetupBand9342.verdictOf("MOONSHOT", "Z_SETUP", Double.NaN, mode = "PUMP_SNIPER"))
+        assertEquals("another mode has no record", Verdict.UNPROVEN, SetupBand9342.verdictOf("MOONSHOT", "Z_SETUP", Double.NaN, mode = "SLEEPER"))
+        assertEquals("another lane has no record", Verdict.UNPROVEN, SetupBand9342.verdictOf("EXPRESS", "Z_SETUP", Double.NaN, mode = "MICRO_CAP"))
+        assertTrue(SetupBand9342.statusLine().contains("Z_SETUP@mode:PUMP_SNIPER"))
+        val row = com.lifecyclebot.engine.truth.ResearchRows8877.line8877(1L, 1L, "m", "MOONSHOT", true, "S", "Z_SETUP", 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, "r", mode9347 = "MICRO_CAP")
+        assertEquals("MICRO_CAP", org.json.JSONObject(row).optString("mode9347"))
+        val lab = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
+        assertTrue(lab.contains("it.mode9347 = SetupBand9342.modeOf9347(ts, nowMs)") && lab.contains("mode9347 = o.mode9347))"))
+        SetupBand9342.resetForTest()
+    }
+
     @Test fun theBandIsLaidOverTheLanesSheetAndWired() {
         val avoid = CandidateAdmission8136.SHEET_AVOID_8323; val favour = CandidateAdmission8136.SHEET_FAVOUR_8323
         val sheet = mapOf("C" to avoid, "D" to favour)
@@ -81,9 +98,10 @@ class Aate9342SetupBandTest {
         assertSame("nothing proven: the sheet itself", sheet, SetupBand9342.overlay("X", sheet, listOf("E"), 1.0, verdictFor = { Verdict.UNPROVEN }))
         val adm = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         assertTrue(adm.contains("SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap,"))
-        assertTrue(adm.contains("ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN })"))
+        assertTrue(adm.contains("ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },"))
+        assertTrue(adm.contains("SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }"))
         val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
-        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net, d(\"liq\"), rowExtras9002(o).first)") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
+        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net, d(\"liq\"), rowExtras9002(o).first, o.optString(\"mode9347\"))") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
         assertTrue(pocket.contains("SetupBand9342.statusLine()"))
     }
 }

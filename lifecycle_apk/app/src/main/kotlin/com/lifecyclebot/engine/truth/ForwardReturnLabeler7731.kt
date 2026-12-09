@@ -430,6 +430,7 @@ object ForwardReturnLabeler7731 {
         @Volatile var pred8855 = Double.NaN
         /** V5.0.8877 — the V3 score at the decision, for the hour's research row (not checkpointed: NaN after a restart). */
         @Volatile var v38877 = Double.NaN
+        @Volatile var mode9347 = ""   // V5.0.9347 — the trading mode at the decision, for the research row
         @Volatile var age9002 = Double.NaN   // V5.0.9002 — the coin's age (minutes) at the decision, for the research row
         @Volatile var flow8924 = ""   // V5.0.8924 — the buyer flow at the decision (BuyerFlow8666.View), for the research row
         // Immutable decision features survive consumption of the short-horizon EdgeModel snapshot.
@@ -1115,7 +1116,7 @@ object ForwardReturnLabeler7731 {
             .put("trajectoryDone8851", org.json.JSONArray(o.trajectoryDone8851.toList()))
             .put("qualifiedLong8851", o.qualifiedLong8851)
             .put("pred8855", o.pred8855.toString()).put("pathNet8855", o.pathNet8855.toString()).put("pathStopped8855", o.pathStopped8855)
-            .put("v38877", o.v38877.toString()).put("age9002", o.age9002.toString()).put("flow8924", o.flow8924)
+            .put("v38877", o.v38877.toString()).put("age9002", o.age9002.toString()).put("mode9347", o.mode9347).put("flow8924", o.flow8924)
             .put("precursor9049", o.precursor9049).put("runnerPath9049", o.runnerPath9049?.pack().orEmpty())
             .put("deskSetup9013",o.deskSetup9013)
             .put("gateNet8856", o.gateNet8856.toString()).put("gateFlags8856", o.gateFlags8856)
@@ -1150,6 +1151,7 @@ object ForwardReturnLabeler7731 {
         o.pred8855 = e.optString("pred8855").toDoubleOrNull() ?: Double.NaN
         o.v38877 = e.optString("v38877").toDoubleOrNull() ?: Double.NaN
         o.age9002 = e.optString("age9002").toDoubleOrNull() ?: Double.NaN
+        o.mode9347 = SetupBand9342.modeKey9347(e.optString("mode9347"))
         o.flow8924 = e.optString("flow8924").takeIf { it.length <= 1024 }.orEmpty()
         o.precursor9049 = ResearchRows8877.validPrecursor9049(e.optString("precursor9049"), o.mint, o.lane, o.atMs)
         o.deskSetup9013 = e.optString("deskSetup9013").takeIf { o.lane.startsWith("CRYPTO_") && it.startsWith("CX_") && it.length<=40 }.orEmpty()
@@ -1632,6 +1634,7 @@ object ForwardReturnLabeler7731 {
                 // V5.0.9125 — a decision inside the measured winning pocket is followed through the funnel
                 try { it.edge8537?.let { e -> PocketFunnel9125.decision9125(it.mint, e.raw.liq, e.raw.ageMin, e.pred, nowMs) } } catch (_: Throwable) {}
                 it.age9002 = try { CanonicalTokenBirthTime7440.resolvedAgeMinutes(ts, nowMs) ?: Double.NaN } catch (_: Throwable) { Double.NaN }
+                it.mode9347 = SetupBand9342.modeOf9347(ts, nowMs)
                 it.flow8924 = try { ResearchRows8877.flowJson8924(com.lifecyclebot.engine.market.BuyerFlow8666.readForLearning9056(ts.mint, nowMs)) } catch (_: Throwable) { "" }
                 it.precursor9049 = try { ResearchRows8877.precursor9049(it.mint, l, it.atMs, it.edge8537, it.flow8924, ts.decisionCharts9097, observationMode9059) } catch (_: Throwable) { "" }
                 if (labelCost8534.second && liq > 0.0 && it.precursor9049.isNotEmpty()) try {
@@ -2547,7 +2550,7 @@ object ForwardReturnLabeler7731 {
                 priceProof9043 = ResearchEvidence9043.priceProof9043(o.basis8386.mark, o.lastAcceptedMark8395,
                     o.peakMark9043, try { o.lastAcceptedMark8395?.let { LabelEvidence8386.migrationHook8911?.invoke(o.basis8386.mark, it) } == true } catch (_: Throwable) { false }),
                 labelRecipe9043 = o.labelRecipe9043?.json9043()?.toString().orEmpty(),
-                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty()))
+                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty(), mode9347 = o.mode9347))
             // V5.0.8891 — measurement: an hour booked on a last accepted mark older than this labeler's own price age bar
             if (o.lastPxAtMs > 0L && System.currentTimeMillis() - o.lastPxAtMs > MARK_MAX_AGE_MS_7731)
                 ResearchRows8877.noteStale8891(o.lastSkip8891.ifBlank { "NONE_REFUSED" })

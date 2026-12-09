@@ -2658,7 +2658,8 @@ object CandidateAdmission8136 {
             sheet8323 = (try { com.lifecyclebot.engine.cortex.LaneCheatSheet8323.admissionVerdicts8323(lane, setups.map { it.id }, selected, ts.mint, nowMs) } catch (_: Throwable) { emptyMap() }).let { sheet ->
                 // V5.0.9342 — each fired setup's own buy band at this coin's cap (SetupBand9342) laid over the lane's sheet
                 try { SetupBand9342.overlay(lane.trim().uppercase(), sheet, (setups.map { it.id } + listOfNotNull(selected)).distinct(), ts.lastMcap,
-                    ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN }) } catch (_: Throwable) { sheet }
+                    ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },
+                    SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }
             },
             tailLaneRate8324 = pond8324?.pBook ?: Double.NaN,
             tailPremium8324 = pond8324?.premium ?: Double.NaN,

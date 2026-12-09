@@ -44,7 +44,23 @@ object SetupBand9342 {
     /** Pure: the liquidity zone of [liqUsd] / the age zone of [ageMin]; -1 = unknown. */
     fun liqZone(liqUsd: Double): Int = cut(liqUsd, LIQ_CUTS, false)
     fun ageZone(ageMin: Double): Int = cut(ageMin, AGE_CUTS, true)
+    /**
+     * V5.0.9347 — the trading mode the executor would file [ts] under now (UnifiedModeOrchestrator's 19 modes), read with the
+     * executor's own inputs (Executor.paperBuy). Owner: "per set up bands everywhere" — market cap, age, liquidity and the
+     * trading modes. No research row named its mode, so no mode could have a band; the decision now freezes it on the row.
+     */
+    fun modeOf9347(ts: com.lifecyclebot.data.TokenState, nowMs: Long = System.currentTimeMillis()): String = try {
+        com.lifecyclebot.engine.UnifiedModeOrchestrator.recommendModeForToken(
+            liquidity = ts.lastLiquidityUsd, mcap = ts.lastMcap, ageMs = nowMs - ts.addedToWatchlistAt,
+            volScore = ts.meta.volScore, momScore = ts.meta.momScore, source = ts.source,
+            emafanAlignment = ts.meta.emafanAlignment, holderConcentration = ts.safety.topHolderPct,
+            isRevival = ts.source.contains("REVIVAL", ignoreCase = true), hasWhaleActivity = ts.meta.whaleSummary.isNotBlank()).name
+    } catch (_: Throwable) { "" }
+    /** Pure: a mode name as a band key ("" = unknown: letters, digits and underscores only, 24 at most). */
+    internal fun modeKey9347(mode: String?): String = mode?.trim()?.uppercase().orEmpty().takeIf { it.length in 1..24 && it.all { c -> c.isLetterOrDigit() || c == '_' } }.orEmpty()
+
     private fun dimName(dz: String): String {
+        if (dz.startsWith("T")) return "mode:" + dz.drop(1)
         val z = dz.drop(1).toIntOrNull() ?: -1
         return when (dz.firstOrNull()) { 'L' -> LIQ_NAMES.getOrElse(z) { "?" }; 'A' -> AGE_NAMES.getOrElse(z) { "?" }; else -> zoneName(z) }
     }
@@ -94,10 +110,10 @@ object SetupBand9342 {
 
     /** LanePocket8934.file: one hour row of [lane] ([net] % net of cost; NaN = unread, not filed). */
     @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double,
-                            liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN) {
+                            liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN, mode: String = "") {
         val s = setup.trim().uppercase()
-        val z = zone(mcapUsd); val lz = liqZone(liqUsd); val az = ageZone(ageMin)
-        if (lane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0) || !net.isFinite() || s in NO_SETUP) return
+        val z = zone(mcapUsd); val lz = liqZone(liqUsd); val az = ageZone(ageMin); val tm = modeKey9347(mode)
+        if (lane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0 && tm.isEmpty()) || !net.isFinite() || s in NO_SETUP) return
         if (!firstSight(hash("$lane|$s|$mint"))) return
         val v = net.coerceIn(-100.0, 300.0)
         fun add(k: String) {
@@ -108,19 +124,22 @@ object SetupBand9342 {
         if (z >= 0) add(key(lane, s, z))
         if (lz >= 0) add(key(lane, s, lz, 'L'))
         if (az >= 0) add(key(lane, s, az, 'A'))
+        if (tm.isNotEmpty()) add("$lane|$s|T$tm")   // V5.0.9347 — the setup's own record in this trading mode
         learned.incrementAndGet()
     }
 
     /** The verdict of [setup] in [lane] at [mcapUsd]; UNPROVEN for an unknown cap, a setup-less read or a thin record. */
-    fun verdictOf(lane: String, setup: String?, mcapUsd: Double, liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN): Verdict {
+    fun verdictOf(lane: String, setup: String?, mcapUsd: Double, liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN, mode: String = ""): Verdict {
         val s = setup?.trim()?.uppercase().orEmpty()
         if (s in NO_SETUP) return Verdict.UNPROVEN
         val l = lane.trim().uppercase()
         // the coin's cap, liquidity and age zones each have their own record: one that loses avoids; else one that pays favours
         var pays = false
-        for ((z, dim) in listOf(zone(mcapUsd) to 'M', liqZone(liqUsd) to 'L', ageZone(ageMin) to 'A')) {
-            if (z < 0) continue
-            val st = stats[key(l, s, z, dim)] ?: continue
+        val tm = modeKey9347(mode)
+        val keys = listOf(zone(mcapUsd) to 'M', liqZone(liqUsd) to 'L', ageZone(ageMin) to 'A').filter { it.first >= 0 }.map { key(l, s, it.first, it.second) } +
+            (if (tm.isNotEmpty()) listOf("$l|$s|T$tm") else emptyList())
+        for (k in keys) {
+            val st = stats[k] ?: continue
             when (synchronized(this) { verdict(st.n, st.sum, st.sumSq, st.nA, st.sumA, st.nB, st.sumB) }) {
                 Verdict.LOSES -> return Verdict.LOSES
                 Verdict.PAYS -> pays = true
@@ -135,8 +154,8 @@ object SetupBand9342 {
      * band at this coin's cap laid over it. LOSES -> AVOID always; PAYS -> FAVOUR only where the sheet is silent.
      */
     fun overlay(lane: String, sheet: Map<String, String>, setups: Collection<String>, mcapUsd: Double,
-                liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN,
-                verdictFor: (String) -> Verdict = { verdictOf(lane, it, mcapUsd, liqUsd, ageMin) }): Map<String, String> {
+                liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN, mode: String = "",
+                verdictFor: (String) -> Verdict = { verdictOf(lane, it, mcapUsd, liqUsd, ageMin, mode) }): Map<String, String> {
         var out: HashMap<String, String>? = null
         for (id in setups) {
             val put = when (verdictFor(id)) {
@@ -165,7 +184,7 @@ object SetupBand9342 {
                 "loses[${r.filter { it.second == Verdict.LOSES }.take(8).joinToString(", ") { it.third }.ifEmpty { "-" }}]}"
         }
         return "setupBand9342[rows=${learned.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
-            "rule=each lane x setup has its own record per cap zone, liquidity zone and age zone from the research rows; a setup is AVOID where its own zone loses " +
+            "rule=each lane x setup has its own record per cap zone, liquidity zone, age zone and trading mode from the research rows; a setup is AVOID where its own zone loses " +
             "(${LOSES_MIN_N}+ coins, mean+SE<${LOSES_BELOW_PCT.toInt()}%: the lane pivots to another fired setup) and FAVOUR where it pays (${PAYS_MIN_N}+ coins, mean-2SE>0, both halves)]"
     }
 

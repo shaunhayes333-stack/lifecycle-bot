@@ -276,6 +276,16 @@ object PreTradeHardGate {
         return singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
     }
 
+    // V5.0.9347 — measurement: which holder arm refused a live runner-hunter pick (9 Dec: pickStops9341 TOP_HOLDER_CONCENTRATION=31
+    //    named the reason, not the arm; the 10 % launch read is the pick's own graded rule, the other two are the generic rule
+    //    a pick meets only when the tape did not follow its launch).
+    private val pickHolder9347 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    private fun notePickHolder9347(mint: String, nowMs: Long, arm: String) {
+        if (probing8705()) return
+        if (try { com.lifecyclebot.engine.truth.RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })
+            pickHolder9347.computeIfAbsent(arm) { java.util.concurrent.atomic.AtomicLong(0L) }.incrementAndGet()
+    }
+
     private fun noteLaunchRead9219(block: String?) {
         (if (block == null) launchPassed9219 else launchRefused9219).incrementAndGet()
         try { PipelineHealthCollector.labelInc(if (block == null) "LAUNCH_FIRE_HOLDERS_PASSED_9219" else "LAUNCH_FIRE_ONE_WALLET_REFUSED_9219") } catch (_: Throwable) {}
@@ -284,7 +294,8 @@ object PreTradeHardGate {
     /** DiagnosisBrief8438: what the launch read answered this run (admission looks; a coin is looked at more than once). */
     fun launchHoldersLine9219(): String = "launchHolders9219[passed=${launchPassed9219.get()} oneWalletRefused=${launchRefused9219.get()} " +
         "rule=an armed launch fire (launch-age head or proven launch rule) whose launch the tape followed answers the holder rules from its own trades: one unnamed wallet at " +
-        "${LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219.toInt()}%+ refuses; no top-10 arm, no holder-data wait; every other coin as before]"
+        "${LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219.toInt()}%+ refuses; no top-10 arm, no holder-data wait; every other coin as before]" +
+        " pickHolderArm9347{" + pickHolder9347.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
 
     /**
      * V5.0.9019 §NO_ONE_WALLET_OVER_THE_LIMIT — owner, 25 Nov 22:05: "general rule on pump is no one should own more than
@@ -656,10 +667,12 @@ object PreTradeHardGate {
         val top10Answered9177 = holderBlock9019(top10J9020, single9019) != null &&
             com.lifecyclebot.engine.truth.ReadyPocket9161.answersTop10_9177(ts.mint, holderBlock9019(0.0, single9019), probing8705())
         if (launch9219 != null) {
-            launchHolderBlock9219(launch9219)?.let { return block(ts, it, "launchFire9219 singleUnnamedPct=$launch9219 max=$LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219") }
+            launchHolderBlock9219(launch9219)?.let { return block(ts, it, "launchFire9219 singleUnnamedPct=$launch9219 max=$LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219")
+                .also { notePickHolder9347(ts.mint, now, "ONE_WALLET_10PCT_LAUNCH_READ") } }
         } else
         if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177 &&
             holderBinds9270(top10J9020, single9019, ts.mint)) {   // V5.0.9270 — the band that refused follows its own per-coin record
+            notePickHolder9347(ts.mint, now, if (holderBlock9019(0.0, single9019) != null) "ONE_WALLET_5PCT_NO_LAUNCH_READ" else "TOP10_NO_LAUNCH_READ")
             return block(ts, "TOP_HOLDER_CONCENTRATION", "topHolderPct=$topHolder unnamedTop10=$top10J9020 singleUnnamedPct=$single9019 " +
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
         }
