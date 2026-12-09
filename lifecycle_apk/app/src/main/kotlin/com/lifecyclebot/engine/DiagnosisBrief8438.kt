@@ -299,6 +299,7 @@ object DiagnosisBrief8438 {
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.BaseBreakout8995.statusLine8995() } catch (_: Throwable) { "baseBreakout8995[read failed]" }).append('\n')  // V5.0.8995
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.PoolLock8895.spreadLine8997() + " " + com.lifecyclebot.engine.truth.LpStateRecord8725.spreadLine8997() } catch (_: Throwable) { "poolSpread8997[read failed]" }).append('\n')  // V5.0.8997
             sb.append("               ").append(try { com.lifecyclebot.engine.truth.LpStateRecord8725.statusLine9163() } catch (_: Throwable) { "lpBind9163{read failed}" }).append('\n')  // V5.0.9163
+            sb.append("               ").append(try { com.lifecyclebot.engine.truth.PromoteFate9346.line9346() } catch (_: Throwable) { "promoteFate9346{read failed}" }).append('\n')
             sb.append("               ").append(try { PreBuyRead9163.statusLine9163() } catch (_: Throwable) { "preBuyRead9163{read failed}" }).append('\n')  // V5.0.9163
             sb.append("               ").append(try { PreTradeHardGate.statusLine9170() } catch (_: Throwable) { "youngPumpRead9170{read failed}" }).append('\n')  // V5.0.9170
             sb.append("               ").append(try { BankExport9174.statusLine9174() } catch (_: Throwable) { "bankExport9174[read failed]" }).append('\n')  // V5.0.9174

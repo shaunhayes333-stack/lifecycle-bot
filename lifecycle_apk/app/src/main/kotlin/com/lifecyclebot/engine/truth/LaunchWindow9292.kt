@@ -26,7 +26,8 @@ internal object LaunchWindow9292 {
         answers[mint]?.takeIf { it.birth == birth && it.signature == signature && it.creator == creator }?.let {
             if (it.pct.isFinite() || now - it.received < 30_000L) return it.pct
         }
-        val deadline = System.nanoTime() + 2_500_000_000L
+        // V5.0.9346 — the worker's own budget (off the decision: this call answers NaN at once and the answer re-runs the coin)
+        val deadline = System.nanoTime() + WORK_BUDGET_MS_9346 * 1_000_000L
         if (pending.add(mint)) try {
             val generation = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
             worker.execute {
@@ -72,9 +73,31 @@ internal object LaunchWindow9292 {
         if (System.nanoTime() >= deadline) return null
         fun get(method: String, params: JSONArray) =
             wallet.boundedTradeRead9292(method, params, (deadline - System.nanoTime()) / 1_000_000L)
-        val page = get("getSignaturesForAddress", JSONArray().put(PumpRoute9118.curveOf9118(mint))
-            .put(JSONObject().put("limit", 128).put("commitment", "confirmed")))?.optJSONArray("result") ?: return null
-        val sigs = bracket(page, signature, birth / 1000L) ?: return null
+        // V5.0.9346 — 9 Dec, 52 min on 5.0.9345: launch facts UNSEEN held 267 launch decisions and 58 of 99 runner-pick looks;
+        //    sniperUnread9340{CREATE_RECOVERED=687}. One page of the curve's newest 128 signatures reaches the create only on a
+        //    curve with under ~128 transactions, so every busy launch (the ones a lane wants) stayed unread for its hour.
+        //    The history is walked back to the create: up to [MAX_PAGES_9346] pages of [PAGE_9346], only the window kept.
+        val born = birth / 1000L
+        val kept = JSONArray()
+        var before: String? = null
+        var reached = false
+        var pages9346 = 0
+        while (pages9346++ < MAX_PAGES_9346) {
+            val opts = JSONObject().put("limit", PAGE_9346).put("commitment", "confirmed")
+            if (before != null) opts.put("before", before)
+            val page = get("getSignaturesForAddress", JSONArray().put(PumpRoute9118.curveOf9118(mint)).put(opts))?.optJSONArray("result")
+                ?: run { note9346("RPC_NO_ANSWER"); return null }
+            if (!keepWindow9346(page, born, kept)) { note9346("ROW_INVALID"); return null }
+            val last = page.optJSONObject(page.length() - 1)
+            reached = page.length() < PAGE_9346 || (last != null && last.optLong("blockTime", 0L) < born) ||
+                (0 until page.length()).any { page.optJSONObject(it)?.optString("signature") == signature }
+            if (reached) break
+            before = last?.optString("signature")?.takeIf { it.isNotBlank() } ?: return null
+            if (System.nanoTime() >= deadline) { note9346("DEADLINE_IN_HISTORY"); return null }
+        }
+        if (!reached) { note9346("CREATE_PAST_${MAX_PAGES_9346 * PAGE_9346}_TX"); return null }
+        val sigs = bracket(kept, signature, born) ?: run { note9346("NO_BRACKET"); return null }
+        note9346("BRACKETED")
         val buys = HashMap<String, Pair<Long, Double>>()
         for ((sig, t) in sigs) {
             val tx = get("getTransaction", JSONArray().put(sig).put(JSONObject().put("encoding","json")
@@ -88,6 +111,28 @@ internal object LaunchWindow9292 {
         }
         if (System.nanoTime() > deadline) return null
         return (100.0 * buys.values.sumOf { it.second } / supply).takeIf { it.isFinite() && it in 0.0..100.0 }
+    }
+
+    internal const val PAGE_9346 = 1000
+    internal const val MAX_PAGES_9346 = 4
+    internal const val WORK_BUDGET_MS_9346 = 6_000L
+    private fun note9346(k: String) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LAUNCH_WINDOW_9346_$k") } catch (_: Throwable) {} }
+
+    /**
+     * Pure (V5.0.9346): append to [kept] what [bracket] needs of one history [page] (newest first): the first row after the
+     * window (later than [born] + 2 s) and every row at or before it. False when a row has no time or signature.
+     */
+    internal fun keepWindow9346(page: JSONArray, born: Long, kept: JSONArray): Boolean {
+        for (i in 0 until page.length()) {
+            val row = page.optJSONObject(i) ?: return false
+            val t = row.optLong("blockTime", 0L)
+            if (t <= 0L || row.optString("signature").isBlank()) return false
+            if (t > born + 2) {
+                val prev = kept.optJSONObject(kept.length() - 1)
+                if (prev != null && prev.optLong("blockTime", 0L) > born + 2) kept.put(kept.length() - 1, row) else kept.put(row)
+            } else kept.put(row)
+        }
+        return true
     }
 
     internal fun collectWindowTrade(mint: String, creator: String, creation: Boolean, second: Long,

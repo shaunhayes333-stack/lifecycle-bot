@@ -67,6 +67,9 @@ object LaunchEdge9275 {
         else -> Verdict9275.PASS
     }
 
+    /** Pure (V5.0.9346): unread launch facts do not hold a coin inside a live runner-hunter pick's window. */
+    internal fun unseenStandsAside9346(v: Verdict9275, livePick: Boolean): Boolean = v == Verdict9275.UNSEEN && livePick
+
     private val counts = ConcurrentHashMap<String, AtomicLong>()
     private fun inc(k: String) { counts.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet() }
 
@@ -107,6 +110,14 @@ object LaunchEdge9275 {
             return d.copy(trace = if (c.live) d.trace + line + "$TRACE_9277 admitted" else d.trace + line)   // V5.0.9277 — the gates read the pass
         }
         if (!c.live) { inc("PAPER_WOULD_${v}"); return d.copy(trace = d.trace + "$line paperUnchanged") }
+        // V5.0.9346 — owner: "stop runner picks being refused". 9 Dec (5.0.9345): pickStops9341 LAUNCH_FACTS_UNSEEN=58 of 99
+        //    pick looks. A live runner-hunter pick is graded on every pick, whatever is known of its creator (forward n446
+        //    +12.1 %): facts that are merely unread do not hold it. Facts that ARE read still refuse (repeat creator, snipers),
+        //    a launch under 30 s still waits, and safety, holders and sizing are asked as before.
+        if (unseenStandsAside9346(v, try { RunnerHunter9230.liveFire9230(ts.mint, nowMs) } catch (_: Throwable) { false })) {
+            inc("UNSEEN_PICK_PAST_9346_${c.lane}")
+            return d.copy(trace = d.trace + "$line pick9346=unreadFactsDoNotHold")
+        }
         inc("${v}_${c.lane}")
         return when (v) {
             Verdict9275.TOO_YOUNG, Verdict9275.UNSEEN -> {
