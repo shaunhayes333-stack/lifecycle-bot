@@ -39,4 +39,16 @@ class Aate9070LpRugFollowTest {
         assertTrue(src.contains("\" intakeLpBlocked8937{\${top8732(blocked8937)}} \" + rugLine9070()"))
         assertTrue(r.rugLine9070().startsWith("rug9070{followed="))
     }
+
+    @org.junit.Test fun anLpWaitIsCountedByCoinKindAndFollowed9355() {
+        val r = com.lifecyclebot.engine.truth.LpStateRecord8725
+        org.junit.Assert.assertEquals("NOT_PUMP_POOL", r.waitKind9355(false, false, true))
+        org.junit.Assert.assertEquals("PUMP_MAYHEM_CURVE", r.waitKind9355(true, true, false))
+        org.junit.Assert.assertEquals("PUMP_UNATTESTED_POOL", r.waitKind9355(true, false, true))
+        org.junit.Assert.assertEquals("SELECTED_POOL_HAS_NO_COMPLETE_OWNERSHIP", r.waitWhy9355("selected pool has no complete ownership proof; pool=AbC123"))
+        org.junit.Assert.assertEquals("RISK_REPORT_STALE_OR_MISSING", r.waitWhy9355("risk report stale or missing; ageMs=99"))
+        org.junit.Assert.assertTrue(r.lpWaitLine9355().startsWith("lpWait9355{coins{"))
+        val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt").readText()
+        org.junit.Assert.assertTrue("the wait is still a wait", gate.contains("LiquidityOwnership8522.Status.PENDING -> { pendingProofs.add(\"\${ownership8522.reason}:\${ownership8522.detail}\")"))
+    }
 }

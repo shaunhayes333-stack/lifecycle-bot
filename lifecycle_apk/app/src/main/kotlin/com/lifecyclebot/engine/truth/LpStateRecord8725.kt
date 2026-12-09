@@ -192,6 +192,44 @@ object LpStateRecord8725 {
         else -> "KEPT"
     }
 
+    /**
+     * V5.0.9355 — owner, 9 Dec: "deep research these, most pumpfun coins dont display this and we ignore them". The 17:55
+     * report: criticalProofPending9010 LP_OWNERSHIP_PROOF_PENDING_8522=326 with no word on which coins or pools, and
+     * rug9070 followed=4. A pump.fun coin's LP is already PROVEN by construction (9032), so these waits are other coins:
+     * counted here once per coin per 15 min by what the coin is and why the proof is unread, and each coin's pool depth is
+     * followed on chain for 15 min (the same follow as rug9070, its own verdicts). A count only: the door is unchanged.
+     */
+    private val lpWait9355 = ConcurrentHashMap<String, AtomicLong>()
+    private val lpWaitRug9355 = ConcurrentHashMap<String, AtomicLong>()
+    private val lpWaitKind9355 = ConcurrentHashMap<String, String>()
+    private val lpWaitAt9355 = ConcurrentHashMap<String, Long>()
+
+    /** Pure: what kind of coin waits (pump.fun Mayhem / pump suffix the program has not attested / not a pump.fun coin). */
+    internal fun waitKind9355(pumpMint: Boolean, programKnows: Boolean, migrated: Boolean): String =
+        (if (!pumpMint) "NOT_PUMP" else if (programKnows) "PUMP_MAYHEM" else "PUMP_UNATTESTED") + (if (migrated) "_POOL" else "_CURVE")
+
+    /** Pure: the class of an unread LP proof's [detail] (addresses and figures dropped). */
+    internal fun waitWhy9355(detail: String): String =
+        detail.substringBefore(';').substringBefore("pool=").trim().uppercase().replace(Regex("[^A-Z]+"), "_").take(40).trim('_').ifBlank { "UNNAMED" }
+
+    fun noteLpWait9355(mint: String, migrated: Boolean, detail: String, nowMs: Long = System.currentTimeMillis()) {
+        val last = lpWaitAt9355[mint]
+        if (last != null && nowMs - last in 0L until REFILE_MS) { tick9070(nowMs); return }
+        if (lpWaitAt9355.size > 6_000) lpWaitAt9355.entries.removeIf { nowMs - it.value > REFILE_MS }
+        lpWaitAt9355[mint] = nowMs
+        val kind = waitKind9355(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
+            try { PumpFunCoin9032.programKnows9032(mint) } catch (_: Throwable) { false }, migrated)
+        count8732(lpWait9355, "$kind|${waitWhy9355(detail)}")
+        if (!follows9070.containsKey(mint) && follows9070.size < 500) {
+            if (lpWaitKind9355.size > 2_000) lpWaitKind9355.clear()
+            lpWaitKind9355[mint] = kind
+            follows9070[mint] = Follow9070(nowMs)
+        }
+        tick9070(nowMs)
+    }
+
+    fun lpWaitLine9355(): String = "lpWait9355{coins{${top8732(lpWait9355)}} poolAfter15m{${top8732(lpWaitRug9355)}}}"
+
     private fun follow9070(mint: String, nowMs: Long) {
         if (mint.isBlank() || follows9070.containsKey(mint) || follows9070.size >= 500) return
         follows9070[mint] = Follow9070(nowMs)
@@ -211,7 +249,10 @@ object LpStateRecord8725 {
             try {
                 OnChainDepth8038.chainDepthRead8551(m, nowMs)?.let { (usd, at) -> f.read(usd, at) }
                 if (nowMs - f.firstMs >= FOLLOW_MS_9070) {
-                    if (follows9070.remove(m, f)) count8732(rug9070, verdict9070(f, nowMs))
+                    if (follows9070.remove(m, f)) {
+                        val k9355 = lpWaitKind9355.remove(m)   // V5.0.9355 — an LP-wait coin's follow is counted on its own
+                        if (k9355 != null) count8732(lpWaitRug9355, "$k9355:${verdict9070(f, nowMs)}") else count8732(rug9070, verdict9070(f, nowMs))
+                    }
                 } else if (nowMs - f.lastAskMs >= ASK_EVERY_MS_9070) {
                     f.lastAskMs = nowMs
                     OnChainDepth8038.requestMint8540(m, 30_000L)

@@ -150,7 +150,8 @@ object PreTradeHardGate {
         }
     }
     fun pendingProofLine9010(): String = "criticalProofPending9010{" + pendingByProof9010.entries.sortedByDescending { it.value.get() }
-        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
+        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}" +
+        " " + (try { com.lifecyclebot.engine.truth.LpStateRecord8725.lpWaitLine9355() } catch (_: Throwable) { "" })   // V5.0.9352
 
     /** Essential proof is a live spending prerequisite, not a tunable quality score. */
     internal fun criticalProofPending8373(pending: Collection<String>): List<String> = pending.filter { reason ->
@@ -662,7 +663,8 @@ object PreTradeHardGate {
             try { com.lifecyclebot.engine.truth.PoolLock8895.request8895(mint, selectedPool8522, now) } catch (_: Throwable) {}
         when (ownership8522.status) {
             LiquidityOwnership8522.Status.BLOCKED -> return block(ts, ownership8522.reason, ownership8522.detail)
-            LiquidityOwnership8522.Status.PENDING -> pendingProofs.add("${ownership8522.reason}:${ownership8522.detail}")
+            LiquidityOwnership8522.Status.PENDING -> { pendingProofs.add("${ownership8522.reason}:${ownership8522.detail}")
+                if (!probing8705()) try { com.lifecyclebot.engine.truth.LpStateRecord8725.noteLpWait9355(mint, ts.tokenMap.migratedOrGraduated, ownership8522.detail, now) } catch (_: Throwable) {} }   // V5.0.9355 — counted and followed, not decided
             LiquidityOwnership8522.Status.PROVEN -> Unit
         }
         val exactDepth8522 = if (hasExecutionPool8522)
