@@ -1292,6 +1292,31 @@
           "approval": "10 Dec owner: \"we have to move things out of the main CPU loop that dont need to be there\"."
         }
       ]
+    },
+    {
+      "id": "R36_COST_TEST_READS_THE_HELD_MOVE",
+      "rule": "The live sizer's cost test compares the round trip with the move the trade is held for: the larger of the plan's first target and the plan's full target. A plan whose full target is inside twice the round trip is still refused.",
+      "owner": "10 Dec 03:32 owner: \"it has to actually target higher!!!! let the buys start happening as the bot funds. we are killing the ability to make money\".",
+      "evidence": "5.0.9352 LIVE 10 Dec 03:27, 359 s up: fdgSizeZero8552 EXPRESS 5 / MOONSHOT 1 / SHITCOIN 1 RISK_COST_CONSUMES_MOVE_7807; cost ledger EXPRESS median 6.71 %, MOONSHOT 5.71 %. Per-coin targets not in the emergency report. No backtest.",
+      "datamap": "## 5.0.9354. The cost test reads the move the trade is held for",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
+          "contains": "val costMult = when (costVerdict(heldMove9354, cost0)) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
+          "contains": "if (planTargetPct != null && planTargetPct.isFinite() && planTargetPct > firstTargetPct) planTargetPct else firstTargetPct"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9354",
+          "change": "Lock the cost test on the held move.",
+          "datamap": "## 5.0.9354. The cost test reads the move the trade is held for",
+          "approval": "10 Dec 03:32 owner: \"it has to actually target higher!!!! let the buys start happening\"."
+        }
+      ]
     }
   ]
 }

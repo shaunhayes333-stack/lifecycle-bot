@@ -112,7 +112,8 @@ class Aate7807LiveRiskPolicyTest {
     @Test
     fun decide_passes_per_candidate_and_never_grows_past_upstream() {
         assertEquals("LANE_SLOT_CAP_7807", LiveRiskPolicy7807.decide(inputs(open = LiveRiskPolicy7807.LANE_SLOTS_8098)).reason)
-        assertEquals("COST_CONSUMES_MOVE_7807", LiveRiskPolicy7807.decide(inputs(first = 3.0)).reason)
+        // superseded by V5.0.9354 — the cost test reads the plan's full target; a plan whose full target is also inside twice the cost still passes
+        assertEquals("COST_CONSUMES_MOVE_7807", LiveRiskPolicy7807.decide(inputs(first = 3.0, target = 4.0)).reason)
         val tooWide = LiveRiskPolicy7807.decide(inputs(lane = "MOONSHOT", equity = 0.15, upstream = 0.027, execMin = 0.04, stop = 30.0, first = 60.0, target = 120.0))
         assertFalse(tooWide.open)
         assertEquals("RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835", tooWide.reason)

@@ -8810,3 +8810,26 @@ slices. A job the decision reads (`DECISION_INPUTS_9042`) keeps the old slices. 
 **Unverified.** No local build, no device run. Whether blocking GC and the pass p90 fall is read from the next report:
 `GC blockingMs`, `parkedForPressureS9353`, `cycleClock9238 TOTAL p90`, launchReplay wall ms. The owner's entry-timing
 goal is not shown met by this change.
+
+## 5.0.9354. The cost test reads the move the trade is held for
+
+**Owner, 10 Dec 03:32:** "it has to actually target higher!!!! let the buys start happening as the bot funds. we are
+killing the ability to make money."
+
+**Measured (5.0.9352 LIVE emergency report, 10 Dec 03:27, 359 s up, wallet 0.2479 SOL, liveOpen 0).**
+- `fdgSizeZero8552{EXPRESS:RISK_COST_CONSUMES_MOVE_7807=5,SHITCOIN:RISK_COST_CONSUMES_MOVE_7807=1,MOONSHOT:RISK_COST_CONSUMES_MOVE_7807=1}`,
+  `FDG/SIZE_NOT_EXECUTABLE_7835 = 6`: buys the final gate approved, sized to zero.
+- `Cost ledger (7962)`: EXPRESS n=14 median 6.71 %, MOONSHOT n=27 median 5.71 % (rent excluded).
+- 9352 at discovery in the same report: `curveTruth9352{curveReserves=229,none=47,volumeWitnessed=102}`; promotions
+  ending NO_PRICE 44, FAST_LANE 107.
+- Not in the report (it is the 8 s emergency form): the per-coin plan lines, so the first / full target of the seven and
+  the band gap charged to each are not measured.
+
+**Change.** `LiveRiskPolicy7807.decide` compared the round trip with `firstTarget` (the plan's first partial level, or
+the lane mandate with no plan). It now compares it with `costTarget9354(firstTarget, planTargetPct)`: the larger of the
+first target and the plan's full target. A plan whose full target is still inside twice the round trip is refused as
+before; the REDUCE band (three times) reads the same number. `firstTarget` itself, the stop, the loss budget, the
+fixed-cost floor, depth, cash and every admission gate are unchanged. Label `COST_TEST_ON_PLAN_TARGET_9354`.
+
+**Unverified.** No local build, no device run, no backtest. Which of the seven this admits is not known until a full
+report shows `COST_TEST_ON_PLAN_TARGET_9354` beside `fdgSizeZero8552`. More buys is not the same as profitable buys.

@@ -297,3 +297,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9353: JobCost8813.pauseNanos9353 parks a research batch job holding the turn (2 s HARD, 100 ms SOFT, 5 min budget per turn). R35, N125 OPEN.
 - Round-two rule review: the phone's graded ledgers do not show the micro-cap holder rule, safety refusals, the peak-capture trail or the time culls losing money; none was changed. All 59 live buys were at $19,955 market cap or higher.
 - Next read: GC blockingMs, parkedForPressureS9353, cycleClock9238 TOTAL p90, promoteFate9346 after 9352.
+
+## 9354 continuation checkpoint
+
+- 5.0.9352 LIVE 6 min: discovery now prices curve coins (curveReserves=229); seven approved buys sized to zero COST_CONSUMES_MOVE_7807.
+- 9354: LiveRiskPolicy7807 cost test reads costTarget9354 (larger of first and full plan target). R36, N126 OPEN. Owner-approved without backtest.
+- Next read on a FULL report: COST_TEST_ON_PLAN_TARGET_9354, fdgSizeZero8552, microCapHolders9138, entry market caps.

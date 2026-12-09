@@ -435,6 +435,16 @@ object LiveRiskPolicy7807 {
         }
     }
 
+    /**
+     * V5.0.9354 — owner, 10 Dec: "it has to actually target higher. let the buys start happening as the bot funds. we are
+     * killing the ability to make money". 5.0.9352 LIVE, 6 min: seven buys the final gate had approved were sized to zero
+     * as COST_CONSUMES_MOVE_7807 (EXPRESS 5, MOONSHOT 1, SHITCOIN 1) against measured round trips of 6.71 % / 5.71 %.
+     * The test compared the round trip with the plan's FIRST target, the level where part of the position is sold, while
+     * the position is held for the plan's full target. Pure: the move the cost test reads is the larger of the two.
+     */
+    fun costTarget9354(firstTargetPct: Double, planTargetPct: Double?): Double =
+        if (planTargetPct != null && planTargetPct.isFinite() && planTargetPct > firstTargetPct) planTargetPct else firstTargetPct
+
     /** Field Manual L243: notional = riskBudget / loss fraction (stop + cost). */
     fun sizeFromInvalidation(equitySol: Double, riskFrac: Double, mult: Double, stopPct: Double, costPct: Double): Double {
         if (!equitySol.isFinite() || equitySol <= 0.0) return 0.0
@@ -689,7 +699,10 @@ object LiveRiskPolicy7807 {
         val probeSize = maxOf(if (i.upstreamSol > 0.0) i.upstreamSol else 0.0, executableFloor8269)
         // V5.0.8153 — the round trip at the size is the realistic one when the caller supplies it (never below 7766's).
         val cost0 = costAtSizePct8153(i, probeSize)
-        val costMult = when (costVerdict(firstTarget, cost0)) {
+        // V5.0.9354 — the cost test reads the move the trade is held for (the plan's full target), not its first partial.
+        val heldMove9354 = costTarget9354(firstTarget, i.planTargetPct)
+        if (heldMove9354 > firstTarget) labels += "COST_TEST_ON_PLAN_TARGET_9354"
+        val costMult = when (costVerdict(heldMove9354, cost0)) {
             CostVerdict.PASS -> return Decision(false, 0.0, "COST_CONSUMES_MOVE_7807", labels, stop, cost0, 0.0)
             CostVerdict.REDUCE -> { labels += "COST_NEAR_MOVE_SIZE_HALVED_7807"; COST_REDUCE_MULT_7807 }
             CostVerdict.OK -> 1.0
