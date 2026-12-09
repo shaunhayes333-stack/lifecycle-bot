@@ -1317,6 +1317,27 @@
           "approval": "10 Dec 03:32 owner: \"it has to actually target higher!!!! let the buys start happening\"."
         }
       ]
+    },
+    {
+      "id": "R37_SHADOW_YIELDS_TO_LIVE",
+      "rule": "In a LIVE session the shadow trader opens no ticket while live-first pressure, blocking GC included, is HARD or CRITICAL. Paper sessions, open tickets, closes and learning are unchanged.",
+      "owner": "10 Dec 03:45 owner: \"the shadow traders performance is dragging the live trader down badly all round. speed, profits, trade picks\".",
+      "evidence": "5.0.9352 full report 10 Dec 03:42, 1226 s up: GC blockingMs=873380; exploreShadow8347 tickets=2300/3000 opened=2102 bookFlushes=6008; liveFirst9269 pressure=HARD. No device run of the change.",
+      "datamap": "## 5.0.9356. A live session's shadow trader yields to the live trade",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExploreShadow8347.kt",
+          "contains": "if (yieldsToLive9356(liveSession9356(), livePressure9356())) { skip8360(\"SHADOW_YIELDS_TO_LIVE_9356\"); return null }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9356",
+          "change": "Lock the shadow trader's yield to the live trade.",
+          "datamap": "## 5.0.9356. A live session's shadow trader yields to the live trade",
+          "approval": "10 Dec 03:45 owner instruction."
+        }
+      ]
     }
   ]
 }

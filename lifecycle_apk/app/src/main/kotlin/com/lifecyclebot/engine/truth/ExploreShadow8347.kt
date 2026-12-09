@@ -672,6 +672,18 @@ object ExploreShadow8347 {
         return null
     }
 
+    /**
+     * V5.0.9356 — owner, 10 Dec: "the shadow traders performance is dragging the live trader down badly all round. speed,
+     * profits, trade picks". 5.0.9352, 1,226 s up: collector blocking 873 s; exploreShadow8347 tickets=2300/3000 opened=2102,
+     * bookFlushes=6008; liveFirst9269 pressure=HARD. This gate read the heap level only (MemoryGuard7977), which stayed
+     * under HARD while the collector blocked. Pure: in a LIVE session the shadow opens nothing at HARD / CRITICAL
+     * live-first pressure (blocking GC included). Paper sessions and open tickets are untouched; nothing is retired.
+     */
+    internal fun yieldsToLive9356(live: Boolean, pressure: String): Boolean =
+        live && (pressure.equals("HARD", true) || pressure.equals("CRITICAL", true))
+    private fun liveSession9356(): Boolean = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }
+    private fun livePressure9356(): String = try { com.lifecyclebot.engine.LiveFirst9269.pressureNow9269() } catch (_: Throwable) { "NORMAL" }
+
     private fun open8347(
         ts: TokenState, lane: String, o: com.lifecyclebot.engine.SpecialistBrainBridge7542.Opinion, px: Double, nowMs: Long,
         kind: String, setup: String, markSrc: String,
@@ -681,6 +693,8 @@ object ExploreShadow8347 {
             pressure8397 == com.lifecyclebot.engine.RetentionPolicy8136.Pressure.CRITICAL || openWrites8386.bytes() > 1_500_000L) {
             skip8360("SHADOW_CAPACITY_PRESSURE_8397"); return null
         }
+        // V5.0.9356 — a LIVE session's shadow trader opens nothing while the collector is blocking the trading threads
+        if (yieldsToLive9356(liveSession9356(), livePressure9356())) { skip8360("SHADOW_YIELDS_TO_LIVE_9356"); return null }
         val key = ticketKey8360(ts.mint, lane, setup)
         val ticketKey8368 = cortexTicketKey8368(key, kind)
         if (tickets.containsKey(ticketKey8368)) { skip8360(SKIP_ALREADY_OPEN_8360); return null }

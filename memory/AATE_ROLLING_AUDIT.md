@@ -303,3 +303,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 5.0.9352 LIVE 6 min: discovery now prices curve coins (curveReserves=229); seven approved buys sized to zero COST_CONSUMES_MOVE_7807.
 - 9354: LiveRiskPolicy7807 cost test reads costTarget9354 (larger of first and full plan target). R36, N126 OPEN. Owner-approved without backtest.
 - Next read on a FULL report: COST_TEST_ON_PLAN_TARGET_9354, fdgSizeZero8552, microCapHolders9138, entry market caps.
+
+## 9356 continuation checkpoint
+
+- 5.0.9352 full report, 20 min: collector blocking 873 s of 1,226 s; launchReplay ran 1,127 s; shadow trader opened 2,102 tickets.
+- 9356: ExploreShadow8347 opens nothing in a LIVE session at HARD / CRITICAL live-first pressure. OPEN, not device-verified.
+- Paper mode on 9352: 54 buy attempts, 35 opened; 83 sized zero RESOLVER_LANE_CAP_BELOW_MIN_EXECUTABLE_6490 (not yet examined).

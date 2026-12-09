@@ -8833,3 +8833,20 @@ fixed-cost floor, depth, cash and every admission gate are unchanged. Label `COS
 
 **Unverified.** No local build, no device run, no backtest. Which of the seven this admits is not known until a full
 report shows `COST_TEST_ON_PLAN_TARGET_9354` beside `fdgSizeZero8552`. More buys is not the same as profitable buys.
+
+## 5.0.9356. A live session's shadow trader yields to the live trade
+
+**Owner, 10 Dec 03:45:** "the shadow traders performance is dragging the live trader down badly all round. speed,
+profits, trade picks. the meme trader needs to be a lot better at trading all round."
+
+**Measured (5.0.9352 full report, 10 Dec 03:42, 1,226 s up).** `GC count=634 timeMs=1062305 blocking=285
+blockingMs=873380 allocatedMB=76875`; `launchReplay last=67251MB/1127409ms`; `liveFirst9269[pressure=HARD`;
+`exploreShadow8347[tickets=2300/3000 opened=2102 ... bookFlushes=6008 ... skipped{SHADOW_CAPACITY_PRESSURE_8397=7873`;
+heap map growth since start `exploreShadow8397:+10228KB` (largest grower).
+
+**Change.** `ExploreShadow8347.open8347` also reads `LiveFirst9269.pressureNow9269()` in a LIVE session and opens no
+shadow ticket at HARD / CRITICAL (`SHADOW_YIELDS_TO_LIVE_9356`). The earlier heap-level gate stays. Paper sessions, open
+tickets, their closes and their learning are unchanged.
+
+**Unverified.** No local build or device run. That the shadow's records lower live profits or picks is the owner's
+hypothesis and is not measured here; this change addresses the measured part (speed, memory).
