@@ -228,8 +228,31 @@ object ToolkitSignalSheet {
      * cycle after the 2.5-second advisory cache expires. Build only from local observations; UI and
      * advisory readers retain the nonblocking [snapshot] path. The returned immutable sheet is carried
      * through that cycle's lane gates, so their order cannot decide which specialist sees qualification. */
-    fun electionSnapshot8522(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet =
-        completedSheet8522(ts, classification) { buildLocal8522(ts, classification) }
+    fun electionSnapshot8522(ts: TokenState, classification: ModeRouter.Classification? = null): Sheet {
+        noteWorker9386(ts.mint)   // V5.0.9386
+        return completedSheet8522(ts, classification) { buildLocal8522(ts, classification) }
+    }
+
+    // ── V5.0.9386 — the advisory refresh stands aside for the worker (SpecialistBuild8522.localIfFree9386) ──
+    private val workerAt9386 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val advisoryWorkerSkips9386 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal const val WORKER_RECENT_MS_9386 = 10_000L
+
+    private fun noteWorker9386(mint: String) {
+        val now = System.currentTimeMillis()
+        workerAt9386[mint] = now
+        if (workerAt9386.size > 4_000) workerAt9386.entries.removeIf { now - it.value > 60_000L }
+    }
+
+    /** Pure: is a worker cycle at [workerAtMs] recent enough at [nowMs] that the worker will build this coin's sheet itself? */
+    internal fun workerCycling9386(workerAtMs: Long?, nowMs: Long): Boolean = workerAtMs != null && nowMs - workerAtMs in 0L..WORKER_RECENT_MS_9386
+
+    /** The advisory refresh's build: skipped while the worker cycles the coin or anyone holds its monitor; else as before. */
+    private fun advisoryBuild9386(ts: TokenState, classification: ModeRouter.Classification?): Sheet? {
+        lockFreeHit9366(ts, classification, true)?.let { return it }
+        if (workerCycling9386(workerAt9386[ts.mint], System.currentTimeMillis())) { advisoryWorkerSkips9386.incrementAndGet(); return null }
+        return SpecialistBuild8522.localIfFree9386(ts.mint) { underMonitor9386(ts, classification, true) { buildLocal8522(ts, classification) } }
+    }
 
     /** Both the worker and an advisory refresh enter here. Re-read the cache after any older local
      * build finishes: fencing only the Sheet assignment would leave its native/READY/LOST writes
@@ -237,12 +260,17 @@ object ToolkitSignalSheet {
     internal fun completedSheet8522(ts: TokenState, classification: ModeRouter.Classification? = null,
                                    advisory: Boolean = false, currentBuild: () -> Sheet): Sheet =
         lockFreeHit9366(ts, classification, advisory) ?: SpecialistBuild8522.local8522(ts.mint) {
+            underMonitor9386(ts, classification, advisory, currentBuild)
+        }
+
+    /** The cache re-read, build and publication, run under the mint's build monitor (worker: waits for it; advisory: only if free). */
+    private fun underMonitor9386(ts: TokenState, classification: ModeRouter.Classification?, advisory: Boolean, currentBuild: () -> Sheet): Sheet {
         val nowMs = System.currentTimeMillis()
         val paper = RuntimeModeAuthority.isPaper()
         val inputs = marketFingerprint(ts)
         val prior = cache[ts.mint]
         val ageMs = prior?.let { nowMs - it.tsMs } ?: Long.MAX_VALUE
-        electionSheet8522(prior?.sheet, ageMs,
+        return electionSheet8522(prior?.sheet, ageMs,
             prior != null && prior.marketFingerprint == inputs && prior.matches(classification, advisory, ageMs), prior?.paper == paper) {
             val buildId = buildSequence8522.incrementAndGet()
             val built = currentBuild()
@@ -278,6 +306,7 @@ object ToolkitSignalSheet {
     }
 
     fun lockFreeLine9366(): String = "sheetLockFree9366{hits=${lockFreeHits9366.get()} locked=${lockedPaths9366.get()} " +
+        "advisoryStoodAside9386{workerCycling=${advisoryWorkerSkips9386.get()} monitorBusy=${SpecialistBuild8522.advisorySkips9386()}} " +
         SpecialistBuild8522.statusLine9366() + "}"
 
     internal fun electionSheet8522(cached: Sheet?, ageMs: Long, sameInputs: Boolean, sameMode: Boolean,
@@ -350,7 +379,8 @@ object ToolkitSignalSheet {
                 } catch (_: Throwable) {}
                 // Same local build/publication path as the worker; a queued advisory refresh
                 // reuses a worker's now-current sheet instead of replaying older qualification.
-                val built = completedSheet8522(ts, classification, advisory = true) { buildLocal8522(ts, classification) }
+                // V5.0.9386 — stands aside for the worker: skipped while it cycles this coin or anyone holds its build monitor
+                val built = advisoryBuild9386(ts, classification) ?: return@launch
                 pruneOnInsert8169()  // V5.0.8169 — idle sheets of coins no longer resident
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SIGNAL_SHEET_REFRESHED") } catch (_: Throwable) {}
                 try { PipelineHealthCollector.labelInc("TOOLKIT_SETUP_${built.setup.name}") } catch (_: Throwable) {}

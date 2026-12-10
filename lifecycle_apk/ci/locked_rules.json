@@ -2087,6 +2087,31 @@
           "approval": "Owner 10 Dec 22:10: fix all 3 properly"
         }
       ]
+    },
+    {
+      "id": "R63_ADVISORY_STANDS_ASIDE_9386",
+      "rule": "An advisory sheet refresh never takes a coin's build monitor while the worker is cycling that coin (last 10 s) or while anyone holds or waits on it; it skips and readers keep the cached sheet. The worker and specialist evaluation wait as before.",
+      "owner": "Owner 10 Dec 22:10: fix all 3 properly",
+      "evidence": "21:59 report: monitor waits max 161 s; election p90 72 s",
+      "datamap": "## 5.0.9386. An advisory sheet build never holds up the worker (9386)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "val built = advisoryBuild9386(ts, classification) ?: return@launch"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBuild8522.kt",
+          "contains": "fun <T> localIfFree9386(mint: String, build: () -> T): T?"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9386",
+          "change": "Added: advisory sheet refresh stands aside for the worker.",
+          "datamap": "## 5.0.9386. An advisory sheet build never holds up the worker (9386)",
+          "approval": "Owner 10 Dec 22:10: fix all 3 properly"
+        }
+      ]
     }
   ]
 }

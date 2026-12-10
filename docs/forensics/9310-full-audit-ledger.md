@@ -633,3 +633,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N149 | P0 / T | Shadow book never graded: restarts inside the hour | **SOURCE 9383, OPEN.** Fixed in-session grading. OPEN: lane election 1.86 MB/pass, GC blocked 66-77 %, heard->decision p50 94 s. |
 | N150 | P0 / T | Hunter coins lost at every restart | **SOURCE 9384, OPEN.** Fixed. OPEN: startup research reload cost; pocket coins stopped before a buy. |
 | N151 | P0 / T | Four pockets re-read and re-parsed the research files after every restart | **SOURCE 9385, OPEN.** One read. OPEN: sheet monitor waits (up to 161 s) in lane election; pocket coins stopped before a buy. |
+| N152 | P0 / T | Worker waited behind low-priority advisory sheet builds | **SOURCE 9386, OPEN.** Fixed. OPEN: pocket coins stopped before a buy. |

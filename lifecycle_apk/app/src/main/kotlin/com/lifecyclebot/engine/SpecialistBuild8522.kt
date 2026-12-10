@@ -31,6 +31,32 @@ internal object SpecialistBuild8522 {
 
     internal fun activeMints8522(): Int = active.size
 
+    // ── V5.0.9386 §AN_ADVISORY_BUILD_NEVER_HOLDS_UP_THE_WORKER — owner, 10 Dec 22:10: "fix all 3 now. properly". The 21:59 report:
+    //    lane election p90 72 s, max 230 s; this monitor's waits >= 30 s 12 times, max 161,556 ms, 1,559 s waited in 25 min. The
+    //    advisory sheet refresh runs on the low-priority side-effect dispatcher and took this same monitor, so the trading
+    //    worker stood behind a slow advisory build of the coin it was deciding (priority inversion). An advisory build now runs
+    //    only when no one holds or waits on the coin's monitor; otherwise it is skipped (counted) and the reader keeps the cached
+    //    sheet — the worker's own build publishes the current one. The worker and the specialist evaluation are unchanged. ──
+    private val advisorySkips9386 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** [build] under the mint's monitor only if no one holds or waits on it now; null (skipped) otherwise. */
+    fun <T> localIfFree9386(mint: String, build: () -> T): T? {
+        var mine = false
+        val gate = active.compute(mint) { _, prior -> prior ?: Gate(users = 1).also { mine = true } }!!
+        if (!mine) { advisorySkips9386.incrementAndGet(); return null }
+        try {
+            return synchronized(gate) { build() }
+        } finally {
+            active.compute(mint) { _, current ->
+                check(current === gate) { "Specialist build guard changed while in use" }
+                gate.users--
+                if (gate.users == 0) null else gate
+            }
+        }
+    }
+
+    internal fun advisorySkips9386(): Long = advisorySkips9386.get()
+
     // ── V5.0.9366 §HOW_LONG_A_PASS_WAITS_FOR_ITS_MINT — the 16:15 report (5.0.9364): cycleClock9238 ELECTION_SHEET_9361 n3399
     //    p50 215 ms, p90 23,719 ms, max 162,020 ms; PAIR_TO_V3 p50 44 ms, p90 17,740 ms; the whole pass p50 228 ms, p90 18,135 ms.
     //    The sheet build, the advisory refresh (AppDispatchers.sideEffect) and the specialist evaluation take this one monitor

@@ -452,3 +452,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9385: one shared research read for the pockets.
 - OPEN: lane election's sheet monitor waits; pocket coins 37->0 bought.
+
+## 9386 continuation checkpoint
+
+- 9386: advisory sheet builds stand aside for the worker.
+- OPEN: pocket coins 37->0 bought.
