@@ -437,6 +437,7 @@ class HeliusWebSocket(
 
     fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false) {
         if (mint.isBlank()) return
+        if (DataBudget9369.spent9369()) return   // V5.0.9369 — the day's 2 GB is spent: no new per-mint stream
         if (!admitMint7819(mint)) return // V5.0.7819 — Field Manual L186: Solana mints only
         if (undecodableNow8096(mint)) return // V5.0.8096 — its logs never decode into a trade
         expireStaleRequests7807(System.currentTimeMillis())

@@ -91,6 +91,10 @@ object LoadTelemetry8169 {
         "com.lifecyclebot.network.HeliusCreditMeterInterceptor7881", "com.lifecyclebot.network.SharedHttpClient",
         "com.lifecyclebot.engine.HealthAwareHttp", "com.lifecyclebot.network.HostCircuit", "com.lifecyclebot.engine.LoadTelemetry8169",
         "com.lifecyclebot.network.HttpBodyCap8305",   // V5.0.8305 — the body-cap interceptor is plumbing, never a caller
+        // V5.0.9369 — the other shared-client interceptors are plumbing too: the 16:15 report named every Helius call's caller
+        // "HeliusRateInterceptor8191" (byCaller{HeliusRateInterceptor8191=11992/53.0kcr}), hiding the code that made the call
+        "com.lifecyclebot.network.HeliusRateInterceptor8191", "com.lifecyclebot.network.DexRateInterceptor8287",
+        "com.lifecyclebot.network.GeckoHostBudget8382", "com.lifecyclebot.network.DataBudget9369", "com.lifecyclebot.network.NetBytes9368",
     )
 
     /**

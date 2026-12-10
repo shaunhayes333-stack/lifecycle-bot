@@ -89,6 +89,8 @@ object SharedHttpClient {
         // V5.0.8305 — outermost: every (decompressed) body is read through its endpoint's byte cap (HttpBodyCap8305).
         .addInterceptor(com.lifecyclebot.network.HttpBodyCap8305)
         // V5.0.8287 — one DexScreener budget for every caller (before the circuit: a local refusal is never a provider failure).
+        // V5.0.9369 — past the day's 2 GB only execution goes out (DataBudget9369); a local refusal is never a provider failure
+        .addInterceptor(DataBudget9369.Gate)
         .addInterceptor(com.lifecyclebot.network.DexRateInterceptor8287)
         // V5.0.8382 — one GeckoTerminal budget (~10/min documented): candle reads first, lists from the remainder.
         .addInterceptor(com.lifecyclebot.network.GeckoHostBudget8382)

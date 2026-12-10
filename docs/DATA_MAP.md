@@ -8971,3 +8971,15 @@ Owner, 10 Dec 18:05: "its using an absolute excessive amount of data. over 120 g
 
 - `NetBytes9368`: the app's own rx/tx since start as Android counts it for the app (TrafficStats by uid); every HTTP call through SharedHttpClient by host as wire bytes read (network interceptor, before decompression; websocket handshakes skipped); every websocket / event stream by name as payload characters (all Helius streams through HeliusCreditEconomy7881.meterWs; PUMPPORTAL_WS, PUMPFUN_WS, DEXSCREENER_WS, DEX_EXTRAS_WS, PYTH_SSE directly). Report: `netBytes9368[...]` with MB and MB/h.
 - Whale stream (HeliusEnhancedWS transactionSubscribe on the watched wallets): now asks `vote:false, failed:false`, as the tape and program subscriptions already do. Every reader of that stream (HeliusPushSwapParser7277.parse, HeliusCadence8361.swapsOf8361) drops a transaction whose meta.err is set, so no buy, sell, copy signal or big-move read changes; only the downloaded failures stop.
+
+## 5.0.9369. Two gigabytes a day, and no firehose (9369)
+
+Owner, 10 Dec 18:22: "cut it right back thats fucking insane!!!!! max 2 gig a day. stop streaming rubbish" (18:05: "over 120 gig in 2 days"). Measured on 10 Dec (UTC day to 06:15, 5.0.9364): MINT_LOGS (the pump.fun program logs stream, 47 % failed transactions) 2,492 MB, SMART_MONEY_STREAM (watched wallets, 4 buys seen in the session) 2,236 MB, HELIUS_TAPE_8307 (per-mint full transactions, 85 % not swaps) 2,188 MB — ~7 GB in 6.25 h from three streams.
+
+`DataBudget9369` counts the app's bytes the way the phone does (TrafficStats by uid, rx + tx), by local day, kept across app restarts and phone reboots. Budget 2,000 MB a day.
+- The program firehose never streams (HeliusCurveTape8354.apply: transport NONE, source PUMPPORTAL when PumpPortal's per-coin trade stream is delivering, else HELIUS_PER_MINT). This supersedes 8475 ("lean on the data we are already getting from helius") for the program stream only.
+- The watched-wallet firehose never subscribes (HeliusEnhancedWS.sendSubscribe).
+- The per-mint full-transaction tape (PumpSwapTape8307) is subscribed only while the day is under pace (150 MB + 2,000 MB × the share of the local day gone); over pace it is unsubscribed.
+- Once the day reaches 2,000 MB: no new per-mint logs stream opens, and every shared-client HTTP call that is not execution is answered locally with 599 DATA_BUDGET_9369 (execution: Jupiter, Jito, Helius Sender, PumpPortal /api/trade*, and JSON-RPC calls whose methods are all execution-tier: sends, blockhash, balances, token accounts, fees, signature status).
+- Fixed as found: LoadTelemetry8169 named every Helius call's caller after an interceptor (byCaller{HeliusRateInterceptor8191=11992}); the shared client's interceptors are now plumbing, so the calling code is named.
+Report: `dataBudget9369[today pace budget perMintTape spent refusedHttp firehoseHeld]` beside `netBytes9368[...]`.

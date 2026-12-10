@@ -1688,6 +1688,47 @@
           "approval": "Owner 10 Dec 18:05: 'over 120 gig in 2 days. thats unsustainable'"
         }
       ]
+    },
+    {
+      "id": "R50_TWO_GB_A_DAY_9369",
+      "rule": "The app uses at most 2 GB a day by the phone's own count: the pump.fun program and watched-wallet firehoses never stream; the per-mint full-transaction tape runs only under the day's pace; past 2 GB only execution traffic goes out until the next local day.",
+      "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
+      "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
+      "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "const val DAY_BUDGET_BYTES_9369 = 2_000_000_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "fun firehoseAllowed9369(): Boolean { firehoseHeld.incrementAndGet(); return false }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.firehoseAllowed9369()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "contains": "if (!DataBudget9369.firehoseAllowed9369()) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "contains": "val next = if (!DataBudget9369.perMintTapeAllowed9369(nowMs)) emptyList()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
+          "contains": ".addInterceptor(DataBudget9369.Gate)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9369",
+          "change": "Added: 2 GB/day budget by the phone's count; program and wallet firehoses off; per-mint tape under pace; non-execution HTTP refused past the budget.",
+          "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
+          "approval": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'"
+        }
+      ]
     }
   ]
 }

@@ -390,7 +390,13 @@ object HeliusCurveTape8354 {
         } catch (_: Throwable) {}
     }
 
-    private fun apply(src: Source8354, tr: Transport8354, nowMs: Long) {
+    private fun apply(src0: Source8354, tr0: Transport8354, nowMs: Long) {
+        // V5.0.9369 — owner, 10 Dec 18:22: "max 2 gig a day. stop streaming rubbish". The program firehose (~15 GB a day on
+        // logs, 47 % failed transactions) never streams: PumpPortal's per-coin trades carry the tape, else the per-mint fallback.
+        val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.firehoseAllowed9369()
+        val src = if (!held9369) src0 else if (try { PumpFunWS.tradeStreamDelivering8462(nowMs) } catch (_: Throwable) { false }) Source8354.PUMPPORTAL else Source8354.HELIUS_PER_MINT
+        val tr = if (held9369) Transport8354.NONE else tr0
+        if (held9369) why = "DATA_BUDGET_9369"
         val changed = src != source || tr != transport
         source = src; transport = tr
         if (changed) { transportSelectedAt8751 = nowMs; lastProgramPrintAt8751 = 0L }

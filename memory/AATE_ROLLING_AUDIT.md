@@ -367,3 +367,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9368: app data meter (TrafficStats + per-host wire bytes + every stream); whale stream failed:false/vote:false.
 - OPEN: next report -> cut the top data owners (candidates from 16:15: MINT_LOGS 2.5 GB, SMART_MONEY_STREAM 2.2 GB, HELIUS_TAPE_8307 2.2 GB per 6.25 h).
+
+## 9369 continuation checkpoint
+
+- 9369: DataBudget9369 2 GB/day by TrafficStats; program + wallet firehoses never stream; per-mint tape under pace; non-execution HTTP refused past budget.
+- 9369: LoadTelemetry8169 caller attribution fixed (interceptors were named as callers).
+- OPEN: verify a full day under 2 GB with trading running; check which prints/features lost the program tape and whether PumpPortal per-coin trades cover them.

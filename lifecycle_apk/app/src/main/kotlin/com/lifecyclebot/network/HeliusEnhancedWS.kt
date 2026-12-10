@@ -253,7 +253,9 @@ object HeliusEnhancedWS {
      * (a set that only reorders never re-subscribes). No socket / not running: remembered for the next open.
      */
     fun updateTapeAccounts8307(accounts: List<String>, nowMs: Long = System.currentTimeMillis()) {
-        val next = accounts.filter { it.isNotBlank() }.distinct().take(PumpSwapTape8307.TAPE_MAX_8307 + 8)
+        // V5.0.9369 — the per-mint full-transaction tape runs only while the day is under its 2 GB pace (DataBudget9369)
+        val next = if (!DataBudget9369.perMintTapeAllowed9369(nowMs)) emptyList()
+            else accounts.filter { it.isNotBlank() }.distinct().take(PumpSwapTape8307.TAPE_MAX_8307 + 8)
         // This is invoked by the orchestrator every 10 seconds. A live socket
         // with a lost whale ACK cannot otherwise recover: whale filters may
         // remain unchanged indefinitely after the original request.
@@ -440,6 +442,8 @@ object HeliusEnhancedWS {
 
     private fun sendSubscribe(socket: WebSocket, nowMs: Long = System.currentTimeMillis()) {
         if (watchedAccounts.isEmpty()) return
+        // V5.0.9369 — the watched-wallet firehose (SMART_MONEY_STREAM 2,236 MB in 6.25 h, 4 buys seen) never streams (DataBudget9369)
+        if (!DataBudget9369.firehoseAllowed9369()) return
         val params = JSONArray().apply {
             // V5.0.9368 — failed and vote transactions are not sent: every whale reader (HeliusPushSwapParser7277.parse,
             // HeliusCadence8361.swapsOf8361) drops a transaction whose meta.err is set, so they were downloaded only to be
