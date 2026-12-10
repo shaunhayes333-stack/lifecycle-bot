@@ -646,3 +646,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N162 | P0 / T | Profit lock compared a verified peak with an unverified tick price on another basis | **SOURCE 9398, OPEN.** Fixed. OPEN: give-back width per coin, once Hold Peak columns (9397) show each trade's path. |
 | N163 | P0 / T | Suffix-less pump.fun coins judged off pump.fun until the tape heard them | **SOURCE 9399, OPEN.** Fixed. OPEN: read origin9399 counts and the coins made by pump.fun it found. |
 | N164 | P0 / T | Paired curve coins never reached the buy; token-paired had no sell | **SOURCE 9400, OPEN.** Fixed. OPEN: first paired sell landing (pairedSell9400 landed), R31 tape pricing for paired coins. |
+| N165 | P0 / T | Holder proof queue answered stale coins first and dropped new ones silently | **SOURCE 9401, OPEN.** Fixed. OPEN: read holderRead9401 waits; the stacked holder thresholds (five rules) per coin. |

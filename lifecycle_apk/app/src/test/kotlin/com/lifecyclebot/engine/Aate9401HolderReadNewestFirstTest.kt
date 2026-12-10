@@ -1,0 +1,26 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.OnChainHolderConcentration7379 as H
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** V5.0.9401 — the holder read takes the newest coin first, drops the oldest when full (counted), and reports its waits. */
+class Aate9401HolderReadNewestFirstTest {
+    @Test fun theQuantiles() {
+        assertEquals(-1L, H.quantile9401(emptyList(), 0.5))
+        assertEquals(300L, H.quantile9401(listOf(900L, 100L, 300L, 200L, 500L), 0.5))
+        assertEquals(500L, H.quantile9401(listOf(900L, 100L, 300L, 200L, 500L), 0.9))
+        assertTrue(H.statusLine9401().startsWith("holderRead9401{asked="))
+    }
+
+    @Test fun theWiring() {
+        val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt").readText()
+        assertTrue(s.contains("NewestFirst9401(QUEUE_9401)"))
+        assertTrue(s.contains("while (!offerFirst(e)) {"))
+        assertTrue(s.contains("private const val THREADS_9401 = 4"))
+        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("OnChainHolderConcentration7379.statusLine9401()"))
+        assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9401."))
+    }
+}

@@ -62,22 +62,75 @@ object OnChainHolderConcentration7379 {
         cache[mint]?.takeIf { usable8522(it, nowMs, maxAgeMs) }
 
     private val pending = ConcurrentHashMap.newKeySet<String>()
+
+    // ── V5.0.9401 §THE_HOLDER_READ_ANSWERS_THE_NEWEST_COIN_FIRST ──────────────────────────────────────────────────────
+    // 01:07 report (5.0.9393): HOLDER_DISTRIBUTION_PENDING=324 and HOLDER_DATA_UNKNOWN=324 — the buy door's largest
+    // deferral (DEFER_SAFETY_PROOF) waited on this read. The read ran on 2 threads behind a first-in-first-out queue of 32;
+    // a full queue dropped the NEW request silently (RejectedExecution, uncounted), so a coin seen seconds ago waited behind
+    // coins whose tickets had already expired, and the report could not say how long any read took or how many were lost.
+    // Now 4 threads (each read is three to four RPC round trips, I/O bound) take the NEWEST request first; a full queue
+    // (64) drops its OLDEST request, counted, and that coin is asked again on its next look. The report line
+    // holderRead9401 shows asks, cache hits, queue drops, resolved / unavailable, and the request -> answer wait (p50 / p90).
+    private const val THREADS_9401 = 4
+    private const val QUEUE_9401 = 64
+    private val asked9401 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val cached9401 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val dropped9401 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val resolved9401 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val unavailable9401 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val waits9401 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+
+    private class Job9401(val mint: String, val askedAtMs: Long, val body: () -> Unit) : Runnable { override fun run() = body() }
+
+    /** Newest first: a new request goes to the head; when full, the oldest (the tail) is dropped and released. */
+    private class NewestFirst9401(cap: Int) : java.util.concurrent.LinkedBlockingDeque<Runnable>(cap) {
+        override fun offer(e: Runnable): Boolean {
+            while (!offerFirst(e)) {
+                val old = pollLast() ?: return false
+                dropped9401.incrementAndGet()
+                (old as? Job9401)?.let { pending.remove(it.mint) }
+            }
+            return true
+        }
+    }
+
     private val refresh by lazy {
-        java.util.concurrent.ThreadPoolExecutor(2, 2, 0L, java.util.concurrent.TimeUnit.SECONDS,
-            java.util.concurrent.ArrayBlockingQueue<Runnable>(32), java.util.concurrent.ThreadFactory { job ->
+        java.util.concurrent.ThreadPoolExecutor(THREADS_9401, THREADS_9401, 0L, java.util.concurrent.TimeUnit.SECONDS,
+            NewestFirst9401(QUEUE_9401), java.util.concurrent.ThreadFactory { job ->
                 Thread(job, "holder-proof").apply { isDaemon = true }
             })
     }
+
+    /** Pure: the [q] quantile of [xs] (ms), or -1 when empty. */
+    internal fun quantile9401(xs: List<Long>, q: Double): Long =
+        if (xs.isEmpty()) -1L else xs.sorted()[((xs.size - 1) * q.coerceIn(0.0, 1.0)).toInt()]
+
+    fun statusLine9401(): String {
+        val w = waits9401.toList()
+        return "holderRead9401{asked=${asked9401.get()} cached=${cached9401.get()} queueDroppedOldest=${dropped9401.get()} " +
+            "resolved=${resolved9401.get()} unavailable=${unavailable9401.get()} pending=${pending.size} " +
+            "waitMs p50=${quantile9401(w, 0.5)} p90=${quantile9401(w, 0.9)} n=${w.size}}"
+    }
+
     fun requestFresh(mint: String, ageMs: Long) {
-        if (mint.isBlank() || peek8522(mint, ageMs) != null || !pending.add(mint)) return
+        if (mint.isBlank()) return
+        if (peek8522(mint, ageMs) != null) { cached9401.incrementAndGet(); return }
+        if (!pending.add(mint)) return
+        asked9401.incrementAndGet()
+        val at = System.currentTimeMillis()
         try {
-            refresh.execute {
+            refresh.execute(Job9401(mint, at) {
                 try {
-                    if (observation8522(mint, ageMs) != null)
+                    val got = observation8522(mint, ageMs)
+                    if (got != null) {
+                        resolved9401.incrementAndGet()
                         CandidateAdmission8136.evidenceArrived8252(mint, setOf("holders"), System.currentTimeMillis())
+                    } else unavailable9401.incrementAndGet()
+                    waits9401.addLast(System.currentTimeMillis() - at)
+                    while (waits9401.size > 500) waits9401.pollFirst()
                 } finally { pending.remove(mint) }
-            }
-        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint) }
+            })
+        } catch (_: java.util.concurrent.RejectedExecutionException) { pending.remove(mint); dropped9401.incrementAndGet() }
     }
 
     fun observation8522(mint: String, maxAgeMs: Long = TTL_MS): Observation8522? {

@@ -113,6 +113,7 @@ approval.
 | R73 | Profit lock reads the same price its peak was read on | Owner 11 Dec 02:11 | OPSEC: lock +7, sell mark -4.9 |
 | R74 | Suffix-less coins are asked whether pump.fun made them before any pump.fun rule judges them | Owner 11 Dec 02:19 | 33,109 suffix-less known, 1 chain-proven |
 | R75 | Paired pump.fun coins are bought and sold back to SOL in one transaction | Owner 11 Dec 02:19 | 317 asset-paired coins, live bought none |
+| R76 | Holder read serves the newest coin first and reports its waits | Owner 11 Dec 02:19 | 324 holder-proof deferrals |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -231,3 +232,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **Owner approval, 11 Dec 02:19 (R10 and the runner give-back floors).** Asked: "Do you approve changing the locked runner give-back rule to per-coin levels, once your next trade file gives me the data to test it?" — owner: "yes". Scope: R10's stop/arm/give and GreenFloor8363's 35 %-of-peak-price trail become per-coin levels set from each coin's own measured swings, only after the 9397 hold columns supply the per-trade paths and a per-coin backtest beats the current rule. Until then R10 stands; the token-aware stop (owner 11 Dec: "if metrics say hold thru it hold thru it") follows the same backtest gate.
 
 **9400 addition.** R75: one token-paired coin at a time until a paired sell lands.
+
+**9401 addition.** R76: holder thresholds unchanged.

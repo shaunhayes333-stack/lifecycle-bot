@@ -121,6 +121,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.ExitRead9398.statusLine9398() },   // V5.0.9398 — the lock's two readings
         { com.lifecyclebot.engine.truth.PumpFunCoin9032.originLine9399() },   // V5.0.9399 — suffix-less coins asked where they were made
         { com.lifecyclebot.network.PairedBuy9124.statusLine9400() },   // V5.0.9400 — paired sells landed, coins held on the proof
+        { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.statusLine9401() },   // V5.0.9401 — the holder read: newest first, its waits
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },

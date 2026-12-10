@@ -2450,6 +2450,31 @@
           "approval": "Owner 10-11 Dec: paired coins ignored; keep going"
         }
       ]
+    },
+    {
+      "id": "R76_HOLDER_READ_NEWEST_FIRST_9401",
+      "rule": "The on-chain holder read serves the newest request first on 4 threads; a full queue drops and counts its oldest request; every read's wait is reported.",
+      "owner": "Owner 11 Dec 02:07 / 02:19",
+      "evidence": "324 buys deferred on holder proof in one report; queue drops were uncounted",
+      "datamap": "## 5.0.9401. The holder read answers the newest coin first (9401)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "NewestFirst9401(QUEUE_9401)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "while (!offerFirst(e)) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9401",
+          "change": "Added: newest-first holder read with counts.",
+          "datamap": "## 5.0.9401. The holder read answers the newest coin first (9401)",
+          "approval": "Owner 11 Dec 02:07 / 02:19"
+        }
+      ]
     }
   ]
 }
