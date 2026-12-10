@@ -558,3 +558,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9410 continuation checkpoint
 
 - 9410: holder read fresh + full holder list.
+
+## 9411 continuation checkpoint
+
+- 9411: landed inputs re-run deferred coins; CI restart check hardened.

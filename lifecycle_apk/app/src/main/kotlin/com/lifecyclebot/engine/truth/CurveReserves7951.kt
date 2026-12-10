@@ -194,6 +194,7 @@ object CurveReserves7951 {
             AcceptedObservation8385(atMs, if (accountObserved) "ACCOUNT" else "FRAME", r.version8385)
         }
         try { com.lifecyclebot.engine.HydrationReeval8343.onCurveRead8343(m, real, atMs) } catch (_: Throwable) {}
+        try { InputLanded9411.landed9411(m, InputLanded9411.MCAP_9411); InputLanded9411.landed9411(m, InputLanded9411.LIQ_9411) } catch (_: Throwable) {}   // V5.0.9411
         try { com.lifecyclebot.engine.TicketRetry8327.onReserveObserved8385(m, accepted.atMs, accepted.source, accepted.version) } catch (_: Throwable) {}
         if (accountObserved) try { capFromCurve8952(m, vSol, vTok, atMs) } catch (_: Throwable) {}   // V5.0.8952
         if (accountObserved) try { priceFromCurve8963(m, vSol, vTok, atMs) } catch (_: Throwable) {}   // V5.0.8963

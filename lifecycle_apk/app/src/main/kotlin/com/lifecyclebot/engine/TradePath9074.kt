@@ -125,6 +125,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.IntakePark9405.line9405() },   // V5.0.9405 — which intake park held which promotion
         { com.lifecyclebot.engine.truth.ProofLanded9409.line9409() },   // V5.0.9409 — landed proofs that re-ran a deferred coin
         { com.lifecyclebot.engine.truth.FullHolderRead9410.line9410() },   // V5.0.9410 — the buy door's whole-holder-list reads
+        { com.lifecyclebot.engine.truth.InputLanded9411.line9411() },   // V5.0.9411 — landed lane inputs that re-ran a deferred coin
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },

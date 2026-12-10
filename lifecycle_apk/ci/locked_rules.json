@@ -2696,6 +2696,31 @@
           "approval": "Owner 11 Dec 04:14"
         }
       ]
+    },
+    {
+      "id": "R86_INPUT_LANDED_RERUNS_COIN_9411",
+      "rule": "A landed supply, curve reading or birth runs the full pass of a coin whose lanes deferred on that input in the last 300 s, once per 10 s; nothing is filled in, every gate stands.",
+      "owner": "Owner 11 Dec 04:14",
+      "evidence": "48 of 197 runners deferred on a missing input at first read; deferredRemembered=472 vs queued=39 in 33 min",
+      "datamap": "## 5.0.9411. A landed lane input runs the coin again (9411)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MintSupply8418.kt",
+          "contains": "InputLanded9411.landed9411(s.mint, InputLanded9411.MCAP_9411)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "InputLanded9411.noteOpinions9411(ts.mint, out.values.map { it.reason }, now)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9411",
+          "change": "Added: landed inputs re-run deferred coins.",
+          "datamap": "## 5.0.9411. A landed lane input runs the coin again (9411)",
+          "approval": "Owner 11 Dec 04:14"
+        }
+      ]
     }
   ]
 }

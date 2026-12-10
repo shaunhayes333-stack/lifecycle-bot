@@ -299,10 +299,21 @@ rs_ok=1; rs_detail=""
 for _ in $(seq 1 20); do [ -z "$(app_pid)" ] && break; sleep 1; done
 if [ -n "$(app_pid)" ]; then
     # Same-uid kill through run-as; still a real process death, which is what the restart check needs.
-    adb shell run-as "$PKG" kill -9 "$(app_pid)" >/dev/null 2>&1 || true
-    sleep 2
+    # V5.0.9410 — 9405's smoke failed "process survived force-stop": pidof can name more than one pid and the old line passed
+    # them as ONE argument to kill. Each pid is now killed on its own, the death is waited for up to 30 s (a process inside
+    # an uninterruptible disk write dies when the write returns), and a survivor's kernel state is recorded so the next
+    # failure says why.
+    for p in $(app_pid); do adb shell run-as "$PKG" kill -9 "$p" >/dev/null 2>&1 || true; done
+    for _ in $(seq 1 30); do [ -z "$(app_pid)" ] && break; sleep 1; done
 fi
-[ -z "$(app_pid)" ] || { rs_ok=0; rs_detail="process survived force-stop; "; }
+if [ -n "$(app_pid)" ]; then
+    for p in $(app_pid); do
+        st=$(adb shell cat "/proc/$p/status" 2>/dev/null | tr -d '\r' | grep -E '^(Name|State|Threads):' | tr '\n' ' ' || true)
+        wc9410=$(adb shell cat "/proc/$p/wchan" 2>/dev/null | tr -d '\r' || true)
+        rs_detail+="survivor pid=$p $st wchan=$wc9410; "
+    done
+    rs_ok=0; rs_detail="process survived force-stop; $rs_detail"
+fi
 M=$(mark)
 adb shell am start -n "$PKG/com.lifecyclebot.ui.MainActivity" >/dev/null 2>&1 || true
 sleep 5

@@ -686,6 +686,7 @@ object TokenBirthHydrator7441 {
             if (ctx != null) TokenMetaCache.get(ctx).register(mint = mint, creationTimeMs = ms, birthProven8418 = true)   // V5.0.8418 — InitializeMint proven
         } catch (_: Throwable) {}
         AdmissionBirth8144.noteOldestSignature8144(mint, ms)  // V5.0.8144 — in memory too (the meta cache reads disk lazily)
+        try { InputLanded9411.landed9411(mint, InputLanded9411.BIRTH_9411) } catch (_: Throwable) {}   // V5.0.9411 — lanes deferred on age run again
         resolved8265.incrementAndGet()
         progress.remove(mint)
         cooldownUntil.remove(mint)

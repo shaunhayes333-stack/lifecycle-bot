@@ -656,3 +656,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N172 | P0 / T | LP proof waits never answered | **SOURCE 9408, OPEN.** Fixed. OPEN: Mayhem decision; quote-aware canonical pool (R44 history); reads through the hedged trade read. |
 | N173 | P0 / T | Deferred coins waited minutes for their next pass after the proof landed | **SOURCE 9409, OPEN.** Fixed. OPEN: stamps inside Executor between LIVE_BUY_ENTRY and TOKEN_MAP_START; ticket-episode binding. |
 | N174 | P0 / T | The buy door's holder read left half its asks unanswered | **SOURCE 9410, OPEN.** Fixed in code. OPEN until a device report shows fullHolders9410 resolved and HOLDER_DISTRIBUTION_PENDING falling; RugCheck topHolders parse (dead) still open. |
+| N175 | P0 / T | Coins deferred on a missing input waited for the next scheduled pass after the input landed | **SOURCE 9411, OPEN.** Fixed for supply, curve, birth. OPEN: tape inputs (data budget order R50/R69, approval). |

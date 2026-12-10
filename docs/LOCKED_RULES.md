@@ -123,6 +123,7 @@ approval.
 | R83 | LP waits get an answer: curve origin proven, unlocked pools refused at once | Owner 11 Dec 04:14 | NETs +314 % refused on its own curve |
 | R84 | A landed proof re-runs a coin whose buy deferred on it | Owner 11 Dec 04:14 | proof waits were the most common pre-ticket hold |
 | R85 | An unanswered holder read is answered from the whole holder list | Owner 11 Dec 04:14 | 20 of 39 door asks unanswered with RPCs succeeding |
+| R86 | A landed supply / curve reading / birth re-runs a deferred coin | Owner 11 Dec 04:14 | 48 runners deferred on missing inputs |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -261,3 +262,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9409 addition.** R84: every gate still runs.
 
 **9410 addition.** R85: no threshold moves; Mayhem/curve-only 0 % (case D) still needs owner approval.
+
+**9411 addition.** R86: tape momentum/buy-pressure defers need the per-mint tape on (R50/R69, owner approval).

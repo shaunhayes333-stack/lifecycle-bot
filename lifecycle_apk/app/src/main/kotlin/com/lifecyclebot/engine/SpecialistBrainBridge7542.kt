@@ -565,6 +565,8 @@ object SpecialistBrainBridge7542 {
             val defer8535 = LaneInputTruth8236.eligibleOnUnobserved8535(lane, inputs8236, volumeObserved = measuredVolume != null) ?: continue
             out[lane] = o.copy(eligible = false, reason = defer8535, gradeable = false)
         }
+        // V5.0.9411 — remember which inputs the lanes deferred on: a landed supply / curve reading / birth re-runs the coin
+        try { com.lifecyclebot.engine.truth.InputLanded9411.noteOpinions9411(ts.mint, out.values.map { it.reason }, now) } catch (_: Throwable) {}
         // V5.0.8951 — a lane deferred on an unobserved input: that input is read from the chain now (LIVE)
         if (out.values.any { it.reason.contains("_DEFER") }) try {
             com.lifecyclebot.engine.truth.ChainConfirm8950.confirm8950(ts, LaneInputTruth8236.missing8951(inputs8236), "LANE")

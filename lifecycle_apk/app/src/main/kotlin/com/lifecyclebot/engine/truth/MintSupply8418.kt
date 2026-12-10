@@ -169,6 +169,7 @@ object MintSupply8418 {
         try { saveSoon8418(System.currentTimeMillis()) } catch (_: Throwable) {}
         // V5.0.8554 — the row learns its supply the moment the chain answers (it used to wait for a TrustedMcap8019 read)
         try { com.lifecyclebot.engine.BotService.status.tokens[s.mint]?.let { stamp8418(it) } } catch (_: Throwable) {}
+        try { InputLanded9411.landed9411(s.mint, InputLanded9411.MCAP_9411) } catch (_: Throwable) {}   // V5.0.9411 — a cap deferred on it runs again
         return true
     }
 
