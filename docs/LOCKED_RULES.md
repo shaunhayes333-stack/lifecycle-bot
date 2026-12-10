@@ -84,6 +84,7 @@ approval.
 | R44 | A market at a coin's canonical PumpSwap pool proves it pump.fun-made and graduated; its LP is answered by the 9032 rule (Mayhem excluded). | 10 Dec "barely buying anything"; 26 Nov "fix the lp rule on pumpfun coins" | pocket n448 +36.9 %; 566 LP refusals, 463 suffixless |
 | R45 | A graduated pump.fun coin Jupiter cannot quote takes its locally built PumpSwap pool route in the same attempt. | 10 Dec "barely buying anything" | 2 approved live tickets ended NO_QUOTE:JUPITER |
 | R46 | The canonical-pool proof records graduation only through the one graduation store. | S9: a failed build is fixed first | Aate8553 / Aate8418 failed on 9363-9364 |
+| R47 | Heavy jobs charged their own thread's bytes; label tick split PRE/LOOP/ASK/SAVE; monitor waits banded; a fresh sheet is read without the mint monitor | Owner 10 Dec 16:21 | 16:15 report: job rows overlap (~100 GB of ~98 GB); 72 % unowned; sheet p90 23.7 s |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -136,3 +137,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9364 addition.** R45: makes the no-quote fallback match the route choice 9118 already made. Source and JVM-test contract only.
 
 **9365 addition.** R46: repairs two test failures 9363 introduced.
+
+**9366 addition.** R47: measurement for the unowned 72 % of allocation and the 18 s pass p90; the only behaviour change is that a cache hit no longer queues behind another build of the same coin (same sheet the locked path returns when no build runs).

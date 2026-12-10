@@ -21,6 +21,7 @@ object JobCost8813 {
         var runs = 0L; var wallMs = 0L; var cpuMs = 0L; var allocMb = 0.0
         var lastWallMs = 0L; var lastCpuMs = 0L; var lastAllocMb = 0.0; var maxAllocMb = 0.0; var maxWallMs = 0L
         var failed = 0L
+        var ownMb = 0.0; var ownRuns = 0L; var ownMaxMb = 0.0   // V5.0.9366 — its own thread's bytes, on the runs metered
     }
 
     private val jobs = ConcurrentHashMap<String, Acc>()
@@ -47,9 +48,17 @@ object JobCost8813 {
         }
     }
 
+    /** V5.0.9366 — [bytes] [name]'s own thread allocated in one metered run (-1: not metered). Pure apart from the shared table. */
+    fun recordOwn9366(name: String, bytes: Long) {
+        if (bytes < 0L) return
+        val a = jobs.computeIfAbsent(name) { Acc() }
+        synchronized(a) { val mb = bytes / MB; a.ownMb += mb; a.ownRuns++; if (mb > a.ownMaxMb) a.ownMaxMb = mb }
+    }
+
     /** Runs [block] as one measured run of [name]; a throw is recorded as a failed run and rethrown. */
     inline fun <T> measure8813(name: String, block: () -> T): T {
         val t0 = System.nanoTime(); val c0 = cpuNow8813(); val a0 = allocNow8813()
+        val own9366: AllocMeter9261.Own9366? = AllocMeter9261.ownBegin9366(name)   // V5.0.9366 — its own thread's bytes (null: not metered this run)
         var ok = false
         try {
             val r = block()
@@ -57,6 +66,7 @@ object JobCost8813 {
             return r
         } finally {
             record8813(name, (System.nanoTime() - t0) / 1_000_000, delta8813(c0, cpuNow8813()), delta8813(a0, allocNow8813()), ok)
+            recordOwn9366(name, AllocMeter9261.ownEnd9366(own9366))
         }
     }
 
@@ -116,6 +126,7 @@ object JobCost8813 {
 
     /** Bounded CPU slices without releasing the permit while the job still owns its parsed heap. */
     fun cooperate9043() {
+        AllocMeter9261.ownSample9366()   // V5.0.9366 — a metered job's own bytes, slice by slice
         if ((heavyDepth9033.get() ?: 0) == 0) return
         if (Thread.currentThread().isInterrupted) throw InterruptedException("batch cancelled")
         val now = System.nanoTime()
@@ -290,11 +301,16 @@ object JobCost8813 {
         val rows = jobs.entries.map { (k, a) -> synchronized(a) {
             Triple(k, a.allocMb, "$k:runs${a.runs}${if (a.failed > 0) " failed${a.failed}" else ""} allocMB=${"%.0f".format(a.allocMb)} " +
                 "last=${"%.0f".format(a.lastAllocMb)}MB/${a.lastWallMs}ms/cpu${a.lastCpuMs}ms max=${"%.0f".format(a.maxAllocMb)}MB/${a.maxWallMs}ms " +
-                "cpuTotal=${a.cpuMs / 1000}s")
+                "cpuTotal=${a.cpuMs / 1000}s" + ownCol9366(a.ownMb, a.ownRuns, a.ownMaxMb))
         } }.sortedByDescending { it.second }
         return "jobCost8813[backgroundRuns8817=${backgroundRuns8817.get()} yieldingRuns8866=${yieldingRuns8866.get()} " + (if (rows.isEmpty()) "no runs yet" else rows.joinToString(" | ") { it.third }) +
-            " rule=per heavy job: process MB allocated while it ran (upper bound: other threads allocate too), wall ms, its own thread CPU] " + turnsLine9033()
+            " rule=per heavy job: process MB allocated while it ran (upper bound: other threads allocate too), wall ms, its own thread CPU; " +
+            "own = MB its own thread allocated on the runs metered (9366: once per job per 30 min, exact)] " + turnsLine9033()
     }
+
+    /** Pure (V5.0.9366): the own-thread column, blank until a run was metered. */
+    internal fun ownCol9366(ownMb: Double, ownRuns: Long, ownMaxMb: Double): String =
+        if (ownRuns <= 0L) "" else " own=${"%.0f".format(ownMb)}MB/runs$ownRuns max=${"%.0f".format(ownMaxMb)}MB"
 
     internal fun resetForTest8813() {
         jobs.clear(); turnWaitForTest9043 = null; seedReadyForTest9043 = null

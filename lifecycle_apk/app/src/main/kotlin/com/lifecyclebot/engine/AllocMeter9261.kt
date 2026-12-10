@@ -48,19 +48,85 @@ object AllocMeter9261 {
                 try {
                     val g = runtimeAllocated9261()
                     if (g >= 0L && windowGlobalStart >= 0L && g >= windowGlobalStart) { globalBytes.addAndGet(g - windowGlobalStart); globalMs.addAndGet(nowMs - windowStartMs) }
-                    android.os.Debug.stopAllocCounting()
+                    releaseCounters9366()   // V5.0.9366 — the window lets go of the counters; a job metering its own thread keeps them on
                 } catch (_: Throwable) {}
                 openUntil = 0L
             }
             if (nowMs < nextAt) return false
             return try {
-                android.os.Debug.startAllocCounting()
+                holdCounters9366()   // V5.0.9366 — counted holders: the window and any job metering its own thread
                 windowGlobalStart = runtimeAllocated9261()
                 windowStartMs = nowMs; openUntil = nowMs + WINDOW_MS_9261; nextAt = nowMs + PERIOD_MS_9261
                 windows.incrementAndGet()
                 true
             } catch (_: Throwable) { countersAnswer = false; false }
         }
+    }
+
+    // ── V5.0.9366 §A_JOB_IS_CHARGED_ONLY_WHAT_ITS_OWN_THREAD_ALLOCATES — owner, 10 Dec 16:21: "its still extremely choked".
+    //    The 16:15 report (5.0.9364, 25 min up): GC blocking 62 % of the wall clock; jobCost8813 catchHead9069 47,006 MB,
+    //    launchReplay 21,700 MB, treeParse 14,512 MB, cortexCloseCommit 11,262 MB, edgeSeenSeed 5,640 MB — about 100 GB against
+    //    the ~98 GB the whole process allocated in those 25 minutes (gc9246 allocSinceStart 3,866 MB/min). Those columns are what
+    //    the PROCESS allocated while each job ran (8813: "upper bound: other threads allocate too"), so they overlap and name no
+    //    owner; inside the meter's two windows 72 % of the app's allocation had no metered owner at all. A job now holds the
+    //    runtime's counters on for its own run and is charged its own thread's bytes, read at every cooperation slice (the
+    //    32-bit thread counter cannot wrap between slices), once per name per [OWN_SAMPLE_GAP_MS_9366]. Measurement only. ──
+    private const val OWN_SAMPLE_GAP_MS_9366 = 30L * 60_000L
+    private val holders9366 = java.util.concurrent.atomic.AtomicInteger(0)
+    private val holderLock9366 = Any()
+    private val ownLastSample9366 = ConcurrentHashMap<String, Long>()
+
+    /** The runtime's allocation counters go on with their first holder. */
+    @Suppress("DEPRECATION")
+    internal fun holdCounters9366() = synchronized(holderLock9366) {
+        if (holders9366.get() == 0) { android.os.Debug.startAllocCounting(); epoch9366.incrementAndGet() }   // a throw leaves no holder counted
+        holders9366.incrementAndGet()
+    }
+
+    /** ... and off with their last. */
+    @Suppress("DEPRECATION")
+    internal fun releaseCounters9366() = synchronized(holderLock9366) {
+        if (holders9366.get() <= 0) return@synchronized
+        if (holders9366.decrementAndGet() == 0) android.os.Debug.stopAllocCounting()
+    }
+
+    private val epoch9366 = AtomicLong(0L)
+    /** The counters' current on-period (it changes each time they are switched on), or -1 while they are off. A thread's
+     *  bytes between two reads in the same period are exact; across periods they are not. */
+    fun epoch9366(): Long = if (holders9366.get() > 0) epoch9366.get() else -1L
+
+    /** Pure: bytes between two reads of the unsigned 32-bit thread counter (one wrap at most between reads). */
+    internal fun wrapDelta9366(before: Long, after: Long): Long = (after - before) and 0xffffffffL
+
+    /** One job's own-thread metering, held on its thread. */
+    class Own9366(val job: String) { var last = 0L; var bytes = 0L }
+    private val own9366 = ThreadLocal<Own9366?>()
+
+    /** Pure: may [job] be metered now, last metered at [lastMs] (null: never)? */
+    internal fun ownDue9366(lastMs: Long?, nowMs: Long): Boolean = lastMs == null || nowMs - lastMs >= OWN_SAMPLE_GAP_MS_9366
+
+    /** Start charging this thread's bytes to [job]; null when this thread already meters one, or [job] was metered recently. */
+    fun ownBegin9366(job: String, nowMs: Long = System.currentTimeMillis()): Own9366? {
+        if (!countersAnswer || own9366.get() != null) return null
+        if (!ownDue9366(ownLastSample9366[job], nowMs)) return null
+        ownLastSample9366[job] = nowMs
+        return try {
+            holdCounters9366()
+            Own9366(job).also { it.last = threadBytes9261(); own9366.set(it) }
+        } catch (_: Throwable) { null }
+    }
+
+    /** A cooperation slice of the running job: its bytes since the last slice. Cheap when no job is metered here. */
+    fun ownSample9366() {
+        val o = own9366.get() ?: return
+        val now = threadBytes9261()
+        o.bytes += wrapDelta9366(o.last, now); o.last = now
+    }
+
+    /** End [o]: its own bytes, or -1 when it was not metered. */
+    fun ownEnd9366(o: Own9366?): Long {
+        if (o == null || own9366.get() !== o) return -1L
+        return try { ownSample9366(); o.bytes } finally { own9366.set(null); releaseCounters9366() }
     }
 
     /** Bytes the calling thread has allocated while the counters are on (unsigned 32-bit counter, widened). */

@@ -351,3 +351,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9365: TokenFacts.markGraduated for the canonical-pool proof; election line restored; one LANE_ELECTION_9361 stage.
 - 5.0.9364 16:15: GC blocking 940 s of 1,519 s; 98 GB allocated; meter windows 7.2 GB/min, passes ~16 %, metered jobs ~12 %, rest unmetered; LABELER_7731 55 MB/run.
+
+## 9366 continuation checkpoint
+
+- 9366: job rows were overlapping process upper bounds; jobs now charged own-thread bytes (once per job per 30 min).
+- 9366: label tick split PRE/LOOP/ASK/SAVE; mint build-monitor waits banded; fresh sheet read lock-free.
+- OPEN: cut the named allocators once the next report names them; GC blocking target well under 20 %.

@@ -3918,10 +3918,40 @@ object ForwardReturnLabeler7731 {
         val n = tickRuns9333.get()
         return "tick9333[runs=$n avgMs=${if (n > 0L) tickMsSum9333.get() / n else 0L} maxMs=${tickMsMax9333.get()} " +
             "perObs{noMark=${tickWhy9333[TW_NO_MARK_9333].get()} cacheRead=${tickWhy9333[TW_CACHE_9333].get()} " +
-            "copy=${tickWhy9333[TW_COPY_9333].get()} expired=${tickWhy9333[TW_EXPIRED_9333].get()} accepted=${tickWhy9333[TW_ACCEPTED_9333].get()}}]"
+            "copy=${tickWhy9333[TW_COPY_9333].get()} expired=${tickWhy9333[TW_EXPIRED_9333].get()} accepted=${tickWhy9333[TW_ACCEPTED_9333].get()}} ${sectionsLine9366()}]"
     }
 
+    // ── V5.0.9366 §WHERE_A_LABEL_TICK_SPENDS — the 16:15 report: LABELER_7731 55,348 KB per run of its own thread (allocMeter9261),
+    //    tick9333 runs=145 avgMs=8,115 maxMs=703,449 over ~3,300 pending observations. Nothing said which part. Each tick is now
+    //    split at four marks — before the pending loop (PRE), the loop (LOOP), the off-watch asks (ASK), the checkpoint (SAVE) —
+    //    with each part's wall time and, while the runtime's counters stay on through it, its own thread's bytes. Measurement only. ──
+    private val SEC_NAMES_9366 = arrayOf("PRE", "LOOP", "ASK", "SAVE")
+    private val secMs9366 = Array(4) { AtomicLong(0L) }
+    private val secRuns9366 = Array(4) { AtomicLong(0L) }
+    private val secBytes9366 = Array(4) { AtomicLong(0L) }
+    private val secMetered9366 = Array(4) { AtomicLong(0L) }
+    private class Sec9366 {
+        var t0 = System.nanoTime()
+        var e0 = com.lifecyclebot.engine.AllocMeter9261.epoch9366()
+        var b0 = if (e0 >= 0L) com.lifecyclebot.engine.AllocMeter9261.threadBytes9261() else -1L
+    }
+    private fun sec9366(s: Sec9366, i: Int) {
+        val t = System.nanoTime()
+        val e = com.lifecyclebot.engine.AllocMeter9261.epoch9366()
+        val b = if (e >= 0L) com.lifecyclebot.engine.AllocMeter9261.threadBytes9261() else -1L
+        secMs9366[i].addAndGet((t - s.t0) / 1_000_000L); secRuns9366[i].incrementAndGet()
+        if (e >= 0L && e == s.e0 && s.b0 >= 0L && b >= 0L) {
+            secBytes9366[i].addAndGet(com.lifecyclebot.engine.AllocMeter9261.wrapDelta9366(s.b0, b)); secMetered9366[i].incrementAndGet()
+        }
+        s.t0 = t; s.e0 = e; s.b0 = b
+    }
+    internal fun sectionsLine9366(): String = "sections9366{" + SEC_NAMES_9366.indices.joinToString(" ") { i ->
+        val n = secRuns9366[i].get(); val m = secMetered9366[i].get()
+        "${SEC_NAMES_9366[i]}=${if (n > 0L) secMs9366[i].get() / n else 0L}ms" + (if (m > 0L) "/${secBytes9366[i].get() / m / 1024}KB(n$m)" else "")
+    } + "}"
+
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
+        val sec9366 = Sec9366()
         if (pendingRestoreBlocked9313) retryPendingRestore9313()
         try { NativeZoneLab9058.expire(nowMs) } catch (_: Exception) {}
         prunePendingMints8475(nowMs)
@@ -3989,6 +4019,7 @@ object ForwardReturnLabeler7731 {
         drainTerminals8395()
         try { DowntimeRecovery8430.drain8430(nowMs) } catch (_: Throwable) {}   // V5.0.8430 — one bounded candle fetch when the provider is idle
         if (pending.isEmpty() && freshUnpriced7737.isEmpty() && shadowWanted8442.isEmpty()) return
+        sec9366(sec9366, 0)
         val dueUnpriced7737 = ArrayList<Pair<String, Long>>()
         // All lanes use the same observed mark for a mint at this tick's cutoff.
         for ((key, o) in pending.entries) {
@@ -4212,14 +4243,17 @@ object ForwardReturnLabeler7731 {
                 pending.remove(key, o)
             }
         }
+        sec9366(sec9366, 1)
         val shadow8442 = shadowDue8442(shadowWanted8442, offWatchMarks7737, nowMs, MARK_MAX_AGE_MS_7731 / 2) { m ->
             val mark = try { markForTick(m) } catch (_: Throwable) { null }
             liveMark8454(mark) && nowMs - (mark?.observedAtMs ?: 0L) in 0L until MARK_MAX_AGE_MS_7731 / 2
         }
         val due7737 = rotateDue7809(dueUnpriced7737.sortedBy { it.second }.map { it.first } + freshUnpriced7737 + shadow8442, nowMs)
         if (due7737.isNotEmpty()) fetchOffWatchMarks7737(due7737, nowMs)
+        sec9366(sec9366, 2)
         // Checkpoint live observations even before the first batch of 25 labels matures.
         persist()
+        sec9366(sec9366, 3)
     }
 
     // ── reads ──

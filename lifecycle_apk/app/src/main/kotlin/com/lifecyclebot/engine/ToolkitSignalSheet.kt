@@ -235,7 +235,8 @@ object ToolkitSignalSheet {
      * build finishes: fencing only the Sheet assignment would leave its native/READY/LOST writes
      * free to overwrite a newer worker's contest. No provider work is awaited in this section. */
     internal fun completedSheet8522(ts: TokenState, classification: ModeRouter.Classification? = null,
-                                   advisory: Boolean = false, currentBuild: () -> Sheet): Sheet = SpecialistBuild8522.local8522(ts.mint) {
+                                   advisory: Boolean = false, currentBuild: () -> Sheet): Sheet =
+        lockFreeHit9366(ts, classification, advisory) ?: SpecialistBuild8522.local8522(ts.mint) {
         val nowMs = System.currentTimeMillis()
         val paper = RuntimeModeAuthority.isPaper()
         val inputs = marketFingerprint(ts)
@@ -252,6 +253,32 @@ object ToolkitSignalSheet {
             } else fallbackSheet(ts, classification)
         }
     }
+
+    // ── V5.0.9366 §A_FRESH_SHEET_IS_READ_WITHOUT_WAITING — the cache test above ran only after the mint's build monitor was
+    //    taken, so a pass whose sheet was already fresh (same market fingerprint, mode and classification, under CACHE_TTL_MS)
+    //    still stood behind any other build of that coin (SpecialistBuild8522; ELECTION_SHEET_9361 p90 23.7 s in the 16:15
+    //    report). A hit does no write, so it is read before the monitor: the same test, the same sheet as the locked path
+    //    returns when no build is running. A miss takes the monitor and re-reads the cache inside it exactly as before. ──
+    private val lockFreeHits9366 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val lockedPaths9366 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure (V5.0.9366): the cached sheet a reader may take without the monitor — [electionSheet8522]'s reuse test. */
+    internal fun reusable9366(cached: Sheet?, ageMs: Long, sameInputs: Boolean, sameMode: Boolean): Sheet? =
+        cached?.takeIf { sameInputs && sameMode && ageMs in 0L..CACHE_TTL_MS }
+
+    private fun lockFreeHit9366(ts: TokenState, classification: ModeRouter.Classification?, advisory: Boolean): Sheet? {
+        val prior = cache[ts.mint]
+        val hit = prior?.let {
+            val ageMs = System.currentTimeMillis() - it.tsMs
+            reusable9366(it.sheet, ageMs, it.marketFingerprint == marketFingerprint(ts) && it.matches(classification, advisory, ageMs),
+                it.paper == RuntimeModeAuthority.isPaper())
+        }
+        (if (hit != null) lockFreeHits9366 else lockedPaths9366).incrementAndGet()
+        return hit
+    }
+
+    fun lockFreeLine9366(): String = "sheetLockFree9366{hits=${lockFreeHits9366.get()} locked=${lockedPaths9366.get()} " +
+        SpecialistBuild8522.statusLine9366() + "}"
 
     internal fun electionSheet8522(cached: Sheet?, ageMs: Long, sameInputs: Boolean, sameMode: Boolean,
                                   currentBuild: () -> Sheet): Sheet =

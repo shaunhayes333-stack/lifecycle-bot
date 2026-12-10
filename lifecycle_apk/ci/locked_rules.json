@@ -1581,6 +1581,43 @@
           "approval": "10 Dec 16:21 owner: \"its still extremely choked\" (and the standing rule that a failed build is fixed before anything ships on top)."
         }
       ]
+    },
+    {
+      "id": "R47_OWN_BYTES_AND_LOCK_FREE_SHEET_9366",
+      "rule": "A heavy job's allocation is charged from its own thread's counter (held on for its run, sampled each cooperation slice), never only the process-wide upper bound; the label tick reports its four parts; a fresh cached election sheet is returned without taking the mint's build monitor, by the same reuse test the locked path applies.",
+      "owner": "Owner 10 Dec 16:21: 'more data. its still extremely choked'; standing: no guessing — exact measured data",
+      "evidence": "5.0.9364 report 16:15: gc 62 % blocked; job rows ~100 GB of ~98 GB process total (overlapping upper bounds); 72 % of window allocation unowned; ELECTION_SHEET p90 23.7 s",
+      "datamap": "## 5.0.9366. A job is charged its own bytes; a fresh sheet waits for no monitor (9366)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "val own9366: AllocMeter9261.Own9366? = AllocMeter9261.ownBegin9366(name)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "AllocMeter9261.ownSample9366()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "lockFreeHit9366(ts, classification, advisory) ?: SpecialistBuild8522.local8522(ts.mint) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBuild8522.kt",
+          "contains": "noteWait9366((System.nanoTime() - asked9366) / 1_000_000L)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "sec9366(sec9366, 3)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9366",
+          "change": "Added: own-thread job bytes, label-tick sections, mint-monitor waits, lock-free fresh sheet read.",
+          "datamap": "## 5.0.9366. A job is charged its own bytes; a fresh sheet waits for no monitor (9366)",
+          "approval": "Owner 10 Dec 16:21: 'more data. its still extremely choked'; standing: no guessing — exact measured data"
+        }
+      ]
     }
   ]
 }
