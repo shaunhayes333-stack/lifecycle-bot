@@ -31,6 +31,11 @@ object InputLanded9411 {
     /** mint -> input -> when the lanes deferred on it. */
     private val deferred = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
     private val lastRun = ConcurrentHashMap<String, Long>()
+    /** V5.0.9422 — per coin: when its first deferral was noted in this window, and how many re-runs it has had since. */
+    private val window9422 = ConcurrentHashMap<String, LongArray>()
+    internal const val MAX_RERUNS_9422 = 3L
+    private val capped9422 = AtomicLong(0L)
+    private val noSupply9422 = AtomicLong(0L)
     private val landed = ConcurrentHashMap<String, AtomicLong>()
     private val reruns = ConcurrentHashMap<String, AtomicLong>()
     private val waits = ConcurrentHashMap<String, java.util.concurrent.ConcurrentLinkedDeque<Long>>()
@@ -63,10 +68,17 @@ object InputLanded9411 {
     }
 
     /** [kind] landed for [mint] (a supply, a curve reading, a birth): re-run the coin if its lanes deferred on it. */
-    fun landed9411(mint: String, kind: String, nowMs: Long = System.currentTimeMillis()) {
+    fun landed9411(mint: String, kind: String, nowMs: Long = System.currentTimeMillis(), capReadable9422: Boolean = true) {
         val row = deferred[mint] ?: return
         val at = row[kind]
         if (!wanted9411(at, nowMs)) { if (at != null) row.remove(kind); return }
+        // V5.0.9422 — a curve frame re-runs a cap deferral only when the cap can now be read (the curve prices the coin, but the
+        // cap is that price x the VERIFIED supply: with no supply the re-run would defer again, every frame, every 10 s)
+        if (!capReadable9422) { noSupply9422.incrementAndGet(); return }
+        // V5.0.9422 — at most [MAX_RERUNS_9422] re-runs per coin inside [MEMORY_MS_9411] of its first deferral (the lanes note a
+        // still-missing input again after each re-run; without this a trading coin whose input never lands re-ran every 10 s)
+        val w = window9422.compute(mint) { _, old -> if (old == null || nowMs - old[0] !in 0L..MEMORY_MS_9411) longArrayOf(nowMs, 0L) else old }!!
+        if (w[1] >= MAX_RERUNS_9422) { capped9422.incrementAndGet(); return }
         landed.getOrPut(kind) { AtomicLong() }.incrementAndGet()
         val last = lastRun[mint]
         if (last != null && nowMs - last in 0L until ProofLanded9409.SLOT_MS_9409) return
@@ -74,6 +86,8 @@ object InputLanded9411 {
         lastRun[mint] = nowMs
         if (lastRun.size > CAP_9411) lastRun.entries.removeIf { nowMs - it.value !in 0L until ProofLanded9409.SLOT_MS_9409 }
         deferred.remove(mint)   // noted again by the re-run if the lanes still defer
+        w[1]++
+        if (window9422.size > CAP_9411) window9422.entries.removeIf { nowMs - it.value[0] !in 0L..MEMORY_MS_9411 }
         reruns.getOrPut(kind) { AtomicLong() }.incrementAndGet()
         val q = waits.getOrPut(kind) { java.util.concurrent.ConcurrentLinkedDeque() }
         q.addLast(nowMs - (at ?: nowMs))
@@ -90,5 +104,5 @@ object InputLanded9411 {
         val w = waits[k]?.toList().orEmpty()
         "$k{landedOnDeferred=${landed[k]?.get() ?: 0} rerun=${reruns[k]?.get() ?: 0} waitMs p50=${OnChainHolderConcentration7379.quantile9401(w, 0.5)} " +
             "p90=${OnChainHolderConcentration7379.quantile9401(w, 0.9)}}"
-    } + " remembered=${deferred.size}}"
+    } + " remembered=${deferred.size} capped9422=${capped9422.get()} curveNoSupply9422=${noSupply9422.get()}}"
 }

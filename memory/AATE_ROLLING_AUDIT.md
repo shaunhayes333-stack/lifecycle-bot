@@ -602,3 +602,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9421 continuation checkpoint
 
 - 9421: local sell simulations bounded to 2.5 s.
+
+## 9422 continuation checkpoint
+
+- 9422: 9411 re-runs bounded (3 per coin per 300 s; cap re-run needs a verified supply).

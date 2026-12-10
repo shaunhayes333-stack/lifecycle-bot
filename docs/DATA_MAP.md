@@ -9270,3 +9270,12 @@ the quoted routes anyway. The local pump sell's and the local pool sell's simula
 local pool sell) now answer within 2.5 s (CostMeter8151.simulateBounded9421 on the existing bounded executor) or read as
 "RPC error: simulate timed out 9421" - the same "not proven, the quoted routes sell" outcome they gave after a timeout before,
 sooner. A clean or refused simulation inside the budget is unchanged. Report: sellSimBounded9421{budgetMs timedOut}.
+
+## 5.0.9422. Landed-input re-runs are bounded (9422)
+
+Self-review of 9411 before any device run: a curve frame re-ran a coin whose lanes deferred on its market cap, but the cap is
+the curve's price x the coin's VERIFIED supply - with no supply on file the re-run deferred again, the lanes noted the deferral
+afresh, and the next frame 10 s later re-ran it again, for as long as the coin traded (each pass ~3.6 MB, 9402). Now a curve
+frame re-runs a cap deferral only once the coin's supply is verified (MintSupply8418.wholeOrZero8418 > 0; the supply landing
+itself still re-runs it), and a coin gets at most 3 re-runs inside 300 s of its first deferral in that window (counted:
+inputLanded9411{... capped9422 curveNoSupply9422}). The re-run itself and its gates are unchanged.
