@@ -59,9 +59,18 @@ object PumpFunCoin9032 {
     /** Pure: what a read of the mint's bonding-curve address says — true the program's account, false none / another owner. */
     fun curveAccountIsPumps9032(accountPresent: Boolean, owner: String): Boolean = accountPresent && owner == PUMP_PROGRAM_9032
 
+    // V5.0.9381 — the full set was wiped at 12,000 ("re-proven on the next look"): every proven coin went back to unanswered at
+    //    once, and the program reads re-ran for all of them through a 64-slot queue. Now the oldest quarter leaves, in the order proven.
+    private val provenOrder9381 = java.util.concurrent.ConcurrentLinkedQueue<String>()
+    private val evicted9381 = AtomicLong(0L)
+    private val dropped9381 = AtomicLong(0L)
+
     private fun remember(m: String) {
-        if (proven.size >= MAX_PROVEN_9032) proven.clear()   // re-proven from the same sources on the next look
-        proven.add(m)
+        if (!proven.add(m)) return
+        provenOrder9381.offer(m)
+        if (proven.size >= MAX_PROVEN_9032) {
+            while (proven.size > MAX_PROVEN_9032 * 3 / 4) { val old = provenOrder9381.poll() ?: break; if (proven.remove(old)) evicted9381.incrementAndGet() }
+        }
     }
 
     /** Is [mint] a coin the pump.fun program made, by the program's own evidence? Never by the suffix alone. */
@@ -161,7 +170,7 @@ object PumpFunCoin9032 {
         if (lastAsk.size > 6_000) lastAsk.entries.removeIf { nowMs - it.value > ASK_GAP_MS_9032 }
         if (absent.size > 6_000) absent.entries.removeIf { nowMs - it.value > ABSENT_RETRY_MS_9032 }
         try { exec.execute { try { read(m, curve) } catch (_: Throwable) {} finally { inFlight.remove(m) } } }
-        catch (_: Throwable) { inFlight.remove(m) }
+        catch (_: Throwable) { inFlight.remove(m); lastAsk.remove(m); dropped9381.incrementAndGet() }   // V5.0.9381 — counted; asked again on the next look
     }
 
     private fun read(m: String, curve: String) {
@@ -200,13 +209,13 @@ object PumpFunCoin9032 {
     }
 
     fun line9032(): String = "pumpFunLp9032[served=${served.get()} mayhemNotOpened=${mayhem.get()} known=${proven.size} asked=${asked.get()} " +
-        "provenByRead=${provenByRead.get()} provenByCanonicalPool9363=${canonicalSeen9363.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin that the pump.fun " +
+        "provenByRead=${provenByRead.get()} provenByCanonicalPool9363=${canonicalSeen9363.get()} queueFullDropped9381=${dropped9381.get()} evictedOldest9381=${evicted9381.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin that the pump.fun " +
         "program made (registry attestation, its curve seen on the program's stream, read from its account, recorded graduated, or its bonding-curve account read here) " +
         "and that is not Mayhem by chain supply has its LP rule PROVEN; the suffix alone proves nothing]"
 
     internal fun rememberForTest9032(mint: String) { remember(mint.trim()) }
     internal fun resetForTest9032() {
-        proven.clear(); absent.clear(); lastAsk.clear(); inFlight.clear()
+        proven.clear(); provenOrder9381.clear(); absent.clear(); lastAsk.clear(); inFlight.clear()
         asked.set(0L); provenByRead.set(0L); absentByRead.set(0L); rpcFailed.set(0L); served.set(0L); mayhem.set(0L)
     }
 }

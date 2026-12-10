@@ -432,3 +432,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9381: wider-stop exit arms scored; top-10 50 % cluster identified as Mayhem coins.
 - OPEN: live exit from the shadow book's proven arm (owner approval).
+
+## 9382 continuation checkpoint
+
+- 9382: pump.fun proofs kept (oldest-quarter eviction); refused reads counted.
+- OPEN: clustered top-10 for pump.fun coins; Mayhem coins priced in shadow.

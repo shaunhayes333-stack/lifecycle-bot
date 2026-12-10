@@ -1983,6 +1983,31 @@
           "approval": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild"
         }
       ]
+    },
+    {
+      "id": "R59_PUMP_PROOFS_KEPT_9382",
+      "rule": "A full set of proven pump.fun coins sheds its oldest quarter, never every proof; a proof read the queue refuses is counted and asked again on the next look.",
+      "owner": "Owner 10 Dec 21:52: rebuild the pump.fun gates; fix issues as found",
+      "evidence": "Code review: proven.clear() at 12,000; AbortPolicy drops uncounted",
+      "datamap": "## 5.0.9382. Pump.fun proofs are kept, not wiped (9382)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "while (proven.size > MAX_PROVEN_9032 * 3 / 4)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "lastAsk.remove(m); dropped9381.incrementAndGet()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9382",
+          "change": "Added: oldest-quarter eviction and counted queue drops for pump.fun proofs.",
+          "datamap": "## 5.0.9382. Pump.fun proofs are kept, not wiped (9382)",
+          "approval": "Owner 10 Dec 21:52: rebuild the pump.fun gates; fix issues as found"
+        }
+      ]
     }
   ]
 }
