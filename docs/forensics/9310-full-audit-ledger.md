@@ -641,3 +641,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N157 | P0 / T | The data count could only reset at local midnight | **SOURCE 9392, OPEN.** Done. OPEN: cut the hosts the wire meter names. |
 | N158 | P0 / T | 9389's reserve kept the pump.fun tapes off all day | **SOURCE 9394, OPEN.** Fixed. OPEN: dataset labels censored toward stop-outs (tape label written at 15 min only for completed paths; lane exits drop OPEN/GAP paths). |
 | N159 | P0 / T | Runner losses were read as counts by stage, not coin by coin | **SOURCE 9395, OPEN.** Section added. OPEN: re-read 9373 / 9374 / 9377 / 9387 against this section's coins; READY winners not bought (284 seen, 2 bought). |
+| N160 | P0 / T | FinalDecisionGate refused every curve coin under ~7-8 SOL raised | **SOURCE 9396, OPEN.** Fixed. OPEN: read curveFloor9396 counts and the coins they let through on the next report. |

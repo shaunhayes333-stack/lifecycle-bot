@@ -224,6 +224,30 @@ object LaneAgeLiquidityTruth8140 {
     } catch (_: Throwable) { false }
 
     /**
+     * V5.0.9396 §THE_FINAL_GATE_READS_A_CURVE_AS_THE_BUY_DOOR_DOES — FinalDecisionGate refused any coin under $500 of
+     * liquidity three times (watch floor, execution floor, live <$500) with no curve reading, while this file calls an
+     * active curve exit-safe from [CURVE_EXIT_MIN_REAL_SOL_8319] real SOL (8319), PreTradeHardGate exempts curve custody
+     * from its own $500 floor and MicroCapHolders9138 drops its floor on a curve. $500 of real SOL is ~7-8 SOL raised, so
+     * every curve coin under that was refused at the final gate whatever its own metrics said. A coin on an ACTIVE,
+     * not-graduated pump.fun curve whose reserves were read inside the curve TTL and pass [activeCurveExitSafe8319] is
+     * not refused by those three floors; pools, graduated coins and unread or stale curves keep them.
+     */
+    fun curveFloorExempt9396(graduated: Boolean, curveExitSafe: Boolean): Boolean = !graduated && curveExitSafe
+
+    private val fdgCurveExempt9396 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+
+    fun fdgCurveFloorExempt9396(mint: String, mapGraduated: Boolean, floor: String, nowMs: Long = System.currentTimeMillis()): Boolean = try {
+        val ok = curveFloorExempt9396(mapGraduated || com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint),
+            activeCurveExitSafe8319(mint, nowMs))
+        if (ok) fdgCurveExempt9396.getOrPut(floor) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet()
+        ok
+    } catch (_: Throwable) { false }
+
+    /** V5.0.9396 — how often each final-gate floor stood aside for a live curve. */
+    fun curveFloorLine9396(): String =
+        "curveFloor9396{" + fdgCurveExempt9396.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "}"
+
+    /**
      * V5.0.9010 §A_HELD_CURVE_POSITION_IS_PAID_BY_THE_CURVE — a bonding curve holds the SOL of every token it has sold, the
      * holder's own included, and its price is a function of its reserves alone: it cannot be drained under a holder without
      * the price falling first, which the position's own price lines already read (LaunchWindow8379's floor, the stops). The

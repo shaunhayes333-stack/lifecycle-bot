@@ -492,3 +492,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9395: every runner on its own report line.
 - OPEN: coin-by-coin re-read of 9373/9374/9377/9387; READY winners not bought.
+
+## 9396 continuation checkpoint
+
+- 9396: final-gate $500 floors stand aside for a live exit-safe curve.
+- OPEN: profit locks sell on a price that disagrees with the fill (owner 02:11).

@@ -108,6 +108,7 @@ approval.
 | R68 | Owner's Stop + Start resets the day's data count and meters | Owner 11 Dec 00:05 | Owner request |
 | R69 | Tapes paced to the day (capped at 3 GB), no reserve; wire meter own line | Owner 11 Dec 01:12 | Tapes off all day under 9389 |
 | R70 | Every runner of the day on its own report line with its full trace | Owner 11 Dec 01:29 | Runners were reported as counts |
+| R71 | Final gate's $500 floors stand aside for a live exit-safe curve | Owner 11 Dec 02:07 | 39 curve coins under $500 liq ran +100%+ |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -214,3 +215,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9394 addition.** R69: supersedes R65's reserve.
 
 **9395 addition.** R70: measurement only.
+
+**9396 addition.** R71: pools and graduated coins unchanged.

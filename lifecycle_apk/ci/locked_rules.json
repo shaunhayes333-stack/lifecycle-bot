@@ -2309,6 +2309,39 @@
           "approval": "Owner 11 Dec 01:26-01:29: per coin, not aggregate; lock in"
         }
       ]
+    },
+    {
+      "id": "R71_FINAL_GATE_READS_A_CURVE_9396",
+      "rule": "FinalDecisionGate's watch, execution and live $500 liquidity floors do not refuse a coin on an active, not-graduated pump.fun curve that activeCurveExitSafe8319 calls exit-safe; pools, graduated coins and unread or stale curves keep the floors.",
+      "owner": "Owner 11 Dec 02:07: fix all now, every coin graded on its own metrics",
+      "evidence": "1,031 curve coins looked at under $500 liq; 39 reached +100% or more before -15%, 11 reached +500%",
+      "datamap": "## 5.0.9396. The final gate reads a curve as the buy door does (9396)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, \"WATCH\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, \"EXEC\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, \"LIVE500\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+          "contains": "fun curveFloorExempt9396(graduated: Boolean, curveExitSafe: Boolean): Boolean = !graduated && curveExitSafe"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9396",
+          "change": "Added: final-gate liquidity floors read the curve as the buy door does.",
+          "datamap": "## 5.0.9396. The final gate reads a curve as the buy door does (9396)",
+          "approval": "Owner 11 Dec 02:07: fix all now, every coin graded on its own metrics"
+        }
+      ]
     }
   ]
 }

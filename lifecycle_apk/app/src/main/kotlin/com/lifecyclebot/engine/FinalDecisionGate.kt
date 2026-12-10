@@ -3024,7 +3024,7 @@ object FinalDecisionGate {
         } else {
             rawExitCap
         }
-        if (ts.lastLiquidityUsd < WATCHLIST_FLOOR) {
+        if (ts.lastLiquidityUsd < WATCHLIST_FLOOR && !LaneAgeLiquidityTruth8140.fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, "WATCH")) {   // V5.0.9396 — a live curve pays its own exits
             ErrorLogger.debug("FDG", "🚫 LIQ_FLOOR: ${ts.symbol} | liq=\$${ts.lastLiquidityUsd.toInt()} < \$${WATCHLIST_FLOOR.toInt()} | TOO_LOW_FOR_WATCHLIST")
 
             return FinalDecision(
@@ -3045,7 +3045,7 @@ object FinalDecisionGate {
             )
         }
 
-        if (exitCapacityUsd < EXECUTION_FLOOR) {
+        if (exitCapacityUsd < EXECUTION_FLOOR && !LaneAgeLiquidityTruth8140.fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, "EXEC")) {   // V5.0.9396
             ErrorLogger.info("FDG", "👁️ LIQ_FLOOR: ${ts.symbol} | exitCap=\$${exitCapacityUsd.toInt()} (raw=\$${ts.lastLiquidityUsd.toInt()}) < \$${EXECUTION_FLOOR.toInt()} | mode=$mode")
 
             // V5.0.3680 — operator directive (Doctrine of Parity continued).
@@ -3582,7 +3582,7 @@ object FinalDecisionGate {
             // not a universal hard block. Keep only true non-exitable dust liquidity
             // <$500 as hard safety, then let LiveSizingProfile reduce exposure up to $25K.
             val liveLiq = ts.lastLiquidityUsd
-            if (liveLiq in 0.000001..500.0) {
+            if (liveLiq in 0.000001..500.0 && !LaneAgeLiquidityTruth8140.fdgCurveFloorExempt9396(ts.mint, ts.tokenMap.migratedOrGraduated, "LIVE500")) {   // V5.0.9396
                 blockReason = "HARD_BLOCK_LIQUIDITY_BELOW_500"
                 blockLevel = BlockLevel.HARD
                 checks.add(GateCheck("liquidity_500", false, "liq=\$${liveLiq.toInt()} < \$500 non-exitable dust"))
