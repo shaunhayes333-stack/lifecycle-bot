@@ -19,7 +19,7 @@ class Aate9390TradingOutlastsTheStreamsTest {
     @Test fun theWiring() {
         val d = File("src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt").readText()
         assertTrue(d.contains("fun spent9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= TRADING_CEILING_BYTES_9390"))
-        assertTrue(d.contains("minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)"))
+        assertTrue(d.contains("DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)"))   // V5.0.9404: paced from when the count began
         val w = File("src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt").readText()
         assertTrue(w.contains("if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return"))
         assertTrue(w.contains("trimToHeldIfDue9390(System.currentTimeMillis())   // V5.0.9390"))

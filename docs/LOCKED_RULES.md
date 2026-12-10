@@ -116,6 +116,7 @@ approval.
 | R76 | Holder read serves the newest coin first and reports its waits | Owner 11 Dec 02:19 | 324 holder-proof deferrals |
 | R77 | Crypto trader scans the majors the retired perps engine held; BONK/WIF/FARTCOIN are its majors | Owner 24 Nov / 11 Dec | 5 named majors had zero decisions |
 | R78 | Every unanswered holder read is counted by its failing step | Owner 11 Dec | 20/39 unanswered, cause unknown |
+| R79 | Tapes earn their data allowance from when the day's count began | Owner 11 Dec 04:02 | 650 MB in 9 min after restart |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -240,3 +241,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9402 addition.** R77: first locked rule on the crypto trader.
 
 **9403 addition.** R78: measurement only.
+
+**9404 addition.** R79: R69 line moved with history.

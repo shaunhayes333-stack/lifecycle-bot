@@ -530,3 +530,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9403: holder miss steps counted.
 - Report 03:43 (9402, 8.6 min, bank export running): heard->decision p50 78 s; tape burst 3.4 GB/h after the owner-restart reset.
+
+## 9404 continuation checkpoint
+
+- 9404: tapes paced from count start.

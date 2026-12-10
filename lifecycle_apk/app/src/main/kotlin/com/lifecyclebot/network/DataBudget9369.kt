@@ -103,7 +103,20 @@ object DataBudget9369 {
     //    tapes stayed off all day: heard live prints fell from 325 to 20 in a session, the runner hunter tracked 8 coins (130 the
     //    session before). The 3 GB streams stop (9390) already keeps the rest of the day for trading reads, so the tapes are
     //    paced to the day's pace, capped at 3 GB; the tape-off rate is still measured and shown.
-    private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)
+    // V5.0.9404 §THE_TAPES_ARE_PACED_FROM_WHEN_THE_COUNT_BEGAN — owner, 11 Dec 04:02: "fix all identified issues". 03:43 report
+    //    (5.0.9402, 8.6 min after the owner's restart reset the count, 9392): dataBudget9369[today=650MB pace=771MB tapePace=771MB
+    //    programTape=ON]; netBytes9368 metered 482 MB in 8.4 min (3,441 MB/h), ws:MINT_LOGS 264 MB. The pace was the day's share
+    //    from LOCAL MIDNIGHT (150 MB + 4 GB x 0.155 of the day at 03:43), so a count that had just begun at 0 held 771 MB of
+    //    allowance and the program tape spent 650 MB of it in nine minutes before rationing. The same burst follows every owner
+    //    restart, and a day's first start after midnight. The tapes now pace from when the count began — the later of local
+    //    midnight and this day's first reading / the owner's reset (firstSampleMs9389, saved with the day) — so the allowance
+    //    grows at the budget's even rate (4 GB / 24 h, about 167 MB an hour, after the 150 MB start) from the moment counting
+    //    began. The 4 GB target, the 3 GB streams stop, the 6 GB ceiling and the priority order are unchanged.
+    private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(windowFraction9404(dayFraction(nowMs), if (firstSampleMs9389 > 0L) nowMs - firstSampleMs9389 else 0L)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)
+
+    /** Pure (V5.0.9404): the share of the day the tapes have earned — from local midnight or from when the count began, the smaller. */
+    internal fun windowFraction9404(dayFraction: Double, sinceCountBeganMs: Long): Double =
+        minOf(dayFraction.coerceIn(0.0, 1.0), sinceCountBeganMs.coerceAtLeast(0L) / 86_400_000.0)
 
     /** The pump.fun program tape: rationed against the day's pace less the rest of the day's reserve (V5.0.9389). */
     fun programTapeAllowed9370(nowMs: Long = System.currentTimeMillis()): Boolean {

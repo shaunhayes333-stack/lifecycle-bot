@@ -2269,7 +2269,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-          "contains": "private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)"
+          "contains": "private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(windowFraction9404(dayFraction(nowMs), if (firstSampleMs9389 > 0L) nowMs - firstSampleMs9389 else 0L)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
@@ -2282,6 +2282,12 @@
           "change": "Added: tapes paced without the 9389 reserve; wire meter on its own line.",
           "datamap": "## 5.0.9394. The tapes see again (9394)",
           "approval": "Owner 11 Dec 01:12: still quite choked out; look for net positive changes"
+        },
+        {
+          "version": "5.0.9404",
+          "change": "Tapes paced from when the day's count began (later of local midnight and the day's first reading / owner reset), not from local midnight: the 03:43 report burned 650 MB in 9 min after a restart.",
+          "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
+          "approval": "Owner 11 Dec 04:02: \"fix all identified issues\""
         }
       ]
     },
@@ -2519,6 +2525,27 @@
           "change": "Added: holder read miss steps.",
           "datamap": "## 5.0.9403. Every unanswered holder read says why (9403)",
           "approval": "Owner 11 Dec 02:07: fix all; standing rule: no guessing"
+        }
+      ]
+    },
+    {
+      "id": "R79_TAPES_PACED_FROM_COUNT_START_9404",
+      "rule": "The program and per-mint tapes are paced from when the day's count began (local midnight, the day's first reading or the owner's reset, whichever is later), never from midnight alone.",
+      "owner": "Owner 11 Dec 04:02: fix all identified issues",
+      "evidence": "650 MB in 9 min after a restart (3.4 GB/h)",
+      "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "minOf(dayFraction.coerceIn(0.0, 1.0), sinceCountBeganMs.coerceAtLeast(0L) / 86_400_000.0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9404",
+          "change": "Added: tape pace from count start.",
+          "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
+          "approval": "Owner 11 Dec 04:02: fix all identified issues"
         }
       ]
     }

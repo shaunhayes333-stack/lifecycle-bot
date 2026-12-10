@@ -649,3 +649,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N165 | P0 / T | Holder proof queue answered stale coins first and dropped new ones silently | **SOURCE 9401, OPEN.** Fixed. OPEN: read holderRead9401 waits; the stacked holder thresholds (five rules) per coin. |
 | N166 | P0 / T | Crypto majors excluded for a retired perps engine | **SOURCE 9402, OPEN.** Fixed. OPEN: crypto exits per asset class, cost truth (MajorSetups 1.0 % vs 3.69 % model), placeholders, backing record. |
 | N167 | P0 / T | Half the holder reads unanswered with no recorded cause | **SOURCE 9403, OPEN.** Measured. OPEN: fix the failing step once counted. |
+| N168 | P0 / T | Tape burst after every restart | **SOURCE 9404, OPEN.** Fixed. OPEN: read dataBudget9369 and netBytes per hour on the next report. |
