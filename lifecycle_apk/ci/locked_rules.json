@@ -1803,6 +1803,35 @@
           "approval": "Owner 10 Dec 19:48: 'make them fluid. let them slide up and down ... excludes big runners to create a smaller average. runner capture must also remain a prioroty'"
         }
       ]
+    },
+    {
+      "id": "R53_RUNNER_WATCH_FIRST_CHEAP_STREAM_9374",
+      "rule": "After held coins and the paper book, the runner hunter's watched coins get the curve-account stream first; up to 120 watched curves stream.",
+      "owner": "Owner 10 Dec 19:48/19:56: smarter discovery and watching; the runner hunter's watch signal leads",
+      "evidence": "5.0.9370: curve account ~0.45 KB/trade vs logs 1.4 KB (51 % failed) vs parsed tx ~27 KB",
+      "datamap": "## 5.0.9374. The runner hunter's watch decides the cheap stream (9374)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveShapeFeed8236.kt",
+          "contains": "private const val MAX_CANDIDATE_SUBS_8236 = 120"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveShapeFeed8236.kt",
+          "contains": "compareByDescending<TokenState> { runnerWatch(it.mint) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
+          "contains": "private const val MAX_SUBS = 200"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9374",
+          "change": "Added: runner-watched coins first on the curve stream; candidates 48 -> 120.",
+          "datamap": "## 5.0.9374. The runner hunter's watch decides the cheap stream (9374)",
+          "approval": "Owner 10 Dec 19:48/19:56: smarter discovery and watching; the runner hunter's watch signal leads"
+        }
+      ]
     }
   ]
 }

@@ -9009,3 +9009,9 @@ LanePocket8934 changes (additive; every earlier proof path stands):
 - A cell also proves on its whole mean, runners counted (`runnersCounted9373`): both halves positive, mean - z x SE > 0 with z the family-deflated margin, and the mean without its single best coin above zero. The older path asked the mean without the best three coins to clear z x SE, so a pocket whose edge is its runners never proved.
 - Two features the book never had, filed from the row or its own decision's precursor and read live from the same raw (`holderVenue9373`): `top10=` (<20 / 20-35 / 35-60 / 60+) and `venue=` (CURVE / PUMPSWAP / RAYDIUM / METEORA / ORCA / OTHER). A row without them mines as before.
 - The books are re-mined every 20 minutes (was 60): cells enter and leave as the rolling 3,000-coin book moves.
+
+## 5.0.9374. The runner hunter's watch decides the cheap stream (9374)
+
+Owner, 10 Dec 19:48 "we have to be smarter with token discovery and what we watch"; 19:56 the shadow trader must fire on "the first signal the runner hunter uses as a watch signal". The cheapest exact tape the bot has is a pump.fun curve's own account (CurveTicks7968 accountSubscribe: every trade changes it; 5.0.9370: 2 MB for 4,582 frames, ~0.45 KB a trade, no failed transactions) against ~1.4 KB per program-logs frame (51 % failed) and ~27 KB per parsed transaction (HELIUS_TAPE_8307 74 MB / 2,739).
+- `RunnerHunter9230.watching9374`: a coin the hunter tracks that has crossed its first scoring level (35 SOL cap) inside its hour, or a live pick.
+- `CurveShapeFeed8236.subscriptionSet8236` ranks runner-watched coins first, then near-decision, then newest; candidates 48 -> 120; `CurveTicks7968.MAX_SUBS` 88 -> 200. Held coins and the paper book stay first. Each subscribed curve is a heard tape: a chart (9371 flat quiet minutes) and a true path for its labels.

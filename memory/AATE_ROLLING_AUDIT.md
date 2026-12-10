@@ -394,3 +394,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9373: LanePocket8934 runner-counted proof path; top10 / venue features; re-mine every 20 min.
 - OPEN: true-path label check of pockets; trace admitted pocket coins to the stop that ends them; live trading restricted to proven pockets (owner approved 19:48) — next build.
 - OPEN: discovery and watch set chosen by pocket match (owner 19:48: 'smarter with token discovery and what we watch').
+
+## 9374 continuation checkpoint
+
+- 9374: curve-account stream ranks runner-watched coins first; 120 candidates / 200 total.
+- OPEN (owner 19:56): shadow fires on the runner hunter's first watch signal, learns entry/exit, feeds pockets, real buy; live copy trigger on a shadow banger; deep research running.

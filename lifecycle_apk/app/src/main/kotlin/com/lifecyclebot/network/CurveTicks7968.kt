@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object CurveTicks7968 {
 
-    private const val MAX_SUBS = 88  // V5.0.8252 — held curves (<=40) plus the freshest / nearest-decision watched candidates (<=48)
+    private const val MAX_SUBS = 200  // V5.0.8252 held (<=40) + book (<=40) + candidates; V5.0.9374 candidates 48 -> 120 (runner-watched first)
     private const val RECONNECT_GAP_MS = 5_000L
 
     @Volatile private var keyProvider: () -> String = { "" }

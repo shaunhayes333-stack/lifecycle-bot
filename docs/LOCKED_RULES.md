@@ -90,6 +90,7 @@ approval.
 | R50 | Max 4 GB a day (phone's count, owner 18:30), spent by priority: execution; program tape under pace; per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
 | R51 | Research-file scans take the batch turn; quiet minutes the bot heard keep the chart (flat), unheard ones never filled | Owner 10 Dec 19:32 | 9370 report: heap 99 %, GC 83 %, scans 6.4 GB own; m1 empty 257/380 |
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
+| R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -156,3 +157,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9371 addition.** R51: the scans no longer stack at start; a heard curve keeps its chart through quiet minutes.
 
 **9373 addition.** R52: the old 'without the best three' proof stays as one path; the runner-counted path is added beside it.
+
+**9374 addition.** R53: the bot's own stream follows the runner hunter's watch.

@@ -535,6 +535,16 @@ object RunnerHunter9230 {
     }
 
     /** HunterWindow8293: the live picks among [pool], newest first. */
+    /**
+     * V5.0.9374 — owner, 10 Dec 19:56: the runner hunter's watch signal decides what the bot watches. True for a coin this
+     * hunter tracks that has crossed its first scoring level (a cap past [THR_SOL_9230][1]) or been picked, inside its hour.
+     */
+    fun watching9374(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (picks[mint]?.let { nowMs - it.atMs in 0L..HOUR } == true) return true
+        val c = coins[mint] ?: return false
+        return c.crossed and 0b10 != 0 && nowMs - c.bornMs in 0L..HOUR
+    }
+
     fun targets9230(pool: Collection<String>, nowMs: Long = System.currentTimeMillis()): List<String> {
         if (picks.isEmpty() || pool.isEmpty()) return emptyList()
         val set = if (pool is Set<*>) pool else pool.toHashSet()

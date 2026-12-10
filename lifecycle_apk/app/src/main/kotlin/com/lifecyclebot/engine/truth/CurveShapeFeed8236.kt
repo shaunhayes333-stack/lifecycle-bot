@@ -21,7 +21,10 @@ import com.lifecyclebot.engine.PipelineHealthCollector
 object CurveShapeFeed8236 {
     // V5.0.8252 — 32 -> 48: 5.0.8251 sat at the cap (held=33 subs=33) while 235 evaluated mints had no tape; a curve
     // accountSubscribe streams one small frame per trade of one account (not the mention-filtered log flood of 8094).
-    private const val MAX_CANDIDATE_SUBS_8236 = 48
+    // V5.0.9374 — 48 -> 120: owner, 10 Dec 19:32/19:56: build our own stream and chart every coin the bot watches. A curve
+    //    account frame is ~0.45 KB a trade (5.0.9370: CURVE_TICKS 2 MB / 4,582 frames) against 1.4 KB a logs frame (51 % failed)
+    //    and ~27 KB a parsed transaction (HELIUS_TAPE_8307 74 MB / 2,739); the day's budget (DataBudget9369) still bounds it.
+    private const val MAX_CANDIDATE_SUBS_8236 = 120
     private const val CANDIDATE_MAX_AGE_MS_8236 = 90L * 60_000L
 
     /**
@@ -37,13 +40,14 @@ object CurveShapeFeed8236 {
         graduated: (String) -> Boolean,
         maxCandidates: Int = MAX_CANDIDATE_SUBS_8236,
         nearDecision: (String) -> Boolean = { false },
+        runnerWatch: (String) -> Boolean = { false },   // V5.0.9374 — the runner hunter's watched coins first
     ): Set<String> {
         val out = LinkedHashSet<String>(held.filter { it.isNotBlank() })
         val fresh = candidates.asSequence()
             .filter { it.mint.isNotBlank() && it.mint !in out }
             .filter { nowMs - it.addedToWatchlistAt in 0L..CANDIDATE_MAX_AGE_MS_8236 }
             .filter { hasCurveKey(it.mint) && !graduated(it.mint) }
-            .sortedWith(compareByDescending<TokenState> { nearDecision(it.mint) }.thenByDescending { it.addedToWatchlistAt })
+            .sortedWith(compareByDescending<TokenState> { runnerWatch(it.mint) }.thenByDescending { nearDecision(it.mint) }.thenByDescending { it.addedToWatchlistAt })
             .take(maxCandidates)
         for (ts in fresh) out += ts.mint
         return out
@@ -65,6 +69,7 @@ object CurveShapeFeed8236 {
             hasCurveKey = { m -> try { com.lifecyclebot.network.PumpCurveKeys7269.canonicalCurveKey7392(m) != null } catch (_: Throwable) { false } },
             graduated = { m -> try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(m) } catch (_: Throwable) { false } },
             nearDecision = { m -> try { com.lifecyclebot.engine.DataPipeline8191.nearDecision8191(m, nowMs) } catch (_: Throwable) { false } },
+            runnerWatch = { m -> try { RunnerHunter9230.watching9374(m, nowMs) } catch (_: Throwable) { false } },
         )
         if (set.size > held.size) try { PipelineHealthCollector.labelInc("CURVE_CANDIDATE_SUBSCRIBED_8236") } catch (_: Throwable) {}
         return set
