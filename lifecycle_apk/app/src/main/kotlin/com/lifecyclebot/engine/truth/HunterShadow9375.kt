@@ -251,7 +251,7 @@ object HunterShadow9375 {
         load9375()
         fun f(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
         val all = ArrayList<Triple<String, Book, Double>>()
-        for (a in arms.indices) for (e in arms[a].indices) arms[a][e].let { b -> if (b.n > 0) all += Triple("${ENTRY_NAMES[a]}/${EXITS[e].name}", b, medianOfMeans(b.recent())) } }
+        for (a in arms.indices) for (e in arms[a].indices) arms[a][e].let { b -> if (b.n > 0) all += Triple("${ENTRY_NAMES[a]}/${EXITS[e].name}", b, medianOfMeans(b.recent())) }
         val top = all.filter { it.second.n >= 30 }.sortedByDescending { it.second.mean - 2.0 * it.second.se }.take(6).joinToString(" ") { (k, b, mom) ->
             "$k=n${b.n}/${f(b.mean)}±${"%.1f".format(java.util.Locale.US, b.se)}/mom${f(mom)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" }.ifBlank { "-" }
         val inc = arms[0][0].let { "W+1/R10=n${it.n}/${f(it.mean)}" }

@@ -413,3 +413,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9377: shadow-proven setup-match fires and copy trigger through the pick path (own record, 2/min, regime disarm); RE arm; refusal cost bill; peak trail profit-only.
 - OPEN: live-vs-cell reconciliation per fire; proven exit beyond R10 (needs approval); sizing; live fill costs fed back.
+
+## 9378 continuation checkpoint
+
+- 9378: 9375-9377 failed to compile: a stray closing brace in HunterShadow9375.statusLine9375 ended the function early (CI: "Expecting member declaration" at line 264). Removed; 9373/9374 failures were the Aate9033 pin fixed in 9376.
