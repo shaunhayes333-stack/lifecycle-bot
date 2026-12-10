@@ -566,3 +566,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9412 continuation checkpoint
 
 - 9412: approved gate changes backtested on 189,680 rows; curve floors, holder arms, curve dump charge fail and are held. Runner seen time fixed.
+
+## 9413 continuation checkpoint
+
+- 9413: SIGNALS rows on change; native build metered in three parts.

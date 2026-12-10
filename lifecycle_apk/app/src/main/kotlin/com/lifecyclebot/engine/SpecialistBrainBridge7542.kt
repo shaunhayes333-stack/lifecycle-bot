@@ -416,6 +416,7 @@ object SpecialistBrainBridge7542 {
         if (cryptoDesk) scope.intersect(CRYPTO_DESK_SCOPE_8549) else scope
 
     private fun evaluateLocal8522(ts:TokenState):Snapshot{
+        val pre9413 = AllocMeter9261.begin9263()   // V5.0.9413 — measurement only: SHEET_NATIVE_9367 split into its parts
         // V5.0.8399 — a curve token's market cap comes from its own reserves before any specialist judges "mcap unknown".
         // V5.0.8400 §CAPTURED_WITH_THE_TOKEN_AT_DISCOVERY — the one resolver (DiscoveryCapture8400: reserves, price x supply,
         // curve-from-liquidity, else the batched chain read) runs at intake for every source; this is the backstop for a
@@ -440,7 +441,11 @@ object SpecialistBrainBridge7542 {
             catch (_: Throwable) { null }
         val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct)
         cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
+        AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
+        val inputs9413 = AllocMeter9261.begin9263()
         val marketInputs8522 = SpecialistMarketInputs8522.read8522(ts, now, birthRead8521, wave = wave)
+        AllocMeter9261.end9263("NATIVE_INPUTS_9413", inputs9413)
+        val lanes9413 = AllocMeter9261.begin9263()
         val nativeHistory8521 = marketInputs8522.history
         val prices = nativeHistory8521.prices
         val recentPrices = nativeHistory8521.recentPrices
@@ -528,6 +533,7 @@ object SpecialistBrainBridge7542 {
         if (owns7828("CASHGEN")) out["CASHGEN"]=try{val x=CashGenerationAI.evaluate(ts.mint,ts.symbol,price,ts.lastLiquidityUsd,top,bp,v3,v3c,mom,vol,ts.source,ts.lastPriceSource,ts.lastPriceDex,ageMin,ownerLane="CASHGEN");op("CASHGEN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"CASHFLOW_SCALP","cashgen_native_cashflow","cashgen_native_quick_bank",0.55,0.82,0.78,setOf("CASHGEN","LIQUIDITY_DEPTH","ORDER_FLOW","TURNOVER"))}catch(t:Throwable){err("CASHGEN",t)}
         if (owns7828("CYCLIC")) out["CYCLIC"]=try{val x=CyclicTradeEngine.evaluateCandidate7542(ts,!paper);op("CYCLIC",x.eligible,x.score,x.confidence,0.0,x.reason,"CYCLIC_COMPOUND","cyclic_native_compound_pick","cyclic_inherit_owner_exit",1.35,0.72,1.18,setOf("CYCLIC","COMPOUND","V3","SELLABILITY"))}catch(t:Throwable){err("CYCLIC",t)}
 
+        AllocMeter9261.end9263("NATIVE_LANES_9413", lanes9413)
         // V5.0.8535 §P0-06 — every opinion carries the playbook predicate that actually fired for its lane (or none) and the
         // signal time; the hard-coded style label stays what it is: the exit plan, not the strategy identity.
         for ((lane, opinion) in out) out[lane] = opinion.copy(firedSetup8535 = firedSetup8535(ts, lane, now), signalAtMs8535 = now)

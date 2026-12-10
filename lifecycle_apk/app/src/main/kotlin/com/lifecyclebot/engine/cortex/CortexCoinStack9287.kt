@@ -68,6 +68,12 @@ object CortexCoinStack9287 {
             if ((nativeTimes[key] ?: Long.MIN_VALUE) >= snapshot.evaluatedAtMs) false
             else { nativeTimes[key] = snapshot.evaluatedAtMs; true }
         }
+        // V5.0.9413 §A_SIGNALS_ROW_ONLY_WHEN_THE_SIGNALS_CHANGED — owner, 11 Dec 05:09 ("back test everything"; the 04:14
+        // repairs): every fresh native evaluation wrote a permanent SIGNALS row (nested JSON of every lane's opinion,
+        // toString, queued to the coin-grade writer) — ~490 rows a minute, most identical to the coin's previous row but for
+        // the signal time. A row is now written when any gradeable lane's setup, score, scale, eligibility or reason changed
+        // since the coin's last row in this mode; an unchanged evaluation is counted (signalsUnchanged9413), not written.
+        if (fresh && unchangedSignals9413(key, snapshot)) return snapshot
         if (fresh) {
             val lanes = JSONObject()
             for ((lane,op) in snapshot.originalOpinions8522) {
@@ -79,6 +85,31 @@ object CortexCoinStack9287 {
         }
         return snapshot
     }
+
+    private val signalHash9413 = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, Int>()
+    private val signalsUnchanged9413 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val signalsWritten9413 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure (V5.0.9413): the content of a SIGNALS row without its times — gradeable lanes' setup, score, scale, eligibility, reason. */
+    internal fun signalsHash9413(opinions: Map<String, SpecialistBrainBridge7542.Opinion>): Int {
+        var h = 1
+        for ((lane, op) in opinions) {
+            if (!op.gradeable) continue
+            h = 31 * h + lane.hashCode(); h = 31 * h + op.firedSetup8535.hashCode(); h = 31 * h + op.rawScore8535.hashCode()
+            h = 31 * h + op.scaleMax8535.hashCode(); h = 31 * h + op.eligible.hashCode(); h = 31 * h + op.reason.hashCode()
+        }
+        return h
+    }
+
+    private fun unchangedSignals9413(key: Pair<String, String>, snapshot: SpecialistBrainBridge7542.Snapshot): Boolean {
+        val h = signalsHash9413(snapshot.originalOpinions8522)
+        if (signalHash9413.size > 8_000) signalHash9413.clear()
+        val same = signalHash9413.put(key, h) == h
+        if (same) signalsUnchanged9413.incrementAndGet() else signalsWritten9413.incrementAndGet()
+        return same
+    }
+
+    fun signalsLine9413(): String = "signalsRows9413{written=${signalsWritten9413.get()} unchangedNotWritten=${signalsUnchanged9413.get()}}"
 
     internal fun v3(mint: String, mode: String, at: Long): V3? = synchronized(latest) {
         latest[mint to mode]?.takeIf { at - it.at in 0L..5_000L && it.available <= at }

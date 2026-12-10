@@ -2721,6 +2721,27 @@
           "approval": "Owner 11 Dec 04:14"
         }
       ]
+    },
+    {
+      "id": "R87_SIGNALS_ROW_ON_CHANGE_9413",
+      "rule": "A SIGNALS row is written when a gradeable lane's setup, score, scale, eligibility or reason changed since the coin's last row; unchanged evaluations are counted, not written.",
+      "owner": "Owner 11 Dec 05:09",
+      "evidence": "~490 SIGNALS rows/min on 9402, most unchanged; one SQLite writer thread",
+      "datamap": "## 5.0.9413. A SIGNALS row only when the signals changed; the native build's bytes split by part (9413)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexCoinStack9287.kt",
+          "contains": "if (fresh && unchangedSignals9413(key, snapshot)) return snapshot"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9413",
+          "change": "Added: SIGNALS on change (owner approval 11 Dec 05:09).",
+          "datamap": "## 5.0.9413. A SIGNALS row only when the signals changed; the native build's bytes split by part (9413)",
+          "approval": "Owner 11 Dec 05:09"
+        }
+      ]
     }
   ]
 }
