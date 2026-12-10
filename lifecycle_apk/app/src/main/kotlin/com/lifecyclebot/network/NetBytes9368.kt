@@ -97,6 +97,7 @@ object NetBytes9368 {
         fun ph(b: Long) = mbPerHour9368(b, ms).let { if (it.isFinite()) "%.0fMB/h".format(java.util.Locale.US, it) else "-" }
         return "netBytes9368[upS=${ms / 1000} appRx=${mb(rx)} (${ph(rx)}) appTx=${mb(tx)} (${ph(tx)}) metered=${mb(metered)} (${ph(metered)}) " +
             "top{$top} rule=appRx/appTx = the phone's own count for this app since start (TrafficStats); http = wire bytes per host " +
-            "(before decompression); ws = payload chars per stream; measurement only]"
+            "(before decompression); ws = payload chars per stream; measurement only] " +
+            (try { WireSockets9391.statusLine9391(rx, tx, ms) } catch (_: Throwable) { "wire9391[?]" })   // V5.0.9391
     }
 }

@@ -104,6 +104,7 @@ approval.
 | R64 | Capped holder list proves a ceiling; under 35 % it is the reading | Owner 10 Dec 22:10 | Holder data unknown on 22 buy-door coins |
 | R65 | Tapes leave the rest of the day its measured share of the 4 GB | Owner 10 Dec 23:29 | Budget spent before midnight; bot refused every read |
 | R66 | Streams stop at 3 GB; trading reads go on to 6 GB; then execution only | Owner 10 Dec 23:44 | Bot dead at 4 GB |
+| R67 | Raw socket bytes by host, set against the phone's count | Owner 10 Dec 23:49 | Phone counts ~2x the app's meters |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -202,3 +203,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9390 addition.** R66: R50 amended with the owner's approval: execution-only moves from 4 GB to 6 GB.
 
 **9390 change (R50).** With the owner's approval (10 Dec 23:44: "do what will bring back trading but the internet data use reasonable"): streams that are not a held position's stop at 3 GB; trading reads and execution go on; execution-only moves from 4 GB to 6 GB. The tapes stay paced to the 4 GB day.
+
+**9391 addition.** R67: measurement only.

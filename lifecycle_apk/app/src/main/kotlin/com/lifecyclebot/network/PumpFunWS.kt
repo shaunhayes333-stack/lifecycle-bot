@@ -1010,6 +1010,7 @@ object PumpFunWS {
         migrationStreamObserved7432.set(false)
         ErrorLogger.info(TAG, "trade stream ${if (tradeStreamKeyed7284()) "KEYED" else "NO_KEY — launches only (Settings > PumpPortal data key)"}")
         client = OkHttpClient.Builder()
+            .socketFactory(WireSockets9391.factory)   // V5.0.9391
             .pingInterval(20, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()

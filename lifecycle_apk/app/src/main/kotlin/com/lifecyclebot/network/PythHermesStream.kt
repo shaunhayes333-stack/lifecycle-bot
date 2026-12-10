@@ -64,6 +64,7 @@ object PythHermesStream {
         onPriceCb = onPrice
         if (client == null) {
             client = OkHttpClient.Builder()
+                .socketFactory(WireSockets9391.factory)   // V5.0.9391
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .build()

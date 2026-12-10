@@ -637,3 +637,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N153 | P0 / T | Coins with pools in their 20 largest accounts never got a holder reading | **SOURCE 9387, OPEN.** Fixed. OPEN: pocket coins' other stops (safety refusals, repeat creator, stage unread) measured next report. |
 | N154 | P0 / T | The program tape could spend the day's last bytes and stop every read | **SOURCE 9389, OPEN.** Reserve added. OPEN: if tape-off traffic alone exceeds ~160 MB/h the cap is reached without the tape; measure offTapeRate9389 next report. |
 | N155 | P0 / T | The 4 GB stop ended trading for the rest of the day | **SOURCE 9390, OPEN.** Bands added. OPEN: the phone counts about 2x the app's own meters; find the unmetered half. |
+| N156 | P0 / T | Half of the phone's data count had no owner | **SOURCE 9391, OPEN.** Metered. OPEN: cut the largest hosts once the next report names them. |

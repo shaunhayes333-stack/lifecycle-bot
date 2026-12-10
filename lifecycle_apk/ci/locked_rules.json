@@ -2197,6 +2197,31 @@
           "approval": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable"
         }
       ]
+    },
+    {
+      "id": "R67_EVERY_BYTE_ON_THE_WIRE_9391",
+      "rule": "Every socket the app's OkHttp clients open counts its raw bytes in and out by host (the lab process to a file); the report sets them against the phone's own count. Measurement only.",
+      "owner": "Owner 10 Dec 23:49: what do you need to see that?",
+      "evidence": "21:59 report: phone 1,208 MB/h vs metered 556 MB/h",
+      "datamap": "## 5.0.9391. Every byte on the wire, by host (9391)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
+          "contains": ".socketFactory(WireSockets9391.factory)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpFunWS.kt",
+          "contains": ".socketFactory(WireSockets9391.factory)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9391",
+          "change": "Added: raw socket byte counts by host.",
+          "datamap": "## 5.0.9391. Every byte on the wire, by host (9391)",
+          "approval": "Owner 10 Dec 23:49: what do you need to see that?"
+        }
+      ]
     }
   ]
 }

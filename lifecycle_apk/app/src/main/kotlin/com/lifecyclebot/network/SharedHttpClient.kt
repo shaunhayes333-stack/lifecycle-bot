@@ -71,6 +71,7 @@ object SharedHttpClient {
         // PumpPortal, Jupiter) were routinely evicted and every trade paid a fresh TLS handshake.
         .connectionPool(okhttp3.ConnectionPool(24, 5, TimeUnit.MINUTES))
         .dns(CachedDns9157)   // V5.0.9157 — one system lookup per host per two minutes
+        .socketFactory(WireSockets9391.factory)   // V5.0.9391 — every socket's raw bytes by host, as the phone counts them
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS)
