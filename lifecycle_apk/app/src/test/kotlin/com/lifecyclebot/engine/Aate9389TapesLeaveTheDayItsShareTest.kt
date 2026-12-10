@@ -10,7 +10,7 @@ import java.io.File
 class Aate9389TapesLeaveTheDayItsShareTest {
     @Test fun theReserveIsTheHoursLeftAtTheMeasuredRatePlusAFloor() {
         // 23:29 local (0.9785 of the day): 0.516 h left at 250 MB/h -> 129 MB + 150 MB
-        assertEquals(150_000_000L + (0.516 * 250_000_000.0).toLong(), B.reserve9389(1.0 - 0.516 / 24.0, 250_000_000.0), 2_000L)
+        assertTrue(kotlin.math.abs(150_000_000L + (0.516 * 250_000_000.0).toLong() - B.reserve9389(1.0 - 0.516 / 24.0, 250_000_000.0)) <= 2_000L)
         assertEquals(150_000_000L, B.reserve9389(1.0, 999_000_000.0))
         assertEquals(150_000_000L + 24L * 100_000_000L, B.reserve9389(0.0, 100_000_000.0))
     }
