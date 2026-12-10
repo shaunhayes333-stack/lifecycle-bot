@@ -1454,6 +1454,35 @@
           "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 6: the bot trades worse than when it won big)."
         }
       ]
+    },
+    {
+      "id": "R42_PASS_ALLOCATION_CUTS_DECISION_IDENTICAL",
+      "rule": "The per-coin pass's allocation cuts leave every decision identical: the sheet fingerprint equals the list hash it replaced, the role election keeps its predicates and order, the reason-key regex is compiled once, the lane-gate timer is inline.",
+      "owner": "10 Dec 10:27 owner: \"do all 6\" (issue 2).",
+      "evidence": "5.0.9352: allocMeter9261 NATIVE_CORE 5,711 KB/pass (about 157 of 161 non-CORE passes: the election sheet and lane election); lanes8169 gateCalls=16775. No device run of the change.",
+      "datamap": "## 5.0.9361. The per-coin pass stops allocating what it throws away",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LoadTelemetry8169.kt",
+          "contains": "inline fun timedLaneGate8169("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "h = 31 * h + (ts.mint).hashCode()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "cycleMark9238(\"LANE_ELECTION_9361\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9361",
+          "change": "Decision-identical allocation cuts on the per-coin pass, plus two stage marks.",
+          "datamap": "## 5.0.9361. The per-coin pass stops allocating what it throws away",
+          "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 2)."
+        }
+      ]
     }
   ]
 }

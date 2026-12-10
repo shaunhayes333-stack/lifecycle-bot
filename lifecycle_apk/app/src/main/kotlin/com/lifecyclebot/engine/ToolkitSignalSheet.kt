@@ -347,24 +347,30 @@ object ToolkitSignalSheet {
         return try { (kotlin.math.ln(price) * 10_000.0).toLong() } catch (_: Throwable) { price.toBits() }
     }
 
-    internal fun marketFingerprint(ts: TokenState): Int = listOf(
-        ts.mint,
+    /**
+     * V5.0.9361 — the same Int as `listOf(...).hashCode()` (h = 31 * h + element.hashCode(), from 1, in the same order),
+     * without boxing thirteen values and building a list on every call, hit or miss.
+     */
+    internal fun marketFingerprint(ts: TokenState): Int {
+        var h = 1
+        h = 31 * h + (ts.mint).hashCode()
         // V5.0.7476 — lastPriceUpdate is a clock tick, not analytical evidence.
         // Keeping it here invalidated the full sheet on every quote timestamp
         // even when price/history/flow/liquidity had not changed.
-        ts.history.size,
-        meaningfulPriceBucket7476(ts.lastPrice),
-        ts.lastV3Score,
-        ts.lastV3Confidence,
-        ts.lastBuyPressurePct.toInt(),
-        ts.lastSellPressurePct.toInt(),
-        ts.lastLiquidityUsd.toInt(),
-        ts.lastMcap.toInt(),
-        ts.source,
-        SpecialistMarketInputs8522.riskFingerprint8522(ts),
-        RuntimeModeAuthority.isPaper(),
-        com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint),
-    ).hashCode()
+        h = 31 * h + (ts.history.size).hashCode()
+        h = 31 * h + (meaningfulPriceBucket7476(ts.lastPrice)).hashCode()
+        h = 31 * h + (ts.lastV3Score).hashCode()
+        h = 31 * h + (ts.lastV3Confidence).hashCode()
+        h = 31 * h + (ts.lastBuyPressurePct.toInt()).hashCode()
+        h = 31 * h + (ts.lastSellPressurePct.toInt()).hashCode()
+        h = 31 * h + (ts.lastLiquidityUsd.toInt()).hashCode()
+        h = 31 * h + (ts.lastMcap.toInt()).hashCode()
+        h = 31 * h + (ts.source).hashCode()
+        h = 31 * h + (SpecialistMarketInputs8522.riskFingerprint8522(ts)).hashCode()
+        h = 31 * h + (RuntimeModeAuthority.isPaper()).hashCode()
+        h = 31 * h + (com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint)).hashCode()
+        return h
+    }
 
     private fun rankDeskCandidates8385(candidates: List<Candidate>, native: SpecialistBrainBridge7542.Snapshot,
                                       causalScore: (Candidate) -> Double): LinkedHashMap<String, Pair<Candidate, Double>> {

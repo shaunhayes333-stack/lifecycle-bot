@@ -114,7 +114,10 @@ object OwnershipChain8364 {
     /** Pure: a short, countable reason key (head before ':' / '=' , A-Z0-9_ only, 48 chars). */
     fun reasonKey8364(reason: String?): String =
         reason.orEmpty().substringBefore(':').substringBefore('=').trim().uppercase()
-            .replace(Regex("[^A-Z0-9_]"), "_").take(48).ifBlank { "UNNAMED" }
+            .replace(NON_KEY_9361, "_").take(48).ifBlank { "UNNAMED" }
+
+    /** V5.0.9361 — compiled once (was compiled on every call, on every skipped lane gate). */
+    private val NON_KEY_9361 = Regex("[^A-Z0-9_]")
 
     /**
      * Pure: the name a qualified candidate that expired is counted under. A hard terminal wins; a soft one (it was not

@@ -63,14 +63,15 @@ object LoadTelemetry8169 {
      * under its name. Called before the election consumes the gate reason (SpecialistElection8136.noteNotEvaluated8136).
      * Never changes the verdict.
      */
-    fun timedLaneGate8169(mint: String, lane: String, primaryLane: String, gate: () -> Boolean): Boolean {
+    // V5.0.9361 — inline: no lambda object per gate call (16,775 calls in 20 min on 5.0.9352); the verdict is unchanged
+    inline fun timedLaneGate8169(mint: String, lane: String, primaryLane: String, gate: () -> Boolean): Boolean {
         val t0 = System.nanoTime()
         val allowed = gate()
         noteLaneGate8169(mint, lane, primaryLane, allowed, System.nanoTime() - t0)
         return allowed
     }
 
-    private fun noteLaneGate8169(mint: String, lane: String, primaryLane: String, allowed: Boolean, nanos: Long) {
+    @PublishedApi internal fun noteLaneGate8169(mint: String, lane: String, primaryLane: String, allowed: Boolean, nanos: Long) {
         try {
             laneGateCalls.incrementAndGet()
             laneGateNanos.addAndGet(nanos.coerceAtLeast(0L))

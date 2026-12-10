@@ -14963,6 +14963,10 @@ class BotService : Service() {
         else                                     -> emptySet()
     }
 
+    private val ROLE_LANES_9361 = setOf("CORE", "EXPRESS", "DIP_HUNTER", "TREASURY", "CASHGEN", "QUALITY", "BLUECHIP", "SHITCOIN", "CYCLIC", "MOONSHOT", "PROJECT_SNIPER")
+    private val TREASURY_ROLE_LANES_9361 = setOf("TREASURY", "CASHGEN")
+    private val SNIPER_SETUPS_9361 = setOf(ToolkitSignalSheet.Setup.DEGEN_MICRO_SNIPE, ToolkitSignalSheet.Setup.PUMP_GRADUATION_SNIPE)
+
     private fun canonicalCycleLaneFor(ts: com.lifecyclebot.data.TokenState, classification: ModeRouter.Classification,
                                       cycleSheet8522: ToolkitSignalSheet.Sheet): String {
         // V5.9.1578 — ONE CANONICAL BUY LANE PER MINT/VERSION/CYCLE.
@@ -15004,13 +15008,13 @@ class BotService : Service() {
             // $50k liquidity role floor — electing it on memes its own gate rejects
             // left every other lane contributor-only (TREASURY/CASHGEN 0 intents).
             val treasuryRoleOk7389 = ts.lastMcap >= TreasuryScannerFeed.MIN_TREASURY_MCAP && ts.lastLiquidityUsd >= TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY
-            val roleHypotheses6614 = deskSheet6599.deskHypotheses.values
-                .filter { it.lane.uppercase() in setOf("CORE", "EXPRESS", "DIP_HUNTER", "TREASURY", "CASHGEN", "QUALITY", "BLUECHIP", "SHITCOIN", "CYCLIC", "MOONSHOT", "PROJECT_SNIPER") }
-                .filter { it.lane.uppercase() !in setOf("TREASURY", "CASHGEN") || treasuryRoleOk7389 }
-                .filter { it.lane.uppercase() in executableLanes7863 }
-                .filter { LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) }
-                .filter { cyclicPolicyAllows7809(it.lane) }
-                .filter { it.lane.uppercase() != "PROJECT_SNIPER" || it.setup in setOf(ToolkitSignalSheet.Setup.DEGEN_MICRO_SNIPE, ToolkitSignalSheet.Setup.PUMP_GRADUATION_SNIPE) }
+            // V5.0.9361 — the same six predicates in the same order, one pass, constant sets (was six lists and a new set per hypothesis)
+            val roleHypotheses6614 = deskSheet6599.deskHypotheses.values.filter {
+                val up = it.lane.uppercase()
+                up in ROLE_LANES_9361 && (up !in TREASURY_ROLE_LANES_9361 || treasuryRoleOk7389) && up in executableLanes7863 &&
+                    LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) && cyclicPolicyAllows7809(it.lane) &&
+                    (up != "PROJECT_SNIPER" || it.setup in SNIPER_SETUPS_9361)
+            }
             val rankedRoleHypotheses6614 = roleHypotheses6614
                 .filter { it.lane.uppercase() != "CORE" }
                 .sortedByDescending { h ->
@@ -28113,6 +28117,7 @@ if (hotExitHandledSweep) {
     // The legacy spine also reads this same completed election if V3 is disabled.
     val cycleSheet8522 by lazy(LazyThreadSafetyMode.NONE) { ToolkitSignalSheet.electionSnapshot8522(ts, modeClassification) }
     val cyclePrimaryLane by lazy(LazyThreadSafetyMode.NONE) {
+        cycleSheet8522.also { cycleMark9238("ELECTION_SHEET_9361") }   // V5.0.9361 — measurement only: the sheet build's own stage
         canonicalCycleLaneFor(ts, modeClassification, cycleSheet8522).also { selected ->
             LaneDispatch8418.noteCycle8418(ts.mint, selected, ts.position.isOpen)
             try {
@@ -28121,6 +28126,7 @@ if (hotExitHandledSweep) {
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} primary=$selected type=${modeClassification.tradeType} conf=${modeClassification.confidence.toInt()}"
                 )
             } catch (_: Throwable) {}
+            cycleMark9238("LANE_ELECTION_9361")   // V5.0.9361 — measurement only
         }
     }
 
