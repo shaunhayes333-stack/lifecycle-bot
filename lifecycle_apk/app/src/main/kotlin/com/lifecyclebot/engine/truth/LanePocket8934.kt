@@ -536,9 +536,9 @@ object LanePocket8934 {
     @Volatile private var seedPass9385 = false
     @Volatile private var seedRows9385 = 0
     @Volatile private var sawFile9385 = false
+    private const val BATCH_9385 = 512   // declared before its first use: an object's members initialise in order
     private val pending9385 = ArrayList<JSONObject>(BATCH_9385)
     private val inFlight9385 = java.util.concurrent.Semaphore(4)
-    private const val BATCH_9385 = 512
 
     /** Hand a batch of parsed rows to this pocket's thread (at most four batches outstanding: the scan waits, memory stays flat). */
     private fun hand9385(batch: List<JSONObject>) {
