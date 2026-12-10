@@ -574,3 +574,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9414 continuation checkpoint
 
 - 9414: measurement of identical-input passes and the labeler loop's parts.
+
+## 9415 continuation checkpoint
+
+- 9415: rows ending at their own high are UNKNOWN to pockets/bands/ledgers (backtested).

@@ -208,6 +208,8 @@ object ResearchRows8877 {
             underObservedSeen9191.incrementAndGet()
             return Double.NaN
         }
+        // V5.0.9415 — a row that ends exactly at its own peak with no low seen is not a read either (frozenHigh9415)
+        if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return Double.NaN }
         return read.net
     }
 
@@ -223,8 +225,25 @@ object ResearchRows8877 {
     internal fun underObserved9191(accepted: Int): Boolean = accepted in 0..MIN_ACCEPTED_9191
     private val underObservedSeen9191 = java.util.concurrent.atomic.AtomicLong(0L)
 
+    // ── V5.0.9415 §A_ROW_THAT_ENDS_AT_ITS_OWN_HIGH_IS_NOT_EVIDENCE — owner, 11 Dec 05:09 ("back test everything"); Base44 P1-11.
+    // Backtest on bank part 1 (11 Dec 03:42, edge_research_8877, 68 h, first row per coin x lane x horizon, PRICED): 16.5 % of
+    // hour rows end exactly at their own peak with no low seen (SetupBand9342.frozenHigh9348) - their last accepted mark is a
+    // median ~52 min before the horizon's end, so what came after the high was never seen. Every positive pocket rests on them:
+    // CORE liquidity $20-100k at 1 h reads +12.4+-11.7 % (n374) with them and -8.4+-2.7 % (n324) without (the 50 frozen rows
+    // average +146.5 %); CYCLIC $20-100k +5.4 -> -1.8; MOONSHOT / EXPRESS / SHITCOIN $10-50k turn from -4..-9 % to -18..-22 %.
+    // The pockets that were "proven" on them (CORE, CYCLIC) served coins into a zone that loses. Such a row is now UNKNOWN for
+    // every reader of this net (lane pockets, setup bands, base / agreement pockets, the score ledger), counted, never a win.
+    // A witnessed early target or stop (the row's own runner path) is unaffected: that is graded on its own clock elsewhere.
+    private val frozenHighSeen9415 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure (V5.0.9415): the row ended exactly at its own peak (> +10 %) with no low seen. */
+    internal fun frozenHigh9415(o: org.json.JSONObject): Boolean {
+        fun d(k: String) = if (!o.has(k) || o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
+        return SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))
+    }
+
     /** One line: unpriced reads the pockets met and did not file (each mine pass re-reads the file, so this is a running tally). */
-    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} underObserved9191(<=${MIN_ACCEPTED_9191}marks)=${underObservedSeen9191.get()} rule=UNKNOWN_NOT_MINUS_100]"
+    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} underObserved9191(<=${MIN_ACCEPTED_9191}marks)=${underObservedSeen9191.get()} endsAtOwnHigh9415=${frozenHighSeen9415.get()} rule=UNKNOWN_NOT_MINUS_100]"
 
     /**
      * V5.0.8990 §THE_PROVEN_POCKETS_SHIP_WITH_THE_BUILD — owner, 24 Nov 22:14: "the proven pockets. shouldn't they become from

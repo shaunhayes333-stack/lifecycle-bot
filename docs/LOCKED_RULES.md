@@ -125,6 +125,7 @@ approval.
 | R85 | An unanswered holder read is answered from the whole holder list | Owner 11 Dec 04:14 | 20 of 39 door asks unanswered with RPCs succeeding |
 | R86 | A landed supply / curve reading / birth re-runs a deferred coin | Owner 11 Dec 04:14 | 48 runners deferred on missing inputs |
 | R87 | A SIGNALS row only when a lane's signal changed | Owner 11 Dec 05:09 | ~490 rows/min, mostly unchanged |
+| R88 | A row that ends at its own high is not evidence | Owner 11 Dec 05:09 | every positive pocket rests on frozen-high rows |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -267,3 +268,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9411 addition.** R86: tape momentum/buy-pressure defers need the per-mint tape on (R50/R69, owner approval).
 
 **9413 addition.** R87: approval given 11 Dec 05:09; measurement split of the native build in the same build.
+
+**9415 addition.** R88: backtested on 37,294 first rows; pockets proven on frozen highs lose their status.

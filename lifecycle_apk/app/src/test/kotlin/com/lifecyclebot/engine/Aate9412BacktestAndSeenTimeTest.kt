@@ -15,7 +15,7 @@ class Aate9412BacktestAndSeenTimeTest {
     }
 
     @Test fun theBacktestIsOnFile() {
-        assertTrue(File("../research/backtests_9412/bt_refusals.py").exists())
+        assertTrue(File("../../research/backtests_9412/bt_refusals.py").exists())
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9412."))
     }
 }

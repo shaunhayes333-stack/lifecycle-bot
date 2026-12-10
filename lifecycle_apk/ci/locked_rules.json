@@ -2742,6 +2742,27 @@
           "approval": "Owner 11 Dec 05:09"
         }
       ]
+    },
+    {
+      "id": "R88_OWN_HIGH_ROW_IS_UNKNOWN_9415",
+      "rule": "A research row that ends exactly at its own peak (> +10 %) with no low seen is UNKNOWN to every pocket, band and ledger reader; a witnessed target or stop on its path still grades.",
+      "owner": "Owner 11 Dec 05:09",
+      "evidence": "CORE $20-100k 1 h +12.4% with frozen-high rows, -8.4+-2.7% (n324) without; every pocket negative without them",
+      "datamap": "## 5.0.9415. A research row that ends at its own high is not evidence (9415)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
+          "contains": "if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return Double.NaN }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9415",
+          "change": "Added: frozen-high rows are UNKNOWN (backtest 11 Dec, owner approval 05:09).",
+          "datamap": "## 5.0.9415. A research row that ends at its own high is not evidence (9415)",
+          "approval": "Owner 11 Dec 05:09"
+        }
+      ]
     }
   ]
 }
