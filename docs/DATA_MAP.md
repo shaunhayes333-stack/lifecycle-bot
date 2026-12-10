@@ -9286,3 +9286,14 @@ Self-review of 9409, as 9422 did for 9411: a coin that keeps deferring on some p
 (SafetyProofPriority8310 re-stamps each deferral), so a periodic safety-report refresh landing on it re-ran the coin on every
 landing (the fast lane's 10 s slot was the only limit). A coin now gets at most 3 proof re-runs inside 5 minutes of its first
 one in that window (counted: proofLanded9409{... capped9423}). Each re-run and its gates are unchanged.
+
+## 5.0.9424. Two tests read rows ending at their own high as 9415 does (9424)
+
+S9: the 9415 build (and every later one) failed two tests whose counts read every priced research row as a reading:
+Aate8990 "nearly every row is a reading" (the shipped seed: unpriced must stay under 5 %) and Aate9043's LP-blocked door
+fixture (90 rows priced). Under 9415 a row that ends exactly at its own peak with no low seen is UNKNOWN to the readers, so the
+tests now count such rows apart (ResearchRows8877.frozenHigh9415), superseding their old pins: the seed's unpriced share is
+measured without them, and the LP door's 90 priced rows split into 55 readings and 35 that end at their own high - 39 % of the
+evidence behind that "formerly pays" door. Also recorded (no code change): RugCheck's topHolders is a list of accounts
+(TokenSafetyChecker reads it as an object, so that branch never fires); read as a list it would count the bonding curve and pool
+accounts as holders, so the chain read (OnChainHolderConcentration7379, and the full list since 9410) stays the source.

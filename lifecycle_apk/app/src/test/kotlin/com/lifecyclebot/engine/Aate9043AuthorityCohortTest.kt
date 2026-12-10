@@ -28,7 +28,9 @@ class Aate9043AuthorityCohortTest {
         assertEquals(-64.55228184735203, door.worstMean9038, 0.00000001)
         assertEquals(-66.8439983427673, door.exTop3, 0.00000001)
         assertEquals(AuthorityTable8887.Verdict8887.UNPROVEN, door.verdict)
-        assertEquals(90, source.count { ResearchRows8877.rowNet8983(it).isFinite() })
+        // superseded by V5.0.9415 — 90 rows priced; 35 of them end exactly at their own high and read UNKNOWN to the pockets
+        assertEquals(90, source.count { ResearchRows8877.rowNet8983(it).isFinite() || ResearchRows8877.frozenHigh9415(it) })
+        assertEquals(55, source.count { ResearchRows8877.rowNet8983(it).isFinite() })
     }
 
     @Test fun giantVaultArtifactCannotBecomeObservedMeanOrPocketLearningValue() {

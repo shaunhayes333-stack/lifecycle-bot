@@ -610,3 +610,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9423 continuation checkpoint
 
 - 9423: 9409 proof re-runs bounded (3 per coin per 5 min).
+
+## 9424 continuation checkpoint
+
+- 9424: Aate8990/Aate9043 count frozen-high rows apart (S9 after 9415).

@@ -29,7 +29,8 @@ class Aate8990ResearchSeedTest {
             lanes += o.getString("lane")
             if (l.contains("\"stage\":\"BASE_START\"")) base++
             if (!l.contains("\"pred\":null")) withPred++
-            if (!ResearchRows8877.rowNet8983(o).isFinite()) unpriced++
+            // superseded by V5.0.9415 — a row that ends at its own high is UNKNOWN to readers (frozenHigh9415), not unpriced
+            if (!ResearchRows8877.rowNet8983(o).isFinite() && !ResearchRows8877.frozenHigh9415(o)) unpriced++
         }
         assertEquals(13_022, n)
         assertTrue(lanes.containsAll(listOf("MOONSHOT", "EXPRESS", "SHITCOIN", "CORE")))
