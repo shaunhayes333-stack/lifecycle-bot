@@ -34245,6 +34245,7 @@ if (hotExitHandledSweep) {
             val prev = cycleTrace8869.get()
             val trace = CycleTrace8869()
             cycleTrace8869.set(trace)
+            val inputs9414 = PassInputs9414.fingerprint9414(status.tokens[mint], System.currentTimeMillis())   // V5.0.9414 — measurement only
             try { CopySignalAttribution9311.withSignal(copySignal9311) {
                 processTokenCycle(mint, cfg, wallet, lastSuccessfulPollMs)
             } } finally {
@@ -34252,6 +34253,7 @@ if (hotExitHandledSweep) {
                 cycleTrace8869.set(prev)
                 val gate = trace.gate ?: if (trace.lanesReached) null else "RETURNED_BEFORE_LANES"
                 if (gate != null) OwnershipChain8364.onCycleExit8869(mint, gate)
+                PassInputs9414.completed9414(mint, if (fastLanePass9238.get() == true) "FAST_LANE" else (origin ?: "SUPERVISOR"), inputs9414, gate)
             }
             return true
         } finally {

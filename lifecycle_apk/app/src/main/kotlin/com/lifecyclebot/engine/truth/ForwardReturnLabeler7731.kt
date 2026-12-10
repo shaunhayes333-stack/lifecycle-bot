@@ -3990,7 +3990,8 @@ object ForwardReturnLabeler7731 {
         val marksByMint = HashMap<String, LabelMark8386?>()
         fun markForTick(mint: String): LabelMark8386? {
             if (marksByMint.containsKey(mint)) return marksByMint[mint]
-            return typedMark8386(mint, priceFor, nowMs).also { marksByMint[mint] = it }
+            val m9414 = com.lifecyclebot.engine.AllocMeter9261.begin9263()   // V5.0.9414 — measurement: the LOOP's parts
+            return typedMark8386(mint, priceFor, nowMs).also { marksByMint[mint] = it; com.lifecyclebot.engine.AllocMeter9261.end9263("LABELER_LOOP_MARK_9414", m9414) }
         }
         // V5.0.8852 — the 256-mint native-READY research cohort is independent of
         // the 5/15-minute decision book. No other discovered mint is six-hour
@@ -4038,12 +4039,19 @@ object ForwardReturnLabeler7731 {
             val observed8386 = markForTick(o.mint)
             // V5.0.8521 — queue before unknown-basis / unchanged-copy / curve rejection returns.
             // Otherwise a continuously re-stamped cached price prevents the real horizon price from ever being fetched.
+            val r9414 = com.lifecyclebot.engine.AllocMeter9261.begin9263()
             if (observed8386 != null) queueIndependentRefresh8521(o, observed8386, nowMs, dueUnpriced7737)
+            com.lifecyclebot.engine.AllocMeter9261.end9263("LABELER_LOOP_REFRESH_9414", r9414)
+            val g9414 = com.lifecyclebot.engine.AllocMeter9261.begin9263()
             if (observed8386 == null) {
                 gradeTiming8528(o, null, nowMs)
                 gradeTrajectory8851(o, null, nowMs)
             }
-            if (expired8395(key,o,observed8386,nowMs)) { tickWhy9333[TW_EXPIRED_9333].incrementAndGet(); continue }
+            com.lifecyclebot.engine.AllocMeter9261.end9263("LABELER_LOOP_GRADE_UNPRICED_9414", g9414)
+            val x9414 = com.lifecyclebot.engine.AllocMeter9261.begin9263()
+            val expired9414 = expired8395(key,o,observed8386,nowMs)
+            com.lifecyclebot.engine.AllocMeter9261.end9263("LABELER_LOOP_EXPIRE_9414", x9414)
+            if (expired9414) { tickWhy9333[TW_EXPIRED_9333].incrementAndGet(); continue }
             val px = observed8386?.usd
             if (px == null) {
                 tickWhy9333[TW_NO_MARK_9333].incrementAndGet()

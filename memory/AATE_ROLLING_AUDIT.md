@@ -570,3 +570,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9413 continuation checkpoint
 
 - 9413: SIGNALS rows on change; native build metered in three parts.
+
+## 9414 continuation checkpoint
+
+- 9414: measurement of identical-input passes and the labeler loop's parts.

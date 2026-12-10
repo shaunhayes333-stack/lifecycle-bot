@@ -9188,3 +9188,15 @@ time (101 of 196 rows on 04:08); it now prints the run record's own time marked 
 ## 5.0.9413. A SIGNALS row only when the signals changed; the native build's bytes split by part (9413)
 
 Owner, 11 Dec 05:09: "back test everything" (approving the changes that needed approval). Memory notes for 'Decision path repairs and past winners' (5.0.9402, 8.6 min): every fresh native evaluation wrote a permanent SIGNALS row - a nested JSONObject of every gradeable lane's opinion, toString, queued to the single coin-grade-writer SQLite thread - about 490 rows a minute, most identical to the coin's previous row but for the signal time (CortexCoinStack9287.signals). The row is now written only when a gradeable lane's fired setup, raw score, scale, eligibility or reason changed since the coin's last row in that mode (an Int content hash per coin and mode, 8,000 kept); an unchanged evaluation is counted, not written. Backtest: none needed for trading (no decision reads the row's time; a later read of the coin's latest SIGNALS row finds the same content). Measurement: SHEET_NATIVE_9367 is 1,179-1,338 KB a run on 9402/9405 (allocMeter9261) and nothing names which part; evaluateLocal8522 is now metered in three parts - NATIVE_PRE_9413 (capture, hydrate, fingerprint, cache test), NATIVE_INPUTS_9413 (SpecialistMarketInputs8522.read8522: history, tape, birth), NATIVE_LANES_9413 (every lane's own evaluation) - so the next report names the part to cut. Report: signalsRows9413{written unchangedNotWritten}; allocMeter9261 jobs{NATIVE_*_9413}.
+
+## 5.0.9414. How many passes see nothing new; the labeler loop's parts (9414)
+
+Owner, 11 Dec 05:09: "work thru every item until completed". Base44 P0-1 and the memory study: per-coin passes are about a third
+of all allocation (04:08: 8,017 passes in 33 min at ~3.6 MB; 05:08 on 5.0.9405: LANE_ELECTION_9361 2,554 KB + TAIL 2,050 KB a pass)
+and the labeler's LOOP is 34 MB a tick on 9402 (17.8 MB a run on 9405), with no part named. Measurement only, no decision changes:
+(1) PassInputs9414 folds each pass's inputs - the coin's evidence revision (FeatureRevision8283), history size, price (10 bp),
+liquidity, cap, V3 score, open position and a 30 s clock bucket - and counts the passes whose inputs equal the coin's previous
+completed pass, by origin, and of those how many ended at the same gate. That is the ceiling of a decision-identical skip.
+(2) The labeler LOOP is metered in parts: LABELER_LOOP_MARK_9414 (the typed mark per mint), _REFRESH_9414 (the off-watch ask),
+_GRADE_UNPRICED_9414 (timing and trajectory grading of an unpriced observation), _EXPIRE_9414 (the deadline path). The next
+report names which part to cut. Report: passInputs9414{...}; allocMeter9261 jobs{LABELER_LOOP_*_9414}.
