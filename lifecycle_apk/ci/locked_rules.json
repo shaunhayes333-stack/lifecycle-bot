@@ -2671,6 +2671,31 @@
           "approval": "Owner 11 Dec 04:14"
         }
       ]
+    },
+    {
+      "id": "R85_FULL_HOLDER_LIST_ANSWERS_THE_DOOR_9410",
+      "rule": "The buy door's holder read is fresh; when it stays unanswered the coin's whole holder list is read from Helius, owner-summed, venue/burn excluded, supply-checked, and its exact top ten goes to the same cache. Thresholds unchanged.",
+      "owner": "Owner 11 Dec 04:14",
+      "evidence": "holderRead9401 asked=39 unavailable=20 with 4,203/4,244 RPC calls ok; HOLDER_DISTRIBUTION_PENDING 72 waits in 8.6 min",
+      "datamap": "## 5.0.9410. The buy door's holder read is answered from the whole holder list (9410)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "FullHolderRead9410.ask9410(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt",
+          "contains": "if (total != mintRead.supply) { inc(\"sumMismatch\"); return }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9410",
+          "change": "Added: fresh door read plus full holder list.",
+          "datamap": "## 5.0.9410. The buy door's holder read is answered from the whole holder list (9410)",
+          "approval": "Owner 11 Dec 04:14"
+        }
+      ]
     }
   ]
 }

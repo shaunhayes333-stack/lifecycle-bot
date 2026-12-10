@@ -554,3 +554,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9409 continuation checkpoint
 
 - 9409: proof landing re-runs deferred coin.
+
+## 9410 continuation checkpoint
+
+- 9410: holder read fresh + full holder list.
