@@ -467,3 +467,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9389: tapes leave the rest of the day its share.
 - OPEN: measure tape-off traffic against the 4 GB cap.
+
+## 9390 continuation checkpoint
+
+- 9390: data bands; trading reads outlast the streams.
+- OPEN: unmetered half of the phone's data count.

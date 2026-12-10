@@ -53,6 +53,30 @@ object DataBudget9369 {
     //    an upper bound, as it includes the tape — until 10 minutes of tape-off traffic are measured; the cap's even spread,
     //    budget / 24 h, before either exists), plus 150 MB. The cap, the priority order and R50 are unchanged. ──
     internal const val RESERVE_FLOOR_BYTES_9389 = 150_000_000L
+
+    // ── V5.0.9390 §TRADING_OUTLASTS_THE_STREAMS — owner, 10 Dec 23:44: "do what will bring back trading but the internet data use
+    //    reasonable" (23:42: what a day costs "at a pace that won't send me broke"). Measured by the phone (TrafficStats): 1.2-1.7
+    //    GB an hour with the program tape on; the tape alone 175-780 MB an hour. At 4 GB only execution went out (R50 as it was),
+    //    so the bot read no price, pool or safety fact and stood still. Now the day is spent in bands:
+    //      under [STREAMS_STOP_BYTES_9390] (3 GB): as before (tapes paced with the 9389 reserve);
+    //      from 3 GB: every stream that is not a held position's stops (program tape, per-mint tape, per-mint log subscriptions
+    //        trimmed to the held positions') and Helius enrichment reads wait — trading reads (prices, pools, quotes, chain
+    //        reads, safety) and execution go on;
+    //      from [TRADING_CEILING_BYTES_9390] (6 GB): only execution, until the next local day (R50's stop, moved from 4 GB).
+    //    The 4 GB day remains the target the tapes are paced to; 6 GB is the most a day can cost. ──
+    const val STREAMS_STOP_BYTES_9390 = 3_000_000_000L
+    const val TRADING_CEILING_BYTES_9390 = 6_000_000_000L
+    private val streamsHeldRefused9390 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Streams that are not a held position's stop from [STREAMS_STOP_BYTES_9390] for the rest of the local day. */
+    fun streamsHeld9390(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= STREAMS_STOP_BYTES_9390
+
+    /** Pure: the band a request falls in at [used] bytes today: 0 everything, 1 trading reads + execution, 2 execution only. */
+    internal fun band9390(used: Long): Int = when {
+        used >= TRADING_CEILING_BYTES_9390 -> 2
+        used >= STREAMS_STOP_BYTES_9390 -> 1
+        else -> 0
+    }
     internal const val OFF_RATE_MIN_MS_9389 = 10L * 60_000L
     @Volatile private var offBytes9389 = 0L
     @Volatile private var offMs9389 = 0L
@@ -77,7 +101,7 @@ object DataBudget9369 {
     private fun tapePace9389(nowMs: Long): Long {
         val used = usedToday9369(nowMs)
         val rate = rate9389(offBytes9389, offMs9389, used, if (firstSampleMs9389 > 0L) nowMs - firstSampleMs9389 else 0L)
-        return minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369) - reserve9389(dayFraction(nowMs), rate)
+        return minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390) - reserve9389(dayFraction(nowMs), rate)   // V5.0.9390
     }
 
     /** The pump.fun program tape: rationed against the day's pace less the rest of the day's reserve (V5.0.9389). */
@@ -167,8 +191,8 @@ object DataBudget9369 {
         return try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.tierFor(h, path, methods) == com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Tier.ENRICHMENT } catch (_: Throwable) { false }
     }
 
-    /** The day's budget is spent: only execution goes out. */
-    fun spent9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= DAY_BUDGET_BYTES_9369
+    /** The day is spent: only execution goes out. V5.0.9390: at the trading ceiling (6 GB), no longer at the 4 GB pace target. */
+    fun spent9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= TRADING_CEILING_BYTES_9390
 
     /** Pure: is a request to [host][path] with JSON-RPC [methods] execution (always allowed)? */
     internal fun execution9369(host: String, path: String, methods: List<String>): Boolean {
@@ -186,14 +210,15 @@ object DataBudget9369 {
             val req = chain.request()
             val now = System.currentTimeMillis()
             val spent = spent9369(now)
-            if (!spent && !(req.url.host.contains("helius", true) && overPace9370(now))) return chain.proceed(req)
+            val held9390 = streamsHeld9390(now)   // V5.0.9390 — from 3 GB Helius enrichment waits as it does over pace
+            if (!spent && !(req.url.host.contains("helius", true) && (overPace9370(now) || held9390))) return chain.proceed(req)
             val body = try {
                 val b = req.body
                 if (b == null || b.contentLength() !in 1L..65_536L) "" else okio.Buffer().also { b.writeTo(it) }.readUtf8()
             } catch (_: Throwable) { "" }
             val methods = if (body.isEmpty()) emptyList() else HeliusCreditMeterInterceptor7881.methodsIn(body)
             if (execution9369(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)
-            if (!spent && !enrichment9370(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)   // over pace: only enrichment waits
+            if (!spent && !enrichment9370(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)   // over pace / past 3 GB: only enrichment waits
             if (spent) refused.incrementAndGet() else enrichmentRefused9370.incrementAndGet()
             return Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(599).message("DATA_BUDGET_9369")
                 .body("{\"error\":\"DATA_BUDGET_9369\"}".toResponseBody("application/json".toMediaType())).build()
@@ -205,8 +230,10 @@ object DataBudget9369 {
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
             "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
             "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
-            "spent=${u >= DAY_BUDGET_BYTES_9369} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
+            "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
+            "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
             "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +
-            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; past the budget execution only]"
+            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 3 GB only held " +
+            "positions' streams, trading reads and execution; from 6 GB execution only]"
     }
 }

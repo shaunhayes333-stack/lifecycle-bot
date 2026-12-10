@@ -188,6 +188,32 @@ class HeliusWebSocket(
         }
     }
 
+    // V5.0.9390 — from 3 GB (DataBudget9369.streamsHeld9390) the open per-mint log streams are cut to the held positions', once a minute
+    @Volatile private var heldTrimAt9390 = 0L
+    private fun trimToHeldIfDue9390(nowMs: Long) {
+        if (nowMs - heldTrimAt9390 < 60_000L) return
+        heldTrimAt9390 = nowMs
+        if (!DataBudget9369.streamsHeld9390(nowMs)) return
+        val removed = ArrayList<Pair<String, Int?>>()
+        val pinned = pinnedMints7807()
+        synchronized(subscriptions) {
+            val iter = subscriptions.entries.iterator()
+            while (iter.hasNext()) {
+                val entry = iter.next()
+                if (entry.key in pinned) continue
+                subscriptionStartedAt.remove(entry.key)
+                removed.add(entry.key to entry.value)
+                iter.remove()
+            }
+        }
+        for ((mint, serverId) in removed) {
+            decisionTape8397.release(mint)
+            subscriptionToMint7765.entries.removeIf { it.value == mint }
+            serverId?.let { sendUnsubscribe7803("logsUnsubscribe", it) }
+        }
+        if (removed.isNotEmpty()) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_TRIMMED_TO_HELD_9390") } catch (_: Throwable) {}
+    }
+
     private fun trimSubscriptions8666() {
         val removed = ArrayList<Pair<String, Int?>>()
         val pinned = pinnedMints7807()
@@ -438,6 +464,7 @@ class HeliusWebSocket(
     fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false) {
         if (mint.isBlank()) return
         if (DataBudget9369.spent9369()) return   // V5.0.9369 — the day's 2 GB is spent: no new per-mint stream
+        if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return   // V5.0.9390 — from 3 GB only a held position streams
         if (!admitMint7819(mint)) return // V5.0.7819 — Field Manual L186: Solana mints only
         if (undecodableNow8096(mint)) return // V5.0.8096 — its logs never decode into a trade
         expireStaleRequests7807(System.currentTimeMillis())
@@ -624,6 +651,7 @@ class HeliusWebSocket(
                 val current = ws
                 if (current != null && current !== webSocket) return
                 if (inboundLoad8666(text.length, System.currentTimeMillis())) trimSubscriptions8666()
+                trimToHeldIfDue9390(System.currentTimeMillis())   // V5.0.9390
                 lastInboundMs7819 = System.currentTimeMillis()
                 if (HeliusSocketShare8191.offer8191(text)) return   // V5.0.8191 — the chain launch feed's own reply / stream
                 lastFrameBytes8096 = text.length

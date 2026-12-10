@@ -103,6 +103,7 @@ approval.
 | R63 | Advisory sheet build skipped while the worker cycles the coin or its monitor is busy | Owner 10 Dec 22:10 | Monitor waits up to 161 s |
 | R64 | Capped holder list proves a ceiling; under 35 % it is the reading | Owner 10 Dec 22:10 | Holder data unknown on 22 buy-door coins |
 | R65 | Tapes leave the rest of the day its measured share of the 4 GB | Owner 10 Dec 23:29 | Budget spent before midnight; bot refused every read |
+| R66 | Streams stop at 3 GB; trading reads go on to 6 GB; then execution only | Owner 10 Dec 23:44 | Bot dead at 4 GB |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -197,3 +198,7 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9387 addition.** R64: the ceiling, never the lower bound; over the line stays unknown.
 
 **9389 addition.** R65: R50 unchanged: past the budget, execution only.
+
+**9390 addition.** R66: R50 amended with the owner's approval: execution-only moves from 4 GB to 6 GB.
+
+**9390 change (R50).** With the owner's approval (10 Dec 23:44: "do what will bring back trading but the internet data use reasonable"): streams that are not a held position's stop at 3 GB; trading reads and execution go on; execution-only moves from 4 GB to 6 GB. The tapes stay paced to the 4 GB day.

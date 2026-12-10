@@ -1691,7 +1691,7 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app uses at most 4 GB a day by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it); the per-mint full-transaction tape under three quarters of pace; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; past the budget only execution traffic goes out until the next local day.",
+      "rule": "The app's day is paced to 4 GB by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it), less the rest of the day's reserve; the per-mint full-transaction tape under three quarters of that; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; from 3 GB only held positions' streams, trading reads and execution; from 6 GB only execution until the next local day.",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
@@ -1737,6 +1737,12 @@
           "change": "Budget 2 GB -> 4 GB; the program tape is rationed against the day's pace instead of never; per-mint tape under 3/4 pace; Helius enrichment waits over pace.",
           "datamap": "## 5.0.9370. Four gigabytes a day, spent on what trades (9370)",
           "approval": "Owner 10 Dec 18:30: 'raise it to 4 gig. be smarter about how he handle data. the meme trader still needs to function correctly'"
+        },
+        {
+          "version": "5.0.9390",
+          "change": "Past 4 GB trading reads go on (bot no longer stands still); streams stop at 3 GB; execution-only moved to 6 GB.",
+          "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
+          "approval": "Owner 10 Dec 23:44: 'do what will bring back trading but the internet data use reasonable'"
         }
       ]
     },
@@ -2160,6 +2166,35 @@
           "change": "Added: tapes ration against pace less the rest of the day's reserve.",
           "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
           "approval": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly"
+        }
+      ]
+    },
+    {
+      "id": "R66_TRADING_OUTLASTS_THE_STREAMS_9390",
+      "rule": "The day is spent in bands by the phone's count: under 3 GB everything (tapes paced); from 3 GB only held positions' streams, trading reads and execution (enrichment waits); from 6 GB execution only until the next local day.",
+      "owner": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable",
+      "evidence": "23:29 report: 4,013 MB by 23:29, 55,674 reads refused, no trading",
+      "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "const val TRADING_CEILING_BYTES_9390 = 6_000_000_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "const val STREAMS_STOP_BYTES_9390 = 3_000_000_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9390",
+          "change": "Added: data bands (3 GB streams stop, 6 GB execution only).",
+          "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
+          "approval": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable"
         }
       ]
     }
