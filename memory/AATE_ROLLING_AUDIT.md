@@ -335,3 +335,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9362: replay trigger index + reused IntArray; DOCTRINE rungs built once; parked job hands the turn on; 9360/9361 test pins restored.
 - Still open on issue 1: incremental replay, refit skip, proofs across restarts (owner decision).
+
+## 9363 continuation checkpoint
+
+- 9363: canonical PumpSwap pool market proves pump.fun origin + graduation; LP answered by 9032. Aate8527 sheet-read count restored.
+- Pocket (edge dataset 6-10 Dec): PumpSwap, age < 30 min, top-10 < 20 %: n448 +36.9 % ±11.1. Graduated top-10 >= 20 % all negative; curve coins: no holder band separates.
+- Next read: provenByCanonicalPool9363, LPSTATE8725 LP_BLOCKED counts, buys by venue and age; a FULL report (not the emergency one).

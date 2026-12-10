@@ -1514,6 +1514,31 @@
           "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 1)."
         }
       ]
+    },
+    {
+      "id": "R44_CANONICAL_POOL_PROVES_PUMP_ORIGIN",
+      "rule": "A provider market at a coin's canonical PumpSwap pool address proves the coin pump.fun-made and graduated (only pump.fun's migration creates that pool and burns its LP); the 9032 LP answer then applies, Mayhem excluded. A pool at any other address proves nothing.",
+      "owner": "10 Dec 13:20 owner: \"its barely buying anything at all now\"; 26 Nov 21:56: \"fix the lp rule on pumpfun coins. only mayhem coins have weird liq\".",
+      "evidence": "Edge dataset 8537 (6-10 Dec): PumpSwap coins under 30 min with top-10 < 20 %: n448 +36.9 % ±11.1, 18 % >= +50 %, positive each day; research export 8877: 566 LP decisions on 199 pocket coins, 463 suffixless. pump docs PUMP_PROGRAM_README.md: LP burnt at migration. No backtest of live fills.",
+      "datamap": "## 5.0.9363. A graduated coin's canonical pool proves pump.fun made it",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenSafetyChecker.kt",
+          "contains": "LiquidityOwnership8522.parse(rugcheck, mint).also { canonicalPools9363(mint, it) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "com.lifecyclebot.network.PumpMints9105.confirm9105(m, \"CANONICAL_POOL_MARKET_9363\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9363",
+          "change": "Prove graduated pump.fun coins from their canonical pool.",
+          "datamap": "## 5.0.9363. A graduated coin's canonical pool proves pump.fun made it",
+          "approval": "10 Dec 13:20 owner: \"its barely buying anything at all now\"; 26 Nov 21:56: \"fix the lp rule on pumpfun coins. only mayhem coins have weird liq\"."
+        }
+      ]
     }
   ]
 }

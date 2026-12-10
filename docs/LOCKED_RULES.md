@@ -81,6 +81,7 @@ approval.
 | R41 | The replay grades the live sub-2x line and the 8096 hold against the runner ladder on the broadest graded rule (measurement; live exits unchanged). | 10 Dec "do all 6" | pairedLadders n77 thin; live exits all under +13.1 % |
 | R42 | The per-coin pass's allocation cuts are decision-identical (fingerprint = old list hash; same election predicates and order). | 10 Dec "do all 6" | NATIVE_CORE 5,711 KB/pass on 5.0.9352 |
 | R43 | A parked research job hands the batch turn on when another job waits; the replay loop builds less with the same results. | 10 Dec "do all 6" | replay 1,127 s / 67 s CPU on 5.0.9352 |
+| R44 | A market at a coin's canonical PumpSwap pool proves it pump.fun-made and graduated; its LP is answered by the 9032 rule (Mayhem excluded). | 10 Dec "barely buying anything"; 26 Nov "fix the lp rule on pumpfun coins" | pocket n448 +36.9 %; 566 LP refusals, 463 suffixless |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -127,3 +128,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9361 addition.** R42: pins that the decision-path allocation work changes no decision. Source and JVM-test contract only; no device run.
 
 **9362 addition.** R43: pins the replay allocation cuts and the turn hand-on. Source and JVM-test contract only.
+
+**9363 addition.** R44: extends the owner's 26 November pump.fun LP rule to graduated coins whose address lacks the vanity suffix, by the one proof only pump.fun can create. Source and JVM-test contract only.

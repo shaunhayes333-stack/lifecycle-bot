@@ -80,6 +80,42 @@ object PumpFunCoin9032 {
         return known
     }
 
+    // ── V5.0.9363 §A_GRADUATED_COIN'S_CANONICAL_POOL_PROVES_ITS_ORIGIN — owner, 10 Dec 13:20: "its barely buying anything at all
+    //    now". The phone's edge dataset (88,337 decisions, 6-10 Dec), one row per coin: pump.fun coins on PumpSwap in their
+    //    first 30 minutes with the ten largest holders under 20 % — n448, managed-exit net +36.9 % ±11.1, 58 % winners, 18 %
+    //    reaching +50 %, positive on each of the four days. Of the 121 such coins the bot decided on, the meme lanes admitted 105;
+    //    LPSTATE8725 then filed 566 LP decisions on 199 pocket coins (LP_BLOCKED:LT30/NOT_DLMM_pAMMBay6, PENDING:DEFER_SAFETY_PROOF),
+    //    463 of them on coins without the "pump" suffix, which this object could not prove. pump.fun's docs
+    //    (PUMP_PROGRAM_README.md): at migration "The LP tokens received from the PumpSwap pool are then burnt." The canonical
+    //    pool is the PDA ["pool", 0, pool-authority(mint), mint, WSOL] (GradTicks8018.canonicalPool8144) whose creator seed is the
+    //    pump program's own PDA, so only pump.fun's migration can create it. A provider market AT that address therefore proves
+    //    the coin pump.fun-made and graduated: the registry is told (PumpMints9105, as PumpRoute9118 does on the same account),
+    //    the coin is marked graduated, and the 9032 rule answers its LP (Mayhem still excluded: "only mayhem coins have weird
+    //    liq"). A pool at any other address proves nothing and is judged as before. ──
+    private val canonical9363 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val canonicalSeen9363 = AtomicLong(0L)
+
+    /** Pure (V5.0.9363): is the canonical pool among the market [keys]? */
+    internal fun canonicalAmong9363(canonical: String?, keys: List<String>): Boolean =
+        !canonical.isNullOrBlank() && keys.any { it.trim() == canonical }
+
+    /** V5.0.9363 — true (and recorded) when one of [poolKeys] is [mint]'s canonical PumpSwap pool. */
+    fun canonicalMarket9363(mint: String, poolKeys: List<String>): Boolean {
+        val m = mint.trim()
+        if (m.isBlank() || poolKeys.none { it.isNotBlank() }) return false
+        val c = canonical9363[m] ?: (try { com.lifecyclebot.network.GradTicks8018.canonicalPool8144(m) } catch (_: Throwable) { null } ?: return false)
+            .also { if (canonical9363.size > 6_000) canonical9363.clear(); canonical9363[m] = it }
+        if (!canonicalAmong9363(c, poolKeys)) return false
+        if (!proven.contains(m)) {
+            try { com.lifecyclebot.network.PumpMints9105.confirm9105(m, "CANONICAL_POOL_MARKET_9363") } catch (_: Throwable) {}
+            remember(m)
+            try { PumpCurveKeys7269.markGraduated7392(m) } catch (_: Throwable) {}
+            canonicalSeen9363.incrementAndGet()
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_FUN_COIN_PROVEN_BY_CANONICAL_POOL_9363") } catch (_: Throwable) {}
+        }
+        return true
+    }
+
     /** The LP rule's answer for [mint]: true = PROVEN by construction. An unknown "pump" mint is read (async) and answers false now. */
     fun lpByConstruction9032(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val m = mint.trim()
@@ -164,7 +200,7 @@ object PumpFunCoin9032 {
     }
 
     fun line9032(): String = "pumpFunLp9032[served=${served.get()} mayhemNotOpened=${mayhem.get()} known=${proven.size} asked=${asked.get()} " +
-        "provenByRead=${provenByRead.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin that the pump.fun " +
+        "provenByRead=${provenByRead.get()} provenByCanonicalPool9363=${canonicalSeen9363.get()} notPumpFun=${absentByRead.get()} rpcFailed=${rpcFailed.get()} rule=a coin that the pump.fun " +
         "program made (registry attestation, its curve seen on the program's stream, read from its account, recorded graduated, or its bonding-curve account read here) " +
         "and that is not Mayhem by chain supply has its LP rule PROVEN; the suffix alone proves nothing]"
 

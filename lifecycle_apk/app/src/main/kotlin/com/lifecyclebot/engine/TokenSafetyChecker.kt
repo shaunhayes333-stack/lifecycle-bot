@@ -357,6 +357,14 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
      * itself made, never the suffix alone), so a provider's unlocked-LP finding for one of its pools is not a rug flag and
      * the lock-percentage band is not its LP question. True (and counted under [label]) when that answers for [mint].
      */
+    /**
+     * V5.0.9363 — a market at the coin's canonical PumpSwap pool proves pump.fun made and migrated it
+     * (PumpFunCoin9032.canonicalMarket9363); read before the LP flag and the LP band, which then take the 9032 answer.
+     */
+    private fun canonicalPools9363(mint: String, own: LiquidityOwnership8522.Evidence) {
+        try { com.lifecyclebot.engine.truth.PumpFunCoin9032.canonicalMarket9363(mint, own.pools.map { it.address }) } catch (_: Throwable) {}
+    }
+
     private fun pumpLpAnswers9032(mint: String, label: String): Boolean {
         val yes = try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint) } catch (_: Throwable) { false }
         if (yes) try { PipelineHealthCollector.labelInc(label) } catch (_: Throwable) {}
@@ -544,7 +552,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             echoed.isBlank() || echoed == mint
         }
         val rugcheckObservedAtMs8522 = System.currentTimeMillis()
-        val lpOwnership8522 = LiquidityOwnership8522.parse(rugcheck, mint)
+        val lpOwnership8522 = LiquidityOwnership8522.parse(rugcheck, mint).also { canonicalPools9363(mint, it) }   // V5.0.9363
         val chainLocked8937 = chainLocks8937(mint, lpOwnership8522, isPaperMode)   // V5.0.8937 — the pools' own proven locks
         val chainAll8937 = LiquidityOwnership8522.allDepthPoolsProven8937(lpOwnership8522.pools) { it.address in chainLocked8937 }
         // V5.0.8399 — the provider's RISK score becomes this ladder's SAFETY score in one place (RugcheckScore8399); a
