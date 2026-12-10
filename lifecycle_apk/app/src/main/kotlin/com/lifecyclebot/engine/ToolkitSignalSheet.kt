@@ -448,8 +448,13 @@ object ToolkitSignalSheet {
         return ChartWindow9279(hist, vols, latestReal7630)
     }
 
+    // V5.0.9367 — the sheet build (ELECTION_SHEET_9361: 1,177 KB of its thread per pass, p90 23.7 s) split by its five heavy
+    //    callees: each part's wall time in cycleClock9238 and, inside the meter's windows, its own thread's bytes in allocMeter9261
+    //    jobs{}. Measurement only; each callee runs exactly as before.
+    private fun <T> part9367(name: String, block: () -> T): T = CycleClock9238.timed9238(name) { AllocMeter9261.meter9263(name, block) }
+
     private fun buildLocal8522(ts: TokenState, classification: ModeRouter.Classification?): Sheet {
-        val (hist, vols, latestReal7630) = chartWindow9279(ts)
+        val (hist, vols, latestReal7630) = part9367("SHEET_CHART_9367") { chartWindow9279(ts) }
         val prices = hist.map { it.priceUsd }
         val realVolumeLowData = vols.size < 8
         val last = prices.lastOrNull() ?: ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
@@ -480,7 +485,7 @@ object ToolkitSignalSheet {
                     (((it.highUsd - it.priceUsd).coerceAtLeast(0.0)) / it.priceUsd * 100.0)
                         .coerceIn(0.0, 10_000.0)
                 }
-            com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
+            part9367("SHEET_V4_FRAGILITY_9367") { com.lifecyclebot.engine.cortex.CortexCoinStack9287.runV4(ts.mint,"SHEET") {
                 com.lifecyclebot.v4.meta.LiquidityFragilityAI.analyze(
                     market = "MEME",
                     symbol = ts.symbol,
@@ -491,7 +496,7 @@ object ToolkitSignalSheet {
                     poolAgeDays = poolAgeDays7630,
                     recentWickPcts = upperWickPct7630,
                 )
-            }
+            } }
             PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_7630")
         } catch (_: Throwable) {
             try { PipelineHealthCollector.labelInc("LIQUIDITY_FRAGILITY_CACHED_FEED_FAILED_7630") } catch (_: Throwable) {}
@@ -501,10 +506,10 @@ object ToolkitSignalSheet {
         val bp = ts.lastBuyPressurePct.takeIf { it.isFinite() } ?: 50.0
         val conf = (ts.lastV3Confidence ?: 50).coerceIn(0, 100).toDouble()
         val v3 = (ts.lastV3Score ?: ts.entryScore.toInt()).coerceIn(-100, 150).toDouble()
-        val tt = classification?.tradeType ?: try { ModeRouter.classify(ts).tradeType } catch (_: Throwable) { ModeRouter.TradeType.UNKNOWN }
+        val tt = classification?.tradeType ?: try { part9367("SHEET_CLASSIFY_9367") { ModeRouter.classify(ts) }.tradeType } catch (_: Throwable) { ModeRouter.TradeType.UNKNOWN }
         val regime = try { RegimeDetector.current() } catch (_: Throwable) { null }
-        val movementSignal = try { MovementPatternSignal.from(ts) } catch (_: Throwable) { null }
-        val nativeBrains7542 = SpecialistBrainBridge7542.evaluate(ts)
+        val movementSignal = try { part9367("SHEET_MOVEMENT_9367") { MovementPatternSignal.from(ts) } } catch (_: Throwable) { null }
+        val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts) }
 
         val move5 = pctMove(prices.takeLast(6))
         val move12 = pctMove(prices.takeLast(13))

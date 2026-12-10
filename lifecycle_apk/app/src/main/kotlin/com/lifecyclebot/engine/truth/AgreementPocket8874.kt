@@ -365,7 +365,7 @@ object AgreementPocket8874 {
         if (researchReady8929 || researchLoading8929) return
         synchronized(research8929) { if (researchReady8929 || researchLoading8929) return; researchLoading8929 = true }
         io.execute {
-            try {
+            try { com.lifecyclebot.engine.JobCost8813.measure8813("agreementLoad9367") {   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
                 // V5.0.8990 — the shipped rows first, then the device's own (the window keeps the newest coins)
                 ResearchRows8877.forEachSeedLine8990 { l ->
                     if (l.contains("\"horizonMs\":3600000") && !l.contains("\"pred\":null"))
@@ -377,7 +377,7 @@ object AgreementPocket8874 {
                             try { researchRow8929(JSONObject(l))?.let { (m, t, n) -> addResearch8929(m, t, n) } } catch (_: Throwable) {}
                     }
                 }
-            } catch (_: Throwable) { try { PipelineHealthCollector.labelInc("AGREEMENT_RESEARCH_8929_LOAD_FAILED") } catch (_: Throwable) {} }
+            } } catch (_: Throwable) { try { PipelineHealthCollector.labelInc("AGREEMENT_RESEARCH_8929_LOAD_FAILED") } catch (_: Throwable) {} }
             finally { researchReady8929 = true; researchLoading8929 = false }
         }
     }

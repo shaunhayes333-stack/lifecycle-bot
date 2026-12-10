@@ -1618,6 +1618,43 @@
           "approval": "Owner 10 Dec 16:21: 'more data. its still extremely choked'; standing: no guessing — exact measured data"
         }
       ]
+    },
+    {
+      "id": "R48_STARTUP_LOADS_AND_SHEET_PARTS_METERED_9367",
+      "rule": "Every full scan of the research file runs under a named JobCost8813 meter, and the election sheet's heavy callees are each timed and metered by name; no allocation owner stays unnamed.",
+      "owner": "Owner 10 Dec 16:21 'its still extremely choked', 16:42 'keep going'; standing: no guessing",
+      "evidence": "16:15 report: 72 % of window allocation unowned; hot frames LanePocket8934.fileLine8990, FilterLedger9078.learn9078; sheet 1,177 KB/pass",
+      "datamap": "## 5.0.9367. The startup file loads and the sheet's parts are metered (9367)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+          "contains": "measure8813(\"lanePocketLoad9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt",
+          "contains": "measure8813(\"filterLedgerLoad9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BasePocket8904.kt",
+          "contains": "measure8813(\"basePocketLoad9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AgreementPocket8874.kt",
+          "contains": "measure8813(\"agreementLoad9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
+          "contains": "part9367(\"SHEET_NATIVE_9367\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9367",
+          "change": "Added: four startup research loads metered; sheet build split into five metered parts.",
+          "datamap": "## 5.0.9367. The startup file loads and the sheet's parts are metered (9367)",
+          "approval": "Owner 10 Dec 16:21 'its still extremely choked', 16:42 'keep going'; standing: no guessing"
+        }
+      ]
     }
   ]
 }

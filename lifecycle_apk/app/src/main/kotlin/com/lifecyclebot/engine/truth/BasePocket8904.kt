@@ -216,7 +216,7 @@ object BasePocket8904 {
         if (ready || loading) return
         synchronized(this) { if (ready || loading) return; loading = true }
         io.execute {
-            try {
+            try { com.lifecyclebot.engine.JobCost8813.measure8813("basePocketLoad9367") {   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
                 // V5.0.8990 — the shipped rows first, then the device's own (the window keeps the newest coins)
                 ResearchRows8877.forEachSeedLine8990 { l ->
                     if (l.contains("\"stage\":\"$STAGE_8904\"") && l.contains("\"horizonMs\":$HORIZON_MS_8904"))
@@ -228,7 +228,7 @@ object BasePocket8904 {
                             try { rowOf8904(JSONObject(l))?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } } catch (_: Throwable) {}
                     }
                 }
-            } catch (_: Throwable) { try { PipelineHealthCollector.labelInc("BASE_POCKET_8904_LOAD_FAILED") } catch (_: Throwable) {} }
+            } } catch (_: Throwable) { try { PipelineHealthCollector.labelInc("BASE_POCKET_8904_LOAD_FAILED") } catch (_: Throwable) {} }
             finally { ready = true; loading = false }
         }
     }
