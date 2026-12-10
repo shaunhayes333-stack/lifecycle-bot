@@ -59,7 +59,7 @@ object DataBudget9369 {
     }
 
     /** The app's bytes today (received + sent), as the phone counts them. */
-    @Synchronized fun usedToday9369(nowMs: Long = System.currentTimeMillis()): Long {
+    @Synchronized private fun usedToday9369(nowMs: Long = System.currentTimeMillis()): Long {
         val d = localDay(nowMs)
         val r = raw()
         if (!loaded) {
