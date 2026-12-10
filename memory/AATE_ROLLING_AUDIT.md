@@ -590,3 +590,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9418 continuation checkpoint
 
 - 9418: pump buy build steps timed (local / remote).
+
+## 9419 continuation checkpoint
+
+- 9419: close-commit floor only under heap pressure (fixes Aate9045 on 9407/9408); pins restored.

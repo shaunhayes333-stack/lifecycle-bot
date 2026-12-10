@@ -25,7 +25,8 @@ class Aate9407FewerWholeWritesTest {
         assertEquals(300_000L, com.lifecyclebot.engine.cortex.Cortex7885.WRITE_GAP_MIN_MS_9407)
         assertEquals(180_000L, com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.SAVE_GAP_MS_9407)
         val c = File("src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt").readText()
-        assertTrue(c.contains("maxOf(wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()), WRITE_GAP_MIN_MS_9407)"))
+        // superseded by V5.0.9419 — the close batch's floor applies only while the heap floor is high (Aate9419 pins it)
+        assertTrue(c.contains("maxOf(wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()), closeGapFloor9419())"))
         assertTrue(c.contains("maxOf(wholeGraphGapMs9218(0L, heapFloorFrac9218()), WRITE_GAP_MIN_MS_9407)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9407."))
     }

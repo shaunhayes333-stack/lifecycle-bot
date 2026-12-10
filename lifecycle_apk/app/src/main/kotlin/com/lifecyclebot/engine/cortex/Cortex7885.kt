@@ -2714,6 +2714,12 @@ object Cortex7885 {
 
     private fun heapFloorFrac9218(): Double? = try { com.lifecyclebot.engine.HeapLog8618.floorFracNow9218() } catch (_: Throwable) { null }
 
+    /** Pure (V5.0.9419): a close batch's minimum gap: 9407's 5 minutes while the heap floor is at or over [HEAP_FLOOR_FRAC_9218], else none. */
+    internal fun closeGapFloorFor9419(heapFloorFrac: Double?): Long =
+        if (heapFloorFrac != null && heapFloorFrac >= HEAP_FLOOR_FRAC_9218) WRITE_GAP_MIN_MS_9407 else 0L
+
+    private fun closeGapFloor9419(): Long = closeGapFloorFor9419(heapFloorFrac9218())
+
     /** A periodic snapshot inside the floor gap of the last whole-graph encode (counted). */
     private fun periodicHeldByHeapFloor9218(nowNanos: Long = System.nanoTime()): Boolean {
         val ended = lastFullEncodeEndNanos9045
@@ -2729,7 +2735,10 @@ object Cortex7885 {
         val ended = lastFullEncodeEndNanos9045
         if (ended == 0L) return 0L
         val elapsedMs = ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
-        return (maxOf(wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()), WRITE_GAP_MIN_MS_9407) - elapsedMs).coerceAtLeast(0L)   // V5.0.9407
+        // superseded by V5.0.9419 — `maxOf(..., WRITE_GAP_MIN_MS_9407)` held every close commit 5 min whatever the heap, so a
+        // rolled-back or late-captured close waited 5 min for its receipt (Aate9045 failed on 9407/9408 CI). A close batch takes
+        // the 5-minute floor only while the heap's floor is high (closeGapFloor9419); periodic snapshots keep it always.
+        return (maxOf(wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()), closeGapFloor9419()) - elapsedMs).coerceAtLeast(0L)   // V5.0.9419
     }
 
     private fun closeCommitPacedNow9031(): Boolean = closeCommitRemainingMs9045() > 0L

@@ -9238,3 +9238,15 @@ BUY_QUOTE_TRY (+1.1 s) and BUY_TX_BUILT (+25.6 s), DEXDATA 1.4 s, CxAktBtTwG 0.3
 (localPumpBuild9117, its own reads) and, when it does not build, PumpPortal's remote build. Each is now timed on its own
 (BuildClock9418: LOCAL_BUILD / LOCAL_NOT_BUILT from the build's start; REMOTE_BUILD_AFTER_LOCAL to the remote build's end; p50 /
 p90 / max / over 5 s). Measurement only. Report: buildClock9418{...}.
+
+## 5.0.9419. A close's receipt is prompt unless the heap is short; two test pins restored (9419)
+
+S9 ("a failed build is fixed before anything else ships"): the 9407 and 9408 builds failed "Complete historical suite" on
+Aate9045CortexCloseDeliveryTest (2 of 12,531): a rolled-back close commit and a close captured after the first snapshot must
+become durable within 30 s without another delivery, and 9407's WRITE_GAP_MIN_MS_9407 (5 min) held every close commit whatever
+the heap. A close batch now takes that 5-minute floor only while the heap's floor is at or over half its limit (the same
+condition 9218 uses; Cortex7885.closeGapFloorFor9419); periodic whole-graph snapshots keep the 5-minute floor always, so the
+9407 saving holds exactly when the heap is short. Also restored two source pins this session's edits had moved:
+Aate9405's `?: return miss9403("noWalletHolders")` (the 9410 UNKNOWN ring now rides an `.also`) and Aate9342's frozen-high count
+line in LanePocket8934 (its trailing V5.0.9348 comment). The doc-only ledger commit 1e47fc7 carried no version bump; its build may
+fail the release-order step on an equal version, and this version supersedes it.
