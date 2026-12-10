@@ -33,6 +33,8 @@ object SizingQuoteRecheck8153 {
         val candidateVersion8198: Long = 0L,
         /** V5.0.8198 — the canonical lane whose FDG decision these economics are (one mint may be judged by several). */
         val lane8198: String = "",
+        /** V5.0.9359 — the band gap inside [costPct]; the recheck counts it once, as the sizer did. */
+        val gapPct9359: Double = 0.0,
     )
 
     /** V5.0.8198 — pending/sealed economics are per (mint, canonical lane): another lane's decision never binds to this seal. */
@@ -130,7 +132,7 @@ object SizingQuoteRecheck8153 {
         if (seal.expectedGrossPct.isFinite()) {
             if (seal.expectedGrossPct - drift - effectiveCost <= 0.0) return "PRE_BROADCAST_NET_EV_NONPOSITIVE_8153"
         } else if (seal.firstTargetPct.isFinite() && seal.firstTargetPct > 0.0 && effectiveCost > 0.0) {
-            if (com.lifecyclebot.engine.truth.LiveRiskPolicy7807.costVerdict(seal.firstTargetPct - drift, effectiveCost) ==
+            if (com.lifecyclebot.engine.truth.LiveRiskPolicy7807.costVerdictOnce9359(seal.firstTargetPct - drift, effectiveCost, seal.gapPct9359) ==   // V5.0.9359
                 com.lifecyclebot.engine.truth.LiveRiskPolicy7807.CostVerdict.PASS) return "PRE_BROADCAST_COST_CONSUMES_MOVE_8153"
         }
         return null

@@ -426,6 +426,19 @@ object LiveRiskPolicy7807 {
     enum class CostVerdict { OK, REDUCE, PASS }
 
     /** B5/3: net-of-cost move check (Field Manual L215). */
+    /**
+     * V5.0.9359 — owner, 10 Dec 10:27: "do all 6". The cost test refused when the target was under twice the cost, and the
+     * cost carried the liquidity band's gap (PocketLedger8610.gapCostPct8823: the average loss BEYOND the stop on that band's
+     * 50 %+ dumps; 18-21 points under $10k on the phone's own gap ledger). The gap is an expected loss on the losing branch,
+     * not a fee paid on both legs, so doubling it asked a thin-pool EXPRESS trade (6.71 % trip) to clear ~55 % instead of ~32 %.
+     * Pure: the same verdict with the gap counted once — target - gap against (cost - gap). The gap still sizes the loss at the
+     * stop and still enters the net-EV test; a coin with no gap is judged exactly as before.
+     */
+    fun costVerdictOnce9359(targetPct: Double, costPct: Double, gapPct: Double): CostVerdict {
+        val g = if (gapPct.isFinite() && gapPct > 0.0 && costPct.isFinite()) gapPct.coerceAtMost(costPct) else 0.0
+        return costVerdict(targetPct - g, costPct - g)
+    }
+
     fun costVerdict(firstTargetPct: Double, roundTripCostPct: Double): CostVerdict {
         if (!firstTargetPct.isFinite() || !roundTripCostPct.isFinite() || roundTripCostPct <= 0.0) return CostVerdict.OK
         return when {
@@ -616,6 +629,8 @@ object LiveRiskPolicy7807 {
          * callers keep the lane budget.
          */
         val tradeOneRisk8489: Boolean = false,
+        /** V5.0.9359 — the band gap inside the supplied cost (NetEdge8030.gapPct9359); counted once in the cost tests. */
+        val gapPct9359: Double = 0.0,
     )
 
     /** V5.0.8094 — how a proven candidate's size was reached (diagnostics; null for an unproven candidate). */
@@ -702,7 +717,7 @@ object LiveRiskPolicy7807 {
         // V5.0.9354 — the cost test reads the move the trade is held for (the plan's full target), not its first partial.
         val heldMove9354 = costTarget9354(firstTarget, i.planTargetPct)
         if (heldMove9354 > firstTarget) labels += "COST_TEST_ON_PLAN_TARGET_9354"
-        val costMult = when (costVerdict(heldMove9354, cost0)) {
+        val costMult = when (costVerdictOnce9359(heldMove9354, cost0, i.gapPct9359)) {
             CostVerdict.PASS -> return Decision(false, 0.0, "COST_CONSUMES_MOVE_7807", labels, stop, cost0, 0.0)
             CostVerdict.REDUCE -> { labels += "COST_NEAR_MOVE_SIZE_HALVED_7807"; COST_REDUCE_MULT_7807 }
             CostVerdict.OK -> 1.0
@@ -819,7 +834,7 @@ object LiveRiskPolicy7807 {
                 // V5.0.8153 — risk-safe is not enough: the minimum must be payable from tradeable SOL, fit the lane's
                 // book envelope and still clear the cost (and the setup's expected return) at THAT size, or it is refused.
                 val envelopeRefusal8153 = SizingNetEdge8153.promotionRefusal8153(
-                    executableFloor8269, tradeable8153, laneRoom8153, firstTarget, minCost7840, gross8606)
+                    executableFloor8269, tradeable8153, laneRoom8153, heldMove9354, minCost7840, gross8606, i.gapPct9359)   // V5.0.9359
                 if (envelopeRefusal8153 != null) {
                     return Decision(false, 0.0, envelopeRefusal8153, labels, stop, minCost7840, total, sizing8094)
                 }
@@ -857,7 +872,7 @@ object LiveRiskPolicy7807 {
                 if (fixedFloorLift8269) try { PipelineHealthCollector.labelInc("FIXED_COST_FLOOR_PROMOTED_8269") } catch (_: Throwable) {}
                 return Decision(true, executableFloor8269,
                     if (fixedFloorLift8269) "OPEN_RISK_SAFE_COST_FLOOR_PROMOTED_8269" else "OPEN_RISK_SAFE_MIN_PROMOTED_7840",
-                    labels, stop, minCost7840, total, sizing8094, firstTarget)
+                    labels, stop, minCost7840, total, sizing8094, heldMove9354)   // V5.0.9359 — the move the cost test read
             }
             // If the original route min was affordable but the fee-safe one
             // is not, retain the original 8169 hard cost-refusal contract.
@@ -872,7 +887,7 @@ object LiveRiskPolicy7807 {
             return Decision(false, 0.0, SizingNetEdge8153.NET_EV_REFUSAL_8153, labels, stop, costFinal8153, total, sizing8094)
         }
         fixedCostRefusal8169(i, size)?.let { return Decision(false, 0.0, it, labels, stop, costFinal8153, total, sizing8094) }
-        return Decision(true, size, "OPEN_7807", labels, stop, cost1, total, sizing8094, firstTarget)
+        return Decision(true, size, "OPEN_7807", labels, stop, cost1, total, sizing8094, heldMove9354)   // V5.0.9359
     }
 
     /**
@@ -1042,6 +1057,7 @@ object LiveRiskPolicy7807 {
         val mcap8153 = ts8153?.lastMcap ?: 0.0
         val cost8153: (Double) -> Double = { s -> NetEdge8030.preTradeCostPct8329(effectiveLane7811, s, liquidityUsd, mint, mcap8153) }  // V5.0.8329 — measured lane median lifts the model
         return Inputs(
+            gapPct9359 = try { NetEdge8030.gapPct9359(effectiveLane7811, liquidityUsd, mint) } catch (_: Throwable) { 0.0 },
             lane = effectiveLane7811,
             equitySol = equity,
             upstreamSol = upstreamSol,
@@ -1214,7 +1230,7 @@ object LiveRiskPolicy7807 {
         val sizeUsd = if (i.solUsd.isFinite() && i.solUsd > 0.0) d.sizeSol * i.solUsd else 0.0
         val impactOneWay = try { FieldManual7715.impactRoundTripPct(sizeUsd, i.liquidityUsd) / 2.0 } catch (_: Throwable) { 0.0 }
         com.lifecyclebot.engine.SizingQuoteRecheck8153.noteDecision8153(mint, com.lifecyclebot.engine.SizingQuoteRecheck8153.SealedEconomics8153(
-            sizeSol = d.sizeSol, expectedGrossPct = i.setupExpectedGrossPct8153, firstTargetPct = d.firstTargetPct8153,
+            sizeSol = d.sizeSol, expectedGrossPct = i.setupExpectedGrossPct8153, firstTargetPct = d.firstTargetPct8153, gapPct9359 = i.gapPct9359,
             costPct = costAtSizePct8153(i, d.sizeSol), impactOneWayPct = if (sizeUsd > 0.0 && i.liquidityUsd > 0.0) impactOneWay else Double.NaN,
             priceUsd = i.markPriceUsd8153, atMs = nowMs, lane8198 = i.lane,
         ))

@@ -315,3 +315,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - Owner 10 Dec 10:27: do all 6 (five issues + regression) and change the top holder rule.
 - 9358: curve coins read as launches at any age; micro-cap THIN moot on curve; chain holder read before rugcheck; FDG top-10 block moot on read curve coins.
 - Next read: CURVE_ANY_AGE_WALLET_READ_9358, curveDepthAnswered9358, safety8943 TOP_HOLDER counts, runnerSafety9081.
+
+## 9359 continuation checkpoint
+
+- 9359: costVerdictOnce9359 at sizer, promotion, pre-broadcast recheck; runner-hunter picks exempt from the band gap.
+- Next read: fdgSizeZero8552, gapLine8823, RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835 (the likely next wall per research).

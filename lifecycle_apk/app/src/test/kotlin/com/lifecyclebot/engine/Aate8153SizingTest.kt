@@ -52,7 +52,8 @@ class Aate8153SizingTest {
         // A setup that does clear the trip at the size still opens.
         val ok = LiveRiskPolicy7807.decide(inputs(gross = 20.0, cost = { 7.5 }))
         assertTrue(ok.reason, ok.open)
-        assertEquals(30.0, ok.firstTargetPct8153, 1e-12)
+        // superseded by V5.0.9359 — the decision seals the move its cost test read (the plan's full target, 40)
+        assertEquals(40.0, ok.firstTargetPct8153, 1e-12)
         // V5.0.8232 — the realistic (component / measured) cost IS the round trip at the size: the same model admission
         // priced the candidate with; a faulty or absent cost reader falls back to the 7766 model.
         val base = inputs()

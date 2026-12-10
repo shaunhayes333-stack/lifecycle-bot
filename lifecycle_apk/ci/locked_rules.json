@@ -1308,7 +1308,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
-          "contains": "val costMult = when (costVerdict(heldMove9354, cost0)) {"
+          "contains": "val costMult = when (costVerdictOnce9359(heldMove9354, cost0, i.gapPct9359)) {"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
@@ -1321,6 +1321,12 @@
           "change": "Lock the cost test on the held move.",
           "datamap": "## 5.0.9354. The cost test reads the move the trade is held for",
           "approval": "10 Dec 03:32 owner: \"it has to actually target higher!!!! let the buys start happening\"."
+        },
+        {
+          "version": "5.0.9359",
+          "change": "The held move now reaches the route-minimum promotion and the pre-broadcast recheck; the band gap is counted once (R40).",
+          "datamap": "## 5.0.9359. The cost test counts the dump gap once",
+          "approval": "10 Dec 10:27 owner: \"do all 6\"."
         }
       ]
     },
@@ -1392,6 +1398,35 @@
           "change": "Change the holder rule on curve coins (owner-approved without backtest).",
           "datamap": "## 5.0.9358. A pump.fun coin on its curve is read as a launch at any age",
           "approval": "10 Dec 10:27 owner: \"do all 6 and let change the top holder rule\"."
+        }
+      ]
+    },
+    {
+      "id": "R40_GAP_COUNTED_ONCE",
+      "rule": "The live cost tests (sizer, route-minimum promotion, pre-broadcast recheck) compare the held move with the round trip counting the band dump gap once (target - gap against cost - gap); a live runner-hunter pick is exempt from the band gap as an armed replay fire is.",
+      "owner": "10 Dec 10:27 owner: \"do all 6\".",
+      "evidence": "5.0.9352 LIVE: 7 approved buys sized to zero COST_CONSUMES_MOVE; cost ledger 6.71 / 5.71 %; gap ledger 18-21 points under $10k; runner-hunter picks sized to zero 4 times. No backtest.",
+      "datamap": "## 5.0.9359. The cost test counts the dump gap once",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
+          "contains": "return costVerdict(targetPct - g, costPct - g)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SizingQuoteRecheck8153.kt",
+          "contains": "costVerdictOnce9359(seal.firstTargetPct - drift, effectiveCost, seal.gapPct9359)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "(try { RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9359",
+          "change": "Count the dump gap once in the cost tests; finish the held-move change; exempt runner-hunter picks.",
+          "datamap": "## 5.0.9359. The cost test counts the dump gap once",
+          "approval": "10 Dec 10:27 owner: \"do all 6\"."
         }
       ]
     }

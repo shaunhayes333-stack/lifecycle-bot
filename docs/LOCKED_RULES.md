@@ -77,6 +77,7 @@ approval.
 | R37 | In a LIVE session the shadow trader opens no ticket while live-first pressure (blocking GC included) is HARD or CRITICAL; paper books and open tickets are untouched. | 10 Dec "the shadow traders performance is dragging the live trader down" | GC blocking 873 s of 1,226 s; shadow opened 2,102 |
 | R38 | The launch replay's half-hour gap is counted from the end of a run, not its start. | 10 Dec "do something different about the garbage collection" | one run 1,127 s beside 67 GB |
 | R39 | A pump.fun coin on its curve is read as a launch at any age (one unnamed wallet 10 % refuses; no top-10 arm; no USD liquidity floor); the chain holder read answers before rugcheck. | 10 Dec "let change the top holder rule" | 143 runners, 3 held; 8 of 10 largest safety refusals TOP_HOLDER |
+| R40 | The cost tests count the band dump gap once and read the held move at all three sites; runner-hunter picks carry no band gap. | 10 Dec "do all 6" | 7 approved live buys sized to zero; gap 18-21 points doubled |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -115,3 +116,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9354 addition.** R36 pins the owner's 10 December 03:32 instruction. It is a source and JVM-test contract without a local build, device run or backtest; it does not certify that the buys it admits are profitable. Owner-approved without a backtest ("let the buys start happening").
 
 **9358 addition.** R39: pins the owner's 10 December 10:27 approval to change the top-holder rule. It supersedes R33's two-minute window and the armed-only micro-cap read. Source and JVM-test contract only; no backtest, no device run.
+
+**9359 addition.** R40: pins the owner's 10 December approval of the sizing fixes. Source and JVM-test contract only; no backtest, no device run.

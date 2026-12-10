@@ -25,7 +25,8 @@ class Aate9354CostTestReadsThePlanTargetTest {
 
     @Test fun theSizerCarriesTheRule() {
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt").readText()
-        assertTrue(s.contains("val costMult = when (costVerdict(heldMove9354, cost0)) {"))
+        // superseded by V5.0.9359 — the gap is counted once
+        assertTrue(s.contains("val costMult = when (costVerdictOnce9359(heldMove9354, cost0, i.gapPct9359)) {"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9354. The cost test reads the move the trade is held for"))
     }
 }

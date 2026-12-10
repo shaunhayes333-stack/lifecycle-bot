@@ -277,9 +277,28 @@ object NetEdge8030 {
     private val gapCharged8823 = AtomicLong(0)
     private val gapExempted8824 = AtomicLong(0)
 
+    /**
+     * V5.0.9359 — the band gap [preTradeCostPct8329] adds for this coin (0 when exempt), without counting a charge: the cost
+     * tests count it once (LiveRiskPolicy7807.costVerdictOnce9359).
+     */
+    fun gapPct9359(lane: String, liquidityUsd: Double, mint: String): Double {
+        val model = try { costPct8030(lane, 0.0, liquidityUsd, mint, 0.0) } catch (_: Throwable) { return 0.0 }
+        val banded = try { PocketLedger8610.gapCostPct8823(lane, liquidityUsd) { FieldManual7715.stopPctQuiet8830(lane, model) } } catch (_: Throwable) { 0.0 }
+        return if (banded > 0.0 && gapExemptQuiet9359(mint, System.currentTimeMillis())) 0.0 else banded.coerceAtLeast(0.0)
+    }
+
+    /**
+     * V5.0.9359 — the exemption without its counter. A live runner-hunter pick is exempt as a replay fire is: RunnerHunter9230
+     * admits a pick on its own record net of cost (netOfCost = true), dumps through the stop included, so the band's average
+     * gap would be charged twice (5.0.9352 live: runner-hunter picks sized to zero 4 times).
+     */
+    private fun gapExemptQuiet9359(mint: String, nowMs: Long): Boolean =
+        (try { LaunchSniper8748.armedWindow8824(mint, nowMs) } catch (_: Throwable) { false }) ||
+            (try { RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })
+
     /** V5.0.8824 — true (and counted) when [mint] is inside an armed launch / base replay fire's evidence window. */
     internal fun gapExempt8824(mint: String, nowMs: Long): Boolean {
-        val armed = try { LaunchSniper8748.armedWindow8824(mint, nowMs) } catch (_: Throwable) { false }
+        val armed = gapExemptQuiet9359(mint, nowMs)   // V5.0.9359 — and a live runner-hunter pick
         if (armed) gapExempted8824.incrementAndGet()
         return armed
     }

@@ -85,11 +85,11 @@ object SizingNetEdge8153 {
      */
     fun promotionRefusal8153(
         execMinSol: Double, tradeableSol: Double, laneRoomSol: Double,
-        firstTargetPct: Double, minCostPct: Double, expectedGrossPct: Double,
+        firstTargetPct: Double, minCostPct: Double, expectedGrossPct: Double, gapPct9359: Double = 0.0,
     ): String? = when {
         tradeableSol.isFinite() && execMinSol > tradeableSol.coerceAtLeast(0.0) + 1e-12 -> "ROUTE_MIN_EXCEEDS_TRADEABLE_8153"
         laneRoomSol.isFinite() && execMinSol > laneRoomSol + 1e-12 -> "ROUTE_MIN_EXCEEDS_LANE_ENVELOPE_8153"
-        LiveRiskPolicy7807.costVerdict(firstTargetPct, minCostPct) == LiveRiskPolicy7807.CostVerdict.PASS -> "ROUTE_MIN_COST_CONSUMES_MOVE_8153"
+        LiveRiskPolicy7807.costVerdictOnce9359(firstTargetPct, minCostPct, gapPct9359) == LiveRiskPolicy7807.CostVerdict.PASS -> "ROUTE_MIN_COST_CONSUMES_MOVE_8153"
         netNonPositive8153(expectedGrossPct, minCostPct) -> "ROUTE_MIN_NET_EV_NONPOSITIVE_8153"
         else -> null
     }
