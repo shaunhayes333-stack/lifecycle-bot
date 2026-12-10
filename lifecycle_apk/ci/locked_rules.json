@@ -1842,7 +1842,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-          "contains": "HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third)"
+          "contains": "HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
@@ -1859,6 +1859,45 @@
           "change": "Added: the hunter's shadow book (first-bar entry, entry x exit replay at live costs, copy moments).",
           "datamap": "## 5.0.9375. The hunter finishes its paper trade (9375)",
           "approval": "Owner 10 Dec 19:56: 'the shadow trader actually has to fire into these on the first signal the runner hunter uses as a watch signal'"
+        },
+        {
+          "version": "5.0.9377",
+          "change": "grade9375 also takes the mint (the refusal bill).",
+          "datamap": "## 5.0.9377. The shadow fires live where it has proven itself (9377)",
+          "approval": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points'"
+        }
+      ]
+    },
+    {
+      "id": "R55_SHADOW_FIRES_WHERE_PROVEN_9377",
+      "rule": "A coin the runner hunter tracks fires a live pick only when its shadow cell (entry arm or copy threshold x age) is proven on the shadow book (n >= 60, mean - 2 SE > 0 at live costs, recent ring not losing by 2 SE), carrying that cell's own record, at most 2 a minute; the peak trail never sells a position below its entry.",
+      "owner": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points now as needed done with additive upgrades'",
+      "evidence": "Report 'Runner hunter and shadow to live' (10 Dec); PEAK_CAPTURE_TRAIL_6394 peak0_now-9 in the 16:15 and 19:23 reports",
+      "datamap": "## 5.0.9377. The shadow fires live where it has proven itself (9377)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "val p = pick ?: shadowFire9377(mint, c) ?: return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "private const val SHADOW_FIRES_PER_MIN_9377 = 2"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "if (!armed9375(n, mean, se)) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyEntryAndPeakCapture6390.kt",
+          "contains": "if (!(currentGainPct > 0.0)) return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9377",
+          "change": "Added: proven shadow cells fire live through the pick path; re-entry arm; refusal bill; peak trail sells only above entry.",
+          "datamap": "## 5.0.9377. The shadow fires live where it has proven itself (9377)",
+          "approval": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points now as needed done with additive upgrades'"
         }
       ]
     }

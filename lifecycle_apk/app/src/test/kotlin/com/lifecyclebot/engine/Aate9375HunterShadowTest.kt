@@ -54,7 +54,7 @@ class Aate9375HunterShadowTest {
 
     @Test fun theWiring() {
         val h = File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt").readText()
-        assertTrue(h.contains("HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third)"))
+        assertTrue(h.contains("HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("HunterShadow9375.statusLine9375()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("The hunter finishes its paper trade (9375)"))
     }

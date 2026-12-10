@@ -92,6 +92,7 @@ approval.
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
 | R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
 | R54 | Every hunter-tracked coin is shadow-traded from its first bar; all entry/exit arms and copy moments graded at live costs | Owner 10 Dec 19:56 | 10 Dec report: hunter kept sums only; live fills +2.2 % / -1.9 % |
+| R55 | Shadow-proven entry arms and copy cells fire live picks (own record, 2/min); peak trail never sells below entry | Owner 10 Dec 20:13 | 10 Dec report; peak0_now-9 trail exits |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -162,3 +163,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9374 addition.** R53: the bot's own stream follows the runner hunter's watch.
 
 **9375 addition.** R54: recording only; the setup-match dispatch, the copy evidence kind and any exit beyond R10 wait for this book's numbers and the owner's approval.
+
+**9377 addition.** R55: live only behind each cell's own proof on the shadow book (the backtest the locked-rule process asks for); nothing fires before a cell proves.

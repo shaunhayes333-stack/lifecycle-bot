@@ -184,6 +184,12 @@ object PeakAdaptiveTrail6390 {
         mint6948: String = "",
     ): Boolean {
         if (peakGainPct <= 0.0) return false
+        // V5.0.9377 §A_PEAK_TRAIL_CAPTURES_PROFIT_ONLY — owner, 10 Dec 20:13 (build all ten points). Live closes 8-10 Dec and the
+        //    16:15 / 19:23 reports: PEAK_CAPTURE_TRAIL_6394 closed positions from peaks of +0 to +3 % at -9 to -12.6 % ("peak0_now-9"
+        //    three times at 16:15, once at 19:23; ForeFork peak 3 -> -12.6 % and +28.9 % in the next hour). A trail off a peak the
+        //    position has already lost is not capturing a peak; it is a second, tighter stop under the lane's own. The trail now
+        //    sells only while the position is still above its entry; under it, the stops decide (they are unchanged).
+        if (!(currentGainPct > 0.0)) return false
         // V5.0.6948 §THE_OTHER_HALF_OF_THE_PATIENT_HOLD.
         //
         // MoonshotHoldProfileRegistry6415.trailStopPctFromPeak had zero callers,

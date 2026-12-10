@@ -232,9 +232,12 @@ object RunnerHunter9230 {
         val scored = ArrayList<Scored>(4)
         var picked = false
         var lastSeen = 0L
+        var copyBits9377 = 0   // V5.0.9377 — copy thresholds already reached by the reference position
     }
     private val pickSequence9311 = AtomicLong()
-    class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double) {
+    class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double,
+                   /** V5.0.9377 — a shadow-proven fire (setup match or copy): its own cell's record, not the hunter's. */
+                   val shadow9377: HunterShadow9375.Proof? = null) {
         /** Process-local producer identity; equal wall-clock timestamps never make two picks the same dispatch. */
         internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()
         /** V5.0.9234 — the pick's bar close in SOL per token (its cap over the 1e9 pump supply). */
@@ -351,13 +354,67 @@ object RunnerHunter9230 {
             }
         }
         if (firstCross && !c.paired) RunnerLlm9230.request9230(mint, c.bornMs)
-        val p = pick ?: return
+        val p = pick ?: shadowFire9377(mint, c) ?: return
+        if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
             if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
         } else if (!armed9230()) { disarmedSkips.incrementAndGet(); return }
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
+        dispatchPick9377(mint, p)
+    }
+
+    /**
+     * V5.0.9377 §THE_SHADOW_FIRES_LIVE_WHERE_IT_HAS_PROVEN_ITSELF — owner, 10 Dec 20:13: "build out all ten and the new 7 points".
+     * At each bar close of a SOL-quoted tracked coin not yet picked: (1) the setup match — the coin has just reached an entry
+     * arm's moment (W+1 at its first bar, W+2 / W+3 / W+4 / W+7, or a 35 / 45 / 60 / 100 SOL crossing) and HunterShadow9375 proves
+     * that arm's best exit (n >= 60, mean - 2 SE > 0 at live costs, recent ring not losing); (2) the copy — the reference shadow
+     * position (bought at bar 1) has just first reached +25 / +50 / +100 / +200 % and that threshold x age cell is proven. The
+     * fire is a pick carrying its own cell's record, dispatched through the pick path (same band, window and gates; R23's one
+     * dispatch per fire key), at most [SHADOW_FIRES_PER_MIN_9377] a minute. Nothing fires until a cell is proven.
+     */
+    private const val SHADOW_FIRES_PER_MIN_9377 = 2
+    private val fireWindow9377 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+
+    private fun shadowFire9377(mint: String, c: Coin): Pick9230? {
+        if (!enabled9230 || picks.containsKey(mint)) return null
+        val snap = synchronized(c) {
+            if (c.picked || c.paired || c.bars.isEmpty()) return null
+            val i = c.bars.size - 1
+            val close = c.bars[i][4]
+            val newCross = c.scored.lastOrNull { it.barIdx == i }?.thrIdx
+            var copyK = -1
+            if (i >= 2 && c.bars[1][4] > 0.0) {
+                val ref = c.bars[1][4]; var hi = ref
+                for (j in 2..i) hi = maxOf(hi, c.bars[j][2])
+                for (k in HunterShadow9375.COPY_PCT.indices) if (c.copyBits9377 and (1 shl k) == 0 && (hi / ref - 1.0) * 100.0 >= HunterShadow9375.COPY_PCT[k]) {
+                    c.copyBits9377 = c.copyBits9377 or (1 shl k); copyK = k
+                }
+            }
+            Triple(i, close, newCross to copyK)
+        }
+        val (i, close, cross) = snap
+        val (newCross, copyK) = cross
+        val entryArm = when (i) { 0 -> 0; 1 -> 1; 2 -> 2; 3 -> 3; 6 -> 4; else -> null }
+        val levelArm = when (newCross) { 1 -> 5; 2 -> 6; 3 -> 7; 4 -> 8; else -> null }
+        val proof = listOfNotNull(entryArm, levelArm).mapNotNull { HunterShadow9375.provenEntry9377(it) }.maxByOrNull { it.mean - 2.0 * it.se }
+            ?: copyK.takeIf { it >= 0 }?.let { k -> HunterShadow9375.provenCopy9377(k, HunterShadow9375.AGE_BARS.indexOfFirst { i < it }.let { a -> if (a < 0) 3 else a }) }
+            ?: return null
+        val now = System.currentTimeMillis()
+        synchronized(fireWindow9377) {
+            while (fireWindow9377.peekFirst()?.let { now - it > 60_000L } == true) fireWindow9377.pollFirst()
+            if (fireWindow9377.size >= SHADOW_FIRES_PER_MIN_9377) return null
+            fireWindow9377.addLast(now)
+        }
+        synchronized(c) { c.picked = true }
+        HunterShadow9375.noteFire9377(proof.cell)
+        val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+        return Pick9230(now, close * (if (solUsd > 0.0) solUsd else Double.NaN), Double.NaN, -1, close * SUPPLY, proof)
+    }
+
+    /** The pick path: seat, ask the tape, dispatch (V5.0.9377: shared by the hunter's picks and the shadow's fires). */
+    private fun dispatchPick9377(mint: String, p: Pick9230) {
         picks[mint] = p
         picksN.incrementAndGet()
         try {
@@ -435,7 +492,7 @@ object RunnerHunter9230 {
         //    copy moments, graded on these bars before they are dropped (HunterShadow9375; measurement only)
         if (!pairedNow9231(c)) {
             val snap9375 = synchronized(c) { Triple(c.bars.toList(), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx) }
-            HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third)
+            HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)
             HunterShadow9375.persistSoon9375()
         }
         if (graded.isEmpty()) return
@@ -494,7 +551,7 @@ object RunnerHunter9230 {
         if (!enabled9230) return null
         val pick = picks[mint] ?: return null
         if (nowMs - pick.atMs !in 0L..FIRE_WINDOW_MS_9230) return null
-        val armed = if (mint in pairedPickMints) pairedArmed9231() else armed9230()
+        val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armed9230()
         return pick.takeIf { armed && picks[mint] === pick }
     }
 
@@ -520,6 +577,7 @@ object RunnerHunter9230 {
 
     /** V5.0.9231: the record [mint]'s pick carries: the paired market's own for a paired pick, else [record9230]. */
     internal fun recordFor9231(mint: String): DoubleArray =
+        picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) } ?:   // V5.0.9377 — a shadow fire's own cell
         if (mint in pairedPickMints) synchronized(this) {
             doubleArrayOf(pairedPickRec.n.toDouble(), pairedPickRec.mean, pairedPickRec.se, if (pairedPickRec.n > 0) pairedPickRec.twoX.toDouble() / pairedPickRec.n else 0.0)
         } else record9230()
@@ -608,6 +666,8 @@ object RunnerHunter9230 {
 
     /** ForwardReturnLabeler7731.observe: a decision on [mint]; the first one inside a pick's window is filed by its gate. */
     fun onDecision9230(mint: String, admittedNow: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis(), lane9326: String = "UNKNOWN") {
+        // V5.0.9377 — every tracked coin's first live refusal is billed with its shadow outcome (HunterShadow9375.refusalCost9377)
+        if (!admittedNow && reason != null && coins.containsKey(mint)) HunterShadow9375.noteRefusal9377(mint, reason)
         val p = picks[mint] ?: return
         if (nowMs - p.atMs !in 0L..FIRE_WINDOW_MS_9230) return
         if (!decided.add(pickKey9311(mint, p))) return

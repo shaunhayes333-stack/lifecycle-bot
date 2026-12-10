@@ -33,7 +33,7 @@ object HunterShadow9375 {
     private const val RING = 1_000
 
     /** Entry arms: bar offsets after the first closed bar, then the cap-level crossings, then the pick. */
-    internal val ENTRY_NAMES = arrayOf("W+1", "W+2", "W+3", "W+4", "W+7", "L35", "L45", "L60", "L100", "PICK")
+    internal val ENTRY_NAMES = arrayOf("W+1", "W+2", "W+3", "W+4", "W+7", "L35", "L45", "L60", "L100", "PICK", "RE")   // V5.0.9377 — RE: re-entry
     private val LEVEL_ARM = mapOf(1 to 5, 2 to 6, 3 to 7, 4 to 8)   // THR_SOL_9230 index -> entry arm
 
     /** Exit arms: stop, trail arm (% peak), give-back fraction, max hold (bars; 0 = to the hour's end). R10 first. */
@@ -81,7 +81,8 @@ object HunterShadow9375 {
         fun entryBar(arm: Int): Int? = when (arm) {
             0 -> 1; 1 -> 2; 2 -> 3; 3 -> 4; 4 -> 7
             in 5..8 -> crossBar[LEVEL_ARM.entries.first { it.value == arm }.key]?.plus(1)
-            else -> pickBar?.plus(1)
+            9 -> pickBar?.plus(1)
+            else -> reEntryBar9377(bars)
         }
         for (a in ENTRY_NAMES.indices) {
             val i0 = entryBar(a) ?: continue
@@ -91,6 +92,25 @@ object HunterShadow9375 {
             for (e in EXITS.indices) out[a][e] = net9375(buy, exitPx9375(bars, i0, EXITS[e]))
         }
         return out
+    }
+
+    /**
+     * Pure (V5.0.9377): the re-entry bar — after the reference position (bar 1, R10) is sold, the first bar whose close makes a
+     * new high over everything before the exit; bought one bar later. Null when it never re-takes its high.
+     */
+    internal fun reEntryBar9377(bars: List<DoubleArray>): Int? {
+        if (bars.size < 4) return null
+        val ref = bars[1][4]; if (!(ref > 0.0)) return null
+        var peak = ref; var exit = -1
+        for (j in 2 until bars.size) {
+            val b = bars[j]
+            if (b[3] <= ref * (1.0 - EXITS[0].stop)) { exit = j; break }
+            peak = maxOf(peak, b[2])
+            if ((peak / ref - 1.0) * 100.0 >= EXITS[0].armPct && b[3] <= peak * (1.0 - EXITS[0].give)) { exit = j; break }
+        }
+        if (exit < 0) return null
+        for (j in exit + 2 until bars.size) if (bars[j][4] > peak) return j + 1
+        return null
     }
 
     /** Pure: the copy outcomes on the reference arm (enter bar 1, R10): [threshold] -> (age band, net) or null. */
@@ -117,10 +137,13 @@ object HunterShadow9375 {
     }
 
     /** RunnerHunter9230.grade9230: one SOL-quoted coin's hour, before its bars are dropped. Never throws. */
-    fun grade9375(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?) {
+    fun grade9375(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?, mint: String = "") {
         try {
             if (bars.size < 3) return
             val r = replay9375(bars, crossBar, pickBar)
+            // V5.0.9377 — what each refusal cost: the first live refusal of this coin, charged with its reference outcome
+            refusalOf9377.remove(mint)?.let { why -> if (r[0][0].isFinite()) (refusalBooks[why] ?: if (refusalBooks.size < 48)
+                refusalBooks.computeIfAbsent(why) { Book() } else null)?.add(r[0][0]) }
             for (a in r.indices) for (e in r[a].indices) if (r[a][e].isFinite()) arms[a][e].add(r[a][e])
             val c = copies9375(bars)
             for (k in c.indices) c[k]?.let { (age, net) -> copies[k][age].add(net) }
@@ -137,6 +160,50 @@ object HunterShadow9375 {
             }
         } catch (_: Throwable) {}
     }
+
+    // ── V5.0.9377 — the proofs live reads, the refusals' bill, the shadow fires ──
+    /** A proven cell: its name and record (n, mean, SE, share of outcomes at +100 % or more). */
+    class Proof(val cell: String, val n: Int, val mean: Double, val se: Double, val runRate: Double)
+
+    /** Pure: a book proves when armed on its whole record AND its recent ring is not losing by two SE (the regime check). */
+    internal fun proves9377(n: Int, mean: Double, se: Double, recent: DoubleArray): Boolean {
+        if (!armed9375(n, mean, se)) return false
+        if (recent.size < 60) return true
+        val m = recent.average(); val s = kotlin.math.sqrt(recent.sumOf { (it - m) * (it - m) } / (recent.size - 1) / recent.size)
+        return !(m + 2.0 * s < 0.0)
+    }
+    private fun proofOf(cell: String, b: Book): Proof? {
+        val rec = b.recent()
+        if (!proves9377(b.n, b.mean, b.se, rec)) return null
+        return Proof(cell, b.n, b.mean, b.se, if (rec.isEmpty()) 0.0 else rec.count { it >= 100.0 }.toDouble() / rec.size)
+    }
+
+    /** The best proven exit for entry arm [arm] (by mean - 2 SE), or null. */
+    fun provenEntry9377(arm: Int): Proof? {
+        load9375()
+        if (arm !in arms.indices) return null
+        return arms[arm].indices.mapNotNull { e -> proofOf("${ENTRY_NAMES[arm]}/${EXITS[e].name}", arms[arm][e]) }
+            .maxByOrNull { it.mean - 2.0 * it.se }
+    }
+
+    /** The copy cell [k] x [age], when proven. */
+    fun provenCopy9377(k: Int, age: Int): Proof? {
+        load9375()
+        if (k !in copies.indices || age !in AGE_NAMES.indices) return null
+        return proofOf("COPY+${COPY_PCT[k].toInt()}${AGE_NAMES[age]}", copies[k][age])
+    }
+
+    private val refusalOf9377 = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val refusalBooks = java.util.concurrent.ConcurrentHashMap<String, Book>()
+    /** RunnerHunter9230.onDecision: the first live refusal of a tracked coin (its outcome is booked under it at grading). */
+    fun noteRefusal9377(mint: String, reason: String) {
+        if (mint.isBlank() || reason.isBlank()) return
+        if (refusalOf9377.size > 5_000) refusalOf9377.clear()
+        refusalOf9377.putIfAbsent(mint, reason.removePrefix("CANDIDATE_ADMISSION_8136_").substringBefore(':').take(40))
+    }
+
+    private val fired9377 = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
+    fun noteFire9377(cell: String) { if (fired9377.size < 64 || fired9377.containsKey(cell)) fired9377.computeIfAbsent(cell) { AtomicLong() }.incrementAndGet() }
 
     /** Pure: median of [k] group means of [v] (heavy-tail-robust; every value counted, none trimmed). */
     internal fun medianOfMeans(v: DoubleArray, k: Int = 8): Double {
@@ -191,7 +258,11 @@ object HunterShadow9375 {
         val cp = COPY_PCT.indices.joinToString(" ") { k -> "+${COPY_PCT[k].toInt()}{" + AGE_NAMES.indices.joinToString(",") { a ->
             copies[k][a].let { b -> "${AGE_NAMES[a]}:n${b.n}/${f(b.mean)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" } } + "}" }
         val rn = runners2x.get()
+        val refused = refusalBooks.entries.sortedByDescending { it.value.n }.take(10).joinToString(",") { (k, b) ->
+            val rr = b.recent(); "$k:n${b.n}/${f(b.mean)}/2x${if (rr.isEmpty()) 0 else rr.count { it >= 100.0 } * 100 / rr.size}%" }.ifBlank { "-" }
+        val fires = fired9377.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
         return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} copy{$cp} runners2x=$rn " +
+            "refusalCost9377{$refused} liveFires9377{$fires} " +
             "meanBarsToPeak=${if (rn > 0) peakBarSum.get() / rn else 0} dippedPast15=${dipBelow15.get()} rule=every coin the runner hunter " +
             "tracks is shadow-entered at its first closed bar; each entry x exit arm is replayed on its own 10 s tape bars at live costs " +
             "(+2.2 % buy, -1.9 % sell, 1 % fee each side, one bar late); copy = buy one bar after the reference position first reaches " +

@@ -408,3 +408,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9376 continuation checkpoint
 
 - 9376: 9371/9372 builds failed one pin (Aate9033 pinned the batch-turn set; 9371 added the four startup scans). Pin updated; no source change.
+
+## 9377 continuation checkpoint
+
+- 9377: shadow-proven setup-match fires and copy trigger through the pick path (own record, 2/min, regime disarm); RE arm; refusal cost bill; peak trail profit-only.
+- OPEN: live-vs-cell reconciliation per fire; proven exit beyond R10 (needs approval); sizing; live fill costs fed back.
