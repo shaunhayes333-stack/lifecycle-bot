@@ -1560,6 +1560,27 @@
           "approval": "10 Dec 13:20 owner: \"its barely buying anything at all now\"."
         }
       ]
+    },
+    {
+      "id": "R46_GRADUATION_THROUGH_THE_STORE_9365",
+      "rule": "PumpFunCoin9032's canonical-pool proof records graduation only through TokenFacts.markGraduated.",
+      "owner": "10 Dec 16:21 owner: \"its still extremely choked\" (and the standing rule that a failed build is fixed before anything ships on top).",
+      "evidence": "CI 9363/9364: two new unit-test failures named above.",
+      "datamap": "## 5.0.9365. Graduation goes through its one store and the election line keeps its pin",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "TokenFacts.markGraduated(m, \"CANONICAL_POOL_MARKET_9363\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9365",
+          "change": "Graduation through the store; the election line restored.",
+          "datamap": "## 5.0.9365. Graduation goes through its one store and the election line keeps its pin",
+          "approval": "10 Dec 16:21 owner: \"its still extremely choked\" (and the standing rule that a failed build is fixed before anything ships on top)."
+        }
+      ]
     }
   ]
 }

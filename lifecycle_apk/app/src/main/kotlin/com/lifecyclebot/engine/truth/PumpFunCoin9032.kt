@@ -109,7 +109,7 @@ object PumpFunCoin9032 {
         if (!proven.contains(m)) {
             try { com.lifecyclebot.network.PumpMints9105.confirm9105(m, "CANONICAL_POOL_MARKET_9363") } catch (_: Throwable) {}
             remember(m)
-            try { PumpCurveKeys7269.markGraduated7392(m) } catch (_: Throwable) {}
+            try { TokenFacts.markGraduated(m, "CANONICAL_POOL_MARKET_9363") } catch (_: Throwable) {}   // the one graduation store
             canonicalSeen9363.incrementAndGet()
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PUMP_FUN_COIN_PROVEN_BY_CANONICAL_POOL_9363") } catch (_: Throwable) {}
         }

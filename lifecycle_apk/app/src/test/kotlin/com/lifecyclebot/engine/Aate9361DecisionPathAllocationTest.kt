@@ -36,7 +36,8 @@ class Aate9361DecisionPathAllocationTest {
     @Test fun theSourceCarriesTheCuts() {
         val b = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(b.contains("up in ROLE_LANES_9361 && (up !in TREASURY_ROLE_LANES_9361 || treasuryRoleOk7389) && up in executableLanes7863 &&"))
-        assertTrue(b.contains("cycleSheet8522.also { cycleMark9238(\"ELECTION_SHEET_9361\") }"))
+        // superseded by V5.0.9365 — one stage mark (Aate8418 pins the election line)
+        assertTrue(b.contains("cycleMark9238(\"LANE_ELECTION_9361\")"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/LoadTelemetry8169.kt").readText().contains("inline fun timedLaneGate8169("))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9361. The per-coin pass stops allocating what it throws away"))
     }

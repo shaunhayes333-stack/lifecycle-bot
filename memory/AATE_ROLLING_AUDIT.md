@@ -346,3 +346,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9364: pumpAfterNoQuote9031 also covers localPumpPool9118 coins.
 - 13:32 report: 9 tickets, 1 bought, 6 dropped (2 NO_QUOTE, 1 Jupiter build timeout, 1 entry chase, 2 data incomplete).
+
+## 9365 continuation checkpoint
+
+- 9365: TokenFacts.markGraduated for the canonical-pool proof; election line restored; one LANE_ELECTION_9361 stage.
+- 5.0.9364 16:15: GC blocking 940 s of 1,519 s; 98 GB allocated; meter windows 7.2 GB/min, passes ~16 %, metered jobs ~12 %, rest unmetered; LABELER_7731 55 MB/run.

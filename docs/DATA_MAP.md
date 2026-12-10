@@ -8942,3 +8942,11 @@ curves. **Unverified:** no build, no device run; no effect on win rate, profit, 
 **Change.** `pumpAfterNoQuote9031` also takes a coin `localPumpPool9118` accepts (local build on, pump.fun coin, graduated): the same plan, the same EntryEconomics8329 refusal, the same `tryPumpPortalBuy` (local `multi_hop_swap` through the pool with its minimum out). 9363's canonical-pool proof is what makes suffixless graduated coins eligible.
 
 **Unverified.** Whether the two NO_QUOTE coins were pump.fun graduates is not in the emergency report. Counters: `BUY_PUMP_AFTER_NO_QUOTE_9031_TRIED / _FILLED / _NOT_FILLED`. Not addressed: the Jupiter build timeout (3.5 s budget under a 100 % heap, 8.4 s average loop).
+
+## 5.0.9365. Graduation goes through its one store and the election line keeps its pin
+
+**CI on 9363 / 9364:** `NEW FAILURE: Aate8553DataBundleTest graduationIsOneTruth: graduation written around the store: [engine/truth/PumpFunCoin9032.kt:112]` and `NEW FAILURE: Aate8418LaneDispatchTest wiredAtTheCycleTheSpineTheRingAndTheSheet` (9363 folded the stage mark into the pinned `canonicalCycleLaneFor(ts, modeClassification, cycleSheet8522).also { selected ->` line). The APKs shipped as `UNVERIFIED_TESTS_FAILED`; the phone ran 5.0.9364.
+
+**Change.** `PumpFunCoin9032.canonicalMarket9363` marks graduation through `TokenFacts.markGraduated(m, "CANONICAL_POOL_MARKET_9363")` (the one store, which also tells the curve readers). The election line is restored verbatim; the sheet build and the election are one measured stage, `LANE_ELECTION_9361` (the mark at the end of the primary-lane lazy), which still separates them from NATIVE_CORE.
+
+**Measured on 5.0.9364 (10 Dec 16:15, 1,519 s up, LIVE).** `GC count=861 blockingMs=940406 allocatedMB=97964` (blocking 62 % of uptime). `allocMeter9261[windows=2 meteredPasses=1094 passBytes=4608MB global=7239MB/min stages{TAIL_LANES_AND_GATES 1578KB/pass, LANE_ELECTION_9361 1787KB/pass, ELECTION_SHEET_9361 1177KB/pass, PAIR_TO_V3 445KB/pass, NATIVE_CORE 12KB/pass} jobs{LABELER_7731 55348KB/run (1783MB), TOOLKIT_SHEET_REFRESH 1381KB/run (1083MB), CURVE_TAPE_FRAME_9301 7KB/run (351MB)}]`: in the metered windows passes are about 16 % of allocation and metered jobs about 12 %; the rest is unmetered. 9361's split confirms NATIVE_CORE itself is 12 KB/pass.

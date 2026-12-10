@@ -28117,8 +28117,7 @@ if (hotExitHandledSweep) {
     // The legacy spine also reads this same completed election if V3 is disabled.
     val cycleSheet8522 by lazy(LazyThreadSafetyMode.NONE) { ToolkitSignalSheet.electionSnapshot8522(ts, modeClassification) }
     val cyclePrimaryLane by lazy(LazyThreadSafetyMode.NONE) {
-        // V5.0.9361/9363 — measurement only: the sheet build's own stage, marked as the argument is read (one read, as before)
-        canonicalCycleLaneFor(ts, modeClassification, cycleSheet8522.also { cycleMark9238("ELECTION_SHEET_9361") }).also { selected ->
+        canonicalCycleLaneFor(ts, modeClassification, cycleSheet8522).also { selected ->
             LaneDispatch8418.noteCycle8418(ts.mint, selected, ts.position.isOpen)
             try {
                 ForensicLogger.lifecycle(
@@ -28126,7 +28125,7 @@ if (hotExitHandledSweep) {
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} primary=$selected type=${modeClassification.tradeType} conf=${modeClassification.confidence.toInt()}"
                 )
             } catch (_: Throwable) {}
-            cycleMark9238("LANE_ELECTION_9361")   // V5.0.9361 — measurement only
+            cycleMark9238("LANE_ELECTION_9361")   // V5.0.9361 — measurement only: the sheet build and the election, when forced here
         }
     }
 
