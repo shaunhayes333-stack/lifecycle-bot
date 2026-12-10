@@ -639,3 +639,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N155 | P0 / T | The 4 GB stop ended trading for the rest of the day | **SOURCE 9390, OPEN.** Bands added. OPEN: the phone counts about 2x the app's own meters; find the unmetered half. |
 | N156 | P0 / T | Half of the phone's data count had no owner | **SOURCE 9391, OPEN.** Metered. OPEN: cut the largest hosts once the next report names them. |
 | N157 | P0 / T | The data count could only reset at local midnight | **SOURCE 9392, OPEN.** Done. OPEN: cut the hosts the wire meter names. |
+| N158 | P0 / T | 9389's reserve kept the pump.fun tapes off all day | **SOURCE 9394, OPEN.** Fixed. OPEN: dataset labels censored toward stop-outs (tape label written at 15 min only for completed paths; lane exits drop OPEN/GAP paths). |

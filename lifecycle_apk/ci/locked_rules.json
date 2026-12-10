@@ -2152,7 +2152,7 @@
     },
     {
       "id": "R65_TAPES_LEAVE_THE_DAY_ITS_SHARE_9389",
-      "rule": "The program and per-mint tapes ration against the day's pace less a reserve for the rest of the local day's other traffic (hours left x the measured tape-off rate, else the day's average, else budget/24 h, plus 150 MB); the 4 GB cap and execution-first order are unchanged.",
+      "rule": "The program and per-mint tapes ration against the day's pace capped at the 3 GB streams stop (V5.0.9394: the rest-of-day reserve is retired; the tape-off rate is measured and shown); the 4 GB cap and execution-first order are unchanged.",
       "owner": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly",
       "evidence": "23:29 report: 4,013 MB spent 31 min before midnight; 55,674 HTTP refused",
       "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
@@ -2172,6 +2172,12 @@
           "change": "Added: tapes ration against pace less the rest of the day's reserve.",
           "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
           "approval": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly"
+        },
+        {
+          "version": "5.0.9394",
+          "change": "Reserve retired: before a tape-off rate was measured it subtracted 3.8 GB and kept both tapes off all day (tapePace9389=-3623MB).",
+          "datamap": "## 5.0.9394. The tapes see again (9394)",
+          "approval": "Owner 11 Dec 01:12: 'still quite choked out ... look for net positive changes'"
         }
       ]
     },
@@ -2251,6 +2257,31 @@
           "change": "Added: owner Stop then Start resets the data count and meters.",
           "datamap": "## 5.0.9392. The owner's Stop and Start resets the data meter (9392)",
           "approval": "Owner 11 Dec 00:05: a stop and bot restart should reset the meter"
+        }
+      ]
+    },
+    {
+      "id": "R69_TAPES_SEE_AGAIN_9394",
+      "rule": "The program and per-mint tapes are paced to the day's pace capped at the 3 GB streams stop, with no further reserve; the wire meter prints on its own report line.",
+      "owner": "Owner 11 Dec 01:12: still quite choked out; look for net positive changes",
+      "evidence": "01:07 report: tapePace9389=-3623MB, tapes off all day, heard prints 20, hunter tracked 8",
+      "datamap": "## 5.0.9394. The tapes see again (9394)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "{ com.lifecyclebot.network.NetBytes9368.wireLine9394() }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9394",
+          "change": "Added: tapes paced without the 9389 reserve; wire meter on its own line.",
+          "datamap": "## 5.0.9394. The tapes see again (9394)",
+          "approval": "Owner 11 Dec 01:12: still quite choked out; look for net positive changes"
         }
       ]
     }

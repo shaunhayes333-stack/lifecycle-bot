@@ -117,7 +117,7 @@ object WireSockets9391 {
         val lab = labTotals()
         val h = uptimeMs.coerceAtLeast(1L) / 3_600_000.0
         fun mb(b: Long) = b / 1_048_576
-        val top = rows.entries.sortedByDescending { it.value.inBytes.get() + it.value.outBytes.get() }.take(16).joinToString(" ") { (k, r) ->
+        val top = rows.entries.sortedByDescending { it.value.inBytes.get() + it.value.outBytes.get() }.take(12).joinToString(" ") { (k, r) ->
             "$k=${mb(r.inBytes.get())}/${mb(r.outBytes.get())}MB/${r.sockets.get()}s" }.ifBlank { "-" }
         val unattributed = if (phoneRxSinceStart >= 0L) phoneRxSinceStart + phoneTxSinceStart - i - o else -1L
         return "wire9391[thisProcess in=${mb(i)}MB out=${mb(o)}MB (${"%.0f".format((i + o) / 1_048_576.0 / h)}MB/h) " +

@@ -98,11 +98,12 @@ object DataBudget9369 {
     }
 
     /** The tapes' pace: the day's pace less what the rest of the day needs for everything else. */
-    private fun tapePace9389(nowMs: Long): Long {
-        val used = usedToday9369(nowMs)
-        val rate = rate9389(offBytes9389, offMs9389, used, if (firstSampleMs9389 > 0L) nowMs - firstSampleMs9389 else 0L)
-        return minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390) - reserve9389(dayFraction(nowMs), rate)   // V5.0.9390
-    }
+    // V5.0.9394 — superseded the 9389 reserve: on the 01:07 report (5.0.9393) it read tapePace9389=-3623MB at 01:07 — before any
+    //    tape-off rate was measured it charged the rest of the day at the cap's even spread (167 MB/h x 22.9 h = 3.8 GB), so both
+    //    tapes stayed off all day: heard live prints fell from 325 to 20 in a session, the runner hunter tracked 8 coins (130 the
+    //    session before). The 3 GB streams stop (9390) already keeps the rest of the day for trading reads, so the tapes are
+    //    paced to the day's pace, capped at 3 GB; the tape-off rate is still measured and shown.
+    private fun tapePace9389(nowMs: Long): Long = minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369, STREAMS_STOP_BYTES_9390)
 
     /** The pump.fun program tape: rationed against the day's pace less the rest of the day's reserve (V5.0.9389). */
     fun programTapeAllowed9370(nowMs: Long = System.currentTimeMillis()): Boolean {

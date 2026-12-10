@@ -88,6 +88,13 @@ object NetBytes9368 {
         override fun source(): BufferedSource = src
     }
 
+    /** V5.0.9394 — the wire meter on its own report line (appended to this one it was cut at the brief's 900 characters). */
+    fun wireLine9394(nowMs: Long = System.currentTimeMillis()): String {
+        val rx = uidRx().let { if (it >= 0L && uidRx0 >= 0L) it - uidRx0 else -1L }
+        val tx = uidTx().let { if (it >= 0L && uidTx0 >= 0L) it - uidTx0 else -1L }
+        return try { WireSockets9391.statusLine9391(rx, tx, nowMs - startedAtMs) } catch (_: Throwable) { "wire9391[?]" }
+    }
+
     fun statusLine9368(nowMs: Long = System.currentTimeMillis()): String {
         val ms = nowMs - startedAtMs
         val rx = uidRx().let { if (it >= 0L && uidRx0 >= 0L) it - uidRx0 else -1L }
@@ -100,7 +107,6 @@ object NetBytes9368 {
         fun ph(b: Long) = mbPerHour9368(b, ms).let { if (it.isFinite()) "%.0fMB/h".format(java.util.Locale.US, it) else "-" }
         return "netBytes9368[upS=${ms / 1000} appRx=${mb(rx)} (${ph(rx)}) appTx=${mb(tx)} (${ph(tx)}) metered=${mb(metered)} (${ph(metered)}) " +
             "top{$top} rule=appRx/appTx = the phone's own count for this app since start (TrafficStats); http = wire bytes per host " +
-            "(before decompression); ws = payload chars per stream; measurement only] " +
-            (try { WireSockets9391.statusLine9391(rx, tx, ms) } catch (_: Throwable) { "wire9391[?]" })   // V5.0.9391
+            "(before decompression); ws = payload chars per stream; measurement only]"
     }
 }

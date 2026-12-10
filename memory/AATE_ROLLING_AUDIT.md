@@ -482,3 +482,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9392: owner restart resets the data meter.
 - OPEN: cut the hosts the wire meter names.
+
+## 9394 continuation checkpoint
+
+- 9394: tapes paced without the reserve; wire line split.
+- OPEN: censored outcome labels (tape and lane exit).

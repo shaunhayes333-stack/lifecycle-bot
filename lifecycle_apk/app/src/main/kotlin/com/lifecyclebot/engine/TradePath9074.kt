@@ -117,6 +117,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.HunterShadow9375.statusLine9375() },   // V5.0.9375 — the hunter's shadow book
         { com.lifecyclebot.network.DataBudget9369.statusLine9369() },   // V5.0.9369 — 2 GB a day
         { com.lifecyclebot.network.NetBytes9368.statusLine9368() },   // V5.0.9368 — the app's data use: the phone's total and each owner
+        { com.lifecyclebot.network.NetBytes9368.wireLine9394() },   // V5.0.9394 — every socket's bytes by host, on its own line
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },
         { BuySim9235.statusLine9235() },

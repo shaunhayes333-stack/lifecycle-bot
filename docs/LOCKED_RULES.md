@@ -106,6 +106,7 @@ approval.
 | R66 | Streams stop at 3 GB; trading reads go on to 6 GB; then execution only | Owner 10 Dec 23:44 | Bot dead at 4 GB |
 | R67 | Raw socket bytes by host, set against the phone's count | Owner 10 Dec 23:49 | Phone counts ~2x the app's meters |
 | R68 | Owner's Stop + Start resets the day's data count and meters | Owner 11 Dec 00:05 | Owner request |
+| R69 | Tapes paced to the day (capped at 3 GB), no reserve; wire meter own line | Owner 11 Dec 01:12 | Tapes off all day under 9389 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -208,3 +209,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9391 addition.** R67: measurement only.
 
 **9392 addition.** R68: crash / install / sentinel restarts do not reset.
+
+**9394 addition.** R69: supersedes R65's reserve.
