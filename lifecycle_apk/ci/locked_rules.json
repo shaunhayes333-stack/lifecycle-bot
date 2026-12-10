@@ -2112,6 +2112,31 @@
           "approval": "Owner 10 Dec 22:10: fix all 3 properly"
         }
       ]
+    },
+    {
+      "id": "R64_HOLDER_CEILING_9387",
+      "rule": "A capped largest-accounts list proves a top-ten ceiling (listed holders + unread rows + missing slots at the list's floor, rounded up); under the 35 % line the ceiling is the holder reading; over it the coin stays unknown. Pump.fun's Mayhem program and agent wallet are not holders.",
+      "owner": "Owner 10 Dec 22:10: fix all 3 properly",
+      "evidence": "21:59 report: holder data pending/unknown on 22 buy-door coins; pocket coins 37 -> 0 bought",
+      "datamap": "## 5.0.9387. A capped holder list proves a ceiling (9387)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "v.upperPct.isFinite() && v.upperPct < UPPER_DECISIVE_PCT_9387 -> v.upperPct"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "\"MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e\", // pump.fun Mayhem program"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9387",
+          "change": "Added: proven top-ten ceiling from a capped list; Mayhem program and agent excluded.",
+          "datamap": "## 5.0.9387. A capped holder list proves a ceiling (9387)",
+          "approval": "Owner 10 Dec 22:10: fix all 3 properly"
+        }
+      ]
     }
   ]
 }

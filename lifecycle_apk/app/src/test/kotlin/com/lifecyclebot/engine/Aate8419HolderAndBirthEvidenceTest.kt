@@ -55,7 +55,9 @@ class Aate8419HolderAndBirthEvidenceTest {
         val v = OnChainHolderConcentration7379.verdict8418(supply, rows, listTruncated = true)!!
         assertEquals(27.0, v.pct, 1e-9)
         assertFalse("nine holders on a capped list cannot complete the top ten", v.complete)
-        assertNull("UNKNOWN, not 27 %", OnChainHolderConcentration7379.decisive8418(v))
+        // superseded by V5.0.9387 — never the 27 % lower bound; the capped list proves a ceiling: the tenth holder holds no more
+        // than the smallest listed account (300), so the top ten hold at most 2,700 + 300 = 30 %, under the 35 % line: read 30 %
+        assertEquals("the proven ceiling, not 27 %", 30.0, OnChainHolderConcentration7379.decisive8418(v)!!, 1e-9)
         // The same nine holders on an UNtruncated list are the whole population: complete and decisive.
         val full = OnChainHolderConcentration7379.verdict8418(supply, rows, listTruncated = false)!!
         assertTrue(full.complete)

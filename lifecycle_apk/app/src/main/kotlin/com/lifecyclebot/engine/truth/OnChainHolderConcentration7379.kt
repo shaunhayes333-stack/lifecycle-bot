@@ -159,6 +159,8 @@ object OnChainHolderConcentration7379 {
     data class Verdict8418(
         val pct: Double, val complete: Boolean, val holders: Int,
         val venueExcluded: Int, val unclassified: Int, val unread: Int, val top1UnnamedPct: Double = Double.NaN,
+        /** V5.0.9387 — the most the top ten can hold on this evidence (unread rows counted as holders, unseen slots at the list's floor). */
+        val upperPct: Double = Double.NaN,
     )
 
     /** getTokenLargestAccounts returns at most this many rows; a full list may have holders beyond it. */
@@ -191,6 +193,9 @@ object OnChainHolderConcentration7379 {
         "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG", // Meteora DAMM v2 (corrected V5.0.8418: damm-v2 lib.rs declare_id)
         "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN", // Meteora dynamic bonding curve
         "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc", // Orca Whirlpool
+        // V5.0.9387 — pump.fun Mayhem Mode (pump.fun docs "Mayhem Mode"; pump-public-docs README): the agent's supply on a
+        //    2B-supply coin sits in accounts of this program and is burned after the 24 h window; it is not a holder's bag.
+        "MAyhSmzXzV1pTf7LsNkrNwkWKTo4ougAJ1PPg47MD4e", // pump.fun Mayhem program
     )
 
     /**
@@ -206,6 +211,7 @@ object OnChainHolderConcentration7379 {
         "WLHv2UAZm6z4KyaaELi5pjdbJh6RESMva1Rnn8pJVVh", // Raydium LaunchLab authority
         "HLnpSz9h2S4hiLQ43rnSD9XkcUThA7B8hQMKmDaiTLcC", // Meteora DAMM v2 pool authority
         "FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM", // Meteora DBC pool authority
+        "BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s", // V5.0.9387 — pump.fun Mayhem agent wallet (pump.fun docs "Mayhem Mode")
     )
 
     val BURN_OWNERS_8418: Set<String> = setOf(
@@ -240,6 +246,9 @@ object OnChainHolderConcentration7379 {
         val top10 = byOwner.values.sortedDescending().take(10).fold(BigInteger.ZERO) { a, b -> a.add(b) }
         val pct = top10.toBigDecimal().multiply(java.math.BigDecimal(100))
             .divide(supplyRaw.toBigDecimal(), 4, java.math.RoundingMode.HALF_UP).toDouble().coerceIn(0.0, 100.0)
+        val upper9387 = upperBound9387(supplyRaw, byOwner.values.toList(), rows.filter { it.kind == Holder8418.OWNER_UNREAD }.map { it.amount },
+            rows.filter { it.amount.signum() > 0 }.minOfOrNull { it.amount }, listTruncated,
+            malformed = rows.any { it.kind == Holder8418.OWNER_UNREAD && it.amount.signum() <= 0 })
         return Verdict8418(
             pct = pct,
             complete = unread == 0 && (!listTruncated || byOwner.size >= 10),
@@ -247,10 +256,37 @@ object OnChainHolderConcentration7379 {
                 .maxOfOrNull { it.value }?.toBigDecimal()?.movePointRight(2)
                 ?.divide(supplyRaw.toBigDecimal(), 4, java.math.RoundingMode.HALF_UP)?.toDouble() ?: 0.0,
             holders = byOwner.size,
+            upperPct = upper9387,
             venueExcluded = rows.count { it.kind == Holder8418.VENUE },
             unclassified = rows.count { it.kind == Holder8418.UNCLASSIFIED_PROGRAM },
             unread = unread,
         )
+    }
+
+    // ── V5.0.9387 §A_CAPPED_LIST_PROVES_A_CEILING — owner, 10 Dec 22:10: "fix all 3 now. properly". The 21:59 report: 37 LIVE coins
+    //    carrying proven-pocket evidence -> 0 bought; the buy door's waits criticalProofPending9010{HOLDER_DISTRIBUTION_PENDING=22,
+    //    HOLDER_DATA_UNKNOWN=22}. A coin whose 20 largest accounts include pools / vaults (most coins off pump.fun with real
+    //    liquidity) shows fewer than ten holders on the capped list, so its top-ten share was UNKNOWN on every read and it waited
+    //    until its evidence expired. The capped list proves a ceiling: every account not listed holds no more than the smallest
+    //    listed one, so the top ten hold at most the listed holders' total, plus every unread row counted as a holder, plus
+    //    each missing slot at that floor. When that ceiling is under the buy door's top-ten line ([UPPER_DECISIVE_PCT_9387],
+    //    PreTradeHardGate.TOP_HOLDER_FATAL_PCT) the CEILING is the reading — never the smaller lower bound — and the coin is
+    //    judged on it; over the line it stays UNKNOWN unless the lower bound alone crosses 80 % (as before). One owner holding
+    //    several unlisted accounts each under the floor is the bound's only blind spot; the single-wallet arm reads complete
+    //    evidence only (top1UnnamedPct NaN here, as before). ──
+    const val UPPER_DECISIVE_PCT_9387 = 35.0
+
+    /** Pure: the most the top ten can hold — [holders] and [unread] amounts as holders, the unseen slots at [floor] on a capped list. */
+    internal fun upperBound9387(supplyRaw: BigInteger, holders: List<BigInteger>, unread: List<BigInteger>, floor: BigInteger?, listTruncated: Boolean,
+                                malformed: Boolean = false): Double {
+        // a row the RPC returned unreadable has no known amount: no ceiling can be proven
+        if (supplyRaw.signum() <= 0 || malformed || (listTruncated && floor == null)) return Double.NaN
+        val seen = (holders + unread).sortedDescending().take(10)
+        val missing = if (listTruncated) 10 - seen.size else 0
+        val ceiling = seen.fold(BigInteger.ZERO) { a, b -> a.add(b) }
+            .add((floor ?: BigInteger.ZERO).multiply(BigInteger.valueOf(missing.coerceAtLeast(0).toLong())))
+        return ceiling.toBigDecimal().multiply(java.math.BigDecimal(100))
+            .divide(supplyRaw.toBigDecimal(), 4, java.math.RoundingMode.UP).toDouble().coerceIn(0.0, 100.0)   // rounded up: a ceiling
     }
 
     /** Pure: the figure a decision may use — complete evidence, or a lower bound that alone crosses the hard-block line. */
@@ -258,6 +294,7 @@ object OnChainHolderConcentration7379 {
         v == null -> null
         v.complete -> v.pct
         v.pct > LOWER_BOUND_DECISIVE_PCT_8418 -> v.pct
+        v.upperPct.isFinite() && v.upperPct < UPPER_DECISIVE_PCT_9387 -> v.upperPct   // V5.0.9387 — a proven ceiling under the line
         else -> null
     }
 

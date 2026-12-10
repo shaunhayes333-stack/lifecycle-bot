@@ -101,6 +101,7 @@ approval.
 | R61 | Runner hunter coins saved every 2 min and restored after a restart | Owner 10 Dec 22:10 | graded=0 for hours |
 | R62 | Research seed and file read once for every pocket, each line parsed once | Owner 10 Dec 22:10 | Four loads of GBs each per restart |
 | R63 | Advisory sheet build skipped while the worker cycles the coin or its monitor is busy | Owner 10 Dec 22:10 | Monitor waits up to 161 s |
+| R64 | Capped holder list proves a ceiling; under 35 % it is the reading | Owner 10 Dec 22:10 | Holder data unknown on 22 buy-door coins |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -191,3 +192,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9385 change (R48, R51).** The four startup research scans are one shared read (ResearchScan9385), metered as `researchScan9385` and in the batch turn; both rules' texts stand, their checks now point at the shared read. Owner 10 Dec 22:10: "fix all 3 now. properly".
 
 **9386 addition.** R63: worker and specialist paths unchanged.
+
+**9387 addition.** R64: the ceiling, never the lower bound; over the line stays unknown.

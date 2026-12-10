@@ -457,3 +457,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9386: advisory sheet builds stand aside for the worker.
 - OPEN: pocket coins 37->0 bought.
+
+## 9387 continuation checkpoint
+
+- 9387: capped holder list proves a ceiling; Mayhem agent excluded.
+- OPEN: pocket coins' remaining stops.
