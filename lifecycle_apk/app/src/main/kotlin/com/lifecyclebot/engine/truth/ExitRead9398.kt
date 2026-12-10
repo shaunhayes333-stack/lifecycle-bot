@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicLong
  * touched. The report counts the two readings: lockRead9398{verified fallback disagree3 maxGap}.
  */
 object ExitRead9398 {
-    const val DISAGREE_PTS_9398 = 3.0
+    private const val DISAGREE_PTS_9398 = 3.0
     private val verified = AtomicLong(0)
     private val fallback = AtomicLong(0)
     private val disagree = AtomicLong(0)
