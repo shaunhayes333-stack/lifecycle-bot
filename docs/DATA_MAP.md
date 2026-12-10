@@ -9229,3 +9229,12 @@ reaches 4x, usually after the bot sold, and the record's entry was written only 
 buy that lands now leaves its fill price (SOL spent / tokens x the SOL price of the moment) for 24 h (RunnerCapture8017.noteFill9417,
 from TradeVerifier.verifyBuy), and a held runner with no entry of its own reads it, so the table says how far above its first-seen
 price each runner was bought. Measurement only.
+
+## 5.0.9418. Where a pump buy's build spends its seconds (9418)
+
+Owner, 11 Dec 05:09: "work thru every item". Base44 P1-9: "read ExecTrace9087 stage times for build, sign, send, land. VERIFY FIRST
+which stage holds the time". 05:08 report (5.0.9405): exec5s9115 BUY call -> send p50 3.5 s; BIGP (MOONSHOT, PUMP_LOCAL) 24.5 s between
+BUY_QUOTE_TRY (+1.1 s) and BUY_TX_BUILT (+25.6 s), DEXDATA 1.4 s, CxAktBtTwG 0.3 s. That segment is the local pump.fun build
+(localPumpBuild9117, its own reads) and, when it does not build, PumpPortal's remote build. Each is now timed on its own
+(BuildClock9418: LOCAL_BUILD / LOCAL_NOT_BUILT from the build's start; REMOTE_BUILD_AFTER_LOCAL to the remote build's end; p50 /
+p90 / max / over 5 s). Measurement only. Report: buildClock9418{...}.

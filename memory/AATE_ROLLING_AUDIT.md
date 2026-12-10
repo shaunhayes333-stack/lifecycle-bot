@@ -586,3 +586,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9417 continuation checkpoint
 
 - 9417: LP waits counted in the admission probe; held runners' entry from the landed fill.
+
+## 9418 continuation checkpoint
+
+- 9418: pump buy build steps timed (local / remote).

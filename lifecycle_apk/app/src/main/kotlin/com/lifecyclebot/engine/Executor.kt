@@ -33168,6 +33168,7 @@ class Executor(
             // V5.0.9117 — the curve buy is built here from the curve account (PumpLocalTx9117: no PumpPortal call, no
             //    PumpPortal fee); PumpPortal's build is the fallback when the local build refuses or is off.
             val localRoute9118 = try { localPumpBuild9117(ts, wallet, buySol, slipPct, priorityFeeSol) } catch (_: Throwable) { null }
+            com.lifecyclebot.engine.truth.BuildClock9418.note9418(if (localRoute9118?.built != null) "LOCAL_BUILD" else "LOCAL_NOT_BUILT", System.currentTimeMillis() - pumpBuildStarted8522)   // V5.0.9418
             val local9117 = localRoute9118?.built
             if (localPool9118 && localRoute9118?.pool != true) return null   // a pool coin is only bought here on its local pool route
             // V5.0.9231 — entered on the build's own read: only that build is sent here; the curve it read is the sign's proof
@@ -33198,6 +33199,7 @@ class Executor(
                 ordinary8151    = entryOrdinary8151(ts.mint) || Costs8369.entryCapActive8369(true, RunnerGrab7967.isGrabbed7980(ts.mint)),  // V5.0.8151 — medium priority for a discretionary entry; V5.0.8369 — capped to the ticket unless capped buys stop landing
                 pool8522        = "pump",
             )
+            if (local9117 == null) com.lifecyclebot.engine.truth.BuildClock9418.note9418("REMOTE_BUILD_AFTER_LOCAL", System.currentTimeMillis() - pumpBuildStarted8522)   // V5.0.9418
             LiveTradeLogStore.log(
                 tradeKey, ts.mint, ts.symbol, "BUY",
                 LiveTradeLogStore.Phase.BUY_TX_BUILT,
