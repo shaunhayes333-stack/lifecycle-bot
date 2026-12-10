@@ -37,10 +37,17 @@ object HunterShadow9375 {
     private val LEVEL_ARM = mapOf(1 to 5, 2 to 6, 3 to 7, 4 to 8)   // THR_SOL_9230 index -> entry arm
 
     /** Exit arms: stop, trail arm (% peak), give-back fraction, max hold (bars; 0 = to the hour's end). R10 first. */
-    internal class Exit(val name: String, val stop: Double, val armPct: Double, val give: Double, val maxBars: Int)
+    internal class Exit(val name: String, val stop: Double, val armPct: Double, val give: Double, val maxBars: Int,
+                        /** V5.0.9379 — a ladder exit: [part] sold at +25 %, [moon] held to the hour's end, the rest on a widening trail. */
+                        val part: Double = 0.0, val moon: Double = 0.0)
     internal val EXITS = arrayOf(
         Exit("R10", 0.15, 25.0, 0.15, 0), Exit("A25G25", 0.15, 25.0, 0.25, 0), Exit("A50G30", 0.15, 50.0, 0.30, 0),
-        Exit("A100G35", 0.20, 100.0, 0.35, 0), Exit("T10", 0.15, 1e9, 1.0, 60), Exit("T20", 0.15, 1e9, 1.0, 120), Exit("HOLD", 0.15, 1e9, 1.0, 0))
+        Exit("A100G35", 0.20, 100.0, 0.35, 0), Exit("T10", 0.15, 1e9, 1.0, 60), Exit("T20", 0.15, 1e9, 1.0, 120), Exit("HOLD", 0.15, 1e9, 1.0, 0),
+        // V5.0.9379 — owner, 10 Dec 21:44/21:52: "a meme trader capable of taking trades to make 25% wins all the way to 1000x".
+        //    Research ("Pump fun coins we ignore"): the 100x+ runners ran over days, so a whole-position trail cannot keep them; the
+        //    design a ladder keeps: bank part at +25 %, ride the rest on a give-back that widens with the multiple (30 % of the price
+        //    under 2x, 40 % to 10x, 50 % past it), and hold a moonbag. Values to be fitted by this replay, not assumed.
+        Exit("LAD45M15", 0.15, 25.0, 0.30, 0, part = 0.45, moon = 0.15), Exit("LAD25M20", 0.15, 25.0, 0.30, 0, part = 0.25, moon = 0.20))
 
     internal val COPY_PCT = doubleArrayOf(25.0, 50.0, 100.0, 200.0)
     internal val AGE_BARS = intArrayOf(12, 30, 90, 360)   // under 2 / 5 / 15 / 60 minutes
@@ -75,6 +82,34 @@ object HunterShadow9375 {
         return bars[last][4]
     }
 
+    /** Pure (V5.0.9379): the widening give-back of a ladder's trailing slice at a [peakMult] (peak over entry). */
+    internal fun ladderGive9379(peakMult: Double): Double = if (peakMult < 2.0) 0.30 else if (peakMult < 10.0) 0.40 else 0.50
+
+    /**
+     * Pure (V5.0.9379): the net % of a ladder exit [x] on [bars] bought at bar [i0]'s close, every slice at live costs and sold one
+     * bar after its trigger: before +25 % the whole position stops at [Exit.stop]; at +25 % [Exit.part] is sold; the trailing slice
+     * (1 - part - moon) gives back [ladderGive9379] of its peak price; the moonbag [Exit.moon] is held to the last bar.
+     */
+    internal fun ladderNet9379(bars: List<DoubleArray>, i0: Int, x: Exit): Double {
+        val entry = bars[i0][4]
+        fun next(j: Int) = bars[minOf(j + 1, bars.size - 1)][4]
+        var partPx = Double.NaN; var trailPx = Double.NaN; var peak = entry
+        for (j in i0 + 1 until bars.size) {
+            val b = bars[j]
+            if (partPx.isNaN()) {
+                if (b[3] <= entry * (1.0 - x.stop)) { val px = next(j); return net9375(entry, px) }
+                if ((b[2] / entry - 1.0) * 100.0 >= x.armPct) partPx = next(j)
+            }
+            peak = maxOf(peak, b[2])
+            if (!partPx.isNaN() && trailPx.isNaN() && b[3] <= peak * (1.0 - ladderGive9379(peak / entry))) trailPx = next(j)
+            if (!trailPx.isNaN()) break
+        }
+        val last = bars.last()[4]
+        if (partPx.isNaN()) return net9375(entry, last)
+        val rest = 1.0 - x.part - x.moon
+        return x.part * net9375(entry, partPx) + rest * net9375(entry, if (trailPx.isNaN()) last else trailPx) + x.moon * net9375(entry, last)
+    }
+
     /** Pure: one coin's arm outcomes ([entry arm][exit arm], NaN where the arm never fired) from its bars, crossings and pick bar. */
     internal fun replay9375(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?): Array<DoubleArray> {
         val out = Array(ENTRY_NAMES.size) { DoubleArray(EXITS.size) { Double.NaN } }
@@ -89,7 +124,7 @@ object HunterShadow9375 {
             if (i0 >= bars.size - 1) continue
             val buy = bars[i0][4]
             if (!(buy > 0.0)) continue
-            for (e in EXITS.indices) out[a][e] = net9375(buy, exitPx9375(bars, i0, EXITS[e]))
+            for (e in EXITS.indices) out[a][e] = if (EXITS[e].part > 0.0) ladderNet9379(bars, i0, EXITS[e]) else net9375(buy, exitPx9375(bars, i0, EXITS[e]))
         }
         return out
     }

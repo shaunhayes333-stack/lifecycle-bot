@@ -417,3 +417,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9378 continuation checkpoint
 
 - 9378: 9375-9377 failed to compile: a stray closing brace in HunterShadow9375.statusLine9375 ended the function early (CI: "Expecting member declaration" at line 264). Removed; 9373/9374 failures were the Aate9033 pin fixed in 9376.
+
+## 9379 continuation checkpoint
+
+- 9379: ladder + moonbag exits scored in the shadow book.
+- OPEN: pump.fun gate rebuild (code map + ignored-coin data pending).

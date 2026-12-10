@@ -1900,6 +1900,31 @@
           "approval": "Owner 10 Dec 20:13: 'build out all ten and the new 7 points now as needed done with additive upgrades'"
         }
       ]
+    },
+    {
+      "id": "R56_LADDER_MOONBAG_SCORED_9379",
+      "rule": "The shadow book scores ladder exits (part at +25 %, a give-back widening with the multiple, a moonbag) beside the whole-position trails, on every hunter coin at live costs.",
+      "owner": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild",
+      "evidence": "Research 'Pump fun coins we ignore': runners move over days; no public ladder backtest on pump.fun coins",
+      "datamap": "## 5.0.9379. The shadow book scores the ladder and moonbag (9379)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "if (EXITS[e].part > 0.0) ladderNet9379(bars, i0, EXITS[e]) else"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "Exit(\"LAD45M15\", 0.15, 25.0, 0.30, 0, part = 0.45, moon = 0.15)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9379",
+          "change": "Added: two ladder-and-moonbag exit arms in the shadow book.",
+          "datamap": "## 5.0.9379. The shadow book scores the ladder and moonbag (9379)",
+          "approval": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild"
+        }
+      ]
     }
   ]
 }
