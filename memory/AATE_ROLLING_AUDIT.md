@@ -502,3 +502,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9397: hold peak/low on every live sell row.
 - OPEN: lock price vs sell price (OPSEC +7 vs -4.9 at the same moment).
+
+## 9398 continuation checkpoint
+
+- 9398: profit lock reads the verified view.
+- OPEN: lock widths per coin need the 9397 hold columns first.

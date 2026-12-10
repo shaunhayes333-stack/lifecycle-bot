@@ -110,6 +110,7 @@ approval.
 | R70 | Every runner of the day on its own report line with its full trace | Owner 11 Dec 01:29 | Runners were reported as counts |
 | R71 | Final gate's $500 floors stand aside for a live exit-safe curve | Owner 11 Dec 02:07 | 39 curve coins under $500 liq ran +100%+ |
 | R72 | Every live sell row shows its hold's peak, low and peak-to-exit | Owner 11 Dec 02:11 | 13 of 17 sells had no peak |
+| R73 | Profit lock reads the same price its peak was read on | Owner 11 Dec 02:11 | OPSEC: lock +7, sell mark -4.9 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -220,3 +221,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9396 addition.** R71: pools and graduated coins unchanged.
 
 **9397 addition.** R72: measurement only.
+
+**9398 addition.** R73: stops and floor values unchanged.

@@ -2367,6 +2367,31 @@
           "approval": "Owner 11 Dec 02:11: coins up at some point sold into a loss"
         }
       ]
+    },
+    {
+      "id": "R73_LOCK_READS_ITS_PEAKS_PRICE_9398",
+      "rule": "The tick profit lock compares its floor with the verified view's return (the reading its peak is ratcheted on) whenever that view is verified; the tick reading is used only without one.",
+      "owner": "Owner 11 Dec 02:11: the sliding profit locks are totally off",
+      "evidence": "OPSEC lock read +7 while the sell's call mark read -4.9 at the same moment",
+      "datamap": "## 5.0.9398. The profit lock reads the price its peak was read on (9398)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRead9398.kt",
+          "contains": "if (viewVerified && viewPnl.isFinite()) viewPnl else tickPnl"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9398",
+          "change": "Added: profit lock reads the verified view.",
+          "datamap": "## 5.0.9398. The profit lock reads the price its peak was read on (9398)",
+          "approval": "Owner 11 Dec 02:11: the sliding profit locks are totally off"
+        }
+      ]
     }
   ]
 }

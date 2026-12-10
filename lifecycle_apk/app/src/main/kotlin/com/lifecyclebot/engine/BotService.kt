@@ -13623,6 +13623,8 @@ class BotService : Service() {
                                     // V5.0.8769 — code audit (exits F11): 8642 handed doctrine-lane profit to RunnerDoctrine8584 in the 500 ms
                                     // monitor but missed this 1 Hz lock, which arms on +8..+25 % peaks (where the trail is not armed) and, gapped,
                                     // sold a doctrine winner whole on one tick mark at pnl <= 0 (8622 984e63: lock "-5 %", fill +11 %).
+                                    // V5.0.9398 — the lock reads "now" on the verified view its peak was ratcheted on (ExitRead9398)
+                                    val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)
                                     val doctrineOwns8769 = try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) } catch (_: Throwable) { false }
                                     val runnerLockDeferred7277 = planTrailsRemainder7935(ts) || doctrineOwns8769
                                     val lockedFloor0 = if (runnerLockDeferred7277) Double.NaN else try {
