@@ -54,10 +54,13 @@ object CryptoUniverseFilter {
      * whose primary venue is a Solana DEX (pump.fun graduates etc.).
      */
     val SOL_MEMES_QUARANTINED: Set<String> = setOf(
-        "BONK", "WIF", "MEW", "MYRO", "BOME", "SLERF", "PONKE", "WEN",
+        "MEW", "MYRO", "BOME", "SLERF", "PONKE", "WEN",
         "AURA", "GIGA", "MOTHER", "FWOG", "CHILLGUY", "BOOK", "DADDY",
         "PNUT", "LUCE", "CHUD", "SHOG", "RETARDIO", "MICHI", "MUMU",
-        "BAN", "MOODENG", "FARTCOIN", "BOBO", "GOAT", "ACT",
+        "BAN", "MOODENG", "BOBO", "GOAT", "ACT",
+        // V5.0.9402 — BONK, WIF and FARTCOIN left this list: owner, 24 Nov (V5.0.8970, asked): "established Solana majors (JUP,
+        // RAY, JTO, PYTH, BONK, WIF, FARTCOIN, LSTs) are the crypto trader's". The crypto audit found WIF and FARTCOIN with zero
+        // crypto decisions 8-11 Dec.
     )
 
     /**

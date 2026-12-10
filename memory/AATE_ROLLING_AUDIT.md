@@ -521,3 +521,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9401 continuation checkpoint
 
 - 9401: holder read newest-first, measured.
+
+## 9402 continuation checkpoint
+
+- 9402: crypto scan covers retired-perps majors.

@@ -2475,6 +2475,31 @@
           "approval": "Owner 11 Dec 02:07 / 02:19"
         }
       ]
+    },
+    {
+      "id": "R77_CRYPTO_SCANS_RETIRED_PERPS_MAJORS_9402",
+      "rule": "The crypto trader's static scan excludes a SOL_PERPS symbol only while PerpsTraderAI trades; BONK, WIF and FARTCOIN are crypto-universe majors, not quarantined memes.",
+      "owner": "Owner 24 Nov (8970) and 11 Dec 02:19",
+      "evidence": "RAY, WIF, ORCA, W, DRIFT: zero crypto decisions 8-11 Dec",
+      "datamap": "## 5.0.9402. The crypto trader scans the majors a retired engine held (9402)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/CryptoAltTrader.kt",
+          "contains": "if (!m.isCrypto || perpsCovers9402(m.symbol) || m.symbol == \"SOL\") return@filter false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/crypto/CryptoUniverseFilter.kt",
+          "contains": "\"BAN\", \"MOODENG\", \"BOBO\", \"GOAT\", \"ACT\","
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9402",
+          "change": "Added: crypto static scan covers the retired perps symbols.",
+          "datamap": "## 5.0.9402. The crypto trader scans the majors a retired engine held (9402)",
+          "approval": "Owner 24 Nov (8970) and 11 Dec 02:19"
+        }
+      ]
     }
   ]
 }

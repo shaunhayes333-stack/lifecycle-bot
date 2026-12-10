@@ -114,6 +114,7 @@ approval.
 | R74 | Suffix-less coins are asked whether pump.fun made them before any pump.fun rule judges them | Owner 11 Dec 02:19 | 33,109 suffix-less known, 1 chain-proven |
 | R75 | Paired pump.fun coins are bought and sold back to SOL in one transaction | Owner 11 Dec 02:19 | 317 asset-paired coins, live bought none |
 | R76 | Holder read serves the newest coin first and reports its waits | Owner 11 Dec 02:19 | 324 holder-proof deferrals |
+| R77 | Crypto trader scans the majors the retired perps engine held; BONK/WIF/FARTCOIN are its majors | Owner 24 Nov / 11 Dec | 5 named majors had zero decisions |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -234,3 +235,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9400 addition.** R75: one token-paired coin at a time until a paired sell lands.
 
 **9401 addition.** R76: holder thresholds unchanged.
+
+**9402 addition.** R77: first locked rule on the crypto trader.

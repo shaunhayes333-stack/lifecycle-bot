@@ -221,6 +221,17 @@ object CryptoAltTrader {
         "WLD", "JTO", "W", "STRK", "TAO", "GMX", "DYDX", "ENA", "PENDLE"
     )
 
+    /**
+     * V5.0.9402 §THE_RETIRED_PERPS_ENGINE_COVERS_NOTHING — the crypto audit, coin by coin (edge research 8-11 Dec: 7,431 crypto
+     * lane decisions on 624 coins): RAY, WIF, ORCA, W, DRIFT had ZERO decisions, JUP 2 looks, PYTH 3. Every one is in
+     * [SOL_PERPS_SYMBOLS], "alts the SOL perps engine already handles — excluded here", and that engine (PerpsTraderAI) opens
+     * nothing since 8797 (RetiredMarkets8797.disableEntries). The 8910 playbook pass picked up only the [MajorTape8910.MAJORS_8910]
+     * among them, and no classic analysis ran on any. A symbol is left to the perps engine only while that engine trades; SOL
+     * (the wallet's own coin) is never bought with SOL. The 8910 pass runs over them only in that case, so nothing is scanned twice.
+     */
+    private fun perpsCovers9402(symbol: String): Boolean =
+        SOL_PERPS_SYMBOLS.contains(symbol) && (try { PerpsTraderAI.isEnabled() } catch (_: Throwable) { false })
+
     // V5.9.303: Flash.trade-supported perps symbols. When SPOT mint is missing
     // for an alt but the symbol is on Flash, the trader still routes the trade
     // via leveraged perps so the alt universe is reachable end-to-end.
@@ -2475,7 +2486,7 @@ object CryptoAltTrader {
         // majors (SOL/JTO/JUP/RAY/ORCA/PYTH/W) are admitted; everything
         // else with a Solana-only venue stays with the memetrader.
         val altMarkets = PerpsMarket.values().filter { m ->
-            if (!m.isCrypto || SOL_PERPS_SYMBOLS.contains(m.symbol)) return@filter false
+            if (!m.isCrypto || perpsCovers9402(m.symbol) || m.symbol == "SOL") return@filter false   // V5.0.9402
             // Conservative: treat all enum entries as non-Solana-native
             // (PerpsMarket holds multi-chain majors). The denylist alone
             // covers any meme-symbol that slipped into the enum.
@@ -2625,7 +2636,7 @@ object CryptoAltTrader {
         // wrapped Solana mints; SOL itself is the wallet's own coin and is not bought with SOL. The classic analyser is not run on them.
         try {
             for (market in PerpsMarket.values()) {
-                if (!market.isCrypto || !SOL_PERPS_SYMBOLS.contains(market.symbol) || market.symbol == "SOL" ||
+                if (!market.isCrypto || !perpsCovers9402(market.symbol) || market.symbol == "SOL" ||   // V5.0.9402 — only while that engine trades
                     market.symbol !in MajorTape8910.MAJORS_8910 || hasPosition(market)) continue
                 if (!scanPaper7803 && com.lifecyclebot.perps.crypto.CryptoWrappedAssetMapper.resolveWrappedMint(market.symbol) == null) continue
                 val data = try { PerpsMarketDataFetcher.getMarketData(market) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
