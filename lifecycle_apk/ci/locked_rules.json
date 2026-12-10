@@ -2342,6 +2342,31 @@
           "approval": "Owner 11 Dec 02:07: fix all now, every coin graded on its own metrics"
         }
       ]
+    },
+    {
+      "id": "R72_EVERY_SELL_CARRIES_ITS_HOLD_9397",
+      "rule": "Every live SELL row of the trade journal carries its position's own hold excursion (peak, low, their times, marks, source, peak-to-exit points); the excursion is kept after the terminal for that purpose.",
+      "owner": "Owner 11 Dec 02:11: coins up at some point sold into a loss",
+      "evidence": "13 of 17 sells on 11 Dec carried no hold peak",
+      "datamap": "## 5.0.9397. Every sell row carries its own hold (9397)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+          "contains": "finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+          "contains": "book[positionId]?.let { archive9397(positionId, it) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9397",
+          "change": "Added: each sell row shows its hold's peak and low.",
+          "datamap": "## 5.0.9397. Every sell row carries its own hold (9397)",
+          "approval": "Owner 11 Dec 02:11: coins up at some point sold into a loss"
+        }
+      ]
     }
   ]
 }

@@ -52,6 +52,7 @@ object PositionExcursion8082 {
     /** The terminal is durable (CanonicalFinalityPersistence6486 carries mfe/mae): drop the hold-path state. */
     fun release(positionId: String) {
         if (positionId.isBlank()) return
+        try { book[positionId]?.let { archive9397(positionId, it) } } catch (_: Throwable) {}   // V5.0.9397
         book.remove(positionId); lastSaveMs.remove(positionId)
         try { LearningPersistence.save(key(positionId), "") } catch (_: Throwable) {}
     }
@@ -65,6 +66,66 @@ object PositionExcursion8082 {
                 .let { restored -> book.putIfAbsent(positionId, restored) ?: restored }
         }
     } catch (_: Throwable) { null }
+
+    /**
+     * V5.0.9397 §EVERY_SELL_ROW_CARRIES_ITS_HOLD — owner 11 Dec 02:11: "most of these coins were up at some point but sold
+     * into a loss. the sliding profit locks are totally off". The trade file named a hold's peak only when a profit lock
+     * wrote it into its reason (TICK_PROFIT_LOCK_peak16_now7 sold OPSEC at -6.9 % net); the other sells carried none, so no
+     * row could show what a hold reached before it was sold. The excursion this object records was dropped at the
+     * terminal. A released position's excursion is now kept (the newest [ARCHIVE_MAX_9397], persisted) so every live
+     * SELL row of the trade journal shows its own hold: peak, when, low, when, and how many marks it was read on.
+     */
+    private const val ARCHIVE_MAX_9397 = 800
+    private const val ARCHIVE_KEY_9397 = "position_excursion_archive_9397"
+    private val archive9397 = object : LinkedHashMap<String, Excursion>(64, 0.75f, false) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Excursion>?): Boolean = size > ARCHIVE_MAX_9397
+    }
+    @Volatile private var archiveLoaded9397 = false
+
+    @Synchronized private fun loadArchive9397() {
+        if (archiveLoaded9397) return
+        archiveLoaded9397 = true
+        try {
+            val raw = LearningPersistence.load(ARCHIVE_KEY_9397)
+            if (!raw.isNullOrBlank()) {
+                val j = JSONObject(raw)
+                for (k in j.keys()) j.optJSONObject(k)?.let { o ->
+                    archive9397[k] = Excursion(o.optDouble("mfe", Double.NaN), o.optDouble("mae", Double.NaN),
+                        o.optLong("mfeAt"), o.optLong("maeAt"), o.optInt("n"), o.optString("src"))
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    @Synchronized private fun archive9397(positionId: String, ex: Excursion) {
+        loadArchive9397()
+        archive9397[positionId] = ex
+        try {
+            val j = JSONObject()
+            for ((k, v) in archive9397) j.put(k, JSONObject().put("mfe", v.mfePct).put("mae", v.maePct)
+                .put("mfeAt", v.mfeAtMs).put("maeAt", v.maeAtMs).put("n", v.samples).put("src", v.source))
+            LearningPersistence.save(ARCHIVE_KEY_9397, j.toString())
+        } catch (_: Throwable) {}
+    }
+
+    /** V5.0.9397 — the hold of [positionId], open or released; null when it was never observed. */
+    @Synchronized fun hold9397(positionId: String): Excursion? {
+        if (positionId.isBlank()) return null
+        book[positionId]?.let { return it }
+        loadArchive9397()
+        return archive9397[positionId] ?: restore(positionId)
+    }
+
+    val HOLD_COLUMNS_9397 = listOf("Hold Peak (%)", "Hold Peak At (s)", "Hold Low (%)", "Hold Low At (s)", "Hold Marks", "Hold Peak Source", "Peak To Exit (pts)")
+
+    /** Pure: the hold columns of a sell row — [ex] measured from entry at [entryMs]; exit gross [exitGrossPct] (NaN unknown). */
+    internal fun holdColumns9397(ex: Excursion?, entryMs: Long, exitGrossPct: Double): List<String> {
+        if (ex == null || !ex.mfePct.isFinite() || !ex.maePct.isFinite()) return List(HOLD_COLUMNS_9397.size) { "" }
+        fun f(v: Double) = "%.1f".format(java.util.Locale.US, v)
+        fun at(ms: Long) = if (entryMs > 0L && ms >= entryMs) ((ms - entryMs) / 1000L).toString() else ""
+        return listOf(f(ex.mfePct), at(ex.mfeAtMs), f(ex.maePct), at(ex.maeAtMs), ex.samples.toString(), ex.source,
+            if (exitGrossPct.isFinite()) f(ex.mfePct - exitGrossPct) else "")
+    }
 
     internal fun clearForTest() { book.clear(); lastSaveMs.clear() }
 }

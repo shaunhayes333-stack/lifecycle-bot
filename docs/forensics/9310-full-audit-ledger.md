@@ -642,3 +642,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N158 | P0 / T | 9389's reserve kept the pump.fun tapes off all day | **SOURCE 9394, OPEN.** Fixed. OPEN: dataset labels censored toward stop-outs (tape label written at 15 min only for completed paths; lane exits drop OPEN/GAP paths). |
 | N159 | P0 / T | Runner losses were read as counts by stage, not coin by coin | **SOURCE 9395, OPEN.** Section added. OPEN: re-read 9373 / 9374 / 9377 / 9387 against this section's coins; READY winners not bought (284 seen, 2 bought). |
 | N160 | P0 / T | FinalDecisionGate refused every curve coin under ~7-8 SOL raised | **SOURCE 9396, OPEN.** Fixed. OPEN: read curveFloor9396 counts and the coins they let through on the next report. |
+| N161 | P0 / T | Sell rows did not show what the hold reached | **SOURCE 9397, OPEN.** Columns added. OPEN: profit-lock and runner-floor give-back read on these columns trade by trade. |

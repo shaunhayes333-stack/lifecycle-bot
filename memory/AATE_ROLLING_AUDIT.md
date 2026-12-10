@@ -497,3 +497,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9396: final-gate $500 floors stand aside for a live exit-safe curve.
 - OPEN: profit locks sell on a price that disagrees with the fill (owner 02:11).
+
+## 9397 continuation checkpoint
+
+- 9397: hold peak/low on every live sell row.
+- OPEN: lock price vs sell price (OPSEC +7 vs -4.9 at the same moment).
