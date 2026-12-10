@@ -341,3 +341,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9363: canonical PumpSwap pool market proves pump.fun origin + graduation; LP answered by 9032. Aate8527 sheet-read count restored.
 - Pocket (edge dataset 6-10 Dec): PumpSwap, age < 30 min, top-10 < 20 %: n448 +36.9 % ±11.1. Graduated top-10 >= 20 % all negative; curve coins: no holder band separates.
 - Next read: provenByCanonicalPool9363, LPSTATE8725 LP_BLOCKED counts, buys by venue and age; a FULL report (not the emergency one).
+
+## 9364 continuation checkpoint
+
+- 9364: pumpAfterNoQuote9031 also covers localPumpPool9118 coins.
+- 13:32 report: 9 tickets, 1 bought, 6 dropped (2 NO_QUOTE, 1 Jupiter build timeout, 1 entry chase, 2 data incomplete).

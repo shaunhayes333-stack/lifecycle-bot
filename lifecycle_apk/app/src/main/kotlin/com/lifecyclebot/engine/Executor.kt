@@ -31395,7 +31395,10 @@ class Executor(
         ts: TokenState, wallet: SolanaWallet, effectiveSol: Double, c: com.lifecyclebot.data.BotConfig, tradeKey: String,
         intent8198: ExecutableOpenGate.ExecutionIntent, submission8397: BuySubmissionReceipt8397,
     ): Pair<String, Double>? {
-        if (!onActivePumpCurve8693(ts.mint)) return null
+        // V5.0.9364 — and a graduated pump.fun coin on its PumpSwap pool, built locally from the pool's reserves (the same
+        //    eligibility the route choice above already gives it, pumpPortalAutoEligible4559 / 9118): 5.0.9362 live, Jupiter's
+        //    "no quote" ended two approved live tickets (LIVE_BUY_NOT_OPENED_7948:BUY_TERMINAL_ROUTE_FAIL:NO_QUOTE:JUPITER)
+        if (!onActivePumpCurve8693(ts.mint) && !localPumpPool9118(ts.mint)) return null
         if (try { com.lifecyclebot.engine.truth.LaunchCohort8173.pumpFallback8173(ts.mint) } catch (_: Throwable) { true }) return null
         val plan = recalcBuyPlanForProcessor(ts = ts, wallet = wallet, processor = "PUMPPORTAL_BUY", requestedSol = effectiveSol,
             priorityFeeSol = 0.0001, jitoTipLamports = effectiveJitoTipLamports(c, urgent = false), tradeKey = tradeKey, traderTag = "MEME") ?: return null

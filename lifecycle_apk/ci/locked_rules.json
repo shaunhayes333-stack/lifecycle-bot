@@ -1539,6 +1539,27 @@
           "approval": "10 Dec 13:20 owner: \"its barely buying anything at all now\"; 26 Nov 21:56: \"fix the lp rule on pumpfun coins. only mayhem coins have weird liq\"."
         }
       ]
+    },
+    {
+      "id": "R45_POOL_COIN_NO_QUOTE_TAKES_THE_POOL",
+      "rule": "When Jupiter cannot quote a live buy of a graduated pump.fun coin on its PumpSwap pool, the same attempt takes the locally built pool route, under the same plan and economics checks, as a curve coin takes its curve.",
+      "owner": "10 Dec 13:20 owner: \"its barely buying anything at all now\".",
+      "evidence": "5.0.9362 LIVE 13:32: two approved tickets ended BUY_TERMINAL_ROUTE_FAIL:NO_QUOTE:JUPITER; route choice already eligible (9118). Not device-verified.",
+      "datamap": "## 5.0.9364. A graduated pump.fun coin Jupiter cannot quote takes its pool",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!onActivePumpCurve8693(ts.mint) && !localPumpPool9118(ts.mint)) return null"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9364",
+          "change": "The no-quote fallback takes a graduated pump coin's pool.",
+          "datamap": "## 5.0.9364. A graduated pump.fun coin Jupiter cannot quote takes its pool",
+          "approval": "10 Dec 13:20 owner: \"its barely buying anything at all now\"."
+        }
+      ]
     }
   ]
 }

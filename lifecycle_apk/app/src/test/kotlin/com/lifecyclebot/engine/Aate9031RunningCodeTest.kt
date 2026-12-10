@@ -157,7 +157,8 @@ class Aate9031RunningCodeTest {
     @Test fun aCurveCoinWithNoJupiterQuoteTakesTheCurveRouteInTheSameAttempt() {
         val ex = src("engine/Executor.kt")
         val helper = ex.substringAfter("private fun pumpAfterNoQuote9031(").substringBefore("\n    }\n")
-        val curve = helper.indexOf("if (!onActivePumpCurve8693(ts.mint)) return null")
+        // superseded by V5.0.9364 — a graduated pump coin on its PumpSwap pool takes the local pool route too
+        val curve = helper.indexOf("if (!onActivePumpCurve8693(ts.mint) && !localPumpPool9118(ts.mint)) return null")
         val failing = helper.indexOf("LaunchCohort8173.pumpFallback8173(ts.mint)")
         val plan = helper.indexOf("recalcBuyPlanForProcessor(ts = ts, wallet = wallet, processor = \"PUMPPORTAL_BUY\"")
         val mark = helper.indexOf("EntryEconomics8329.markRefusal8329(ts, intent8198, plan.solAmount) != null")
