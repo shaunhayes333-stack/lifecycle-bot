@@ -47,7 +47,7 @@ object BaseFamily8754 {
         for (cap in listOf(10_000.0, 20_000.0, 40_000.0)) for (pb in listOf(0.4, 0.6)) for (w in listOf(120_000L, 300_000L))
             for (r in listOf(1.3, 1.6)) for (b in listOf(3, 10)) for (m in Mode.values()) add(Trigger(cap, pb, w, r, b, m))
     }
-    val GRID: List<Rule> = TRIGGERS.flatMap { tr -> Ladder.values().flatMap { l -> listOf(2_000L, 10_000L, 30_000L).map { d -> Rule(tr, l, d) } } }
+    val GRID: List<Rule> = TRIGGERS.flatMap { tr -> Ladder.values().filter { it != Ladder.R10_LINE }.flatMap { l -> listOf(2_000L, 10_000L, 30_000L).map { d -> Rule(tr, l, d) } } }
 
     /** One coin under one trigger, fed print by print (chain time [t] ms, price SOL/token, buy flag, received live). */
     class State(private val tr: Trigger) {

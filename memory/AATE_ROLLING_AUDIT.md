@@ -320,3 +320,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9359: costVerdictOnce9359 at sizer, promotion, pre-broadcast recheck; runner-hunter picks exempt from the band gap.
 - Next read: fdgSizeZero8552, gapLine8823, RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835 (the likely next wall per research).
+
+## 9360 continuation checkpoint
+
+- 9360: replay grades R10_LINE (live sub-2x line) beside LIFECYCLE and the trails, on the broadest DOCTRINE rule (pairedBroad9360).
+- Owner decision pending on the result: switch R10 only if a ladder BEATS_DOCTRINE on n>=100.

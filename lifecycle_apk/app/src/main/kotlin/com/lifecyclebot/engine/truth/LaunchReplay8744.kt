@@ -71,7 +71,12 @@ object LaunchReplay8744 {
      * Offline (the owner's export, 1,088 $10k crossers with 15 buys, bought 30 s later) it read +7.0 % at the 10 s bar's
      * close and -14 % at the bar's high: the bars cannot price the fill, the phone's prints can.
      */
-    enum class Ladder { HALF_TRAIL, DOCTRINE, MOONBAG, SCALE_OUT, LIFECYCLE }
+    /**
+     * V5.0.9360 — R10_LINE: DOCTRINE plus the live sub-2x line (RunnerDoctrine8584.lineWithStop8719, armed at +25 %), the
+     * exit that closed the phone's live winners at +9..+13 % (8-10 Dec). Graded only in the paired comparison against
+     * DOCTRINE, never in the rule grids ([GRID], BaseFamily8754.GRID), so it adds no grid work.
+     */
+    enum class Ladder { HALF_TRAIL, DOCTRINE, MOONBAG, SCALE_OUT, LIFECYCLE, R10_LINE }
     data class Rule(val capUsd: Double, val minBuys: Int, val takeX: Double, val stopPct: Double, val ladder: Ladder = Ladder.HALF_TRAIL,
                     val delayMs: Long = 2_000L, val totalBuys: Int = 0) {
         val id: String get() = "cap\$${(capUsd / 1000).toInt()}k buys>=$minBuys${if (totalBuys > 0) " total>=$totalBuys" else ""} " +
@@ -128,7 +133,7 @@ object LaunchReplay8744 {
     }
     val GRID: List<Rule> = buildList {
         for (cap in listOf(5_000.0, 10_000.0, 15_000.0)) for (b in listOf(3, 8, 15))
-            for (tx in listOf(2.0, 3.0, 5.0)) for (st in listOf(20.0, 35.0)) for (l in Ladder.values()) if (l != Ladder.LIFECYCLE)
+            for (tx in listOf(2.0, 3.0, 5.0)) for (st in listOf(20.0, 35.0)) for (l in Ladder.values()) if (l != Ladder.LIFECYCLE && l != Ladder.R10_LINE)
                 for (d in DELAYS_8749) add(Rule(cap, b, tx, st, l, d))
         addAll(TOTAL_FAMILY_8824)
         addAll(LIFECYCLE_8854)
@@ -228,6 +233,11 @@ object LaunchReplay8744 {
         return com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967.map { (pct, f) -> val sell = left * f; left -= sell; (1.0 + pct / 100.0) to sell }
     }
 
+    /** Pure (V5.0.9360): has a position at [pxMult] after a peak of [peakMult] fallen to the live sub-2x line? */
+    internal fun r10LineHit9360(peakMult: Double, pxMult: Double, stopPct: Double): Boolean =
+        peakMult >= 1.0 + com.lifecyclebot.engine.RunnerDoctrine8584.TRAIL_ARM_PEAK_PCT_8630 / 100.0 &&
+            pxMult <= com.lifecyclebot.engine.RunnerDoctrine8584.lineWithStop8719(peakMult, stopPct)
+
     internal fun exitNet8754(x: Path8748, e: Int, ladder: Ladder, takeX: Double, stopPx: Double, timeStopMs: Long, costPct: Double): Double? {
         val t = x.t; val p = x.p
         val entry = p[e]
@@ -239,12 +249,14 @@ object LaunchReplay8744 {
         val floorPx = if (lifecycle) entry * (1.0 - com.lifecyclebot.engine.LifecycleHold8065.FLOOR_PCT / 100.0) else stopPx
         val rungs = when (ladder) {   // (multiple, fraction of the ORIGINAL position)
             Ladder.HALF_TRAIL -> listOf(takeX to 0.5)
-            Ladder.DOCTRINE -> doctrineRungs8873()
+            Ladder.DOCTRINE, Ladder.R10_LINE -> doctrineRungs8873()
             Ladder.MOONBAG -> listOf(takeX to 0.5, 10.0 to 0.3)
             Ladder.SCALE_OUT -> listOf(3.0 to 0.25, 6.0 to 0.25, 12.0 to 0.25)
             Ladder.LIFECYCLE -> LIFECYCLE_RUNGS_8854
         }
-        val trailPct = when (ladder) { Ladder.HALF_TRAIL -> TRAIL_PCT; Ladder.DOCTRINE -> 45.0; Ladder.MOONBAG -> 60.0; Ladder.SCALE_OUT -> 50.0; Ladder.LIFECYCLE -> Double.NaN }
+        val trailPct = when (ladder) { Ladder.HALF_TRAIL -> TRAIL_PCT; Ladder.DOCTRINE, Ladder.R10_LINE -> 45.0; Ladder.MOONBAG -> 60.0; Ladder.SCALE_OUT -> 50.0; Ladder.LIFECYCLE -> Double.NaN }
+        val r10 = ladder == Ladder.R10_LINE   // V5.0.9360
+        val r10Stop = (1.0 - stopPx / entry) * 100.0
         var nextRung = 0
         for (k in e + 1 until t.size) {
             val px = p[k]
@@ -256,7 +268,8 @@ object LaunchReplay8744 {
             val trailHit = if (lifecycle) com.lifecyclebot.engine.LifecycleHold8065.peakGiveback8065((peak / entry - 1.0) * 100.0, (px / entry - 1.0) * 100.0)
                 else tookFirst && px <= peak * (1.0 - trailPct / 100.0)
             val timeHit = !lifecycle && !tookFirst && t[k] - t[e] >= timeStopMs && peak < entry * 1.2
-            if (stopHit || trailHit || timeHit || held <= 1e-9) { if (held > 1e-9) banked += held * fill(k); held = 0.0; break }
+            val lineHit = r10 && !tookFirst && r10LineHit9360(peak / entry, px / entry, r10Stop)
+            if (stopHit || trailHit || timeHit || lineHit || held <= 1e-9) { if (held > 1e-9) banked += held * fill(k); held = 0.0; break }
         }
         if (held > 0.0) banked += held * (p.last() / entry - 1.0)
         return banked * 100.0 - (if (costPct.isFinite()) costPct else 0.0)
@@ -589,6 +602,10 @@ object LaunchReplay8744 {
                     (watched ?: res.firstOrNull { it.n >= MIN_N })?.rule?.let { base ->
                         try { paired = pairedLadders8788(set, base, solUsd, cost); pairedBase = base } catch (_: Throwable) {}
                     }
+                    // V5.0.9360 — and on the broadest graded trigger, so the exits are compared on the most launches the run has
+                    broadBase9360(res)?.let { base ->
+                        try { pairedBroad9360 = pairedLadders8788(set, base, solUsd, cost); pairedBroadBase9360 = base } catch (_: Throwable) {}
+                    }
                     if (budget.mayRun9133("baseFamily8754")) try { BaseFamily8754.evaluate8754(set, solUsd, cost, need) } catch (_: Throwable) {}   // V5.0.8754 the base family, same paths
                     if (budget.mayRun9133("smartMoney8756")) try { SmartMoney8756.evaluate8756(set, walletNames, cost, need) } catch (_: Throwable) {}            // V5.0.8756 the wallets, same paths
                     if (budget.mayRun9133("signalReplay8828")) try { SignalReplay8828.evaluate8828(set, solUsd, cost, need) } catch (_: Throwable) {}              // V5.0.8828 the owner's signals, same paths
@@ -650,6 +667,25 @@ object LaunchReplay8744 {
         }
     } ?: "-") + "}"
 
+    /**
+     * V5.0.9360 — owner, 10 Dec 10:27: "do all 6" (issue 6: the bot trades worse than when it won big). The paired comparison
+     * ran on the sniper's watched rule only: 03:42 report `on cap$15k buys>=15 tp5x stop20% +20s vs DOCTRINE: ...
+     * LIFECYCLE=-2.3±4.5/n77/thin`, too few launches to separate exits. It also runs on the graded DOCTRINE rule with the
+     * most launches, beside it. Pure: that rule (null when none has [MIN_N]).
+     */
+    internal fun broadBase9360(results: List<Result>): Rule? =
+        results.filter { it.rule.ladder == Ladder.DOCTRINE && it.n >= MIN_N }.maxByOrNull { it.n }?.rule
+
+    @Volatile private var pairedBroad9360: List<Paired8788> = emptyList()
+    @Volatile private var pairedBroadBase9360: Rule? = null
+
+    /** V5.0.9360 — the broad paired comparison as a report line. */
+    internal fun pairedBroadLine9360(): String = "pairedBroad9360{" + (pairedBroadBase9360?.let { b ->
+        "on ${b.id.substringBefore(" ${b.ladder}")} +${b.delayMs / 1000}s vs DOCTRINE: " + pairedBroad9360.joinToString(" ") {
+            "${it.ladder}=${if (it.meanDiff.isFinite()) "%+.1f".format(it.meanDiff) else "-"}±${if (it.se.isFinite()) "%.1f".format(it.se) else "-"}/n${it.n}/${it.verdict}"
+        }
+    } ?: "-") + " rule=R10_LINE is DOCTRINE plus the live sub-2x line; a ladder BEATS_DOCTRINE past two SEs on n>=100}"
+
     /** V5.0.8756 — pure: each exit ladder's best rule (n >= MIN_N, by the ex-top-3 mean less its SE): which exit keeps more of a run. */
     internal fun ladderLine8756(results: List<Result>): String = "ladders{" + Ladder.values().joinToString(" ") { l ->
         val b = results.filter { it.rule.ladder == l && it.n >= MIN_N && it.exTop3.isFinite() && it.exTop3Se.isFinite() }
@@ -679,7 +715,7 @@ object LaunchReplay8744 {
         val proven = proofs.provenAt(need)
         val shadow = proofs.shadowAt(need)
         val top = last.take(5).joinToString(" · ") { line(it) }.ifBlank { "-" }
-        return "launchReplay8744[$status rules=${GRID.size} proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} " +
+        return "launchReplay8744[$status rules=${GRID.size} proven{${proven?.let { line(it) } ?: "none"}} ${ladderLine8756(last)} ${pairedLine8788()} ${pairedBroadLine9360()} " +
             "${totalLine8824(last)} ${forwardLine8856(need)} " +
             "shadow{${shadow?.let { line(it) } ?: "none"}} best{$top} rule=live prints only, spikes dropped, fills at the curve after " +
             "the latency, ranked by the mean without each rule's 3 best launches; proven = DOCTRINE ladder, >=${ARM_MIN_DELAY_MS_8748 / 1000}s, " +

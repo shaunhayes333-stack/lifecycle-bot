@@ -1429,6 +1429,31 @@
           "approval": "10 Dec 10:27 owner: \"do all 6\"."
         }
       ]
+    },
+    {
+      "id": "R41_REPLAY_GRADES_THE_LIVE_SUB_2X_LINE",
+      "rule": "The launch replay grades the live sub-2x line (R10_LINE) and every other exit ladder against DOCTRINE in paired comparisons on the watched rule and on the broadest graded DOCTRINE rule; R10_LINE adds no grid work.",
+      "owner": "10 Dec 10:27 owner: \"do all 6\" (issue 6: the bot trades worse than when it won big).",
+      "evidence": "03:42 report pairedLadders n77 thin; LIFECYCLE -2.3 ±4.5; live 8-10 Dec no bot exit above +13.1 %. Measurement only.",
+      "datamap": "## 5.0.9360. The replay grades the live sub-2x line against the runner ladder on the most launches",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "val lineHit = r10 && !tookFirst && r10LineHit9360(peak / entry, px / entry, r10Stop)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "${pairedLine8788()} ${pairedBroadLine9360()}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9360",
+          "change": "Add the live sub-2x line to the paired exit comparison and run it on the broadest rule.",
+          "datamap": "## 5.0.9360. The replay grades the live sub-2x line against the runner ladder on the most launches",
+          "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 6: the bot trades worse than when it won big)."
+        }
+      ]
     }
   ]
 }
