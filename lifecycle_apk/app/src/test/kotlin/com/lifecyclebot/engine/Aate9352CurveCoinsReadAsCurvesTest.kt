@@ -90,8 +90,9 @@ class Aate9352CurveCoinsReadAsCurvesTest {
         assertFalse("not the program's coin", g.youngCurveOf9352(false, false, 5_000L))
         assertNull("a coin with no birth record has no launch read", g.launchSingleRead9219("NoBirth9352aaaaaaaaaaaaaaaaaaaaaaaaaaaaaapump", System.currentTimeMillis()))
         val s = src("engine/PreTradeHardGate.kt")
-        assertTrue(s.contains("val young9352 = !armed9352 && armedOnly9352.get() != true && youngCurve9352(mint, nowMs)"))
-        assertTrue("the micro-cap breadth rule keeps the armed read", src("engine/truth/MicroCapHolders9138.kt").contains("PreTradeHardGate.armedLaunchSingleRead9352(ts.mint, nowMs)"))
+        // superseded by V5.0.9358 (owner, 10 Dec 10:27: "let change the top holder rule") — any age on the curve; the micro-cap rule reads a curve coin as a launch
+        assertTrue(s.contains("val young9352 = !armed9352 && armedOnly9352.get() != true && (youngCurve9352(mint, nowMs) || onCurve9358(mint))"))
+        assertTrue(src("engine/truth/MicroCapHolders9138.kt").contains("PreTradeHardGate.microCapSingleRead9358(ts.mint, nowMs)"))
         assertEquals(10.0, g.LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219, 0.0)
     }
 

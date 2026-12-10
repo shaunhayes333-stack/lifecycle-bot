@@ -8868,3 +8868,15 @@ same published proofs; fewer runs per hour when a run is long.
 **Owner list, open:** the replay recomputing finished launches; NATIVE_CORE 5.7 MB per coin pass; the Cortex close commit
 re-encoding its blob; approved buys sized to zero by the lane cap; the under-$20k holder rule and stale price on early
 curves. **Unverified:** no build, no device run; no effect on win rate, profit, EV or volume is measured by this change.
+
+## 5.0.9358. A pump.fun coin on its curve is read as a launch at any age
+
+**Owner, 10 Dec 10:27:** "do all 6 and let change the top holder rule".
+
+**Measured (5.0.9352 full report, 10 Dec 03:42).** `runnerSafety9081`: of 143 coins the phone tracked as 4x+ in 24 h it held 3; 39 were first refused SAFETY_REFUSED_8136, and 8 of the 10 largest (+9,240 %, +2,838 %, +1,453 %, +1,088 %, +885 %, +797 %, +622 %, +595 % peaks) on TOP_HOLDER_CONCENTRATION. `fdg9008{HARD_BLOCK_TOP_HOLDER_78%=2}`. `microCapHolders9138[passed=0 refused=164 waitedForHolders=44]`. Peaks are not banked returns.
+
+**Arithmetic.** On the curve 793.1M of 1,000M tokens are sold to buyers, so the ten largest wallets hold more as the curve fills, at every age. Curve exit depth is the virtual reserve (30 SOL + real): a 0.05 SOL sell moves price under 0.2 %. The $1,000 liquidity floor equals 15.9 real SOL at SOL $62.79 (19 % of the curve).
+
+**Change.** (1) `PreTradeHardGate.launchSingleRead9219` reads every pump.fun coin still on its curve (`onCurve9358`), not only the first 120 s: one unnamed wallet at 10 %+ refuses, no top-10 arm, no holder-data wait when the wallet is read. (2) `MicroCapHolders9138` takes that read for curve coins (`microCapSingleRead9358`) and a THIN verdict on a curve coin does not refuse (`curveThinMoot9358`). (3) `TokenSafetyChecker.check` takes a fresh on-chain holder read (wallet owners only) before rugcheck's top10Pct (`chainHoldersRead9358`). (4) The final gate's combined top-10 block does not read a curve coin whose largest wallet is read (`curveTop10Moot9358`). Graduated and non-pump.fun coins, and curve coins with no wallet read, keep the generic rule.
+
+**Evidence against, kept in view.** 9352's note: past 2 minutes the 5-10 % wallet band read 0 RUN / 9 STOP (n9). 9138's measurement (3,794 coins, 15-minute labels) separated on top-10 < 19 %; that arm is kept for off-curve coins. **Unverified:** no build, no device run, no backtest. Counters: `CURVE_ANY_AGE_WALLET_READ_9358`, `curveDepthAnswered9358`.

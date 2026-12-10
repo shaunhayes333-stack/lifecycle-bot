@@ -273,7 +273,7 @@ object PreTradeHardGate {
         } catch (_: Throwable) { false }
         // V5.0.9352 — and a pump.fun coin still on its curve in its first two minutes: the measurement the launch rule rests on
         //    (9219, above) was taken on EVERY pump.fun coin first decided at two minutes old or less, not only on armed fires
-        val young9352 = !armed9352 && armedOnly9352.get() != true && youngCurve9352(mint, nowMs)
+        val young9352 = !armed9352 && armedOnly9352.get() != true && (youngCurve9352(mint, nowMs) || onCurve9358(mint))   // V5.0.9358 — any age on the curve
         val firing = armed9352 || young9352
         if (!firing) return null
         // V5.0.9349 — 9 Dec 17:55 (5.0.9347): pickStops9341 SAFETY_REFUSED>TOP_HOLDER_CONCENTRATION=40 of 61 pick looks while
@@ -285,6 +285,7 @@ object PreTradeHardGate {
             ?: return pickChainSingle9349(mint, nowMs) ?: (if (young9352) youngCurveChainSingle9352(mint, nowMs) else null)
         if (!singleJudged9020(witnessed.top1Pct, witnessed.top1UnnamedPct).isFinite()) return null
         if (young9352 && !probing8705()) try { PipelineHealthCollector.labelInc("YOUNG_CURVE_TAPE_WALLET_READ_9352") } catch (_: Throwable) {}
+        if (young9352 && !probing8705() && !youngCurve9352(mint, nowMs)) try { PipelineHealthCollector.labelInc("CURVE_ANY_AGE_WALLET_READ_9358") } catch (_: Throwable) {}
         return singleHolderPct9019(mint).takeIf { it.isFinite() && it >= 0.0 }
     }
 
@@ -310,6 +311,28 @@ object PreTradeHardGate {
         made && youngCurveOf9352(true, com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint),
             FreshLaunchIntake8303.createBirthMs8303(mint)?.let { nowMs - it })
     } catch (_: Throwable) { false }
+
+    // ── V5.0.9358 §A_CURVE_COIN_IS_READ_AS_A_LAUNCH_AT_ANY_AGE — owner, 10 Dec 10:27: "let change the top holder rule".
+    //    5.0.9352 full report (03:42): runnerSafety9081 — of 143 coins that ran 4x+ in 24 h the phone held 3; 39 were first
+    //    refused on safety, and 8 of the 10 largest (+9,240 %, +2,838 %, +1,453 %, +1,088 %, +885 %, +797 %, +622 %, +595 %
+    //    peaks) on TOP_HOLDER_CONCENTRATION. On the curve the buyers of 793.1M curve tokens ARE the top ten wallets at every
+    //    age, not only in the first two minutes, so the combined top-10 arm reads curve progress. A pump.fun coin still on
+    //    its curve, at any age, is read as a launch: one unnamed wallet at [LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219] or more
+    //    refuses; no top-10 arm; no holder-data wait when the wallet is read. No wallet read, a graduated or non-pump.fun
+    //    coin: the generic rule as before. Evidence against, kept in view: 9352's note "past 2 minutes the 5-10 % wallet
+    //    band read 0 RUN / 9 STOP" (n9). Peaks above are not banked returns. ──
+    internal fun onCurve9358(mint: String): Boolean = try {
+        com.lifecyclebot.engine.truth.PumpFunCoin9032.programKnows9032(mint) &&
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint)
+    } catch (_: Throwable) { false }
+
+    /** V5.0.9358 — MicroCapHolders9138's read: a coin on its curve is read as a launch; any other coin, the armed fire alone. */
+    fun microCapSingleRead9358(mint: String, nowMs: Long): Double? =
+        if (onCurve9358(mint)) launchSingleRead9219(mint, nowMs) else armedLaunchSingleRead9352(mint, nowMs)
+
+    /** V5.0.9358 — the final gate's combined top-10 block does not read a curve coin whose largest wallet is read. */
+    fun curveTop10Moot9358(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        onCurve9358(mint) && launchSingleRead9219(mint, nowMs) != null
 
     /**
      * MicroCapHolders9138's read: the ARMED fire alone. Its own measurement (3,794 coins under $20k: top-10 under 19 % ran

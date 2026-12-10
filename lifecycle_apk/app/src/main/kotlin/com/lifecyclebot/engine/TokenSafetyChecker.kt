@@ -383,6 +383,16 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
         return open
     }
 
+    /**
+     * V5.0.9358 — owner, 10 Dec 10:27: "let change the top holder rule". The top-10 share came from rugcheck whenever rugcheck
+     * gave one, and the on-chain read (wallet owners only: the bonding curve and pool vaults are not holders,
+     * OnChainHolderConcentration7379) only when it did not. 5.0.9352 report: HARD_BLOCK_TOP_HOLDER_78%=2, the figure a curve
+     * account shows at ~22 % sold. A fresh on-chain read now answers first; rugcheck fills in only without one.
+     */
+    private fun chainHoldersRead9358(mint: String, paper: Boolean): Boolean = try {
+        com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.observation8522(mint, maxAgeMs = if (paper) Long.MAX_VALUE else 120_000L) != null
+    } catch (_: Throwable) { false }
+
     fun check(
         mint: String,
         symbol: String,
@@ -769,7 +779,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             val topHolders = rugcheck.optJSONObject("topHolders")
             if (topHolders != null) {
                 val pct = topHolders.optDouble("top10Pct", -1.0)
-                if (pct.isFinite() && pct >= 0) {
+                if (pct.isFinite() && pct >= 0 && !chainHoldersRead9358(mint, isPaperMode)) {   // V5.0.9358 — the chain read first
                     topHolderPct = pct
                     topHolderObservedAtMs8522 = rugcheckObservedAtMs8522
                     topHolderSource8522 = "RUGCHECK"

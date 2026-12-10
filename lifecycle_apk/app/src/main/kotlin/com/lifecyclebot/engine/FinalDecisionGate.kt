@@ -3484,7 +3484,7 @@ object FinalDecisionGate {
             checks.add(GateCheck("buy_pressure", true, null))
         }
 
-        if (blockReason == null && ts.safety.topHolderPct > topHolderThreshold) {
+        if (blockReason == null && ts.safety.topHolderPct > topHolderThreshold && !PreTradeHardGate.curveTop10Moot9358(ts.mint)) {   // V5.0.9358
             blockReason = "HARD_BLOCK_TOP_HOLDER_${ts.safety.topHolderPct.toInt()}%"
             blockLevel = BlockLevel.HARD
             checks.add(GateCheck("top_holder", false, "holder=${ts.safety.topHolderPct.toInt()}% > $topHolderThreshold"))

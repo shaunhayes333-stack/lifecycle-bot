@@ -309,3 +309,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 5.0.9352 full report, 20 min: collector blocking 873 s of 1,226 s; launchReplay ran 1,127 s; shadow trader opened 2,102 tickets.
 - 9356: ExploreShadow8347 opens nothing in a LIVE session at HARD / CRITICAL live-first pressure. OPEN, not device-verified.
 - Paper mode on 9352: 54 buy attempts, 35 opened; 83 sized zero RESOLVER_LANE_CAP_BELOW_MIN_EXECUTABLE_6490 (not yet examined).
+
+## 9358 continuation checkpoint
+
+- Owner 10 Dec 10:27: do all 6 (five issues + regression) and change the top holder rule.
+- 9358: curve coins read as launches at any age; micro-cap THIN moot on curve; chain holder read before rugcheck; FDG top-10 block moot on read curve coins.
+- Next read: CURVE_ANY_AGE_WALLET_READ_9358, curveDepthAnswered9358, safety8943 TOP_HOLDER counts, runnerSafety9081.

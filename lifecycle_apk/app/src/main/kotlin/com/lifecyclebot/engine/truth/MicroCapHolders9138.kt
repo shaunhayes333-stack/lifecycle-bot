@@ -52,6 +52,10 @@ object MicroCapHolders9138 {
     }
 
     private val answered9177 = AtomicLong(0L)
+    private val curveDepth9358 = AtomicLong(0L)
+
+    /** Pure (V5.0.9358): a THIN verdict on a coin still on its pump.fun curve does not refuse (its exit is the curve). */
+    fun curveThinMoot9358(v: Verdict9138, onCurve: Boolean): Boolean = onCurve && v == Verdict9138.THIN
 
     /** Pure (V5.0.9177): does a candidate carrying market evidence of [kind] answer verdict [v]? */
     fun pocketAnswers9177(kind: String?, v: Verdict9138): Boolean =
@@ -83,9 +87,16 @@ object MicroCapHolders9138 {
         }
         // V5.0.9219 — an armed launch fire followed on the tape answers the top-10 share and an unread one from its own trades
         // (PreTradeHardGate §A_LAUNCH_FIRE_IS_READ_AS_A_LAUNCH); thin liquidity still refuses
-        if (launchFireAnswers9219(v, try { com.lifecyclebot.engine.PreTradeHardGate.armedLaunchSingleRead9352(ts.mint, nowMs) } catch (_: Throwable) { null })) {
+        if (launchFireAnswers9219(v, try { com.lifecyclebot.engine.PreTradeHardGate.microCapSingleRead9358(ts.mint, nowMs) } catch (_: Throwable) { null })) {
             answeredFire9219.incrementAndGet()
             return d.copy(trace = d.trace + "$line answeredByLaunchFire9219")
+        }
+        // V5.0.9358 — a coin on its curve is exited into the curve's virtual reserves (30 SOL + real), not a pool's
+        //    liquidity: a 0.05 SOL sell moves its price under 0.2 %. The USD liquidity floor ($1,000 = 15.9 real SOL at SOL
+        //    $62.79, 19 % of the curve) refused every curve coin younger than that by arithmetic; it does not read a curve.
+        if (curveThinMoot9358(v, try { com.lifecyclebot.engine.PreTradeHardGate.onCurve9358(ts.mint) } catch (_: Throwable) { false })) {
+            curveDepth9358.incrementAndGet()
+            return d.copy(trace = d.trace + "$line curveDepthAnswers9358")
         }
         return when (v) {
             Verdict9138.NOT_MICRO -> d
@@ -107,6 +118,6 @@ object MicroCapHolders9138 {
 
     /** DiagnosisBrief8438: what the rule did this run. */
     fun line9138(): String =
-        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} readyPocketAnswered9177=${answered9177.get()} launchFireAnswered9219=${answeredFire9219.get()} " +
+        "microCapHolders9138[passed=${passed.get()} refused=${refused.get()} waitedForHolders=${waited.get()} readyPocketAnswered9177=${answered9177.get()} launchFireAnswered9219=${answeredFire9219.get()} curveDepthAnswered9358=${curveDepth9358.get()} " +
             "rule=LIVE meme buy under \$${MAX_MCAP_USD_9138.toInt()} mcap needs top-10 wallets < ${MAX_TOP10_PCT_9138.toInt()}% and liquidity >= \$${MIN_LIQ_USD_9138.toInt()}]"
 }
