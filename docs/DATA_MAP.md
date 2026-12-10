@@ -9250,3 +9250,13 @@ condition 9218 uses; Cortex7885.closeGapFloorFor9419); periodic whole-graph snap
 Aate9405's `?: return miss9403("noWalletHolders")` (the 9410 UNKNOWN ring now rides an `.also`) and Aate9342's frozen-high count
 line in LanePocket8934 (its trailing V5.0.9348 comment). The doc-only ledger commit 1e47fc7 carried no version bump; its build may
 fail the release-order step on an equal version, and this version supersedes it.
+
+## 5.0.9420. A logs frame that carries no event is never queued (9420)
+
+Owner, 11 Dec 05:09: "work thru every item"; Base44 P0-1 (memory) and the runner hunter's clock. 05:08 report (5.0.9405):
+logsHandoff9247 dropped=5,906 frames off the full 4,096-frame queue, and 22,212 frames waited 1-5 s before the tape thread
+started them; every dropped frame could be a trade the hunter's bars and LaunchFacts8840 needed. The tape decodes only
+"Program data: " lines (CreateEvent prefix "Program data: G3KpTd7r", TradeEvent "Program data: vdt/007m", ChainLaunchFeed8179),
+so a successful pump.fun transaction whose logs hold no such line yields nothing - yet it took a queue slot and a full JSON
+parse. Such a frame is now counted (noEventNotQueued9420) and dropped at the socket reader with a substring test, before the
+queue and the parse. Decision-identical: no event is lost. Report: logsHandoff9247{... noEventNotQueued9420=...}.

@@ -594,3 +594,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9419 continuation checkpoint
 
 - 9419: close-commit floor only under heap pressure (fixes Aate9045 on 9407/9408); pins restored.
+
+## 9420 continuation checkpoint
+
+- 9420: eventless logs frames skipped before the tape queue and parse.

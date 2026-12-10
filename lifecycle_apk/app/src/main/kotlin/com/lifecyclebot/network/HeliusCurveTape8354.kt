@@ -853,6 +853,8 @@ object HeliusCurveTape8354 {
     // [LOGS_QUEUE_CAP_9247] frames the oldest is dropped and counted. Capacity alone does not prove a frame stale;
     // valid-print coverage under overload remains an explicit runtime acceptance check.
     internal const val LOGS_QUEUE_CAP_9247 = 4_096
+    internal const val PROGRAM_DATA_9420 = "Program data: "
+    private val noEventFrames9420 = AtomicLong(0L)
     private val logsDropped9247 = AtomicLong(0L)
     private val logsQueue9247 = LatestFrameQueue9320<Pair<String, Long>>(LOGS_QUEUE_CAP_9247) { logsDropped9247.incrementAndGet() }
     private val logsWaitHist9247 = java.util.concurrent.atomic.AtomicLongArray(WAIT_EDGES_MS_9247.size + 1)
@@ -864,6 +866,10 @@ object HeliusCurveTape8354 {
             logsFailed8829.incrementAndGet()
             return
         }
+        // V5.0.9420 — a frame with no "Program data: " line carries no CreateEvent or TradeEvent (creates8840 / tradesInLogs8354
+        // decode only such lines): it is counted and never queued or parsed. 05:08 (5.0.9405): logsHandoff9247 dropped=5,906 frames
+        // off the full 4,096 queue and 22,212 waited 1-5 s; every slot and parse spent on an eventless frame pushed a trade out.
+        if (!text.contains(PROGRAM_DATA_9420)) { noEventFrames9420.incrementAndGet(); return }
         logsQueue9247.offer(text to arrivedMs)
         if (logsWorker9247 == null) startLogsWorker9247()
     }
@@ -893,7 +899,7 @@ object HeliusCurveTape8354 {
     /** Pure: the hand-off wait bucket of [waitMs] (edges [WAIT_EDGES_MS_9247]). */
     internal fun waitBucket9247(waitMs: Long): Int = WAIT_EDGES_MS_9247.indexOfFirst { waitMs < it }.let { if (it < 0) WAIT_EDGES_MS_9247.size else it }
 
-    fun handoffLine9247(): String = "logsHandoff9247{queued=${logsQueue9247.size} dropped=${logsDropped9247.get()} wait{" +
+    fun handoffLine9247(): String = "logsHandoff9247{queued=${logsQueue9247.size} dropped=${logsDropped9247.get()} noEventNotQueued9420=${noEventFrames9420.get()} wait{" +
         WAIT_EDGES_MS_9247.indices.joinToString(" ") { "<${WAIT_EDGES_MS_9247[it]}ms=${logsWaitHist9247.get(it)}" } +
         " >=${WAIT_EDGES_MS_9247.last()}ms=${logsWaitHist9247.get(WAIT_EDGES_MS_9247.size)}} rule=a logs frame's wait between the socket " +
         "reader handing it over and the tape thread starting it; remaining lag may include source, transport or scheduling}"
