@@ -437,3 +437,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9382: pump.fun proofs kept (oldest-quarter eviction); refused reads counted.
 - OPEN: clustered top-10 for pump.fun coins; Mayhem coins priced in shadow.
+
+## 9383 continuation checkpoint
+
+- 9383: shadow book grades at 15 min in-session.
+- OPEN: lane election allocation / GC choke (heard->decision p50 94 s).

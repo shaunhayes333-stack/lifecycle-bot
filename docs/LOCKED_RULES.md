@@ -97,6 +97,7 @@ approval.
 | R57 | LP-only stamps/bans/blocks lifted for proven pump.fun coins (not Mayhem); own pool proves a graduate | Owner 10 Dec LP rebuild | Code map of pump.fun drops |
 | R58 | Shadow book scores wider-stop ladder / 2x take-profit arms | Owner 10 Dec 21:44/21:52 | Tape: -15 % stop loses 47 % of runners before +25 % |
 | R59 | Pump.fun proofs evicted oldest-first; refused reads counted and re-asked | Owner 10 Dec rebuild | Code review |
+| R60 | Shadow book graded at 15 min in-session, saved every 5 coins | Owner 10 Dec 22:06 | graded=0 after hours: hour book outlived every session |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -177,3 +178,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9381 addition.** R58: measurement only; the live exit changes only when an arm's record beats R10 and the owner approves.
 
 **9382 addition.** R59: LP rule unchanged.
+
+**9383 addition.** R60: same proof bar; the hour book still wins when proven.

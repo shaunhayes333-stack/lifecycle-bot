@@ -2008,6 +2008,31 @@
           "approval": "Owner 10 Dec 21:52: rebuild the pump.fun gates; fix issues as found"
         }
       ]
+    },
+    {
+      "id": "R60_SHADOW_LEARNS_IN_SESSION_9383",
+      "rule": "Every runner-hunter coin is graded at 15 minutes into a second shadow book (same arms) inside the session it was born in; the books save every 5 coins; an entry arm with no proven hour cell may be proven from the 15-minute book under the same proof.",
+      "owner": "Owner 10 Dec 22:06: everything fluid, moving where it's profitable",
+      "evidence": "21:59 report: hunterShadow graded=0, books n0, restarts inside the hour",
+      "datamap": "## 5.0.9383. The shadow book learns inside a session (9383)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterShadow9375.grade15m9383(it.first, it.second, it.third)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "internal const val SAVE_EVERY_9383 = 5"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9383",
+          "change": "Added: 15-minute shadow book graded in-session; saves every 5 coins; fallback proof.",
+          "datamap": "## 5.0.9383. The shadow book learns inside a session (9383)",
+          "approval": "Owner 10 Dec 22:06: everything fluid, moving where it's profitable"
+        }
+      ]
     }
   ]
 }

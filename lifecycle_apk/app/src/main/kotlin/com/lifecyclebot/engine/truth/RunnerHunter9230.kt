@@ -233,6 +233,7 @@ object RunnerHunter9230 {
         var picked = false
         var lastSeen = 0L
         var copyBits9377 = 0   // V5.0.9377 — copy thresholds already reached by the reference position
+        var graded15m9383 = false   // V5.0.9383 — booked in the shadow book's 15-minute book
     }
     private val pickSequence9311 = AtomicLong()
     class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double,
@@ -454,13 +455,20 @@ object RunnerHunter9230 {
         for ((mint, c) in coins) {
             var closed = false
             var grade = false
+            var snap15m9383: Triple<List<DoubleArray>, Map<Int, Int>, Int?>? = null
             synchronized(c) {
                 val o = c.open
                 if (o != null && chainNow > 0L && chainNow - c.bornMs >= (c.openBucket + 1) * BAR_MS_9230) {
                     c.bars.add(o); c.open = null; closed = true
                 }
                 if (chainNow - c.bornMs > HOUR + BAR_MS_9230 || (force && nowMs - c.lastSeen > 10L * 60_000L)) grade = true
+                // V5.0.9383 — the 15-minute book: graded inside the session the coin was born in (a restart drops the hour book's coins)
+                if (!c.graded15m9383 && chainNow - c.bornMs > HunterShadow9375.QUARTER_MS_9383 + BAR_MS_9230 && c.bars.size >= 3 && !pairedNow9231(c)) {
+                    c.graded15m9383 = true
+                    snap15m9383 = Triple(c.bars.take(HunterShadow9375.QUARTER_BARS_9383 + 1), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx)
+                }
             }
+            snap15m9383?.let { HunterShadow9375.grade15m9383(it.first, it.second, it.third) }
             if (closed) onBarClosed(mint, c)
             if (grade && coins.remove(mint, c)) grade9230(c)
         }

@@ -67,6 +67,29 @@ object HunterShadow9375 {
         @Synchronized fun recent(): DoubleArray = DoubleArray(minOf(r, RING)) { ring[it].toDouble() }
     }
     private val arms = Array(ENTRY_NAMES.size) { Array(EXITS.size) { Book() } }
+
+    // ── V5.0.9383 §THE_SHADOW_BOOK_LEARNS_INSIDE_A_SESSION — owner, 10 Dec 22:06: "everything is meant to be fluid, moving where
+    //    its profitable, adjusting and pivoting as needed". The 21:59 report (build 9378, up 25.6 min): graded=0, every book n0.
+    //    The hour book grades a coin 61 minutes after its birth from bars held only in memory, and this phone restarts more often
+    //    than that (each build install, LOW_MEMORY kills), so it never filled; the sums were also saved only every 25 coins. Now
+    //    every tracked coin is also graded at 15 minutes (its first 90 bars; the HOLD / moonbag slice is marked at 15 min) into a
+    //    second book of the same arms, saved every 5 coins, and an entry arm with no proven hour cell may be proven from it. ──
+    internal const val QUARTER_MS_9383 = 15L * 60_000L
+    internal const val QUARTER_BARS_9383 = 90
+    private val arms15 = Array(ENTRY_NAMES.size) { Array(EXITS.size) { Book() } }
+    private val graded15 = AtomicLong(0L)
+
+    /** RunnerHunter9230.sweep9230: one coin's first 15 minutes, every entry x exit arm, into the 15-minute book. */
+    fun grade15m9383(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?) {
+        try {
+            if (bars.size < 3) return
+            load9375()
+            val r = replay9375(bars, crossBar, pickBar)
+            for (a in r.indices) for (e in r[a].indices) if (r[a][e].isFinite()) arms15[a][e].add(r[a][e])
+            graded15.incrementAndGet()
+            persistSoon9375()
+        } catch (_: Throwable) {}
+    }
     private val copies = Array(COPY_PCT.size) { Array(AGE_NAMES.size) { Book() } }
     private val graded = AtomicLong(0L); private val runners2x = AtomicLong(0L)
     private val peakBarSum = AtomicLong(0L); private val dipBelow15 = AtomicLong(0L)
@@ -226,6 +249,8 @@ object HunterShadow9375 {
         if (arm !in arms.indices) return null
         return arms[arm].indices.mapNotNull { e -> proofOf("${ENTRY_NAMES[arm]}/${EXITS[e].name}", arms[arm][e]) }
             .maxByOrNull { it.mean - 2.0 * it.se }
+            ?: arms15[arm].indices.mapNotNull { e -> proofOf("${ENTRY_NAMES[arm]}/${EXITS[e].name}@15m", arms15[arm][e]) }   // V5.0.9383
+                .maxByOrNull { it.mean - 2.0 * it.se }
     }
 
     /** The copy cell [k] x [age], when proven. */
@@ -273,19 +298,24 @@ object HunterShadow9375 {
         val p = prefs() ?: return
         for (a in arms.indices) for (e in arms[a].indices) decodeInto(arms[a][e], p.getString("a$a.$e", null))
         for (k in copies.indices) for (g in copies[k].indices) decodeInto(copies[k][g], p.getString("c$k.$g", null))
+        for (a in arms15.indices) for (e in arms15[a].indices) decodeInto(arms15[a][e], p.getString("q$a.$e", null))   // V5.0.9383
         graded.addAndGet(p.getLong("graded", 0L))
+        graded15.addAndGet(p.getLong("graded15", 0L))
     }
 
-    /** Saves the sums every 25 graded coins. */
+    internal const val SAVE_EVERY_9383 = 5
+
+    /** Saves the sums every [SAVE_EVERY_9383] graded coins (hour and 15-minute books together). */
     fun persistSoon9375() {
         load9375()
-        if (sinceSave.incrementAndGet() < 25) return
+        if (sinceSave.incrementAndGet() < SAVE_EVERY_9383) return   // V5.0.9383 — was 25: a restart lost up to 24 coins
         sinceSave.set(0L)
         try {
             val ed = prefs()?.edit() ?: return
             for (a in arms.indices) for (e in arms[a].indices) ed.putString("a$a.$e", encode(arms[a][e]))
             for (k in copies.indices) for (g in copies[k].indices) ed.putString("c$k.$g", encode(copies[k][g]))
-            ed.putLong("graded", graded.get()).apply()
+            for (a in arms15.indices) for (e in arms15[a].indices) ed.putString("q$a.$e", encode(arms15[a][e]))
+            ed.putLong("graded", graded.get()).putLong("graded15", graded15.get()).apply()
         } catch (_: Throwable) {}
     }
 
@@ -297,13 +327,18 @@ object HunterShadow9375 {
         val top = all.filter { it.second.n >= 30 }.sortedByDescending { it.second.mean - 2.0 * it.second.se }.take(6).joinToString(" ") { (k, b, mom) ->
             "$k=n${b.n}/${f(b.mean)}±${"%.1f".format(java.util.Locale.US, b.se)}/mom${f(mom)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" }.ifBlank { "-" }
         val inc = arms[0][0].let { "W+1/R10=n${it.n}/${f(it.mean)}" }
+        val all15 = ArrayList<Pair<String, Book>>()
+        for (a in arms15.indices) for (e in arms15[a].indices) arms15[a][e].let { b -> if (b.n >= 30) all15 += "${ENTRY_NAMES[a]}/${EXITS[e].name}" to b }
+        val top15 = all15.sortedByDescending { it.second.mean - 2.0 * it.second.se }.take(6).joinToString(" ") { (k, b) ->
+            "$k=n${b.n}/${f(b.mean)}±${"%.1f".format(java.util.Locale.US, b.se)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" }.ifBlank { "-" }
         val cp = COPY_PCT.indices.joinToString(" ") { k -> "+${COPY_PCT[k].toInt()}{" + AGE_NAMES.indices.joinToString(",") { a ->
             copies[k][a].let { b -> "${AGE_NAMES[a]}:n${b.n}/${f(b.mean)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" } } + "}" }
         val rn = runners2x.get()
         val refused = refusalBooks.entries.sortedByDescending { it.value.n }.take(10).joinToString(",") { (k, b) ->
             val rr = b.recent(); "$k:n${b.n}/${f(b.mean)}/2x${if (rr.isEmpty()) 0 else rr.count { it >= 100.0 } * 100 / rr.size}%" }.ifBlank { "-" }
         val fires = fired9377.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} copy{$cp} runners2x=$rn " +
+        return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} graded15m9383=${graded15.get()} " +
+            "incumbent15m{W+1/R10=n${arms15[0][0].n}/${f(arms15[0][0].mean)}} bestArms15m{$top15} copy{$cp} runners2x=$rn " +
             "refusalCost9377{$refused} liveFires9377{$fires} " +
             "meanBarsToPeak=${if (rn > 0) peakBarSum.get() / rn else 0} dippedPast15=${dipBelow15.get()} rule=every coin the runner hunter " +
             "tracks is shadow-entered at its first closed bar; each entry x exit arm is replayed on its own 10 s tape bars at live costs " +
