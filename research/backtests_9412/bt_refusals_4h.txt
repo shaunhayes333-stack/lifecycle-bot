@@ -1,0 +1,44 @@
+horizon 4h; lane reason n meanNet±SE  2x/6x/11x-before-stop40  TP100/SL40 sim mean±SE  day:n/mean
+EXPRESS         ADMITTED                               n= 2017 net=  -28.4± 3.2 runners2x=0 6x=0 11x=0 sim= -15.0± 3.1 | 12-08:433/-34.1 12-09:1032/-29.6 12-10:552/-21.8
+EXPRESS         NATIVE_NO_CONTINUATION                 n=  951 net=  -23.3± 2.9 runners2x=0 6x=0 11x=0 sim= -13.5± 2.7 | 12-08:172/-25.5 12-09:476/-19.4 12-10:303/-28.2
+EXPRESS         NATIVE_WEAK_BUYS                       n=  352 net=  -27.4± 5.3 runners2x=0 6x=0 11x=0 sim= -15.9± 5.1 | 12-08:53/+1.3 12-09:184/-34.9 12-10:115/-28.7
+EXPRESS         NATIVE_LANE_LIQ_BELOW_FLOOR            n=   63 net=  -14.8±11.1 runners2x=0 6x=0 11x=0 sim=  -1.3± 9.8 | 12-08:12/+28.7 12-09:27/-29.6 12-10:24/-19.8
+MANIPULATED     NATIVE_NO_KNOWN_MANIPULATION_EVIDENCE  n= 2414 net=  -27.2± 2.6 runners2x=0 6x=0 11x=0 sim= -13.8± 2.6 | 12-08:457/-33.6 12-09:1253/-25.2 12-10:704/-26.6
+MANIPULATED     NATIVE_MCAP_TOO_LOW                    n=  236 net=   -6.2± 5.2 runners2x=0 6x=0 11x=0 sim=  -0.4± 4.9 | 12-08:51/-5.2 12-09:120/-1.9 12-10:65/-14.9
+MANIPULATED     NATIVE_LANE_LIQ_BELOW_FLOOR            n=   35 net=   +9.9±12.2 runners2x=0 6x=0 11x=0 sim= +16.5±10.8 | 12-08:8/-1.9 12-09:14/+27.9 12-10:13/-2.3
+MANIPULATED     NATIVE_TOKEN_TOO_OLD                   n=   15 net=  -20.9±11.3 runners2x=0 6x=0 11x=0 sim= -11.6± 7.8 | 12-08:3/-41.4 12-09:10/-14.5 12-10:2/-21.9
+MOONSHOT        NATIVE_SCORE                           n= 1700 net=  -26.1± 2.0 runners2x=0 6x=0 11x=0 sim= -16.3± 1.9 | 12-08:392/-26.9 12-09:855/-24.5 12-10:453/-28.5
+MOONSHOT        ADMITTED                               n=  853 net=  -30.6± 3.2 runners2x=0 6x=0 11x=0 sim= -15.8± 2.9 | 12-08:131/-29.7 12-09:452/-33.6 12-10:270/-26.0
+MOONSHOT        NATIVE_NEAR_HIGH                       n=  608 net=  -33.0± 3.0 runners2x=0 6x=0 11x=0 sim= -17.8± 2.6 | 12-08:108/-37.7 12-09:318/-33.6 12-10:182/-29.2
+MOONSHOT        NATIVE_MCAP_TOO_LOW                    n=   66 net=   -3.2±13.0 runners2x=0 6x=0 11x=0 sim=  +7.4±12.0 | 12-08:9/-5.9 12-09:37/-3.3 12-10:20/-1.7
+MOONSHOT        NATIVE_LANE_LIQ_BELOW_FLOOR            n=   45 net=   +3.9±15.7 runners2x=0 6x=0 11x=0 sim= +16.3±14.2 | 12-08:10/+18.0 12-09:18/-8.1 12-10:17/+8.3
+PROJECT_SNIPER  NATIVE_PHASE_HANDOFF                   n=  929 net=  -35.5± 1.6 runners2x=0 6x=0 11x=0 sim= -23.0± 1.3 | 12-08:198/-39.7 12-09:473/-34.9 12-10:258/-33.3
+PROJECT_SNIPER  NATIVE_SNIPER_TERMINAL                 n=  674 net=  -23.6± 4.2 runners2x=0 6x=0 11x=0 sim=  -9.9± 3.9 | 12-08:86/-31.6 12-09:372/-17.4 12-10:216/-31.0
+PROJECT_SNIPER  NATIVE_PREIGNITION_FLOW_NOT_PROVEN     n=  322 net=  -20.0± 5.8 runners2x=0 6x=0 11x=0 sim=  -4.5± 5.3 | 12-08:40/-28.6 12-09:173/-20.4 12-10:109/-16.1
+PROJECT_SNIPER  ADMITTED                               n=   86 net=  -44.5± 6.0 runners2x=0 6x=0 11x=0 sim= -26.8± 5.0 | 12-08:15/-61.2 12-09:37/-41.9 12-10:34/-39.8
+SHITCOIN        NATIVE_THRESHOLD_FAIL_SCORE            n= 1737 net=  -28.0± 2.3 runners2x=0 6x=0 11x=0 sim= -13.1± 2.1 | 12-08:325/-26.7 12-09:857/-29.7 12-10:555/-26.1
+SHITCOIN        ADMITTED                               n= 1162 net=  -31.6± 2.8 runners2x=0 6x=0 11x=0 sim= -20.3± 2.7 | 12-08:263/-37.7 12-09:585/-27.3 12-10:314/-34.3
+SHITCOIN        NATIVE_TOO_OLD                         n=  159 net=   -9.9± 2.6 runners2x=0 6x=0 11x=0 sim=  -7.7± 2.3 | 12-08:36/-11.9 12-09:86/-10.9 12-10:37/-5.5
+SHITCOIN        NATIVE_NATIVE_AGE_ABOVE_MAX            n=  138 net=   -3.4± 4.6 runners2x=0 6x=0 11x=0 sim=  -0.1± 4.3 | 12-08:32/-5.9 12-09:65/-1.1 12-10:41/-5.3
+SHITCOIN        NATIVE_LANE_LIQ_BELOW_FLOOR            n=   55 net=  -21.7± 8.6 runners2x=0 6x=0 11x=0 sim=  -7.4± 6.9 | 12-08:8/-10.5 12-09:25/-25.1 12-10:22/-22.0
+BLUECHIP        NATIVE_MCAP_TOO_LOW                    n= 2041 net=  -29.8± 2.2 runners2x=0 6x=0 11x=0 sim= -15.9± 2.0 | 12-08:347/-33.1 12-09:1095/-31.6 12-10:599/-24.6
+CASHGEN         NATIVE_TREASURY_LIQ_FLOOR              n=  468 net=  -43.6± 4.5 runners2x=0 6x=0 11x=0 sim= -21.4± 4.2 | 12-08:89/-41.5 12-09:224/-47.7 12-10:155/-38.9
+CORE            NATIVE_CORE_OWN_ENSEMBLE_BELOW         n= 1123 net=  -10.0± 6.8 runners2x=0 6x=0 11x=0 sim=  -0.4± 6.8 | 12-08:167/-9.2 12-09:603/-3.4 12-10:353/-21.5
+CORE            NATIVE_CORE_YIELD_CLEAR_SPECIALIST     n= 1122 net=  -24.1± 2.5 runners2x=0 6x=0 11x=0 sim= -10.9± 2.3 | 12-08:246/-33.5 12-09:562/-21.8 12-10:314/-20.9
+CORE            ADMITTED                               n=  630 net=  -21.3± 8.8 runners2x=0 6x=0 11x=0 sim=  -9.3± 8.7 | 12-08:107/-22.3 12-09:336/-31.8 12-10:187/-1.8
+CORE            NATIVE_CORE_NO_NAMED_SETUP             n=  406 net=  -33.4± 4.6 runners2x=0 6x=0 11x=0 sim= -21.1± 4.4 | 12-08:129/-39.1 12-09:186/-25.0 12-10:91/-42.3
+CORE            SHADOW_NOT_PRIMARY_8029                n=   20 net=  -42.3±18.9 runners2x=0 6x=0 11x=0 sim= -21.6±17.1 | 12-08:2/-68.2 12-09:8/-63.0 12-10:10/-20.5
+CYCLIC          NATIVE_SELLABILITY_REJECT              n=  666 net=  -39.9± 3.5 runners2x=0 6x=0 11x=0 sim= -19.8± 3.2 | 12-08:119/-39.1 12-09:366/-41.7 12-10:181/-36.6
+DIP_HUNTER      NATIVE_DIP_STATIC_MCAP_LOW             n=  539 net=  -45.3± 4.0 runners2x=0 6x=0 11x=0 sim= -23.1± 3.7 | 12-08:87/-39.7 12-09:287/-50.2 12-10:165/-39.8
+DIP_HUNTER      NATIVE_DIP_STATIC_LIQ_LOW              n=   24 net= +128.2±122.1 runners2x=0 6x=0 11x=0 sim=+144.6±120.9 | 12-08:2/-52.7 12-09:14/+244.9 12-10:8/-30.7
+DIP_HUNTER      NATIVE_DIP_STATIC_TOO_YOUNG            n=   21 net=  -52.5±13.1 runners2x=0 6x=0 11x=0 sim= -21.4± 8.3 | 12-08:3/-101.0 12-09:13/-41.7 12-10:5/-51.2
+LPSTATE8725_OTHER_BLOCKED LPSTATE8725_OTHER_BLOCKED              n=  147 net=  -32.2±15.2 runners2x=0 6x=0 11x=0 sim=  -3.9±14.6 | 12-08:43/-19.1 12-09:84/-33.2 12-10:20/-56.4
+LPSTATE8725_PENDING LPSTATE8725_PENDING                    n=   54 net=  -52.4± 4.9 runners2x=0 6x=0 11x=0 sim= -31.4± 2.5 | 12-08:19/-47.6 12-09:30/-50.4 12-10:5/-83.1
+LPSTATE8725_PROVEN LPSTATE8725_PROVEN                     n=  106 net=  -41.2±12.0 runners2x=0 6x=0 11x=0 sim= -18.2±11.4 | 12-08:37/-12.8 12-09:49/-51.8 12-10:20/-67.8
+PLANWAIT_STAGE_PULLBACK_TOO_DE NO_PLAN_WAIT_7739                      n=   32 net=  -35.3± 9.2 runners2x=0 6x=0 11x=0 sim= -23.5± 7.7 | 12-08:20/-38.5 12-09:7/-41.4 12-10:5/-14.0
+PLANWAIT_STAGE_STILL_FALLING NO_PLAN_WAIT_7739                      n=   21 net=  -24.0±20.6 runners2x=0 6x=0 11x=0 sim= -10.5±19.1 | 12-08:10/-41.8 12-09:2/-62.0 12-10:9/+4.1
+PLANWAIT_STAGE_UNRETRACED_IMPU NO_PLAN_WAIT_7739                      n=   24 net=  -68.6± 4.2 runners2x=0 6x=0 11x=0 sim= -41.2± 1.1 | 12-08:14/-66.1 12-09:7/-78.6 12-10:3/-56.9
+QUALITY         NATIVE_MCAP_TOO_LOW                    n= 2219 net=  -29.1± 2.9 runners2x=0 6x=0 11x=0 sim= -15.1± 2.8 | 12-08:415/-36.2 12-09:1176/-31.9 12-10:628/-19.2
+SETUP8692_FOLLOW_SIZE SETUP_SIGNAL_8692                      n=   45 net=  -26.0±32.1 runners2x=0 6x=0 11x=0 sim=  -1.1±31.3 | 12-08:12/-47.2 12-09:19/+9.8 12-10:14/-56.5
+SETUP8692_SIGNED_DEMAND_FORMING_ SETUP_SIGNAL_8692                      n=   16 net=  -76.9± 4.0 runners2x=0 6x=0 11x=0 sim= -43.0± 0.0 | 12-08:1/-76.5 12-09:7/-75.2 12-10:8/-78.4
+TREASURY        NATIVE_TREASURY_ROLE_FLOOR             n= 1330 net=  -28.2± 2.7 runners2x=0 6x=0 11x=0 sim= -14.5± 2.6 | 12-08:249/-35.2 12-09:689/-27.9 12-10:392/-24.2

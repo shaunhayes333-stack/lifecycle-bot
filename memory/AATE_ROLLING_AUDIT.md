@@ -562,3 +562,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9411 continuation checkpoint
 
 - 9411: landed inputs re-run deferred coins; CI restart check hardened.
+
+## 9412 continuation checkpoint
+
+- 9412: approved gate changes backtested on 189,680 rows; curve floors, holder arms, curve dump charge fail and are held. Runner seen time fixed.

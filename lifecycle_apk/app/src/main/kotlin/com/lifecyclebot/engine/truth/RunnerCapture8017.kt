@@ -248,16 +248,25 @@ object RunnerCapture8017 {
 
     /** Pure: one runner's line from its record fields and its trace. */
     internal fun coinLine9395(mint: String, symbol: String, peakPct: Double, lane: String, stage: String, gate: String, down: String,
-                              heldText: String, t: AdmissionRunnerTrace8144.Trace8144?, nowMs: Long): String {
+                              heldText: String, t: AdmissionRunnerTrace8144.Trace8144?, nowMs: Long, runAtMs9412: Long = 0L): String {
         fun n(v: Double, d: Int = 0) = if (v.isFinite()) "%.${d}f".format(java.util.Locale.US, v) else "-"
         val head = "  $mint ${symbol.take(12)} +${n(peakPct)}% lane=$lane stage=$stage gate=${gate.ifBlank { "-" }.take(60)} downstream=${down.ifBlank { "-" }.take(40)}$heldText"
         if (t == null) return "$head | trace=none"
-        return head + " | seen=${(nowMs - t.firstSeenMs) / 60_000}minAgo src=${t.source.take(40)} birth=${t.birthKind}/${if (t.birthAgeMs >= 0L) "${t.birthAgeMs / 1000}s" else "-"} " +
+        // V5.0.9412 — a trace restored without its first-seen time printed seen=29948768minAgo (101 of 196 rows): it now says
+        // so, and the run record's own first time stands in, marked (run)
+        return head + " | seen=${seen9412(t.firstSeenMs, runAtMs9412, nowMs)} src=${t.source.take(40)} birth=${t.birthKind}/${if (t.birthAgeMs >= 0L) "${t.birthAgeMs / 1000}s" else "-"} " +
             "liq=$${n(t.liquidityUsd)} natives=[${t.natives.take(260)}] qualified=[${t.qualified.take(80)}] setup=${t.setup.take(40).ifBlank { "-" }} " +
             "admission=${t.admission.take(70).ifBlank { "-" }} fdg=${t.fdgLane.ifBlank { "-" }}:${t.fdgVerdict.take(60).ifBlank { "-" }} handoff=${t.handoff.take(40).ifBlank { "-" }} " +
             "binding=${t.binding.take(70).ifBlank { "-" }} evidence=[${t.bindingEvidence.take(140)}] identity=${t.identity.take(60).ifBlank { "-" }} " +
             "safety=${t.safety9114.take(120).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
             "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}%"
+    }
+
+    /** Pure (V5.0.9412): how long ago the coin was first seen — the trace's time, else the run record's, else unknown. */
+    internal fun seen9412(traceFirstSeenMs: Long, runAtMs: Long, nowMs: Long): String = when {
+        traceFirstSeenMs in 1L..nowMs -> "${(nowMs - traceFirstSeenMs) / 60_000}minAgo"
+        runAtMs in 1L..nowMs -> "${(nowMs - runAtMs) / 60_000}minAgo(run)"
+        else -> "unknown"
     }
 
     /** The report section: every runner of the window, newest peak first by size, one line each. */
@@ -272,7 +281,7 @@ object RunnerCapture8017 {
             val e = entryVsStart8017(r.entryPx, r.startPx)
             val heldText = if (!r.held) "" else " HELD${if (r.live) "(LIVE)" else "(paper)"} entryVsStart=${if (e.isFinite()) "%+.0f%%".format(e) else "?"} " +
                 "banked=${if (r.bankedPct.isFinite()) "%+.0f%%".format(r.bankedPct) else "open"} peakInHold=${r.peakInHold}"
-            sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs)).append('\n')
+            sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs)).append('\n')
         }
         return sb.toString()
     }

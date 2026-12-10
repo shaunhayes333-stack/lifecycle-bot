@@ -1,0 +1,32 @@
+H=1h cells n>=40 ranked by mean-SE (endpoint net); sim=TP30/SL40 ordered; 2x=reached +100 before stop40; days positive/with n>=10; adm=admitted rows
+  +8.4 ('MANIPULATED', 'PUMP', 'NONE', '<5k', '<10k') n=93 net=+20.5±12.0 sim30=+10.0±6.7 2x=4 days+=1/2 adm=0
+  -2.3 ('CRYPTO_TREASURY', 'OTHER', 'NONE', '>=500k', '>=100k') n=79 net=-0.9±1.4 sim30=-0.9±1.4 2x=0 days+=1/3 adm=0
+  -2.6 ('MANIPULATED', 'PUMP', 'IGNITION_5M', '<5k', '<10k') n=42 net=+8.6±11.1 sim30=+18.7±9.7 2x=0 days+=2/2 adm=0
+  -3.0 ('CRYPTO_CORE', 'OTHER', 'NONE', '>=500k', '>=100k') n=76 net=-2.5±0.5 sim30=-2.5±0.5 2x=0 days+=0/3 adm=0
+  -3.4 ('CRYPTO_BLUECHIP', 'OTHER', 'NONE', '>=500k', '>=100k') n=75 net=-2.8±0.6 sim30=-2.8±0.6 2x=0 days+=0/3 adm=0
+  -4.0 ('CORE', 'PUMP', 'NONE', '>=500k', '>=100k') n=48 net=-3.3±0.6 sim30=-3.3±0.6 2x=0 days+=0/2 adm=0
+  -6.6 ('CASHGEN', 'PUMP', 'NONE', '>=500k', '>=100k') n=44 net=-4.2±2.3 sim30=-2.9±1.1 2x=0 days+=0/2 adm=17
+  -7.5 ('CORE', 'PUMP', 'NONE', '<5k', '<10k') n=94 net=+3.7±11.2 sim30=-1.6±4.6 2x=5 days+=1/2 adm=0
+  -7.8 ('QUALITY', 'PUMP', 'NONE', '<5k', '<10k') n=92 net=+1.8±9.6 sim30=+9.7±8.5 2x=2 days+=1/2 adm=0
+ -10.1 ('BLUECHIP', 'PUMP', 'NONE', '<5k', '<10k') n=88 net=-1.8±8.3 sim30=+5.8±7.0 2x=2 days+=1/2 adm=0
+ -10.1 ('MOONSHOT', 'PUMP', 'NONE', '<5k', '<10k') n=77 net=+3.7±13.8 sim30=+2.4±7.6 2x=3 days+=1/2 adm=21
+ -11.2 ('MOONSHOT', 'PUMP', 'NO_TRIGGER', '<5k', '<10k') n=64 net=+0.4±11.6 sim30=+8.4±10.9 2x=0 days+=1/2 adm=13
+ -12.4 ('SHITCOIN', 'PUMP', 'NONE', '<100k', '<50k') n=40 net=-8.8±3.6 sim30=-5.9±1.8 2x=0 days+=0/1 adm=4
+ -13.3 ('EXPRESS', 'PUMP', 'NONE', '<5k', '<10k') n=102 net=-2.5±10.7 sim30=-2.4±6.1 2x=2 days+=1/2 adm=45
+ -13.8 ('CORE', 'PUMP', 'NONE', '<5k', '<2k') n=775 net=-3.8±9.9 sim30=-3.4±9.2 2x=23 days+=1/3 adm=14
+ -13.9 ('EXPRESS', 'PUMP', 'NONE', '<50k', '<50k') n=50 net=-3.0±10.9 sim30=+5.2±9.7 2x=0 days+=1/2 adm=23
+ -14.9 ('EXPRESS', 'PUMP', 'NONE', '<100k', '<50k') n=41 net=-9.9±5.0 sim30=-6.3±3.7 2x=0 days+=0/1 adm=16
+ -15.1 ('MOONSHOT', 'PUMP', 'NONE', '<50k', '<50k') n=43 net=-2.4±12.7 sim30=+7.2±11.4 2x=0 days+=0/2 adm=37
+ -17.3 ('MANIPULATED', 'OTHER', 'NONE', '<5k', '<2k') n=58 net=-14.5±2.7 sim30=-11.4±2.1 2x=0 days+=0/3 adm=0
+ -17.4 ('TREASURY', 'PUMP', 'NONE', '<5k', '<2k') n=710 net=-8.2±9.3 sim30=-10.6±5.3 2x=13 days+=1/3 adm=0
+ -17.6 ('MOONSHOT', 'PUMP', 'NONE', '<5k', '<2k') n=719 net=-8.8±8.9 sim30=-5.1±8.5 2x=22 days+=1/3 adm=67
+ -17.7 ('MANIPULATED', 'PUMP', 'NONE', '<5k', '<2k') n=841 net=-13.4±4.3 sim30=-12.4±2.6 2x=27 days+=0/3 adm=0
+ -18.1 ('QUALITY', 'OTHER', 'NONE', '<5k', '<2k') n=41 net=-14.5±3.6 sim30=-12.2±2.8 2x=0 days+=0/2 adm=0
+ -18.1 ('BLUECHIP', 'OTHER', 'NONE', '<5k', '<2k') n=41 net=-14.5±3.6 sim30=-12.2±2.8 2x=0 days+=0/2 adm=0
+ -19.2 ('TREASURY', 'PUMP', 'NONE', '<5k', '<10k') n=66 net=-12.1±7.1 sim30=-6.1±4.7 2x=1 days+=0/2 adm=0
+ -19.3 ('SHITCOIN', 'PUMP', 'NONE', '<5k', '<10k') n=73 net=-4.9±14.4 sim30=-5.2±7.8 2x=1 days+=0/2 adm=11
+ -19.5 ('SHITCOIN', 'PUMP', 'NONE', '<50k', '<50k') n=45 net=-15.0±4.5 sim30=-9.6±2.7 2x=0 days+=0/2 adm=5
+ -20.0 ('SHITCOIN', 'PUMP', 'IGNITION_5M', '<5k', '<2k') n=132 net=-15.2±4.8 sim30=-12.7±2.8 2x=5 days+=0/3 adm=61
+ -20.2 ('MOONSHOT', 'PUMP', 'NO_TRIGGER', '<100k', '<50k') n=41 net=-14.5±5.8 sim30=-8.9±4.2 2x=0 days+=0/3 adm=27
+ -21.4 ('SHITCOIN', 'PUMP', 'VOLUME_CONTINUATION', '<5k', '<2k') n=55 net=-15.6±5.8 sim30=-11.2±5.6 2x=0 days+=0/2 adm=24
+cells 127 positive mean-SE 1

@@ -9155,3 +9155,32 @@ Owner, 11 Dec 04:14: "address all of this now properly". 03:43 report (5.0.9402,
 ## 5.0.9411. A landed lane input runs the coin again (9411)
 
 Owner, 11 Dec 04:14: "address all of this now properly". Report 'Decision path repairs and past winners', runner section, coin by coin: 48 of 197 4x+ runners had a lane DEFER at the first read because a fact had not landed: birth/age (PROJECT_SNIPER BIRTH_METADATA_HYDRATING 21, SHITCOIN NATIVE_AGE_UNOBSERVED 20), market cap (MANIPULATED 15, other lanes 15), liquidity 4; e.g. 9KURFD +32,012 %, J4UqhJ +8,426 %, BRAVEPEN +8,089 %. 04:08 report (5.0.9402, 33 min): hydrationReeval8343 deferredRemembered=472 queued=39 (LIQUIDITY_STILL_UNREAD=35), NATIVE_AGE_UNOBSERVED_DEFER=62, BIRTH_METADATA_HYDRATING=19. Only a curve/pool liquidity write re-queued a deferred coin (8343, next cycle); a landed supply (the cap is curve price x verified supply) and a landed birth re-ran nothing. Now the native desk remembers per coin which inputs its lanes deferred on (MCAP, LIQ, BIRTH); a landed supply (MintSupply8418.accept8418), curve reading (CurveReserves7951.put) or birth (TokenBirthHydrator7441.publishIfComplete) for a coin deferred on that input in the last 300 s (8343's memory) runs the coin's full pass at once through the fast lane, once per coin per 10 s; the memory is cleared on the re-run and noted again only if the lanes still defer. No value is filled in; every gate runs. The wait from deferral to landing is measured per input (p50/p90), which the runner study could not find. Also: the CI restart check kills each pid on its own, waits up to 30 s for the death, and records a survivor's kernel state (9405's smoke failed 'process survived force-stop'). Report: inputLanded9411{MCAP{...} LIQ{...} BIRTH{...}}.
+
+## 5.0.9412. Backtest of the approved gate changes, and the runner table's first-seen time (9412)
+
+Owner, 11 Dec 05:09: "Im ok with the to be back tested changes. in fact back test everything!!!". Every gate change approved
+subject to a backtest was run on the bot's own decision rows before any code: bank part 1 (11 Dec 03:42), files/edge_research_8877.jsonl,
+189,680 lane decisions over 68 h (8-11 Dec UTC), horizons 1 h / 4 h / 24 h, PRICED rows only (161,378), the FIRST decision per
+coin per lane per reason (no repeated rows of one coin). Outcome = the row's own endpoint net (after its cost) and an ordered
+simulation on its runner path (runnerPath9049: first time each net target and the -40 % stop were reached): +100 % if reached
+before the stop, else the endpoint floored at the stop. Pass bar (the code's own): n >= 40 and mean - 1 SE > 0, with the day
+split shown. Scripts and outputs: research/backtests_9412/ (bt_refusals.py, bt_cells.py, bt_verdicts.py).
+
+Result, pump.fun curve coins (mkt PUMP_SOL, on the curve), 1 h:
+- ADMITTED by the lane (the cohort the gates let through): EXPRESS n1972 -22.2+-3.2 %, MOONSHOT n874 -24.5+-2.0 %, SHITCOIN n1137
+  -23.7+-3.1 %, PROJECT_SNIPER n72 -36.2+-9.0 %; reaching +1,000 % before the stop: 2 / 0 / 1 / 0. At 4 h: -28 to -32 %.
+- Curve floors (P0-4): NATIVE_MCAP_TOO_LOW MANIPULATED n270 -6.7+-4.2, MOONSHOT n69 +2.8+-12.1; NATIVE_LANE_LIQ_BELOW_FLOOR
+  EXPRESS n62 -11.8+-9.9, MOONSHOT n45 -1.1+-12.3, SHITCOIN n55 -17.1+-9.0, MANIPULATED n34 +18.9+-12.1 (n under 40; day split
+  +16.7 / +43.6 / -6.8). No lane passes. Opening the floors on a curve would add trades that lose as the admitted ones do.
+- Holder arm (P0-5): first stop TOP_HOLDER_CONCENTRATION n143 -20.1+-8.4 %, no +100 % before the stop. The arm refuses losers.
+- Every refusal by first verdict: REFUSE:NATIVE* n5033 -16.6+-2.2 %, ADMIT:NATIVE_READY n3213 -20.8+-2.2 %, LP proven ALLOW n205
+  -26.0+-4.0 %. Runners (+1,000 % before the -40 % stop): 10 of 5,033 refused, 3 of 3,213 admitted.
+- Every lane x setup x cap band x liquidity band cell with n >= 40 (127 cells at 1 h, 131 at 4 h): one passes at 1 h and two at 4 h,
+  all in the pump.fun "cap under $5k, liquidity $2-10k" band (MANIPULATED +20.5+-12.0 % n93, one of two days positive), which is how
+  a curve reads when its liquidity is taken from virtual reserves: a reader artifact, not a coin trait. No robust cell.
+
+Decision (S2): the curve-floor relaxation (P0-4), the holder-arm change (R18/R39) and a lower dump charge on curves (R40) fail the
+backtest and are NOT built. The runners exist, but in this data no gate separates them from the coins that die beside them: the
+separator must be a model of the coin (RunnerHunter9230: walk-forward picks n1914 +15.4+-2.9 %, forward n663 +6.2+-3.8 %) and the
+decision's speed, not a wider gate. Also: the 9395 runner table printed seen=29948768minAgo for traces restored without a first-seen
+time (101 of 196 rows on 04:08); it now prints the run record's own time marked (run), or unknown (RunnerCapture8017.seen9412).
