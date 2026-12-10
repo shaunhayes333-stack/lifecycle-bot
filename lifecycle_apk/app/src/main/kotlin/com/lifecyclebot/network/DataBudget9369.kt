@@ -42,9 +42,47 @@ object DataBudget9369 {
     internal fun programNext9370(on: Boolean, used: Long, pace: Long, margin: Long = PROGRAM_MARGIN_BYTES_9370): Boolean =
         if (on) used <= pace else used < pace - margin
 
-    /** The pump.fun program tape: rationed against the day's pace (it has first claim after execution). */
+    // ── V5.0.9389 §THE_STREAMS_LEAVE_THE_REST_OF_THE_DAY_ITS_SHARE — owner, 10 Dec 23:29: "seems totally dead". The 23:29 report
+    //    (5.0.9388, up 8.3 min): dataBudget9369[today=4013MB pace=4000MB spent=true refusedHttp=55674]. The program tape ran
+    //    while the day was under pace; near the day's end pace reaches the budget itself (pace = 150 MB + budget x the day
+    //    gone, capped at the budget), so the tape could spend the last of the 4 GB and leave nothing for the rest: past the
+    //    budget only execution goes out (R50), every price, pool and safety read was refused, and the bot stood still until
+    //    local midnight. The tape there was 124 frames a second at 1.76 KB (44 % failed transactions the logs filter cannot
+    //    drop), about 780 MB an hour. Now both tapes ration against the pace LESS a reserve for the rest of the local day's
+    //    other traffic: the hours left x the app's measured rate while the program tape is off (the day's whole average —
+    //    an upper bound, as it includes the tape — until 10 minutes of tape-off traffic are measured; the cap's even spread,
+    //    budget / 24 h, before either exists), plus 150 MB. The cap, the priority order and R50 are unchanged. ──
+    internal const val RESERVE_FLOOR_BYTES_9389 = 150_000_000L
+    internal const val OFF_RATE_MIN_MS_9389 = 10L * 60_000L
+    @Volatile private var offBytes9389 = 0L
+    @Volatile private var offMs9389 = 0L
+    @Volatile private var lastSampleMs9389 = 0L
+    @Volatile private var lastSampleUsed9389 = -1L
+    @Volatile private var firstSampleMs9389 = 0L
+
+    /** Pure: bytes the rest of the local day needs — [hoursLeft] x [bytesPerHour] + [floor]. */
+    internal fun reserve9389(dayFraction: Double, bytesPerHour: Double, floor: Long = RESERVE_FLOOR_BYTES_9389): Long {
+        val hoursLeft = (1.0 - dayFraction.coerceIn(0.0, 1.0)) * 24.0
+        return floor + (hoursLeft * bytesPerHour.coerceAtLeast(0.0)).toLong()
+    }
+
+    /** Pure: the app's rate for the reserve — measured tape-off rate, else the day's average, else the cap's even spread. */
+    internal fun rate9389(offBytes: Long, offMs: Long, usedToday: Long, elapsedMs: Long, budget: Long = DAY_BUDGET_BYTES_9369): Double = when {
+        offMs >= OFF_RATE_MIN_MS_9389 -> offBytes * 3_600_000.0 / offMs
+        elapsedMs >= OFF_RATE_MIN_MS_9389 -> usedToday * 3_600_000.0 / elapsedMs
+        else -> budget / 24.0
+    }
+
+    /** The tapes' pace: the day's pace less what the rest of the day needs for everything else. */
+    private fun tapePace9389(nowMs: Long): Long {
+        val used = usedToday9369(nowMs)
+        val rate = rate9389(offBytes9389, offMs9389, used, if (firstSampleMs9389 > 0L) nowMs - firstSampleMs9389 else 0L)
+        return minOf(pace9369(dayFraction(nowMs)), DAY_BUDGET_BYTES_9369) - reserve9389(dayFraction(nowMs), rate)
+    }
+
+    /** The pump.fun program tape: rationed against the day's pace less the rest of the day's reserve (V5.0.9389). */
     fun programTapeAllowed9370(nowMs: Long = System.currentTimeMillis()): Boolean {
-        val next = programNext9370(programOn9370, usedToday9369(nowMs), pace9369(dayFraction(nowMs)))
+        val next = programNext9370(programOn9370, usedToday9369(nowMs), tapePace9389(nowMs))
         if (next != programOn9370) { programOn9370 = next; programFlips9370.incrementAndGet() }
         return next
     }
@@ -90,16 +128,25 @@ object DataBudget9369 {
         val r = raw()
         if (!loaded) {
             loaded = true
-            prefs()?.let { p -> if (p.getLong("day", -1L) == d) { used = p.getLong("used", 0L); lastRaw = p.getLong("raw", -1L) } }
+            prefs()?.let { p -> if (p.getLong("day", -1L) == d) { used = p.getLong("used", 0L); lastRaw = p.getLong("raw", -1L)
+                offBytes9389 = p.getLong("offBytes9389", 0L); offMs9389 = p.getLong("offMs9389", 0L)
+                firstSampleMs9389 = p.getLong("firstMs9389", 0L).takeIf { it in 1L..nowMs } ?: 0L } }
             if (lastRaw < 0L) lastRaw = r   // a first day starts at this read; a saved day continues (a reboot is read by advance9369)
             day = d
         }
-        if (d != day) { day = d; used = 0L; lastRaw = r }
+        if (d != day) { day = d; used = 0L; lastRaw = r; offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs }
         used = advance9369(used, lastRaw, r)
         if (r >= 0L) lastRaw = r
+        // V5.0.9389 — the tape-off rate: bytes between two reads while the program tape was off (gaps over 5 min not counted)
+        if (firstSampleMs9389 == 0L) firstSampleMs9389 = nowMs
+        if (!programOn9370 && lastSampleUsed9389 in 0L..used && nowMs - lastSampleMs9389 in 1L..300_000L) {
+            offBytes9389 += used - lastSampleUsed9389; offMs9389 += nowMs - lastSampleMs9389
+        }
+        lastSampleMs9389 = nowMs; lastSampleUsed9389 = used
         if (nowMs - lastSaveMs > 60_000L) {
             lastSaveMs = nowMs
-            try { prefs()?.edit()?.putLong("day", d)?.putLong("used", used)?.putLong("raw", lastRaw)?.apply() } catch (_: Throwable) {}
+            try { prefs()?.edit()?.putLong("day", d)?.putLong("used", used)?.putLong("raw", lastRaw)
+                ?.putLong("offBytes9389", offBytes9389)?.putLong("offMs9389", offMs9389)?.putLong("firstMs9389", firstSampleMs9389)?.apply() } catch (_: Throwable) {}
         }
         return used
     }
@@ -108,7 +155,7 @@ object DataBudget9369 {
     fun firehoseAllowed9369(): Boolean { firehoseHeld.incrementAndGet(); return false }
 
     /** The per-mint full-transaction tape: only under three quarters of the day's pace (V5.0.9370: it yields before the program tape). */
-    fun perMintTapeAllowed9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) < pace9369(dayFraction(nowMs)) * 3 / 4
+    fun perMintTapeAllowed9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) < tapePace9389(nowMs) * 3 / 4   // V5.0.9389
 
     /** V5.0.9370 — the day is over its pace: Helius enrichment reads wait. */
     private fun overPace9370(nowMs: Long): Boolean = usedToday9369(nowMs) > pace9369(dayFraction(nowMs))
@@ -156,7 +203,8 @@ object DataBudget9369 {
     fun statusLine9369(nowMs: Long = System.currentTimeMillis()): String {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
-            "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < p * 3 / 4) "ON" else "OFF"} " +
+            "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
+            "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
             "spent=${u >= DAY_BUDGET_BYTES_9369} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
             "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +
             "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; past the budget execution only]"

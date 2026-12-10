@@ -462,3 +462,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9387: capped holder list proves a ceiling; Mayhem agent excluded.
 - OPEN: pocket coins' remaining stops.
+
+## 9389 continuation checkpoint
+
+- 9389: tapes leave the rest of the day its share.
+- OPEN: measure tape-off traffic against the 4 GB cap.

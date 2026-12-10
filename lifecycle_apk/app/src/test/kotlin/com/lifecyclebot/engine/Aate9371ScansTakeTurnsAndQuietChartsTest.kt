@@ -15,8 +15,10 @@ class Aate9371ScansTakeTurnsAndQuietChartsTest {
     @Test fun theStartupScansAreBatchJobs() {
         for (n in listOf("filterLedgerLoad9367", "agreementLoad9367", "basePocketLoad9367", "lanePocketLoad9367"))
             assertTrue(n, n in JobCost8813.GATED_9033)
+        // superseded by V5.0.9385 — the four loads are one shared read; its deferral is caught there and leaves every pocket unloaded
+        assertTrue(src("engine/truth/ResearchScan9385.kt").contains("catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043)"))
         for (f in listOf("AgreementPocket8874", "BasePocket8904", "FilterLedger9078", "LanePocket8934"))
-            assertTrue(f, src("engine/truth/$f.kt").contains("catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043)"))
+            assertTrue(f, src("engine/truth/$f.kt").contains("ResearchScan9385.register9385(scan9385)"))
     }
 
     @Test fun quietMinutesAreFlatOnlyWhenTheCoinWasHeard() {

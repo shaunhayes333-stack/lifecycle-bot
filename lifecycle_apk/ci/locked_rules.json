@@ -2137,6 +2137,31 @@
           "approval": "Owner 10 Dec 22:10: fix all 3 properly"
         }
       ]
+    },
+    {
+      "id": "R65_TAPES_LEAVE_THE_DAY_ITS_SHARE_9389",
+      "rule": "The program and per-mint tapes ration against the day's pace less a reserve for the rest of the local day's other traffic (hours left x the measured tape-off rate, else the day's average, else budget/24 h, plus 150 MB); the 4 GB cap and execution-first order are unchanged.",
+      "owner": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly",
+      "evidence": "23:29 report: 4,013 MB spent 31 min before midnight; 55,674 HTTP refused",
+      "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "val next = programNext9370(programOn9370, usedToday9369(nowMs), tapePace9389(nowMs))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "internal const val RESERVE_FLOOR_BYTES_9389 = 150_000_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9389",
+          "change": "Added: tapes ration against pace less the rest of the day's reserve.",
+          "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
+          "approval": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly"
+        }
+      ]
     }
   ]
 }
