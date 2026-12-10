@@ -25,9 +25,12 @@ import okio.buffer
 object NetBytes9368 {
     private class Row { val bytes = AtomicLong(0L); val calls = AtomicLong(0L) }
     private val rows = ConcurrentHashMap<String, Row>()
-    private val startedAtMs = System.currentTimeMillis()
-    private val uidRx0 = uidRx()
-    private val uidTx0 = uidTx()
+    @Volatile private var startedAtMs = System.currentTimeMillis()
+    @Volatile private var uidRx0 = uidRx()
+    @Volatile private var uidTx0 = uidTx()
+
+    /** V5.0.9392 — the owner's Stop then Start begins the meters again (DataBudget9369.ownerRestart9392). */
+    internal fun reset9392() { rows.clear(); startedAtMs = System.currentTimeMillis(); uidRx0 = uidRx(); uidTx0 = uidTx() }
 
     private fun uid(): Int = try { android.os.Process.myUid() } catch (_: Throwable) { -1 }
     private fun uidRx(): Long = try { android.net.TrafficStats.getUidRxBytes(uid()) } catch (_: Throwable) { -1L }

@@ -477,3 +477,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9391: every socket's raw bytes by host.
 - OPEN: cut the hosts the wire meter names.
+
+## 9392 continuation checkpoint
+
+- 9392: owner restart resets the data meter.
+- OPEN: cut the hosts the wire meter names.

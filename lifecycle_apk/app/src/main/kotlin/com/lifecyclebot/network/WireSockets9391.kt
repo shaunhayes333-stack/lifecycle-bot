@@ -95,6 +95,9 @@ object WireSockets9391 {
         } catch (_: Throwable) {}
     }
 
+    /** V5.0.9392 — the owner's Stop then Start begins the count again (open sockets carry on into fresh rows). */
+    internal fun reset9392() { rows.clear() }
+
     /** (in, out) bytes of every socket this process opened. */
     internal fun totals9391(): Pair<Long, Long> = rows.values.sumOf { it.inBytes.get() } to rows.values.sumOf { it.outBytes.get() }
 

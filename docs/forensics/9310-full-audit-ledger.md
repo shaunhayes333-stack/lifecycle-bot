@@ -638,3 +638,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N154 | P0 / T | The program tape could spend the day's last bytes and stop every read | **SOURCE 9389, OPEN.** Reserve added. OPEN: if tape-off traffic alone exceeds ~160 MB/h the cap is reached without the tape; measure offTapeRate9389 next report. |
 | N155 | P0 / T | The 4 GB stop ended trading for the rest of the day | **SOURCE 9390, OPEN.** Bands added. OPEN: the phone counts about 2x the app's own meters; find the unmetered half. |
 | N156 | P0 / T | Half of the phone's data count had no owner | **SOURCE 9391, OPEN.** Metered. OPEN: cut the largest hosts once the next report names them. |
+| N157 | P0 / T | The data count could only reset at local midnight | **SOURCE 9392, OPEN.** Done. OPEN: cut the hosts the wire meter names. |

@@ -1691,7 +1691,7 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app's day is paced to 4 GB by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it), less the rest of the day's reserve; the per-mint full-transaction tape under three quarters of that; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; from 3 GB only held positions' streams, trading reads and execution; from 6 GB only execution until the next local day.",
+      "rule": "The app's day is paced to 4 GB by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it), less the rest of the day's reserve; the per-mint full-transaction tape under three quarters of that; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; from 3 GB only held positions' streams, trading reads and execution; from 6 GB only execution until the next local day; the owner's Stop then Start begins the day's count again.",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
@@ -1743,6 +1743,12 @@
           "change": "Past 4 GB trading reads go on (bot no longer stands still); streams stop at 3 GB; execution-only moved to 6 GB.",
           "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
           "approval": "Owner 10 Dec 23:44: 'do what will bring back trading but the internet data use reasonable'"
+        },
+        {
+          "version": "5.0.9392",
+          "change": "The owner's Stop then Start resets the day's count (crash / install restarts do not).",
+          "datamap": "## 5.0.9392. The owner's Stop and Start resets the data meter (9392)",
+          "approval": "Owner 11 Dec 00:05: 'a stop and bot restart should reset the meter'"
         }
       ]
     },
@@ -2220,6 +2226,31 @@
           "change": "Added: raw socket byte counts by host.",
           "datamap": "## 5.0.9391. Every byte on the wire, by host (9391)",
           "approval": "Owner 10 Dec 23:49: what do you need to see that?"
+        }
+      ]
+    },
+    {
+      "id": "R68_OWNER_RESTART_RESETS_THE_METER_9392",
+      "rule": "The owner's Stop then Start sets the day's data count to 0 and begins the report's data meters again; restarts the owner did not ask for do not.",
+      "owner": "Owner 11 Dec 00:05: a stop and bot restart should reset the meter",
+      "evidence": "Owner request",
+      "datamap": "## 5.0.9392. The owner's Stop and Start resets the data meter (9392)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (operatorStop7928) try { com.lifecyclebot.network.DataBudget9369.noteOwnerStop9392() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "try { com.lifecyclebot.network.DataBudget9369.ownerRestart9392() } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9392",
+          "change": "Added: owner Stop then Start resets the data count and meters.",
+          "datamap": "## 5.0.9392. The owner's Stop and Start resets the data meter (9392)",
+          "approval": "Owner 11 Dec 00:05: a stop and bot restart should reset the meter"
         }
       ]
     }

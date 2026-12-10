@@ -175,6 +175,38 @@ object DataBudget9369 {
         return used
     }
 
+    // ── V5.0.9392 §AN_OWNER_RESTART_BEGINS_THE_DAY'S_COUNT_AGAIN — owner, 11 Dec 00:05: "a stop and bot restart should reset the
+    //    meter". The owner's Stop (the Stop button, an operator stop or a halt reset — BotService.stopBot's operatorStop7928) is
+    //    remembered across a process death; the next Start sets the day's count to 0 (the bands, the tape pace and the 9389
+    //    reserve measure from there) and begins the report's meters (NetBytes9368, WireSockets9391) again. A restart the
+    //    owner did not ask for (a crash, the stall sentinel, an install, Android's restart) does not reset it. ──
+    @Volatile private var ownerStopped9392 = false
+    private val ownerResets9392 = java.util.concurrent.atomic.AtomicLong(0L)
+    @Volatile private var lastReset9392 = 0L
+
+    /** BotService.stopBot: the owner stopped the bot. */
+    fun noteOwnerStop9392() {
+        ownerStopped9392 = true
+        try { prefs()?.edit()?.putBoolean("ownerStopped9392", true)?.apply() } catch (_: Throwable) {}
+    }
+
+    /** BotService.startBot: after the owner's Stop, the day's count and the report's meters begin again. */
+    fun ownerRestart9392(nowMs: Long = System.currentTimeMillis()) {
+        val p = prefs()
+        if (!ownerStopped9392 && p?.getBoolean("ownerStopped9392", false) != true) return
+        ownerStopped9392 = false
+        synchronized(this) {
+            usedToday9369(nowMs)   // loads the saved day first
+            used = 0L; lastRaw = raw(); offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs
+            programOn9370 = true; lastSaveMs = 0L
+        }
+        try { p?.edit()?.putBoolean("ownerStopped9392", false)?.putLong("day", localDay(nowMs))?.putLong("used", 0L)?.putLong("raw", lastRaw)
+            ?.putLong("offBytes9389", 0L)?.putLong("offMs9389", 0L)?.putLong("firstMs9389", nowMs)?.apply() } catch (_: Throwable) {}
+        try { NetBytes9368.reset9392() } catch (_: Throwable) {}
+        try { WireSockets9391.reset9392() } catch (_: Throwable) {}
+        ownerResets9392.incrementAndGet(); lastReset9392 = nowMs
+    }
+
     /** The watched-wallet firehose: never (owner, 10 Dec 18:22). V5.0.9370: the program tape is rationed ([programTapeAllowed9370]). */
     fun firehoseAllowed9369(): Boolean { firehoseHeld.incrementAndGet(); return false }
 
@@ -230,6 +262,7 @@ object DataBudget9369 {
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
             "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
             "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
+            "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
             "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
             "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
             "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +

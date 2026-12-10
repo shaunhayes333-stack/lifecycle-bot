@@ -6731,6 +6731,7 @@ class BotService : Service() {
 
     fun startBot() {
         if (deferStartUntilServiceReady6516()) return
+        try { com.lifecyclebot.network.DataBudget9369.ownerRestart9392() } catch (_: Throwable) {}   // V5.0.9392 — after the owner's Stop: the data count begins again
         val recoveringPaperStop8521 = RuntimeModeAuthority.isPaper() &&
             (try { PaperStopLifecycle8521.pending(applicationContext).isNotEmpty() } catch (_: Exception) { false })
         if (recoveringPaperStop8521) {
@@ -10361,6 +10362,7 @@ class BotService : Service() {
         val liquidateOnStop = explicitLiquidationStop7433 && !paperRuntime7433
         // The operator chose to stop: stay stopped (no auto-restart), positions kept.
         val operatorStop7928 = explicitLiquidationStop7433 || source == "ui_stop_button"
+        if (operatorStop7928) try { com.lifecyclebot.network.DataBudget9369.noteOwnerStop9392() } catch (_: Throwable) {}   // V5.0.9392
         val stopAllowed = operatorStop7928 || source == "config_restart"
         if (!stopAllowed) {
             ErrorLogger.error("BotService", "🚫 stopBot rejected: unapproved source=$source — runtime must stay running")
