@@ -9279,3 +9279,10 @@ afresh, and the next frame 10 s later re-ran it again, for as long as the coin t
 frame re-runs a cap deferral only once the coin's supply is verified (MintSupply8418.wholeOrZero8418 > 0; the supply landing
 itself still re-runs it), and a coin gets at most 3 re-runs inside 300 s of its first deferral in that window (counted:
 inputLanded9411{... capped9422 curveNoSupply9422}). The re-run itself and its gates are unchanged.
+
+## 5.0.9423. Proof-landing re-runs are bounded (9423)
+
+Self-review of 9409, as 9422 did for 9411: a coin that keeps deferring on some proof keeps its 120 s proof window open
+(SafetyProofPriority8310 re-stamps each deferral), so a periodic safety-report refresh landing on it re-ran the coin on every
+landing (the fast lane's 10 s slot was the only limit). A coin now gets at most 3 proof re-runs inside 5 minutes of its first
+one in that window (counted: proofLanded9409{... capped9423}). Each re-run and its gates are unchanged.

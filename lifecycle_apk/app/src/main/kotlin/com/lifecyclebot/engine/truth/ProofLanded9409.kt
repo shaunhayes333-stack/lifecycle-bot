@@ -19,6 +19,10 @@ object ProofLanded9409 {
     @Volatile var rerun9409: ((String, Long) -> Unit)? = null
     private val landed = AtomicLong(0L)
     private val rerun = AtomicLong(0L)
+    internal const val MAX_RERUNS_9423 = 3L
+    internal const val WINDOW_MS_9423 = 300_000L
+    private val window9423 = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    private val capped9423 = AtomicLong(0L)
 
     /** Pure: does a proof landing at [nowMs] re-run a coin whose buy deferred [sinceDeferredMs] ago? */
     internal fun wanted9409(sinceDeferredMs: Long?): Boolean = sinceDeferredMs != null && sinceDeferredMs in 0L..120_000L
@@ -29,9 +33,15 @@ object ProofLanded9409 {
         val since = try { com.lifecyclebot.engine.SafetyProofPriority8310.sinceDeferred9409(mint, nowMs) } catch (_: Throwable) { null }
         if (!wanted9409(since)) return
         val f = rerun9409 ?: return
+        // V5.0.9423 — at most [MAX_RERUNS_9423] proof re-runs per coin inside [WINDOW_MS_9423] (a periodic safety refresh landing
+        // while the coin keeps deferring on another proof would otherwise re-run it on every landing)
+        val w = window9423.compute(mint) { _, old -> if (old == null || nowMs - old[0] !in 0L..WINDOW_MS_9423) longArrayOf(nowMs, 0L) else old }!!
+        if (w[1] >= MAX_RERUNS_9423) { capped9423.incrementAndGet(); return }
+        w[1]++
+        if (window9423.size > 4_000) window9423.entries.removeIf { nowMs - it.value[0] !in 0L..WINDOW_MS_9423 }
         rerun.incrementAndGet()
         try { f(mint, nowMs / SLOT_MS_9409) } catch (_: Throwable) {}
     }
 
-    fun line9409(): String = "proofLanded9409{landed=${landed.get()} rerunDeferredCoin=${rerun.get()}}"
+    fun line9409(): String = "proofLanded9409{landed=${landed.get()} rerunDeferredCoin=${rerun.get()} capped9423=${capped9423.get()}}"
 }
