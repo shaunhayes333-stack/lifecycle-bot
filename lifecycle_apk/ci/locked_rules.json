@@ -1691,14 +1691,14 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app uses at most 2 GB a day by the phone's own count: the pump.fun program and watched-wallet firehoses never stream; the per-mint full-transaction tape runs only under the day's pace; past 2 GB only execution traffic goes out until the next local day.",
+      "rule": "The app uses at most 4 GB a day by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it); the per-mint full-transaction tape under three quarters of pace; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; past the budget only execution traffic goes out until the next local day.",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-          "contains": "const val DAY_BUDGET_BYTES_9369 = 2_000_000_000L"
+          "contains": "const val DAY_BUDGET_BYTES_9369 = 4_000_000_000L"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
@@ -1706,7 +1706,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
-          "contains": "val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.firehoseAllowed9369()"
+          "contains": "val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.programTapeAllowed9370(nowMs)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
@@ -1719,6 +1719,10 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
           "contains": ".addInterceptor(DataBudget9369.Gate)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "if (on) used <= pace else used < pace - margin"
         }
       ],
       "history": [
@@ -1727,6 +1731,12 @@
           "change": "Added: 2 GB/day budget by the phone's count; program and wallet firehoses off; per-mint tape under pace; non-execution HTTP refused past the budget.",
           "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
           "approval": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'"
+        },
+        {
+          "version": "5.0.9370",
+          "change": "Budget 2 GB -> 4 GB; the program tape is rationed against the day's pace instead of never; per-mint tape under 3/4 pace; Helius enrichment waits over pace.",
+          "datamap": "## 5.0.9370. Four gigabytes a day, spent on what trades (9370)",
+          "approval": "Owner 10 Dec 18:30: 'raise it to 4 gig. be smarter about how he handle data. the meme trader still needs to function correctly'"
         }
       ]
     }

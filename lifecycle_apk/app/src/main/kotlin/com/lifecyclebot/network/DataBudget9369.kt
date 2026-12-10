@@ -20,8 +20,34 @@ import okhttp3.ResponseBody.Companion.toResponseBody
  *  - at the day's [DAY_BUDGET_BYTES_9369] every HTTP call that is not execution (sends, blockhash, balances, fees, Jupiter /
  *    PumpPortal trade routes) is refused locally, and no new per-mint stream opens, until the next local day.
  */
+// ── V5.0.9370 §SPEND_THE_DAY_ON_WHAT_TRADES — owner, 10 Dec 18:30: "raise it to 4 gig. be smarter about how he handle data. the
+//    meme trader still needs to function correctly just not burn thru 500 gig of data a week". The budget is 4 GB a day, spent by
+//    priority against the day's pace (150 MB + budget x the share of the local day gone), by the phone's own count:
+//      1. execution (sends, blockhash, balances, fees, Jupiter / Jito / PumpPortal trade routes) — always;
+//      2. the pump.fun program tape (the meme trader's view of every launch's trades) — while the day is under pace, with a
+//         100 MB margin before it comes back on, so it runs in long stretches, not flickers; at the true wire cost the phone
+//         counts, so if the stream is compressed on the wire it simply runs more of the day;
+//      3. the per-mint full-transaction tape — only under three quarters of pace (it yields first);
+//      4. Helius enrichment reads (transaction history, parsed transactions, DAS) — refused while the day is over pace;
+//      5. the watched-wallet firehose — never (2,236 MB in 6.25 h for 4 buys seen).
+//    Past the day's budget only execution goes out. ──
 object DataBudget9369 {
-    const val DAY_BUDGET_BYTES_9369 = 2_000_000_000L
+    const val DAY_BUDGET_BYTES_9369 = 4_000_000_000L   // V5.0.9370 — owner raised 2 GB to 4 GB (10 Dec 18:30)
+    internal const val PROGRAM_MARGIN_BYTES_9370 = 100_000_000L
+    @Volatile private var programOn9370 = true
+    private val programFlips9370 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val enrichmentRefused9370 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure: the program tape's next state — off once the day passes pace, on again only [margin] under it. */
+    internal fun programNext9370(on: Boolean, used: Long, pace: Long, margin: Long = PROGRAM_MARGIN_BYTES_9370): Boolean =
+        if (on) used <= pace else used < pace - margin
+
+    /** The pump.fun program tape: rationed against the day's pace (it has first claim after execution). */
+    fun programTapeAllowed9370(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val next = programNext9370(programOn9370, usedToday9369(nowMs), pace9369(dayFraction(nowMs)))
+        if (next != programOn9370) { programOn9370 = next; programFlips9370.incrementAndGet() }
+        return next
+    }
     /** Pure: the day's spend allowed by [dayFraction] of the local day, with a 150 MB start. */
     fun pace9369(dayFraction: Double, budget: Long = DAY_BUDGET_BYTES_9369): Long =
         (150_000_000L + budget * dayFraction.coerceIn(0.0, 1.0)).toLong().coerceAtMost(budget)
@@ -78,11 +104,21 @@ object DataBudget9369 {
         return used
     }
 
-    /** The program-wide and watched-wallet firehoses: never (owner, 10 Dec 18:22). */
+    /** The watched-wallet firehose: never (owner, 10 Dec 18:22). V5.0.9370: the program tape is rationed ([programTapeAllowed9370]). */
     fun firehoseAllowed9369(): Boolean { firehoseHeld.incrementAndGet(); return false }
 
-    /** The per-mint full-transaction tape: only while the day is under its pace. */
-    fun perMintTapeAllowed9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) < pace9369(dayFraction(nowMs))
+    /** The per-mint full-transaction tape: only under three quarters of the day's pace (V5.0.9370: it yields before the program tape). */
+    fun perMintTapeAllowed9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) < pace9369(dayFraction(nowMs)) * 3 / 4
+
+    /** V5.0.9370 — the day is over its pace: Helius enrichment reads wait. */
+    private fun overPace9370(nowMs: Long): Boolean = usedToday9369(nowMs) > pace9369(dayFraction(nowMs))
+
+    /** Pure: is a request Helius enrichment (history, parsed transactions, DAS) — the first HTTP to wait when over pace? */
+    internal fun enrichment9370(host: String, path: String, methods: List<String>): Boolean {
+        val h = host.lowercase()
+        if (!h.contains("helius")) return false
+        return try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.tierFor(h, path, methods) == com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Tier.ENRICHMENT } catch (_: Throwable) { false }
+    }
 
     /** The day's budget is spent: only execution goes out. */
     fun spent9369(nowMs: Long = System.currentTimeMillis()): Boolean = usedToday9369(nowMs) >= DAY_BUDGET_BYTES_9369
@@ -101,14 +137,17 @@ object DataBudget9369 {
     object Gate : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val req = chain.request()
-            if (!spent9369()) return chain.proceed(req)
+            val now = System.currentTimeMillis()
+            val spent = spent9369(now)
+            if (!spent && !(req.url.host.contains("helius", true) && overPace9370(now))) return chain.proceed(req)
             val body = try {
                 val b = req.body
                 if (b == null || b.contentLength() !in 1L..65_536L) "" else okio.Buffer().also { b.writeTo(it) }.readUtf8()
             } catch (_: Throwable) { "" }
             val methods = if (body.isEmpty()) emptyList() else HeliusCreditMeterInterceptor7881.methodsIn(body)
             if (execution9369(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)
-            refused.incrementAndGet()
+            if (!spent && !enrichment9370(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)   // over pace: only enrichment waits
+            if (spent) refused.incrementAndGet() else enrichmentRefused9370.incrementAndGet()
             return Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(599).message("DATA_BUDGET_9369")
                 .body("{\"error\":\"DATA_BUDGET_9369\"}".toResponseBody("application/json".toMediaType())).build()
         }
@@ -117,8 +156,9 @@ object DataBudget9369 {
     fun statusLine9369(nowMs: Long = System.currentTimeMillis()): String {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
-            "perMintTape=${if (u < p) "ON" else "OFF"} spent=${u >= DAY_BUDGET_BYTES_9369} refusedHttp=${refused.get()} firehoseHeld=${firehoseHeld.get()} " +
-            "rule=owner 10 Dec: max 2 GB a day by the phone's count; program and wallet firehoses never stream; the per-mint tape only " +
-            "under pace; past the budget only execution goes out]"
+            "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < p * 3 / 4) "ON" else "OFF"} " +
+            "spent=${u >= DAY_BUDGET_BYTES_9369} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
+            "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +
+            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; past the budget execution only]"
     }
 }

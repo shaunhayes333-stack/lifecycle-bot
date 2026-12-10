@@ -373,3 +373,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9369: DataBudget9369 2 GB/day by TrafficStats; program + wallet firehoses never stream; per-mint tape under pace; non-execution HTTP refused past budget.
 - 9369: LoadTelemetry8169 caller attribution fixed (interceptors were named as callers).
 - OPEN: verify a full day under 2 GB with trading running; check which prints/features lost the program tape and whether PumpPortal per-coin trades cover them.
+
+## 9370 continuation checkpoint
+
+- 9370: owner raised the data budget to 4 GB/day; program tape rationed against pace (100 MB re-entry margin), per-mint tape under 3/4 pace, Helius enrichment waits over pace, wallet firehose off, execution always.
+- OPEN: verify a full day <= 4 GB by dataBudget9369 with the meme trader trading; read netBytes9368 wire owners and cut the largest HTTP owners.

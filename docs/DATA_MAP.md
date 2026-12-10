@@ -8983,3 +8983,13 @@ Owner, 10 Dec 18:22: "cut it right back thats fucking insane!!!!! max 2 gig a da
 - Once the day reaches 2,000 MB: no new per-mint logs stream opens, and every shared-client HTTP call that is not execution is answered locally with 599 DATA_BUDGET_9369 (execution: Jupiter, Jito, Helius Sender, PumpPortal /api/trade*, and JSON-RPC calls whose methods are all execution-tier: sends, blockhash, balances, token accounts, fees, signature status).
 - Fixed as found: LoadTelemetry8169 named every Helius call's caller after an interceptor (byCaller{HeliusRateInterceptor8191=11992}); the shared client's interceptors are now plumbing, so the calling code is named.
 Report: `dataBudget9369[today pace budget perMintTape spent refusedHttp firehoseHeld]` beside `netBytes9368[...]`.
+
+## 5.0.9370. Four gigabytes a day, spent on what trades (9370)
+
+Owner, 10 Dec 18:30: "raise it to 4 gig. be smarter about how he handle data. the meme trader still needs to function correctly just not burn thru 500 gig of data a week". `DataBudget9369.DAY_BUDGET_BYTES_9369` = 4,000,000,000 (the phone's count, TrafficStats, local day). Pace = 150 MB + 4 GB x the share of the local day gone. Priority:
+1. Execution — always (unchanged).
+2. The pump.fun program tape (HeliusCurveTape8354) — `programTapeAllowed9370`: on while the day's bytes are at or under pace; once over, off until 100 MB under pace (`programNext9370`), so it runs in long stretches. Measured by the phone's own count, so the wire cost (compressed or not) decides how much of the day it runs. Off: PumpPortal per-coin trades, else the per-mint fallback (unchanged 9369 path).
+3. The per-mint full-transaction tape (PumpSwapTape8307) — under three quarters of pace.
+4. Helius enrichment reads (`HeliusCreditEconomy7881.tierFor` = ENRICHMENT: transaction history, parsed transactions, DAS) — answered locally with 599 while the day is over pace (`enrichmentWaited` on the line); decision and execution reads go out.
+5. The watched-wallet firehose — never (9369, unchanged).
+Past 4 GB: execution only (9369, unchanged). Report: `dataBudget9369[today pace budget programTape flips perMintTape spent refusedHttp enrichmentWaited walletStreamHeld]`.

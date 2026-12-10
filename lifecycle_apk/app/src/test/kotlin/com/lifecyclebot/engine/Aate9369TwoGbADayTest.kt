@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.File
 
 /** V5.0.9369 — owner, 10 Dec 18:22: "max 2 gig a day. stop streaming rubbish". */
-class Aate9369TwoGbADayTest {
+class Aate9369TwoGbADayTest {   // V5.0.9370: the budget is 4 GB (owner, 10 Dec 18:30)
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
     @Test fun theDayIsCountedAcrossARestartAndAReboot() {
@@ -21,10 +21,18 @@ class Aate9369TwoGbADayTest {
 
     @Test fun thePaceAndTheCap() {
         assertEquals(150_000_000L, DataBudget9369.pace9369(0.0))
-        assertEquals(1_150_000_000L, DataBudget9369.pace9369(0.5))
-        assertEquals(2_000_000_000L, DataBudget9369.pace9369(1.0))
-        assertEquals(2_000_000_000L, DataBudget9369.DAY_BUDGET_BYTES_9369)
-        assertFalse("the firehoses never stream", DataBudget9369.firehoseAllowed9369())
+        assertEquals(2_150_000_000L, DataBudget9369.pace9369(0.5))
+        assertEquals(4_000_000_000L, DataBudget9369.pace9369(1.0))
+        assertEquals("owner raised it to 4 GB, 10 Dec 18:30", 4_000_000_000L, DataBudget9369.DAY_BUDGET_BYTES_9369)
+        assertFalse("the wallet firehose never streams", DataBudget9369.firehoseAllowed9369())
+        // V5.0.9370 — the program tape: off once over pace, on again only 100 MB under it
+        assertTrue(DataBudget9369.programNext9370(true, 1_000L, 1_000L))
+        assertFalse(DataBudget9369.programNext9370(true, 1_001L, 1_000L))
+        assertFalse(DataBudget9369.programNext9370(false, 950L, 1_000L, margin = 100L))
+        assertTrue(DataBudget9369.programNext9370(false, 899L, 1_000L, margin = 100L))
+        assertTrue(DataBudget9369.enrichment9370("mainnet.helius-rpc.com", "/", listOf("getSignaturesForAddress")))
+        assertFalse(DataBudget9369.enrichment9370("mainnet.helius-rpc.com", "/", listOf("getAccountInfo")))
+        assertFalse(DataBudget9369.enrichment9370("api.dexscreener.com", "/x", emptyList()))
     }
 
     @Test fun pastTheBudgetOnlyExecutionGoesOut() {
@@ -39,7 +47,7 @@ class Aate9369TwoGbADayTest {
 
     @Test fun theWiring() {
         assertTrue(SharedHttpClient.base.interceptors.contains(DataBudget9369.Gate))
-        assertTrue(src("network/HeliusCurveTape8354.kt").contains("val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.firehoseAllowed9369()"))
+        assertTrue(src("network/HeliusCurveTape8354.kt").contains("val held9369 = tr0 != Transport8354.NONE && !DataBudget9369.programTapeAllowed9370(nowMs)"))
         assertTrue(src("network/HeliusEnhancedWS.kt").contains("if (!DataBudget9369.firehoseAllowed9369()) return"))
         assertTrue(src("network/HeliusEnhancedWS.kt").contains("val next = if (!DataBudget9369.perMintTapeAllowed9369(nowMs)) emptyList()"))
         assertTrue(src("network/HeliusWebSocket.kt").contains("if (DataBudget9369.spent9369()) return"))
@@ -47,5 +55,6 @@ class Aate9369TwoGbADayTest {
         assertEquals("BundleDetector", LoadTelemetry8169.callerOf8169(listOf("com.lifecyclebot.network.HeliusRateInterceptor8191",
             "com.lifecyclebot.network.DataBudget9369\$Gate", "com.lifecyclebot.engine.BundleDetector"), "t"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("Two gigabytes a day, and no firehose (9369)"))
+        assertTrue(File("../../docs/DATA_MAP.md").readText().contains("Four gigabytes a day, spent on what trades (9370)"))
     }
 }

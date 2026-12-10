@@ -87,7 +87,7 @@ approval.
 | R47 | Heavy jobs charged their own thread's bytes; label tick split PRE/LOOP/ASK/SAVE; monitor waits banded; a fresh sheet is read without the mint monitor | Owner 10 Dec 16:21 | 16:15 report: job rows overlap (~100 GB of ~98 GB); 72 % unowned; sheet p90 23.7 s |
 | R48 | Every startup research-file scan and each heavy sheet callee is metered by name | Owner 10 Dec 16:21 / 16:42 | 16:15 report: 72 % unowned allocation; hot frames in two of the loads |
 | R49 | Data use metered against the phone's own count, by host and stream; the whale stream downloads no failed transactions | Owner 10 Dec 18:05 | 16:15 report: ~7 GB Helius ws payload in 6.25 h; nothing else metered |
-| R50 | Max 2 GB a day (phone's count): no program or wallet firehose; per-mint tape under pace; past 2 GB execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
+| R50 | Max 4 GB a day (phone's count, owner 18:30), spent by priority: execution; program tape under pace; per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -148,3 +148,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9368 addition.** R49: the meter names every owner of the 120 GB; the whale filter cuts downloads every reader already threw away.
 
 **9369 addition.** R50: supersedes 8475's program-stream reliance on Helius (owner order, 10 Dec 18:22); the tape is PumpPortal's per-coin trades or the per-mint fallback. Changing the budget needs the owner.
+
+**9370 change.** R50: owner 10 Dec 18:30 raised the budget to 4 GB and asked that the meme trader keep working: the program tape is rationed against the day's pace (not never), the per-mint tape yields first (3/4 pace), Helius enrichment waits while over pace.
