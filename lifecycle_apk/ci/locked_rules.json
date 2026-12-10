@@ -1774,6 +1774,35 @@
           "approval": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'; 'a signal engine with no charts to read is dumb'"
         }
       ]
+    },
+    {
+      "id": "R52_POCKETS_KEEP_RUNNERS_AND_SLIDE_9373",
+      "rule": "A lane pocket may prove on its whole mean with its runners counted (both halves positive, mean - z x SE > 0, mean without its single best coin > 0); pockets read the top-10 holder share and the venue; books re-mine every 20 minutes so pockets slide with the data.",
+      "owner": "Owner 10 Dec 19:48: 'make them fluid. let them slide up and down ... excludes big runners to create a smaller average. runner capture must also remain a prioroty'",
+      "evidence": "10 Dec edge dataset: lanes -6..-17 % whole book; out-of-sample cells +29..+54 % in ten lanes; top10 and venue separate",
+      "datamap": "## 5.0.9373. Pockets keep their runners, read holders and venue, and slide (9373)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+          "contains": "if (runnersCounted9373(halvesOk, mean, se, z, sorted)) { out += c9012; continue }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+          "contains": "private const val MINE_EVERY_MS_8934 = 20L * 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+          "contains": "raw.top, LearnerColumns8798.valueOf8873(raw.ext, \"venue\")).toSet()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9373",
+          "change": "Added: runner-inclusive proof path, top10/venue features, 20-minute re-mine.",
+          "datamap": "## 5.0.9373. Pockets keep their runners, read holders and venue, and slide (9373)",
+          "approval": "Owner 10 Dec 19:48: 'make them fluid. let them slide up and down ... excludes big runners to create a smaller average. runner capture must also remain a prioroty'"
+        }
+      ]
     }
   ]
 }

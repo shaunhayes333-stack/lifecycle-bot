@@ -388,3 +388,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9372 continuation checkpoint
 
 - 9372: 9370 build failed one pin (Aate8462 counted 2 readers of PumpFun delivery; the 9370 data-budget hold is a third). Pin updated; no source change.
+
+## 9373 continuation checkpoint
+
+- 9373: LanePocket8934 runner-counted proof path; top10 / venue features; re-mine every 20 min.
+- OPEN: true-path label check of pockets; trace admitted pocket coins to the stop that ends them; live trading restricted to proven pockets (owner approved 19:48) — next build.
+- OPEN: discovery and watch set chosen by pocket match (owner 19:48: 'smarter with token discovery and what we watch').

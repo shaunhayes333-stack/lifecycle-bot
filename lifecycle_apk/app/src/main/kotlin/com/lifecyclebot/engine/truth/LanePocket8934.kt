@@ -36,7 +36,7 @@ object LanePocket8934 {
     internal const val MIN_COINS_8934 = 30
     internal const val MIN_HALF_8934 = 8
     private const val MAX_COINS_8934 = 3_000
-    private const val MINE_EVERY_MS_8934 = 60L * 60_000L
+    private const val MINE_EVERY_MS_8934 = 20L * 60_000L   // V5.0.9373 — owner: "make them fluid. let them slide up and down" (was 60 min)
     private const val H1_8934 = 3_600_000L
     private const val H4_8934 = 4L * 3_600_000L
 
@@ -109,7 +109,8 @@ object LanePocket8934 {
 
     /** Pure: the seven features of a decision, as the research row records them (each feature word held once, 8945). */
     internal fun features8934(mint: String, stage: String, setup: String, v3: Double, pred: Double, liq: Double, mcap: Double,
-                              ageMin: Double = Double.NaN, buyers60: Double = Double.NaN, lane: String = ""): List<String> = (listOf(
+                              ageMin: Double = Double.NaN, buyers60: Double = Double.NaN, lane: String = "",
+                              top10: Double = Double.NaN, venue: Double = Double.NaN): List<String> = (listOf(
         "origin=" + MarketCohort8701.cohortOrigin9107(mint),   // V5.0.9110 — a paired coin's pockets are its own (PUMP_PAIRED)
         "stage=" + stage.ifBlank { "NA" },
         "setup=" + setup.ifBlank { "NA" },
@@ -117,7 +118,33 @@ object LanePocket8934 {
         "pred=" + bucket(pred, doubleArrayOf(-5.0, 0.0, 5.0, 10.0), arrayOf("<-5", "-5-0", "0-5", "5-10", "10+")),
         "liq=" + bucket(liq, doubleArrayOf(5e3, 2e4, 1e5, 5e5), arrayOf("<5k", "5-20k", "20-100k", "100-500k", "500k+")),
         "mcap=" + bucket(mcap, doubleArrayOf(1e4, 2e4, 1e5, 1e6), arrayOf("<10k", "10-20k", "20-100k", "100k-1M", "1M+")),
-    ) + moreFeatures9002(ageMin, buyers60) + listOfNotNull(laneBandWord9337(lane, mcap))).map { word8945(it) }
+    ) + moreFeatures9002(ageMin, buyers60) + listOfNotNull(laneBandWord9337(lane, mcap)) + holderVenue9373(top10, venue)).map { word8945(it) }
+
+    /**
+     * V5.0.9373 — the two features the 10 Dec edge dataset (93,367 decisions) separated on that this book never had: the ten
+     * largest holders' share (graduated coins under 20 % paid, every band at 20 %+ lost) and the venue (PumpSwap / Meteora /
+     * Raydium / the pump.fun curve: the PumpSwap-under-5-minutes cell held out of sample in seven lanes). Absent values add
+     * no word, so a row without them mines exactly as before. Venue codes are LearnerColumns8798.venueOf's.
+     */
+    internal fun holderVenue9373(top10: Double, venue: Double): List<String> {
+        val out = ArrayList<String>(2)
+        if (top10.isFinite() && top10 >= 0.0) out += "top10=" + bucket(top10, doubleArrayOf(20.0, 35.0, 60.0), arrayOf("<20", "20-35", "35-60", "60+"))
+        if (venue.isFinite() && venue >= 0.0) out += "venue=" + when (venue.toInt()) {
+            0 -> "CURVE"; 1 -> "PUMPSWAP"; 2, 3 -> "RAYDIUM"; 4 -> "METEORA"; 5 -> "ORCA"; else -> "OTHER" }
+        return out
+    }
+
+    /** Pure (V5.0.9373): a research row's top-10 share and venue code, from the row or its own decision's precursor (NaN when absent). */
+    internal fun rowHolderVenue9373(o: JSONObject): Pair<Double, Double> {
+        val at = o.optLong("t")
+        val p = o.optJSONObject("precursor9049")?.takeIf {
+            it.optInt("v") == 1 && it.optString("assetId") == ResearchAsset9085.identity(o) &&
+                it.optString("lane") == o.optString("lane") && it.optLong("atMs") == at
+        }
+        val top = o.optDouble("top", Double.NaN).takeIf { it.isFinite() } ?: p?.optDouble("top", Double.NaN) ?: Double.NaN
+        val venue = o.optDouble("venue", Double.NaN).takeIf { it.isFinite() } ?: p?.optDouble("venue", Double.NaN) ?: Double.NaN
+        return top to venue
+    }
 
     /**
      * V5.0.9337 §EACH_LANE_MINES_ITS_OWN_BUY_BAND — owner, 8 Dec: "it must find the right pockets and buy bands for each
@@ -280,6 +307,9 @@ object LanePocket8934 {
             val halvesOk = !halfThin && first.sum() > 0.0 && second.sum() > 0.0
             val c9012 = Cell8934(cell, n, mean, se, exTop3, z, v.count { it.net >= 100.0 }.toDouble() / n)
             if (halvesOk && exTop3 > z * se) { out += c9012; continue }
+            // V5.0.9373 — or its whole mean, runners counted, clears the same margin with both halves positive and the mean
+            // without its single best coin still above zero (owner: the old bar "excludes big runners to create a smaller average")
+            if (runnersCounted9373(halvesOk, mean, se, z, sorted)) { out += c9012; continue }
             // V5.0.9154 — or it runs more often than its lane by the same margin (both halves' means positive)
             if (!halfThin && RunnerProof9154.proves9154(RunnerProof9154.runners9154(v.map { it.net }), n, laneRate9154, z,
                     first.average(), second.average())) { out += c9012; continue }
@@ -295,6 +325,20 @@ object LanePocket8934 {
         val sorted = out.sortedWith(compareByDescending<Cell8934> { PocketHunt8961.timingPair(it.conds) != null }
             .thenByDescending { it.exTop3 - it.z * it.se })
         return sorted to Survey9012(k, sorted.size, losing9012, near9012, nearWhy9012)
+    }
+
+    /**
+     * V5.0.9373 §A_POCKET_KEEPS_ITS_RUNNERS — owner, 10 Dec 19:48: "the pockets coukd be doing way way better. we still read the
+     * tokens wrong anyway and excludes big runners to create a smaller average. runner capture must also remain a priority".
+     * The proof above asks the mean WITHOUT the best three coins to clear z x SE, so a cell whose edge is its runners (the
+     * coins the bot exists to catch) never proved. This path proves a cell on its whole mean, runners counted: both time halves
+     * positive, mean - z x SE above zero (the runners' spread widens SE, so the bar rises with them), and the mean without its
+     * single best coin above zero (one coin alone cannot make a pocket). [sortedAsc]: the cell's outcomes, ascending.
+     */
+    internal fun runnersCounted9373(halvesOk: Boolean, mean: Double, se: Double, z: Double, sortedAsc: List<Double>): Boolean {
+        if (!halvesOk || sortedAsc.size < MIN_COINS_8934 || !(mean - z * se > 0.0)) return false
+        val exBest = sortedAsc.take(sortedAsc.size - 1).sum() / (sortedAsc.size - 1)
+        return exBest > 0.0
     }
 
     /** Pure (V5.0.9012): the cell ids proven in [minLanes]+ of [proven]'s lanes — one market pocket read by several lanes. */
@@ -359,7 +403,7 @@ object LanePocket8934 {
         }
         val mint = ResearchAsset9085.identity(o)
         if (mint.isBlank()) return
-        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane), net)
+        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane, rowHolderVenue9373(o).first, rowHolderVenue9373(o).second), net)   // V5.0.9373
         val book = extBooks8991.getOrPut(extKey8991(lane, horizonMs)) { LinkedHashMap() }
         synchronized(book) {
             val previous = book[mint]
@@ -449,7 +493,8 @@ object LanePocket8934 {
         // A native/extended horizon shorter than the lane design (e.g. CORE 1h / BLUECHIP 4h)
         // remains endpoint research, not a completed longer-held position. Crypto endpoints remain separate.
         if (graded != net) exitsGraded8971.incrementAndGet()
-        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane), graded)
+        val hv9373 = rowHolderVenue9373(o)   // V5.0.9373
+        val coin = Coin8934(o.optLong("t", 0L), features8934(mint, o.optString("stage"), o.optString("setup"), d("v3"), d("pred"), d("liq"), mcap, rowExtras9002(o).first, rowExtras9002(o).second, lane, hv9373.first, hv9373.second), graded)
         val book = books.getOrPut(lane) { LinkedHashMap() }
         synchronized(book) {
             val previous = book[mint]
@@ -567,7 +612,8 @@ object LanePocket8934 {
             val setup = nativeSetup9061 ?: try { com.lifecyclebot.engine.ExitProfile7955.entrySetup7955(ts, l, nowMs) } catch (_: Throwable) { "" }
             val liq = (try { LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { ts.lastLiquidityUsd }).let { if (it.isFinite()) it else 0.0 }
             val buyers9002 = try { com.lifecyclebot.engine.market.BuyerFlow8666.read(ts.mint, nowMs)?.distinctBuyers60s?.toDouble() ?: Double.NaN } catch (_: Throwable) { Double.NaN }
-            val feats = features8934(ts.mint, stage, setup, raw.v3, predPct ?: Double.NaN, liq, ts.lastMcap, raw.ageMin, buyers9002, l).toSet()
+            val feats = features8934(ts.mint, stage, setup, raw.v3, predPct ?: Double.NaN, liq, ts.lastMcap, raw.ageMin, buyers9002, l,
+                raw.top, LearnerColumns8798.valueOf8873(raw.ext, "venue")).toSet()   // V5.0.9373 — the holder and venue words, live as filed
             val blind9003 = ageBlindBarred9003(l, raw.ageMin)
             val match=match9061(l,feats,blind9003,nowMs)?:return null
             val c=match.first;val horizon=match.second
