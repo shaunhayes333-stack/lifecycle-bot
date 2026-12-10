@@ -151,10 +151,100 @@ object PumpFunCoin9032 {
     fun proofOpen9352(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean = try {
         val m = mint.trim()
         val pump = PumpCurveKeys7269.isPumpMint8658(m)
-        val known = pump && programKnows9032(m)
-        if (pump && !known) request9032(m, nowMs)
-        open9352(pump, known, absent[m]?.let { nowMs - it })
+        if (!pump) originOpen9399(m, nowMs)   // V5.0.9399 — a suffix-less mint's origin is asked, not assumed
+        else {
+            val known = programKnows9032(m)
+            if (!known) request9032(m, nowMs)
+            open9352(true, known, absent[m]?.let { nowMs - it })
+        }
     } catch (_: Throwable) { false }
+
+    // ── V5.0.9399 §A_SUFFIX_LESS_COIN_IS_ASKED_WHERE_IT_WAS_MADE ──────────────────────────────────────────────────────────
+    // Owner 11 Dec 02:07 / 02:19: "fix all now ... everything is meant to be per the coin it looks at"; "keep going on the
+    // other work". pump.fun's program does not use the mint's text: proof of origin is its own account at the PDA
+    // ["bonding-curve", mint] (pump-public-docs, create / create_v2); the "pump" suffix is a front-end convention. Every
+    // isPumpMint8658 rule (off-pump thin-liquidity refusal, the LP rule, the launch zone, curve pricing) read a suffix-less
+    // coin as off pump.fun until the program tape happened to hear it, and the one read that answers it (this object's
+    // zero-length getAccountInfo) returned at once for a suffix-less mint. 01:07 report: pumpMints9105 known=33,135 of which
+    // 33,109 suffix-less, confirmed by a chain read: 1. Now the first look at a suffix-less mint asks the same read (single
+    // flight, own queue); while it is in flight, for at most [ORIGIN_WAIT_MS_9399], the coin is UNANSWERED (proofOpen9352
+    // true, so no LP hard block and no permanent stamp lands before the answer); a coin the program made is registered
+    // (PumpMints9105, source CURVE_ACCOUNT_9399) and judged as pump.fun from then on; any other answer is final for
+    // [ORIGIN_ABSENT_KEEP_MS_9399] and the coin is judged exactly as before. LP rules for coins pump.fun did not make are
+    // unchanged.
+    internal const val ORIGIN_WAIT_MS_9399 = 20_000L
+    internal const val ORIGIN_ABSENT_KEEP_MS_9399 = 6L * 60L * 60_000L
+    private const val ORIGIN_MAX_9399 = 30_000
+    private val originFirstAsk9399 = ConcurrentHashMap<String, Long>()
+    private val originAbsent9399 = ConcurrentHashMap<String, Long>()
+    private val originInFlight9399: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val originAsked9399 = AtomicLong(0L)
+    private val originMade9399 = AtomicLong(0L)
+    private val originNot9399 = AtomicLong(0L)
+    private val originFailed9399 = AtomicLong(0L)
+    private val originDropped9399 = AtomicLong(0L)
+
+    /** Pure: is a suffix-less mint's origin still unanswered — asked, no answer, inside the wait. */
+    internal fun originUnanswered9399(firstAskAgeMs: Long?, answeredAbsent: Boolean, made: Boolean): Boolean =
+        !made && !answeredAbsent && firstAskAgeMs != null && firstAskAgeMs in 0L until ORIGIN_WAIT_MS_9399
+
+    /** A suffix-less [mint]: ask its origin (once) and say whether the answer is still outstanding. */
+    fun originOpen9399(mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val m = mint.trim()
+        if (m.length !in 32..44 || PumpCurveKeys7269.hasSuffix9107(m)) return false
+        if (com.lifecyclebot.network.PumpMints9105.known9105(m)) return false
+        val absentAt = originAbsent9399[m]
+        if (absentAt != null && nowMs - absentAt in 0L until ORIGIN_ABSENT_KEEP_MS_9399) return false
+        if (absentAt != null) originAbsent9399.remove(m)
+        val first = originFirstAsk9399.putIfAbsent(m, nowMs) ?: nowMs
+        if (first == nowMs || nowMs - first >= ORIGIN_WAIT_MS_9399) askOrigin9399(m, nowMs)
+        return originUnanswered9399(nowMs - (originFirstAsk9399[m] ?: first), originAbsent9399.containsKey(m),
+            com.lifecyclebot.network.PumpMints9105.known9105(m))
+    }
+
+    private fun askOrigin9399(m: String, nowMs: Long) {
+        val curve = PumpCurveKeys7269.curveKeyAny9399(m) ?: return
+        if (!originInFlight9399.add(m)) return
+        originFirstAsk9399[m] = nowMs
+        if (originFirstAsk9399.size > ORIGIN_MAX_9399) originFirstAsk9399.entries.removeIf { nowMs - it.value > ORIGIN_ABSENT_KEEP_MS_9399 }
+        if (originAbsent9399.size > ORIGIN_MAX_9399) originAbsent9399.entries.removeIf { nowMs - it.value > ORIGIN_ABSENT_KEEP_MS_9399 }
+        try {
+            originExec9399.execute {
+                try { readOrigin9399(m, curve) } catch (_: Throwable) { originFailed9399.incrementAndGet() } finally { originInFlight9399.remove(m) }
+            }
+        } catch (_: Throwable) { originInFlight9399.remove(m); originFirstAsk9399.remove(m); originDropped9399.incrementAndGet() }
+    }
+
+    private fun readOrigin9399(m: String, curve: String) {
+        originAsked9399.incrementAndGet()
+        val res = com.lifecyclebot.network.KeylessRpc8359.post8359(http, "getAccountInfo", JSONArray().put(curve).put(
+            JSONObject().put("encoding", "base64").put("commitment", "confirmed").put("dataSlice", JSONObject().put("offset", 0).put("length", 0))),
+            "9399", maxRungs = 3)
+        if (res == null || !res.has("value")) { originFailed9399.incrementAndGet(); return }   // asked again after the wait
+        val v = res.optJSONObject("value")
+        if (curveAccountIsPumps9032(v != null, v?.optString("owner").orEmpty())) {
+            com.lifecyclebot.network.PumpMints9105.confirm9105(m, "CURVE_ACCOUNT_9399")
+            remember(m)
+            originMade9399.incrementAndGet()
+            try { PipelineHealthCollector.labelInc("PUMP_FUN_ORIGIN_PROVEN_WITHOUT_SUFFIX_9399") } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.SafetyRefreshQueue.request(m) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.TicketRetry8327.onProofLanded8330(m) } catch (_: Throwable) {}
+        } else {
+            originAbsent9399[m] = System.currentTimeMillis()
+            originNot9399.incrementAndGet()
+        }
+    }
+
+    private val originExec9399: java.util.concurrent.ThreadPoolExecutor by lazy {
+        java.util.concurrent.ThreadPoolExecutor(
+            1, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(128),
+            { r -> Thread(r, "pump-origin-9399").apply { isDaemon = true } },
+            java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+        )
+    }
+
+    fun originLine9399(): String = "origin9399{asked=${originAsked9399.get()} madeByPump=${originMade9399.get()} notPump=${originNot9399.get()} " +
+        "failed=${originFailed9399.get()} queueDropped=${originDropped9399.get()} inFlight=${originInFlight9399.size}}"
 
     /** Read [mint]'s bonding-curve address once (single flight, at most every [ASK_GAP_MS_9032]; an absent one again after [ABSENT_RETRY_MS_9032]). */
     internal fun proofPending9290(mint: String): Boolean = inFlight.contains(mint.trim())

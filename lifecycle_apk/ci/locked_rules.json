@@ -2392,6 +2392,35 @@
           "approval": "Owner 11 Dec 02:11: the sliding profit locks are totally off"
         }
       ]
+    },
+    {
+      "id": "R74_SUFFIX_LESS_COIN_ASKED_WHERE_IT_WAS_MADE_9399",
+      "rule": "A suffix-less mint's pump.fun origin is read from the program's bonding-curve account before any pump.fun rule judges it; for at most 20 s it waits unanswered (no buy, no permanent stamp); a coin pump.fun did not make is judged as before.",
+      "owner": "Owner 11 Dec 02:07 / 02:19: fix all, per coin; keep going",
+      "evidence": "33,109 suffix-less pump.fun coins known, 1 proven by a chain read",
+      "datamap": "## 5.0.9399. A suffix-less coin is asked where it was made (9399)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PumpFunCoin9032.kt",
+          "contains": "if (!pump) originOpen9399(m, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "return deferSafetyProof(ts, \"PUMP_ORIGIN_PROOF_PENDING_9399\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PumpCurveKeys7269.kt",
+          "contains": "fun curveKeyAny9399(mint: String): String?"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9399",
+          "change": "Added: suffix-less coins get the origin read.",
+          "datamap": "## 5.0.9399. A suffix-less coin is asked where it was made (9399)",
+          "approval": "Owner 11 Dec 02:07 / 02:19: fix all, per coin; keep going"
+        }
+      ]
     }
   ]
 }

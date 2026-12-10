@@ -709,6 +709,10 @@ object PreTradeHardGate {
             // -0.146 SOL single-trade loss). No lane survives this safely.
             return block(ts, "LIQUIDITY_BELOW_EXIT_SAFE_FLOOR", "liq=\$${liquidityUsd8522.toInt()} pool=$selectedPool8522 min=\$${MIN_LIVE_LIQ_HARD_FLOOR_USD.toInt()}")
         }
+        // V5.0.9399 — a suffix-less coin is not called off pump.fun before its origin read answers (PumpFunCoin9032.originOpen9399)
+        if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) &&
+            (try { com.lifecyclebot.engine.truth.PumpFunCoin9032.originOpen9399(mint, now) } catch (_: Throwable) { false }))
+            return deferSafetyProof(ts, "PUMP_ORIGIN_PROOF_PENDING_9399", pendingProofs.distinct() + "PUMP_ORIGIN_PROOF_PENDING_9399", callSite)
         // V5.0.9128 — an off-pump.fun coin is not bought live under the measured liquidity line (offPumpThinLiq9127)
         offPumpThinLiq9127(com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint),
             if (depthObserved8522) liquidityUsd8522 else ts.lastLiquidityUsd)?.let { return block(ts, OFF_PUMP_THIN_LIQ_9127, it) }

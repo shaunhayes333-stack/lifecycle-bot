@@ -644,3 +644,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N160 | P0 / T | FinalDecisionGate refused every curve coin under ~7-8 SOL raised | **SOURCE 9396, OPEN.** Fixed. OPEN: read curveFloor9396 counts and the coins they let through on the next report. |
 | N161 | P0 / T | Sell rows did not show what the hold reached | **SOURCE 9397, OPEN.** Columns added. OPEN: profit-lock and runner-floor give-back read on these columns trade by trade. |
 | N162 | P0 / T | Profit lock compared a verified peak with an unverified tick price on another basis | **SOURCE 9398, OPEN.** Fixed. OPEN: give-back width per coin, once Hold Peak columns (9397) show each trade's path. |
+| N163 | P0 / T | Suffix-less pump.fun coins judged off pump.fun until the tape heard them | **SOURCE 9399, OPEN.** Fixed. OPEN: read origin9399 counts and the coins made by pump.fun it found. |

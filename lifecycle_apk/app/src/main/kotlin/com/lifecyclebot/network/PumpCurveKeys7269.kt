@@ -106,6 +106,14 @@ object PumpCurveKeys7269 {
         return key
     }
 
+    /** V5.0.9399 — the bonding-curve PDA of any mint, with or without the "pump" suffix (PumpFunCoin9032's origin read). */
+    fun curveKeyAny9399(mint: String): String? {
+        val m = mint.trim()
+        if (m.length !in 32..44) return null
+        val b = base58Decode7392(m) ?: return null
+        return try { findProgramAddress7392(listOf("bonding-curve".toByteArray(), b), PUMP_PROGRAM_7392) } catch (_: Throwable) { null }
+    }
+
     private fun base58Decode7392(s: String): ByteArray? = try {
         io.github.novacrypto.base58.Base58.base58Decode(s).takeIf { it.size == 32 }
     } catch (_: Throwable) { null }
