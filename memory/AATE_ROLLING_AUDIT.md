@@ -525,3 +525,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9402 continuation checkpoint
 
 - 9402: crypto scan covers retired-perps majors.
+
+## 9403 continuation checkpoint
+
+- 9403: holder miss steps counted.
+- Report 03:43 (9402, 8.6 min, bank export running): heard->decision p50 78 s; tape burst 3.4 GB/h after the owner-restart reset.

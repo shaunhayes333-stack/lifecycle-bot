@@ -2500,6 +2500,27 @@
           "approval": "Owner 24 Nov (8970) and 11 Dec 02:19"
         }
       ]
+    },
+    {
+      "id": "R78_HOLDER_MISS_STEP_9403",
+      "rule": "Every unanswered on-chain holder read is counted by the step that failed, on the report.",
+      "owner": "Owner 11 Dec 02:07: fix all; standing rule: no guessing",
+      "evidence": "20 of 39 holder reads unanswered in 8.6 min, cause unrecorded",
+      "datamap": "## 5.0.9403. Every unanswered holder read says why (9403)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt",
+          "contains": "?.optJSONArray(\"value\") ?: return miss9403(\"largest\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9403",
+          "change": "Added: holder read miss steps.",
+          "datamap": "## 5.0.9403. Every unanswered holder read says why (9403)",
+          "approval": "Owner 11 Dec 02:07: fix all; standing rule: no guessing"
+        }
+      ]
     }
   ]
 }

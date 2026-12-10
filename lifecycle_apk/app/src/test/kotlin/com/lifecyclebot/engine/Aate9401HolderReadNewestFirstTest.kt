@@ -24,3 +24,14 @@ class Aate9401HolderReadNewestFirstTest {
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9401."))
     }
 }
+
+/** V5.0.9403 — every unanswered holder read counts the step that failed. */
+class Aate9403HolderMissStepTest {
+    @Test fun theSteps() {
+        val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/OnChainHolderConcentration7379.kt").readText()
+        for (step in listOf("\"supply\"", "\"largest\"", "\"largestEmpty\"", "\"noAccounts\"", "\"owners\"", "\"incompleteNotDecisive\""))
+            assertTrue(step, s.contains("miss9403($step)") || s.contains(step))
+        assertTrue(H.statusLine9401().contains("unansweredBy9403{"))
+        assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9403."))
+    }
+}

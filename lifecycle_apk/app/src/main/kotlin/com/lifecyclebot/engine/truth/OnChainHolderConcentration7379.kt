@@ -105,11 +105,22 @@ object OnChainHolderConcentration7379 {
     internal fun quantile9401(xs: List<Long>, q: Double): Long =
         if (xs.isEmpty()) -1L else xs.sorted()[((xs.size - 1) * q.coerceIn(0.0, 1.0)).toInt()]
 
+    // V5.0.9403 §EVERY_UNANSWERED_HOLDER_READ_SAYS_WHY — 03:43 report (5.0.9402, 8.6 min): holderRead9401 asked=39 resolved=19
+    // unavailable=20 (p50 1.2 s) while the buy door waited on HOLDER_DISTRIBUTION_PENDING 72 times. Which step failed — the supply
+    // read, the largest-accounts read (the public RPCs' heaviest call), the owner read, or an incomplete list that did not decide —
+    // was not recorded. Each unanswered read now counts its step (measurement only; the rule and its thresholds are unchanged).
+    private val misses9403 = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
+    private fun miss9403(step: String): Verdict8418? {
+        misses9403.getOrPut(step) { java.util.concurrent.atomic.AtomicLong() }.incrementAndGet()
+        return null
+    }
+
     fun statusLine9401(): String {
         val w = waits9401.toList()
         return "holderRead9401{asked=${asked9401.get()} cached=${cached9401.get()} queueDroppedOldest=${dropped9401.get()} " +
             "resolved=${resolved9401.get()} unavailable=${unavailable9401.get()} pending=${pending.size} " +
-            "waitMs p50=${quantile9401(w, 0.5)} p90=${quantile9401(w, 0.9)} n=${w.size}}"
+            "waitMs p50=${quantile9401(w, 0.5)} p90=${quantile9401(w, 0.9)} n=${w.size} " +
+            "unansweredBy9403{" + misses9403.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value.get()}" } + "}}"
     }
 
     fun requestFresh(mint: String, ageMs: Long) {
@@ -140,6 +151,7 @@ object OnChainHolderConcentration7379 {
         missAt[mint]?.let { if (now - it in 0L until MISS_RETRY_MS) return null }
         val verdict = try { compute(mint) } catch (_: Throwable) { null }
         val pct = decisive8418(verdict)
+        if (pct == null && verdict != null) miss9403(if (verdict.complete) "undecided" else "incompleteNotDecisive")   // V5.0.9403
         if (pct == null) {
             if (missAt.size > 5_000) missAt.clear()
             missAt[mint] = now
@@ -156,10 +168,10 @@ object OnChainHolderConcentration7379 {
     private fun compute(mint: String): Verdict8418? {
         val supplyRaw = rpc("getTokenSupply", JSONArray().put(mint))
             ?.optJSONObject("value")?.optString("amount", "")
-            ?.toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return null
+            ?.toBigIntegerOrNull()?.takeIf { it.signum() > 0 } ?: return miss9403("supply")
         val largest = rpc("getTokenLargestAccounts", JSONArray().put(mint))
-            ?.optJSONArray("value") ?: return null
-        if (largest.length() == 0) return null
+            ?.optJSONArray("value") ?: return miss9403("largest")
+        if (largest.length() == 0) return miss9403("largestEmpty")
         // V5.0.8418 — a row the RPC returned but that cannot be read is missing evidence, not a holder of nothing.
         var malformed8418 = 0
         val accounts = (0 until largest.length()).mapNotNull { i ->
@@ -168,11 +180,11 @@ object OnChainHolderConcentration7379 {
             val amt = o.optString("amount", "").toBigIntegerOrNull() ?: run { malformed8418++; return@mapNotNull null }
             if (addr.isBlank()) { malformed8418++; null } else if (amt.signum() <= 0) null else addr to amt
         }
-        if (accounts.isEmpty()) return null
+        if (accounts.isEmpty()) return miss9403("noAccounts")
         val infos = rpc(
             "getMultipleAccounts",
             JSONArray().put(JSONArray(accounts.map { it.first })).put(JSONObject().put("encoding", "jsonParsed")),
-        )?.optJSONArray("value") ?: return null
+        )?.optJSONArray("value") ?: return miss9403("owners")
         val owners = accounts.indices.map { i ->
             infos.optJSONObject(i)?.optJSONObject("data")?.optJSONObject("parsed")
                 ?.optJSONObject("info")?.optString("owner", "").orEmpty()
