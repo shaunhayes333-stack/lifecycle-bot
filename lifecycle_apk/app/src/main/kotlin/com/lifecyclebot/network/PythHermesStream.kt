@@ -112,6 +112,7 @@ object PythHermesStream {
         }
 
         override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+            try { NetBytes9368.ws("PYTH_SSE", data.length) } catch (_: Throwable) {}   // V5.0.9368
             try {
                 val j = NetParseGuard8305.parseObject8305("PYTH_SSE", data) ?: return  // V5.0.8305
                 val parsed: JSONArray = j.optJSONArray("parsed") ?: return

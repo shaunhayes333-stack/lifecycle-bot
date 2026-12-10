@@ -1655,6 +1655,39 @@
           "approval": "Owner 10 Dec 16:21 'its still extremely choked', 16:42 'keep going'; standing: no guessing"
         }
       ]
+    },
+    {
+      "id": "R49_DATA_USE_METERED_AND_NO_FAILED_WHALE_TX_9368",
+      "rule": "The app's data use is reported against the phone's own count (TrafficStats) with every HTTP host and every stream named; a subscription never downloads transactions all of its readers discard (the whale stream asks failed:false, vote:false).",
+      "owner": "Owner 10 Dec 18:05: 'over 120 gig in 2 days. thats unsustainable'",
+      "evidence": "16:15 report: Helius ws payload ~7.0 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); no other owner metered",
+      "datamap": "## 5.0.9368. Every byte the app takes has an owner (9368)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/SharedHttpClient.kt",
+          "contains": ".addNetworkInterceptor(NetBytes9368.Wire)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusEnhancedWS.kt",
+          "contains": "put(JSONObject().put(\"accountInclude\", JSONArray(watchedAccounts)).put(\"vote\", false).put(\"failed\", false))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeliusCreditEconomy7881.kt",
+          "contains": "com.lifecyclebot.network.NetBytes9368.ws(stream, bytes)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "com.lifecyclebot.network.NetBytes9368.statusLine9368()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9368",
+          "change": "Added: app-wide data meter (phone total, HTTP hosts, every stream); whale stream stops downloading failed/vote transactions.",
+          "datamap": "## 5.0.9368. Every byte the app takes has an owner (9368)",
+          "approval": "Owner 10 Dec 18:05: 'over 120 gig in 2 days. thats unsustainable'"
+        }
+      ]
     }
   ]
 }

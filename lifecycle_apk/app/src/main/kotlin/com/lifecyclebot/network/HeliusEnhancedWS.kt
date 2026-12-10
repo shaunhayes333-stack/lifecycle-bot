@@ -441,7 +441,10 @@ object HeliusEnhancedWS {
     private fun sendSubscribe(socket: WebSocket, nowMs: Long = System.currentTimeMillis()) {
         if (watchedAccounts.isEmpty()) return
         val params = JSONArray().apply {
-            put(JSONObject().put("accountInclude", JSONArray(watchedAccounts)))
+            // V5.0.9368 — failed and vote transactions are not sent: every whale reader (HeliusPushSwapParser7277.parse,
+            // HeliusCadence8361.swapsOf8361) drops a transaction whose meta.err is set, so they were downloaded only to be
+            // thrown away (SMART_MONEY_STREAM 2,236 MB by 06:15 UTC on 10 Dec). The tape and program subscriptions above already ask this.
+            put(JSONObject().put("accountInclude", JSONArray(watchedAccounts)).put("vote", false).put("failed", false))
             put(JSONObject().apply {
                 put("commitment", "processed")
                 put("encoding", "jsonParsed")

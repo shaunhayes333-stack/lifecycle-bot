@@ -362,3 +362,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9367: AgreementPocket/FilterLedger/BasePocket/LanePocket startup scans metered as jobs; sheet build split into five metered parts.
 - OPEN: with 9366+9367 numbers, cut the largest owners (likely candidates to verify, not assume: repeated full research-file scans, label checkpoint, sheet native evaluation).
+
+## 9368 continuation checkpoint
+
+- 9368: app data meter (TrafficStats + per-host wire bytes + every stream); whale stream failed:false/vote:false.
+- OPEN: next report -> cut the top data owners (candidates from 16:15: MINT_LOGS 2.5 GB, SMART_MONEY_STREAM 2.2 GB, HELIUS_TAPE_8307 2.2 GB per 6.25 h).

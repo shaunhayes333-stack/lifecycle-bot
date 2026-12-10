@@ -1065,6 +1065,7 @@ object PumpFunWS {
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            try { NetBytes9368.ws("PUMPPORTAL_WS", text.length) } catch (_: Throwable) {}   // V5.0.9368
             // V5.0.8136 — every frame is also the band watch's clock (throttled inside): a launch that crosses into the
             // $10k-$100k band on an executed-trade mark or the curve's reserves is admitted even with no trade stream.
             try { com.lifecyclebot.engine.truth.PumpBandEntry8118.maybeSweep8136() } catch (_: Throwable) {}

@@ -114,6 +114,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() },
         { CycleClock9238.statusLine9238() },
         { AllocMeter9261.statusLine9261() },   // V5.0.9261 — who allocates the gigabytes
+        { com.lifecyclebot.network.NetBytes9368.statusLine9368() },   // V5.0.9368 — the app's data use: the phone's total and each owner
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },
         { BuySim9235.statusLine9235() },

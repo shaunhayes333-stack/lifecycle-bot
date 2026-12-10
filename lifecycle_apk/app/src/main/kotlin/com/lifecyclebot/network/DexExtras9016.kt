@@ -280,7 +280,7 @@ object DexExtras9016 {
         val lost = { gone.set(true); hold(null) }
         val ws = try {
             wsHttp.newWebSocket(Request.Builder().url(WS + path).build(), object : WebSocketListener() {
-                override fun onMessage(webSocket: WebSocket, text: String) { try { pushes.incrementAndGet(); wsFails = 0; onText(text) } catch (_: Throwable) {} }
+                override fun onMessage(webSocket: WebSocket, text: String) { try { NetBytes9368.ws("DEX_EXTRAS_WS", text.length); pushes.incrementAndGet(); wsFails = 0; onText(text) } catch (_: Throwable) {} }
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { try { webSocket.close(1000, null) } catch (_: Throwable) {}; lost() }
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { lost() }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { lost() }

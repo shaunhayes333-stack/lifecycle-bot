@@ -96,6 +96,7 @@ class PumpFunWebSocket(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                try { NetBytes9368.ws("PUMPFUN_WS", text.length) } catch (_: Throwable) {}   // V5.0.9368
                 parseMessage(text)
             }
 

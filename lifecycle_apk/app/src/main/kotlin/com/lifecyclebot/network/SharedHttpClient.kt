@@ -139,6 +139,8 @@ object SharedHttpClient {
                 response
             }
         }
+        // V5.0.9368 — every call's wire bytes by host (NetBytes9368): the app's data use, owned
+        .addNetworkInterceptor(NetBytes9368.Wire)
         .build()
 
     /**
