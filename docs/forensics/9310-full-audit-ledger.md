@@ -640,3 +640,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N156 | P0 / T | Half of the phone's data count had no owner | **SOURCE 9391, OPEN.** Metered. OPEN: cut the largest hosts once the next report names them. |
 | N157 | P0 / T | The data count could only reset at local midnight | **SOURCE 9392, OPEN.** Done. OPEN: cut the hosts the wire meter names. |
 | N158 | P0 / T | 9389's reserve kept the pump.fun tapes off all day | **SOURCE 9394, OPEN.** Fixed. OPEN: dataset labels censored toward stop-outs (tape label written at 15 min only for completed paths; lane exits drop OPEN/GAP paths). |
+| N159 | P0 / T | Runner losses were read as counts by stage, not coin by coin | **SOURCE 9395, OPEN.** Section added. OPEN: re-read 9373 / 9374 / 9377 / 9387 against this section's coins; READY winners not bought (284 seen, 2 bought). |

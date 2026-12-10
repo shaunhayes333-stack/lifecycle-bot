@@ -2284,6 +2284,31 @@
           "approval": "Owner 11 Dec 01:12: still quite choked out; look for net positive changes"
         }
       ]
+    },
+    {
+      "id": "R70_EVERY_RUNNER_ON_ITS_OWN_LINE_9395",
+      "rule": "The report writes every 4x+ runner of the last 24 h on its own line with its full decision trace; trading changes are read from coins' own records, not from grouped totals.",
+      "owner": "Owner 11 Dec 01:26-01:29: per coin, not aggregate; lock in",
+      "evidence": "Report named 8 of 179 runners; the rest were counts",
+      "datamap": "## 5.0.9395. Every runner on its own line (9395)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "RunnerCapture8017.coinSection9395()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerCapture8017.kt",
+          "contains": "internal fun coinLine9395("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9395",
+          "change": "Added: coin-by-coin runner section in the report.",
+          "datamap": "## 5.0.9395. Every runner on its own line (9395)",
+          "approval": "Owner 11 Dec 01:26-01:29: per coin, not aggregate; lock in"
+        }
+      ]
     }
   ]
 }

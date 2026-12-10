@@ -237,6 +237,46 @@ object RunnerCapture8017 {
         return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
     }
 
+    // ── V5.0.9395 §EVERY_RUNNER_ON_ITS_OWN_LINE — owner, 11 Dec 01:26-01:29: "your reading thing on aggregate data not per coin
+    //    again" / "go back and build all of it on per coin data not aggregate data". The report gave the runners of the day as
+    //    counts by stage and named eight. The bot already keeps each runner's own record (this object) and its decision trace
+    //    (AdmissionRunnerTrace8144): now every runner of the 24 h is written on its own line — the coin, its peak, when it was
+    //    first seen and how old it was, its liquidity then, what every lane said, which lanes qualified, the admission and the
+    //    final gate, the binding refusal with its evidence, the downstream stop, the safety finding, the route and exit depth
+    //    at the window, and for a held one its entry, banked return and where the peak fell. Measurement only. ──
+    internal const val MAX_COIN_LINES_9395 = 300
+
+    /** Pure: one runner's line from its record fields and its trace. */
+    internal fun coinLine9395(mint: String, symbol: String, peakPct: Double, lane: String, stage: String, gate: String, down: String,
+                              heldText: String, t: AdmissionRunnerTrace8144.Trace8144?, nowMs: Long): String {
+        fun n(v: Double, d: Int = 0) = if (v.isFinite()) "%.${d}f".format(java.util.Locale.US, v) else "-"
+        val head = "  $mint ${symbol.take(12)} +${n(peakPct)}% lane=$lane stage=$stage gate=${gate.ifBlank { "-" }.take(60)} downstream=${down.ifBlank { "-" }.take(40)}$heldText"
+        if (t == null) return "$head | trace=none"
+        return head + " | seen=${(nowMs - t.firstSeenMs) / 60_000}minAgo src=${t.source.take(40)} birth=${t.birthKind}/${if (t.birthAgeMs >= 0L) "${t.birthAgeMs / 1000}s" else "-"} " +
+            "liq=$${n(t.liquidityUsd)} natives=[${t.natives.take(260)}] qualified=[${t.qualified.take(80)}] setup=${t.setup.take(40).ifBlank { "-" }} " +
+            "admission=${t.admission.take(70).ifBlank { "-" }} fdg=${t.fdgLane.ifBlank { "-" }}:${t.fdgVerdict.take(60).ifBlank { "-" }} handoff=${t.handoff.take(40).ifBlank { "-" }} " +
+            "binding=${t.binding.take(70).ifBlank { "-" }} evidence=[${t.bindingEvidence.take(140)}] identity=${t.identity.take(60).ifBlank { "-" }} " +
+            "safety=${t.safety9114.take(120).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
+            "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}%"
+    }
+
+    /** The report section: every runner of the window, newest peak first by size, one line each. */
+    fun coinSection9395(nowMs: Long = System.currentTimeMillis()): String {
+        val recent = runs.values.filter { nowMs - it.atMs <= KEEP_MS }.sortedByDescending { it.peakPct }.take(MAX_COIN_LINES_9395)
+        if (recent.isEmpty()) return "  no runner (4x+) in the last 24 h\n"
+        val traces = try { AdmissionRunnerTrace8144.traces8144().associateBy { it.mint } } catch (_: Throwable) { emptyMap() }
+        val sb = StringBuilder()
+        for (r in recent) {
+            val t = traces[r.mint]
+            val a = try { attribution8297(r, t) } catch (_: Throwable) { null }
+            val e = entryVsStart8017(r.entryPx, r.startPx)
+            val heldText = if (!r.held) "" else " HELD${if (r.live) "(LIVE)" else "(paper)"} entryVsStart=${if (e.isFinite()) "%+.0f%%".format(e) else "?"} " +
+                "banked=${if (r.bankedPct.isFinite()) "%+.0f%%".format(r.bankedPct) else "open"} peakInHold=${r.peakInHold}"
+            sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs)).append('\n')
+        }
+        return sb.toString()
+    }
+
     fun statusLine(): String {
         val now = System.currentTimeMillis()
         try { AdmissionRunnerTrace8144.restore8169(now) } catch (_: Throwable) {}  // V5.0.8169 — survive the restart

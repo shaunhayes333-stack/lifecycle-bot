@@ -487,3 +487,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9394: tapes paced without the reserve; wire line split.
 - OPEN: censored outcome labels (tape and lane exit).
+
+## 9395 continuation checkpoint
+
+- 9395: every runner on its own report line.
+- OPEN: coin-by-coin re-read of 9373/9374/9377/9387; READY winners not bought.
