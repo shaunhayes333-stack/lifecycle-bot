@@ -211,28 +211,19 @@ object BasePocket8904 {
     private fun liveDoorRefuses9222(origin: String, liqUsd: Double): Boolean =
         doorRefuses9222(origin, liqUsd, try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
 
-    /** Seed once from the device's research file, oldest first (streamed). */
+    /** Seed once from the research seed and the device's file, oldest first — V5.0.9385: by the one shared scan (ResearchScan9385). */
     private fun ensureLoaded() {
         if (ready || loading) return
         synchronized(this) { if (ready || loading) return; loading = true }
-        io.execute {
-            try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("basePocketLoad9367") {   // V5.0.9371 — takes the batch turn   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
-                // V5.0.8990 — the shipped rows first, then the device's own (the window keeps the newest coins)
-                ResearchRows8877.forEachSeedLine8990 { l ->
-                    if (l.contains("\"stage\":\"$STAGE_8904\"") && l.contains("\"horizonMs\":$HORIZON_MS_8904"))
-                        try { rowOf8904(JSONObject(l))?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } } catch (_: Throwable) {}
-                }
-                ResearchRows8877.file8877()?.takeIf { it.exists() }?.useLines { lines ->
-                    lines.forEach { l ->
-                        if (l.contains("\"stage\":\"$STAGE_8904\"") && l.contains("\"horizonMs\":$HORIZON_MS_8904"))
-                            try { rowOf8904(JSONObject(l))?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } } catch (_: Throwable) {}
-                    }
-                }
-            }; ready = true } catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) {   // V5.0.9371 — deferred: asked again on the next read
-            } catch (_: Throwable) { ready = true; try { PipelineHealthCollector.labelInc("BASE_POCKET_8904_LOAD_FAILED") } catch (_: Throwable) {} }
-            finally { loading = false }
-        }
+        ResearchScan9385.register9385(scan9385)
+        ResearchScan9385.request9385()
     }
+
+    private val scan9385 = ResearchScan9385.Consumer("base", seed = true,
+        wants = { !ready },
+        line = { l, o, _ -> if (l.contains("\"stage\":\"$STAGE_8904\"") && l.contains("\"horizonMs\":$HORIZON_MS_8904"))
+            o()?.let { rowOf8904(it) }?.let { r -> add(r.mint, r.lane, r.atMs, r.net, r.hold) } },
+        done = { ok -> if (ok) ready = true; loading = false })
 
     /** Brief: the record, whether it is proven, and how often it served as evidence. */
     fun statusLine8904(): String {

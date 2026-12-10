@@ -1627,24 +1627,12 @@
       "datamap": "## 5.0.9367. The startup file loads and the sheet's parts are metered (9367)",
       "checks": [
         {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
-          "contains": "measureBackground8817(\"lanePocketLoad9367\")"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt",
-          "contains": "measureBackground8817(\"filterLedgerLoad9367\")"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BasePocket8904.kt",
-          "contains": "measureBackground8817(\"basePocketLoad9367\")"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AgreementPocket8874.kt",
-          "contains": "measureBackground8817(\"agreementLoad9367\")"
-        },
-        {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
           "contains": "part9367(\"SHEET_NATIVE_9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "contains": "measureBackground8817(\"researchScan9385\")"
         }
       ],
       "history": [
@@ -1659,6 +1647,12 @@
           "change": "The four startup research scans also take the batch turn (measureBackground8817): still metered by name.",
           "datamap": "## 5.0.9371. The startup scans take turns and a quiet coin keeps its chart (9371)",
           "approval": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'"
+        },
+        {
+          "version": "5.0.9385",
+          "change": "The four startup scans are one shared read, metered as researchScan9385; rule text unchanged (every full scan named).",
+          "datamap": "## 5.0.9385. One read of the research files serves every pocket (9385)",
+          "approval": "Owner 10 Dec 22:10: 'fix all 3 now. properly. not some weak ass patch'"
         }
       ]
     },
@@ -1755,7 +1749,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
-          "contains": "\"filterLedgerLoad9367\", \"agreementLoad9367\", \"basePocketLoad9367\", \"lanePocketLoad9367\")"
+          "contains": "\"researchScan9385\")"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MultiTimeframeCharts8521.kt",
@@ -1772,6 +1766,12 @@
           "change": "Added: startup research scans in the batch turn; heard-quiet minutes kept as flat bars.",
           "datamap": "## 5.0.9371. The startup scans take turns and a quiet coin keeps its chart (9371)",
           "approval": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'; 'a signal engine with no charts to read is dumb'"
+        },
+        {
+          "version": "5.0.9385",
+          "change": "The batch turn now holds the one shared research read (researchScan9385); rule text unchanged.",
+          "datamap": "## 5.0.9385. One read of the research files serves every pocket (9385)",
+          "approval": "Owner 10 Dec 22:10: 'fix all 3 now. properly. not some weak ass patch'"
         }
       ]
     },
@@ -2055,6 +2055,35 @@
           "version": "5.0.9384",
           "change": "Added: hunter tape saved every 2 min, restored within 5 min.",
           "datamap": "## 5.0.9384. The hunter's coins outlive a restart (9384)",
+          "approval": "Owner 10 Dec 22:10: fix all 3 properly"
+        }
+      ]
+    },
+    {
+      "id": "R62_ONE_RESEARCH_READ_9385",
+      "rule": "The research seed and file are read once for every pocket not yet loaded; each line is parsed at most once and offered to each pocket's own test and reader, seed first then the device's file; the read takes the batch turn.",
+      "owner": "Owner 10 Dec 22:10: fix all 3 properly",
+      "evidence": "21:59 report: four separate research loads, GBs each, GC blocked 66-77 %",
+      "datamap": "## 5.0.9385. One read of the research files serves every pocket (9385)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "contains": "com.lifecyclebot.engine.JobCost8813.measureBackground8817(\"researchScan9385\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AgreementPocket8874.kt",
+          "contains": "ResearchScan9385.register9385(scan9385)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+          "contains": "ResearchScan9385.register9385(scan9385)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9385",
+          "change": "Added: one shared research read for the four pockets.",
+          "datamap": "## 5.0.9385. One read of the research files serves every pocket (9385)",
           "approval": "Owner 10 Dec 22:10: fix all 3 properly"
         }
       ]

@@ -47,17 +47,21 @@ object FilterLedger9078 {
     // The record outlives a restart: on the first row of a run the research file's lane-graded rows are read once, on a
     // low-priority daemon thread (a cheap text test before any parse), so a filter keeps its 100+ coins across restarts.
     private val loading9078 = java.util.concurrent.atomic.AtomicBoolean(false)
+    // V5.0.9385 — read by the one shared scan (ResearchScan9385), the device's file only, each wanted row parsed once.
+    @Volatile private var loaded9385 = false
     private fun ensureLoaded9078() {
         if (!loading9078.compareAndSet(false, true)) return
-        try {
-            Thread({
-                try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("filterLedgerLoad9367") {   // V5.0.9367 metered; V5.0.9371 takes the batch turn
-                    ResearchRows8877.file8877()?.takeIf { it.isFile }?.useLines { ls -> ls.forEach { l -> learn9078(l, load = false) } } } }
-                catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) { loading9078.set(false) }   // V5.0.9371 — deferred: the next row asks again
-                catch (_: Throwable) {}
-            }, "AATE-filter-ledger-9078").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
-        } catch (_: Throwable) {}
+        ResearchScan9385.register9385(scan9385)
+        ResearchScan9385.request9385()
     }
+
+    private val scan9385 = ResearchScan9385.Consumer("filterLedger", seed = false,
+        wants = { !loaded9385 },
+        line = { l, o, _ -> if (wanted9385(l)) o()?.let { learnRow9385(it) } },
+        done = { ok -> if (ok) loaded9385 = true else loading9078.set(false) })
+
+    /** Pure: the cheap text test a row must pass before it is parsed. */
+    internal fun wanted9385(line: String): Boolean = line.contains("\"laneExit9077\":") && line.contains("NATIVE_")
 
     /**
      * V5.0.9107 / 9110 — the book a coin's row is kept in: its lane, or "<lane>~PAIRED" for a pump.fun coin quoted in another
@@ -70,8 +74,13 @@ object FilterLedger9078 {
     /** ResearchRows8877.note8877: one row with its lane grade. A native lane's pass or one rule's refusal, once per coin. */
     fun learn9078(line: String, load: Boolean = true) {
         if (load) ensureLoaded9078()
-        if (!line.contains("\"laneExit9077\":") || !line.contains("NATIVE_")) return
+        if (!wanted9385(line)) return
         val o = try { JSONObject(line) } catch (_: Throwable) { return }
+        learnRow9385(o)
+    }
+
+    /** One parsed row (from [learn9078] or the shared scan). */
+    private fun learnRow9385(o: JSONObject) {
         val net = CoinGrades9286.modeledNet9290(o) ?: return
         if (!net.isFinite()) return
         val lane = book9110(o.optString("lane").trim().uppercase(), o.optString("mkt9107")); val mint = ResearchAsset9085.identity(o); val t = o.optLong("t", 0L)

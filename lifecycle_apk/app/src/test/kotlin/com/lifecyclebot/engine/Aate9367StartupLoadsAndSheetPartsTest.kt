@@ -10,9 +10,10 @@ class Aate9367StartupLoadsAndSheetPartsTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
     @Test fun theFourLoadsAreMeteredByName() {
-        for ((f, n) in listOf("AgreementPocket8874" to "agreementLoad9367", "FilterLedger9078" to "filterLedgerLoad9367",
-                "BasePocket8904" to "basePocketLoad9367", "LanePocket8934" to "lanePocketLoad9367"))
-            assertTrue(f, src("engine/truth/$f.kt").contains("com.lifecyclebot.engine.JobCost8813.measureBackground8817(\"$n\")"))   // V5.0.9371 — metered and in the batch turn
+        // superseded by V5.0.9385 — the four loads are one shared read, metered under its own name and in the batch turn
+        assertTrue(src("engine/truth/ResearchScan9385.kt").contains("com.lifecyclebot.engine.JobCost8813.measureBackground8817(\"researchScan9385\")"))
+        for (f in listOf("AgreementPocket8874", "FilterLedger9078", "BasePocket8904", "LanePocket8934"))
+            assertTrue(f, src("engine/truth/$f.kt").contains("ResearchScan9385.register9385(scan9385)"))
     }
 
     @Test fun theSheetBuildIsSplitIntoItsCallees() {

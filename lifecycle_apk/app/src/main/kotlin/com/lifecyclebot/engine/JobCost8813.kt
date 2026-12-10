@@ -108,7 +108,9 @@ object JobCost8813 {
         // V5.0.9371 — the four startup scans of the research file, measured by their own threads on 5.0.9370 (19:23 report, 6 min
         // up, heap 505/512 MB CRITICAL, GC blocking 83 %): filterLedgerLoad 3,565 MB, agreementLoad 1,972 MB, basePocketLoad
         // 839 MB, lanePocketLoad 27 MB, all at once beside the trading loop. They take the batch turn like the other scans.
-        "filterLedgerLoad9367", "agreementLoad9367", "basePocketLoad9367", "lanePocketLoad9367")
+        "filterLedgerLoad9367", "agreementLoad9367", "basePocketLoad9367", "lanePocketLoad9367",
+        // V5.0.9385 — the four are one shared read now (ResearchScan9385); the old names stay for a build that still runs them
+        "researchScan9385")
     internal const val TURN_WAIT_MAX_MS_9033 = 20L * 60_000L
     internal const val YIELDING_TURN_WAIT_MS_9033 = 3L * 60_000L
     internal const val HEADROOM_WAIT_MAX_MS_9033 = 10L * 60_000L

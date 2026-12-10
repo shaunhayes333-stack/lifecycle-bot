@@ -521,26 +521,54 @@ object LanePocket8934 {
     private fun ensureLoaded() {
         val now = System.currentTimeMillis()
         if (ready || loading || now < loadNotBefore8961) return
-        val source = synchronized(this) {
+        synchronized(this) {
             if (ready || loading || now < loadNotBefore8961) return
             val f = ResearchRows8877.file8877()
             if (f == null || (!f.isFile && seeded8990)) { loadNotBefore8961 = now + 5_000L; return }
             loading = true
-            f
         }
-        io.execute {
-            try {
-                // V5.0.8990 — the shipped rows first (once); with no device file yet they are the book
-                val loaded9367 = try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("lanePocketLoad9367") {   // V5.0.9371 — takes the batch turn   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
-                    val seedRows = if (!seeded8990) { seeded8990 = true; ResearchRows8877.forEachSeedLine8990 { l -> fileLine8990(l) } } else 0
-                    val loaded = if (source.isFile) loadFile8961(source) else seedRows > 0
-                    loaded
-                } } catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) { false }   // V5.0.9371 — deferred before reading: retried (5 s on)
-                ready = loaded9367
-                if (loaded9367) mine(System.currentTimeMillis()) else loadNotBefore8961 = System.currentTimeMillis() + 5_000L
-            } finally { loading = false }
-        }
+        // V5.0.9385 — read by the one shared scan (ResearchScan9385): the shipped rows first (once), then the device's file; each
+        // wanted row is parsed once on the scan thread and filed here on this pocket's own thread, in order, in batches.
+        ResearchScan9385.register9385(scan9385)
+        ResearchScan9385.request9385()
     }
+
+    @Volatile private var seedPass9385 = false
+    @Volatile private var seedRows9385 = 0
+    @Volatile private var sawFile9385 = false
+    private val pending9385 = ArrayList<JSONObject>(BATCH_9385)
+    private val inFlight9385 = java.util.concurrent.Semaphore(4)
+    private const val BATCH_9385 = 512
+
+    /** Hand a batch of parsed rows to this pocket's thread (at most four batches outstanding: the scan waits, memory stays flat). */
+    private fun hand9385(batch: List<JSONObject>) {
+        inFlight9385.acquire()
+        try {
+            io.execute { try { for (r in batch) try { file(r); SharedRunnerLab9051.restore9098(r) } catch (_: Exception) {} } finally { inFlight9385.release() } }
+        } catch (_: Throwable) { inFlight9385.release() }
+    }
+
+    private val scan9385 = ResearchScan9385.Consumer("lane", seed = true,
+        wants = { !ready },
+        start = { seedPass9385 = !seeded8990; seeded8990 = true; seedRows9385 = 0; sawFile9385 = false; pending9385.clear() },
+        beforeFile = { f -> sawFile9385 = true; CoinGrades9286.importRetained(f) },
+        line = { l, o, seed ->
+            if (!seed || seedPass9385) {
+                if (seed) seedRows9385++
+                if (wanted8991(l)) o()?.let { pending9385.add(it); if (pending9385.size >= BATCH_9385) { hand9385(ArrayList(pending9385)); pending9385.clear() } }
+            }
+        },
+        done = { ok ->
+            if (ok && pending9385.isNotEmpty()) hand9385(ArrayList(pending9385))
+            pending9385.clear()
+            val loaded = ok && (sawFile9385 || seedRows9385 > 0)
+            try {
+                io.execute {
+                    try { ready = loaded; if (loaded) mine(System.currentTimeMillis()) else loadNotBefore8961 = System.currentTimeMillis() + 5_000L }
+                    finally { loading = false }
+                }
+            } catch (_: Throwable) { loading = false }
+        })
 
     @Volatile private var seeded8990 = false
     private fun fileLine8990(l: String) {

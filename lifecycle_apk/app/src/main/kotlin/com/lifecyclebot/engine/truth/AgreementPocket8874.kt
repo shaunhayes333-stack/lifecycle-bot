@@ -360,28 +360,22 @@ object AgreementPocket8874 {
         }
     }
 
-    /** Seed once from the device's research file, oldest first (streamed). */
+    /**
+     * Seed once from the research seed and the device's research file, oldest first — V5.0.9385: read by the one shared scan
+     * (ResearchScan9385) with the other pockets, this pocket's own test and row reader per line.
+     */
     private fun ensureResearch8929() {
         if (researchReady8929 || researchLoading8929) return
         synchronized(research8929) { if (researchReady8929 || researchLoading8929) return; researchLoading8929 = true }
-        io.execute {
-            try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("agreementLoad9367") {   // V5.0.9371 — takes the batch turn   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
-                // V5.0.8990 — the shipped rows first, then the device's own (the window keeps the newest coins)
-                ResearchRows8877.forEachSeedLine8990 { l ->
-                    if (l.contains("\"horizonMs\":3600000") && !l.contains("\"pred\":null"))
-                        try { researchRow8929(JSONObject(l))?.let { (m, t, n) -> addResearch8929(m, t, n) } } catch (_: Throwable) {}
-                }
-                ResearchRows8877.file8877()?.takeIf { it.exists() }?.useLines { lines ->
-                    lines.forEach { l ->
-                        if (l.contains("\"horizonMs\":3600000") && !l.contains("\"pred\":null"))
-                            try { researchRow8929(JSONObject(l))?.let { (m, t, n) -> addResearch8929(m, t, n) } } catch (_: Throwable) {}
-                    }
-                }
-            }; researchReady8929 = true } catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) {   // V5.0.9371 — deferred: asked again on the next read
-            } catch (_: Throwable) { researchReady8929 = true; try { PipelineHealthCollector.labelInc("AGREEMENT_RESEARCH_8929_LOAD_FAILED") } catch (_: Throwable) {} }
-            finally { researchLoading8929 = false }
-        }
+        ResearchScan9385.register9385(scan9385)
+        ResearchScan9385.request9385()
     }
+
+    private val scan9385 = ResearchScan9385.Consumer("agreement", seed = true,
+        wants = { !researchReady8929 },
+        line = { l, o, _ -> if (l.contains("\"horizonMs\":3600000") && !l.contains("\"pred\":null"))
+            o()?.let { researchRow8929(it) }?.let { (m, t, n) -> addResearch8929(m, t, n) } },
+        done = { ok -> if (ok) researchReady8929 = true; researchLoading8929 = false })
 
     private fun researchLine8929(): String {
         val r = researchRecord8929()

@@ -447,3 +447,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9384: hunter coins outlive a restart.
 - OPEN: research reload GBs per restart; pocket coins 37->0 bought.
+
+## 9385 continuation checkpoint
+
+- 9385: one shared research read for the pockets.
+- OPEN: lane election's sheet monitor waits; pocket coins 37->0 bought.

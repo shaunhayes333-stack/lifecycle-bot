@@ -53,13 +53,12 @@ class Aate8990ResearchSeedTest {
 
     @Test fun everyPocketReadsTheSeedFirst() {
         fun src(n: String) = File("src/main/kotlin/com/lifecyclebot/engine/truth/$n.kt").readText()
-        val lane = src("LanePocket8934")
-        assertTrue(lane.contains("ResearchRows8877.forEachSeedLine8990 { l -> fileLine8990(l) }"))
-        assertTrue(lane.contains("val loaded = if (source.isFile) loadFile8961(source) else seedRows > 0"))
-        for (n in listOf("BasePocket8904", "AgreementPocket8874")) {
-            val s = src(n)
-            assertTrue(n, s.indexOf("ResearchRows8877.forEachSeedLine8990 {") in 1 until s.indexOf("ResearchRows8877.file8877()?.takeIf { it.exists() }?.useLines"))
-        }
+        // superseded by V5.0.9385 — the one shared read (ResearchScan9385) offers the seed first, then the device's file
+        val scan = src("ResearchScan9385")
+        assertTrue(scan.indexOf("ResearchRows8877.forEachSeedLine8990 {") in 1 until scan.indexOf("ResearchRows8877.file8877()?.takeIf { it.isFile }"))
+        for (n in listOf("LanePocket8934", "BasePocket8904", "AgreementPocket8874"))
+            assertTrue(n, src(n).contains("ResearchScan9385.Consumer(") && src(n).contains("seed = true"))
+        assertTrue(src("LanePocket8934").contains("val loaded = ok && (sawFile9385 || seedRows9385 > 0)"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/DiagnosisBrief8438.kt").readText().contains("ResearchRows8877.seedLine8990()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 175. The proven pockets ship with the build (8990)"))
     }
