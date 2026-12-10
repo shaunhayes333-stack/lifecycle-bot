@@ -191,6 +191,10 @@ object LiquidityOwnership8522 {
         if (mint9032.isNotBlank()) com.lifecyclebot.engine.truth.PumpLpStamps9380.ownPool9380(mint9032, selectedPoolAddress)
         if (mint9032.isBlank() || !(try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint9032, nowMs) } catch (_: Throwable) { false })) {
             val unsupported = com.lifecyclebot.engine.truth.PoolLock8895.unsupportedProgram9290(selectedPoolAddress)
+            // V5.0.9408 — not "unreadable" while the coin's pump.fun origin read is still open (PumpFunCoin9032.proofOpen9352
+            //    also starts that read on this first look); a coin pump.fun did not make is judged exactly as before
+            if (r.status == Status.PENDING && unsupported != null && mint9032.isNotBlank() &&
+                (try { com.lifecyclebot.engine.truth.PumpFunCoin9032.proofOpen9352(mint9032, nowMs) } catch (_: Throwable) { false })) return r
             if (r.status == Status.PENDING && unsupported != null)
                 return Result(Status.BLOCKED, "LP_UNREADABLE_FOR_POOL", "pool=$selectedPoolAddress program=$unsupported")
             return r
@@ -271,6 +275,11 @@ object LiquidityOwnership8522 {
             return Result(Status.PROVEN, com.lifecyclebot.engine.truth.PoolLock8895.PROVEN_REASON_8895,
                 "pool=$chainPool8895 venue=${chainLock8895.venue} locked=${"%.1f".format(chainLock8895.lockedPct)}% ${chainLock8895.detail}")
 
+        // V5.0.9408 — the selected pool's own fresh chain read shows it under 70 % locked: refused now, not held waiting (a
+        //    coin pump.fun made is answered by construction above this and never reaches here as BLOCKED; nothing is unlocked)
+        val unlocked9408 = com.lifecyclebot.engine.truth.PoolLock8895.unlockedRead9408(expectedMint.ifBlank { report.lpOwnership8522.mint }, chainPool8895, nowMs)
+        if (unlocked9408 != null)
+            return Result(Status.BLOCKED, "LP_LOCK_BELOW_REQUIRED_8522", "pool=$chainPool8895 venue=${unlocked9408.venue} chainLocked=${"%.1f".format(unlocked9408.lockedPct)}% required=$MIN_LOCKED_PCT% (own read, 9408)")
         val age = nowMs - report.checkedAt
         if (report.checkedAt <= 0L || age !in 0L..FRESH_MS) {
             return Result(Status.PENDING, "LP_OWNERSHIP_PROOF_PENDING_8522", "risk report stale or missing; ageMs=$age")

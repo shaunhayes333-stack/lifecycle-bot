@@ -546,3 +546,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9407 continuation checkpoint
 
 - 9407: Cortex 5-min write gap, labeler 3-min checkpoint, bank scan buffer.
+
+## 9408 continuation checkpoint
+
+- 9408: LP waits answered (A,B,E,F).

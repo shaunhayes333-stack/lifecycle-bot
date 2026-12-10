@@ -2621,6 +2621,31 @@
           "approval": "Owner 11 Dec 04:14"
         }
       ]
+    },
+    {
+      "id": "R83_LP_WAITS_ANSWERED_9408",
+      "rule": "A pump.fun-owned account at the mint's own bonding-curve address proves its origin; LP_UNREADABLE_FOR_POOL waits while the origin read is open; a fresh own pool read under 70 % refuses at once; pool reads are counted when dropped.",
+      "owner": "Owner 11 Dec 04:14",
+      "evidence": "NETs +314 % refused LP_UNREADABLE on its own curve; unlocked pools held waits to expiry",
+      "datamap": "## 5.0.9408. LP waits get an answer (9408)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolLock8895.kt",
+          "contains": "PumpFunCoin9032.curveSeenByPoolRead9408(mint, pool, owner)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+          "contains": "val unlocked9408 = com.lifecyclebot.engine.truth.PoolLock8895.unlockedRead9408("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9408",
+          "change": "Added: LP waits answered.",
+          "datamap": "## 5.0.9408. LP waits get an answer (9408)",
+          "approval": "Owner 11 Dec 04:14"
+        }
+      ]
     }
   ]
 }

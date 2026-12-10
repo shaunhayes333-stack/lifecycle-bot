@@ -243,8 +243,36 @@ object PumpFunCoin9032 {
         )
     }
 
+    // ── V5.0.9408 §THE_POOL_READER_THAT_FINDS_A_PUMP_CURVE_PROVES_THE_ORIGIN — owner, 11 Dec 04:14: "address all of this now
+    //    properly". Research (report 'Decision path repairs and past winners', LP section): a pump.fun coin without the suffix and
+    //    not yet in the registry had its selected "pool" at its own bonding-curve address; the pool-lock reader (PoolLock8895)
+    //    read that account, saw the pump.fun program as owner and filed it UNSUPPORTED (9402 report otherPrograms8937{6EF8rrec=5}),
+    //    and the next look hard-blocked it LP_UNREADABLE_FOR_POOL (LiquidityOwnership8522) before the 9399 origin read could
+    //    answer. NETs 7cYdXANsKJRJgE5JtLgVTvf7jhwYzJNBHX1DFetSQEr4 (EXPRESS, $11,952 liquidity, other checks passed) went +314 %
+    //    after that refusal. An account owned by the pump.fun program at the mint's own bonding-curve PDA is the same proof the
+    //    9032 / 9399 reads take; it is now recorded as one (registry, safety refresh, held tickets resume). ──
+    private val curveSeenByPoolRead9408 = AtomicLong(0L)
+
+    /** Pure: is [owner]'s account at [pool] the [mint]'s own pump.fun bonding curve? */
+    internal fun ownCurve9408(pool: String, owner: String, mintCurve: String?): Boolean =
+        owner == PUMP_PROGRAM_9032 && mintCurve != null && pool.trim() == mintCurve
+
+    /** PoolLock8895: a pool read found [mint]'s own pump.fun bonding curve at [pool] (true = recorded as origin proof). */
+    fun curveSeenByPoolRead9408(mint: String, pool: String, owner: String): Boolean {
+        val m = mint.trim()
+        if (!ownCurve9408(pool, owner, PumpCurveKeys7269.curveKeyAny9399(m))) return false
+        curveSeenByPoolRead9408.incrementAndGet()
+        com.lifecyclebot.network.PumpMints9105.confirm9105(m, "POOL_READ_CURVE_9408")
+        remember(m)
+        absent.remove(m); originAbsent9399.remove(m)
+        try { PipelineHealthCollector.labelInc("PUMP_FUN_ORIGIN_PROVEN_BY_POOL_READ_9408") } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.SafetyRefreshQueue.request(m) } catch (_: Throwable) {}
+        try { com.lifecyclebot.engine.TicketRetry8327.onProofLanded8330(m) } catch (_: Throwable) {}
+        return true
+    }
+
     fun originLine9399(): String = "origin9399{asked=${originAsked9399.get()} madeByPump=${originMade9399.get()} notPump=${originNot9399.get()} " +
-        "failed=${originFailed9399.get()} queueDropped=${originDropped9399.get()} inFlight=${originInFlight9399.size}}"
+        "failed=${originFailed9399.get()} queueDropped=${originDropped9399.get()} inFlight=${originInFlight9399.size} curveSeenByPoolRead9408=${curveSeenByPoolRead9408.get()}}"
 
     /** Read [mint]'s bonding-curve address once (single flight, at most every [ASK_GAP_MS_9032]; an absent one again after [ABSENT_RETRY_MS_9032]). */
     internal fun proofPending9290(mint: String): Boolean = inFlight.contains(mint.trim())

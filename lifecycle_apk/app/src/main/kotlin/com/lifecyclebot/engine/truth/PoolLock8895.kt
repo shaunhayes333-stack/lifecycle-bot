@@ -412,8 +412,19 @@ object PoolLock8895 {
     private val tooMany = AtomicLong(0L)
     private val notOurs = AtomicLong(0L)
     private val unsupportedByPool = ConcurrentHashMap<String, String>()
+    private val queueDropped9408 = AtomicLong(0L)
     fun unsupportedProgram9290(pool: String): String? = unsupportedByPool[pool]
     private val outcome = ConcurrentHashMap<String, AtomicLong>()   // venue:LOCKED / venue:UNLOCKED
+
+    /**
+     * V5.0.9408 — the fresh own read of [pool] (inside the buy door's proof window) when it shows [mint]'s pool UNDER 70 %
+     * locked, else null. Research (report 'Decision path repairs and past winners', LP section): the reader could only upgrade a
+     * wait to PROVEN; a pool it had read unlocked stayed LP_OWNERSHIP_PROOF_PENDING, re-read every 30 s until the coin's 120 s
+     * evidence wait expired, holding a wait slot (34 and 37 expiries in the 9362 session).
+     */
+    fun unlockedRead9408(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()): Lock8895? =
+        locks[pool.trim()]?.takeIf { it.mint == mint.trim() && pool.isNotBlank() && it.lockedPct.isFinite() &&
+            it.lockedPct >= 0.0 && it.lockedPct < MIN_LOCKED_PCT_8895 && nowMs - it.atMs in -5_000L..PROOF_MS_8895 }
 
     /** The fresh read of [pool] when it proves [mint] at least 70 % locked, else null. */
     fun proof8895(mint: String, pool: String, nowMs: Long = System.currentTimeMillis()): Lock8895? =
@@ -464,6 +475,7 @@ object PoolLock8895 {
         catch (_: java.util.concurrent.RejectedExecutionException) {
             lastAsk.remove(p, nowMs)
             inFlight.remove(p)
+            queueDropped9408.incrementAndGet()   // V5.0.9408 — counted (was silent)
         }
     }
 
@@ -494,6 +506,8 @@ object PoolLock8895 {
             OnChainDepth8038.ORCA_WHIRLPOOL_8418 -> readConcentrated9032(mint, pool, ConcentratedLock9032.whirlpoolPool9032(mint, data), whirlpool = true)
             OnChainDepth8038.RAYDIUM_CLMM_8418 -> readConcentrated9032(mint, pool, ConcentratedLock9032.clmmPool9032(mint, data), whirlpool = false)
             else -> {
+                // V5.0.9408 — the mint's own pump.fun bonding curve is origin proof, not an unsupported pool
+                if (owner.isNotBlank() && (try { PumpFunCoin9032.curveSeenByPoolRead9408(mint, pool, owner) } catch (_: Throwable) { false })) return
                 other(pool, now)
                 if (owner.isNotBlank()) {
                     if (unsupportedByPool.size >= 8000) unsupportedByPool.clear()
@@ -935,7 +949,7 @@ object PoolLock8895 {
 
     private val exec: java.util.concurrent.ThreadPoolExecutor by lazy {
         java.util.concurrent.ThreadPoolExecutor(
-            1, 1, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(16),
+            2, 2, 30L, TimeUnit.SECONDS, java.util.concurrent.ArrayBlockingQueue<Runnable>(32),   // V5.0.9408 — was 1 thread / 16
             { r -> Thread(r, "pool-lock-8895").apply { isDaemon = true } },
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
         )
@@ -953,7 +967,7 @@ object PoolLock8895 {
     /** Brief: reads, what they found by venue, and what was not ours or too large to prove. */
     fun statusLine8895(): String =
         "poolLock8895[asked=${asked.get()} found{${outcome.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
-            "notOurs=${notOurs.get()} tooManyPositions=${tooMany.get()} rpcFailed=${rpcFailed.get()} held=${locks.size} " +
+            "notOurs=${notOurs.get()} tooManyPositions=${tooMany.get()} rpcFailed=${rpcFailed.get()} held=${locks.size} queueDropped9408=${queueDropped9408.get()} " +
             "providerCorrected8937{${corrected8937.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "otherPrograms8937{${otherPrograms8937.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} " +
             "rule=Meteora DAMM v2 permanent lock + vesting held past 24 h (8925) / DLMM positions locked 24 h+ (smallest locked share of any bin) / " +
