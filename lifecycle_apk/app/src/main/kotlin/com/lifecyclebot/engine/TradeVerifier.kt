@@ -151,6 +151,7 @@ object TradeVerifier {
                     try { CostMeter8151.noteLeg8151(parsed.feeLamports, parsed.ataRentLamports, 0L); CostMeter8151.noteTicket8151(solSpent / 1e9) } catch (_: Throwable) {}  // V5.0.8151
                     try { RealisedSlip8418.noteBuyFill8418(mint, rawDelta, solSpent, parsed.feeLamports) } catch (_: Throwable) {}  // V5.0.8418 — fill vs quote
                     try { com.lifecyclebot.engine.truth.HeardClock9075.filled9080(mint, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9080 — decision -> fill
+                    try { com.lifecyclebot.engine.truth.RunnerCapture8017.noteFill9417(mint, solSpent / 1e9, ui, System.currentTimeMillis()) } catch (_: Throwable) {}  // V5.0.9417 — the runner table's entry
                     WalletAccountCache.bustNow()
                     return BuyResult(Outcome.LANDED, sig, mint, rawDelta, ui, parsed.decimals, solSpent, parsed.solBefore, parsed.solAfter, parsed.feeLamports, null, parsed.ataRentLamports)
                 }

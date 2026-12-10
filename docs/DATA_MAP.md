@@ -9218,3 +9218,14 @@ p50 / p90, inside 10 / 20 / 30 / 70 s); noBirth is counted by coin and that coin
 at most one every 2 s, the rest asked on a later print) so its later prints can be tracked; the first tracked print's age after
 birth is bucketed (past the first bar = the hunter joined late and its cumulative features miss the start). Report: inside
 runnerHunter9230: pickToFill9416{...} noBirthCoins9416 birthAsked9416 paced firstPrintAge9416{...}.
+
+## 5.0.9417. LP waits counted in the probe; a held runner's entry from its fill (9417)
+
+Owner, 11 Dec 05:09: "work thru every item". Base44 P1-13: on 5.0.9405 (05:08) the buy door waited LP_OWNERSHIP_PROOF_PENDING_8522=283
+while lpWait9355{coins{-}} stayed empty: the waits were raised in the admission probe (PreTradeHardGate under probing8705), which
+skipped the count. They are now counted there too; LpStateRecord8725's 15-minute per-coin refile already stops a coin being counted
+twice. Base44 P0-8: entryVsStart printed "?" on every held runner (all 13 bought runners on 04:08): a runner is recorded when it
+reaches 4x, usually after the bot sold, and the record's entry was written only while the labeler saw the position open. Each live
+buy that lands now leaves its fill price (SOL spent / tokens x the SOL price of the moment) for 24 h (RunnerCapture8017.noteFill9417,
+from TradeVerifier.verifyBuy), and a held runner with no entry of its own reads it, so the table says how far above its first-seen
+price each runner was bought. Measurement only.

@@ -687,7 +687,9 @@ object PreTradeHardGate {
         when (ownership8522.status) {
             LiquidityOwnership8522.Status.BLOCKED -> return block(ts, ownership8522.reason, ownership8522.detail)
             LiquidityOwnership8522.Status.PENDING -> { pendingProofs.add("${ownership8522.reason}:${ownership8522.detail}")
-                if (!probing8705()) try { com.lifecyclebot.engine.truth.LpStateRecord8725.noteLpWait9355(mint, ts.tokenMap.migratedOrGraduated, ownership8522.detail, now) } catch (_: Throwable) {} }   // V5.0.9355 — counted and followed, not decided
+                // V5.0.9417 — counted in the admission probe too (Base44 P1-13: LP_OWNERSHIP_PROOF_PENDING_8522=283 on 9405 while
+                // lpWait9355{coins{-}}): the waits were raised in the probe, which skipped the count; the 15-min per-coin refile stops doubles
+                try { com.lifecyclebot.engine.truth.LpStateRecord8725.noteLpWait9355(mint, ts.tokenMap.migratedOrGraduated, ownership8522.detail, now) } catch (_: Throwable) {} }   // V5.0.9355 — counted and followed, not decided
             LiquidityOwnership8522.Status.PROVEN -> Unit
         }
         val exactDepth8522 = if (hasExecutionPool8522)

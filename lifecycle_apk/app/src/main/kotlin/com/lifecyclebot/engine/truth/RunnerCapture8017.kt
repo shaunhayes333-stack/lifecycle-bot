@@ -262,6 +262,30 @@ object RunnerCapture8017 {
             "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}%"
     }
 
+    // ── V5.0.9417 §A_HELD_RUNNERS_ENTRY_IS_ITS_FILL — Base44 P0-8: entryVsStart printed "?" on every held runner: the record's
+    //    entry is written only while the labeler sees the position open, and a runner is recorded when it reaches 4x — usually
+    //    after the bot already sold. Each live buy that lands now leaves its fill price (SOL spent / tokens, in USD at the SOL
+    //    price of the moment) for the coin, kept 24 h; a held runner with no entry of its own reads it. Measurement only. ──
+    private class Fill9417(val pxUsd: Double, val atMs: Long)
+    private val fills9417 = java.util.concurrent.ConcurrentHashMap<String, Fill9417>()
+
+    /** TradeVerifier.verifyBuy (landed): [mint] filled at [solSpent] SOL for [tokens] tokens. */
+    fun noteFill9417(mint: String, solSpent: Double, tokens: Double, atMs: Long) {
+        val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
+        val px = fillPxUsd9417(solSpent, tokens, solUsd)
+        if (!px.isFinite() || mint.isBlank()) return
+        if (fills9417.size > 4_000) fills9417.entries.removeIf { atMs - it.value.atMs > KEEP_MS }
+        fills9417[mint] = Fill9417(px, atMs)
+    }
+
+    /** Pure: a fill's USD price per token, or NaN. */
+    internal fun fillPxUsd9417(solSpent: Double, tokens: Double, solUsd: Double): Double =
+        if (solSpent > 0.0 && tokens > 0.0 && solUsd > 0.0) solSpent / tokens * solUsd else Double.NaN
+
+    /** The entry a runner's line reads: its own, else the coin's last live fill inside the record window. */
+    internal fun entryPx9417(r: Run, nowMs: Long): Double =
+        if (r.entryPx > 0.0) r.entryPx else fills9417[r.mint]?.takeIf { nowMs - it.atMs in 0L..KEEP_MS && it.atMs >= r.atMs - KEEP_MS }?.pxUsd ?: 0.0
+
     /** Pure (V5.0.9412): how long ago the coin was first seen — the trace's time, else the run record's, else unknown. */
     internal fun seen9412(traceFirstSeenMs: Long, runAtMs: Long, nowMs: Long): String = when {
         traceFirstSeenMs in 1L..nowMs -> "${(nowMs - traceFirstSeenMs) / 60_000}minAgo"
@@ -278,7 +302,7 @@ object RunnerCapture8017 {
         for (r in recent) {
             val t = traces[r.mint]
             val a = try { attribution8297(r, t) } catch (_: Throwable) { null }
-            val e = entryVsStart8017(r.entryPx, r.startPx)
+            val e = entryVsStart8017(entryPx9417(r, nowMs), r.startPx)
             val heldText = if (!r.held) "" else " HELD${if (r.live) "(LIVE)" else "(paper)"} entryVsStart=${if (e.isFinite()) "%+.0f%%".format(e) else "?"} " +
                 "banked=${if (r.bankedPct.isFinite()) "%+.0f%%".format(r.bankedPct) else "open"} peakInHold=${r.peakInHold}"
             sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs)).append('\n')
