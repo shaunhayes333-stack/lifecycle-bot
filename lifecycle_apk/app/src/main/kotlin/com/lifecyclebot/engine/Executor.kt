@@ -2519,7 +2519,7 @@ class Executor(
             val tx = PumpLanding8288.freshen8288(wallet, built.txBase64, "SELL")
             if (tx == built.txBase64) { proof.inc9117("fallback"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null }   // no blockhash of ours: not sent
             if (proof.mustSimulateSell9206()) {
-                val simErr = try { jupiter.simulateSwap(tx, wallet.rpcUrl) } catch (e: Throwable) { "RPC error: simulate threw ${e.javaClass.simpleName}" }
+                val simErr = CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(tx, wallet.rpcUrl) }   // V5.0.9421 — bounded
                 if (simErr != null && !CostTrim8151.simDefiniteReject8151(simErr)) {   // the simulator did not answer: unproven, so not sent
                     proof.inc9117("sellSimUnavailable"); proof.noteSellMiss9206(ts.mint, noRoute = false); return null
                 }
@@ -32450,7 +32450,7 @@ class Executor(
             if (localSell9118 != null) {
                 if (sellTx8308 == built.txBase64) { com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback"); return null }
                 if (com.lifecyclebot.network.PumpLocalProof9117.mustSimulate9117()) {
-                    val simErr9118 = try { jupiter.simulateSwap(sellTx8308, wallet.rpcUrl) } catch (e: Throwable) { "simulate threw ${e.javaClass.simpleName}" }
+                    val simErr9118 = CostMeter8151.simulateBounded9421(CostMeter8151.SELL_SIM_BUDGET_MS_9421) { jupiter.simulateSwap(sellTx8308, wallet.rpcUrl) }   // V5.0.9421 — bounded
                     com.lifecyclebot.network.PumpLocalProof9117.noteSim9117(simErr9118)
                     if (simErr9118 != null) { com.lifecyclebot.network.PumpLocalProof9117.inc9117("fallback"); return null }
                 }

@@ -598,3 +598,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9420 continuation checkpoint
 
 - 9420: eventless logs frames skipped before the tape queue and parse.
+
+## 9421 continuation checkpoint
+
+- 9421: local sell simulations bounded to 2.5 s.

@@ -129,6 +129,7 @@ object TradePath9074 {
         { com.lifecyclebot.engine.cortex.CortexCoinStack9287.signalsLine9413() },   // V5.0.9413 — SIGNALS rows written vs unchanged
         { PassInputs9414.line9414() },   // V5.0.9414 — passes that read exactly what the coin's previous pass read
         { com.lifecyclebot.engine.truth.BuildClock9418.line9418() },   // V5.0.9418 — where a pump buy's build spends its seconds
+        { CostMeter8151.simTimedOutLine9421() },   // V5.0.9421 — sell simulations that did not answer in time
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },

@@ -9260,3 +9260,13 @@ started them; every dropped frame could be a trade the hunter's bars and LaunchF
 so a successful pump.fun transaction whose logs hold no such line yields nothing - yet it took a queue slot and a full JSON
 parse. Such a frame is now counted (noEventNotQueued9420) and dropped at the socket reader with a substring test, before the
 queue and the parse. Decision-identical: no event is lost. Report: logsHandoff9247{... noEventNotQueued9420=...}.
+
+## 5.0.9421. A sell's simulation has a clock (9421)
+
+Owner, 11 Dec 05:09: "work thru every item"; the decision-to-fill study's sell section (bank exec_trace_9087, the last 100 sell
+legs, 8 Dec 23:31 - 11 Dec 02:51: p50 6.4 s, p90 132.9 s; 21 legs over 30 s). Two of the slow legs: 8nLYWB's local route built
+at +3.7 s and skipped at +38.2 s, jobcat's 43.9 s after its build - the route waited on an unbounded simulate call, then fell to
+the quoted routes anyway. The local pump sell's and the local pool sell's simulations (Executor: the 9206 local sell and the 9118
+local pool sell) now answer within 2.5 s (CostMeter8151.simulateBounded9421 on the existing bounded executor) or read as
+"RPC error: simulate timed out 9421" - the same "not proven, the quoted routes sell" outcome they gave after a timeout before,
+sooner. A clean or refused simulation inside the budget is unchanged. Report: sellSimBounded9421{budgetMs timedOut}.

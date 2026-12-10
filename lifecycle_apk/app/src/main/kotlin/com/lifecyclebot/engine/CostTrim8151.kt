@@ -412,6 +412,27 @@ object CostMeter8151 {
             java.util.concurrent.ThreadPoolExecutor.AbortPolicy())
     }
 
+    // V5.0.9421 §A_SELLS_SIMULATION_HAS_A_CLOCK — the decision-to-fill study (bank exec trace, last 100 sell legs: p50 6.4 s,
+    //    p90 132.9 s): a local pump sell built at +3.7 s was skipped at +38.2 s (8nLYWB), jobcat 43.9 s after its build: the
+    //    route waited on an unbounded simulate call, then fell to the quoted routes anyway. A sell's simulation now answers within
+    //    [SELL_SIM_BUDGET_MS_9421] or reads as unavailable (the same "not proven, the quoted routes sell" outcome, sooner).
+    const val SELL_SIM_BUDGET_MS_9421 = 2_500L
+    const val SIM_TIMED_OUT_9421 = "RPC error: simulate timed out 9421"
+    private val simTimedOut9421 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Run a simulation [block] for at most [budgetMs]: its own answer (null = clean), or [SIM_TIMED_OUT_9421] when it did not answer. */
+    fun simulateBounded9421(budgetMs: Long, block: () -> String?): String? {
+        val task = try { boundedExec8151.submit(java.util.concurrent.Callable<String?> { block() }) }
+            catch (_: java.util.concurrent.RejectedExecutionException) { simTimedOut9421.incrementAndGet(); return SIM_TIMED_OUT_9421 }
+        return try { task.get(budgetMs, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        catch (e: java.util.concurrent.ExecutionException) { "RPC error: simulate threw ${e.cause?.javaClass?.simpleName ?: "ExecutionException"}" }
+        catch (_: InterruptedException) { Thread.currentThread().interrupt(); simTimedOut9421.incrementAndGet(); SIM_TIMED_OUT_9421 }
+        catch (_: Exception) { simTimedOut9421.incrementAndGet(); SIM_TIMED_OUT_9421 }
+        finally { if (!task.isDone) task.cancel(true) }
+    }
+
+    fun simTimedOutLine9421(): String = "sellSimBounded9421{budgetMs=$SELL_SIM_BUDGET_MS_9421 timedOut=${simTimedOut9421.get()}}"
+
     /** Run [block] for at most [budgetMs]; null when it did not answer in time (the caller proceeds as before). */
     fun runBounded8151(budgetMs: Long, block: () -> String?): String? {
         val task = try { boundedExec8151.submit(java.util.concurrent.Callable<String?> { block() }) }
