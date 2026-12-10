@@ -47,7 +47,14 @@ object HunterShadow9375 {
         //    Research ("Pump fun coins we ignore"): the 100x+ runners ran over days, so a whole-position trail cannot keep them; the
         //    design a ladder keeps: bank part at +25 %, ride the rest on a give-back that widens with the multiple (30 % of the price
         //    under 2x, 40 % to 10x, 50 % past it), and hold a moonbag. Values to be fitted by this replay, not assumed.
-        Exit("LAD45M15", 0.15, 25.0, 0.30, 0, part = 0.45, moon = 0.15), Exit("LAD25M20", 0.15, 25.0, 0.30, 0, part = 0.25, moon = 0.20))
+        Exit("LAD45M15", 0.15, 25.0, 0.30, 0, part = 0.45, moon = 0.15), Exit("LAD25M20", 0.15, 25.0, 0.30, 0, part = 0.25, moon = 0.20),
+        // V5.0.9381 — the ignored-coin tape (research "Pump fun coins we ignore"): 47 % of the runner decisions were stopped at
+        //    -15 % before they touched +25 %, and 64 % traded at or below -15 % on the way; a stop that tight keeps almost none of
+        //    them (tape-checked median -7 % against a median peak of +189 %). Wider-stop arms are scored beside it: the same ladder
+        //    on a 30 % stop; half at 2x with a quarter trailing and a quarter held, on a 35 % stop; a fixed take-profit at 2x on a
+        //    30 % stop (the only exit whose order the research marks could resolve: +79..+88 % kept on 40 runners).
+        Exit("LAD45W30", 0.30, 25.0, 0.30, 0, part = 0.45, moon = 0.15), Exit("LAD50X2W35", 0.35, 100.0, 0.30, 0, part = 0.50, moon = 0.25),
+        Exit("TP100W30", 0.30, 100.0, 0.0, 0))
 
     internal val COPY_PCT = doubleArrayOf(25.0, 50.0, 100.0, 200.0)
     internal val AGE_BARS = intArrayOf(12, 30, 90, 360)   // under 2 / 5 / 15 / 60 minutes

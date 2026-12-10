@@ -427,3 +427,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9380: LP-only refusals lifted for proven pump.fun coins; own-pool canonical proof.
 - OPEN: rest of the pump.fun gate rebuild waits on the ignored-coin out-of-sample data.
+
+## 9381 continuation checkpoint
+
+- 9381: wider-stop exit arms scored; top-10 50 % cluster identified as Mayhem coins.
+- OPEN: live exit from the shadow book's proven arm (owner approval).

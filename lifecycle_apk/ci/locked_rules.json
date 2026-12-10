@@ -1958,6 +1958,31 @@
           "approval": "Owner 10 Dec: LP lock rule wrong for the pump.fun coins we ignore; 21:52 rebuild it"
         }
       ]
+    },
+    {
+      "id": "R58_WIDER_STOP_ARMS_SCORED_9381",
+      "rule": "The shadow book scores wider-stop exits (ladder on 30 %, half at 2x on 35 %, take-profit at 2x on 30 %) beside R10 on every hunter coin at live costs; arms are appended so saved books keep their places.",
+      "owner": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild",
+      "evidence": "Ignored-coin tape: 47 % of runners stopped at -15 % before +25 %",
+      "datamap": "## 5.0.9381. The shadow book scores wider stops (9381)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "Exit(\"LAD45W30\", 0.30, 25.0, 0.30, 0, part = 0.45, moon = 0.15)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "Exit(\"TP100W30\", 0.30, 100.0, 0.0, 0)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9381",
+          "change": "Added: three wider-stop exit arms in the shadow book.",
+          "datamap": "## 5.0.9381. The shadow book scores wider stops (9381)",
+          "approval": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild"
+        }
+      ]
     }
   ]
 }
