@@ -404,3 +404,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9375: HunterShadow9375 grades every hunter coin from its first bar: 10 entry x 7 exit arms + copy moments at live costs; persisted sums.
 - OPEN: dispatch proven arms to live; copy trigger evidence kind (armed cells only); refusal cost join; trail arming below +25 % on runner exits (live trades: trails armed at 0-3 % peaks).
+
+## 9376 continuation checkpoint
+
+- 9376: 9371/9372 builds failed one pin (Aate9033 pinned the batch-turn set; 9371 added the four startup scans). Pin updated; no source change.
