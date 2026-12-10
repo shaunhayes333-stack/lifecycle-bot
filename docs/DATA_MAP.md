@@ -8910,3 +8910,13 @@ curves. **Unverified:** no build, no device run; no effect on win rate, profit, 
 **Change (decision-identical).** `marketFingerprint` computes the same Int as `listOf(...).hashCode()` without the list; the role election is one filter with the same six predicates in the same order over constant sets; the regex is compiled once; `timedLaneGate8169` is `inline`. Measurement: `cycleMark9238("ELECTION_SHEET_9361")` and `("LANE_ELECTION_9361")` inside the primary-lane lazy split the segment so the next report names the sheet build and the election. No threshold, verdict, cache key or order changes; the test asserts the fingerprint equals the old list hash.
 
 **Not done (needs measurement first).** The sheet's candidate objects and reason strings, SpecialistBrainBridge7542's pre-cache fingerprint, the per-hypothesis `LanePlaybook7907.features()` (clock-dependent, so a memo would change decisions). **Unverified:** no build, no device run; the KB/pass effect is read from `allocMeter9261` with the new stage names.
+
+## 5.0.9362. The replay builds less per launch and a parked job hands the turn on
+
+**Owner, 10 Dec 10:27:** "do all 6" (issue 1, the launch replay).
+
+**Measured / read.** 5.0.9352: `launchReplay:runs1 last=67251MB/1127409ms/cpu67044ms` (the MB is the whole process's allocation while the job ran); the run replayed 2,618 launches against the grid. Read in code: `evaluate8748` built a `Triple` (three boxed values) and a map lookup per launch per rule, about 4.2 M per run, and `doctrineRungs8873` rebuilt the DOCTRINE rung list on every DOCTRINE exit. 9353's pressure park (2 s per slice) let a research job hold the single batch turn while parked: `batchTurns9033 turnWaitS` was 1,193 s on the research notes' reading.
+
+**Change.** Each rule's trigger index is computed once (`triggerIndex9361`) and the triggers of a launch fill one reused IntArray; the DOCTRINE rungs are built once per tier list (`doctrineRungsOf9361`, same values, asserted). `JobCost8813.pauseNanos9353` keeps the short slices while another job is queued for the turn (`othersWaiting`). Also restores the `Ladder.DOCTRINE -> doctrineRungs8873()` and the 7252 election pins 9360 / 9361 had broken (tests updated where superseded).
+
+**Not done.** Replaying only launches added since the last run (needs a per-launch row fingerprint in LaunchHour8628 and parity checks); skipping model refits when no row is new; persisting proofs across restarts (changes behaviour after a restart: owner decision). **Unverified:** no build, no device run.

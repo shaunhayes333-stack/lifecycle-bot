@@ -80,6 +80,7 @@ approval.
 | R40 | The cost tests count the band dump gap once and read the held move at all three sites; runner-hunter picks carry no band gap. | 10 Dec "do all 6" | 7 approved live buys sized to zero; gap 18-21 points doubled |
 | R41 | The replay grades the live sub-2x line and the 8096 hold against the runner ladder on the broadest graded rule (measurement; live exits unchanged). | 10 Dec "do all 6" | pairedLadders n77 thin; live exits all under +13.1 % |
 | R42 | The per-coin pass's allocation cuts are decision-identical (fingerprint = old list hash; same election predicates and order). | 10 Dec "do all 6" | NATIVE_CORE 5,711 KB/pass on 5.0.9352 |
+| R43 | A parked research job hands the batch turn on when another job waits; the replay loop builds less with the same results. | 10 Dec "do all 6" | replay 1,127 s / 67 s CPU on 5.0.9352 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -124,3 +125,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9360 addition.** R41: the fair-harness measurement R10 names. It changes no live exit.
 
 **9361 addition.** R42: pins that the decision-path allocation work changes no decision. Source and JVM-test contract only; no device run.
+
+**9362 addition.** R43: pins the replay allocation cuts and the turn hand-on. Source and JVM-test contract only.

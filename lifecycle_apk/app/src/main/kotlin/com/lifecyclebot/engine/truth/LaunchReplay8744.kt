@@ -229,8 +229,17 @@ object LaunchReplay8744 {
      * of the remainder, two thirds at 10x) and would not have followed the ladder past 10x.
      */
     internal fun doctrineRungs8873(): List<Pair<Double, Double>> {
+        // V5.0.9361 — built once per tier list (it was rebuilt on every DOCTRINE exit, about 1.9 M per run); same values
+        val tiers = com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967
+        doctrineRungsCache9361?.let { (src, rungs) -> if (src === tiers) return rungs }
+        return doctrineRungsOf9361(tiers).also { doctrineRungsCache9361 = tiers to it }
+    }
+    @Volatile private var doctrineRungsCache9361: Pair<List<Pair<Double, Double>>, List<Pair<Double, Double>>>? = null
+
+    /** Pure (V5.0.9361): the tiers as (multiple, fraction of the ORIGINAL position). */
+    internal fun doctrineRungsOf9361(tiers: List<Pair<Double, Double>>): List<Pair<Double, Double>> {
         var left = 1.0
-        return com.lifecyclebot.engine.RunnerGrab7967.TIERS_7967.map { (pct, f) -> val sell = left * f; left -= sell; (1.0 + pct / 100.0) to sell }
+        return tiers.map { (pct, f) -> val sell = left * f; left -= sell; (1.0 + pct / 100.0) to sell }
     }
 
     /** Pure (V5.0.9360): has a position at [pxMult] after a peak of [peakMult] fallen to the live sub-2x line? */
@@ -249,12 +258,13 @@ object LaunchReplay8744 {
         val floorPx = if (lifecycle) entry * (1.0 - com.lifecyclebot.engine.LifecycleHold8065.FLOOR_PCT / 100.0) else stopPx
         val rungs = when (ladder) {   // (multiple, fraction of the ORIGINAL position)
             Ladder.HALF_TRAIL -> listOf(takeX to 0.5)
-            Ladder.DOCTRINE, Ladder.R10_LINE -> doctrineRungs8873()
+            Ladder.DOCTRINE -> doctrineRungs8873()
+            Ladder.R10_LINE -> doctrineRungs8873()   // V5.0.9360
             Ladder.MOONBAG -> listOf(takeX to 0.5, 10.0 to 0.3)
             Ladder.SCALE_OUT -> listOf(3.0 to 0.25, 6.0 to 0.25, 12.0 to 0.25)
             Ladder.LIFECYCLE -> LIFECYCLE_RUNGS_8854
         }
-        val trailPct = when (ladder) { Ladder.HALF_TRAIL -> TRAIL_PCT; Ladder.DOCTRINE, Ladder.R10_LINE -> 45.0; Ladder.MOONBAG -> 60.0; Ladder.SCALE_OUT -> 50.0; Ladder.LIFECYCLE -> Double.NaN }
+        val trailPct = when (ladder) { Ladder.HALF_TRAIL -> TRAIL_PCT; Ladder.DOCTRINE -> 45.0; Ladder.R10_LINE -> 45.0; Ladder.MOONBAG -> 60.0; Ladder.SCALE_OUT -> 50.0; Ladder.LIFECYCLE -> Double.NaN }
         val r10 = ladder == Ladder.R10_LINE   // V5.0.9360
         val r10Stop = (1.0 - stopPx / entry) * 100.0
         var nextRung = 0
@@ -326,16 +336,28 @@ object LaunchReplay8744 {
         return GRID + GRID.filter { it.ladder == Ladder.DOCTRINE || it.ladder == Ladder.LIFECYCLE }.map { it.copy(delayMs = d) }.distinct()
     }
 
+    /** Pure (V5.0.9361): the index of each rule's (cap, buys, total) trigger in [triggers]. */
+    internal fun triggerIndex9361(rules: List<Rule>, triggers: List<Triple<Double, Int, Int>>): IntArray {
+        val at = HashMap<Triple<Double, Int, Int>, Int>(triggers.size * 2)
+        for (j in triggers.indices) at[triggers[j]] = j
+        return IntArray(rules.size) { at.getValue(Triple(rules[it].capUsd, rules[it].minBuys, rules[it].totalBuys)) }
+    }
+
     /** Each rule's result over the launches, best first: n >= MIN_N, then the ex-top-3 mean less its SE. */
     private fun evaluate8748(launches: List<Path8748>, solUsd: Double, costPct: Double, rules: List<Rule> = GRID): List<Result> {
         val values = HashMap<Rule, ArrayList<Double>>()
         val triggers = rules.map { Triple(it.capUsd, it.minBuys, it.totalBuys) }.distinct()
+        // V5.0.9361 — each rule's trigger index once, and one IntArray of trigger results per launch: the same triggers and the
+        // same results in the same order, without a Triple and a map entry per launch per rule (about 4.2 M per run on 5.0.9352)
+        val ruleTrig9361 = triggerIndex9361(rules, triggers)
+        val trig = IntArray(triggers.size)
         for (x in launches) {
             com.lifecyclebot.engine.JobCost8813.cooperate9043()
-            val trig = triggers.associateWith { (c, b, tot) -> trigger8748(x, c, b, solUsd, tot) }
-            for (r in rules) {
+            for (j in triggers.indices) { val (c, b, tot) = triggers[j]; trig[j] = trigger8748(x, c, b, solUsd, tot) }
+            for (ri in rules.indices) {
                 com.lifecyclebot.engine.JobCost8813.cooperate9043()
-                val i = trig[Triple(r.capUsd, r.minBuys, r.totalBuys)] ?: -1
+                val r = rules[ri]
+                val i = trig[ruleTrig9361[ri]]
                 if (i >= 0) run8748(x, i, r, costPct)?.let { values.getOrPut(r) { ArrayList() }.add(it) }
             }
         }

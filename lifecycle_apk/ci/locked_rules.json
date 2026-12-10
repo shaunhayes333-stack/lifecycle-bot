@@ -1283,11 +1283,11 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
-          "contains": "val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true)"
+          "contains": "val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true, heavyTurn9033.hasQueuedThreads())"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
-          "contains": "if (decisionInput || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L"
+          "contains": "if (decisionInput || othersWaiting || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L"
         }
       ],
       "history": [
@@ -1296,6 +1296,12 @@
           "change": "Lock the pressure parking rule for batch jobs.",
           "datamap": "## 5.0.9353. A batch job stops allocating while the collector blocks the trade",
           "approval": "10 Dec owner: \"we have to move things out of the main CPU loop that dont need to be there\"."
+        },
+        {
+          "version": "5.0.9362",
+          "change": "A parked job keeps the short slices while another job is queued for the batch turn, so a parked research job never holds the decision's dataset seed behind it.",
+          "datamap": "## 5.0.9362. The replay builds less per launch and a parked job hands the turn on",
+          "approval": "10 Dec 10:27 owner: \"do all 6\"."
         }
       ]
     },
@@ -1481,6 +1487,31 @@
           "change": "Decision-identical allocation cuts on the per-coin pass, plus two stage marks.",
           "datamap": "## 5.0.9361. The per-coin pass stops allocating what it throws away",
           "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 2)."
+        }
+      ]
+    },
+    {
+      "id": "R43_PARKED_JOB_HANDS_THE_TURN_ON",
+      "rule": "A research batch job parked under memory pressure keeps its short slices while another job is queued for the batch turn; the replay's per-launch loop and DOCTRINE rungs produce the same results with less allocation.",
+      "owner": "10 Dec 10:27 owner: \"do all 6\" (issue 1).",
+      "evidence": "5.0.9352: launchReplay one run 1,127 s, cpu 67 s; about 4.2 M Triples per run read in code. No device run of the change.",
+      "datamap": "## 5.0.9362. The replay builds less per launch and a parked job hands the turn on",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchReplay8744.kt",
+          "contains": "val i = trig[ruleTrig9361[ri]]"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "heavyTurn9033.hasQueuedThreads()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9362",
+          "change": "Replay loop cuts; a parked job hands the batch turn on.",
+          "datamap": "## 5.0.9362. The replay builds less per launch and a parked job hands the turn on",
+          "approval": "10 Dec 10:27 owner: \"do all 6\" (issue 1)."
         }
       ]
     }

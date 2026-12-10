@@ -330,3 +330,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9361: fingerprint without boxing, single-pass election filter, hoisted regex, inline lane gate timer; two new stage marks.
 - Next read: allocMeter9261 ELECTION_SHEET_9361 / LANE_ELECTION_9361 KB/pass.
+
+## 9362 continuation checkpoint
+
+- 9362: replay trigger index + reused IntArray; DOCTRINE rungs built once; parked job hands the turn on; 9360/9361 test pins restored.
+- Still open on issue 1: incremental replay, refit skip, proofs across restarts (owner decision).

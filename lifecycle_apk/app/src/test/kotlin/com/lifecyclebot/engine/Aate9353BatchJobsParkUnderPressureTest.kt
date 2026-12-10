@@ -36,7 +36,9 @@ class Aate9353BatchJobsParkUnderPressureTest {
 
     @Test fun theTurnCarriesTheRule() {
         val s = src("engine/JobCost8813.kt")
-        assertTrue(s.contains("val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true)"))
+        // superseded by V5.0.9362 — and keeps the short slices while another job waits for the turn
+        assertTrue(s.contains("val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true, heavyTurn9033.hasQueuedThreads())"))
+        assertEquals(32_000_000L, JobCost8813.pauseNanos9353("HARD", 0L, decisionInput = false, othersWaiting = true))
         assertTrue(s.contains("turnParkedMs9353.set(0L); turnDecisionInput9353.set(name in DECISION_INPUTS_9042)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9353. A batch job stops allocating while the collector blocks the trade"))
     }

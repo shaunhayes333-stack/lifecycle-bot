@@ -44,7 +44,8 @@ class Aate7252CryptoMemeBoundaryTest {
         assertTrue(contract.contains("fun isLaneIdentityEligible7252"))
         assertTrue(contract.contains("BLUECHIP") && contract.contains("isPumpFunMint(ts.mint)"))
         assertTrue(bot.contains("eligibleStyleLanes7252"))
-        assertTrue(bot.contains("filter { LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) }"))
+        // superseded by V5.0.9361 — the role election is one filter with the same predicates in the same order
+        assertTrue(bot.contains("LaneEntryContract6342.isLaneIdentityEligible7252(ts, it.lane) && cyclicPolicyAllows7809(it.lane) &&"))
         assertTrue(bot.contains("identityEligiblePrimary7252"))
         assertTrue(bot.contains("LANE_ELECTION_INELIGIBLE_FILTERED_7252"))
         assertTrue(bot.indexOf("isLaneIdentityEligible7252") < bot.indexOf("identityEligiblePrimary7252"))

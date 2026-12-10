@@ -121,7 +121,7 @@ object JobCost8813 {
         val now = System.nanoTime()
         if (now < (nextYield9043.get() ?: 0L)) return
         val pressure = pressureName9033()
-        val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true)   // V5.0.9353
+        val pause = pauseNanos9353(pressure, turnParkedMs9353.get() ?: 0L, turnDecisionInput9353.get() == true, heavyTurn9033.hasQueuedThreads())   // V5.0.9353
         val parkAt9353 = System.nanoTime()
         java.util.concurrent.locks.LockSupport.parkNanos(pause)
         if (Thread.currentThread().isInterrupted) throw InterruptedException("batch cancelled")
@@ -151,9 +151,11 @@ object JobCost8813 {
     private val turnDecisionInput9353 = ThreadLocal<Boolean>()
 
     /** Pure (V5.0.9353): nanoseconds a batch job holding the turn pauses at [pressure], having parked [parkedMs] this turn. */
-    fun pauseNanos9353(pressure: String, parkedMs: Long, decisionInput: Boolean): Long {
+    fun pauseNanos9353(pressure: String, parkedMs: Long, decisionInput: Boolean, othersWaiting: Boolean = false): Long {
         val hard = pressure.equals("HARD", true) || pressure.equals("CRITICAL", true)
-        if (decisionInput || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L
+        // V5.0.9362 — a job parked under pressure still holds the one batch turn: with another job queued for it (the dataset
+        //    seed the decision reads among them) it keeps the short slices, finishes and hands the turn on
+        if (decisionInput || othersWaiting || parkedMs >= PARK_BUDGET_MS_9353) return if (hard) 32_000_000L else 1_000_000L
         return when {
             hard -> HARD_PARK_MS_9353 * 1_000_000L
             pressure.equals("SOFT", true) -> SOFT_PARK_MS_9353 * 1_000_000L
