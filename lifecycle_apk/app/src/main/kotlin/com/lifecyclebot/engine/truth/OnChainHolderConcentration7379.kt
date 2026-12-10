@@ -136,6 +136,7 @@ object OnChainHolderConcentration7379 {
                     if (got != null) {
                         resolved9401.incrementAndGet()
                         CandidateAdmission8136.evidenceArrived8252(mint, setOf("holders"), System.currentTimeMillis())
+                        ProofLanded9409.landed9409(mint)   // V5.0.9409 — the holder proof landed: re-run a coin deferred on it
                     } else unavailable9401.incrementAndGet()
                     waits9401.addLast(System.currentTimeMillis() - at)
                     while (waits9401.size > 500) waits9401.pollFirst()

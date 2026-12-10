@@ -654,3 +654,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N170 | P0 / T | Promoted launches read 0 hour volume and were parked | **SOURCE 9406, OPEN.** Fixed. OPEN: read intakePark9405 and heardToDecision on the next report. |
 | N171 | P0 / T | App blocked on GC 45-80 % of the time | **SOURCE 9407, OPEN.** Partly fixed. OPEN: measurement marks inside the native snapshot and the tail; sheet reuse (R47); labeler loop; research scan streaming; launch replay to the lab process. |
 | N172 | P0 / T | LP proof waits never answered | **SOURCE 9408, OPEN.** Fixed. OPEN: Mayhem decision; quote-aware canonical pool (R44 history); reads through the hedged trade read. |
+| N173 | P0 / T | Deferred coins waited minutes for their next pass after the proof landed | **SOURCE 9409, OPEN.** Fixed. OPEN: stamps inside Executor between LIVE_BUY_ENTRY and TOKEN_MAP_START; ticket-episode binding. |

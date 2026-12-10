@@ -48,7 +48,8 @@ internal class FastLaneRetry9054(
     private fun retryable(origin: String) = launch(origin) || chain(origin) ||
         origin == "HEARD_NUDGE_9079" || origin == "CHAIN_CURVE_READ_8951" || origin == com.lifecyclebot.engine.DecisionCycleQueue9302.REPLAY_ORIGIN ||
         origin == "EVIDENCE_WAIT_8948" || origin == "ONCHAIN_FLOW_8506" || origin == "COPY_SIGNAL" ||
-        origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118"
+        origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118" ||
+        origin == "PROOF_LANDED_9409"   // V5.0.9409 — a landed proof's re-run waits for a slot like an evidence wait
 
     private fun attempt(origin: String, slots: Semaphore, deadlineNs: Long, valid: () -> Boolean): Boolean {
         if (deadlineNs - monotonicNs() <= 0L || !valid()) return false

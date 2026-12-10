@@ -2646,6 +2646,31 @@
           "approval": "Owner 11 Dec 04:14"
         }
       ]
+    },
+    {
+      "id": "R84_PROOF_LANDED_RERUNS_COIN_9409",
+      "rule": "A landed proof (safety, origin, LP, holder) runs the full pass of a coin whose buy deferred on a proof in the last 120 s, once per 10 s, every gate standing.",
+      "owner": "Owner 11 Dec 04:14",
+      "evidence": "20 of 74 traded episodes held on a proof wait just before the ticket; watch >5 min on 34 of 77 buys",
+      "datamap": "## 5.0.9409. A landed proof runs the coin again (9409)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TicketRetry8327.kt",
+          "contains": "com.lifecyclebot.engine.truth.ProofLanded9409.landed9409(mint)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ProofLanded9409.kt",
+          "contains": "internal fun wanted9409(sinceDeferredMs: Long?): Boolean = sinceDeferredMs != null && sinceDeferredMs in 0L..120_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9409",
+          "change": "Added: proof landing re-runs the coin.",
+          "datamap": "## 5.0.9409. A landed proof runs the coin again (9409)",
+          "approval": "Owner 11 Dec 04:14"
+        }
+      ]
     }
   ]
 }

@@ -97,6 +97,9 @@ object SafetyProofPriority8310 {
         try { PipelineHealthCollector.labelInc("SAFETY_PROOF_DEFER_8310_${reason.take(48)}") } catch (_: Throwable) {}
     }
 
+    /** V5.0.9409 — ms since [mint]'s buy last deferred on a proof, or null. */
+    fun sinceDeferred9409(mint: String, nowMs: Long = System.currentTimeMillis()): Long? = deferredAt8310[mint]?.let { nowMs - it }
+
     /** HandoffThroughput8190: mints whose buy deferred on proof in the last [DEFER_PRIORITY_MS_8310] (mint -> deadline). */
     fun targets8310(nowMs: Long = System.currentTimeMillis()): List<Pair<String, Long>> =
         deferredAt8310.entries.filter { nowMs - it.value in 0L..DEFER_PRIORITY_MS_8310 }

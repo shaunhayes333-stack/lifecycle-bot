@@ -308,7 +308,10 @@ object TicketRetry8327 {
     fun onMutexReleased8330() = dispatch8330(TRIGGER_MUTEX_8330, null)
 
     /** TokenSafetyChecker: a safety report for [mint] landed in the cache. */
-    fun onProofLanded8330(mint: String) = dispatch8330(TRIGGER_PROOF_8330, mint)
+    fun onProofLanded8330(mint: String) {
+        dispatch8330(TRIGGER_PROOF_8330, mint)
+        com.lifecyclebot.engine.truth.ProofLanded9409.landed9409(mint)   // V5.0.9409 — and the coin itself, if its buy deferred on proof
+    }
 
     /** TokenMapAuthority: the token map for [mint] committed with [routeStatus]. */
     fun onRouteResolved8330(mint: String, routeStatus: String) { if (routeResolved8330(routeStatus)) dispatch8330(TRIGGER_ROUTE_8330, mint) }

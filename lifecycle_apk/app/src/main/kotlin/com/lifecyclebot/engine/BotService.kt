@@ -11093,6 +11093,10 @@ class BotService : Service() {
             if (status.running && status.tokens.containsKey(mint))
                 fastLaneEvaluate7277(mint, cfg, "EVIDENCE_WAIT_8948", onceKey = "$mint|8948|$slot")
         }
+        // V5.0.9409 — a coin whose buy deferred on a proof runs its full pipeline when the proof lands (every gate stands)
+        com.lifecyclebot.engine.truth.ProofLanded9409.rerun9409 = { mint, slot ->
+            if (status.running && status.tokens.containsKey(mint)) fastLaneEvaluate7277(mint, cfg, "PROOF_LANDED_9409", onceKey = "$mint|9409|$slot")
+        }
         // V5.0.8957 — a coin whose missing inputs were pinged on chain runs its full pipeline when the answers land
         com.lifecyclebot.engine.truth.ChainConfirm8950.answered8957 = { mint, onceKey ->
             if (status.running) recoverPocketDiscovery8961(mint, false, streamGeneration)
