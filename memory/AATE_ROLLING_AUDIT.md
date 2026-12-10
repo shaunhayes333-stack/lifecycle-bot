@@ -384,3 +384,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9371: four startup research scans in the batch turn (own bytes 3.6/2.0/0.8 GB at start).
 - 9371: heard-quiet minutes kept as flat bars (CurveTicks liveSince); unheard stays empty.
 - OPEN: charts for watched coins the bot is not hearing (extend the cheap curve/pool account ticks to the watch set); one shared research-file scan instead of five.
+
+## 9372 continuation checkpoint
+
+- 9372: 9370 build failed one pin (Aate8462 counted 2 readers of PumpFun delivery; the 9370 data-budget hold is a third). Pin updated; no source change.

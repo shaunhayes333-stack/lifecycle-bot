@@ -66,7 +66,8 @@ class Aate8462SmartMoneyToggleTest {
         assertFalse("not keyed", PumpFunWS.delivering8462(false, now - 1_000L, now))
         val tape = src("network/HeliusCurveTape8354.kt")
         assertFalse(tape.contains("PumpFunWS.tradeStreamEnabled8354()"))
-        assertEquals("sync and step-down both read delivery", 2, Regex("PumpFunWS\\.tradeStreamDelivering8462\\(nowMs\\)").findAll(tape).count())
+        // V5.0.9370 — the data budget's hold (apply) reads delivery too, to pick PumpPortal while the program tape is held
+        assertEquals("sync, step-down and the data budget's hold read delivery", 3, Regex("PumpFunWS\\.tradeStreamDelivering8462\\(nowMs\\)").findAll(tape).count())
         val ws = src("network/PumpFunWS.kt")
         assertTrue(ws.contains("tradeFramesSinceConnect8182.incrementAndGet()\n                        lastTradeFrameMs8462 = System.currentTimeMillis()"))
         // the curve tape's decoded trades carry the trader wallet to the whale tracker (emitHeliusCurve8354 -> detail callback)
