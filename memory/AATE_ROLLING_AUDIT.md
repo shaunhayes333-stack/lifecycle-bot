@@ -534,3 +534,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9404 continuation checkpoint
 
 - 9404: tapes paced from count start.
+
+## 9405 continuation checkpoint
+
+- 9405: intake parks counted; holder noWalletHolders.

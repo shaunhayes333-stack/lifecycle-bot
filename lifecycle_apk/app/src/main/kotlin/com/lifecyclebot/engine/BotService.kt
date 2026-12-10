@@ -16304,6 +16304,7 @@ class BotService : Service() {
      */
     private fun intakeDustOrUnread8418(mint: String, symbol: String, source: String, allSources: Set<String>,
                                        liquidityUsd: Double, mcapUsd: Double, confidence: Int, claims8394: IntakeClaims8394?): Boolean {
+        try { com.lifecyclebot.engine.truth.IntakePark9405.note9405("LIQ_UNREAD_OR_DUST", source, 0.0, mint) } catch (_: Throwable) {}   // V5.0.9405
         val sym = symbol.ifBlank { mint.take(6) }
         if (!IntakeUnknownTruth8418.intakeUnread8418(liquidityUsd, mcapUsd)) {
             try {

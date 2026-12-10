@@ -188,6 +188,9 @@ object LaunchTape7921 {
         maybePromote(mint, r, nowMs)
     }
 
+    /** V5.0.9405 — the SOL [mint]'s launch record saw executed (buys + sells) since its birth, while the record is live; 0 = none. */
+    fun executedSol9405(mint: String): Double = recs[mint.trim()]?.let { r -> synchronized(r) { r.buySolAll8287 + r.sellSol } } ?: 0.0
+
     /** DataOrchestrator.onTradePrint7819: the executed price (SOL per token). */
     fun onPrice(mint: String, priceSol: Double) {
         if (!priceSol.isFinite() || priceSol <= 0.0) return

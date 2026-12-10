@@ -107,7 +107,14 @@ object FreshLaunchIntake8303 {
      * BotService.admitProtectedMemeIntake (one line): the probation park decision. Only a park the cold-pump base or the
      * source brain would make is re-read; a fresh witnessed create inside the window and the budget goes hot.
      */
-    fun park8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+    fun park8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+        parkInner8303(wouldPark, pressurePark, source, mint, nowMs).also { parked ->
+            // V5.0.9405 — every park counted by kind and origin (every park here reads an hour volume of 0)
+            if (parked) try { com.lifecyclebot.engine.truth.IntakePark9405.note9405(
+                com.lifecyclebot.engine.truth.IntakePark9405.kind9405(false, wouldPark && !pressurePark, pressurePark), source, 0.0, mint) } catch (_: Throwable) {}
+        }
+
+    private fun parkInner8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long): Boolean {
         if (pressurePark || !wouldPark) return parkDecision8303(wouldPark, pressurePark, exempt = false)
         if (!freshCreate8303(source, createBirthMs8303(mint), nowMs)) {
             if (source.trim().equals(SOURCE_8303, ignoreCase = true)) { parkedStale.incrementAndGet(); count8303("FRESH_CREATE_PARKED_NO_WITNESS_8303") }

@@ -196,6 +196,7 @@ object OnChainHolderConcentration7379 {
             Row8418(owner, accounts[i].second, classify8418(owner, programs[owner], read))
         } + List(malformed8418) { Row8418("", BigInteger.ZERO, Holder8418.OWNER_UNREAD) }
         val verdict = verdict8418(supplyRaw, rows, listTruncated = largest.length() >= LARGEST_ACCOUNTS_CAP_8418)
+            ?: return miss9403("noWalletHolders")   // V5.0.9405 — every listed account a venue, burn or unread owner
         val pct = decisive8418(verdict)
         try {
             ForensicLogger.lifecycle(

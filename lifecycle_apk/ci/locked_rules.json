@@ -2548,6 +2548,27 @@
           "approval": "Owner 11 Dec 04:02: fix all identified issues"
         }
       ]
+    },
+    {
+      "id": "R80_INTAKE_PARKS_COUNTED_9405",
+      "rule": "Every intake probation park is counted by kind and promotion origin, with whether the coin's launch record had traded while its hour volume read 0.",
+      "owner": "Owner 11 Dec 04:02",
+      "evidence": "632 probation parks and 305 refused heard-nudge promotions in 8.6 min, causes uncounted",
+      "datamap": "## 5.0.9405. Every intake park says which, and for whom (9405)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt",
+          "contains": "parkInner8303(wouldPark, pressurePark, source, mint, nowMs).also { parked ->"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9405",
+          "change": "Added: intake park counts.",
+          "datamap": "## 5.0.9405. Every intake park says which, and for whom (9405)",
+          "approval": "Owner 11 Dec 04:02"
+        }
+      ]
     }
   ]
 }
