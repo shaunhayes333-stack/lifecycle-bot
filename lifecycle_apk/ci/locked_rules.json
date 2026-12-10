@@ -2421,6 +2421,35 @@
           "approval": "Owner 11 Dec 02:07 / 02:19: fix all, per coin; keep going"
         }
       ]
+    },
+    {
+      "id": "R75_PAIRED_COINS_BOUGHT_AND_SOLD_9400",
+      "rule": "Paired pump.fun curves reach the local buy: pump-coin-paired always, token-paired while a paired sell has landed or none is held unproven; a token-paired coin is sold back to SOL in one transaction (curve sell_v3 + Jupiter quote->SOL of the sell's minimum), simulated until proven.",
+      "owner": "Owner 10-11 Dec: paired coins ignored; keep going",
+      "evidence": "317 asset-paired coins: 42 reached +25 % or more, live bought none",
+      "datamap": "## 5.0.9400. Paired coins are bought and sold back to SOL (9400)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "pairedRouteOpen9400(ts.mint)   // V5.0.9400"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "localPairedSell9400(ts, wallet, raw, slipPct, priorityFeeSol, maxImpactPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/PairedBuy9124.kt",
+          "contains": "internal fun buyOpen9400(sellsLanded: Long, heldUnproven: Int): Boolean = sellsLanded > 0L || heldUnproven == 0"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9400",
+          "change": "Added: paired buy door and paired sell.",
+          "datamap": "## 5.0.9400. Paired coins are bought and sold back to SOL (9400)",
+          "approval": "Owner 10-11 Dec: paired coins ignored; keep going"
+        }
+      ]
     }
   ]
 }

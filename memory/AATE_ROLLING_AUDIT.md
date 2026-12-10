@@ -512,3 +512,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9399: origin read for suffix-less mints.
 - Owner 02:19 approved: runner give-back per coin once the 9397 hold columns arrive (backtest first).
+
+## 9400 continuation checkpoint
+
+- 9400: paired buy door + paired sell.
+- OPEN: R31 paired tape price; holder proof queue; crypto trader.

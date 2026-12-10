@@ -97,6 +97,88 @@ object PairedBuy9124 {
         return compileV0WithLookups9124(user, ixs, tables)
     }
 
+    // ── V5.0.9400 §A_PAIRED_COIN_IS_SOLD_BACK_TO_SOL_IN_ONE_TRANSACTION ─────────────────────────────────────────────────
+    // The mirror of the 9124 buy: pump `sell_v3` on the coin's curve (the same 17 accounts as the v3 buy, TRADE_V3.md;
+    // PumpRoute9118.sellV3Tx9118 is the SOL form) selling [amount] base units for at least [minQuote] of the quote token,
+    // then Jupiter's quote -> SOL swap of EXACTLY that guaranteed minimum (its setup / swap / cleanup; cleanup unwraps).
+    // Both land or neither does. The quote above the minimum (the slippage) stays in the wallet's quote-token account, as
+    // the buy leaves it. Before this a coin bought on a curve paired with a non-pump token had no local sell
+    // (PumpRoute9118.resolve9118: "a non-pump quote has no pump hop").
+
+    /** Pure: the guaranteed quote out of selling [amount] on [c] — the constant product, the curve and creator fees, less [slipPct] %. */
+    internal fun sellMinQuote9400(c: PumpLocalTx9117.Curve9117, amount: Long, slipPct: Int): Long {
+        if (amount <= 0L || c.virtualTokens <= 0L || c.virtualQuote <= 0L || c.complete) return 0L
+        val bi = java.math.BigInteger::valueOf
+        val gross = bi(c.virtualQuote) * bi(amount) / (bi(c.virtualTokens) + bi(amount))
+        val fee = PumpRoute9118.CURVE_FEE_BPS_9118 + c.creatorFeeBps.coerceIn(0L, 1_000L)
+        val net = gross * bi(10_000L - fee) / bi(10_000L)
+        return (net * bi((100 - slipPct.coerceIn(1, 99)).toLong()) / bi(100L)).toLong()
+    }
+
+    /** Pure: the share of the spot value [amount] loses to the curve's own depth on a sell (%). */
+    internal fun sellImpactPct9400(c: PumpLocalTx9117.Curve9117, amount: Long): Double {
+        if (amount <= 0L || c.virtualTokens <= 0L) return 0.0
+        return amount.toDouble() / (c.virtualTokens.toDouble() + amount.toDouble()) * 100.0
+    }
+
+    /** The sell's own instructions: the wallet's quote-token account and the buyback account (idempotent), then `sell_v3`. */
+    internal fun pairedSellIxs9400(user: String, mint: String, baseProgram: String, quoteMint: String, quoteProgram: String,
+                                   amount: Long, minQuote: Long): List<Ix> {
+        val (createBuyback, buy) = pairedBuyIx9124(user, mint, baseProgram, quoteMint, quoteProgram, 0L, 0L)
+        val quoteAta = Ix(ATA_PROGRAM, listOf(Meta(user, true, true), Meta(PumpLocalTx9117.ata9117(user, quoteMint, quoteProgram), false, true),
+            Meta(user, false, false), Meta(quoteMint, false, false), Meta(SYSTEM, false, false), Meta(quoteProgram, false, false)), byteArrayOf(1))
+        return listOf(quoteAta, createBuyback, Ix(buy.program, buy.metas, PumpRoute9118.DISC_SELL_V3_9118 + le64(amount) + le64(minQuote)))
+    }
+
+    /** The whole unsigned paired sell: our compute budget, the curve sell, Jupiter's quote -> SOL swap of the sell's minimum. */
+    internal fun pairedSellTx9400(user: String, mint: String, baseProgram: String, quoteMint: String, quoteProgram: String,
+                                  amount: Long, minQuote: Long, jupiter: JSONObject, microLamports: Long, tables: Map<String, List<String>>): String {
+        val ixs = ArrayList<Ix>()
+        ixs += Ix(COMPUTE_BUDGET, emptyList(), byteArrayOf(2) + le32(CU_LIMIT_9124))
+        ixs += Ix(COMPUTE_BUDGET, emptyList(), byteArrayOf(3) + le64(microLamports.coerceAtLeast(1L)))
+        ixs += pairedSellIxs9400(user, mint, baseProgram, quoteMint, quoteProgram, amount, minQuote)
+        ixs += jupiterIxs9124(jupiter)
+        return compileV0WithLookups9124(user, ixs, tables)
+    }
+
+    // Until one paired sell has landed, a second token-paired coin is not bought while one bought this way may still be held:
+    // the first position proves the sell (its sell is simulated before it is sent, PumpLocalProof9117.mustSimulateSell9206).
+    private val held9400 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val sellsLanded9400 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val buysHeld9400 = java.util.concurrent.atomic.AtomicLong(0L)
+    private const val HELD_FORGET_MS_9400 = 2L * 60L * 60_000L
+    private const val FILE_9400 = "paired_sells_9400.txt"
+    @Volatile private var loaded9400 = false
+
+    private fun file9400(): java.io.File? = try { com.lifecyclebot.AATEApp.appContextOrNull()?.filesDir?.let { java.io.File(it, FILE_9400) } } catch (_: Throwable) { null }
+    private fun load9400() {
+        if (loaded9400) return
+        loaded9400 = true
+        try { file9400()?.takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull()?.let { sellsLanded9400.set(it) } } catch (_: Throwable) {}
+    }
+
+    /** Pure: may a token-paired coin be bought now? */
+    internal fun buyOpen9400(sellsLanded: Long, heldUnproven: Int): Boolean = sellsLanded > 0L || heldUnproven == 0
+
+    fun buyOpen9400(nowMs: Long = System.currentTimeMillis()): Boolean {
+        load9400()
+        held9400.entries.removeIf { nowMs - it.value > HELD_FORGET_MS_9400 }
+        val open = buyOpen9400(sellsLanded9400.get(), held9400.size)
+        if (!open) buysHeld9400.incrementAndGet()
+        return open
+    }
+
+    fun noteBought9400(mint: String, nowMs: Long = System.currentTimeMillis()) { held9400[mint.trim()] = nowMs }
+
+    fun noteSellLanded9400(mint: String) {
+        load9400()
+        held9400.remove(mint.trim())
+        val n = sellsLanded9400.incrementAndGet()
+        try { file9400()?.writeText(n.toString()) } catch (_: Throwable) {}
+    }
+
+    fun statusLine9400(): String = "pairedSell9400{landed=${sellsLanded9400.get()} heldUnproven=${held9400.size} buysHeld=${buysHeld9400.get()}}"
+
     /**
      * Pure: a v0 message for [payer] and [ixs] using the lookup [tables] (address -> its keys): signers and invoked programs
      * stay static; every other key found in a table is loaded from it (writable indexes, then readonly, per table in order).

@@ -2437,7 +2437,53 @@ class Executor(
     }
 
     /** A locally built sell: [amm] = a multi_hop_swap route (pool-program error codes), [minSol] its floor in lamports. */
-    private class LocalSell9206(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx?, val amm: Boolean, val minSol: Long, val noRoute: Boolean)
+    private class LocalSell9206(val built: com.lifecyclebot.network.PumpFunDirectApi.BuiltTx?, val amm: Boolean, val minSol: Long, val noRoute: Boolean,
+                                val paired9400: Boolean = false)   // V5.0.9400 — the paired sell (its landing proves PairedBuy9124's sell)
+
+    /**
+     * V5.0.9400 — the paired sell built locally: one read of the curve and the mint, the curve's guaranteed quote out, Jupiter's
+     * quote -> SOL instructions for exactly that, one transaction (PairedBuy9124.pairedSellTx9400). Null when the curve is
+     * complete, Cashback, unreadable, the quote's program is unknown, or the transaction would not fit; held (built null)
+     * when the curve's own depth takes more than [maxImpactPct].
+     */
+    private fun localPairedSell9400(ts: TokenState, wallet: SolanaWallet, raw: Long, slipPct: Int, priorityFeeSol: Double, maxImpactPct: Double?): LocalSell9206? {
+        val tx = com.lifecyclebot.network.PumpLocalTx9117
+        val paired = com.lifecyclebot.network.PairedBuy9124
+        fun accounts(keys: List<String>): org.json.JSONArray? = wallet.tradeRead9258("getMultipleAccounts", org.json.JSONArray()
+            .put(org.json.JSONArray().apply { keys.forEach { put(it) } }).put(org.json.JSONObject().put("encoding", "base64").put("commitment", "processed")))
+            .optJSONObject("result")?.optJSONArray("value")
+        val curveKey = com.lifecyclebot.network.PumpRoute9118.curveOf9118(ts.mint)
+        val vals = accounts(listOf(curveKey, ts.mint)) ?: return null
+        val curve = vals.optJSONObject(0)?.takeIf { it.optString("owner") == tx.PUMP_PROGRAM_9117 }?.optJSONArray("data")?.optString(0)
+            ?.takeIf { it.isNotBlank() }?.let { tx.decodeCurve9117(java.util.Base64.getDecoder().decode(it)) } ?: return null
+        if (curve.complete || curve.cashback || curve.quoteMint == tx.WSOL_9117) return null
+        val baseProgram = vals.optJSONObject(1)?.optString("owner").orEmpty().takeIf { it == tx.TOKEN_PROGRAM_9117 || it == tx.TOKEN_2022_9117 } ?: return null
+        if (maxImpactPct != null && paired.sellImpactPct9400(curve, raw) > maxImpactPct) {
+            try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_SELL_IMPACT_HELD_9400") } catch (_: Throwable) {}
+            return LocalSell9206(null, false, 0L, false)
+        }
+        val quoteProgram = accounts(listOf(curve.quoteMint))?.optJSONObject(0)?.optString("owner").orEmpty()
+            .takeIf { it == tx.TOKEN_PROGRAM_9117 || it == tx.TOKEN_2022_9117 } ?: return null
+        val minQuote = paired.sellMinQuote9400(curve, raw, slipPct).takeIf { it > 0L } ?: return null
+        val (q, ixs) = jupiter.quoteAndInstructions9124(curve.quoteMint, com.lifecyclebot.network.JupiterApi.SOL_MINT, minQuote,
+            (slipPct * 100).coerceIn(50, 2_000), wallet.publicKeyB58)
+        val minSol = q.raw.optString("otherAmountThreshold").toLongOrNull()?.takeIf { it > 0L } ?: return null
+        val tableKeys = ixs.optJSONArray("addressLookupTableAddresses")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+        val tableVals = if (tableKeys.isEmpty()) null else accounts(tableKeys)
+        val tables = tableKeys.mapIndexedNotNull { i, t ->
+            tableVals?.optJSONObject(i)?.optJSONArray("data")?.optString(0)?.takeIf { it.isNotBlank() }
+                ?.let { t to paired.lookupAddresses9124(java.util.Base64.getDecoder().decode(it)) }
+        }.toMap()
+        val unsigned = paired.pairedSellTx9400(wallet.publicKeyB58, ts.mint, baseProgram, curve.quoteMint, quoteProgram, raw, minQuote, ixs,
+            localMicro9118(ts.mint, priorityFeeSol, 0.0, paired.CU_LIMIT_9124), tables)
+        if (java.util.Base64.getDecoder().decode(unsigned).size > 1_190) {
+            try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_SELL_TX_TOO_LARGE_9400") } catch (_: Throwable) {}
+            return null
+        }
+        com.lifecyclebot.network.PumpLocalProof9117.inc9117("built")
+        try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_SELL_BUILT_9400") } catch (_: Throwable) {}
+        return LocalSell9206(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(unsigned, slipPct), false, minSol, false, paired9400 = true)
+    }
 
     /**
      * A pump coin's sell built here and sent first under its own route name: one account read (two for a pool), our own
@@ -2512,6 +2558,7 @@ class Executor(
             if (sig.isBlank()) { proof.noteSellMiss9206(ts.mint, noRoute = false); return null }
             if (res.confirmed) {
                 proof.noteSellChain9206(null, amm)
+                if (b.paired9400) com.lifecyclebot.network.PairedBuy9124.noteSellLanded9400(ts.mint)   // V5.0.9400
                 LiveTradeLogStore.log(sellTradeKey, ts.mint, ts.symbol, "SELL", LiveTradeLogStore.Phase.SELL_CONFIRMED,
                     "✅ Tx confirmed via ${proof.ROUTE_9206} [$labelTag] @ ${slipPct}% slip", sig = sig, traderTag = traderTag)
             } else proof.inc9117("sellUnconfirmed")   // adopted under its signature: the chain and the wallet decide, no competing sell
@@ -32834,8 +32881,21 @@ class Executor(
     private fun localCurveCandidate9231(ts: TokenState): Boolean = try {
         com.lifecyclebot.network.PumpLocalProof9117.enabled9117() && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(ts.mint) &&
             !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(ts.mint) && !ts.tokenMap.migratedOrGraduated &&
-            !com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint)
+            pairedRouteOpen9400(ts.mint)   // V5.0.9400 — a paired curve is built too (its sell exists: route or PairedBuy9124)
     } catch (_: Throwable) { false }
+
+    /**
+     * V5.0.9400 — a paired curve reaches the local build: paired with a pump coin (PumpRoute9118 buys and sells it through
+     * that coin), or paired with any other token while PairedBuy9124 may buy it (its sell is the 9400 mirror; until one
+     * has landed, one such coin at a time). A SOL curve is unchanged.
+     */
+    private fun pairedRouteOpen9400(mint: String): Boolean {
+        val q = com.lifecyclebot.network.QuoteTruth8952
+        if (!q.nonSol8952(mint)) return true
+        val quote = try { q.quoteMintOf9105(mint) } catch (_: Throwable) { null }
+        if (quote != null && com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(quote)) return true
+        return com.lifecyclebot.network.PairedBuy9124.buyOpen9400()
+    }
 
     /** V5.0.9118 — a pump coin on its PumpSwap pool, traded through the local multi-hop route while the local build is on. */
     private fun localPumpPool9118(mint: String): Boolean = try {
@@ -32949,7 +33009,9 @@ class Executor(
         }
         com.lifecyclebot.network.PumpLocalProof9117.inc9117("built")
         try { PipelineHealthCollector.labelInc("LOCAL_PAIRED_BUY_BUILT_9124") } catch (_: Throwable) {}
-        return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(unsigned, slipPct), curveKey, false)
+        paired.noteBought9400(ts.mint)   // V5.0.9400 — held until its sell proves the paired sell
+        // V5.0.9400 — the build's own minimum out: the final check prices it (EntryEconomics8329.localFinalRefusal9210), not the SOL curve
+        return LocalPump9118(com.lifecyclebot.network.PumpFunDirectApi.BuiltTx(unsigned, slipPct), curveKey, false, minTokens)
     }
 
     /**
@@ -32972,6 +33034,9 @@ class Executor(
         if (!proof.enabled9117() || raw == null || raw <= 0L) return null
         val route = com.lifecyclebot.network.PumpRoute9118
         val (coinProgram, buyHops) = route.resolve9118(wallet, ts.mint) ?: run {
+            // V5.0.9400 — a curve paired with a non-pump token: the paired sell (curve sell + Jupiter back to SOL, one transaction)
+            if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint))
+                (try { localPairedSell9400(ts, wallet, raw, slipPct, priorityFeeSol, maxImpactPct) } catch (_: Throwable) { null })?.let { return it }
             proof.inc9117("refused"); return LocalSell9206(null, true, 0L, route.lastResolveNoRoute9206()) }
         val first = buyHops.last()
         val hops = buyHops.reversed()

@@ -118,8 +118,9 @@ object TradePath9074 {
         { com.lifecyclebot.network.DataBudget9369.statusLine9369() },   // V5.0.9369 — 2 GB a day
         { com.lifecyclebot.network.NetBytes9368.statusLine9368() },   // V5.0.9368 — the app's data use: the phone's total and each owner
         { com.lifecyclebot.network.NetBytes9368.wireLine9394() },   // V5.0.9394 — every socket's bytes by host, on its own line
-        { com.lifecyclebot.engine.truth.ExitRead9398.statusLine9398() },
-        { com.lifecyclebot.engine.truth.PumpFunCoin9032.originLine9399() },   // V5.0.9399 — suffix-less coins asked where they were made   // V5.0.9398 — the lock's two readings
+        { com.lifecyclebot.engine.truth.ExitRead9398.statusLine9398() },   // V5.0.9398 — the lock's two readings
+        { com.lifecyclebot.engine.truth.PumpFunCoin9032.originLine9399() },   // V5.0.9399 — suffix-less coins asked where they were made
+        { com.lifecyclebot.network.PairedBuy9124.statusLine9400() },   // V5.0.9400 — paired sells landed, coins held on the proof
         { LaneAgeLiquidityTruth8140.curveFloorLine9396() },   // V5.0.9396 — final-gate floors that stood aside for a live curve
         { ToolkitSignalSheet.lockFreeLine9366() },   // V5.0.9366 — fresh sheets read without the mint monitor, and the monitor's waits
         { com.lifecyclebot.network.JupiterApi.statusLine9239() },
