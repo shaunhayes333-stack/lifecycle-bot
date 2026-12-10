@@ -9204,3 +9204,17 @@ report names which part to cut. Report: passInputs9414{...}; allocMeter9261 jobs
 ## 5.0.9415. A research row that ends at its own high is not evidence (9415)
 
 Owner, 11 Dec 05:09: "back test everything"; Base44 P1-11 ("3,552 of 20,350 band rows end exactly at their own high with no low ... the paying bands lean on those rows"). Backtest on bank part 1 (edge_research_8877, 68 h, first row per coin x lane x horizon, PRICED; research/backtests_9412/bt_pocket_frozen.py, pocket_frozen.txt): 16.5 % of hour rows (6,165 of 37,294) end exactly at their own peak with no low seen; their last accepted mark is a median ~52 min before the horizon's end (runnerPath9049.endGapMs), so what followed the high was never seen. Every positive pocket rests on them. With / without them: CORE liquidity $20-100k 1 h +12.4+-11.7 % (n374) / -8.4+-2.7 % (n324), the 50 frozen rows averaging +146.5 %; CORE $10-50k +0.7 / -17.8; CYCLIC $20-100k +5.4 / -1.8; MOONSHOT $10-50k -4.3 / -18.1; EXPRESS $10-50k -8.6 / -21.5; SHITCOIN $20-100k +6.8 / -4.9; at 4 h and 24 h every cell is negative without them. The one 'paying' lane x setup x band cell of 9412 (pump.fun cap under $5k, liquidity $2-10k) is +78.6 % on its 322 frozen rows and -19.4 % on the other 1,204. The pockets proven on these rows (CORE, CYCLIC: 37 coins served on the 05:08 report) served coins into zones that lose. Now ResearchRows8877.rowNet8983 - the net every research reader uses (LanePocket8934 and SetupBand9342 through it, BasePocket8904, AgreementPocket8874, ScoreLedger9121) - reads such a row (gross equal to its peak > +10 %, no low under -0.5 %) as UNKNOWN, counted (researchUnpriced8992 endsAtOwnHigh9415), never a win. A witnessed early target or stop on the row's own runner path still grades the lane's managed exit (LanePocketBasis9308). Expected: CORE / CYCLIC pockets lose their proven status on the next mine; setup bands mark more losing zones; nothing new is bought on these rows.
+
+## 5.0.9416. The hunter's clock from pick to fill; noBirth by coin (9416)
+
+Owner, 11 Dec 05:09: "work thru every item". Base44 P0-7 (noBirth counted prints, not coins) and the runner hunter's own header:
+picks filled 10 s after the decision bar paid +21.8 %, 20 s +15.5 %, 30 s +7.0 %, 70 s -2.3 % (walk-forward). Live, the hunter's
+counters stop at the first labeler verdict, and the 05:08 report (5.0.9405) shows live fills decision -> fill p50 28.3 s, heard ->
+fill p50 76.6 s - whether a pick is filled inside its paying window was never measured. The 9412 backtest found no gate whose
+relaxation pays; the hunter is the one separator with a positive forward record (n663 +6.2+-3.8 %), so its clock is the lever.
+Live trades in the bank's exec trace (332 buy/sell pairs): decided -> fill under 5 s -3.4+-1.4 %, 5-10 s -4.0+-2.2 %, 10-20 s
+-1.2+-1.8 %, 20-60 s -6.0+-2.8 %, 60 s+ -27.4+-10.3 % (n18). Now: each live fill of a pick is timed from the pick (pickToFill9416
+p50 / p90, inside 10 / 20 / 30 / 70 s); noBirth is counted by coin and that coin's birth is read once (TokenBirthHydrator7441,
+at most one every 2 s, the rest asked on a later print) so its later prints can be tracked; the first tracked print's age after
+birth is bucketed (past the first bar = the hunter joined late and its cumulative features miss the start). Report: inside
+runnerHunter9230: pickToFill9416{...} noBirthCoins9416 birthAsked9416 paced firstPrintAge9416{...}.

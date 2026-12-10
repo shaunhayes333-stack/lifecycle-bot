@@ -279,8 +279,9 @@ object RunnerHunter9230 {
                 // V5.0.9231 — superseded the skip: a Custom Pair coin (quoted in an xStock, wrapped BTC, another pump.fun coin,
                 // USDC) is tracked and scored on its own SOL-converted bars, its picks kept in shadow under the paired record.
                 val paired = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }
-                val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: run { noBirth.incrementAndGet(); return }
+                val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: run { noBirth.incrementAndGet(); noBirth9416(mint); return }
                 if (eventMs - born !in 0L..HOUR) return
+                firstPrintAge9416(eventMs - born)
                 if (coins.size >= MAX_COINS_9230) sweep9230(recvMs, force = true)
                 if (coins.size >= MAX_COINS_9230) return
                 if (paired) nonSol.incrementAndGet()
@@ -412,6 +413,58 @@ object RunnerHunter9230 {
         HunterShadow9375.noteFire9377(proof.cell)
         val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
         return Pick9230(now, close * (if (solUsd > 0.0) solUsd else Double.NaN), Double.NaN, -1, close * SUPPLY, proof)
+    }
+
+    // ── V5.0.9416 §THE_HUNTERS_CLOCK_FROM_PICK_TO_FILL — owner, 11 Dec 05:09 ("work thru every item"; Base44 P0-7). The model's
+    //    edge is a clock: picks filled 10 s after the decision bar paid +21.8 %, 20 s +15.5 %, 30 s +7.0 %, 70 s -2.3 % (walk-
+    //    forward, this file's header). Live, the counters stop at the first labeler verdict (countersStage=FIRST_LABELER_VERDICT_
+    //    NOT_FDG_OR_FILL) and the 05:08 report's live fills ran decision -> fill p50 28.3 s, heard -> fill 76.6 s: whether a pick is
+    //    filled inside its paying window was never measured. Also: noBirth counted prints (2,929 in 10 min), not coins, and a
+    //    coin first heard well after its first bar is scored on cumulative features (buys, run-up, low since birth) that miss
+    //    its start. Measurement plus one read: each live fill of a pick is timed from the pick (p50 / p90 and inside 10 / 20 /
+    //    30 / 70 s); noBirth is counted by coin and the coin's birth is asked once (TokenBirthHydrator7441, off the print
+    //    thread) so its later prints can be tracked; the first tracked print's age after birth is bucketed (a first print past
+    //    the first bar means the hunter joined late). Nothing a pick decides changes. ──
+    private val noBirthCoins9416 = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val birthAsked9416 = AtomicLong(0L)
+    private val firstPrintAge9416 = LongArray(5)   // <10 s, <30 s, <60 s, <300 s, later
+    private val pickFills9416 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
+
+    @Volatile private var lastBirthAskMs9416 = 0L
+    private val birthAskPaced9416 = AtomicLong(0L)
+
+    private fun noBirth9416(mint: String) {
+        if (noBirthCoins9416.size > 20_000) noBirthCoins9416.clear()
+        if (!noBirthCoins9416.add(mint)) return
+        val now = System.currentTimeMillis()
+        // at most one birth read every 2 s from here (the walk is a chain history read): the rest are counted, asked again on a later print
+        if (now - lastBirthAskMs9416 in 0L until 2_000L) { birthAskPaced9416.incrementAndGet(); noBirthCoins9416.remove(mint); return }
+        lastBirthAskMs9416 = now
+        birthAsked9416.incrementAndGet()
+        try { TokenBirthHydrator7441.request(mint) } catch (_: Throwable) {}
+    }
+
+    /** Pure: the bucket of a first tracked print [ageMs] after birth. */
+    internal fun ageBucket9416(ageMs: Long): Int = when { ageMs < 10_000L -> 0; ageMs < 30_000L -> 1; ageMs < 60_000L -> 2; ageMs < 300_000L -> 3; else -> 4 }
+
+    private fun firstPrintAge9416(ageMs: Long) { synchronized(firstPrintAge9416) { firstPrintAge9416[ageBucket9416(ageMs)]++ } }
+
+    /** HeardClock9075.filled9080: a live buy of [mint] landed at [atMs]; timed from its pick when it was one. */
+    fun filled9416(mint: String, atMs: Long) {
+        val p = picks[mint] ?: return
+        val d = atMs - p.atMs
+        if (d !in 0L..HOUR) return
+        pickFills9416.addLast(d)
+        while (pickFills9416.size > 500) pickFills9416.pollFirst()
+    }
+
+    internal fun line9416(): String {
+        val w = pickFills9416.toList().sorted()
+        fun q(f: Double) = if (w.isEmpty()) "-" else "${w[((w.size - 1) * f).toInt()] / 1000}s"
+        fun within(s: Long) = w.count { it <= s * 1000L }
+        val a = synchronized(firstPrintAge9416) { firstPrintAge9416.copyOf() }
+        return "pickToFill9416{n=${w.size} p50=${q(0.5)} p90=${q(0.9)} in10s=${within(10)} in20s=${within(20)} in30s=${within(30)} in70s=${within(70)}} " +
+            "noBirthCoins9416=${noBirthCoins9416.size} birthAsked9416=${birthAsked9416.get()} paced=${birthAskPaced9416.get()} firstPrintAge9416{<10s=${a[0]} <30s=${a[1]} <60s=${a[2]} <5m=${a[3]} later=${a[4]}}"
     }
 
     /** The pick path: seat, ask the tape, dispatch (V5.0.9377: shared by the hunter's picks and the shadow's fires). */
@@ -800,7 +853,7 @@ object RunnerHunter9230 {
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
             "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
-            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " +
+            "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " +
             "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +

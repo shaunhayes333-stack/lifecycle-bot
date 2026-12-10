@@ -578,3 +578,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9415 continuation checkpoint
 
 - 9415: rows ending at their own high are UNKNOWN to pockets/bands/ledgers (backtested).
+
+## 9416 continuation checkpoint
+
+- 9416: hunter pick->fill clock, noBirth by coin with a paced birth read, first-print age buckets.

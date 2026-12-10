@@ -307,6 +307,7 @@ object HeardClock9075 {
     /** TradeVerifier.verifyBuy (landed): a live buy of [mint] filled at [atMs]. */
     fun filled9080(mint: String, atMs: Long) {
         val m = mint.trim()
+        try { RunnerHunter9230.filled9416(m, atMs) } catch (_: Throwable) {}   // V5.0.9416 — a pick's own pick -> fill clock
         if (m.isBlank() || !filled9080.add(m)) return
         if (filled9080.size > 20_000) filled9080.clear()
         val t = timing9080[m] ?: run { fillUntimed9080.incrementAndGet(); return }
