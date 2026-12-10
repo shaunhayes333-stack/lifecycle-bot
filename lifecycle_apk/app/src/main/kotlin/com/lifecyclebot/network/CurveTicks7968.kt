@@ -52,6 +52,11 @@ object CurveTicks7968 {
     private val subErrors8095 = AtomicLong(0)
     private const val ACK_TIMEOUT_MS_8095 = 15_000L
     private val subByMint = ConcurrentHashMap<String, Int>()           // mint -> server sub id
+    // V5.0.9371 — since when this curve's account has been streamed without a break (every trade changes the account, so a
+    // minute with no update is a minute with no trade). Cleared on unsubscribe and on any socket close.
+    private val liveSince9371 = ConcurrentHashMap<String, Long>()
+    /** V5.0.9371 — the time since which [mint]'s curve account has streamed without a break, or null. */
+    fun liveSince9371(mint: String): Long? = liveSince9371[mint]
     private val mintBySub = ConcurrentHashMap<Int, String>()
     private val nextId = AtomicInteger(1)
     private val wsEndpointAttempt8079 = AtomicInteger(0)
@@ -206,7 +211,7 @@ object CurveTicks7968 {
     }
 
     private fun closed(s: WebSocket) {
-        if (ws === s) { ws = null; open = false }
+        if (ws === s) { ws = null; open = false; liveSince9371.clear() }
     }
 
     private fun subscribe(mint: String, curve: String) {
@@ -220,6 +225,7 @@ object CurveTicks7968 {
 
     private fun unsubscribe(mint: String) {
         lastReserves8252.remove(mint)
+        liveSince9371.remove(mint)
         val sub = subByMint.remove(mint) ?: return
         mintBySub.remove(sub)
         ws?.send(JSONObject().put("jsonrpc", "2.0").put("id", nextId.getAndIncrement()).put("method", "accountUnsubscribe")
@@ -251,6 +257,7 @@ object CurveTicks7968 {
                 return
             }
             subByMint[mint] = sub; mintBySub[sub] = mint
+            liveSince9371.putIfAbsent(mint, System.currentTimeMillis())   // V5.0.9371 — every trade of this curve now reaches here
             return
         }
         if (o.optString("method") != "accountNotification") return

@@ -104,7 +104,11 @@ object JobCost8813 {
     //    model's load lock, which every reader of the model waits on; neither ran in that report). A job started inside
     //    another on the same thread is part of that job's turn. ──
     internal val GATED_9033 = setOf("datasetSeed", "treeParse", "treeTrain", "strategyLab", "authorityTable8887", "launchReplay",   // launchReplay: V5.0.9035
-        "catchHead9069")   // V5.0.9069 — the catch head reads the research file (~190 MB) and fits four tree models
+        "catchHead9069",   // V5.0.9069 — the catch head reads the research file (~190 MB) and fits four tree models
+        // V5.0.9371 — the four startup scans of the research file, measured by their own threads on 5.0.9370 (19:23 report, 6 min
+        // up, heap 505/512 MB CRITICAL, GC blocking 83 %): filterLedgerLoad 3,565 MB, agreementLoad 1,972 MB, basePocketLoad
+        // 839 MB, lanePocketLoad 27 MB, all at once beside the trading loop. They take the batch turn like the other scans.
+        "filterLedgerLoad9367", "agreementLoad9367", "basePocketLoad9367", "lanePocketLoad9367")
     internal const val TURN_WAIT_MAX_MS_9033 = 20L * 60_000L
     internal const val YIELDING_TURN_WAIT_MS_9033 = 3L * 60_000L
     internal const val HEADROOM_WAIT_MAX_MS_9033 = 10L * 60_000L

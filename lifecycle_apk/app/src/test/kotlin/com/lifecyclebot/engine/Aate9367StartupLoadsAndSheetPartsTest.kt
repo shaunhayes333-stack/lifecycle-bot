@@ -12,7 +12,7 @@ class Aate9367StartupLoadsAndSheetPartsTest {
     @Test fun theFourLoadsAreMeteredByName() {
         for ((f, n) in listOf("AgreementPocket8874" to "agreementLoad9367", "FilterLedger9078" to "filterLedgerLoad9367",
                 "BasePocket8904" to "basePocketLoad9367", "LanePocket8934" to "lanePocketLoad9367"))
-            assertTrue(f, src("engine/truth/$f.kt").contains("com.lifecyclebot.engine.JobCost8813.measure8813(\"$n\")"))
+            assertTrue(f, src("engine/truth/$f.kt").contains("com.lifecyclebot.engine.JobCost8813.measureBackground8817(\"$n\")"))   // V5.0.9371 — metered and in the batch turn
     }
 
     @Test fun theSheetBuildIsSplitIntoItsCallees() {

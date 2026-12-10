@@ -89,8 +89,41 @@ object MultiTimeframeCharts8521 {
         }
         if (count == 0) return emptyList()
         val close = bars[count - 1].ts + frame.intervalMs
-        if (nowMs - close !in 0L..(2L * frame.intervalMs)) return emptyList()
+        if (nowMs - close < 0L) return emptyList()
+        if (nowMs - close > 2L * frame.intervalMs) {
+            // V5.0.9371 §A_QUIET_COIN_KEEPS_ITS_CHART — owner, 10 Dec 19:32: "the bot should be loading charts internally as part of
+            //    the watch process ... a signal engine with no charts to read is dumb". 5.0.9370 report: memeFamilies funnel8644
+            //    m1=empty:257 short:91 ready:32 of 380 evaluations. A coin with no trade in the last two minutes had its whole chart
+            //    thrown away. A pump.fun curve's price moves only on a trade (and a pool's only on a swap), so a minute without one
+            //    is that price, flat, with no volume: the quiet minutes are filled as flat zero-volume bars (synthetic), up to the
+            //    frame's window. Only when that is known, not assumed: the coin's curve account has streamed without a break since
+            //    its last bar closed (CurveTicks7968: every trade changes the account). A coin the bot was not hearing still reads
+            //    empty — an unheard minute is not a flat one.
+            val live = try { com.lifecyclebot.network.CurveTicks7968.liveSince9371(ts.mint) } catch (_: Throwable) { null }
+            if (!heardThrough9371(live, close)) return emptyList()
+            val quiet = quietBars9371(bars[count - 1], frame.intervalMs, nowMs, frame.capacity)
+            if (quiet.isEmpty()) return emptyList()
+            val out = ArrayList<Candle>(count + quiet.size)
+            for (i in 0 until count) out.add(bars[i])
+            out.addAll(quiet)
+            return out.subList(maxOf(0, out.size - frame.capacity), out.size).toList()
+        }
         return bars.subList(maxOf(0, count - frame.capacity), count).toList()
+    }
+
+    /** Pure (V5.0.9371): was the coin's every trade being heard from [lastClose] on ([liveSince]: the unbroken stream's start)? */
+    internal fun heardThrough9371(liveSince: Long?, lastClose: Long): Boolean = liveSince != null && liveSince <= lastClose
+
+    /** Pure (V5.0.9371): the completed bars after [last] up to [nowMs], each flat at its close with no volume; empty if more than [maxBars]. */
+    internal fun quietBars9371(last: Candle, intervalMs: Long, nowMs: Long, maxBars: Int): List<Candle> {
+        if (intervalMs <= 0L || !last.priceUsd.isFinite() || last.priceUsd <= 0.0) return emptyList()
+        val n = ((nowMs - last.ts) / intervalMs - 1L).coerceAtLeast(0L)   // completed bars after [last]
+        if (n <= 0L || n > maxBars) return emptyList()
+        val px = last.priceUsd
+        return List(n.toInt()) { k ->
+            Candle(ts = last.ts + (k + 1) * intervalMs, priceUsd = px, marketCap = last.marketCap, volumeH1 = 0.0, volume24h = 0.0,
+                highUsd = px, lowUsd = px, openUsd = px, synthetic = true, intervalMs8521 = intervalMs, periodVolumeUsd8521 = 0.0)
+        }
     }
 
     /** Merge completed bars by interval, retaining one venue and the better observation. No append-duplicate weighting. */

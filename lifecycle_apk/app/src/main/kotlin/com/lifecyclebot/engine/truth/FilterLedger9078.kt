@@ -51,8 +51,10 @@ object FilterLedger9078 {
         if (!loading9078.compareAndSet(false, true)) return
         try {
             Thread({
-                try { com.lifecyclebot.engine.JobCost8813.measure8813("filterLedgerLoad9367") {   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
-                    ResearchRows8877.file8877()?.takeIf { it.isFile }?.useLines { ls -> ls.forEach { l -> learn9078(l, load = false) } } } } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("filterLedgerLoad9367") {   // V5.0.9367 metered; V5.0.9371 takes the batch turn
+                    ResearchRows8877.file8877()?.takeIf { it.isFile }?.useLines { ls -> ls.forEach { l -> learn9078(l, load = false) } } } }
+                catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) { loading9078.set(false) }   // V5.0.9371 — deferred: the next row asks again
+                catch (_: Throwable) {}
             }, "AATE-filter-ledger-9078").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
         } catch (_: Throwable) {}
     }

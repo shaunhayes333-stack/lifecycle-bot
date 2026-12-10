@@ -1628,19 +1628,19 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
-          "contains": "measure8813(\"lanePocketLoad9367\")"
+          "contains": "measureBackground8817(\"lanePocketLoad9367\")"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FilterLedger9078.kt",
-          "contains": "measure8813(\"filterLedgerLoad9367\")"
+          "contains": "measureBackground8817(\"filterLedgerLoad9367\")"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BasePocket8904.kt",
-          "contains": "measure8813(\"basePocketLoad9367\")"
+          "contains": "measureBackground8817(\"basePocketLoad9367\")"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/AgreementPocket8874.kt",
-          "contains": "measure8813(\"agreementLoad9367\")"
+          "contains": "measureBackground8817(\"agreementLoad9367\")"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/ToolkitSignalSheet.kt",
@@ -1653,6 +1653,12 @@
           "change": "Added: four startup research loads metered; sheet build split into five metered parts.",
           "datamap": "## 5.0.9367. The startup file loads and the sheet's parts are metered (9367)",
           "approval": "Owner 10 Dec 16:21 'its still extremely choked', 16:42 'keep going'; standing: no guessing"
+        },
+        {
+          "version": "5.0.9371",
+          "change": "The four startup research scans also take the batch turn (measureBackground8817): still metered by name.",
+          "datamap": "## 5.0.9371. The startup scans take turns and a quiet coin keeps its chart (9371)",
+          "approval": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'"
         }
       ]
     },
@@ -1737,6 +1743,35 @@
           "change": "Budget 2 GB -> 4 GB; the program tape is rationed against the day's pace instead of never; per-mint tape under 3/4 pace; Helius enrichment waits over pace.",
           "datamap": "## 5.0.9370. Four gigabytes a day, spent on what trades (9370)",
           "approval": "Owner 10 Dec 18:30: 'raise it to 4 gig. be smarter about how he handle data. the meme trader still needs to function correctly'"
+        }
+      ]
+    },
+    {
+      "id": "R51_SCANS_TAKE_TURNS_AND_HEARD_QUIET_IS_FLAT_9371",
+      "rule": "Every full scan of the research file takes the batch turn; a chart is never thrown away for quiet minutes the bot heard (an unbroken curve-account stream), and never filled for minutes it did not hear.",
+      "owner": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'; 'a signal engine with no charts to read is dumb'",
+      "evidence": "5.0.9370 report: heap 99 % CRITICAL, GC 83 %; startup scans own 3,565 + 1,972 + 839 MB; m1 empty 257 of 380",
+      "datamap": "## 5.0.9371. The startup scans take turns and a quiet coin keeps its chart (9371)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt",
+          "contains": "\"filterLedgerLoad9367\", \"agreementLoad9367\", \"basePocketLoad9367\", \"lanePocketLoad9367\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/MultiTimeframeCharts8521.kt",
+          "contains": "if (!heardThrough9371(live, close)) return emptyList()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/CurveTicks7968.kt",
+          "contains": "liveSince9371.putIfAbsent(mint, System.currentTimeMillis())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9371",
+          "change": "Added: startup research scans in the batch turn; heard-quiet minutes kept as flat bars.",
+          "datamap": "## 5.0.9371. The startup scans take turns and a quiet coin keeps its chart (9371)",
+          "approval": "Owner 10 Dec 19:32: 'it should of freed up not choked out even more'; 'a signal engine with no charts to read is dumb'"
         }
       ]
     }

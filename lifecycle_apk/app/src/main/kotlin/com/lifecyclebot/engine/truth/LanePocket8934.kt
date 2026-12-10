@@ -486,11 +486,11 @@ object LanePocket8934 {
         io.execute {
             try {
                 // V5.0.8990 — the shipped rows first (once); with no device file yet they are the book
-                val loaded9367 = com.lifecyclebot.engine.JobCost8813.measure8813("lanePocketLoad9367") {   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
+                val loaded9367 = try { com.lifecyclebot.engine.JobCost8813.measureBackground8817("lanePocketLoad9367") {   // V5.0.9371 — takes the batch turn   // V5.0.9367 — its own thread's bytes and wall (JobCost8813)
                     val seedRows = if (!seeded8990) { seeded8990 = true; ResearchRows8877.forEachSeedLine8990 { l -> fileLine8990(l) } } else 0
                     val loaded = if (source.isFile) loadFile8961(source) else seedRows > 0
                     loaded
-                }
+                } } catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) { false }   // V5.0.9371 — deferred before reading: retried (5 s on)
                 ready = loaded9367
                 if (loaded9367) mine(System.currentTimeMillis()) else loadNotBefore8961 = System.currentTimeMillis() + 5_000L
             } finally { loading = false }

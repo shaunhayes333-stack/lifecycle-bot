@@ -378,3 +378,9 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9370: owner raised the data budget to 4 GB/day; program tape rationed against pace (100 MB re-entry margin), per-mint tape under 3/4 pace, Helius enrichment waits over pace, wallet firehose off, execution always.
 - OPEN: verify a full day <= 4 GB by dataBudget9369 with the meme trader trading; read netBytes9368 wire owners and cut the largest HTTP owners.
+
+## 9371 continuation checkpoint
+
+- 9371: four startup research scans in the batch turn (own bytes 3.6/2.0/0.8 GB at start).
+- 9371: heard-quiet minutes kept as flat bars (CurveTicks liveSince); unheard stays empty.
+- OPEN: charts for watched coins the bot is not hearing (extend the cheap curve/pool account ticks to the watch set); one shared research-file scan instead of five.
