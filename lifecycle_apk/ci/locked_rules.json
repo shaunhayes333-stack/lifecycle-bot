@@ -1186,6 +1186,12 @@
           "change": "Lock the curve's last-trade price and witnessed volume at promotion.",
           "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
           "approval": "10 Dec owner: \"do all 5 please and push to main. deep-research the actual fixes first.\""
+        },
+        {
+          "version": "5.0.9406",
+          "change": "\"Its own tape\" includes the coin's launch record: the hour volume carried into intake is the larger of TradeTape8100's executed SOL and the launch record's crowd SOL (the program tape writes unwatched launches only there). Pinned lines unchanged.",
+          "datamap": "## 5.0.9406. A coin heard trading carries its trades into intake (9406)",
+          "approval": "Owner 11 Dec 04:14: \"address all of this now properly\""
         }
       ]
     },
@@ -2567,6 +2573,27 @@
           "change": "Added: intake park counts.",
           "datamap": "## 5.0.9405. Every intake park says which, and for whom (9405)",
           "approval": "Owner 11 Dec 04:02"
+        }
+      ]
+    },
+    {
+      "id": "R81_HEARD_COIN_CARRIES_ITS_TRADES_9406",
+      "rule": "A promoted pump.fun SOL-curve launch carries into intake the larger of the trade tape's hour SOL and its own launch record's crowd SOL.",
+      "owner": "Owner 11 Dec 04:14: address all of this now properly",
+      "evidence": "6 parked print-heard coins later peaked +59 % to +274 %",
+      "datamap": "## 5.0.9406. A coin heard trading carries its trades into intake (9406)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CurveTruth9352.kt",
+          "contains": "volumeUsd9352(hourSol9406(tape, launch), solUsd)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9406",
+          "change": "Added: launch-record volume at promotion.",
+          "datamap": "## 5.0.9406. A coin heard trading carries its trades into intake (9406)",
+          "approval": "Owner 11 Dec 04:14: address all of this now properly"
         }
       ]
     }

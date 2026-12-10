@@ -651,3 +651,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N167 | P0 / T | Half the holder reads unanswered with no recorded cause | **SOURCE 9403, OPEN.** Measured. OPEN: fix the failing step once counted. |
 | N168 | P0 / T | Tape burst after every restart | **SOURCE 9404, OPEN.** Fixed. OPEN: read dataBudget9369 and netBytes per hour on the next report. |
 | N169 | P0 / T | Heard coins parked at intake; heard->decision 78 s | **SOURCE 9405, OPEN.** Measured. OPEN: fix the park that holds heard coins once counted. |
+| N170 | P0 / T | Promoted launches read 0 hour volume and were parked | **SOURCE 9406, OPEN.** Fixed. OPEN: read intakePark9405 and heardToDecision on the next report. |

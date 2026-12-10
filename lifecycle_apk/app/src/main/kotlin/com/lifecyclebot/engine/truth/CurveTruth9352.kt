@@ -83,8 +83,28 @@ object CurveTruth9352 {
     fun witnessedVolumeUsd9352(mint: String, solUsd: Double, nowMs: Long = System.currentTimeMillis()): Double = try {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) 0.0
-        else volumeUsd9352(TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352), solUsd).also { if (it > 0.0) note("volumeWitnessed") }
+        else {
+            val tape = TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352)
+            val launch = try { com.lifecyclebot.engine.market.LaunchTape7921.crowdSol9406(m, nowMs) } catch (_: Throwable) { 0.0 }
+            if (launch > tape && launch > 0.0) note("volumeFromLaunchRecord9406")
+            volumeUsd9352(hourSol9406(tape, launch), solUsd).also { if (it > 0.0) note("volumeWitnessed") }
+        }
     } catch (_: Throwable) { 0.0 }
+
+    /**
+     * V5.0.9406 §A_COIN_HEARD_TRADING_CARRIES_ITS_TRADES — owner, 11 Dec 04:14: "address all of this now properly". The 03:43
+     * report: heard -> decision p50 78 s (launch-print coins 333 s, 2 % inside 5 s), 632 intake probation parks in 8.6 min,
+     * curveTruth9352 volumeWitnessed=227 of ~1,060 promotions. The program tape writes an UNWATCHED launch's prints to its
+     * launch record (LaunchTape7921.onProgramPrint8798) and the pre-care buffer, never to TradeTape8100 (HeliusCurveTape8354
+     * cares8354), so a coin promoted BECAUSE it just traded read an hour volume of 0 here and every cold-dust park at intake
+     * (all three need volumeH1 <= 0) put it in probation, where nudges stop at 30 s. Coin by coin (bank, 7-11 Dec): six
+     * print-heard coins parked before their first decision later peaked +59 % to +274 % (5hS5RK8U, CGfdCejz, DxmGwrbK,
+     * 7161afP9, EmGA99AD, CwW6fwFb). The hour volume is now the larger of what TradeTape8100 executed and what the coin's own
+     * launch record saw the crowd trade (the creator's buys excluded). A coin nobody traded still reads 0 and is parked as
+     * before; off-pump coins are untouched; no gate, threshold or safety rule changes.
+     */
+    internal fun hourSol9406(tapeSol: Double, launchCrowdSol: Double): Double =
+        maxOf(if (tapeSol.isFinite()) tapeSol else 0.0, if (launchCrowdSol.isFinite()) launchCrowdSol else 0.0)
 
     /** DiagnosisBrief8438: what the curve's own facts answered at promotion this run. */
     fun line9352(): String = "curveTruth9352{" + counts.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +

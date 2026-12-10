@@ -188,6 +188,16 @@ object LaunchTape7921 {
         maybePromote(mint, r, nowMs)
     }
 
+    /**
+     * V5.0.9406 — the crowd's SOL [mint]'s launch record saw traded since birth (crowd buys, the creator's own buys excluded,
+     * plus every sell), while the record is inside its window [TTL_MS] (under an hour); 0.0 = no record or none.
+     */
+    fun crowdSol9406(mint: String, nowMs: Long = System.currentTimeMillis()): Double {
+        val r = recs[mint.trim()] ?: return 0.0
+        if (nowMs - r.birthMs !in 0L..TTL_MS) return 0.0
+        return synchronized(r) { r.crowdBuySol + r.sellSol }
+    }
+
     /** V5.0.9405 — the SOL [mint]'s launch record saw executed (buys + sells) since its birth, while the record is live; 0 = none. */
     fun executedSol9405(mint: String): Double = recs[mint.trim()]?.let { r -> synchronized(r) { r.buySolAll8287 + r.sellSol } } ?: 0.0
 
