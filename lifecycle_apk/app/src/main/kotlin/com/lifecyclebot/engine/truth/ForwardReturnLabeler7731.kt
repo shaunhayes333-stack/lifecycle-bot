@@ -95,6 +95,12 @@ object ForwardReturnLabeler7731 {
     private const val MAX_CELLS_7731 = 1_000 // V5.0.7928 — +lane x stage aggregates (never pruned); V5.0.8063 — +coin kind / narrative books
     private const val MAX_SEEN_7731 = 12_000
     private const val PERSIST_EVERY_BOOKINGS_7731 = 25
+    // V5.0.9407 — the whole pending blob (cells + up to 2,000 rows, gzip + Base64, ~94 MB allocated per save) was rebuilt every
+    //    60 s: ~94 MB a minute while the app was blocked on GC 45-80 % of the time (03:43 / 04:08 reports). Terminal rows are
+    //    already written row by row (rowStore8409); the checkpoint of still-open observations now runs at most every 3 min
+    //    (forced saves — shutdown, restore — are unchanged). No label, booking or decision changes; a crash loses at most
+    //    3 min of open-observation progress instead of 1.
+    internal const val SAVE_GAP_MS_9407 = 180_000L
     private const val PREFS_7731 = "forward_return_labeler_7731"
     /** Routable-minimum ticket, the size every cell is costed at. */
     // V5.0.9156 — the live ticket: every live buy fills at the route minimum (~0.044 SOL, ~$3.2 on 1 Dec; the routable minimum is
@@ -973,10 +979,10 @@ object ForwardReturnLabeler7731 {
         if (pairedRestore8401 != null) return
         val p = prefs ?: return
         val now = System.currentTimeMillis()
-        if (!force && now - lastPersistMs < 60_000L) return
+        if (!force && now - lastPersistMs < SAVE_GAP_MS_9407) return   // V5.0.9407 (was 60 s)
         // V5.0.8144 — the cells + pending blob (up to 2,000 rows with their facts: ~1.5M chars) is rebuilt and rewritten
         // whole into SharedPreferences; under heap pressure that rebuild is spaced out (forced saves still run).
-        if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(60_000L,
+        if (!force && now - lastPersistMs < com.lifecyclebot.engine.MemoryBounds8144.saveIntervalMs8144(SAVE_GAP_MS_9407,
                 try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144() } catch (_: Throwable) { com.lifecyclebot.engine.RetentionPolicy8136.Pressure.NORMAL })) {
             persistDeferredCount8144.incrementAndGet(); return
         }

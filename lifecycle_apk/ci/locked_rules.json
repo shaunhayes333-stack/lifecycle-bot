@@ -2596,6 +2596,31 @@
           "approval": "Owner 11 Dec 04:14: address all of this now properly"
         }
       ]
+    },
+    {
+      "id": "R82_FEWER_WHOLE_REWRITES_9407",
+      "rule": "Cortex whole-graph encodes run at most every 5 minutes (shutdown flush excepted); the labeler's open-observation checkpoint at most every 3 minutes; the bank export scans on one reused buffer.",
+      "owner": "Owner 11 Dec 04:14",
+      "evidence": "GC blocked 75 % over 33 min; Cortex encode every ~50 s at 217-472 MB",
+      "datamap": "## 5.0.9407. Fewer whole rewrites while the app is short of memory (9407)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+          "contains": "internal const val WRITE_GAP_MIN_MS_9407 = 300_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "internal const val SAVE_GAP_MS_9407 = 180_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9407",
+          "change": "Added: whole-write spacing.",
+          "datamap": "## 5.0.9407. Fewer whole rewrites while the app is short of memory (9407)",
+          "approval": "Owner 11 Dec 04:14"
+        }
+      ]
     }
   ]
 }

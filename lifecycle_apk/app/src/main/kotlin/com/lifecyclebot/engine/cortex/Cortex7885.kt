@@ -2696,6 +2696,15 @@ object Cortex7885 {
     //    already graded in memory behind the uncommitted gate and is committed with the next batch, as under the cost
     //    pace; a forced (shutdown) flush is not held; below half, and before five heap samples, nothing changes. ──
     internal const val WHOLE_GRAPH_GAP_MS_9218 = 120_000L
+
+    // ── V5.0.9407 §THE_WHOLE_GRAPH_IS_WRITTEN_AT_MOST_EVERY_FIVE_MINUTES — owner, 11 Dec 04:14: "address all of this now properly";
+    //    04:08 report (5.0.9402, 33 min): gc9246 blockedSinceStart=75 %; 03:43: cortexCloseCommit runs=8 own=217 MB per encode,
+    //    10 whole-graph encodes (22 MB of text each, 217-472 MB allocated per encode) in 8.6 minutes — one about every 50 s,
+    //    because the 120 s floor gap only applied once the heap's 25-minute floor reached half its limit. A close waiting for its
+    //    receipt is graded in memory behind the uncommitted gate (its redelivery is an ACK, 9031) and is committed with the next
+    //    batch, so durability is kept; the shutdown flush is never held. Every whole-graph encode (close batch or periodic) now
+    //    waits at least this long after the last one ended, whatever the heap. No grade, ledger or decision changes. ──
+    internal const val WRITE_GAP_MIN_MS_9407 = 300_000L
     internal const val HEAP_FLOOR_FRAC_9218 = 0.50
     @Volatile private var wholeGraphHeld9218 = 0L
 
@@ -2710,7 +2719,7 @@ object Cortex7885 {
         val ended = lastFullEncodeEndNanos9045
         if (ended == 0L) return false
         val elapsedMs = ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
-        if (elapsedMs >= wholeGraphGapMs9218(0L, heapFloorFrac9218())) return false
+        if (elapsedMs >= maxOf(wholeGraphGapMs9218(0L, heapFloorFrac9218()), WRITE_GAP_MIN_MS_9407)) return false   // V5.0.9407
         wholeGraphHeld9218++
         return true
     }
@@ -2720,7 +2729,7 @@ object Cortex7885 {
         val ended = lastFullEncodeEndNanos9045
         if (ended == 0L) return 0L
         val elapsedMs = ((nowNanos - ended) / 1_000_000L).coerceAtLeast(0L)
-        return (wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()) - elapsedMs).coerceAtLeast(0L)
+        return (maxOf(wholeGraphGapMs9218(closeCommitGapMs9031(lastSaveCostMs8497()), heapFloorFrac9218()), WRITE_GAP_MIN_MS_9407) - elapsedMs).coerceAtLeast(0L)   // V5.0.9407
     }
 
     private fun closeCommitPacedNow9031(): Boolean = closeCommitRemainingMs9045() > 0L

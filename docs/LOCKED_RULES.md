@@ -119,6 +119,7 @@ approval.
 | R79 | Tapes earn their data allowance from when the day's count began | Owner 11 Dec 04:02 | 650 MB in 9 min after restart |
 | R80 | Every intake park is counted by kind and origin | Owner 11 Dec 04:02 | 632 parks in 8.6 min |
 | R81 | A coin heard trading carries its launch record's trades into intake | Owner 11 Dec 04:14 | 6 parked coins later +59..+274 % |
+| R82 | Cortex writes its whole graph at most every 5 min; labeler checkpoint every 3 min | Owner 11 Dec 04:14 | GC blocked 75 % |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -249,3 +250,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9405 addition.** R80: measurement only.
 
 **9406 addition.** R81: parks unchanged for untraded coins.
+
+**9407 addition.** R82: decision-identical.

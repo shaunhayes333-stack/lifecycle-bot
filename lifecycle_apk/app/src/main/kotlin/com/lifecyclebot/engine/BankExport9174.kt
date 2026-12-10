@@ -58,15 +58,38 @@ object BankExport9174 {
         val keys = secrets.filter { it.size >= MIN_SECRET_LEN_9174 }
         if (keys.isEmpty()) return false
         val keep = keys.maxOf { it.size } - 1
-        val buf = ByteArray(1 shl 20)
-        var carry = ByteArray(0)
+        // V5.0.9407 — one reused window (the carried tail, then the chunk) instead of two new arrays per 1 MB read: the
+        //    03:43 report caught the export at 5.3 % of CPU samples while the app was blocked on GC 45-80 % of the time;
+        //    `carry + buf.copyOf(n)` allocated about 2 MB per MB scanned (~2 GB per export). Same bytes searched, same answer.
+        val chunk = 1 shl 20
+        val window = ByteArray(keep + chunk)
+        var carried = 0
         while (true) {
-            val n = input.read(buf)
+            val n = input.read(window, carried, chunk)
             if (n <= 0) return false
-            val window = carry + buf.copyOf(n)
-            if (keys.any { indexOf9174(window, it) >= 0 }) return true
-            carry = if (window.size > keep) window.copyOfRange(window.size - keep, window.size) else window
+            val len = carried + n
+            if (keys.any { indexOfIn9407(window, len, it) >= 0 }) return true
+            val next = minOf(keep, len)
+            System.arraycopy(window, len - next, window, 0, next)
+            carried = next
         }
+    }
+
+    /** Pure (V5.0.9407): [indexOf9174] over the first [len] bytes of [hay]. */
+    internal fun indexOfIn9407(hay: ByteArray, len: Int, needle: ByteArray): Int {
+        if (needle.isEmpty() || len < needle.size) return -1
+        val first = needle[0]
+        var i = 0
+        val last = len - needle.size
+        while (i <= last) {
+            if (hay[i] == first) {
+                var k = 1
+                while (k < needle.size && hay[i + k] == needle[k]) k++
+                if (k == needle.size) return i
+            }
+            i++
+        }
+        return -1
     }
 
     /** Pure: the first index of [needle] in [hay], or -1. */
