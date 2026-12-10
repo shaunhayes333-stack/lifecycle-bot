@@ -1,0 +1,200 @@
+package com.lifecyclebot.engine.truth
+
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9375 §THE_HUNTER_FINISHES_ITS_PAPER_TRADE — owner, 10 Dec 19:56: "the shadow trader actually has to fire into these on the
+ * first signal the runner hunter uses as a watch signal. from there it has to learn when the best time to buy and the best time
+ * to exit the coin is ... if the shadow trader is holding a fucking banger then the live trader needs a copy trigger"; 20:02: look
+ * at the data before building. Measured first (report "Runner hunter and shadow to live", 10 Dec):
+ *  - 64 live closes -5.9 % mean; trails armed on 0-3 % peaks sold at a loss (profit exits -1.1 %); coins sold at +9.2 % / +10.7 %
+ *    ran to +155 % / +55 % within the hour; buys fill +2.2 % over the decision price, sells -1.9 % under it.
+ *  - 2,971 decided coins' first hours: 9.9 % peaked +100 %, 1.6 % +500 %; runners' median dip before the peak 0 %, so a -15 %
+ *    stop keeps 88 % of them — the stop is not what loses them.
+ *  - The hunter's own fill-delay record: +21.8 % at 10 s, +15.5 % at 20 s, +7.0 % at 30 s, -2.3 % at 70 s.
+ *  - RunnerHunter9230.grade9230 already paper-trades every scored moment and keeps only the sums; the bars are dropped.
+ *  - MemePaperTrader8544 opens nothing in LIVE; no shadow book listens to the hunter.
+ *
+ * This is the hunter's shadow book, on the hunter's own 10 s bars (built from tape prints: a true path by construction), graded
+ * when the coin's hour ends, before its bars are dropped. Every coin the hunter tracked is shadow-entered at its FIRST closed bar
+ * (its first watch, R01's level 0); because a paper position moves no price, every entry arm x exit arm is scored exactly on the
+ * same path (full-information replay), at the live trader's measured costs: entry one bar (10 s) after the arm's bar at +2.2 %,
+ * exit one bar after the trigger at -1.9 %, and a 1 % venue fee each side (pump.fun's cited fee; not re-checked against the live
+ * schedule). Dead and rugged coins stay in at the price their bars reach. Runners stay in every mean; arms are also ranked by
+ * median-of-means so one 50x cannot decide alone.
+ * The copy record: on the reference arm (first watch, R10 exit) the bar a position first reaches +25 / +50 / +100 / +200 % is
+ * a copy moment; a copy bought one bar later at live costs and sold under R10 is graded per threshold x age band. A cell is
+ * ARMED only at n >= 60 with mean - 2 SE > 0 (the hunter's own bar). Measurement only: this build changes no trade.
+ */
+object HunterShadow9375 {
+    internal const val BUY_SLIP = 0.022
+    internal const val SELL_SLIP = 0.019
+    internal const val FEE = 0.01
+    private const val RING = 1_000
+
+    /** Entry arms: bar offsets after the first closed bar, then the cap-level crossings, then the pick. */
+    internal val ENTRY_NAMES = arrayOf("W+1", "W+2", "W+3", "W+4", "W+7", "L35", "L45", "L60", "L100", "PICK")
+    private val LEVEL_ARM = mapOf(1 to 5, 2 to 6, 3 to 7, 4 to 8)   // THR_SOL_9230 index -> entry arm
+
+    /** Exit arms: stop, trail arm (% peak), give-back fraction, max hold (bars; 0 = to the hour's end). R10 first. */
+    internal class Exit(val name: String, val stop: Double, val armPct: Double, val give: Double, val maxBars: Int)
+    internal val EXITS = arrayOf(
+        Exit("R10", 0.15, 25.0, 0.15, 0), Exit("A25G25", 0.15, 25.0, 0.25, 0), Exit("A50G30", 0.15, 50.0, 0.30, 0),
+        Exit("A100G35", 0.20, 100.0, 0.35, 0), Exit("T10", 0.15, 1e9, 1.0, 60), Exit("T20", 0.15, 1e9, 1.0, 120), Exit("HOLD", 0.15, 1e9, 1.0, 0))
+
+    internal val COPY_PCT = doubleArrayOf(25.0, 50.0, 100.0, 200.0)
+    internal val AGE_BARS = intArrayOf(12, 30, 90, 360)   // under 2 / 5 / 15 / 60 minutes
+    internal val AGE_NAMES = arrayOf("<2m", "<5m", "<15m", "<60m")
+
+    internal class Book { var n = 0; var sum = 0.0; var sq = 0.0; val ring = FloatArray(RING); var r = 0
+        @Synchronized fun add(v: Double) { n++; sum += v; sq += v * v; ring[r % RING] = v.toFloat(); r++ }
+        val mean: Double get() = if (n > 0) sum / n else Double.NaN
+        val se: Double get() = if (n > 1) kotlin.math.sqrt(((sq - n * mean * mean) / (n - 1)).coerceAtLeast(0.0) / n) else Double.NaN
+        @Synchronized fun recent(): DoubleArray = DoubleArray(minOf(r, RING)) { ring[it].toDouble() }
+    }
+    private val arms = Array(ENTRY_NAMES.size) { Array(EXITS.size) { Book() } }
+    private val copies = Array(COPY_PCT.size) { Array(AGE_NAMES.size) { Book() } }
+    private val graded = AtomicLong(0L); private val runners2x = AtomicLong(0L)
+    private val peakBarSum = AtomicLong(0L); private val dipBelow15 = AtomicLong(0L)
+
+    /** Pure: the net % of a buy at [buyPx] and a sell at [sellPx] at the live trader's measured costs. */
+    internal fun net9375(buyPx: Double, sellPx: Double): Double =
+        (sellPx * (1.0 - SELL_SLIP) * (1.0 - FEE) / (buyPx * (1.0 + BUY_SLIP) * (1.0 + FEE)) - 1.0) * 100.0
+
+    /** Pure: the sell price of [x] on [bars] for a position bought at bar [i0]'s close (stop / trail / time, sold one bar late). */
+    internal fun exitPx9375(bars: List<DoubleArray>, i0: Int, x: Exit): Double {
+        val entry = bars[i0][4]
+        var peak = entry
+        val last = if (x.maxBars > 0) minOf(bars.size - 1, i0 + x.maxBars) else bars.size - 1
+        for (j in i0 + 1..last) {
+            val b = bars[j]
+            var trig = b[3] <= entry * (1.0 - x.stop)
+            if (!trig) { peak = maxOf(peak, b[2]); trig = (peak / entry - 1.0) * 100.0 >= x.armPct && b[3] <= peak * (1.0 - x.give) }
+            if (trig) return bars[minOf(j + 1, bars.size - 1)][4]
+        }
+        return bars[last][4]
+    }
+
+    /** Pure: one coin's arm outcomes ([entry arm][exit arm], NaN where the arm never fired) from its bars, crossings and pick bar. */
+    internal fun replay9375(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?): Array<DoubleArray> {
+        val out = Array(ENTRY_NAMES.size) { DoubleArray(EXITS.size) { Double.NaN } }
+        fun entryBar(arm: Int): Int? = when (arm) {
+            0 -> 1; 1 -> 2; 2 -> 3; 3 -> 4; 4 -> 7
+            in 5..8 -> crossBar[LEVEL_ARM.entries.first { it.value == arm }.key]?.plus(1)
+            else -> pickBar?.plus(1)
+        }
+        for (a in ENTRY_NAMES.indices) {
+            val i0 = entryBar(a) ?: continue
+            if (i0 >= bars.size - 1) continue
+            val buy = bars[i0][4]
+            if (!(buy > 0.0)) continue
+            for (e in EXITS.indices) out[a][e] = net9375(buy, exitPx9375(bars, i0, EXITS[e]))
+        }
+        return out
+    }
+
+    /** Pure: the copy outcomes on the reference arm (enter bar 1, R10): [threshold] -> (age band, net) or null. */
+    internal fun copies9375(bars: List<DoubleArray>): Array<Pair<Int, Double>?> {
+        val res = arrayOfNulls<Pair<Int, Double>>(COPY_PCT.size)
+        if (bars.size < 4) return res
+        val ref = bars[1][4]
+        if (!(ref > 0.0)) return res
+        // the reference position's own life: it ends at its R10 exit
+        var peak = ref; var end = bars.size - 1
+        for (j in 2 until bars.size) {
+            val b = bars[j]
+            if (b[3] <= ref * (1.0 - EXITS[0].stop)) { end = j; break }
+            peak = maxOf(peak, b[2])
+            if ((peak / ref - 1.0) * 100.0 >= EXITS[0].armPct && b[3] <= peak * (1.0 - EXITS[0].give)) { end = j; break }
+            for (k in COPY_PCT.indices) if (res[k] == null && (b[2] / ref - 1.0) * 100.0 >= COPY_PCT[k]) {
+                val i0 = j + 1
+                if (i0 >= bars.size - 1) continue
+                val age = AGE_BARS.indexOfFirst { j < it }.let { if (it < 0) AGE_BARS.size - 1 else it }
+                res[k] = age to net9375(bars[i0][4], exitPx9375(bars, i0, EXITS[0]))
+            }
+        }
+        return res
+    }
+
+    /** RunnerHunter9230.grade9230: one SOL-quoted coin's hour, before its bars are dropped. Never throws. */
+    fun grade9375(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?) {
+        try {
+            if (bars.size < 3) return
+            val r = replay9375(bars, crossBar, pickBar)
+            for (a in r.indices) for (e in r[a].indices) if (r[a][e].isFinite()) arms[a][e].add(r[a][e])
+            val c = copies9375(bars)
+            for (k in c.indices) c[k]?.let { (age, net) -> copies[k][age].add(net) }
+            graded.incrementAndGet()
+            val first = bars[1][4]
+            if (first > 0.0) {
+                var pk = first; var pkBar = 1; var dipMin = first
+                for (j in 2 until bars.size) { if (bars[j][2] > pk) { pk = bars[j][2]; pkBar = j } }
+                for (j in 2..pkBar) dipMin = minOf(dipMin, bars[j][3])
+                if (pk / first >= 2.0) {
+                    runners2x.incrementAndGet(); peakBarSum.addAndGet(pkBar.toLong())
+                    if (dipMin <= first * 0.85) dipBelow15.incrementAndGet()
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** Pure: median of [k] group means of [v] (heavy-tail-robust; every value counted, none trimmed). */
+    internal fun medianOfMeans(v: DoubleArray, k: Int = 8): Double {
+        if (v.isEmpty()) return Double.NaN
+        val g = minOf(k, v.size)
+        val means = DoubleArray(g) { i -> var s = 0.0; var n = 0; var j = i; while (j < v.size) { s += v[j]; n++; j += g }; s / n }
+        means.sort(); return if (g % 2 == 1) means[g / 2] else (means[g / 2 - 1] + means[g / 2]) / 2.0
+    }
+
+    /** Pure: the hunter's own arming bar — n >= 60 and mean - 2 SE > 0. */
+    internal fun armed9375(n: Int, mean: Double, se: Double): Boolean = n >= 60 && mean.isFinite() && se.isFinite() && mean - 2.0 * se > 0.0
+
+    // ── persistence: the books' sums survive a restart (the rings refill from new coins) ──
+    private val sinceSave = AtomicLong(0L)
+    @Volatile private var loaded = false
+    private fun prefs() = try { com.lifecyclebot.AATEApp.appContextOrNull()?.getSharedPreferences("hunter_shadow_9375", 0) } catch (_: Throwable) { null }
+    private fun encode(b: Book) = "${b.n},${b.sum},${b.sq}"
+    private fun decodeInto(b: Book, s: String?) { val p = s?.split(',') ?: return; if (p.size != 3) return
+        synchronized(b) { b.n += p[0].toIntOrNull() ?: 0; b.sum += p[1].toDoubleOrNull() ?: 0.0; b.sq += p[2].toDoubleOrNull() ?: 0.0 } }
+
+    /** Restores the saved sums once. */
+    private fun load9375() {
+        if (loaded) return
+        loaded = true
+        val p = prefs() ?: return
+        for (a in arms.indices) for (e in arms[a].indices) decodeInto(arms[a][e], p.getString("a$a.$e", null))
+        for (k in copies.indices) for (g in copies[k].indices) decodeInto(copies[k][g], p.getString("c$k.$g", null))
+        graded.addAndGet(p.getLong("graded", 0L))
+    }
+
+    /** Saves the sums every 25 graded coins. */
+    fun persistSoon9375() {
+        load9375()
+        if (sinceSave.incrementAndGet() < 25) return
+        sinceSave.set(0L)
+        try {
+            val ed = prefs()?.edit() ?: return
+            for (a in arms.indices) for (e in arms[a].indices) ed.putString("a$a.$e", encode(arms[a][e]))
+            for (k in copies.indices) for (g in copies[k].indices) ed.putString("c$k.$g", encode(copies[k][g]))
+            ed.putLong("graded", graded.get()).apply()
+        } catch (_: Throwable) {}
+    }
+
+    fun statusLine9375(): String {
+        load9375()
+        fun f(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
+        val all = ArrayList<Triple<String, Book, Double>>()
+        for (a in arms.indices) for (e in arms[a].indices) arms[a][e].let { b -> if (b.n > 0) all += Triple("${ENTRY_NAMES[a]}/${EXITS[e].name}", b, medianOfMeans(b.recent())) } }
+        val top = all.filter { it.second.n >= 30 }.sortedByDescending { it.second.mean - 2.0 * it.second.se }.take(6).joinToString(" ") { (k, b, mom) ->
+            "$k=n${b.n}/${f(b.mean)}±${"%.1f".format(java.util.Locale.US, b.se)}/mom${f(mom)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" }.ifBlank { "-" }
+        val inc = arms[0][0].let { "W+1/R10=n${it.n}/${f(it.mean)}" }
+        val cp = COPY_PCT.indices.joinToString(" ") { k -> "+${COPY_PCT[k].toInt()}{" + AGE_NAMES.indices.joinToString(",") { a ->
+            copies[k][a].let { b -> "${AGE_NAMES[a]}:n${b.n}/${f(b.mean)}${if (armed9375(b.n, b.mean, b.se)) "*" else ""}" } } + "}" }
+        val rn = runners2x.get()
+        return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} copy{$cp} runners2x=$rn " +
+            "meanBarsToPeak=${if (rn > 0) peakBarSum.get() / rn else 0} dippedPast15=${dipBelow15.get()} rule=every coin the runner hunter " +
+            "tracks is shadow-entered at its first closed bar; each entry x exit arm is replayed on its own 10 s tape bars at live costs " +
+            "(+2.2 % buy, -1.9 % sell, 1 % fee each side, one bar late); copy = buy one bar after the reference position first reaches " +
+            "the threshold, sold under R10; * = n>=60 and mean-2SE>0; measurement only]"
+    }
+}

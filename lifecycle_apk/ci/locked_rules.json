@@ -1832,6 +1832,35 @@
           "approval": "Owner 10 Dec 19:48/19:56: smarter discovery and watching; the runner hunter's watch signal leads"
         }
       ]
+    },
+    {
+      "id": "R54_HUNTER_SHADOW_BOOK_9375",
+      "rule": "Every coin the runner hunter tracks is shadow-traded from its first closed bar; every entry x exit arm and every copy moment is graded on its own tape bars at the live trader's measured costs before the bars are dropped; nothing trims runners from these means.",
+      "owner": "Owner 10 Dec 19:56: 'the shadow trader actually has to fire into these on the first signal the runner hunter uses as a watch signal'",
+      "evidence": "10 Dec report: grade9230 kept only sums; no shadow listened to the hunter; live fills +2.2 % / -1.9 %",
+      "datamap": "## 5.0.9375. The hunter finishes its paper trade (9375)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "internal const val BUY_SLIP = 0.022"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt",
+          "contains": "internal const val SELL_SLIP = 0.019"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9375",
+          "change": "Added: the hunter's shadow book (first-bar entry, entry x exit replay at live costs, copy moments).",
+          "datamap": "## 5.0.9375. The hunter finishes its paper trade (9375)",
+          "approval": "Owner 10 Dec 19:56: 'the shadow trader actually has to fire into these on the first signal the runner hunter uses as a watch signal'"
+        }
+      ]
     }
   ]
 }

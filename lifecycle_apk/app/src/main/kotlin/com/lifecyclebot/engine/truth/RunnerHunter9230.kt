@@ -431,6 +431,13 @@ object RunnerHunter9230 {
                 Triple(s, simExit9230(c.bars, i0, entry) - COST_PCT_9230, peak / entry - 1.0)
             }
         }
+        // V5.0.9375 — the hunter's shadow book: every tracked SOL coin, from its first closed bar, every entry x exit arm and the
+        //    copy moments, graded on these bars before they are dropped (HunterShadow9375; measurement only)
+        if (!pairedNow9231(c)) {
+            val snap9375 = synchronized(c) { Triple(c.bars.toList(), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx) }
+            HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third)
+            HunterShadow9375.persistSoon9375()
+        }
         if (graded.isEmpty()) return
         val paired = pairedNow9231(c)
         synchronized(this) {
