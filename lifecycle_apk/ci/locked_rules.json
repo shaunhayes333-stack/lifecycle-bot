@@ -2033,6 +2033,31 @@
           "approval": "Owner 10 Dec 22:06: everything fluid, moving where it's profitable"
         }
       ]
+    },
+    {
+      "id": "R61_HUNTER_COINS_OUTLIVE_RESTART_9384",
+      "rule": "The runner hunter's tracked coins (closed bars, crossings, flags) are saved every 2 minutes and put back after a restart when the save is at most 5 minutes old, so the hour shadow book grades across restarts.",
+      "owner": "Owner 10 Dec 22:10: fix all 3 properly",
+      "evidence": "21:59 report: hunterShadow graded=0; restarts inside every hour",
+      "datamap": "## 5.0.9384. The hunter's coins outlive a restart (9384)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "restore9384(ctx)   // V5.0.9384"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterTape9384.kt",
+          "contains": "internal const val MAX_GAP_MS_9384 = 5L * 60_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9384",
+          "change": "Added: hunter tape saved every 2 min, restored within 5 min.",
+          "datamap": "## 5.0.9384. The hunter's coins outlive a restart (9384)",
+          "approval": "Owner 10 Dec 22:10: fix all 3 properly"
+        }
+      ]
     }
   ]
 }

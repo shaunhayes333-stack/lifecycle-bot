@@ -442,3 +442,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9383: shadow book grades at 15 min in-session.
 - OPEN: lane election allocation / GC choke (heard->decision p50 94 s).
+
+## 9384 continuation checkpoint
+
+- 9384: hunter coins outlive a restart.
+- OPEN: research reload GBs per restart; pocket coins 37->0 bought.

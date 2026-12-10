@@ -631,3 +631,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N147 | P0 / T | The live -15 % stop loses most runners before +25 % | **SOURCE 9381, OPEN.** Wider-stop arms scored. OPEN: live exit switch once an arm proves (owner approval); Mayhem top-10 reads the agent's half of supply. |
 | N148 | P0 / T | Proven pump.fun set wiped whole at 12,000; refused proof reads silent | **SOURCE 9382, OPEN.** Fixed. OPEN: Mayhem coins priced in shadow; clustered top-10 (linked wallets merged). |
 | N149 | P0 / T | Shadow book never graded: restarts inside the hour | **SOURCE 9383, OPEN.** Fixed in-session grading. OPEN: lane election 1.86 MB/pass, GC blocked 66-77 %, heard->decision p50 94 s. |
+| N150 | P0 / T | Hunter coins lost at every restart | **SOURCE 9384, OPEN.** Fixed. OPEN: startup research reload cost; pocket coins stopped before a buy. |

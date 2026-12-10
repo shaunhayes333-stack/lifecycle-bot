@@ -472,6 +472,61 @@ object RunnerHunter9230 {
             if (closed) onBarClosed(mint, c)
             if (grade && coins.remove(mint, c)) grade9230(c)
         }
+        saveSoon9384(nowMs)
+    }
+
+    // ── V5.0.9384 — the tracked coins outlive a restart (HunterTape9384) ──
+    @Volatile private var lastTapeSaveMs9384 = 0L
+    private val tapeSaving9384 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val tapeSaves9384 = AtomicLong(); private val tapeRestored9384 = AtomicLong(); private val tapeStale9384 = AtomicLong()
+    private val tapeIo9384: java.util.concurrent.ExecutorService by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hunter-tape-9384").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
+    }
+
+    /** Every [HunterTape9384.SAVE_EVERY_MS_9384]: the tracked coins' closed bars and crossings, written off the print thread. */
+    private fun saveSoon9384(nowMs: Long) {
+        if (nowMs - lastTapeSaveMs9384 < HunterTape9384.SAVE_EVERY_MS_9384 || !tapeSaving9384.compareAndSet(false, true)) return
+        lastTapeSaveMs9384 = nowMs
+        try {
+            tapeIo9384.execute {
+                try {
+                    val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
+                    if (ctx != null) {
+                        val snap = coins.values.map { c -> synchronized(c) {
+                            HunterTape9384.Saved(c.mint, c.bornMs, c.paired, c.crossed, c.picked, c.copyBits9377, c.graded15m9383, c.lastSeen,
+                                if (c.open != null) c.openBucket - 1 else c.openBucket, c.bars.map { it.copyOf() },
+                                c.scored.map { doubleArrayOf(it.barIdx.toDouble(), it.thrIdx.toDouble(), it.score, if (it.pick) 1.0 else 0.0) })
+                        } }
+                        val tmp = java.io.File(ctx.filesDir, HunterTape9384.FILE_9384 + ".tmp")
+                        java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 64 * 1024)).use {
+                            HunterTape9384.write(it, System.currentTimeMillis(), chainNowMs, snap)
+                        }
+                        if (tmp.renameTo(java.io.File(ctx.filesDir, HunterTape9384.FILE_9384))) tapeSaves9384.incrementAndGet()
+                    }
+                } catch (_: Throwable) {} finally { tapeSaving9384.set(false) }
+            }
+        } catch (_: Throwable) { tapeSaving9384.set(false) }
+    }
+
+    /** At start: the coins saved within [HunterTape9384.MAX_GAP_MS_9384] go back on the books; an older save is dropped. */
+    private fun restore9384(ctx: android.content.Context) {
+        try {
+            val f = java.io.File(ctx.applicationContext.filesDir, HunterTape9384.FILE_9384)
+            if (!f.exists()) return
+            val r = java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(f), 64 * 1024)).use { HunterTape9384.read(it) } ?: return
+            if (!HunterTape9384.restorable(r.savedAtMs, System.currentTimeMillis())) { tapeStale9384.addAndGet(r.coins.size.toLong()); return }
+            if (r.chainNowMs > chainNowMs) chainNowMs = r.chainNowMs
+            for (s in r.coins) {
+                if (coins.size >= MAX_COINS_9230 || coins.containsKey(s.mint)) continue
+                val c = Coin(s.mint, s.bornMs, s.paired)
+                synchronized(c) {
+                    c.bars.addAll(s.bars); c.openBucket = s.openBucket; c.crossed = s.crossed; c.picked = s.picked
+                    c.copyBits9377 = s.copyBits; c.graded15m9383 = s.graded15m; c.lastSeen = s.lastSeen; c.cutIdx = CUTS_S_9230.size
+                    for (x in s.scored) c.scored.add(Scored(x[0].toInt(), x[1].toInt(), x[2], x[3] != 0.0))
+                }
+                if (coins.putIfAbsent(s.mint, c) == null) tapeRestored9384.incrementAndGet()
+            }
+        } catch (_: Throwable) {}
     }
 
     // ── the forward record ──────────────────────────────────────────────────────────────────────────────────
@@ -720,6 +775,7 @@ object RunnerHunter9230 {
                 into(pairedPickRec, o.optJSONArray("pairedPicks")); into(pairedAllRec, o.optJSONArray("pairedAll"))
             }
         } catch (_: Throwable) {}
+        restore9384(ctx)   // V5.0.9384
         model9230()
     }
 
@@ -742,7 +798,7 @@ object RunnerHunter9230 {
         return "runnerHunter9230[${if (armed9230()) "ARMED" else "DISARMED"} model=${if (m != null) "${m.trees}trees cut=${"%.1f".format(java.util.Locale.US, m.cut)}" else if (modelFailed.get() > 0) "UNREADABLE" else "NOT_LOADED"} " +
             "shipped{picks n$SHIPPED_N_9230/${f(SHIPPED_MEAN_9230)}±${"%.1f".format(java.util.Locale.US, SHIPPED_SE_9230)}% 2x ${(SHIPPED_2X_9230 * 100).toInt()}% walk-forward, filled 20 s after} " +
             "forward{picks n${pr.first}/${f(pr.second)}±${f(pr.third)}% withoutBest ${f(synchronized(this) { pickRec.exBest })}% of every first cross n${ar.first}/${f(ar.second)}±${f(ar.third)}%} " +
-            "live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
+            "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " +
             "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " +
