@@ -139,6 +139,7 @@ object DiagnosisBrief8438 {
             "\n               " + (try { com.lifecyclebot.engine.truth.IdPool9029.line9029() } catch (_: Throwable) { "idPool9029[?]" }) +   // V5.0.9029
             "\n               " + (try { com.lifecyclebot.engine.truth.TopMemory9031.line9031() } catch (_: Throwable) { "topMemory9031[?]" }) +   // V5.0.9031
             "\n               " + (try { com.lifecyclebot.engine.truth.PumpFunCoin9032.line9032() } catch (_: Throwable) { "pumpFunLp9032[?]" }) +   // V5.0.9032
+            " " + (try { com.lifecyclebot.engine.truth.PumpLpStamps9380.statusLine9380() } catch (_: Throwable) { "pumpLpStamps9380[?]" }) +   // V5.0.9380
             " " + (try { com.lifecyclebot.engine.truth.PocketLedger8610.seenLine9029() } catch (_: Throwable) { "pocketSeen9029[?]" }) +   // V5.0.9029
             " " + (try { ForwardReturnLabeler7731.deskSetupLine9013() } catch (_: Throwable) { "cryptoDeskSetups9013=?" })   // V5.0.9013
         // V5.0.8552 — the FDG's named zero sizes ride beside the funnel (kept out of the pure line)

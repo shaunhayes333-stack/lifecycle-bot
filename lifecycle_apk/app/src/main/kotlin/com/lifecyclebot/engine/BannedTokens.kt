@@ -67,6 +67,8 @@ object BannedTokens {
         if (paperMode) return false
         if (!bannedMints.containsKey(mint)) return false
         val reason = bannedReasons[mint] ?: ""
+        // V5.0.9380 — "Safety: LP unlocked with low liquidity/holder/provider risk" banned pump.fun coins before their proof
+        if (com.lifecyclebot.engine.truth.PumpLpStamps9380.lift9380(mint, reason, "BAN")) { unban(mint); return false }
         if (!TokenBlacklist.isTrueBlacklistReason(reason)) {
             unban(mint)
             try { ForensicLogger.lifecycle("BUY_GATE_DECISION", "mint=${mint.take(10)} symbol=? decision=PENALTY_ONLY reason=${reason.take(140)} source=BannedTokens liveEligible=true") } catch (_: Throwable) {}

@@ -552,7 +552,7 @@ class TokenSafetyChecker(private val cfg: () -> BotConfig) {
             echoed.isBlank() || echoed == mint
         }
         val rugcheckObservedAtMs8522 = System.currentTimeMillis()
-        val lpOwnership8522 = LiquidityOwnership8522.parse(rugcheck, mint).also { canonicalPools9363(mint, it) }   // V5.0.9363
+        val lpOwnership8522 = LiquidityOwnership8522.parse(rugcheck, mint).also { canonicalPools9363(mint, it) }.also { com.lifecyclebot.engine.truth.PumpLpStamps9380.ownPool9380(mint, selectedPoolAddress8522) }   // V5.0.9363 / 9380
         val chainLocked8937 = chainLocks8937(mint, lpOwnership8522, isPaperMode)   // V5.0.8937 — the pools' own proven locks
         val chainAll8937 = LiquidityOwnership8522.allDepthPoolsProven8937(lpOwnership8522.pools) { it.address in chainLocked8937 }
         // V5.0.8399 — the provider's RISK score becomes this ladder's SAFETY score in one place (RugcheckScore8399); a

@@ -94,6 +94,7 @@ approval.
 | R54 | Every hunter-tracked coin is shadow-traded from its first bar; all entry/exit arms and copy moments graded at live costs | Owner 10 Dec 19:56 | 10 Dec report: hunter kept sums only; live fills +2.2 % / -1.9 % |
 | R55 | Shadow-proven entry arms and copy cells fire live picks (own record, 2/min); peak trail never sells below entry | Owner 10 Dec 20:13 | 10 Dec report; peak0_now-9 trail exits |
 | R56 | Shadow book scores ladder + widening trail + moonbag exits beside the trails | Owner 10 Dec 21:44/21:52 | Runner research: tails move over days |
+| R57 | LP-only stamps/bans/blocks lifted for proven pump.fun coins (not Mayhem); own pool proves a graduate | Owner 10 Dec LP rebuild | Code map of pump.fun drops |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -168,3 +169,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9377 addition.** R55: live only behind each cell's own proof on the shadow book (the backtest the locked-rule process asks for); nothing fires before a cell proves.
 
 **9379 addition.** R56: measurement only; the live exit stays R10 until a ladder's record beats it and the owner approves.
+
+**9380 addition.** R57: only the LP question; holders, authorities, depth and exits unchanged.

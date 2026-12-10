@@ -187,6 +187,8 @@ object LiquidityOwnership8522 {
         // whatever a provider reports for a pool. Only this question changes; depth, holders, RugCheck and authorities decide.
         if (r.status == Status.PROVEN) return r
         val mint9032 = expectedMint.ifBlank { report.lpOwnership8522.mint }
+        // V5.0.9380 — the coin's own selected pool at its canonical PumpSwap address proves a graduated pump.fun coin
+        if (mint9032.isNotBlank()) com.lifecyclebot.engine.truth.PumpLpStamps9380.ownPool9380(mint9032, selectedPoolAddress)
         if (mint9032.isBlank() || !(try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint9032, nowMs) } catch (_: Throwable) { false })) {
             val unsupported = com.lifecyclebot.engine.truth.PoolLock8895.unsupportedProgram9290(selectedPoolAddress)
             if (r.status == Status.PENDING && unsupported != null)

@@ -1925,6 +1925,39 @@
           "approval": "Owner 10 Dec 21:44/21:52: 25 % wins to 1000x; rebuild"
         }
       ]
+    },
+    {
+      "id": "R57_PUMP_LP_REFUSALS_LIFT_9380",
+      "rule": "A stored refusal (hard-reject stamp, ban, blacklist block) that names only the LP lock question is lifted once the coin is proven pump.fun-made and not Mayhem; a graduated coin's own pool at its canonical PumpSwap address proves its origin. Every other finding stands.",
+      "owner": "Owner 10 Dec: LP lock rule wrong for the pump.fun coins we ignore; 21:52 rebuild it",
+      "evidence": "Code map: permanent stamps/bans from LP-only findings; graduated no-suffix coins proven only via RugCheck markets",
+      "datamap": "## 5.0.9380. A pump.fun coin is not kept out by an LP stamp (9380)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ScannerHardRejectStore.kt",
+          "contains": "PumpLpStamps9380.lift9380(mint, r.reason, \"STAMP\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BannedTokens.kt",
+          "contains": "PumpLpStamps9380.lift9380(mint, reason, \"BAN\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TokenBlacklist.kt",
+          "contains": "PumpLpStamps9380.lift9380(mint, reason, \"BLOCK\")"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiquidityOwnership8522.kt",
+          "contains": "PumpLpStamps9380.ownPool9380(mint9032, selectedPoolAddress)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9380",
+          "change": "Added: LP-only refusals lifted for proven pump.fun coins; own-pool canonical proof.",
+          "datamap": "## 5.0.9380. A pump.fun coin is not kept out by an LP stamp (9380)",
+          "approval": "Owner 10 Dec: LP lock rule wrong for the pump.fun coins we ignore; 21:52 rebuild it"
+        }
+      ]
     }
   ]
 }

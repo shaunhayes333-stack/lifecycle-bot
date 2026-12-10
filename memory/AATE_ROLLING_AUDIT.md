@@ -422,3 +422,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9379: ladder + moonbag exits scored in the shadow book.
 - OPEN: pump.fun gate rebuild (code map + ignored-coin data pending).
+
+## 9380 continuation checkpoint
+
+- 9380: LP-only refusals lifted for proven pump.fun coins; own-pool canonical proof.
+- OPEN: rest of the pump.fun gate rebuild waits on the ignored-coin out-of-sample data.

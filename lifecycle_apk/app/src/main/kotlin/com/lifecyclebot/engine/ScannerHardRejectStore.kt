@@ -35,7 +35,17 @@ object ScannerHardRejectStore {
         }.start()
     }
 
-    fun isRejected(mint: String): Boolean = mint.isNotBlank() && hardRejects.containsKey(mint)
+    fun isRejected(mint: String): Boolean {
+        if (mint.isBlank()) return false
+        val r = hardRejects[mint] ?: return false
+        // V5.0.9380 — a stamp naming only the LP lock question is lifted once the coin is proven pump.fun-made, not Mayhem
+        if (com.lifecyclebot.engine.truth.PumpLpStamps9380.lift9380(mint, r.reason, "STAMP")) {
+            hardRejects.remove(mint)
+            saveSoon8094()
+            return false
+        }
+        return true
+    }
     fun reason(mint: String): String = hardRejects[mint]?.reason ?: ""
     fun size(): Int = hardRejects.size
 

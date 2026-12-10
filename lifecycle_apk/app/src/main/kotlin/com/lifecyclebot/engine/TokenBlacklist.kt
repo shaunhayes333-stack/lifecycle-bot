@@ -125,6 +125,8 @@ object TokenBlacklist {
     fun isBlocked(mint: String): Boolean {
         if (!blocked.contains(mint)) return false
         val reason = reasons[mint] ?: ""
+        // V5.0.9380 — an LP-only block on a proven pump.fun coin (not Mayhem) is lifted
+        if (com.lifecyclebot.engine.truth.PumpLpStamps9380.lift9380(mint, reason, "BLOCK")) { unblock(mint); return false }
         // V5.9.1561 — rehabilitate false hard blockers created by older builds.
         // Pending/timeout/partial safety and low-but-nonzero liquidity are penalties
         // or size reducers, not persistent BLACKLISTED_TOKEN causes.
