@@ -622,3 +622,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9426 continuation checkpoint
 
 - 9426: PositionExcursion8082 saves after compute on its own writer. OPEN: confirm Exit sweep timing stalls / maxGapMs fall on the next report.
+
+## 9427 continuation checkpoint
+
+- 9427: cull/rotation keep the no-new-high clock; failed cull re-asked after 15 s. OPEN: silent 234-250 s sell attempts (LDR, PUMPCHAN) need their forensic lines.

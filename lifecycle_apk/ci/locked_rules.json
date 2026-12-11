@@ -2817,6 +2817,31 @@
           "approval": "Owner 29 Nov (decisions execute at decision timing)"
         }
       ]
+    },
+    {
+      "id": "R91_FAILED_CULL_REASKED_9427",
+      "rule": "A dead-money cull or capital rotation keeps the position's no-new-high clock until the sell lands; a failed cull sell is asked again after 15 s while the position still qualifies.",
+      "owner": "Owner 29 Nov (decisions execute at decision timing)",
+      "evidence": "51zsXE3N: SELL_FAILED +34 s, next attempt +536 s (the 8-min clock restarted)",
+      "datamap": "## 5.0.9427. A failed cull sell is asked again in seconds, not after a fresh 8 minutes (9427)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!cullReaskDue9427(cullAskedMs9427[\"${ts.mint}|${p7388.entryTime}\"], now7388)) return@run"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "internal const val CULL_REASK_MS_9427 = 15_000L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9427",
+          "change": "Added: the cull clock survives a failed sell (trade file 11 Dec).",
+          "datamap": "## 5.0.9427. A failed cull sell is asked again in seconds, not after a fresh 8 minutes (9427)",
+          "approval": "Owner 29 Nov (decisions execute at decision timing)"
+        }
+      ]
     }
   ]
 }

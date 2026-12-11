@@ -313,6 +313,12 @@ class Executor(
     private val sounds: SoundManager? = null,
 ) {
     companion object {
+        /** V5.0.9427 — a cull that was asked is asked again after this while its position stays open and still qualifies. */
+        internal const val CULL_REASK_MS_9427 = 15_000L
+
+        /** Pure (V5.0.9427): may a cull for a position last asked at [askedMs] be asked now? */
+        internal fun cullReaskDue9427(askedMs: Long?, nowMs: Long): Boolean = askedMs == null || nowMs - askedMs !in 0L until CULL_REASK_MS_9427
+
         // V5.0.9188 §A_PULLED_POOL_IS_A_TOTAL_LOSS_IN_PAPER_TOO — owner, 2 Dec 14:54-15:01: paper is his only test bed and must
         //    trade like live ("full or nothing"). Live today: Warren (no sale, wallet emptied), 巴菲特 -97.07 %, Bonk and The Bat flat
         //    with liquidity unreadable. Paper evicted a dead feed at its last mark — the price from before the pull.
@@ -10436,6 +10442,7 @@ class Executor(
             val lastHigh7388 = lastNewHighMs7388["${ts.mint}|${p7388.entryTime}"] ?: return@run
             val now7388 = System.currentTimeMillis()
             if (posAgeMs < minAgeMs7388 || now7388 - lastHigh7388 < noHighMs7388) return@run
+            if (!cullReaskDue9427(cullAskedMs9427["${ts.mint}|${p7388.entryTime}"], now7388)) return@run   // V5.0.9427
             if (ts.lastPriceUpdate <= 0L || now7388 - ts.lastPriceUpdate > 120_000L) return@run
             val v7388 = try {
                 OpenPnlSanity.inspectPosition(p7388, currentPrice, "Executor.deadMoney7388/${ts.symbol}", emit = false, mint = ts.mint)
@@ -10451,7 +10458,8 @@ class Executor(
                         "peak=${"%.1f".format(p7388.peakGainPct)} pressure=$pressure7388 action=recycle_capital",
                 )
             } catch (_: Throwable) {}
-            lastNewHighMs7388.remove("${ts.mint}|${p7388.entryTime}")
+            // V5.0.9427 — the no-new-high clock is kept until the sell lands: a failed cull sell is asked again in 15 s, not 8 min
+            noteCullAsked9427("${ts.mint}|${p7388.entryTime}", now7388)
             requestSell(ts = ts, reason = "DEAD_MONEY_CULL_7388", wallet = wallet, walletSol = walletSol)
             return
         }
@@ -15425,6 +15433,19 @@ class Executor(
      */
     /** V5.0.7388 — when each open position (mint|entryTime) last made a new high. */
     private val lastNewHighMs7388 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    // ── V5.0.9427 §A_FAILED_CULL_SELL_IS_ASKED_AGAIN_IN_SECONDS — trade file 11 Dec: 51zsXE3N (MOONSHOT, live) DEAD_MONEY_CULL_7388:
+    //    SELL_FAILED at +34.0 s (SELL_ROUTE_FAILED_NO_SIGNATURE), the next SELL_START at +536.4 s, confirmed +543.9 s, -8.1 %.
+    //    The cull removed the position's no-new-high clock before asking for the sell, so when the sell failed the next tick
+    //    re-seeded the clock to now and the cull waited its full 8 minutes again (+34 s + 8 min + a tick = +536 s). The clock now
+    //    stays until the sell lands; a cull that was asked is asked again after [CULL_REASK_MS_9427] while the position stays open
+    //    and still qualifies (the sell locks and CloseLease still single-flight it). CAPITAL_ROTATION_7948 keeps the clock too. ──
+    private val cullAskedMs9427 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun noteCullAsked9427(key: String, nowMs: Long) {
+        if (cullAskedMs9427.size > 5_000) cullAskedMs9427.clear()
+        if (cullAskedMs9427.put(key, nowMs) != null) try { PipelineHealthCollector.labelInc("DEAD_MONEY_CULL_REASKED_9427") } catch (_: Throwable) {}
+    }
     /**
      * V5.0.7928 — recovered inventory is dust only below a ~$1 sell floor. The buy
      * ticket (~$5) was the old bar, so a recovered position of the bot's own that had
@@ -15535,7 +15556,7 @@ class Executor(
                     "action=free_dead_money_for_waiting_demand_7951",
             )
         } catch (_: Throwable) {}
-        lastNewHighMs7388.remove("${ts.mint}|${p.entryTime}")
+        // V5.0.9427 — the no-new-high clock is kept until the sell lands (a failed rotation sell no longer reads as a fresh high)
         requestSell(ts = ts, reason = "CAPITAL_ROTATION_7948", wallet = wallet, walletSol = walletSol)
         return true
     }
