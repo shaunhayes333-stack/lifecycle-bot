@@ -2945,6 +2945,27 @@
           "approval": "Owner 11 Dec 15:04 / 29 Nov (decisions execute at decision timing)"
         }
       ]
+    },
+    {
+      "id": "R95_GRADES_IN_ARRAYS_9431",
+      "rule": "The score ledger stores each grade's features as a pooled sorted key array and a double array, never a map of boxed values.",
+      "owner": "Owner 11 Dec 15:04",
+      "evidence": "ScoreLedger9121.outcomes 21.1 MB of a 445 MB heap at its 512 MB cap; GC blocked 61 %",
+      "datamap": "## 5.0.9431. The score ledger keeps each grade's features in two arrays, not a map of boxed values (9431)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ScoreLedger9121.kt",
+          "contains": "window[key] = Grade(lane, at, net, compact9431(features))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9431",
+          "change": "Added: grades in arrays (owner 11 Dec 15:04).",
+          "datamap": "## 5.0.9431. The score ledger keeps each grade's features in two arrays, not a map of boxed values (9431)",
+          "approval": "Owner 11 Dec 15:04"
+        }
+      ]
     }
   ]
 }

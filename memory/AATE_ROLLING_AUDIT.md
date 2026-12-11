@@ -638,3 +638,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9430 continuation checkpoint
 
 - 9430: every queued non-emergency sell retries at 5 s. OPEN: SELL p90 on the next report; balance checks of 12-17 s and local builds of 16-61 s (9fz97, 63jD, LDR) need their forensic lines.
+
+## 9431 continuation checkpoint
+
+- 9431: ScoreLedger9121 grades in arrays. OPEN: the other heap owners and the multi-MB save strings; confirm gc9246 blocked % and heap floor on the next report.

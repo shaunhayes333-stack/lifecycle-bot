@@ -26,7 +26,34 @@ object ScoreLedger9121 {
     internal const val MIN_N_9121 = 60
     private data class Components(val atMs: Long, val values: Map<String, Double>)
     private val latest = ConcurrentHashMap<String, Components>()
-    private data class Grade(val lane: String, val atMs: Long, val net: Double, val features: Map<String, Double>)
+    private class Grade(val lane: String, val atMs: Long, val net: Double, val features: Features9431)
+
+    // ── V5.0.9431 §A_GRADE_HOLDS_ITS_FEATURES_IN_TWO_ARRAYS — owner, 11 Dec 15:04: "fix both of these" (the phone blocked on garbage
+    //    collection 61 % of the time). The 14:40 report: java heap 388-512 of 512 MB, the lowest heap in 31 min 304 MB; the
+    //    heaviest blocking came with the heap near its cap at low allocation (-14 m: 572 MB/min, 10 GCs, 113.7 s blocking), so the
+    //    resident set, not only the allocation rate, holds the GC. The heap map (10:26) names ScoreLedger9121.outcomes the second
+    //    biggest static owner, 21.1 MB: up to 3,000 lane x mint grades per horizon (three horizons), each with a HashMap of its
+    //    features - a node, a boxed Double and its own key String per feature (the keys parsed from each row's JSON). Each grade
+    //    now keeps its features as one shared, sorted key array (one String per distinct feature name, pooled) and one double
+    //    array: the same features, the same values, the same lookups (binary search), about a tenth of the bytes. ──
+    internal class Features9431(private val keys: Array<String>, private val values: DoubleArray) {
+        operator fun get(feature: String): Double? {
+            val i = java.util.Arrays.binarySearch(keys, feature)
+            return if (i >= 0) values[i] else null
+        }
+        val size: Int get() = keys.size
+    }
+    private val featureNames9431 = ConcurrentHashMap<String, String>()
+    private val keySets9431 = ConcurrentHashMap<List<String>, Array<String>>()
+
+    /** The compact form of [features]: pooled names, one shared key array per distinct key set (bounded pools). */
+    internal fun compact9431(features: Map<String, Double>): Features9431 {
+        if (featureNames9431.size > 20_000) featureNames9431.clear()
+        if (keySets9431.size > 2_000) keySets9431.clear()
+        val names = features.keys.map { k -> featureNames9431.putIfAbsent(k, k) ?: k }.sorted()
+        val keys = keySets9431.computeIfAbsent(names) { it.toTypedArray() }
+        return Features9431(keys, DoubleArray(keys.size) { features.getValue(keys[it]) })
+    }
     private val outcomes = ConcurrentHashMap<Long, LinkedHashMap<Pair<String, String>, Grade>>()
 
     /** MetaCognitionAI.recordFromScoreCard: [mint]'s latest unified components (name -> value). */
@@ -88,7 +115,7 @@ object ScoreLedger9121 {
             if (old != null && old.atMs <= at) return
             val features = features9121(o)
             if (features.isEmpty()) return
-            window[key] = Grade(lane, at, net, features)
+            window[key] = Grade(lane, at, net, compact9431(features))   // V5.0.9431 — two arrays, not a map of boxed values
             while (window.size > KEEP_PAIRS_9121) window.remove(window.keys.first())
         }
     }
