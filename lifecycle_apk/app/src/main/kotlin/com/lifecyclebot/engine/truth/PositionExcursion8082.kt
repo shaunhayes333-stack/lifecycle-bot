@@ -26,6 +26,7 @@ object PositionExcursion8082 {
         if (!book.containsKey(positionId)) restore(positionId)
         // The held supervisor and tick path may accept marks concurrently. A read/max/write
         // can lose the earlier high (and its source); serialize the accepted excursion per position.
+        var toSave9426: Excursion? = null
         book.compute(positionId) { _, prev ->
             val next = if (prev == null) Excursion(gainPct, gainPct, nowMs, nowMs, 1, source) else Excursion(
                 mfePct = maxOf(prev.mfePct, gainPct), maePct = minOf(prev.maePct, gainPct),
@@ -36,14 +37,49 @@ object PositionExcursion8082 {
             val extreme = prev == null || next.mfePct != prev.mfePct || next.maePct != prev.maePct
             if (extreme && nowMs - (lastSaveMs[positionId] ?: 0L) >= SAVE_DEBOUNCE_MS) {
                 lastSaveMs[positionId] = nowMs
-                try {
-                    LearningPersistence.save(key(positionId), JSONObject().put("mfe", next.mfePct).put("mae", next.maePct)
-                        .put("mfeAt", next.mfeAtMs).put("maeAt", next.maeAtMs).put("n", next.samples).put("src", next.source).toString())
-                } catch (_: Throwable) {}
+                toSave9426 = next   // V5.0.9426 — written after the bin lock is released, on the excursion writer
             }
             next
         }
+        toSave9426?.let { persistLater9426(positionId, it) }
     }
+
+    // ── V5.0.9426 §NO_DATABASE_WRITE_UNDER_THE_TICK_LOCK — the 14:40 report (5.0.9424): lastStall=STALLED phase=tick_lock:81sN5BCk
+    //    (BADGER) inFlightMs=31331 thread=AATE-HeldHotPath-7807 state=BLOCKED at ConcurrentHashMap.compute < PositionExcursion8082.observe
+    //    < PositionDisplayTruth8078.ratchetPeak8080 < BotService.openPositionTickLoop; hot ticks maxGapMs=35504, scheduler
+    //    cadenceBreaches=38. BADGER peaked +24.1 % and was sold at -5.3 % (RAPID_TRAILING_STOP, 29.4 points given back). The
+    //    excursion's debounced save (LearningPersistence -> a SQLite transaction, which waits behind any other writer's transaction)
+    //    ran inside compute, so the map's bin stayed locked for the whole write and the open-position tick loop waited on it. The
+    //    save now runs after compute on one daemon writer; per position only the newest excursion is written, and a released
+    //    position's blank row is queued behind any pending save so the order of writes is unchanged. ──
+    private val pending9426 = ConcurrentHashMap<String, Excursion>()
+    private val writes9426 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val coalesced9426 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val writer9426 by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "excursion-writer-9426").apply { isDaemon = true } }
+    }
+
+    private fun persistLater9426(positionId: String, ex: Excursion) {
+        if (pending9426.put(positionId, ex) != null) { coalesced9426.incrementAndGet(); return }   // the queued write carries the newest
+        try {
+            writer9426.execute {
+                val latest = pending9426.remove(positionId) ?: return@execute
+                writes9426.incrementAndGet()
+                try {
+                    LearningPersistence.save(key(positionId), JSONObject().put("mfe", latest.mfePct).put("mae", latest.maePct)
+                        .put("mfeAt", latest.mfeAtMs).put("maeAt", latest.maeAtMs).put("n", latest.samples).put("src", latest.source).toString())
+                } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) { pending9426.remove(positionId) }
+    }
+
+    /** Runs [write] on the excursion writer, after every write already queued (falls back to the caller's thread). */
+    private fun writeInOrder9426(write: () -> Unit) {
+        try { writer9426.execute { try { write() } catch (_: Throwable) {} } } catch (_: Throwable) { try { write() } catch (_: Throwable) {} }
+    }
+
+    fun line9426(): String = "excursionWriter9426{writes=${writes9426.get()} coalesced=${coalesced9426.get()} pending=${pending9426.size} " +
+        "rule=the hold's excursion is saved after the tick lock is released, never inside it}"
 
     fun forClose(positionId: String): Excursion? = if (positionId.isBlank()) null else book[positionId] ?: restore(positionId)
     fun mfeFor(positionId: String): Double = forClose(positionId)?.mfePct ?: Double.NaN
@@ -54,7 +90,8 @@ object PositionExcursion8082 {
         if (positionId.isBlank()) return
         try { book[positionId]?.let { archive9397(positionId, it) } } catch (_: Throwable) {}   // V5.0.9397
         book.remove(positionId); lastSaveMs.remove(positionId)
-        try { LearningPersistence.save(key(positionId), "") } catch (_: Throwable) {}
+        pending9426.remove(positionId)   // V5.0.9426 — an unwritten save of a released hold is dropped
+        writeInOrder9426 { LearningPersistence.save(key(positionId), "") }   // V5.0.9426 — behind any write already queued
     }
 
     private fun restore(positionId: String): Excursion? = try {
@@ -104,7 +141,8 @@ object PositionExcursion8082 {
             val j = JSONObject()
             for ((k, v) in archive9397) j.put(k, JSONObject().put("mfe", v.mfePct).put("mae", v.maePct)
                 .put("mfeAt", v.mfeAtMs).put("maeAt", v.maeAtMs).put("n", v.samples).put("src", v.source))
-            LearningPersistence.save(ARCHIVE_KEY_9397, j.toString())
+            val text = j.toString()
+            writeInOrder9426 { LearningPersistence.save(ARCHIVE_KEY_9397, text) }   // V5.0.9426 — the 800-hold archive is written off the close path
         } catch (_: Throwable) {}
     }
 
@@ -127,5 +165,5 @@ object PositionExcursion8082 {
             if (exitGrossPct.isFinite()) f(ex.mfePct - exitGrossPct) else "")
     }
 
-    internal fun clearForTest() { book.clear(); lastSaveMs.clear() }
+    internal fun clearForTest() { book.clear(); lastSaveMs.clear(); pending9426.clear() }
 }

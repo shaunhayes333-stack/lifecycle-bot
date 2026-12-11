@@ -2792,6 +2792,31 @@
           "approval": "Owner 10 Dec (4 GB by priority: execution, trading reads) and 11 Dec 14:43"
         }
       ]
+    },
+    {
+      "id": "R90_NO_DB_WRITE_UNDER_TICK_LOCK_9426",
+      "rule": "The open-position tick path never writes to the database inside a map lock: the hold excursion is saved after compute, on its own writer.",
+      "owner": "Owner 29 Nov (decisions execute at decision timing)",
+      "evidence": "14:40 report: tick loop BLOCKED 31.3 s in PositionExcursion8082.observe on BADGER; BADGER peak +24.1 % sold -5.3 %",
+      "datamap": "## 5.0.9426. No database write under the open-position tick lock (9426)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+          "contains": "toSave9426 = next   // V5.0.9426"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+          "contains": "toSave9426?.let { persistLater9426(positionId, it) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9426",
+          "change": "Added: the excursion save leaves the tick lock (report 11 Dec 14:40).",
+          "datamap": "## 5.0.9426. No database write under the open-position tick lock (9426)",
+          "approval": "Owner 29 Nov (decisions execute at decision timing)"
+        }
+      ]
     }
   ]
 }

@@ -618,3 +618,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9425 continuation checkpoint
 
 - 9425: DataBudget9369's 599 is synthetic (no backoff/health/breaker on it); FullHolderRead9410 tagged as a trading read. OPEN: confirm holderRead9401 resolved and fullHolders9410 http503 on the next report.
+
+## 9426 continuation checkpoint
+
+- 9426: PositionExcursion8082 saves after compute on its own writer. OPEN: confirm Exit sweep timing stalls / maxGapMs fall on the next report.
