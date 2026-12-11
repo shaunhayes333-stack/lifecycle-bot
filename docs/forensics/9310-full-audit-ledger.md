@@ -670,3 +670,5 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N186 | P0 / T | Queued non-emergency sells (trails, profit locks, time stops) waited for the main loop's pass | **SOURCE 9430, OPEN.** Fixed in source (5 s timed retry). OPEN: confirm exec5s9115 SELL p90 falls on the next report |
 | N187 | P0 / T | The heap sat at its 512 MB cap; GC blocked 61 % of the session | **SOURCE 9431, OPEN.** 9431: score ledger compacted. OPEN: labeler pending (22 MB), insider snapshot (11 MB), entry snapshots (8.9 MB), lane pocket books (8.7 MB), transient multi-MB save strings |
 | N188 | P0 / T | Insider holdings snapshot held 11 MB of a full heap | **SOURCE 9432, OPEN.** Compacted. OPEN: confirm on the next heap map |
+
+| 9433 | App frozen by GC with the pump stream on (heap 458/512 MB, blocked 91 %) | Measurement: native evaluation remainder metered. OPEN: resident-set cuts from the fresh heap map; research to the lab process |

@@ -534,6 +534,9 @@ object SpecialistBrainBridge7542 {
         if (owns7828("CYCLIC")) out["CYCLIC"]=try{val x=CyclicTradeEngine.evaluateCandidate7542(ts,!paper);op("CYCLIC",x.eligible,x.score,x.confidence,0.0,x.reason,"CYCLIC_COMPOUND","cyclic_native_compound_pick","cyclic_inherit_owner_exit",1.35,0.72,1.18,setOf("CYCLIC","COMPOUND","V3","SELLABILITY"))}catch(t:Throwable){err("CYCLIC",t)}
 
         AllocMeter9261.end9263("NATIVE_LANES_9413", lanes9413)
+        // V5.0.9433 — measurement only: the 16:29 report read SHEET_NATIVE_9367 1,634 KB a run, of which PRE+INPUTS+LANES are
+        //    ~222 KB; the rest (setups, reviews, edge verdicts, runner grab, snapshot) is now metered in two parts.
+        val review9433 = AllocMeter9261.begin9263()
         // V5.0.8535 §P0-06 — every opinion carries the playbook predicate that actually fired for its lane (or none) and the
         // signal time; the hard-coded style label stays what it is: the exit plan, not the strategy identity.
         for ((lane, opinion) in out) out[lane] = opinion.copy(firedSetup8535 = firedSetup8535(ts, lane, now), signalAtMs8535 = now)
@@ -619,6 +622,8 @@ object SpecialistBrainBridge7542 {
         // exit-safe venue, forming-run evidence, economics at the route minimum, chase cap; live: the evidence hold's door);
         // UNHYDRATED_DEFER refusals are remembered for the hydration re-evaluation. Safety / rug / dev refusals are never re-asked.
         try { RunnerGrabLane8343.reviewNative8343(ts, out, now) } catch (_: Throwable) {}
+        AllocMeter9261.end9263("NATIVE_REVIEW_9433", review9433)   // V5.0.9433
+        val post9433 = AllocMeter9261.begin9263()
         // V5.0.8651 — MOONSHOT's native score has a 150-point scale. The old CORE
         // consensus sorted and compared its CLIPPED 100-point value, which could
         // override a stronger 100-scale specialist and suppress CORE's own vote.
@@ -678,7 +683,7 @@ object SpecialistBrainBridge7542 {
         // V5.0.8347 — every specialist explores in shadow on its own opinion, whatever the downstream gates decide.
         try { com.lifecyclebot.engine.truth.ExploreShadow8347.onOpinions8347(ts, snapshot8372.originalOpinions8522, now) } catch (_: Throwable) {}
         // V5.0.7951 — every eligible lane's ownership conviction on ONE common scale (+ chart BUY evidence).
-        return snapshot8372.also { registerElection8136(it);primeDecisionData8196(ts,it) }
+        return snapshot8372.also { registerElection8136(it);primeDecisionData8196(ts,it); AllocMeter9261.end9263("NATIVE_POST_9433", post9433) }
     }
 
     /**
