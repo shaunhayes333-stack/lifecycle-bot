@@ -473,7 +473,13 @@ object ForwardReturnLabeler7731 {
         @Volatile var v38877 = Double.NaN
         @Volatile var mode9347 = ""   // V5.0.9347 — the trading mode at the decision, for the research row
         @Volatile var age9002 = Double.NaN   // V5.0.9002 — the coin's age (minutes) at the decision, for the research row
-        @Volatile var flow8924 = ""   // V5.0.8924 — the buyer flow at the decision (BuyerFlow8666.View), for the research row
+        // V5.0.8924 — the buyer flow at the decision (BuyerFlow8666.View), for the research row.
+        // V5.0.9438 — held deflated like the precursor (heap map 23:35: Obs.flow8924 Strings 0.8 MB sampled in the labeler's
+        //    27.8 MB); read only when persisted, filed or folded into the precursor at the decision.
+        @Volatile private var flowZ9438: ByteArray? = null
+        var flow8924: String
+            get() = inflate9434(flowZ9438)
+            set(v) { flowZ9438 = deflate9434(v) }
         // Immutable decision features survive consumption of the short-horizon EdgeModel snapshot.
         // V5.0.9434 — the frozen precursor is held deflated: the same text on every read, about a fifth of the bytes
         //    (heap map 16:53: ForwardReturnLabeler7731.pending 37.0 MB, the largest owner; its Obs.precursor9049 Strings the
