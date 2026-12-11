@@ -8070,19 +8070,24 @@ for legal compliance.
         // same lock, so a UI refresh that lands mid-write blocked the main thread
         // (LineBreaker/render then stalled behind it). Take a fast shallow snapshot
         // under lock, then filter+sum lock-free off the critical section.
-        val vol5m = try {
+        // V5.0.9447 — owner 12 Dec "we are reading data totally wrong": this summed each recent candle's ONE-HOUR volume
+        //    (volumeH1) over the last five minutes — $0 with no new candle, a multiple with several (BCAT: $0 shown, $222 traded).
+        //    Now the coin's own five-minute volume (the pair's volume.m5 the bot already holds), else the observed interval
+        //    volumes of the last five minutes' candles, else unknown ("—"), never a zero it did not see.
+        val vol5m: Double? = try {
             val snap = synchronized(ts.history) { ts.history.toList() }
-            val fiveMinAgo = System.currentTimeMillis() - (5 * 60 * 1000L)
-            snap.asSequence().filter { it.ts > fiveMinAgo }.sumOf { it.volumeH1 }
-        } catch (_: Exception) { 0.0 }
+            ChartVolume9447.fiveMinuteUsd9447(ts.tokenMap.volume5mUsd,
+                snap.map { it.ts to it.periodVolumeUsd8521 }, System.currentTimeMillis())
+        } catch (_: Exception) { null }
 
         tvChart5mVol?.text = when {
+            vol5m == null -> "—"
             vol5m >= 1_000_000 -> "$${(vol5m / 1_000_000).toInt()}M"
             vol5m >= 1_000 -> "$${(vol5m / 1_000).toInt()}K"
             vol5m > 0 -> "$${vol5m.toInt()}"
             else -> "$0"
         }
-        tvChart5mVol?.setTextColor(if (vol5m > 10000) green else if (vol5m > 1000) AateUi.GREEN else AateUi.TEXT_MUTED)
+        tvChart5mVol?.setTextColor(if ((vol5m ?: 0.0) > 10000) green else if ((vol5m ?: 0.0) > 1000) AateUi.GREEN else AateUi.TEXT_MUTED)
 
         // Liquidity
         tvChartLiq?.text = when {
@@ -8096,9 +8101,9 @@ for legal compliance.
             else -> amber
         })
 
-        // Holders (from last candle if available)
+        // Holders — V5.0.9447: the most recent candle that carried a count (the last candle alone was often 0: "—")
         val holders = try {
-            ts.history.lastOrNull()?.holderCount ?: 0
+            ChartVolume9447.lastHolders9447(synchronized(ts.history) { ts.history.map { it.holderCount } })
         } catch (_: Exception) { 0 }
         tvChartHolders?.text = when {
             holders >= 1000 -> "${holders / 1000}K"
@@ -8106,9 +8111,11 @@ for legal compliance.
             else -> "—"
         }
 
-        // Buy Pressure
+        // Buy Pressure — V5.0.9447: the window it was read over is shown (a quiet five minutes falls back to the HOUR's
+        //    buys / sells, DEX_PAIR_POLL_H1: BCAT's 20 % beside a five-minute bar of 50), and an unread pressure is "—"
         val buyPressure = ts.lastBuyPressurePct
-        tvChartBuyPressure?.text = "${buyPressure.toInt()}%"
+        val bpFact9447 = try { com.lifecyclebot.engine.truth.TokenFacts.fact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.BUY_PRESSURE_PCT) } catch (_: Exception) { null }
+        tvChartBuyPressure?.text = ChartVolume9447.pressureText9447(buyPressure, bpFact9447?.source, ts.buyPressureObservedAtMs8084)
         tvChartBuyPressure?.setTextColor(when {
             buyPressure >= 65 -> green
             buyPressure >= 50 -> AateUi.GREEN

@@ -463,19 +463,27 @@ class HeliusWebSocket(
 
     fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false) {
         if (mint.isBlank()) return
-        if (DataBudget9369.spent9369()) return   // V5.0.9369 — the day's 2 GB is spent: no new per-mint stream
-        if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return   // V5.0.9390 — from 3 GB only a held position streams
-        if (!admitMint7819(mint)) return // V5.0.7819 — Field Manual L186: Solana mints only
-        if (undecodableNow8096(mint)) return // V5.0.8096 — its logs never decode into a trade
+        // V5.0.9447 — owner 12 Dec: a graduated coin the bot is deciding on or holding streams outside the data budget
+        val grad9447 = try { PumpFunWS.pumpSwapMint8307(mint) } catch (_: Throwable) { false }
+        if (grad9447) GradStream9447.noteAsk()
+        val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || mint in pinnedMints7807())
+        if (DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())) {
+            if (!exempt9447) { if (grad9447) GradStream9447.noteDenied("DATA_BUDGET"); return }   // V5.0.9369 / 9390 — the day's budget
+            GradStream9447.noteExempted()
+        }
+        if (!admitMint7819(mint)) { if (grad9447) GradStream9447.noteDenied("NOT_ADMITTED"); return } // V5.0.7819 — Field Manual L186: Solana mints only
+        if (undecodableNow8096(mint)) { if (grad9447) GradStream9447.noteDenied("UNDECODABLE"); return } // V5.0.8096 — its logs never decode into a trade
         expireStaleRequests7807(System.currentTimeMillis())
         val pinned = pinnedMints7807()
         val now8397 = System.currentTimeMillis()
-        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) return
+        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) {
+            if (grad9447) GradStream9447.noteDenied("HELIUS_CREDITS_EXHAUSTED"); return
+        }
         // Explicit setup/near-decision asks may use six expiring leases from the protected allowance. The paid
         // PumpPortal policy is untouched, and incoming logs still have to decode into an actual executed trade.
         if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397) &&
             !decisionTape8397.active(mint, now8397) &&
-            (!decisionEvidence8397 || !decisionTape8397.admit(mint, now8397))) return
+            (!decisionEvidence8397 || !decisionTape8397.admit(mint, now8397))) { if (grad9447) GradStream9447.noteDenied("HELIUS_CREDITS_OVER_BUDGET"); return }
         var evictedMint: String? = null
         var evictedServerId: Int? = null
         var requestId = -1
@@ -513,8 +521,10 @@ class HeliusWebSocket(
         }
         if (deferred) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_DISCOVERY_SUB_DEFERRED_ALL_HELD_7807") } catch (_: Throwable) {}
+            if (grad9447) GradStream9447.noteDenied("STREAM_CAP_${adaptiveTokenCap8666}")   // V5.0.9447 — every slot taken (the cap falls with the heap)
             return
         }
+        if (grad9447) GradStream9447.noteOpened()
         if (overCap) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_WS_HELD_SUB_OVER_CAP_7807") } catch (_: Throwable) {}
         evictedMint?.let { old ->
             // V5.0.7807 — the pending request for `old` is deliberately KEPT: its ACK

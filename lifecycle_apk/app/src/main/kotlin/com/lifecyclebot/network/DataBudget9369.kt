@@ -325,7 +325,7 @@ object DataBudget9369 {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
             "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
-            "programTape=ON(owner9429) paceSays=${if (programOn9370) "ON" else "OFF"} paceWouldHold9429=${paceWouldHold9429.get()} tape9429=${tape9429.get() / 1_000_000}MB phone=${phoneToday9429(nowMs) / 1_000_000}MB flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
+            "${try { GradStream9447.statusLine() } catch (_: Throwable) { "gradStream9447[-]" }} programTape=ON(owner9429) paceSays=${if (programOn9370) "ON" else "OFF"} paceWouldHold9429=${paceWouldHold9429.get()} tape9429=${tape9429.get() / 1_000_000}MB phone=${phoneToday9429(nowMs) / 1_000_000}MB flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
             "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
             "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
             "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} doorReads9425=${doorReadsLet9425.get()} walletStreamHeld=${firehoseHeld.get()} " +

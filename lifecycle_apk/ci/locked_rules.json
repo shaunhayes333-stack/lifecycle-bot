@@ -1785,6 +1785,12 @@
           "change": "The program tape stays on; its bytes are left out of the budget's count (owner 11 Dec 15:04: \"we need the pump stream on dude\").",
           "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
           "approval": "Owner 11 Dec 15:04"
+        },
+        {
+          "version": "5.0.9447",
+          "change": "Graduated coins under decision or held stream outside the budget (R98).",
+          "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
+          "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
         }
       ]
     },
@@ -2225,7 +2231,7 @@
     },
     {
       "id": "R66_TRADING_OUTLASTS_THE_STREAMS_9390",
-      "rule": "The day is spent in bands by the phone's count: under 3 GB everything (tapes paced); from 3 GB only held positions' streams, trading reads and execution (enrichment waits); from 6 GB execution only until the next local day.",
+      "rule": "The day is spent in bands by the phone's count: under 3 GB everything (tapes paced); from 3 GB only held positions' streams (and, V5.0.9447, graduated coins under decision), trading reads and execution (enrichment waits); from 6 GB execution only until the next local day.",
       "owner": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable",
       "evidence": "23:29 report: 4,013 MB by 23:29, 55,674 reads refused, no trading",
       "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
@@ -2240,7 +2246,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-          "contains": "if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return"
+          "contains": "if (DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())) {"
         }
       ],
       "history": [
@@ -2249,6 +2255,12 @@
           "change": "Added: data bands (3 GB streams stop, 6 GB execution only).",
           "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
           "approval": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable"
+        },
+        {
+          "version": "5.0.9447",
+          "change": "A graduated coin under decision or held keeps its per-mint stream past the 3 GB and 6 GB bands.",
+          "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
+          "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
         }
       ]
     },
@@ -3048,6 +3060,31 @@
           "change": "Opening off (failed backtest); watch in shadow, graded per coin.",
           "datamap": "## 5.0.9446. The holder opening failed its backtest and is off; the big-holder watch runs in shadow (9446)",
           "approval": "Owner 12 Dec 01:32 \"back test all recent changes. they must have a net positive effect\""
+        }
+      ]
+    },
+    {
+      "id": "R98_GRADUATED_COIN_STREAMS_9447",
+      "rule": "A graduated (PumpSwap) coin the bot is deciding on or holding keeps its per-mint trade stream at any point of the day's data budget; the Helius credit gates and the stream cap still apply, and every graduated ask is counted with its answer.",
+      "owner": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\"",
+      "evidence": "7,512 migrated decisions: buyer flow 11.9 %, buy share 8.4 %, largest wallet 10.7 %, creator 2.1 % (curve 81 / 50 / 58 / 40 %); BCAT card 5m VOL $0 vs $222",
+      "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
+          "contains": "val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || mint in pinnedMints7807())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt",
+          "contains": "ChartVolume9447.fiveMinuteUsd9447(ts.tokenMap.volume5mUsd,"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9447",
+          "change": "Added (owner 12 Dec 02:50, chose outside the budget).",
+          "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
+          "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
         }
       ]
     }
