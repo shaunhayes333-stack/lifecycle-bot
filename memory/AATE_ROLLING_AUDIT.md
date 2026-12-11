@@ -642,3 +642,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9431 continuation checkpoint
 
 - 9431: ScoreLedger9121 grades in arrays. OPEN: the other heap owners and the multi-MB save strings; confirm gc9246 blocked % and heap floor on the next report.
+
+## 9432 continuation checkpoint
+
+- 9432: insider snapshot in arrays. OPEN: labeler pending 22 MB, entry snapshots 8.9 MB, lane pocket books 8.7 MB.

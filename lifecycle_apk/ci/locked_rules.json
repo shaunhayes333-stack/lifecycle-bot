@@ -2966,6 +2966,27 @@
           "approval": "Owner 11 Dec 15:04"
         }
       ]
+    },
+    {
+      "id": "R96_INSIDER_SNAPSHOT_IN_ARRAYS_9432",
+      "rule": "The insider holdings snapshot is a sorted-array map with pooled mint Strings, never a map of boxed values per wallet.",
+      "owner": "Owner 11 Dec 15:04",
+      "evidence": "prevHoldingsSnapshot 11.0 MB of a 445 MB heap at its cap",
+      "datamap": "## 5.0.9432. The insider holdings snapshot is kept in two arrays with pooled mints (9432)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/perps/InsiderWalletTracker.kt",
+          "contains": "prevHoldingsSnapshot[wallet.address] = compact9432(currentMap)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9432",
+          "change": "Added: insider snapshot in arrays (owner 11 Dec 15:04).",
+          "datamap": "## 5.0.9432. The insider holdings snapshot is kept in two arrays with pooled mints (9432)",
+          "approval": "Owner 11 Dec 15:04"
+        }
+      ]
     }
   ]
 }

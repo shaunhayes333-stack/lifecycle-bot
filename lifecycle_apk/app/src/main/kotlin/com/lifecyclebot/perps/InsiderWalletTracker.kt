@@ -573,6 +573,30 @@ object InsiderWalletTracker {
     // V5.9: previous holdings snapshot for delta-based signal detection
     private val prevHoldingsSnapshot = ConcurrentHashMap<String, Map<String, Double>>()
 
+    // ── V5.0.9432 §THE_INSIDER_SNAPSHOT_IN_TWO_ARRAYS — owner, 11 Dec 15:04: "fix both of these" (GC blocked 61 %, heap at its
+    //    512 MB cap). The heap map (10:26) names InsiderWalletTracker.prevHoldingsSnapshot 11.0 MB: per watched wallet, every
+    //    holding of its last scan as a LinkedHashMap entry with a boxed Double and the mint String parsed from that scan. The
+    //    snapshot is only read back by mint (prevMap[mint]) and walked for its mints (full exits), so it is now kept as one
+    //    sorted mint array (each mint the shared IdPool9029 String) and one double array: the same reads, the same signals. ──
+    internal class Holdings9432(private val mints: Array<String>, private val amounts: DoubleArray) : AbstractMap<String, Double>() {
+        override val size: Int get() = mints.size
+        override fun containsKey(key: String): Boolean = java.util.Arrays.binarySearch(mints, key) >= 0
+        override fun get(key: String): Double? = java.util.Arrays.binarySearch(mints, key).let { if (it >= 0) amounts[it] else null }
+        override val keys: Set<String> get() = object : AbstractSet<String>() {
+            override val size: Int get() = mints.size
+            override fun iterator(): Iterator<String> = mints.iterator()
+            override fun contains(element: String): Boolean = containsKey(element)
+        }
+        override val entries: Set<Map.Entry<String, Double>>
+            get() = mints.indices.mapTo(LinkedHashSet()) { java.util.AbstractMap.SimpleImmutableEntry(mints[it], amounts[it]) }
+    }
+
+    /** Pure (V5.0.9432): [holdings] as a sorted-array map with pooled mint Strings. */
+    internal fun compact9432(holdings: Map<String, Double>): Map<String, Double> {
+        val mints = holdings.keys.map { com.lifecyclebot.engine.truth.IdPool9029.canon9029(it) }.sorted().toTypedArray()
+        return Holdings9432(mints, DoubleArray(mints.size) { holdings.getValue(mints[it]) })
+    }
+
     // ── V5.0.8305 §SINGLE_FLIGHT_SCAN ──
     // Every Helius smart-money push (HeliusEnhancedWS, processed commitment: one frame per tracked-wallet transaction)
     // launched a full scan of every insider wallet: getTokenAccountsByOwner (jsonParsed, both token programs — MBs for a
@@ -687,7 +711,7 @@ object InsiderWalletTracker {
                     ErrorLogger.info(TAG, "🚨 EXIT: ${wallet.label} closed $sym")
                 }
 
-                prevHoldingsSnapshot[wallet.address] = currentMap
+                prevHoldingsSnapshot[wallet.address] = compact9432(currentMap)   // V5.0.9432 — two arrays, pooled mints
                 kotlinx.coroutines.delay(150)
             } catch (e: Exception) {
                 ErrorLogger.debug(TAG, "Signal scan error for ${wallet.label}: ${e.message}")
