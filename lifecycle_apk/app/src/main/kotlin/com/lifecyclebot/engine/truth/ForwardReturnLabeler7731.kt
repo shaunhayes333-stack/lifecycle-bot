@@ -430,6 +430,8 @@ object ForwardReturnLabeler7731 {
         } catch (_: Throwable) { "" } finally { i.end() }
     }
 
+    private val EMPTY_FEATS_9435 = emptyArray<String>()
+
     private class Obs(
         val mint: String,
         val symbol: String,
@@ -573,7 +575,12 @@ object ForwardReturnLabeler7731 {
         /** V5.0.8006 — the exit-profile sample waits for the end of a followed run. */
         @Volatile var exitDeferred8006: Boolean = false
         /** V5.0.7972 — the decision's discrete facts (SpecialistMiner7972). */
-        @Volatile var feats7972: List<String> = emptyList()
+        // V5.0.9435 — the feature names are pooled (IdPool9029) and held in one array: heap map 16:53 sampled 2.3 MB of
+        //    per-row feature Strings in ForwardReturnLabeler7731.pending; the same names repeat across rows.
+        @Volatile private var featsArr9435: Array<String> = EMPTY_FEATS_9435
+        var feats7972: List<String>
+            get() = featsArr9435.asList()
+            set(v) { featsArr9435 = if (v.isEmpty()) EMPTY_FEATS_9435 else Array(v.size) { IdPool9029.canon9029(v[it]) } }
         /** V5.0.8537 — the decision's frozen features and the edge model's prediction made then (EdgeModel8537). */
         var expertAtDecision: com.lifecyclebot.engine.ExpertTraderKnowledge7813.Snapshot? = null
         @Volatile var edge8537: EdgeModel8537.Snap? = null
