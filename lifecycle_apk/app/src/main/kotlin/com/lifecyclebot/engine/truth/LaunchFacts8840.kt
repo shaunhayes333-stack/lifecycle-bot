@@ -167,6 +167,16 @@ object LaunchFacts8840 {
             return 100.0 * tokens / SUPPLY_TOKENS
         }
 
+        /** V5.0.9445 — keys and holdings (tokens) of the wallets now holding at least [minTokens]. */
+        fun holders9445(minTokens: Double): List<Pair<Long, Double>> {
+            val out = ArrayList<Pair<Long, Double>>()
+            for (i in keys.indices) { if (keys[i] == 0L) continue; val h = bought[i] - sold[i]; if (h >= minTokens) out.add(keys[i] to h) }
+            return out
+        }
+
+        /** V5.0.9445 — what wallet [key] holds now (tokens); NaN when the fold never saw it. */
+        fun held9445(key: Long): Double { val i = slot(key, insert = false); return if (i < 0) Double.NaN else maxOf(0.0, bought[i] - sold[i]) }
+
         fun snapshot(): Facts {
             val created = if (createMs != Long.MIN_VALUE) createMs else firstMs
             val createdSec = if (created == Long.MIN_VALUE) Long.MIN_VALUE else created / 1000L
@@ -455,6 +465,18 @@ object LaunchFacts8840 {
     }
 
     /** The live facts of [mint] with its creator's prior record (launches, runners, dumps), or null. */
+    /** V5.0.9445 — the wallets of [mint]'s launch now holding [minPct] % of supply or more (keys, tokens); null with no fold. */
+    fun bigHolders9445(mint: String, minPct: Double): List<Pair<Long, Double>>? {
+        val l = live[mint] ?: return null
+        return synchronized(l.fold) { l.fold.holders9445(minPct / 100.0 * SUPPLY_TOKENS) }
+    }
+
+    /** V5.0.9445 — what wallet [key] holds of [mint] now (tokens); null with no fold, NaN when the fold never saw the wallet. */
+    fun heldTokens9445(mint: String, key: Long): Double? {
+        val l = live[mint] ?: return null
+        return synchronized(l.fold) { l.fold.held9445(key) }
+    }
+
     fun snapshot8840(mint: String): Pair<Facts, Triple<Int, Int, Int>>? {
         val l = live[mint] ?: return null
         return synchronized(l.fold) { l.fold.snapshot() } to l.prior

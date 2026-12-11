@@ -5597,6 +5597,8 @@ class Executor(
         if (tradeWithMint.mode.equals("live", true) && (tradeWithMint.side.equals("SELL", true) || tradeWithMint.side.equals("PARTIAL_SELL", true))) {
             try { com.lifecyclebot.engine.truth.StopFill9441.noteSell(tradeWithMint.mint, tradeWithMint.positionId, tradeWithMint.ts,
                 tradeWithMint.sig, tradeWithMint.entryPriceSnapshot, tradeWithMint.price) } catch (_: Throwable) {}   // V5.0.9441 — trigger vs fill
+            try { com.lifecyclebot.engine.truth.BigHolderWatch9445.noteSale(tradeWithMint.mint, tradeWithMint.entryTsMs, tradeWithMint.pnlPct,
+                tradeWithMint.side.equals("SELL", true)) } catch (_: Throwable) {}   // V5.0.9445 — coins the opened holder rule passed, graded apart
         }
         // V5.0.6337 — DECIMAL SKEW RETRO-BACKFILL AT SELL WRITE.
         //

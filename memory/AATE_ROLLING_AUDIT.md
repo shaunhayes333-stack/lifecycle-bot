@@ -666,3 +666,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9443: dense marks for $5-20k coins' first hour. OPEN: check runnerPath9049 maxGapMs / n for those coins on the next research file.
 
 - 9444: funnel records in arrays. OPEN: confirm SpecialistCausalFunnel6625.records on the next heap map.
+
+## 9445 continuation checkpoint
+
+- 9445: holder rule opened (creator only) + big-holder sell watch. OPEN: openedCoinsSold n / mean on the next reports; watchLost.

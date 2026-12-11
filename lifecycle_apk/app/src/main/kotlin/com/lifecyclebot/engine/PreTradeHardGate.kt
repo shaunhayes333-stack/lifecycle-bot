@@ -412,10 +412,32 @@ object PreTradeHardGate {
 
     internal fun singleHolderPct9019(mint: String): Double = try {
         val f = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
+        // V5.0.9445 — owner 12 Dec 01:21 "any wallet but the creator": the tape knows the creator, so its own holding is judged
+        com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f?.creatorKnown == true, f?.devHeldPct ?: Double.NaN)
+            ?: largestUnnamedPct9445(mint, f)
+    } catch (_: Throwable) { Double.NaN }
+
+    /** The largest unnamed wallet's share of [mint] (tape, else the fresh chain read; the larger of both) — the rule before 9445. */
+    internal fun largestUnnamedPct9445(mint: String, f: com.lifecyclebot.engine.truth.LaunchFacts8840.Facts?): Double = try {
         val tape = singleJudged9020(f?.top1Pct ?: Double.NaN, f?.top1UnnamedPct ?: Double.NaN)
         val chain = com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.peek8522(mint, SAFETY_FRESH_MS)?.top1UnnamedPct
         if (chain == null || !chain.isFinite()) tape else if (tape.isFinite()) maxOf(tape, chain) else chain
     } catch (_: Throwable) { Double.NaN }
+
+    /** V5.0.9445 — a coin that passed the holder arms only because its largest wallet is not its creator is noted for its grade. */
+    private fun noteOpened9445(mint: String, launchArm: Boolean, nowMs: Long) {
+        if (probing8705()) return
+        try {
+            val f = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first ?: return
+            val creator = com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f.creatorKnown, f.devHeldPct) ?: return
+            val largest = largestUnnamedPct9445(mint, f)
+            val line = if (launchArm) LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219 else SINGLE_HOLDER_FATAL_PCT_9019
+            if (largest.isFinite() && largest >= line && creator < line) {
+                com.lifecyclebot.engine.truth.BigHolderWatch9445.noteOpened(mint, largest, creator, nowMs)
+                PipelineHealthCollector.labelInc("HOLDER_OPENED_9445_${if (launchArm) "LAUNCH" else "GENERIC"}")
+            }
+        } catch (_: Throwable) {}
+    }
 
     /**
      * V5.0.9020 §A_NAMED_TRADER_IS_NOT_AN_UNKNOWN_WHALE — owner, 25 Nov 22:05: "if the top holders are all kols or good
@@ -780,6 +802,7 @@ object PreTradeHardGate {
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
         }
         if (!probing8705()) try { com.lifecyclebot.engine.truth.HolderRefusal9442.notePassed(ts.mint, launch9219 ?: single9019, now) } catch (_: Throwable) {}   // V5.0.9442
+        noteOpened9445(ts.mint, launch9219 != null, now)   // V5.0.9445
         // If BOTH critical holder ownership and the provider report are blind,
         // or the pool is already thin, no new money is spent on unverified
         // distribution. Keep the candidate in refresh rather than blacklist it.

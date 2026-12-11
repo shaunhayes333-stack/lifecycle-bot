@@ -1021,6 +1021,19 @@ class BotService : Service() {
      * the whole position at once as an emergency stop (the reason carries LP_PULL and LIQ_DRAIN: ProtectiveExitClass7807,
      * RunnerExitContract8136 and every hold rule read it as an emergency). One attempt per mint per 2 s rung.
      */
+    /** V5.0.9445 — owner 12 Dec 01:21 "watch them selling off": a wallet that held 5 %+ at entry sold 20 % of it -> sell now. */
+    private fun bigHolderSellExit9445(ts: com.lifecyclebot.data.TokenState, wallet: com.lifecyclebot.network.SolanaWallet?, walletSol: Double) {
+        try {
+            if (!ts.position.isOpen) { com.lifecyclebot.engine.truth.BigHolderWatch9445.release(ts.mint); return }
+            val now = System.currentTimeMillis()
+            val reason = com.lifecyclebot.engine.truth.BigHolderWatch9445.check(ts.mint, ts.position.entryTime, now) ?: return
+            if (now - (modeExitAttemptMs7744[ts.mint] ?: 0L) < com.lifecyclebot.engine.sell.ProtectiveExitClass7807.emergencyRetryDelayMs(1)) return
+            modeExitAttemptMs7744[ts.mint] = now
+            ForensicLogger.lifecycle("BIG_HOLDER_SELLING_9445", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason")
+            requestSellOffLoop7288(ts, reason, wallet, walletSol)
+        } catch (_: Throwable) {}
+    }
+
     private fun lpPullExit8926(ts: com.lifecyclebot.data.TokenState, wallet: com.lifecyclebot.network.SolanaWallet?, walletSol: Double) {
         try {
             if (!ts.position.isOpen) return
@@ -34130,6 +34143,7 @@ if (hotExitHandledSweep) {
         }
         
         lpPullExit8926(ts, wallet, effectiveBalance)   // V5.0.8926 — liquidity pulled from the held coin's pool: out at once
+        bigHolderSellExit9445(ts, wallet, effectiveBalance)   // V5.0.9445 — a big wallet of the held coin is selling: out at once
 
         // Get mode-specific exit recommendation
         val exitRec = try {

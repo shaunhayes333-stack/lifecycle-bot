@@ -235,7 +235,7 @@ object RunnerCapture8017 {
                 ?: traces[r.mint]?.safety9114?.takeIf { it.isNotBlank() } ?: "finding not kept") +   // V5.0.9114 — the persisted trace's finding
                 (try { HolderRefusal9442.brief(r.mint) } catch (_: Throwable) { "" }).let { if (it.isBlank()) "" else " $it" }   // V5.0.9442
         }
-        return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${try { HolderRefusal9442.statusLine() } catch (_: Throwable) { "holderRefusal9442[-]" }} ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
+        return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${try { HolderRefusal9442.statusLine() } catch (_: Throwable) { "holderRefusal9442[-]" }} ${try { BigHolderWatch9445.statusLine() } catch (_: Throwable) { "bigHolder9445[-]" }} ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
     }
 
     // ── V5.0.9395 §EVERY_RUNNER_ON_ITS_OWN_LINE — owner, 11 Dec 01:26-01:29: "your reading thing on aggregate data not per coin

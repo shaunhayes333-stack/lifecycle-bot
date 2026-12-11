@@ -1222,7 +1222,7 @@
     },
     {
       "id": "R33_YOUNG_CURVE_HOLDERS_READ_AS_A_LAUNCH",
-      "rule": "A coin the pump.fun program made that is still on its curve, born at most two minutes ago and with a wallet reading, is judged by the launch holder rule: one unnamed wallet at 10 %+ refuses; the top-10 arm and the holder-data waits are not asked. No reading, unknown birth, older or graduated: the generic rule. The micro-cap breadth rule (9138) keeps the armed-fire read alone.",
+      "rule": "A coin the pump.fun program made that is still on its curve, born at most two minutes ago and with a wallet reading, is judged by the launch holder rule: the creator's own holding at 10 %+ refuses when the launch tape knows the creator, else one unnamed wallet at 10 %+ (9445: any other wallet is allowed and watched); the top-10 arm and the holder-data waits are not asked. No reading, unknown birth, older or graduated: the generic rule. The micro-cap breadth rule (9138) keeps the armed-fire read alone.",
       "owner": "10 Dec owner: \"we are reading and handling pumpfun coins wrong ... its not the sell routes its at discovery\"; \"do all 5 please and push to main\".",
       "evidence": "The 9219 measurement (pump.fun coins first decided at two minutes or less, 30 Nov-3 Dec): top-10 50 %+ 64 RUN / 101 STOP vs under 35 % 92 / 205; wallet 10-20 % 7 / 25. Not re-run for 9352. Curve arithmetic: 38.9 % of supply is sold by 17 real SOL.",
       "datamap": "## 5.0.9352. A pump.fun curve coin is read as a curve at discovery",
@@ -1252,6 +1252,12 @@
           "change": "Widened from the first 120 s to every coin still on its curve; the micro-cap rule reads curve coins as launches (R39).",
           "datamap": "## 5.0.9358. A pump.fun coin on its curve is read as a launch at any age",
           "approval": "10 Dec 10:27 owner: \"do all 6 and let change the top holder rule\"."
+        },
+        {
+          "version": "5.0.9445",
+          "change": "The single-wallet reading judges the creator when the tape knows it; other big wallets allowed and watched (R97). Owner-approved without backtest.",
+          "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
+          "approval": "Owner 12 Dec 01:21 \"look at the holder rule ... open it up\"; chose \"Any wallet but the creator\""
         }
       ]
     },
@@ -1386,7 +1392,7 @@
     },
     {
       "id": "R39_CURVE_HOLDERS_READ_AS_A_LAUNCH",
-      "rule": "A pump.fun coin still on its curve, at any age, answers the holder rules with its largest unnamed wallet (10 % refuses), not the combined top-10 share; the micro-cap USD liquidity floor does not refuse a curve coin; a fresh on-chain holder read (curve and pool vaults excluded) answers before rugcheck's top10Pct.",
+      "rule": "A pump.fun coin still on its curve, at any age, answers the holder rules with its creator's own holding when the launch tape knows the creator, else its largest unnamed wallet (10 % refuses; 9445: any other wallet is allowed and watched), not the combined top-10 share; the micro-cap USD liquidity floor does not refuse a curve coin; a fresh on-chain holder read (curve and pool vaults excluded) answers before rugcheck's top10Pct.",
       "owner": "10 Dec 10:27 owner: \"do all 6 and let change the top holder rule\".",
       "evidence": "5.0.9352 full report 03:42: runnerSafety9081 143 runners 4x+, 3 held, 8 of the 10 largest safety-refused were TOP_HOLDER_CONCENTRATION; HARD_BLOCK_TOP_HOLDER_78%=2; microCapHolders9138 passed=0 refused=164. Against: 9352 note 5-10 % wallet past 2 min 0 RUN / 9 STOP (n9). No backtest.",
       "datamap": "## 5.0.9358. A pump.fun coin on its curve is read as a launch at any age",
@@ -1410,6 +1416,12 @@
           "change": "Change the holder rule on curve coins (owner-approved without backtest).",
           "datamap": "## 5.0.9358. A pump.fun coin on its curve is read as a launch at any age",
           "approval": "10 Dec 10:27 owner: \"do all 6 and let change the top holder rule\"."
+        },
+        {
+          "version": "5.0.9445",
+          "change": "The single-wallet reading judges the creator when the tape knows it; other big wallets allowed and watched (R97). Owner-approved without backtest.",
+          "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
+          "approval": "Owner 12 Dec 01:21 \"look at the holder rule ... open it up\"; chose \"Any wallet but the creator\""
         }
       ]
     },
@@ -2985,6 +2997,35 @@
           "change": "Added: insider snapshot in arrays (owner 11 Dec 15:04).",
           "datamap": "## 5.0.9432. The insider holdings snapshot is kept in two arrays with pooled mints (9432)",
           "approval": "Owner 11 Dec 15:04"
+        }
+      ]
+    },
+    {
+      "id": "R97_BIG_WALLET_WATCHED_NOT_REFUSED_9445",
+      "rule": "Only the creator's own holding refuses on the single-wallet holder arms when the launch tape knows the creator; any other wallet over the line is allowed, and every wallet holding 5 %+ at entry is watched: half its bag sold sells the position at once as a rug-class exit.",
+      "owner": "Owner 12 Dec 01:21 'open it up'; chose 'Any wallet but the creator'",
+      "evidence": "23:35 report: 9 of 10 largest safety-refused runners TOP_HOLDER_CONCENTRATION. Against: 9236 one wallet >= 10 % n15 -23.7 % (no watch). No backtest.",
+      "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt",
+          "contains": "com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f?.creatorKnown == true, f?.devHeldPct ?: Double.NaN)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "bigHolderSellExit9445(ts, wallet, effectiveBalance)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt",
+          "contains": "private const val SOLD_FRAC = 0.50"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9445",
+          "change": "Added: holder rule opened to every wallet but the creator, with a sell watch (owner 12 Dec 01:21, owner-approved without backtest).",
+          "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
+          "approval": "Owner 12 Dec 01:21 'open it up'; chose 'Any wallet but the creator'"
         }
       ]
     }
