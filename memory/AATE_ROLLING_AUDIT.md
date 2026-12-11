@@ -654,3 +654,5 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9435: labeler feature names pooled. OPEN: expert snapshot key arrays, edge raw arrays, entry snapshots, causal funnel, lane pocket, finalized-bus sets; research to the lab process.
 
 - 9438: labeler flow text deflated. 23:35 map: 413.7 MB (was 480.5); labeler 27.8 MB (was 37.0). GC still 83 % at the last read. OPEN: the owners listed in DATA_MAP 9438; SELL p90 211 s on 5.0.9436 (includes 9430) needs its forensic lines.
+
+- 9439: stop crossing recorded on each coin's research path. OPEN: grade the 10-20k pockets on observed crossings (>= 40 coins each); live stop trigger vs fill per coin.

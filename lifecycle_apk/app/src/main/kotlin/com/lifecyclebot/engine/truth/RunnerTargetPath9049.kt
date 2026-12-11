@@ -12,6 +12,13 @@ internal class RunnerTargetPath9049 private constructor(
     // The uninterrupted prefix ends permanently at the first excessive gap.
     private var prefixLast = lastMs
     private var prefixN = 0
+    // V5.0.9439 — what the stop crossing looked like: the gross of the first mark at or past the stop, the mark before it
+    //    and the gap between them. A backtest of a stop then reads the observed crossing level, not a best case (the stop
+    //    level) or a worst case (the hold's low): owner 12 Dec 00:34, the 10-20k pockets pass or fail on exactly this.
+    private var prevGross9439 = Double.NaN
+    private var stopGross9439 = Double.NaN
+    private var stopPrevGross9439 = Double.NaN
+    private var stopGapMs9439 = -1L
 
     @Synchronized fun observe(atMs: Long, grossPct: Double) {
         if (atMs <= lastMs || atMs > decisionMs + HORIZON_MS ||
@@ -23,7 +30,11 @@ internal class RunnerTargetPath9049 private constructor(
         maxGapMs = maxOf(maxGapMs, gap)
         lastMs = atMs
         observations++
-        if (stopMs == 0L && grossPct <= -stopPct) stopMs = atMs
+        if (stopMs == 0L && grossPct <= -stopPct) {
+            stopMs = atMs
+            stopGross9439 = grossPct; stopPrevGross9439 = prevGross9439; stopGapMs9439 = gap   // V5.0.9439
+        }
+        prevGross9439 = grossPct
         val net = grossPct - costPct
         for (i in thresholds.indices) if (firstMs[i] == 0L && net >= thresholds[i]) firstMs[i] = atMs
     }
@@ -47,7 +58,14 @@ internal class RunnerTargetPath9049 private constructor(
             ",\"maxGapMs\":" + maxGapMs + ",\"endGapMs\":" + (decisionMs + HORIZON_MS - lastMs) +
             ",\"firstStopMs\":" + stamp(stopMs) + ",\"targetsNetPct\":[" + thresholds.joinToString(",") +
             "],\"firstTargetMs\":[" + firstMs.joinToString(",") { stamp(it) } + "],\"prefixLast9057\":" + prefixLast +
-            ",\"prefixN9057\":" + prefixN + ",\"liveAuthority\":false}"
+            ",\"prefixN9057\":" + prefixN + stopCrossing9439() + ",\"liveAuthority\":false}"
+    }
+
+    /** V5.0.9439 — the observed stop crossing (null where no stop was crossed in this run or the path was restored). */
+    private fun stopCrossing9439(): String {
+        fun num(d: Double) = if (d.isFinite()) "%.3f".format(java.util.Locale.US, d) else "null"
+        return ",\"stopGrossPct9439\":" + num(stopGross9439) + ",\"stopPrevGrossPct9439\":" + num(stopPrevGross9439) +
+            ",\"stopGapMs9439\":" + (if (stopGapMs9439 >= 0L) stopGapMs9439.toString() else "null")
     }
 
     companion object {
