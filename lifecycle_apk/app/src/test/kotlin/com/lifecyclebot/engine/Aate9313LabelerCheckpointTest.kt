@@ -154,7 +154,7 @@ class Aate9313LabelerCheckpointTest {
             set(obs, "targetHorizon8521", 900_000L)
             set(obs, "setup7955", "SET\u001FUP\u001E9313")
             set(obs, "reason7967", "GATE\u001FREASON")
-            set(obs, "feats7972", listOf("FLOW\u001EOK", "DEPTH\u001FOK"))
+            obs.javaClass.getDeclaredMethod("setFeats7972", List::class.java).apply { isAccessible = true }.invoke(obs, listOf("FLOW\u001EOK", "DEPTH\u001FOK"))   // 9435: an accessor over the pooled array
             set(obs, "bookedNet7997", 17.5)
             set(obs, "bookedGross7997", 20.5)
             set(obs, "bookedWitness8324", true)
@@ -183,7 +183,7 @@ class Aate9313LabelerCheckpointTest {
             assertEquals(true, get(after, "lateEntry8521"))
             assertEquals("SET UP 9313", get(after, "setup7955"))
             assertEquals("GATE REASON", get(after, "reason7967"))
-            assertEquals(listOf("FLOW OK", "DEPTH OK"), get(after, "feats7972"))
+            assertEquals(listOf("FLOW OK", "DEPTH OK"), after!!.javaClass.getDeclaredMethod("getFeats7972").apply { isAccessible = true }.invoke(after))
             // Since 8521 the entry target is immutable. Legacy revision stamps have no consumer;
             // their former round-trip expectation retained dead arrays without protecting any learner.
             assertFalse(after.javaClass.declaredFields.any {

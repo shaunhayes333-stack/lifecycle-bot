@@ -188,6 +188,11 @@ object JobCost8813 {
     fun turnWaitMs9033(name: String, waitsForHeadroom: Boolean): Long =
         if (name !in GATED_9033) 0L else if (waitsForHeadroom) TURN_WAIT_MAX_MS_9033 else YIELDING_TURN_WAIT_MS_9033
 
+    private val liveDeferred9437 = java.util.concurrent.atomic.AtomicLong(0L)
+    /** Pure (V5.0.9437): a LIVE research batch job (one that waits for headroom) does not start under HARD / CRITICAL pressure. */
+    fun deferUnderPressure9437(waitsForHeadroom: Boolean, live: Boolean, pressure: String): Boolean =
+        waitsForHeadroom && live && (pressure.equals("HARD", true) || pressure.equals("CRITICAL", true))
+
     /** Test seam: the memory pressure this meter reads (null: the memory guard's own). */
     @Volatile internal var pressureForTest9033: String? = null
     private fun pressureName9033(): String = pressureForTest9033 ?: try { if (RuntimeModeAuthority.isPaper()) MemoryGuard7977.pressure8144().name else LiveFirst9269.pressureNow9269() } catch (_: Throwable) { "NORMAL" }
@@ -225,6 +230,14 @@ object JobCost8813 {
             waited += HEADROOM_STEP_MS_9033
         }
         if (waited > 0L) headroomWaitedMs9033.addAndGet(waited)
+        // V5.0.9437 — owner, 11 Dec: "go ... reduce memory". 11 Dec 23:35 (5.0.9436, LIVE): GC blocking 548 s of ~1,340 s,
+        //    heapHeld9350=3724; authorityTable8887 allocated 3,038 MB of its own, launchReplay 825 MB, catchHead9069 782 MB,
+        //    each after its 10-minute headroom wait ran out with the heap still full. In LIVE a research batch job that still
+        //    finds HARD / CRITICAL pressure after that wait is deferred (its worker retries) instead of run into the heap the
+        //    trade is using. Paper is unchanged; a decision input (datasetSeed) never waits and is never deferred here.
+        if (deferUnderPressure9437(headroom9042, try { RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }, pressureName9033())) {
+            deferredTurns9043.incrementAndGet(); liveDeferred9437.incrementAndGet(); throw BatchDeferred9043(name)
+        }
         val t0 = System.nanoTime()
         val got = try {
             if (heavyTurn9033.tryAcquire()) true
@@ -246,7 +259,7 @@ object JobCost8813 {
     }
 
     fun turnsLine9033(): String = "batchTurns9033[waitedForTurn=${turnWaits9033.get()} turnWaitS=${turnWaitedMs9033.get() / 1000} headroomWaitS=${headroomWaitedMs9033.get() / 1000} " +
-        "ranWithoutTurn=${withoutTurn9033.get()} deferred9043=${deferredTurns9043.get()} yielded9043=${yielded9043.get()} parkedForPressureS9353=${parkedMs9353.get() / 1000} " +
+        "ranWithoutTurn=${withoutTurn9033.get()} deferred9043=${deferredTurns9043.get()} liveDeferred9437=${liveDeferred9437.get()} yielded9043=${yielded9043.get()} parkedForPressureS9353=${parkedMs9353.get() / 1000} " +
         "rule=decision seed first; batch jobs hold one exclusive turn, yield CPU in bounded slices and defer on timeout; " +
         "a research job first waits up to ${HEADROOM_WAIT_MAX_MS_9033 / 60_000} min for headroom; no wait is unbounded]"
 

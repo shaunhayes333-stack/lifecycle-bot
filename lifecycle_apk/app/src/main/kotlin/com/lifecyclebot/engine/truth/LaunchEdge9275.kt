@@ -221,7 +221,25 @@ object LaunchEdge9275 {
         if (!afterSeen9436.add("$mint|$k")) return
         if (after9436.size < 300 || after9436.containsKey(k)) after9436.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
     }
-    fun passFunnel9436(): String = "launchPass9436{coins=${passAt9436.size} bought{" + held.entries.sortedByDescending { it.value.get() }.take(4)
+    // ── V5.0.9437 §THE_PASS_IS_NOT_CHARGED_ITS_DUMPS_TWICE — 11 Dec 23:35 (5.0.9436, LIVE): 29 launches passed this rule and
+    //    none was bought; launchPass9436 after{GATE:NET_EDGE_BELOW_2X_COST_8030=6, FDG:CANONICAL_V3_SCORE_FLOOR_7243=5,
+    //    EXECUTION_ECONOMICS=4}. The round trip quoted to a launch is ~5 % of fees and slip plus the band gap of a curve read
+    //    as "under $2k liquidity" (gap8823: ~13 points), 19-25 % against the rule's +15.95 % gross. The rule's record
+    //    (ci/launch_edge_9275.py: +12.75 % a trade on 3,786 launches) is its net outcome with every stop filled at the next
+    //    bar's open, dumps through the stop included, so the band's average gap is the same loss charged again. A replay
+    //    fire (8824) and a runner-hunter pick (9359) are exempt for exactly this reason; a coin this rule passes joins them
+    //    for its launch hour. Fees, slip, impact, the measured lane round trip, the 2x margin, depth, size, stops and every
+    //    safety / holder / LP / data door are unchanged; a coin the rule does not pass is charged as before.
+    private val costStopped9437 = AtomicLong()
+    private val gapLifted9437 = AtomicLong()
+    /** NetEdge8030.gapExemptQuiet9359: [mint] passed this rule inside the last launch hour. */
+    fun gapExempt9437(mint: String, nowMs: Long): Boolean {
+        val at = passAt9436[mint] ?: return false
+        if (nowMs - at !in 0L..LAUNCH_HOUR_MS_9275) return false
+        gapLifted9437.incrementAndGet(); return true
+    }
+
+    fun passFunnel9436(): String = "launchPass9436{coins=${passAt9436.size} gapLiftReads9437=${gapLifted9437.get()} costStopped9437=${costStopped9437.get()} bought{" + held.entries.sortedByDescending { it.value.get() }.take(4)
         .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} after{" + after9436.entries.sortedByDescending { it.value.get() }.take(14)
         .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} stoppedBefore{" + upstream.entries.sortedByDescending { it.value.get() }.take(6)
         .joinToString(",") { "${it.key.take(28)}=${it.value.get()}" }.ifBlank { "-" } + "}}"
@@ -230,16 +248,19 @@ object LaunchEdge9275 {
     private fun edgePast9277(mint: String, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                              nowMs: Long): CandidateAdmission8136.Decision8136? {
         if (!c.live || d.terminal != CandidateAdmission8136.Terminal8136.REFUSE) return null
-        if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391)) return null
+        // V5.0.9437 — the refusal's class first (cost 0), the rule's verdict next, its cost last: a pass is known before its
+        //    economics are tested, so the pass can lift the band gap it would otherwise be charged twice ([gapExempt9437]).
+        if (!edgeAdvisoryPure9277(d.reason, 0.0, c.costMargin8391)) return null
         if (!c.safetyRefusal.isNullOrBlank() || !c.structuralRisk.isNullOrBlank() ||
             c.missingInputs.any(CandidateAdmission8136::criticalMissing8170) ||
             CandidateAdmission8136.priceStale8136(c.priceAgeMs, c.hotLaunch, true, CandidateAdmission8136.feedPeriodMs8855(c.lane)) ||
             !c.costSizeSol.isFinite() || c.costSizeSol <= 0.0 ||
-            !NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, c.costPct, c.costMargin8391) ||
             c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")) return null
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
-        notePast9277("ADMITTED_PAST", d.reason)
         notePass9436(mint, nowMs)
+        if (!edgeAdvisoryPure9277(d.reason, c.costPct, c.costMargin8391) ||
+            !NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, c.costPct, c.costMargin8391)) { costStopped9437.incrementAndGet(); return null }
+        notePast9277("ADMITTED_PAST", d.reason)
         try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_ADMITTED_PAST_9277_${c.lane}") } catch (_: Throwable) {}
         val net = EDGE_GROSS_PCT_9277 - c.costPct
         return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,

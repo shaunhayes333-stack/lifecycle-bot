@@ -164,4 +164,13 @@ class Aate9033BatchTurnsTest {
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## §218 — V5.0.9033: the batch jobs take turns"))
         assertTrue(File("../../.github/workflows/build.yml").readText().contains("--tests '*Aate9033*'"))
     }
+
+    @org.junit.Test fun aLiveResearchJobIsDeferredFromAPressuredHeap9437() {
+        org.junit.Assert.assertTrue(JobCost8813.deferUnderPressure9437(true, true, "HARD"))
+        org.junit.Assert.assertTrue(JobCost8813.deferUnderPressure9437(true, true, "critical"))
+        org.junit.Assert.assertFalse("paper is unchanged", JobCost8813.deferUnderPressure9437(true, false, "CRITICAL"))
+        org.junit.Assert.assertFalse(JobCost8813.deferUnderPressure9437(true, true, "SOFT"))
+        org.junit.Assert.assertFalse("a job the decision reads is never deferred here", JobCost8813.deferUnderPressure9437(false, true, "CRITICAL"))
+        org.junit.Assert.assertTrue(JobCost8813.turnsLine9033().contains("liveDeferred9437="))
+    }
 }

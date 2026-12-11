@@ -97,4 +97,22 @@ class Aate9275LaunchEdgeTest {
         org.junit.Assert.assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("LaunchEdge9275.passFunnel9436()"))
         e.resetForTest9275()
     }
+
+    @org.junit.Test fun aPassedLaunchIsNotChargedTheBandGapTwice9437() {
+        val e = com.lifecyclebot.engine.truth.LaunchEdge9275
+        e.resetForTest9275()
+        val t0 = 1_800_000_000_000L
+        org.junit.Assert.assertFalse("a coin the rule has not passed is charged as before", e.gapExempt9437("Unpassed9437", t0))
+        e.notePass9436("Passed9437", t0)
+        org.junit.Assert.assertTrue(e.gapExempt9437("Passed9437", t0 + 60_000L))
+        org.junit.Assert.assertFalse("only for its launch hour", e.gapExempt9437("Passed9437", t0 + 2 * 3_600_000L))
+        val le = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt").readText()
+        val body = le.substringAfter("private fun edgePast9277(").substringBefore("fun passesAtGate9277(")
+        org.junit.Assert.assertTrue("safety, structure, critical data, staleness and danger stages come before the verdict",
+            body.indexOf("c.safetyRefusal.isNullOrBlank()") < body.indexOf("verdictOf9275(mint, nowMs)") &&
+            body.indexOf("verdictOf9275(mint, nowMs)") < body.indexOf("notePass9436(mint, nowMs)") &&
+            body.indexOf("notePass9436(mint, nowMs)") < body.indexOf("NetEdge8030.entryClears8030(EDGE_GROSS_PCT_9277, c.costPct, c.costMargin8391)"))
+        org.junit.Assert.assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt").readText().contains("LaunchEdge9275.gapExempt9437(mint, nowMs)"))
+        e.resetForTest9275()
+    }
 }

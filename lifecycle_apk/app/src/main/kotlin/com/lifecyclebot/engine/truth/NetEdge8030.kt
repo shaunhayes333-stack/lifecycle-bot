@@ -294,6 +294,7 @@ object NetEdge8030 {
      */
     private fun gapExemptQuiet9359(mint: String, nowMs: Long): Boolean =
         (try { LaunchSniper8748.armedWindow8824(mint, nowMs) } catch (_: Throwable) { false }) ||
+            (try { LaunchEdge9275.gapExempt9437(mint, nowMs) } catch (_: Throwable) { false }) ||   // V5.0.9437 — a launch the edge rule passes
             (try { RunnerHunter9230.liveFire9230(mint, nowMs) } catch (_: Throwable) { false })
 
     /** V5.0.8824 — true (and counted) when [mint] is inside an armed launch / base replay fire's evidence window. */
