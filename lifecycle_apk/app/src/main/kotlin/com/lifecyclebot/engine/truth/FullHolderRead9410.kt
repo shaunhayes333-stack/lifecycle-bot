@@ -232,9 +232,13 @@ object FullHolderRead9410 {
     /** Helius only (DAS and getProgramAccountsV2 are not served by the public nodes); null on any failure. */
     private fun call9410(url: String, method: String, paramsJson: String): JSONObject? {
         val body = """{"jsonrpc":"2.0","id":"9410","method":"$method","params":$paramsJson}"""
-        val req = Request.Builder().url(url).post(body.toRequestBody("application/json".toMediaType())).build()
+        val req = Request.Builder().url(url).post(body.toRequestBody("application/json".toMediaType()))
+            .tag(com.lifecyclebot.network.DataBudget9369.DoorRead9425::class.java, com.lifecyclebot.network.DataBudget9369.DoorRead9425)   // V5.0.9425 — a trading read
+            .build()
         return try {
             com.lifecyclebot.engine.HealthAwareHttp.execute(http, req, host = "helius").use { r ->
+                // V5.0.9425 — our own refusal (lockout, circuit, budget) is counted apart from Helius answering an error
+                if (!r.isSuccessful && com.lifecyclebot.network.HostCircuitInterceptor.isSyntheticBlock(r)) { inc("ownBlock${r.code}"); return@use null }
                 if (!r.isSuccessful) { inc("http${r.code}"); return@use null }
                 val j = JSONObject(r.body?.string().orEmpty())
                 if (j.optJSONObject("error") != null) { inc("rpcError_${method}_${j.optJSONObject("error")?.optInt("code", -1)}"); return@use null }

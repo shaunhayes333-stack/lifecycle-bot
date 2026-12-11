@@ -2763,6 +2763,35 @@
           "approval": "Owner 11 Dec 05:09"
         }
       ]
+    },
+    {
+      "id": "R89_BUDGET_WAIT_IS_OURS_9425",
+      "rule": "The data budget's local refusal is marked as the app's own (synthetic) and is never recorded as a provider failure; the buy door's full holder read is a trading read that goes out until the day is spent.",
+      "owner": "Owner 10 Dec (4 GB by priority: execution, trading reads) and 11 Dec 14:43",
+      "evidence": "14:40 report: helius 5xx=20 last_err DATA_BUDGET_9369; fullHolders9410 http503=75 of 79; door waited on holders 1,217 times",
+      "datamap": "## 5.0.9425. The data budget's wait is the app's own, never Helius failing; the buy door's holder proof is a trading read (9425)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": ".header(HostCircuitInterceptor.SYNTHETIC_HEADER_6969, \"1\")   // V5.0.9425"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "if (!spent && doorRead9425(req)) { doorReadsLet9425.incrementAndGet(); return chain.proceed(req) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FullHolderRead9410.kt",
+          "contains": "com.lifecyclebot.network.DataBudget9369.DoorRead9425)   // V5.0.9425"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9425",
+          "change": "Added: the budget's wait is synthetic; the door's holder read is a trading read (report 11 Dec 14:40).",
+          "datamap": "## 5.0.9425. The data budget's wait is the app's own, never Helius failing; the buy door's holder proof is a trading read (9425)",
+          "approval": "Owner 10 Dec (4 GB by priority: execution, trading reads) and 11 Dec 14:43"
+        }
+      ]
     }
   ]
 }

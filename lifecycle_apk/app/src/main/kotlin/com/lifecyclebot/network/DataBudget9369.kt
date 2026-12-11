@@ -250,6 +250,17 @@ object DataBudget9369 {
         } catch (_: Throwable) { false }
     }
 
+    // ── V5.0.9425 §THE_BUDGET_WAIT_IS_OURS — the 14:40 report (5.0.9424): helius sr=70% 5xx=20, last_err {"error":"DATA_BUDGET_9369"};
+    //    fullHolders9410{asked=79 http503=75 mintUnread=75 resolved=3}; holderRead9401{asked=1179 resolved=21 supply=561 largest=251};
+    //    the buy door waited HOLDER_DISTRIBUTION_PENDING 1,217 times. This gate's 599 carried no synthetic mark, so HealthAwareHttp,
+    //    HeliusCreatorHistory and KeylessRpc8359 recorded the app's own enrichment wait as Helius failing: the "helius" label locked
+    //    out, and every Helius rung of the buy door's holder reads (supply, largest accounts, owners, the full list) was skipped or
+    //    answered with a synthetic 503. The wait now carries the same mark as the circuit's and GeckoHostBudget8382's refusals, and a
+    //    request tagged [DoorRead9425] is a trading read that goes out until the day is spent. ──
+    /** OkHttp request tag: this read answers the buy door now (a trading read, never enrichment). */
+    object DoorRead9425
+    private val doorReadsLet9425 = java.util.concurrent.atomic.AtomicLong(0L)
+
     /** Application interceptor: once the day's budget is spent, a non-execution call is answered locally (599), never sent. */
     object Gate : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
@@ -264,12 +275,22 @@ object DataBudget9369 {
             } catch (_: Throwable) { "" }
             val methods = if (body.isEmpty()) emptyList() else HeliusCreditMeterInterceptor7881.methodsIn(body)
             if (execution9369(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)
+            // V5.0.9425 — the buy door's own holder proof (FullHolderRead9410) is a trading read, not enrichment: it goes out until the day is spent
+            if (!spent && doorRead9425(req)) { doorReadsLet9425.incrementAndGet(); return chain.proceed(req) }
             if (!spent && !enrichment9370(req.url.host, req.url.encodedPath, methods)) return chain.proceed(req)   // over pace / past 3 GB: only enrichment waits
             if (spent) refused.incrementAndGet() else enrichmentRefused9370.incrementAndGet()
-            return Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(599).message("DATA_BUDGET_9369")
-                .body("{\"error\":\"DATA_BUDGET_9369\"}".toResponseBody("application/json".toMediaType())).build()
+            return refusal9425(req)
         }
     }
+
+    /** Pure: is [req] tagged as the buy door's own read ([DoorRead9425])? */
+    internal fun doorRead9425(req: okhttp3.Request): Boolean = req.tag(DoorRead9425::class.java) != null
+
+    /** Pure: this gate's local answer — a 599 marked as the app's own refusal, so no caller records it as the provider failing. */
+    internal fun refusal9425(req: okhttp3.Request): Response =
+        Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(599).message("DATA_BUDGET_9369")
+            .header(HostCircuitInterceptor.SYNTHETIC_HEADER_6969, "1")   // V5.0.9425 — our own wait, never the provider's failure
+            .body("{\"error\":\"DATA_BUDGET_9369\"}".toResponseBody("application/json".toMediaType())).build()
 
     fun statusLine9369(nowMs: Long = System.currentTimeMillis()): String {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
@@ -278,9 +299,9 @@ object DataBudget9369 {
             "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
             "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
             "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
-            "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} walletStreamHeld=${firehoseHeld.get()} " +
+            "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} doorReads9425=${doorReadsLet9425.get()} walletStreamHeld=${firehoseHeld.get()} " +
             "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +
-            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 3 GB only held " +
+            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace (the buy door's holder proof is a trading read; a wait is never recorded as Helius failing); no wallet firehose; from 3 GB only held " +
             "positions' streams, trading reads and execution; from 6 GB execution only]"
     }
 }

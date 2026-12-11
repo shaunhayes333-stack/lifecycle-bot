@@ -472,7 +472,10 @@ object HeliusSwapCandles7819 {
         val req = Request.Builder().url(url).header("Accept", "application/json").tag(HeliusCreditEconomy7881.Reservation8386::class.java, credits).build()
         return try {
             http.newCall(req).execute().use { resp ->
-                try { ApiHealthMonitor.record(HOST, resp.code, System.currentTimeMillis() - started) } catch (_: Throwable) {}
+                // V5.0.9425 — our own wait is never written to Helius's health table (it read helius-enhanced 5xx=115 on DATA_BUDGET_9369)
+                if (resp.header(com.lifecyclebot.network.HostCircuitInterceptor.SYNTHETIC_HEADER_6969) == null) {
+                    try { ApiHealthMonitor.record(HOST, resp.code, System.currentTimeMillis() - started) } catch (_: Throwable) {}
+                }
                 // V5.0.8549 — our own budget / rate gate answered (X-AATE-Synthetic): a budget skip, never a provider error
                 if (!resp.isSuccessful && resp.header(com.lifecyclebot.network.HostCircuitInterceptor.SYNTHETIC_HEADER_6969) != null) {
                     budgetSkips.incrementAndGet()

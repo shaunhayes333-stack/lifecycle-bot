@@ -206,6 +206,12 @@ class HeliusCreatorHistory(private val apiKey: String) {
                 try { com.lifecyclebot.engine.ApiBackoff.markFailure("helius", 0) } catch (_: Throwable) {}
                 throw e
             }
+            // V5.0.9425 — the app's own wait (DataBudget9369 over pace, a circuit) is not Helius failing: nothing recorded, no breaker
+            if (com.lifecyclebot.network.HostCircuitInterceptor.isSyntheticBlock(resp)) {
+                resp.close()
+                try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_CREATOR_HISTORY_OWN_WAIT_${resp.code}_9425") } catch (_: Throwable) {}
+                return null
+            }
             try { com.lifecyclebot.engine.ApiHealthMonitor.record("helius", resp.code, System.currentTimeMillis() - helStart) } catch (_: Throwable) {}
             try { if (resp.code in 400..599) com.lifecyclebot.engine.ApiBackoff.markFailure("helius", resp.code) else if (resp.code in 200..299) com.lifecyclebot.engine.ApiBackoff.markSuccess("helius") } catch (_: Throwable) {}
             when {

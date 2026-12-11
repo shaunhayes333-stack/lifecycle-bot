@@ -441,7 +441,10 @@ class CopyTradeEngine(
         lastGetCode8418 = 0
         lastGetChallenge8418 = false
         val resp = http.newCall(req).execute()
-        try { com.lifecyclebot.engine.ApiHealthMonitor.record(host, resp.code, System.currentTimeMillis() - start) } catch (_: Throwable) {}
+        // V5.0.9425 — the app's own refusal (budget, circuit) is not the host's answer
+        if (!com.lifecyclebot.network.HostCircuitInterceptor.isSyntheticBlock(resp)) {
+            try { com.lifecyclebot.engine.ApiHealthMonitor.record(host, resp.code, System.currentTimeMillis() - start) } catch (_: Throwable) {}
+        }
         val body8418 = resp.use { r -> r.body?.string() }
         lastGetCode8418 = resp.code
         lastGetChallenge8418 = try { com.lifecyclebot.engine.chart.ChartParsers7955.isChallenge7955(resp.code, body8418) } catch (_: Throwable) { false }
