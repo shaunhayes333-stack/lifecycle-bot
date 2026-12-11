@@ -455,6 +455,8 @@ object LanePocket8934 {
         val lane = o.optString("lane").trim().uppercase()
         if (lane.isBlank() || lane.startsWith("LPSTATE") || lane.startsWith("SETUP") || lane.startsWith("PLANWAIT") || lane.startsWith("ORIGIN")) return
         val h8991 = o.optLong("horizonMs", 0L)
+        // V5.0.9440 — every lane's one-hour row is replayed on the owner's exit shape, per coin (before the design-horizon cut)
+        try { StopTargetPocket9440.learn(o, lane, ResearchAsset9085.identity(o), if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN), ResearchRows8877.rowNet8983(o)) } catch (_: Throwable) {}
         if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }   // V5.0.8991
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val hold9308 = LaneGrade9077.DESIGNS_9077[lane]?.holdMs
@@ -720,7 +722,7 @@ object LanePocket8934 {
         }.ifBlank { "-" }
         return pocketMapLine9012() + "\n               " + "lanePocket8934[ready=$ready rows=${rows.get()} exitsGraded8971=${exitsGraded8971.get()} laneGraded9077=${laneGraded9077.get()} unavailableManaged9308=${unavailableManaged9308.get()} endpointOnlyManaged9050=${endpointOnlyManaged9050.get()} coins{$coins} proven{$p} served{$used} extended8991{$extLine servedExt=${servedExt8991.get()}} minedAgoMin=${if (minedAtMs > 0L) (System.currentTimeMillis() - minedAtMs) / 60_000L else -1L} " +
             "rule=each lane's in-band coins at its declared research horizon (BLUECHIP 4 h, others 1 h); native 1h designs that fit use witnessed managed exits, longer designs and extended horizons use endpoint research, not realized profit; one coin once; a single feature or a pair proves at 30+ coins, " +
-            "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]" + " " + SetupBand9342.statusLine()
+            "both halves positive, mean without the best three > z SE (z deflated over the lane's cells); meme lanes carry it as market-cell evidence]" + " " + SetupBand9342.statusLine() + " " + StopTargetPocket9440.statusLine()
     }
 
     internal fun provenExtForTest8991(lane: String, horizonMs: Long): List<Cell8934> = provenExt8991[extKey8991(lane, horizonMs)].orEmpty()
