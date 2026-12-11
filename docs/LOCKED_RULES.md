@@ -129,6 +129,7 @@ approval.
 | R89 | The budget's wait is ours, never the provider's failure; the door's holder read is a trading read | Owner 10 Dec / 11 Dec 14:43 | helius locked out on its own DATA_BUDGET_9369 answers; holder reads 21 of 1,179 |
 | R90 | No database write under the open-position tick lock | Owner 29 Nov | tick loop blocked 31 s on BADGER's excursion save |
 | R91 | A failed cull sell is asked again in 15 s; the cull clock survives a failed sell | Owner 29 Nov | 51zsXE3N retried 502 s after its failure |
+| R92 | Every live sell row carries its hold's path | Owner 11 Dec 05:09 | give-back levels could not be replayed on peak/low alone |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -279,3 +280,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9426 addition.** R90: the tick loop waited 31 s on a database write inside a map lock.
 
 **9427 addition.** R91: a failed cull sell waited a fresh 8 minutes.
+
+**9428 addition.** R92: exit levels need the order of prices; the hold path is now on every live sell row.

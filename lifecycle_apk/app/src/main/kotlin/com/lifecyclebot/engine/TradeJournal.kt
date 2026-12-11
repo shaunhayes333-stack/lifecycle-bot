@@ -137,10 +137,11 @@ class TradeJournal(private val ctx: Context) {
     private fun hold9397(e: JournalEntry): List<String> = try {
         val x = com.lifecyclebot.engine.truth.PositionExcursion8082
         if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank())
-            x.holdColumns9397(x.hold9397(e.positionId), e.entryTsMs,
-                if (e.entryPrice > 0.0 && e.exitPrice > 0.0) (e.exitPrice / e.entryPrice - 1.0) * 100.0 else Double.NaN).map { it.csvEscape() }
-        else List(x.HOLD_COLUMNS_9397.size) { "" }
-    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397.size) { "" } }
+            (x.holdColumns9397(x.hold9397(e.positionId), e.entryTsMs,
+                if (e.entryPrice > 0.0 && e.exitPrice > 0.0) (e.exitPrice / e.entryPrice - 1.0) * 100.0 else Double.NaN) +
+                x.path9428(e.positionId, e.entryTsMs)).map { it.csvEscape() }   // V5.0.9428 — and the hold's path
+        else List(x.HOLD_COLUMNS_9397.size + x.PATH_COLUMNS_9428.size) { "" }
+    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397.size + com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428.size) { "" } }
 
     private fun isInvalidAccounting(e: JournalEntry): Boolean {
         if (!isSellLike(e.side)) return false
@@ -580,7 +581,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that

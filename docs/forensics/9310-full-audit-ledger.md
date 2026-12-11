@@ -665,3 +665,4 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N181 | P0 / T | The buy door's holder proof went unanswered: the budget's own 599 locked the Helius label | **SOURCE 9425, OPEN.** Fixed in source: synthetic mark, door read tagged. OPEN until a report shows holder reads resolving |
 | N182 | P0 / T | The open-position tick loop stalled 31 s on a database write inside a map lock | **SOURCE 9426, OPEN.** Fixed in source. OPEN until a report shows no tick_lock stall and lower hot-tick gaps |
 | N183 | P0 / T | A failed dead-money cull sell waited a fresh 8 minutes before its next attempt | **SOURCE 9427, OPEN.** Fixed in source (15 s re-ask). OPEN: LDR / PUMPCHAN attempts silent for 234-250 s with no SELL_FAILED; 63jD 61 s build |
+| N184 | P0 / T | Give-back levels could not be backtested: no hold path was recorded | **SOURCE 9428, OPEN.** Recorder added. OPEN: replay give-back levels once >= 40 holds with a +10 % peak carry a path |

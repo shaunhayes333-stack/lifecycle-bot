@@ -2842,6 +2842,31 @@
           "approval": "Owner 29 Nov (decisions execute at decision timing)"
         }
       ]
+    },
+    {
+      "id": "R92_HOLD_PATH_ON_SELL_ROW_9428",
+      "rule": "Every live sell row carries its hold's mark path (change points), so exit levels are backtested on the order of prices, not on peak and low alone.",
+      "owner": "Owner 11 Dec 05:09",
+      "evidence": "9 holds peaked >= +10 %, 5 ended <= +3.3 %; no recorded path to replay a give-back level on",
+      "datamap": "## 5.0.9428. Every live sell row carries its hold's path, so give-back levels can be backtested exactly (9428)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+          "contains": "x.path9428(e.positionId, e.entryTsMs)).map { it.csvEscape() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+          "contains": "try { appendPath9428(positionId, nowMs, gainPct) } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9428",
+          "change": "Added: hold path on every live sell row (trade file 11 Dec).",
+          "datamap": "## 5.0.9428. Every live sell row carries its hold's path, so give-back levels can be backtested exactly (9428)",
+          "approval": "Owner 11 Dec 05:09"
+        }
+      ]
     }
   ]
 }

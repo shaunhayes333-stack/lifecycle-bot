@@ -42,6 +42,82 @@ object PositionExcursion8082 {
             next
         }
         toSave9426?.let { persistLater9426(positionId, it) }
+        try { appendPath9428(positionId, nowMs, gainPct) } catch (_: Throwable) {}   // V5.0.9428 — the hold's path
+    }
+
+    // ── V5.0.9428 §EVERY_LIVE_SELL_ROW_CARRIES_ITS_HOLD_PATH — owner, 11 Dec 05:09: "back test everything"; the per-coin
+    //    give-back levels he approved for backtesting need each hold's path in order. The 9397 columns give a hold's peak and
+    //    low and when, never what came between, and the bank's runner study marks a selected coin every ~6.5 min (median gap
+    //    393 s; 18,327 paths, median 2 marks), so no trail acting in seconds can be replayed on it. Every accepted mark this
+    //    object already sees is now kept as a change point (a move of >= [PATH_STEP_PCT_9428] points, or [PATH_HEARTBEAT_MS_9428]
+    //    since the last point; at most [PATH_MAX_POINTS_9428], then counted truncated) and written once on release (the
+    //    excursion writer), so the trade journal's live SELL row carries "Hold Path (s:%)". Measurement only. ──
+    internal const val PATH_STEP_PCT_9428 = 0.5
+    internal const val PATH_HEARTBEAT_MS_9428 = 15_000L
+    internal const val PATH_MAX_POINTS_9428 = 1_500
+    private const val PATH_ARCHIVE_MAX_9428 = 300
+    private fun pathKey9428(positionId: String) = "position_path_9428_$positionId"
+    val PATH_COLUMNS_9428 = listOf("Hold Path (s:%)")
+
+    /** A hold's change points: ms and gain %, in order. */
+    internal class HoldPath9428 {
+        private var ms = LongArray(64); private var pct = FloatArray(64); private var n = 0
+        @Volatile var truncated = false; private set
+        @Synchronized fun add(atMs: Long, gainPct: Double): Boolean {
+            if (n > 0 && atMs < ms[n - 1]) return false
+            if (n > 0 && kotlin.math.abs(gainPct - pct[n - 1]) < PATH_STEP_PCT_9428 && atMs - ms[n - 1] < PATH_HEARTBEAT_MS_9428) return false
+            if (n >= PATH_MAX_POINTS_9428) { truncated = true; return false }
+            if (n == ms.size) { ms = ms.copyOf(n * 2); pct = pct.copyOf(n * 2) }
+            ms[n] = atMs; pct[n] = gainPct.toFloat(); n++
+            return true
+        }
+        @Synchronized fun points(): List<Pair<Long, Float>> = (0 until n).map { ms[it] to pct[it] }
+    }
+
+    private val paths9428 = ConcurrentHashMap<String, HoldPath9428>()
+    private val pathArchive9428 = object : LinkedHashMap<String, String>(64, 0.75f, false) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {
+            val drop = size > PATH_ARCHIVE_MAX_9428
+            if (drop && eldest != null) { val k = pathKey9428(eldest.key); writeInOrder9426 { LearningPersistence.save(k, "") } }
+            return drop
+        }
+    }
+
+    private fun appendPath9428(positionId: String, nowMs: Long, gainPct: Double) {
+        if (paths9428.size >= MAX_TRACKED && !paths9428.containsKey(positionId)) return
+        paths9428.getOrPut(positionId) { HoldPath9428() }.add(nowMs, gainPct)
+    }
+
+    /** Pure: a path as "seconds-from-entry:gain%" points joined by ';' ([entryMs] <= 0: from the first point); "~" marks a cap. */
+    internal fun pathText9428(points: List<Pair<Long, Float>>, entryMs: Long, truncated: Boolean = false): String {
+        if (points.isEmpty()) return ""
+        val base = if (entryMs > 0L && points.first().first >= entryMs) entryMs else points.first().first
+        return points.joinToString(";") { (t, p) -> "${(t - base) / 1000L}:${"%.1f".format(java.util.Locale.US, p)}" } + if (truncated) ";~" else ""
+    }
+
+    /** The hold path of [positionId] for a journal row: open, archived this session, or written at release. */
+    @Synchronized fun path9428(positionId: String, entryMs: Long): String {
+        if (positionId.isBlank()) return ""
+        paths9428[positionId]?.let { return pathText9428(it.points(), entryMs, it.truncated) }
+        val raw = pathArchive9428[positionId] ?: try { LearningPersistence.load(pathKey9428(positionId)) } catch (_: Throwable) { null }
+        if (raw.isNullOrBlank()) return ""
+        return try {
+            val j = JSONObject(raw)
+            val t = j.optJSONArray("t"); val g = j.optJSONArray("g")
+            if (t == null || g == null || t.length() != g.length()) "" else
+                pathText9428((0 until t.length()).map { t.optLong(it) to g.optDouble(it).toFloat() }, entryMs, j.optBoolean("cut"))
+        } catch (_: Throwable) { "" }
+    }
+
+    @Synchronized private fun archivePath9428(positionId: String) {
+        val path = paths9428.remove(positionId) ?: return
+        val pts = path.points()
+        if (pts.isEmpty()) return
+        val raw = JSONObject().put("t", org.json.JSONArray(pts.map { it.first })).put("g", org.json.JSONArray(pts.map { it.second.toDouble() }))
+            .put("cut", path.truncated).toString()
+        pathArchive9428[positionId] = raw
+        val k = pathKey9428(positionId)
+        writeInOrder9426 { LearningPersistence.save(k, raw) }
     }
 
     // ── V5.0.9426 §NO_DATABASE_WRITE_UNDER_THE_TICK_LOCK — the 14:40 report (5.0.9424): lastStall=STALLED phase=tick_lock:81sN5BCk
@@ -89,6 +165,7 @@ object PositionExcursion8082 {
     fun release(positionId: String) {
         if (positionId.isBlank()) return
         try { book[positionId]?.let { archive9397(positionId, it) } } catch (_: Throwable) {}   // V5.0.9397
+        try { archivePath9428(positionId) } catch (_: Throwable) {}   // V5.0.9428 — the hold's path, written once
         book.remove(positionId); lastSaveMs.remove(positionId)
         pending9426.remove(positionId)   // V5.0.9426 — an unwritten save of a released hold is dropped
         writeInOrder9426 { LearningPersistence.save(key(positionId), "") }   // V5.0.9426 — behind any write already queued
@@ -165,5 +242,5 @@ object PositionExcursion8082 {
             if (exitGrossPct.isFinite()) f(ex.mfePct - exitGrossPct) else "")
     }
 
-    internal fun clearForTest() { book.clear(); lastSaveMs.clear(); pending9426.clear() }
+    internal fun clearForTest() { book.clear(); lastSaveMs.clear(); pending9426.clear(); paths9428.clear() }
 }

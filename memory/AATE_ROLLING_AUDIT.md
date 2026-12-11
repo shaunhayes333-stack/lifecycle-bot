@@ -626,3 +626,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9427 continuation checkpoint
 
 - 9427: cull/rotation keep the no-new-high clock; failed cull re-asked after 15 s. OPEN: silent 234-250 s sell attempts (LDR, PUMPCHAN) need their forensic lines.
+
+## 9428 continuation checkpoint
+
+- 9428: hold path recorded and exported per live sell row. OPEN: the give-back backtest (needs >= 40 +10 % holds with paths).
