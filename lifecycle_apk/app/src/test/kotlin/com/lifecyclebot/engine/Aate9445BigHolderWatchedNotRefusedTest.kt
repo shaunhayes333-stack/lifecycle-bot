@@ -10,13 +10,13 @@ import java.io.File
 /** V5.0.9445 — any wallet but the creator may hold over the line; each big wallet at entry is watched and its selling exits. */
 class Aate9445BigHolderWatchedNotRefusedTest {
     @Test fun theCreatorIsJudged() {
-        assertEquals(3.2, W.creatorShare9445(true, 3.2)!!, 0.0)          // a 30 % sniper beside a 3.2 % creator: judged 3.2
-        assertEquals(12.0, W.creatorShare9445(true, 12.0)!!, 0.0)        // creator over the line still refuses (10 % arm)
-        assertNull("creator unknown: the largest wallet as before", W.creatorShare9445(false, 3.2))
-        assertNull(W.creatorShare9445(true, Double.NaN))
-        assertNull("switch off", W.creatorShare9445(true, 3.2, open = false))
-        assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 3.2)!!) == null)
-        assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 12.0)!!) != null)
+        assertEquals(3.2, W.creatorShare9445(true, 3.2, open = true)!!, 0.0)    // a 30 % sniper beside a 3.2 % creator: judged 3.2
+        assertEquals(12.0, W.creatorShare9445(true, 12.0, open = true)!!, 0.0)  // creator over the line still refuses (10 % arm)
+        assertNull("creator unknown: the largest wallet as before", W.creatorShare9445(false, 3.2, open = true))
+        assertNull(W.creatorShare9445(true, Double.NaN, open = true))
+        assertNull("V5.0.9446 — off by default: it failed its backtest", W.creatorShare9445(true, 3.2))
+        assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 3.2, open = true)!!) == null)
+        assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 12.0, open = true)!!) != null)
     }
 
     @Test fun sellingIsHalfTheEntryBag() {
@@ -40,13 +40,14 @@ class Aate9445BigHolderWatchedNotRefusedTest {
         W.noteOpened("M2", 12.0, 0.0, 200_000L)
         W.noteSale("M2", 1_000L, 90.0, true)                    // bought long before the opening read: not counted
         val s = W.statusLine()
-        assertTrue(s, s.contains("coinsOpened=2"))
+        assertTrue(s, s.contains("wouldOpen9446=2"))
         assertTrue(s, s.contains("openedCoinsSold{n=1 mean=+60.0±- last=[M1-8.0%(part),M1+60.0%]}"))
     }
 
     @Test fun theWiring() {
         val g = File("src/main/kotlin/com/lifecyclebot/engine/PreTradeHardGate.kt").readText()
         assertTrue(g.contains("com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f?.creatorKnown == true, f?.devHeldPct ?: Double.NaN)"))
+        assertTrue(g.contains("BigHolderWatch9445.creatorShare9445(f.creatorKnown, f.devHeldPct, open = true)"))
         assertTrue(g.contains("noteOpened9445(ts.mint, launch9219 != null, now)"))
         val b = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
         assertTrue(b.contains("bigHolderSellExit9445(ts, wallet, effectiveBalance)"))

@@ -1026,7 +1026,8 @@ class BotService : Service() {
         try {
             if (!ts.position.isOpen) { com.lifecyclebot.engine.truth.BigHolderWatch9445.release(ts.mint); return }
             val now = System.currentTimeMillis()
-            val reason = com.lifecyclebot.engine.truth.BigHolderWatch9445.check(ts.mint, ts.position.entryTime, now) ?: return
+            val gain9446 = if (ts.position.entryPrice > 0.0 && ts.lastPrice > 0.0) (ts.lastPrice / ts.position.entryPrice - 1.0) * 100.0 else Double.NaN
+            val reason = com.lifecyclebot.engine.truth.BigHolderWatch9445.check(ts.mint, ts.position.entryTime, now, gain9446) ?: return   // V5.0.9446 — shadow unless live
             if (now - (modeExitAttemptMs7744[ts.mint] ?: 0L) < com.lifecyclebot.engine.sell.ProtectiveExitClass7807.emergencyRetryDelayMs(1)) return
             modeExitAttemptMs7744[ts.mint] = now
             ForensicLogger.lifecycle("BIG_HOLDER_SELLING_9445", "mint=${ts.mint.take(10)} symbol=${ts.symbol} reason=$reason")

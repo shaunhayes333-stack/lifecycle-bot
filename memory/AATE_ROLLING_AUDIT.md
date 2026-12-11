@@ -670,3 +670,5 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9445 continuation checkpoint
 
 - 9445: holder rule opened (creator only) + big-holder sell watch. OPEN: openedCoinsSold n / mean on the next reports; watchLost.
+
+- 9446: backtest of recent changes; 9445 opening off (opened coins n61 -35.5 vs passing -14.7); watch shadow-graded. OPEN: shadowGrade9446 n>=40.

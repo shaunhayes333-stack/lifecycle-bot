@@ -429,7 +429,8 @@ object PreTradeHardGate {
         if (probing8705()) return
         try {
             val f = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first ?: return
-            val creator = com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f.creatorKnown, f.devHeldPct) ?: return
+            // V5.0.9446 — the opening is off (it failed its backtest); the coins it would have let through stay counted
+            val creator = com.lifecyclebot.engine.truth.BigHolderWatch9445.creatorShare9445(f.creatorKnown, f.devHeldPct, open = true) ?: return
             val largest = largestUnnamedPct9445(mint, f)
             val line = if (launchArm) LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219 else SINGLE_HOLDER_FATAL_PCT_9019
             if (largest.isFinite() && largest >= line && creator < line) {

@@ -70,13 +70,13 @@ approval.
 | R30 | Queued exit-learning evidence stays with its original mint/position/entry/mode/generation; stale work cannot consume replacement cadence, off-tick readers and valid partials remain, and pending history survives without fabricated live authority. | 7 Dec immediate related-repair instruction | DATA_MAP 5.0.9314; actual owner queue and publication regressions |
 | R31 | A promoted launch on an active SOL pump.fun curve with no fresher price is priced from the curve's last reserves or last print, and carries the hour volume its own tape witnessed; never a graduated, paired or Mayhem coin. | 10 Dec "its at discovery" | 473 NO_PRICE + 406 refused-priced of ~1,000 promotions (DATA_MAP 5.0.9352) |
 | R32 | A pump.fun-shaped mint whose program proof is unanswered is not hard-blocked or banned as "LP unlocked"; the buy door's LP proof still refuses it until proven. | 10 Dec "handled totally wrong" | source read; pump-public-docs (no LP on the curve) |
-| R33 | A pump.fun coin on its curve in its first two minutes, with a wallet reading, is judged by the launch holder rule (the creator's holding at 10 %+ when the tape knows the creator, else one unnamed wallet at 10 %+; 9445). | 10 Dec "do all 5" | the 9219 measurement, not re-run |
+| R33 | A pump.fun coin on its curve in its first two minutes, with a wallet reading, is judged by the launch holder rule (one unnamed wallet at 10 %+). | 10 Dec "do all 5" | the 9219 measurement, not re-run |
 | R34 | While the edge forecast stands aside, the exit split routes no position to the sliding lock; runner-lane positions ride R10. | 10 Dec "win sizes are way too small" | 64 live closes; edgeTruth9248; laneExits8888 SAME |
 | R35 | A research batch job that holds the turn parks while memory pressure is SOFT, HARD or CRITICAL (bounded per turn); a job the decision reads keeps its slices; no job is skipped. | 10 Dec "memory pressure is killing the app" | GC blocking 298 s of 626 s; launchReplay beside 29.9 GB; pass p90 20.9 s |
 | R36 | The sizer's cost test reads the move the trade is held for: the larger of the plan's first target and its full target. | 10 Dec "it has to actually target higher" | 7 approved buys sized to zero COST_CONSUMES_MOVE_7807 in 6 min |
 | R37 | In a LIVE session the shadow trader opens no ticket while live-first pressure (blocking GC included) is HARD or CRITICAL; paper books and open tickets are untouched. | 10 Dec "the shadow traders performance is dragging the live trader down" | GC blocking 873 s of 1,226 s; shadow opened 2,102 |
 | R38 | The launch replay's half-hour gap is counted from the end of a run, not its start. | 10 Dec "do something different about the garbage collection" | one run 1,127 s beside 67 GB |
-| R39 | A pump.fun coin on its curve is read as a launch at any age (the creator's holding 10 % refuses when the tape knows the creator, else one unnamed wallet 10 %; 9445; no top-10 arm; no USD liquidity floor); the chain holder read answers before rugcheck. | 10 Dec "let change the top holder rule" | 143 runners, 3 held; 8 of 10 largest safety refusals TOP_HOLDER |
+| R39 | A pump.fun coin on its curve is read as a launch at any age (one unnamed wallet 10 % refuses; no top-10 arm; no USD liquidity floor); the chain holder read answers before rugcheck. | 10 Dec "let change the top holder rule" | 143 runners, 3 held; 8 of 10 largest safety refusals TOP_HOLDER |
 | R40 | The cost tests count the band dump gap once and read the held move at all three sites; runner-hunter picks carry no band gap. | 10 Dec "do all 6" | 7 approved live buys sized to zero; gap 18-21 points doubled |
 | R41 | The replay grades the live sub-2x line and the 8096 hold against the runner ladder on the broadest graded rule (measurement; live exits unchanged). | 10 Dec "do all 6" | pairedLadders n77 thin; live exits all under +13.1 % |
 | R42 | The per-coin pass's allocation cuts are decision-identical (fingerprint = old list hash; same election predicates and order). | 10 Dec "do all 6" | NATIVE_CORE 5,711 KB/pass on 5.0.9352 |
@@ -134,7 +134,7 @@ approval.
 | R94 | Every queued sell retries itself in 5 s, never waiting for the main loop | Owner 11 Dec 15:04 | sells silent 220-250 s between attempts |
 | R95 | Score-ledger grades keep features in arrays | Owner 11 Dec 15:04 | 21.1 MB of a full heap |
 | R96 | Insider holdings snapshot in arrays, pooled mints | Owner 11 Dec 15:04 | 11.0 MB of a full heap |
-| R97 | Any wallet but the creator may hold over the line; big wallets watched | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
+| R97 | Holder arms read the largest unnamed wallet (9445 opening off after its backtest); big wallets watched in shadow, graded per coin | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -297,3 +297,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9432 addition.** R96: second heap owner compacted.
 
 **9445 addition.** R97: R33 / R39's single-wallet reading now judges the creator when the tape knows it (owner 12 Dec 01:21).
+
+**9446 change.** R97 / R33 / R39: the creator-only reading failed its per-coin backtest (owner 12 Dec 01:32: changes must have a net positive effect) and is off; the watch is shadow-graded.

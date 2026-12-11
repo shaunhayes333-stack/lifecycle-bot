@@ -26,8 +26,20 @@ object BigHolderWatch9445 {
     private const val WATCH_MIN_PCT = 5.0
     private const val SOLD_FRAC = 0.50
     const val REASON_9445 = "RUG_RISK_BIG_HOLDER_SELLING_9445"
-    /** The switch the owner's choice turned on; false restores the largest-wallet reading everywhere. */
-    private const val OPEN_9445 = true
+    /**
+     * The switch the owner's choice turned on; false restores the largest-wallet reading everywhere. superseded by V5.0.9446 —
+     * owner 12 Dec 01:32 "back test all recent changes. they must have a net positive effect": per coin on the 12 Dec edge
+     * dataset (first decision per curve coin with a wallet reading, 15-minute managed label), the coins this opening would have
+     * let through went n61 win 3.3 % mean -35.5 +- 9.5 PF 0.19 against the coins that already pass, n3,123 win 10.2 %
+     * -14.7 +- 2.5 PF 0.50; at the hour -15.7 +- 16.5 (n45) vs -7.0 +- 4.5 (n1,580). Off; the would-be openings stay counted.
+     */
+    private const val OPEN_9445 = false
+    /**
+     * V5.0.9446 — the watch acts only when this is true. The sell watch could not be backtested (the tape keeps no wallet
+     * history), so it runs in shadow: when it would fire, the position's gain then is kept, and at the position's close the
+     * watch is graded per coin against what the position actually got (would-be exit gain minus the real exit's).
+     */
+    private const val LIVE_WATCH_9446 = false
 
     /** Pure: the single wallet share the holder arms judge: the creator's holding when the tape knows the creator, else null. */
     internal fun creatorShare9445(creatorKnown: Boolean, devHeldPct: Double, open: Boolean = OPEN_9445): Double? =
@@ -44,8 +56,8 @@ object BigHolderWatch9445 {
     private val watches = ConcurrentHashMap<String, W>()
     private val armed = AtomicLong(); private val wallets = AtomicLong(); private val fired = AtomicLong(); private val lost = AtomicLong()
 
-    /** BotService's held-position tick: the rug-class reason when a watched big wallet of [mint] is selling, else null. */
-    fun check(mint: String, entryMs: Long, nowMs: Long): String? {
+    /** BotService's held-position tick: the rug-class reason when a watched big wallet of [mint] is selling (live watch), else null. */
+    fun check(mint: String, entryMs: Long, nowMs: Long, gainPct: Double = Double.NaN): String? {
         if (mint.isBlank() || entryMs <= 0L) return null
         val w = watches[mint]
         if (w == null || w.entryMs != entryMs) { arm(mint, entryMs); return null }
@@ -55,7 +67,10 @@ object BigHolderWatch9445 {
             val f = soldFrac9445(w.held[i], now) ?: continue
             fired.incrementAndGet()
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("BIG_HOLDER_SELLING_9445") } catch (_: Throwable) {}
-            return "${REASON_9445}_SOLD${(f * 100.0).toInt()}PCT"
+            if (LIVE_WATCH_9446) return "${REASON_9445}_SOLD${(f * 100.0).toInt()}PCT"
+            watches.remove(mint, w)   // V5.0.9446 — shadow: fired once per position, its gain kept for the close
+            noteShadowFire9446(mint, gainPct)
+            return null
         }
         return null
     }
@@ -69,6 +84,23 @@ object BigHolderWatch9445 {
     }
 
     fun release(mint: String) { watches.remove(mint) }
+
+    // ── V5.0.9446 SHADOW GRADE: what the watch would have got against what the position got ──
+    private val shadowFires = ConcurrentHashMap<String, Double>()
+    private val shadowEffects = ArrayDeque<Double>()
+
+    private fun noteShadowFire9446(mint: String, gainPct: Double) { if (gainPct.isFinite()) shadowFires[mint] = gainPct }
+
+    /** Pure: the watch's effect on one position: its exit gain had it sold at [fireGainPct], minus the real [closePnlPct]. */
+    internal fun effect9446(fireGainPct: Double, closePnlPct: Double): Double? =
+        if (fireGainPct.isFinite() && closePnlPct.isFinite()) fireGainPct - closePnlPct else null
+
+    /** Executor's trade write: [mint]'s position closed at [pnlPct] (its final sale); grades a shadow fire, if any. */
+    fun noteClose9446(mint: String, pnlPct: Double) {
+        val g = shadowFires.remove(mint) ?: return
+        val e = effect9446(g, pnlPct) ?: return
+        synchronized(shadowEffects) { shadowEffects.addLast(e); while (shadowEffects.size > 300) shadowEffects.removeFirst() }
+    }
 
     // ── GRADE ──
     private class Opened(val atMs: Long, val largestPct: Double, val creatorPct: Double)
@@ -98,11 +130,16 @@ object BigHolderWatch9445 {
         val se = if (fin.size < 2) Double.NaN else kotlin.math.sqrt(fin.sumOf { (it - mu) * (it - mu) } / (fin.size - 1) / fin.size)
         fun f(v: Double) = if (v.isFinite()) "%+.1f".format(java.util.Locale.US, v) else "-"
         val last = sales.toList().takeLast(8).joinToString(",") { "${it.first.take(6)}${f(it.second)}%${if (it.third) "" else "(part)"}" }
-        return "bigHolder9445[open=$OPEN_9445 coinsOpened=$openedN watchesArmed=${armed.get()} walletsWatched=${wallets.get()} " +
-            "sellingExits=${fired.get()} watchLost=${lost.get()} openedCoinsSold{n=${fin.size} mean=${f(mu)}±${f(se)} last=[${last.ifBlank { "-" }}]} " +
+        val eff = synchronized(shadowEffects) { shadowEffects.toList() }
+        val em = if (eff.isEmpty()) Double.NaN else eff.average()
+        val es = if (eff.size < 2) Double.NaN else kotlin.math.sqrt(eff.sumOf { (it - em) * (it - em) } / (eff.size - 1) / eff.size)
+        return "bigHolder9445[open=$OPEN_9445 ${if (OPEN_9445) "coinsOpened" else "wouldOpen9446"}=$openedN watchesArmed=${armed.get()} walletsWatched=${wallets.get()} " +
+            "${if (LIVE_WATCH_9446) "sellingExits" else "shadowFires9446"}=${fired.get()} watchLost=${lost.get()} " +
+            "shadowGrade9446{n=${eff.size} watchMinusActual=${f(em)}±${f(es)} saved=${eff.count { it > 0.0 }} cost=${eff.count { it < 0.0 }}} " +
+            "openedCoinsSold{n=${fin.size} mean=${f(mu)}±${f(se)} last=[${last.ifBlank { "-" }}]} " +
             "rule=any wallet but the creator may hold over the line; each wallet at ${WATCH_MIN_PCT.toInt()}%+ at entry is watched, " +
             "${(SOLD_FRAC * 100).toInt()}% of its bag sold = out at once]"
     }
 
-    @Synchronized internal fun resetForTest() { watches.clear(); opened.clear(); sales.clear(); openedN = 0; armed.set(0); wallets.set(0); fired.set(0); lost.set(0) }
+    @Synchronized internal fun resetForTest() { watches.clear(); opened.clear(); sales.clear(); shadowFires.clear(); synchronized(shadowEffects) { shadowEffects.clear() }; openedN = 0; armed.set(0); wallets.set(0); fired.set(0); lost.set(0) }
 }
