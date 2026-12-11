@@ -87,7 +87,7 @@ approval.
 | R47 | Heavy jobs charged their own thread's bytes; label tick split PRE/LOOP/ASK/SAVE; monitor waits banded; a fresh sheet is read without the mint monitor | Owner 10 Dec 16:21 | 16:15 report: job rows overlap (~100 GB of ~98 GB); 72 % unowned; sheet p90 23.7 s |
 | R48 | Every startup research-file scan and each heavy sheet callee is metered by name | Owner 10 Dec 16:21 / 16:42 | 16:15 report: 72 % unowned allocation; hot frames in two of the loads |
 | R49 | Data use metered against the phone's own count, by host and stream; the whale stream downloads no failed transactions | Owner 10 Dec 18:05 | 16:15 report: ~7 GB Helius ws payload in 6.25 h; nothing else metered |
-| R50 | Max 4 GB a day (phone's count, owner 18:30), spent by priority: execution; program tape under pace; per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
+| R50 | Max 4 GB a day (phone's count less the program tape, 9429), spent by priority: execution; program tape always on (owner 11 Dec 15:04); per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
 | R51 | Research-file scans take the batch turn; quiet minutes the bot heard keep the chart (flat), unheard ones never filled | Owner 10 Dec 19:32 | 9370 report: heap 99 %, GC 83 %, scans 6.4 GB own; m1 empty 257/380 |
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
 | R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
@@ -102,11 +102,11 @@ approval.
 | R62 | Research seed and file read once for every pocket, each line parsed once | Owner 10 Dec 22:10 | Four loads of GBs each per restart |
 | R63 | Advisory sheet build skipped while the worker cycles the coin or its monitor is busy | Owner 10 Dec 22:10 | Monitor waits up to 161 s |
 | R64 | Capped holder list proves a ceiling; under 35 % it is the reading | Owner 10 Dec 22:10 | Holder data unknown on 22 buy-door coins |
-| R65 | Tapes leave the rest of the day its measured share of the 4 GB | Owner 10 Dec 23:29 | Budget spent before midnight; bot refused every read |
+| R65 | The per-mint tape leaves the rest of the day its share of the 4 GB (program tape always on, 9429) | Owner 10 Dec 23:29 | Budget spent before midnight; bot refused every read |
 | R66 | Streams stop at 3 GB; trading reads go on to 6 GB; then execution only | Owner 10 Dec 23:44 | Bot dead at 4 GB |
 | R67 | Raw socket bytes by host, set against the phone's count | Owner 10 Dec 23:49 | Phone counts ~2x the app's meters |
 | R68 | Owner's Stop + Start resets the day's data count and meters | Owner 11 Dec 00:05 | Owner request |
-| R69 | Tapes paced to the day (capped at 3 GB), no reserve; wire meter own line | Owner 11 Dec 01:12 | Tapes off all day under 9389 |
+| R69 | Per-mint tape paced to the day (capped at 3 GB), no reserve (program tape always on, 9429); wire meter own line | Owner 11 Dec 01:12 | Tapes off all day under 9389 |
 | R70 | Every runner of the day on its own report line with its full trace | Owner 11 Dec 01:29 | Runners were reported as counts |
 | R71 | Final gate's $500 floors stand aside for a live exit-safe curve | Owner 11 Dec 02:07 | 39 curve coins under $500 liq ran +100%+ |
 | R72 | Every live sell row shows its hold's peak, low and peak-to-exit | Owner 11 Dec 02:11 | 13 of 17 sells had no peak |
@@ -116,7 +116,7 @@ approval.
 | R76 | Holder read serves the newest coin first and reports its waits | Owner 11 Dec 02:19 | 324 holder-proof deferrals |
 | R77 | Crypto trader scans the majors the retired perps engine held; BONK/WIF/FARTCOIN are its majors | Owner 24 Nov / 11 Dec | 5 named majors had zero decisions |
 | R78 | Every unanswered holder read is counted by its failing step | Owner 11 Dec | 20/39 unanswered, cause unknown |
-| R79 | Tapes earn their data allowance from when the day's count began | Owner 11 Dec 04:02 | 650 MB in 9 min after restart |
+| R79 | The per-mint tape earns its data allowance from when the day's count began (program tape always on, 9429) | Owner 11 Dec 04:02 | 650 MB in 9 min after restart |
 | R80 | Every intake park is counted by kind and origin | Owner 11 Dec 04:02 | 632 parks in 8.6 min |
 | R81 | A coin heard trading carries its launch record's trades into intake | Owner 11 Dec 04:14 | 6 parked coins later +59..+274 % |
 | R82 | Cortex writes its whole graph at most every 5 min; labeler checkpoint every 3 min | Owner 11 Dec 04:14 | GC blocked 75 % |
@@ -130,6 +130,7 @@ approval.
 | R90 | No database write under the open-position tick lock | Owner 29 Nov | tick loop blocked 31 s on BADGER's excursion save |
 | R91 | A failed cull sell is asked again in 15 s; the cull clock survives a failed sell | Owner 29 Nov | 51zsXE3N retried 502 s after its failure |
 | R92 | Every live sell row carries its hold's path | Owner 11 Dec 05:09 | give-back levels could not be replayed on peak/low alone |
+| R93 | The pump stream stays on; its bytes are left out of the 4 GB budget | Owner 11 Dec 15:04 | tape off all session; 536 launches unseen |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -282,3 +283,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9427 addition.** R91: a failed cull sell waited a fresh 8 minutes.
 
 **9428 addition.** R92: exit levels need the order of prices; the hold path is now on every live sell row.
+
+**9429 addition.** R93: the pump.fun program tape is always on; R50/R65/R69/R79 amended with the owner's approval.

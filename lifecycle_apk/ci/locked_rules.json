@@ -1697,7 +1697,7 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app's day is paced to 4 GB by the phone's own count, spent by priority: execution always; the pump.fun program tape while the day is under pace (back on 100 MB under it), less the rest of the day's reserve; the per-mint full-transaction tape under three quarters of that; Helius enrichment reads wait while over pace; the watched-wallet firehose never streams; from 3 GB only held positions' streams, trading reads and execution; from 6 GB only execution until the next local day; the owner's Stop then Start begins the day's count again.",
+      "rule": "The app's day is paced to 4 GB by the phone's count less the pump.fun program tape's own bytes (V5.0.9429), spent by priority: execution always; the program tape always on (owner 11 Dec 15:04); the per-mint full-transaction tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 6 GB execution only.",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
@@ -1755,6 +1755,12 @@
           "change": "The owner's Stop then Start resets the day's count (crash / install restarts do not).",
           "datamap": "## 5.0.9392. The owner's Stop and Start resets the data meter (9392)",
           "approval": "Owner 11 Dec 00:05: 'a stop and bot restart should reset the meter'"
+        },
+        {
+          "version": "5.0.9429",
+          "change": "The program tape stays on; its bytes are left out of the budget's count (owner 11 Dec 15:04: \"we need the pump stream on dude\").",
+          "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+          "approval": "Owner 11 Dec 15:04"
         }
       ]
     },
@@ -2158,7 +2164,7 @@
     },
     {
       "id": "R65_TAPES_LEAVE_THE_DAY_ITS_SHARE_9389",
-      "rule": "The program and per-mint tapes ration against the day's pace capped at the 3 GB streams stop (V5.0.9394: the rest-of-day reserve is retired; the tape-off rate is measured and shown); the 4 GB cap and execution-first order are unchanged.",
+      "rule": "The per-mint tape rations against the day's pace capped at the 3 GB streams stop; the program tape is no longer rationed by the budget (owner 11 Dec 15:04, V5.0.9429), its pace is reported only.",
       "owner": "Owner 10 Dec 23:29: seems totally dead; 18:30: the meme trader still needs to function correctly",
       "evidence": "23:29 report: 4,013 MB spent 31 min before midnight; 55,674 HTTP refused",
       "datamap": "## 5.0.9389. The tapes leave the rest of the day its share (9389)",
@@ -2184,6 +2190,12 @@
           "change": "Reserve retired: before a tape-off rate was measured it subtracted 3.8 GB and kept both tapes off all day (tapePace9389=-3623MB).",
           "datamap": "## 5.0.9394. The tapes see again (9394)",
           "approval": "Owner 11 Dec 01:12: 'still quite choked out ... look for net positive changes'"
+        },
+        {
+          "version": "5.0.9429",
+          "change": "The program tape stays on; its bytes are left out of the budget's count (owner 11 Dec 15:04: \"we need the pump stream on dude\").",
+          "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+          "approval": "Owner 11 Dec 15:04"
         }
       ]
     },
@@ -2268,7 +2280,7 @@
     },
     {
       "id": "R69_TAPES_SEE_AGAIN_9394",
-      "rule": "The program and per-mint tapes are paced to the day's pace capped at the 3 GB streams stop, with no further reserve; the wire meter prints on its own report line.",
+      "rule": "The per-mint tape is paced to the day's pace capped at the 3 GB streams stop, with no further reserve (the program tape always on, V5.0.9429); the wire meter prints on its own report line.",
       "owner": "Owner 11 Dec 01:12: still quite choked out; look for net positive changes",
       "evidence": "01:07 report: tapePace9389=-3623MB, tapes off all day, heard prints 20, hunter tracked 8",
       "datamap": "## 5.0.9394. The tapes see again (9394)",
@@ -2294,6 +2306,12 @@
           "change": "Tapes paced from when the day's count began (later of local midnight and the day's first reading / owner reset), not from local midnight: the 03:43 report burned 650 MB in 9 min after a restart.",
           "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
           "approval": "Owner 11 Dec 04:02: \"fix all identified issues\""
+        },
+        {
+          "version": "5.0.9429",
+          "change": "The program tape stays on; its bytes are left out of the budget's count (owner 11 Dec 15:04: \"we need the pump stream on dude\").",
+          "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+          "approval": "Owner 11 Dec 15:04"
         }
       ]
     },
@@ -2536,7 +2554,7 @@
     },
     {
       "id": "R79_TAPES_PACED_FROM_COUNT_START_9404",
-      "rule": "The program and per-mint tapes are paced from when the day's count began (local midnight, the day's first reading or the owner's reset, whichever is later), never from midnight alone.",
+      "rule": "The per-mint tape (and the program tape's reported pace) is paced from when the day's count began (local midnight, the day's first reading or the owner's reset, whichever is later), never from midnight alone.",
       "owner": "Owner 11 Dec 04:02: fix all identified issues",
       "evidence": "650 MB in 9 min after a restart (3.4 GB/h)",
       "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
@@ -2552,6 +2570,12 @@
           "change": "Added: tape pace from count start.",
           "datamap": "## 5.0.9404. The tapes are paced from when the count began (9404)",
           "approval": "Owner 11 Dec 04:02: fix all identified issues"
+        },
+        {
+          "version": "5.0.9429",
+          "change": "The program tape stays on; its bytes are left out of the budget's count (owner 11 Dec 15:04: \"we need the pump stream on dude\").",
+          "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+          "approval": "Owner 11 Dec 15:04"
         }
       ]
     },
@@ -2865,6 +2889,35 @@
           "change": "Added: hold path on every live sell row (trade file 11 Dec).",
           "datamap": "## 5.0.9428. Every live sell row carries its hold's path, so give-back levels can be backtested exactly (9428)",
           "approval": "Owner 11 Dec 05:09"
+        }
+      ]
+    },
+    {
+      "id": "R93_PUMP_STREAM_ON_9429",
+      "rule": "The pump.fun program tape stays on regardless of the data budget; its bytes are counted apart and left out of the budget's count, so it never starves trading reads.",
+      "owner": "Owner 11 Dec 15:04",
+      "evidence": "14:40 report: program tape off all session (DATA_BUDGET_9369); launchEdge UNSEEN 536 coins",
+      "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "return PUMP_STREAM_ON_9429 || next"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
+          "contains": "const val PUMP_STREAM_ON_9429 = true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "try { DataBudget9369.noteProgramTape9429(bytes.toLong(), nowMs) } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9429",
+          "change": "Added: the pump stream stays on, counted apart (owner 11 Dec 15:04).",
+          "datamap": "## 5.0.9429. The pump stream stays on; its bytes are counted apart from the 4 GB budget (9429)",
+          "approval": "Owner 11 Dec 15:04"
         }
       ]
     }

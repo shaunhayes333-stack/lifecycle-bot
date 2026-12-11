@@ -122,8 +122,12 @@ object DataBudget9369 {
     fun programTapeAllowed9370(nowMs: Long = System.currentTimeMillis()): Boolean {
         val next = programNext9370(programOn9370, usedToday9369(nowMs), tapePace9389(nowMs))
         if (next != programOn9370) { programOn9370 = next; programFlips9370.incrementAndGet() }
-        return next
+        if (!next) paceWouldHold9429.incrementAndGet()
+        return PUMP_STREAM_ON_9429 || next   // V5.0.9429 — owner 11 Dec 15:04: the pump stream stays on; the pace is reported only
     }
+
+    /** V5.0.9429 — owner, 11 Dec 15:04: "we need the pump stream on dude". */
+    const val PUMP_STREAM_ON_9429 = true
     /** Pure: the day's spend allowed by [dayFraction] of the local day, with a 150 MB start. */
     fun pace9369(dayFraction: Double, budget: Long = DAY_BUDGET_BYTES_9369): Long =
         (150_000_000L + budget * dayFraction.coerceIn(0.0, 1.0)).toLong().coerceAtMost(budget)
@@ -160,19 +164,44 @@ object DataBudget9369 {
         else -> usedBefore + raw   // the phone restarted: its counter began again at 0
     }
 
+    // ── V5.0.9429 §THE_PUMP_STREAM_STAYS_ON — owner, 11 Dec 15:04: "we need the pump stream on dude". The 14:40 report: the
+    //    pump.fun program tape was off the whole session (curveTape8354 transport=NONE fallback=DATA_BUDGET_9369 bytesToday=0,
+    //    dataBudget9369 programTape=OFF); launchEdge9275 read UNSEEN_EXPRESS=334 UNSEEN_MOONSHOT=41 UNSEEN_SHITCOIN=161, the
+    //    runner hunter and the labeler saw only coins PumpPortal was asked for. The data budget no longer holds the program tape
+    //    (programTapeAllowed9370 answers true; what the pace would have said is counted, paceWouldHold9429). The tape's own bytes
+    //    (HeliusCurveTape8354.noteBytes8354, frame text; the socket is not compressed, wireDeflate=off) are counted per day and
+    //    left out of the budget's count, so the tape never pushes the rest of the bot into the 3 GB streams stop or the 6 GB
+    //    execution-only ceiling: the 4 GB pace, the bands and the priority order now apply to everything else. The tape is still
+    //    bounded by its Helius credit governor (programAffordable8354 / highBytesPerMin8731). Measured cost of the tape on 10 Dec:
+    //    175-780 MB an hour on top of the budget. ──
+    private val tape9429 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val paceWouldHold9429 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** HeliusCurveTape8354: [bytes] of one program-tape frame arrived (counted apart from the budget). */
+    fun noteProgramTape9429(bytes: Long, nowMs: Long = System.currentTimeMillis()) {
+        if (bytes <= 0L) return
+        tape9429.addAndGet(bytes)   // lock-free: a frame never waits on the phone's counter (the day's roll resets it)
+    }
+
+    /** Pure (V5.0.9429): the budget's count — the phone's count less the program tape's own bytes, never below 0. */
+    internal fun budgetCount9429(phone: Long, tape: Long): Long = (phone - tape.coerceAtLeast(0L)).coerceAtLeast(0L)
+
+    /** The budget's bytes today: everything the app moved except the pump.fun program tape (V5.0.9429). */
+    @Synchronized private fun usedToday9369(nowMs: Long = System.currentTimeMillis()): Long = budgetCount9429(phoneToday9429(nowMs), tape9429.get())
+
     /** The app's bytes today (received + sent), as the phone counts them. */
-    @Synchronized private fun usedToday9369(nowMs: Long = System.currentTimeMillis()): Long {
+    @Synchronized private fun phoneToday9429(nowMs: Long = System.currentTimeMillis()): Long {
         val d = localDay(nowMs)
         val r = raw()
         if (!loaded) {
             loaded = true
-            prefs()?.let { p -> if (p.getLong("day", -1L) == d) { used = p.getLong("used", 0L); lastRaw = p.getLong("raw", -1L)
+            prefs()?.let { p -> if (p.getLong("day", -1L) == d) { used = p.getLong("used", 0L); lastRaw = p.getLong("raw", -1L); tape9429.set(p.getLong("tape9429", 0L))
                 offBytes9389 = p.getLong("offBytes9389", 0L); offMs9389 = p.getLong("offMs9389", 0L)
                 firstSampleMs9389 = p.getLong("firstMs9389", 0L).takeIf { it in 1L..nowMs } ?: 0L } }
             if (lastRaw < 0L) lastRaw = r   // a first day starts at this read; a saved day continues (a reboot is read by advance9369)
             day = d
         }
-        if (d != day) { day = d; used = 0L; lastRaw = r; offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs }
+        if (d != day) { day = d; used = 0L; lastRaw = r; offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs; tape9429.set(0L) }
         used = advance9369(used, lastRaw, r)
         if (r >= 0L) lastRaw = r
         // V5.0.9389 — the tape-off rate: bytes between two reads while the program tape was off (gaps over 5 min not counted)
@@ -183,7 +212,7 @@ object DataBudget9369 {
         lastSampleMs9389 = nowMs; lastSampleUsed9389 = used
         if (nowMs - lastSaveMs > 60_000L) {
             lastSaveMs = nowMs
-            try { prefs()?.edit()?.putLong("day", d)?.putLong("used", used)?.putLong("raw", lastRaw)
+            try { prefs()?.edit()?.putLong("day", d)?.putLong("used", used)?.putLong("raw", lastRaw)?.putLong("tape9429", tape9429.get())
                 ?.putLong("offBytes9389", offBytes9389)?.putLong("offMs9389", offMs9389)?.putLong("firstMs9389", firstSampleMs9389)?.apply() } catch (_: Throwable) {}
         }
         return used
@@ -210,11 +239,11 @@ object DataBudget9369 {
         if (!ownerStopped9392 && p?.getBoolean("ownerStopped9392", false) != true) return
         ownerStopped9392 = false
         synchronized(this) {
-            usedToday9369(nowMs)   // loads the saved day first
-            used = 0L; lastRaw = raw(); offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs
+            phoneToday9429(nowMs)   // loads the saved day first
+            used = 0L; lastRaw = raw(); offBytes9389 = 0L; offMs9389 = 0L; lastSampleUsed9389 = -1L; firstSampleMs9389 = nowMs; tape9429.set(0L)
             programOn9370 = true; lastSaveMs = 0L
         }
-        try { p?.edit()?.putBoolean("ownerStopped9392", false)?.putLong("day", localDay(nowMs))?.putLong("used", 0L)?.putLong("raw", lastRaw)
+        try { p?.edit()?.putBoolean("ownerStopped9392", false)?.putLong("day", localDay(nowMs))?.putLong("used", 0L)?.putLong("raw", lastRaw)?.putLong("tape9429", 0L)
             ?.putLong("offBytes9389", 0L)?.putLong("offMs9389", 0L)?.putLong("firstMs9389", nowMs)?.apply() } catch (_: Throwable) {}
         try { NetBytes9368.reset9392() } catch (_: Throwable) {}
         try { WireSockets9391.reset9392() } catch (_: Throwable) {}
@@ -296,12 +325,12 @@ object DataBudget9369 {
         val u = usedToday9369(nowMs); val p = pace9369(dayFraction(nowMs))
         return "dataBudget9369[today=${u / 1_000_000}MB pace=${p / 1_000_000}MB budget=${DAY_BUDGET_BYTES_9369 / 1_000_000}MB " +
             "tapePace9389=${tapePace9389(nowMs) / 1_000_000}MB offTapeRate9389=${if (offMs9389 >= OFF_RATE_MIN_MS_9389) "${offBytes9389 * 3_600_000L / offMs9389 / 1_000_000}MB/h" else "unmeasured"} " +
-            "programTape=${if (programOn9370) "ON" else "OFF"} flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
+            "programTape=ON(owner9429) paceSays=${if (programOn9370) "ON" else "OFF"} paceWouldHold9429=${paceWouldHold9429.get()} tape9429=${tape9429.get() / 1_000_000}MB phone=${phoneToday9429(nowMs) / 1_000_000}MB flips=${programFlips9370.get()} perMintTape=${if (u < tapePace9389(nowMs) * 3 / 4) "ON" else "OFF"} " +
             "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
             "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
             "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} doorReads9425=${doorReadsLet9425.get()} walletStreamHeld=${firehoseHeld.get()} " +
-            "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape under pace " +
-            "(back on 100 MB under it); the per-mint tape under 3/4 pace; Helius enrichment waits over pace (the buy door's holder proof is a trading read; a wait is never recorded as Helius failing); no wallet firehose; from 3 GB only held " +
+            "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape always on " +
+            "(owner 11 Dec 15:04; its bytes are counted apart and left out of the budget); the per-mint tape under 3/4 pace; Helius enrichment waits over pace (the buy door's holder proof is a trading read; a wait is never recorded as Helius failing); no wallet firehose; from 3 GB only held " +
             "positions' streams, trading reads and execution; from 6 GB execution only]"
     }
 }

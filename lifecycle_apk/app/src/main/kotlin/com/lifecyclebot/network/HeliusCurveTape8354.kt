@@ -438,6 +438,7 @@ object HeliusCurveTape8354 {
         if (viaLogs) { logsFrames8829.incrementAndGet(); logsBytes8829.addAndGet(bytes.toLong()) }
         else { enhFrames8829.incrementAndGet(); enhBytes8829.addAndGet(bytes.toLong()) }
         bytesToday.addAndGet(bytes.toLong())
+        try { DataBudget9369.noteProgramTape9429(bytes.toLong(), nowMs) } catch (_: Throwable) {}   // V5.0.9429 — counted apart from the budget
         if (bytesMinute.addAndGet(bytes.toLong()) > highBytesPerMin8731(dailyCredits8731()) && transport != Transport8354.NONE) stepDownNow(nowMs)
     }
 

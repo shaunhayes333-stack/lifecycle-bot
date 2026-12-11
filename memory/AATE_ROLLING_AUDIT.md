@@ -630,3 +630,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9428 continuation checkpoint
 
 - 9428: hold path recorded and exported per live sell row. OPEN: the give-back backtest (needs >= 40 +10 % holds with paths).
+
+## 9429 continuation checkpoint
+
+- 9429: pump stream always on; its bytes counted apart from the budget. OPEN: confirm transport and UNSEEN counts on the next report.
