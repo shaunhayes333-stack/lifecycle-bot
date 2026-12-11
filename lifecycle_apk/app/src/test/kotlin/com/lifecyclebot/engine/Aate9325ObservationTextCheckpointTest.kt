@@ -74,7 +74,9 @@ class Aate9325ObservationTextCheckpointTest {
 
     @Test fun nullableFieldsAndUnicodeEvidenceKeepTheirOriginalMeaning() {
         val obs = observation()
-        set(obs, "flow8924", "quotes\" slash\\ nul\u0000 sep\u001f\u001e emoji🙂 line\n")
+        // V5.0.9438 — flow8924 is a property over its deflated bytes (no backing field): set through its setter
+        obs.javaClass.getDeclaredMethod("setFlow8924", String::class.java).apply { isAccessible = true }
+            .invoke(obs, "quotes\" slash\\ nul\u0000 sep\u001f\u001e emoji🙂 line\n")
         set(obs, "deskSetup9013", "Ω 東京\t")
         set(obs, "staged8418", doubleArrayOf(17.5, -0.0, Double.NaN))
         val expected = JSONObject(tree(obs).toString())
