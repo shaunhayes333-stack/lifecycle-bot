@@ -76,9 +76,9 @@ internal object LaunchWindow9292 {
     }
 
     private fun recover(mint: String, creator: String, signature: String, birth: Long, deadline: Long): Double? {
-        val wallet = WalletManager.getWallet() ?: return null
+        val wallet = WalletManager.getWallet() ?: run { note9346("NO_WALLET_9436"); return null }
         val supply = MintSupply8418.wholeOrZero8418(mint)
-        if (!supply.isFinite() || supply <= 0) return null
+        if (!supply.isFinite() || supply <= 0) { note9346("SUPPLY_UNREAD_9436"); return null }
         if (System.nanoTime() >= deadline) return null
         fun get(method: String, params: JSONArray) =
             wallet.boundedTradeRead9292(method, params, (deadline - System.nanoTime()) / 1_000_000L)
@@ -125,7 +125,7 @@ internal object LaunchWindow9292 {
     internal const val PAGE_9346 = 1000
     internal const val MAX_PAGES_9346 = 4
     internal const val WORK_BUDGET_MS_9346 = 6_000L
-    private fun note9346(k: String) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LAUNCH_WINDOW_9346_$k") } catch (_: Throwable) {} }
+    private fun note9346(k: String) { try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LAUNCH_WINDOW_9346_$k") } catch (_: Throwable) {}; end9348("WHY_$k") }   // V5.0.9436 — the reason is printed, not only counted
 
     /**
      * Pure (V5.0.9346): append to [kept] what [bracket] needs of one history [page] (newest first): the first row after the

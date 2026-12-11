@@ -91,7 +91,8 @@ object LaunchEdge9275 {
         val evaluated = evaluate9278(ts, c, d, nowMs)
         if (d.admitted || !evaluated.admitted) return evaluated
         val proved = CandidateAdmission8136.awaitBuyDoorProof8703(ts, c.live, evaluated, nowMs, c.lane)
-        return MicroCapHolders9138.gate9138(ts, c, proved, nowMs)
+        if (!proved.admitted) noteDownstream9436(ts.mint, "DOOR", proved.reason, nowMs)
+        return MicroCapHolders9138.gate9138(ts, c, proved, nowMs).also { if (proved.admitted && !it.admitted) noteDownstream9436(ts.mint, "HOLDERS", it.reason, nowMs) }
     }
 
     private fun evaluate9278(ts: TokenState, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
@@ -107,6 +108,7 @@ object LaunchEdge9275 {
         val line = "launchEdge9275 verdict=$v"
         if (v == Verdict9275.PASS) {
             inc("PASS_${c.lane}")
+            notePass9436(ts.mint, nowMs)
             return d.copy(trace = if (c.live) d.trace + line + "$TRACE_9277 admitted" else d.trace + line)   // V5.0.9277 — the gates read the pass
         }
         if (!c.live) { inc("PAPER_WOULD_${v}"); return d.copy(trace = d.trace + "$line paperUnchanged") }
@@ -199,6 +201,31 @@ object LaunchEdge9275 {
         if (past.size < 200 || past.containsKey(k)) past.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
     }
 
+    // ── V5.0.9436 — measurement only. 11 Dec 04:08 (5.0.9402): PASS=82 and ADMITTED_PAST=129, held{-}: no passing launch
+    //    was bought, and the line that names the stop was cut at the report's 900 characters. Every coin this rule passed
+    //    is followed for its hour: what the buy door, the holder check, the gate and the final decision then said, once
+    //    per coin and reason, on a line of its own.
+    private val passAt9436 = ConcurrentHashMap<String, Long>()
+    private val after9436 = ConcurrentHashMap<String, AtomicLong>()
+    private val afterSeen9436 = ConcurrentHashMap.newKeySet<String>()
+    internal fun notePass9436(mint: String, nowMs: Long) {
+        if (passAt9436.size > 4_000) passAt9436.entries.removeIf { nowMs - it.value > LAUNCH_HOUR_MS_9275 }
+        if (passAt9436.size <= 4_000) passAt9436.putIfAbsent(mint, nowMs)
+    }
+    /** AdmissionRunnerTrace8144 (FDG verdict, live edge gate) and [gate9275]: what happened next to a coin this rule passed. */
+    fun noteDownstream9436(mint: String, kind: String, reason: String?, nowMs: Long) {
+        val at = passAt9436[mint] ?: return
+        if (nowMs - at !in 0L..LAUNCH_HOUR_MS_9275) return
+        val k = "$kind:${reason.orEmpty().take(44).ifBlank { "-" }}"
+        if (afterSeen9436.size > 20_000) afterSeen9436.clear()
+        if (!afterSeen9436.add("$mint|$k")) return
+        if (after9436.size < 300 || after9436.containsKey(k)) after9436.computeIfAbsent(k) { AtomicLong(0L) }.incrementAndGet()
+    }
+    fun passFunnel9436(): String = "launchPass9436{coins=${passAt9436.size} bought{" + held.entries.sortedByDescending { it.value.get() }.take(4)
+        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} after{" + after9436.entries.sortedByDescending { it.value.get() }.take(14)
+        .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "} stoppedBefore{" + upstream.entries.sortedByDescending { it.value.get() }.take(6)
+        .joinToString(",") { "${it.key.take(28)}=${it.value.get()}" }.ifBlank { "-" } + "}}"
+
     /** A LIVE refusal of a launch that passes this rule, when the refusal is a learned one: the admission the edge makes. */
     private fun edgePast9277(mint: String, c: CandidateAdmission8136.Candidate8136, d: CandidateAdmission8136.Decision8136,
                              nowMs: Long): CandidateAdmission8136.Decision8136? {
@@ -212,6 +239,7 @@ object LaunchEdge9275 {
             c.stage.uppercase() in setOf("DUMPING", "RUG_PRONE", "PEAK_EXHAUSTION")) return null
         if (try { verdictOf9275(mint, nowMs) } catch (_: Throwable) { Verdict9275.NOT_LAUNCH } != Verdict9275.PASS) return null
         notePast9277("ADMITTED_PAST", d.reason)
+        notePass9436(mint, nowMs)
         try { PipelineHealthCollector.labelInc("LAUNCH_EDGE_ADMITTED_PAST_9277_${c.lane}") } catch (_: Throwable) {}
         val net = EDGE_GROSS_PCT_9277 - c.costPct
         return d.copy(terminal = CandidateAdmission8136.Terminal8136.ADMIT, reason = REASON_ADMIT_9277, specific = true,
@@ -302,5 +330,5 @@ object LaunchEdge9275 {
             "snipers hold under ${MAX_SNIPER_PCT_9275.toInt()}% (30 s+ old, folded); its exit holds everything but stops and safety " +
             "above -${STOP_PCT_9275.toInt()}% until a +50% peak (the hour), then while above ${(KEEP_9275 * 100).toInt()}% of the peak multiple]"
 
-    internal fun resetForTest9275() { counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear() }
+    internal fun resetForTest9275() { counts.clear(); held.clear(); passedExit.set(0L); upstream.clear(); upstreamSeen.clear(); past.clear(); passAt9436.clear(); after9436.clear(); afterSeen9436.clear() }
 }

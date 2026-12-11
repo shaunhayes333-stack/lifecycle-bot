@@ -355,6 +355,7 @@ object AdmissionRunnerTrace8144 {
 
     /** AdmissionHandoff8144.onFdgVerdict8144: the first FinalDecisionGate verdict for this mint. */
     fun noteFdg8144(mint: String, lane: String, allow: Boolean, reason: String?, atMs: Long) {
+        try { LaunchEdge9275.noteDownstream9436(mint, if (allow) "FDG_ALLOW" else "FDG", reason, atMs) } catch (_: Throwable) {}   // V5.0.9436
         EpisodeTrace8395.latestSafe8395(mint, lane, EpisodeTrace8395.Stage.FDG, if (allow) "ALLOW" else "REFUSE", reason.orEmpty())
         val e = earlyFor8144(mint, atMs) ?: return
         // V5.0.8153 — the FDG verdict is the last word of a cycle: it is the binding gate (or clears it on an allow).
@@ -366,6 +367,7 @@ object AdmissionRunnerTrace8144 {
 
     /** V5.0.8153 — LiveEdgeGate7877.observeTail7996: the live edge gate's verdict for [ts] (null [gate] = admitted). */
     fun noteBinding8153(ts: com.lifecyclebot.data.TokenState, lane: String, gate: String?, atMs: Long) {
+        if (gate != null) try { LaunchEdge9275.noteDownstream9436(ts.mint, "GATE", gate, atMs) } catch (_: Throwable) {}   // V5.0.9436
         val e = earlyFor8144(ts.mint, atMs) ?: return
         noteBindingOf8153(e, ts, lane, gate, atMs)
     }

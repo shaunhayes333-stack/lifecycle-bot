@@ -292,7 +292,7 @@ object LaunchFacts8840 {
     private class Live(val bornMs: Long, val fold: Fold8840, @Volatile var prior: Triple<Int, Int, Int>)
     private val live = ConcurrentHashMap<String, Live>()
     private data class Create(val creator: String, val signature: String, val prior: Triple<Int, Int, Int>,
-                              val chainMs: Long, val recovered: Boolean, val liveAtBirth9340: Boolean = false)
+                              val chainMs: Long, val recovered: Boolean, val liveAtBirth9340: Boolean = false, val heardMs: Long = 0L)
     private val creators = ConcurrentHashMap<String, Create>()
     private val creates = AtomicLong(); private val printsSeen = AtomicLong(); private val retired = AtomicLong(); private val full = AtomicLong()
 
@@ -300,6 +300,7 @@ object LaunchFacts8840 {
     fun onCreate8840(mint: String, creator: String, createSig: String, nowMs: Long = System.currentTimeMillis(),
                      chainSecond: Long = 0L, recovered: Boolean = false) {
         if (mint.isBlank() || creator.isBlank()) return
+        ensureCreatesLoaded9436()
         val chainMs = if (chainSecond > 0 && chainSecond in (nowMs - HOUR) / 1000L..nowMs / 1000L)
             chainSecond * 1000L else 0L
         var first = false
@@ -307,7 +308,7 @@ object LaunchFacts8840 {
             when {
                 old == null -> {
                     first = true
-                    Create(creator, createSig, DevHistory8840.of(creator), chainMs, recovered, liveAtBirth9340(chainMs, recovered, nowMs))
+                    Create(creator, createSig, DevHistory8840.of(creator), chainMs, recovered, liveAtBirth9340(chainMs, recovered, nowMs), heardMs = nowMs)
                 }
                 old.creator == creator && createSig.isNotBlank() && (old.signature.isBlank() || old.signature == createSig) &&
                     (old.signature.isBlank() || old.chainMs == 0L && chainMs > 0) ->
@@ -316,6 +317,7 @@ object LaunchFacts8840 {
                 else -> old
             }
         } ?: return
+        createsDirty9436 = true; saveCreates9436(nowMs)   // V5.0.9436
         // V5.0.9340 — a fold a print opened before this create was heard learns its creator, create signature and creator record
         live[mint]?.let { l ->
             if (synchronized(l.fold) { l.fold.attach9340(receipt.creator, receipt.signature) }) { l.prior = receipt.prior; attached9340.incrementAndGet() }
@@ -332,6 +334,7 @@ object LaunchFacts8840 {
     fun onPrint8840(mint: String, eventMs: Long, priceSol: Double, sol: Double, isBuy: Boolean, wallet: String, sig: String,
                     nowMs: Long = System.currentTimeMillis()) {
         if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) || eventMs <= 0L) return
+        ensureCreatesLoaded9436()
         if (printsSeen.incrementAndGet() % 2_000L == 0L) sweep8840(nowMs)   // launches past their hour retire into their creator's history
         var l = live[mint]
         if (l == null) {
@@ -342,6 +345,7 @@ object LaunchFacts8840 {
             val born = try { CanonicalTokenBirthTime7440.peekBirthMs8418(mint, nowMs) } catch (_: Throwable) { null } ?: eventMs
             if (nowMs - born > HOUR) return
             l = live.computeIfAbsent(mint) { Live(born, Fold8840(create?.creator.orEmpty(), create?.signature.orEmpty()), create?.prior ?: Triple(0, 0, 0)) }
+            if (create == null) preAsk9436(mint)   // V5.0.9436 — first heard from a trade: its creator is asked for now
         }
         synchronized(l.fold) { l.fold.add(eventMs, priceSol, sol, isBuy, wallet.trim(), sig.trim()) }
     }
@@ -364,7 +368,74 @@ object LaunchFacts8840 {
         return create.creator.isBlank() || create.signature.isBlank() || create.chainMs <= 0L
     }
 
+    // ── V5.0.9436 §A_LAUNCH_HEARD_FROM_A_TRADE_HAS_A_CREATOR_TOO — owner, 11 Dec: "we have to get it buying them".
+    //    11 Dec 04:08 (5.0.9402, LIVE, 33 min): the one rule with a measured edge (first-time creator, snipers under 10 %:
+    //    +12.75 % on 3,786 launches) was asked about ~2,270 admitted launch decisions; ~1,940 ended UNSEEN
+    //    (sniperUnread9340 NO_CREATE_HEARD_9348=2177, CREATE_RECOVERED=457) against 82 PASS. The phone heard 308 creates
+    //    beside 23,016 prints, the create map lived in memory only (every install or restart forgot the launch hour), and
+    //    a coin's creator was asked for only after a lane had already admitted it.
+    //    (a) the hour's creates (mint, creator, create signature, chain time) are kept across a restart; a restored create
+    //        is a recovered one: its sniper window is read from the chain (LaunchWindow9292), never assumed;
+    //    (b) a pump.fun coin first heard from a trade with no create asks the birth walk for its create at once, while
+    //        that walk's queue is short (admitted coins' requests are never displaced).
+    //    No rule, threshold or gate changes: a repeat creator and 10 %+ snipers still refuse; unread facts still wait.
+    @Volatile private var createsLoaded9436 = false
+    @Volatile private var createsDirty9436 = false
+    @Volatile private var lastCreatesSaveMs9436 = 0L
+    private val restored9436 = AtomicLong(); private val savedCreates9436 = AtomicLong()
+    private val preAsked9436 = AtomicLong(); private val preAskBusy9436 = AtomicLong()
+    internal const val PRE_ASK_MAX_QUEUE_9436 = 8
+    private fun createsFile9436(): File? = com.lifecyclebot.AATEApp.appContextOrNull()?.let { File(it.filesDir, "launch_creates_9436.tsv") }
+    /** Pure: one saved create. */
+    internal fun createRow9436(mint: String, creator: String, sig: String, chainMs: Long, heardMs: Long): String = "$mint\t$creator\t$sig\t$chainMs\t$heardMs"
+    /** Pure: a saved create still inside its launch hour at [nowMs] (mint, creator, signature, chainMs, heardMs), else null. */
+    internal fun parseCreateRow9436(line: String, nowMs: Long): List<String>? {
+        val p = line.split('\t')
+        if (p.size != 5 || p[0].length !in 32..44 || p[1].isBlank() || p[2].isBlank()) return null
+        val chain = p[3].toLongOrNull() ?: return null
+        val heard = p[4].toLongOrNull() ?: return null
+        return if (chain >= 0L && nowMs - heard in 0L..HOUR) p else null
+    }
+    private fun ensureCreatesLoaded9436() {
+        if (createsLoaded9436) return
+        synchronized(creators) { if (createsLoaded9436) return; createsLoaded9436 = true }
+        try {
+            val f = createsFile9436() ?: return
+            if (!f.exists()) return
+            val now = System.currentTimeMillis()
+            f.forEachLine { l ->
+                val r = parseCreateRow9436(l, now) ?: return@forEachLine
+                if (creators.size < MAX_LIVE * 2 && creators.putIfAbsent(r[0],
+                        Create(r[1], r[2], DevHistory8840.of(r[1]), r[3].toLong(), recovered = true, heardMs = r[4].toLong())) == null) restored9436.incrementAndGet()
+            }
+        } catch (_: Throwable) {}
+    }
+    private fun saveCreates9436(nowMs: Long) {
+        if (!createsDirty9436 || nowMs - lastCreatesSaveMs9436 < 60_000L) return
+        lastCreatesSaveMs9436 = nowMs; createsDirty9436 = false
+        val f = createsFile9436() ?: return
+        try {
+            val tmp = File(f.path + ".tmp")
+            tmp.bufferedWriter().use { w ->
+                for ((m, c) in creators) {
+                    val heard = if (c.heardMs > 0L) c.heardMs else c.chainMs
+                    if (c.signature.isBlank() || nowMs - heard !in 0L..HOUR) continue
+                    w.write(createRow9436(m, c.creator, c.signature, c.chainMs, heard)); w.write("\n")
+                }
+            }
+            tmp.renameTo(f); savedCreates9436.incrementAndGet()
+        } catch (_: Throwable) {}
+    }
+    private fun preAsk9436(mint: String) {
+        try {
+            if (TokenBirthHydrator7441.queueDepth9436() >= PRE_ASK_MAX_QUEUE_9436) { preAskBusy9436.incrementAndGet(); return }
+            preAsked9436.incrementAndGet()
+            TokenBirthHydrator7441.requestLaunchFacts9310(mint)
+        } catch (_: Throwable) {}
+    }
+
     internal fun entryFacts9278(mint: String): Pair<Int, Double>? {
+        ensureCreatesLoaded9436()
         val l = live[mint]
         val create = creators[mint]
         val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: run { unseen9340("NO_CREATE_HEARD_9348"); return null }
@@ -442,9 +513,10 @@ object LaunchFacts8840 {
     fun statusLine8840(): String {
         return "launchFacts8840[creates=${creates.get()} prints=${printsSeen.get()} live=${live.size}/$MAX_LIVE full=${full.get()} retired=${retired.get()} " +
             "creatorsKnown=${DevHistory8840.size()} lateCreateAttached9340=${attached9340.get()} evictedDead9340=${evictedDead9340.get()} " +
+            "creates9436{restored=${restored9436.get()} saves=${savedCreates9436.get()} askedOnFirstPrint=${preAsked9436.get()} walkBusy=${preAskBusy9436.get()}} " +
             "sniperUnread9340{${unseenWhy9340.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifEmpty { "-" }}} rule=creator, dev buy/hold/sell, creation-second bundle, 2 s snipers, top holders, distinct buyers — " +
             "from the decoded pump.fun create and trade events; a creator's history as of the launch's birth]"
     }
 
-    internal fun resetForTest8840() { live.clear(); creators.clear(); creates.set(0); printsSeen.set(0); retired.set(0); full.set(0); attached9340.set(0); evictedDead9340.set(0); unseenWhy9340.clear(); lastEvictMs9340 = 0L }
+    internal fun resetForTest8840() { createsLoaded9436 = true; live.clear(); creators.clear(); creates.set(0); printsSeen.set(0); retired.set(0); full.set(0); attached9340.set(0); evictedDead9340.set(0); unseenWhy9340.clear(); lastEvictMs9340 = 0L }
 }

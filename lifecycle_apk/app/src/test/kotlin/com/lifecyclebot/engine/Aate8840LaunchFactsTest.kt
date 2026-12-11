@@ -79,4 +79,19 @@ class Aate8840LaunchFactsTest {
         assertTrue(lh.contains("CREATE TABLE IF NOT EXISTS creator(") && lh.contains("put(\"kind\", \"FACTS_8840\")"))
         assertTrue(src("engine/PipelineHealthCollector.kt").contains("LaunchFacts8840.statusLine8840()"))
     }
+
+    @org.junit.Test fun theHoursCreatesSurviveARestartAsRecoveredOnes9436() {
+        val f = com.lifecyclebot.engine.truth.LaunchFacts8840
+        val now = 1_800_000_000_000L
+        val mint = "Create9436AAAAAAAAAAAAAAAAAAAAAAAAAAAAApump"
+        val row = f.createRow9436(mint, "CreatorWallet", "sig", now - 60_000L, now - 59_000L)
+        org.junit.Assert.assertEquals(listOf(mint, "CreatorWallet", "sig", (now - 60_000L).toString(), (now - 59_000L).toString()), f.parseCreateRow9436(row, now))
+        org.junit.Assert.assertNull("past its launch hour", f.parseCreateRow9436(row, now + 2 * 3_600_000L))
+        org.junit.Assert.assertNull("no signature, no window to read", f.parseCreateRow9436(f.createRow9436(mint, "CreatorWallet", "", 0L, now), now))
+        org.junit.Assert.assertNull(f.parseCreateRow9436("garbage", now))
+        val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt").readText()
+        org.junit.Assert.assertTrue("restored as recovered: the window is read from chain", src.contains("recovered = true, heardMs = r[4].toLong())"))
+        org.junit.Assert.assertTrue(src.contains("if (create == null) preAsk9436(mint)") && src.contains("TokenBirthHydrator7441.queueDepth9436() >= PRE_ASK_MAX_QUEUE_9436"))
+        org.junit.Assert.assertEquals(8, f.PRE_ASK_MAX_QUEUE_9436)
+    }
 }

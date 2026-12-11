@@ -81,4 +81,20 @@ class Aate9275LaunchEdgeTest {
         assertTrue(src("engine/TradePath9074.kt").contains("LaunchEdge9275.statusLine9275()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 381. The launch edge: who launched it, and holding the tail (9275)"))
     }
+
+    @org.junit.Test fun aPassingLaunchIsFollowedToItsStop9436() {
+        val e = com.lifecyclebot.engine.truth.LaunchEdge9275
+        e.resetForTest9275()
+        val t0 = 1_800_000_000_000L
+        e.noteDownstream9436("NotPassed9436", "FDG", "X", t0)
+        org.junit.Assert.assertTrue("a coin the rule never passed is not followed", e.passFunnel9436().contains("after{-}"))
+        e.notePass9436("Passed9436", t0)
+        e.noteDownstream9436("Passed9436", "FDG", "CANONICAL_V3_SCORE_FLOOR_7243", t0 + 5_000L)
+        e.noteDownstream9436("Passed9436", "FDG", "CANONICAL_V3_SCORE_FLOOR_7243", t0 + 9_000L)
+        e.noteDownstream9436("Passed9436", "GATE", "late", t0 + 2 * 3_600_000L)
+        val line = e.passFunnel9436()
+        org.junit.Assert.assertTrue(line, line.startsWith("launchPass9436{coins=1 ") && line.contains("FDG:CANONICAL_V3_SCORE_FLOOR_7243=1") && !line.contains("GATE:late"))
+        org.junit.Assert.assertTrue(java.io.File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("LaunchEdge9275.passFunnel9436()"))
+        e.resetForTest9275()
+    }
 }
