@@ -2920,6 +2920,31 @@
           "approval": "Owner 11 Dec 15:04"
         }
       ]
+    },
+    {
+      "id": "R94_QUEUED_SELL_RETRIES_IN_5S_9430",
+      "rule": "Every queued sell wakes its own retry: emergencies on the 8387 ladder, every other exit at the 5 s B1 cap, never waiting for the main loop's pass.",
+      "owner": "Owner 11 Dec 15:04 / 29 Nov (decisions execute at decision timing)",
+      "evidence": "LDR +14 s -> +235 s, PUMPCHAN +0.3 s -> +251 s, 63jD +238 s -> +433 s with no failure logged between",
+      "datamap": "## 5.0.9430. Every queued sell wakes its own retry in 5 s, not at the main loop's next pass (9430)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PendingSellQueue.kt",
+          "contains": "try { normalRetry9430?.invoke(mint, queued8387) } catch (_: Throwable) {}"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "PendingSellQueue.normalRetry9430 = { mint, reason -> normalPendingSell9430(mint, reason) }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9430",
+          "change": "Added: non-emergency queued sells retry at 5 s (owner 11 Dec 15:04).",
+          "datamap": "## 5.0.9430. Every queued sell wakes its own retry in 5 s, not at the main loop's next pass (9430)",
+          "approval": "Owner 11 Dec 15:04 / 29 Nov (decisions execute at decision timing)"
+        }
+      ]
     }
   ]
 }

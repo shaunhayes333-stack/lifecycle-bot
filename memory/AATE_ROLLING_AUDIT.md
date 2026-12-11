@@ -634,3 +634,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9429 continuation checkpoint
 
 - 9429: pump stream always on; its bytes counted apart from the budget. OPEN: confirm transport and UNSEEN counts on the next report.
+
+## 9430 continuation checkpoint
+
+- 9430: every queued non-emergency sell retries at 5 s. OPEN: SELL p90 on the next report; balance checks of 12-17 s and local builds of 16-61 s (9fz97, 63jD, LDR) need their forensic lines.

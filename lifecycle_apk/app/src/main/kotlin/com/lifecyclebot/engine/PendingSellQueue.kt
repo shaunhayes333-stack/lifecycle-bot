@@ -44,6 +44,17 @@ object PendingSellQueue {
     /** V5.0.8387 — BotService: a queued protective (emergency-class) sell is retried off the main loop. */
     @Volatile var urgentRetry8387: ((String, String) -> Unit)? = null
 
+    // ── V5.0.9430 §EVERY_QUEUED_SELL_WAKES_ITS_OWN_RETRY — owner, 11 Dec 15:04: "fix both of these" (the sells that went silent).
+    //    Trade file 11 Dec: LDR (THESIS_TIME_STOP_7739) SELL_BALANCE_CHECK +14.2 s, next SELL_START +234.8 s, confirmed +406 s;
+    //    63jDWWFw (UNDERWATER_TIME_STOP_7739) VERIFY_INCONCLUSIVE +237.5 s, next SELL_START +432.8 s; PUMPCHAN (RAPID_FLUID_STOP)
+    //    SELL_QUOTE_TRY +0.3 s, next SELL_START +250.6 s - with no SELL_FAILED between. exec5s9115 SELL n=101 p90=179.7 s. Since
+    //    8387 only an emergency-class reason (ProtectiveExitClass7807.isEmergency) woke its own retry; every other queued sell
+    //    waited for the main loop's next pass (8385: 21 s mean, 177 s max; longer under the 61 % GC block), although B1 caps a
+    //    non-emergency retry window at 5 s (ProtectiveExitClass7807.capNormalWindowMs). A non-emergency queued sell now wakes
+    //    its own retry at that 5 s cap ([normalRetry9430]); the main-loop drain still runs, and take8387 hands each queued sell
+    //    to exactly one of them. ──
+    @Volatile var normalRetry9430: ((String, String) -> Unit)? = null
+
     /** V5.0.8387 — take ONE mint's pending sell for an immediate retry (retry count advanced like [getAndClear]). */
     fun take8387(mint: String): PendingSell? {
         if (terminalForRuntime6702(mint)) { queue.remove(mint); return null }
@@ -153,6 +164,8 @@ object PendingSellQueue {
         val queued8387 = queue[mint]?.reason ?: reason
         if (com.lifecyclebot.engine.sell.ProtectiveExitClass7807.isEmergency(queued8387)) {
             try { urgentRetry8387?.invoke(mint, queued8387) } catch (_: Throwable) {}
+        } else {
+            try { normalRetry9430?.invoke(mint, queued8387) } catch (_: Throwable) {}   // V5.0.9430 — at the 5 s B1 cap, not the next loop pass
         }
     }
 

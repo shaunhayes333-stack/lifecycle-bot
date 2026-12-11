@@ -957,6 +957,34 @@ class BotService : Service() {
             }
         }
     }
+    // V5.0.9430 — a queued non-emergency sell is retried at the B1 5 s cap (ProtectiveExitClass7807.capNormalWindowMs), not at
+    //    the main loop's next pass (LDR +14 s -> +235 s, PUMPCHAN +0.3 s -> +251 s, 63jD +238 s -> +433 s). Same requestSell,
+    //    same CloseLease and sell locks; take8387 gives each queued sell to one retry only.
+    private val normalSellRetryAt9430 = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun normalPendingSell9430(mint: String, reason: String) {
+        val now = System.currentTimeMillis()
+        val delayMs = com.lifecyclebot.engine.sell.ProtectiveExitClass7807.capNormalWindowMs(Long.MAX_VALUE)
+        val prior = normalSellRetryAt9430[mint]
+        if (prior != null && now - prior in 0L until delayMs) { try { PipelineHealthCollector.labelInc("PENDING_SELL_NORMAL_COALESCED_9430") } catch (_: Throwable) {}; return }
+        normalSellRetryAt9430[mint] = now
+        if (normalSellRetryAt9430.size > 256) normalSellRetryAt9430.entries.removeIf { now - it.value > 10L * 60_000L }
+        scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(reason) + CoroutineName("normal-sell-9430")) {
+            kotlinx.coroutines.delay(delayMs)
+            val sell = PendingSellQueue.take8387(mint) ?: return@launch   // the main loop took it first
+            val ts = synchronized(status.tokens) { status.tokens[mint] }
+            if (ts == null || !ts.position.isOpen || ts.position.isPaperPosition) { PendingSellQueue.remove(mint); return@launch }
+            val wallet = try { com.lifecyclebot.engine.WalletManager.getWallet() } catch (_: Throwable) { null }
+            if (wallet == null) { PendingSellQueue.requeue(sell); return@launch }
+            try {
+                PipelineHealthCollector.labelInc("PENDING_SELL_NORMAL_RETRY_9430")
+                ForensicLogger.lifecycle("PENDING_SELL_NORMAL_RETRY_9430", "mint=${mint.take(10)} reason=${sell.reason.take(60)} attempt=${sell.retryCount} waitedMs=${System.currentTimeMillis() - now}")
+                executor.requestSell(ts, com.lifecyclebot.engine.sell.CloseLease.canonicalReason(sell.reason), wallet, wallet.getSolBalance())
+            } catch (e: Exception) {
+                PendingSellQueue.requeue(sell)
+                ErrorLogger.warn("BotService", "normal sell retry failed: ${sell.symbol} | ${e.message?.take(60)}")
+            }
+        }
+    }
     private val RAPID_WAKE_PCT_8008 = -10.0
 
     /**
@@ -3597,6 +3625,7 @@ class BotService : Service() {
 
     override fun onCreate() {
         PendingSellQueue.urgentRetry8387 = { mint, reason -> urgentPendingSell8387(mint, reason) }   // V5.0.8387
+        PendingSellQueue.normalRetry9430 = { mint, reason -> normalPendingSell9430(mint, reason) }   // V5.0.9430
         super.onCreate()
         android.util.Log.i("AATE_BOOTSTRAP", "SERVICE_ONCREATE_PHASE_7438 phase=ENTERED")
         instance = this

@@ -131,6 +131,7 @@ approval.
 | R91 | A failed cull sell is asked again in 15 s; the cull clock survives a failed sell | Owner 29 Nov | 51zsXE3N retried 502 s after its failure |
 | R92 | Every live sell row carries its hold's path | Owner 11 Dec 05:09 | give-back levels could not be replayed on peak/low alone |
 | R93 | The pump stream stays on; its bytes are left out of the 4 GB budget | Owner 11 Dec 15:04 | tape off all session; 536 launches unseen |
+| R94 | Every queued sell retries itself in 5 s, never waiting for the main loop | Owner 11 Dec 15:04 | sells silent 220-250 s between attempts |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -285,3 +286,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9428 addition.** R92: exit levels need the order of prices; the hold path is now on every live sell row.
 
 **9429 addition.** R93: the pump.fun program tape is always on; R50/R65/R69/R79 amended with the owner's approval.
+
+**9430 addition.** R94: queued non-emergency sells waited for the main loop's pass.
