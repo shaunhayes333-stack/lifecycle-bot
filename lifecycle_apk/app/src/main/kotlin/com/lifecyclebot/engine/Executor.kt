@@ -5594,6 +5594,10 @@ class Executor(
         } catch (_: Throwable) {}
 
         ts.trades.add(tradeWithMint)
+        if (tradeWithMint.mode.equals("live", true) && (tradeWithMint.side.equals("SELL", true) || tradeWithMint.side.equals("PARTIAL_SELL", true))) {
+            try { com.lifecyclebot.engine.truth.StopFill9441.noteSell(tradeWithMint.mint, tradeWithMint.positionId, tradeWithMint.ts,
+                tradeWithMint.sig, tradeWithMint.entryPriceSnapshot, tradeWithMint.price) } catch (_: Throwable) {}   // V5.0.9441 — trigger vs fill
+        }
         // V5.0.6337 — DECIMAL SKEW RETRO-BACKFILL AT SELL WRITE.
         //
         // 6311's wallet-verified backfill only fires on promoteVerifiedLiveBuy,

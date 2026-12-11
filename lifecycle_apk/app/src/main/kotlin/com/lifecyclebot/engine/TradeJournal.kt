@@ -143,6 +143,13 @@ class TradeJournal(private val ctx: Context) {
         else List(x.HOLD_COLUMNS_9397.size + x.PATH_COLUMNS_9428.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397.size + com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428.size) { "" } }
 
+    /** V5.0.9441 — a live SELL row's gain when its exit first became actionable, and the fill against it (StopFill9441). */
+    private fun stopFill9441(e: JournalEntry, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> = try {
+        if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank())
+            com.lifecyclebot.engine.truth.StopFill9441.columns9441(leg, e.positionId, e.entryPrice, e.exitPrice).map { it.csvEscape() }
+        else List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" }
+    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" } }
+
     private fun isInvalidAccounting(e: JournalEntry): Boolean {
         if (!isSellLike(e.side)) return false
         // V5.0.3961 — JournalEntry→Trade validation must preserve the same
@@ -581,7 +588,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -657,7 +664,7 @@ class TradeJournal(private val ctx: Context) {
                         if (isSellLike(e.side)) "%.9f".format(Locale.US, acct.proceedsSol) else "",
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.approvedPrice9294?.toString().orEmpty(),
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty(),
-                        finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",")   // V5.0.9397 — the hold
+                        finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",")   // V5.0.9397 — the hold; 9441 — trigger vs fill
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

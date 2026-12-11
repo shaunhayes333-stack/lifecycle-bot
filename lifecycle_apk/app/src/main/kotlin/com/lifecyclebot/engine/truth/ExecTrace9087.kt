@@ -431,7 +431,8 @@ object ExecTrace9087 {
             try { line9187() } catch (_: Throwable) { "paperFillDrift9187[-]" } + " " +
             try { PaperQuote9189.line9189() } catch (_: Throwable) { "paperQuote9189[-]" } + " " +
             try { RefusalAnchor9131.statusLine9131() } catch (_: Throwable) { "refusalAnchor9131{-}" } + " " +
-            try { com.lifecyclebot.engine.RungRefusal9134.statusLine9134() } catch (_: Throwable) { "rungRefusals9134{-}" }
+            try { com.lifecyclebot.engine.RungRefusal9134.statusLine9134() } catch (_: Throwable) { "rungRefusals9134{-}" } + " " +
+            try { StopFill9441.statusLine() } catch (_: Throwable) { "stopFill9441[-]" }   // V5.0.9441
     }
 
     /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */

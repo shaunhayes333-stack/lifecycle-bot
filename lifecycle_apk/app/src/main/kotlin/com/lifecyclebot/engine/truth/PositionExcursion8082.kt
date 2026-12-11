@@ -109,6 +109,19 @@ object PositionExcursion8082 {
         } catch (_: Throwable) { "" }
     }
 
+    /** V5.0.9441 — the hold's change points of [positionId] (open, archived this session, or written at release); empty when none. */
+    @Synchronized fun points9441(positionId: String): List<Pair<Long, Float>> {
+        if (positionId.isBlank()) return emptyList()
+        paths9428[positionId]?.let { return it.points() }
+        val raw = pathArchive9428[positionId] ?: try { LearningPersistence.load(pathKey9428(positionId)) } catch (_: Throwable) { null }
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val j = JSONObject(raw)
+            val t = j.optJSONArray("t"); val g = j.optJSONArray("g")
+            if (t == null || g == null || t.length() != g.length()) emptyList() else (0 until t.length()).map { t.optLong(it) to g.optDouble(it).toFloat() }
+        } catch (_: Throwable) { emptyList() }
+    }
+
     @Synchronized private fun archivePath9428(positionId: String) {
         val path = paths9428.remove(positionId) ?: return
         val pts = path.points()
