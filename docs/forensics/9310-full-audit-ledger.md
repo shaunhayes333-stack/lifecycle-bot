@@ -672,3 +672,5 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N188 | P0 / T | Insider holdings snapshot held 11 MB of a full heap | **SOURCE 9432, OPEN.** Compacted. OPEN: confirm on the next heap map |
 
 | 9433 | App frozen by GC with the pump stream on (heap 458/512 MB, blocked 91 %) | Measurement: native evaluation remainder metered. OPEN: resident-set cuts from the fresh heap map; research to the lab process |
+
+| 9434 | Labeler pending held 37 MB (top heap owner) | Precursors deflated. OPEN: the other owners in the 16:53 map |

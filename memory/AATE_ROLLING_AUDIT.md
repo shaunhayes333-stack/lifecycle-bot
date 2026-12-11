@@ -648,3 +648,5 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9432: insider snapshot in arrays. OPEN: labeler pending 22 MB, entry snapshots 8.9 MB, lane pocket books 8.7 MB.
 
 - 9433: native evaluation remainder metered (NATIVE_REVIEW/POST_9433). OPEN: heap at its 512 MB cap freezes the app with the pump stream on (GC blocked 91 %); needs the fresh heap map (auto after 30 min on this build, or the owner's map) to cut the right stores; research to the lab process; lab LOW_MEMORY exits x7/h.
+
+- 9434: labeler precursors deflated (pending 37.0 MB was the top heap owner). OPEN: next owners from the 16:53 heap map (entry snapshots 9.1, causal funnel 8.2, lane pocket 7.8, graded 6.6, finalized-bus sets 8.6 MB); research to the lab process.

@@ -397,6 +397,39 @@ object ForwardReturnLabeler7731 {
     private fun nowMcap7769(mint: String): Double =
         try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.lastMcap ?: 0.0 } catch (_: Throwable) { 0.0 }
 
+    // ── V5.0.9434 §THE_LABELER_HOLDS_ITS_PRECURSORS_DEFLATED — owner, 11 Dec 17:18 ("do it dude"). The heap map of 5.0.9432
+    //    (16:53, 457 of 512 MB): ForwardReturnLabeler7731.pending 37.0 MB, 7.7 % of the heap and the largest owner (5,570 Obs);
+    //    its biggest sampled part the frozen precursor JSON Strings (Obs.precursor9049, 8.2 MB sampled). A precursor is written
+    //    once at the decision and read only when the row is filed, persisted or enrolled, so it is now kept deflated
+    //    (java.util.zip, the Deflater/Inflater ended after each use) and inflated on those reads: the same text. A blank
+    //    precursor is held as null. ──
+    /** Pure: [text] deflated (null for a blank text). */
+    internal fun deflate9434(text: String): ByteArray? {
+        if (text.isBlank()) return null
+        val input = text.toByteArray(Charsets.UTF_8)
+        val d = java.util.zip.Deflater(java.util.zip.Deflater.BEST_SPEED)
+        return try {
+            d.setInput(input); d.finish()
+            val out = java.io.ByteArrayOutputStream(maxOf(64, input.size / 3))
+            val buf = ByteArray(4096)
+            while (!d.finished()) { val n = d.deflate(buf); if (n > 0) out.write(buf, 0, n) else if (d.needsInput()) break }
+            out.toByteArray()
+        } finally { d.end() }
+    }
+
+    /** Pure: the text [z] was deflated from ("" for null or unreadable bytes). */
+    internal fun inflate9434(z: ByteArray?): String {
+        if (z == null || z.isEmpty()) return ""
+        val i = java.util.zip.Inflater()
+        return try {
+            i.setInput(z)
+            val out = java.io.ByteArrayOutputStream(z.size * 4)
+            val buf = ByteArray(4096)
+            while (!i.finished()) { val n = i.inflate(buf); if (n > 0) out.write(buf, 0, n) else if (i.needsInput() || i.needsDictionary()) break }
+            String(out.toByteArray(), Charsets.UTF_8)
+        } catch (_: Throwable) { "" } finally { i.end() }
+    }
+
     private class Obs(
         val mint: String,
         val symbol: String,
@@ -440,7 +473,15 @@ object ForwardReturnLabeler7731 {
         @Volatile var age9002 = Double.NaN   // V5.0.9002 — the coin's age (minutes) at the decision, for the research row
         @Volatile var flow8924 = ""   // V5.0.8924 — the buyer flow at the decision (BuyerFlow8666.View), for the research row
         // Immutable decision features survive consumption of the short-horizon EdgeModel snapshot.
-        @Volatile var precursor9049 = ""
+        // V5.0.9434 — the frozen precursor is held deflated: the same text on every read, about a fifth of the bytes
+        //    (heap map 16:53: ForwardReturnLabeler7731.pending 37.0 MB, the largest owner; its Obs.precursor9049 Strings the
+        //    largest part of it).
+        @Volatile private var precursorZ9434: ByteArray? = null
+        var precursor9049: String
+            get() = inflate9434(precursorZ9434)
+            set(v) { precursorZ9434 = deflate9434(v) }
+        /** Cheap: is a precursor held (no inflate)? */
+        fun hasPrecursor9434(): Boolean = precursorZ9434 != null
         @Volatile var runnerPath9049: RunnerTargetPath9049? = null
         @Volatile var pathNet8855 = Double.NaN
         @Volatile var pathStopped8855 = false
@@ -3715,7 +3756,7 @@ object ForwardReturnLabeler7731 {
     /** Same accepted-mark path for every lane; no signal/entry authority is granted. */
     private fun noteRunnerPath9049(o: Obs, mark: LabelMark8386, gross: Double) {
         val recipe = o.labelRecipe9043 ?: return
-        if (o.precursor9049.isBlank() || !entryFill8521(o) || !eligible8386(o) ||
+        if (!o.hasPrecursor9434() || !entryFill8521(o) || !eligible8386(o) ||   // V5.0.9434 — no inflate on every mark
             !LabelEvidence8386.independent8418(o.basis8386.mark) || !LabelEvidence8386.independent8418(mark) ||
             mark.observedAtMs > o.atMs + H240_MS_7731) return
         val path = o.runnerPath9049 ?: RunnerTargetPath9049.start(o.atMs, o.basis8386.mark.observedAtMs,
