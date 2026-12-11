@@ -660,3 +660,5 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9440: per-coin stop/target pocket grade in the app (stopTargetPocket9440). OPEN: read it once >= 40 coins per 10-20k cell carry observed crossings.
 
 - 9441: stopFill9441 + journal Trigger Gain / Fill vs Trigger. OPEN: once loss-side n>=40, feed its p50 gap into the 9440 stop replay as the live fill basis.
+
+- 9442: holderRefusal9442 per coin. OPEN: next report - are the refused runners' big wallets the creator, and do they clear later (re-asked)?

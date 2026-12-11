@@ -401,6 +401,15 @@ object PreTradeHardGate {
     internal const val TOP10_SPREAD_FATAL_PCT_9019 = 50.0
 
     /** The largest single wallet's share of [mint] from the launch's own decoded trades; NaN when the launch was not followed. */
+    /** V5.0.9442 — a holder refusal keeps its numbers per coin (HolderRefusal9442); a probe is not a refusal. */
+    private fun holderRefused9442(ts: TokenState, arm: String, pct: Double, nowMs: Long) {
+        if (probing8705()) return
+        try {
+            com.lifecyclebot.engine.truth.HolderRefusal9442.noteRefused(ts.mint, arm, pct, ts.lastMcap,
+                try { FreshLaunchIntake8303.createBirthMs8303(ts.mint) } catch (_: Throwable) { null }, nowMs)
+        } catch (_: Throwable) {}
+    }
+
     internal fun singleHolderPct9019(mint: String): Double = try {
         val f = com.lifecyclebot.engine.truth.LaunchFacts8840.snapshot8840(mint)?.first
         val tape = singleJudged9020(f?.top1Pct ?: Double.NaN, f?.top1UnnamedPct ?: Double.NaN)
@@ -761,14 +770,16 @@ object PreTradeHardGate {
             com.lifecyclebot.engine.truth.ReadyPocket9161.answersTop10_9177(ts.mint, holderBlock9019(0.0, single9019), probing8705())
         if (launch9219 != null) {
             launchHolderBlock9219(launch9219)?.let { return block(ts, it, "launchFire9219 singleUnnamedPct=$launch9219 max=$LAUNCH_SINGLE_HOLDER_FATAL_PCT_9219")
-                .also { notePickHolder9347(ts.mint, now, "ONE_WALLET_10PCT_LAUNCH_READ") } }
+                .also { notePickHolder9347(ts.mint, now, "ONE_WALLET_10PCT_LAUNCH_READ"); holderRefused9442(ts, "LAUNCH_ONE_WALLET_10", launch9219, now) } }
         } else
         if (holderBlock9019(top10J9020, single9019) != null && !top10Answered9177 &&
             holderBinds9270(top10J9020, single9019, ts.mint)) {   // V5.0.9270 — the band that refused follows its own per-coin record
             notePickHolder9347(ts.mint, now, if (holderBlock9019(0.0, single9019) != null) "ONE_WALLET_5PCT_NO_LAUNCH_READ" else "TOP10_NO_LAUNCH_READ")
+            holderRefused9442(ts, if (holderBlock9019(0.0, single9019) != null) "ONE_WALLET_5" else "TOP10", single9019, now)
             return block(ts, "TOP_HOLDER_CONCENTRATION", "topHolderPct=$topHolder unnamedTop10=$top10J9020 singleUnnamedPct=$single9019 " +
                 "max=$TOP_HOLDER_FATAL_PCT single=$SINGLE_HOLDER_FATAL_PCT_9019 spread=$TOP10_SPREAD_FATAL_PCT_9019")
         }
+        if (!probing8705()) try { com.lifecyclebot.engine.truth.HolderRefusal9442.notePassed(ts.mint, launch9219 ?: single9019, now) } catch (_: Throwable) {}   // V5.0.9442
         // If BOTH critical holder ownership and the provider report are blind,
         // or the pool is already thin, no new money is spent on unverified
         // distribution. Keep the candidate in refresh rather than blacklist it.
