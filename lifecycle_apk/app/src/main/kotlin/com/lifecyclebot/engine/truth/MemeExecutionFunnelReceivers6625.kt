@@ -308,15 +308,84 @@ object SpecialistCausalFunnel6625 {
         DISCOVER, QUALIFY, OWNER, INTENT, FDG, MARK, SIZE,
         TICKET, EXEC, OPEN, EXIT, SELL, FINALIZE, LEARN,
     }
+    private val STAGES_9444: Array<Stage> = Stage.values()   // V5.0.9444 — before any record exists
+    private val STAGE_COUNT_9444 = STAGES_9444.size
     data class CausalKey(
         val runId: String, val mode: String, val mint: String,
         val lane: String, val authorityVersion: Long, val intentId: String,
     )
     private data class Record(
         val key: CausalKey,
-        val stages: MutableMap<Stage, Long> = mutableMapOf(),
-        val outcomes: MutableSet<String> = mutableSetOf(),
+        val stages: MutableMap<Stage, Long> = StageTimes9444(),   // V5.0.9444 — was mutableMapOf() (a LinkedHashMap of boxed Longs)
+        val outcomes: MutableSet<String> = Outcomes9444(),        // V5.0.9444 — was mutableSetOf() (a LinkedHashSet)
     )
+
+    // ── V5.0.9444 §A_FUNNEL_RECORD_IN_ARRAYS — owner, 12 Dec 00:57 ("build all 4 now"; the bot "pretty much dead constantly"
+    //    on a full heap). The 23:35 heap map (5.0.9436, 413.7 MB of 512): SpecialistCausalFunnel6625.records 9.0 MB for up to
+    //    [RECORD_SOFT_CAP_6899] records — about 750 bytes each, most of it each record's stage map (a LinkedHashMap node and a
+    //    boxed Long per stage) and outcome set (a LinkedHashSet node per outcome). The stages are one LongArray by stage
+    //    ordinal with a presence mask and their insertion order; the outcomes one array in insertion order, each String
+    //    shared through IdPool9029. Same map / set reads (get, in, keys, values, put, +=, forEach), same iteration order,
+    //    so every count and report is unchanged. ──
+    internal class StageTimes9444 : AbstractMutableMap<Stage, Long>() {
+        private val at = LongArray(STAGE_COUNT_9444)
+        private val order = ByteArray(STAGE_COUNT_9444)
+        private var mask = 0
+        private var n = 0
+        override val size: Int get() = n
+        override fun containsKey(key: Stage): Boolean = mask and (1 shl key.ordinal) != 0
+        override fun get(key: Stage): Long? = if (containsKey(key)) at[key.ordinal] else null
+        override fun put(key: Stage, value: Long): Long? {
+            val i = key.ordinal
+            val old = if (containsKey(key)) at[i] else null
+            if (old == null) { mask = mask or (1 shl i); order[n++] = i.toByte() }
+            at[i] = value
+            return old
+        }
+        override fun remove(key: Stage): Long? {
+            if (!containsKey(key)) return null
+            val i = key.ordinal
+            val old = at[i]
+            mask = mask and (1 shl i).inv(); at[i] = 0L
+            var w = 0
+            for (r in 0 until n) if (order[r].toInt() != i) order[w++] = order[r]
+            n = w
+            return old
+        }
+        override fun clear() { java.util.Arrays.fill(at, 0L); mask = 0; n = 0 }
+        /** A snapshot in insertion order (readers iterate; nothing writes through it). */
+        override val entries: MutableSet<MutableMap.MutableEntry<Stage, Long>>
+            get() {
+                val out = LinkedHashSet<MutableMap.MutableEntry<Stage, Long>>(n * 2)
+                for (r in 0 until n) { val st = STAGES_9444[order[r].toInt()]; out.add(java.util.AbstractMap.SimpleEntry(st, at[st.ordinal])) }
+                return out
+            }
+    }
+
+    internal class Outcomes9444 : AbstractMutableSet<String>() {
+        private var a = arrayOfNulls<String>(4)
+        private var n = 0
+        override val size: Int get() = n
+        override fun contains(element: String): Boolean { for (i in 0 until n) if (a[i] == element) return true; return false }
+        override fun add(element: String): Boolean {
+            if (contains(element)) return false
+            if (n == a.size) a = a.copyOf(n * 2)
+            a[n++] = IdPool9029.canon9029(element)
+            return true
+        }
+        override fun clear() { java.util.Arrays.fill(a, null); n = 0 }
+        override fun iterator(): MutableIterator<String> = object : MutableIterator<String> {
+            private var i = 0
+            private var last = -1
+            override fun hasNext(): Boolean = i < n
+            override fun next(): String { if (i >= n) throw NoSuchElementException(); last = i; return a[i++]!! }
+            override fun remove() {
+                check(last >= 0)
+                System.arraycopy(a, last + 1, a, last, n - last - 1); a[--n] = null
+                i = last; last = -1
+            }
+        }
+    }
     private val records = ConcurrentHashMap<String, Record>()
     // V5.0.7480 — secondary read index only. Canonical causal records remain
     // exactly the same; lane reports/lookups no longer scan every other lane.
