@@ -190,6 +190,11 @@ object LiquidityOwnership8522 {
         // V5.0.9380 — the coin's own selected pool at its canonical PumpSwap address proves a graduated pump.fun coin
         if (mint9032.isNotBlank()) com.lifecyclebot.engine.truth.PumpLpStamps9380.ownPool9380(mint9032, selectedPoolAddress)
         if (mint9032.isBlank() || !(try { com.lifecyclebot.engine.truth.PumpFunCoin9032.lpByConstruction9032(mint9032, nowMs) } catch (_: Throwable) { false })) {
+            // V5.0.9456 — a proven Mayhem coin is refused by the fact, not left waiting on a pool proof
+            if (mint9032.isNotBlank() && com.lifecyclebot.engine.truth.PumpFunCoin9032.mayhemProven9456(mint9032)) {
+                try { PipelineHealthCollector.labelInc("PUMP_MAYHEM_REFUSED_9456") } catch (_: Throwable) {}
+                return Result(Status.BLOCKED, "PUMP_MAYHEM_REFUSED_9456", "pump.fun Mayhem supply; owner rule: refused")
+            }
             val unsupported = com.lifecyclebot.engine.truth.PoolLock8895.unsupportedProgram9290(selectedPoolAddress)
             // V5.0.9408 — not "unreadable" while the coin's pump.fun origin read is still open (PumpFunCoin9032.proofOpen9352
             //    also starts that read on this first look); a coin pump.fun did not make is judged exactly as before

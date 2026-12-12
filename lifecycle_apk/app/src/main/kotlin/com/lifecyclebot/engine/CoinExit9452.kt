@@ -25,6 +25,20 @@ import java.util.concurrent.atomic.AtomicLong
  *   TAKE   gross >= +2R: half is sold, so the banked half is at least twice the stop it risked;
  *   TRAIL  after the take, the rest gives back max(R, 30 % of the peak gain) from its peak, never below break-even.
  * Past +100 % the lifecycle hold (8096's ladder: 2x / 5x / 10x) takes the position over.
+ *
+ * V5.0.9456 §THE_DOCTRINE_SELLS_THE_GREEN_SIDE — owner, 12 Dec 22:48: "we keep building off the bots results not building towards
+ * or targeting the behaviour it should be making"; "break any locked rule that doesn't make sense". R100's profit side (half at
+ * +2R, about +16-30 %) is not the behaviour that made AATE's measured winners: rice (6J3m4E2A, MOONSHOT, +190.67 %) sold on
+ * 9060's runner doctrine ladder to the exact share (25 % at 2.93x, 18 % of the rest at 5.18x, then the 20 % reserve on the trail),
+ * Split (EXPRESS, +75.9 %) sold whole on RUNNER_DOCTRINE_TRAIL_8630; under R100 the same paths bank about +45-55 % and
+ * +130-170 %. The research replay (8,573 coins, first decision, 1 h paths) puts the money in a trail on the held peak (10 % stop,
+ * 15 % trail +4.9 +-1.5 % at the line) and in the 2-3 % of coins that reach +100 %; fixed early takes lose. So on a runner-
+ * doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane: SHITCOIN, MOONSHOT, EXPRESS, PROJECT_SNIPER, MANIPULATED,
+ * DIP_HUNTER) this exit is the LOSS side only: the stop at -R from the coin's own swings, no break-even, no 2R half, no trail of
+ * its own. The green side is the doctrine's: the TIERS_7967 ladder (SpikeCapture7943 rungs) and the doctrine / hunter / launch
+ * trails (RunnerDoctrine8584.ownExit8630) pass this exit and every other ordinary profit exit stays held. Other lanes are
+ * unchanged. Owning and running are one test: this exit holds other exits only while its own mark loop has run for the position
+ * in the last [RUNNING_MS_9456] (9452's first report: 23 exits and 9 rung slices held at +148-178 % with open=0).
  */
 object CoinExit9452 {
     private const val PREFIX_9452 = "COINEXIT_9452_"
@@ -52,6 +66,11 @@ object CoinExit9452 {
         var lastGross = Double.NaN
     }
     private val states = ConcurrentHashMap<String, State>()
+    /** V5.0.9456 — position key -> its last mark here: an exit that is not running owns nothing. */
+    private val lastMark9456 = ConcurrentHashMap<String, Long>()
+    internal const val RUNNING_MS_9456 = 15_000L
+    private val doctrineMarks9456 = AtomicLong(0)
+    private val notRunning9456 = AtomicLong(0)
     private val lastSell = ConcurrentHashMap<String, Long>()
     private val held = AtomicLong(0)
     private val partialsHeld = AtomicLong(0)
@@ -93,6 +112,21 @@ object CoinExit9452 {
     }
 
     /** Pure: has the half been sold, read from the position's chain-confirmed sold share (Position.partialSoldPct, 0-100)? */
+    /** Pure (V5.0.9456): the loss side alone — the whole holding at gross <= -R, nothing else. */
+    fun decideLoss9456(g: Double, r: Double): Pair<String, Double>? =
+        if (g.isFinite() && r.isFinite() && r > 0.0 && g <= -r) "${PREFIX_9452}${KIND_STOP_9452}_R${r.toInt()}_${g.toInt()}PCT" to 1.0 else null
+
+    /** Pure (V5.0.9456): an exit the runner doctrine sells with — its ladder rungs and its trails (doctrine, hunter, launch). */
+    fun doctrineExit9456(reason: String): Boolean = reason.startsWith("SPIKE_CAPTURE_7943_T") ||
+        (try { RunnerDoctrine8584.ownExit8630(reason) } catch (_: Throwable) { false })
+
+    /** Pure (V5.0.9456): owning is running — a mark here inside [RUNNING_MS_9456]. */
+    fun running9456(lastMarkMs: Long?, nowMs: Long): Boolean = lastMarkMs != null && nowMs - lastMarkMs in 0L..RUNNING_MS_9456
+
+    /** V5.0.9456 — does the runner doctrine own this position's green side (its entry lane rides the doctrine)? */
+    fun ladderRides9456(ts: TokenState): Boolean =
+        try { RunnerDoctrine8584.rides8584(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
+
     fun halfTaken9452(soldPct: Double): Boolean = soldPct.isFinite() && soldPct >= TAKE_FRAC_9452 * 100.0 / 2.0
 
     fun ownReason9452(reason: String): Boolean = reason.startsWith(PREFIX_9452)
@@ -112,6 +146,15 @@ object CoinExit9452 {
 
     private fun key(ts: TokenState) = "${ts.mint}|${ts.position.entryTime}"
 
+    /** Does this exit own [ts]'s open live position AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
+    private fun ownsRunning9456(ts: TokenState): Boolean {
+        if (!owns9452(ts)) return false
+        if (running9456(lastMark9456[key(ts)], System.currentTimeMillis())) return true
+        notRunning9456.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("COINEXIT_NOT_RUNNING_RELEASED_9456") } catch (_: Throwable) {}
+        return false
+    }
+
     /** Does this exit own [ts]'s open live position? */
     private fun owns9452(ts: TokenState): Boolean {
         val pos = ts.position
@@ -124,7 +167,8 @@ object CoinExit9452 {
 
     /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
     fun defer9452(ts: TokenState, reason: String): String? {
-        if (passes9452(reason) || !owns9452(ts)) return null
+        if (passes9452(reason) || !ownsRunning9456(ts)) return null
+        if (doctrineExit9456(reason) && ladderRides9456(ts)) return null   // V5.0.9456 — the doctrine sells the green side
         held.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}
         return "COINEXIT_OWNS_9452"
@@ -132,7 +176,8 @@ object CoinExit9452 {
 
     /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a position this exit owns. */
     fun partialHeld9452(ts: TokenState, reason: String): Boolean {
-        if (passes9452(reason) || !owns9452(ts)) return false
+        if (passes9452(reason) || !ownsRunning9456(ts)) return false
+        if (doctrineExit9456(reason) && ladderRides9456(ts)) return false   // V5.0.9456 — the doctrine ladder's rungs sell
         partialsHeld.incrementAndGet()
         return true
     }
@@ -147,6 +192,8 @@ object CoinExit9452 {
         val g = (px / pos.entryPrice - 1.0) * 100.0
         if (!g.isFinite()) return true
         val k = key(ts)
+        if (lastMark9456.size > 2_000) lastMark9456.clear()
+        lastMark9456[k] = nowMs
         if (states.size > 2_000) states.clear()
         val st = states.getOrPut(k) { State(R_DEFAULT_PCT_9452, g) }
         val taken = halfTaken9452(pos.partialSoldPct)
@@ -163,7 +210,9 @@ object CoinExit9452 {
             // R is the coin's own until the half is banked; from then it is fixed.
             if (!taken) st.r = risk9452(medianSwing9452(st.closes.toList()))
         }
-        val why = decide9452(g, st.peak, st.r, taken) ?: return true
+        val doctrine9456 = ladderRides9456(ts)
+        if (doctrine9456) doctrineMarks9456.incrementAndGet()
+        val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
         if (nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS_9452) return true
         if (lastSell.size > 2_000) lastSell.clear()
         lastSell[k] = nowMs
@@ -186,5 +235,6 @@ object CoinExit9452 {
 
     /** The pipeline report's line. */
     fun statusLine9452(): String =
-        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} open=${states.size}}"
+        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} open=${states.size} " +
+            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()}}"
 }

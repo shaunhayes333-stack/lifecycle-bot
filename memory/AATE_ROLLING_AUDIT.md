@@ -694,3 +694,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9455 continuation checkpoint
 
 - 9455: decide once (owner 12 Dec 22:24): one verdict per coin/lane/metric, the measured later no held and answered at admission; the yes-override was backtested negative (V3 floor, chase, danger-stage wait refuse worse coins) and not shipped. Witnessed young pump.fun launches go hot whichever path heard them. OPEN: tape hand-off backlog (GC-bound) and curve-coin cap wait still to fix; verify heard->decision within 5-10 s on the next report.
+
+## 9456 continuation checkpoint
+
+- 9456: target behaviour (owner 12 Dec 22:48/22:50): doctrine lanes sell green on the 9060 ladder/trails, CoinExit is the loss side, ownership requires a running exit; unread stage advisory; Mayhem refused by fact. OPEN: sell fills 9 points under trigger (next), 10-second shadow test of the 15 % trail, GC-bound tape lag.

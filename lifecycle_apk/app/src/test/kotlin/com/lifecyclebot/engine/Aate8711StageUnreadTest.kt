@@ -14,7 +14,9 @@ class Aate8711StageUnreadTest {
         assertTrue(LaneAuthority8577.stageUnread8711("unknown"))
         assertFalse(LaneAuthority8577.stageUnread8711("BASE"))
         assertFalse(LaneAuthority8577.stageUnread8711("FRESH_LAUNCH"))
-        assertTrue(LaneAuthority8577.binding8577(LaneAuthority8577.LIVE_STAGE_UNREAD_8711))
+        // superseded by V5.0.9456 — an unread stage is "not read yet" and advisory (per-coin trail-exit grade: UNKNOWN n5,304 +0.3 % vs read
+        // n5,388 +0.5 %); was: assertTrue(LaneAuthority8577.binding8577(LaneAuthority8577.LIVE_STAGE_UNREAD_8711))
+        assertFalse(LaneAuthority8577.binding8577(LaneAuthority8577.LIVE_STAGE_UNREAD_8711))
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/LaneAuthority8577.kt").readText()
         val fn = s.substringAfter("private fun memeEntryState8696(").substringBefore("\n    }\n")
         assertTrue("only the meme lanes, after the at-the-high and shape doors",

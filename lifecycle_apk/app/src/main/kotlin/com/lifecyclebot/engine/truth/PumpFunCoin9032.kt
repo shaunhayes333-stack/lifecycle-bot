@@ -53,6 +53,21 @@ object PumpFunCoin9032 {
     private val mayhem = AtomicLong(0L)
 
     /** Pure: a recognized Pump mint the program made answers the LP rule unless its chain supply identifies Mayhem. */
+    /**
+     * V5.0.9456 — a coin the pump.fun program made whose chain-read supply is Mayhem's: a fact, refused at once by the owner's rule
+     * ("mayhem coins stay refused"). It waited as LP_OWNERSHIP_PROOF_PENDING (lpWait9355 PUMP_MAYHEM_CURVE 5-6 coins a report)
+     * until its defer budget ran out, a wait for a proof that could never change the answer. An unread supply stays a wait.
+     */
+    fun mayhemProven9456(mint: String): Boolean = try {
+        val m = mint.trim()
+        PumpCurveKeys7269.isPumpMint8658(m) && programKnows9032(m) &&
+            mayhemFact9456(OnChainSupplyAuthority7075.supplyOf7075(m))
+    } catch (_: Throwable) { false }
+
+    /** Pure (V5.0.9456): a read supply that is Mayhem's. */
+    fun mayhemFact9456(chainSupply: Double): Boolean =
+        chainSupply > 0.0 && com.lifecyclebot.engine.MayhemMode7943.mayhemSupply(chainSupply)
+
     fun byConstruction9032(pumpSuffix: Boolean, programKnows: Boolean, chainSupply: Double): Boolean =
         pumpSuffix && programKnows && !(chainSupply > 0.0 && com.lifecyclebot.engine.MayhemMode7943.mayhemSupply(chainSupply))
 

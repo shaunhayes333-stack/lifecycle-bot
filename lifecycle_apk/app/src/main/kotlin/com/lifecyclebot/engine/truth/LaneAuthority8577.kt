@@ -25,7 +25,12 @@ object LaneAuthority8577 {
     /** A refusal the designed authority keeps: hard safety, structure, the executable minimum, the kill switch. */
     private val BINDING_8577 = listOf(
         // V5.0.8626 — the live entry-state refusals (memeEntryRefusal8626) bind.
-        "MEME_BUYS_THE_HIGH_8582", "LIVE_STAGE_LOSES_8626", "LIVE_ORIGIN_COHORT_LOSES_8703", "LIVE_STAGE_UNREAD_8711", "LIVE_SETUP_LOSES_8714",
+        // superseded by V5.0.9456 — LIVE_STAGE_UNREAD_8711 bound here (8708: 17 admits at an UNKNOWN stage, none won). An unread stage
+        // is "not read yet", not a verdict; graded per coin under the trail exit the target design sells with (10 % stop, 15 %
+        // trail, 1 h paths, admitted first decisions on the curve / PumpSwap / Raydium) stage UNKNOWN n5,304 +0.3 +-1.0 % at the
+        // line, -5.1 % at a 9-point fill gap, against a read stage n5,388 +0.5 +-1.6 % / -6.1 %: it refuses coins no worse than
+        // the ones it passes. It is advisory (counted, traced, graded on its own record; GateOutcome8418 may still earn it back).
+        "MEME_BUYS_THE_HIGH_8582", "LIVE_STAGE_LOSES_8626", "LIVE_ORIGIN_COHORT_LOSES_8703", "LIVE_SETUP_LOSES_8714",
         // V5.0.8627 — a runner lane's live buy of a coin more than a day old binds too (memeEntryRefusal8626).
         "LIVE_RUNNER_STALE_COIN_8627", "EXECUTION_NET_NONPOSITIVE_8629", "EXECUTION_ECONOMICS_8136", "COST_LEDGER_7962_ABOVE_GROSS",
         "SAFETY_REFUSED", "STRUCTURAL_RISK", "RUG", "FREEZE", "MINT_AUTH", "TOKEN_2022", "TOKEN2022", "T22_", "HOSTILE",
