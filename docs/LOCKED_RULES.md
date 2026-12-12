@@ -147,6 +147,7 @@ approval.
 | R107 | A hunter pick is bought within the learned lag allowance of its bar's close on the chain clock; 15 s is the first-trade default, moved per lag bucket by its own graded picks (amended 9461) | Owner 12 Dec 23:31; 13 Dec 00:33 | Fill decay +21.8 % at 10 s to -2.3 % at 70 s; tape lag p50 20 s |
 | R108 | Fluid from the first trade: every learned or tuned behaviour starts at its designed default and moves with its own graded record; locks hold standards, owner rules and facts only; grades are counts of realised 25-200 % and 200 %+ winners. | Owner 13 Dec 00:33 / 00:35 | 9461 sweep of 9352-9460 |
 | R109 | Every scope has an allocation owner; the hunter self-trains and serves only on a paying walk-forward; doctrine stops start at 15 % and stops / takes follow exit regret; learned doors and the V3 score floor bind only on their target-exit record. | Owner 13 Dec 01:14 | 00:46 report (5.0.9460) |
+| R110 | In LIVE under memory pressure the labeler admits new observations under half its cap; nothing waiting is dropped. | Owner 13 Dec 01:36 | Heap map 00:46:11 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -337,3 +338,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9461 addition.** R108: Zero-exception sweep; fixes 9415, 9455, 9456 (timing doors), 9460; re-bases 9446/9457 evidence.
 
 **9462 addition.** R109: Heap owners named (not yet cut); hunter self-training; fluid stop, take, score floor and door book.
+
+**9463 addition.** R110: First cut from the owner's heap map; the ranked list is in docs/forensics/9463-heap-map-0046.md.

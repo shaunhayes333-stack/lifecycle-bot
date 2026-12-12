@@ -3518,6 +3518,27 @@
           "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
         }
       ]
+    },
+    {
+      "id": "R110_LABELER_HALF_ROOM_WHEN_LIVE_SHORT_9463",
+      "rule": "In LIVE, while the memory guard reads SOFT or worse, the forward labeler admits a new observation only under half its pending cap; waiting observations are graded as before and nothing is deleted.",
+      "owner": "Owner 13 Dec 01:36 (heap map 00:46:11); 12 Dec \"Yes, trading first\"",
+      "evidence": "Heap map 5.0.9460 00:46:11: 459 MB objects, 55.6 MB garbage; ForwardReturnLabeler7731.pending 30.8 MB, the largest holder",
+      "datamap": "## 5.0.9463. The owner's 00:46 heap map read in full: about 400 MB is held, not churn; the labeler takes half its room for new observations while LIVE is short of memory (9463)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "if (pending.size >= pendingCap9463()) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9463",
+          "change": "Added (owner 13 Dec 01:36).",
+          "datamap": "## 5.0.9463. The owner's 00:46 heap map read in full: about 400 MB is held, not churn; the labeler takes half its room for new observations while LIVE is short of memory (9463)",
+          "approval": "Owner 13 Dec 01:36 (heap map 00:46:11); 12 Dec \"Yes, trading first\""
+        }
+      ]
     }
   ]
 }

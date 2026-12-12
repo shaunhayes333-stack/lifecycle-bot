@@ -942,3 +942,123 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9462 continuation checkpoint
 
 - 9462: allocation owners (AllocOwner9462) on every scope and thread, auto heap map at 12 min, four prefs off the heap, lane-name memo; HunterSelf9462 on-device training; pick venue by witness; doctrine stop 15 % + ExitRegret on stop and take; GateOutcome8418 target-exit record; V3 score floor a record door. OPEN (not closed on a green build): cut the allocators allocOwner9462 names on the next report (heap was 490/512, GC 64 %); the live set is ~300 stores of 1-5 MB (needs the new map); noBirth coins (303) wait on a paced read; perCoinTruth9256 admitted n179 -14.7 % under the target exit: entries are late (heard->decision p50 104 s) until the heap is fixed; read hunterSelf9462, doorTarget9462, stop9462 and FDG_SCORE_FLOOR_STOOD_ASIDE_9462 on the next report.
+
+## 9463 continuation checkpoint
+
+- 9
+- 4
+- 6
+- 3
+- :
+-  
+- o
+- p
+- e
+- n
+-  
+- -
+-  
+- s
+- e
+- e
+- n
+- -
+- s
+- e
+- t
+- s
+-  
+- t
+- o
+-  
+- h
+- a
+- s
+- h
+- e
+- s
+-  
+- (
+- ~
+- 4
+- 0
+-  
+- M
+- B
+- )
+- ,
+-  
+- L
+- a
+- u
+- n
+- c
+- h
+- A
+- g
+- e
+-  
+- r
+- o
+- w
+- s
+- ,
+-  
+- e
+- p
+- i
+- s
+- o
+- d
+- e
+- s
+-  
+- /
+-  
+- g
+- r
+- a
+- d
+- e
+-  
+- b
+- o
+- o
+- k
+- s
+-  
+- t
+- o
+-  
+- S
+- Q
+- L
+- ,
+-  
+- b
+- o
+- x
+- e
+- d
+-  
+- n
+- u
+- m
+- b
+- e
+- r
+-  
+- p
+- r
+- o
+- d
+- u
+- c
+- e
+- r
+- s
+- .
+
+## 9463 continuation checkpoint
+
+- 9463: owner's 00:46:11 heap map read (docs/forensics/9463-heap-map-0046.md): ~400 MB held across ~250 stores. Done: labeler half room for new observations in LIVE under pressure. OPEN, in order: string seen-sets to 64-bit hashes (~40 MB); LaunchAge rows as float (8.8 MB); episodes / grade book / graded8006 / entry snapshots to SQL (36 MB); CortexLedger seats (23.6 MB); boxed Double / Long producers. Not closed until a later map shows the heap under ~350 MB at 25 min.
