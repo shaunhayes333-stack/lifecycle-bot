@@ -125,7 +125,8 @@ object TradePath9074 {
         { com.lifecyclebot.engine.truth.OnChainHolderConcentration7379.statusLine9401() },   // V5.0.9401 — the holder read: newest first, its waits
         { com.lifecyclebot.engine.truth.IntakePark9405.line9405() },   // V5.0.9405 — which intake park held which promotion
         { com.lifecyclebot.engine.truth.VerdictLedger9455.line9455() },
-        { com.lifecyclebot.engine.truth.OpportunityFirst9457.line9457() },   // V5.0.9457 — the locked data-interpretation standard   // V5.0.9455 — one verdict per metric: later checks held vs still bound
+        { com.lifecyclebot.engine.truth.OpportunityFirst9457.line9457() },
+        { com.lifecyclebot.engine.truth.NetEdge8030.curveOwnCostLine9459() },   // V5.0.9459 — curve coins charged their own trip   // V5.0.9457 — the locked data-interpretation standard   // V5.0.9455 — one verdict per metric: later checks held vs still bound
         { com.lifecyclebot.engine.truth.ProofLanded9409.line9409() },   // V5.0.9409 — landed proofs that re-ran a deferred coin
         { com.lifecyclebot.engine.truth.FullHolderRead9410.line9410() },   // V5.0.9410 — the buy door's whole-holder-list reads
         { com.lifecyclebot.engine.truth.InputLanded9411.line9411() },   // V5.0.9411 — landed lane inputs that re-ran a deferred coin

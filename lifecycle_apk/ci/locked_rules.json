@@ -3352,6 +3352,27 @@
           "approval": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)"
         }
       ]
+    },
+    {
+      "id": "R106_CURVE_COIN_OWN_TRIP_COST_9459",
+      "rule": "A coin on an active SOL pump.fun curve is costed on its own itemised curve trip (fees, tips, curve fee, measured slippage, impact on virtual reserves) plus the band gap, never on the lane's venue-blind measured median.",
+      "owner": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)",
+      "evidence": "22:18 report: picks' grab refusals led by ECONOMICS_1_5X_COST (10); lane medians 6.8-8.8 % measured on 0 curve trades of 64",
+      "datamap": "## 5.0.9459. A coin on an active SOL pump.fun curve is charged its own curve's itemised round trip, never the lane's venue-blind measured median (9459)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "if (activeSolCurve9459(mint)) { curveOwnCost9459.incrementAndGet(); return model + gap }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9459",
+          "change": "Added (owner 12 Dec 23:08).",
+          "datamap": "## 5.0.9459. A coin on an active SOL pump.fun curve is charged its own curve's itemised round trip, never the lane's venue-blind measured median (9459)",
+          "approval": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)"
+        }
+      ]
     }
   ]
 }

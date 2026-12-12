@@ -706,3 +706,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9458 continuation checkpoint
 
 - 9458: pump.fun authorities revoked by construction at the grab lane. OPEN: pick economics vs the bot's measured 6.8-8.8 % round trip (fill and fixed-cost share), curve read TTL for picks, pick-to-fill inside 10-30 s.
+
+## 9459 continuation checkpoint
+
+- 9459: curve coins costed on their own trip. OPEN: venue-keyed measured trips in CostLedger7962; pick-to-fill inside 10-30 s; sell fills.

@@ -266,6 +266,13 @@ object NetEdge8030 {
         // The admission reads the lane's MEASURED round trip (owner: "use measured cost per lane"). It went through
         // RoundTrip8418.markLift8418, a stub that always returns null, so entries were judged on the 3.78 % model while live
         // trips measured 6.8-8.8 % (pipeline report). Exits and labels keep the coin's itemised trip ([costPct8030]).
+        // V5.0.9459 — the coin's own venue, not the lane's average over other venues (R104): the lane's measured median is a
+        // venue- and size-blind ring of the lane's live round trips (10 Dec: 0 of 64 live trades on a pump.fun curve, 35 PumpSwap,
+        // 8 Raydium, bought a median 613 min after the first decision), so a coin on an active SOL pump.fun curve was charged
+        // other venues' late fills (6.8-8.8 %) and the runner hunter's picks died PICK:ECONOMICS_1_5X_COST (22:18 report, 4 of
+        // 6 picked coins' grab refusals). Such a coin is charged its own curve's itemised trip (fees, tips, the curve fee, the
+        // receipt-measured slippage and the impact on its virtual reserves) plus the band gap.
+        if (activeSolCurve9459(mint)) { curveOwnCost9459.incrementAndGet(); return model + gap }
         val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model + gap
         if (measured > model) {
             measuredLifts8329.incrementAndGet()
@@ -275,6 +282,17 @@ object NetEdge8030 {
     }
 
     private val gapCharged8823 = AtomicLong(0)
+    private val curveOwnCost9459 = AtomicLong(0)
+
+    /** V5.0.9459 — a coin on an active, SOL-quoted pump.fun curve (keyed, not graduated): its trip is its own curve's. */
+    internal fun activeSolCurve9459(mint: String): Boolean = mint.isNotBlank() && try {
+        com.lifecyclebot.network.PumpCurveKeys7269.keyFor(mint) != null &&
+            !com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) &&
+            !com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint)
+    } catch (_: Throwable) { false }
+
+    fun curveOwnCostLine9459(): String = "curveOwnCost9459[n=${curveOwnCost9459.get()} rule=an active SOL pump.fun curve is charged its own " +
+        "itemised trip, never the lane's venue-blind measured median]"
     private val gapExempted8824 = AtomicLong(0)
 
     /**
