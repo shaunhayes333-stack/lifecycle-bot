@@ -10,7 +10,7 @@ object JournalReceiptCoverage9465 {
                      val decimals: Int, val soldCostSol: Double, val netSol: Double)
     data class Coverage(val count: Int, val netSol: Double?, val quantityStatus: String)
 
-    fun scopeValid(scope: Scope): Boolean = scope.positionId.isNotBlank() && scope.mint.isNotBlank() &&
+    private fun scopeValid(scope: Scope): Boolean = scope.positionId.isNotBlank() && scope.mint.isNotBlank() &&
         scope.mode.equals("LIVE", true) && scope.entryAtMs > 0L
 
     /** Read only this exact position through this row's clock; never borrow a later final, another mode or re-entry. */

@@ -261,8 +261,8 @@
     },
     {
       "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalReceiptCoverage9465.kt",
-      "bytes": 3172,
-      "sha256": "b7f4f1d963880d64d36ed4d8d01fa953c6c65ae42ad5c23b0dbb0b2700747b81"
+      "bytes": 3180,
+      "sha256": "f5fe3dfe4046e397d06067c17faa7646666c5ffe19d4f7e355485350b3f1ae74"
     },
     {
       "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchBirth8169.kt",
@@ -517,5 +517,21 @@
       "same_as_accepted_base": true
     }
   ],
-  "scope_note": "Tranche evidence hashes describe their captured snapshots; these hashes identify final integrated source. Source/host checks are not installed-phone or profitability acceptance."
+  "scope_note": "Tranche evidence hashes describe their captured snapshots; these hashes identify final integrated source. Source/host checks are not installed-phone or profitability acceptance.",
+  "ci_followthrough": {
+    "first_candidate": "572a5ca6db93caec0b80834d246c0e95b696701d",
+    "failed_build_run": 49028762680,
+    "scope_correction": "Full tracked delta from accepted f08; no untracked app sources.",
+    "source_changes": [
+      {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalReceiptCoverage9465.kt",
+        "before_sha256": "b7f4f1d963880d64d36ed4d8d01fa953c6c65ae42ad5c23b0dbb0b2700747b81",
+        "after_sha256": "f5fe3dfe4046e397d06067c17faa7646666c5ffe19d4f7e355485350b3f1ae74",
+        "change": "Implementation-only scopeValid becomes private; same predicate and caller."
+      }
+    ],
+    "successor_release_status": "PENDING_EXACT_COMMIT_ANDROID_ACCEPTANCE",
+    "source_preflights": "source-gates-tracked/summary.json",
+    "full_tracked_source_preflights_passed": 26
+  }
 }

@@ -1,0 +1,2 @@
+static_call_check: 55 changed Kotlin file(s) scanned
+static_call_check: OK — no static calls onto non-object classes

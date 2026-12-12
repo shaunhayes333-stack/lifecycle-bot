@@ -1,0 +1,75 @@
+{
+  "repository": "shaunhayes333-stack/lifecycle-bot",
+  "commit": "572a5ca6db93caec0b80834d246c0e95b696701d",
+  "run_id": 49028762680,
+  "job_id": 150807480521,
+  "job_url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49028762680/job/150807480521",
+  "observed_at_utc": "2026-12-12T21:35:54.756Z",
+  "status": "completed",
+  "conclusion": "failure",
+  "relevant_steps": [
+    {
+      "name": "Cortex and source-model behavioral regressions",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6
+    },
+    {
+      "name": "Static-call receiver guard",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 21
+    },
+    {
+      "name": "Return-telemetry honesty guard",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 22
+    },
+    {
+      "name": "New dead-code guard",
+      "status": "completed",
+      "conclusion": "failure",
+      "number": 23
+    },
+    {
+      "name": "Build Release APK",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 32
+    },
+    {
+      "name": "Required lane and history regression tests",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 34
+    }
+  ],
+  "release_gate": [
+    {
+      "id": 150808427847,
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "failure": {
+    "symbol": "JournalReceiptCoverage9465.scopeValid",
+    "declarations_checked": 61,
+    "diagnostic": "Added and never referenced outside its own file.",
+    "declaration_line": 13,
+    "only_observed_caller": "JournalReceiptCoverage9465.through, line18"
+  },
+  "local_preflight_scope_gap": {
+    "local_declarations": 31,
+    "ci_declarations": 61,
+    "reason": "Local git diff-based guard did not include then-untracked new source files; CI checked the tracked published tree."
+  },
+  "source_mutations_by_monitor": false,
+  "owner_fix": "Root owns the confirmed one-line private visibility correction and full tracked-delta preflight.",
+  "published_guard_log": {
+    "path": "guard_excerpt.log.gz",
+    "encoding": "gzip; exact original bytes",
+    "original_sha256": "2dfdd23524cd3da996a8fff2b05225c02996d2ed44e54967f86007140e85957d",
+    "compressed_sha256": "1fcbd8d7cc416e036a9608483bdceb4a0306fe888892818a9107acc7a83fc67d"
+  }
+}

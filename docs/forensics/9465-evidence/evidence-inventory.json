@@ -147,6 +147,16 @@
       "sha256": "394bb37294d891040542aa4234c5ac9dce47228c1e04912897ba209d2869fb45"
     },
     {
+      "path": "first-ci-failure/guard_excerpt.log.gz",
+      "bytes": 582,
+      "sha256": "1fcbd8d7cc416e036a9608483bdceb4a0306fe888892818a9107acc7a83fc67d"
+    },
+    {
+      "path": "first-ci-failure/job_metadata.json",
+      "bytes": 2318,
+      "sha256": "43aec66ad8fc11491de2562b9f319487c77d62fec4ed467694cf6278181f7bfa"
+    },
+    {
       "path": "gate/GATE_MATURITY_RECEIPT.md",
       "bytes": 7479,
       "sha256": "c1bf90e78fa5709e7858818e791f3a5156cc994abb3bf561773aedb6c482fbef"
@@ -258,8 +268,8 @@
     },
     {
       "path": "integrated-source-freeze.json",
-      "bytes": 22519,
-      "sha256": "1298cdbf3eab7f7a3f90e5cd3e56d02aa34dde3efe130345b3d18511e520f762"
+      "bytes": 23368,
+      "sha256": "8a09b2dc72de6bf19cf3462d687874db3d5c757ace3c24574b9ed67579c0225a"
     },
     {
       "path": "lanes/final_active_contract_source_review.json",
@@ -818,6 +828,141 @@
     },
     {
       "path": "source-gates/test_static_call_check.py.log",
+      "bytes": 102,
+      "sha256": "e73c3805f810fdcf3d0167ced7085c48306c9482a952ffb710551d230cdb3e51"
+    },
+    {
+      "path": "source-gates-tracked/authority_contradiction_scan.py.log",
+      "bytes": 83,
+      "sha256": "3a694e869ec71d52979936fdc283ae0d783034d713f769a71c5bf22b0254669e"
+    },
+    {
+      "path": "source-gates-tracked/comment_balance.py.log",
+      "bytes": 94,
+      "sha256": "da7aff6fed018869cf02728b289308f88f857c33315758fba95c68a8c5f1ceba"
+    },
+    {
+      "path": "source-gates-tracked/economic_units_scan.py.log",
+      "bytes": 129,
+      "sha256": "2ebadfbab1d3a64c23538e8a7f726c83d5d926237647c07ccb2e515fdb5b62f7"
+    },
+    {
+      "path": "source-gates-tracked/fdg_evaluate_budget_scan.py.log",
+      "bytes": 138,
+      "sha256": "91f2f89bff333bdf495f93dc36407356d425fa3f191825888c17409ff9e4cf02"
+    },
+    {
+      "path": "source-gates-tracked/generate_signal_bible_300.py.log",
+      "bytes": 79,
+      "sha256": "dc7ab582d1112faef1c8691ef4d9c8e561b2d9545b59c96db70f5e78daaf8ee8"
+    },
+    {
+      "path": "source-gates-tracked/git-diff-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "source-gates-tracked/golden_tape_literal_scan.py.log",
+      "bytes": 39,
+      "sha256": "f8276fe5fdf73958cf2fb09208b744176859b240bd195dd1f1dcd23c524e342b"
+    },
+    {
+      "path": "source-gates-tracked/kotlin_expression_body_return.py.log",
+      "bytes": 139,
+      "sha256": "faf9544828ff3aa57e0ed3f78c5a7293f0b9d0c9b2560b65faeba1cb0f6505c3"
+    },
+    {
+      "path": "source-gates-tracked/kotlin_local_function_modifiers.py.log",
+      "bytes": 144,
+      "sha256": "7867ae169aeb70d3d946d4939599e7f39ad54655f29b88c9eafb3f95821fd24d"
+    },
+    {
+      "path": "source-gates-tracked/kotlin_val_assignment.py.log",
+      "bytes": 120,
+      "sha256": "087eb333199cbe343a03eb73c9ab01470aa707ec3f31cdaf8a738f1c65646fdd"
+    },
+    {
+      "path": "source-gates-tracked/lane_identity_authority_scan.py.log",
+      "bytes": 1591,
+      "sha256": "df3cabdd76ecebfb1dbe65f158cc0081d8153ad315171dd71d37ce0df5e41ccc"
+    },
+    {
+      "path": "source-gates-tracked/layout_contract.py.log",
+      "bytes": 252,
+      "sha256": "b5e66d4bd5de8b71210c8dcb50f7760d6c62b343677e16216963a52d5380e888"
+    },
+    {
+      "path": "source-gates-tracked/locked_rules_check.py.log",
+      "bytes": 94,
+      "sha256": "818f2b1e2f5b04c6228fb866e48977e003aa4a9be88715a27cdfd935b74f4b37"
+    },
+    {
+      "path": "source-gates-tracked/new_dead_code.py.log",
+      "bytes": 113,
+      "sha256": "ae1c5f55d04e57847863bffacdc0a5dc9551b3d8345e60959e2f611bf890192e"
+    },
+    {
+      "path": "source-gates-tracked/oversized_method_budget_7809.py.log",
+      "bytes": 100,
+      "sha256": "7cb26de40af869fde52723fb39ee92a35ddf66fc4340e9c2e3667851f7047c2f"
+    },
+    {
+      "path": "source-gates-tracked/palette_drift.py.log",
+      "bytes": 107,
+      "sha256": "7309368e39a8dbf57156a08e708c4b0c955b60f22feb5c0f437a9d0e00e7d445"
+    },
+    {
+      "path": "source-gates-tracked/patch_rot_scan.py.log",
+      "bytes": 94,
+      "sha256": "1df1fc0a9a2d60d7ab9dd7155b6d35683aadb378d63a258801da5e2a59d435f8"
+    },
+    {
+      "path": "source-gates-tracked/qualified_reference_check.py.log",
+      "bytes": 154,
+      "sha256": "5d678c78c449b6fbe2c76a0b8143bdbffed645f3e4302e316d1b6f34d1073208"
+    },
+    {
+      "path": "source-gates-tracked/res_validate.py.log",
+      "bytes": 216,
+      "sha256": "9e06da76844e1a7d456ef256af329a2912103d08d5423981f8c7535e6d301872"
+    },
+    {
+      "path": "source-gates-tracked/return_telemetry_check.py.log",
+      "bytes": 128,
+      "sha256": "fb096c0675f03a0f90b47dd4bdd8e401491725e0ad2b8224a2dc90365fb2a399"
+    },
+    {
+      "path": "source-gates-tracked/static_call_check.py.log",
+      "bytes": 119,
+      "sha256": "6bd11b10770dc8e050254d100fa139928ece7f8c2b88c4c8b7d5efda04114bfa"
+    },
+    {
+      "path": "source-gates-tracked/summary.json",
+      "bytes": 7115,
+      "sha256": "458084dff059b3a8402447522261c901850fca56c6047262ca69eb424c01e137"
+    },
+    {
+      "path": "source-gates-tracked/super_intelligence_estate_audit_7655.py.log",
+      "bytes": 813,
+      "sha256": "b894cca93b2f02bc299525df3e2be59b2a686143285343912724e802cb8259c6"
+    },
+    {
+      "path": "source-gates-tracked/test_edge_replay_8675.py.log",
+      "bytes": 103,
+      "sha256": "888a0c0ed615e57d32cf72be501b0c355f33b8613c81dfdaa99db33d7959487e"
+    },
+    {
+      "path": "source-gates-tracked/test_estate_reviewed_7686.py.log",
+      "bytes": 101,
+      "sha256": "258871489ecc51b913c460af154b2c140fd42b261affc938d8188f22f5527e9d"
+    },
+    {
+      "path": "source-gates-tracked/test_locked_rules_check.py.log",
+      "bytes": 28,
+      "sha256": "8b13bcee779018ced8b0674638b6eb846ff0238248506d3bde703f9db6a5ee51"
+    },
+    {
+      "path": "source-gates-tracked/test_static_call_check.py.log",
       "bytes": 102,
       "sha256": "e73c3805f810fdcf3d0167ced7085c48306c9482a952ffb710551d230cdb3e51"
     },

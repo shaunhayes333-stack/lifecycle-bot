@@ -1,0 +1,249 @@
+{
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "scope": "Required source preflights against full tracked 9465 candidate delta from accepted f08, including newly added source files; no Android build/device claim",
+  "untracked_app_sources": [],
+  "checks": [
+    {
+      "command": [
+        "git",
+        "diff",
+        "f08f4a02466ffa306dc793c0b90671837f9abeec",
+        "--check"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "python3",
+        "ci/authority_contradiction_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.157,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/authority_contradiction_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/comment_balance.py",
+        "app/src"
+      ],
+      "exit_code": 0,
+      "seconds": 8.303,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/comment_balance.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/economic_units_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.844,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/economic_units_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/fdg_evaluate_budget_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.038,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/fdg_evaluate_budget_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/generate_signal_bible_300.py",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 0.056,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/generate_signal_bible_300.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/golden_tape_literal_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.09,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/golden_tape_literal_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/kotlin_expression_body_return.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.754,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/kotlin_expression_body_return.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/kotlin_local_function_modifiers.py"
+      ],
+      "exit_code": 0,
+      "seconds": 9.247,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/kotlin_local_function_modifiers.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/kotlin_val_assignment.py"
+      ],
+      "exit_code": 0,
+      "seconds": 20.917,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/kotlin_val_assignment.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/lane_identity_authority_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.762,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/lane_identity_authority_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/layout_contract.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.779,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/layout_contract.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/locked_rules_check.py",
+        "f08f4a02466ffa306dc793c0b90671837f9abeec"
+      ],
+      "exit_code": 0,
+      "seconds": 0.409,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/locked_rules_check.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/new_dead_code.py",
+        "f08f4a02466ffa306dc793c0b90671837f9abeec"
+      ],
+      "exit_code": 0,
+      "seconds": 2.574,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/new_dead_code.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/oversized_method_budget_7809.py"
+      ],
+      "exit_code": 0,
+      "seconds": 9.22,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/oversized_method_budget_7809.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/palette_drift.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.093,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/palette_drift.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/patch_rot_scan.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.956,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/patch_rot_scan.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/qualified_reference_check.py",
+        "--all"
+      ],
+      "exit_code": 0,
+      "seconds": 1.66,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/qualified_reference_check.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/res_validate.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.051,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/res_validate.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/return_telemetry_check.py",
+        "f08f4a02466ffa306dc793c0b90671837f9abeec"
+      ],
+      "exit_code": 0,
+      "seconds": 0.178,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/return_telemetry_check.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/static_call_check.py",
+        "f08f4a02466ffa306dc793c0b90671837f9abeec"
+      ],
+      "exit_code": 0,
+      "seconds": 1.82,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/static_call_check.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/super_intelligence_estate_audit_7655.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.755,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/super_intelligence_estate_audit_7655.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/test_edge_replay_8675.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.052,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/test_edge_replay_8675.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/test_estate_reviewed_7686.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.206,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/test_estate_reviewed_7686.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/test_locked_rules_check.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.023,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/test_locked_rules_check.py.log"
+    },
+    {
+      "command": [
+        "python3",
+        "ci/test_static_call_check.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.112,
+      "log": "/workspace/scratch/c230fc83bfd0/release_9465/source_gates_tracked/test_static_call_check.py.log"
+    }
+  ],
+  "failed": 0
+}
