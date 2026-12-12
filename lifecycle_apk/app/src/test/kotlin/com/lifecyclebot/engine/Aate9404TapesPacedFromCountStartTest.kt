@@ -16,7 +16,9 @@ class Aate9404TapesPacedFromCountStartTest {
         assertEquals("an unknown start earns nothing yet", 0.0, B.windowFraction9404(0.5, 0L), 0.0)
         assertEquals("clock skew is not credit", 0.0, B.windowFraction9404(0.5, -5_000L), 0.0)
         // the allowance 8.6 min in: 150 MB + 4 GB x 0.006 = ~174 MB (was 771 MB)
-        assertEquals(173L, B.pace9369(f) / 1_000_000L)
+        assertEquals(173L, B.pace9369(f, budget = 4_000_000_000L) / 1_000_000L)
+        // V5.0.9454 — the owner's 10 GB cap: 150 MB + 10 GB x 0.006 = ~210 MB
+        assertEquals(209L, B.pace9369(f) / 1_000_000L)
     }
 
     @Test fun theWiring() {

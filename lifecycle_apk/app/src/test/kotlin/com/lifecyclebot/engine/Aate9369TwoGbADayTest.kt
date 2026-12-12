@@ -21,9 +21,9 @@ class Aate9369TwoGbADayTest {   // V5.0.9370: the budget is 4 GB (owner, 10 Dec 
 
     @Test fun thePaceAndTheCap() {
         assertEquals(150_000_000L, DataBudget9369.pace9369(0.0))
-        assertEquals(2_150_000_000L, DataBudget9369.pace9369(0.5))
-        assertEquals(4_000_000_000L, DataBudget9369.pace9369(1.0))
-        assertEquals("owner raised it to 4 GB, 10 Dec 18:30", 4_000_000_000L, DataBudget9369.DAY_BUDGET_BYTES_9369)
+        assertEquals(5_150_000_000L, DataBudget9369.pace9369(0.5))   // V5.0.9454 — the 10 GB cap
+        assertEquals(10_000_000_000L, DataBudget9369.pace9369(1.0))
+        assertEquals("owner set it to 10 GB, 12 Dec 21:11 (4 GB from 10 Dec 18:30)", 10_000_000_000L, DataBudget9369.DAY_BUDGET_BYTES_9369)
         assertFalse("the wallet firehose never streams", DataBudget9369.firehoseAllowed9369())
         // V5.0.9370 — the program tape: off once over pace, on again only 100 MB under it
         assertTrue(DataBudget9369.programNext9370(true, 1_000L, 1_000L))

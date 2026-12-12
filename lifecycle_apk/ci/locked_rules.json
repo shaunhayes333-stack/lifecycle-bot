@@ -1727,14 +1727,14 @@
     },
     {
       "id": "R50_TWO_GB_A_DAY_9369",
-      "rule": "The app's day is paced to 4 GB by the phone's count less the pump.fun program tape's own bytes (V5.0.9429), spent by priority: execution always; the program tape always on (owner 11 Dec 15:04); the per-mint full-transaction tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 6 GB execution only.",
+      "rule": "The app's day is paced to 10 GB by the phone's count less the pump.fun program tape's own bytes (V5.0.9429), spent by priority: execution always; the program tape always on (owner 11 Dec 15:04); the per-mint full-transaction tape under 3/4 pace; Helius enrichment waits over pace; no wallet firehose; from 10 GB execution only.",
       "owner": "Owner 10 Dec 18:22: 'max 2 gig a day. stop streaming rubbish'",
       "evidence": "10 Dec 16:15 report: three streams ~7 GB in 6.25 h (MINT_LOGS 2,492 MB, SMART_MONEY_STREAM 2,236 MB, HELIUS_TAPE_8307 2,188 MB); owner: 120 GB in 2 days",
       "datamap": "## 5.0.9369. Two gigabytes a day, and no firehose (9369)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-          "contains": "const val DAY_BUDGET_BYTES_9369 = 4_000_000_000L"
+          "contains": "const val DAY_BUDGET_BYTES_9369 = 10_000_000_000L"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
@@ -1797,6 +1797,12 @@
           "change": "Graduated coins under decision or held stream outside the budget (R98).",
           "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
           "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
+        },
+        {
+          "version": "5.0.9454",
+          "change": "Cap 4 GB -> 10 GB a day (the pace target); execution only from 10 GB (was 6 GB).",
+          "datamap": "## 5.0.9454. The daily data cap is 10 GB (9454)",
+          "approval": "Owner 12 Dec 21:11: \"10\" (asked what the new daily data cap should be)"
         }
       ]
     },
@@ -2237,18 +2243,18 @@
     },
     {
       "id": "R66_TRADING_OUTLASTS_THE_STREAMS_9390",
-      "rule": "The day is spent in bands by the phone's count: under 3 GB everything (tapes paced); from 3 GB only held positions' streams (and, V5.0.9447, graduated coins under decision), trading reads and execution (enrichment waits); from 6 GB execution only until the next local day.",
+      "rule": "The day is spent in bands by the phone's count: under 7.5 GB everything (tapes paced); from 7.5 GB only held positions' streams (and, V5.0.9447, graduated coins under decision), trading reads and execution (enrichment waits); from 10 GB execution only until the next local day.",
       "owner": "Owner 10 Dec 23:44: do what will bring back trading but the internet data use reasonable",
       "evidence": "23:29 report: 4,013 MB by 23:29, 55,674 reads refused, no trading",
       "datamap": "## 5.0.9390. Trading outlasts the streams (9390)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-          "contains": "const val TRADING_CEILING_BYTES_9390 = 6_000_000_000L"
+          "contains": "const val TRADING_CEILING_BYTES_9390 = 10_000_000_000L"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/DataBudget9369.kt",
-          "contains": "const val STREAMS_STOP_BYTES_9390 = 3_000_000_000L"
+          "contains": "const val STREAMS_STOP_BYTES_9390 = 7_500_000_000L"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
@@ -2273,6 +2279,12 @@
           "change": "The pinned held-only gate line stands verbatim again inside the graduated exemption (CI: four historical tests pin it); the check reads it again.",
           "datamap": "## 5.0.9448. Graduated near-decision asks carry their decision; the seen seed reads only what it uses; the per-decision work is metered in parts (9448)",
           "approval": "Owner 12 Dec 02:50 (rule as approved; text restored)"
+        },
+        {
+          "version": "5.0.9454",
+          "change": "Bands moved with the 10 GB cap: streams stop at 7.5 GB (3/4 of the cap, as 3 GB was of 4), execution only from 10 GB.",
+          "datamap": "## 5.0.9454. The daily data cap is 10 GB (9454)",
+          "approval": "Owner 12 Dec 21:11: \"10\""
         }
       ]
     },

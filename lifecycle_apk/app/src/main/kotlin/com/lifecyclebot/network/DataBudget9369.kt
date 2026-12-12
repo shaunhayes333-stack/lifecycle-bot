@@ -32,7 +32,12 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 //      5. the watched-wallet firehose — never (2,236 MB in 6.25 h for 4 buys seen).
 //    Past the day's budget only execution goes out. ──
 object DataBudget9369 {
-    const val DAY_BUDGET_BYTES_9369 = 4_000_000_000L   // V5.0.9370 — owner raised 2 GB to 4 GB (10 Dec 18:30)
+    // V5.0.9454 — owner, 12 Dec 21:11: the daily data cap is 10 GB (asked "what should the new daily data cap be"; was 4 GB).
+    //    The 20:27 report: the count less the program tape ran ~950 MB an hour (263 MB in 16.6 min), so 4 GB lasted about
+    //    four hours and the streams stopped at 3 GB. The bands keep 9390's shape against the new cap: streams stop at three
+    //    quarters of it (7.5 GB, as 3 GB was of 4); trading reads go on to the cap; from 10 GB execution only, so 10 GB is
+    //    the most a day can cost (it was 6 GB).
+    const val DAY_BUDGET_BYTES_9369 = 10_000_000_000L   // V5.0.9454 — owner set the cap to 10 GB (12 Dec 21:11); V5.0.9370 raised 2 GB to 4 GB
     internal const val PROGRAM_MARGIN_BYTES_9370 = 100_000_000L
     @Volatile private var programOn9370 = true
     private val programFlips9370 = java.util.concurrent.atomic.AtomicLong(0L)
@@ -64,8 +69,8 @@ object DataBudget9369 {
     //        reads, safety) and execution go on;
     //      from [TRADING_CEILING_BYTES_9390] (6 GB): only execution, until the next local day (R50's stop, moved from 4 GB).
     //    The 4 GB day remains the target the tapes are paced to; 6 GB is the most a day can cost. ──
-    const val STREAMS_STOP_BYTES_9390 = 3_000_000_000L
-    const val TRADING_CEILING_BYTES_9390 = 6_000_000_000L
+    const val STREAMS_STOP_BYTES_9390 = 7_500_000_000L   // V5.0.9454 — three quarters of the 10 GB cap (was 3 GB of 4)
+    const val TRADING_CEILING_BYTES_9390 = 10_000_000_000L   // V5.0.9454 — the cap itself: the most a day can cost (was 6 GB)
     private val streamsHeldRefused9390 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** Streams that are not a held position's stop from [STREAMS_STOP_BYTES_9390] for the rest of the local day. */

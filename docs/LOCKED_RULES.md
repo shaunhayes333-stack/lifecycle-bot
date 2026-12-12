@@ -87,7 +87,7 @@ approval.
 | R47 | Heavy jobs charged their own thread's bytes; label tick split PRE/LOOP/ASK/SAVE; monitor waits banded; a fresh sheet is read without the mint monitor | Owner 10 Dec 16:21 | 16:15 report: job rows overlap (~100 GB of ~98 GB); 72 % unowned; sheet p90 23.7 s |
 | R48 | Every startup research-file scan and each heavy sheet callee is metered by name | Owner 10 Dec 16:21 / 16:42 | 16:15 report: 72 % unowned allocation; hot frames in two of the loads |
 | R49 | Data use metered against the phone's own count, by host and stream; the whale stream downloads no failed transactions | Owner 10 Dec 18:05 | 16:15 report: ~7 GB Helius ws payload in 6.25 h; nothing else metered |
-| R50 | Max 4 GB a day (phone's count less the program tape, 9429), spent by priority: execution; program tape always on (owner 11 Dec 15:04); per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
+| R50 | Max 10 GB a day (owner 12 Dec 21:11; was 4 GB) (phone's count less the program tape, 9429), spent by priority: execution; program tape always on (owner 11 Dec 15:04); per-mint tape under 3/4 pace; enrichment waits over pace; no wallet firehose; past budget execution only | Owner 10 Dec 18:22 | 16:15 report: three streams ~7 GB in 6.25 h; 120 GB in 2 days |
 | R51 | Research-file scans take the batch turn; quiet minutes the bot heard keep the chart (flat), unheard ones never filled | Owner 10 Dec 19:32 | 9370 report: heap 99 %, GC 83 %, scans 6.4 GB own; m1 empty 257/380 |
 | R52 | Pockets prove with runners counted, read top-10 holders and venue, re-mine every 20 min | Owner 10 Dec 19:48 | 10 Dec dataset: out-of-sample cells in ten lanes; old proof dropped the best three coins |
 | R53 | Runner-hunter watched coins get the cheap curve stream first; 120 watched curves | Owner 10 Dec 19:48/19:56 | curve account ~0.45 KB/trade vs 1.4 KB logs vs 27 KB parsed tx |
@@ -103,7 +103,7 @@ approval.
 | R63 | Advisory sheet build skipped while the worker cycles the coin or its monitor is busy | Owner 10 Dec 22:10 | Monitor waits up to 161 s |
 | R64 | Capped holder list proves a ceiling; under 35 % it is the reading | Owner 10 Dec 22:10 | Holder data unknown on 22 buy-door coins |
 | R65 | The per-mint tape leaves the rest of the day its share of the 4 GB (program tape always on, 9429) | Owner 10 Dec 23:29 | Budget spent before midnight; bot refused every read |
-| R66 | Streams stop at 3 GB; trading reads go on to 6 GB; then execution only | Owner 10 Dec 23:44 | Bot dead at 4 GB |
+| R66 | Streams stop at 7.5 GB; trading reads go on to 10 GB; then execution only (owner 12 Dec 21:11: 10 GB cap; was 3 / 6 GB) | Owner 10 Dec 23:44 | Bot dead at 4 GB |
 | R67 | Raw socket bytes by host, set against the phone's count | Owner 10 Dec 23:49 | Phone counts ~2x the app's meters |
 | R68 | Owner's Stop + Start resets the day's data count and meters | Owner 11 Dec 00:05 | Owner request |
 | R69 | Per-mint tape paced to the day (capped at 3 GB), no reserve (program tape always on, 9429); wire meter own line | Owner 11 Dec 01:12 | Tapes off all day under 9389 |
@@ -311,3 +311,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9452 addition.** R100 replaces R10 live (owner 12 Dec: "just replace it"; standing approval 11 Dec 02:19 for per-coin levels). The backtest on the owner's 31 hold paths does not separate it from R10 and neither reaches 2:1 on those entries; the shadow book grades both on every hunter coin.
 
 **9453 addition.** R101: in LIVE under memory pressure the learning ticks, label clock, chart library and advisors wait; path work at most 30 s.
+
+**9454 change.** R50 and R66 amended with the owner's approval (12 Dec 21:11, "10" for the daily data cap): the day is paced to 10 GB, streams stop at 7.5 GB (three quarters of the cap, as 3 GB was of 4), execution only from 10 GB, so 10 GB is the most a day can cost.
