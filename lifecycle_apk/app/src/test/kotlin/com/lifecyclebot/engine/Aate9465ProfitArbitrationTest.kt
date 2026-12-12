@@ -90,7 +90,7 @@ class Aate9465ProfitArbitrationTest {
             MoonbagRunner7322.decide("MOONSHOT", "TRAILING_STOP", 20.0, 64.0,
                 MoonbagRunner7322.bankedPeakFor9465(ts, p)))
         assertNull(MoonbagRunner7322.bankedPeakFor9465(ts, null))
-        ts.position.isPaperPosition = true
+        ts.position = ts.position.copy(isPaperPosition = true)
         assertEquals(10000.0, MoonbagRunner7322.bankedPeakFor9465(ts, null)!!, 0.0)
     }
 

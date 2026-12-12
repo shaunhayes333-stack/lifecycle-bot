@@ -157,6 +157,61 @@
       "sha256": "43aec66ad8fc11491de2562b9f319487c77d62fec4ed467694cf6278181f7bfa"
     },
     {
+      "path": "fixture-compile-followthrough/after_tests.log.gz",
+      "bytes": 72,
+      "sha256": "5b2e882edab5d22053584f3363d0aa6a870929987fa04e5b042952a556bbd4e5"
+    },
+    {
+      "path": "fixture-compile-followthrough/baseline_compile.log.gz",
+      "bytes": 227,
+      "sha256": "31ef23c173941496dc72de5b8c203e070763316b0a08821f9d7a1d7ef1bd48dd"
+    },
+    {
+      "path": "fixture-compile-followthrough/ci_compiler_excerpt.txt.gz",
+      "bytes": 595,
+      "sha256": "b807379d51306835b736c2f5a474de91380d6db8a32c4dd1ab0368c7851cb915"
+    },
+    {
+      "path": "fixture-compile-followthrough/compiler_excerpt.log.gz",
+      "bytes": 476,
+      "sha256": "638df87c820f2c84dc9622d0c39508c4d7f99c88d385cb915aa41034fb06d0ce"
+    },
+    {
+      "path": "fixture-compile-followthrough/failure_comparison.json",
+      "bytes": 1276,
+      "sha256": "d1bb116e020d2c50f578a433b78eb74be87f70c70e2172ab404637064114186a"
+    },
+    {
+      "path": "fixture-compile-followthrough/faithful_boundary.diff.gz",
+      "bytes": 379,
+      "sha256": "35d4042bfbbd45df4697cf56e5c1a91cb1d4bae0f62e1ea3da76c1e41b59ff1c"
+    },
+    {
+      "path": "fixture-compile-followthrough/full_suite_compiler_excerpt.log.gz",
+      "bytes": 832,
+      "sha256": "f8cad234c209e16f7c5f241e4895c5dcd88bb3d85f49647a8842167dfa41f2de"
+    },
+    {
+      "path": "fixture-compile-followthrough/receipt.json",
+      "bytes": 4931,
+      "sha256": "e1267db543045f3dcbd278793cc0a98d501c88bd7ba50162e322002b6dc5a685"
+    },
+    {
+      "path": "fixture-compile-followthrough/receipt.md",
+      "bytes": 2180,
+      "sha256": "8528438690c4867d1e144858a5f72b1aab6007975bd44039fe97267d2d65b8f4"
+    },
+    {
+      "path": "fixture-compile-followthrough/repository_fixture.diff.gz",
+      "bytes": 297,
+      "sha256": "234a1ce6d195fb00cf1ee6b7f75ebd06ec4965cc5951fafc3536455afe3c3805"
+    },
+    {
+      "path": "fixture-compile-followthrough/required_compile_diagnostic.json",
+      "bytes": 631,
+      "sha256": "42f09e37ded90f22e20df2bae4801fb7cfcf8da3bf49dfe4386e912a04681082"
+    },
+    {
       "path": "gate/GATE_MATURITY_RECEIPT.md",
       "bytes": 7479,
       "sha256": "c1bf90e78fa5709e7858818e791f3a5156cc994abb3bf561773aedb6c482fbef"
@@ -268,8 +323,8 @@
     },
     {
       "path": "integrated-source-freeze.json",
-      "bytes": 23368,
-      "sha256": "8a09b2dc72de6bf19cf3462d687874db3d5c757ace3c24574b9ed67579c0225a"
+      "bytes": 24127,
+      "sha256": "a8f4a7e528b1ead7a7ed25fae4fce9371b2f07803d7b35b4e8b9c5a2faa3a110"
     },
     {
       "path": "lanes/final_active_contract_source_review.json",
@@ -1037,6 +1092,6 @@
       "sha256": "e8d5d2221ec8eab97ac5e54cd4030429ca02f10fec4d947b81ac5665f7db3f57"
     }
   ],
-  "total_bytes": 1637649,
+  "total_bytes": 1650304,
   "status": "Final integrated source and retained before/after evidence; exact Android/release receipt is separate"
 }

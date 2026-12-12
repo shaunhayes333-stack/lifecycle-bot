@@ -792,3 +792,8 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ### 9465 tracked-source release-gate follow-through
 
 - First candidate572a5ca6 failed Build49028762680 at the new-declaration guard before Android compilation. JournalReceiptCoverage9465.scopeValid is called only by its own through method; make the helper private without changing predicate, behavior, tests or exemptions. The original local declaration scan saw31 additions because new files were untracked; rerun the complete tracked delta against acceptedf08 (60 public additions after correction), with no untracked app sources. Original receipts remain. The successor still requires every Android/historical/upgrade/runtime gate and does not close trading targets. See docs/forensics/9465-build-gate-followthrough.md.
+
+
+### 9465 immutable test-model follow-through
+
+- a8fb4351 passes release compile and signing, then required tests fail to compile at Aate9465ProfitArbitrationTest93: isPaperPosition is immutable in the actual Position model. Correct the new fixture by replacing the position with copy(isPaperPosition=true), preserving ID/state/assertions; align the isolated host fixture model with that same val. This is test-source correction only. The complete log has one compiler error and no executed tests. Preserve the failure evidence, rerun the focused arbitration controls and every exact-commit release gate. Audit-only4e9 has the same test source and cannot substitute for the corrected candidate.

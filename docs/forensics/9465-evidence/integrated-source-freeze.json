@@ -451,8 +451,8 @@
     },
     {
       "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
-      "bytes": 11613,
-      "sha256": "bed8c17e1a960f097c10f33915a22710359fc98581061cf60420f0a1a2951cb0"
+      "bytes": 11633,
+      "sha256": "65083f55bb2ec9c6ff7ce5c5baea8710955092062e196bd23a9775973dc0dd0d"
     },
     {
       "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
@@ -533,5 +533,20 @@
     "successor_release_status": "PENDING_EXACT_COMMIT_ANDROID_ACCEPTANCE",
     "source_preflights": "source-gates-tracked/summary.json",
     "full_tracked_source_preflights_passed": 26
+  },
+  "fixture_compile_followthrough": {
+    "failed_candidate": "a8fb435129c464bf09cb70a22f8882e7a13f8db2",
+    "failed_run": 49029532781,
+    "correction": "Replace immutable paper-position flag through Position.copy; no assertion changes.",
+    "production_unchanged_from": "4e9a175489859108ec49b39127737ad9e1c779c0",
+    "focused_tests_passed": 19,
+    "source_changes": [
+      {
+        "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+        "before_sha256": "bed8c17e1a960f097c10f33915a22710359fc98581061cf60420f0a1a2951cb0",
+        "after_sha256": "65083f55bb2ec9c6ff7ce5c5baea8710955092062e196bd23a9775973dc0dd0d"
+      }
+    ],
+    "release_status": "PENDING_EXACT_COMMIT_ANDROID_ACCEPTANCE"
   }
 }

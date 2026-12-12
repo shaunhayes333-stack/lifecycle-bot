@@ -1,0 +1,17 @@
+{
+  "run_id": 49029532781,
+  "job_id": 150809958313,
+  "artifact_id": 16640639507,
+  "artifact_sha256": "00da2e70bb61b7b02810f698413f5326f1729c242926da264a36ac838708f09b",
+  "compiler_error_count": 1,
+  "compiler_errors": [
+    {
+      "line": 2331,
+      "text": "e: file:///home/runner/work/lifecycle-bot/lifecycle-bot/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt:93:9 Val cannot be reassigned"
+    }
+  ],
+  "stage": "Required lane and history regression tests",
+  "failed_task": ":app:compileReleaseUnitTestKotlin",
+  "tests_executed": false,
+  "source_changed_by_monitor": false
+}

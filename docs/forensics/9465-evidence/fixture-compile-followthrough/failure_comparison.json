@@ -1,0 +1,25 @@
+{
+  "run_id": 49029532781,
+  "job_id": 150809958313,
+  "commit": "a8fb435129c464bf09cb70a22f8882e7a13f8db2",
+  "required_stage": "failure",
+  "historical_stage": "failure",
+  "error_occurrences": [
+    {
+      "line": 6781,
+      "text": "2026-12-12T22:03:25.7954931Z e: file:///home/runner/work/lifecycle-bot/lifecycle-bot/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt:93:9 Val cannot be reassigned"
+    },
+    {
+      "line": 7112,
+      "text": "2026-12-12T22:06:18.3292478Z e: file:///home/runner/work/lifecycle-bot/lifecycle-bot/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt:93:9 Val cannot be reassigned"
+    }
+  ],
+  "distinct_compiler_error_count": 1,
+  "distinct_compiler_errors": [
+    "e: file:///home/runner/work/lifecycle-bot/lifecycle-bot/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt:93:9 Val cannot be reassigned"
+  ],
+  "conclusion": "Both required and historical stages fail compilation at the same immutable Position fixture assignment. No additional compiler e: diagnostic and no executed test result.",
+  "release_apk": "success",
+  "signing_identity_security": "success",
+  "source_or_test_changes_by_monitor": false
+}

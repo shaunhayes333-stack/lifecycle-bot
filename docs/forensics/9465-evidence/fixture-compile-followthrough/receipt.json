@@ -1,0 +1,96 @@
+{
+  "scope": "9465 test-compilation follow-through; no production change",
+  "base_commit": "4e9a175489859108ec49b39127737ad9e1c779c0",
+  "ci_run_id": 49029532781,
+  "ci_failure": "compileReleaseUnitTestKotlin: Aate9465ProfitArbitrationTest.kt:93:9 Val cannot be reassigned",
+  "ci_tests_executed": false,
+  "before_test_sha256": "bed8c17e1a960f097c10f33915a22710359fc98581061cf60420f0a1a2951cb0",
+  "after_test_sha256": "65083f55bb2ec9c6ff7ce5c5baea8710955092062e196bd23a9775973dc0dd0d",
+  "repository_change": "ts.position = ts.position.copy(isPaperPosition = true)",
+  "all_other_test_text_unchanged": true,
+  "test_identities_unchanged": [
+    "actualCaptureCorrectsOnlyTheComparableProfitDecision",
+    "aHealthyComparableRunnerStillHolds",
+    "missingProfitProofDoesNotInventAProfitExit",
+    "missingProfitProofDoesNotDisableDistribution",
+    "theGrossWinnerLadderRetainsItsOriginalTrigger",
+    "existingCaptureCausePriorityIsPreserved",
+    "actualAemRequiresTheRawHighRatherThanASynthesizedEconomicPrice",
+    "aemRawLossAndLiquiditySafetyRemainAvailable",
+    "aBankLatchCannotImportAnOldDenominatorPeak",
+    "netFundingDoesNotDeductTheSameExitCostTwice",
+    "moonbagSafetyAndGrossCaptureThresholdsAreUnchanged",
+    "serviceProfitBindingsKeepTheirRawSafetyBranchAndTypedFloorScope",
+    "executorSafetyRunsBeforeTypedProfitAndUnknownCannotDeferItsTimeout",
+    "directGivebackDoesNotSilentlyChangeTheHistoricalLearnedVector",
+    "pivotGeometryAndCommitUseTheProjectionWithoutChangingItsForecastKey",
+    "rawNativeAemReceivesTheActualHistoricalPrice",
+    "remainingOrdinaryProfitOwnersReadTheComparableWindow",
+    "newPromotionAndCachedContinuationCannotImportAnotherReturnWindow",
+    "nativeRawHistoryRequiresAnActualPriceWitnessAndMatchingEntry"
+  ],
+  "model_contracts": {
+    "file": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+    "Position_data_class_line": 55,
+    "isPaperPosition_val_line": 159,
+    "TokenState_position_var_line": 571
+  },
+  "host_boundary_changes": [
+    "class Position -> data class Position",
+    "var isPaperPosition -> val isPaperPosition",
+    "val TokenState.position -> var TokenState.position"
+  ],
+  "baseline": {
+    "compile_exit": 1,
+    "tests_executed": false,
+    "log": "baseline_compile.log",
+    "result": "Original line reproduced exact immutable-field compiler failure with faithful boundary"
+  },
+  "after": {
+    "compile_exit": 0,
+    "test_exit": 0,
+    "tests_passed": 19,
+    "failures": 0,
+    "log": "after_tests.log"
+  },
+  "banked_identity_preserved": "Position.copy retains every constructor field except the explicit PAPER flag; unchanged existing banked-peak assertion resolves the same position ID and still returns 10000.0.",
+  "production_diff_against_base_bytes": 0,
+  "harness_invocation_note": "First optional relative-output invocation compiled successfully but launched JUnit with a relative jar path from the app cwd. Preserved in after/initial_relative_path_launch.log; scratch runner now resolves paths absolutely. Final focused invocation passed.",
+  "reproduce_after": "python /workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/arbitration.py /workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/ci_fixture_followthrough/after",
+  "reproduce_before": "python /workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/arbitration.py /workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/ci_fixture_followthrough/baseline /workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/ci_fixture_followthrough/before/Aate9465ProfitArbitrationTest.kt",
+  "limits": "Focused host owner/source-binding tests only. Exact successor Android required/full historical, signing, upgrade, runtime and accepted-APK gates remain required. No installed profit/latency claim.",
+  "files": {
+    "repository_fixture.diff": {
+      "bytes": 622,
+      "sha256": "8cadaa1d2c27c2dbc7adaa59cae4e53fdfe1587db861c8f23b28dd09c6703510"
+    },
+    "faithful_boundary.diff": {
+      "bytes": 1105,
+      "sha256": "e112fffcc4351691520b50eeb108d285dc6c32709d8339e41a3f832d1031039a"
+    },
+    "host_runner.diff": {
+      "bytes": 2264,
+      "sha256": "d629575b517fdf9af16a32e5b8c2f080f38a143763568bd7c353f3027fa32baf"
+    },
+    "baseline_compile.log": {
+      "bytes": 280,
+      "sha256": "feaad227e3fe90db01a8391176b723154cced162bea37bc47974320c806f69ab"
+    },
+    "after_tests.log": {
+      "bytes": 69,
+      "sha256": "7142cc7f3dbe9c474f37ef665d8d2b6517e6b01cd5888365e357227eafe0ca85"
+    },
+    "ci_compiler_excerpt.txt": {
+      "bytes": 1038,
+      "sha256": "1738141a284ebb06a03f7290b2476cbbc36de6cfcb6957187f0653c3874415cb"
+    },
+    "run_focused.py": {
+      "bytes": 2539,
+      "sha256": "1fe24fccd1430cc18eec3b9a7875eea536840f58b8a3d7f5639abd8fcb09de72"
+    },
+    "after/sources.json": {
+      "bytes": 1903,
+      "sha256": "ea7286c375671d999698412d1e9eb17443eac80e28416b42b529602dde7ae548"
+    }
+  }
+}
