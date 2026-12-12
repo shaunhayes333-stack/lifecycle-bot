@@ -2246,7 +2246,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-          "contains": "if (DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())) {"
+          "contains": "if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return"
         }
       ],
       "history": [

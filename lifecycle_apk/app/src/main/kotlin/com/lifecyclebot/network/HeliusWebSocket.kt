@@ -470,23 +470,23 @@ class HeliusWebSocket(
         //    and the decision's tape-input refresh asked without a decision flag. [decisionAsk9448] carries it; the credit
         //    leases still read [decisionEvidence8397] alone.
         val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807())
-        if (DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())) {
-            if (!exempt9447) { if (grad9447) GradStream9447.noteDenied("DATA_BUDGET"); return }   // V5.0.9369 / 9390 — the day's budget
-            GradStream9447.noteExempted()
+        val budgetShut9448 = DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())
+        if (grad9447 && budgetShut9448) { if (exempt9447) GradStream9447.noteExempted() else GradStream9447.noteDenied("DATA_BUDGET") }
+        if (!exempt9447) {   // V5.0.9447 — only a graduated coin under decision or held passes the day's budget
+            if (DataBudget9369.spent9369()) return   // V5.0.9369 — the day's 2 GB is spent: no new per-mint stream
+            if (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807()) return   // V5.0.9390 — from 3 GB only a held position streams
         }
-        if (!admitMint7819(mint)) { if (grad9447) GradStream9447.noteDenied("NOT_ADMITTED"); return } // V5.0.7819 — Field Manual L186: Solana mints only
-        if (undecodableNow8096(mint)) { if (grad9447) GradStream9447.noteDenied("UNDECODABLE"); return } // V5.0.8096 — its logs never decode into a trade
+        if (!admitMint7819(mint)) return // V5.0.7819 — Field Manual L186: Solana mints only
+        if (undecodableNow8096(mint)) return // V5.0.8096 — its logs never decode into a trade
         expireStaleRequests7807(System.currentTimeMillis())
         val pinned = pinnedMints7807()
         val now8397 = System.currentTimeMillis()
-        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) {
-            if (grad9447) GradStream9447.noteDenied("HELIUS_CREDITS_EXHAUSTED"); return
-        }
+        if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.exhaustedLatched8094(now8397)) return
         // Explicit setup/near-decision asks may use six expiring leases from the protected allowance. The paid
         // PumpPortal policy is untouched, and incoming logs still have to decode into an actual executed trade.
         if (mint !in pinned && com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.overBudget8066(now8397) &&
             !decisionTape8397.active(mint, now8397) &&
-            (!decisionEvidence8397 || !decisionTape8397.admit(mint, now8397))) { if (grad9447) GradStream9447.noteDenied("HELIUS_CREDITS_OVER_BUDGET"); return }
+            (!decisionEvidence8397 || !decisionTape8397.admit(mint, now8397))) return
         var evictedMint: String? = null
         var evictedServerId: Int? = null
         var requestId = -1

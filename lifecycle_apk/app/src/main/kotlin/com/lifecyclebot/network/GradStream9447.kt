@@ -29,5 +29,7 @@ object GradStream9447 {
 
     fun statusLine(): String = "gradStream9447[asks=${asks.get()} budgetExempted=${exempted.get()} opened=${opened.get()} " +
         "denied{${denied.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }}} " +
+        "otherGates9448=${(asks.get() - opened.get() - denied.values.sumOf { it.get() }).coerceAtLeast(0L)} " +   // credits, mint scope, undecodable, already open
+
         "rule=owner 12 Dec: a graduated coin the bot is deciding on or holding streams its trades outside the data budget]"
 }
