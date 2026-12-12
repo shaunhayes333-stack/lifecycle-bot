@@ -160,8 +160,8 @@ object TradePath9074 {
         { com.lifecyclebot.network.PumpLocalProof9117.statusLine9206() },   // V5.0.9248 — the local route's proof (sells simulate until proven)
     ).map { f -> { clip9245(try { f() } catch (_: Throwable) { "-" }) } } +
         // V5.0.9449 — the metered jobs in full (the clip above cut the 14:57 report's list mid-way)
-        listOf<() -> String>({ try { AllocMeter9261.jobsLine9449() } catch (_: Throwable) { "allocJobs9449[-]" } },
-            { try { AllocOwner9462.line9462() } catch (_: Throwable) { "allocOwner9462[-]" } })   // V5.0.9462
+        listOf<() -> String>({ try { AllocOwner9462.line9462() } catch (_: Throwable) { "allocOwner9462[-]" } },   // V5.0.9462
+            { try { AllocMeter9261.jobsLine9449() } catch (_: Throwable) { "allocJobs9449[-]" } })
 
     internal const val NEWEST_CLIP_9245 = 900
     internal fun clip9245(line: String): String = if (line.length <= NEWEST_CLIP_9245) line else line.take(NEWEST_CLIP_9245 - 1) + "…"
