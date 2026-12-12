@@ -24784,7 +24784,7 @@ class Executor(
         // requestSell, whose own doors (the doctrine's FULL gate, basis, net edge, finality) are the ones a full exit answers to.
         if (requested8337 >= 1.0 - 1e-9) { fullExitFromPartialDoor8769(ts, reason, wallet, walletBalance, delivery8527, receipt6566); return }
         // V5.0.8584 — a meme winner sells slices only on the doctrine ladder (+100 / +400 / +900 %) or below its line.
-        if (!CoinExit9452.ownReason9452(reason) && runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { spikeRefused8337(reason, "RUNNER_DOCTRINE_8584"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }
+        if (runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { spikeRefused8337(reason, "RUNNER_DOCTRINE_8584"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }
         // V5.0.8030 — a partial take-profit is profit-taking too: none below the round trip + 1%.
         if (try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = true) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "NET_PROFIT_PARTIAL_8030", reason) } catch (_: Throwable) {}
@@ -25637,12 +25637,11 @@ class Executor(
         // V5.0.8141 — tier 1 is never held by the moonbag / tail bag, on any lane, paper or live (TOKEN_FROZEN,
         // LIQUIDITY_PULLED were only ranks 1-2 of ProtectiveExitClass7807 when spelled its way).
         if (Tier1Deference8141.tier1(requestReason)) return tier1PassesMoonbag8141(ts, requestReason)
-        // V5.0.9452 — the per-coin exit owns the position: its stop / trail sells whole (no doctrine hold, moonbag or tail bag).
-        if (CoinExit9452.ownReason9452(requestReason)) return null
         if (runnerDoctrineHolds8584(ts, requestReason, "FULL")) return SellResult.FAILED_RETRYABLE  // V5.0.8584 — meme winners run
         if (RunnerDoctrine8584.ownExit8630(requestReason)) return null  // V5.0.8630 — the doctrine's trail sells whole
         // V5.0.8468 — a fast lane's own designed exit before promotion sells whole: no moonbag / tail bag (LaneExitContract8468).
         if (try { LaneExitContract8468.acts8468(ts, requestReason) } catch (_: Throwable) { false }) return null
+        if (CoinExit9452.ownReason9452(requestReason)) return null  // V5.0.9452 — the per-coin exit sells whole: no moonbag / tail bag
         if (!ts.position.isPaperPosition) tailBagGate8034(ts, requestReason, wallet, walletSol)?.let { return it }
         // V5.0.7349 — paper is no longer excluded; see moonbagWouldAct7349.
         // V5.0.7807 — B2: a class 1-3 exit (lane-aware: only structural / catastrophe on
@@ -25711,8 +25710,9 @@ class Executor(
      */
     /** V5.0.8584 — RunnerDoctrine8584 at a sell door: a meme winner's profit exit above the doctrine line is held. */
     private fun runnerDoctrineHolds8584(ts: TokenState, reason: String, door: String?): Boolean =
+        !CoinExit9452.ownReason9452(reason) &&   // V5.0.9452 — the per-coin exit's own stop / take / trail is not the doctrine's to hold
         // V5.0.9275 — a launch bought on the creator / sniper edge holds its tail (LaunchEdge9275.holds9275)
-        (try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) || try {
+        ((try { com.lifecyclebot.engine.truth.LaunchEdge9275.holds9275(ts, reason, door) } catch (_: Throwable) { false }) || try {
         // V5.0.9336 — an un-promoted contract lane's own designed exit acts before the shared ladder (LaneExitContract8468)
         val laneFirst9336 = try { LaneExitContract8468.beforeDoctrine9336(ts, RunnerDoctrine8584.entryLane8630(ts), reason, door != null) } catch (_: Throwable) { false }
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
@@ -25733,7 +25733,7 @@ class Executor(
             if (door == "FULL") com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId)
         }
         stands9214
-    } catch (_: Throwable) { false }
+    } catch (_: Throwable) { false })
 
     private fun moonbagWouldAct7349(ts: TokenState, reason: String): Boolean = try {
         runnerDoctrineHolds8584(ts, reason, null) ||  // V5.0.8584 — paper reaches the doctrine through the moonbag gate
