@@ -184,7 +184,7 @@ object HistoricalChartScanner {
         tokensAnalyzed.set(0)
         patternsLearned.set(0)
         
-        scanJob = CoroutineScope(Dispatchers.IO).launch {
+        scanJob = CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("HistoricalChartScanner")).launch {
             try {
                 ErrorLogger.info(TAG, "🔬 Starting historical scan (${hoursBack}h back)...")
                 

@@ -300,7 +300,7 @@ object ShadowLearningEngine {
         if (variants.isEmpty()) init()
         isEnabled = true
         
-        learningJob = CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+        learningJob = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("ShadowLearningEngine")).launch {
             while (isActive && isEnabled) {
                 analyzeAndLearn()
                 delay(60_000)  // Analyze every minute

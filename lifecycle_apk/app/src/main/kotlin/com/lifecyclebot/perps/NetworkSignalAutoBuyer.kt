@@ -110,7 +110,7 @@ object NetworkSignalAutoBuyer {
         checkDayReset()
         
         // Start scan loop
-        scanJob = CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+        scanJob = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("NetworkSignalAutoBuyer")).launch {
             ErrorLogger.info(TAG, "📡 Network Signal Auto-Buyer STARTED | Paper=${config.paperModeOnly}")
             
             while (isRunning.get() && isActive) {
@@ -311,7 +311,7 @@ object NetworkSignalAutoBuyer {
                 }
                 // acknowledgeSignal is suspend and this is not, so dispatch it the
                 // same way line ~427 already dispatches its collective write.
-                CoroutineScope(Dispatchers.IO).launch {
+                CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("NetworkSignalAutoBuyer")).launch {
                     try {
                         CollectiveLearning.acknowledgeSignal(signal.id)
                         com.lifecyclebot.engine.PipelineHealthCollector
@@ -430,7 +430,7 @@ object NetworkSignalAutoBuyer {
     private fun recordAutoBuy(signal: CollectiveLearning.NetworkSignal, wasLeveraged: Boolean) {
         try {
             // Record insight to perps learning
-            CoroutineScope(Dispatchers.IO).launch {
+            CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("NetworkSignalAutoBuyer")).launch {
                 try {
                     val client = com.lifecyclebot.collective.CollectiveLearning.getClient() ?: return@launch
                     val insight = com.lifecyclebot.collective.PerpsInsightRecord(

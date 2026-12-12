@@ -91,8 +91,9 @@ object GateOutcome8418 {
     /** Does [reason]'s own record (this lane's, else every lane's) prove the coins it refuses lose? */
     fun doorProtects8715(reason: String, lane: String = ""): Boolean {
         val gate = FdgGate8365.gateKey8392(reason)
-        val own = if (lane.isNotBlank()) stat8418(gate, lane) else null
-        val protects = if (own != null && own.n >= 40.0) protects8715(own) else protects8715(stat8418(gate))
+        // V5.0.9462 — the door answers on its target-exit record (targetStat9462), never the 60-minute endpoint
+        val own = if (lane.isNotBlank()) targetStat9462(gate, lane) else null
+        val protects = if (own != null && own.n >= 40.0) protects8715(own) else protects8715(targetStat9462(gate))
         if (protects) try { PipelineHealthCollector.labelInc("DOOR_BINDS_BY_RECORD_8715_$gate") } catch (_: Throwable) {}
         return protects
     }
@@ -111,13 +112,57 @@ object GateOutcome8418 {
         // all-lanes record: its n and its standard error read several times more evidence than there was coins.
         val allLanes = allLanes8766 && (mint.isBlank() || firstForCoin8717(gate, mint, nowMs))   // V5.0.8766 — one horizon per all-lanes record
         for (k in listOfNotNull(gate.takeIf { allLanes }, key(gate, lane))) {
-            if (!book.containsKey(k) && book.size >= MAX_KEYS_8418) continue
+            if (!book.containsKey(k) && book.keys.count { !it.startsWith(TARGET_PREFIX_9462) } >= MAX_KEYS_8418) continue
             val st = book.getOrPut(k) { Stat8418() }
             synchronized(st) { st.add(net, runner) }
         }
         try { PipelineHealthCollector.labelInc("GATE_OUTCOME_BOOKED_8418") } catch (_: Throwable) {}
         if (booked.incrementAndGet() % PERSIST_EVERY_8418 == 0L) save()
     }
+
+    // ── V5.0.9462 §A_DOOR_IS_JUDGED_ON_THE_EXIT_THE_BOT_SELLS_WITH — owner, 13 Dec 00:33 (R104, R108) / 01:14 "do all 4 now".
+    // This book graded every gate on the price 60 minutes after it ruled: a coin that ran +150 % and was back at -20 % at the
+    // hour read as a coin the gate was right to refuse, though the target exit (stop 15 %, trail 15 % off the high from +25 %,
+    // 30 min, 3 % cost: EdgeTruth9248) banks it. Each 60-minute booking of a pump.fun coin now also replays the coin's own
+    // prints from the moment the gate ruled under that exit (LaunchHour8628.prints9248 -> EdgeTruth9248.managedNet9248) and
+    // files it in a second record per gate (and per gate and lane). A learned door binds on that record alone
+    // ([doorProtects8715]: 40+ graded, mean + SE < 0); the endpoint record stays in the report and decides nothing here. ──
+    private const val TARGET_PREFIX_9462 = "TGT9462|"
+    private val targetBooked9462 = AtomicLong(0L)
+    private val targetNoTape9462 = AtomicLong(0L)
+
+    /** ForwardReturnLabeler7731.book (60-minute grade): the same decision's net under the target exit, or counted as no tape. */
+    fun bookTarget9462(gate: String, lane: String, mint: String, atMs: Long, nowMs: Long = System.currentTimeMillis(), allLanes: Boolean = true) {
+        if (gate.isBlank() || mint.isBlank()) return
+        val net = try {
+            LaunchHour8628.prints9248(mint, atMs, EdgeTruth9248.pathEnd9308(atMs))?.takeIf { it.isNotEmpty() }?.let { EdgeTruth9248.managedNet9248(it, atMs) }
+        } catch (_: Throwable) { null }
+        if (net == null || !net.isFinite()) { targetNoTape9462.incrementAndGet(); return }
+        fileTarget9462(gate, lane, net, mint, nowMs, allLanes)
+    }
+
+    internal fun fileTarget9462(gate: String, lane: String, net: Double, mint: String, nowMs: Long, allLanes: Boolean = true) {
+        load()
+        val all = allLanes && (mint.isBlank() || firstForCoin8717(TARGET_PREFIX_9462 + gate, mint, nowMs))
+        for (k in listOfNotNull((TARGET_PREFIX_9462 + gate).takeIf { all }, TARGET_PREFIX_9462 + key(gate, lane))) {
+            if (!book.containsKey(k) && book.size >= MAX_KEYS_8418 * 2) continue
+            val st = book.getOrPut(k) { Stat8418() }
+            synchronized(st) { st.add(net, net >= 100.0) }
+        }
+        targetBooked9462.incrementAndGet()
+    }
+
+    /** A copy of [gate]'s target-exit record (in [lane] when given), or null. */
+    private fun targetStat9462(gate: String, lane: String? = null): Stat8418? {
+        load()
+        val st = book[TARGET_PREFIX_9462 + (if (lane == null) gate else key(gate, lane))] ?: return null
+        return synchronized(st) { Stat8418().also { c -> c.n = st.n; c.sum = st.sum; c.sumSq = st.sumSq; c.wins = st.wins; c.runners = st.runners } }
+    }
+
+    fun targetLine9462(): String = "doorTarget9462{booked=${targetBooked9462.get()} noTape=${targetNoTape9462.get()} " +
+        book.entries.filter { it.key.startsWith(TARGET_PREFIX_9462) && !it.key.contains('@') }.sortedByDescending { it.value.n }.take(14).joinToString(" ") { (k, v) ->
+            synchronized(v) { "${k.removePrefix(TARGET_PREFIX_9462)}=n${v.n.toInt()}/${"%+.1f".format(java.util.Locale.US, v.mean())}%${if (protects8715(v)) "/BINDS" else ""}" } } +
+        " rule=each gate's refused coins replayed from the ruling under the target exit (stop 15, trail 15 from +25, 30 min); a learned door binds only on this record}"
 
     private const val COIN_WINDOW_MS_8717 = 15L * 60_000L
     private val coinSeen8717 = ConcurrentHashMap<String, Long>()
@@ -244,7 +289,7 @@ object GateOutcome8418 {
     /** V5.0.8438 — DiagnosisBrief8438: every gate's all-lane record (copies), largest first. */
     fun ledger8438(): List<Pair<String, Stat8418>> {
         load()
-        return book.entries.filter { !it.key.contains('@') }.map { (k, st) ->
+        return book.entries.filter { !it.key.contains('@') && !it.key.startsWith(TARGET_PREFIX_9462) }.map { (k, st) ->
             k to synchronized(st) { Stat8418().also { c -> c.n = st.n; c.sum = st.sum; c.sumSq = st.sumSq; c.wins = st.wins; c.runners = st.runners } }
         }.sortedByDescending { it.second.n }
     }
@@ -260,9 +305,9 @@ object GateOutcome8418 {
             "$k n${st.n.toInt()}/${"%+.1f".format(st.mean())}%/wr${(st.wins * 100.0 / st.n.coerceAtLeast(1.0)).toInt()}%/run${(st.runners * 100.0 / st.n.coerceAtLeast(1.0)).toInt()}%$flag"
         }
         val admit = book[ADMIT_GATE_8418]?.let { fmt(ADMIT_GATE_8418, it) } ?: "$ADMIT_GATE_8418 n0"
-        val gates = book.entries.filter { !it.key.contains('@') && it.key != ADMIT_GATE_8418 }
+        val gates = book.entries.filter { !it.key.contains('@') && it.key != ADMIT_GATE_8418 && !it.key.startsWith(TARGET_PREFIX_9462) }
             .sortedByDescending { it.value.n }.take(14).joinToString(" · ") { fmt(it.key, it.value) }.ifBlank { "none graded yet" }
-        return "gateOutcome8418[attached=${attached.get()} booked=${booked.get()} $admit | $gates]"
+        return "gateOutcome8418[attached=${attached.get()} booked=${booked.get()} $admit | $gates] " + targetLine9462()
     }
 
     // ── persistence (LearningPersistence; never reset) ──

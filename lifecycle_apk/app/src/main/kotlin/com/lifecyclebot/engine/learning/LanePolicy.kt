@@ -518,7 +518,7 @@ object LanePolicy {
     // At 500-1000 closes/day in bursts that serialized SQLite I/O on the exit pipeline
     // → "parked again" + ANR. Now: stage the newest JSON per key (only latest matters,
     // idempotent) and flush on Dispatchers.IO. Durable, but zero pipeline blocking.
-    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("LanePolicy"))
     private val pendingWrites = ConcurrentHashMap<String, String>()
 
     private val drainInFlight = ConcurrentHashMap<String, Boolean>()

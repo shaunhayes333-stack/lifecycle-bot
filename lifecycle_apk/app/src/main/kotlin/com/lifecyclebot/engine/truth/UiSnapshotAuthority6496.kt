@@ -66,7 +66,7 @@ object UiSnapshotAuthority6496 {
     @Synchronized
     fun start(status: BotStatus) {
         if (job?.isActive == true) return
-        val s = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val s = CoroutineScope(SupervisorJob() + Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("UiSnapshotAuthority6496"))
         scope = s
         job = s.launch {
             while (isActive) {

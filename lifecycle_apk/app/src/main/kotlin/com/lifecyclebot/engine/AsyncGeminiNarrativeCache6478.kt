@@ -15,7 +15,7 @@ object AsyncGeminiNarrativeCache6478 {
     )
 
     private const val TTL_MS = 10 * 60_000L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("AsyncGeminiNarrativeCache6478"))
     private val cache = ConcurrentHashMap<String, Entry>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
 

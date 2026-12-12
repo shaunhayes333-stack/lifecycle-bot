@@ -56,7 +56,7 @@ object TreasuryWalletManager {
     @Volatile private var publicKeyB58: String = ""
     @Volatile private var lastObservedSolBalance: Double = 0.0
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("TreasuryWalletManager"))
 
     /** Hydrate or auto-generate. Idempotent. */
     @Synchronized

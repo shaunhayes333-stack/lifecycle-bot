@@ -293,7 +293,7 @@ object SolanaOhlcvFeed6916 {
     // confirmed absence and must never be negative-cached as "this mint has no pool".
     private val requestState8401 = ThreadLocal<OhlcvRequestQueue8401.State?>()
     private val seedQueue8401 by lazy {
-        OhlcvRequestQueue8401<Candle>(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob()))
+        OhlcvRequestQueue8401<Candle>(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO + kotlinx.coroutines.SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("SolanaOhlcvFeed6916")))
     }
 
     internal suspend fun queuedCandles8401(mint: String, timeframe: String, limit: Int, poolHint: String, attempts: Int): List<Candle> =

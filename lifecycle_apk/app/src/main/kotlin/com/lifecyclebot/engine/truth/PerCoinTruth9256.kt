@@ -63,6 +63,7 @@ object PerCoinTruth9256 {
         "CELL_MOSTLY_UNPRICED_8022", "CELL_OUTLIER_SUSPECT_8290",
         // V5.0.9461 — the entry-timing verdicts are learned doors too (FLUID_TIMING_9461)
         "MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
+        "CANONICAL_V3_SCORE_FLOOR_7243",   // V5.0.9462 — the generic score floor, for a coin its own admission passed
     )
 
     /**
@@ -75,7 +76,8 @@ object PerCoinTruth9256 {
      * refuses are filed and graded on their own paths under the target exit (EdgeTruth9248), and it binds once that record proves
      * they lose (binds9256), exactly like every other learned door. NEVER_9256 no longer hides them.
      */
-    internal val FLUID_TIMING_9461: List<String> = listOf("MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627")
+    internal val FLUID_TIMING_9461: List<String> = listOf("MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
+        "CANONICAL_V3_SCORE_FLOOR_7243")   // V5.0.9462 — and the generic V3 score floor (FinalDecisionGate.playbookClearsFloor7937)
 
     private const val CONTEXT_9325 = "@CTX9325:"
     private val contextChars9325 = Regex("[A-Z0-9_|@.\\-]+")

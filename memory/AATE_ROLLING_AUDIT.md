@@ -817,3 +817,128 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - m
 - d
 - .
+
+## 9462 continuation checkpoint
+
+- 9
+- 4
+- 6
+- 2
+- :
+-  
+- o
+- p
+- e
+- n
+-  
+- -
+-  
+- c
+- u
+- t
+-  
+- t
+- h
+- e
+-  
+- a
+- l
+- l
+- o
+- c
+- a
+- t
+- o
+- r
+- s
+-  
+- t
+- h
+- e
+-  
+- n
+- e
+- w
+-  
+- l
+- e
+- d
+- g
+- e
+- r
+-  
+- n
+- a
+- m
+- e
+- s
+- ;
+-  
+- n
+- o
+- B
+- i
+- r
+- t
+- h
+-  
+- c
+- o
+- i
+- n
+- s
+- ;
+-  
+- r
+- e
+- a
+- d
+-  
+- t
+- h
+- e
+-  
+- f
+- l
+- u
+- i
+- d
+-  
+- d
+- o
+- o
+- r
+- s
+- '
+-  
+- r
+- e
+- c
+- o
+- r
+- d
+- s
+-  
+- o
+- n
+-  
+- t
+- h
+- e
+-  
+- n
+- e
+- x
+- t
+-  
+- r
+- e
+- p
+- o
+- r
+- t
+- .
+
+## 9462 continuation checkpoint
+
+- 9462: allocation owners (AllocOwner9462) on every scope and thread, auto heap map at 12 min, four prefs off the heap, lane-name memo; HunterSelf9462 on-device training; pick venue by witness; doctrine stop 15 % + ExitRegret on stop and take; GateOutcome8418 target-exit record; V3 score floor a record door. OPEN (not closed on a green build): cut the allocators allocOwner9462 names on the next report (heap was 490/512, GC 64 %); the live set is ~300 stores of 1-5 MB (needs the new map); noBirth coins (303) wait on a paced read; perCoinTruth9256 admitted n179 -14.7 % under the target exit: entries are late (heard->decision p50 104 s) until the heap is fixed; read hunterSelf9462, doorTarget9462, stop9462 and FDG_SCORE_FLOOR_STOOD_ASIDE_9462 on the next report.

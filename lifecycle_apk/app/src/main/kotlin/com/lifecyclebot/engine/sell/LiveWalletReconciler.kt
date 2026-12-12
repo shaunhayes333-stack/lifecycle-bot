@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicLong
 object LiveWalletReconciler {
 
     private const val TAG = "LiveWalletReconciler"
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("LiveWalletReconciler"))
 
     // V5.9.777 — EMERGENT MEME-ONLY periodic tick.
     // Operator forensics: reconciler.totalChecked=0 / tickAtMs=0 because

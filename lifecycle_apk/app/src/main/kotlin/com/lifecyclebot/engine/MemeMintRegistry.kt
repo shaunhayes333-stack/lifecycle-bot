@@ -68,7 +68,7 @@ object MemeMintRegistry {
     private val persistDirty = AtomicBoolean(false)
     @Volatile private var persistJob: Job? = null
     private val persistLock = Any()
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("MemeMintRegistry"))
 
     // ─── public API ──────────────────────────────────────────────────────────
 

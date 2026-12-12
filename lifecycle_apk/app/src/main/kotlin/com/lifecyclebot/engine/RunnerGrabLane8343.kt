@@ -231,6 +231,17 @@ object RunnerGrabLane8343 {
         return if ((try { RunnerGrab7967.formingNative8260(ts, nowMs) } catch (_: Throwable) { null }) != null) EVIDENCE_FORMING_8343 else null
     }
 
+    private val pickVenueByWitness9462 = AtomicLong(0L)
+    internal fun pickVenueLine9462(): String = "pickVenue9462[byWitness=${pickVenueByWitness9462.get()} rule=a live SOL pick's venue is the curve its own bar printed on (real SOL from the cap), or pump.fun's canonical pool past the completion cap]"
+    /** Pure (V5.0.9462): the venue a live pick's own cap witnesses; null when there is no pick or the curve holds under the exit bar. */
+    internal fun pickVenue9462(capSol: Double?): String? {
+        if (capSol == null || !capSol.isFinite() || capSol <= 0.0) return null
+        if (capSol >= CURVE_COMPLETE_CAP_SOL_9462) return VENUE_POOL_8343
+        val real = com.lifecyclebot.engine.truth.LiquidityTruth8037.curveRealSolFromCap8048(capSol)
+        return if (real >= LaneAgeLiquidityTruth8140.CURVE_EXIT_MIN_REAL_SOL_8319) VENUE_CURVE_8343 else null
+    }
+    internal const val CURVE_COMPLETE_CAP_SOL_9462 = 411.0
+
     private fun venueLeg(ts: TokenState, nowMs: Long): String? {
         val mint = ts.mint
         val activeCurve = (try { com.lifecyclebot.engine.truth.CurveReserves7951.realSolIfActive8046(mint, nowMs) } catch (_: Throwable) { null }) != null
@@ -239,6 +250,14 @@ object RunnerGrabLane8343 {
             return if (safe) VENUE_CURVE_8343 else null
         }
         val graduated = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
+        // V5.0.9462 §A_PICK_WITNESSES_ITS_OWN_VENUE — the 00:46 report (5.0.9460): PICK:VENUE_NOT_EXIT_SAFE 30, the largest refusal
+        // of the runner hunter's picks. A pick is made on a bar of the coin's own pump.fun prints that closed seconds ago, so the
+        // hunter has witnessed the venue trading at a known cap; this leg read only the curve-reserve store and the pool's
+        // hydrated liquidity, and returned null when neither had been written yet. The curve's real SOL follows from the cap
+        // by the curve's own arithmetic (LiquidityTruth8037.curveRealSolFromCap8048); past the curve's completion cap the coin
+        // trades in pump.fun's own canonical pool, which opens with ~85 SOL a side.
+        if (!graduated) pickVenue9462(try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickCapSol9462(mint, nowMs) } catch (_: Throwable) { null })?.let {
+            pickVenueByWitness9462.incrementAndGet(); return it }
         val known = try { com.lifecyclebot.engine.truth.CurveReserves7951.known7951(mint) } catch (_: Throwable) { false }
         if (!graduated && known) return null
         val liq = try { com.lifecyclebot.engine.truth.LiquidityTruth8037.hydrate8037(ts) } catch (_: Throwable) { 0.0 }
@@ -465,7 +484,7 @@ object RunnerGrabLane8343 {
         return "runnerGrab8343[detected=${detected.get()} admitted=${admitted.get()} refused=[$refused] open=${openGrabs8343(nowMs)}/$MAX_OPEN_8343 " +
             "paper=${paperAdmits.get()} live=${liveAdmits.get()} closes=${closesLine8343(rows)} notForming=${notForming.get()} " +
             "coreYieldFallback8343=${coreYieldFallback.get()} lane=$LANE_8343@${GRAB_LANES_8343.joinToString("|")}] ${HydrationReeval8343.statusLine8343(nowMs)}" +
-            ContinuationRead8348.statusLine8348()   // V5.0.8348
+            ContinuationRead8348.statusLine8348() + " " + pickVenueLine9462()   // V5.0.8348 / 9462
     }
 
     internal fun resetForTests8343() {

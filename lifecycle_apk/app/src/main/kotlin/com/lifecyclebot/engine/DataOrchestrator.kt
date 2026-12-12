@@ -33,7 +33,7 @@ class DataOrchestrator(
     private val onNewTokenDetected: (mint: String, symbol: String, name: String) -> Unit,
     private val onDevSell: (mint: String, pct: Double) -> Unit,
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("DataOrchestrator"))
 
     // ── data sources ──────────────────────────────────────────────────
     private val dex         = DexscreenerApi()

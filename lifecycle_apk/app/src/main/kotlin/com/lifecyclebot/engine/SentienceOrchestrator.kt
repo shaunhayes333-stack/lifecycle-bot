@@ -45,7 +45,7 @@ object SentienceOrchestrator {
 
     @Volatile private var running = false
     @Volatile private var job: Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("SentienceOrchestrator"))
 
     /** Each entry is one full reflection cycle — surfaced to UI. */
     data class Reflection(

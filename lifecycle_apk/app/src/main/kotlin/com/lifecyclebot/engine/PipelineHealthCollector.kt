@@ -5026,6 +5026,7 @@ object PipelineHealthCollector {
     /** V5.9.1321 — public label-bump helper for FdgRouteVerdict + future modules.
      *  Routes through `labelCounts` so the snapshot dump picks it up automatically. */
     fun labelInc(key: String) {
+        AllocOwner9462.noteThread9462()   // V5.0.9462 — every thread that counts a label is charged its own bytes (meter windows only)
         if (!attached) return
         // V5.0.8144 — some labels carry a mint or free text: past the cap a NEW key counts into one overflow label.
         bump(labelCounts, if (labelCounts.size >= LABEL_KEY_CAP_8144 && !labelCounts.containsKey(key)) "LABEL_KEY_OVERFLOW_8144" else key)

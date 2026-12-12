@@ -104,7 +104,7 @@ object TokenLifecycleTracker {
     private val persistRevision = AtomicLong(0L)
     private val writtenRevision = AtomicLong(0L)
     private val persistLock = Any()
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("TokenLifecycleTracker"))
 
     // ─── public API ──────────────────────────────────────────────────────────
 

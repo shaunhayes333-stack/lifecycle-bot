@@ -33,7 +33,7 @@ object AdaptiveIntelligenceRuntime6684 {
     private val started = AtomicBoolean(false)
     private val loops = AtomicLong(0L)
     private val lastScoutMs = AtomicLong(0L)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("AdaptiveIntelligenceRuntime6684"))
 
     fun start(context: Context) {
         if (!started.compareAndSet(false, true)) return

@@ -683,6 +683,7 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N199 | P0 / T | Curve picks were charged the lane's venue-blind median cost measured on non-curve late trades | **SOURCE 9459, OPEN.** NetEdge8030.activeSolCurve9459 in preTradeCostPct8329. Verify on the next report: curveOwnCost9459 n, runnerGrab8343 ECONOMICS refusals falling, picks reaching candidateRows and a fill. |
 | N200 | P0 / T | Runner-hunter picks dispatched 20-60 s after their bar closed (tape lag), the moments the model's own record says lose | **SOURCE 9460, OPEN.** RunnerHunter9230.pickFresh9460 / lagLine9460. Verify on the next report: pickLag9460 histogram, lateNotDispatched, pickToFill9416 n and p50. |
 | N201 | P0 / T | Behaviour built on the rejected lens or locked where it should learn | **SOURCE 9461, OPEN.** 9461 sweep: held no advisory, runner rows graded at trail, timing doors graded per coin, hunter lag learned, target bands counted. |
+| N202 | P0 / T | Heap full with two thirds of allocation unowned; hunter picks refused; stops at 8 %; doors graded on the 60-minute endpoint | **SOURCE 9462, OPEN.** 9462: allocation owners on every scope and thread, heap map at 12 min, four prefs off the heap; hunter self-training; pick venue by witness; doctrine stop 15 % with regret; door book and V3 floor on the target-exit record. |
 
 | 9433 | App frozen by GC with the pump stream on (heap 458/512 MB, blocked 91 %) | Measurement: native evaluation remainder metered. OPEN: resident-set cuts from the fresh heap map; research to the lab process |
 

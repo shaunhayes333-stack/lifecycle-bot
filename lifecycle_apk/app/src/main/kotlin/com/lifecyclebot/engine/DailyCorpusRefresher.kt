@@ -59,7 +59,7 @@ object DailyCorpusRefresher {
     private val SEARCH_TERMS = listOf("sol", "meme", "pump", "bonk", "wif", "dog", "cat", "ai", "moon")
 
     private val started = AtomicBoolean(false)
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("DailyCorpusRefresher"))
     @Volatile private var prefs: SharedPreferences? = null
 
     fun start(context: Context) {

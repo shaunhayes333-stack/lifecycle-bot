@@ -86,7 +86,7 @@ object SmartMoneyDiscovery7277 {
         onWatchlistChanged: (List<String>) -> Unit,
     ) {
         if (!started.compareAndSet(false, true)) return
-        prefs = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs = OffloadedPrefs8501.of(ctx.applicationContext, PREFS)   // V5.0.9462 — off the heap
         load()
         // V5.0.7962 — expert wallets (OWNER, top traders, the wallets promoted here): their real
         // trade histories, built on device on the same Helius key and credit share, teach charts,

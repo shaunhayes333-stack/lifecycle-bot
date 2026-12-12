@@ -33,7 +33,7 @@ class InsiderWalletsActivity : AppCompatActivity() {
     private var flowGraph7028: FlowGraphView7028? = null
     private var tvFlowValue7028: TextView? = null
 
-    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    private val scope = CoroutineScope(Dispatchers.Main + Job() + com.lifecyclebot.engine.AllocOwner9462.of("InsiderWalletsActivity"))
     private var currentFilter: InsiderCategory? = null // null = ALL
 
     private val white   = AateUi.TEXT

@@ -13,7 +13,7 @@ import kotlin.math.floor
 object AsyncGeminiExitAdviceCache6479 {
     data class Entry(val advice: GeminiCopilot.ExitAdvice?, val updatedAtMs: Long)
     private const val TTL_MS = 60_000L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("AsyncGeminiExitAdviceCache6479"))
     private val cache = ConcurrentHashMap<String, Entry>()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
 

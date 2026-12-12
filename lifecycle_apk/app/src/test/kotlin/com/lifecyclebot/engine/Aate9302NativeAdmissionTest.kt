@@ -53,7 +53,10 @@ class Aate9302NativeAdmissionTest {
 
     @Test fun newNativeRouteNeverWaivesActualMoneySafetyOrLiveDisciplineRefusals() {
         val c = candidate()
-        for (hard in listOf("SAFETY_REFUSED_8136", "MEME_BUYS_THE_HIGH_8582", "EXECUTION_ECONOMICS_8136",
+        // superseded by V5.0.9461 — MEME_BUYS_THE_HIGH_8582 is a learned entry-timing door (PerCoinTruth9256.FLUID_TIMING_9461),
+        // graded per coin under the target exit like every other record door; it is no longer in the never-waived list.
+        assertTrue(LaneAuthority8577.entryRecordAdvisory9302(c, admit(), "MEME_BUYS_THE_HIGH_8582", true))
+        for (hard in listOf("SAFETY_REFUSED_8136", "EXECUTION_ECONOMICS_8136",
             "LP_OWNERSHIP_PROOF_PENDING_8522", "DATA_INCOMPLETE_DEFER_8136", "LIVE_DOOR_PROVEN_LOSING_8985",
             "LANE_REALISED_LOSING_PROBE_OCCUPIED_8424", "EDGE_MODEL_NEGATIVE_8537", "BIG_LOSER_8130")) {
             assertFalse(hard, PerTokenRank9144.passesAtGate9144(hard, admit()))

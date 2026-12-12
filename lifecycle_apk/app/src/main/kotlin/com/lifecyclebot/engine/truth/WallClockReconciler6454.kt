@@ -40,7 +40,7 @@ object WallClockReconciler6454 {
     private const val FULL_BUDGET_MS = 8_000L
     private const val MISS_THRESHOLD = 2
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("WallClockReconciler6454"))
     private val running = AtomicBoolean(false)
     private val quickJob = AtomicReference<Job?>(null)
     private val fullJob = AtomicReference<Job?>(null)

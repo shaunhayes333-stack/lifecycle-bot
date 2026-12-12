@@ -35,7 +35,7 @@ object SelfHealingAdvisor {
     private const val MIN_INTERVAL_MS = 5L * 60_000L
     private const val MAX_REPORT_CHARS = 18_000
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("SelfHealingAdvisor"))
     private val lastRunMs = AtomicLong(0L)
     @Volatile private var running: Boolean = false
 

@@ -193,7 +193,9 @@ object HeapMap8866 {
     // and read in the lab; its text is kept in app storage, so the next report carries it even after the process dies.
     // Taking it stops the app for the dump (8.3 s at 320 MB, 24 Nov 05:29): once a run, on a heap that is already spending
     // most of each second collecting.
-    internal const val AUTO_MIN_UPTIME_MS_8982 = 30L * 60_000L
+    // V5.0.9462 — 12 min (was 30): the owner's runs are 20-25 minutes (a new build each time), so no build since 5.0.9450 took
+    //    its map and the 00:46 report's map was 460 minutes old; the heap was at 490/512 from the 7th minute.
+    internal const val AUTO_MIN_UPTIME_MS_8982 = 12L * 60_000L
     internal const val AUTO_FRAC_8982 = 0.85
     private val autoTaken8982 = AtomicBoolean(false)
     private val readInLab8982 = java.util.concurrent.atomic.AtomicLong(0L)
@@ -242,7 +244,7 @@ object HeapMap8866 {
 
     /** Brief: the automatic map's state. */
     fun autoLine8982(): String = "heapMapAuto8982[taken=${autoTaken8982.get()} readInLab=${readInLab8982.get()} " +
-        "rule=once a build (9033; was once a run), when a hard trim leaves the heap at 85 %+ after 30 min; read in the lab process; kept for the next report]"
+        "rule=once a build (9033; was once a run), when a hard trim leaves the heap at 85 %+ after 12 min (9462; was 30); read in the lab process; kept for the next report]"
 
     /** The pipeline report's HEAP MAP section. */
     fun section8866(nowMs: Long = System.currentTimeMillis()): String {

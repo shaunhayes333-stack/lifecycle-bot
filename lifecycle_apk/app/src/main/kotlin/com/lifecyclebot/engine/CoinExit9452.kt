@@ -124,6 +124,28 @@ object CoinExit9452 {
     fun running9456(lastMarkMs: Long?, nowMs: Long): Boolean = lastMarkMs != null && nowMs - lastMarkMs in 0L..RUNNING_MS_9456
 
     /** V5.0.9456 — does the runner doctrine own this position's green side (its entry lane rides the doctrine)? */
+    // ── V5.0.9462 §THE_STOP_AND_THE_TAKE_START_AT_THE_DESIGN_AND_FOLLOW_THEIR_OWN_REGRET — owner, 13 Dec 00:33: "built from a
+    // first trade mindset and then self improve from there"; 11 Dec: "the -15% stop must be token-aware". The 00:46 report
+    // (5.0.9460): this exit's 15 closes are all HARD_STOP, every one named R8 (-9, -9, -12 % realised) seconds to minutes after
+    // the buy; today 6 closes, 6 losses. R's floor was 8 %: a fresh curve coin's quiet 10 s closes read a small swing, and an
+    // 8 % stop sits inside one sell's impact on a thin curve. Every piece of opportunity evidence the entries rest on was graded
+    // with a 15 % stop (the tape's first closes +10-11 % a trade on 12 of 12 days, the launch edge, the hunter's picks; R104).
+    // On a runner-doctrine lane the stop now starts at that 15 % (the coin's own swing widens it to 25 %), and on every lane
+    // the stop distance and the +2R take follow the regret book (ExitRegret7752: what the coin did after each of this exit's
+    // own stops and takes, per lane): stops the hold beat get room, takes the price ran past sell later. Pure. ──
+    internal const val DOCTRINE_STOP_PCT_9462 = 15.0
+    internal const val DOCTRINE_STOP_MAX_PCT_9462 = 25.0
+    fun liveRisk9462(base: Double, doctrine: Boolean, stopMult: Double): Double {
+        val m = if (stopMult.isFinite()) stopMult.coerceIn(0.75, 1.75) else 1.0
+        return if (doctrine) (maxOf(base, DOCTRINE_STOP_PCT_9462) * m).coerceIn(DOCTRINE_STOP_PCT_9462 * 0.75, DOCTRINE_STOP_MAX_PCT_9462)
+        else (base * m).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452 * 1.5)
+    }
+    /** Pure: is the +2R half due at gross [g] with risk [r] once the regret book's target multiplier [takeMult] is applied? */
+    fun takeDue9462(g: Double, r: Double, takeMult: Double): Boolean =
+        g >= TAKE_R_9452 * r * (if (takeMult.isFinite()) takeMult.coerceIn(0.9, 3.0) else 1.0)
+    private val takeHeldByRegret9462 = AtomicLong(0)
+    private val stopRoom9462 = AtomicLong(0)
+
     fun ladderRides9456(ts: TokenState): Boolean =
         try { RunnerDoctrine8584.rides8584(RunnerDoctrine8584.entryLane8630(ts)) } catch (_: Throwable) { false }
 
@@ -197,6 +219,10 @@ object CoinExit9452 {
         if (states.size > 2_000) states.clear()
         val st = states.getOrPut(k) { State(R_DEFAULT_PCT_9452, g) }
         val taken = halfTaken9452(pos.partialSoldPct)
+        val rides9462 = ladderRides9456(ts)
+        val lane9462 = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { "" }
+        val stopMult9462 = try { com.lifecyclebot.engine.truth.ExitRegret7752.stopMultFor(lane9462) } catch (_: Throwable) { 1.0 }
+        if (stopMult9462 > 1.0) stopRoom9462.incrementAndGet()
         synchronized(st) {
             if (g > st.peak) st.peak = g
             val bar = nowMs / BAR_MS_9452
@@ -208,11 +234,16 @@ object CoinExit9452 {
             }
             st.lastGross = g
             // R is the coin's own until the half is banked; from then it is fixed.
-            if (!taken) st.r = risk9452(medianSwing9452(st.closes.toList()))
+            if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
         }
         val doctrine9456 = ladderRides9456(ts)
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
         val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
+        // V5.0.9462 — the +2R half waits while the regret book says this lane's takes were followed by the price running on
+        if (why.first.removePrefix(PREFIX_9452).startsWith(KIND_TAKE_9452) &&
+            !takeDue9462(g, st.r, try { com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane9462) } catch (_: Throwable) { 1.0 })) {
+            takeHeldByRegret9462.incrementAndGet(); return true
+        }
         if (nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS_9452) return true
         if (lastSell.size > 2_000) lastSell.clear()
         lastSell[k] = nowMs
@@ -236,5 +267,6 @@ object CoinExit9452 {
     /** The pipeline report's line. */
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} open=${states.size} " +
-            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()}}"
+            "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} " +
+            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}}"
 }

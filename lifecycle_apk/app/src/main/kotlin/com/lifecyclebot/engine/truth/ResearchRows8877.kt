@@ -211,6 +211,9 @@ object ResearchRows8877 {
         // V5.0.9415 — a row that ends exactly at its own peak with no low seen is not a read either (frozenHigh9415)
         // superseded by V5.0.9461 — a runner's row (high at or past the target exit's arm) is graded at the target exit's trail
         // line from its own observed high, never dropped; below the arm the target exit had not armed and the row stays unknown.
+        // V5.0.9462 — an unpriced, late or quarantined row stays unknown whatever its shape (9461 graded a quarantined vault
+        // artifact that happened to end at its own high: Aate9043AuthorityCohortTest)
+        if (!read.net.isFinite()) return Double.NaN
         if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return frozenHighNet9461(o) }
         return read.net
     }

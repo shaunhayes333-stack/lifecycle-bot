@@ -172,7 +172,7 @@ object PerpsAutoReplayLearner {
         isLearning.set(true)
         isPaused.set(false)
         
-        replayJob = CoroutineScope(Dispatchers.Default).launch {
+        replayJob = CoroutineScope(Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("PerpsAutoReplayLearner")).launch {
             ErrorLogger.info(TAG, "🎬 Auto-Replay Learner STARTED - Always learning!")
             
             // V5.7.3: Load historical trades from Turso on startup

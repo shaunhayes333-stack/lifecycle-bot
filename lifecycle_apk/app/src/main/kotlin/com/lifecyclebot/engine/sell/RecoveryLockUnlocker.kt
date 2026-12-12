@@ -50,7 +50,7 @@ object RecoveryLockUnlocker {
 
     private val lastAttemptMs = ConcurrentHashMap<String, Long>()
     private val inFlight = ConcurrentHashMap<String, AtomicBoolean>()
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("RecoveryLockUnlocker"))
 
     /**
      * Public entry point. Safe to call every tick from any sell-evaluation

@@ -134,7 +134,10 @@ object ExitRegret7752 {
 
     /** Pure: the exit family, the reason's leading upper-case words (TICK_PROFIT_LOCK_peak3_now1 -> TICK_PROFIT_LOCK). */
     fun family(reason: String): String =
-        reason.split('_').takeWhile { w -> w.isNotEmpty() && w.all { it.isUpperCase() } }.take(4).joinToString("_").ifBlank { "UNKNOWN" }
+        // V5.0.9462 — the per-coin exit's own reasons ("COINEXIT_9452_HARD_STOP_R8_-9PCT") read as their kind (HARD_STOP,
+        // TAKE_PROFIT, STOP_FLOOR_TRAIL): the leading words stopped at "9452", so every one filed under COINEXIT, which is
+        // neither a stop nor a profit family, and the exit that owns every live meme position taught the regret book nothing.
+        reason.removePrefix("COINEXIT_9452_").split('_').takeWhile { w -> w.isNotEmpty() && w.all { it.isUpperCase() } }.take(4).joinToString("_").ifBlank { "UNKNOWN" }
 
     /** Pure: what holding from entry to [laterPx] would have returned, given the realised return at [exitPx]. */
     fun holdPct(realizedPct: Double, exitPx: Double, laterPx: Double): Double =

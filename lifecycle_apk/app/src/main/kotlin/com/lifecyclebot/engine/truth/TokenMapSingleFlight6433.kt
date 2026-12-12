@@ -29,7 +29,7 @@ object TokenMapSingleFlight6433 {
     private val inflight = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private val hydrationsLaunched = AtomicLong(0L)
     private val dedupCoalesced = AtomicLong(0L)
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("TokenMapSingleFlight6433"))
 
     /**
      * Register interest in hydrating a mint. If an active hydration

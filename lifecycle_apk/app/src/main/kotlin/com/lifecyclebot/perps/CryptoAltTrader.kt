@@ -326,7 +326,7 @@ object CryptoAltTrader {
     private const val CRYPTO_REENTRY_ESCAPE_SCORE_7825 = 70
     private const val CRYPTO_REENTRY_ESCAPE_COMBINED_7825 = 155
 
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("CryptoAltTrader"))
     private const val HELD_MARK_REFRESH_COOLDOWN_MS_7251 = 15_000L
     private val heldMarkRefreshAt7251 = ConcurrentHashMap<String, Long>()
     private val heldMarkRefreshInFlight7251 = ConcurrentHashMap.newKeySet<String>()

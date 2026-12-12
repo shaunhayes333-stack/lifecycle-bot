@@ -1776,6 +1776,10 @@ object ForwardReturnLabeler7731 {
         if (horizon == 60 && o.gate8418.isNotEmpty()) try { GateOutcome8418.book8418(o.gate8418, o.lane, net, gross >= RUNNER_PCT_7731, o.mint, allLanes8766 = allLanes8766) } catch (_: Throwable) {}  // V5.0.8418
         if (horizon == 60 && o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
             try { GateOutcome8418.book8418(o.advisoryGate8715, o.lane, net, gross >= RUNNER_PCT_7731, o.mint) } catch (_: Throwable) {}
+        // V5.0.9462 — the same ruling graded under the target exit, the record a learned door binds on
+        if (horizon == 60 && o.gate8418.isNotEmpty()) try { GateOutcome8418.bookTarget9462(o.gate8418, o.lane, o.mint, o.atMs, allLanes = allLanes8766) } catch (_: Throwable) {}
+        if (horizon == 60 && o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
+            try { GateOutcome8418.bookTarget9462(o.advisoryGate8715, o.lane, o.mint, o.atMs) } catch (_: Throwable) {}
         when (horizon) { 15 -> booked15.incrementAndGet(); 60 -> booked60.incrementAndGet(); else -> booked240.incrementAndGet() }
         if (horizon == 60) bookFresh8169(o, keys, net, gross, witnessed8324)
         // V5.0.8198 — the late (60-minute) read books into the fresh tally too: the stage rule spares a stage that pays late.

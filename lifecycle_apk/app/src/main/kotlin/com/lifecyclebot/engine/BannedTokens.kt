@@ -40,7 +40,7 @@ object BannedTokens {
      */
     fun init(ctx: Context) {
         try {
-            prefs = ctx.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs = OffloadedPrefs8501.of(ctx.applicationContext, PREFS_NAME)   // V5.0.9462 — off the heap
             loadFromPrefs()
             initialized = true
             ErrorLogger.info(TAG, "Loaded ${bannedMints.size} banned tokens | paperMode=$paperMode")

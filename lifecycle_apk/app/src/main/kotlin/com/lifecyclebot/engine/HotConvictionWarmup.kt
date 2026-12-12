@@ -51,7 +51,7 @@ object HotConvictionWarmup {
     @Volatile private var appCtx: Context? = null
     private val dirty = AtomicBoolean(false)
     @Volatile private var lastPersistMs: Long = 0L
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("HotConvictionWarmup"))
 
     /** Hydrate persisted list from disk. Idempotent. Call from BotService.onCreate.
      *  V5.0.6282 — synchronous restore: caller reads getAll() immediately after

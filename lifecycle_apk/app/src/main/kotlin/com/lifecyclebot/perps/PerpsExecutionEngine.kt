@@ -124,7 +124,7 @@ object PerpsExecutionEngine {
         // stale loop self-terminates if stop() is missed or a new Start bumps gen.
         runtimeGenAtStart = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
 
-        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("PerpsExecutionEngine"))
         engineScope = scope
 
         // Start scan loop

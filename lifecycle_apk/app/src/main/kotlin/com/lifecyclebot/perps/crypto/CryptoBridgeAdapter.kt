@@ -160,7 +160,7 @@ object CryptoBridgeAdapter {
         if (now - lastAutoDryRunMs7316 < 60 * 60_000L) return
         if (try { MultiChainWalletVault6546.evmCredentials6649(ctx) } catch (_: Throwable) { null } == null) return
         lastAutoDryRunMs7316 = now
-        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("CryptoBridgeAdapter")).launch {
             try { dryRunAll6987(ctx) } catch (_: Throwable) {}
         }
     }

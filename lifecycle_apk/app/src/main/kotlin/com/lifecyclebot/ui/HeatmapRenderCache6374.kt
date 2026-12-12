@@ -45,7 +45,7 @@ object HeatmapRenderCache6374 {
 
     private const val DEFAULT_MIN_REFRESH_MS: Long = 15_000L
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("HeatmapRenderCache6374"))
     private val cached = AtomicReference<CharSequence?>(null)
     private val lastComputedAt = AtomicLong(0L)
     private val minRefreshMs = AtomicLong(DEFAULT_MIN_REFRESH_MS)

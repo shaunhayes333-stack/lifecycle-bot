@@ -120,7 +120,7 @@ object LiveWinDNAStore {
     private val bulkLoadDepth = java.util.concurrent.atomic.AtomicInteger(0)
     private val persistDirty = AtomicBoolean(false)
     private val persistJob = AtomicReference<Job?>(null)
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("LiveWinDNAStore"))
 
     private fun rowKey8417(row: WinDNA): String = if (row.positionId.isNotBlank())
         "${row.paperOrLive.uppercase()}|${row.positionId}" else "${row.mint}:${row.ts}"

@@ -66,7 +66,7 @@ object CanonicalRiskClock6454 {
      */
     private const val SWEEP_BUDGET_MS = TICK_MS
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("CanonicalRiskClock6454"))
     private val running = AtomicBoolean(false)
     private val ticks = AtomicLong(0L)
     private val callbackFailures = AtomicLong(0L)

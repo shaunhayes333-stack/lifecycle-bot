@@ -51,7 +51,7 @@ object PerpsLearningInsightsPanel {
         if (isRunning.get()) return
         isRunning.set(true)
         
-        analysisJob = CoroutineScope(Dispatchers.Default).launch {
+        analysisJob = CoroutineScope(Dispatchers.Default + com.lifecyclebot.engine.AllocOwner9462.of("PerpsLearningInsightsPanel")).launch {
             ErrorLogger.info(TAG, "🧠 Learning Insights Panel STARTED")
             
             while (isRunning.get()) {

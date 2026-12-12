@@ -44,7 +44,7 @@ object HistoricalCorpusSeeder {
     // 55 fresh rows with new "ts" every boot (which would poison hold-time
     // percentiles and blow past MAX_ROWS after a few days).
     private const val CORPUS_SYNTHETIC_TS = 1_700_000_000_000L
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("HistoricalCorpusSeeder"))
 
     fun seedFromAssetsAsync(context: Context) {
         val appCtx = context.applicationContext

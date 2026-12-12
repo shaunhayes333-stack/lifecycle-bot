@@ -403,7 +403,7 @@ object InsiderTrackerAI {
         val genAtStart = com.lifecyclebot.engine.BotRuntimeController.currentGeneration()
         runtimeGenAtStart = genAtStart
         
-        scanJob = CoroutineScope(Dispatchers.Default + SupervisorJob()).launch {
+        scanJob = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("InsiderTrackerAI")).launch {
             ErrorLogger.info(TAG, "🔍 Insider Tracker STARTED | Watching ${getAllWallets().size} wallets")
             
             while (isRunning.get() && isActive &&

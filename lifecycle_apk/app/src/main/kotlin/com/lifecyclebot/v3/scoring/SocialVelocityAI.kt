@@ -54,7 +54,7 @@ class SocialVelocityAI : ScoringModule {
         private val boostedTokens = ConcurrentHashMap<String, Long>()  // mint -> boost amount
         @Volatile private var lastBoostedFetchMs = 0L
         private val refreshInFlight = AtomicBoolean(false)
-        private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("SocialVelocityAI"))
         
         /**
          * V5.0.4306 — hot-path safe refresh. Scoring must never synchronously

@@ -110,7 +110,7 @@ object V3EngineManager {
             try {
                 // Cleanly replace old async scope if reinitializing
                 backgroundScope?.cancel()
-                backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+                backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("V3EngineManager"))
 
                 botConfig = botCfg
 

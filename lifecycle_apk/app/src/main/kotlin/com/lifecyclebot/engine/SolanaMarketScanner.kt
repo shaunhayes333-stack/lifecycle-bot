@@ -1368,7 +1368,7 @@ class SolanaMarketScanner(
         lastScanCycleMs = now
         lastSourceAttemptMs = now
         lastNewTokenFoundMs = now
-        scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + scannerExceptionHandler)
+        scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + scannerExceptionHandler + com.lifecyclebot.engine.AllocOwner9462.of("SolanaMarketScanner"))
         scope?.let { EstablishedIntake9273.start9320(it) }
 
         // V5.9.639 — 2461 scanner-authority restore.

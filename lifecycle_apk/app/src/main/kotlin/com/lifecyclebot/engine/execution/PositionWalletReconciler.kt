@@ -83,7 +83,7 @@ object PositionWalletReconciler {
     @Volatile private var job: Job? = null
     @Volatile private var lastSnapshot: Snapshot = Snapshot(0, 0, 0, 0, 0, 0, emptyList(), 0L)
     private val lastTickMs = AtomicLong(0L)
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("PositionWalletReconciler"))
 
     /** Latch — once a (lane, mint) is flagged PHANTOM we don't spam alerts every tick. */
     private val phantomLatch = ConcurrentHashMap<String, Long>()

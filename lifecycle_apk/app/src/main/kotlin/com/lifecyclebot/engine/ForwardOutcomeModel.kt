@@ -466,7 +466,7 @@ object ForwardOutcomeModel {
         pending.clear()
         totalUpdates = 0L
         try {
-            appContext?.getSharedPreferences("forward_outcome_model", Context.MODE_PRIVATE)
+            appContext?.let { OffloadedPrefs8501.of(it, "forward_outcome_model") }
                 ?.edit()?.clear()?.commit()
         } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("FORWARD_OUTCOME_RESET_7536") } catch (_: Throwable) {}
@@ -609,11 +609,11 @@ object ForwardOutcomeModel {
     }
 
     private fun save(context: Context) {
-        try { context.getSharedPreferences("forward_outcome_model", Context.MODE_PRIVATE).edit().putString("state", exportState()).apply() } catch (_: Throwable) {}
+        try { OffloadedPrefs8501.of(context, "forward_outcome_model").edit().putString("state", exportState()).apply() } catch (_: Throwable) {}
     }
     private fun load(context: Context) {
         try {
-            val s = context.getSharedPreferences("forward_outcome_model", Context.MODE_PRIVATE).getString("state", null)
+            val s = OffloadedPrefs8501.of(context, "forward_outcome_model").getString("state", null)
             if (!s.isNullOrBlank()) importState(s)
             if (purgeImplausibleLabelCells7738() > 0) save(context)
         } catch (_: Throwable) {}

@@ -32,6 +32,10 @@ object OffloadedPrefs8501 {
         "forward_return_labeler_7731", "canonical_entry_evidence_8093", "scanner_hard_rejects",
         "chart_library_builder_7950", "canonical_finality_6486", "whale_wallet_tracker",
         "copy_outcomes_9311",
+        // V5.0.9462 — the 00:46 report (5.0.9460): prefsMirror8309 20 MB resident at heap 490/512; prefsTop strategy_hypothesis_engine
+        // 1,268 KB, banned_tokens 999 KB, smart_money_7277 948 KB, forward_outcome_model 584 KB of XML (about twice that as
+        // Strings). Each is read at start and written as a whole; none is an execution ledger.
+        "strategy_hypothesis_engine", "banned_tokens", "smart_money_7277", "forward_outcome_model",
     )
 
     private const val DB_8501 = "prefs_offload_8501.db"

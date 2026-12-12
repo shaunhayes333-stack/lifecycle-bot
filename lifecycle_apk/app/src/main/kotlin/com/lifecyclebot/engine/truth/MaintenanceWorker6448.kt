@@ -50,7 +50,7 @@ object MaintenanceWorker6448 {
             priority = Thread.MIN_PRIORITY
         }
     }.asCoroutineDispatcher()
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher + com.lifecyclebot.engine.AllocOwner9462.of("MaintenanceWorker6448"))
 
     private val inFlight = ConcurrentHashMap<String, Job>()
     // V5.0.6615 — atomic owner set closes the submit-before-map race: two

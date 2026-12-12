@@ -71,7 +71,7 @@ object CommoditiesTrader {
     private val KEY_PNL     = "total_pnl_sol"
     private var engineJob: Job? = null
     private var monitorJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("CommoditiesTrader"))
     // Process-owned exit worker, independent of entry scoring on the shared CPU pool.
     internal val monitorDispatcher8402 = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "commodities-exit-monitor-8402").apply { isDaemon = true }

@@ -52,7 +52,7 @@ object LiveReadinessChecker {
         lastCheckAt = 0L,
     )
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("LiveReadinessChecker"))
     private var lastCheckJob: Job? = null
 
     /** V5.0.6976 — consecutive REAL Jupiter ping failures; synthetic blocks never count. */

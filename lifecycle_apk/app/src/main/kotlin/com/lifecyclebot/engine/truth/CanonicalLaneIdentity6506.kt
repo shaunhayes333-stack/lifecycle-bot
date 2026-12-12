@@ -117,9 +117,16 @@ object CanonicalLaneIdentity6506 {
      */
     fun canonical(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
+        // V5.0.9462 — the same few lane names arrive on every pass (the 00:46 report's running stacks: this method 1.1 %,
+        // CaseMapper.toUpperCase 1.8 %, String.fastSubstring 1.9 %); each call built up to four Strings. The answer for a raw
+        // name is remembered (bounded: an unseen name past the cap is computed as before).
+        canonicalMemo9462[raw]?.let { return it }
         val upper = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
-        return aliases[upper] ?: upper
+        val out = aliases[upper] ?: upper
+        if (canonicalMemo9462.size < 2_048) canonicalMemo9462[raw] = out
+        return out
     }
+    private val canonicalMemo9462 = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /**
      * True when `a` and `b` are the same lane after alias normalization.

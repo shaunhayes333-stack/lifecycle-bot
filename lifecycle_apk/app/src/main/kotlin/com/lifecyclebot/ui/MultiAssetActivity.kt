@@ -60,7 +60,7 @@ class MultiAssetActivity : AppCompatActivity() {
     private var showSpotOnly = true  // true = SPOT, false = LEVERAGE
     
     private var updateJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("MultiAssetActivity"))
     
     // ═══════════════════════════════════════════════════════════════════════════
     // VIEWS

@@ -18,7 +18,7 @@ object ChokeReliefBus {
     private const val MAX_IN_FLIGHT = 256
     private val inFlight = AtomicInteger(0)
     private val dropped = AtomicInteger(0)
-    private val scope = CoroutineScope(AppDispatchers.sideEffect + SupervisorJob())
+    private val scope = CoroutineScope(AppDispatchers.sideEffect + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("ChokeReliefBus"))
 
     fun launch(tag: String, mint: String = "", block: () -> Unit): Boolean {
         val cur = inFlight.incrementAndGet()

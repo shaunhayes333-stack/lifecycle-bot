@@ -30,7 +30,9 @@ class Aate9043AuthorityCohortTest {
         assertEquals(AuthorityTable8887.Verdict8887.UNPROVEN, door.verdict)
         // superseded by V5.0.9415 — 90 rows priced; 35 of them end exactly at their own high and read UNKNOWN to the pockets
         assertEquals(90, source.count { ResearchRows8877.rowNet8983(it).isFinite() || ResearchRows8877.frozenHigh9415(it) })
-        assertEquals(55, source.count { ResearchRows8877.rowNet8983(it).isFinite() })
+        // superseded by V5.0.9461 — a priced runner row that ends at its high (peak >= +25 %) is graded at its trail line
+        assertEquals(55, source.count { ResearchRows8877.rowNet8983(it).isFinite() && !ResearchRows8877.frozenHigh9415(it) })
+        assertTrue(source.count { ResearchRows8877.frozenHigh9415(it) && ResearchRows8877.rowNet8983(it).isFinite() } in 1..35)
     }
 
     @Test fun giantVaultArtifactCannotBecomeObservedMeanOrPocketLearningValue() {

@@ -19,7 +19,7 @@ object DownstreamWorkQueue {
     private val handler = CoroutineExceptionHandler { _, t ->
         try { ErrorLogger.warn("DownstreamWorkQueue", "async downstream failure: ${t.message?.take(120)}") } catch (_: Throwable) {}
     }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + handler)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + handler + com.lifecyclebot.engine.AllocOwner9462.of("DownstreamWorkQueue"))
 
     fun verification(label: String, mint: String, block: () -> Unit) = enqueue("VERIFY", label, mint, block)
     fun reconciliation(label: String, mint: String, block: () -> Unit) = enqueue("RECONCILE", label, mint, block)

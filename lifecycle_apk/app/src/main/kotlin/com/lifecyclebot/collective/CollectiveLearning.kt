@@ -115,7 +115,7 @@ object CollectiveLearning {
     private val cachedTokenMints = mutableMapOf<String, SharedTokenMint>()
 
     private var syncJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("CollectiveLearning"))
 
     suspend fun init(ctx: Context): Boolean = initMutex.withLock {
         appContext = ctx.applicationContext

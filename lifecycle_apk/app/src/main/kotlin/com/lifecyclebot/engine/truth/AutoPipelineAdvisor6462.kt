@@ -88,7 +88,7 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object AutoPipelineAdvisor6462 {
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("AutoPipelineAdvisor6462"))
     private const val TICK_MIN_INTERVAL_MS = 90_000L      // 90s min between runs
     private const val PER_KEY_COOLDOWN_MS = 10L * 60_000L // 10 min per key
     private const val AUTO_APPLY_MIN_AGREEMENT = 0.55     // 55% brain agreement

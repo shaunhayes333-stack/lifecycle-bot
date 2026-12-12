@@ -102,7 +102,7 @@ object RemoteKillSwitch {
         configUrl = url
         
         pollingJob?.cancel()
-        pollingJob = CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        pollingJob = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("RemoteKillSwitch")).launch {
             while (isActive) {
                 try {
                     val config = fetchConfig(url)

@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
 object LiveExecutionScope {
     private const val TAG = "LiveExecutionScope"
     private val job = SupervisorJob()
-    private val scope = CoroutineScope(job + Dispatchers.IO)
+    private val scope = CoroutineScope(job + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("LiveExecutionScope"))
     private val seq = AtomicLong(0L)
 
     data class JobTag(val id: String)

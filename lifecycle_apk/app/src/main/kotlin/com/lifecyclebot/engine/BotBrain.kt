@@ -67,7 +67,7 @@ class BotBrain(
     private val onLog: (String) -> Unit,
     private val onParamChanged: (String, Double, Double, String) -> Unit,
 ) {
-    private val scope  = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope  = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("BotBrain"))
     private val http   = SharedHttpClient.builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)

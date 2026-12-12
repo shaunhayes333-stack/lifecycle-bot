@@ -150,7 +150,7 @@ object StrategyHypothesisEngine {
         retirements = 0L
         outcomeUpdates6512 = 0L
         try {
-            appContext?.getSharedPreferences("strategy_hypothesis_engine", Context.MODE_PRIVATE)
+            appContext?.let { OffloadedPrefs8501.of(it, "strategy_hypothesis_engine") }
                 ?.edit()?.clear()?.commit()
         } catch (_: Throwable) {}
         try { PipelineHealthCollector.labelInc("STRATEGY_HYPOTHESIS_RESET_7536") } catch (_: Throwable) {}
@@ -890,9 +890,9 @@ object StrategyHypothesisEngine {
             p.optString("lane8090"), p.optString("mode8090"), p.optString("setupTag8091"))
     }
 
-    private fun save(context: Context) { try { context.getSharedPreferences("strategy_hypothesis_engine", Context.MODE_PRIVATE).edit().putString("state", exportState()).apply() } catch (_: Throwable) {} }
+    private fun save(context: Context) { try { OffloadedPrefs8501.of(context, "strategy_hypothesis_engine").edit().putString("state", exportState()).apply() } catch (_: Throwable) {} }
     private fun load(context: Context) {
-        try { val s = context.getSharedPreferences("strategy_hypothesis_engine", Context.MODE_PRIVATE).getString("state", null); if (!s.isNullOrBlank()) importState(s) } catch (_: Throwable) {}
+        try { val s = OffloadedPrefs8501.of(context, "strategy_hypothesis_engine").getString("state", null); if (!s.isNullOrBlank()) importState(s) } catch (_: Throwable) {}
     }
 
     fun formatForPipelineDump(): String {

@@ -79,7 +79,7 @@ object TelegramBot {
         if (!enabled) return
         
         pollingJob?.cancel()
-        pollingJob = CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+        pollingJob = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("TelegramBot")).launch {
             while (isActive) {
                 try {
                     pollUpdates()
@@ -248,7 +248,7 @@ object TelegramBot {
     fun send(text: String, parseMode: String = "Markdown") {
         if (!enabled) return
         
-        CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("TelegramBot")).launch {
             try {
                 val url = "https://api.telegram.org/bot$botToken/sendMessage"
                 val json = JSONObject().apply {

@@ -43,7 +43,7 @@ object ReportingHub {
     private const val CACHE_TTL_MS = 2_500L
     private const val STALE_CACHE_TTL_MS = 120_000L
     private const val REPORT_BUILD_TIMEOUT_MS = 6_000L
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("ReportingHub"))
     private val buildMutex = Mutex()
     private val textCache = ConcurrentHashMap<Kind, CacheEntry>()
 
@@ -352,7 +352,7 @@ object ReportingHub {
 
     private fun primeResearchScoutFromRuntime4516() {
         try {
-            CoroutineScope(AppDispatchers.sideEffect).launch {
+            CoroutineScope(AppDispatchers.sideEffect + com.lifecyclebot.engine.AllocOwner9462.of("ReportingHub")).launch {
                 try {
                     val tokens = BotService.status.tokens.values
                         .asSequence()

@@ -482,7 +482,7 @@ object DynamicAltTokenRegistry {
     const val MAX_PERSIST_ROWS_8033 = 3_000
     private const val MAX_RESTORE_BYTES_8033 = 4L * 1024 * 1024
     @Volatile private var persistJob: Job? = null
-    private val persistScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val persistScope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("DynamicAltTokenRegistry"))
 
     private val http = SharedHttpClient.builder()
         .connectTimeout(10, TimeUnit.SECONDS)

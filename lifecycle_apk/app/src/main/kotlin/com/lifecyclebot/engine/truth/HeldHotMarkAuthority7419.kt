@@ -23,7 +23,7 @@ object HeldHotMarkAuthority7419 {
     // and retry from the healthy locked-venue/fanout ladder next pass.
     private const val BATCH_FANOUT_DEADLINE_MS_7510 = 1_200L
     private val running = AtomicBoolean(false)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("HeldHotMarkAuthority7419"))
     private var job: Job? = null
     private val dex by lazy { DexscreenerApi() }
     // V5.0.7606 — never queue held-position provider work behind timed-out calls.

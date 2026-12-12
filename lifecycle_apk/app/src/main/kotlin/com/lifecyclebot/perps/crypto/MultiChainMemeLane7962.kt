@@ -382,7 +382,7 @@ object MultiChainMemeLane7962 {
     @Volatile private var signerCheckedMs = 0L
     @Volatile private var appCtx: Context? = null
     @Volatile private var job: Job? = null
-    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("MultiChainMemeLane7962")) }
     private val http: OkHttpClient by lazy {
         SharedHttpClient.builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS).build()
     }

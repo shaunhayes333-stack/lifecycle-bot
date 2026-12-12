@@ -90,7 +90,7 @@ object MarkIdentityRepairAuthority7236 {
         failBy8169.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "none" } +
             " skippedNonSolana=${skippedNonSolana8169.get()}"
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + com.lifecyclebot.engine.AllocOwner9462.of("MarkIdentityRepairAuthority7236"))
 
     /**
      * Called by TokenMetricsAuthority7069 (or any other observation site)

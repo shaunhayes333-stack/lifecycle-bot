@@ -709,7 +709,7 @@ class BotService : Service() {
     private val supervisorDispatcher6647 = supervisorExecutor6647.asCoroutineDispatcher()
     private val exitDispatcher6647 = exitExecutor6647.asCoroutineDispatcher()
     private val exitWorkerDispatcher6647 = exitWorkerExecutor6647.asCoroutineDispatcher()
-    private val scope = CoroutineScope(serviceJob6647 + serviceDispatcher6647 + exceptionHandler)
+    private val scope = CoroutineScope(serviceJob6647 + serviceDispatcher6647 + exceptionHandler + com.lifecyclebot.engine.AllocOwner9462.of("BotService"))
 
     /**
      * V5.0.8309 — queued tasks per service executor (service, entry, exit coordinator, exit policy). The fixed pools sit on
@@ -726,8 +726,8 @@ class BotService : Service() {
 
     /** V5.0.6943 — one hive supervisor per service instance. */
     private val hiveSupervisorStarted6943 = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val exitScope6647 = CoroutineScope(serviceJob6647 + exitDispatcher6647 + exceptionHandler + CoroutineName("exit-coordinator-6647"))
-    private val exitWorkerScope6647 = CoroutineScope(serviceJob6647 + exitWorkerDispatcher6647 + exceptionHandler + CoroutineName("exit-policy-6647"))
+    private val exitScope6647 = CoroutineScope(serviceJob6647 + exitDispatcher6647 + exceptionHandler + CoroutineName("exit-coordinator-6647") + com.lifecyclebot.engine.AllocOwner9462.of("BotService"))
+    private val exitWorkerScope6647 = CoroutineScope(serviceJob6647 + exitWorkerDispatcher6647 + exceptionHandler + CoroutineName("exit-policy-6647") + com.lifecyclebot.engine.AllocOwner9462.of("BotService"))
     private val specialistWorkerJobs6647 = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
     private val specialistRestartAfterMs6647 = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val specialistRestartFailures6647 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger>()

@@ -40,7 +40,7 @@ object RecoveryExecutionLoop {
     private const val MAX_ATTEMPTS = 4
     private const val ATTEMPT_COOLDOWN_MS = 90_000L  // back-off between attempts on same record
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("RecoveryExecutionLoop"))
     @Volatile private var job: Job? = null
     @Volatile private var walletRef: SolanaWallet? = null
 

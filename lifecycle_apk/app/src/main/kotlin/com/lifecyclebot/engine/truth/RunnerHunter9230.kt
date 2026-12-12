@@ -220,7 +220,8 @@ object RunnerHunter9230 {
 
     // ── live state ──────────────────────────────────────────────────────────────────────────────────────────
 
-    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean, val lagMs9461: Long = 0L)
+    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean, val lagMs9461: Long = 0L,
+                         val x9462: DoubleArray? = null, val self9462: Boolean = false)
     private class Coin(val mint: String, val bornMs: Long, @Volatile var paired: Boolean = false) {
         val bars = ArrayList<DoubleArray>()
         var open: DoubleArray? = null
@@ -324,7 +325,8 @@ object RunnerHunter9230 {
     /** V5.0.9461 — the hunter's graded picks counted in the owner's target bands (realised exit net, not the peak). */
     internal fun targetLine9461(): String = synchronized(this) {
         "hunterTarget9461{picks n${pickRec.n} won25-200%=${pickRec.win25to200} won200%+=${pickRec.win200plus} | every first cross n${allRec.n} " +
-            "won25-200%=${allRec.win25to200} won200%+=${allRec.win200plus}}"
+            "won25-200%=${allRec.win25to200} won200%+=${allRec.win200plus} | selfPicks9462 n${selfPickRec9462.n} won25-200%=${selfPickRec9462.win25to200} " +
+            "won200%+=${selfPickRec9462.win200plus}} " + HunterSelf9462.line9462()
     }
     internal fun gradeLagForTest9461(lagMs: Long, net: Double) { synchronized(this) { lagRec9461[lagBucket9461(lagMs)].add(net, 0.0) } }
     private val seatedBy = ConcurrentHashMap<String, AtomicLong>()
@@ -408,13 +410,15 @@ object RunnerHunter9230 {
                 val x = features9230(c.bars, i, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
                 val score = m.predict(x)
                 scoredN.incrementAndGet()
-                val isPick = score >= m.cut && !c.picked
+                // V5.0.9462 — the self-trained trees serve the pick while their walk-forward on this tape says they select
+                val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()
+                val isPick = (if (self9462 != null) self9462.model.predict(x) >= self9462.cut else score >= m.cut) && !c.picked
                 // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
                 val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
                 if (isPick) noteLag9460(lag9460)
                 val late9460 = isPick && !pickFresh9461(lag9460)   // V5.0.9461 — the learned allowance (default 9460's 15 s)
                 if (late9460) latePicks9460.incrementAndGet()
-                c.scored.add(Scored(i, t, score, isPick, if (isPick) lag9460.coerceAtLeast(0L) else 0L))
+                c.scored.add(Scored(i, t, score, isPick, if (isPick) lag9460.coerceAtLeast(0L) else 0L, if (c.paired) null else x, self9462 != null))
                 if (isPick && !late9460 && pick == null) {
                     c.picked = true
                     val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
@@ -661,6 +665,7 @@ object RunnerHunter9230 {
     }
     private val pickRec = Rec9230()
     private val allRec = Rec9230()
+    private val selfPickRec9462 = Rec9230()   // V5.0.9462 — the self-trained trees' own live picks
 
     private fun grade9230(c: Coin) {
         val graded = synchronized(c) {
@@ -690,10 +695,12 @@ object RunnerHunter9230 {
         if (lagGrade9461 != null) synchronized(this) { lagRec9461[lagBucket9461(lagGrade9461.first)].add(lagGrade9461.second, 0.0) }
         if (graded.isEmpty()) return
         val paired = pairedNow9231(c)
+        if (!paired) for ((s, net, _) in graded) HunterSelf9462.addRow9462(s.x9462, net, c.bornMs)   // V5.0.9462 — every graded moment trains
         synchronized(this) {
             graded.minByOrNull { it.first.thrIdx }?.let { (if (paired) pairedAllRec else allRec).add(it.second, it.third) }
-            graded.firstOrNull { it.first.pick }?.let { (_, net, peak) ->
+            graded.firstOrNull { it.first.pick }?.let { (sc, net, peak) ->
                 if (paired) pairedPickRec.add(net, peak)
+                else if (sc.self9462) selfPickRec9462.add(net, peak)   // V5.0.9462 — a self-trained pick answers in its own record
                 else { pickRec.add(net, peak); RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
             }
         }
@@ -730,6 +737,14 @@ object RunnerHunter9230 {
 
     /** The record a pick carries: its own once it has [MIN_FORWARD_N_9230] picks, else the shipped walk-forward one. */
     internal fun record9230(): DoubleArray = synchronized(this) {
+        // V5.0.9462 — while the self-trained trees serve: their own live picks once measured, else their walk-forward on this tape
+        val self9462 = HunterSelf9462.serving9462()
+        if (self9462 != null) {
+            val wf: HunterSelf9462.Stat9462 = self9462.picks
+            return@synchronized if (selfPickRec9462.n >= MIN_FORWARD_N_9230)
+                doubleArrayOf(selfPickRec9462.n.toDouble(), selfPickRec9462.mean, selfPickRec9462.se, selfPickRec9462.twoX.toDouble() / selfPickRec9462.n)
+            else doubleArrayOf(wf.n.toDouble(), wf.mean, wf.se, (wf.won200 + wf.won25).toDouble() / wf.n.coerceAtLeast(1))
+        }
         if (pickRec.n >= MIN_FORWARD_N_9230) doubleArrayOf(pickRec.n.toDouble(), pickRec.mean, pickRec.se, pickRec.twoX.toDouble() / pickRec.n)
         else doubleArrayOf(SHIPPED_N_9230.toDouble(), SHIPPED_MEAN_9230, SHIPPED_SE_9230, SHIPPED_2X_9230)
     }
@@ -749,6 +764,10 @@ object RunnerHunter9230 {
     }
 
     internal fun activePickAt(mint: String, nowMs: Long): Long? = activePick9311(mint, nowMs)?.atMs
+
+    /** V5.0.9462 — a live SOL-quoted pick's market cap in SOL at its bar's close (the hunter's own witnessed print); else null. */
+    fun activePickCapSol9462(mint: String, nowMs: Long = System.currentTimeMillis()): Double? =
+        activePick9311(mint, nowMs)?.takeIf { mint !in pairedPickMints }?.capSol?.takeIf { it.isFinite() && it > 0.0 }
 
     private fun pickKey9311(mint: String, pick: Pick9230): String = "$mint|9234|${pick.atMs}|${pick.dispatchIdentity9311}"
 
@@ -888,6 +907,7 @@ object RunnerHunter9230 {
                 o.put("picks", rec(pickRec)); o.put("all", rec(allRec))
                 o.put("pairedPicks", rec(pairedPickRec)); o.put("pairedAll", rec(pairedAllRec))
                 o.put("lag9461", JSONArray().apply { lagRec9461.forEach { put(rec(it)) } })   // V5.0.9461
+                o.put("self9462", rec(selfPickRec9462))   // V5.0.9462
             }
             ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("rec", o.toString()).apply()
         } catch (_: Throwable) {}
@@ -907,15 +927,17 @@ object RunnerHunter9230 {
                 into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all"))
                 into(pairedPickRec, o.optJSONArray("pairedPicks")); into(pairedAllRec, o.optJSONArray("pairedAll"))
                 o.optJSONArray("lag9461")?.let { a -> lagRec9461.indices.forEach { b -> into(lagRec9461[b], a.optJSONArray(b)) } }   // V5.0.9461
+                into(selfPickRec9462, o.optJSONArray("self9462"))   // V5.0.9462
             }
         } catch (_: Throwable) {}
         restore9384(ctx)   // V5.0.9384
+        try { HunterSelf9462.load9462() } catch (_: Throwable) {}   // V5.0.9462
         model9230()
     }
 
     internal fun resetForTest9230() {
         coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear(); pairedPickMints.clear()
-        synchronized(this) { (listOf(pickRec, allRec, pairedPickRec, pairedAllRec) + lagRec9461).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0 } }
+        synchronized(this) { (listOf(pickRec, allRec, pairedPickRec, pairedAllRec, selfPickRec9462) + lagRec9461).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0 } }
         chainNowMs = 0L; lastSweepMs = 0L
     }
 

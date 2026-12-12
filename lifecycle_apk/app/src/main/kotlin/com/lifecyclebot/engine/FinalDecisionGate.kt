@@ -1250,6 +1250,17 @@ object FinalDecisionGate {
         }
         // V5.0.8535 §C05 — the playbook answers on its native scale: a positive expected NET record (not a display score
         // above 50 that saturated at +5 %) and a display at least the WAIT bar. +5 % and +50 % no longer tie at 100.
+        // V5.0.9462 §THE_SCORE_FLOOR_IS_A_LEARNED_DOOR — the 00:46 report (5.0.9460): CANONICAL_V3_SCORE_FLOOR_7243 is the largest
+        // block reason (603) and the first binding gate on 31 of the day's 205 runners of 4x+. It is a tuned number judging
+        // whether a coin will pay, kept binding in 9455 on a first-decision 15-minute backtest (the lens R104 rejects). For a
+        // coin its own admission passed, the floor is now a record door (PerCoinTruth9256.FLUID_TIMING_9461): the coins it
+        // refuses are filed and graded on their own paths under the target exit, and it refuses once that record proves they
+        // lose. Safety, structure, cost and the admission's own specific refusals are untouched (they answered above).
+        if (candidateAdmission?.terminal == com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT &&
+            (try { com.lifecyclebot.engine.truth.PerCoinTruth9256.asideAt9256("CANONICAL_V3_SCORE_FLOOR_7243", ts.mint, lane) } catch (_: Throwable) { false })) {
+            try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_STOOD_ASIDE_9462_$lane") } catch (_: Throwable) {}
+            return true
+        }
         val edge8535 = com.lifecyclebot.engine.cortex.LanePlaybook7907.playbookEdge8535(ts, lane) ?: return false.also { floorNo9455(ts, lane, candidateAdmission) }
         val clears = edge8535.expectedNetPct > 0.0 && edge8535.displayScore >= waitFloor
         if (clears) try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_PLAYBOOK_SCORE_7937_$lane") } catch (_: Throwable) {}

@@ -3163,7 +3163,7 @@
     },
     {
       "id": "R100_ONE_PER_COIN_EXIT_OWNS_LIVE_MEME_9452",
-      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R from the coin's own swings, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s. Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
+      "rule": "AMENDED 5.0.9456 (owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"): on a runner-doctrine lane (RunnerDoctrine8584.rides8584 of the entry lane) CoinExit9452 is the loss side only (stop -R, R starting at 15 % (the coin's own swings widen it to 25 %) and following the lane's exit regret since 5.0.9462, no break-even, no 2R half, no trail of its own) and the 9060 doctrine ladder (TIERS_7967 rungs) and trails (RunnerDoctrine8584.ownExit8630) sell the green side; it holds other exits only while its own mark loop ran for the position in the last 15 s. Other lanes unchanged: One per-coin exit (CoinExit9452) owns every open live meme position the lifecycle hold does not: R from the coin's own 10 s swings (3x median move, 8-15 %), stop -R, break-even after +R, half at +2R, the rest trails max(R, 30 % of the peak gain). Every other ordinary exit is held at the sell doors; integrity, money-safety, manual, reconciler and rotation exits pass. It is graded beside R10 in the shadow book (PC9452).",
       "owner": "Owner 12 Dec: \"it needs wins to be double the size of loses\"; \"just replace it .\"; \"we interpret data incorrectly and grade coins in aggregate data which is wrong\"",
       "evidence": "37 live positions 11-12 Dec closed by ~25 layers, none by R10; payoff 0.58. 31 hold paths: actual -189.1 (0.89), R10 10 s -111.7 (1.36), CoinExit9452 10 s -123.1 (1.22) / at line -70.8 (1.59); vs R10 -0.37 +-0.74 per position (not separated).",
       "datamap": "## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)",
@@ -3205,6 +3205,12 @@
           "change": "Amended: on a runner-doctrine lane the 9060 doctrine sells the green side and CoinExit9452 is the loss side only; ownership requires a running exit (replay n8,821: doctrine -1.9 % vs CoinExit -3.6 %, runners +125 % vs +95 %).",
           "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
           "approval": "Owner 12 Dec 22:48: \"break any locked rule that doesn't make sense\"; 22:50: \"this has to be a full memetrader sweep\""
+        },
+        {
+          "version": "5.0.9462",
+          "change": "Amended: on a doctrine lane the stop starts at 15 % (was the 8-15 % swing clamp: 6 of 6 closes on 13 Dec stopped at R8) and every lane's stop and +2R take follow ExitRegret7752.",
+          "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
+          "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
         }
       ]
     },
@@ -3282,7 +3288,7 @@
     },
     {
       "id": "R103_TARGET_EXIT_DOCTRINE_GREEN_9456",
-      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R); CoinExit9452 holds other exits only while its own mark loop ran for the position in the last 15 s. An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
+      "rule": "On a runner-doctrine lane the 9060 doctrine (TIERS_7967 ladder, doctrine / hunter / launch trails) sells the green side and CoinExit9452 is the loss side only (stop -R, R from 15 % and the lane's exit regret since 5.0.9462); CoinExit9452 holds other exits only while its own mark loop ran for the position in the last 15 s. An unread stage is advisory. A proven pump.fun Mayhem coin is refused by the fact.",
       "owner": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\"",
       "evidence": "Per-coin replay n8,821: CoinExit -3.6 % / -9.5 % (9-pt gap), runners +95 %; doctrine -1.9 % / -7.9 %, runners +125 %; unread stage n5,304 +0.3 % vs read +0.5 %",
       "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
@@ -3310,6 +3316,12 @@
           "change": "Added (owner 12 Dec 22:48 / 22:50); amends R100 for doctrine lanes; LIVE_STAGE_UNREAD_8711 leaves the binding list.",
           "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
           "approval": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\""
+        },
+        {
+          "version": "5.0.9462",
+          "change": "Amended: the loss side's R starts at 15 % and follows the lane's exit regret.",
+          "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
+          "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
         }
       ]
     },
@@ -3463,6 +3475,47 @@
           "change": "Added (owner 13 Dec 00:33 / 00:35).",
           "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
           "approval": "Owner 13 Dec 00:33 \"built from a first trade mindset and then self improve from there ... instead of it staying fluid\"; 00:35 \"hundreds of 25%-200% winners a week and handfuls of big winners over 200% to infinity\""
+        }
+      ]
+    },
+    {
+      "id": "R109_OWNERS_SELF_TRAIN_FLUID_EXITS_9462",
+      "rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while their walk-forward on the newest 30 % of its own graded rows pays, beats every row and is no worse than the shipped picks. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record; the V3 score floor is a record door for a coin its own admission passed.",
+      "owner": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\"",
+      "evidence": "00:46 report (5.0.9460): GC blocked 64 %, two thirds of allocation unowned; 6/6 closes HARD_STOP at R8; PICK:VENUE_NOT_EXIT_SAFE 30; hunter forward picks +3.3 % vs every cross +3.6 %; V3 floor first gate on 31 of 205 runners",
+      "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "AllocOwner9462.noteThread9462()   // V5.0.9462"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
+          "contains": "if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
+          "contains": "val own = if (lane.isNotBlank()) targetStat9462(gate, lane) else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "PerCoinTruth9256.asideAt9256(\"CANONICAL_V3_SCORE_FLOOR_7243\", ts.mint, lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "pickVenueByWitness9462.incrementAndGet(); return it }"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9462",
+          "change": "Added (owner 13 Dec 01:14).",
+          "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
+          "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
         }
       ]
     }
