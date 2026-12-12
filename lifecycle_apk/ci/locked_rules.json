@@ -3212,6 +3212,43 @@
           "approval": "Owner 12 Dec 20:28 \"its not trading at all\" -> chose \"Yes, trading first\""
         }
       ]
+    },
+    {
+      "id": "R102_DECIDE_ONCE_9455",
+      "rule": "One verdict per coin, lane and metric (score, entry timing, economics). A later binding refusal of a coin the admission passed is held as that metric's verdict and the admission answers it on later cycles while score (+-3), price (+-5 %), depth and size (+-15 %) are unchanged, for at most 5 minutes. An earlier yes never overrides a later measured no (backtested: those refusals refuse worse coins). Not-yet reads and money safety are never held.",
+      "owner": "Owner 12 Dec 22:24 \"the first time it says yes or no counts everywhere unless metrics change\"; 22:28 \"decisions are meant to be inside 5-10 seconds\"",
+      "evidence": "Per-coin backtest, tradable venues, 15 min: V3 floor refused n6,675 -18.1 % vs passed n913 -8.7 %; chase refused n1,320 -20.4 % (median -44) vs n3,671 -13.9 % (median -24); danger-stage wait n2,307 -26.1 % vs n8,385 -24.4 %",
+      "datamap": "## 5.0.9455. Decide once: one verdict per coin, lane and metric, the measured no held and answered at admission; a witnessed young pump.fun launch goes hot whichever path heard it (9455)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": ".let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "else floorNo9455(ts, lane, candidateAdmission)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "VerdictLedger9455.laterNo9455(ts.mint, lane, VerdictLedger9455.Family9455.TIMING,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/VerdictLedger9455.kt",
+          "contains": "internal const val TTL_NO_MS_9455 = 5L * 60_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FreshLaunchIntake8303.kt",
+          "contains": "count8303(\"FRESH_CREATE_HOT_BY_COIN_9455\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9455",
+          "change": "Added (owner 12 Dec 22:24 / 22:28); the yes-override direction was backtested negative and not shipped.",
+          "datamap": "## 5.0.9455. Decide once: one verdict per coin, lane and metric, the measured no held and answered at admission; a witnessed young pump.fun launch goes hot whichever path heard it (9455)",
+          "approval": "Owner 12 Dec 22:24 \"the first time it says yes or no counts everywhere unless metrics change\"; 22:28 \"decisions are meant to be inside 5-10 seconds\""
+        }
+      ]
     }
   ]
 }

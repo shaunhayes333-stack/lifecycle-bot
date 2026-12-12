@@ -19297,6 +19297,11 @@ class Executor(
         // trade again. Current route/safety/finality checks below remain hard.
         try { PipelineHealthCollector.labelInc("LIVE_RISK_POLICY_CONSUMED_SEALED_7850") } catch (_: Throwable) {}
         if (entryEvidence7863.wait8506 != null) {
+            if (com.lifecyclebot.engine.truth.VerdictLedger9455.waitIsVerdict9455(entryEvidence7863.wait8506)) try {   // V5.0.9455
+                com.lifecyclebot.engine.truth.VerdictLedger9455.laterNo9455(ts.mint, sealedIntent7835?.canonicalLane ?: layerTag,
+                    com.lifecyclebot.engine.truth.VerdictLedger9455.Family9455.TIMING, "ENTRY_${entryEvidence7863.wait8506}_8506",
+                    com.lifecyclebot.engine.truth.VerdictLedger9455.metricsOf9455(ts))
+            } catch (_: Throwable) {}
             liveBuyDeferred(ts, sol, "ENTRY_${entryEvidence7863.wait8506}_8506", "attemptId=$attemptId preSubmission=true")
             return false
         }

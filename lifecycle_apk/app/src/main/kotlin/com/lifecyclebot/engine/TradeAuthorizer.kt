@@ -461,6 +461,12 @@ object TradeAuthorizer {
                 mint, requestedBook.name, candidateVersion7624, fit.stage.name, observedWait, now)
             if (wait != null) {
                 val reason = "ENTRY_${wait}_8506"
+                if (com.lifecyclebot.engine.truth.VerdictLedger9455.waitIsVerdict9455(wait)) try {   // V5.0.9455 — a read no is held
+                    com.lifecyclebot.engine.truth.VerdictLedger9455.laterNo9455(mint, requestedBook.name,
+                        com.lifecyclebot.engine.truth.VerdictLedger9455.Family9455.TIMING, reason,
+                        tokenState7835?.let { com.lifecyclebot.engine.truth.VerdictLedger9455.metricsOf9455(it) }
+                            ?: com.lifecyclebot.engine.truth.VerdictLedger9455.Metrics9455(Double.NaN), now)
+                } catch (_: Throwable) {}
                 releasePrimaryAfterAuthFailure(reason)
                 return rejectAuth4424(reason, BlockLevel.SOFT, canRetry = true, stampCausal7858 = false)
             }

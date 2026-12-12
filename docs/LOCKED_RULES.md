@@ -139,6 +139,7 @@ approval.
 | R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
 | R100 | One per-coin exit owns every live meme position: R from the coin's own swings (8-15 %), stop -R, break-even after +R, half at +2R, the rest trails; other ordinary exits held, money safety passes | Owner 12 Dec "just replace it" | 37 live positions closed by ~25 layers, none by R10; 31 paths: vs R10 -0.37 ±0.74 (not separated) |
 | R101 | Trading first: learning work waits in LIVE while memory is short (paths at most 30 s) | Owner 12 Dec 20:28+ | GC blocked 78-84 %; pump.fun prints undecided |
+| R102 | Decide once: one verdict per coin, lane and metric; the measured later no held and answered at admission | Owner 12 Dec 22:24 | Later refusals refuse worse admitted coins (V3 floor, chase, danger-stage wait) |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -313,3 +314,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9453 addition.** R101: in LIVE under memory pressure the learning ticks, label clock, chart library and advisors wait; path work at most 30 s.
 
 **9454 change.** R50 and R66 amended with the owner's approval (12 Dec 21:11, "10" for the daily data cap): the day is paced to 10 GB, streams stop at 7.5 GB (three quarters of the cap, as 3 GB was of 4), execution only from 10 GB, so 10 GB is the most a day can cost.
+
+**9455 addition.** R102: one verdict per coin/lane/metric; a later measured no is held and answered by the admission until the metric moves; witnessed young pump.fun launches go hot by coin.

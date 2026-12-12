@@ -2285,6 +2285,7 @@ object CandidateAdmission8136 {
             .let { PerTokenRank9144.gate9144(ts, candidate, it, nowMs) }   // V5.0.9144 — each token judged on its own rank
             .let { LaneAuthority8577.rolePerCoin9225(candidate, it, nowMs) }   // V5.0.9225 — a lane's average carries only a coin its own rank puts on top
             .let { MicroCapHolders9138.gate9138(ts, candidate, it, nowMs) }   // V5.0.9138 — a micro-cap buy needs spread holders
+            .let { VerdictLedger9455.bindHeldNo9455(ts, candidate, it, nowMs) }   // V5.0.9455 — a later check's held no is answered once, here
             .let { LaunchEdge9275.gate9275(ts, candidate, it, nowMs) }.also {   // V5.0.9275 — a launch answers for its creator and snipers
             val coinMode = if (FdgGate8365.shadowOnly8393()) "SHADOW" else mode
             val decisionDetail = com.lifecyclebot.engine.cortex.CortexCoinStack9287.describe(ts.mint,coinMode,nowMs).put("terminal",it.terminal.name).put("reason",it.reason)
@@ -2310,6 +2311,7 @@ object CandidateAdmission8136 {
                 if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,
                     it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode)   // same mode/lane/setup as each recorded learned door
                 noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
+                VerdictLedger9455.noteAdmission9455(ts.mint, candidate.lane, it.terminal.name, it.reason, VerdictLedger9455.metricsOf9455(ts, it.costSizeSol), nowMs)   // V5.0.9455 — one verdict per metric
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)
                 if (mode == "LIVE") try { StrongTrail9231.onAdmission9231(ts.mint, candidate.lane, ts.lastMcap, true, it.terminal.name, it.reason, it.trace.joinToString(" "), nowMs) } catch (_: Throwable) {}
                 // V5.0.8535 §P2-01 — the admission's terminal joins the candidate's decision episode with its trace hash.

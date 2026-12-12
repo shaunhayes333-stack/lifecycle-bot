@@ -1209,6 +1209,10 @@ object LiveEdgeGate7877 {
         // removed: with 35 % of labels priced, the lost labels are mostly coins that died, so those records read survivors and
         // waved tops through (pipeline report: FDG_ADMIT -29.1 % forward, runnerAdmits LOSS_BOUGHT_TOP=13). Only a run the bot
         // confirms early (the 8117 / 8418 early-run bound) is bought on the way up.
+        // V5.0.9455 — the chase rule's no is the coin's entry-timing verdict on this lane (per-coin backtest: admitted coins it refuses
+        // n1,320 -20.4 % median -44.3 vs n3,671 -13.9 % median -24.1), held so the admission answers it while the price holds (+-5 %).
+        try { VerdictLedger9455.laterNo9455(ts.mint, lane, VerdictLedger9455.Family9455.TIMING,
+            if (runner8468) "CHASING_RUNUP_8468" else "CHASING_SPIKE_8065", VerdictLedger9455.metricsOf9455(ts), nowMs) } catch (_: Throwable) {}
         chaseRefused8065.incrementAndGet()
         // V5.0.8468 — the same chase terminal (FDG class, rehearsal, taxonomy, tail audit read it), counted apart.
         try { PipelineHealthCollector.labelInc(if (runner8468) "CHASING_RUNUP_8468_$lane" else "CHASING_SPIKE_8065_$lane") } catch (_: Throwable) {}
@@ -1523,7 +1527,11 @@ object LiveEdgeGate7877 {
         // 8213: both canonical ADMIT paths already priced this lane/mint/size and cleared 1.5x cost.
         // Repricing a generic ADMIT at the *last sealed* (often unrelated) size was a second,
         // contradictory economics verdict. The exact executable size is still re-quoted at FDG seal.
-        if (!candidateSpecificAdmission8136 && !genericNative8211) NetEdge8030.entryRefusal8030(ts, lane)?.let { return it }
+        if (!candidateSpecificAdmission8136 && !genericNative8211) NetEdge8030.entryRefusal8030(ts, lane)?.let { r ->
+            if (r.startsWith("NET_EDGE_")) try { VerdictLedger9455.laterNo9455(ts.mint, lane, VerdictLedger9455.Family9455.ECONOMICS, r,
+                VerdictLedger9455.metricsOf9455(ts), nowMs) } catch (_: Throwable) {}   // V5.0.9455 — the measured no is held
+            return r
+        }
         // V5.0.8054 — scalp lanes need a coin that moves (3x cost in its last hour); swing lanes don't buy a finished run.
         NetEdge8030.laneFitRefusal8054(ts, CanonicalLaneIdentity6506.canonical(lane).ifBlank { lane }, admission)?.let { return it }
         // V5.0.8030 — a Cortex refusal that has EARNED authority (proven on its own record) is not bypassed by a

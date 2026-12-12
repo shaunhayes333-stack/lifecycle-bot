@@ -49,6 +49,19 @@ object FreshLaunchIntake8303 {
         source.trim().equals(SOURCE_8303, ignoreCase = true) && createBirthMs != null && createBirthMs > 0L &&
             nowMs - createBirthMs in -CLOCK_SKEW_MS_8303..HOT_WINDOW_MS_8303
 
+    /**
+     * Pure (V5.0.9455 §THE_COIN_NOT_THE_PATH): a coin the pump.fun program made whose create was witnessed inside the sniper
+     * window is a fresh launch whichever path promoted it. Owner, 12 Dec 22:28: "decisions are meant to be inside 5-10
+     * seconds". 22:18 report (5.0.9454): heard -> decision p50 92 s, launch-tape coins p50 125 s; intakePark9405 parked 400
+     * promotions in 7.4 min (COLD_OR_SOURCE_BRAIN@HEARD_NUDGE_9079 144, @LAUNCH_PRINTS 60, @PUMP_LIVESTREAM 31,
+     * @CHAIN_CURVE_READ 25) while freshLaunch8303 sent 28 hot with its budget never full (parkedBudget=0): the exemption read
+     * the promotion's SOURCE (PUMP_PORTAL_WS only), so the same launch heard on its own prints, nudged after 5 s unheard or
+     * read off its curve was parked on the source's pooled record until a later print milestone. The coin's own witnessed
+     * birth decides; the per-minute budget, the supervisor pressure park and every gate after intake are unchanged.
+     */
+    fun youngWitnessed9455(pumpMint: Boolean, createBirthMs: Long?, nowMs: Long): Boolean =
+        pumpMint && createBirthMs != null && createBirthMs > 0L && nowMs - createBirthMs in -CLOCK_SKEW_MS_8303..HOT_WINDOW_MS_8303
+
     /** Pure: fewer than [perMin] fresh creates went hot in the minute before [nowMs]. */
     fun budgetOpen8303(recentHotMs: Collection<Long>, nowMs: Long, perMin: Int = HOT_PER_MIN_8303): Boolean =
         recentHotMs.count { nowMs - it in 0L until MINUTE_MS_8303 } < perMin
@@ -87,6 +100,7 @@ object FreshLaunchIntake8303 {
     private val recentHot = ConcurrentLinkedDeque<Long>()
     private val hot = AtomicLong(0)
     private val parkedBudget = AtomicLong(0)
+    private val hotByCoin9455 = AtomicLong(0)
     private val parkedStale = AtomicLong(0)
     private val bandReadmits = AtomicLong(0)
     /** V5.0.8631 — mint -> when it went hot through [park8303] (bounded; read by the pump-share exemption). */
@@ -116,10 +130,14 @@ object FreshLaunchIntake8303 {
 
     private fun parkInner8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long): Boolean {
         if (pressurePark || !wouldPark) return parkDecision8303(wouldPark, pressurePark, exempt = false)
-        if (!freshCreate8303(source, createBirthMs8303(mint), nowMs)) {
+        val birth9455 = createBirthMs8303(mint)
+        val byCoin9455 = !freshCreate8303(source, birth9455, nowMs) &&
+            youngWitnessed9455(try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }, birth9455, nowMs)
+        if (!freshCreate8303(source, birth9455, nowMs) && !byCoin9455) {
             if (source.trim().equals(SOURCE_8303, ignoreCase = true)) { parkedStale.incrementAndGet(); count8303("FRESH_CREATE_PARKED_NO_WITNESS_8303") }
             return true
         }
+        if (byCoin9455) { hotByCoin9455.incrementAndGet(); count8303("FRESH_CREATE_HOT_BY_COIN_9455") }
         val open = synchronized(recentHot) {
             while (true) {
                 val head = recentHot.peekFirst() ?: break
@@ -161,6 +179,6 @@ object FreshLaunchIntake8303 {
         heatSources8303(try { AdmissionBirth8144.createFrameMs8169(mint) != null } catch (_: Throwable) { false })
 
     fun statusLine8303(): String =
-        "freshLaunch8303[hot=${hot.get()} parkedBudget=${parkedBudget.get()} parkedNoWitness=${parkedStale.get()} " +
+        "freshLaunch8303[hot=${hot.get()} hotByCoin9455=${hotByCoin9455.get()} parkedBudget=${parkedBudget.get()} parkedNoWitness=${parkedStale.get()} " +
             "bandStaleRowReadmits=${bandReadmits.get()} budget=$HOT_PER_MIN_8303/min window=${HOT_WINDOW_MS_8303 / 1000}s]"
 }

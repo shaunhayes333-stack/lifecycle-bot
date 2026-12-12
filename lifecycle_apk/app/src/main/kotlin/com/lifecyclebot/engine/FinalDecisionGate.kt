@@ -1250,10 +1250,25 @@ object FinalDecisionGate {
         }
         // V5.0.8535 §C05 — the playbook answers on its native scale: a positive expected NET record (not a display score
         // above 50 that saturated at +5 %) and a display at least the WAIT bar. +5 % and +50 % no longer tie at 100.
-        val edge8535 = com.lifecyclebot.engine.cortex.LanePlaybook7907.playbookEdge8535(ts, lane) ?: return false
+        val edge8535 = com.lifecyclebot.engine.cortex.LanePlaybook7907.playbookEdge8535(ts, lane) ?: return false.also { floorNo9455(ts, lane, candidateAdmission) }
         val clears = edge8535.expectedNetPct > 0.0 && edge8535.displayScore >= waitFloor
         if (clears) try { PipelineHealthCollector.labelInc("FDG_SCORE_FLOOR_PLAYBOOK_SCORE_7937_$lane") } catch (_: Throwable) {}
+        else floorNo9455(ts, lane, candidateAdmission)
         return clears
+    }
+
+    /**
+     * V5.0.9455 — the generic floor refused a coin the admission had passed: the floor's no is the coin's score verdict for this
+     * lane (per-coin backtest: admitted V3 < 30 n6,675 -18.1 % vs >= 30 n913 -8.7 %), held so the admission answers it while the
+     * score and depth are unchanged (VerdictLedger9455).
+     */
+    private fun floorNo9455(ts: TokenState, lane: String,
+                            candidateAdmission: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?) {
+        if (candidateAdmission?.terminal != com.lifecyclebot.engine.truth.CandidateAdmission8136.Terminal8136.ADMIT) return
+        try {
+            com.lifecyclebot.engine.truth.VerdictLedger9455.laterNo9455(ts.mint, lane, com.lifecyclebot.engine.truth.VerdictLedger9455.Family9455.SCORE,
+                "CANONICAL_V3_SCORE_FLOOR_7243", com.lifecyclebot.engine.truth.VerdictLedger9455.metricsOf9455(ts))
+        } catch (_: Throwable) {}
     }
 
     private fun cortexPaperChoice7915(

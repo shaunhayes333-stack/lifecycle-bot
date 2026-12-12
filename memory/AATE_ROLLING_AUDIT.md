@@ -690,3 +690,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9453: trading first (owner chose it 12 Dec): learning ticks / label clock / chart library / advisors wait in LIVE under memory pressure; websocket handlers and launch-hour writes metered. OPEN until a report shows the GC share falling and pump.fun prints decided within seconds.
 - 9454: daily data cap 10 GB (owner 12 Dec 21:11): streams stop 7.5 GB, execution only from 10 GB. Stream cut still OPEN (needs the 9453 meters and the unattributed 35 % of the count).
+
+## 9455 continuation checkpoint
+
+- 9455: decide once (owner 12 Dec 22:24): one verdict per coin/lane/metric, the measured later no held and answered at admission; the yes-override was backtested negative (V3 floor, chase, danger-stage wait refuse worse coins) and not shipped. Witnessed young pump.fun launches go hot whichever path heard them. OPEN: tape hand-off backlog (GC-bound) and curve-coin cap wait still to fix; verify heard->decision within 5-10 s on the next report.
