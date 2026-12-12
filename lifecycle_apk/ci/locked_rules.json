@@ -3050,18 +3050,18 @@
     },
     {
       "id": "R97_BIG_WALLET_WATCHED_NOT_REFUSED_9445",
-      "rule": "The holder arms read the largest unnamed wallet (9445's creator-only reading failed its backtest and is off, OPEN_9445 = false). Every wallet holding 5 %+ at entry is watched in shadow (LIVE_WATCH_9446 = false): half its bag sold is graded per coin against the position's real exit; live only on n >= 40, mean - SE > 0 and the owner's approval.",
+      "rule": "AMENDED 5.0.9457 (owner 12 Dec 23:02, opportunity-first): open again: the holder arms judge the CREATOR's holding when the tape knows the creator (OPEN_9445 = true) and every other wallet at 5 %+ is watched live, its half-bag sale exiting the position at once (LIVE_WATCH_9446 = true); creator unknown or no tape: the largest unnamed wallet. Was: The holder arms read the largest unnamed wallet (9445's creator-only reading failed its backtest and is off, OPEN_9445 = false). Every wallet holding 5 %+ at entry is watched in shadow (LIVE_WATCH_9446 = false): half its bag sold is graded per coin against the position's real exit; live only on n >= 40, mean - SE > 0 and the owner's approval.",
       "owner": "Owner 12 Dec 01:21 'open it up'; chose 'Any wallet but the creator'",
       "evidence": "23:35 report: 9 of 10 largest safety-refused runners TOP_HOLDER_CONCENTRATION. Against: 9236 one wallet >= 10 % n15 -23.7 % (no watch). No backtest.",
       "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt",
-          "contains": "private const val OPEN_9445 = false"
+          "contains": "private const val OPEN_9445 = true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt",
-          "contains": "private const val LIVE_WATCH_9446 = false"
+          "contains": "private const val LIVE_WATCH_9446 = true"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
@@ -3084,6 +3084,12 @@
           "change": "Opening off (failed backtest); watch in shadow, graded per coin.",
           "datamap": "## 5.0.9446. The holder opening failed its backtest and is off; the big-holder watch runs in shadow (9446)",
           "approval": "Owner 12 Dec 01:32 \"back test all recent changes. they must have a net positive effect\""
+        },
+        {
+          "version": "5.0.9457",
+          "change": "Amended: open again with the live watch (9446 table read at the line: opened coins +0.39 / +2.00 % vs passing -2.67 / -1.24 %, runners 12.2 % vs 9.7 %; 10 of 12 hunter-picked coins refused on holders on the 22:18 report).",
+          "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
+          "approval": "Owner 12 Dec 23:02: \"your not looking for maximum profit opportunities ... you have to lock your data interpretation and logic into the right thinking\"; 22:48: \"break any locked rule that doesn't make sense\"; 01:21 \"Any wallet but the creator\""
         }
       ]
     },
@@ -3286,6 +3292,39 @@
           "change": "Added (owner 12 Dec 22:48 / 22:50); amends R100 for doctrine lanes; LIVE_STAGE_UNREAD_8711 leaves the binding list.",
           "datamap": "## 5.0.9456. Target behaviour: on a runner-doctrine lane the 9060 doctrine sells the green side and the per-coin exit is the loss side; an exit that is not running owns nothing; an unread stage is not a no; a proven Mayhem coin is refused by the fact (9456)",
           "approval": "Owner 12 Dec 22:48 \"break any locked rule that doesn't make sense\"; 22:50 \"full memetrader sweep\""
+        }
+      ]
+    },
+    {
+      "id": "R104_OPPORTUNITY_FIRST_DATA_STANDARD_9457",
+      "rule": "Every analysis, backtest and gate decision starts from the coins that ran, coin by coin: when each was buyable on the tape's own clock, what it showed then, what stopped the bot, which exit banks it; then the same signal on the coins that did not run, trade by trade, the stop capping each loss; exits graded at their line, the fill gap reported apart; never the bot's first-look timing, its own managed exit or an average over everything it saw.",
+      "owner": "Owner 12 Dec 23:02 \"you have to lock your data interpretation and logic into the right thinking\"",
+      "evidence": "Tape: 57,077 launches, first close over 45-80 SOL, no selection, R10 exit: +10-11 % a trade, 12/12 days; launch edge n3,786 +12.75 %; hunter picks n1,914 +15.4 %",
+      "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OpportunityFirst9457.kt",
+          "contains": "const val STANDARD_9457 = \"OPPORTUNITY_FIRST: runners coin by coin"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "OpportunityFirst9457.line9457()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt",
+          "contains": "private const val OPEN_9445 = true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt",
+          "contains": "private const val LIVE_WATCH_9446 = true"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9457",
+          "change": "Added (owner 12 Dec 23:02); R97 amended (holders open again with the live watch).",
+          "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
+          "approval": "Owner 12 Dec 23:02 \"you have to lock your data interpretation and logic into the right thinking\""
         }
       ]
     }

@@ -698,3 +698,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9456 continuation checkpoint
 
 - 9456: target behaviour (owner 12 Dec 22:48/22:50): doctrine lanes sell green on the 9060 ladder/trails, CoinExit is the loss side, ownership requires a running exit; unread stage advisory; Mayhem refused by fact. OPEN: sell fills 9 points under trigger (next), 10-second shadow test of the 15 % trail, GC-bound tape lag.
+
+## 9457 continuation checkpoint
+
+- 9457: opportunity-first data standard locked (owner 12 Dec 23:02); holders open again to the creator-only reading with the live big-wallet watch. OPEN: hunter picks must reach a fill inside their 30 s window (pickToFill9416 n=0), GC-bound latency, sell fills 9 points under trigger.

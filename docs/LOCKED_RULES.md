@@ -134,13 +134,14 @@ approval.
 | R94 | Every queued sell retries itself in 5 s, never waiting for the main loop | Owner 11 Dec 15:04 | sells silent 220-250 s between attempts |
 | R95 | Score-ledger grades keep features in arrays | Owner 11 Dec 15:04 | 21.1 MB of a full heap |
 | R96 | Insider holdings snapshot in arrays, pooled mints | Owner 11 Dec 15:04 | 11.0 MB of a full heap |
-| R97 | Holder arms read the largest unnamed wallet (9445 opening off after its backtest); big wallets watched in shadow, graded per coin | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
+| R97 | **Amended 9457:** open again (creator judged, any other 5 %+ wallet watched live, its half-bag sale exits). Was: Holder arms read the largest unnamed wallet (9445 opening off after its backtest); big wallets watched in shadow, graded per coin | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
 | R98 | Graduated coins under decision or held keep their trade stream outside the data budget | Owner 12 Dec 02:50 | migrated decisions: buyer flow 11.9 %, largest wallet 10.7 % |
 | R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
 | R100 | **Amended 9456:** on a runner-doctrine lane (SHITCOIN, MOONSHOT, EXPRESS, PROJECT_SNIPER, MANIPULATED, DIP_HUNTER) the per-coin exit is the loss side only (stop -R) and the 9060 doctrine ladder and trails sell the green side; it owns a position only while its own mark loop runs. Other lanes as before: one per-coin exit owns every live meme position: R from the coin's own swings (8-15 %), stop -R, break-even after +R, half at +2R, the rest trails; other ordinary exits held, money safety passes | Owner 12 Dec "just replace it" | 37 live positions closed by ~25 layers, none by R10; 31 paths: vs R10 -0.37 ±0.74 (not separated) |
 | R101 | Trading first: learning work waits in LIVE while memory is short (paths at most 30 s) | Owner 12 Dec 20:28+ | GC blocked 78-84 %; pump.fun prints undecided |
 | R102 | Decide once: one verdict per coin, lane and metric; the measured later no held and answered at admission | Owner 12 Dec 22:24 | Later refusals refuse worse admitted coins (V3 floor, chase, danger-stage wait) |
 | R103 | Doctrine sells the green side on runner lanes; per-coin exit is the loss side; a running exit owns; unread stage advisory; Mayhem refused by fact | Owner 12 Dec 22:48 | Replay n8,821: doctrine -1.9 % vs CoinExit -3.6 %; runners +125 % vs +95 % |
+| R104 | Opportunity first: read the coins that ran, coin by coin, on the tape's clock; never first-look timing, managed exit or averages | Owner 12 Dec 23:02 | Tape cap-cross +10-11 %/trade 12/12 days; hunter picks +15.4 %; launch edge +12.75 % |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -319,3 +320,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9455 addition.** R102: one verdict per coin/lane/metric; a later measured no is held and answered by the admission until the metric moves; witnessed young pump.fun launches go hot by coin.
 
 **9456 addition.** R103: doctrine lanes: 9060 ladder and trails sell green, CoinExit is the -R stop; running exit owns; unread stage advisory; Mayhem refused by fact.
+
+**9457 addition.** R104: data standard locked in code; holders judge the creator, other big wallets watched live.

@@ -33,13 +33,23 @@ object BigHolderWatch9445 {
      * let through went n61 win 3.3 % mean -35.5 +- 9.5 PF 0.19 against the coins that already pass, n3,123 win 10.2 %
      * -14.7 +- 2.5 PF 0.50; at the hour -15.7 +- 16.5 (n45) vs -7.0 +- 4.5 (n1,580). Off; the would-be openings stay counted.
      */
-    private const val OPEN_9445 = false
+    // superseded by V5.0.9457 §OPPORTUNITY_FIRST — owner, 12 Dec 23:02: "your scoring wrong, wrong reading data wrong, your not
+    // looking for maximum profit opportunities". 9446 graded the opening on the bot's own managed exit. Read from the opportunity,
+    // on the same 9446 table: the coins it opens reached +100 % inside the hour 6 of 49 (12.2 %) against 163 of 1,674 (9.7 %) for
+    // the coins already passing, and with a -12 % stop filled at its line and a +50 / +100 % take on each coin's own path the
+    // opened coins made +0.39 / +2.00 % against -2.67 / -1.24 % (fills at the hold's low were about -20 % for both: a fill
+    // problem, not a holder one). The holder arms block the bot's best opportunities: on the 22:18 report 10 of the runner
+    // hunter's 12 picked coins (walk-forward picks n1,914 +15.4 %) were refused TOP_HOLDER_CONCENTRATION, and the 24-hour runners
+    // it refused include +6,247 %, +1,144 %, +869 %. Open again: the creator over the line still refuses; any other big wallet is
+    // watched and its selling exits the position at once (LIVE_WATCH_9446).
+    private const val OPEN_9445 = true
     /**
      * V5.0.9446 — the watch acts only when this is true. The sell watch could not be backtested (the tape keeps no wallet
      * history), so it runs in shadow: when it would fire, the position's gain then is kept, and at the position's close the
      * watch is graded per coin against what the position actually got (would-be exit gain minus the real exit's).
      */
-    private const val LIVE_WATCH_9446 = false
+    // superseded by V5.0.9457 — the watch is the opened rule's protection, live with it (a dump trips it on its own print).
+    private const val LIVE_WATCH_9446 = true
 
     /** Pure: the single wallet share the holder arms judge: the creator's holding when the tape knows the creator, else null. */
     internal fun creatorShare9445(creatorKnown: Boolean, devHeldPct: Double, open: Boolean = OPEN_9445): Double? =

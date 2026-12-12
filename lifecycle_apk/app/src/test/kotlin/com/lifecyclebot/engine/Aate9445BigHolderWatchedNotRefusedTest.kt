@@ -14,7 +14,8 @@ class Aate9445BigHolderWatchedNotRefusedTest {
         assertEquals(12.0, W.creatorShare9445(true, 12.0, open = true)!!, 0.0)  // creator over the line still refuses (10 % arm)
         assertNull("creator unknown: the largest wallet as before", W.creatorShare9445(false, 3.2, open = true))
         assertNull(W.creatorShare9445(true, Double.NaN, open = true))
-        assertNull("V5.0.9446 — off by default: it failed its backtest", W.creatorShare9445(true, 3.2))
+        // superseded by V5.0.9457 — on by default again; was: assertNull("V5.0.9446 — off by default", W.creatorShare9445(true, 3.2))
+        assertEquals(3.2, W.creatorShare9445(true, 3.2)!!, 0.0)
         assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 3.2, open = true)!!) == null)
         assertTrue(PreTradeHardGate.launchHolderBlock9219(W.creatorShare9445(true, 12.0, open = true)!!) != null)
     }
@@ -40,7 +41,7 @@ class Aate9445BigHolderWatchedNotRefusedTest {
         W.noteOpened("M2", 12.0, 0.0, 200_000L)
         W.noteSale("M2", 1_000L, 90.0, true)                    // bought long before the opening read: not counted
         val s = W.statusLine()
-        assertTrue(s, s.contains("wouldOpen9446=2"))
+        assertTrue(s, s.contains("coinsOpened=2"))   // V5.0.9457 — open again (was wouldOpen9446=2 while off)
         assertTrue(s, s.contains("openedCoinsSold{n=1 mean=+60.0±- last=[M1-8.0%(part),M1+60.0%]}"))
     }
 

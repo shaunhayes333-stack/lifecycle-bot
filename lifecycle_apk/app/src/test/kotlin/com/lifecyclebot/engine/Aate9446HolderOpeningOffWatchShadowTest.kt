@@ -10,10 +10,12 @@ import java.io.File
 /** V5.0.9446 — the holder opening failed its backtest (off); the big-holder watch runs in shadow, graded per coin. */
 class Aate9446HolderOpeningOffWatchShadowTest {
     @Test fun openingIsOff() {
-        assertNull(W.creatorShare9445(true, 1.0))
+        // superseded by V5.0.9457 — open again (opportunity-first reading of the 9446 table), the watch live; was: assertNull(
+        // W.creatorShare9445(true, 1.0)), OPEN_9445 = false, LIVE_WATCH_9446 = false
+        assertEquals(1.0, W.creatorShare9445(true, 1.0)!!, 0.0)
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/BigHolderWatch9445.kt").readText()
-        assertTrue(s.contains("private const val OPEN_9445 = false"))
-        assertTrue(s.contains("private const val LIVE_WATCH_9446 = false"))
+        assertTrue(s.contains("private const val OPEN_9445 = true"))
+        assertTrue(s.contains("private const val LIVE_WATCH_9446 = true"))
     }
 
     @Test fun shadowGradeIsWatchMinusActual() {
