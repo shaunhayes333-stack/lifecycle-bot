@@ -9481,3 +9481,14 @@ its own exits by kind. Built without a local Android build; CI compiles and test
 **Read next:** `payoff9451` PC9452 vs R10 (n >= 60) and `coinExit9452` exits by kind; the owner's next live journal, per position. If
 PC9452 loses to R10 on the shadow book past its error, the levels change (S10) with the owner. **Limits:** 31 paths, one bot, two days;
 sell latency (median 7.5 s, worst 227 s) is not changed here; entries are not changed here.
+
+**9452 addition: sells and lanes, read per trade (same journal).** The 30 live sells with a trigger, by stage (ExecTrace9087):
+call->send dominates the slow ones: Mogmas 129.0 s (local build +14.6 s, PUMP_LOCAL sent nothing, two Jupiter quotes failed at +24.4 /
++42.5 s, no attempt again until +114.9 s), PUMPCHAN 128.7 s, Punch 74.2 s, 81sN5BCk 54.0 s; send->confirmed: Punch 152.5 s (3 sends),
+7gMi7ypU 92.9 s, 46r3nAck 54.6 s (2 sends). A failed sell was retried only when the layer that asked fired again (Mogmas: a 1-minute
+structure check, 72 s idle); CoinExit9452 re-asks every 3 s while its exit is due. The local build's chain reads (PumpRoute9118.resolve9118:
+curve, mint, curve token accounts, pool, vaults, global) are now timed into `buildClock9418{SELL_LOCAL_RESOLVE_9452{...}}`. Fill vs trigger
+on the five positions that peaked +23 % to +95 % and closed at or under 0: -17.2, -67.2, -19.5, -101.1 points (Ais1D9iQ's +94.8 % was one
+mark 10 s in, fill vs decision -48.4 %: a basis error, not a run). By lane: MOONSHOT n11 -0.0885 SOL (mean -15.5 %, 7 of 11 never above
++3 %) is 96 % of the net loss; EXPRESS n11 +0.0187 SOL (two MANUAL sells); CASHGEN n7 -0.0071; CORE n5 -0.0066; SHITCOIN n3 -0.0065;
+TREASURY n1 -0.0026. Buys filled a median +1.7 % over their decision price.

@@ -33078,7 +33078,11 @@ class Executor(
         val proof = com.lifecyclebot.network.PumpLocalProof9117
         if (!proof.enabled9117() || raw == null || raw <= 0L) return null
         val route = com.lifecyclebot.network.PumpRoute9118
-        val (coinProgram, buyHops) = route.resolve9118(wallet, ts.mint) ?: run {
+        // V5.0.9452 — the sell build's chain reads, timed (11-12 Dec: SELL_TX_BUILT +4.2 / +10.4 / +14.6 s on PUMP_LOCAL sells)
+        val t0_9452 = System.currentTimeMillis()
+        val resolved9452 = route.resolve9118(wallet, ts.mint)
+        try { com.lifecyclebot.engine.truth.BuildClock9418.note9418("SELL_LOCAL_RESOLVE_9452", System.currentTimeMillis() - t0_9452) } catch (_: Throwable) {}
+        val (coinProgram, buyHops) = resolved9452 ?: run {
             // V5.0.9400 — a curve paired with a non-pump token: the paired sell (curve sell + Jupiter back to SOL, one transaction)
             if (com.lifecyclebot.network.QuoteTruth8952.nonSol8952(ts.mint))
                 (try { localPairedSell9400(ts, wallet, raw, slipPct, priorityFeeSol, maxImpactPct) } catch (_: Throwable) { null })?.let { return it }
