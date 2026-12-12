@@ -46,7 +46,7 @@ approval.
 | R06 | The pump.fun tape rides logs while the shared socket is up. | 29 Nov "process rapidly" | 53-73 % vs 22-36 % prints < 2 s |
 | R07 | Safety doors decide on their own reads, never a record. | 2 Dec "rugged three times" | section 299 |
 | R08 | Live never buys a thin off-pump.fun pool. | 3 Dec "stop the meteora bullshit" | section 328 |
-| R10 | The runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness. | 4 Dec "not about loosening" | structure exit -1.80 ±0.44 with delay |
+| R10 | **Superseded live by R100 (9452).** Was: the runner exit stays stop 15 % / arm +25 % / give 15 % until an exit beats it on the fair harness; the constants remain the shadow book's R10 arm. | 4 Dec "not about loosening"; 12 Dec "just replace it" | structure exit -1.80 ±0.44 with delay |
 | R11 | A refusal resting on a pooled record is graded per coin on the coins' own prints; with 50+ graded coins a side it refuses while its refused coins do worse than the admitted coins and stands aside while they do as well or better; under 50 it keeps its authority (9267; 9265 bound until proven wrong; 9256 stood aside until graded). | 4 Dec "per coin grading"; 5 Dec "yes do everything that will fix it", "its over blocking again tho" | 9265 phone grades 12:03: admitted -4.2 %; refused PER_TOKEN_RANK_LOW -3.5, LIVE_SETUP -2.8, LIVE_STAGE -1.5, CELL_PROVEN -2.8 (better) vs SETUP_RECORD -5.7, FALLING_HOUR -7.7 (worse) | **9286** See the permanent-coin-decision revision below.
 | R12 | A lane's first look at a pump.fun coin replays the coin's whole witnessed history on the phone into the lanes' tape. | 4 Dec "grading tokens in real time on board" | features missing on 79 % of evaluations (9244) |
 | R13 | In SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live once its passes paid. | 4 Dec "paper first" | 8113 +1,238 % on the pass |
@@ -137,6 +137,7 @@ approval.
 | R97 | Holder arms read the largest unnamed wallet (9445 opening off after its backtest); big wallets watched in shadow, graded per coin | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
 | R98 | Graduated coins under decision or held keep their trade stream outside the data budget | Owner 12 Dec 02:50 | migrated decisions: buyer flow 11.9 %, largest wallet 10.7 % |
 | R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
+| R100 | One per-coin exit owns every live meme position: R from the coin's own swings (8-15 %), stop -R, break-even after +R, half at +2R, the rest trails; other ordinary exits held, money safety passes | Owner 12 Dec "just replace it" | 37 live positions closed by ~25 layers, none by R10; 31 paths: vs R10 -0.37 ±0.74 (not separated) |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -305,3 +306,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9447 addition.** R98: R66 / R50's stream bands no longer close a graduated coin under decision or held (owner 12 Dec).
 
 **9449 addition.** R99: the shared research read serves all four pockets in its first pass.
+
+**9452 addition.** R100 replaces R10 live (owner 12 Dec: "just replace it"; standing approval 11 Dec 02:19 for per-coin levels). The backtest on the owner's 31 hold paths does not separate it from R10 and neither reaches 2:1 on those entries; the shadow book grades both on every hunter coin.

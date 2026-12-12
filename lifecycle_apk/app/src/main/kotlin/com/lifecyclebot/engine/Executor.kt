@@ -24227,6 +24227,13 @@ class Executor(
         if (retireClosedRuntimePosition8094(ts, reason)) return SellResult.ALREADY_CLOSED
         // V5.0.8141 — an issuer-frozen live holding is FROZEN_HELD_UNSELLABLE: settled once, no sell routed, the poller owns the thaw.
         if (try { FrozenHeldUnsellableLive8141.refusesSell8141(ts, reason) } catch (_: Throwable) { false }) return SellResult.WAITING_BALANCE_PROOF
+        // V5.0.9452 — one per-coin exit owns every live meme position: every other ordinary exit is held (CoinExit9452).
+        val own9452 = CoinExit9452.ownReason9452(reason)
+        if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
+            try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
+            try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
+            return SellResult.FAILED_RETRYABLE
+        }
         // V5.0.8065 — a lifecycle hold holds through every ordinary exit above its floor (LifecycleHold8065).
         if (try { LifecycleHold8065.defer8065(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, "LIFECYCLE_HOLD_8065", reason) } catch (_: Throwable) {}
@@ -24234,7 +24241,7 @@ class Executor(
             return SellResult.FAILED_RETRYABLE
         }
         // V5.0.8379 — a coin in its launch window is not stopped out on noise above the window floor (LaunchWindow8379).
-        if (try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
+        if (!own9452 && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, LaunchWindow8379.HOLD_LABEL_8379, reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
@@ -24242,7 +24249,7 @@ class Executor(
         // V5.0.7967 — a grabbed runner holds through soft exits while its 1m structure stands.
         // V5.0.8020 — a deliberate hold / refusal withdraws the trigger stamp: 8018's NORMAL_STOP "queue" of 232 s
         // was the runner hold being timed as dispatch latency (ExitStageTiming7876 / ExitTelemetryStamper6732).
-        if (try { RunnerGrab7967.deferSell7967(ts, reason) } catch (_: Throwable) { null } != null) {
+        if (!own9452 && try { RunnerGrab7967.deferSell7967(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, "RUNNER_HOLD_7967", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
@@ -24267,7 +24274,7 @@ class Executor(
             return SellResult.ROUTE_FAILED_NO_SIGNATURE
         }
         // V5.0.8030 — net profit always: a green profit-taking exit below the round trip + 1% holds (NetEdge8030).
-        if (try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = false) } catch (_: Throwable) { false }) {
+        if (!own9452 && try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = false) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "NET_PROFIT_8030", reason) } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.withdrawDeferred7809(ts.mint, ts.position.positionId) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
@@ -24777,7 +24784,7 @@ class Executor(
         // requestSell, whose own doors (the doctrine's FULL gate, basis, net edge, finality) are the ones a full exit answers to.
         if (requested8337 >= 1.0 - 1e-9) { fullExitFromPartialDoor8769(ts, reason, wallet, walletBalance, delivery8527, receipt6566); return }
         // V5.0.8584 — a meme winner sells slices only on the doctrine ladder (+100 / +400 / +900 %) or below its line.
-        if (runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { spikeRefused8337(reason, "RUNNER_DOCTRINE_8584"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }
+        if (!CoinExit9452.ownReason9452(reason) && runnerDoctrineHolds8584(ts, reason, "PARTIAL")) { spikeRefused8337(reason, "RUNNER_DOCTRINE_8584"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }
         // V5.0.8030 — a partial take-profit is profit-taking too: none below the round trip + 1%.
         if (try { com.lifecyclebot.engine.truth.NetEdge8030.exitRefusal8030(ts, reason, getActualPrice(ts), partial = true) } catch (_: Throwable) { false }) {
             try { DecisionReasons8031.hold8031(ts, "NET_PROFIT_PARTIAL_8030", reason) } catch (_: Throwable) {}
@@ -24802,6 +24809,7 @@ class Executor(
             receipt6566?.invoke(PartialSellReceipt6566(false))
             return
         }
+        if (try { CoinExit9452.partialHeld9452(ts, reason) } catch (_: Throwable) { false }) { spikeRefused8337(reason, "COINEXIT_9452"); receipt6566?.invoke(PartialSellReceipt6566(false)); return }  // V5.0.9452 — the per-coin exit's position: only its own take or an integrity exit
         // V5.0.8065 — nor does a lifecycle hold (only its own takes / stops or an integrity exit).
         if (try { LifecycleHold8065.partialHeld8065(ts, reason) } catch (_: Throwable) { false }) {
             spikeRefused8337(reason, "LIFECYCLE_HOLD")
@@ -25629,6 +25637,8 @@ class Executor(
         // V5.0.8141 — tier 1 is never held by the moonbag / tail bag, on any lane, paper or live (TOKEN_FROZEN,
         // LIQUIDITY_PULLED were only ranks 1-2 of ProtectiveExitClass7807 when spelled its way).
         if (Tier1Deference8141.tier1(requestReason)) return tier1PassesMoonbag8141(ts, requestReason)
+        // V5.0.9452 — the per-coin exit owns the position: its stop / trail sells whole (no doctrine hold, moonbag or tail bag).
+        if (CoinExit9452.ownReason9452(requestReason)) return null
         if (runnerDoctrineHolds8584(ts, requestReason, "FULL")) return SellResult.FAILED_RETRYABLE  // V5.0.8584 — meme winners run
         if (RunnerDoctrine8584.ownExit8630(requestReason)) return null  // V5.0.8630 — the doctrine's trail sells whole
         // V5.0.8468 — a fast lane's own designed exit before promotion sells whole: no moonbag / tail bag (LaneExitContract8468).
@@ -25801,7 +25811,8 @@ class Executor(
     private fun freshExitReasonOrVeto7948(ts: TokenState, reason: String): FreshExit8521 {
         // V5.0.7897 — Cortex v3: an ordinary exit of a winner is held while the exit
         // cortex's PROVEN read says holding pays (never stops/emergencies/operator).
-        if (com.lifecyclebot.engine.cortex.CortexExit7897.holdVeto(ts, reason)) return FreshExit8521(null)
+        // V5.0.9452 — the per-coin exit's own stop / take / trail is not the Cortex's to hold.
+        if (!CoinExit9452.ownReason9452(reason) && com.lifecyclebot.engine.cortex.CortexExit7897.holdVeto(ts, reason)) return FreshExit8521(null)
         val verdict = com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.evaluate(
             ts.mint, ts.lastPrice, ts.lastPriceUpdate, reason)
         if (!verdict.allow) return FreshExit8521(null)
@@ -25837,6 +25848,11 @@ class Executor(
         if (!selectedPositionMatches8521(ts, expectedPositionId8521, expectedPaper8521)) return SellResult.FAILED_RETRYABLE
         val checked8521 = freshExitDecision8521(ts, reason)
         val reason = checked8521.reason ?: return if (checked8521.quoteRefuted) SellResult.SIGNAL_INVALIDATED else SellResult.FAILED_RETRYABLE
+        // V5.0.9452 — the per-coin exit's ownership at the lowest sell door too (STRICT_SL_* and riskCheck stops call doSell directly).
+        if (!CoinExit9452.ownReason9452(reason) && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
+            try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
+            return SellResult.FAILED_RETRYABLE
+        }
         // V5.0.8076 — the lifecycle hold at the lowest sell door too: 5.0.8075 sold ABU (MOONSHOT, a lifecycle lane)
         // on STRICT_SL_-12, which calls doSell directly and never passed requestSellCore7948's hold.
         if (try { LifecycleHold8065.defer8065(ts, reason) } catch (_: Throwable) { null } != null) {
@@ -25844,7 +25860,7 @@ class Executor(
             return SellResult.FAILED_RETRYABLE
         }
         // V5.0.8379 — the launch window at the lowest sell door too (STRICT_SL_* and riskCheck stops call doSell directly).
-        if (try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
+        if (!CoinExit9452.ownReason9452(reason) && try { LaunchWindow8379.defer8379(ts, reason) } catch (_: Throwable) { null } != null) {
             try { DecisionReasons8031.hold8031(ts, LaunchWindow8379.HOLD_LABEL_8379, reason) } catch (_: Throwable) {}
             return SellResult.FAILED_RETRYABLE
         }

@@ -115,6 +115,7 @@ object TradePath9074 {
         { CycleClock9238.statusLine9238() },
         { AllocMeter9261.statusLine9261() },   // V5.0.9261 — who allocates the gigabytes
         { com.lifecyclebot.engine.truth.HunterShadow9375.statusLine9375() },   // V5.0.9375 — the hunter's shadow book
+        { CoinExit9452.statusLine9452() },   // V5.0.9452 — the one per-coin exit on every live meme position
         { com.lifecyclebot.network.DataBudget9369.statusLine9369() },   // V5.0.9369 — 2 GB a day
         { com.lifecyclebot.network.NetBytes9368.statusLine9368() },   // V5.0.9368 — the app's data use: the phone's total and each owner
         { com.lifecyclebot.network.NetBytes9368.wireLine9394() },   // V5.0.9394 — every socket's bytes by host, on its own line

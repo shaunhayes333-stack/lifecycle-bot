@@ -1,0 +1,191 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.data.TokenState
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * V5.0.9452 — ONE PER-COIN EXIT OWNS EVERY LIVE MEME POSITION. Owner, 12 Dec: "it needs wins to be double the size of
+ * loses"; "just replace it"; "we interpret data incorrectly and grade coins in aggregate data which is wrong". Owner
+ * approval of 11 Dec 02:19 (docs/LOCKED_RULES.md): R10's stop / arm / give become per-coin levels set from each coin's own
+ * measured swings.
+ *
+ * Evidence (DATA_MAP "## 5.0.9452"): the owner's 37 live positions of 11-12 Dec were closed by about 25 different exit
+ * layers (DEAD_MONEY_CULL, RAPID_TRAILING_STOP, THESIS_TIME_STOP, STRUCTURE_STOP, CHART_STOP, PEAK_CAPTURE_TRAIL, STRICT_SL,
+ * TICK_HARD_FLOOR, ...); R10 closed none of them. Bot-exit wins averaged +7.0 %, losses -12.0 % (payoff 0.58). One exit
+ * now owns the position, and every other ordinary exit is held at the sell doors (Executor.requestSellCore7948, doSell,
+ * requestPartialSell) exactly as the 8096 lifecycle hold holds them. Integrity and money-safety exits (rug, liquidity
+ * pull, dev dump, honeypot, freeze, catastrophe / emergency tier, manual, reconciler, rotation) always pass
+ * (LifecycleHold8065.passes8065). A position the lifecycle hold owns (+100 % promotion, lifecycle lanes with runner
+ * evidence) stays the hold's: this exit hands it over.
+ *
+ * The exit, in units of the coin's own risk R:
+ *   R      = clamp(3 x the coin's median move between 10 s closes since entry, 8 %, 15 %); 12 % until three closes exist;
+ *   STOP   gross <= -R, until the coin has shown +R; from then the stop is break-even (gross 0);
+ *   TAKE   gross >= +2R: half is sold, so the banked half is at least twice the stop it risked;
+ *   TRAIL  after the take, the rest gives back max(R, 30 % of the peak gain) from its peak, never below break-even.
+ * Past +100 % the lifecycle hold (8096's ladder: 2x / 5x / 10x) takes the position over.
+ */
+object CoinExit9452 {
+    private const val PREFIX_9452 = "COINEXIT_9452_"
+    private const val SWING_K_9452 = 3.0
+    private const val R_MIN_PCT_9452 = 8.0
+    private const val R_MAX_PCT_9452 = 15.0
+    const val R_DEFAULT_PCT_9452 = 12.0
+    private const val TAKE_R_9452 = 2.0
+    const val TAKE_FRAC_9452 = 0.5
+    private const val TRAIL_SHARE_9452 = 0.30
+    private const val BAR_MS_9452 = 10_000L
+    private const val MIN_CLOSES_9452 = 3
+    private const val MAX_CLOSES_9452 = 360
+    private const val SELL_RETRY_MS_9452 = 3_000L
+    // Named so the exit arbiter ranks the stops as hard-risk exits (no hold or ticket suppresses them) and the take as a
+    // profit slice (RunnerExitContract8136.tierOf8136: HARD_STOP / STOP_FLOOR / TAKE_PROFIT).
+    private const val KIND_STOP_9452 = "HARD_STOP"
+    private const val KIND_BREAKEVEN_9452 = "HARD_STOP_BREAKEVEN"
+    private const val KIND_TRAIL_9452 = "STOP_FLOOR_TRAIL"
+    private const val KIND_TAKE_9452 = "TAKE_PROFIT_2R"
+
+    private class State(var r: Double, var peak: Double) {
+        val closes = ArrayDeque<Double>()   // gross % at each 10 s close
+        var barStart = 0L
+        var lastGross = Double.NaN
+    }
+    private val states = ConcurrentHashMap<String, State>()
+    private val lastSell = ConcurrentHashMap<String, Long>()
+    private val held = AtomicLong(0)
+    private val partialsHeld = AtomicLong(0)
+    private val exits = ConcurrentHashMap<String, AtomicLong>()
+
+    // ── pure ──
+
+    /** Pure: the median absolute change between consecutive 10 s closes (gross %), or null under three closes. */
+    fun medianSwing9452(closes: List<Double>): Double? {
+        if (closes.size < MIN_CLOSES_9452) return null
+        val d = (1 until closes.size).map { kotlin.math.abs(closes[it] - closes[it - 1]) }.filter { it.isFinite() }.sorted()
+        if (d.isEmpty()) return null
+        val m = d.size / 2
+        return if (d.size % 2 == 1) d[m] else (d[m - 1] + d[m]) / 2.0
+    }
+
+    /** Pure: the coin's own risk R (%) from its median swing. */
+    fun risk9452(swing: Double?): Double =
+        if (swing == null || !swing.isFinite()) R_DEFAULT_PCT_9452
+        else (SWING_K_9452 * swing).coerceIn(R_MIN_PCT_9452, R_MAX_PCT_9452)
+
+    /**
+     * Pure: the exit due at gross [g] with peak gross [peak], risk [r] and whether the half was [taken]:
+     * (reason, fraction of the current holding) or null.
+     */
+    fun decide9452(g: Double, peak: Double, r: Double, taken: Boolean): Pair<String, Double>? {
+        if (!g.isFinite() || !r.isFinite() || r <= 0.0) return null
+        val pk = if (peak.isFinite()) maxOf(peak, g) else g
+        val ri = r.toInt()
+        if (!taken) {
+            if (pk >= r) { if (g <= 0.0) return "${PREFIX_9452}${KIND_BREAKEVEN_9452}_R${ri}_${pk.toInt()}PK" to 1.0 }
+            else if (g <= -r) return "${PREFIX_9452}${KIND_STOP_9452}_R${ri}_${g.toInt()}PCT" to 1.0
+            if (g >= TAKE_R_9452 * r) return "${PREFIX_9452}${KIND_TAKE_9452}_R${ri}_${g.toInt()}PCT" to TAKE_FRAC_9452
+            return null
+        }
+        val give = maxOf(r, TRAIL_SHARE_9452 * pk)
+        if (g <= maxOf(0.0, pk - give)) return "${PREFIX_9452}${KIND_TRAIL_9452}_R${ri}_${pk.toInt()}PK_${g.toInt()}PCT" to 1.0
+        return null
+    }
+
+    /** Pure: has the half been sold, read from the position's own token quantities? */
+    fun halfTaken9452(entryQty: Double, qtyNow: Double): Boolean =
+        entryQty > 0.0 && qtyNow.isFinite() && qtyNow <= entryQty * (1.0 - TAKE_FRAC_9452 / 2.0)
+
+    fun ownReason9452(reason: String): Boolean = reason.startsWith(PREFIX_9452)
+
+    /** Pure: an exit this one never holds (its own, the lifecycle hold's, integrity / money safety / manual / rotation). */
+    fun passes9452(reason: String): Boolean {
+        val r = reason.uppercase()
+        if (ownReason9452(r) || r.startsWith("LIFECYCLE_")) return true
+        // R10's live trail (RunnerHunter9230.TRAIL_REASON_9230) is an ordinary exit here: this exit replaces it.
+        if (try { RunnerDoctrine8584.ownExit8630(reason) } catch (_: Throwable) { false }) return false
+        // Money safety: a catastrophe-tier stop is a backstop behind this exit's own stop, never held.
+        if (r.contains("CATASTROPH")) return true
+        return try { LifecycleHold8065.passes8065(reason) } catch (_: Throwable) { true }
+    }
+
+    // ── ownership ──
+
+    private fun key(ts: TokenState) = "${ts.mint}|${ts.position.entryTime}"
+
+    /** Does this exit own [ts]'s open live position? */
+    private fun owns9452(ts: TokenState): Boolean {
+        val pos = ts.position
+        if (!pos.isOpen || pos.isPaperPosition || pos.entryTime <= 0L || !(pos.entryPrice > 0.0)) return false
+        if (try { com.lifecyclebot.engine.guard.BaseQuoteMintGuard.isBlockedMint(ts.mint) } catch (_: Throwable) { false }) return false
+        return !(try { LifecycleHold8065.holding8065(ts) } catch (_: Throwable) { false })
+    }
+
+    // ── the sell doors ──
+
+    /** Executor.requestSellCore7948 / doSell: non-null when [reason] is held because this exit owns the position. */
+    fun defer9452(ts: TokenState, reason: String): String? {
+        if (passes9452(reason) || !owns9452(ts)) return null
+        held.incrementAndGet()
+        try { PipelineHealthCollector.labelInc("COINEXIT_HELD_9452") } catch (_: Throwable) {}
+        return "COINEXIT_OWNS_9452"
+    }
+
+    /** Executor.requestPartialSell: an ordinary slice (spike tier, ladder, lock) is not sold from a position this exit owns. */
+    fun partialHeld9452(ts: TokenState, reason: String): Boolean {
+        if (passes9452(reason) || !owns9452(ts)) return false
+        partialsHeld.incrementAndGet()
+        return true
+    }
+
+    // ── its own exits (SpikeCapture7943.rapidMark, every open position, ~500 ms) ──
+
+    /** Returns true when this exit owns [ts] (the caller then offers no scalp exits for it). */
+    fun onMark9452(ts: TokenState, px: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
+        if (!owns9452(ts)) return false
+        val pos = ts.position
+        if (px == null || !(px > 0.0)) return true
+        val g = (px / pos.entryPrice - 1.0) * 100.0
+        if (!g.isFinite()) return true
+        val k = key(ts)
+        if (states.size > 2_000) states.clear()
+        val st = states.getOrPut(k) { State(R_DEFAULT_PCT_9452, g) }
+        val taken = halfTaken9452(pos.entryQtyToken, pos.qtyToken)
+        synchronized(st) {
+            if (g > st.peak) st.peak = g
+            val bar = nowMs / BAR_MS_9452
+            if (st.barStart == 0L) st.barStart = bar
+            if (bar != st.barStart && st.lastGross.isFinite()) {
+                st.closes.addLast(st.lastGross)
+                while (st.closes.size > MAX_CLOSES_9452) st.closes.removeFirst()
+                st.barStart = bar
+            }
+            st.lastGross = g
+            // R is the coin's own until the half is banked; from then it is fixed.
+            if (!taken) st.r = risk9452(medianSwing9452(st.closes.toList()))
+        }
+        val why = decide9452(g, st.peak, st.r, taken) ?: return true
+        if (nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS_9452) return true
+        if (lastSell.size > 2_000) lastSell.clear()
+        lastSell[k] = nowMs
+        val (reason, frac) = why
+        try { sell(ts, frac, reason) } catch (_: Exception) {
+            lastSell.remove(k, nowMs)
+            try { PipelineHealthCollector.labelInc("COINEXIT_SELL_DISPATCH_FAILED_9452") } catch (_: Throwable) {}
+            return true
+        }
+        val kind = listOf(KIND_BREAKEVEN_9452, KIND_TRAIL_9452, KIND_TAKE_9452, KIND_STOP_9452)
+            .first { reason.removePrefix(PREFIX_9452).startsWith(it) }
+        exits.getOrPut(kind) { AtomicLong(0) }.incrementAndGet()
+        try {
+            PipelineHealthCollector.labelInc("COINEXIT_${kind}_9452")
+            ForensicLogger.lifecycle("COINEXIT_9452", "mint=${ts.mint.take(10)} sym=${ts.symbol} gross=${"%.1f".format(g)}% " +
+                "peak=${"%.1f".format(st.peak)}% R=${"%.1f".format(st.r)} taken=$taken frac=$frac why=$reason")
+        } catch (_: Throwable) {}
+        return true
+    }
+
+    /** The pipeline report's line. */
+    fun statusLine9452(): String =
+        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} open=${states.size}}"
+}

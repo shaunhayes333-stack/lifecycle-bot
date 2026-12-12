@@ -9436,3 +9436,48 @@ where it meets the target. Read from each arm's recent ring (refills after a res
 **Read next:** the arm(s) marked `!` in `payoff9451`; an exit that meets 2:1 there and beats R10 on the fair harness becomes R10's
 successor with the owner's approval. **Limits:** hunter coins' first hour; one bar (10 s) late fills; the journal sample is 37 trades in
 two days and its paths end at each real exit.
+
+
+## 5.0.9452. One per-coin exit owns every live meme position; R10 is replaced live (9452)
+
+Owner, 12 Dec: "just replace it ."; "we interpret data incorrectly and grade coins in aggregate data which is wrong"; earlier the
+same day "it needs wins to be double the size of loses". Owner approval 11 Dec 02:19 (R10 to per-coin levels set from each coin's own
+swings). The owner directed the replacement without waiting for the shadow book's payoff reading (9451).
+
+**Measured (owner's 11-12 Dec live journal, read per position).** Of 37 live positions, the closing reasons were about 25 different
+layers: DEAD_MONEY_CULL_7388 5, RAPID_TRAILING_STOP 5, RAPID_FLUID_STOP 3, RAPID_CATASTROPHE_STOP 2, MANUAL 2, and one each of
+STRUCTURE_STOP_7739, RUNNER_STRUCTURE_BREAK_7967, THESIS_TIME_STOP_7739 (x2), TREASURY_TIME_EXIT_SWEEP, SWEEP_FLUID_FLOOR,
+TICK_HARD_FLOOR (x2), PLAN_FIRST_TARGET_7739, PEAK_CAPTURE_TRAIL_6394, CATASTROPHIC_STOP_LOSS_OVERRUN, STALE_FLAT_CULL_7353,
+RECONCILE_CANONICAL_NOT_ON_CHAIN_8288, CHART_CAPTURE_TOP_7950, LANE_HARD_15PCT_SL, CHART_STOP_7950, SETTLE_MFE_FLOOR,
+PROTECTIVE_EXIT_STOP_LOSS_6450, STRICT_SL_-10, PEAK_GIVEBACK_SLIP_6394, UNDERWATER_TIME_STOP_7739. R10 (RUNNER_HUNTER_TRAIL_9230)
+closed none. Replacing R10's numbers alone would have changed none of these trades.
+
+**Backtest (the 31 recorded hold paths of those positions, S10 both fills: at the line and the first mark 10 s after the trigger).**
+
+| Exit | Sum % | Mean % | Wins | Avg win | Avg loss | Payoff |
+|---|---:|---:|---:|---:|---:|---:|
+| Actual (the 25 layers) | -189.1 | -6.10 | 8/31 | +10.6 | -11.9 | 0.89 |
+| R10, 10 s late | -111.7 | -3.60 | 8/31 | +12.6 | -9.2 | 1.36 |
+| R10, at the line | -119.0 | -3.84 | 8/31 | +11.4 | -9.1 | 1.25 |
+| CoinExit9452, 10 s late | -123.1 | -3.97 | 8/31 | +11.4 | -9.3 | 1.22 |
+| CoinExit9452, at the line | -70.8 | -2.29 | 9/31 | +14.6 | -9.2 | 1.59 |
+
+Per position, CoinExit9452 (10 s late) minus R10: -0.37 +-0.74 (not separated); minus the actual exits: +2.13 +-2.33 (not separated).
+By day: 11 Dec n7 pc -28.1 / R10 -27.3 / actual -7.9; 12 Dec n24 pc -95.0 / R10 -84.4 / actual -181.2. **Neither exit reaches 2:1 on these
+entries**: 21 of 37 positions never rose above +3 %. The paths end at each real exit, so a longer hold is not observed (biased against
+any exit that holds longer). Grid of 72 variants (swing multiple 2-4, R floor 6-10 %, cap 15-20 %, take 1.5R / 2R, break-even on / off):
+break-even after +R improved every variant (e.g. -186.0 -> -123.1); take at 1.5R scored higher sums but its banked half is under 2:1 by
+construction, so 2R was kept for the owner's target.
+
+**Change (live).** `CoinExit9452` owns every open live position the lifecycle hold (8096's ladder) does not: R = clamp(3 x the median
+move between the coin's own 10 s closes since entry, 8 %, 15 %), 12 % until three closes; stop at -R; break-even once +R is seen; half
+sold at +2R; the rest trails max(R, 30 % of the peak gain), never below break-even; past +100 % the lifecycle hold takes over. Every other
+ordinary exit is held at requestSellCore7948, doSell and requestPartialSell; integrity and money-safety exits (rug, liquidity pull, dev
+dump, honeypot, freeze, catastrophe, manual, reconciler, rotation) pass. R10's live trail (RUNNER_HUNTER_TRAIL_9230) is held: this exit
+replaces it. Its own exits skip the launch window, runner grab, net-edge, doctrine, moonbag and Cortex holds. The shadow book grades it
+as arm `PC9452` beside R10 on every hunter coin (`payoff9451{...PC9452=...}`); the report's `coinExit9452{...}` counts held exits and
+its own exits by kind. Built without a local Android build; CI compiles and tests it.
+
+**Read next:** `payoff9451` PC9452 vs R10 (n >= 60) and `coinExit9452` exits by kind; the owner's next live journal, per position. If
+PC9452 loses to R10 on the shadow book past its error, the levels change (S10) with the owner. **Limits:** 31 paths, one bot, two days;
+sell latency (median 7.5 s, worst 227 s) is not changed here; entries are not changed here.

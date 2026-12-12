@@ -39,7 +39,9 @@ object HunterShadow9375 {
     /** Exit arms: stop, trail arm (% peak), give-back fraction, max hold (bars; 0 = to the hour's end). R10 first. */
     internal class Exit(val name: String, val stop: Double, val armPct: Double, val give: Double, val maxBars: Int,
                         /** V5.0.9379 — a ladder exit: [part] sold at +25 %, [moon] held to the hour's end, the rest on a widening trail. */
-                        val part: Double = 0.0, val moon: Double = 0.0)
+                        val part: Double = 0.0, val moon: Double = 0.0,
+                        /** V5.0.9452 — the live per-coin exit (CoinExit9452): its levels come from the coin's own swings. */
+                        val perCoin: Boolean = false)
     internal val EXITS = arrayOf(
         Exit("R10", 0.15, 25.0, 0.15, 0), Exit("A25G25", 0.15, 25.0, 0.25, 0), Exit("A50G30", 0.15, 50.0, 0.30, 0),
         Exit("A100G35", 0.20, 100.0, 0.35, 0), Exit("T10", 0.15, 1e9, 1.0, 60), Exit("T20", 0.15, 1e9, 1.0, 120), Exit("HOLD", 0.15, 1e9, 1.0, 0),
@@ -54,7 +56,9 @@ object HunterShadow9375 {
         //    on a 30 % stop; half at 2x with a quarter trailing and a quarter held, on a 35 % stop; a fixed take-profit at 2x on a
         //    30 % stop (the only exit whose order the research marks could resolve: +79..+88 % kept on 40 runners).
         Exit("LAD45W30", 0.30, 25.0, 0.30, 0, part = 0.45, moon = 0.15), Exit("LAD50X2W35", 0.35, 100.0, 0.30, 0, part = 0.50, moon = 0.25),
-        Exit("TP100W30", 0.30, 100.0, 0.0, 0))
+        Exit("TP100W30", 0.30, 100.0, 0.0, 0),
+        // V5.0.9452 — the live exit since 9452, graded beside R10 on the same coins (appended: earlier arms keep their keys).
+        Exit("PC9452", 0.0, 0.0, 0.0, 0, perCoin = true))
 
     internal val COPY_PCT = doubleArrayOf(25.0, 50.0, 100.0, 200.0)
     internal val AGE_BARS = intArrayOf(12, 30, 90, 360)   // under 2 / 5 / 15 / 60 minutes
@@ -112,6 +116,35 @@ object HunterShadow9375 {
         return bars[last][4]
     }
 
+    /**
+     * Pure (V5.0.9452): the net % of the live per-coin exit (CoinExit9452) on [bars] bought at bar [i0]'s close. The coin's
+     * gross at each 10 s close is the mark; R, the stop, the 2R half and the trail are CoinExit9452.decide9452's, each
+     * slice sold at the next bar's close at live costs. Unsold slices are marked at the last bar.
+     */
+    internal fun perCoinNet9452(bars: List<DoubleArray>, i0: Int): Double {
+        val entry = bars[i0][4]
+        if (!(entry > 0.0)) return Double.NaN
+        fun next(j: Int) = bars[minOf(j + 1, bars.size - 1)][4]
+        val closes = ArrayList<Double>()
+        var peak = 0.0; var r = com.lifecyclebot.engine.CoinExit9452.R_DEFAULT_PCT_9452
+        var takePx = Double.NaN
+        for (j in i0 + 1 until bars.size) {
+            val g = (bars[j][4] / entry - 1.0) * 100.0
+            val taken = !takePx.isNaN()
+            if (!taken) r = com.lifecyclebot.engine.CoinExit9452.risk9452(com.lifecyclebot.engine.CoinExit9452.medianSwing9452(closes))
+            peak = maxOf(peak, g)
+            val why = com.lifecyclebot.engine.CoinExit9452.decide9452(g, peak, r, taken)
+            closes += g
+            if (why == null) continue
+            if (why.second < 1.0) { takePx = next(j); continue }
+            val f = com.lifecyclebot.engine.CoinExit9452.TAKE_FRAC_9452
+            return if (taken) f * net9375(entry, takePx) + (1.0 - f) * net9375(entry, next(j)) else net9375(entry, next(j))
+        }
+        val last = bars.last()[4]
+        val f = com.lifecyclebot.engine.CoinExit9452.TAKE_FRAC_9452
+        return if (takePx.isNaN()) net9375(entry, last) else f * net9375(entry, takePx) + (1.0 - f) * net9375(entry, last)
+    }
+
     /** Pure (V5.0.9379): the widening give-back of a ladder's trailing slice at a [peakMult] (peak over entry). */
     internal fun ladderGive9379(peakMult: Double): Double = if (peakMult < 2.0) 0.30 else if (peakMult < 10.0) 0.40 else 0.50
 
@@ -154,7 +187,8 @@ object HunterShadow9375 {
             if (i0 >= bars.size - 1) continue
             val buy = bars[i0][4]
             if (!(buy > 0.0)) continue
-            for (e in EXITS.indices) out[a][e] = if (EXITS[e].part > 0.0) ladderNet9379(bars, i0, EXITS[e]) else net9375(buy, exitPx9375(bars, i0, EXITS[e]))
+            for (e in EXITS.indices) out[a][e] = if (EXITS[e].perCoin) perCoinNet9452(bars, i0)
+                else if (EXITS[e].part > 0.0) ladderNet9379(bars, i0, EXITS[e]) else net9375(buy, exitPx9375(bars, i0, EXITS[e]))
         }
         return out
     }

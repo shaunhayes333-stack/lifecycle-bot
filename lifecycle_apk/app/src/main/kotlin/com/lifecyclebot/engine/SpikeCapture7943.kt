@@ -134,6 +134,12 @@ object SpikeCapture7943 {
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px
         }
+        // V5.0.9452 — every other live position is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
+        // only; the chart reader's tier-1 exits (dev sold, rug) are still offered beside it.
+        if (try { CoinExit9452.onMark9452(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
+            try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
+            return px
+        }
         // V5.0.8351 — a lane whose proven choice is a SCALP exits its live positions the scalp way (offered, arbitrated).
         if (px != null && px > 0.0 && ts.lastPriceUpdate > 0L && nowMs - ts.lastPriceUpdate <= FRESH_MARK_MS_7944)
             try { com.lifecyclebot.engine.truth.ScalpExit8351.offer8351(ts, px, nowMs, sell) } catch (_: Throwable) {}

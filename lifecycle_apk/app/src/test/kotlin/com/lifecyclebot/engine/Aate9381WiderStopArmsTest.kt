@@ -13,7 +13,7 @@ class Aate9381WiderStopArmsTest {
 
     @Test fun theNewArmsSitAfterTheOldOnesSoSavedBooksKeepTheirPlaces() {
         val names = S.EXITS.map { it.name }
-        assertEquals(listOf("R10", "A25G25", "A50G30", "A100G35", "T10", "T20", "HOLD", "LAD45M15", "LAD25M20", "LAD45W30", "LAD50X2W35", "TP100W30"), names)
+        assertEquals(listOf("R10", "A25G25", "A50G30", "A100G35", "T10", "T20", "HOLD", "LAD45M15", "LAD25M20", "LAD45W30", "LAD50X2W35", "TP100W30", "PC9452"), names)   // V5.0.9452 — appended
     }
 
     @Test fun aRunnerThatDipsTwentyPercentFirstIsKeptByTheWiderStops() {
