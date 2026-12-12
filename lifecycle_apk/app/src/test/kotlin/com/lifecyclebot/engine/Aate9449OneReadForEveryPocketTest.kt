@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.cortex.CortexLedger7885
 import com.lifecyclebot.engine.truth.ResearchScan9385 as S
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -50,6 +51,31 @@ class Aate9449OneReadForEveryPocketTest {
             assertTrue(file, scan.contains("$file.join9449()"))
         }
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9449."))
+    }
+
+    /** V5.0.9449 — the Cortex snapshot's ledger text is written book by book into one buffer: the same characters as before. */
+    @Test fun theLedgerTextIsTheSameCharacterForCharacter() {
+        val r = java.util.Random(9449L)
+        val odd = doubleArrayOf(0.0, -0.0, 1.0, -1.5, 1e-300, 4.9e-324, 1.7976931348623157e308, 123456789.123456789, 1e7, 1e-3, 0.1 + 0.2,
+            Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+        fun v(): Double = if (r.nextInt(4) == 0) odd[r.nextInt(odd.size)] else (r.nextGaussian() * Math.pow(10.0, (r.nextInt(12) - 6).toDouble()))
+        fun fill(s: CortexLedger7885.Stat) { s.n = v(); s.sum = v(); s.sumSq = v(); s.runners = v(); s.wins = v(); s.logScale = v(); s.witnessed8324 = v(); s.shadowWeight8404 = v() }
+        for (round in 0 until 40) {
+            val l = CortexLedger7885()
+            for (i in 0 until 30) {
+                val seat = CortexLedger7885.Seat(r.nextInt(37))
+                seat.scored = r.nextInt(500); seat.sseModel = v(); seat.sseBase = v(); seat.brierModel = v(); seat.brierBase = v(); seat.logLossModel = v(); seat.logLossBase = v()
+                if (r.nextBoolean()) fill(seat.above)
+                if (r.nextInt(3) == 0) seat.below   // made, holding nothing: stored as the empty field
+                for (b in 0 until seat.binCount9029()) when (r.nextInt(4)) { 0 -> fill(seat.bins[b]); 1 -> seat.bins[b]; else -> Unit }
+                l.seats["V$i|LANE${r.nextInt(5)}@R\"q\\$round"] = seat
+                fill(l.lane("LANE$i"))
+                l.pairs["p$i|q"] = doubleArrayOf(v(), v(), v())
+            }
+            val now = StringBuilder().also { l.appendJson9028(it) }.toString()
+            val before = StringBuilder().also { l.appendJsonBefore9449ForTest(it) }.toString()
+            assertEquals("round $round", before, now)
+        }
     }
 
     @Test fun theMeteredJobsReachTheReportUnclipped() {

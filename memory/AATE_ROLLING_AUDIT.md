@@ -682,3 +682,4 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9449 continuation checkpoint
 
 - 9449: one research read for every pocket (14:57: lane alone 3,870 MB, three pockets waiting 26 min); lost scan request recovered; allocJobs9449 unclipped. OPEN until a report shows all four loaded from one pass and the startup GC share falls.
+- 9450: Cortex snapshot ledger text appended book by book into one buffer (14:57: cortexCloseCommit 9 runs, 245 MB own each, encode 82 s); same characters (Aate9449). OPEN until a report shows cortexCloseCommit's own MB and encode ms fall.

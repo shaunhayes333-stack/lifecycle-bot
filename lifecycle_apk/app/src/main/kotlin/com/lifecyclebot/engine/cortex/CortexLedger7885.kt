@@ -333,6 +333,11 @@ class CortexLedger7885(
         internal fun holdsNothing9029(): Boolean = n == 0.0 && sum == 0.0 && sumSq == 0.0 && runners == 0.0 && wins == 0.0 &&
             logScale == 0.0 && witnessed8324 == 0.0 && shadowWeight8404 == 0.0
         fun encode(): String = "$n,$sum,$sumSq,$runners,$wins,$logScale,$witnessed8324,INDEPENDENT_CURVE_8365,$shadowWeight8404"  // V5.0.8365 independent proof epoch
+        /** V5.0.9449 — [encode]'s exact text, appended to [sb] with no string of its own (the snapshot writes ~100k of these). */
+        internal fun appendEnc9449(sb: StringBuilder) {
+            sb.append(n).append(',').append(sum).append(',').append(sumSq).append(',').append(runners).append(',').append(wins).append(',')
+                .append(logScale).append(',').append(witnessed8324).append(",INDEPENDENT_CURVE_8365,").append(shadowWeight8404)
+        }
         fun decode(s: String) {
             val f = s.split(','); if (f.size !in 4..9) return
             n = f[0].toDoubleOrNull() ?: 0.0
@@ -423,6 +428,20 @@ class CortexLedger7885(
             for (b in made9029) append(';').append(enc9029(b))
             append(';').append(brierModel).append(';').append(brierBase).append(';').append(logLossModel).append(';').append(logLossBase)
         }
+
+        /**
+         * V5.0.9449 — [encode]'s exact text appended to [sb]: no per-seat builder, no per-book string. The 14:57 report:
+         * cortexCloseCommit ran 9 times in 26 min, 245 MB of its own thread's allocation for a 6.2 MB books text, the encode
+         * 82 s on a starved thread (books=75,942 ms) while it held the snapshot's work.
+         */
+        internal fun appendEnc9449(sb: StringBuilder) {
+            sb.append(scored).append(';').append(sseModel).append(';').append(sseBase).append(';')
+            book9449(sb, above8924); sb.append(';'); book9449(sb, below8924)
+            for (b in made9029) { sb.append(';'); book9449(sb, b) }
+            sb.append(';').append(brierModel).append(';').append(brierBase).append(';').append(logLossModel).append(';').append(logLossBase)
+        }
+        /** [enc9029] appended: a book that holds nothing is the empty field ([EMPTY_ENC_9029]). */
+        private fun book9449(sb: StringBuilder, b: Stat?) { if (b != null && !b.holdsNothing9029()) b.appendEnc9449(sb) }
 
         fun decode(s: String) {
             val f = s.split(';')
@@ -910,6 +929,23 @@ class CortexLedger7885(
      * strings; key order within an object carries no meaning to [decode]).
      */
     fun appendJson9028(sb: StringBuilder) {
+        // V5.0.9449 — each book's text is appended straight into [sb] (appendEnc9449), the same characters as quote9028 of its
+        // encode(): a book's text is digits, signs, '.', 'E', ',', ';', '#', letters and '_' (Infinity, NaN, the proof epoch's
+        // name), none of which quote9028 escapes. Keys still go through quote9028.
+        sb.append("{\"lanes\":{")
+        var first = true
+        lanes.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\""); v.appendEnc9449(sb); sb.append('"') }
+        sb.append("},\"seats\":{")
+        first = true
+        seats.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\"").append(v.binCount9029()).append('#'); v.appendEnc9449(sb); sb.append('"') }
+        sb.append("},\"pairs\":{")
+        first = true
+        pairs.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(":\"").append(v[0]).append(',').append(v[1]).append(',').append(v[2]).append('"') }
+        sb.append("}}")
+    }
+
+    /** V5.0.9449 — test seam: [appendJson9028] as written before 9449 (each book's encode() string, quoted). */
+    internal fun appendJsonBefore9449ForTest(sb: StringBuilder) {
         sb.append("{\"lanes\":{")
         var first = true
         lanes.forEach { (k, v) -> if (!first) sb.append(','); first = false; quote9028(sb, k); sb.append(':'); quote9028(sb, v.encode()) }
