@@ -461,12 +461,15 @@ class HeliusWebSocket(
     internal fun observationLeaseActive(startedAt: Long?, nowMs: Long): Boolean =
         startedAt != null && nowMs - startedAt in 0L until 60_000L
 
-    fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false) {
+    fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false, decisionAsk9448: Boolean = false) {
         if (mint.isBlank()) return
         // V5.0.9447 — owner 12 Dec: a graduated coin the bot is deciding on or holding streams outside the data budget
         val grad9447 = try { PumpFunWS.pumpSwapMint8307(mint) } catch (_: Throwable) { false }
         if (grad9447) GradStream9447.noteAsk()
-        val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || mint in pinnedMints7807())
+        // V5.0.9448 — the 11:37 report: asks=119 denied{DATA_BUDGET=118}: the near-decision seed (DataPipeline8191.seedPriority8191)
+        //    and the decision's tape-input refresh asked without a decision flag. [decisionAsk9448] carries it; the credit
+        //    leases still read [decisionEvidence8397] alone.
+        val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807())
         if (DataBudget9369.spent9369() || (DataBudget9369.streamsHeld9390() && mint !in pinnedMints7807())) {
             if (!exempt9447) { if (grad9447) GradStream9447.noteDenied("DATA_BUDGET"); return }   // V5.0.9369 / 9390 — the day's budget
             GradStream9447.noteExempted()

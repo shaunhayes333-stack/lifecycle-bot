@@ -36,7 +36,7 @@ class Aate9447GraduatedCoinIsHeardTest {
 
     @Test fun theWiring() {
         val ws = File("src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt").readText()
-        assertTrue(ws.contains("val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || mint in pinnedMints7807())"))
+        assertTrue(ws.contains("val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807())"))
         val ui = File("src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt").readText()
         assertTrue(ui.contains("ChartVolume9447.fiveMinuteUsd9447(ts.tokenMap.volume5mUsd,"))
         assertFalse(ui.contains("sumOf { it.volumeH1 }"))

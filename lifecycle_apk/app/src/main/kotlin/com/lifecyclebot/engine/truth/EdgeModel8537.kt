@@ -1322,19 +1322,138 @@ object EdgeModel8537 {
         if (!file.isFile) { seenSeed9204 = "no-dataset"; return }
         val buckets = HashMap<String, Oos>()
         var used = 0
-        val seen = streamLatestDatasetRows8844(file) row@{ line ->
+        // V5.0.9448 — the 11:37 report (5.0.9447, 7.7 min after a start): this job's own thread allocated 887 MB in one run
+        //    (67 s wall, 18.7 s CPU) — every line of the window decoded to a String and every seen row parsed into a full
+        //    JSONObject (~102 keys and its nested paths) on every start. The same rows, in the same order, through the same
+        //    checks: only a line whose bytes hold the seen marker is decoded, and it is read into an object of the keys those
+        //    checks read (seenRow9448; a line the light reader cannot read whole falls back to the full parse).
+        val total9448 = countLines8863(file)
+        val skip9448 = (total9448 - DATASET_MAX_LINES).coerceAtLeast(0)
+        forEachMarkedLine9448(file, skip9448, SEEN_MARK_9448) row@{ line ->
             try {
-                if (!line.contains("\"" + LabelSight9204.FIELD_9204 + "\":true") || refusedUnparsed8863(line)) return@row
-                val o = org.json.JSONObject(line)
+                if (refusedUnparsed8863(line)) return@row
+                val o = seenRow9448(line) ?: org.json.JSONObject(line)
                 if (LabelSight9204.rowSeen9204(o)) tierSeedRow8868(o)?.let { buckets.getOrPut(it.first) { Oos() }.add(it.second, it.third); used++ }
             } catch (_: Throwable) {}
         }
+        val seen = total9448
         synchronized(this) {
             seen9204.clear()
             seen9204.putAll(buckets)
         }
         seenSeed9204 = "seeded:$used/$seen"
     }
+    // ── V5.0.9448 §THE_SEEN_SEED_READS_ONLY_WHAT_IT_USES ──
+    /** The seen marker's bytes (ASCII): a line without them is not decoded. */
+    internal val SEEN_MARK_9448: ByteArray = ("\"" + LabelSight9204.FIELD_9204 + "\":true").toByteArray(Charsets.US_ASCII)
+
+    /** Every key the seen seed's checks read: rowSeen9204, tierSeedRow8868 -> replayAccept8642 (and its gates), trainingTarget9043,
+     *  FrozenEdgeTarget9043's receipt (with its nested labelRecipe9043), managedTarget8722. */
+    internal val SEEN_KEYS_9448: Set<String> = hashSetOf(LabelSight9204.FIELD_9204, "fill", "mint", "t", "venueScopeEpoch", "lane",
+        "horizonMs", "net", "cost", "witness", "mcap", "modelEpoch", "model", "pred", "targetRecipe9043", "targetOrigin9043",
+        "targetInputNet9043", "targetStopPct9043", "targetCostPct9043", "trainingTarget9043", "labelRecipe9043")
+
+    /**
+     * Pure: the raw JSON text of each top-level member of [line] named in [keys] (nested objects / arrays whole), in the line's
+     * order, the last of a repeated key winning as a full parse would; null when the line is not one well-formed top-level object
+     * this reader can walk (the caller then parses it whole).
+     */
+    internal fun topLevelValues9448(line: String, keys: Set<String>): LinkedHashMap<String, String>? {
+        val out = LinkedHashMap<String, String>()
+        val n = line.length
+        fun ws(i0: Int): Int { var i = i0; while (i < n && (line[i] == ' ' || line[i] == '\t' || line[i] == '\n' || line[i] == '\r')) i++; return i }
+        fun endOfString(i0: Int): Int {   // i0 at the opening quote; returns the index after the closing quote, -1 if unterminated
+            var i = i0 + 1
+            while (i < n) { val c = line[i]; if (c == '\\') i += 2 else if (c == '"') return i + 1 else i++ }
+            return -1
+        }
+        fun endOfValue(i0: Int): Int {
+            if (i0 >= n) return -1
+            return when (line[i0]) {
+                '"' -> endOfString(i0)
+                '{', '[' -> {
+                    var depth = 0; var i = i0
+                    while (i < n) {
+                        when (line[i]) {
+                            '"' -> { i = endOfString(i); if (i < 0) return -1; continue }
+                            '{', '[' -> depth++
+                            '}', ']' -> { depth--; if (depth == 0) return i + 1 }
+                        }
+                        i++
+                    }
+                    -1
+                }
+                else -> { var i = i0; while (i < n && line[i] != ',' && line[i] != '}' && line[i] != ' ' && line[i] != '\t' && line[i] != '\r' && line[i] != '\n') i++; if (i == i0) -1 else i }
+            }
+        }
+        var i = ws(0)
+        if (i >= n || line[i] != '{') return null
+        i = ws(i + 1)
+        if (i < n && line[i] == '}') return if (ws(i + 1) == n) out else null
+        while (true) {
+            if (i >= n || line[i] != '"') return null
+            val ke = endOfString(i); if (ke < 0) return null
+            val key = line.substring(i + 1, ke - 1)
+            if (key.indexOf('\\') >= 0) return null   // an escaped name: the full parse reads it
+            i = ws(ke); if (i >= n || line[i] != ':') return null
+            val vs = ws(i + 1); val ve = endOfValue(vs); if (ve < 0) return null
+            if (key in keys) { out.remove(key); out[key] = line.substring(vs, ve) }
+            i = ws(ve)
+            if (i < n && line[i] == ',') { i = ws(i + 1); continue }
+            if (i < n && line[i] == '}') return if (ws(i + 1) == n) out else null
+            return null
+        }
+    }
+
+    /** The seen seed's row: an object of [SEEN_KEYS_9448] only, or null to fall back to the full parse. */
+    internal fun seenRow9448(line: String): org.json.JSONObject? {
+        val raw = topLevelValues9448(line, SEEN_KEYS_9448) ?: return null
+        val sb = StringBuilder(raw.values.sumOf { it.length + 24 } + 2).append('{')
+        var first = true
+        for ((k, v) in raw) { if (!first) sb.append(','); first = false; sb.append('"').append(k).append("\":").append(v) }
+        return org.json.JSONObject(sb.append('}').toString())
+    }
+
+    /** Pure on the file: true when [line] (bytes [from, until) of [buf]) holds [mark]. */
+    private fun holds9448(buf: ByteArray, from: Int, until: Int, mark: ByteArray): Boolean {
+        val last = until - mark.size
+        var i = from
+        outer@ while (i <= last) {
+            for (j in mark.indices) if (buf[i + j] != mark[j]) { i++; continue@outer }
+            return true
+        }
+        return false
+    }
+
+    /**
+     * The lines of [file] from index [skip] on, split exactly as File.forEachLine / countLines8863 split them (\n, \r, \r\n; a
+     * last unterminated line counts), decoded (UTF-8) and handed to [consume] only when their bytes hold [mark].
+     */
+    internal fun forEachMarkedLine9448(file: File, skip: Int, mark: ByteArray, consume: (String) -> Unit) {
+        var line = ByteArray(8_192); var len = 0
+        var index = 0; var afterCr = false; var partial = false
+        fun emit() {
+            if (index++ >= skip && holds9448(line, 0, len, mark)) consume(String(line, 0, len, Charsets.UTF_8))
+            len = 0; partial = false
+        }
+        val buf = ByteArray(1 shl 16)
+        file.inputStream().use { input ->
+            while (true) {
+                val r = input.read(buf)
+                if (r < 0) break
+                for (k in 0 until r) {
+                    val b = buf[k]
+                    if (b == 10.toByte()) { if (!afterCr) emit(); afterCr = false; continue }
+                    afterCr = false
+                    if (b == 13.toByte()) { emit(); afterCr = true; continue }
+                    if (len == line.size) line = line.copyOf(line.size * 2)
+                    line[len++] = b; partial = true
+                }
+            }
+        }
+        if (partial) emit()
+    }
+
     internal fun seenLine9204(): String {
         if (!loaded) return "seenAuthority9204[state=${loadState9329()} records=UNKNOWN picks=UNKNOWN]"
         return synchronized(this) {

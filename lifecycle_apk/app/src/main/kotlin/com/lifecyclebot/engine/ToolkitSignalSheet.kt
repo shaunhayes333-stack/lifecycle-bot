@@ -540,6 +540,7 @@ object ToolkitSignalSheet {
         val regime = try { RegimeDetector.current() } catch (_: Throwable) { null }
         val movementSignal = try { part9367("SHEET_MOVEMENT_9367") { MovementPatternSignal.from(ts) } } catch (_: Throwable) { null }
         val nativeBrains7542 = part9367("SHEET_NATIVE_9367") { SpecialistBrainBridge7542.evaluate(ts) }
+        val rest9448 = AllocMeter9261.begin9263()   // V5.0.9448 — measurement only: the sheet after its native part
 
         val move5 = pctMove(prices.takeLast(6))
         val move12 = pctMove(prices.takeLast(13))
@@ -1186,6 +1187,7 @@ object ToolkitSignalSheet {
         )
         val finalBias = InternetEdgeDesk.setupScoreBias(best.setup.name) + regimeSetupBias(best.setup, regime) + riskOffSetupBias(best.setup, defensiveRisk)
         val boundedConf = (best.score + finalBias).coerceIn(0.0, 100.0)
+        AllocMeter9261.end9263("SHEET_REST_9448", rest9448)
         return Sheet(
             setup = if (boundedConf >= 25.0) best.setup else Setup.NONE,
             confidence = boundedConf,

@@ -671,19 +671,31 @@ object SpecialistBrainBridge7542 {
         // V5.0.8372 — publish the FULL immutable native snapshot before any observer can ask cachedSnapshot7650.
         // Previously enrollment/Explore could capture the preceding decision (or no native context), because this
         // assignment happened only in the return expression after both callbacks. No new assessment/compute lock.
+        AllocMeter9261.end9263("POST_RANK_CORE_9448", post9433)   // V5.0.9448 — measurement only: NATIVE_POST in parts
+        val scale9448 = AllocMeter9261.begin9263()
         val original8522 = SpecialistOwnership7951.onCommonScale7951(ts.mint, out.toMap())
+        AllocMeter9261.end9263("POST_COMMON_SCALE_9448", scale9448)
+        val opp9448 = AllocMeter9261.begin9263()
         val (effective8522, opportunity8522) = opportunityReview8522(ts, original8522, now, paper)
+        AllocMeter9261.end9263("POST_OPPORTUNITY_9448", opp9448)
         // V5.0.8535 §P0-07 — the 7542 counters count the FINAL opinion each lane publishes, after every review.
         effective8522.values.forEach(::recordFinal8535)
+        val tail9448 = AllocMeter9261.begin9263()
         val snapshot8372 = Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522)
         cache[ts.mint] = Cached(snapshot8372)
         pruneOnInsert8169(now)
         // Every gradeable native YES and NO is offered from this same published decision.
+        AllocMeter9261.end9263("POST_SNAPSHOT_9448", tail9448)
+        val verdicts9448 = AllocMeter9261.begin9263()
         try { DecisionReasons8031.nativeVerdicts8031(ts, snapshot8372.originalOpinions8522.values) } catch (_: Throwable) {}
+        AllocMeter9261.end9263("POST_VERDICTS_9448", verdicts9448)
         // V5.0.8347 — every specialist explores in shadow on its own opinion, whatever the downstream gates decide.
+        val explore9448 = AllocMeter9261.begin9263()
         try { com.lifecyclebot.engine.truth.ExploreShadow8347.onOpinions8347(ts, snapshot8372.originalOpinions8522, now) } catch (_: Throwable) {}
+        AllocMeter9261.end9263("POST_EXPLORE_9448", explore9448)
+        val register9448 = AllocMeter9261.begin9263()
         // V5.0.7951 — every eligible lane's ownership conviction on ONE common scale (+ chart BUY evidence).
-        return snapshot8372.also { registerElection8136(it);primeDecisionData8196(ts,it); AllocMeter9261.end9263("NATIVE_POST_9433", post9433) }
+        return snapshot8372.also { registerElection8136(it);primeDecisionData8196(ts,it); AllocMeter9261.end9263("POST_REGISTER_PRIME_9448", register9448); AllocMeter9261.end9263("NATIVE_POST_9433", post9433) }
     }
 
     /**

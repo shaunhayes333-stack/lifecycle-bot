@@ -3072,7 +3072,7 @@
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusWebSocket.kt",
-          "contains": "val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || mint in pinnedMints7807())"
+          "contains": "val exempt9447 = GradStream9447.exempt9447(grad9447, decisionEvidence8397 || decisionAsk9448 || mint in pinnedMints7807())"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt",
@@ -3085,6 +3085,12 @@
           "change": "Added (owner 12 Dec 02:50, chose outside the budget).",
           "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
           "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
+        },
+        {
+          "version": "5.0.9448",
+          "change": "The near-decision seed and the tape-input refresh carry their decision (decisionAsk9448); 9447's exemption had never applied (denied DATA_BUDGET 118 of 119).",
+          "datamap": "## 5.0.9448. Graduated near-decision asks carry their decision; the seen seed reads only what it uses; the per-decision work is metered in parts (9448)",
+          "approval": "Owner 12 Dec 02:50 (rule as approved; the code now does what it says)"
         }
       ]
     }
