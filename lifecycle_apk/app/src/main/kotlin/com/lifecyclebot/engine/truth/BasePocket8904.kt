@@ -211,6 +211,9 @@ object BasePocket8904 {
     private fun liveDoorRefuses9222(origin: String, liqUsd: Double): Boolean =
         doorRefuses9222(origin, liqUsd, try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false })
 
+    /** V5.0.9449 — ResearchScan9385's first run asks every pocket to join its one read (this pocket's own load trigger). */
+    internal fun join9449() = ensureLoaded()
+
     /** Seed once from the research seed and the device's file, oldest first — V5.0.9385: by the one shared scan (ResearchScan9385). */
     private fun ensureLoaded() {
         if (ready || loading) return

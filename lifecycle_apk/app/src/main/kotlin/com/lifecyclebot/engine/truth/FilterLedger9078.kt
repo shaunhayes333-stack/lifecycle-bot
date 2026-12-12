@@ -49,6 +49,9 @@ object FilterLedger9078 {
     private val loading9078 = java.util.concurrent.atomic.AtomicBoolean(false)
     // V5.0.9385 — read by the one shared scan (ResearchScan9385), the device's file only, each wanted row parsed once.
     @Volatile private var loaded9385 = false
+    /** V5.0.9449 — ResearchScan9385's first run asks every pocket to join its one read (this ledger's own load trigger). */
+    internal fun join9449() = ensureLoaded9078()
+
     private fun ensureLoaded9078() {
         if (!loading9078.compareAndSet(false, true)) return
         ResearchScan9385.register9385(scan9385)

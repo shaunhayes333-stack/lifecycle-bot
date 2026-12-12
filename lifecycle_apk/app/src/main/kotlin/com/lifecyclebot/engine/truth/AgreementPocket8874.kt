@@ -364,6 +364,9 @@ object AgreementPocket8874 {
      * Seed once from the research seed and the device's research file, oldest first — V5.0.9385: read by the one shared scan
      * (ResearchScan9385) with the other pockets, this pocket's own test and row reader per line.
      */
+    /** V5.0.9449 — ResearchScan9385's first run asks every pocket to join its one read (this pocket's own research trigger). */
+    internal fun join9449() = ensureResearch8929()
+
     private fun ensureResearch8929() {
         if (researchReady8929 || researchLoading8929) return
         synchronized(research8929) { if (researchReady8929 || researchLoading8929) return; researchLoading8929 = true }

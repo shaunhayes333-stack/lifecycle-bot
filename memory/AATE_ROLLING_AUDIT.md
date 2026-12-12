@@ -678,3 +678,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9447: graduated coins stream outside the budget (owner); card reads fixed. OPEN: gradStream9447 denials; migrated buyersPerMin / top1 coverage on the next edge dataset; BUY_PRESSURE_PCT H1 stand-in (decision input) needs a backtest before change.
 
 - 9448: graduated asks flagged (9447 bug); seen seed light read (887 MB/start); NATIVE_POST and sheet rest metered. OPEN: next report jobCost edgeSeenSeed9204 own MB; allocMeter POST_*/SHEET_REST_9448; gradStream9447 opened.
+
+## 9449 continuation checkpoint
+
+- 9449: one research read for every pocket (14:57: lane alone 3,870 MB, three pockets waiting 26 min); lost scan request recovered; allocJobs9449 unclipped. OPEN until a report shows all four loaded from one pass and the startup GC share falls.

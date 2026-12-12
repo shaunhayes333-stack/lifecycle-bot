@@ -520,6 +520,9 @@ object LanePocket8934 {
         }
     }
 
+    /** V5.0.9449 — ResearchScan9385's first run asks every pocket to join its one read (this pocket's own load trigger). */
+    internal fun join9449() = ensureLoaded()
+
     private fun ensureLoaded() {
         val now = System.currentTimeMillis()
         if (ready || loading || now < loadNotBefore8961) return

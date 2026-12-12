@@ -3099,6 +3099,31 @@
           "approval": "Owner 12 Dec 02:50 (rule as approved; the code now does what it says)"
         }
       ]
+    },
+    {
+      "id": "R99_ONE_RESEARCH_READ_SERVES_EVERY_POCKET_9449",
+      "rule": "The shared research read (ResearchScan9385) asks every research pocket to join before its first pass, so one read of the research seed and file serves the lane pocket, the base pocket, the agreement pocket's research record and the filter ledger; a request that arrives as a run ends starts the next run.",
+      "owner": "Owner 12 Dec 14:58 \"bro fix it wtf\"",
+      "evidence": "14:57 report: researchScan9385 own 3,870 MB for the lane pocket alone; base / agreement / filterLedger still waiting 26 min in; GC blocked 65-87 %",
+      "datamap": "## 5.0.9449. One read of the research file loads every research pocket; a scan request is never lost; the metered jobs reach the report in full (9449)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "contains": "if (joined9449.compareAndSet(false, true)) joinAll9449()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchScan9385.kt",
+          "contains": "try { FilterLedger9078.join9449() } catch (_: Throwable) {}"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9449",
+          "change": "Added (owner 12 Dec 14:58).",
+          "datamap": "## 5.0.9449. One read of the research file loads every research pocket; a scan request is never lost; the metered jobs reach the report in full (9449)",
+          "approval": "Owner 12 Dec 14:58 \"bro fix it wtf\""
+        }
+      ]
     }
   ]
 }

@@ -52,11 +52,42 @@ object ResearchScan9385 {
         try { io.execute { runPasses() } } catch (_: Throwable) { running.set(false) }
     }
 
+    // ── V5.0.9449 §EVERY_POCKET_JOINS_THE_FIRST_READ — owner 12 Dec 14:58 "bro fix it wtf" (14:57 report, 5.0.9448, 26 min up):
+    //    researchScan9385[passes=1 linesRead=349,932 parsedOnce=349,931 consumers=lane,base(waiting),agreement(waiting),
+    //    filterLedger(waiting) lastServed=lane] — the lane pocket asked at start and its pass ran alone (3,870 MB of its own
+    //    thread's allocation, 83 s); the other three pockets ask lazily, on their first use, so they missed that pass and
+    //    queued a second whole read of the same 350k lines behind the batch turn (batchTurns9033 turnWaitS=1,688). 26 min in,
+    //    basePocket8904 loaded=false, research8929{loading}: three pockets the decision reads still empty, and a second
+    //    multi-GB read still to come into a heap already blocking on collection 65-87 % of the time.
+    //    Now the first run asks every pocket to register before its first pass (each pocket's own load trigger, on this
+    //    scan's thread), so one read serves all four: the lines each pocket filed before, in the same order (seed first, then
+    //    the device's file), with the parse each line already gets for the lane pocket shared read-only by the others. A
+    //    request that lands after a run's last check and before its flag falls (it set `again` with nobody left to read it)
+    //    now starts the next run instead of being lost. Nothing a pocket files changes; only the number of reads does.
+    private val joined9449 = AtomicBoolean(false)
+    private val recovered9449 = AtomicLong()
+    @Volatile internal var joinersForTest9449: List<() -> Unit>? = null
+
+    /** Each research pocket's own load trigger (each registers its consumer and asks; asked from inside a run it only registers). */
+    private fun joinAll9449() {
+        joinersForTest9449?.let { js -> js.forEach { j -> try { j() } catch (_: Throwable) {} }; return }
+        try { LanePocket8934.join9449() } catch (_: Throwable) {}
+        try { BasePocket8904.join9449() } catch (_: Throwable) {}
+        try { AgreementPocket8874.join9449() } catch (_: Throwable) {}
+        try { FilterLedger9078.join9449() } catch (_: Throwable) {}
+    }
+
     private fun runPasses() {
         try {
+            if (joined9449.compareAndSet(false, true)) joinAll9449()   // V5.0.9449 — before the first pass: one read for every pocket
             do { again = false; pass() } while (again && consumers.any { it.wants() })
         } finally { running.set(false) }
+        // V5.0.9449 — a request that came after the loop's last check was left in `again` with no run to read it
+        if (rerun9449(again, consumers.any { it.wants() })) { recovered9449.incrementAndGet(); request9385() }
     }
+
+    /** Pure (V5.0.9449): a request left in `again` after the run's loop ended starts the next run while a pocket still waits. */
+    internal fun rerun9449(again: Boolean, anyWaiting: Boolean): Boolean = again && anyWaiting
 
     /** Pure-ish: offer one [l] to [cs] with a parse shared by all of them (at most once). */
     internal fun offer9385(l: String, cs: List<Consumer>, seed: Boolean) {
@@ -90,8 +121,12 @@ object ResearchScan9385 {
 
     fun statusLine9385(): String = "researchScan9385[passes=${passes.get()} deferred=${deferred.get()} linesRead=${linesRead.get()} " +
         "parsedOnce=${parsed.get()} consumers=${consumers.joinToString(",") { it.name + (if (it.wants()) "(waiting)" else "") }} lastServed=$lastServed " +
+        "joinedAtFirstRead9449=${joined9449.get()} lostRequestsRecovered9449=${recovered9449.get()} " +
         "rule=one read of the research seed and file serves every pocket not yet loaded; each line is parsed at most once and offered " +
         "to each pocket's own test and reader, seed first then the device's file]"
 
-    internal fun resetForTest9385() { consumers.clear(); running.set(false); again = false }
+    internal fun resetForTest9385() { consumers.clear(); running.set(false); again = false; joined9449.set(false); recovered9449.set(0L); joinersForTest9449 = null }
+
+    /** Test seam (V5.0.9449): run what a request's worker runs, on the caller's thread. */
+    internal fun runPassesForTest9449() { running.set(true); runPasses() }
 }

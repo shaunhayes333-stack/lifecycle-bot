@@ -136,6 +136,7 @@ approval.
 | R96 | Insider holdings snapshot in arrays, pooled mints | Owner 11 Dec 15:04 | 11.0 MB of a full heap |
 | R97 | Holder arms read the largest unnamed wallet (9445 opening off after its backtest); big wallets watched in shadow, graded per coin | Owner 12 Dec 01:21 | 9 of 10 largest refused runners on the holder rule |
 | R98 | Graduated coins under decision or held keep their trade stream outside the data budget | Owner 12 Dec 02:50 | migrated decisions: buyer flow 11.9 %, largest wallet 10.7 % |
+| R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -302,3 +303,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9446 change.** R97 / R33 / R39: the creator-only reading failed its per-coin backtest (owner 12 Dec 01:32: changes must have a net positive effect) and is off; the watch is shadow-graded.
 
 **9447 addition.** R98: R66 / R50's stream bands no longer close a graduated coin under decision or held (owner 12 Dec).
+
+**9449 addition.** R99: the shared research read serves all four pockets in its first pass.

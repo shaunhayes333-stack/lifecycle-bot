@@ -184,4 +184,13 @@ object AllocMeter9261 {
                 "$k{${v.get() / 1_048_576}MB ${v.get() / (jobRuns[k]?.get() ?: 1L) / 1024}KB/run}" }.ifBlank { "-" }}} rule=2 min in every 20 the runtime's allocation counters are on: the bytes each pipeline stage's own " +
             "thread allocates, beside the app's total in the same windows; measurement only]"
     }
+
+    /**
+     * V5.0.9449 — every metered job in full, on its own line. The 14:57 report's brief clipped [statusLine9261] at 900
+     * characters (TradePath9074.clip9245) inside its jobs list, after POST_REGISTER_PRIME_9448: SHEET_REST_9448, the
+     * POST_COMMON_SCALE / OPPORTUNITY / SNAPSHOT parts and LABELER_LOOP_MARK_9414 never reached the export. Measurement only.
+     */
+    fun jobsLine9449(): String = "allocJobs9449[" + jobBytes.entries.sortedByDescending { it.value.get() }.joinToString(" ") { (k, v) ->
+        "$k{${v.get() / 1_048_576}MB ${v.get() / (jobRuns[k]?.get() ?: 1L) / 1024}KB/run n${jobRuns[k]?.get() ?: 0L}}" }.ifBlank { "-" } +
+        " rule=every job the allocation counters metered, unclipped: MB in the metered windows, KB a run, runs]"
 }
