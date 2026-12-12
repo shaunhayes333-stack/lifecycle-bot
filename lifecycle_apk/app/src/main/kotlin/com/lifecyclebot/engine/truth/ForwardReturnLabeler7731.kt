@@ -101,15 +101,27 @@ object ForwardReturnLabeler7731 {
     // already waiting are graded as before and nothing is deleted. At NORMAL pressure, and in paper, the cap is unchanged. ──
     private val heldForHeap9463 = AtomicLong(0L)
     internal fun pendingCapPure9463(live: Boolean, pressure: String): Int =
-        if (live && pressure != "NORMAL") MAX_PENDING_7731 / 2 else MAX_PENDING_7731
+        // V5.0.9464 — a third (owner 13 Dec 02:33 "Yes, cut them"; was half in 9463)
+        com.lifecyclebot.engine.LiveHeadroom9464.capPure9464(MAX_PENDING_7731, live, pressure)
+
+    // V5.0.9464 — and the queue is brought down to that cap: the oldest observations that already booked their hour label
+    // (they wait only for the 4 h - 24 h follow-ups) are dropped first; an observation still owed its hour label is kept.
+    private val shedForHeap9464 = AtomicLong(0L)
+    private fun shedForHeap9464() {
+        val cap = pendingCap9463()
+        var over = pending.size - cap
+        if (cap >= MAX_PENDING_7731 || over <= 0) return
+        val old = pending.entries.filter { it.value.done60 }.sortedBy { it.value.atMs }
+        for (e in old) { if (over <= 0) break; if (pending.remove(e.key, e.value)) { over--; shedForHeap9464.incrementAndGet() } }
+    }
     private fun pendingCap9463(): Int {
         val live = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }
         val cap = pendingCapPure9463(live, try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" })
         if (cap < MAX_PENDING_7731 && pending.size >= cap) heldForHeap9463.incrementAndGet()
         return cap
     }
-    internal fun heapHoldLine9463(): String = "labelerHeapHold9463{newObservationsHeld=${heldForHeap9463.get()} pending=${pending.size} cap=${MAX_PENDING_7731} " +
-        "rule=in LIVE while memory is SOFT or worse a new observation is admitted only under half the cap; waiting ones are graded as before}"
+    internal fun heapHoldLine9463(): String = "labelerHeapHold9463{newObservationsHeld=${heldForHeap9463.get()} pending=${pending.size} cap=${MAX_PENDING_7731} shed9464=${shedForHeap9464.get()} " +
+        "rule=in LIVE while memory is SOFT or worse the queue holds a third of its cap: new observations wait and the oldest already past their hour label are dropped}"
     private const val MAX_CELLS_7731 = 1_000 // V5.0.7928 — +lane x stage aggregates (never pruned); V5.0.8063 — +coin kind / narrative books
     private const val MAX_SEEN_7731 = 12_000
     private const val PERSIST_EVERY_BOOKINGS_7731 = 25
@@ -4035,6 +4047,7 @@ object ForwardReturnLabeler7731 {
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
         val sec9366 = Sec9366()
         if (pendingRestoreBlocked9313) retryPendingRestore9313()
+        try { shedForHeap9464() } catch (_: Throwable) {}   // V5.0.9464
         try { NativeZoneLab9058.expire(nowMs) } catch (_: Exception) {}
         prunePendingMints8475(nowMs)
         shadowWanted8442.entries.removeIf { it.value <= nowMs }

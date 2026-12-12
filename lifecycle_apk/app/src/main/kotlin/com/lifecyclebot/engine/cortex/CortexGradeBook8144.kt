@@ -271,7 +271,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
         orderedLanes.remove(r.lane)
         decisions.add(r); byId[r.id] = r
         noteGraded(r)
-        if (decisions.size > maxDecisions) evict8187()
+        if (decisions.size > com.lifecyclebot.engine.LiveHeadroom9464.cap9464(maxDecisions)) evict8187()   // V5.0.9464
         if (lastGraded.size > maxDecisions * 2) {
             val cutoff = (decisions.firstOrNull()?.atMs ?: 0L) - CortexLabelHygiene8144.EPISODE_MS_8144
             lastGraded.entries.removeIf { it.value < cutoff }
@@ -288,7 +288,7 @@ class CortexGradeBook8144(private val maxDecisions: Int = 8_000, private val max
      * late ones included, so the resolved share is not made a survivor statistic by the eviction.
      */
     private fun evict8187() {
-        var drop = decisions.size - maxDecisions
+        var drop = decisions.size - com.lifecyclebot.engine.LiveHeadroom9464.cap9464(maxDecisions)   // V5.0.9464
         if (drop <= 0) return
         val iter = decisions.iterator()
         while (drop > 0 && iter.hasNext()) {

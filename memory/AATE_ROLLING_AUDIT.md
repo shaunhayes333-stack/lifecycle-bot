@@ -1062,3 +1062,125 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9463 continuation checkpoint
 
 - 9463: owner's 00:46:11 heap map read (docs/forensics/9463-heap-map-0046.md): ~400 MB held across ~250 stores. Done: labeler half room for new observations in LIVE under pressure. OPEN, in order: string seen-sets to 64-bit hashes (~40 MB); LaunchAge rows as float (8.8 MB); episodes / grade book / graded8006 / entry snapshots to SQL (36 MB); CortexLedger seats (23.6 MB); boxed Double / Long producers. Not closed until a later map shows the heap under ~350 MB at 25 min.
+
+## 9464 continuation checkpoint
+
+- 9
+- 4
+- 6
+- 4
+- :
+-  
+- o
+- p
+- e
+- n
+-  
+- -
+-  
+- m
+- e
+- a
+- s
+- u
+- r
+- e
+-  
+- o
+- n
+-  
+- t
+- h
+- e
+-  
+- n
+- e
+- x
+- t
+-  
+- h
+- e
+- a
+- p
+-  
+- m
+- a
+- p
+- ;
+-  
+- e
+- n
+- t
+- r
+- y
+-  
+- s
+- n
+- a
+- p
+- s
+- h
+- o
+- t
+- s
+- ,
+-  
+- s
+- e
+- e
+- n
+- -
+- s
+- e
+- t
+- s
+- ,
+-  
+- L
+- a
+- u
+- n
+- c
+- h
+- A
+- g
+- e
+-  
+- r
+- o
+- w
+- s
+- ,
+-  
+- C
+- o
+- r
+- t
+- e
+- x
+-  
+- l
+- e
+- d
+- g
+- e
+- r
+- s
+-  
+- s
+- t
+- i
+- l
+- l
+-  
+- t
+- o
+-  
+- c
+- u
+- t
+- .
+
+## 9464 continuation checkpoint
+
+- 9464: owner approved cutting learning books to a third in LIVE under memory pressure; applied to labeler queue, playbook episodes, Cortex grade book, funnel records, shadow trades (~40 MB expected, unmeasured). OPEN: confirm on the next heap map; entry snapshots (trim frees nothing), string seen-sets (~40 MB), LaunchAge rows, Cortex ledgers (23.6 MB), boxed numbers.

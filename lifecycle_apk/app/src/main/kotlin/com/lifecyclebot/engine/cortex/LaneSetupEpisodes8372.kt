@@ -42,7 +42,7 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
     fun observe(mint: String, labelLane: String, atMs: Long): Boolean {
         val id = key(mint, labelLane, atMs) ?: return false
         if (!observations.containsKey(id)) observations[id] = Observation(id, atMs)
-        while (observations.size > capacity) {
+        while (observations.size > com.lifecyclebot.engine.LiveHeadroom9464.cap9464(capacity)) {
             observations.values.minByOrNull { it.atMs }?.id?.let { observations.remove(it); evicted++ } ?: break
         }
         return observations.containsKey(id)
@@ -153,7 +153,7 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
         episodeClocks8871[decision.base] = EpisodeClock8871(maxOf(previous?.decisionAtMs ?: 0L, decision.atMs),
             maxOf(previous?.retainedAtMs ?: 0L, receivedAtMs8871, decision.atMs))
         pruneEpisodeClocks8871(receivedAtMs8871)
-        while (grades.size > capacity) {
+        while (grades.size > com.lifecyclebot.engine.LiveHeadroom9464.cap9464(capacity)) {
             grades.entries.minByOrNull { it.value.decision.atMs }?.key?.let { grades.remove(it); evicted++ } ?: break
         }
         return grades.containsKey(decision.id)
@@ -353,7 +353,7 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
             if (existing == null) observations[id] = Observation(id, at, reason)
             else if (existing.atMs == at && existing.disposition == null) existing.disposition = reason
         }
-        while (observations.size > capacity) {
+        while (observations.size > com.lifecyclebot.engine.LiveHeadroom9464.cap9464(capacity)) {
             observations.values.minByOrNull { it.atMs }?.id?.let { observations.remove(it); evicted++ } ?: break
         }
     }
@@ -416,7 +416,7 @@ class LaneSetupEpisodes8372(private val capacity: Int = 8_000) {
     }
 
     private fun trimPending() {
-        while (pending.size > capacity) {
+        while (pending.size > com.lifecyclebot.engine.LiveHeadroom9464.cap9464(capacity)) {
             pending.values.minByOrNull { it.atMs }?.id?.let { removePending(it); evicted++ } ?: break
         }
     }

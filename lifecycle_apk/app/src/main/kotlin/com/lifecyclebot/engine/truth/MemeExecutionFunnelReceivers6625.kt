@@ -444,7 +444,8 @@ object SpecialistCausalFunnel6625 {
         synchronized(r) { r.stages.values.maxOrNull() ?: 0L }
 
     private fun sweepIfNeeded6899(nowMs: Long) {
-        if (records.size < RECORD_SOFT_CAP_6899) return
+        val cap9464 = com.lifecyclebot.engine.LiveHeadroom9464.cap9464(RECORD_SOFT_CAP_6899)   // V5.0.9464
+        if (records.size < cap9464) return
         val last = lastSweepAtMs6899.get()
         if (nowMs - last < SWEEP_MIN_INTERVAL_MS_6899) return
         if (!sweeping6899.compareAndSet(false, true)) return
@@ -484,8 +485,8 @@ object SpecialistCausalFunnel6625 {
             // acceptance window is 120 seconds and the newest RECORD_SOFT_CAP
             // records are the ones kept. This bounds a diagnostic buffer; it
             // throttles no lane and blocks no trade.
-            if (records.size > RECORD_SOFT_CAP_6899) {
-                val overflow = records.size - RECORD_SOFT_CAP_6899
+            if (records.size > cap9464) {
+                val overflow = records.size - cap9464
                 val oldestFirst = records.entries
                     .map { it.key to newestStageMs6899(it.value) }
                     .sortedBy { it.second }

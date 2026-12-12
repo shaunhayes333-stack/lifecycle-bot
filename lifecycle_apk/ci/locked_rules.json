@@ -3521,7 +3521,7 @@
     },
     {
       "id": "R110_LABELER_HALF_ROOM_WHEN_LIVE_SHORT_9463",
-      "rule": "In LIVE, while the memory guard reads SOFT or worse, the forward labeler admits a new observation only under half its pending cap; waiting observations are graded as before and nothing is deleted.",
+      "rule": "In LIVE, while the memory guard reads SOFT or worse, the forward labeler holds a third of its pending cap (amended 5.0.9464; was: admits new observations under half): new observations wait above it and the oldest already past their hour label are dropped.",
       "owner": "Owner 13 Dec 01:36 (heap map 00:46:11); 12 Dec \"Yes, trading first\"",
       "evidence": "Heap map 5.0.9460 00:46:11: 459 MB objects, 55.6 MB garbage; ForwardReturnLabeler7731.pending 30.8 MB, the largest holder",
       "datamap": "## 5.0.9463. The owner's 00:46 heap map read in full: about 400 MB is held, not churn; the labeler takes half its room for new observations while LIVE is short of memory (9463)",
@@ -3537,6 +3537,37 @@
           "change": "Added (owner 13 Dec 01:36).",
           "datamap": "## 5.0.9463. The owner's 00:46 heap map read in full: about 400 MB is held, not churn; the labeler takes half its room for new observations while LIVE is short of memory (9463)",
           "approval": "Owner 13 Dec 01:36 (heap map 00:46:11); 12 Dec \"Yes, trading first\""
+        },
+        {
+          "version": "5.0.9464",
+          "change": "Amended: a third, with the oldest hour-labelled observations dropped (owner approved the cut).",
+          "datamap": "## 5.0.9464. While LIVE is short of memory the learning books that decide no live trade hold a third of their cap, oldest dropped (9464)",
+          "approval": "Owner 13 Dec 02:33 \"Yes, cut them\""
+        }
+      ]
+    },
+    {
+      "id": "R111_LEARNING_BOOKS_THIRD_WHEN_LIVE_SHORT_9464",
+      "rule": "In LIVE, while the memory guard reads SOFT or worse, the learning books that decide no live trade (labeler queue, playbook episodes, Cortex grade book, funnel records, shadow trades) hold a third of their designed cap and drop their oldest entries; at NORMAL pressure and in paper the designed cap stands.",
+      "owner": "Owner 13 Dec 02:33 \"Yes, cut them\"",
+      "evidence": "Heap map 00:46:11: ~400 MB held; these five books 61 MB",
+      "datamap": "## 5.0.9464. While LIVE is short of memory the learning books that decide no live trade hold a third of their cap, oldest dropped (9464)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveHeadroom9464.kt",
+          "contains": "if (live && pressure != \"NORMAL\") maxOf(base / DIVISOR_9464, minOf(base, 64)) else base"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "try { shedForHeap9464() } catch (_: Throwable) {}   // V5.0.9464"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9464",
+          "change": "Added (owner 13 Dec 02:33).",
+          "datamap": "## 5.0.9464. While LIVE is short of memory the learning books that decide no live trade hold a third of their cap, oldest dropped (9464)",
+          "approval": "Owner 13 Dec 02:33 \"Yes, cut them\""
         }
       ]
     }

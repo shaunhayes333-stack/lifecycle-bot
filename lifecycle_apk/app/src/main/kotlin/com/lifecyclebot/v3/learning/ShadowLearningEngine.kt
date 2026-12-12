@@ -468,7 +468,8 @@ object ShadowLearningEngine {
         // Move to completed
         synchronized(completedTrades) {
             completedTrades.add(trade)
-            if (completedTrades.size > MAX_COMPLETED) {
+            val cap9464 = com.lifecyclebot.engine.LiveHeadroom9464.cap9464(MAX_COMPLETED)   // V5.0.9464
+            while (completedTrades.size > cap9464) {
                 completedTrades.removeAt(0)
             }
         }
