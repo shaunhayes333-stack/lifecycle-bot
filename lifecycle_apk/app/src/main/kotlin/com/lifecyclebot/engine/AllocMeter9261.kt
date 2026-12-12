@@ -21,6 +21,9 @@ object AllocMeter9261 {
     private const val WINDOW_MS_9261 = 120_000L
     private const val PERIOD_MS_9261 = 20 * 60_000L
     private const val FIRST_AFTER_MS_9261 = 3 * 60_000L
+    // V5.0.9453 — the second window opens 10 min after the first (then every 20 min): the 20:27 report (16.6 min up) held only
+    //    the first window, taken in the startup restore (global 795 MB/min there against 1,883 MB/min for the run)
+    internal const val SECOND_AFTER_MS_9453 = 10 * 60_000L
     private val startedAt = System.currentTimeMillis()
     @Volatile private var openUntil = 0L
     @Volatile private var nextAt = startedAt + FIRST_AFTER_MS_9261
@@ -33,6 +36,9 @@ object AllocMeter9261 {
     private val passes = AtomicLong(0L)
     private val stageBytes = ConcurrentHashMap<String, AtomicLong>()
     private val stagePasses = ConcurrentHashMap<String, AtomicLong>()
+
+    /** Pure (V5.0.9453): the gap to the next window after [opened] windows (before this one): 10 min after the first, then 20. */
+    internal fun nextGapMs9453(opened: Long): Long = if (opened == 0L) SECOND_AFTER_MS_9453 else PERIOD_MS_9261
 
     /** The runtime's cumulative bytes allocated (64-bit, no counting needed), or -1 where it does not answer. */
     internal fun runtimeAllocated9261(): Long = try { android.os.Debug.getRuntimeStat("art.gc.bytes-allocated")?.toLongOrNull() ?: -1L } catch (_: Throwable) { -1L }
@@ -56,7 +62,7 @@ object AllocMeter9261 {
             return try {
                 holdCounters9366()   // V5.0.9366 — counted holders: the window and any job metering its own thread
                 windowGlobalStart = runtimeAllocated9261()
-                windowStartMs = nowMs; openUntil = nowMs + WINDOW_MS_9261; nextAt = nowMs + PERIOD_MS_9261
+                windowStartMs = nowMs; openUntil = nowMs + WINDOW_MS_9261; nextAt = nowMs + nextGapMs9453(windows.get())
                 windows.incrementAndGet()
                 true
             } catch (_: Throwable) { countersAnswer = false; false }

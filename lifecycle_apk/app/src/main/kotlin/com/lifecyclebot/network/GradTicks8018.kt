@@ -417,9 +417,11 @@ object GradTicks8018 {
                 desired.values.forEach { p -> accounts8418(p).forEach { subscribe(it) } }
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
+                val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
                 // V5.0.8066 — metered like every Helius stream (2 credits per 0.1 MB).
                 try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("GRAD_TICKS", text.length) } catch (_: Throwable) {}
                 try { handle(text) } catch (_: Throwable) {}
+                } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_GRAD_TICKS_9453", m9453) }   // V5.0.9453
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { closed(webSocket) }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { closed(webSocket) }

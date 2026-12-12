@@ -138,6 +138,7 @@ approval.
 | R98 | Graduated coins under decision or held keep their trade stream outside the data budget | Owner 12 Dec 02:50 | migrated decisions: buyer flow 11.9 %, largest wallet 10.7 % |
 | R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
 | R100 | One per-coin exit owns every live meme position: R from the coin's own swings (8-15 %), stop -R, break-even after +R, half at +2R, the rest trails; other ordinary exits held, money safety passes | Owner 12 Dec "just replace it" | 37 live positions closed by ~25 layers, none by R10; 31 paths: vs R10 -0.37 ±0.74 (not separated) |
+| R101 | Trading first: learning work waits in LIVE while memory is short (paths at most 30 s) | Owner 12 Dec 20:28+ | GC blocked 78-84 %; pump.fun prints undecided |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -308,3 +309,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9449 addition.** R99: the shared research read serves all four pockets in its first pass.
 
 **9452 addition.** R100 replaces R10 live (owner 12 Dec: "just replace it"; standing approval 11 Dec 02:19 for per-coin levels). The backtest on the owner's 31 hold paths does not separate it from R10 and neither reaches 2:1 on those entries; the shadow book grades both on every hunter coin.
+
+**9453 addition.** R101: in LIVE under memory pressure the learning ticks, label clock, chart library and advisors wait; path work at most 30 s.

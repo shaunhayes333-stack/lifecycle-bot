@@ -516,6 +516,7 @@ object HeliusEnhancedWS {
         }
 
         fun handleFrame9291(webSocket: WebSocket, text: String, subId8354: Long?) {
+            val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
             if (!socketOpen8795 || ws !== webSocket) return
             val t9208 = System.nanoTime()   // Worker parse and trade fan-out time; socket ack/control frames still execute inline.
             val tape8307 = tapeSubId8307 >= 0 && subId8354 == tapeSubId8307
@@ -623,6 +624,7 @@ object HeliusEnhancedWS {
             } catch (e: Exception) {
                 ErrorLogger.warn(TAG, "parse error: ${e.message?.take(80)}")
             }
+            } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_HELIUS_ENHANCED_9453", m9453) }   // V5.0.9453
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

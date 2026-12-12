@@ -129,6 +129,7 @@ object LaunchHour8628 {
                 if (batch.size == 128 || left <= 0) break
                 batch.add(queue.poll(left, TimeUnit.NANOSECONDS) ?: break)
             }
+            val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263()   // V5.0.9453 — each written batch's own allocation (hot frames: drain 8.5 %)
             try {
                 val store = db ?: run {
                     val ctx = requireNotNull(AATEApp.appContextOrNull())
@@ -175,6 +176,7 @@ object LaunchHour8628 {
                 } finally { store.endTransaction() }
                 if (trim) lastTrim = now
             } catch (_: Exception) { dropped.addAndGet(batch.size.toLong()) }
+            com.lifecyclebot.engine.AllocMeter9261.end9263("LAUNCH_HOUR_WRITE_9453", m9453)
         }
     }
 

@@ -96,8 +96,10 @@ class PumpFunWebSocket(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
                 try { NetBytes9368.ws("PUMPFUN_WS", text.length) } catch (_: Throwable) {}   // V5.0.9368
                 parseMessage(text)
+                } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_PUMPFUN_9453", m9453) }   // V5.0.9453
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {

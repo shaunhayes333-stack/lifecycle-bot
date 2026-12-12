@@ -56,14 +56,16 @@ object ChartLibraryBuilder7950 {
                 val prefs = com.lifecyclebot.engine.OffloadedPrefs8501.of(app, PREFS)
                 val last = prefs.getLong("builtAtMs", 0L)
                 var pending = System.currentTimeMillis() - last > REBUILD_MS || n < ChartLibrary7950.CAPACITY / 4
-                if (pending) pending = !buildAndMark7955(prefs)
+                // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the download waits for its next 3-hour try (LiveFirst9269)
+                if (pending && !com.lifecyclebot.engine.LiveFirst9269.holds9453("CHART_LIBRARY_BUILD_7950", 3L * 60L * 60_000L, path = false))
+                    pending = !buildAndMark7955(prefs)
                 phase = if (pending) "live(resume-pending)" else "live"
                 // Live motifs keep arriving through ChartReader7950; save them periodically.
                 // V5.0.7954 — live learning and saving run on their own thread (startLiveLearner7954).
                 // V5.0.7955 — a build cut short by resting providers resumes every 3 h (done-set kept).
                 while (true) {
                     Thread.sleep(3L * 60L * 60_000L)
-                    if (pending) {
+                    if (pending && !com.lifecyclebot.engine.LiveFirst9269.holds9453("CHART_LIBRARY_BUILD_7950", 3L * 60L * 60_000L, path = false)) {
                         pending = !buildAndMark7955(prefs)
                         phase = if (pending) "live(resume-pending)" else "live"
                     }
@@ -126,10 +128,13 @@ object ChartLibraryBuilder7950 {
             try {
                 Thread.sleep(90_000L)
                 while (true) {
-                    lastLiveLearnMs7953 = System.currentTimeMillis()
-                    val n = try { ChartReader7950.learnAll7953() } catch (_: Throwable) { 0 }
-                    liveLearned7954.addAndGet(n.toLong())
-                    if (++ticks % 2 == 0) ChartLibrary7950.save(f)
+                    // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the live learner waits (LiveFirst9269, once per 5 min at HARD)
+                    if (!com.lifecyclebot.engine.LiveFirst9269.holds9453("CHART_LIVE_LEARN_7954", LIVE_LEARN_MS_7954, path = false)) {
+                        lastLiveLearnMs7953 = System.currentTimeMillis()
+                        val n = try { ChartReader7950.learnAll7953() } catch (_: Throwable) { 0 }
+                        liveLearned7954.addAndGet(n.toLong())
+                        if (++ticks % 2 == 0) ChartLibrary7950.save(f)
+                    }
                     Thread.sleep(LIVE_LEARN_MS_7954)
                 }
             } catch (_: InterruptedException) {

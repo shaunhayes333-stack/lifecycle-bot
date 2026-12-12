@@ -25,6 +25,7 @@ object LabelClock8442 {
     private val ticks = AtomicLong(0L)
     private val idle = AtomicLong(0L)
     private val failed = AtomicLong(0L)
+    private val heldForMemory9453 = AtomicLong(0L)
 
     private val exec by lazy {
         Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "label-clock-8442").apply { isDaemon = true } }
@@ -46,6 +47,8 @@ object LabelClock8442 {
     private fun beat8442() {
         val now = System.currentTimeMillis()
         if (!shouldTick8442(now, lastLoopAtMs)) { idle.incrementAndGet(); return }
+        // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the labels wait at most 30 s (LiveFirst9269.PATH_GAP_MS_9453)
+        if (com.lifecyclebot.engine.LiveFirst9269.holds9453("LABEL_CLOCK_8442", PERIOD_MS_8442, path = true, nowMs = now)) { heldForMemory9453.incrementAndGet(); return }
         try {
             val tokens = com.lifecyclebot.engine.BotService.status.tokens
             ForwardReturnLabeler7731.tick({ m -> tokens[m]?.takeIf { now - it.lastPriceUpdate < FRESH_PRICE_MS_8442 }?.lastPrice }, now)
@@ -55,5 +58,5 @@ object LabelClock8442 {
 
     fun statusLine8442(nowMs: Long = System.currentTimeMillis()): String =
         "labelClock8442[period=${PERIOD_MS_8442 / 1000}s started=${started.get()} ticks=${ticks.get()} idle=${idle.get()} failed=${failed.get()} " +
-            "loopAgeS=${if (lastLoopAtMs > 0L) (nowMs - lastLoopAtMs) / 1000L else -1}]"
+            "loopAgeS=${if (lastLoopAtMs > 0L) (nowMs - lastLoopAtMs) / 1000L else -1} heldForMemory9453=${heldForMemory9453.get()}]"
 }

@@ -1636,6 +1636,8 @@ class BotService : Service() {
 
     private fun dispatchLearningTicks8020(tokenStatesCopy: Map<String, com.lifecyclebot.data.TokenState>, nowShadow7307: Long) {
         try { com.lifecyclebot.engine.truth.LabelClock8442.noteLoop8442(nowShadow7307) } catch (_: Throwable) {}   // V5.0.8442 — labels on their own 5 s clock
+        // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the learning ticks wait (path work at most 30 s apart: LiveFirst9269)
+        if (LiveFirst9269.holds9453("LEARNING_TICKS_8020", 5_000L, path = true)) return
         if (learningTickInFlight8020.compareAndSet(false, true)) {
             try { markProgress("POST_SUPERVISOR/LEARNING_TICKS_DISPATCHED") } catch (_: Throwable) {}
             scope.launch(kotlinx.coroutines.Dispatchers.Default + CoroutineName("learning-ticks-8020")) {
@@ -20529,7 +20531,8 @@ class BotService : Service() {
             // auto-applies safe deltas through LlmParameterTuner.
             // Rate-limited internally to 90s min interval. Dispatched to
             // Dispatchers.IO — never blocks the bot loop.
-            if (loopCount % 12 == 0 && !prevCycleWasSlow6421) {
+            // V5.0.9453 §TRADING_FIRST — in LIVE, short on memory, the two advisors wait (LiveFirst9269, once per 5 min at HARD)
+            if (loopCount % 12 == 0 && !prevCycleWasSlow6421 && !LiveFirst9269.holds9453("ADVISORS_6462", 60_000L, path = false)) {
                 try {
                     com.lifecyclebot.engine.truth.AutoPipelineAdvisor6462.maybeTick(applicationContext)
                 } catch (_: Throwable) {}

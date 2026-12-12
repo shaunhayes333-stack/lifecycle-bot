@@ -685,3 +685,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - 9450: Cortex snapshot ledger text appended book by book into one buffer (14:57: cortexCloseCommit 9 runs, 245 MB own each, encode 82 s); same characters (Aate9449). OPEN until a report shows cortexCloseCommit's own MB and encode ms fall.
 - 9451: every shadow exit arm reports average win, average loss and payoff (owner 12 Dec: wins twice the losses; live 11-12 Dec payoff 0.58). OPEN until a report shows an arm meeting 2:1 with a positive mean and it replaces R10 on the fair harness with approval; stop fills (-12.2 % vs -8.8 % at the line) and entries that hold runners remain open.
 - 9452: one per-coin exit (CoinExit9452, R100) owns every live meme position and replaces R10 live (owner 12 Dec "just replace it"); ~25 other exit layers are held, money safety passes. OPEN until the owner's next live journal, read per position, and the shadow book's PC9452 vs R10 (n >= 60) show it keeps wins at least twice the losses; sell latency and entries remain open.
+
+## 9453 continuation checkpoint
+
+- 9453: trading first (owner chose it 12 Dec): learning ticks / label clock / chart library / advisors wait in LIVE under memory pressure; websocket handlers and launch-hour writes metered. OPEN until a report shows the GC share falling and pump.fun prints decided within seconds.

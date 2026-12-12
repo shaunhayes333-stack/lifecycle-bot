@@ -1066,6 +1066,7 @@ object PumpFunWS {
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
             try { NetBytes9368.ws("PUMPPORTAL_WS", text.length) } catch (_: Throwable) {}   // V5.0.9368
             // V5.0.8136 — every frame is also the band watch's clock (throttled inside): a launch that crosses into the
             // $10k-$100k band on an executed-trade mark or the curve's reserves is admitted even with no trade stream.
@@ -1291,6 +1292,7 @@ object PumpFunWS {
             } catch (e: Exception) {
                 ErrorLogger.warn(TAG, "parse error: ${e.message?.take(80)}")
             }
+            } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_PUMPPORTAL_9453", m9453) }   // V5.0.9453
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {

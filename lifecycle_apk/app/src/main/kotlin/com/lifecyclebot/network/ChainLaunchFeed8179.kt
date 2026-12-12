@@ -781,9 +781,11 @@ object ChainLaunchFeed8179 {
                 subscribeMissing8179()
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
+                val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
                 try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("CHAIN_LAUNCH", text.length) } catch (_: Throwable) {}
                 if (ws !== webSocket) return
                 try { handle8179(text) } catch (_: Throwable) {}
+                } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_CHAIN_LAUNCH_9453", m9453) }   // V5.0.9453
             }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 try { webSocket.close(1000, null) } catch (_: Throwable) {}

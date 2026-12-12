@@ -80,8 +80,51 @@ object LiveFirst9269 {
         return ok
     }
 
+    // ── V5.0.9453 §TRADING_FIRST — owner, 12 Dec 20:28: "its not trading at all this is dumb as fuck"; asked whether AATE may
+    //    pause its learning, shadow-grading and research work while live and short on memory so buying and selling get the
+    //    phone first (it resumes when memory frees up; nothing is deleted), he chose "Yes, trading first".
+    //    The 20:27 report (5.0.9452, 16.6 min up, LIVE): threads blocked on collection 78 % since start and 84 % of the last
+    //    72 s, 1,883 MB allocated a minute; heard 694 coins, decided 288; 281 of the 376 coins heard from their pump.fun
+    //    prints never decided; heard -> decision p50 540 s; liveFirst9269 already held the shadow evidence books (ran 11, held
+    //    47) and the vault follow (ran 6, held 66) at HARD. The running stacks still carried the learning ticks (shadow
+    //    proof, the forward labels, the exit regret: dispatchLearningTicks8020 2.6 %, the label clock's thread 2.4 s of CPU a
+    //    minute, 14:57 report 11 s and ~28 MB a labeler tick), the chart library's download and live learner
+    //    (ChartLibraryBuilder7950 1.5 %) and the two advisors (SelfHealingAdvisor 1.5 %, AutoPipelineAdvisor6462 0.9 %).
+    //    In LIVE they now hold at the same pressure as the shadow books. Work that follows prices along a path (the labels,
+    //    the shadow proof, the exit regret) is held at most 30 s at a time (PATH_GAP_MS_9453), so a path is never sampled
+    //    coarser than 30 s; the rest runs on the 9269 gaps (every tick at NORMAL, once per six periods at SOFT, once per
+    //    5 min at HARD). Paper is unchanged. Nothing is cleared: a held tick's work waits for the next run.
+    internal const val PATH_GAP_MS_9453 = 30_000L
+
+    /** Pure: the least gap for a job that follows prices along a path: the 9269 gap, but never more than 30 s (or its period). */
+    internal fun pathGapMs9453(pressure: String, baseMs: Long): Long = minOf(gapMs9269(pressure, baseMs), maxOf(baseMs, PATH_GAP_MS_9453))
+
+    @Volatile internal var liveForTest9453: Boolean? = null
+    private fun live9453(): Boolean = liveForTest9453 ?: try { RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }
+
+    /** May the [path] job (own period [baseMs]) run now on the path gap? Counts the run or the hold. */
+    fun mayRunPath9453(job: String, baseMs: Long, nowMs: Long = System.currentTimeMillis(), pressure: String = pressure9269()): Boolean {
+        val last = lastRun[job] ?: 0L
+        val ok = nowMs - last >= pathGapMs9453(pressure, baseMs)
+        if (ok) lastRun[job] = nowMs
+        (if (ok) ran else held).computeIfAbsent(job) { AtomicLong(0L) }.incrementAndGet()
+        return ok
+    }
+
+    /**
+     * V5.0.9453 — does trading come first for the learning [job] right now? In LIVE, true while the heap is short (the 9269
+     * gaps; [path] work at most 30 s apart); always false in PAPER (the paper books are the paper trader's own work).
+     */
+    fun holds9453(job: String, baseMs: Long, path: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (!live9453()) return false
+        return !(if (path) mayRunPath9453(job, baseMs, nowMs) else mayRun9269(job, baseMs, nowMs))
+    }
+
+    internal fun resetForTest9453() { lastRun.clear(); ran.clear(); held.clear(); liveForTest9453 = null }
+
     fun statusLine9269(): String = "liveFirst9269[pressure=${pressure9269()} " +
         (ran.keys + held.keys).toSortedSet().joinToString(" ") { "$it{ran=${ran[it]?.get() ?: 0} held=${held[it]?.get() ?: 0}}" } +
         " rule=pressure includes the last 15 s or longer of blocking GC. Work that decides no live trade runs every tick at NORMAL pressure, at most once per six periods at SOFT, once per " +
-        "5 min at HARD; paper mode's own books are not held]"
+        "5 min at HARD; paper mode's own books are not held. 9453 trading first: the learning ticks, the label clock, the chart library and the advisors hold too in LIVE; " +
+        "path work (labels, shadow proof, exit regret) at most 30 s apart]"
 }

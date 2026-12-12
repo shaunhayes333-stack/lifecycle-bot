@@ -662,6 +662,7 @@ class HeliusWebSocket(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263(); try {   // V5.0.9453 — this handler's own allocation, metered
                 try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs("MINT_LOGS", text.length) } catch (_: Throwable) {}
                 // V5.0.7807 — a late frame from a replaced socket carries that socket's
                 // ids; never let it touch the current socket's maps.
@@ -673,6 +674,7 @@ class HeliusWebSocket(
                 if (HeliusSocketShare8191.offer8191(text)) return   // V5.0.8191 — the chain launch feed's own reply / stream
                 lastFrameBytes8096 = text.length
                 parseMessage(text)
+                } finally { com.lifecyclebot.engine.AllocMeter9261.end9263("WS_HELIUS_9453", m9453) }   // V5.0.9453
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
