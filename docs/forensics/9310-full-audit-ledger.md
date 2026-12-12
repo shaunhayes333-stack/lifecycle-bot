@@ -690,3 +690,5 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | 9433 | App frozen by GC with the pump stream on (heap 458/512 MB, blocked 91 %) | Measurement: native evaluation remainder metered. OPEN: resident-set cuts from the fresh heap map; research to the lab process |
 
 | 9434 | Labeler pending held 37 MB (top heap owner) | Precursors deflated. OPEN: the other owners in the 16:53 map |
+
+| N205 | P0 / release | 9464 failed before Android setup because its standalone Cortex source list omitted LiveHeadroom9464. | **SOURCE 9464 repair, exact release OPEN.** Same six compiler errors reproduced locally; actual owner plus service-input adapters and five integration cases pass with all prior harness cases (308 total). Production/version/signing/gates unchanged. See 9464-build-gate-repair.md. Exact successor Android/full historical/upgrade/runtime/accepted-byte receipt still required. |

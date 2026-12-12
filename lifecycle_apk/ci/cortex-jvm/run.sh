@@ -68,6 +68,7 @@ production=(
   "$sources/DecisionCycleQueue9302.kt"
   "$sources/DecisionSnapshot9302.kt"
   "$sources/ModeScopedRemoval9066.kt"
+  "$sources/LiveHeadroom9464.kt"
   "$sources/market/BuyerFlow8666.kt"
   "$sources/market/BuyerFlowEvidence9056.kt"
   "$sources/truth/RunnerBarrierLearning9051.kt"
@@ -144,7 +145,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$script_dir/AndroidPreferenceAdapters.kt" "$script_dir/ScannerAdapters.kt" \
   "$script_dir/ScannerHunterAdapter.kt" "$script_dir/FirstSightModelAdapters.kt" \
   "$script_dir/FirstSightEngineAdapters.kt" "$script_dir/FirstSightTruthAdapters.kt" \
-  "$script_dir/LearningDisplayAdapters.kt"
+  "$script_dir/LearningDisplayAdapters.kt" "$script_dir/HeadroomServiceAdapters.kt"
 printf 'Compiling tests against the separate production module (Gradle-style friend visibility).\n'
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
@@ -169,6 +170,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate8871PlaybookEpisodeClockTest.kt" \
   "$tests/Aate9310PlaybookSnapshotTest.kt" \
   "$script_dir/ScannerSourceBrainIntegrationTest.kt" \
+  "$script_dir/LiveHeadroomIntegrationTest.kt" \
   "$tests/Aate8076CortexRevisionTest.kt" "$tests/Aate8372CortexLearningTest.kt" \
   "$tests/Aate8372CortexCalibrationTest.kt" "$tests/Aate8372ShadowLearningTest.kt" \
   "$tests/Aate8372NativeEnrollmentTest.kt" "$tests/Aate8372SourceEpisodeTest.kt" \
@@ -221,4 +223,5 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate8372FirstSightTicketTest \
   com.lifecyclebot.engine.Aate8372CortexVerdictVersionTest \
   com.lifecyclebot.engine.Aate8372ReplayMemoTest \
-  com.lifecyclebot.engine.ScannerSourceBrainIntegrationTest
+  com.lifecyclebot.engine.ScannerSourceBrainIntegrationTest \
+  com.lifecyclebot.engine.LiveHeadroomIntegrationTest

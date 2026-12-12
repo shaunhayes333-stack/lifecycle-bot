@@ -1184,3 +1184,10 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9464 continuation checkpoint
 
 - 9464: owner approved cutting learning books to a third in LIVE under memory pressure; applied to labeler queue, playbook episodes, Cortex grade book, funnel records, shadow trades (~40 MB expected, unmeasured). OPEN: confirm on the next heap map; entry snapshots (trim frees nothing), string seen-sets (~40 MB), LaunchAge rows, Cortex ledgers (23.6 MB), boxed numbers.
+
+
+## 9464 build-gate repair continuation
+
+- Owner: "64 failed dude". Build 48998787630 at de1eb629 failed before Android setup: the standalone Cortex harness omitted the actual LiveHeadroom9464 owner. The same six unresolved references were reproduced locally. The harness now compiles that owner with mode/pressure boundary adapters; all prior tests and five actual-owner integration cases pass (308 total). Production behavior and version 5.0.9464 are unchanged. Exact successor Android, full historical, signing, upgrade, runtime and accepted-byte gates remain required. See docs/forensics/9464-build-gate-repair.md.
+- The new 13 December 03:02 capture identifies installed 5.0.9463@f501974ad, not 9464. It cannot validate the 9464 retention cuts. Its entryResident9193 reports 3,148 evictions; a latest trim that freed nothing does not mean no entries were evicted during the session. Its embedded heap map remains 9460 at 00:46:11.
+- Owner's current priority: "trading improvements better token selection". Hold the broader memory work while evaluating the complete new bank against current S1-S10 and R104/R108/R109. No strategy change is justified by a first-look average, a later peak treated as a fill, or a source-only assertion.
