@@ -92,9 +92,8 @@ object CoinExit9452 {
         return null
     }
 
-    /** Pure: has the half been sold, read from the position's own token quantities? */
-    fun halfTaken9452(entryQty: Double, qtyNow: Double): Boolean =
-        entryQty > 0.0 && qtyNow.isFinite() && qtyNow <= entryQty * (1.0 - TAKE_FRAC_9452 / 2.0)
+    /** Pure: has the half been sold, read from the position's chain-confirmed sold share (Position.partialSoldPct, 0-100)? */
+    fun halfTaken9452(soldPct: Double): Boolean = soldPct.isFinite() && soldPct >= TAKE_FRAC_9452 * 100.0 / 2.0
 
     fun ownReason9452(reason: String): Boolean = reason.startsWith(PREFIX_9452)
 
@@ -150,7 +149,7 @@ object CoinExit9452 {
         val k = key(ts)
         if (states.size > 2_000) states.clear()
         val st = states.getOrPut(k) { State(R_DEFAULT_PCT_9452, g) }
-        val taken = halfTaken9452(pos.entryQtyToken, pos.qtyToken)
+        val taken = halfTaken9452(pos.partialSoldPct)
         synchronized(st) {
             if (g > st.peak) st.peak = g
             val bar = nowMs / BAR_MS_9452

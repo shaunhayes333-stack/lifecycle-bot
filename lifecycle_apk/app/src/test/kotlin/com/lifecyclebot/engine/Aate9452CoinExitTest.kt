@@ -58,8 +58,8 @@ class Aate9452CoinExitTest {
                 "LIFECYCLE_STOP_FLOOR_8065_-40PCT", "COINEXIT_9452_HARD_STOP_R10_-10PCT")) assertTrue(r, C.passes9452(r))
     }
 
-    @Test fun halfTakenIsReadFromTheTokenQuantities() {
-        assertFalse(C.halfTaken9452(1000.0, 1000.0)); assertTrue(C.halfTaken9452(1000.0, 500.0)); assertFalse(C.halfTaken9452(0.0, 0.0))
+    @Test fun halfTakenIsReadFromTheConfirmedSoldShare() {
+        assertFalse(C.halfTaken9452(0.0)); assertTrue(C.halfTaken9452(50.0)); assertFalse(C.halfTaken9452(Double.NaN))
     }
 
     @Test fun theShadowBookGradesItBesideR10() {
