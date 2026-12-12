@@ -3327,6 +3327,31 @@
           "approval": "Owner 12 Dec 23:02 \"you have to lock your data interpretation and logic into the right thinking\""
         }
       ]
+    },
+    {
+      "id": "R105_PUMP_AUTHORITY_BY_CONSTRUCTION_9458",
+      "rule": "At the grab lane an unread mint / freeze authority flag on a coin the pump.fun program made reads as revoked (by construction); a read that says active refuses; the buy door still proves both authorities on chain before any spend.",
+      "owner": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)",
+      "evidence": "22:18 report: 6 live picks, candidateRows=0 each; grab refusals SAFETY_AUTHORITY_UNPROVEN 3; pump.fun coins are created with both authorities none",
+      "datamap": "## 5.0.9458. A pump.fun program-made coin's mint and freeze authorities are revoked by construction: an unread flag no longer refuses a runner-hunter pick at the grab lane (9458)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "fun byConstruction9458(read: Boolean?, pumpBuilt: Boolean): Boolean? = read ?: if (pumpBuilt) true else null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
+          "contains": "val safety = safetyLeg8343(s.checkedAt, s.tier, byConstruction9458(s.mintAuthorityDisabled, pumpBuilt9458),"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9458",
+          "change": "Added (owner 12 Dec 23:08).",
+          "datamap": "## 5.0.9458. A pump.fun program-made coin's mint and freeze authorities are revoked by construction: an unread flag no longer refuses a runner-hunter pick at the grab lane (9458)",
+          "approval": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)"
+        }
+      ]
     }
   ]
 }

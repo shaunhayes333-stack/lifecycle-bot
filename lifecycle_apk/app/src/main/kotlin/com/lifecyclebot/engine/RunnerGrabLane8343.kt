@@ -159,6 +159,9 @@ object RunnerGrabLane8343 {
      * Pure: the hard-safety leg. A full verdict is one the checker wrote ([checkedAtMs] > 0) that is not HARD_BLOCK, proves
      * BOTH authorities disabled, and is not stale. A cached-unknown (never checked, authority null) refuses by name.
      */
+    /** Pure (V5.0.9458): an authority flag, read when read; unread on a pump.fun program-made coin it is revoked by construction. */
+    fun byConstruction9458(read: Boolean?, pumpBuilt: Boolean): Boolean? = read ?: if (pumpBuilt) true else null
+
     fun safetyLeg8343(checkedAtMs: Long, tier: SafetyTier, mintDisabled: Boolean?, freezeDisabled: Boolean?, nowMs: Long): String? = when {
         checkedAtMs <= 0L -> "SAFETY_UNCHECKED"
         tier == SafetyTier.HARD_BLOCK -> "SAFETY_HARD_BLOCK"
@@ -305,7 +308,12 @@ object RunnerGrabLane8343 {
             if (detectedSeen.size > 4_000) detectedSeen.entries.removeIf { nowMs - it.value > 24L * 3_600_000L }
         }
         val s = ts.safety
-        val safety = safetyLeg8343(s.checkedAt, s.tier, s.mintAuthorityDisabled, s.freezeAuthorityDisabled, nowMs)
+        // V5.0.9458 — a coin the pump.fun program made has no mint or freeze authority by construction (the program sets both to
+        // none at create); an unread cached flag is "not read yet", not a risk. The buy door still proves both on chain before
+        // a lamport is spent (FreezeAuthorityHardBlock7238, R07). A read that says an authority is active still refuses.
+        val pumpBuilt9458 = try { com.lifecyclebot.engine.truth.PumpFunCoin9032.programKnows9032(mint) } catch (_: Throwable) { false }
+        val safety = safetyLeg8343(s.checkedAt, s.tier, byConstruction9458(s.mintAuthorityDisabled, pumpBuilt9458),
+            byConstruction9458(s.freezeAuthorityDisabled, pumpBuilt9458), nowMs)
         val mayhem = (try { MayhemMode7943.liveRefusal(ts, nowMs) } catch (_: Throwable) { null }) != null
         val venue = venueLeg(ts, nowMs)
         val size = grabSizeSol8343()

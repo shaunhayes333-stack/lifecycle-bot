@@ -702,3 +702,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9457 continuation checkpoint
 
 - 9457: opportunity-first data standard locked (owner 12 Dec 23:02); holders open again to the creator-only reading with the live big-wallet watch. OPEN: hunter picks must reach a fill inside their 30 s window (pickToFill9416 n=0), GC-bound latency, sell fills 9 points under trigger.
+
+## 9458 continuation checkpoint
+
+- 9458: pump.fun authorities revoked by construction at the grab lane. OPEN: pick economics vs the bot's measured 6.8-8.8 % round trip (fill and fixed-cost share), curve read TTL for picks, pick-to-fill inside 10-30 s.
