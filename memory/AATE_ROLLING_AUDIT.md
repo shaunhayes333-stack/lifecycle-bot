@@ -714,3 +714,106 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9460 continuation checkpoint
 
 - 9460: hunter picks on the chain clock (15 s). OPEN: tape lag (GC), hunter retrain on the current tape (needs the phone's launch-hour export).
+
+## 9461 continuation checkpoint (zero-exception bad-lens sweep: docs/forensics/9461-bad-lens-sweep.md)
+
+- 9461: every build 9352-9460 checked for the rejected lens (first look, averages, managed/endpoint exit, dropped runner rows) and for locked behaviour. Fixed: 9455 held no is advisory; 9415 runner rows graded at their trail line; buys-the-high, chase and the day-old runner refusal are graded record doors; the 9460 lag allowance is learned per bucket; R97/R104 evidence re-based; target bands counted (25-200 %, 200 %+). OPEN: GateOutcome8418 door label still the 60-minute endpoint (should be the target exit); CoinExit half at +2R on the non-doctrine lanes needs its per-trade counterfactual record; hunter retrain (needs launch_hour_8628.db); unmetered allocation / tape lag. Not closed on a green build: each fluid door needs its live record read on the next report.
+
+## 9461 continuation checkpoint
+
+- 9
+- 4
+- 6
+- 1
+- :
+-  
+- d
+- o
+- c
+- s
+- /
+- f
+- o
+- r
+- e
+- n
+- s
+- i
+- c
+- s
+- /
+- 9
+- 4
+- 6
+- 1
+- -
+- b
+- a
+- d
+- -
+- l
+- e
+- n
+- s
+- -
+- s
+- w
+- e
+- e
+- p
+- .
+- m
+- d
+- ;
+-  
+- o
+- p
+- e
+- n
+-  
+- i
+- t
+- e
+- m
+- s
+-  
+- c
+- a
+- r
+- r
+- i
+- e
+- d
+-  
+- i
+- n
+-  
+- m
+- e
+- m
+- o
+- r
+- y
+- /
+- A
+- A
+- T
+- E
+- _
+- R
+- O
+- L
+- L
+- I
+- N
+- G
+- _
+- A
+- U
+- D
+- I
+- T
+- .
+- m
+- d
+- .

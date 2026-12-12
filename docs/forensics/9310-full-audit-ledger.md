@@ -682,6 +682,7 @@ The newest instruction prioritizes heap and allocation before trading-performanc
 | N198 | P0 / T | Runner-hunter picks died in the grab lane on unread authority flags (not yet read treated as no) | **SOURCE 9458, OPEN.** RunnerGrabLane8343.byConstruction9458. Verify on the next report: runnerGrab8343 refused SAFETY_AUTHORITY_UNPROVEN falling, runnerPickTrace9326 candidateRows > 0, pickToFill9416 n > 0. |
 | N199 | P0 / T | Curve picks were charged the lane's venue-blind median cost measured on non-curve late trades | **SOURCE 9459, OPEN.** NetEdge8030.activeSolCurve9459 in preTradeCostPct8329. Verify on the next report: curveOwnCost9459 n, runnerGrab8343 ECONOMICS refusals falling, picks reaching candidateRows and a fill. |
 | N200 | P0 / T | Runner-hunter picks dispatched 20-60 s after their bar closed (tape lag), the moments the model's own record says lose | **SOURCE 9460, OPEN.** RunnerHunter9230.pickFresh9460 / lagLine9460. Verify on the next report: pickLag9460 histogram, lateNotDispatched, pickToFill9416 n and p50. |
+| N201 | P0 / T | Behaviour built on the rejected lens or locked where it should learn | **SOURCE 9461, OPEN.** 9461 sweep: held no advisory, runner rows graded at trail, timing doors graded per coin, hunter lag learned, target bands counted. |
 
 | 9433 | App frozen by GC with the pump stream on (heap 458/512 MB, blocked 91 %) | Measurement: native evaluation remainder metered. OPEN: resident-set cuts from the fresh heap map; research to the lab process |
 

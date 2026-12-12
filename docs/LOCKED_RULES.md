@@ -125,7 +125,7 @@ approval.
 | R85 | An unanswered holder read is answered from the whole holder list | Owner 11 Dec 04:14 | 20 of 39 door asks unanswered with RPCs succeeding |
 | R86 | A landed supply / curve reading / birth re-runs a deferred coin | Owner 11 Dec 04:14 | 48 runners deferred on missing inputs |
 | R87 | A SIGNALS row only when a lane's signal changed | Owner 11 Dec 05:09 | ~490 rows/min, mostly unchanged |
-| R88 | A row that ends at its own high is not evidence | Owner 11 Dec 05:09 | every positive pocket rests on frozen-high rows |
+| R88 | A row that ends at its own high is graded at the target exit's trail line once its high reached +25 % (amended 9461; was: not evidence) | Owner 11 Dec 05:09; 13 Dec 00:33 | dropping them removed the runners from every average (9461 sweep) |
 | R89 | The budget's wait is ours, never the provider's failure; the door's holder read is a trading read | Owner 10 Dec / 11 Dec 14:43 | helius locked out on its own DATA_BUDGET_9369 answers; holder reads 21 of 1,179 |
 | R90 | No database write under the open-position tick lock | Owner 29 Nov | tick loop blocked 31 s on BADGER's excursion save |
 | R91 | A failed cull sell is asked again in 15 s; the cull clock survives a failed sell | Owner 29 Nov | 51zsXE3N retried 502 s after its failure |
@@ -139,12 +139,13 @@ approval.
 | R99 | One read of the research file loads every research pocket; no scan request is lost | Owner 12 Dec 14:58 | researchScan9385 3,870 MB for one pocket; three pockets unloaded 26 min |
 | R100 | **Amended 9456:** on a runner-doctrine lane (SHITCOIN, MOONSHOT, EXPRESS, PROJECT_SNIPER, MANIPULATED, DIP_HUNTER) the per-coin exit is the loss side only (stop -R) and the 9060 doctrine ladder and trails sell the green side; it owns a position only while its own mark loop runs. Other lanes as before: one per-coin exit owns every live meme position: R from the coin's own swings (8-15 %), stop -R, break-even after +R, half at +2R, the rest trails; other ordinary exits held, money safety passes | Owner 12 Dec "just replace it" | 37 live positions closed by ~25 layers, none by R10; 31 paths: vs R10 -0.37 ±0.74 (not separated) |
 | R101 | Trading first: learning work waits in LIVE while memory is short (paths at most 30 s) | Owner 12 Dec 20:28+ | GC blocked 78-84 %; pump.fun prints undecided |
-| R102 | Decide once: one verdict per coin, lane and metric; the measured later no held and answered at admission | Owner 12 Dec 22:24 | Later refusals refuse worse admitted coins (V3 floor, chase, danger-stage wait) |
+| R102 | Decide once: one verdict per coin, lane and metric is recorded; a later check's no is traced on the admit as advisory, never a refusal (amended 9461) | Owner 12 Dec 22:24; 13 Dec 00:33 | The 9455 basis was a first-decision 15-minute backtest (rejected lens) |
 | R103 | Doctrine sells the green side on runner lanes; per-coin exit is the loss side; a running exit owns; unread stage advisory; Mayhem refused by fact | Owner 12 Dec 22:48 | Replay n8,821: doctrine -1.9 % vs CoinExit -3.6 %; runners +125 % vs +95 % |
 | R104 | Opportunity first: read the coins that ran, coin by coin, on the tape's clock; never first-look timing, managed exit or averages | Owner 12 Dec 23:02 | Tape cap-cross +10-11 %/trade 12/12 days; hunter picks +15.4 %; launch edge +12.75 % |
 | R105 | Pump.fun authorities revoked by construction at the grab lane (the door still proves them on chain) | Owner 12 Dec 23:08 | 6 picks, 0 reached admission; SAFETY_AUTHORITY_UNPROVEN 3 |
 | R106 | A curve coin is costed on its own curve's trip, not the lane's median | Owner 12 Dec 23:08 | Lane medians measured on 0 curve trades; picks refused on economics |
-| R107 | A hunter pick is bought only within 15 s of its bar's close on the chain clock | Owner 12 Dec 23:31 | Fill decay +21.8 % at 10 s to -2.3 % at 70 s; tape lag p50 20 s |
+| R107 | A hunter pick is bought within the learned lag allowance of its bar's close on the chain clock; 15 s is the first-trade default, moved per lag bucket by its own graded picks (amended 9461) | Owner 12 Dec 23:31; 13 Dec 00:33 | Fill decay +21.8 % at 10 s to -2.3 % at 70 s; tape lag p50 20 s |
+| R108 | Fluid from the first trade: every learned or tuned behaviour starts at its designed default and moves with its own graded record; locks hold standards, owner rules and facts only; grades are counts of realised 25-200 % and 200 %+ winners. | Owner 13 Dec 00:33 / 00:35 | 9461 sweep of 9352-9460 |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -331,3 +332,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9459 addition.** R106: active SOL pump.fun curve coins charged their own itemised trip plus band gap.
 
 **9460 addition.** R107: hunter picks gated on the chain-clock age of their bar (15 s); lag histogram reported.
+
+**9461 addition.** R108: Zero-exception sweep; fixes 9415, 9455, 9456 (timing doors), 9460; re-bases 9446/9457 evidence.

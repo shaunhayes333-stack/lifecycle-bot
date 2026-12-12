@@ -1213,6 +1213,12 @@ object LiveEdgeGate7877 {
         // n1,320 -20.4 % median -44.3 vs n3,671 -13.9 % median -24.1), held so the admission answers it while the price holds (+-5 %).
         try { VerdictLedger9455.laterNo9455(ts.mint, lane, VerdictLedger9455.Family9455.TIMING,
             if (runner8468) "CHASING_RUNUP_8468" else "CHASING_SPIKE_8065", VerdictLedger9455.metricsOf9455(ts), nowMs) } catch (_: Throwable) {}
+        // V5.0.9461 — the chase rule is a learned entry-timing verdict (PerCoinTruth9256.FLUID_TIMING_9461): the coin is filed under
+        // it and graded on its own path; it refuses once that record proves the coins it refuses lose.
+        if (try { PerCoinTruth9256.asideAt9256("CHASING_SPIKE_8065", ts.mint, lane, nowMs) } catch (_: Throwable) { false }) {
+            try { PipelineHealthCollector.labelInc("CHASE_STOOD_ASIDE_9461_$lane") } catch (_: Throwable) {}
+            return null
+        }
         chaseRefused8065.incrementAndGet()
         // V5.0.8468 — the same chase terminal (FDG class, rehearsal, taxonomy, tail audit read it), counted apart.
         try { PipelineHealthCollector.labelInc(if (runner8468) "CHASING_RUNUP_8468_$lane" else "CHASING_SPIKE_8065_$lane") } catch (_: Throwable) {}

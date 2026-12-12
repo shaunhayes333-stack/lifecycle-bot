@@ -78,9 +78,9 @@ class Aate9455DecideOnceTest {
         assertTrue(VerdictLedger9455.line9455().contains("admissionYesOverruled{TIMING:CHASING_SPIKE_8065=1}"))
 
         val out = VerdictLedger9455.bindHeldNo9455(ts, candidate(), admit(), now + 2_000L)
-        assertEquals(CandidateAdmission8136.Terminal8136.REFUSE, out.terminal)
-        assertEquals("HELD_NO_9455_CHASING_SPIKE_8065", out.reason)
-        assertTrue(out.specific)
+        // superseded by V5.0.9461 — the held no is traced on the admit, never a refusal (was REFUSE "HELD_NO_9455_<gate>")
+        assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, out.terminal)
+        assertTrue(out.trace.any { it.startsWith("heldNoAdvisory9461 family=TIMING gate=CHASING_SPIKE_8065") })
         assertTrue(VerdictLedger9455.line9455().contains("heldNoAnsweredAtAdmission{TIMING:CHASING_SPIKE_8065=1}"))
         // another lane's verdict is its own; paper holds nothing
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, VerdictLedger9455.bindHeldNo9455(ts, candidate("EXPRESS"), admit(), now + 2_000L).terminal)
@@ -99,7 +99,8 @@ class Aate9455DecideOnceTest {
         val ts = token()
         VerdictLedger9455.laterNo9455(mint, "PROJECT_SNIPER", Family9455.SCORE, "CANONICAL_V3_SCORE_FLOOR_7243", VerdictLedger9455.metricsOf9455(ts), now)
         val out = VerdictLedger9455.bindHeldNo9455(ts, candidate("ProjectSniper"), admit(), now + 1_000L)
-        assertEquals("HELD_NO_9455_CANONICAL_V3_SCORE_FLOOR_7243", out.reason)
+        // superseded by V5.0.9461 — advisory (was reason "HELD_NO_9455_CANONICAL_V3_SCORE_FLOOR_7243")
+        assertTrue(out.trace.any { it.contains("gate=CANONICAL_V3_SCORE_FLOOR_7243") })
         // the score moved 4 points: judged afresh
         assertEquals(CandidateAdmission8136.Terminal8136.ADMIT, VerdictLedger9455.bindHeldNo9455(token(v3 = 14), candidate("ProjectSniper"), admit(), now + 1_000L).terminal)
     }

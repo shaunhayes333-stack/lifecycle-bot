@@ -28,5 +28,17 @@ object OpportunityFirst9457 {
         "what stopped the bot -> which exit banks it -> same signal on the non-runners trade by trade (stop caps each loss) -> exits " +
         "graded at their line, fill gap reported apart; never the bot's first-look timing, its own managed exit or an average over everything it saw"
 
-    fun line9457(): String = "dataStandard9457[$STANDARD_9457]"
+    /**
+     * V5.0.9461 §THE_TARGET_AND_THE_FLUID_STANDARD — owner, 13 Dec 00:33: "everything is meant to be built from a first trade mindset
+     * and then self improve from there. we seem to be locking in behaviour instead of it staying fluid"; 00:35: "remember trade
+     * targets are hundreds of 25%-200% winners a week and handfuls of big winners over 200% to infinity." Every grade is read
+     * against that target (counts of realised winners in each band, not an average), and every learned or tuned behaviour starts
+     * at its designed first-trade default and moves with its own graded record (target exit, the tape's clock, per coin). A lock
+     * holds a standard, an owner rule or a fact (money safety, Mayhem, LP custody, authority, sellability, real cost) - never a
+     * tuned number or a learned verdict; a learned refusal binds only once its own record proves the coins it refuses lose.
+     */
+    const val TARGET_9461 = "TARGET: hundreds of realised 25-200 % winners a week + a handful of 200 %+ (to infinity); graded by those counts, never by an average"
+    const val FLUID_9461 = "FLUID: first-trade default -> its own graded record moves it (target exit, tape clock, per coin); locks hold standards, owner rules and facts, never tuned numbers or learned verdicts"
+
+    fun line9457(): String = "dataStandard9457[$STANDARD_9457] [$TARGET_9461] [$FLUID_9461] " + RunnerHunter9230.targetLine9461()
 }

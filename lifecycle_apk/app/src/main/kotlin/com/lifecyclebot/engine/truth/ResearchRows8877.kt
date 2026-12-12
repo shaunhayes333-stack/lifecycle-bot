@@ -209,7 +209,9 @@ object ResearchRows8877 {
             return Double.NaN
         }
         // V5.0.9415 — a row that ends exactly at its own peak with no low seen is not a read either (frozenHigh9415)
-        if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return Double.NaN }
+        // superseded by V5.0.9461 — a runner's row (high at or past the target exit's arm) is graded at the target exit's trail
+        // line from its own observed high, never dropped; below the arm the target exit had not armed and the row stays unknown.
+        if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return frozenHighNet9461(o) }
         return read.net
     }
 
@@ -237,13 +239,32 @@ object ResearchRows8877 {
     private val frozenHighSeen9415 = java.util.concurrent.atomic.AtomicLong(0L)
 
     /** Pure (V5.0.9415): the row ended exactly at its own peak (> +10 %) with no low seen. */
+    // ── V5.0.9461 §A_RUNNER_ROW_IS_GRADED_AT_ITS_TRAIL — owner, 12 Dec 22:48 / 23:02 / 13 Dec 00:33: the data was read to make the
+    // runners disappear. 9415 made every row that ends at its own high UNKNOWN, so the coins still running at their last mark -
+    // the runners the bot exists to hold - left every pocket, band and ledger, and the averages that remained were the coins that
+    // died. The target exit (EdgeTruth9248: stop 15, trail 15 % off the high once +25 %) on a coin last seen at its high has at
+    // least the trail line from that high: a runner's frozen row is graded there, less its own round trip (gross - net, else
+    // [FROZEN_COST_PCT_9461]). A frozen row whose high is under the arm is a coin the target exit had not armed on: unknown. ──
+    internal const val FROZEN_ARM_PCT_9461 = 25.0
+    internal const val FROZEN_GIVE_PCT_9461 = 15.0
+    internal const val FROZEN_COST_PCT_9461 = 3.0
+    private val frozenRunnerGraded9461 = java.util.concurrent.atomic.AtomicLong(0L)
+    internal fun frozenHighNet9461(o: org.json.JSONObject): Double {
+        fun d(k: String) = if (!o.has(k) || o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
+        val peak = d("peakPct")
+        if (!peak.isFinite() || peak < FROZEN_ARM_PCT_9461) return Double.NaN
+        val cost = (d("gross") - d("net")).takeIf { it.isFinite() && it >= 0.0 } ?: FROZEN_COST_PCT_9461
+        frozenRunnerGraded9461.incrementAndGet()
+        return ((1.0 + peak / 100.0) * (1.0 - FROZEN_GIVE_PCT_9461 / 100.0) - 1.0) * 100.0 - cost
+    }
+
     internal fun frozenHigh9415(o: org.json.JSONObject): Boolean {
         fun d(k: String) = if (!o.has(k) || o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         return SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))
     }
 
     /** One line: unpriced reads the pockets met and did not file (each mine pass re-reads the file, so this is a running tally). */
-    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} underObserved9191(<=${MIN_ACCEPTED_9191}marks)=${underObservedSeen9191.get()} endsAtOwnHigh9415=${frozenHighSeen9415.get()} rule=UNKNOWN_NOT_MINUS_100]"
+    fun unpricedLine8992(): String = "researchUnpriced8992[notFiled=${unpricedSeen8992.get()} quarantinedReads9043=${quarantinedSeen9043.get()} underObserved9191(<=${MIN_ACCEPTED_9191}marks)=${underObservedSeen9191.get()} endsAtOwnHigh9415=${frozenHighSeen9415.get()} runnerFrozenAtTrail9461=${frozenRunnerGraded9461.get()} rule=UNKNOWN_NOT_MINUS_100]"
 
     /**
      * V5.0.8990 §THE_PROVEN_POCKETS_SHIP_WITH_THE_BUILD — owner, 24 Nov 22:14: "the proven pockets. shouldn't they become from

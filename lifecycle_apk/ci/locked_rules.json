@@ -2829,14 +2829,14 @@
     },
     {
       "id": "R88_OWN_HIGH_ROW_IS_UNKNOWN_9415",
-      "rule": "A research row that ends exactly at its own peak (> +10 %) with no low seen is UNKNOWN to every pocket, band and ledger reader; a witnessed target or stop on its path still grades.",
+      "rule": "A research row that ends exactly at its own peak with no low seen is graded at the target exit's trail line (15 % off its own high, less its round trip) when that high reached the exit's +25 % arm; under the arm it is UNKNOWN. A witnessed target or stop on its path still grades.",
       "owner": "Owner 11 Dec 05:09",
       "evidence": "CORE $20-100k 1 h +12.4% with frozen-high rows, -8.4+-2.7% (n324) without; every pocket negative without them",
       "datamap": "## 5.0.9415. A research row that ends at its own high is not evidence (9415)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchRows8877.kt",
-          "contains": "if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return Double.NaN }"
+          "contains": "if (frozenHigh9415(o)) { frozenHighSeen9415.incrementAndGet(); return frozenHighNet9461(o) }"
         }
       ],
       "history": [
@@ -2845,6 +2845,12 @@
           "change": "Added: frozen-high rows are UNKNOWN (backtest 11 Dec, owner approval 05:09).",
           "datamap": "## 5.0.9415. A research row that ends at its own high is not evidence (9415)",
           "approval": "Owner 11 Dec 05:09"
+        },
+        {
+          "version": "5.0.9461",
+          "change": "Amended: a runner's frozen row is graded at its trail line, never dropped (dropping it removed the runners from every average).",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"everything is meant to be built from a first trade mindset and then self improve from there ... instead of it staying fluid ... 0 exceptions\""
         }
       ]
     },
@@ -3052,7 +3058,7 @@
       "id": "R97_BIG_WALLET_WATCHED_NOT_REFUSED_9445",
       "rule": "AMENDED 5.0.9457 (owner 12 Dec 23:02, opportunity-first): open again: the holder arms judge the CREATOR's holding when the tape knows the creator (OPEN_9445 = true) and every other wallet at 5 %+ is watched live, its half-bag sale exiting the position at once (LIVE_WATCH_9446 = true); creator unknown or no tape: the largest unnamed wallet. Was: The holder arms read the largest unnamed wallet (9445's creator-only reading failed its backtest and is off, OPEN_9445 = false). Every wallet holding 5 %+ at entry is watched in shadow (LIVE_WATCH_9446 = false): half its bag sold is graded per coin against the position's real exit; live only on n >= 40, mean - SE > 0 and the owner's approval.",
       "owner": "Owner 12 Dec 01:21 'open it up'; chose 'Any wallet but the creator'",
-      "evidence": "23:35 report: 9 of 10 largest safety-refused runners TOP_HOLDER_CONCENTRATION. Against: 9236 one wallet >= 10 % n15 -23.7 % (no watch). No backtest.",
+      "evidence": "Opportunity lens (R104): 22:18 runner capture, 203 runners of 4x+: TOP_HOLDER the first binding gate on 13, including +6,247 %, +1,144 %, +869 %; the hunter's evidence funnel: holders refused 10 of 12 hunter coins. Launch facts (9270: 2,709 pump.fun launches, largest unnamed wallet at 30 s, trail exit): under 5 % +5.5 %, 5-10 % -3.1 %, 10-20 % +2.5 %, 20 %+ -19.9 % (the creator line and the live sell-off watch carry that tail).",
       "datamap": "## 5.0.9445. Any wallet but the creator may hold over the line; every big wallet is watched and its selling exits (9445)",
       "checks": [
         {
@@ -3090,6 +3096,12 @@
           "change": "Amended: open again with the live watch (9446 table read at the line: opened coins +0.39 / +2.00 % vs passing -2.67 / -1.24 %, runners 12.2 % vs 9.7 %; 10 of 12 hunter-picked coins refused on holders on the 22:18 report).",
           "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
           "approval": "Owner 12 Dec 23:02: \"your not looking for maximum profit opportunities ... you have to lock your data interpretation and logic into the right thinking\"; 22:48: \"break any locked rule that doesn't make sense\"; 01:21 \"Any wallet but the creator\""
+        },
+        {
+          "version": "5.0.9461",
+          "change": "Evidence re-based on the opportunity lens; the 9446 table (first decision per coin, 15-minute managed label) is no longer cited.",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"check properly for everything that you have built off bad data, bad logic, bad thinking. 0 exceptions\""
         }
       ]
     },
@@ -3227,7 +3239,7 @@
     },
     {
       "id": "R102_DECIDE_ONCE_9455",
-      "rule": "One verdict per coin, lane and metric (score, entry timing, economics). A later binding refusal of a coin the admission passed is held as that metric's verdict and the admission answers it on later cycles while score (+-3), price (+-5 %), depth and size (+-15 %) are unchanged, for at most 5 minutes. An earlier yes never overrides a later measured no (backtested: those refusals refuse worse coins). Not-yet reads and money safety are never held.",
+      "rule": "One verdict per coin, lane and metric (score, entry timing, economics) is recorded. A later check's no on a coin the admission passed is traced on the admit as advisory (heldNoAdvisory9461), never a refusal; each check judges the coin itself and binds only on its own graded record.",
       "owner": "Owner 12 Dec 22:24 \"the first time it says yes or no counts everywhere unless metrics change\"; 22:28 \"decisions are meant to be inside 5-10 seconds\"",
       "evidence": "Per-coin backtest, tradable venues, 15 min: V3 floor refused n6,675 -18.1 % vs passed n913 -8.7 %; chase refused n1,320 -20.4 % (median -44) vs n3,671 -13.9 % (median -24); danger-stage wait n2,307 -26.1 % vs n8,385 -24.4 %",
       "datamap": "## 5.0.9455. Decide once: one verdict per coin, lane and metric, the measured no held and answered at admission; a witnessed young pump.fun launch goes hot whichever path heard it (9455)",
@@ -3259,6 +3271,12 @@
           "change": "Added (owner 12 Dec 22:24 / 22:28); the yes-override direction was backtested negative and not shipped.",
           "datamap": "## 5.0.9455. Decide once: one verdict per coin, lane and metric, the measured no held and answered at admission; a witnessed young pump.fun launch goes hot whichever path heard it (9455)",
           "approval": "Owner 12 Dec 22:24 \"the first time it says yes or no counts everywhere unless metrics change\"; 22:28 \"decisions are meant to be inside 5-10 seconds\""
+        },
+        {
+          "version": "5.0.9461",
+          "change": "Amended: the held no is measured, not bound. Its evidence was a first-decision, 15-minute backtest (the lens the owner rejected 12 Dec 22:48 / 23:02).",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"everything is meant to be built from a first trade mindset and then self improve from there ... instead of it staying fluid ... 0 exceptions\""
         }
       ]
     },
@@ -3299,7 +3317,7 @@
       "id": "R104_OPPORTUNITY_FIRST_DATA_STANDARD_9457",
       "rule": "Every analysis, backtest and gate decision starts from the coins that ran, coin by coin: when each was buyable on the tape's own clock, what it showed then, what stopped the bot, which exit banks it; then the same signal on the coins that did not run, trade by trade, the stop capping each loss; exits graded at their line, the fill gap reported apart; never the bot's first-look timing, its own managed exit or an average over everything it saw.",
       "owner": "Owner 12 Dec 23:02 \"you have to lock your data interpretation and logic into the right thinking\"",
-      "evidence": "Tape: 57,077 launches, first close over 45-80 SOL, no selection, R10 exit: +10-11 % a trade, 12/12 days; launch edge n3,786 +12.75 %; hunter picks n1,914 +15.4 %",
+      "evidence": "Tape: 57,077 launches, first close over 45-80 SOL, no selection, R10 exit: +10-11 % a trade, 12/12 days; launch edge n3,786 +12.75 %; hunter picks n1,914 +15.4 % (a quarter reaching 2x). Target (owner 13 Dec 00:35): hundreds of realised 25-200 % winners a week and a handful of 200 %+, graded by those counts.",
       "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
       "checks": [
         {
@@ -3325,6 +3343,12 @@
           "change": "Added (owner 12 Dec 23:02); R97 amended (holders open again with the live watch).",
           "datamap": "## 5.0.9457. Opportunity first: the data-interpretation standard is locked; the holder arms judge the creator and every other big wallet is watched live (9457)",
           "approval": "Owner 12 Dec 23:02 \"you have to lock your data interpretation and logic into the right thinking\""
+        },
+        {
+          "version": "5.0.9461",
+          "change": "The owner's target is part of the standard: grades are read as counts of realised winners in the 25-200 % and 200 %+ bands, never an average.",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"check properly for everything that you have built off bad data, bad logic, bad thinking. 0 exceptions\""
         }
       ]
     },
@@ -3376,7 +3400,7 @@
     },
     {
       "id": "R107_HUNTER_PICK_ON_CHAIN_CLOCK_9460",
-      "rule": "A runner-hunter pick is bought only when scored within 15 s of its bar's close on the chain clock; a later pick is counted and graded, never dispatched.",
+      "rule": "A runner-hunter pick is bought only when scored within the learned lag allowance of its bar's close on the chain clock: 15 s is the first-trade default; a lag bucket past it opens once its own graded picks pay (n >= 30, mean - SE > 0) and one inside it closes once they lose (mean + SE < 0). A later pick is counted and graded, never dispatched.",
       "owner": "Owner 12 Dec 23:31 \"rebuild the fucking runner hunter and scanners\"",
       "evidence": "Hunter fill decay +21.8 % at 10 s to -2.3 % at 70 s; tapeLag p50 20 s p90 60 s; forward picks +3.4 % vs every cross +3.6 %",
       "datamap": "## 5.0.9460. The runner hunter's pick runs on the chain clock: a pick whose bar closed more than 15 s ago when scored is not bought (9460)",
@@ -3396,6 +3420,49 @@
           "change": "Added (owner 12 Dec 23:31).",
           "datamap": "## 5.0.9460. The runner hunter's pick runs on the chain clock: a pick whose bar closed more than 15 s ago when scored is not bought (9460)",
           "approval": "Owner 12 Dec 23:31 \"rebuild the fucking runner hunter and scanners\""
+        },
+        {
+          "version": "5.0.9461",
+          "change": "Amended: the 15 s allowance is the first-trade default, learned per lag bucket from picks graded at the price their own lag paid.",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"everything is meant to be built from a first trade mindset and then self improve from there ... instead of it staying fluid ... 0 exceptions\""
+        }
+      ]
+    },
+    {
+      "id": "R108_FLUID_FROM_FIRST_TRADE_9461",
+      "rule": "Every learned or tuned behaviour starts at its designed first-trade default and moves with its own graded record (target exit, the tape's clock, per coin); a lock holds a standard, an owner rule or a fact (money safety, Mayhem, LP custody, authority, sellability, real cost), never a tuned number or a learned verdict. Grades are read as counts of realised 25-200 % and 200 %+ winners, never an average.",
+      "owner": "Owner 13 Dec 00:33 \"built from a first trade mindset and then self improve from there ... instead of it staying fluid\"; 00:35 \"hundreds of 25%-200% winners a week and handfuls of big winners over 200% to infinity\"",
+      "evidence": "Sweep of 9352-9460 (docs/forensics/9461-bad-lens-sweep.md): 9415 dropped runner rows; 9455 and 9460 locked a first-decision verdict and a fixed lag; buys-the-high and chase bound outside every record while the tape's unselected first close over 45-80 SOL paid +10-11 % a trade on 12/12 days",
+      "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "FLUID_TIMING_9461.firstOrNull { r.contains(it) }?.let { return it }   // V5.0.9461 — before the never-list"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "if (try { PerCoinTruth9256.asideAt9256(\"CHASING_SPIKE_8065\", ts.mint, lane, nowMs) } catch (_: Throwable) { false }) {"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "val late9460 = isPick && !pickFresh9461(lag9460)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/VerdictLedger9455.kt",
+          "contains": "return d.copy(trace = d.trace + \"heldNoAdvisory9461 family="
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OpportunityFirst9457.kt",
+          "contains": "const val FLUID_9461 = "
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9461",
+          "change": "Added (owner 13 Dec 00:33 / 00:35).",
+          "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
+          "approval": "Owner 13 Dec 00:33 \"built from a first trade mindset and then self improve from there ... instead of it staying fluid\"; 00:35 \"hundreds of 25%-200% winners a week and handfuls of big winners over 200% to infinity\""
         }
       ]
     }

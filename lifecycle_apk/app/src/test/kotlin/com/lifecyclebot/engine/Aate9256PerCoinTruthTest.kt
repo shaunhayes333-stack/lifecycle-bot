@@ -30,7 +30,9 @@ class Aate9256PerCoinTruthTest {
             assertEquals(d, PerCoinTruth9256.door9256(d))
         assertEquals("a gate's prefixed reason is the same door", LaneAuthority8577.LIVE_STAGE_LOSES_8626,
             PerCoinTruth9256.door9256("CANDIDATE_ADMISSION_8136_LIVE_STAGE_LOSES_8626"))
-        for (keep in listOf("SAFETY_REFUSED_8136", "STRUCTURAL_RISK_8136", "EXECUTION_ECONOMICS_8136", "MEME_BUYS_THE_HIGH_8582",
+        // superseded by V5.0.9461 — MEME_BUYS_THE_HIGH_8582 is a learned entry-timing door (FLUID_TIMING_9461), graded per coin
+        assertEquals("MEME_BUYS_THE_HIGH_8582", PerCoinTruth9256.door9256("MEME_BUYS_THE_HIGH_8582"))
+        for (keep in listOf("SAFETY_REFUSED_8136", "STRUCTURAL_RISK_8136", "EXECUTION_ECONOMICS_8136",
                 "DATA_INCOMPLETE_DEFER_8136", "LIVE_DOOR_PROVEN_LOSING_8985", "PRETRADE_HARD_BLOCK_LP_UNLOCKED", "BIG_LOSER_8130", null, ""))
             assertNull("$keep is not a record door", PerCoinTruth9256.door9256(keep))
     }

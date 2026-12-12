@@ -61,7 +61,21 @@ object PerCoinTruth9256 {
         "WATCH_FIRST_8019_BAND_NEGATIVE", "WATCH_FIRST_7994_CELL_NEGATIVE", "LANE_PROVEN_LOSING_7938",
         "RUNNER_CELL_PROVEN_NEGATIVE", "RUNNER_COHORT_PROVEN_LOSING", "CELL_EDGE_BELOW_MARGIN",
         "CELL_MOSTLY_UNPRICED_8022", "CELL_OUTLIER_SUSPECT_8290",
+        // V5.0.9461 — the entry-timing verdicts are learned doors too (FLUID_TIMING_9461)
+        "MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
     )
+
+    /**
+     * V5.0.9461 §ENTRY_TIMING_IS_LEARNED_NOT_LOCKED — owner, 13 Dec 00:33: "everything is meant to be built from a first trade
+     * mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid." The buy-the-high
+     * door (8582: 2,105 decisions, net at the lane's horizon, one aggregate), the chase rule (8065/8468: kept in 9455/9456 on
+     * first-decision replays) and the runner lane's day-old refusal (8627) bound on every coin forever, outside every record. The
+     * target behaviour buys ignition and base breakouts - by construction at a high (the tape: buying every first close over a
+     * 45-80 SOL cap, unselected, on the trail exit, +10-11 % a trade on 12 of 12 days). Each is now a record door: the coins it
+     * refuses are filed and graded on their own paths under the target exit (EdgeTruth9248), and it binds once that record proves
+     * they lose (binds9256), exactly like every other learned door. NEVER_9256 no longer hides them.
+     */
+    internal val FLUID_TIMING_9461: List<String> = listOf("MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627")
 
     private const val CONTEXT_9325 = "@CTX9325:"
     private val contextChars9325 = Regex("[A-Z0-9_|@.\\-]+")
@@ -101,6 +115,7 @@ object PerCoinTruth9256 {
             val facts = r.substringAfter(CONTEXT_9325)
             return r.takeIf { base in RECORD_DOORS_9256 && contextChars9325.matches(facts) && it.length <= 128 }
         }
+        FLUID_TIMING_9461.firstOrNull { r.contains(it) }?.let { return it }   // V5.0.9461 — before the never-list
         if (NEVER_9256.any { r.contains(it) }) return null
         return RECORD_DOORS_9256.firstOrNull { r.contains(it) }
     }

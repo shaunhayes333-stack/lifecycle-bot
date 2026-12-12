@@ -169,9 +169,12 @@ object VerdictLedger9455 {
             if (h.pass || h.gate.startsWith("ADMISSION_8136")) continue
             if (!unchanged9455(f, h.metrics, now)) { rejudged.incrementAndGet(); continue }
             count(applied, "${f.name}:${h.gate}")
-            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELD_NO_9455_${f.name}") } catch (_: Throwable) {}
-            return d.copy(terminal = CandidateAdmission8136.Terminal8136.REFUSE, reason = "HELD_NO_9455_${h.gate}", specific = true,
-                trace = d.trace + "heldNo9455 family=${f.name} gate=${h.gate} ageS=${(nowMs - h.atMs) / 1000}")
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELD_NO_ADVISORY_9461_${f.name}") } catch (_: Throwable) {}
+            // V5.0.9461 §A_HELD_NO_IS_MEASURED_NOT_BOUND — owner, 13 Dec 00:33: "we seem to be locking in behaviour instead of it
+            // staying fluid". 9455 turned the admission's YES into the later check's NO on a first-decision, 15-minute backtest
+            // (the lens the owner rejected at 22:48 and 23:02). The held no is now counted and traced on the admit; each later
+            // check still judges the coin itself, and each is graded on its own record (PerCoinTruth9256) before it may bind.
+            return d.copy(trace = d.trace + "heldNoAdvisory9461 family=${f.name} gate=${h.gate} ageS=${(nowMs - h.atMs) / 1000}")
         }
         return d
     }
@@ -182,8 +185,8 @@ object VerdictLedger9455 {
 
     fun line9455(): String = "decideOnce9455{held=${held.size} admissionVerdicts=${notedAdmission.get()} rejudgedOnChange=${rejudged.get()} " +
         "admissionYesOverruled{" + top(overruled) + "} laterNo{" + top(laterNo) + "} heldNoAnsweredAtAdmission{" + top(applied) +
-        "} rule=one verdict per coin, lane and metric (score / entry timing / economics); a later check's measured no holds and the " +
-        "admission answers it until score +-3, price +-5 %, depth or size +-15 % move or 5 min pass; not-yet reads and money safety are never held}"
+        "} rule=one verdict per coin, lane and metric (score / entry timing / economics) is recorded; a later check's held no is traced " +
+        "on the admit (advisory since 9461, never a refusal); each check judges the coin itself and binds only on its own graded record}"
 
     private fun top(m: ConcurrentHashMap<String, AtomicLong>) =
         m.entries.sortedByDescending { it.value.get() }.take(10).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }

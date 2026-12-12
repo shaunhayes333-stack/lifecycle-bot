@@ -202,7 +202,7 @@ class Aate9325LearnedGateOwnerTest {
     @Test fun currentSafetyDataEconomicsAndRealizedDisciplineKeepAuthority() {
         for (reason in listOf("SAFETY_REFUSED_8136", "TOP_HOLDER_CONCENTRATION", "FREEZE_AUTHORITY", "LP_UNLOCKED",
             "SELLABILITY_FAILED", "STRUCTURAL_RISK_8136", "EXECUTION_ECONOMICS_8136", "COST_TOO_HIGH", "WALLET_BLIND",
-            "DATA_INCOMPLETE_DEFER_8136", "STALE_PRICE", "MEME_BUYS_THE_HIGH_8582", "LIVE_DOOR_PROVEN_LOSING_8985")) {
+            "DATA_INCOMPLETE_DEFER_8136", "STALE_PRICE", "LIVE_DOOR_PROVEN_LOSING_8985")) {   // V5.0.9461 — buys-the-high is a learned door
             assertNull(PerCoinTruth9256.door9256(reason))
             assertTrue(PerCoinTruth9256.binds9256(reason, token().mint, lane, now, setup, "LIVE"))
             assertEquals(reason, binding(reason))

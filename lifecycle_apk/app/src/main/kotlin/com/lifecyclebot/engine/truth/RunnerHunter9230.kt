@@ -220,7 +220,7 @@ object RunnerHunter9230 {
 
     // ── live state ──────────────────────────────────────────────────────────────────────────────────────────
 
-    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean)
+    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean, val lagMs9461: Long = 0L)
     private class Coin(val mint: String, val bornMs: Long, @Volatile var paired: Boolean = false) {
         val bars = ArrayList<DoubleArray>()
         var open: DoubleArray? = null
@@ -286,7 +286,47 @@ object RunnerHunter9230 {
         lagHist9460.incrementAndGet(b)
     }
     internal fun lagLine9460(): String = "pickLag9460{<5s=${lagHist9460.get(0)} <10s=${lagHist9460.get(1)} <15s=${lagHist9460.get(2)} " +
-        "<30s=${lagHist9460.get(3)} >=30s=${lagHist9460.get(4)} lateNotDispatched=${latePicks9460.get()} rule=chain-clock age of the pick's bar when scored; over 15 s it is not bought}"
+        "<30s=${lagHist9460.get(3)} >=30s=${lagHist9460.get(4)} lateNotDispatched=${latePicks9460.get()} rule=chain-clock age of the pick's bar when scored; " +
+        "bought up to the learned allowance} " + lagLine9461()
+
+    // ── V5.0.9461 §THE_PICK_LAG_IS_LEARNED — owner, 13 Dec 00:33: "everything is meant to be built from a first trade mindset and
+    // then self improve from there. we seem to be locking in behaviour instead of it staying fluid." 9460 fixed the allowance at
+    // 15 s. It is now the first-trade default only: every pick (bought or not) is graded at the price its lag would really have
+    // paid (entry at the close of the bar its own lag reaches, not the next bar) on its own coin's bars, filed by lag bucket.
+    // A bucket past the default opens once its own graded picks pay (n >= [LAG_MIN_N_9461], mean - SE > 0); a bucket inside the
+    // default closes once its picks lose (n >= [LAG_MIN_N_9461], mean + SE < 0). The allowance is the end of the last open
+    // bucket reached without a closed one. The record survives restarts. ──
+    internal val LAG_EDGES_MS_9461 = longArrayOf(10_000L, 15_000L, 20_000L, 30_000L, 45_000L, 70_000L)
+    internal const val LAG_MIN_N_9461 = 30
+    private val lagRec9461 = Array(LAG_EDGES_MS_9461.size) { Rec9230() }
+    internal fun lagBucket9461(lagMs: Long): Int = LAG_EDGES_MS_9461.indexOfFirst { lagMs < it }.let { if (it < 0) LAG_EDGES_MS_9461.size - 1 else it }
+
+    /** Pure (V5.0.9461): the learned allowance from each bucket's (n, mean, se); [defaultMs] is the first-trade allowance. */
+    internal fun allowedLagPure9461(defaultMs: Long, recs: List<Triple<Int, Double, Double>>): Long {
+        var allowed = 0L
+        for ((b, edge) in LAG_EDGES_MS_9461.withIndex()) {
+            val (n, mean, se) = recs.getOrNull(b) ?: Triple(0, Double.NaN, Double.NaN)
+            val graded = n >= LAG_MIN_N_9461 && mean.isFinite() && se.isFinite()
+            val open = if (edge <= defaultMs) !(graded && mean + se < 0.0) else graded && mean - se > 0.0
+            if (!open) break
+            allowed = edge
+        }
+        return allowed
+    }
+    internal fun allowedLag9461(): Long = allowedLagPure9461(PICK_MAX_LAG_MS_9460,
+        synchronized(this) { lagRec9461.map { Triple(it.n, it.mean, it.se) } })
+    /** V5.0.9461 — the live test: a pick scored [lagMs] after its bar closed is buyable under the learned allowance. */
+    internal fun pickFresh9461(lagMs: Long): Boolean = lagMs < allowedLag9461().coerceAtLeast(1L)
+    private fun lagLine9461(): String = synchronized(this) {
+        "pickLagLearned9461{allowMs=${allowedLag9461()} default=${PICK_MAX_LAG_MS_9460} " + LAG_EDGES_MS_9461.indices.joinToString(" ") { b ->
+            val r = lagRec9461[b]; "<${LAG_EDGES_MS_9461[b] / 1000}s:n${r.n}/${if (r.n > 0) "%.1f".format(r.mean) else "-"}" } + "}"
+    }
+    /** V5.0.9461 — the hunter's graded picks counted in the owner's target bands (realised exit net, not the peak). */
+    internal fun targetLine9461(): String = synchronized(this) {
+        "hunterTarget9461{picks n${pickRec.n} won25-200%=${pickRec.win25to200} won200%+=${pickRec.win200plus} | every first cross n${allRec.n} " +
+            "won25-200%=${allRec.win25to200} won200%+=${allRec.win200plus}}"
+    }
+    internal fun gradeLagForTest9461(lagMs: Long, net: Double) { synchronized(this) { lagRec9461[lagBucket9461(lagMs)].add(net, 0.0) } }
     private val seatedBy = ConcurrentHashMap<String, AtomicLong>()
 
     /** TradeTape8100, beside RunnerModel8861.onPrint8861: one witnessed pump.fun print, as the tape stores it. Never throws. */
@@ -372,9 +412,9 @@ object RunnerHunter9230 {
                 // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
                 val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
                 if (isPick) noteLag9460(lag9460)
-                val late9460 = isPick && !pickFresh9460(lag9460)
+                val late9460 = isPick && !pickFresh9461(lag9460)   // V5.0.9461 — the learned allowance (default 9460's 15 s)
                 if (late9460) latePicks9460.incrementAndGet()
-                c.scored.add(Scored(i, t, score, isPick))
+                c.scored.add(Scored(i, t, score, isPick, if (isPick) lag9460.coerceAtLeast(0L) else 0L))
                 if (isPick && !late9460 && pick == null) {
                     c.picked = true
                     val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
@@ -612,7 +652,9 @@ object RunnerHunter9230 {
     // ── the forward record ──────────────────────────────────────────────────────────────────────────────────
 
     internal class Rec9230 { var n = 0; var sum = 0.0; var sq = 0.0; var best = Double.NEGATIVE_INFINITY; var twoX = 0
-        fun add(v: Double, peak: Double) { n++; sum += v; sq += v * v; if (v > best) best = v; if (peak >= 1.0) twoX++ }
+        var win25to200 = 0; var win200plus = 0   // V5.0.9461 — the owner's target bands, on the realised exit net
+        fun add(v: Double, peak: Double) { n++; sum += v; sq += v * v; if (v > best) best = v; if (peak >= 1.0) twoX++
+            if (v >= 200.0) win200plus++ else if (v >= 25.0) win25to200++ }
         val mean: Double get() = if (n > 0) sum / n else Double.NaN
         val se: Double get() = if (n > 1) kotlin.math.sqrt(((sq - n * mean * mean) / (n - 1)).coerceAtLeast(0.0) / n) else Double.NaN
         val exBest: Double get() = if (n > 1) (sum - best) / (n - 1) else Double.NaN
@@ -638,6 +680,14 @@ object RunnerHunter9230 {
             HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)
             HunterShadow9375.persistSoon9375()
         }
+        // V5.0.9461 — the pick graded at the price its own lag paid, filed by lag bucket (SOL coins)
+        val lagGrade9461 = if (pairedNow9231(c)) null else synchronized(c) {
+            c.scored.firstOrNull { it.pick }?.let { s ->
+                val i0 = s.barIdx + 1 + (s.lagMs9461 / BAR_MS_9230).toInt()
+                if (i0 < c.bars.size - 1 && c.bars[i0][4] > 0.0) s.lagMs9461 to simExit9230(c.bars, i0, c.bars[i0][4]) - COST_PCT_9230 else null
+            }
+        }
+        if (lagGrade9461 != null) synchronized(this) { lagRec9461[lagBucket9461(lagGrade9461.first)].add(lagGrade9461.second, 0.0) }
         if (graded.isEmpty()) return
         val paired = pairedNow9231(c)
         synchronized(this) {
@@ -834,8 +884,10 @@ object RunnerHunter9230 {
             val o = JSONObject()
             synchronized(this) {
                 fun rec(r: Rec9230) = JSONArray().put(r.n).put(r.sum).put(r.sq).put(if (r.best.isFinite()) r.best else 0.0).put(r.twoX)
+                    .put(r.win25to200).put(r.win200plus)   // V5.0.9461
                 o.put("picks", rec(pickRec)); o.put("all", rec(allRec))
                 o.put("pairedPicks", rec(pairedPickRec)); o.put("pairedAll", rec(pairedAllRec))
+                o.put("lag9461", JSONArray().apply { lagRec9461.forEach { put(rec(it)) } })   // V5.0.9461
             }
             ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("rec", o.toString()).apply()
         } catch (_: Throwable) {}
@@ -849,10 +901,12 @@ object RunnerHunter9230 {
         try {
             val o = JSONObject(ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE)
                 .getString("rec", null) ?: return)
-            fun into(r: Rec9230, a: JSONArray?) { if (a == null) return; r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4) }
+            fun into(r: Rec9230, a: JSONArray?) { if (a == null) return; r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4)
+                r.win25to200 = a.optInt(5); r.win200plus = a.optInt(6) }   // V5.0.9461
             synchronized(this) {
                 into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all"))
                 into(pairedPickRec, o.optJSONArray("pairedPicks")); into(pairedAllRec, o.optJSONArray("pairedAll"))
+                o.optJSONArray("lag9461")?.let { a -> lagRec9461.indices.forEach { b -> into(lagRec9461[b], a.optJSONArray(b)) } }   // V5.0.9461
             }
         } catch (_: Throwable) {}
         restore9384(ctx)   // V5.0.9384
@@ -861,7 +915,7 @@ object RunnerHunter9230 {
 
     internal fun resetForTest9230() {
         coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear(); pairedPickMints.clear()
-        synchronized(this) { listOf(pickRec, allRec, pairedPickRec, pairedAllRec).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0 } }
+        synchronized(this) { (listOf(pickRec, allRec, pairedPickRec, pairedAllRec) + lagRec9461).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0 } }
         chainNowMs = 0L; lastSweepMs = 0L
     }
 
