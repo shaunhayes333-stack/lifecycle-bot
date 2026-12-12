@@ -2261,6 +2261,12 @@
           "change": "A graduated coin under decision or held keeps its per-mint stream past the 3 GB and 6 GB bands.",
           "datamap": "## 5.0.9447. A graduated coin the bot is deciding on or holding is heard outside the data budget; the card reads volume, holders and pressure as they are (9447)",
           "approval": "Owner 12 Dec 02:50 \"we are reading data totally wrong\"; chose \"Yes, outside the budget\""
+        },
+        {
+          "version": "5.0.9448",
+          "change": "The pinned held-only gate line stands verbatim again inside the graduated exemption (CI: four historical tests pin it); the check reads it again.",
+          "datamap": "## 5.0.9448. Graduated near-decision asks carry their decision; the seen seed reads only what it uses; the per-decision work is metered in parts (9448)",
+          "approval": "Owner 12 Dec 02:50 (rule as approved; text restored)"
         }
       ]
     },
