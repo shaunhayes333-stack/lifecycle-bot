@@ -274,7 +274,7 @@ class DataOrchestrator(
             // subscribe the entire firehose (8268: 634 evictions / 407s). Reserve the
             // bounded Helius slots for held and near-decision mints; PumpPortal remains
             // responsible for the bulk launch stream.
-            if (DataPipeline8191.seedPriority8191(mint)) heliusWs?.subscribeToken(mint, decisionAsk9448 = true)   // V5.0.9448 — a near-decision ask
+            if (DataPipeline8191.seedPriority8191(mint)) heliusWs?.subscribeToken(mint)   // V5.0.9449 — a near-decision ask carries its decision by subscribeToken's default (decisionAsk9448)
             else try { PipelineHealthCollector.labelInc("HELIUS_WS_COLD_DISCOVERY_NOT_SUBSCRIBED_8269") } catch (_: Throwable) {}
 
             val ts = status.tokens[mint]

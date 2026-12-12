@@ -18,7 +18,7 @@ class Aate9448SeenSeedReadsWhatItUsesTest {
         assertEquals(listOf("lane", "t", "net", "fill", "labelRecipe9043"), v.keys.toList())
         assertNull("not one object", E.topLevelValues9448("""{"a":1} x""", setOf("a")))
         assertNull("unterminated", E.topLevelValues9448("""{"a":"x""", setOf("a")))
-        assertNull("escaped name: the full parse reads it", E.topLevelValues9448("""{"lane":"X"}""", setOf("lane")))
+        assertNull("escaped name: the full parse reads it", E.topLevelValues9448("{\"la\\u006ee\":\"X\"}", setOf("lane")))   // V5.0.9449 — the name written with a backslash-u escape (the raw string had lost it)
         assertEquals(emptyMap<String, String>(), E.topLevelValues9448("{ }", setOf("a")))
     }
 

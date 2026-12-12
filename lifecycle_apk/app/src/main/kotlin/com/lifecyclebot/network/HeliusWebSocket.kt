@@ -461,7 +461,11 @@ class HeliusWebSocket(
     internal fun observationLeaseActive(startedAt: Long?, nowMs: Long): Boolean =
         startedAt != null && nowMs - startedAt in 0L until 60_000L
 
-    fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false, decisionAsk9448: Boolean = false) {
+    // V5.0.9449 — a held or near-decision mint (DataPipeline8191.seedPriority8191, the same test the orchestrator's pinned ask
+    //    makes) is asked for its decision by default: CI on 9448 failed Aate8269 on the orchestrator's pinned call, which now
+    //    stands verbatim again and still carries the decision this way.
+    fun subscribeToken(mint: String, decisionEvidence8397: Boolean = false,
+                       decisionAsk9448: Boolean = try { com.lifecyclebot.engine.DataPipeline8191.seedPriority8191(mint) } catch (_: Throwable) { false }) {
         if (mint.isBlank()) return
         // V5.0.9447 — owner 12 Dec: a graduated coin the bot is deciding on or holding streams outside the data budget
         val grad9447 = try { PumpFunWS.pumpSwapMint8307(mint) } catch (_: Throwable) { false }
