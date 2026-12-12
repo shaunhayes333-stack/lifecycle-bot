@@ -9413,3 +9413,26 @@ CI on 9448 (run 48915386884): two new failures, both fixed here. Aate8269 pins t
 ## 5.0.9450. The Cortex snapshot writes each book's text straight into its one buffer (9450)
 
 The Cortex snapshot's ledger text (CortexLedger7885.appendJson9028, used by the Cortex close commit and periodic snapshot, CortexTiming7900 and CortexExit7897): the 14:57 report's jobCost8813 cortexCloseCommit ran 9 times in 26 min, own 245 MB a run (measured once per 30 min) for books=6,181 KB, the encode 82,407 ms (books 75,942 ms) on a starved thread. Each of ~100k seats built its own text (Seat.encode, a growing builder), each made book its own string (Stat.encode), the seat's text was wrapped in a third string ("n#..."), and quote9028 then copied it. Each book's text is now appended straight into the one snapshot buffer (Stat.appendEnc9449, Seat.appendEnc9449): the same characters, since a book's text holds only digits, signs, '.', 'E', ',', ';', '#', letters and '_' (Infinity, NaN, INDEPENDENT_CURVE_8365), none of which quote9028 escapes; keys still go through quote9028. Aate9449 compares the new text with the old (kept as appendJsonBefore9449ForTest) character for character on 40 random ledgers with NaN, infinities, -0.0, subnormals and extreme exponents. The stored format is unchanged.
+
+## 5.0.9451. Every shadow exit arm reports its average win, average loss and payoff ratio (9451)
+
+Owner, 12 Dec: "it needs wins to be double the size of loses"; "go fix it". Main 5.0.9450 accepted (build 48935421880, smoke 48935421842).
+
+**Measured (owner's 11-12 Dec live journal, 37 positions, LIVE, 0.052 SOL each).** Net -0.0925 SOL. Bot-exit wins n8 average +7.0 %,
+losses n27 average -12.0 % (median -9.4 %): payoff 0.58 (1.24 with the owner's two MANUAL sells, +52.0 % and +40.3 %). Hold peak under
++3 % on 21 of 37; of the 30 recorded hold paths only 2 reached +25 % and 1 reached +40 %. 30 sells with a trigger: median trigger->fill
+7.5 s, max 226.7 s, mean fill -9.0 points against the trigger (46r3nAck trail at +17.7 % filled +0.3 % after 55.9 s; GUBwJzT4 +14.9 %
+filled -2.3 %; cjoNJQHU +2.8 % filled -64.4 %). Replayed on the 30 paths (S10 both fills): R10 at the line sum -92.0, payoff 1.18; R10
+10 s late -99.9, 1.18; A50G30 (+floor variants) at the line -116.3, 1.16, 10 s late -181.5, 0.87; actual -183.1, 0.87. **No exit reaches
+2:1 on these trades: they held almost no runner.** The levers on them are the stop's fill (average loss -8.8 % at the line vs -12.2 %
+filled) and entries that hold runners. 14:57 report: the phone's shadow book (n1,789 hunter coins, full paths, live costs) ranks
+LAD50X2W35 +3.8 +-2.5, A50G30 +3.6 +-2.6, R10 +2.6 +-2.2 (not separated) and carried means only. TUNING's EXPRESS
+EXECUTION_ECONOMICS refused-pays row (n274 +16.6 %) rests on closes at a lost price (9338 note) and opens nothing.
+
+**Change (measurement).** `HunterShadow9375.payoff9451` / `meetsTarget9451` (n >= 60, average win / |average loss| >= 2, mean > 0); the
+report's `payoff9451{...}` and `payoff15m9451{...}` give every exit arm on the first-bar entry as name=n/win%/avg win/avg loss/xratio, `!`
+where it meets the target. Read from each arm's recent ring (refills after a restart; the saved sums are unchanged). No trade changes.
+
+**Read next:** the arm(s) marked `!` in `payoff9451`; an exit that meets 2:1 there and beats R10 on the fair harness becomes R10's
+successor with the owner's approval. **Limits:** hunter coins' first hour; one bar (10 s) late fills; the journal sample is 37 trades in
+two days and its paths end at each real exit.

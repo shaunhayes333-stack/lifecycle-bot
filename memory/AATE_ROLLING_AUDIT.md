@@ -683,3 +683,4 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 - 9449: one research read for every pocket (14:57: lane alone 3,870 MB, three pockets waiting 26 min); lost scan request recovered; allocJobs9449 unclipped. OPEN until a report shows all four loaded from one pass and the startup GC share falls.
 - 9450: Cortex snapshot ledger text appended book by book into one buffer (14:57: cortexCloseCommit 9 runs, 245 MB own each, encode 82 s); same characters (Aate9449). OPEN until a report shows cortexCloseCommit's own MB and encode ms fall.
+- 9451: every shadow exit arm reports average win, average loss and payoff (owner 12 Dec: wins twice the losses; live 11-12 Dec payoff 0.58). OPEN until a report shows an arm meeting 2:1 with a positive mean and it replaces R10 on the fair harness with approval; stop fills (-12.2 % vs -8.8 % at the line) and entries that hold runners remain open.

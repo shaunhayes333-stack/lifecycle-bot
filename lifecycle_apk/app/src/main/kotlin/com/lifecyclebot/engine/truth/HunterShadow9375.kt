@@ -280,6 +280,27 @@ object HunterShadow9375 {
         means.sort(); return if (g % 2 == 1) means[g / 2] else (means[g / 2 - 1] + means[g / 2]) / 2.0
     }
 
+    // ── V5.0.9451 §WINS_TWICE_THE_LOSSES — owner, 12 Dec: "it needs wins to be double the size of loses"; "go fix it". The 11-12 Dec
+    //    live journal: bot-exit wins averaged +7.0 % against losses of -12.0 % (payoff 0.58); 21 of 37 positions never rose past +3 %.
+    //    The books carried each arm's mean only, so no arm could be tested against the owner's 2:1. Each arm's recent ring now gives
+    //    its average win, average loss and their ratio, on the same full-path replay at live costs. Measurement only. ──
+    internal const val PAYOFF_TARGET_9451 = 2.0
+    internal const val PAYOFF_MIN_N_9451 = 60
+
+    /** Pure (V5.0.9451): [n, wins, average win %, average loss % (negative), payoff = avg win / |avg loss|] of [v]; a close at 0 or below is a loss. */
+    internal fun payoff9451(v: DoubleArray): DoubleArray {
+        var w = 0; var sw = 0.0; var l = 0; var sl = 0.0
+        for (x in v) { if (!x.isFinite()) continue; if (x > 0.0) { w++; sw += x } else { l++; sl += x } }
+        val aw = if (w > 0) sw / w else Double.NaN
+        val al = if (l > 0) sl / l else Double.NaN
+        val ratio = if (w > 0 && l > 0 && al < 0.0) aw / -al else if (w > 0 && l == 0) Double.POSITIVE_INFINITY else Double.NaN
+        return doubleArrayOf((w + l).toDouble(), w.toDouble(), aw, al, ratio)
+    }
+
+    /** Pure (V5.0.9451): an arm meets the owner's target — [PAYOFF_MIN_N_9451]+ closes, payoff >= 2 and a positive mean. */
+    internal fun meetsTarget9451(p: DoubleArray, mean: Double): Boolean =
+        p[0] >= PAYOFF_MIN_N_9451 && p[4] >= PAYOFF_TARGET_9451 && mean.isFinite() && mean > 0.0
+
     /** Pure: the hunter's own arming bar — n >= 60 and mean - 2 SE > 0. */
     internal fun armed9375(n: Int, mean: Double, se: Double): Boolean = n >= 60 && mean.isFinite() && se.isFinite() && mean - 2.0 * se > 0.0
 
@@ -337,7 +358,14 @@ object HunterShadow9375 {
         val refused = refusalBooks.entries.sortedByDescending { it.value.n }.take(10).joinToString(",") { (k, b) ->
             val rr = b.recent(); "$k:n${b.n}/${f(b.mean)}/2x${if (rr.isEmpty()) 0 else rr.count { it >= 100.0 } * 100 / rr.size}%" }.ifBlank { "-" }
         val fires = fired9377.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} graded15m9383=${graded15.get()} " +
+        // V5.0.9451 — every exit arm on the first-bar entry (W+1): win% / average win / average loss / payoff; ! = meets 2:1 with a positive mean.
+        fun payoffRow9451(book: Array<Book>): String = EXITS.indices.joinToString(" ") { e ->
+            val rr = book[e].recent(); val p = payoff9451(rr)
+            val mean = if (rr.isEmpty()) Double.NaN else rr.average()
+            "${EXITS[e].name}=n${p[0].toInt()}/w${if (p[0] > 0) (p[1] * 100 / p[0]).toInt() else 0}%/${f(p[2])}/${f(p[3])}/x${if (p[4].isFinite()) "%.2f".format(java.util.Locale.US, p[4]) else "-"}${if (meetsTarget9451(p, mean)) "!" else ""}"
+        }
+        val payoff = payoffRow9451(arms[0]); val payoff15 = payoffRow9451(arms15[0])
+        return "hunterShadow9375[graded=${graded.get()} incumbent{$inc} bestArms{$top} payoff9451{$payoff} payoff15m9451{$payoff15} graded15m9383=${graded15.get()} " +
             "incumbent15m{W+1/R10=n${arms15[0][0].n}/${f(arms15[0][0].mean)}} bestArms15m{$top15} copy{$cp} runners2x=$rn " +
             "refusalCost9377{$refused} liveFires9377{$fires} " +
             "meanBarsToPeak=${if (rn > 0) peakBarSum.get() / rn else 0} dippedPast15=${dipBelow15.get()} rule=every coin the runner hunter " +
