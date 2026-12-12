@@ -11,6 +11,13 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * V5.0.7962 — the all-in round trip, measured on every live trade.
  *
+ * V5.0.9465 interpretation correction: this historical ring is a MARK-TO-RECEIPT
+ * gap. Its earlier price marks can include market movement; it is not an itemized
+ * fee receipt for a different current candidate. The historical descriptions below
+ * are preserved as provenance. Live readers now respect RoundTrip8418.markLift8418;
+ * the current candidate's size, route, fees, impact and measured quote-fill costs
+ * remain with NetEdge8030 and the existing economics owner.
+ *
  * Cheat sheet: "calculate net EV after fees, spread, impact, slippage, priority
  * costs at the actual intended size". FieldManual7715.allInCostPct is a model
  * (platform fee + priority + slippage allowance + pool impact); this measures it.
@@ -407,7 +414,12 @@ object CostLedger7962 {
         val l = lane(laneRaw)
         // The lane's measured all-in round trip selects: an expected move that does not clear it is refused. It went through
         // RoundTrip8418.markLift8418 (a stub returning null), so COST_EXCEEDS_EDGE never fired on a measured cost.
-        val measuredCost = measuredCostPct7962(l, laneTicketSol(l)) ?: earlyCostFloor7962(rowsOf(l).map { it[0] })
+        // superseded by V5.0.9465 — val measuredCost = measuredCostPct7962(l, laneTicketSol(l)) ?: earlyCostFloor7962(rowsOf(l).map { it[0] })
+        // A lane's mark gap is not this candidate's fee. Keep the ring as measured diagnostics; the existing
+        // itemised candidate economics in NetEdge/EntryEconomics still decide at their own size and venue.
+        val mark9465 = measuredCostPct7962(l, laneTicketSol(l)) ?: earlyCostFloor7962(rowsOf(l).map { it[0] })
+        val measuredCost = com.lifecyclebot.engine.RoundTrip8418.markLift8418(mark9465,
+            try { com.lifecyclebot.engine.RealisedSlip8418.receiptMeasured8418() } catch (_: Throwable) { false })
         if (measuredCost == null) {
             priorOnly.incrementAndGet()
             null

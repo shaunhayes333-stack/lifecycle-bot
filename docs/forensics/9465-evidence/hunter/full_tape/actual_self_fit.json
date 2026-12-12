@@ -1,0 +1,206 @@
+{
+  "unpairedRows": 27069,
+  "experiments": [
+    {
+      "inputMints": 2684,
+      "cut": 8.611989019853295,
+      "shipped": {
+        "se": 11.546303725606016,
+        "won25_200": 36,
+        "mean": 42.988814133278865,
+        "won200plus": 18,
+        "n": 141
+      },
+      "experiment": "CURRENT_ROW70_KNOWN_WINDOW",
+      "modelTarget": "CLIP_MINUS30_PLUS150_MEAN_REGRESSION_CONTROL",
+      "uniqueFirstSelected": 215,
+      "self": {
+        "se": 4.53628023073344,
+        "won25_200": 94,
+        "mean": 19.23958814847322,
+        "won200plus": 38,
+        "n": 476
+      },
+      "baseline": {
+        "se": 1.5541293504209945,
+        "won25_200": 423,
+        "mean": 4.102225266936002,
+        "won200plus": 66,
+        "n": 2400
+      },
+      "inputRows": 8000,
+      "serving": false
+    },
+    {
+      "inputMints": 2684,
+      "cut": 6.540941966585876,
+      "shipped": {
+        "se": 24.29522392701188,
+        "won25_200": 10,
+        "mean": 45.33564215171628,
+        "won200plus": 4,
+        "n": 41
+      },
+      "experiment": "CORRECTED_SAME_KNOWN_WINDOW",
+      "modelTarget": "CLIP_MINUS30_PLUS150_MEAN_REGRESSION_CONTROL",
+      "uniqueFirstSelected": 210,
+      "self": {
+        "se": 6.902775809024642,
+        "won25_200": 42,
+        "mean": 12.897801622464543,
+        "won200plus": 8,
+        "n": 210
+      },
+      "baseline": {
+        "se": 2.799093214992195,
+        "won25_200": 116,
+        "mean": 5.73240104775315,
+        "won200plus": 19,
+        "n": 744
+      },
+      "inputRows": 8000,
+      "validation": {
+        "firstTestDecision": 1796652010000,
+        "unknownBaseline": 0,
+        "trainRows": 4907,
+        "unknownSelected": 0,
+        "unknownShipped": 0,
+        "testMints": 744,
+        "lastTrainLabel": 1796651988000,
+        "trainMints": 1595,
+        "selected": 210,
+        "testRows": 2162
+      },
+      "serving": false
+    },
+    {
+      "inputMints": 3567,
+      "cut": 9.202464237267112,
+      "shipped": {
+        "se": 24.29522392701188,
+        "won25_200": 10,
+        "mean": 45.33564215171628,
+        "won200plus": 4,
+        "n": 41
+      },
+      "experiment": "CORRECTED_ACTUAL_RETENTION_INCLUDING_UNKNOWN",
+      "modelTarget": "CLIP_MINUS30_PLUS150_MEAN_REGRESSION_CONTROL",
+      "uniqueFirstSelected": 274,
+      "self": {
+        "se": 5.644377160659859,
+        "won25_200": 33,
+        "mean": 6.5760776006442665,
+        "won200plus": 6,
+        "n": 182
+      },
+      "baseline": {
+        "se": 2.799093214992195,
+        "won25_200": 116,
+        "mean": 5.73240104775315,
+        "won200plus": 19,
+        "n": 744
+      },
+      "inputRows": 8000,
+      "validation": {
+        "firstTestDecision": 1796652010000,
+        "unknownBaseline": 734,
+        "trainRows": 1833,
+        "unknownSelected": 92,
+        "unknownShipped": 4,
+        "testMints": 1478,
+        "lastTrainLabel": 1796651988000,
+        "trainMints": 655,
+        "selected": 274,
+        "testRows": 3421
+      },
+      "serving": false
+    },
+    {
+      "inputMints": 8385,
+      "cut": 14.222005184183548,
+      "shipped": {
+        "se": 7.692526816784174,
+        "won25_200": 36,
+        "mean": 14.767503841721512,
+        "won200plus": 8,
+        "n": 143
+      },
+      "experiment": "OFFLINE_FULL_DAY_20794",
+      "modelTarget": "CLIP_MINUS30_PLUS150_MEAN_REGRESSION_CONTROL",
+      "uniqueFirstSelected": 790,
+      "self": {
+        "se": 4.9516088734603265,
+        "won25_200": 126,
+        "mean": 12.521712945761262,
+        "won200plus": 25,
+        "n": 576
+      },
+      "baseline": {
+        "se": 2.2809908191568424,
+        "won25_200": 345,
+        "mean": 5.0435377392116125,
+        "won200plus": 64,
+        "n": 2300
+      },
+      "inputRows": 19587,
+      "validation": {
+        "firstTestDecision": 1796565614713,
+        "unknownBaseline": 2649,
+        "trainRows": 4182,
+        "unknownSelected": 214,
+        "unknownShipped": 23,
+        "testMints": 4949,
+        "lastTrainLabel": 1796565603000,
+        "trainMints": 1306,
+        "selected": 790,
+        "testRows": 11587
+      },
+      "serving": false
+    },
+    {
+      "inputMints": 4926,
+      "cut": 6.573281166643209,
+      "shipped": {
+        "se": 24.29522392701188,
+        "won25_200": 10,
+        "mean": 45.33564215171628,
+        "won200plus": 4,
+        "n": 41
+      },
+      "experiment": "OFFLINE_FULL_DAY_20795",
+      "modelTarget": "CLIP_MINUS30_PLUS150_MEAN_REGRESSION_CONTROL",
+      "uniqueFirstSelected": 291,
+      "self": {
+        "se": 7.848928746674926,
+        "won25_200": 37,
+        "mean": 16.718155935075547,
+        "won200plus": 8,
+        "n": 180
+      },
+      "baseline": {
+        "se": 2.799093214992195,
+        "won25_200": 116,
+        "mean": 5.73240104775315,
+        "won200plus": 19,
+        "n": 744
+      },
+      "inputRows": 11421,
+      "validation": {
+        "firstTestDecision": 1796652010000,
+        "unknownBaseline": 734,
+        "trainRows": 4445,
+        "unknownSelected": 111,
+        "unknownShipped": 4,
+        "testMints": 1478,
+        "lastTrainLabel": 1796651988000,
+        "trainMints": 1455,
+        "selected": 291,
+        "testRows": 3421
+      },
+      "serving": false
+    }
+  ],
+  "scope": "Exact actual owner training/gate. Nominal birth+hour label availability and zero-lag receipt-clock assumption: sensitivity only, not a causal phone receipt. Full-day offline tests exceed runtime retained test population deliberately; each actual retained-window case is identified. Unknown selections never become later known winners. No live promotion.",
+  "excludedPairedRows": 2960,
+  "otherRows": 577
+}

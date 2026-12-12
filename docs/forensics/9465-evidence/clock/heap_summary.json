@@ -1,0 +1,18 @@
+{
+  "fixture": "8000 asserted unique synthetic full44-character mint keys; actual bounded AdmissionBirth owner; no current-phone heap claim",
+  "baseline_bytes": 1218208,
+  "fixed_bytes": 1218272,
+  "delta_bytes": 64,
+  "baseline_objects": 32012,
+  "fixed_objects": 32014,
+  "inaccessible_fields": {
+    "baseline": 0,
+    "fixed": 0
+  },
+  "per_value_shallow_bytes": {
+    "baseline_boxed_Long": 24,
+    "fixed_CreateFrame9465": 24
+  },
+  "method": "OpenJDK21.0.13.1 Instrumentation.getObjectSize; identity-deduplicated graph from owner static roots; opens java.lang/util/concurrent/atomic; external service boundaries stubbed",
+  "limits": "Host compressed-object layout; Android retained size not measured. Same8000-entry bound, no new per-mint map or strings. No current phone bank heap claim."
+}

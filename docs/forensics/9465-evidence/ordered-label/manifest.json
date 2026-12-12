@@ -1,0 +1,12 @@
+{
+  "owner_path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardLabelRecipe9043.kt",
+  "owner_sha256": "99ea37b649c59cd161ac20efce5735f12033f4a16bc60b91520f5dd2d5abcbb7",
+  "caller": "ForwardReturnLabeler7731.edgeTarget8915 -> edgeNet9043 -> EdgeModel8537.learn",
+  "legacy_recipe": "FORWARD_8366_EDGE_8910_V1",
+  "scope": "Complete actual ForwardLabelRecipe9043; reflection invokes its unchanged private line9043. Controlled chronological mark comparison isolates information lost by min/max summary. The original optional stop-fill argument stays at its actual unknown default, so -23 is the legacy floor estimate, not an observed stop receipt. No production edits, no new trading policy, no raw bank relabel, no execution profitability claim.",
+  "required_followthrough": [
+    "Version any ordered label recipe; retain legacy labels and trained coefficients as separately identified evidence.",
+    "Replay exact source/receipt clocks, the original entry, live two-mark trail, original remaining-quantity partials, same economic denominator and observed delayed quotes.",
+    "Migrate every actual training/serving consumer together; endpoint scalar cannot prove chronological stop priority."
+  ]
+}

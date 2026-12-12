@@ -25,11 +25,16 @@ class Aate8555LaneSweepTest {
 
     // superseded by V5.0.8603 — chaseSetupsDoNotFireAtTheHigh pinned the CHASE_AT_HIGH_8555 setup guard, which is deleted:
     // on 18,735 labelled decisions the coins it refused netted -1.0 % (launch lanes) vs -5.6 % for the coins it passed.
+    // superseded by V5.0.9465 — this historical method name remains stable, while its old PEAK
+    // information-erasure assertion is superseded. The measured timing stays; Aate9465PeakSetupTruthTest
+    // exercises actual firing predicates plus losing/safety controls.
     @Test fun theInvertedChaseGuardIsGoneAndTheDataBackedPeakGuardStays() {
         val p = src("engine/cortex/LanePlaybook7907.kt")
         assertFalse("the 8555 setup chase guard is deleted", p.contains("fun chaseRefused8555("))
         assertFalse(p.contains("-> \"CHASE_AT_HIGH_8555\""))
-        assertTrue("the peak band still refuses the unambiguous top", p.contains("timingBand8094(f.runup, f.pxPeak) == \"PEAK\" -> \"PEAK_BAND_CHASE_8586\""))
+        // Was: assertTrue("the peak band still refuses the unambiguous top", p.contains("timingBand8094(f.runup, f.pxPeak) == \"PEAK\" -> \"PEAK_BAND_CHASE_8586\""))
+        assertTrue(p.contains("V5.0.9465 — PEAK remains a timing observation"))
+        assertEquals("PEAK", LanePlaybook7907.timingBand8094(96.501, 0.990868))
     }
 
     @Test fun contradictionsAndChasesAreRetiredNotDeleted() {

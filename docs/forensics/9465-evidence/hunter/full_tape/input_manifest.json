@@ -1,0 +1,18 @@
+{
+  "input": "/workspace/scratch/c230fc83bfd0/retained_tape/aate_launch_hour_1796676799686.jsonl.gz",
+  "sha256": "c2fe28939a65d57403fffadd526a4ba2d8be8a1820616fccc8a095266dc913f3",
+  "kinds": {
+    "DECISION_OR_MANIFEST": 1071655,
+    "RUNNER_CROSS_9050": 1301,
+    "PATH_8741": 12607,
+    "FACTS_8840": 4137,
+    "TAIL_9241": 1278,
+    "VENUE_PATH_9250": 17
+  },
+  "paths": 12607,
+  "facts": 4137,
+  "duplicate_path_rows": 0,
+  "fixture_scope": "All retained paths. Exact current scorer/codec/grader, old actual v1 codec relocated by package only. Zero-lag scoring receipts are a controlled assumption because original receive clocks were not exported; no live model promotion. Nominal fact cuts remain the export basis, not proven acquisition time.",
+  "legacy_codec_sha256": "f66df607217523fb4374e7a94bb495b70c8bbfa4f0c917d982eb42fdf25c6a48",
+  "legacy_package_only_change": true
+}

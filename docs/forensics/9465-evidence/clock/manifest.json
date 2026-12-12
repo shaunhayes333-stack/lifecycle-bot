@@ -1,0 +1,50 @@
+{
+  "baseline_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "birth_host_tests": 9,
+  "birth_host_result": "PASS",
+  "full_feature_owner_test": "Added to app JUnit; host clock-handoff probe passes but does not compile unrelated whole feature services",
+  "heap": {
+    "fixture": "8000 asserted unique synthetic full44-character mint keys; actual bounded AdmissionBirth owner; no current-phone heap claim",
+    "baseline_bytes": 1218208,
+    "fixed_bytes": 1218272,
+    "delta_bytes": 64,
+    "baseline_objects": 32012,
+    "fixed_objects": 32014,
+    "inaccessible_fields": {
+      "baseline": 0,
+      "fixed": 0
+    },
+    "per_value_shallow_bytes": {
+      "baseline_boxed_Long": 24,
+      "fixed_CreateFrame9465": 24
+    },
+    "method": "OpenJDK21.0.13.1 Instrumentation.getObjectSize; identity-deduplicated graph from owner static roots; opens java.lang/util/concurrent/atomic; external service boundaries stubbed",
+    "limits": "Host compressed-object layout; Android retained size not measured. Same8000-entry bound, no new per-mint map or strings. No current phone bank heap claim."
+  },
+  "changed_files": [
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionBirth8144.kt",
+      "sha256": "3120b1adee9207c91d923da2cc5dbc72a152578f0c1e684bb00e52f54aa5c239"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+      "sha256": "b8bd69653ba0f429151ac728225029805598ac185faada43b661de98a0b640ef"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchBirth8169.kt",
+      "sha256": "f279a041982ec1395cdcaaf0ad943ab8c7929ca2867cb9af2977bdf1e11e83e5"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+      "sha256": "51db9518c7ea9d1dd4f6974f55c86f6bd11637e5463e500025271372751c02ad"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+      "sha256": "74905c6d6bb34d2094db84aeaac929a18799aa26b55bfbef85365501ad62b690"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "sha256": "4f39ceea5af56e36737bfcedb27800db08a254620f780ef392a5b5e986daee22"
+    }
+  ]
+}

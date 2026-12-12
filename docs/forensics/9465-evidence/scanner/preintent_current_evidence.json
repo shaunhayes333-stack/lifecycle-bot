@@ -1,0 +1,278 @@
+[
+  {
+    "report_line": 1232,
+    "lane": "SHITCOIN",
+    "emitted_top_four": [
+      [
+        "NATIVE_TOO_OLD",
+        "1854"
+      ],
+      [
+        "NATIVE_READY",
+        "1324"
+      ],
+      [
+        "NATIVE_THRESHOLD_FAIL_SCORE",
+        "1242"
+      ],
+      [
+        "NATIVE_NATIVE_AGE_ABOVE_MAX",
+        "1188"
+      ]
+    ],
+    "ready_is_not_a_refusal": 1324
+  },
+  {
+    "report_line": 1233,
+    "lane": "MOONSHOT",
+    "emitted_top_four": [
+      [
+        "NATIVE_READY",
+        "4545"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136",
+        "1351"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_SAFETY_REFUSED_8136",
+        "840"
+      ],
+      [
+        "FDG_DATA_DEFER_FALLING_HOUR_8418",
+        "742"
+      ]
+    ],
+    "ready_is_not_a_refusal": 4545
+  },
+  {
+    "report_line": 1234,
+    "lane": "EXPRESS",
+    "emitted_top_four": [
+      [
+        "NATIVE_READY",
+        "2920"
+      ],
+      [
+        "NATIVE_NO_CONTINUATION",
+        "1818"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136",
+        "1250"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BELOW_FLOOR",
+        "679"
+      ]
+    ],
+    "ready_is_not_a_refusal": 2920
+  },
+  {
+    "report_line": 1235,
+    "lane": "PROJECT_SNIPER",
+    "emitted_top_four": [
+      [
+        "NATIVE_PHASE_HANDOFF",
+        "746"
+      ],
+      [
+        "NATIVE_SNIPER_TERMINAL",
+        "263"
+      ],
+      [
+        "NATIVE_NATIVE_MCAP_UNHYDRATED_DEFER",
+        "51"
+      ],
+      [
+        "NATIVE_BIRTH_METADATA_HYDRATING",
+        "35"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1236,
+    "lane": "MANIPULATED",
+    "emitted_top_four": [
+      [
+        "NATIVE_NO_KNOWN_MANIPULATION_EVIDENCE",
+        "996"
+      ],
+      [
+        "NATIVE_MCAP_TOO_LOW",
+        "406"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BELOW_FLOOR",
+        "380"
+      ],
+      [
+        "LANE_NO_KNOWN_MANIPULATION_EVIDENCE",
+        "206"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1237,
+    "lane": "QUALITY",
+    "emitted_top_four": [
+      [
+        "NATIVE_MCAP_TOO_LOW",
+        "2491"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BAND_PROVEN",
+        "1805"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136",
+        "228"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_SAFETY_REFUSED_8136",
+        "144"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1238,
+    "lane": "BLUECHIP",
+    "emitted_top_four": [
+      [
+        "NATIVE_MCAP_TOO_LOW",
+        "3120"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BAND_PROVEN",
+        "200"
+      ],
+      [
+        "NATIVE_NATIVE_MCAP_UNHYDRATED_DEFER",
+        "21"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BELOW_FLOOR",
+        "8"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1239,
+    "lane": "DIP_HUNTER",
+    "emitted_top_four": [
+      [
+        "NATIVE_WAIT_FOR_DIP_HISTORY",
+        "1693"
+      ],
+      [
+        "NATIVE_DIP_STATIC_TOO_YOUNG",
+        "301"
+      ],
+      [
+        "NATIVE_LANE_LIQ_BAND_PROVEN",
+        "215"
+      ],
+      [
+        "NATIVE_DIP_STATIC_MCAP_LOW",
+        "129"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1240,
+    "lane": "TREASURY",
+    "emitted_top_four": [
+      [
+        "NATIVE_TREASURY_ROLE_FLOOR",
+        "1030"
+      ],
+      [
+        "NATIVE_WEAK_MOMENTUM",
+        "73"
+      ],
+      [
+        "NATIVE_NEUTRAL_MOMENTUM_BALANCED_BOOK",
+        "65"
+      ],
+      [
+        "FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136",
+        "64"
+      ]
+    ],
+    "ready_is_not_a_refusal": 0
+  },
+  {
+    "report_line": 1241,
+    "lane": "CASHGEN",
+    "emitted_top_four": [
+      [
+        "NATIVE_TREASURY_LIQ_FLOOR",
+        "312"
+      ],
+      [
+        "NATIVE_REJECTED_LIVE_WALLET_TOO",
+        "129"
+      ],
+      [
+        "NATIVE_NATIVE_CASHFLOW_ROLE_MCAP",
+        "49"
+      ],
+      [
+        "NATIVE_READY",
+        "46"
+      ]
+    ],
+    "ready_is_not_a_refusal": 46
+  },
+  {
+    "report_line": 1242,
+    "lane": "CYCLIC",
+    "emitted_top_four": [
+      [
+        "NATIVE_CYCLIC_SCORE_BELOW_FLOOR",
+        "1748"
+      ],
+      [
+        "NATIVE_SELLABILITY_REJECT",
+        "922"
+      ],
+      [
+        "NATIVE_READY",
+        "122"
+      ],
+      [
+        "NATIVE_POSITION_ALREADY_OPEN",
+        "103"
+      ]
+    ],
+    "ready_is_not_a_refusal": 122
+  },
+  {
+    "report_line": 1243,
+    "lane": "CORE",
+    "emitted_top_four": [
+      [
+        "NATIVE_CORE_YIELD_CLEAR_SPECIALIST",
+        "3164"
+      ],
+      [
+        "NATIVE_READY",
+        "1612"
+      ],
+      [
+        "NATIVE_CORE_OWN_ENSEMBLE_BELOW",
+        "1174"
+      ],
+      [
+        "NATIVE_CORE_NO_NAMED_SETUP",
+        "711"
+      ]
+    ],
+    "ready_is_not_a_refusal": 1612
+  }
+]

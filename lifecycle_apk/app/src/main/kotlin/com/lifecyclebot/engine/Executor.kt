@@ -5597,8 +5597,8 @@ class Executor(
         if (tradeWithMint.side.equals("SELL", true))   // V5.0.9446 — the big-holder watch's shadow grade, paper and live
             try { com.lifecyclebot.engine.truth.BigHolderWatch9445.noteClose9446(tradeWithMint.mint, tradeWithMint.pnlPct) } catch (_: Throwable) {}
         if (tradeWithMint.mode.equals("live", true) && (tradeWithMint.side.equals("SELL", true) || tradeWithMint.side.equals("PARTIAL_SELL", true))) {
-            try { com.lifecyclebot.engine.truth.StopFill9441.noteSell(tradeWithMint.mint, tradeWithMint.positionId, tradeWithMint.ts,
-                tradeWithMint.sig, tradeWithMint.entryPriceSnapshot, tradeWithMint.price) } catch (_: Throwable) {}   // V5.0.9441 — trigger vs fill
+            // superseded by V5.0.9465 — noteSell(mint, positionId, ts, sig, entryPriceSnapshot, price) mixed price and SOL-basis returns.
+            try { com.lifecyclebot.engine.truth.StopFill9441.noteSell(tradeWithMint) } catch (_: Throwable) {}   // V5.0.9465 — exact sold-slice economics
             try { com.lifecyclebot.engine.truth.BigHolderWatch9445.noteSale(tradeWithMint.mint, tradeWithMint.entryTsMs, tradeWithMint.pnlPct,
                 tradeWithMint.side.equals("SELL", true)) } catch (_: Throwable) {}   // V5.0.9445 — coins the opened holder rule passed, graded apart
         }
@@ -9004,6 +9004,22 @@ class Executor(
         return on
     }
 
+    private data class SettleProfitInputs9465(val current: Double, val peak: Double)
+
+    /** The managed settle lock's own comparison, kept outside runManageOnly's pinned ART method budget. */
+    private fun settleProfitInputs9465(ts: TokenState, currentPrice: Double): SettleProfitInputs9465 {
+        if (!ts.position.isPaperPosition) {
+            val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+            return SettleProfitInputs9465(p?.pnlPct ?: Double.NaN, p?.peakPct ?: Double.NaN)
+        }
+        val current = try {
+            val ep = ts.position.entryPrice
+            if (ep > 0.0 && currentPrice > 0.0) (currentPrice / ep - 1.0) * 100.0 else 0.0
+        } catch (_: Throwable) { 0.0 }
+        val peak = try { ts.position.peakGainPct.coerceAtLeast(current) } catch (_: Throwable) { current }
+        return SettleProfitInputs9465(current, peak)
+    }
+
     fun runManageOnly(ts: TokenState, wallet: SolanaWallet?, walletSol: Double) {
         // V5.0.7146 — this is the ONLY caller of STRICT_SL, partial sells and
         // profit-lock. Gating it on Position.isOpen hid every position whose
@@ -10225,11 +10241,8 @@ class Executor(
             // + give-back lock BEFORE checkProfitLock inside settle so
             // any position that ever peaked >= +35% cannot be dragged
             // back into red on a rug snap while the bot is 'settling'.
-            val curPnlPct: Double = try {
-                val ep = ts.position.entryPrice
-                if (ep > 0.0 && currentPrice > 0.0) (currentPrice / ep - 1.0) * 100.0 else 0.0
-            } catch (_: Throwable) { 0.0 }
-            val peakPnlPct: Double = try { ts.position.peakGainPct.coerceAtLeast(curPnlPct) } catch (_: Throwable) { curPnlPct }
+            // V5.0.9465 supersedes raw currentPrice / entry against the verified economic peak in settle locks.
+            val (curPnlPct, peakPnlPct) = settleProfitInputs9465(ts, currentPrice)
             // V5.0.7335 — runner lanes wait for their +50% arming bar here too.
             val settleRunnerDefer7335 = try {
                 RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakPnlPct) && !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175
@@ -11661,6 +11674,18 @@ class Executor(
         )
     }
 
+    /** V5.0.9465 — the existing breakeven threshold in the current return's unit. No second fee deduction for net. */
+    private fun breakevenBreached9465(ts: TokenState, rawPrice: Double, rawFeePct: Double,
+                                     profit: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465?): Boolean {
+        if (ts.position.isPaperPosition) {
+            val floor = TrailingStopManager.calculateBreakevenStop(ts.position.entryPrice, rawFeePct)
+            return floor > 0.0 && rawPrice > 0.0 && rawPrice <= floor
+        }
+        val p = profit ?: return false
+        val floor = if (p.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else rawFeePct
+        return floor.isFinite() && p.pnlPct.isFinite() && p.pnlPct <= floor
+    }
+
     fun riskCheck(ts: TokenState, modeConf: AutoModeEngine.ModeConfig? = null): String? {
         normalizePositionScaleIfNeeded(ts)
         val pos   = ts.position
@@ -12204,26 +12229,29 @@ class Executor(
             return if (predictiveTightened) "predictive_hard_floor_stop" else "hard_floor_stop"
         }
         
-        val peakPnlPct = pos.peakGainPct
+        // V5.0.9465 — positive fluid protection compares its typed peak/current; raw loss protection remains
+        // independently available, including when the economic quote/window is missing. PAPER keeps its old rule.
+        val riskProfit9465 = if (pos.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+        val riskNow9465 = if (pos.isPaperPosition) gainPct else riskProfit9465?.pnlPct ?: Double.NaN
+        val peakPnlPct = if (pos.isPaperPosition) pos.peakGainPct else riskProfit9465?.peakPct ?: Double.NaN
         val volatility = ts.volatility ?: 50.0
-        
         val dynamicStopPctBase6949 = try {
-            val modeDefault = laneStop8418(ts, modeConf, "DYNAMIC_STOP")  // V5.0.8418 — lane stop, not the global 10%
-            com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(
-                modeDefaultStop = modeDefault,
-                currentPnlPct = gainPct,
-                peakPnlPct = peakPnlPct,
-                holdTimeSeconds = heldSecs,
-                volatility = volatility,
-                lane = pos.tradingMode, // V5.0.7385 — the lane's learned give-back band
-            )
+            val modeDefault = laneStop8418(ts, modeConf, "DYNAMIC_STOP")
+            if (pos.isPaperPosition) com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(
+                modeDefault, gainPct, peakPnlPct, heldSecs, volatility, pos.tradingMode)
+            else {
+                val loss = com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(modeDefault, gainPct,
+                    minOf(PositionPersistence.nativePeak9465(pos.entryPrice, pos.highestPrice), 2.9), heldSecs, volatility, pos.tradingMode)
+                val profit = if (riskProfit9465 == null) Double.NaN else com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(
+                    modeDefault, riskNow9465, peakPnlPct, heldSecs, volatility, pos.tradingMode).takeIf { it > 0.0 } ?: Double.NaN
+                // Raw loss keeps priority once its existing 40 s entry window ends; a genuine profit floor bypasses
+                // that window as before. The unconditional raw hard floor and structural exits already ran above.
+                if (loss.isFinite() && gainPct <= loss && heldSecs >= 40.0) loss else if (profit.isFinite()) profit else loss
+            }
         } catch (_: Exception) {
             val modeDefault = laneStop8418(ts, modeConf, "DYNAMIC_STOP")
-            try {
-                -com.lifecyclebot.v3.scoring.FluidLearningAI.getFluidStopLoss(modeDefault)
-            } catch (_: Exception) {
-                -modeDefault
-            }
+            try { -com.lifecyclebot.v3.scoring.FluidLearningAI.getFluidStopLoss(modeDefault) }
+            catch (_: Exception) { -modeDefault }
         }
         // V5.0.6949 — apply the exit AI's TIGHTEN_STOP verdict (see the block at
         // the evaluateExit call site for why it was previously discarded, and
@@ -12259,6 +12287,7 @@ class Executor(
         // active inside the lock — only the noise-driven dynamic stop is held.
         // A genuine in-profit trailing exit is unaffected (peak>5% trailing fires
         // through its own ProfitabilityLayer path above, not here).
+        val dynamicNow9465 = if (dynamicStopPct > 0.0) riskNow9465 else gainPct
         val entryLockActive = heldSecs < 40.0  // V5.9.1430 30s->40s: align Executor entry-lock with 1429 BotService settle-in; closes the 30-60s window that booked entry_protect losses at -10..-13%
         // V5.0.4302 — basic crypto invariant: profit-lock beats entry-lock.
         // The time-lock may hold negative entry-protect/fluid-loss exits, but
@@ -12271,7 +12300,7 @@ class Executor(
                     "symbol=${ts.symbol} pnl=${"%.1f".format(gainPct)}% heldSecs=${"%.1f".format(heldSecs)} dynLimit=${dynamicStopPct.toInt()} floor=-${effectiveHardFloorPct.toInt()} lock=40s"
                 )
             } catch (_: Throwable) {}
-        } else if (gainPct <= dynamicStopPct) {
+        } else if (dynamicNow9465 <= dynamicStopPct) {
             // V5.0.6415 — MOONSHOT PATIENT-HOLD SL SUPPRESSION.
             // Operator directive: "buy a good sized chunk and hold for huge
             // profits. it needs to be SMART, LEARN and INTEGRATE ACROSS THE
@@ -12283,7 +12312,7 @@ class Executor(
             // V5.0.7740 — the ELITE profile's hold-through-stop vote binds only on a
             // positive measured MOONSHOT record (5.0.7737: 3/13, EV -10.7%).
             if (com.lifecyclebot.engine.truth.MoonshotHoldProfileRegistry6415
-                    .shouldSuppressSl(ts.mint, gainPct) &&
+                    .shouldSuppressSl(ts.mint, dynamicNow9465) &&
                 com.lifecyclebot.engine.truth.Council7740.holdThroughStopEarned("MOONSHOT")) {
                 try {
                     com.lifecyclebot.engine.ForensicLogger.lifecycle(
@@ -12295,7 +12324,7 @@ class Executor(
                 // Fall through past the return — do not exit the position.
             } else {
                 val stopType = if (peakPnlPct > 5.0) "trailing_fluid" else "fluid_stop"
-                onLog("🛑 DYNAMIC STOP ($stopType): ${ts.symbol} at ${gainPct.toInt()}% (dynamic limit=${dynamicStopPct.toInt()}%)", ts.mint)
+                onLog("🛑 DYNAMIC STOP ($stopType): ${ts.symbol} at ${dynamicNow9465.toInt()}% (dynamic limit=${dynamicStopPct.toInt()}%)", ts.mint)
                 markForRecoveryScan(ts, gainPct, stopType)
                 return "${stopType}_loss"
             }
@@ -12344,7 +12373,7 @@ class Executor(
             // and V5.0.6920 wired it into the PARTIAL profit floor for the same
             // reason. The full-exit breakeven had been left on the constant.
             // maxOf with 1.6 so the fee model may only ever RAISE the bar.
-            val feePct6952 = try {
+            val feePct6952 = if (riskProfit9465?.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else try {
                 val sizeSol = pos.costSol
                 val liqUsd = ts.lastLiquidityUsd
                 if (sizeSol > 0.0 && liqUsd > 0.0) {
@@ -12359,12 +12388,12 @@ class Executor(
                     feePct = feePct6952,
                 )
             } catch (_: Throwable) { 0.0 }
-            if (breakevenPx6948 > 0.0 && price <= breakevenPx6948) {
+            if (breakevenBreached9465(ts, price, feePct6952, riskProfit9465)) {
                 try {
                     ForensicLogger.lifecycle(
                         "BREAKEVEN_RATCHET_6948",
                         "mint=${ts.mint.take(10)} symbol=${ts.symbol} peak=+${peakPnlPct.toInt()}% " +
-                            "now=${gainPct.toInt()}% heldSecs=${heldSecs.toInt()} " +
+                            "now=${riskNow9465.toInt()}% heldSecs=${heldSecs.toInt()} " +
                             "px=$price breakevenPx=$breakevenPx6948 feePct=${"%.2f".format(feePct6952)} " +
                             "sizeSol=${"%.4f".format(pos.costSol)} liqUsd=${ts.lastLiquidityUsd.toInt()} action=protect_entry",
                     )
@@ -12380,10 +12409,10 @@ class Executor(
         // and the dynamic stop above did NOT fire, something is miswired
         // (this was the UGOR +290%→+50% failure mode that kept regressing).
         // WARN at most once per position so the log screams before we ship.
-        if (peakPnlPct >= 100.0 && (peakPnlPct - gainPct) >= 35.0 && !pos.profitFloorRegressionLogged) {
+        if (peakPnlPct >= 100.0 && (peakPnlPct - riskNow9465) >= 35.0 && !pos.profitFloorRegressionLogged) {
             ErrorLogger.warn("Executor",
                 "⚠️ PROFIT-FLOOR REGRESSION: ${ts.symbol} peak=+${peakPnlPct.toInt()}% " +
-                "now=+${gainPct.toInt()}% (gave back ${(peakPnlPct - gainPct).toInt()}%) " +
+                "now=+${riskNow9465.toInt()}% (gave back ${(peakPnlPct - riskNow9465).toInt()}%) " +
                 "but dynamicStop=${dynamicStopPct.toInt()}% didn't fire — locks are misconfigured")
             pos.profitFloorRegressionLogged = true
         }
@@ -12713,10 +12742,11 @@ class Executor(
             // FIX: skip timeout while peakGainPct ≥ 20% AND currentPnl is
             // within 30% of peak (trend intact). Hard ceiling at 4× the
             // effective maxHold to prevent zombies on a runner that died.
-            val _curPnl = if (ts.position.entryPrice > 0.0)
+            val timeoutProfit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+            val _curPnl = if (!ts.position.isPaperPosition) timeoutProfit9465?.pnlPct ?: Double.NaN else if (ts.position.entryPrice > 0.0)
                 ((getActualPrice(ts) - ts.position.entryPrice) / ts.position.entryPrice) * 100.0
             else 0.0
-            val _peakGain = ts.position.peakGainPct
+            val _peakGain = if (ts.position.isPaperPosition) ts.position.peakGainPct else timeoutProfit9465?.peakPct ?: Double.NaN
             val _runnerHwGate = _peakGain >= 20.0
             val _runnerTrendIntact = _peakGain > 0.0 && _curPnl >= _peakGain * 0.70
             // V5.0.6670 §RUNNER_BYPASS_PROVENANCE_GUARD (max-hold branch) —
@@ -13341,10 +13371,11 @@ class Executor(
                 // runner bypass applied to the primary mode_maxhold gate at
                 // ~line 4865. Without this, the v3 decision path would still
                 // kill runners while the v8 path correctly let them ride.
-                val _curPnl2 = if (ts.position.entryPrice > 0.0)
+                val timeoutProfit94652 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+                val _curPnl2 = if (!ts.position.isPaperPosition) timeoutProfit94652?.pnlPct ?: Double.NaN else if (ts.position.entryPrice > 0.0)
                     ((getActualPrice(ts) - ts.position.entryPrice) / ts.position.entryPrice) * 100.0
                 else 0.0
-                val _peakGain2 = ts.position.peakGainPct
+                val _peakGain2 = if (ts.position.isPaperPosition) ts.position.peakGainPct else timeoutProfit94652?.peakPct ?: Double.NaN
                 val _runnerHwGate2 = _peakGain2 >= 20.0
                 val _runnerTrendIntact2 = _peakGain2 > 0.0 && _curPnl2 >= _peakGain2 * 0.70
                 // V5.0.6670 §RUNNER_BYPASS_PROVENANCE_GUARD (max-hold branch #2).
@@ -23224,8 +23255,12 @@ class Executor(
         val entry = pos.entryPrice
         val px = liveExitMark7884(ts)
         val rawPnlPct = if (entry > 0.0 && px > 0.0) ((px - entry) / entry) * 100.0 else 0.0
-        val peakGainPct = maxOf(pos.peakGainPct, rawPnlPct)
-        val givebackFromPeak = peakGainPct - rawPnlPct
+        // V5.0.9465 — direct give-back classification requires the exact live return window. Keep the legacy
+        // UnifiedExitPolicyHead vector separate: stored 6009 coefficients have no return-basis recipe migration.
+        val classifyProfit9465 = if (pos.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+        val profitNow9465 = if (pos.isPaperPosition) rawPnlPct else classifyProfit9465?.pnlPct ?: Double.NaN
+        val peakGainPct = if (pos.isPaperPosition) maxOf(pos.peakGainPct, rawPnlPct) else classifyProfit9465?.peakPct ?: Double.NaN
+        val givebackFromPeak = peakGainPct - profitNow9465
         val r = reason.uppercase()
         val confirmedRugByReason = r.contains("RUGCHECK_CONFIRMED") || r.contains("CONFIRMED_RUG") ||
             r.contains("HONEYPOT") || r.contains("CANNOT_SELL")
@@ -23239,13 +23274,13 @@ class Executor(
             advanced.exitReason == com.lifecyclebot.v3.scoring.AdvancedExitManager.ExitReason.TAKE_PROFIT_CHUNK ||
             advanced.exitReason == com.lifecyclebot.v3.scoring.AdvancedExitManager.ExitReason.TIME_EXIT)
         val exitPolicyLane = unifiedExitLaneFor(ts)
-        val exitPolicySignals = unifiedExitSignalsFor(ts, rawPnlPct, peakGainPct)
+        val exitPolicySignals = unifiedExitSignalsFor(ts, rawPnlPct, maxOf(pos.peakGainPct, rawPnlPct))
         val exitPolicyBias = try {
             UnifiedExitPolicyHead.stamp(ts.mint, exitPolicyLane, exitPolicySignals)
             UnifiedExitPolicyHead.exitBias(exitPolicyLane, exitPolicySignals)
         } catch (_: Throwable) { 1.0 }
-        val exitPolicyBankSoon = exitPolicyBias < 0.85 && rawPnlPct > 0.5
-        val exitPolicyLetRun = exitPolicyBias > 1.20 && rawPnlPct >= 0.0 && givebackFromPeak < 10.0
+        val exitPolicyBankSoon = exitPolicyBias < 0.85 && profitNow9465 > 0.5
+        val exitPolicyLetRun = exitPolicyBias > 1.20 && profitNow9465 >= 0.0 && givebackFromPeak < 10.0
         if (exitPolicyBankSoon || exitPolicyLetRun) {
             try {
                 ForensicLogger.lifecycle("UNIFIED_EXIT_POLICY_HEAD_SHAPED_4196", "mint=${ts.mint.take(10)} symbol=${ts.symbol} lane=$exitPolicyLane bias=${"%.2f".format(exitPolicyBias)} bankSoon=$exitPolicyBankSoon letRun=$exitPolicyLetRun raw=${"%.1f".format(rawPnlPct)} peak=${"%.1f".format(peakGainPct)} reason=${reason.take(80)}")
@@ -25657,11 +25692,14 @@ class Executor(
         if (ExitStyle9175.slides9175(ts.mint)) return null   // V5.0.9214 — live as paper (moonbagWouldAct7349): a sliding position keeps no moonbag
         val mbKey7322 = ts.position.positionId.ifBlank { ts.mint }
         val mbPx7322 = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
-        val mbPnl7322 = if (ts.position.entryPrice > 0.0) ((mbPx7322 - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
-        val mbPeak7322 = maxOf(ts.position.peakGainPct, if (mbPnl7322.isFinite()) mbPnl7322 else 0.0)
+        val mbProfit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+        val mbPnl7322 = if (!ts.position.isPaperPosition) mbProfit9465?.pnlPct ?: Double.NaN
+            else if (ts.position.entryPrice > 0.0) ((mbPx7322 - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
+        val mbPeak7322 = if (!ts.position.isPaperPosition) mbProfit9465?.peakPct ?: Double.NaN
+            else maxOf(ts.position.peakGainPct, if (mbPnl7322.isFinite()) mbPnl7322 else 0.0)
         MoonbagRunner7322.notePeak(mbKey7322, mbPeak7322)
         val mbLane7322 = ts.position.tradingMode
-        when (MoonbagRunner7322.decideFunded8144(ts, mbLane7322, requestReason, mbPnl7322, mbPeak7322, MoonbagRunner7322.bankedPeakFor8769(ts))) {  // V5.0.8144 — funded only
+        when (MoonbagRunner7322.decideFunded8144(ts, mbLane7322, requestReason, mbPnl7322, mbPeak7322, MoonbagRunner7322.bankedPeakFor9465(ts, mbProfit9465), mbProfit9465?.returnBasis)) {  // V5.0.8144 — funded only
             MoonbagRunner7322.Action.BANK_PARTIAL -> {
                 val bankFraction7322=MoonbagRunner7322.bankFractionFor7791(mbLane7322)
                 val bank7322 = requestPartialSellConfirmed6566(
@@ -25721,13 +25759,18 @@ class Executor(
         // V5.0.9336 — an un-promoted contract lane's own designed exit acts before the shared ladder (LaneExitContract8468)
         val laneFirst9336 = try { LaneExitContract8468.beforeDoctrine9336(ts, RunnerDoctrine8584.entryLane8630(ts), reason, door != null) } catch (_: Throwable) { false }
         val px = ts.lastPrice.takeIf { it > 0.0 } ?: ts.position.entryPrice
-        val pnl = if (ts.position.entryPrice > 0.0) ((px - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
+        // V5.0.9465 — supersedes raw price return compared with peakGainPct's executable SOL return. PAPER keeps
+        // its price basis; an unknown/stale LIVE comparison cannot hold an otherwise valid ordinary exit.
+        val profit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+        val pnl = if (!ts.position.isPaperPosition) profit9465?.pnlPct ?: Double.NaN
+            else if (ts.position.entryPrice > 0.0) ((px - ts.position.entryPrice) / ts.position.entryPrice) * 100.0 else Double.NaN
+        val peak9465 = if (ts.position.isPaperPosition) ts.position.peakGainPct else profit9465?.peakPct ?: Double.NaN
         val lane8630 = RunnerDoctrine8584.entryLane8630(ts)  // V5.0.8630 — the entry lane, folded
         // V5.0.8941 — a launch rider holds its profit exits above the lane stop until 10x; its time exit passes at the hour
         // V5.0.9011 — until a 2x peak; from there the doctrine line holds them (DegenHarvest9011), and the ledger knows it was a rider
         val rider8941 = RunnerDoctrine8584.launchRider8941(ts)
         DegenHarvest9011.noteRider9011(ts.position.positionId, rider8941)
-        val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, ts.position.peakGainPct, rider8941 = rider8941,
+        val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, peak9465, rider8941 = rider8941,
             heldMs8941 = if (ts.position.entryTime > 0L) System.currentTimeMillis() - ts.position.entryTime else 0L,
             keep = RunnerDoctrine8584.liveKeep9135(lane8630)) &&   // V5.0.9135
             !laneFirst9336   // V5.0.9336 — the lane's own designed exit is not the doctrine's to hold
@@ -27025,9 +27068,13 @@ class Executor(
         // TradeHistoryStore/SecurityGuard work. Closing the position and
         // releasing locks must not wait for that fanout.
         var tradeSnap = if (trade.mint.isBlank()) trade.copy(mint = ts.mint) else trade
+        // V5.0.9465: a stable reference is not immutable (lane/policy/peaks are vars). Freeze before either clear.
+        // Canonical original lane/time stay separate from this final slice's remaining cost/quantity.
+        val paperEntry9465 = pos.copy(tradingMode = canonicalTerminalPosition6492.lane,
+            entryTime = canonicalTerminalPosition6492.openedAtMs)
         val tsLearningSnap = try {
             ts.copy(
-                position = pos.copy(),
+                position = paperEntry9465.copy(), // Other journal consumers cannot mutate the private tail snapshot.
                 trades = mutableListOf(),
                 recentEntryTimes = ts.recentEntryTimes.toMutableList(),
             )
@@ -27662,20 +27709,20 @@ class Executor(
             else -> false
         }
         
-        val _exitTs1 = System.currentTimeMillis()  // V5.9.1499 — single exit-ts; entry/held sanitized
+        val _exitTs1 = tradeSnap.ts  // V5.0.9465: actual close clock, frozen before delayed learning.
         tradeDb?.insertTrade(TradeRecord(
-            tsEntry=sanitizeEntryTs(ts.position.entryTime, _exitTs1), tsExit=_exitTs1,
+            tsEntry=sanitizeEntryTs(paperEntry9465.entryTime, _exitTs1), tsExit=_exitTs1,
             symbol=ts.symbol, mint=ts.mint,
-            mode=if(ts.position.entryPhase.contains("pump")) "LAUNCH" else "RANGE",
-            entryPrice=ts.position.entryPrice, entryScore=ts.position.entryScore,
-            entryPhase=ts.position.entryPhase, emaFan=ts.meta.emafanAlignment,
+            mode=if(paperEntry9465.entryPhase.contains("pump")) "LAUNCH" else "RANGE",
+            entryPrice=paperEntry9465.entryPrice, entryScore=paperEntry9465.entryScore,
+            entryPhase=paperEntry9465.entryPhase, emaFan=ts.meta.emafanAlignment,
             volScore=ts.meta.volScore, pressScore=ts.meta.pressScore, momScore=ts.meta.momScore,
             holderCount=ts.history.lastOrNull()?.holderCount?:0,
             holderGrowth=ts.holderGrowthRate, liquidityUsd=ts.lastLiquidityUsd, mcapUsd=ts.lastMcap,
             exitPrice=price, exitPhase=ts.phase, exitReason=reason,
-            heldMins=sanitizeHeldMins(ts.position.entryTime, _exitTs1),
-            topUpCount=ts.position.topUpCount, partialSold=ts.position.partialSoldPct,
-            solIn=ts.position.costSol, solOut=value, pnlSol=pnl, pnlPct=pnlP, 
+            heldMins=sanitizeHeldMins(paperEntry9465.entryTime, _exitTs1),
+            topUpCount=paperEntry9465.topUpCount, partialSold=paperEntry9465.partialSoldPct,
+            solIn=terminalRemainingCost6492, solOut=value, pnlSol=pnl, pnlPct=pnlP,
             isWin=dbIsWin,
             isScratch=isScratchTrade,
         ))
@@ -27708,22 +27755,9 @@ class Executor(
                 } catch (_: Throwable) { }
                 // (Paper closes intentionally do NOT feed LiveSizingProfile.
                 //  Daily ramp is fed from LIVE closes only — see LIVE close path.)
-                val tradingMode = ts.position.tradingMode.ifEmpty { "STANDARD" }
-                val hourOfDayForMode = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-                val holdTimeMs = System.currentTimeMillis() - ts.position.entryTime
-                
-                ModeLearning.recordTrade(
-                    mode = tradingMode,
-                    isWin = shouldLearnAsWin,
-                    pnlPct = pnlP,
-                    holdTimeMs = holdTimeMs,
-                    entryPhase = ts.position.entryPhase,
-                    liquidityUsd = ts.lastLiquidityUsd,
-                    source = ts.source.ifEmpty { "UNKNOWN" },
-                    hourOfDay = hourOfDayForMode,
-                )
-                
-                ModeLearning.selfHealingCheckForMode(tradingMode)
+                // Superseded by V5.0.9465: ModeLearning.recordTrade read the cleared projection and final slice.
+                // ModeLearning9465 now receives the exact WHOLE-position terminal via the existing durable bus.
+                // No direct slice writer and no loss-triggered ModeLearning.selfHealingCheckForMode here.
             } else {
                 ErrorLogger.debug("ScannerLearning", "Skipped scratch trade for ${ts.symbol} (pnl=${pnlP.toInt()}%)")
             }
@@ -27732,13 +27766,13 @@ class Executor(
         }
         
         try {
-            val holdMins = ((System.currentTimeMillis() - ts.position.entryTime) / 60_000.0).toInt()
+            val holdMins = ((tradeSnap.ts - paperEntry9465.entryTime) / 60_000.0).toInt()
             val hourOfDay = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
             val dayOfWeek = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
             
             val volatilityLevel = when {
-                ts.position.highestPrice > 0 && ts.position.entryPrice > 0 -> {
-                    val swing = ((ts.position.highestPrice - ts.position.lowestPrice) / ts.position.entryPrice * 100)
+                paperEntry9465.highestPrice > 0 && paperEntry9465.entryPrice > 0 -> {
+                    val swing = ((paperEntry9465.highestPrice - paperEntry9465.lowestPrice) / paperEntry9465.entryPrice * 100)
                     when {
                         swing > 50 -> "HIGH"
                         swing > 20 -> "MEDIUM"
@@ -27763,15 +27797,15 @@ class Executor(
             }
             
             BehaviorLearning.recordTrade(
-                entryScore = ts.position.entryScore.toInt(),
-                entryPhase = ts.position.entryPhase,
+                entryScore = paperEntry9465.entryScore.toInt(),
+                entryPhase = paperEntry9465.entryPhase,
                 setupQuality = when {
-                    ts.position.entryScore >= 90 -> "A+"
-                    ts.position.entryScore >= 80 -> "A"
-                    ts.position.entryScore >= 70 -> "B"
+                    paperEntry9465.entryScore >= 90 -> "A+"
+                    paperEntry9465.entryScore >= 80 -> "A"
+                    paperEntry9465.entryScore >= 70 -> "B"
                     else -> "C"
                 },
-                tradingMode = ts.position.tradingMode.ifEmpty { "SMART_SNIPER" },
+                tradingMode = paperEntry9465.tradingMode.ifEmpty { "SMART_SNIPER" },
                 marketSentiment = marketSentiment,
                 volatilityLevel = volatilityLevel,
                 volumeSignal = volumeSignal,
@@ -27799,7 +27833,7 @@ class Executor(
                         
                         ErrorLogger.info("Executor", "🌐 [COLLECTIVE] Calling uploadPatternOutcome for ${ts.symbol}...")
                         com.lifecyclebot.collective.CollectiveLearning.uploadPatternOutcome(
-                            patternType = "${ts.position.entryPhase}_${ts.position.tradingMode.ifEmpty { "STANDARD" }}",
+                            patternType = "${paperEntry9465.entryPhase}_${paperEntry9465.tradingMode.ifEmpty { "STANDARD" }}",
                             discoverySource = ts.source.ifEmpty { "UNKNOWN" },
                             liquidityBucket = liquidityBucket,
                             emaTrend = marketSentiment,
@@ -27814,11 +27848,11 @@ class Executor(
                             side = "SELL",
                             symbol = ts.symbol,
                             mint = ts.mint,
-                            mode = ts.position.tradingMode.ifEmpty { "STANDARD" },
+                            mode = paperEntry9465.tradingMode.ifEmpty { "STANDARD" },
                             source = ts.source.ifEmpty { "UNKNOWN" },
                             liquidityUsd = ts.lastLiquidityUsd,
                             marketSentiment = marketSentiment,
-                            entryScore = ts.position.entryScore.toInt(),
+                            entryScore = paperEntry9465.entryScore.toInt(),
                             confidence = 50,
                             pnlPct = pnlP,
                             holdMins = holdMins.toDouble(),
@@ -27851,12 +27885,13 @@ class Executor(
         
         tradeId.closed(price, pnlP, pnl, reason)
         tradeId.classified(classification, if (isScratchTrade) null else shouldLearnAsWin)
-        WalletPositionLock.recordClose("Meme", ts.position.costSol)
+        // Superseded by V5.0.9465: cleared cost 0 never released the remaining deployed exposure.
+        WalletPositionLock.recordClose("Meme", terminalRemainingCost6492)
         
         // V5.9.9: Sentient personality reacts
         try {
-            if (shouldLearnAsWin) SentientPersonality.onTradeWin(tradeId.symbol, pnlP, ts.position.tradingMode, (System.currentTimeMillis() - ts.position.entryTime) / 1000)
-            else if (shouldLearnAsLoss) SentientPersonality.onTradeLoss(tradeId.symbol, pnlP, ts.position.tradingMode, reason)
+            if (shouldLearnAsWin) SentientPersonality.onTradeWin(tradeId.symbol, pnlP, paperEntry9465.tradingMode, (tradeSnap.ts - paperEntry9465.entryTime) / 1000)
+            else if (shouldLearnAsLoss) SentientPersonality.onTradeLoss(tradeId.symbol, pnlP, paperEntry9465.tradingMode, reason)
         } catch (_: Exception) {}
         
         TradeLifecycle.closed(tradeId.mint, price, pnlP, reason)
@@ -27916,7 +27951,8 @@ class Executor(
         // LiquidityDepth / EntryIntelligence / ExitIntelligence all
         // calibrated on meme-base outcomes). Sub-trader closes must NOT
         // pollute them. Computed once up-front, gated below.
-        val _psTm = (ts.position.tradingMode ?: "").uppercase()
+        // Superseded by V5.0.9465: cleared STANDARD passed every specialist through the meme-base-only gate.
+        val _psTm = paperEntry9465.tradingMode.uppercase()
         val _psIsMemeBase = _psTm.isBlank() || _psTm !in setOf(
             "SHITCOIN", "SHITCOIN_EXPRESS", "SHITCOINEXPRESS", "EXPRESS", "CYCLIC",
             "QUALITY", "BLUECHIP", "BLUE_CHIP",
@@ -27950,7 +27986,7 @@ class Executor(
         
         try {
             TimeModeScheduler.recordTradeOutcome(
-                mode = ts.position.tradingMode.ifEmpty { "SMART_SNIPER" },
+                mode = paperEntry9465.tradingMode.ifEmpty { "SMART_SNIPER" },
                 pnlPct = pnlP
             )
         } catch (_: Exception) {}
@@ -27967,7 +28003,7 @@ class Executor(
         try {
             // V5.0.4304 — credit the entry-time cross-talk signal that actually
             // shaped the trade. Recomputing at close credits the wrong teacher.
-            AICrossTalk.recordStampedEntryOutcome(ts.mint, pnlP, pnlP > 0, ts.position.tradingMode)
+            AICrossTalk.recordStampedEntryOutcome(ts.mint, pnlP, pnlP > 0, paperEntry9465.tradingMode)
         } catch (_: Exception) {}
         } // end _psIsMemeBase gate (V5.9.390)
         
@@ -27992,8 +28028,8 @@ class Executor(
                 pnlPct = pnlP,
                 holdTimeMinutes = holdMinutes.toInt(),
                 exitReason = reason,
-                entryPhase = ts.position.entryPhase.ifEmpty { "UNKNOWN" },
-                tradingMode = ts.position.tradingMode.ifEmpty { "STANDARD" },
+                entryPhase = paperEntry9465.entryPhase.ifEmpty { "UNKNOWN" },
+                tradingMode = paperEntry9465.tradingMode.ifEmpty { "STANDARD" },
                 discoverySource = ts.source.ifEmpty { "UNKNOWN" },
                 liquidityUsd = ts.lastLiquidityUsd,
                 emaTrend = marketSentiment
@@ -28017,7 +28053,7 @@ class Executor(
                 pnlSol = pnl,
                 pnlPct = pnlP,
                 holdTimeMinutes = holdTimeMins,
-                entryPhase = ts.position.entryPhase,
+                entryPhase = paperEntry9465.entryPhase,
                 quality = tradeClassification,
             )
             
@@ -28028,9 +28064,9 @@ class Executor(
         }
         
         try {
-            val holdTimeMs = System.currentTimeMillis() - ts.position.entryTime
+            val holdTimeMs = tradeSnap.ts - paperEntry9465.entryTime
             val isWin = pnlP >= 1.0  // V5.9.185: unified 1% floor
-            val modeStr = ts.position.tradingMode
+            val modeStr = paperEntry9465.tradingMode
             
             val extMode = try {
                 UnifiedModeOrchestrator.ExtendedMode.valueOf(modeStr)
@@ -28397,6 +28433,8 @@ class Executor(
                          wallet: SolanaWallet, walletSol: Double,
                          identity: TradeIdentity? = null,
                          receiptCapture8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527? = null): SellResult {
+        // V5.0.9465 — a slow route may outlive stop/start; failure must retain its originating runtime.
+        val routeGeneration9465 = BotRuntimeController.currentGeneration()
         val nativeCompletion8527 = receiptCapture8527 ?: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527()
         ExecutionRootCauseTrace.sell("LIVE_SELL_ENTRY", ts, "reason=$reason walletSol=$walletSol posQty=${ts.position.qtyToken} entry=${ts.position.entryPrice} high=${ts.position.highestPrice}")
         // V5.0.6920 — stamp the exit brain on the live terminal path too. The
@@ -30403,6 +30441,16 @@ class Executor(
                     "mint=${ts.mint.take(10)} symbol=${ts.symbol} class=${routeCls.name} action=release_no_queue") } catch (_: Throwable) {}
                 // V5.0.7310 — a held position whose exit produced no signature.
                 try { com.lifecyclebot.engine.sell.ExitProviderHealth.noteExitFailure(ts.mint) } catch (_: Throwable) {}
+                // V5.0.9465 — releasing a no-signature route must not lose an ordinary exit's next wake.
+                // No lease or PendingSellQueue entry is retained; the timer is bound to this exact lot/runtime.
+                // A signature in either finality owner means verification owns it, never another submission here.
+                try {
+                    val signatureMayLand9465 = !closeAuthoritySig.isNullOrBlank() ||
+                        com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL") != null ||
+                        TradeVerifier.activeSellSig(ts.mint) != null
+                    com.lifecyclebot.engine.sell.NoSignatureLease8315.retryUnsubmitted9465(
+                        ts.mint, pos, reason, routeGeneration9465, signatureMayLand9465)
+                } catch (_: Throwable) {}
                 return SellResult.ROUTE_FAILED_NO_SIGNATURE
             }
             try { com.lifecyclebot.engine.sell.ExitProviderHealth.noteExitFailure(ts.mint) } catch (_: Throwable) {}

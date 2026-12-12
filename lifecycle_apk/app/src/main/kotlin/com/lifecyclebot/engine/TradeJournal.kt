@@ -109,6 +109,11 @@ class TradeJournal(private val ctx: Context) {
     private fun isSellLike(side: String): Boolean =
         side.equals("SELL", ignoreCase = true) || side.equals("PARTIAL_SELL", ignoreCase = true)
 
+    private fun receiptNetPct9465(e: JournalEntry): Double = com.lifecyclebot.engine.truth.ExitReturnBasis9465.receiptNetPct(
+        e.soldCostBasisSol, e.netPnlSol, e.proofState, e.signature9278)
+    private fun receiptUnitSol9465(e: JournalEntry): Double = com.lifecyclebot.engine.truth.ExitReturnBasis9465.receiptUnitCost(
+        e.soldCostBasisSol, e.canonicalConsumedRaw, e.tokenDecimals, e.soldQtyToken)
+
     private fun finalizedPositionNet9295(e: JournalEntry): String {
         if (!e.side.equals("SELL", true) || !e.mode.equals("live", true) || e.positionId.isBlank() || e.economicEventId.isBlank()) return ""
         val settled = try { com.lifecyclebot.engine.truth.CanonicalFinalityPersistence6486.durableEventForPosition7459(e.positionId) }
@@ -126,6 +131,10 @@ class TradeJournal(private val ctx: Context) {
             .map { it.csvEscape() }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087.size) { "" } }
 
+    private fun exec9465(leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> = try {
+        com.lifecyclebot.engine.truth.ExecTrace9087.columns9465(leg).map { it.csvEscape() }
+    } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.size) { "" } }
+
     /** V5.0.9088 — a live SELL row's coin over the hour after the sell, from that sell's fill (AfterExit9088). */
     private fun afterExit9088(e: JournalEntry): List<String> = try {
         if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.exitPrice > 0.0)
@@ -136,19 +145,59 @@ class TradeJournal(private val ctx: Context) {
     /** V5.0.9397 — a live SELL row's own hold: what the position reached before this sell (PositionExcursion8082). */
     private fun hold9397(e: JournalEntry): List<String> = try {
         val x = com.lifecyclebot.engine.truth.PositionExcursion8082
-        if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank())
-            (x.holdColumns9397(x.hold9397(e.positionId), e.entryTsMs,
-                if (e.entryPrice > 0.0 && e.exitPrice > 0.0) (e.exitPrice / e.entryPrice - 1.0) * 100.0 else Double.NaN) +
+        if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank()) {
+            val hold = x.hold9397(e.positionId)
+            // superseded by V5.0.9465 — raw exit/entry price and a verified SOL return are not interchangeable.
+            val basis = hold?.returnBasis9465 ?: com.lifecyclebot.engine.truth.ExitReturnBasis9465.UNKNOWN
+            val exitReturn = com.lifecyclebot.engine.truth.ExitReturnBasis9465.comparableVerified(
+                basis, hold?.denominator9465 ?: Double.NaN,
+                if (basis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465(e) else e.entryPrice,
+                receiptNetPct9465(e), e.entryPrice, e.exitPrice)
+            (x.holdColumns9397(hold, e.entryTsMs, exitReturn) +
                 x.path9428(e.positionId, e.entryTsMs)).map { it.csvEscape() }   // V5.0.9428 — and the hold's path
+        }
         else List(x.HOLD_COLUMNS_9397.size + x.PATH_COLUMNS_9428.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397.size + com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428.size) { "" } }
 
     /** V5.0.9441 — a live SELL row's gain when its exit first became actionable, and the fill against it (StopFill9441). */
     private fun stopFill9441(e: JournalEntry, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> = try {
         if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank())
-            com.lifecyclebot.engine.truth.StopFill9441.columns9441(leg, e.positionId, e.entryPrice, e.exitPrice).map { it.csvEscape() }
+            com.lifecyclebot.engine.truth.StopFill9441.columns9441(leg, e.positionId, e.entryPrice, e.exitPrice, receiptNetPct9465(e), receiptUnitSol9465(e)).map { it.csvEscape() }
         else List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" } }
+
+    private val receiptColumns9465 = listOf("Hold Return Basis", "Exit Comparison Return (%)", "Retained Signed Sale Slices",
+        "Retained Slice Net Through Row (SOL)", "Retained Slice Coverage", "Original Entry Raw Qty", "Sold Slice Raw Qty", "Remaining Raw Qty",
+        "Whole Position Net Authority", "Held Return Denominator", "Exit Comparison Basis Status", "Exit Receipt Return (%)")
+
+    private fun receiptScope9465(e: JournalEntry) = com.lifecyclebot.engine.truth.JournalReceiptCoverage9465.Scope(
+        e.positionId, e.mint, e.mode.uppercase(Locale.US), e.entryTsMs)
+
+    private fun receiptSlice9465(e: JournalEntry) = com.lifecyclebot.engine.truth.JournalReceiptCoverage9465.Slice(
+        receiptScope9465(e), e.ts, e.side, e.signature9278, e.economicEventId, e.proofState,
+        e.entryRawQty, e.canonicalConsumedRaw, e.remainingRawQty, e.tokenDecimals, e.soldCostBasisSol, e.netPnlSol)
+
+    /** Diagnostic provenance only. The canonical whole-position column above still requires its exact durable terminal. */
+    private fun receiptColumns9465(e: JournalEntry, slices: List<com.lifecyclebot.engine.truth.JournalReceiptCoverage9465.Slice>): List<String> {
+        if (!e.mode.equals("live", true) || !isSellLike(e.side)) return List(receiptColumns9465.size) { "" }
+        val hold = com.lifecyclebot.engine.truth.PositionExcursion8082.hold9397(e.positionId)
+        val basis = hold?.returnBasis9465 ?: com.lifecyclebot.engine.truth.ExitReturnBasis9465.UNKNOWN
+        val denominator = hold?.denominator9465 ?: Double.NaN
+        val receiptDenominator = if (basis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465(e) else e.entryPrice
+        val gain = com.lifecyclebot.engine.truth.ExitReturnBasis9465.comparableVerified(basis, denominator, receiptDenominator,
+            receiptNetPct9465(e), e.entryPrice, e.exitPrice)
+        val coverage = com.lifecyclebot.engine.truth.JournalReceiptCoverage9465.through(slices, receiptScope9465(e), e.ts)
+        val hasRaw = e.entryRawQty.signum() > 0 && e.canonicalConsumedRaw.signum() > 0
+        return listOf(basis, if (gain.isFinite()) "%.6f".format(Locale.US, gain) else "", coverage.count.toString(),
+            coverage.netSol?.let { "%.9f".format(Locale.US, it) }.orEmpty(), coverage.quantityStatus,
+            e.entryRawQty.takeIf { it.signum() > 0 }?.toString().orEmpty(),
+            e.canonicalConsumedRaw.takeIf { it.signum() > 0 }?.toString().orEmpty(),
+            if (hasRaw && e.remainingRawQty.signum() >= 0) e.remainingRawQty.toString() else "",
+            if (e.side.equals("PARTIAL_SELL", true)) "PARTIAL_SLICE_ONLY" else "EXACT_DURABLE_TERMINAL_REQUIRED_NO_SLICE_INFERENCE",
+            denominator.takeIf { it.isFinite() && it > 0.0 }?.toString().orEmpty(),
+            com.lifecyclebot.engine.truth.ExitReturnBasis9465.comparisonStatus(basis, denominator, receiptDenominator),
+            receiptNetPct9465(e).takeIf { it.isFinite() }?.let { "%.6f".format(Locale.US, it) }.orEmpty())
+    }
 
     private fun isInvalidAccounting(e: JournalEntry): Boolean {
         if (!isSellLike(e.side)) return false
@@ -588,7 +637,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",")   // V5.0.9087 — each trade's own clock; 9088 — the hour after the sell
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + receiptColumns9465.joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -596,6 +645,8 @@ class TradeJournal(private val ctx: Context) {
         // INVARIANT_VIOLATED note so downstream tooling can audit.
         data class EmittedRow(val entry: JournalEntry, val acct: RowAccounting)
         val emitted = mutableListOf<EmittedRow>()
+        val slices9465 = entries.filter { it.mode.equals("live", true) && isSellLike(it.side) }
+            .map(::receiptSlice9465).groupBy { it.scope }   // export-local, no new trade-path I/O
 
         entries.forEach { e ->
             val legacyInvalid = isInvalidAccounting(e)
@@ -664,7 +715,8 @@ class TradeJournal(private val ctx: Context) {
                         if (isSellLike(e.side)) "%.9f".format(Locale.US, acct.proceedsSol) else "",
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.approvedPrice9294?.toString().orEmpty(),
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty(),
-                        finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",")   // V5.0.9397 — the hold; 9441 — trigger vs fill
+                        finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",") + "," + exec9465(leg).joinToString(",") + "," +
+                        receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)

@@ -118,6 +118,9 @@ object LearningPersistence {
                 // Every restore step is individually guarded, so reaching here means each learner either
                 // loaded or had its row held read-only / quarantined; saving is now safe.
                 restoreComplete8086 = true
+                // V5.0.9465: complete the existing off-thread startup handoff after loadAll released its DB work.
+                // Mode readers never do I/O, so an earlier Mode.init must not strand a durable entry-fact book.
+                try { ModeLearning.hydrate9465() } catch (_: Throwable) {}
             }
         }
     }
@@ -576,6 +579,9 @@ object LearningPersistence {
 
     /** True once the boot restore has run; saves before then would replace disk with empty state. */
     fun restoreComplete8086(): Boolean = restoreComplete8086
+
+    /** V5.0.9465: new entry-fact consumers cannot mix imported disk state with a pre-restart resident book. */
+    fun currentStoreReady9465(): Boolean = db != null && restoreComplete8086 && !importAwaitingRestart8086
 
     /** A key that failed to read stays read-only until a read succeeds. */
     fun readFailed8086(name: String): Boolean = name in unreadable8086

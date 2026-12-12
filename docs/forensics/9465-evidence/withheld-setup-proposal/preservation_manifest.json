@@ -1,0 +1,10 @@
+{
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupBand9342.kt": {
+    "proposal_sha256": "a5440aa1d9a4eb110f3c23650de0a0dc9c4d8c10061702aabc62c07e5c1b15f3",
+    "restored_baseline_sha256": "fd4f8f6ee7795cd1c9292926027161bb6a194ad2c03d004661c391e2e9038490"
+  },
+  "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt": {
+    "proposal_sha256": "674a2c4dc09436bb9da0923cf7ca5962ee6562a0f384eb97e1ac0151ddbf793d",
+    "restored_baseline_sha256": "1d89cfa48391e24885db74e0adf1beaf1fdaa1dd5d9957f8ef0551c55ce1864c"
+  }
+}

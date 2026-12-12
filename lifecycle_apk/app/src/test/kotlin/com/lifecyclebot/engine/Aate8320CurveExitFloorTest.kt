@@ -77,7 +77,9 @@ class Aate8320CurveExitFloorTest {
             "ShitCoinTraderAI" to "laneLiquidityRefusal8140(\"SHITCOIN\", liquidityUsd, minLiq, mint)",
             "ShitCoinExpress" to "laneLiquidityRefusal8140(\"EXPRESS\", liquidityUsd, com.lifecyclebot.engine.cortex.LaneCheatSheet8323.EXPRESS_MIN_LIQ_8323, mint)",  // V5.0.8606 — one EXPRESS floor ($500)
             "MoonshotTraderAI" to "laneLiquidityRefusal8140(\"MOONSHOT\", liquidityObserved7389, minLiq, mint)",
-            "ProjectSniperAI" to "laneLiquidityRefusal8140(\"PROJECT_SNIPER\", ts.lastLiquidityUsd, MIN_LIQUIDITY_USD, ts.mint)",
+            // 9465: the same four-argument curve reader is in the shared native
+            // market helper; assessTarget and election both pass the actual mint.
+            "ProjectSniperAI" to "laneLiquidityRefusal8140(\"PROJECT_SNIPER\", liquidityUsd, MIN_LIQUIDITY_USD, mint)",
             "ManipulatedTraderAI" to "laneLiquidityRefusal8140(\"MANIPULATED\", liquidityUsd, minLiq, mint)",
         )
         for ((file, call) in sites) {
@@ -85,6 +87,8 @@ class Aate8320CurveExitFloorTest {
             assertTrue(file, s.contains(call))
             assertFalse(file, s.contains("!com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.activeCurveExitSafe8319("))
         }
+        assertTrue(src("v3/scoring/ProjectSniperAI.kt").contains("marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let { return noEngage(it, tokenAgeSecs) }"))
+        assertTrue(src("engine/LaneEntryContract6342.kt").contains("ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null"))
         // Established lanes keep the 3-arg floor.
         assertTrue(src("v3/scoring/QualityTraderAI.kt").contains("laneLiquidityRefusal8140(\"QUALITY\", liquidityUsd, minLiqUsd)"))
         assertTrue(src("v3/scoring/BlueChipTraderAI.kt").contains("laneLiquidityRefusal8140(\"BLUECHIP\", liquidityUsd, minLiq)"))

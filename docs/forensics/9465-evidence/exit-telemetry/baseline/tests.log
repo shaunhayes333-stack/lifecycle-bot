@@ -1,0 +1,7 @@
+JUnit version 4.13.2
+.BTC original owners: raw return=229.35174582755474; peak-to-exit=-165.4 (using rounded 64.0; journal original -165.3); fill-minus-trigger=168.2117464379063
+.BJL-shaped controlled retry: original Send->Confirmed=363473; total=450409; exact final-signature interval=1509 ms
+
+Time: 0.048
+
+OK (2 tests)

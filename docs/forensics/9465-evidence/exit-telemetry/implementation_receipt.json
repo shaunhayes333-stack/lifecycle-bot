@@ -1,0 +1,120 @@
+{
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "target_build": "5.0.9465",
+  "state": "local tested source; no publication or APK claim by this agent",
+  "source_files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+      "sha256": "cef592d986808649a85bfe963c63e2c8b940d5ac1626f38283fdb6b23999733a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+      "sha256": "3caf40d5f6619e2350e1674ad40ec02f4f144d95bf56a17d236b76994d847be9"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+      "sha256": "ae0f1d34bad849adf69d44a4eee7446571340bc8b55962a825039b4a7b4de3aa"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+      "sha256": "e4261904be11a146ede016d1893f9bc1063f89032859e5d958aec1a3e6d86089"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StopFill9441.kt",
+      "sha256": "0ec29e7b6c37c6bd660040817aeae2101b19fb41f774bb5503e13f939ba11a91"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitReturnBasis9465.kt",
+      "sha256": "c749517e5b2933c407e26ae3973f01ed4a985a837e587249a6ff6a45b0ca27a3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalReceiptCoverage9465.kt",
+      "sha256": "b7f4f1d963880d64d36ed4d8d01fa953c6c65ae42ad5c23b0dbb0b2700747b81"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ExitReturnBasisTest.kt",
+      "sha256": "b3176c75987dff3eb2bf3badd88e88e605d30ae653e450c99ae170030e2fd602"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SignatureClockTest.kt",
+      "sha256": "fd487b1f9e6bb02d13c03b11a0e536c45741e8d13139456af29e304ae532de31"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ReceiptCoverageTest.kt",
+      "sha256": "85623bf1290b97c37f850a707a921ce0e030d62b8b2da2b6151e77ba2620e802"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9087ExecTraceTest.kt",
+      "sha256": "eb7e758b2b231fefc6cec68fc04a41725f3e75b0c5e1234ede5dcc402559fa93"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9115FiveSecondsTest.kt",
+      "sha256": "74974022a31b285f8dcc1378aaf2fdf8d3662b844aa8fcf79cafcd78c989b6a4"
+    }
+  ],
+  "inputs": {
+    "critical_csv": {
+      "path": "/workspace/scratch/c230fc83bfd0/journal_20261213_041118/critical_rows.csv",
+      "sha256": "bf1bc3cb2bd9922a2f97463c7aa175402942ad9884460c149aadc7998f70ab87",
+      "rows": 4,
+      "columns": 81,
+      "scope": "verbatim excerpt of user twenty-row journal"
+    },
+    "installed_pipeline": {
+      "path": "/workspace/scratch/c230fc83bfd0/upload/aate_pipeline_20261213_043237_003.txt",
+      "sha256": "abfda3e7c0b8c04f2b629b7d3191599b94ed0ab6effe249dbdf39fa470290057",
+      "bytes": 806493,
+      "lines": 3828,
+      "read_ranges_inclusive": [
+        [
+          976,
+          1249
+        ],
+        [
+          1401,
+          1879
+        ],
+        [
+          2451,
+          3599
+        ]
+      ],
+      "build": "5.0.9464@f08f4a024"
+    }
+  },
+  "validation": {
+    "baseline_actual_owner_reproductions": 2,
+    "after_actual_owner_and_regression_tests": 44,
+    "new_tests": 21,
+    "existing_tests": 23,
+    "classes": 10,
+    "failures": 0,
+    "baseline_log": "/workspace/scratch/c230fc83bfd0/analysis_9465_exit_telemetry/baseline/tests.log",
+    "after_log": "/workspace/scratch/c230fc83bfd0/analysis_9465_exit_telemetry/after/tests.log",
+    "compile_log": "/workspace/scratch/c230fc83bfd0/analysis_9465_exit_telemetry/after/compile.log",
+    "command": "python /workspace/scratch/c230fc83bfd0/analysis_9465_exit_telemetry/run_host.py after",
+    "kotlin": "1.9.24",
+    "jvm_target": "17",
+    "android_full_build": "root CI pending; not run locally",
+    "boundary_scope": "Android/app-service collaborators only; actual modified core owners and exact production Trade declaration compiled"
+  },
+  "schema": {
+    "unchanged_prefix_columns": 81,
+    "appended_clock_columns": 7,
+    "appended_basis_receipt_columns": 12,
+    "total": 100
+  },
+  "whole_position_authority": "Unchanged exact durable position/mint/mode/event/LIVE_FINALIZED terminal. No slice fallback.",
+  "preserved_unknowns": [
+    "historical held unit denominator",
+    "legacy multi-send confirming send time",
+    "original recovered lifetime economics",
+    "unproven/missing partial receipts",
+    "full CHAR mint absent in report"
+  ],
+  "peer_review": {
+    "root_unsigned_retry": "original-generation capture issue found and root fixed; service callback cleanup owned by root",
+    "hunter": "All three findings corrected by owner and peer-reviewed; actual-owner 30/30 tests at implementation_9465_hunter/tests.log. No new lock-order inversion found. Normal checkpoint/restart proof, not crash-atomic cross-file exactly-once proof."
+  },
+  "git_diff_check_exit": 0
+}

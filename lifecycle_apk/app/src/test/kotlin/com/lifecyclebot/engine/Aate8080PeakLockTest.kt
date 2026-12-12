@@ -32,7 +32,8 @@ class Aate8080PeakLockTest {
         assertTrue(defer.contains("givebackDue8080("))
         assertTrue(defer.contains("LIFECYCLE_GIVEBACK_RELEASED_8080"))
         val mark = l.substringAfter("fun onMark8065(").substringBefore("fun onConfirmedTake8076(")
-        assertTrue(mark.contains("st.taken == 0 && givebackDue8080(st.peak, g, st.taken) ->"))
+        // V5.0.9465 supersedes the old st.peak/g pin: the same give-back branch now compares one verified return basis.
+        assertTrue(mark.contains("st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->"))
         assertTrue(mark.contains("LIFECYCLE_STOP_UNBANKED_GIVEBACK_8065_"))
     }
 
@@ -62,7 +63,7 @@ class Aate8080PeakLockTest {
         val ui = src("ui/MainActivity.kt")
         assertFalse(ui.contains("pos.peakGainPct = gainPct"))
         val l = src("engine/LifecycleHold8065.kt")
-        assertTrue(l.contains("g >= PROMOTE_PCT && pos.peakGainPct >= PROMOTE_PCT"))
-        assertTrue(l.contains("val gPeak8080 = minOf(g, pos.peakGainPct)"))
+        assertTrue(l.contains("profitNow9465 >= PROMOTE_PCT && profitPeak9465 >= PROMOTE_PCT"))
+        assertTrue(l.contains("st.peak = profitPeak9465; st.peakAt = profit9465.markAtMs; st.profitWindow9465 = profit9465.comparisonKey"))
     }
 }

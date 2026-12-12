@@ -1,0 +1,1 @@
+phase=after fallbackLiquidity=0.0 fallbackAge=NaN absentPairTimestampAge=NaN unknownAgeLearningBonus=0.0 knownAgeLearningBonus=7.5 unknownDepthLearningBonus=0.0 validAgeHours=2.0 controls=wrong-mint,wrong-chain,invalid-price,unpriced-depth,observed-age PASS

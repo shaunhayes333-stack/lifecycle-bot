@@ -24,7 +24,8 @@ object RunnerLive8153 {
     private val SPIKE_RUNG_8153 = Regex("(?:SPIKE_CAPTURE_7943|SCALP_TAKE_PROFIT_8351)_T([0-9]+)")
 
     private val book = RunnerRungBook8153()
-    private val continuation = ConcurrentHashMap<String, RunnerPlan8153.Continuation8153>()
+    private data class Continuation9465(val state: RunnerPlan8153.Continuation8153, val comparisonKey: String?)
+    private val continuation = ConcurrentHashMap<String, Continuation9465>()
     private val lastVerdict = ConcurrentHashMap<String, RunnerPlan8153.Promotion8153>()
     private val counts = ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
     @Volatile private var loaded = false
@@ -127,14 +128,23 @@ object RunnerLive8153 {
      * (StructureTracker7962: firming = 2+ higher swings, a higher low, unbroken, buyers; broken = the 1m structure break).
      */
     fun promotion8153(ts: TokenState, gross: Double, standingDown: Boolean, nowMs: Long): RunnerPlan8153.Promotion8153 {
+        val pos = ts.position
         val e = evidence8153(ts)
+        val plan = RunnerPlan8153.plan8153(e)
+        // V5.0.9465 — earning a NEW structure promotion compares the current return with its own verified peak.
+        // Existing sealed/latched/historically proven plans retain their classification; raw runner rungs are unchanged.
+        val compare9465 = !pos.isPaperPosition && plan == RunnerPlan8153.Plan8153.SCALP && !e.promotedLatched
+        val profit9465 = if (compare9465)
+            com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs) else null
         val (r15, r60) = StructureTracker7962.reads7967(ts.mint, nowMs)
         val firming = RunnerGrab7967.firming7967(r15) || RunnerGrab7967.firming7967(r60)
         val v = RunnerPlan8153.promotion8153(RunnerPlan8153.PromotionInput8153(
-            plan = RunnerPlan8153.plan8153(e), laneHostsRunners = e.laneHostsRunners, latched = e.promotedLatched,
-            verifiedPeakPct = e.verifiedPeakPct, grossPct = gross, firming = firming,
-            structureBroken = r60?.brokeStructure == true, ageMs = nowMs - ts.position.entryTime, standingDown = standingDown,
+            plan = plan, laneHostsRunners = e.laneHostsRunners, latched = e.promotedLatched,
+            verifiedPeakPct = if (compare9465) profit9465?.peakPct ?: Double.NaN else e.verifiedPeakPct,
+            grossPct = if (compare9465) profit9465?.pnlPct ?: Double.NaN else gross, firming = firming,
+            structureBroken = r60?.brokeStructure == true, ageMs = nowMs - pos.entryTime, standingDown = standingDown,
         ))
+        if (ts.position !== pos) return RunnerPlan8153.Promotion8153.NOT_YET
         // A refusal is counted when the verdict changes for the position (not on every mark).
         val key = key8153(ts)
         if (v.name.startsWith("REFUSE_") && lastVerdict.put(key, v) != v) count8153("RUNNER_PROMOTION_${v.name}_8153")
@@ -163,17 +173,35 @@ object RunnerLive8153 {
         if (!pos.isPaperPosition) book.noteOpportunity8153(key, ladderOf8153(plan), pos.costSol, pos.peakGainPct)
         if (plan == RunnerPlan8153.Plan8153.SCALP) { continuation.remove(key); return }
         val (r15, r60) = StructureTracker7962.reads7967(ts.mint, nowMs)
-        val c = RunnerPlan8153.continuation8153(plan, pos.peakGainPct, gross,
+        val profit9465 = if (pos.isPaperPosition) null else
+            com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        if (ts.position !== pos) return
+        val peak9465 = if (pos.isPaperPosition) pos.peakGainPct else profit9465?.peakPct ?: Double.NaN
+        val current9465 = if (pos.isPaperPosition) gross else profit9465?.pnlPct ?: Double.NaN
+        // V5.0.9465 — structural breakdown remains independent; an unknown economic window cannot confirm a hold.
+        val c = if (r60?.brokeStructure == true) RunnerPlan8153.Continuation8153.BROKEN else
+            RunnerPlan8153.continuation8153(plan, peak9465, current9465,
             firming = RunnerGrab7967.firming7967(r15) || RunnerGrab7967.firming7967(r60),
             standing = RunnerGrab7967.runStanding8019(r60) || RunnerGrab7967.runStanding8019(r15),
             structureBroken = r60?.brokeStructure == true)
         if (continuation.size > MAX_STATE_KEYS_8153 && !continuation.containsKey(key)) continuation.clear()
-        if (continuation.put(key, c) != c) count8153("RUNNER_CONTINUATION_${c.name}_8153")
+        if (continuation.put(key, Continuation9465(c, profit9465?.comparisonKey))?.state != c)
+            count8153("RUNNER_CONTINUATION_${c.name}_8153")
     }
 
     /** ExitTruthArbiterLive8144.inputsFor8144: a runner whose structure stands and is not distributing. */
-    fun continuationConfirmed8153(ts: TokenState): Boolean =
-        ts.position.isOpen && continuation[key8153(ts)]?.let { RunnerPlan8153.continuationConfirmed8153(it) } == true
+    fun continuationConfirmed8153(ts: TokenState): Boolean {
+        if (!ts.position.isOpen) return false
+        val saved = continuation[key8153(ts)] ?: return false
+        if (!RunnerPlan8153.continuationConfirmed8153(saved.state)) return false
+        if (ts.position.isPaperPosition) return true
+        val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return false
+        if (saved.comparisonKey != profit.comparisonKey) return false
+        // Recheck profit geometry at the door; an old standing chart cannot keep a now-stale/rebased/giving-back mark.
+        return RunnerPlan8153.continuationConfirmed8153(RunnerPlan8153.continuation8153(
+            RunnerPlan8153.Plan8153.RUNNER_SEALED, profit.peakPct, profit.pnlPct,
+            firming = true, standing = true, structureBroken = false))
+    }
 
     // ── rung lifecycle ──
 
@@ -377,7 +405,7 @@ object RunnerLive8153 {
     fun statusLine8153(): String {
         ensureLoaded8153()
         val top = counts.entries.sortedByDescending { it.value.get() }.take(6).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return book.statusLine8153() + " continuing=${continuation.values.count { RunnerPlan8153.continuationConfirmed8153(it) }} · [$top] · " +
+        return book.statusLine8153() + " continuing=${continuation.values.count { RunnerPlan8153.continuationConfirmed8153(it.state) }} · [$top] · " +
             RunnerFunnel8331.statusLine8331()  // V5.0.8331 — where a held runner stops
     }
 }

@@ -892,7 +892,8 @@ object LanePlaybook7907 {
         featuresUnmemoized8399(ts, nowMs).also { remember8399(ts.mint, nowMs, it) }
 
     private fun featuresUnmemoized8399(ts: TokenState, nowMs: Long): F {
-        val s = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts) } catch (_: Throwable) { null }
+        // superseded by V5.0.9465 — snapshot(ts) read a later wall clock inside this supplied-time feature frame.
+        val s = try { com.lifecyclebot.engine.TokenMetricStageRouter.snapshot(ts, nowMs) } catch (_: Throwable) { null }
         fun pos(v: Double?) = if (v != null && v.isFinite() && v > 0.0) v else Double.NaN
         fun nn(v: Double?) = if (v != null && v.isFinite() && v >= 0.0) v else Double.NaN
         val plan = try { com.lifecyclebot.engine.truth.TradePlan7739.readForEntry7837(ts, nowMs).setup?.name } catch (_: Throwable) { null }
@@ -1444,11 +1445,12 @@ object LanePlaybook7907 {
             val why = when {
                 retired8383(lane, id) -> "RETIRED_8383"
                 retired8555(lane, id) -> "RETIRED_8555"
-                // V5.0.8586 — PEAK band (timingBand8094: ran >=80% off the low AND within 12% of the high) is the top-chase the
-                // stage records show losing on every lane and LaneCheatSheet8323 lists in every lane's avoid band. Refuse it
-                // structurally so chase-at-high stops executing while the record-gated timingNegative8094 veto is grader-starved.
-                // EXTENDED stays record-gated so runner lanes can still buy early strength; only the unambiguous top is refused.
-                timingBand8094(f.runup, f.pxPeak) == "PEAK" -> "PEAK_BAND_CHASE_8586"
+                // superseded by V5.0.9465 — PEAK remains a timing observation, not evidence that no predicate fired.
+                // 8586 erased every setup at >=80% runup and >=0.88 of the high. The retained 11 Dec 4tzyR5mUjL87xe2oUWSfjBWEY9upzdv3gR2w9rthpump
+                // decision and the 8fpi6HJDVP8bZ4tb6pCdouz9czqVD7LYuVMRWVa3pump losing control both fire the existing launch/continuation
+                // predicates. Preserve those identities for current-token SetupAuthority, CandidateAdmission and FDG; none is an order.
+                // The PEAK timing book, per-coin entry-state checks, envelope, lane-scope retirements, safety and economics still decide.
+                // Was: timingBand8094(f.runup, f.pxPeak) == "PEAK" -> "PEAK_BAND_CHASE_8586"
                 else -> null
             }
             if (why != null && why != "RETIRED_8383") sweepSkips8555.computeIfAbsent("$lane:$why") { AtomicLong(0) }.incrementAndGet()

@@ -18,6 +18,8 @@ class Aate9459CurveOwnCostTest {
         val ne = File("src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt").readText()
         val own = ne.indexOf("if (activeSolCurve9459(mint)) { curveOwnCost9459.incrementAndGet(); return model + gap }")
         assertTrue(own in 0 until ne.indexOf("val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model"))
+        // V5.0.9465 — the original curve exemption/order remains, and other venues also respect the mark/fee distinction.
+        assertTrue(ne.contains("RoundTrip8418.markLift8418(mark9465,"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("NetEdge8030.curveOwnCostLine9459()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9459."))
     }

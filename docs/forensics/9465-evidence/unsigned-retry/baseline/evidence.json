@@ -1,0 +1,53 @@
+{
+  "source_head": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "source": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt",
+      "sha256": "8f5f9354228235ba723bd5144a91ac436e8a4ab9f2b56f5f6f1dc065dc469a97"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PendingSellQueue.kt",
+      "sha256": "2ff8648f4848afac721215a3097dbf864dc00bc5b05f848de87cedadb2484cc5"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+      "sha256": "ecb3dd766cfc3d250ef1fab7ae93b3da3f7d4cfd4854b2a6495493297b68d918"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+      "sha256": "bbcb0c6a9065d76f8c554d34f17484d92674d947a8db14a0a69410c408688134"
+    }
+  ],
+  "before_edit": true,
+  "journal_receipts": [
+    {
+      "mint": "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH",
+      "position": "LIVE:BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH:74791:4",
+      "day": "2026-12-13",
+      "reason": "TREASURY_TIME_EXIT_SWEEP",
+      "decision_to_finality_ms": 450409,
+      "last_failed_phase_s": 158.9,
+      "next_start_phase_s": 446.5,
+      "unexplained_idle_after_failed_s": 287.6,
+      "unknown": "SELL_FAILED does not prove this attempt had no signature; not attributed to the no-signature branch."
+    },
+    {
+      "mint": "B5JToCEKt9GrzqYSrxt3hLf7JXCuugXXU2CdfRt9pump",
+      "position": "LIVE:B5JToCEKt9GrzqYSrxt3hLf7JXCuugXXU2CdfRt9pump:74791:21",
+      "day": "2026-12-13",
+      "reason": "LANE_HARD_15PCT_SL_SHITCOIN",
+      "decision_to_finality_ms": 3437,
+      "reported_return_pct": -97.96,
+      "decision_price_return_pct": -97.46221751022183,
+      "unknown": "No complete raw hold path; no claim that a 15-percent stop could fill before the collapse."
+    }
+  ],
+  "baseline_contract": {
+    "ordinary_no_signature_releases_lease": true,
+    "ordinary_no_signature_removes_pending_queue": true,
+    "ordinary_no_signature_schedules_own_retry": false,
+    "pending_queue_requeue_wakes_callback": false
+  },
+  "scope": "Liveness/identity repair only, not stop or selection threshold tuning; no counterfactual PnL improvement asserted.",
+  "fair_fill_sensitivity": "Not applicable to identity/wakeup conformance; measured fills remain unchanged and no market backtest promoted."
+}

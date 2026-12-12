@@ -12,6 +12,7 @@ import java.io.File
  * (checkProfitLock, checkPartialSell) no longer sell a doctrine winner before its ladder.
  */
 class Aate8630DoctrineSellsTest {
+    // V5.0.9465 supersedes the raw-current/economic-peak source pin; actual same-basis arbitration is covered by Aate9465LiveReturnBasisTest.
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/engine/$p").readText()
 
     @Test fun lanes_fold_to_the_entry_desk() {
@@ -56,6 +57,6 @@ class Aate8630DoctrineSellsTest {
         val gate = ex.substringAfter("private fun moonbagGate7322(").substringBefore("\n    }\n")
         assertTrue(gate.indexOf("RunnerDoctrine8584.ownExit8630(requestReason)) return null") in 0 until gate.indexOf("tailBagGate8034("))
         // V5.0.8941 — the same call, with the launch rider's hold (Aate8941)
-        assertTrue(ex.contains("val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, ts.position.peakGainPct, rider8941 = rider8941,"))
+        assertTrue(ex.contains("val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, peak9465, rider8941 = rider8941,"))
     }
 }

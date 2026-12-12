@@ -44,6 +44,8 @@ import java.util.concurrent.atomic.AtomicLong
  * its name, symbol and chain facts ([RunnerLlm9230]); the grade rides with the pick and is graded against the pick's own
  * outcome; it filters picks only once its own record proves the higher-graded half beats the lower ([llmAdopted9230]).
  */
+private typealias Scored = HunterTape9384.Scored9465
+
 object RunnerHunter9230 {
     const val KIND_9230 = "RUNNER_HUNTER_9230"
     const val TRAIL_REASON_9230 = "RUNNER_HUNTER_TRAIL_9230"
@@ -220,8 +222,12 @@ object RunnerHunter9230 {
 
     // ── live state ──────────────────────────────────────────────────────────────────────────────────────────
 
-    private class Scored(val barIdx: Int, val thrIdx: Int, val score: Double, val pick: Boolean, val lagMs9461: Long = 0L,
-                         val x9462: DoubleArray? = null, val self9462: Boolean = false)
+    // superseded by V5.0.9465 — the four-field restart projection lost lag/features/source; Scored is the versioned typed receipt.
+    private val receiptGeneration9465 = java.util.UUID.randomUUID().toString()
+    private val receiptSequence9465 = AtomicLong()
+    internal val shippedProducer9465 = HunterTape9384.Model9465(HunterTape9384.Source9465.SHIPPED,
+        "SHIPPED/runner_hunter_9230/9252", HunterSelf9462.FEATURE_RECIPE_9465, SHIPPED_N_9230, SHIPPED_MEAN_9230, SHIPPED_SE_9230, SHIPPED_2X_9230)
+    private val pairedProducer9465 = shippedProducer9465.copy(source = HunterTape9384.Source9465.PAIRED)
     private class Coin(val mint: String, val bornMs: Long, @Volatile var paired: Boolean = false) {
         val bars = ArrayList<DoubleArray>()
         var open: DoubleArray? = null
@@ -235,13 +241,18 @@ object RunnerHunter9230 {
         var lastSeen = 0L
         var copyBits9377 = 0   // V5.0.9377 — copy thresholds already reached by the reference position
         var graded15m9383 = false   // V5.0.9383 — booked in the shadow book's 15-minute book
+        var pick9465: Pick9230? = null
+        // Guarded by RunnerHunter9230, not the coin monitor: pruning never reverses the coin -> record lock order.
+        val pendingModels9465 = HashSet<ModelKey9465>()
     }
     private val pickSequence9311 = AtomicLong()
     class Pick9230(val atMs: Long, val decisionPxUsd: Double, val score: Double, val thrIdx: Int, val capSol: Double,
                    /** V5.0.9377 — a shadow-proven fire (setup match or copy): its own cell's record, not the hunter's. */
-                   val shadow9377: HunterShadow9375.Proof? = null) {
-        /** Process-local producer identity; equal wall-clock timestamps never make two picks the same dispatch. */
-        internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()
+                   val shadow9377: HunterShadow9375.Proof? = null,
+                   val receipt9465: HunterTape9384.Scored9465? = null, savedIdentity9465: Long? = null) {
+        /** New picks keep their process-local sequence; a restored receipt keeps its original identity. */
+        // superseded by V5.0.9465 — internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()
+        internal val dispatchIdentity9311 = savedIdentity9465 ?: pickSequence9311.incrementAndGet()
         /** V5.0.9234 — the pick's bar close in SOL per token (its cap over the 1e9 pump supply). */
         val priceSol9234: Double get() = capSol / SUPPLY
     }
@@ -324,9 +335,14 @@ object RunnerHunter9230 {
     }
     /** V5.0.9461 — the hunter's graded picks counted in the owner's target bands (realised exit net, not the peak). */
     internal fun targetLine9461(): String = synchronized(this) {
-        "hunterTarget9461{picks n${pickRec.n} won25-200%=${pickRec.win25to200} won200%+=${pickRec.win200plus} | every first cross n${allRec.n} " +
-            "won25-200%=${allRec.win25to200} won200%+=${allRec.win200plus} | selfPicks9462 n${selfPickRec9462.n} won25-200%=${selfPickRec9462.win25to200} " +
-            "won200%+=${selfPickRec9462.win200plus}} " + HunterSelf9462.line9462()
+        fun observed(r: Rec9230) = "targetObserved=${r.targetObserved9465} legacyUnknown=${(r.n - r.targetObserved9465).coerceAtLeast(0)} " +
+            "observedWon25-200%=${r.targetWon25to2009465} observedWon200%+=${r.targetWon200plus9465}"
+        // superseded by V5.0.9465 — lifetime n beside 9461's new band counters was not a known target-band denominator.
+        // Preserve the original n/raw counters; only observedWon/targetObserved form a supported rate.
+        "hunterTarget9461{picks n${pickRec.n} ${observed(pickRec)} rawBands{won25-200%=${pickRec.win25to200} won200%+=${pickRec.win200plus}} | " +
+            "every first cross n${allRec.n} ${observed(allRec)} rawBands{won25-200%=${allRec.win25to200} won200%+=${allRec.win200plus}} | " +
+            "selfPicks9462 n${selfPickRec9462.n} ${observed(selfPickRec9462)} rawBands{won25-200%=${selfPickRec9462.win25to200} " +
+            "won200%+=${selfPickRec9462.win200plus}}} " + HunterSelf9462.line9462()
     }
     internal fun gradeLagForTest9461(lagMs: Long, net: Double) { synchronized(this) { lagRec9461[lagBucket9461(lagMs)].add(net, 0.0) } }
     private val seatedBy = ConcurrentHashMap<String, AtomicLong>()
@@ -394,7 +410,7 @@ object RunnerHunter9230 {
         return out
     }
 
-    private fun onBarClosed(mint: String, c: Coin) {
+    private fun onBarClosed(mint: String, c: Coin, observedAtMs9465: Long = System.currentTimeMillis(), dispatch9465: Boolean = true, solUsd9465: Double? = null) {
         val m = model9230() ?: return
         var pick: Pick9230? = null
         var firstCross = false
@@ -411,21 +427,36 @@ object RunnerHunter9230 {
                 val score = m.predict(x)
                 scoredN.incrementAndGet()
                 // V5.0.9462 — the self-trained trees serve the pick while their walk-forward on this tape says they select
-                val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()
-                val isPick = (if (self9462 != null) self9462.model.predict(x) >= self9462.cut else score >= m.cut) && !c.picked
+                val self9462: HunterSelf9462.Self9462? = if (c.paired) null else synchronized(this) {
+                    HunterSelf9462.serving9462()?.also { retainProducer9465(c, it.producer9465) }
+                }
+                val actualScore9465 = self9462?.model?.predict(x) ?: score
+                val actualCut9465 = self9462?.cut ?: m.cut
+                val isPick = actualScore9465 >= actualCut9465 && !c.picked
                 // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
-                val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
+                val decisionMs9465 = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
+                // superseded by V5.0.9465 — val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
+                val lag9460 = observedAtMs9465 - decisionMs9465
                 if (isPick) noteLag9460(lag9460)
-                val late9460 = isPick && !pickFresh9461(lag9460)   // V5.0.9461 — the learned allowance (default 9460's 15 s)
+                val timely9465 = pickFresh9461(lag9460) // the existing learned allowance, frozen also for counterfactual scores
+                // superseded by V5.0.9465 — val late9460 = isPick && !pickFresh9461(lag9460)
+                val late9460 = isPick && !timely9465   // same allowance, frozen once for this exact scored receipt
                 if (late9460) latePicks9460.incrementAndGet()
-                c.scored.add(Scored(i, t, score, isPick, if (isPick) lag9460.coerceAtLeast(0L) else 0L, if (c.paired) null else x, self9462 != null))
+                // superseded by V5.0.9465 — Scored(..., if (isPick) lag else 0, ..., self != null) could not survive restart or bind a generation.
+                val receipt = Scored(i, t, score, isPick, lag9460.coerceAtLeast(0L), x,
+                    self9462?.producer9465 ?: if (c.paired) pairedProducer9465 else shippedProducer9465,
+                    decisionMs9465, observedAtMs9465, actualScore9465, actualCut9465,
+                    "$receiptGeneration9465:${receiptSequence9465.incrementAndGet()}", timely9465, false)
+                c.scored.add(receipt)
                 if (isPick && !late9460 && pick == null) {
                     c.picked = true
-                    val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-                    pick = Pick9230(System.currentTimeMillis(), close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap)
+                    val solUsd = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+                    pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap, receipt9465 = receipt)
+                    c.pick9465 = pick
                 }
             }
         }
+        if (!dispatch9465) return // test boundary after the actual scoring/pick owner, before provider/UI side effects
         if (firstCross && !c.paired) RunnerLlm9230.request9230(mint, c.bornMs)
         val p = pick ?: shadowFire9377(mint, c) ?: return
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
@@ -433,7 +464,7 @@ object RunnerHunter9230 {
             if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }
             pairedPickMints.add(mint)
             if (pairedPickMints.size > 5_000) pairedPickMints.clear()
-        } else if (!armed9230()) { disarmedSkips.incrementAndGet(); return }
+        } else if (!armedProducer9465(p.receipt9465?.producer9465)) { disarmedSkips.incrementAndGet(); return }
         if (RunnerLlm9230.filters9230(mint)) { llmSkips.incrementAndGet(); return }
         dispatchPick9377(mint, p)
     }
@@ -557,6 +588,7 @@ object RunnerHunter9230 {
         //    fast lane on the armed reserve); the registry seat alone left it waiting on the supervisor and DexScreener.
         val go = dispatch9234
         if (go != null) {
+            p.receipt9465?.dispatched9465 = true // attempt, not a wallet fill; the original identity is never renewed
             dispatched9234.incrementAndGet()
             try { com.lifecyclebot.engine.DecisionEpisode8535.noteRunnerDispatch9326(mint, p.atMs, p.dispatchIdentity9311,
                 "CALLBACK_INVOKED", System.currentTimeMillis()) } catch (_: Throwable) {}
@@ -607,6 +639,8 @@ object RunnerHunter9230 {
         java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "hunter-tape-9384").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     }
 
+    internal fun enqueueTapeIo9465(work: () -> Unit) { tapeIo9384.execute(work) }
+
     /** Every [HunterTape9384.SAVE_EVERY_MS_9384]: the tracked coins' closed bars and crossings, written off the print thread. */
     private fun saveSoon9384(nowMs: Long) {
         if (nowMs - lastTapeSaveMs9384 < HunterTape9384.SAVE_EVERY_MS_9384 || !tapeSaving9384.compareAndSet(false, true)) return
@@ -616,11 +650,8 @@ object RunnerHunter9230 {
                 try {
                     val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
                     if (ctx != null) {
-                        val snap = coins.values.map { c -> synchronized(c) {
-                            HunterTape9384.Saved(c.mint, c.bornMs, c.paired, c.crossed, c.picked, c.copyBits9377, c.graded15m9383, c.lastSeen,
-                                if (c.open != null) c.openBucket - 1 else c.openBucket, c.bars.map { it.copyOf() },
-                                c.scored.map { doubleArrayOf(it.barIdx.toDouble(), it.thrIdx.toDouble(), it.score, if (it.pick) 1.0 else 0.0) })
-                        } }
+                        // superseded by V5.0.9465 — four-field scored projection and openBucket-1 lost the actual continuation state.
+                        val snap = coins.values.map { snapshotCoin9465(it) }
                         val tmp = java.io.File(ctx.filesDir, HunterTape9384.FILE_9384 + ".tmp")
                         java.io.DataOutputStream(java.io.BufferedOutputStream(java.io.FileOutputStream(tmp), 64 * 1024)).use {
                             HunterTape9384.write(it, System.currentTimeMillis(), chainNowMs, snap)
@@ -640,34 +671,142 @@ object RunnerHunter9230 {
             val r = java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(f), 64 * 1024)).use { HunterTape9384.read(it) } ?: return
             if (!HunterTape9384.restorable(r.savedAtMs, System.currentTimeMillis())) { tapeStale9384.addAndGet(r.coins.size.toLong()); return }
             if (r.chainNowMs > chainNowMs) chainNowMs = r.chainNowMs
+            val largest = r.coins.mapNotNull { it.pick9465?.dispatchIdentity }.maxOrNull() ?: 0L
+            pickSequence9311.accumulateAndGet(largest) { a, b -> maxOf(a, b) }
             for (s in r.coins) {
                 if (coins.size >= MAX_COINS_9230 || coins.containsKey(s.mint)) continue
-                val c = Coin(s.mint, s.bornMs, s.paired)
-                synchronized(c) {
-                    c.bars.addAll(s.bars); c.openBucket = s.openBucket; c.crossed = s.crossed; c.picked = s.picked
-                    c.copyBits9377 = s.copyBits; c.graded15m9383 = s.graded15m; c.lastSeen = s.lastSeen; c.cutIdx = CUTS_S_9230.size
-                    for (x in s.scored) c.scored.add(Scored(x[0].toInt(), x[1].toInt(), x[2], x[3] != 0.0))
+                // superseded by V5.0.9465 — Scored(...four fields) assigned unknown lag=0/source=SHIPPED and omitted cuts/dev/open.
+                val c = coinFromSnapshot9465(s)
+                if (coins.putIfAbsent(s.mint, c) == null) {
+                    retainPendingCoin9465(c)
+                    tapeRestored9384.incrementAndGet()
+                    c.pick9465?.let { p ->
+                        if (System.currentTimeMillis() - p.atMs in 0L..FIRE_WINDOW_MS_9230 && p.receipt9465?.dispatched9465 == true) {
+                            picks.putIfAbsent(s.mint, p) // preserve the original remaining window; do not redispatch
+                            if (c.paired) pairedPickMints.add(s.mint)
+                        }
+                    }
                 }
-                if (coins.putIfAbsent(s.mint, c) == null) tapeRestored9384.incrementAndGet()
             }
         } catch (_: Throwable) {}
     }
+
+    private fun snapshotCoin9465(c: Coin): HunterTape9384.Saved = synchronized(c) {
+        val scores = c.scored.map { it.snapshot9465() }
+        val p = c.pick9465
+        HunterTape9384.Saved(c.mint, c.bornMs, c.paired, c.crossed, c.picked, c.copyBits9377, c.graded15m9383, c.lastSeen,
+            c.openBucket, c.bars.map { it.copyOf() }, scores.map { doubleArrayOf(it.barIdx.toDouble(), it.thrIdx.toDouble(), it.score, if (it.pick) 1.0 else 0.0) },
+            scores, c.cutIdx, c.cuts.map { it?.copyOf() }, c.dev?.copyOf(), c.open?.copyOf(),
+            p?.receipt9465?.receipt9465?.let { HunterTape9384.Pick9465(p.atMs, p.decisionPxUsd, p.score, p.thrIdx, p.capSol, p.dispatchIdentity9311, it) })
+    }
+
+    private fun coinFromSnapshot9465(s: HunterTape9384.Saved): Coin {
+        val c = Coin(s.mint, s.bornMs, s.paired)
+        c.bars.addAll(s.bars.map { it.copyOf() }); c.openBucket = s.openBucket; c.open = s.open9465?.copyOf()
+        c.crossed = s.crossed; c.picked = s.picked; c.copyBits9377 = s.copyBits; c.graded15m9383 = s.graded15m; c.lastSeen = s.lastSeen
+        c.cutIdx = s.cutIdx9465?.coerceIn(0, CUTS_S_9230.size) ?: CUTS_S_9230.size // legacy unknown cuts stay unknown
+        for (k in c.cuts.indices) c.cuts[k] = s.cuts9465.getOrNull(k)?.copyOf()
+        c.dev = s.dev9465?.copyOf()
+        if (s.scored9465.isNotEmpty()) c.scored.addAll(s.scored9465.map { it.snapshot9465() })
+        else for (x in s.scored) c.scored.add(Scored(x[0].toInt(), x[1].toInt(), x[2], x[3] != 0.0))
+        s.pick9465?.let { p ->
+            c.scored.firstOrNull { it.receipt9465 == p.receipt }?.let { score ->
+                if (score.producer9465 != null) c.pick9465 = Pick9230(p.atMs, p.priceUsd, p.score, p.thrIdx, p.capSol,
+                    receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)
+            }
+        }
+        return c
+    }
+
+    internal fun roundTripStateForTest9465(s: HunterTape9384.Saved): HunterTape9384.Saved = snapshotCoin9465(coinFromSnapshot9465(s))
+    internal fun scoreStateForTest9465(s: HunterTape9384.Saved, observedMs: Long): HunterTape9384.Saved {
+        val c = coinFromSnapshot9465(s)
+        try { onBarClosed(s.mint, c, observedMs, dispatch9465 = false, solUsd9465 = 100.0); return snapshotCoin9465(c) }
+        finally { releasePendingCoin9465(c) }
+    }
+    internal fun gradeStateForTest9465(s: HunterTape9384.Saved, availableMs: Long) { grade9230(coinFromSnapshot9465(s), availableMs, notify9465 = false) }
 
     // ── the forward record ──────────────────────────────────────────────────────────────────────────────────
 
     internal class Rec9230 { var n = 0; var sum = 0.0; var sq = 0.0; var best = Double.NEGATIVE_INFINITY; var twoX = 0
         var win25to200 = 0; var win200plus = 0   // V5.0.9461 — the owner's target bands, on the realised exit net
+        // Lifetime n predates the 9461 band counters. Never infer their denominator from the old wins alone.
+        var targetObserved9465 = 0; var targetWon25to2009465 = 0; var targetWon200plus9465 = 0
         fun add(v: Double, peak: Double) { n++; sum += v; sq += v * v; if (v > best) best = v; if (peak >= 1.0) twoX++
-            if (v >= 200.0) win200plus++ else if (v >= 25.0) win25to200++ }
+            if (v >= 200.0) win200plus++ else if (v >= 25.0) win25to200++
+            targetObserved9465++
+            if (v >= 200.0) targetWon200plus9465++ else if (v >= 25.0) targetWon25to2009465++ }
         val mean: Double get() = if (n > 0) sum / n else Double.NaN
         val se: Double get() = if (n > 1) kotlin.math.sqrt(((sq - n * mean * mean) / (n - 1)).coerceAtLeast(0.0) / n) else Double.NaN
         val exBest: Double get() = if (n > 1) (sum - best) / (n - 1) else Double.NaN
     }
     private val pickRec = Rec9230()
     private val allRec = Rec9230()
-    private val selfPickRec9462 = Rec9230()   // V5.0.9462 — the self-trained trees' own live picks
+    private val selfPickRec9462 = Rec9230()   // V5.0.9462 — retained aggregate diagnostic, never another generation's authority
+    private data class ModelKey9465(val source: HunterTape9384.Source9465, val generation: String, val recipe: String)
+    private fun modelKey9465(m: HunterTape9384.Model9465) = ModelKey9465(m.source, m.generation, m.featureRecipe)
+    private class ModelRecord9465(val record: Rec9230 = Rec9230(), var lastGradeMs: Long = 0L)
+    private val modelRecs9465 = LinkedHashMap<ModelKey9465, ModelRecord9465>()
+    private val pendingModelPins9465 = HashMap<ModelKey9465, Int>()
+    internal const val MAX_INACTIVE_MODELS_9465 = 64
+    internal const val INACTIVE_MODEL_AGE_MS_9465 = 7L * 24L * HOUR
+    private val legacyUnknownRec9465 = Rec9230()
+    private data class GradeKey9465(val mint: String, val bornMs: Long, val firstReceipt: String)
+    private val graded9465 = LinkedHashSet<GradeKey9465>()
 
-    private fun grade9230(c: Coin) {
+    /** Only inactive evidence expires. Current/pending generations retain their own complete record, never another one's.
+     * The inactive budget is 64 books; protected books are bounded by the existing 1,500 coins x 11 crossings plus the
+     * current model and original 30-second fires. These are storage bounds, not a trading or model-promotion rule. */
+    private fun retainProducer9465(c: Coin, producer: HunterTape9384.Model9465) = synchronized(this) {
+        if (producer.source == HunterTape9384.Source9465.SELF) {
+            val key = modelKey9465(producer)
+            if (c.pendingModels9465.add(key)) pendingModelPins9465[key] = (pendingModelPins9465[key] ?: 0) + 1
+        }
+    }
+    private fun retainPendingCoin9465(c: Coin) {
+        val producers = synchronized(c) { c.scored.mapNotNull { it.producer9465 } }
+        synchronized(this) { producers.forEach { retainProducer9465(c, it) } }
+    }
+    private fun releasePendingCoin9465(c: Coin) = synchronized(this) {
+        for (key in c.pendingModels9465) {
+            val left = (pendingModelPins9465[key] ?: 0) - 1
+            if (left > 0) pendingModelPins9465[key] = left else pendingModelPins9465.remove(key)
+        }
+        c.pendingModels9465.clear()
+    }
+    internal fun pruneModelRecords9465(nowMs: Long) = synchronized(this) {
+        val current = HunterSelf9462.serving9462()?.producer9465?.let(::modelKey9465)
+        // Retained live-fire payloads are read atomically from the existing map; no coin monitor is taken here.
+        val firing = picks.values.asSequence().filter { nowMs - it.atMs in 0L..FIRE_WINDOW_MS_9230 }
+            .mapNotNull { it.receipt9465?.producer9465?.takeIf { p -> p.source == HunterTape9384.Source9465.SELF }?.let(::modelKey9465) }.toSet()
+        fun protected(key: ModelKey9465) = key == current || key in pendingModelPins9465 || key in firing
+        val inactive = modelRecs9465.entries.filter { !protected(it.key) }.sortedBy { it.value.lastGradeMs }
+        var kept = inactive.size
+        for ((key, book) in inactive) {
+            val expired = book.lastGradeMs > 0L && nowMs - book.lastGradeMs > INACTIVE_MODEL_AGE_MS_9465
+            if (expired || kept > MAX_INACTIVE_MODELS_9465) { modelRecs9465.remove(key); kept-- }
+        }
+    }
+    internal fun retainPendingForTest9465(s: HunterTape9384.Saved): () -> Unit {
+        val c = coinFromSnapshot9465(s); retainPendingCoin9465(c); return { releasePendingCoin9465(c) }
+    }
+    internal fun modelGenerationsForTest9465(): Set<String> = synchronized(this) { modelRecs9465.keys.map { it.generation }.toSet() }
+
+
+    internal fun forwardForTest9465(producer: HunterTape9384.Model9465?): Triple<Int, Double, Double> = synchronized(this) {
+        val rec = when (producer?.source) {
+            HunterTape9384.Source9465.SELF -> modelRecs9465[modelKey9465(producer)]?.record
+            HunterTape9384.Source9465.SHIPPED -> pickRec
+            HunterTape9384.Source9465.PAIRED -> pairedPickRec
+            else -> legacyUnknownRec9465
+        }
+        Triple(rec?.n ?: 0, rec?.mean ?: Double.NaN, rec?.se ?: Double.NaN)
+    }
+    internal fun lagSamplesForTest9465(): Int = synchronized(this) { lagRec9461.sumOf { it.n } }
+
+    private fun grade9230(c: Coin, availableMs9465: Long = System.currentTimeMillis(), notify9465: Boolean = true) {
+        retainPendingCoin9465(c)
+        try {
         val graded = synchronized(c) {
             c.scored.mapNotNull { s ->
                 val i0 = s.barIdx + 1
@@ -678,9 +817,20 @@ object RunnerHunter9230 {
                 Triple(s, simExit9230(c.bars, i0, entry) - COST_PCT_9230, peak / entry - 1.0)
             }
         }
+        val paired = pairedNow9231(c)
+        if (!paired) {
+            val byReceipt = graded.associateBy { it.first.receipt9465 }
+            for (s in synchronized(c) { c.scored.toList() }) {
+                val outcome = s.receipt9465?.let { byReceipt[it] }
+                HunterSelf9462.addObservation9465(c.mint, c.bornMs, s, outcome?.second ?: Double.NaN,
+                    outcome?.third ?: Double.NaN, availableMs9465)
+            }
+        }
+        val gradeKey = GradeKey9465(c.mint, c.bornMs, c.scored.firstNotNullOfOrNull { it.receipt9465 } ?: "LEGACY_UNKNOWN")
+        if (synchronized(this) { gradeKey in graded9465 }) return
         // V5.0.9375 — the hunter's shadow book: every tracked SOL coin, from its first closed bar, every entry x exit arm and the
         //    copy moments, graded on these bars before they are dropped (HunterShadow9375; measurement only)
-        if (!pairedNow9231(c)) {
+        if (notify9465 && !pairedNow9231(c)) {
             val snap9375 = synchronized(c) { Triple(c.bars.toList(), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx) }
             HunterShadow9375.grade9375(snap9375.first, snap9375.second, snap9375.third, c.mint)
             HunterShadow9375.persistSoon9375()
@@ -688,21 +838,40 @@ object RunnerHunter9230 {
         // V5.0.9461 — the pick graded at the price its own lag paid, filed by lag bucket (SOL coins)
         val lagGrade9461 = if (pairedNow9231(c)) null else synchronized(c) {
             c.scored.firstOrNull { it.pick }?.let { s ->
-                val i0 = s.barIdx + 1 + (s.lagMs9461 / BAR_MS_9230).toInt()
-                if (i0 < c.bars.size - 1 && c.bars[i0][4] > 0.0) s.lagMs9461 to simExit9230(c.bars, i0, c.bars[i0][4]) - COST_PCT_9230 else null
+                val lag = s.lagMs9461 ?: return@let null // unknown legacy latency cannot become the good-latency bucket
+                val i0 = s.barIdx + 1 + (lag / BAR_MS_9230).toInt()
+                if (i0 >= 0 && i0 < c.bars.size - 1 && c.bars[i0][4] > 0.0) lag to simExit9230(c.bars, i0, c.bars[i0][4]) - COST_PCT_9230 else null
             }
         }
-        if (lagGrade9461 != null) synchronized(this) { lagRec9461[lagBucket9461(lagGrade9461.first)].add(lagGrade9461.second, 0.0) }
         if (graded.isEmpty()) return
-        val paired = pairedNow9231(c)
-        if (!paired) for ((s, net, _) in graded) HunterSelf9462.addRow9462(s.x9462, net, c.bornMs)   // V5.0.9462 — every graded moment trains
+        // superseded by V5.0.9465 — addRow9462(x,net,birth) lacked mint/clocks; pooled SELF and first late qualified pick were not the producing timely pick.
         synchronized(this) {
+            if (!graded9465.add(gradeKey)) return
+            while (graded9465.size > MAX_COINS_9230 * 6) graded9465.remove(graded9465.first())
+            if (lagGrade9461 != null) lagRec9461[lagBucket9461(lagGrade9461.first)].add(lagGrade9461.second, 0.0)
             graded.minByOrNull { it.first.thrIdx }?.let { (if (paired) pairedAllRec else allRec).add(it.second, it.third) }
-            graded.firstOrNull { it.first.pick }?.let { (sc, net, peak) ->
-                if (paired) pairedPickRec.add(net, peak)
-                else if (sc.self9462) selfPickRec9462.add(net, peak)   // V5.0.9462 — a self-trained pick answers in its own record
-                else { pickRec.add(net, peak); RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
+            val selected = graded.firstOrNull { it.first.pick && it.first.timely9465 == true }
+                ?: graded.firstOrNull { it.first.pick && it.first.timely9465 == null }
+            selected?.let { (sc, net, peak) ->
+                // A later decoded quote can prove the coin was paired all along. Preserve the producer receipt but
+                // keep that market's outcome out of SOL authority, as pairedNow9231 has always required.
+                when (if (paired && sc.producer9465?.source in setOf(HunterTape9384.Source9465.SHIPPED,
+                    HunterTape9384.Source9465.SELF, HunterTape9384.Source9465.PAIRED)) HunterTape9384.Source9465.PAIRED else sc.producer9465?.source) {
+                    HunterTape9384.Source9465.PAIRED -> pairedPickRec.add(net, peak)
+                    HunterTape9384.Source9465.SELF -> {
+                        selfPickRec9462.add(net, peak)
+                        val book = modelRecs9465.getOrPut(modelKey9465(requireNotNull(sc.producer9465))) { ModelRecord9465() }
+                        book.record.add(net, peak); book.lastGradeMs = availableMs9465
+                    }
+                    HunterTape9384.Source9465.SHIPPED -> { pickRec.add(net, peak); if (notify9465) RunnerLlm9230.note9230(RunnerLlm9230.grade9230(c.mint), net) }
+                    else -> legacyUnknownRec9465.add(net, peak)
+                }
             }
+        }
+        } finally {
+            releasePendingCoin9465(c)
+            // At most one book is added per finalized coin; prune only here/off the per-print score path.
+            pruneModelRecords9465(availableMs9465)
         }
         persistSoon9230()
     }
@@ -736,17 +905,30 @@ object RunnerHunter9230 {
     fun armed9230(): Boolean = synchronized(this) { !(pickRec.n >= MIN_FORWARD_N_9230 && pickRec.mean + 2.0 * pickRec.se < 0.0) }
 
     /** The record a pick carries: its own once it has [MIN_FORWARD_N_9230] picks, else the shipped walk-forward one. */
-    internal fun record9230(): DoubleArray = synchronized(this) {
-        // V5.0.9462 — while the self-trained trees serve: their own live picks once measured, else their walk-forward on this tape
-        val self9462 = HunterSelf9462.serving9462()
-        if (self9462 != null) {
-            val wf: HunterSelf9462.Stat9462 = self9462.picks
-            return@synchronized if (selfPickRec9462.n >= MIN_FORWARD_N_9230)
-                doubleArrayOf(selfPickRec9462.n.toDouble(), selfPickRec9462.mean, selfPickRec9462.se, selfPickRec9462.twoX.toDouble() / selfPickRec9462.n)
-            else doubleArrayOf(wf.n.toDouble(), wf.mean, wf.se, (wf.won200 + wf.won25).toDouble() / wf.n.coerceAtLeast(1))
+    // superseded by V5.0.9465 — record9230 consulted today's serving9462() and the pooled SELF book for yesterday's pick.
+    internal fun record9230(): DoubleArray = recordProducer9465(shippedProducer9465)
+
+    internal fun recordProducer9465(producer: HunterTape9384.Model9465?): DoubleArray = synchronized(this) {
+        val p = producer ?: shippedProducer9465 // compatibility constructor means a newly made default/shipped pick
+        val rec = when (p.source) {
+            HunterTape9384.Source9465.SELF -> modelRecs9465[modelKey9465(p)]?.record
+            HunterTape9384.Source9465.PAIRED -> pairedPickRec
+            HunterTape9384.Source9465.SHIPPED -> pickRec
+            else -> null
         }
-        if (pickRec.n >= MIN_FORWARD_N_9230) doubleArrayOf(pickRec.n.toDouble(), pickRec.mean, pickRec.se, pickRec.twoX.toDouble() / pickRec.n)
-        else doubleArrayOf(SHIPPED_N_9230.toDouble(), SHIPPED_MEAN_9230, SHIPPED_SE_9230, SHIPPED_2X_9230)
+        if (rec != null && rec.n >= MIN_FORWARD_N_9230)
+            doubleArrayOf(rec.n.toDouble(), rec.mean, rec.se, rec.twoX.toDouble() / rec.n)
+        else doubleArrayOf(p.n.toDouble(), p.mean, p.se, p.peak2xRate)
+    }
+
+    internal fun armedProducer9465(producer: HunterTape9384.Model9465?): Boolean = synchronized(this) {
+        when (producer?.source) {
+            HunterTape9384.Source9465.SELF -> modelRecs9465[modelKey9465(producer)]?.record?.let {
+                !(it.n >= MIN_FORWARD_N_9230 && it.mean + 2.0 * it.se < 0.0)
+            } ?: true // the generation already passed the existing validation gate; no new live veto
+            HunterTape9384.Source9465.PAIRED -> pairedArmed9231()
+            else -> armed9230()
+        }
     }
 
     // ── the buy flow ────────────────────────────────────────────────────────────────────────────────────────
@@ -759,7 +941,8 @@ object RunnerHunter9230 {
         if (!enabled9230) return null
         val pick = picks[mint] ?: return null
         if (nowMs - pick.atMs !in 0L..FIRE_WINDOW_MS_9230) return null
-        val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armed9230()
+        // superseded by V5.0.9465 — val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armed9230()
+        val armed = pick.shadow9377 != null || if (mint in pairedPickMints) pairedArmed9231() else armedProducer9465(pick.receipt9465?.producer9465)
         return pick.takeIf { armed && picks[mint] === pick }
     }
 
@@ -792,7 +975,7 @@ object RunnerHunter9230 {
         picks[mint]?.shadow9377?.let { s -> doubleArrayOf(s.n.toDouble(), s.mean, s.se, s.runRate) } ?:   // V5.0.9377 — a shadow fire's own cell
         if (mint in pairedPickMints) synchronized(this) {
             doubleArrayOf(pairedPickRec.n.toDouble(), pairedPickRec.mean, pairedPickRec.se, if (pairedPickRec.n > 0) pairedPickRec.twoX.toDouble() / pairedPickRec.n else 0.0)
-        } else record9230()
+        } else recordProducer9465(picks[mint]?.receipt9465?.producer9465)
 
     /** LaneAuthority8577.fireDecision9025: the pick's expected net (net of cost) inside its window, else null. */
     fun fireRecord9230(mint: String, nowMs: Long = System.currentTimeMillis()): Double? {
@@ -893,6 +1076,21 @@ object RunnerHunter9230 {
 
     // ── persistence of the forward record ───────────────────────────────────────────────────────────────────
 
+    internal fun encodeRecord9465(r: Rec9230): JSONArray = JSONArray().put(r.n).put(r.sum).put(r.sq)
+        .put(if (r.best.isFinite()) r.best else 0.0).put(r.twoX).put(r.win25to200).put(r.win200plus)
+        .put(r.targetObserved9465).put(r.targetWon25to2009465).put(r.targetWon200plus9465)
+
+    internal fun decodeRecord9465(r: Rec9230, a: JSONArray?) {
+        if (a == null) return
+        r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4)
+        r.win25to200 = a.optInt(5); r.win200plus = a.optInt(6) // original raw counters, unchanged
+        // Legacy losses/0..25 returns have no band-counting start marker. All old n therefore stays legacyUnknown.
+        val observed = a.optInt(7, 0); val won25 = a.optInt(8, 0); val won200 = a.optInt(9, 0)
+        val known = a.length() >= 10 && observed in 0..r.n && won25 >= 0 && won200 >= 0 && won25.toLong() + won200 <= observed
+        r.targetObserved9465 = if (known) observed else 0
+        r.targetWon25to2009465 = if (known) won25 else 0; r.targetWon200plus9465 = if (known) won200 else 0
+    }
+
     @Volatile private var lastPersistMs = 0L
     private fun persistSoon9230() {
         val now = System.currentTimeMillis()
@@ -902,12 +1100,17 @@ object RunnerHunter9230 {
             val ctx = com.lifecyclebot.AATEApp.appContextOrNull() ?: return
             val o = JSONObject()
             synchronized(this) {
-                fun rec(r: Rec9230) = JSONArray().put(r.n).put(r.sum).put(r.sq).put(if (r.best.isFinite()) r.best else 0.0).put(r.twoX)
-                    .put(r.win25to200).put(r.win200plus)   // V5.0.9461
+                // superseded by V5.0.9465 — seven-field rec retained lifetime n but no target-counting denominator.
+                fun rec(r: Rec9230) = encodeRecord9465(r)
                 o.put("picks", rec(pickRec)); o.put("all", rec(allRec))
                 o.put("pairedPicks", rec(pairedPickRec)); o.put("pairedAll", rec(pairedAllRec))
                 o.put("lag9461", JSONArray().apply { lagRec9461.forEach { put(rec(it)) } })   // V5.0.9461
-                o.put("self9462", rec(selfPickRec9462))   // V5.0.9462
+                o.put("self9462", rec(selfPickRec9462))   // V5.0.9462, retained diagnostic
+                o.put("unknown9465", rec(legacyUnknownRec9465))
+                o.put("models9465", JSONArray().apply { modelRecs9465.forEach { (key, value) ->
+                    put(JSONArray().put(key.source.name).put(key.generation).put(key.recipe).put(rec(value.record)).put(value.lastGradeMs))
+                } })
+                o.put("graded9465", JSONArray().apply { graded9465.forEach { put(JSONArray().put(it.mint).put(it.bornMs).put(it.firstReceipt)) } })
             }
             ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("rec", o.toString()).apply()
         } catch (_: Throwable) {}
@@ -919,26 +1122,42 @@ object RunnerHunter9230 {
         if (loaded) return
         loaded = true
         try {
-            val o = JSONObject(ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE)
-                .getString("rec", null) ?: return)
-            fun into(r: Rec9230, a: JSONArray?) { if (a == null) return; r.n = a.optInt(0); r.sum = a.optDouble(1); r.sq = a.optDouble(2); r.best = a.optDouble(3); r.twoX = a.optInt(4)
-                r.win25to200 = a.optInt(5); r.win200plus = a.optInt(6) }   // V5.0.9461
+            // superseded by V5.0.9465 — ?: return skipped a valid young tape before any forward record existed.
+            val saved = ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).getString("rec", null)
+            val o = if (saved == null) JSONObject() else JSONObject(saved)
+            // superseded by V5.0.9465 — absent 9461 band fields defaulted to zero beside an older lifetime n.
+            fun into(r: Rec9230, a: JSONArray?) = decodeRecord9465(r, a)
             synchronized(this) {
                 into(pickRec, o.optJSONArray("picks")); into(allRec, o.optJSONArray("all"))
                 into(pairedPickRec, o.optJSONArray("pairedPicks")); into(pairedAllRec, o.optJSONArray("pairedAll"))
                 o.optJSONArray("lag9461")?.let { a -> lagRec9461.indices.forEach { b -> into(lagRec9461[b], a.optJSONArray(b)) } }   // V5.0.9461
                 into(selfPickRec9462, o.optJSONArray("self9462"))   // V5.0.9462
+                into(legacyUnknownRec9465, o.optJSONArray("unknown9465"))
+                o.optJSONArray("models9465")?.let { a -> for (k in 0 until a.length()) {
+                    val row = a.optJSONArray(k) ?: continue
+                    val source = try { HunterTape9384.Source9465.valueOf(row.getString(0)) } catch (_: Throwable) { continue }
+                    if (source == HunterTape9384.Source9465.SELF) modelRecs9465[ModelKey9465(source, row.getString(1), row.getString(2))] =
+                        ModelRecord9465(Rec9230().also { into(it, row.optJSONArray(3)) }, row.optLong(4, 0L))
+                } }
+                o.optJSONArray("graded9465")?.let { a -> for (k in 0 until a.length()) {
+                    val row = a.optJSONArray(k) ?: continue
+                    graded9465.add(GradeKey9465(row.getString(0), row.getLong(1), row.getString(2)))
+                } }
             }
         } catch (_: Throwable) {}
         restore9384(ctx)   // V5.0.9384
         try { HunterSelf9462.load9462() } catch (_: Throwable) {}   // V5.0.9462
+        pruneModelRecords9465(System.currentTimeMillis()) // pending producers are protected only after the tape is restored
         model9230()
     }
 
     internal fun resetForTest9230() {
         coins.clear(); picks.clear(); marks.clear(); firstGate.clear(); decided.clear(); pairedPickMints.clear()
-        synchronized(this) { (listOf(pickRec, allRec, pairedPickRec, pairedAllRec, selfPickRec9462) + lagRec9461).forEach { it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0 } }
-        chainNowMs = 0L; lastSweepMs = 0L
+        synchronized(this) { (listOf(pickRec, allRec, pairedPickRec, pairedAllRec, selfPickRec9462, legacyUnknownRec9465) + lagRec9461).forEach {
+            it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0
+            it.targetObserved9465 = 0; it.targetWon25to2009465 = 0; it.targetWon200plus9465 = 0
+        }; modelRecs9465.clear(); pendingModelPins9465.clear(); graded9465.clear() }
+        loaded = false; chainNowMs = 0L; lastSweepMs = 0L
     }
 
     internal fun pickForTest9230(mint: String, p: Pick9230) { picks[mint] = p }

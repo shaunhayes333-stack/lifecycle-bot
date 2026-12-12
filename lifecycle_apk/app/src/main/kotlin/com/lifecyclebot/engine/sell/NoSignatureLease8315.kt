@@ -2,6 +2,8 @@ package com.lifecyclebot.engine.sell
 
 import com.lifecyclebot.engine.ForensicLogger
 import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.data.Position
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * V5.0.8315 — AN EMERGENCY THAT SIGNED NOTHING KEEPS ITS LEASE AND ITS CADENCE.
@@ -20,6 +22,60 @@ import com.lifecyclebot.engine.PipelineHealthCollector
  * Nothing here signs or sends; SignedTxLedger8085 and the lease still refuse a second concurrent sell.
  */
 object NoSignatureLease8315 {
+
+    /**
+     * V5.0.9465 — an ordinary route that definitively submitted nothing still has
+     * to wake its next attempt. It must NOT retain a blocking lease, pretend to
+     * await finality, or leave a mint-only queue item for a later re-entry.
+     *
+     * Only the provider-exhaustion branch calls [retryUnsubmitted9465]. Dust,
+     * unknown quantity, signed/possibly landed transactions and deliberate holds
+     * keep their existing owners. The 9430/7807 five-second normal cadence is
+     * unchanged. At wake-up requestSell rechecks today's holding and exit rules.
+     */
+    data class Key9465(val mint: String, val positionId: String, val entryTimeMs: Long,
+                       val generation: Long, val paper: Boolean)
+    class Retry9465 internal constructor(val key: Key9465, val lot: Position,
+                                         val reason: String, val queuedAtMs: Long, val dueAtMs: Long)
+    private val retries9465 = ConcurrentHashMap<Key9465, Retry9465>()
+    @Volatile var normalRetry9465: ((Retry9465) -> Unit)? = null
+
+    /** Pure eligibility; this is a transport outcome, never a new exit signal. */
+    fun eligible9465(reason: String, result: String, signatureMayLand: Boolean, paper: Boolean): Boolean =
+        result == "ROUTE_FAILED_NO_SIGNATURE" && !paper && !signatureMayLand &&
+            reason.isNotBlank() && !ProtectiveExitClass7807.isEmergency(reason)
+
+    fun retryUnsubmitted9465(mint: String, lot: Position, reason: String, generation: Long,
+                            signatureMayLand: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val wake = normalRetry9465 ?: return false
+        if (!eligible9465(reason, "ROUTE_FAILED_NO_SIGNATURE", signatureMayLand, lot.isPaperPosition) ||
+            mint.isBlank() || !lot.isOpen || lot.entryTime <= 0L || generation < 0L) return false
+        val key = Key9465(mint, lot.positionId, lot.entryTime, generation, lot.isPaperPosition)
+        val retry = Retry9465(key, lot, CloseLease.canonicalReason(reason), nowMs,
+            nowMs + ProtectiveExitClass7807.capNormalWindowMs(Long.MAX_VALUE))
+        if (retries9465.putIfAbsent(key, retry) != null) return false
+        return try {
+            wake(retry)
+            true
+        } catch (_: Exception) {
+            retries9465.remove(key, retry)
+            false
+        }
+    }
+
+    /** Same-position partials remain eligible; a re-entry, mode switch or restart does not. */
+    fun current9465(retry: Retry9465, mint: String, lot: Position, generation: Long,
+                    paper: Boolean, running: Boolean): Boolean =
+        running && mint == retry.key.mint && generation == retry.key.generation &&
+            paper == retry.key.paper && lot.isOpen && lot.isPaperPosition == retry.key.paper &&
+            lot.positionId == retry.key.positionId && lot.entryTime == retry.key.entryTimeMs &&
+            SellLot.matches(retry.lot, lot)
+
+    /** One timer owns this wake. Consume before requestSell so a new route failure can schedule its next wake. */
+    fun take9465(retry: Retry9465, nowMs: Long): Boolean =
+        nowMs >= retry.dueAtMs && retries9465.remove(retry.key, retry)
+
+    fun release9465(retry: Retry9465) { retries9465.remove(retry.key, retry) }
 
     /** Pure: does [result] under [reason] keep the lease — an emergency that produced no signature? */
     fun keepsLease8315(reason: String?, result: String): Boolean =

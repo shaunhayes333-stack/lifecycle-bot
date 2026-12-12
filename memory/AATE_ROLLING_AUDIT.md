@@ -721,223 +721,11 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 ## 9461 continuation checkpoint
 
-- 9
-- 4
-- 6
-- 1
-- :
--  
-- d
-- o
-- c
-- s
-- /
-- f
-- o
-- r
-- e
-- n
-- s
-- i
-- c
-- s
-- /
-- 9
-- 4
-- 6
-- 1
-- -
-- b
-- a
-- d
-- -
-- l
-- e
-- n
-- s
-- -
-- s
-- w
-- e
-- e
-- p
-- .
-- m
-- d
-- ;
--  
-- o
-- p
-- e
-- n
--  
-- i
-- t
-- e
-- m
-- s
--  
-- c
-- a
-- r
-- r
-- i
-- e
-- d
--  
-- i
-- n
--  
-- m
-- e
-- m
-- o
-- r
-- y
-- /
-- A
-- A
-- T
-- E
-- _
-- R
-- O
-- L
-- L
-- I
-- N
-- G
-- _
-- A
-- U
-- D
-- I
-- T
-- .
-- m
-- d
-- .
+- 9461: docs/forensics/9461-bad-lens-sweep.md; open items carried in memory/AATE_ROLLING_AUDIT.md.
 
 ## 9462 continuation checkpoint
 
-- 9
-- 4
-- 6
-- 2
-- :
--  
-- o
-- p
-- e
-- n
--  
-- -
--  
-- c
-- u
-- t
--  
-- t
-- h
-- e
--  
-- a
-- l
-- l
-- o
-- c
-- a
-- t
-- o
-- r
-- s
--  
-- t
-- h
-- e
--  
-- n
-- e
-- w
--  
-- l
-- e
-- d
-- g
-- e
-- r
--  
-- n
-- a
-- m
-- e
-- s
-- ;
--  
-- n
-- o
-- B
-- i
-- r
-- t
-- h
--  
-- c
-- o
-- i
-- n
-- s
-- ;
--  
-- r
-- e
-- a
-- d
--  
-- t
-- h
-- e
--  
-- f
-- l
-- u
-- i
-- d
--  
-- d
-- o
-- o
-- r
-- s
-- '
--  
-- r
-- e
-- c
-- o
-- r
-- d
-- s
--  
-- o
-- n
--  
-- t
-- h
-- e
--  
-- n
-- e
-- x
-- t
--  
-- r
-- e
-- p
-- o
-- r
-- t
-- .
+- 9462: open - cut the allocators the new ledger names; noBirth coins; read the fluid doors' records on the next report.
 
 ## 9462 continuation checkpoint
 
@@ -945,119 +733,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 ## 9463 continuation checkpoint
 
-- 9
-- 4
-- 6
-- 3
-- :
--  
-- o
-- p
-- e
-- n
--  
-- -
--  
-- s
-- e
-- e
-- n
-- -
-- s
-- e
-- t
-- s
--  
-- t
-- o
--  
-- h
-- a
-- s
-- h
-- e
-- s
--  
-- (
-- ~
-- 4
-- 0
--  
-- M
-- B
-- )
-- ,
--  
-- L
-- a
-- u
-- n
-- c
-- h
-- A
-- g
-- e
--  
-- r
-- o
-- w
-- s
-- ,
--  
-- e
-- p
-- i
-- s
-- o
-- d
-- e
-- s
--  
-- /
--  
-- g
-- r
-- a
-- d
-- e
--  
-- b
-- o
-- o
-- k
-- s
--  
-- t
-- o
--  
-- S
-- Q
-- L
-- ,
--  
-- b
-- o
-- x
-- e
-- d
--  
-- n
-- u
-- m
-- b
-- e
-- r
--  
-- p
-- r
-- o
-- d
-- u
-- c
-- e
-- r
-- s
-- .
+- 9463: open - seen-sets to hashes (~40 MB), LaunchAge rows, episodes / grade books to SQL, boxed number producers.
 
 ## 9463 continuation checkpoint
 
@@ -1065,121 +741,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 
 ## 9464 continuation checkpoint
 
-- 9
-- 4
-- 6
-- 4
-- :
--  
-- o
-- p
-- e
-- n
--  
-- -
--  
-- m
-- e
-- a
-- s
-- u
-- r
-- e
--  
-- o
-- n
--  
-- t
-- h
-- e
--  
-- n
-- e
-- x
-- t
--  
-- h
-- e
-- a
-- p
--  
-- m
-- a
-- p
-- ;
--  
-- e
-- n
-- t
-- r
-- y
--  
-- s
-- n
-- a
-- p
-- s
-- h
-- o
-- t
-- s
-- ,
--  
-- s
-- e
-- e
-- n
-- -
-- s
-- e
-- t
-- s
-- ,
--  
-- L
-- a
-- u
-- n
-- c
-- h
-- A
-- g
-- e
--  
-- r
-- o
-- w
-- s
-- ,
--  
-- C
-- o
-- r
-- t
-- e
-- x
--  
-- l
-- e
-- d
-- g
-- e
-- r
-- s
--  
-- s
-- t
-- i
-- l
-- l
--  
-- t
-- o
--  
-- c
-- u
-- t
-- .
+- 9464: open - measure on the next heap map; entry snapshots, seen-sets, LaunchAge rows, Cortex ledgers still to cut.
 
 ## 9464 continuation checkpoint
 
@@ -1191,3 +753,37 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 - Owner: "64 failed dude". Build 48998787630 at de1eb629 failed before Android setup: the standalone Cortex harness omitted the actual LiveHeadroom9464 owner. The same six unresolved references were reproduced locally. The harness now compiles that owner with mode/pressure boundary adapters; all prior tests and five actual-owner integration cases pass (308 total). Production behavior and version 5.0.9464 are unchanged. Exact successor Android, full historical, signing, upgrade, runtime and accepted-byte gates remain required. See docs/forensics/9464-build-gate-repair.md.
 - The new 13 December 03:02 capture identifies installed 5.0.9463@f501974ad, not 9464. It cannot validate the 9464 retention cuts. Its entryResident9193 reports 3,148 evictions; a latest trim that freed nothing does not mean no entries were evicted during the session. Its embedded heap map remains 9460 at 00:46:11.
 - Owner's current priority: "trading improvements better token selection". Hold the broader memory work while evaluating the complete new bank against current S1-S10 and R104/R108/R109. No strategy change is justified by a first-look average, a later peak treated as a fill, or a source-only assertion.
+
+
+## 9465 full-bank interpretation continuation — 13 December 2026 Brisbane
+
+- Owner reaffirmed: find, audit and fix where raw token evidence is misinterpreted throughout selection, entry, hold, exit and learning; preserve every in-progress repair. Individual token facts own the current decision. Compatible cross-token learning remains valid when its labels, time, market and setup are traceable. Do not equate the bot's current negative grade with ground truth.
+- Active source is accepted9464 f08f4a02466ffa306dc793c0b90671837f9abeec;9465 is the additive successor under review. N205's failed-build repair is now accepted with exact downloaded APK, full/required, API35 upgrade and API30 PAPER receipts in docs/forensics/9465-evidence/predecessor-9464-release.json. This does not close memory or trading issues.
+- New installed report aate_pipeline_20261213_043237_003.txt was covered in full:3,828 lines,806,493 bytes,SHA256 abfda3e7c0b8c04f2b629b7d3191599b94ed0ab6effe249dbdf39fa470290057; installed5.0.9464,22.8min. Complete retained inputs:57,900 edge rows,191,191 research rows,1,090,995 launch/tape rows; exports overlap and are not summed as independent tokens. The seven-day realised view has278 closes/7≥25%,net−0.9519SOL. Raw opportunities exist; neither that poor grade nor a later peak answers whether a particular timely trade was executable.
+- Preserved work: native-pick cache identity, shared current-setup authority, exact hunter checkpoint/model receipts and causal validation, exact unsigned ordinary retry, signed-slice accounting, return units, final-signature clocks. SetupBand context proposal is measured but WITHHELD:4.31MB added retained host graph and no new PAYS; accepted source remains unchanged. Its full patch/evidence is preserved.
+- Extended audit has proved two additional live cost readers used older-mark market movement as a fee for another candidate; repaired through the existing RoundTrip authority with own executable economics unchanged. Same-unit correction is being followed into every confirmed live peak/current consumer. Gate target maturity and creation/feature source clocks are being reproduced and repaired by their existing owners; do not lose these findings across compaction.
+- Read docs/forensics/9465-trading-selection-and-receipts.md, the9465 DATA_MAP section and full register N206–N217 plus all prior IDs. All installed profitability, GC, wallet reconciliation, missing dispatch joins and whole-network/uncapped-tail objectives retain their original closure requirements. New target objective promotion needs a fair causal, capital-feasible comparison and forward signed results; do not silently loosen gates or raise size.
+
+### 9465 deeper continuation checkpoint
+
+- The complete register now carries N218–N227 in addition to every prior ID. Source/decision clocks, mature gate-target booking, scanner observed facts and honest refusal reporting have owner reproductions and retained controls. Four corrupt historical runs of one-character Markdown bullets above were rejoined into their original sentences without removing their text or closure requirements.
+- PEAK setup erasure is repaired in the existing classifier: 57,900 physical rows compared, 56,105 unchanged and 1,795 changed. Fully exported predicate evidence covers 1,389 exact mint/lane/decision identities and includes both runner-first and stop-first controls. Named setups reach existing per-token admission with their measured PEAK context; current safety, economics and static contracts remain. These counts are not fills.
+- Live profit comparisons and restore are being completed against exact lot, unit cost, return basis and mark clock. Raw safety and gross rung semantics remain separate. The historical UnifiedExitPolicyHead vector is intentionally unchanged: N226 requires its compatible training/serving migration, not a one-input replacement under old coefficients.
+- Actual paper-close learning reads a cleared position. Five MOONSHOT controls become STANDARD with epoch-length holds. N223 repairs the original-entry snapshot, canonical whole-position ModeLearning receipt and all three active readers, preserving legacy diagnostics and separating LIVE/PAPER/UTC. A flat LifecycleStrategy evaluation has no known execution lane; its old SMART_SNIPER default must not manufacture one. Canonical/restart/epoch/partial and unknown-context tests remain required before source freeze.
+- PROJECT_SNIPER's native market criteria conflict with later age/liquidity/cap constants, and a resolved fallback age is lost at phase handoff. N227 shares the existing native market check and original age with differential native-equivalence and adverse controls. No new heuristic threshold or full-assessor duplicate is authorized by this repair.
+- N225 is an additional active-label defect, separate from the unserved CatchHead finding: ForwardLabelRecipe9043 checks the full window's minimum first and EdgeModel8537 learns that result. Controlled opposite event orders both get the same estimated stop label. Preserve the original rows and coefficients; complete a versioned ordered-label migration with the actual two-mark/partial policy, original denominator and delayed executable quotes. See docs/forensics/9465-ordered-label-followthrough.md. Do not treat this as a completed strategy improvement or relabel losses from later peaks.
+- Current integration checks caught growth in the ART-pinned Executor.runManageOnly method. Extract the new comparison into a private helper and keep the existing budget; do not raise a guard to pass. Final source, Android required/full historical, upgrade, runtime, signing and exact downloaded APK gates still apply to the successor. No 9465 release is accepted by this checkpoint alone.
+
+
+### 9465 integration freeze of entry and learner repairs
+
+- N223 Mode/original-entry source is frozen with 23 focused tests and exact canonical-adapter, archive, startup/import, partial, lost-ACK and durable-entry reload controls. N228 supersedes only the old unqualified cumulative Mode export; remote compatible receipt/schema and historical aggregate repair remain OPEN. R128 pins these contracts; measured host retained/allocated costs are retained in the evidence package.
+- N227 native parity is complete: 2,904 controlled plus 45,824 retained fact scenarios unchanged; the 34 election controls repair eight contradictory refusals, explicitly defer two unread-depth cases and preserve 24 controls. The complete twelve-lane native/menu/hold/consumer table is retained. N229 endpoint-liquidity authority remains OPEN pending exact current-frame and compatible-recipe favorable/adverse proof.
+- Executor.runManageOnly was brought back under its unchanged ART token limit: 7,680 versus 7,750. No verifier budget was raised. Every historical test identity remains required. Source corrections do not close installed profit, timing, memory, wallet or weekly-target obligations.
+
+
+### 9465 canonical-worker integration closure
+
+- The earlier Mode source-freeze receipt was reopened on a concrete integration finding: canonical initial delivery can run inline on a sale caller. The new consumer now defers before any durable Mode lookup to the existing retry worker.26 Mode tests and exact inline/worker controls pass; before2 reads/1commit inline becomes0/0. All three worker-exit arrival windows retain one subsequent worker, original immutable envelope and exact-once accounting.
+- New Mode work is bounded to the existing32-attempt scale and one book attempt per31-second pass, with existing LiveFirst pressure control. Budget deferrals are pending, not failures/ACKs/exclusions. The synthetic5,454-envelope workload retains all14 known outcomes by pass14 and processes a new arrival in the next pass; old pre-epoch cleanup takes184 passes. Max whole-worker host allocation32,940,408B/107.47ms, total702,892,416B across184 passes. These are controlled host measurements, not installed eligibility or phone performance. Installed peer13 is not Mode eligibility.
+- Final release remains subject to all unchanged source, Android, historical, signing, upgrade, runtime and downloaded-byte gates. The full target and open ledger remain active.

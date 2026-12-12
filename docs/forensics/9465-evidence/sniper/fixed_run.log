@@ -1,0 +1,89 @@
+/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/sniper_parity/fixed/harness
+analysis_9465_semantics/sniper_parity/fixed/harness/Engine.kt:3:47: warning: parameter 'x' is never used
+object PipelineHealthCollector { fun labelInc(x: String) {} }
+                                              ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Engine.kt:7:11: warning: parameter 'n' is never used
+ fun call(n: Int, mean: Double, se: Double) = Fixture9465.bandCall
+          ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Engine.kt:7:19: warning: parameter 'mean' is never used
+ fun call(n: Int, mean: Double, se: Double) = Fixture9465.bandCall
+                  ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Engine.kt:7:33: warning: parameter 'se' is never used
+ fun call(n: Int, mean: Double, se: Double) = Fixture9465.bandCall
+                                ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Engine.kt:8:11: warning: parameter 'v' is never used
+ fun band(v: Double) = "fixture"
+          ^
+analysis_9465_semantics/sniper_parity/fixed/harness/LaneAgeLiquidityTruth8140.kt:3:24: warning: parameter 'label' is never used
+ private fun count8140(label: String) {}
+                       ^
+analysis_9465_semantics/sniper_parity/fixed/harness/LaunchLifecycle8136.kt:53:19: warning: parameter 'm' is never used
+fun noteRoute8136(m: String, r: SniperRoute8136) {}
+                  ^
+analysis_9465_semantics/sniper_parity/fixed/harness/LaunchLifecycle8136.kt:53:30: warning: parameter 'r' is never used
+fun noteRoute8136(m: String, r: SniperRoute8136) {}
+                             ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Market.kt:2:38: warning: parameter 'lane' is never used
+object LaneHunter7297 { fun floorFor(lane: String, base: Double) = com.lifecyclebot.engine.Fixture9465.floor }
+                                     ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Market.kt:2:52: warning: parameter 'base' is never used
+object LaneHunter7297 { fun floorFor(lane: String, base: Double) = com.lifecyclebot.engine.Fixture9465.floor }
+                                                   ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Playbook.kt:2:85: warning: parameter 'lane' is never used
+object LanePlaybook7907 { fun provenSetup8056(ts: com.lifecyclebot.data.TokenState, lane: String): String? = if (ts.proven) "fixture-current-own-setup" else null }
+                                                                                    ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:3:74: warning: parameter 'nowMs' is never used
+object CanonicalTokenBirthTime7440 { fun launchAgeMs7767(ts: TokenState, nowMs: Long = System.currentTimeMillis()) = ts.ageMs }
+                                                                         ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:4:65: warning: parameter 'windowMs' is never used
+object AdmissionBirth8144 { fun provenAgeMs8144(ts: TokenState, windowMs: Long, nowMs: Long = System.currentTimeMillis()) = ts.fallbackAgeMs }
+                                                                ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:4:81: warning: parameter 'nowMs' is never used
+object AdmissionBirth8144 { fun provenAgeMs8144(ts: TokenState, windowMs: Long, nowMs: Long = System.currentTimeMillis()) = ts.fallbackAgeMs }
+                                                                                ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:8:22: warning: parameter 'lane' is never used
+ fun liqBandStat8539(lane: String, liq: Double): CellStat? = null
+                     ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:8:36: warning: parameter 'liq' is never used
+ fun liqBandStat8539(lane: String, liq: Double): CellStat? = null
+                                   ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:10:49: warning: parameter 'lane' is never used
+object ManagedBands8719 { fun liquidityOpen8719(lane: String, liq: Double) = com.lifecyclebot.engine.Fixture9465.managedOpen }
+                                                ^
+analysis_9465_semantics/sniper_parity/fixed/harness/Truth.kt:10:63: warning: parameter 'liq' is never used
+object ManagedBands8719 { fun liquidityOpen8719(lane: String, liq: Double) = com.lifecyclebot.engine.Fixture9465.managedOpen }
+                                                              ^
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"existing_pass"}
+{"market":null,"ageMs":0,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"fresh_zero"}
+{"market":null,"ageMs":11497,"liq":3957.33,"mcap":17889.4,"contract":true,"fallbackMs":null,"case":"fresh_11s_71Pq"}
+{"market":null,"ageMs":8147,"liq":1354.07,"mcap":5117.43,"contract":true,"fallbackMs":null,"case":"fresh_8s_3PY"}
+{"market":null,"ageMs":20000,"liq":600,"mcap":5000,"contract":true,"fallbackMs":null,"case":"liq_600_existing_native"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":2300,"contract":true,"fallbackMs":null,"case":"cap_2300_existing_native"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":1200,"contract":true,"fallbackMs":null,"case":"cap_learned_1200"}
+{"market":"LOW_MCAP: $1900","ageMs":20000,"liq":3000,"mcap":1900,"contract":false,"fallbackMs":null,"case":"below_current_cap"}
+{"market":"LANE_LIQ_BELOW_FLOOR_8140_PROJECT_SNIPER: $499 < $500","ageMs":20000,"liq":499,"mcap":5000,"contract":false,"fallbackMs":null,"case":"below_current_liq"}
+{"market":null,"ageMs":20000,"liq":300,"mcap":5000,"contract":true,"fallbackMs":null,"case":"curve_observed_safe"}
+{"market":"LANE_LIQ_BELOW_FLOOR_8140_PROJECT_SNIPER: $300 < $500","ageMs":20000,"liq":300,"mcap":5000,"contract":false,"fallbackMs":null,"case":"curve_missing_or_stale"}
+{"market":"LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER","ageMs":20000,"liq":0,"mcap":5000,"contract":false,"fallbackMs":null,"case":"liq_unknown"}
+{"market":"LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER","ageMs":20000,"liq":null,"mcap":5000,"contract":false,"fallbackMs":null,"case":"liq_nan"}
+{"market":"HIGH_LIQ: $250001 > $250000","ageMs":20000,"liq":250001,"mcap":5000,"contract":false,"fallbackMs":null,"case":"liq_too_large"}
+{"market":"HIGH_MCAP: $500K > $500K","ageMs":20000,"liq":3000,"mcap":500001,"contract":false,"fallbackMs":null,"case":"cap_too_large"}
+{"market":null,"ageMs":180999,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"age_last_second"}
+{"market":null,"ageMs":181000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"age_old"}
+{"market":null,"ageMs":null,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"age_unknown"}
+{"market":null,"ageMs":null,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":20000,"case":"fallback_known"}
+{"market":null,"ageMs":null,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":181000,"case":"fallback_old"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"graduated"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"few_buyers"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"accel_false"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"weak_share"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"later_phase"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ignition_without_setup"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"ignition_with_setup"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ordered_BIRTH"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"ordered_PRE_IGNITION"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":true,"fallbackMs":null,"case":"ordered_IGNITION"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ordered_EXPANDING"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ordered_MIGRATION"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ordered_CONTINUATION"}
+{"market":null,"ageMs":20000,"liq":3000,"mcap":5000,"contract":false,"fallbackMs":null,"case":"ordered_DISTRIBUTION"}

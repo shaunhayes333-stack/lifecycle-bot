@@ -1,0 +1,45 @@
+{
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "scope": "Observed candidate scanner facts and refusal-view classification; no change to source cadence, per-source budgets, current quote/depth guards, lane mandates or direct execution authority. ModeLearning object separate audit work may change full-file hash later.",
+  "source_sha256": {
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "57c21c5a2b8001c930e24cf050fb6062eec760ef997a8b57d2f453e404cbd031",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt": "3dec7560a8c0dbbc5a38eb17d76b44f96a22c24e7810de49ddc1104dae6d80ec",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ScannerFactsTest.kt": "04bf17ab9a710d9e80f8fb788ba2242fee97972608c0c9673c79c3482cf051c5"
+  },
+  "tests": {
+    "actual_scanner_learning_and_helpers": 8,
+    "verbatim_emergency_score_builder_before_after": "PASS",
+    "actual_refusal_view_before_after": "PASS"
+  },
+  "baseline": {
+    "fabricated_emergency_liquidity_usd": 500,
+    "fabricated_emergency_age_hours": 24,
+    "missing_epoch_pair_age_hours_at_probe": 499195.6816661111,
+    "unknown_age_read_bonus": 7.5,
+    "zero_depth_read_bonus": 7.5
+  },
+  "after": {
+    "emergency_liquidity_usd": 0,
+    "emergency_age": "UNKNOWN",
+    "missing_epoch_pair_age": "UNKNOWN",
+    "unknown_age_read_bonus": 0,
+    "zero_depth_read_bonus": 0,
+    "known_1_hour_read_bonus": 7.5,
+    "known_shallow_depth_read_bonus": 7.5
+  },
+  "unchanged_controls": [
+    "own two-hour observed age",
+    "valid age zero remains newborn",
+    "same-mint and Solana identity",
+    "nonpositive and nonfinite price rejected by shared builder",
+    "shared builder still requires measured positive depth",
+    "observed shallow-pool winning and losing cohort values",
+    "independent measured source contribution",
+    "original pre-intent native ready and handoff counts retained"
+  ],
+  "limits": [
+    "No claim that these synthetic feature controls reproduce an installed trade or prove profit uplift.",
+    "Host extracted scanner methods use Android/network/logging boundaries, full ScannerLearning; full Android service compile belongs to release gate.",
+    "Existing source-specific measured-depth policy is retained, not declared to explain every missed runner."
+  ]
+}

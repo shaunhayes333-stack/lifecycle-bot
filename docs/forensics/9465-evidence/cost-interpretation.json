@@ -1,0 +1,56 @@
+{
+  "status": "ACTUAL_READER_BEFORE_AFTER_PASS",
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "claim": "Two live readers were reinstating the older-market-mark gap that the existing cost authority classifies as movement, not a paid fee.",
+  "scope": "Verbatim production preTradeCostPct8329 and liveRefusal7962 bodies; complete CostSides8169 and TradeCostMeasurement8090; exact RoundTrip8418 markLift method. Controlled external state adapters are declared in the harness. This is not a full Android build or a named historical rescued order.",
+  "controlled_input": {
+    "same_signed_spend_SOL": 1.0,
+    "same_signed_proceeds_SOL": 0.98,
+    "same_raw_token_quantity": 1000,
+    "receipt_time_marks_cost_pct": 2.0,
+    "older_mark_gap_pct": 8.0,
+    "different_current_candidate_own_cost_pct": 4.0,
+    "different_current_candidate_expected_move_pct": 6.0
+  },
+  "before": {
+    "candidate_charged_pct": 8.0,
+    "additional_refusal": "COST_EXCEEDS_EDGE_7962_CONTROL"
+  },
+  "after": {
+    "candidate_charged_pct": 4.0,
+    "additional_refusal": null
+  },
+  "preserved_controls": [
+    "current candidate own cost12 plus existing gap2 remains14",
+    "own active curve path remains4",
+    "absent lane mark remains own cost4",
+    "diagnostic gap remains visible",
+    "existing size/route/venue/depth cost and economic margin unchanged"
+  ],
+  "logs": {
+    "baseline": "phase=baseline contemporaneous_receipt_cost=2% older_mark_gap=8.0% unrelated_candidate_own_model=4% before_or_after=8.0 legacy_refusal=COST_EXCEEDS_EDGE_7962_CONTROL controls=curve,unknown-mark,higher-own-cost,existing-gap PASS",
+    "after": "phase=after contemporaneous_receipt_cost=2% older_mark_gap=8.0% unrelated_candidate_own_model=4% before_or_after=4.0 legacy_refusal=null controls=curve,unknown-mark,higher-own-cost,existing-gap PASS"
+  },
+  "sources": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+      "sha256": "9a85349c4de367d04696b26fabf7ba5782b8ef559e003040d131a648a7c1917b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+      "sha256": "b93760f2f6be2b9ec4b9e94907bbd512c3a132185030d4b4826a9c82fe903be0"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RoundTrip8418.kt",
+      "sha256": "c621e122f379f0ec88fdb47d58f09e94b2148c1b4389a2a74e1a7ced68bb2d44"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostSides8169.kt",
+      "sha256": "a4c347c6d175f86755aa1e758317fef100bddeca799a7ba535d681794de97cb2"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/TradeCostMeasurement8090.kt",
+      "sha256": "516b9bdc0285be6461a95c16cded7ee9cc41d98491684d3b342874ca492187ca"
+    }
+  ]
+}

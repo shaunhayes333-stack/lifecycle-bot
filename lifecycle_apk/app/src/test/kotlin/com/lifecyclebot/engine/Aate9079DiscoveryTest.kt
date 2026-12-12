@@ -56,7 +56,9 @@ class Aate9079DiscoveryTest {
     }
 
     @Test fun wired() {
-        assertTrue(src("network/HeliusCurveTape8354.kt").contains("AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs)"))
+        // Superseded by V5.0.9465: the two-argument pin lost the decoded source clock at delivery.
+        // Keep the original test identity and require both receipt time and the real event timestamp.
+        assertTrue(src("network/HeliusCurveTape8354.kt").contains("AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs, ev.timestampSec)"))
         val bot = src("engine/BotService.kt")
         assertTrue(bot.contains("HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }"))
         assertTrue(bot.contains("fastLaneEvaluate7277(mint, cfg, \"HEARD_NUDGE_9079\", onceKey = \"\$mint|9079\","))

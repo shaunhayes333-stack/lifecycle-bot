@@ -55,8 +55,9 @@ object TokenMetricStageRouter {
         }
     }
 
-    fun snapshot(ts: TokenState): Snapshot {
-        val now = System.currentTimeMillis()
+    fun snapshot(ts: TokenState, now: Long = System.currentTimeMillis()): Snapshot {
+        // superseded by V5.0.9465 — val now = System.currentTimeMillis()
+        // A caller's decision clock also owns the flow, history and launch-age reads in this snapshot.
         return snapshot(ts, now, EntryFlow8506.provider(ts.mint, now))
     }
 

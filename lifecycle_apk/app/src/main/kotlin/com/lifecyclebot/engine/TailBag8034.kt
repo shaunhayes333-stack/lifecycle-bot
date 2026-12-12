@@ -131,9 +131,13 @@ object TailBag8034 {
         val lane = try { com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(pos.tradingMode) } catch (_: Throwable) { "" }
             .ifBlank { pos.tradingMode }
         val capitalRecovered = capitalRecovered8090(pos.positionId, ts.mint)
-        val floor8363 = if (tail != null) { try { GreenFloor8363.floorFor8363(ts) } catch (_: Throwable) { Double.NaN } } else Double.NaN
-        val d = funded8136(decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered, floor8363), ts, capitalRecovered)
-        if (d == Decision.Pass && tail != null && floor8363.isFinite() && pnlOf(ts) <= floor8363) GreenFloor8363.noteFired8363("TAIL_RELEASED")
+        // V5.0.9465 — supersedes comparing raw pnlOf(ts) with an economic peak-derived floor. Raw milestone,
+        // structural-floor and confirmed-capital funding rules remain in their original owner below.
+        val floor9465 = if (tail != null) { try { GreenFloor8363.comparisonFor9465(ts) } catch (_: Throwable) { null } } else null
+        val breached9465 = floor9465 != null && floor9465.floorPct.isFinite() && floor9465.currentPct <= floor9465.floorPct
+        val d = if (tail != null && (floor9465 == null || breached9465)) Decision.Pass else
+            funded8136(decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered), ts, capitalRecovered)
+        if (d == Decision.Pass && tail != null && breached9465) GreenFloor8363.noteFired8363("TAIL_RELEASED")
         if (d == Decision.Hold) held.incrementAndGet()
         if (d == Decision.Pass && tail != null) {
             released.incrementAndGet()

@@ -326,10 +326,14 @@ object LaunchEdge9275 {
         if (reason == TRAIL_REASON_9278 || reason == RunnerHunter9230.TRAIL_REASON_9230) return false
         if (reason.startsWith("SPIKE_CAPTURE_7943_T") || NEVER_HELD_9275.any { reason.contains(it, ignoreCase = true) }) return false
         if (managementEntry(ts)?.launchEdge9278 != true) return false
-        val px = ts.lastPrice.takeIf { it > 0.0 } ?: return false
-        val pnl = (px / pos.entryPrice - 1.0) * 100.0
+        // V5.0.9465 — supersedes raw token-price return against the economic peak. A missing compatible LIVE mark
+        // cannot indefinitely hold another valid ordinary exit; stop/safety bypasses above remain unchanged.
+        val profit9465 = if (pos.isPaperPosition) null else (PositionDisplayTruth8078.profitReturn9465(ts, nowMs) ?: return false)
+        val px = ts.lastPrice.takeIf { it > 0.0 }
+        val pnl = profit9465?.pnlPct ?: px?.let { (it / pos.entryPrice - 1.0) * 100.0 } ?: return false
+        val peak9465 = profit9465?.peakPct ?: pos.peakGainPct
         val t1 = try { com.lifecyclebot.engine.Tier1Deference8141.tier1(reason) } catch (_: Throwable) { true }
-        val h = holdsPure9275(reason, pnl, pos.peakGainPct, nowMs - pos.entryTime, t1)
+        val h = holdsPure9275(reason, pnl, peak9465, nowMs - pos.entryTime, t1)
         if (door != null) {
             if (h) held.computeIfAbsent("$door:${reason.substringBefore('_').take(24)}") { AtomicLong(0L) }.incrementAndGet()
             else passedExit.incrementAndGet()

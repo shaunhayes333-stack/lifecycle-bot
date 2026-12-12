@@ -1,0 +1,4 @@
+case=early_trail_then_late_loss legacySummaryNet=-23.0 firstObservedAction=TRAIL atSeconds=30 triggerMarkNet=41.99999999999999 next10sMarkNet=36.99999999999999
+case=early_stop_then_late_runner legacySummaryNet=-23.0 firstObservedAction=STOP atSeconds=10 triggerMarkNet=-28.0 next10sMarkNet=-33.0
+case=same_endpoint_extrema_reverse_order legacySummaryNet=-23.0 firstObservedAction=STOP atSeconds=10 triggerMarkNet=-53.0 next10sMarkNet=97.0
+ACTUAL_FROZEN_RECIPE_SUMMARY_ORDER_COUNTEREXAMPLES_PASS; chronological reads are controlled mark witnesses, not live fills or the live two-mark/partial policy

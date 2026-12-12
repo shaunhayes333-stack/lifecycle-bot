@@ -3,6 +3,17 @@ package com.lifecyclebot.engine.truth
 import com.lifecyclebot.engine.PipelineHealthCollector
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicBoolean
+import com.lifecyclebot.engine.LearningPersistence
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.util.Base64
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 /**
  * V5.0.8418 §EVERY_GATE_HAS_A_FORWARD_RECORD — owner: "the full buy path logic needs investigation".
@@ -43,6 +54,9 @@ object GateOutcome8418 {
     private val booked = AtomicLong(0)
     private val attached = AtomicLong(0)
     @Volatile private var loaded = false
+    // V5.0.9465 — every checkpoint and target commit takes this monitor. A detached async save must not
+    // overwrite a newer target aggregate after its once-only receipt has already committed.
+    private val bookLock9465 = Any()
 
     // ── pure ──
 
@@ -104,8 +118,8 @@ object GateOutcome8418 {
 
     /** ForwardReturnLabeler7731.book (60-minute grade): file [net] (% executable) under [gate] for [lane] and all lanes. */
     fun book8418(gate: String, lane: String, net: Double, runner: Boolean, mint: String = "", nowMs: Long = System.currentTimeMillis(),
-                 allLanes8766: Boolean = true) {
-        if (gate.isBlank() || !net.isFinite()) return
+                 allLanes8766: Boolean = true) = synchronized(bookLock9465) {
+        if (gate.isBlank() || !net.isFinite()) return@synchronized
         load()
         // V5.0.8717 — the all-lanes record counts a coin once. One coin is judged by up to 17 lanes in the same minute
         // (52 % of the 8712 dataset's decisions are filed in four or more), and each lane's label was added to the gate's
@@ -131,17 +145,16 @@ object GateOutcome8418 {
     private val targetBooked9462 = AtomicLong(0L)
     private val targetNoTape9462 = AtomicLong(0L)
 
-    /** ForwardReturnLabeler7731.book (60-minute grade): the same decision's net under the target exit, or counted as no tape. */
+    /** Compatibility entry point: enqueue the original ruling; the existing label worker owns maturity and I/O. */
     fun bookTarget9462(gate: String, lane: String, mint: String, atMs: Long, nowMs: Long = System.currentTimeMillis(), allLanes: Boolean = true) {
-        if (gate.isBlank() || mint.isBlank()) return
-        val net = try {
-            LaunchHour8628.prints9248(mint, atMs, EdgeTruth9248.pathEnd9308(atMs))?.takeIf { it.isNotEmpty() }?.let { EdgeTruth9248.managedNet9248(it, atMs) }
-        } catch (_: Throwable) { null }
-        if (net == null || !net.isFinite()) { targetNoTape9462.incrementAndGet(); return }
-        fileTarget9462(gate, lane, net, mint, nowMs, allLanes)
+        // superseded by V5.0.9465 — a 5/15-minute read of the 30-minute recipe discarded OPEN forever:
+        // val net = LaunchHour8628.prints9248(mint, atMs, EdgeTruth9248.pathEnd9308(atMs))?.let { EdgeTruth9248.managedNet9248(it, atMs) }
+        // if (net == null || !net.isFinite()) { targetNoTape9462.incrementAndGet(); return }
+        // fileTarget9462(gate, lane, net, mint, nowMs, allLanes)
+        registerTarget9465(gate, lane, mint, atMs, nowMs, allLanes)
     }
 
-    internal fun fileTarget9462(gate: String, lane: String, net: Double, mint: String, nowMs: Long, allLanes: Boolean = true) {
+    internal fun fileTarget9462(gate: String, lane: String, net: Double, mint: String, nowMs: Long, allLanes: Boolean = true): Unit = synchronized(bookLock9465) {
         load()
         val all = allLanes && (mint.isBlank() || firstForCoin8717(TARGET_PREFIX_9462 + gate, mint, nowMs))
         for (k in listOfNotNull((TARGET_PREFIX_9462 + gate).takeIf { all }, TARGET_PREFIX_9462 + key(gate, lane))) {
@@ -162,7 +175,267 @@ object GateOutcome8418 {
     fun targetLine9462(): String = "doorTarget9462{booked=${targetBooked9462.get()} noTape=${targetNoTape9462.get()} " +
         book.entries.filter { it.key.startsWith(TARGET_PREFIX_9462) && !it.key.contains('@') }.sortedByDescending { it.value.n }.take(14).joinToString(" ") { (k, v) ->
             synchronized(v) { "${k.removePrefix(TARGET_PREFIX_9462)}=n${v.n.toInt()}/${"%+.1f".format(java.util.Locale.US, v.mean())}%${if (protects8715(v)) "/BINDS" else ""}" } } +
-        " rule=each gate's refused coins replayed from the ruling under the target exit (stop 15, trail 15 from +25, 30 min); a learned door binds only on this record}"
+        " ${targetPendingLine9465()} rule=each gate's refused coins replayed from the ruling under the target exit (stop 15, trail 15 from +25, 30 min); a learned door binds only on this record}"
+
+    // ── V5.0.9465: the existing target book owns a bounded, checkpointed maturity outbox. ──
+    internal const val TARGET_PENDING_KEY_9465 = "gate_target_pending_9465"
+    internal const val TARGET_RECIPE_9465 = "EDGE9248_V9308_ENTRY5S_WINDOW60S_STOP15_TRAIL15_ARM25_HOLD30M_COST3"
+    internal const val MAX_TARGET_PENDING_9465 = 6_000 // ForwardCheckpoint8401's existing observation-row budget.
+    internal const val TARGET_RETENTION_MS_9465 = 70L * 60_000L // existing pending-mint retention, not an exit horizon.
+    private const val TARGET_RETRY_MS_9465 = 60_000L
+    private const val TARGET_DRAIN_9465 = 32 // existing forward-outbox slice; never runs on the execution thread.
+    private const val TARGET_RECEIPT_PREFIX_9465 = "gate_target_receipt_9465|"
+    private const val TARGET_COIN_PREFIX_9465 = "gate_target_coin_9465|"
+
+    /** No hash or truncated mint is economic identity. Provenance is the immutable decision precursor, not current mode. */
+    internal data class TargetId9465(val gate: String, val lane: String, val mint: String, val atMs: Long,
+        val recipe: String = TARGET_RECIPE_9465, val provenance: String = "{}") {
+        fun tuple9465(): JSONArray = JSONArray().put(gate).put(lane).put(mint).put(atMs).put(recipe).put(provenance)
+        fun receipt9465(): String = TARGET_RECEIPT_PREFIX_9465 + storageIdentity9465(tuple9465())
+    }
+    internal data class PendingTarget9465(val id: TargetId9465, val registeredAtMs: Long, val allLanes: Boolean,
+        val nextReadAtMs: Long = 0L)
+    internal data class TargetCheckpoint9465(val rows: List<PendingTarget9465>, val capacityUnknown: Long,
+        val invalidUnknown: Long, val expiredUnknown: Long)
+    internal enum class Registration9465 { REGISTERED, ALREADY_PENDING, CAPACITY_UNKNOWN, INVALID_UNKNOWN }
+    private val pendingTargetLock9465 = Any()
+    private val pendingTargets9465 = LinkedHashMap<TargetId9465, PendingTarget9465>()
+    private val targetDraining9465 = AtomicBoolean(false)
+    private var targetCapacityUnknown9465 = 0L
+    private var targetInvalidUnknown9465 = 0L
+    private var targetExpiredUnknown9465 = 0L
+    private val targetRetries9465 = AtomicLong(0L)
+
+    /** SQLite keys use escaped UTF-16 surrogates, so malformed text cannot collide during UTF-8 transport. */
+    private fun storageIdentity9465(tuple: JSONArray): String = buildString {
+        for (c in tuple.toString()) if (c in '\uD800'..'\uDFFF') append("\\u").append(c.code.toString(16).padStart(4, '0')) else append(c)
+    }
+
+    /** Tiny in-memory enrollment only. Called before bookedNet7997 under the producer's checkpoint monitor. */
+    internal fun registerTarget9465(gate: String, lane: String, mint: String, atMs: Long, registeredAtMs: Long,
+        allLanes: Boolean = true, provenance: String = "{}", recipe: String = TARGET_RECIPE_9465): Registration9465 =
+        synchronized(pendingTargetLock9465) {
+            val id = TargetId9465(gate, lane, mint, atMs, recipe, provenance)
+            if (!validTarget9465(id) || registeredAtMs < atMs) {
+                targetInvalidUnknown9465++; return@synchronized Registration9465.INVALID_UNKNOWN
+            }
+            if (pendingTargets9465.containsKey(id)) return@synchronized Registration9465.ALREADY_PENDING
+            // Capacity is disclosed and independent of the future return. Never evict a loser to retain a winner.
+            if (pendingTargets9465.size >= MAX_TARGET_PENDING_9465) {
+                targetCapacityUnknown9465++; return@synchronized Registration9465.CAPACITY_UNKNOWN
+            }
+            pendingTargets9465[id] = PendingTarget9465(id, registeredAtMs, allLanes)
+            Registration9465.REGISTERED
+        }
+
+    private fun validTarget9465(id: TargetId9465): Boolean = id.gate.isNotBlank() && id.gate.length <= 512 &&
+        id.lane.isNotBlank() && id.lane.length <= 128 && id.mint.isNotBlank() && id.mint.length <= 256 &&
+        id.atMs > 0L && id.atMs <= Long.MAX_VALUE - TARGET_RETENTION_MS_9465 && id.recipe.isNotBlank() &&
+        id.recipe.length <= 256 && id.provenance.length <= 2_048 && try { JSONObject(id.provenance); true } catch (_: Exception) { false }
+
+    /** Carries metadata only: no bars, features or duplicated Obs objects. Same atomic producer checkpoint as bookedNet. */
+    internal fun encodePendingTargets9465(): String = synchronized(pendingTargetLock9465) {
+        // The measured 6,000-row JSON form allocated 16.5 MB per checkpoint. Stream the same exact fields instead;
+        // writeUTF/readUTF preserve every UTF-16 code unit, including isolated surrogates. No hashed identity.
+        val bytes = ByteArrayOutputStream()
+        DataOutputStream(GZIPOutputStream(bytes)).use { out ->
+            out.writeInt(2); out.writeInt(pendingTargets9465.size)
+            out.writeLong(targetCapacityUnknown9465); out.writeLong(targetInvalidUnknown9465); out.writeLong(targetExpiredUnknown9465)
+            for (p in pendingTargets9465.values) {
+                val id = p.id
+                out.writeUTF(id.gate); out.writeUTF(id.lane); out.writeUTF(id.mint); out.writeLong(id.atMs)
+                out.writeUTF(id.recipe); out.writeUTF(id.provenance)
+                out.writeLong(p.registeredAtMs); out.writeBoolean(p.allLanes); out.writeLong(p.nextReadAtMs)
+            }
+        }
+        "GT9465:2:" + Base64.getEncoder().encodeToString(bytes.toByteArray())
+    }
+
+    /** Validate the whole transport before any observation or queue restore side effect. Missing legacy key means no queue. */
+    internal fun validatedPendingTargets9465(raw: String?): TargetCheckpoint9465 {
+        if (raw.isNullOrBlank()) return TargetCheckpoint9465(emptyList(), 0L, 0L, 0L)
+        try {
+            if (raw.startsWith("GT9465:")) {
+                require(raw.startsWith("GT9465:2:") && raw.length <= 32_000_000)
+                val bytes = Base64.getDecoder().decode(raw.substring(9))
+                DataInputStream(GZIPInputStream(ByteArrayInputStream(bytes))).use { input ->
+                    require(input.readInt() == 2)
+                    val n = input.readInt(); require(n in 0..MAX_TARGET_PENDING_9465)
+                    val cap = input.readLong(); val invalid = input.readLong(); val expired = input.readLong()
+                    require(cap >= 0L && invalid >= 0L && expired >= 0L)
+                    val ids = HashSet<TargetId9465>(); val restored = ArrayList<PendingTarget9465>(n)
+                    repeat(n) {
+                        val id = TargetId9465(input.readUTF(), input.readUTF(), input.readUTF(), input.readLong(), input.readUTF(), input.readUTF())
+                        val p = PendingTarget9465(id, input.readLong(), input.readBoolean(), input.readLong())
+                        require(validTarget9465(id) && p.registeredAtMs >= id.atMs && p.nextReadAtMs >= 0L && ids.add(id))
+                        restored.add(p)
+                    }
+                    require(input.read() == -1) // validates the complete gzip/CRC and rejects trailing payload.
+                    return TargetCheckpoint9465(restored, cap, invalid, expired)
+                }
+            }
+            // Initial 9465 JSON snapshots remain readable; publishing the compact form cannot strand their receipts.
+            val o = JSONObject(raw); require(o.getInt("v") == 1)
+            val rows = o.getJSONArray("rows"); require(rows.length() <= MAX_TARGET_PENDING_9465)
+            val ids = HashSet<TargetId9465>(); val restored = ArrayList<PendingTarget9465>(rows.length())
+            for (i in 0 until rows.length()) {
+                val a = rows.getJSONArray(i); require(a.length() == 9)
+                val id = TargetId9465(a.getString(0), a.getString(1), a.getString(2), a.getLong(3), a.getString(4), a.getString(5))
+                val p = PendingTarget9465(id, a.getLong(6), a.getBoolean(7), a.getLong(8))
+                require(validTarget9465(id) && p.registeredAtMs >= id.atMs && p.nextReadAtMs >= 0L && ids.add(id))
+                restored.add(p)
+            }
+            val cap = o.getLong("capacityUnknown"); val invalid = o.getLong("invalidUnknown"); val expired = o.getLong("expiredUnknown")
+            require(cap >= 0L && invalid >= 0L && expired >= 0L)
+            return TargetCheckpoint9465(restored, cap, invalid, expired)
+        } catch (e: Exception) { throw IllegalArgumentException("FORWARD_TARGET_CHECKPOINT_INVALID_9465", e) }
+    }
+
+    internal fun restorePendingTargets9465(checkpoint: TargetCheckpoint9465) = synchronized(pendingTargetLock9465) {
+        // attach blocks new observations until this succeeds; never merge guessed clocks with a prior receipt.
+        pendingTargets9465.clear(); checkpoint.rows.forEach { pendingTargets9465[it.id] = it }
+        targetCapacityUnknown9465 = checkpoint.capacityUnknown; targetInvalidUnknown9465 = checkpoint.invalidUnknown
+        targetExpiredUnknown9465 = checkpoint.expiredUnknown
+    }
+
+    internal fun targetPendingLine9465(): String = synchronized(pendingTargetLock9465) {
+        "maturity9465[pending=${pendingTargets9465.size}/$MAX_TARGET_PENDING_9465 capacityUnknown=$targetCapacityUnknown9465 " +
+            "invalidUnknown=$targetInvalidUnknown9465 expiredUnknown=$targetExpiredUnknown9465 retries=${targetRetries9465.get()}]"
+    }
+
+    /** The boundary is replaceable in host tests; production uses the existing atomic learning store. */
+    internal interface TargetStore9465 {
+        fun ready(): Boolean
+        /** Null is an observed absent row; unavailable reads throw and are retried. */
+        fun read(key: String): String?
+        fun commit(receipt: String, blobs: Map<String, String>): LearningPersistence.Commit8090
+        fun save(blobs: Map<String, String>): Boolean
+    }
+    private object DurableTargetStore9465 : TargetStore9465 {
+        override fun ready() = LearningPersistence.ready()
+        override fun read(key: String): String? {
+            check(ready())
+            val raw = LearningPersistence.load(key)
+            check(!LearningPersistence.readFailed8086(key))
+            return raw
+        }
+        override fun commit(receipt: String, blobs: Map<String, String>) = LearningPersistence.commitOnce8090(receipt, blobs)
+        override fun save(blobs: Map<String, String>) = LearningPersistence.saveTogetherVerified8386(blobs)
+    }
+
+    private data class UncertainTarget9465(val receipt: String, val changes: Map<String, Stat8418>, val store: TargetStore9465)
+    private var uncertainTarget9465: UncertainTarget9465? = null
+    /** A DB acknowledgment can fail after commit. Resolve that receipt before any later book writer can overwrite it. */
+    private fun resolveUncertain9465(): Boolean {
+        val u = uncertainTarget9465 ?: return true
+        return try {
+            if (!u.store.ready()) return false
+            if (u.store.read(u.receipt) != null) {
+                u.changes.forEach { (k, st) -> book[k] = st }
+                if (u.changes.isNotEmpty()) targetBooked9462.incrementAndGet()
+            }
+            uncertainTarget9465 = null
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Same matured population for early stops, late runners and late losses. No early outcome can acquire authority. */
+    internal fun drainTargets9465(nowMs: Long,
+        prints: (String, Long, Long) -> List<Pair<Long, Double>>? = LaunchHour8628::prints9248,
+        store: TargetStore9465 = DurableTargetStore9465, receiptClock9465: () -> Long = { nowMs }): Int {
+        if (!targetDraining9465.compareAndSet(false, true)) return 0
+        var acknowledged = 0
+        try {
+            if (!store.ready()) return 0
+            val slice = synchronized(pendingTargetLock9465) {
+                pendingTargets9465.values.asSequence().filter { nowMs >= it.registeredAtMs && nowMs >= EdgeTruth9248.pathEnd9308(it.id.atMs) &&
+                    nowMs >= it.nextReadAtMs }.take(TARGET_DRAIN_9465).toList()
+            }
+            for (p in slice) {
+                val id = p.id
+                var readFailed = false
+                val cutoff = minOf(nowMs, EdgeTruth9248.pathEnd9308(id.atMs))
+                val path = if (id.recipe == TARGET_RECIPE_9465) try {
+                    // A provider may have backfilled beyond this call's cutoff; later evidence cannot leak into this grade.
+                    prints(id.mint, id.atMs, cutoff)?.filter { it.first in id.atMs..cutoff }
+                } catch (_: Exception) { readFailed = true; null } else null
+                val replay = if (!path.isNullOrEmpty()) EdgeTruth9248.replay9308(path, id.atMs) else null
+                val net = replay?.completedNet?.takeIf { it.isFinite() }
+                val expired = nowMs - id.atMs >= TARGET_RETENTION_MS_9465
+                if (net == null && !expired) { retryTarget9465(p, nowMs); continue }
+                val status = when {
+                    id.recipe != TARGET_RECIPE_9465 -> "UNKNOWN_RECIPE"
+                    readFailed -> "READ_UNAVAILABLE"
+                    path.isNullOrEmpty() -> "NO_TAPE"
+                    replay == null -> "NO_IDENTIFIABLE_ENTRY_OR_PATH"
+                    else -> replay.status
+                }
+                val result = JSONObject().put("recipe", id.recipe).put("decisionAtMs", id.atMs)
+                    .put("registeredAtMs", p.registeredAtMs).put("availableAtMs", maxOf(nowMs, receiptClock9465())).put("cutoffMs", cutoff)
+                    .put("status", status).put("known", net != null).put("provenance", JSONObject(id.provenance))
+                if (net != null) result.put("net", net)
+                if (replay != null) result.put("entryMs", replay.entryMs).put("quoteMs", replay.quoteMs)
+                    .put("witnessMs", replay.witnessMs).put("maxGapMs", replay.maxGapMs)
+                val committed = commitTarget9465(p, net, result.toString(), store)
+                if (committed == LearningPersistence.Commit8090.RETRY) { retryTarget9465(p, nowMs); continue }
+                synchronized(pendingTargetLock9465) {
+                    if (pendingTargets9465.remove(id) != null) {
+                        acknowledged++
+                        if (net == null) { targetExpiredUnknown9465++; targetNoTape9462.incrementAndGet() }
+                    }
+                }
+            }
+        } finally { targetDraining9465.set(false) }
+        return acknowledged
+    }
+
+    private fun retryTarget9465(p: PendingTarget9465, nowMs: Long) = synchronized(pendingTargetLock9465) {
+        if (pendingTargets9465.containsKey(p.id)) pendingTargets9465[p.id] = p.copy(nextReadAtMs = nowMs + TARGET_RETRY_MS_9465)
+        targetRetries9465.incrementAndGet()
+    }
+
+    private fun copyStat9465(st: Stat8418?): Stat8418 = Stat8418().also { out -> if (st != null) synchronized(st) {
+        out.n = st.n; out.sum = st.sum; out.sumSq = st.sumSq; out.wins = st.wins; out.runners = st.runners
+    } }
+
+    private fun commitTarget9465(p: PendingTarget9465, net: Double?, result: String, store: TargetStore9465): LearningPersistence.Commit8090 =
+        synchronized(bookLock9465) {
+            if (!resolveUncertain9465() || !load9465(store)) return@synchronized LearningPersistence.Commit8090.RETRY
+            try {
+                val id = p.id; val receipt = id.receipt9465()
+                // Exact persisted coin/window identity survives restart; different lanes do not manufacture extra coins.
+                val coinKey = TARGET_COIN_PREFIX_9465 + storageIdentity9465(JSONArray().put(id.gate).put(id.mint).put(id.recipe))
+                val prior = if (net != null && p.allLanes) store.read(coinKey)?.let { raw ->
+                    val a = JSONArray(raw); require(a.length() <= 16)
+                    (0 until a.length()).map { a.getLong(it).also { t -> require(t > 0L) } }
+                }.orEmpty() else emptyList()
+                // The original ruling owns the coin window. A longer lane/advisory booking cannot create a second
+                // coin merely because its label registered later; registeredAtMs remains availability provenance.
+                val all = net != null && p.allLanes && prior.none { kotlin.math.abs(id.atMs - it) < COIN_WINDOW_MS_8717 }
+                val changes = LinkedHashMap<String, Stat8418>()
+                if (net != null) for (k in listOfNotNull((TARGET_PREFIX_9462 + id.gate).takeIf { all }, TARGET_PREFIX_9462 + key(id.gate, id.lane))) {
+                    if (!book.containsKey(k) && book.size + changes.keys.count { !book.containsKey(it) } >= MAX_KEYS_8418 * 2) continue
+                    val st = copyStat9465(book[k]); st.add(net, net >= 100.0)
+                    if (!st.sum.isFinite() || !st.sumSq.isFinite()) return@synchronized LearningPersistence.Commit8090.RETRY
+                    changes[k] = st
+                }
+                val blobs = linkedMapOf(receipt + "|outcome" to result)
+                if (changes.isNotEmpty()) blobs[PERSIST_KEY_8418] = encodeBook9465(changes)
+                if (all) {
+                    val keep = prior.filter { it >= id.atMs - TARGET_RETENTION_MS_9465 - COIN_WINDOW_MS_8717 }.toMutableList()
+                    keep.add(id.atMs); require(keep.size <= 16)
+                    blobs[coinKey] = JSONArray(keep).toString()
+                }
+                uncertainTarget9465 = UncertainTarget9465(receipt, changes, store)
+                val ack = store.commit(receipt, blobs)
+                if (ack == LearningPersistence.Commit8090.COMMITTED) {
+                    changes.forEach { (k, st) -> book[k] = st }
+                    if (net != null) targetBooked9462.incrementAndGet()
+                }
+                if (ack != LearningPersistence.Commit8090.RETRY) uncertainTarget9465 = null
+                ack
+            } catch (_: Exception) { LearningPersistence.Commit8090.RETRY }
+        }
 
     private const val COIN_WINDOW_MS_8717 = 15L * 60_000L
     private val coinSeen8717 = ConcurrentHashMap<String, Long>()
@@ -312,36 +585,58 @@ object GateOutcome8418 {
 
     // ── persistence (LearningPersistence; never reset) ──
 
-    private fun load() {
-        if (loaded) return
-        if (!(try { com.lifecyclebot.engine.LearningPersistence.ready() } catch (_: Throwable) { false })) return
-        synchronized(this) {
-            if (loaded) return
-            loaded = true
+    private fun load() { load9465(DurableTargetStore9465) }
+
+    private fun load9465(store: TargetStore9465): Boolean {
+        if (loaded) return true
+        return synchronized(bookLock9465) {
+            if (loaded) return@synchronized true
             try {
-                com.lifecyclebot.engine.LearningPersistence.load(PERSIST_KEY_8418)?.lineSequence()?.forEach { line ->
-                    val f = line.split('\t')
-                    if (f.size != 6) return@forEach
-                    val st = book.getOrPut(f[0]) { Stat8418() }
-                    synchronized(st) {
-                        st.n += f[1].toDoubleOrNull() ?: 0.0; st.sum += f[2].toDoubleOrNull() ?: 0.0
-                        st.sumSq += f[3].toDoubleOrNull() ?: 0.0; st.wins += f[4].toDoubleOrNull() ?: 0.0
-                        st.runners += f[5].toDoubleOrNull() ?: 0.0
-                    }
+                if (!store.ready()) return@synchronized false
+                val raw = store.read(PERSIST_KEY_8418)
+                val rows = ArrayList<Pair<String, Stat8418>>()
+                raw?.lineSequence()?.filter { it.isNotBlank() }?.forEach { line ->
+                    val f = line.split('\t'); require(f.size == 6)
+                    val v = f.drop(1).map { it.toDouble() }; require(v.all { it.isFinite() } && v[0] >= 0.0 && v[2] >= 0.0)
+                    rows.add(f[0] to Stat8418().also { it.n = v[0]; it.sum = v[1]; it.sumSq = v[2]; it.wins = v[3]; it.runners = v[4] })
                 }
-            } catch (_: Throwable) {}
+                for ((k, old) in rows) {
+                    val st = book.getOrPut(k) { Stat8418() }
+                    synchronized(st) { st.n += old.n; st.sum += old.sum; st.sumSq += old.sumSq; st.wins += old.wins; st.runners += old.runners }
+                }
+                // superseded by V5.0.9465 — loaded = true before a failed read allowed an empty/partial overwrite.
+                loaded = true
+                true
+            } catch (_: Exception) { false }
         }
     }
 
-    fun save() {
-        if (!loaded) return
-        try {
-            val body = book.entries.joinToString("\n") { (k, st) ->
-                synchronized(st) { "$k\t${st.n}\t${st.sum}\t${st.sumSq}\t${st.wins}\t${st.runners}" }
-            }
-            com.lifecyclebot.engine.LearningPersistence.save(PERSIST_KEY_8418, body)
-        } catch (_: Throwable) {}
+    private fun encodeBook9465(changes: Map<String, Stat8418> = emptyMap()): String {
+        val keys = LinkedHashSet(book.keys); keys.addAll(changes.keys)
+        return keys.joinToString("\n") { k ->
+            val st = changes[k] ?: book.getValue(k)
+            synchronized(st) { "$k\t${st.n}\t${st.sum}\t${st.sumSq}\t${st.wins}\t${st.runners}" }
+        }
     }
 
-    internal fun resetForTests8418() { coinSeen8717.clear(); coinFollowed8856.clear(); book.clear(); booked.set(0); attached.set(0); loaded = true }
+    fun save() { checkpointBook9465(DurableTargetStore9465) }
+
+    internal fun checkpointBook9465(store: TargetStore9465): Boolean = synchronized(bookLock9465) {
+        if (!loaded || !resolveUncertain9465()) return@synchronized false
+        // superseded by V5.0.9465 — LearningPersistence.save(PERSIST_KEY_8418, body) could enqueue a stale snapshot.
+        try { store.save(mapOf(PERSIST_KEY_8418 to encodeBook9465())) } catch (_: Exception) { false }
+    }
+
+    internal fun resetForTests8418() {
+        synchronized(bookLock9465) {
+            coinSeen8717.clear(); coinFollowed8856.clear(); book.clear(); booked.set(0); attached.set(0); loaded = true
+            uncertainTarget9465 = null; targetBooked9462.set(0L); targetNoTape9462.set(0L)
+        }
+        synchronized(pendingTargetLock9465) {
+            pendingTargets9465.clear(); targetCapacityUnknown9465 = 0L; targetInvalidUnknown9465 = 0L; targetExpiredUnknown9465 = 0L
+            targetRetries9465.set(0L)
+        }
+    }
+    internal fun restartTargetForTests9465() { resetForTests8418(); loaded = false }
+    internal fun targetStatForTests9465(gate: String, lane: String? = null): Stat8418? = targetStat9462(gate, lane)
 }

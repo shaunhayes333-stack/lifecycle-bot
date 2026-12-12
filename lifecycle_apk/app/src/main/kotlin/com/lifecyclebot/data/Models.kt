@@ -250,6 +250,9 @@ data class Position(
     // Blank means a legacy/native MemeTrader row. Cross-asset rows carry their
     // explicit canonical class so the Solana dashboard cannot render them.
     val canonicalAssetClassTag: String = "",
+    // V5.0.9465 — optional immutable comparison proof; only ratchetPeak8080 writes it. Existing checkpoints persist
+    // it without any additional mark-loop I/O. Position.copy keeps the record; exact-lot validation rejects a re-entry.
+    @Volatile var profitWitness9465: PositionProfitWitness9465? = null,
 ) {
     // V5.9.290: isOpen — tokens exist AND not in the short verify window.
     // V5.9.315: REMOVED 120s auto-promote. Previously, if pendingVerify stayed

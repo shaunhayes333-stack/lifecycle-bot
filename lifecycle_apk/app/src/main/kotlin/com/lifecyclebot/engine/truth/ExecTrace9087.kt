@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * legs one by one, and the legs are kept in `exec_trace_9087.jsonl` across restarts. Measurement only.
  */
 object ExecTrace9087 {
-    internal data class SubmittedQuote(val route: String, val quote: Double, val approvedPrice: Double)
+    internal data class SubmittedQuote(val route: String, val quote: Double, val approvedPrice: Double,
+                                      val submitMs9465: Long, val callMs9465: Long, val callReason9465: String)
     class Leg9087(val side: String, val mint: String, val symbol: String, val reason: String, val callMs: Long,
                   val decisionPx: Double, val pxAgeMs: Long, val decidedMs: Long, val heardMs: Long,
                   val reference9311: EntryEconomics8329.ApprovedReference9311? = null,
@@ -35,6 +36,14 @@ object ExecTrace9087 {
         @Volatile var confirmMs = 0L
         @Volatile var route = ""
         @Volatile var submits = 0
+        // V5.0.9465 — retain first-send/whole-decision clocks, and bind the successful send to its own signature.
+        @Volatile var signatureClockRecorded9465 = true
+        @Volatile var confirmedSubmitMs9465 = 0L
+        @Volatile var confirmedCallMs9465 = 0L
+        @Volatile var confirmedCallReason9465 = ""
+        @Volatile var latestCallMs9465 = callMs
+        @Volatile var latestCallReason9465 = ""
+        @Volatile var calls9465 = 1
         /** V5.0.9114 — a BUY's coin's FIRST lane decision (HeardClock9075). Until 9114 this was the BUY's [decidedMs], so a
          * buy's decision->call read the coin's whole watch time; [decidedMs] is now the buy's own sealed ticket. */
         @Volatile var firstDecidedMs = 0L
@@ -60,10 +69,20 @@ object ExecTrace9087 {
             put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
             put("confirmedSignature9278", confirmedSignature9278)
+            put("signatureClockRecorded9465", signatureClockRecorded9465)
+            put("confirmedSubmitMs9465", confirmedSubmitMs9465); put("confirmedCallMs9465", confirmedCallMs9465)
+            put("confirmedCallReason9465", confirmedCallReason9465); put("calls9465", calls9465)
+            put("latestCallMs9465", latestCallMs9465); put("latestCallReason9465", latestCallReason9465)
+            put("sends9465", org.json.JSONArray(sendsBySignature.entries.sortedBy { it.value.submitMs9465 }.map { (sig, s) ->
+                JSONObject().put("signature", sig).put("submitMs", s.submitMs9465).put("callMs", s.callMs9465)
+                    .put("reason", s.callReason9465).put("route", s.route)
+                    .put("quote", s.quote.takeIf { it.isFinite() } ?: JSONObject.NULL)
+                    .put("approvedPrice", s.approvedPrice.takeIf { it.isFinite() } ?: JSONObject.NULL)
+            }))
             put("firstDecidedMs", firstDecidedMs); put("stages9114", stages9114)   // V5.0.9114
             put("path9115", path9115)   // V5.0.9115
-            put("approvedPrice9294", approvedPrice9294)
-            put("quote9190", quote9190)   // V5.0.9190
+            put("approvedPrice9294", approvedPrice9294.takeIf { it.isFinite() } ?: JSONObject.NULL)
+            put("quote9190", quote9190.takeIf { it.isFinite() } ?: JSONObject.NULL)   // V5.0.9190; V5.0.9465 unknown quotes cannot discard a trace.
             put("referenceRecorded9311", referenceRecorded9311)
             put("callPriceSource9311", callPriceSource9311); put("callObservedAtMs9311", callObservedAtMs9311)
             put("attemptId9311", attemptId9311); put("candidateVersion9311", candidateVersion9311)
@@ -106,10 +125,16 @@ object ExecTrace9087 {
         if (mint.isBlank()) return
         val key = "SELL|$mint"
         val cur = open[key]
-        if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return   // a retry of the same exit
+        if (cur != null && nowMs - cur.callMs in 0L until LEG_MAX_MS_9087 && cur.confirmMs == 0L) {
+            // superseded by V5.0.9465 — keep the original actionable trigger, but record this retry's own call/reason.
+            synchronized(cur) {
+                if (cur.confirmMs == 0L) { cur.latestCallMs9465 = nowMs; cur.latestCallReason9465 = reason; cur.calls9465++ }
+            }
+            return
+        }
         val trig = triggers.remove(mint)?.takeIf { nowMs - it.first in 0L..LEG_MAX_MS_9087 }
         open[key] = Leg9087("SELL", mint, symbol, trig?.second ?: reason, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
-            decidedMs = trig?.first ?: nowMs, heardMs = 0L)
+            decidedMs = trig?.first ?: nowMs, heardMs = 0L).also { it.latestCallReason9465 = reason }
     }
 
     /**
@@ -126,7 +151,12 @@ object ExecTrace9087 {
         // superseded by V5.0.9201 — a call on a NEW sealed ticket is a new decision and opens its own leg; was
         //   "if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return" for every call
         if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L &&
-            sameDecision9201(cur.decidedMs, ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L)) return
+            sameDecision9201(cur.decidedMs, ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L)) {
+            synchronized(cur) {
+                if (cur.confirmMs == 0L) { cur.latestCallMs9465 = nowMs; cur.latestCallReason9465 = lane; cur.calls9465++ }
+            }
+            return
+        }
         if (cur != null && cur.confirmMs == 0L) refusedLegs9201.incrementAndGet()
         val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
         val ownTicket = intent9311?.takeIf {
@@ -138,7 +168,7 @@ object ExecTrace9087 {
             reference9311 = ownTicket?.let(EntryEconomics8329::approvedReference9311), referenceRecorded9311 = true,
             callPriceSource9311 = callPriceSource9311, attemptId9311 = ownTicket?.attemptId.orEmpty(),
             candidateVersion9311 = ownTicket?.candidateVersion ?: 0L, callObservedAtMs9311 = pxAtMs.takeIf { it > 0L } ?: 0L
-        ).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200) }
+        ).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane }
     }
 
     /**
@@ -161,7 +191,8 @@ object ExecTrace9087 {
                 "SUBMIT_ATTEMPTED" -> {
                     // Only Jupiter emits SELL_QUOTE_OK. A direct fallback cannot inherit its SOL estimate.
                     val quote = if (leg.side == "SELL" && !route.equals("JUPITER", true)) 0.0 else leg.quote9190
-                    if (signature.isNotBlank()) leg.sendsBySignature.putIfAbsent(signature, SubmittedQuote(route, quote, leg.approvedPrice9294))
+                    if (signature.isNotBlank()) leg.sendsBySignature.putIfAbsent(signature, SubmittedQuote(route, quote, leg.approvedPrice9294,
+                        nowMs, leg.latestCallMs9465, leg.latestCallReason9465))
                     leg.submits++
                     if (leg.submitMs == 0L) leg.submitMs = nowMs
                     if (route.isNotBlank()) leg.route = route
@@ -174,6 +205,9 @@ object ExecTrace9087 {
                     if (sent != null) {
                         leg.quote9190 = sent.quote
                         leg.approvedPrice9294 = sent.approvedPrice
+                        leg.confirmedSubmitMs9465 = sent.submitMs9465
+                        leg.confirmedCallMs9465 = sent.callMs9465
+                        leg.confirmedCallReason9465 = sent.callReason9465
                     }
                     open.remove("${leg.side}|$mint", leg)
                     close9087(leg)
@@ -222,7 +256,33 @@ object ExecTrace9087 {
             it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
             it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
             it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0); it.quote9190 = o.optDouble("quote9190", 0.0)
+            it.signatureClockRecorded9465 = o.optBoolean("signatureClockRecorded9465", false)
+            it.confirmedSubmitMs9465 = o.optLong("confirmedSubmitMs9465", 0L); it.confirmedCallMs9465 = o.optLong("confirmedCallMs9465", 0L)
+            it.confirmedCallReason9465 = o.optString("confirmedCallReason9465", ""); it.calls9465 = o.optInt("calls9465", 0)
+            it.latestCallMs9465 = o.optLong("latestCallMs9465", 0L); it.latestCallReason9465 = o.optString("latestCallReason9465", "")
+            val sends = o.optJSONArray("sends9465")
+            if (sends != null) for (i in 0 until sends.length()) sends.optJSONObject(i)?.let { s ->
+                val sig = s.optString("signature", "")
+                if (sig.isNotBlank()) it.sendsBySignature.putIfAbsent(sig, SubmittedQuote(s.optString("route", ""),
+                    s.optDouble("quote", 0.0), s.optDouble("approvedPrice", 0.0), s.optLong("submitMs", 0L),
+                    s.optLong("callMs", 0L), s.optString("reason", "")))
+            }
         }
+    }
+
+    /** Legacy multi-send legs cannot reveal which signature owned their first send timestamp. Unknown is not zero. */
+    internal fun confirmedSendAt9465(leg: Leg9087): Long {
+        if (leg.confirmedSignature9278.isBlank()) return 0L
+        val exact = leg.confirmedSubmitMs9465
+        if (exact > 0L && exact >= leg.callMs && exact <= leg.confirmMs) return exact
+        return if (!leg.signatureClockRecorded9465 && leg.submits == 1 && leg.submitMs >= leg.callMs &&
+            leg.submitMs > 0L && leg.confirmMs >= leg.submitMs) leg.submitMs else 0L
+    }
+
+    internal fun sendClockBasis9465(leg: Leg9087): String = when {
+        confirmedSendAt9465(leg) <= 0L -> "UNKNOWN_CONFIRMED_SIGNATURE_SEND"
+        leg.confirmedSubmitMs9465 == confirmedSendAt9465(leg) -> "EXACT_CONFIRMED_SIGNATURE"
+        else -> "LEGACY_SINGLE_SIGNED_SEND"
     }
 
     private fun decisionPrice9311(leg: Leg9087): Double = if (leg.side == "BUY") leg.reference9311?.priceUsd ?: 0.0 else leg.decisionPx
@@ -346,7 +406,7 @@ object ExecTrace9087 {
             ms(leg.heardMs, leg.firstDecidedMs.takeIf { it > 0L } ?: leg.decidedMs),   // V5.0.9114 — heard -> the coin's first lane decision
             ms(leg.decidedMs, leg.callMs),
             ms(leg.callMs, leg.submitMs),
-            ms(leg.submitMs, leg.confirmMs),
+            ms(confirmedSendAt9465(leg), leg.confirmMs),   // superseded by V5.0.9465 — first-send span is separate below.
             ms(leg.decidedMs, leg.confirmMs),
             slip,
             leg.route,
@@ -364,11 +424,25 @@ object ExecTrace9087 {
         )
     }
 
+    /** Additive columns follow the complete pre-9465 journal schema, never shift its existing columns. */
+    internal fun columns9465(leg: Leg9087?): List<String> {
+        if (leg == null) return List(COLUMNS_9465.size) { "" }
+        fun ms(a: Long, b: Long) = if (a > 0L && b > 0L && b >= a) (b - a).toString() else ""
+        return listOf(
+            ms(leg.submitMs, leg.confirmMs), confirmedSendAt9465(leg).takeIf { it > 0L }?.toString().orEmpty(), sendClockBasis9465(leg),
+            ms(leg.confirmedCallMs9465, confirmedSendAt9465(leg)), leg.calls9465.takeIf { it > 0 }?.toString().orEmpty(),
+            leg.confirmedCallReason9465.replace(",", ";"), leg.confirmedCallMs9465.takeIf { it > 0L }?.toString().orEmpty(),
+        )
+    }
+
     val COLUMNS_9087 = listOf("Decision Price (USD)", "Decision Price Age (ms)", "Heard->Decision (ms)", "Decision->Call (ms)",
         "Call->Send (ms)", "Send->Confirmed (ms)", "Decision->Confirmed (ms)", "Fill vs Decision (%)", "Exec Route", "Sends", "Decision Reason",
         "First Lane Decision->Ticket (ms)", "Buy Stage Clock", "Exec Path", "Fill vs Quote (%)",
         "Decision Price Basis", "Decision Price Observed At (ms)", "Decision Price Source", "Decision Price Venue",
         "Call Price (USD)", "Call Price Observed At (ms)", "Call Price Source", "Decision Attempt", "Decision Candidate Version")
+
+    val COLUMNS_9465 = listOf("First Send->Confirmed (ms)", "Confirmed Signature Send At (ms)", "Confirmed Send Clock Basis",
+        "Confirmed Attempt Call->Send (ms)", "Execution Calls", "Submitted Decision Reason", "Confirmed Attempt Call At (ms)")
 
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {
@@ -376,7 +450,7 @@ object ExecTrace9087 {
         fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
         return synchronized(done) { done.toList() }.takeLast(n).reversed().map { l ->
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
-                "send->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
+                "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
                 "route=${l.route.ifBlank { "-" }} sends=${l.submits}" +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115
@@ -411,7 +485,7 @@ object ExecTrace9087 {
         val first = if (side == "BUY") "ticket->call" else "trigger->call"
         return "$side{n=${l.size} within5s=${total.count { it <= BUDGET_MS_9115 }} p50=${q(total, 0.5)} p90=${q(total, 0.9)} " +
             "$first=${q(seg({ it.decidedMs }, { it.callMs }), 0.5)} call->send=${q(seg({ it.callMs }, { it.submitMs }), 0.5)} " +
-            "send->confirmed=${q(seg({ it.submitMs }, { it.confirmMs }), 0.5)}}"
+            "send->confirmed=${q(seg({ confirmedSendAt9465(it) }, { it.confirmMs }), 0.5)} firstSend->confirmed=${q(seg({ it.submitMs }, { it.confirmMs }), 0.5)}}"
     }
 
     /** Brief: the 5-second record of the newest live legs (both sides). */

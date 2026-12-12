@@ -1,0 +1,259 @@
+{
+  "counts": {
+    "rows": 57900,
+    "matched_sets_unchanged": 56105,
+    "changed_matched_sets": 1795,
+    "changed_with_fully_exported_executable": 1397,
+    "restored_fully_exported_executable_references": 4447,
+    "changed_without_fully_exported_executable": 398,
+    "fully_exported_unique_decisions": 1389,
+    "fully_exported_unique_mints": 450
+  },
+  "by_lane": {
+    "BLUECHIP": {
+      "all_changed_rows": 45,
+      "changed_with_fully_exported_executable": 35
+    },
+    "CASHGEN": {
+      "all_changed_rows": 139,
+      "changed_with_fully_exported_executable": 126
+    },
+    "CORE": {
+      "all_changed_rows": 240,
+      "changed_with_fully_exported_executable": 195
+    },
+    "CYCLIC": {
+      "all_changed_rows": 159,
+      "changed_with_fully_exported_executable": 132
+    },
+    "DIP_HUNTER": {
+      "all_changed_rows": 50,
+      "changed_with_fully_exported_executable": 40
+    },
+    "EXPRESS": {
+      "all_changed_rows": 232,
+      "changed_with_fully_exported_executable": 174
+    },
+    "MANIPULATED": {
+      "all_changed_rows": 138,
+      "changed_with_fully_exported_executable": 110
+    },
+    "MOONSHOT": {
+      "all_changed_rows": 257,
+      "changed_with_fully_exported_executable": 176
+    },
+    "PROJECT_SNIPER": {
+      "all_changed_rows": 181,
+      "changed_with_fully_exported_executable": 144
+    },
+    "QUALITY": {
+      "all_changed_rows": 39,
+      "changed_with_fully_exported_executable": 25
+    },
+    "SHITCOIN": {
+      "all_changed_rows": 227,
+      "changed_with_fully_exported_executable": 170
+    },
+    "TREASURY": {
+      "all_changed_rows": 88,
+      "changed_with_fully_exported_executable": 70
+    }
+  },
+  "by_day": {
+    "2026-12-11": {
+      "changed_rows": 866
+    },
+    "2026-12-12": {
+      "changed_rows": 448
+    },
+    "2026-12-13": {
+      "changed_rows": 83
+    }
+  },
+  "cohort_prefix_counts": {
+    "2026-12-11": {
+      "unique_decisions": 860,
+      "DIFFERENT_OR_MISSING_RECIPE": 66,
+      "OTHER_MODE": 1,
+      "UNRESOLVED": 336,
+      "net100_UNRESOLVED": 363,
+      "NO_EXACT_RESEARCH": 111,
+      "NO_PREFIX": 180,
+      "STOP_BEFORE_TARGET": 105,
+      "net100_STOP_BEFORE_TARGET": 127,
+      "TARGET_BEFORE_STOP": 61,
+      "net100_TARGET_BEFORE_STOP": 12
+    },
+    "2026-12-12": {
+      "unique_decisions": 446,
+      "UNRESOLVED": 133,
+      "net100_UNRESOLVED": 146,
+      "NO_PREFIX": 83,
+      "NO_EXACT_RESEARCH": 84,
+      "STOP_BEFORE_TARGET": 71,
+      "net100_STOP_BEFORE_TARGET": 97,
+      "TARGET_BEFORE_STOP": 55,
+      "net100_TARGET_BEFORE_STOP": 16,
+      "DIFFERENT_OR_MISSING_RECIPE": 20
+    },
+    "2026-12-13": {
+      "unique_decisions": 83,
+      "NO_EXACT_RESEARCH": 22,
+      "UNRESOLVED": 43,
+      "net100_UNRESOLVED": 44,
+      "NO_PREFIX": 8,
+      "DIFFERENT_OR_MISSING_RECIPE": 1,
+      "TARGET_BEFORE_STOP": 5,
+      "net100_STOP_BEFORE_TARGET": 8,
+      "STOP_BEFORE_TARGET": 4
+    },
+    "ALL": {
+      "unique_decisions": 1389,
+      "DIFFERENT_OR_MISSING_RECIPE": 87,
+      "OTHER_MODE": 1,
+      "UNRESOLVED": 512,
+      "net100_UNRESOLVED": 553,
+      "NO_EXACT_RESEARCH": 217,
+      "NO_PREFIX": 271,
+      "STOP_BEFORE_TARGET": 180,
+      "net100_STOP_BEFORE_TARGET": 232,
+      "TARGET_BEFORE_STOP": 121,
+      "net100_TARGET_BEFORE_STOP": 28
+    },
+    "BLUECHIP": {
+      "unique_decisions": 35,
+      "DIFFERENT_OR_MISSING_RECIPE": 1,
+      "UNRESOLVED": 17,
+      "net100_UNRESOLVED": 17,
+      "NO_PREFIX": 16,
+      "TARGET_BEFORE_STOP": 1,
+      "net100_STOP_BEFORE_TARGET": 1
+    },
+    "CASHGEN": {
+      "unique_decisions": 125,
+      "NO_EXACT_RESEARCH": 109,
+      "UNRESOLVED": 4,
+      "net100_UNRESOLVED": 4,
+      "STOP_BEFORE_TARGET": 3,
+      "net100_STOP_BEFORE_TARGET": 3,
+      "NO_PREFIX": 4,
+      "DIFFERENT_OR_MISSING_RECIPE": 5
+    },
+    "CORE": {
+      "unique_decisions": 194,
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "UNRESOLVED": 79,
+      "net100_UNRESOLVED": 85,
+      "NO_PREFIX": 37,
+      "STOP_BEFORE_TARGET": 32,
+      "net100_STOP_BEFORE_TARGET": 43,
+      "TARGET_BEFORE_STOP": 25,
+      "NO_EXACT_RESEARCH": 9,
+      "net100_TARGET_BEFORE_STOP": 8
+    },
+    "CYCLIC": {
+      "unique_decisions": 131,
+      "OTHER_MODE": 1,
+      "UNRESOLVED": 60,
+      "net100_UNRESOLVED": 61,
+      "NO_PREFIX": 38,
+      "STOP_BEFORE_TARGET": 19,
+      "net100_STOP_BEFORE_TARGET": 24,
+      "TARGET_BEFORE_STOP": 6,
+      "NO_EXACT_RESEARCH": 1,
+      "DIFFERENT_OR_MISSING_RECIPE": 6
+    },
+    "DIP_HUNTER": {
+      "unique_decisions": 40,
+      "UNRESOLVED": 18,
+      "net100_UNRESOLVED": 18,
+      "NO_PREFIX": 13,
+      "DIFFERENT_OR_MISSING_RECIPE": 4,
+      "STOP_BEFORE_TARGET": 4,
+      "net100_STOP_BEFORE_TARGET": 5,
+      "TARGET_BEFORE_STOP": 1
+    },
+    "EXPRESS": {
+      "unique_decisions": 173,
+      "UNRESOLVED": 69,
+      "net100_UNRESOLVED": 76,
+      "NO_PREFIX": 39,
+      "NO_EXACT_RESEARCH": 10,
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "STOP_BEFORE_TARGET": 27,
+      "net100_STOP_BEFORE_TARGET": 32,
+      "TARGET_BEFORE_STOP": 16,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "MANIPULATED": {
+      "unique_decisions": 109,
+      "NO_PREFIX": 20,
+      "UNRESOLVED": 41,
+      "net100_UNRESOLVED": 45,
+      "DIFFERENT_OR_MISSING_RECIPE": 9,
+      "STOP_BEFORE_TARGET": 23,
+      "net100_STOP_BEFORE_TARGET": 29,
+      "TARGET_BEFORE_STOP": 11,
+      "net100_TARGET_BEFORE_STOP": 1,
+      "NO_EXACT_RESEARCH": 5
+    },
+    "MOONSHOT": {
+      "unique_decisions": 176,
+      "DIFFERENT_OR_MISSING_RECIPE": 14,
+      "UNRESOLVED": 77,
+      "net100_UNRESOLVED": 87,
+      "NO_PREFIX": 35,
+      "NO_EXACT_RESEARCH": 10,
+      "STOP_BEFORE_TARGET": 20,
+      "net100_STOP_BEFORE_TARGET": 26,
+      "TARGET_BEFORE_STOP": 20,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "PROJECT_SNIPER": {
+      "unique_decisions": 143,
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "NO_PREFIX": 17,
+      "NO_EXACT_RESEARCH": 9,
+      "UNRESOLVED": 57,
+      "net100_UNRESOLVED": 64,
+      "STOP_BEFORE_TARGET": 26,
+      "net100_STOP_BEFORE_TARGET": 34,
+      "TARGET_BEFORE_STOP": 22,
+      "net100_TARGET_BEFORE_STOP": 7
+    },
+    "QUALITY": {
+      "unique_decisions": 25,
+      "UNRESOLVED": 11,
+      "net100_UNRESOLVED": 11,
+      "NO_PREFIX": 12,
+      "TARGET_BEFORE_STOP": 1,
+      "net100_STOP_BEFORE_TARGET": 1,
+      "DIFFERENT_OR_MISSING_RECIPE": 1
+    },
+    "SHITCOIN": {
+      "unique_decisions": 170,
+      "DIFFERENT_OR_MISSING_RECIPE": 11,
+      "UNRESOLVED": 73,
+      "net100_UNRESOLVED": 79,
+      "NO_PREFIX": 33,
+      "NO_EXACT_RESEARCH": 9,
+      "STOP_BEFORE_TARGET": 26,
+      "net100_STOP_BEFORE_TARGET": 34,
+      "TARGET_BEFORE_STOP": 18,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "TREASURY": {
+      "unique_decisions": 68,
+      "UNRESOLVED": 6,
+      "net100_UNRESOLVED": 6,
+      "NO_EXACT_RESEARCH": 55,
+      "NO_PREFIX": 7
+    }
+  },
+  "limits": [
+    "No outcome label or profitability target was tuned. The classifier preserves current matching inputs; the learned ranker was a first-item fixture in this harness.",
+    "Only fully exported executable predicates count in opportunity totals. Unknown provider/private inputs remain unknown.",
+    "Research and dataset full horizons differ; prefix target/stop events are reported under their original frozen recipe, not pooled with 15-minute training labels or later diagnostic tpNet.",
+    "Unique decisions include multiple lanes and possibly re-observations of a mint; report unique mint counts separately."
+  ]
+}

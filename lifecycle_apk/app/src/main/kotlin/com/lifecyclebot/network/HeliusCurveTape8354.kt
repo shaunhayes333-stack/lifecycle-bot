@@ -683,7 +683,9 @@ object HeliusCurveTape8354 {
             // V5.0.9079 — the program tape's CreateEvent is the launch's birth, witnessed as directly as a PumpPortal create
             // frame (the 12:18 run: 556 PumpPortal creates in 88 min against ~10 tape births a minute; a coin born on the tape
             // read NATIVE_AGE_UNOBSERVED_DEFER in every lane until a hydrator walked its history)
-            try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs) } catch (_: Throwable) {}
+            // superseded by V5.0.9465 — noteCreateFrame8144(ev.mint, nowMs) dated the mint from delayed receipt.
+            // The decoded program timestamp dates birth; nowMs still owns hearing and delivery. Old layouts keep fallback.
+            try { com.lifecyclebot.engine.truth.AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs, ev.timestampSec) } catch (_: Throwable) {}
             n++
         }
         return n

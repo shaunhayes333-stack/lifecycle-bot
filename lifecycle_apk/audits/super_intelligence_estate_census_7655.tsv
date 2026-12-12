@@ -223,7 +223,7 @@ WorkerPoolDomainRegistry6411	REPORT_INFRASTRUCTURE	com/lifecyclebot/engine/truth
 HlBrain	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/hyperliquid/HlBrain.kt	False
 ChainLaunchFeed8179	PROVIDER_BACKED_REVIEW	com/lifecyclebot/network/ChainLaunchFeed8179.kt	False
 LlmDaisyChain8418	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/network/LlmDaisyChain8418.kt	False
-PairedBuy9124	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/network/PairedBuy9124.kt	False
+PairedBuy9124	CACHE_OR_READBACK_REVIEW	com/lifecyclebot/network/PairedBuy9124.kt	False
 SwitchboardOracle	PROVIDER_BACKED_REVIEW	com/lifecyclebot/perps/AlternativeOracles.kt	False
 CorrelationScanner	UNCLASSIFIED_INTELLIGENCE_REVIEW	com/lifecyclebot/perps/CorrelationScanner.kt	False
 CryptoAltScannerAI	PROVIDER_BACKED_REVIEW	com/lifecyclebot/perps/CryptoAltScannerAI.kt	False

@@ -1,0 +1,129 @@
+{
+  "baseline_git_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "state": "FROZEN_PENDING_9465_INTEGRATION_NO_COMMIT",
+  "files": [
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+      "sha256": "817cade4439d2576cad368aeef90affadca125e46f02593f5d92e0648b021709",
+      "bytes": 220121
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8",
+      "bytes": 220099
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionBirth8144.kt",
+      "sha256": "3120b1adee9207c91d923da2cc5dbc72a152578f0c1e684bb00e52f54aa5c239",
+      "bytes": 20012
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+      "sha256": "b8bd69653ba0f429151ac728225029805598ac185faada43b661de98a0b640ef",
+      "bytes": 11418
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchBirth8169.kt",
+      "sha256": "f279a041982ec1395cdcaaf0ad943ab8c7929ca2867cb9af2977bdf1e11e83e5",
+      "bytes": 12031
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+      "sha256": "51db9518c7ea9d1dd4f6974f55c86f6bd11637e5463e500025271372751c02ad",
+      "bytes": 69891
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+      "sha256": "74905c6d6bb34d2094db84aeaac929a18799aa26b55bfbef85365501ad62b690",
+      "bytes": 42998
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+      "sha256": "e0edcf553b96f891172d5dd2a195f4b1f6056fca1f3a895c3c4ace57f5428a1d",
+      "bytes": 63086
+    },
+    {
+      "kind": "production",
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+      "sha256": "2027f467d67ba0d52ae4d195c4149a114eb821a30f65a6912704549ca1fbf3f3",
+      "bytes": 18952
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SetupAuthorityTest.kt",
+      "sha256": "a01f9b37b1276a8706b463cd013a95355929d73b8ff91fc701747ebb0e1f98b1",
+      "bytes": 6122
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465BirthClockTest.kt",
+      "sha256": "7753a60ced9c4cfef5c1a1765decb42ab2a752d9153034f01676b4afe9ba110b",
+      "bytes": 7710
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt",
+      "sha256": "d0c22bb2c69e6b9d862f09d9f82d777788196bd9b7f3a30b0c0d34518de3f35f",
+      "bytes": 1855
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465PeakSetupTruthTest.kt",
+      "sha256": "7e85076713cd3c6d993c917abf9238e872e3dcda99cb972870b538cbe1a3188b",
+      "bytes": 8061
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8555LaneSweepTest.kt",
+      "sha256": "51415259b1cee20f9df8218aefb778ca1d8445d22c1f450fe07bf990485b4dd1",
+      "bytes": 7440
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SniperContractTest.kt",
+      "sha256": "51a788ba81ed63da367c8f923d78f85c7e26dab5746bfae77fd265e0dc7c4c3b",
+      "bytes": 7279
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7803ResidentPipelineArchitectureTest.kt",
+      "sha256": "be34fad9c31525f18cd334b13ecd9ab49f7429180b43b7f715f521fa2c89d709",
+      "bytes": 9810
+    },
+    {
+      "kind": "test",
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8320CurveExitFloorTest.kt",
+      "sha256": "339f1f4b38aa8a03abdc7ebbaaf7af193e4f115200582fc6a33312a64cb1aa9b",
+      "bytes": 10027
+    }
+  ],
+  "host_scopes": {
+    "Candidate": "7 tests; actual extracted Candidate/SetupAuthority owners, controlled authority/current-metric boundaries; not historical end-to-end trades",
+    "Birth": "9 tests; authenticated create decoder and actual birth consumers with service boundaries; not a phone replay",
+    "FeatureClock": "source/feature-owner regression added; full Android integration pending",
+    "PEAK": "7 tests; full 57,900-row actual classifier replay, 1,795 changed classifications; source/export support and original-prefix scope retained separately",
+    "SNIPER": "34 actual extracted contract/route/age/market controls; 2,904 grid plus45,824 retained-snapshot market reason/null comparisons identical before/after; 8 app regression methods added, full Android integration pending"
+  },
+  "Mode_review": "Final integration PASS held: identity/proof/UTC/atomic durable state/entry cleanup and repaired startup hydration reviewed; bounded-cell/key heap receipts complete. Canonical initial delivery still invokes Mode serialization/commit inline; assigned owner is repairing worker routing. Not full bus or Android execution proof.",
+  "unshipped": [
+    "SetupBand9342/LanePocket8934 completeness proposal restored to baseline; OPEN/MEASURED due memory cost",
+    "LaunchAge memory proposal not part of this checkout or release",
+    "N229 endpoint liquidity CLOSE gate remains unchanged pending exact caller matched evidence"
+  ],
+  "artifacts": [
+    "analysis_9465_semantics/sniper_parity/final_manifest.json",
+    "analysis_9465_semantics/sniper_parity/sniper_parity_findings.md",
+    "analysis_9465_semantics/lane_audit/peak_manifest.json",
+    "analysis_9465_semantics/lane_audit/lane_contract_9465.json",
+    "analysis_9465_semantics/lane_audit/lane_contract_9465.csv",
+    "analysis_9465_semantics/lane_audit/lane_contract_9465.md"
+  ]
+}

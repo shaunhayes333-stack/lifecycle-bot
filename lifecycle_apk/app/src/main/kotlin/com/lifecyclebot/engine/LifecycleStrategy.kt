@@ -119,6 +119,7 @@ class LifecycleStrategy(
     }
 
     fun evaluate(ts: TokenState, modeConf: AutoModeEngine.ModeConfig? = null): StrategyResult {
+        val modeDecisionAt9465 = System.currentTimeMillis()
         val hist = ts.history.toList()
         val charts8521 = chartFrames8521(ts, System.currentTimeMillis())
         val isPaperMode = cfg().paperMode
@@ -867,16 +868,21 @@ class LifecycleStrategy(
                 // Each trading mode applies its own learned adjustments
                 // ═══════════════════════════════════════════════════════════════════
                 try {
-                    val currentMode = if (ts.position.isOpen) ts.position.tradingMode else "SMART_SNIPER"
-                    val hourOfDay = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-                    
-                    val modeBonus = ModeLearning.getScoreBonus(
-                        mode = currentMode,
-                        entryPhase = phase,
+                    // Superseded by V5.0.9465: a flat token has no canonical lane here; SMART_SNIPER was invented.
+                    // Per-lane Cortex/LaneHunter readers apply this evidence when their actual lane is known.
+                    val environment9465 = if (isPaperMode) "PAPER" else "LIVE"
+                    val currentMode = ts.position.takeIf { it.isOpen && it.positionId.isNotBlank() }?.let {
+                        com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(it.positionId)
+                    }?.takeIf { it.mint == ts.mint && it.mode.equals(environment9465, true) &&
+                        it.lifecycle in setOf(com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.OPEN,
+                            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.PARTIALLY_CLOSED) }?.lane
+                    // Close/local-hour legacy evidence is not this entry recipe. Unknown lane contributes no score.
+                    val modeBonus = currentMode?.let { lane -> ModeLearning.getScoreBonus9465(
+                        mode = lane, environment = environment9465, entryPhase = phase,
                         liquidityUsd = ts.lastLiquidityUsd,
-                        source = ts.source.ifEmpty { "UNKNOWN" },
-                        hourOfDay = hourOfDay,
-                    )
+                        source = ModeLearning.decisionSource9465(ts.source, ts.tokenMap.sourceScanner),
+                        decisionAtMs = modeDecisionAt9465,
+                    ) } ?: 0
                     
                     if (modeBonus != 0) {
                         val oldScore = entryScore
@@ -3046,6 +3052,29 @@ class LifecycleStrategy(
     // Signal decision
     // ─────────────────────────────────────────────────────────────────
 
+    /** The existing LIVE milestone floor, on the verified comparison window. Structural exits remain in decideSignal. */
+    internal fun liveMilestoneExit9465(ts: TokenState, rawGain: Double): Boolean {
+        val pos = ts.position
+        if (!pos.isOpen || pos.isPaperPosition) return false
+        com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ratchetPeak8080(ts, rawGain, "LIFECYCLE_STRATEGY")
+        val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return false
+        if (ts.position !== pos) return false
+        val liveGain = profit.pnlPct
+        val livePeak = profit.peakPct
+        val liveFloor = when {
+            livePeak >= 500.0 -> 300.0
+            livePeak >= 300.0 -> 180.0
+            livePeak >= 200.0 -> 120.0
+            livePeak >= 100.0 -> 60.0
+            livePeak >= 50.0 -> 25.0
+            livePeak >= 25.0 -> 12.0
+            else -> Double.NEGATIVE_INFINITY
+        }
+        if (liveGain >= liveFloor) return false
+        ErrorLogger.info("Strategy", "🔒 LIVE FLOOR LOCK: ${ts.symbol} peak +${livePeak.toInt()}% → now +${liveGain.toInt()}% < floor +${liveFloor.toInt()}% — locking in")
+        return true
+    }
+
     private fun decideSignal(
         ts: TokenState,
         hist: List<Candle>,
@@ -3237,28 +3266,8 @@ class LifecycleStrategy(
             // Updates peakGainPct in-place (live mode didn't always refresh
             // it before this commit), then exits if the current gain has
             // fallen below the milestone floor for that peak.
-            run {
-                val liveGain = pct(pos.entryPrice, ts.ref)
-                // V5.0.8080 — LIVE peaks ratchet from the chain-verified mark only.
-                com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ratchetPeak8080(ts, liveGain, "LIFECYCLE_STRATEGY")
-                val livePeak = pos.peakGainPct
-                val liveFloor = when {
-                    livePeak >= 500.0 -> 300.0
-                    livePeak >= 300.0 -> 180.0
-                    livePeak >= 200.0 -> 120.0
-                    livePeak >= 100.0 -> 60.0
-                    livePeak >= 50.0  -> 25.0
-                    livePeak >= 25.0  -> 12.0
-                    else              -> Double.NEGATIVE_INFINITY
-                }
-                if (liveGain < liveFloor) {
-                    ErrorLogger.info(
-                        "Strategy",
-                        "🔒 LIVE FLOOR LOCK: ${ts.symbol} peak +${livePeak.toInt()}% → now +${liveGain.toInt()}% < floor +${liveFloor.toInt()}% — locking in"
-                    )
-                    return "EXIT"
-                }
-            }
+            // V5.0.9465 — same milestone policy; raw ts.ref is no longer compared with an economic peak.
+            if (liveMilestoneExit9465(ts, pct(pos.entryPrice, ts.ref))) return "EXIT"
 
             // FIX 1c: Brain exit threshold — negative delta = tighter exits (take profit sooner)
             val brainExitAdj    = try { brain()?.exitThresholdDelta ?: 0.0 } catch (_: Exception) { 0.0 }

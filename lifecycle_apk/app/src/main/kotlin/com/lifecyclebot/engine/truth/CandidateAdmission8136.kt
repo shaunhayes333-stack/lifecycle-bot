@@ -530,10 +530,12 @@ object CandidateAdmission8136 {
     /** A generic chart classifier's no-match cannot erase a named strategy that actually fired.
      * This settles only NO_PHASE_TRIGGER; it grants no statistical edge and skips no later check.
      */
-    internal fun nativePhaseWitness8528(c: Candidate8136): Boolean =
+    internal fun nativePhaseWitness8528(c: Candidate8136, sheetAvoidBinds9465: Boolean = true): Boolean =
         c.live && c.stage == "NO_SETUP" && c.entryWait8506 == "NO_PHASE_TRIGGER" &&
             !c.selectedSetup.isNullOrBlank() && c.selectedSetup in c.firedSetups8528 &&
-            c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 &&
+            // superseded by V5.0.9465 — an advisory AVOID cannot erase the native witness before its own door is tested.
+            // Was: c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 &&
+            (c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 || !sheetAvoidBinds9465) &&
             optionalNativeContextClears8213(c, c.expectedGrossPct)
 
     /**
@@ -543,11 +545,13 @@ object CandidateAdmission8136 {
      * [nativePhaseWitness8528] it grants no statistical edge and skips no later check: loss records, economics, the
      * critical inputs, safety and structure still bind.
      */
-    internal fun strategyClockWitness8535(c: Candidate8136): Boolean =
+    internal fun strategyClockWitness8535(c: Candidate8136, sheetAvoidBinds9465: Boolean = true): Boolean =
         c.live && c.entryWait8506 == "NO_RECLAIM" &&
             !c.selectedSetup.isNullOrBlank() && c.selectedSetup in c.firedSetups8528 &&
             com.lifecyclebot.engine.cortex.EntryClock8535.ownsReclaim(c.selectedSetup) &&
-            c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 &&
+            // superseded by V5.0.9465 — the same resolved AVOID authority owns the strategy clock and final refusal.
+            // Was: c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 &&
+            (c.sheet8323[c.selectedSetup] != SHEET_AVOID_8323 || !sheetAvoidBinds9465) &&
             optionalNativeContextClears8213(c, c.expectedGrossPct)
 
     // ── the decision ──
@@ -555,6 +559,11 @@ object CandidateAdmission8136 {
     /** Pure: the one terminal admission for [c]. Order: safety, structure, loss patterns, timing, economics, data, edge, prior. */
     fun decide8136(c: Candidate8136, doorBinds8393: (String) -> Boolean = { true }): Decision8136 {
         val trace = ArrayList<String>(10)
+        // V5.0.9465 — resolve once, only when an AVOID is actually consulted. Hard safety returns before this lazy read.
+        // The runtime callback combines the existing per-coin/native policy with this door's existing R109 target book.
+        val sheetAvoidBinds9465 by lazy(LazyThreadSafetyMode.NONE) {
+            c.sheet8323.values.none { it == SHEET_AVOID_8323 } || doorBinds8393("SHEET_AVOID_8323")
+        }
         trace += "lane=${c.lane} version=${c.candidateVersion} setup=${c.selectedSetup ?: "-"} regime=${c.regime.ifBlank { "-" }} stage=${c.stage.ifBlank { "-" }}${if (c.hotLaunch) " hot" else ""}"
         var decisionGross = c.expectedGrossPct
         var net = if (decisionGross.isFinite() && c.costPct.isFinite()) decisionGross - c.costPct else Double.NaN
@@ -566,8 +575,8 @@ object CandidateAdmission8136 {
             Decision8136(t, reason, specific, setup, net, trace.toList(), basis.ifBlank { reason },
                 costPct = c.costPct, costSizeSol = c.costSizeSol, costBreakdown = c.costBreakdown, costMargin8391 = c.costMargin8391,
                 evaluatedStage = c.stage, evaluatedEntryWait = c.entryWait8506,
-                nativePhaseWitness8528 = t == Terminal8136.ADMIT && setup == c.selectedSetup && nativePhaseWitness8528(c),
-                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c))
+                nativePhaseWitness8528 = t == Terminal8136.ADMIT && setup == c.selectedSetup && nativePhaseWitness8528(c, sheetAvoidBinds9465),
+                strategyClockWitness8535 = t == Terminal8136.ADMIT && setup == c.selectedSetup && strategyClockWitness8535(c, sheetAvoidBinds9465))
 
         // V5.0.8868 §A_PROVEN_FORECAST_IS_NOT_PARKED_ON_AN_OPTIONAL_READ — the learned model's proven call (its lane's
         // picks, or since 8868 the conviction tier the forecast sits in) is candidate-specific evidence. It was read only at
@@ -642,14 +651,15 @@ object CandidateAdmission8136 {
         // The runtime adapter supplies only setups whose current predicates fired.
         // Compare them before a generic stage/flow-data wait: that optional context
         // is not an extra mandatory input of an independently observed setup.
-        val bestSetup = bestSetup8153(c)
+        // superseded by V5.0.9465 — val bestSetup = bestSetup8153(c) filtered AVOID before checking its authority.
+        val bestSetup = bestSetup8153(c, sheetAvoidBinds9465)
         // V5.0.8539 — owner: "there are still 0 paper meme trades". PAPER is where the stack's strategies are tried: a coin its
         // own lane qualified is explored through the generic entry waits, the falling-hour wait, an unread expected move and
         // the economics margin (each recorded). Rug / safety / structure / stale price / critical facts still refuse paper.
         val paperExplore8539 = paperExplores8539(c)
         if (paperExplore8539) trace += "paperExplore8539"
-        val nativePhase8528 = nativePhaseWitness8528(c)
-        val strategyClock8535 = strategyClockWitness8535(c)
+        val nativePhase8528 = nativePhaseWitness8528(c, sheetAvoidBinds9465)
+        val strategyClock8535 = strategyClockWitness8535(c, sheetAvoidBinds9465)
         if (strategyClock8535) {
             // V5.0.8535 §P0-03 — the strategy-specific signal and the generic clock it answered are both on the record.
             trace += "strategyClock8535=${c.selectedSetup}@${com.lifecyclebot.engine.cortex.EntryClock8535.of(c.selectedSetup)} answers=${c.entryWait8506}"
@@ -745,13 +755,17 @@ object CandidateAdmission8136 {
         // V5.0.8323 — the lane's cheat sheet: an AVOIDED strategy (a clear loss on its labels or live closes, and not on its
         //    re-probe slot) trades only as a supported / favoured alternative; with none it refuses. NEUTRAL falls through.
         if (chosen?.let { c.sheet8323[it] } == SHEET_AVOID_8323) {
-            if (bestSetup != null && bestSetup.id != chosen) {
+            // superseded by V5.0.9465 — the old alternative pivot ran even when the final AVOID door was advisory.
+            if (!sheetAvoidBinds9465) {
+                trace += "sheetAvoid8323=$chosen advisory9465"
+            } else if (bestSetup != null && bestSetup.id != chosen) {
                 trace += "sheetAvoid8323=$chosen altSetup=${bestSetup.compact}"
                 chooseSetup(bestSetup.id)
             } else {
                 trace += "sheetAvoid8323=$chosen"
                 try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("SHEET_AVOID_REFUSED_8323_${c.lane.uppercase()}") } catch (_: Throwable) {}
-                if (doorBinds8393("SHEET_AVOID_8323") && !probe8429(c, trace, "SHEET_AVOID_8323")) return done(Terminal8136.REFUSE, "SHEET_AVOID_8323", true, chosen)
+                // superseded by V5.0.9465 — the same doorBinds8393("SHEET_AVOID_8323") result was already used upstream.
+                if (!probe8429(c, trace, "SHEET_AVOID_8323")) return done(Terminal8136.REFUSE, "SHEET_AVOID_8323", true, chosen)
             }
         }
         // V5.0.8169 — a loss pattern refuses on the record graded since the epoch; an older one is noted and decays to
@@ -1148,12 +1162,13 @@ object CandidateAdmission8136 {
      * Pure (V5.0.8153): the best SUPPORTED fired setup of [c] — the same evidence test as [supported8136] / [losing8136],
      * ranked by StrategyRank8153 (tier, conservative net capped by the setup's own timing band, runner rate, sample).
      */
-    internal fun bestSetup8153(c: Candidate8136): Evidence8136? {
+    internal fun bestSetup8153(c: Candidate8136, sheetAvoidBinds9465: Boolean = true): Evidence8136? {
         // V5.0.8316 — a SUPPORT test: ranked on the records past the realised shortfall (Candidate8136.setupsProof8290).
         val setups8316 = c.setupsProof8290
         val timings8316 = c.setupTimingsProof8290
-        // V5.0.8323 — an AVOIDED setup (LaneCheatSheet8323) is never the supported strategy.
-        val options = setups8316.filter { !it.suspect8290 && c.sheet8323[it.id] != SHEET_AVOID_8323 }.map { e ->  // V5.0.8290 — a suspect record is never the strategy
+        // superseded by V5.0.9465 — V5.0.8323 excluded every AVOID before the door could stand aside under R109.
+        // Was: val options = setups8316.filter { !it.suspect8290 && c.sheet8323[it.id] != SHEET_AVOID_8323 }.map { e ->
+        val options = setups8316.filter { !it.suspect8290 && (c.sheet8323[it.id] != SHEET_AVOID_8323 || !sheetAvoidBinds9465) }.map { e ->  // V5.0.8290 — a suspect record is never the strategy
             val t = timings8316[e.id]
             StrategyRank8153.Option8153(e.id, e.n, e.meanPct, e.sePct, e.runnerRate, e.netOfCost,
                 t?.n ?: 0, t?.meanPct ?: Double.NaN, t?.sePct ?: Double.NaN)
@@ -1258,7 +1273,18 @@ object CandidateAdmission8136 {
                 (nativeReady ?: nativeRecordWitness9302(c, atMs).also { nativeReady = it })
             val protected = verifiedRecordDoor8650(d) && PerCoinTruth9256.binds9256(d, c.mint, c.lane, atMs,
                 setup, mode)
-            protected && (certified || !ownNative)
+            val perCoin = protected && (certified || !ownNative)
+            // V5.0.9465 / R109 — preserve the existing per-coin/native policy, and ask the target book under the SAME
+            // wrapped key that LiveEdgeGate7877 records. The short reason addresses a different GateOutcome book.
+            // Endpoint band/cheat-sheet history remains research; it cannot silently gain final refusal authority here.
+            if (d != "SHEET_AVOID_8323") perCoin else {
+                val binds = perCoin && GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane)
+                if (!binds) try {
+                    // Reuse the existing advisory producer so a door that stands aside continues to learn its target record.
+                    ForwardReturnLabeler7731.noteOverriddenDoor8715(c.mint, c.lane, SHEET_AVOID_TARGET_REASON_9465, atMs)
+                } catch (_: Throwable) {}
+                binds
+            }
         }
     }
 
@@ -1461,6 +1487,7 @@ object CandidateAdmission8136 {
     const val LIVE_UNPROVEN_EDGE_8536 = "LIVE_UNPROVEN_EDGE_8536"
     const val SHEET_FAVOUR_8323 = "FAVOUR"
     const val SHEET_AVOID_8323 = "AVOID"
+    internal const val SHEET_AVOID_TARGET_REASON_9465 = "CANDIDATE_ADMISSION_8136_SHEET_AVOID_8323"
 
     /**
      * Pure (V5.0.8323): the lane's FAVOURED fired setup (LaneCheatSheet8323: n >= its favour bar, mean - SE above its prior,

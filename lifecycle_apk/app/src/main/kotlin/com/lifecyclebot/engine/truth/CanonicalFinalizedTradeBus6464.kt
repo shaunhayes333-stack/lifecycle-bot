@@ -121,6 +121,8 @@ object CanonicalFinalizedTradeBus6464 {
         "LiveWinDNAStore",
         "AdaptiveLearningEngine8527",
         "CopyTrade9311",
+        // V5.0.9465: entry-fact mode learning consumes this same whole-position terminal and retry owner.
+        "ModeLearning9465",
     )
     fun ensureCanonicalConsumers6485() { CANONICAL_CONSUMERS_6485.forEach(::registerConsumer) }
 
@@ -326,7 +328,36 @@ object CanonicalFinalizedTradeBus6464 {
 
     private val retryAfter7863 = ConcurrentHashMap<Pair<String, String>, Long>()
 
+    // V5.0.9465: initial publication and commit listeners can run on the sell caller.
+    // Supersedes the assumption that adding a canonical consumer made its I/O off-thread.
+    // Only this new checkpoint consumer defers to the EXISTING retry worker; no new queue/worker.
+    private class ModeRetryPass9465(val held: Boolean, var bookAttempted: Boolean = false)
+    private val retryWorker9465 = ThreadLocal<ModeRetryPass9465>()
+    internal fun modeLearningWorkerEligible9465(): Boolean =
+        retryWorker9465.get()?.let { !it.held && !it.bookAttempted } == true
+
+    internal fun reserveModeBookAttempt9465(): Boolean {
+        val pass = retryWorker9465.get() ?: return false
+        if (pass.held || pass.bookAttempted) return false
+        pass.bookAttempted = true
+        return true
+    }
+
+    /** Synchronous scope only: no suspension may retain permission on a pooled coroutine thread. */
+    internal fun <T> withRetryWorker9465(block: () -> T): T {
+        val previous = retryWorker9465.get()
+        retryWorker9465.set(ModeRetryPass9465(com.lifecyclebot.engine.LiveFirst9269.holds9453(
+            "mode_entry9465", 31_000L, path = false)))
+        return try { block() } finally {
+            if (previous == null) retryWorker9465.remove() else retryWorker9465.set(previous)
+        }
+    }
+
     private fun deliverOne6734(name: String, env: Envelope, deliver: (String, Envelope) -> Boolean) {
+        // Pending remains on the same immutable bus until requestRetry6486 drives this consumer.
+        // Pressure/quota deferral is not a delivery failure. Check before even the durable ACK lookup;
+        // every other consumer keeps its original path, and a real attempted failure retains its backoff.
+        if (name == "ModeLearning9465" && !modeLearningWorkerEligible9465()) return
         val key = name to env.tradeId
         if ((retryAfter7863[key] ?: 0L) > System.currentTimeMillis()) return
         if (!deliveryInFlight6734.add(key)) return
@@ -372,8 +403,56 @@ object CanonicalFinalizedTradeBus6464 {
     fun redeliverPending6486() {
         for (env in canonicalSeen.values) {
             for (name in consumerAcks.keys) {
+                // Other consumers preserve their existing order. Mode has its own bounded part of THIS pass.
+                if (name == "ModeLearning9465") continue
                 deliverOne6734(name, env, FinalizedBusConsumerBridge6465::deliver)
             }
+        }
+        if (retryWorker9465.get()?.held == false) {
+            for (env in modeRetryBatch9465())
+                deliverOne6734("ModeLearning9465", env, FinalizedBusConsumerBridge6465::deliver)
+        }
+    }
+
+    private data class ModeRetryCandidate9465(val env: Envelope, val due: Long, val excludedByOwner: Boolean)
+
+    /** Same 32-attempt scale as pending(); only one may mutate the Mode book. No retained queue or dropped row. */
+    private fun modeRetryBatch9465(): List<Envelope> {
+        val acks = consumerAcks["ModeLearning9465"] ?: return emptyList()
+        val now = System.currentTimeMillis()
+        val batch = ArrayList<ModeRetryCandidate9465>(32)
+        for (env in canonicalSeen.values) {
+            if (env.tradeId in acks || isExcluded("ModeLearning9465", env.tradeId)) continue
+            val due = retryAfter7863["ModeLearning9465" to env.tradeId] ?: 0L
+            if (due > now) continue
+            // Use this owner's existing pure eligibility, not return sign or a new admission policy.
+            val excluded = !env.learningEligible || LearningEpoch8164.preEpoch8164(env.atMs) ||
+                com.lifecyclebot.engine.ModeLearning.terminalExclusion9465(env) != null
+            var at = 0
+            while (at < batch.size) {
+                val earlier = batch[at]
+                val comesFirst = when {
+                    earlier.excludedByOwner != excluded -> !earlier.excludedByOwner
+                    earlier.due != due -> earlier.due < due // Untried/oldest retry progresses past temporary failures.
+                    earlier.env.atMs != env.atMs -> earlier.env.atMs > env.atMs // New current-epoch terminals reach the next batch.
+                    else -> earlier.env.tradeId <= env.tradeId
+                }
+                if (!comesFirst) break
+                at++
+            }
+            if (at < 32) {
+                if (batch.size == 32) batch.removeAt(31)
+                batch.add(at, ModeRetryCandidate9465(env, due, excluded))
+            }
+        }
+        return batch.map { it.env }
+    }
+
+    private fun modeRetryPending9465(): Boolean {
+        val acks = consumerAcks["ModeLearning9465"] ?: return false
+        return canonicalSeen.keys.any { id ->
+            !isExcluded("ModeLearning9465", id) && id !in acks &&
+                !CanonicalFinalityPersistence6486.hasAck6486("ModeLearning9465", id)
         }
     }
 
@@ -385,12 +464,17 @@ object CanonicalFinalizedTradeBus6464 {
                     // The former 2/4/6/8-second loop ended before the 30-second
                     // consumer backoff, permanently stranding recoverable outcomes.
                     kotlinx.coroutines.delay(31_000L)
-                    redeliverPending6486()
+                    withRetryWorker9465 { redeliverPending6486() }
                 } while (canonicalSeen.keys.any { id -> consumerAcks.keys.any { name ->
                     !isExcluded(name, id) && id !in consumerAcks[name].orEmpty() &&
                         !CanonicalFinalityPersistence6486.hasAck6486(name, id)
                 } })
-            } finally { retryRunning6486.set(false) }
+            } finally {
+                retryRunning6486.set(false)
+                // V5.0.9465: a Mode terminal can arrive after the last scan but before this reset.
+                // Handoff through the same CAS/scheduled 31-second worker; never redeliver inline or spin.
+                if (modeRetryPending9465()) requestRetry6486()
+            }
         }
     }
 

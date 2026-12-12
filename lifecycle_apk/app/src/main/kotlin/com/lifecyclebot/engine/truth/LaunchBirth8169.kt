@@ -118,8 +118,9 @@ object LaunchBirth8169 {
         if (m.isBlank()) return null
         val chainHeld8418 = (try { AdmissionBirth8144.oldestSignatureMs8169(m) } catch (_: Throwable) { null } ?: 0L) > 0L ||
             (try { AdmissionBirth8144.chainMintInitMs8179(m) } catch (_: Throwable) { null } ?: 0L) > 0L
+        val frame9465 = try { AdmissionBirth8144.createFrameRead9465(m) } catch (_: Throwable) { null }
         return earliestDirect8169(listOf(
-            "CREATE_FRAME" to (try { AdmissionBirth8144.createFrameMs8169(m) } catch (_: Throwable) { null }),
+            (frame9465?.source ?: "CREATE_FRAME") to frame9465?.birthMs,
             // V5.0.8418 — pump.fun's created_timestamp is an observation: with a chain proof held it is not used.
             "PUMP_COIN_RECORD" to (if (chainHeld8418) null else try { AdmissionBirth8144.pumpRecordMs8169(m) } catch (_: Throwable) { null }),
             "CURVE_CREATE" to (try { com.lifecyclebot.network.PumpCurveKeys7269.createdAtMs7280(m) } catch (_: Throwable) { null }),

@@ -79,7 +79,9 @@ object LifecycleEvidence8189 {
 
     /** The evidence of [ts]'s open position ([lane] = its canonical lane). Cheap: the setup read is cached per position. */
     fun evidenceFor8189(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis()): Evidence8189 {
-        val peak = ts.position.peakGainPct
+        // V5.0.9465 — a recorded economic peak and a raw-price current are not the same evidence.
+        val profit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        val peak = if (ts.position.isPaperPosition) ts.position.peakGainPct else profit9465?.peakPct ?: Double.NaN
         if (RunnerExitContract8136.provenPromotion8136(peak)) return Evidence8189.PROVEN_PEAK
         // V5.0.8695 §A_TICKET_IS_HELD_LIKE_A_TICKET — RunnerTicket8073's contract is a small, budgeted buy "held under the
         // lifecycle rules ... so most tickets lose and the few that run pay for all of them". 8189 put this evidence test
@@ -95,11 +97,11 @@ object LifecycleEvidence8189 {
         // 8114 allowed runner-lane protection from entry. 8189 correctly removed it for unproven
         // LOSERS, but also dropped a runner showing proven early lift and live standing structure.
         // Restore the narrow firming window, not blanket lane-based -40% holds.
-        val gross = if (ts.position.entryPrice > 0.0 && ts.lastPrice > 0.0)
-            (ts.lastPrice / ts.position.entryPrice - 1.0) * 100.0 else Double.NaN
+        val gross = if (!ts.position.isPaperPosition) profit9465?.pnlPct ?: Double.NaN
+            else if (ts.position.entryPrice > 0.0 && ts.lastPrice > 0.0) (ts.lastPrice / ts.position.entryPrice - 1.0) * 100.0 else Double.NaN
         val sealed = try { RunnerLive8153.plan8153(ts) == RunnerPlan8153.Plan8153.RUNNER_SEALED } catch (_: Throwable) { false }
         val continuing = try { RunnerLive8153.continuationConfirmed8153(ts) } catch (_: Throwable) { false }
-        if (firmingRunner8851(sealed, continuing, peak, gross, nowMs - ts.lastPriceUpdate)) {
+        if (firmingRunner8851(sealed, continuing, peak, gross, nowMs - (profit9465?.markAtMs ?: ts.lastPriceUpdate))) {
             try { PipelineHealthCollector.labelInc("LIFECYCLE_FIRMING_RUNNER_HELD_8851") } catch (_: Throwable) {}
             return Evidence8189.FIRMING_RUNNER_8851
         }

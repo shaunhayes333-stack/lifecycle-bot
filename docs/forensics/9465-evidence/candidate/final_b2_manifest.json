@@ -1,0 +1,33 @@
+{
+  "baseline_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "active_production": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+  "production_sha256": "817cade4439d2576cad368aeef90affadca125e46f02593f5d92e0648b021709",
+  "active_test": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SetupAuthorityTest.kt",
+  "test_sha256": "a01f9b37b1276a8706b463cd013a95355929d73b8ff91fc701747ebb0e1f98b1",
+  "authority_host_tests": 7,
+  "preserved_band_host_tests": 14,
+  "setup_band_state": "OPEN_MEASURED_NOT_INCLUDED",
+  "corpus": {
+    "physical": 204213,
+    "seed": 13022,
+    "research": 191191,
+    "eligible_native_horizon": 62120,
+    "finite_current_rowNet": 56811,
+    "baseline_accepted_coin_groups": 19416,
+    "baseline_contributions": 62557,
+    "proposal_contributions": 63945,
+    "restored_rows": 882,
+    "restored_contributions": 1388,
+    "baseline_cells": 8167,
+    "proposal_cells": 8195,
+    "new_pays_cells": 0,
+    "loses_to_unproven": 11,
+    "unproven_to_loses": 10
+  },
+  "host_heap_bytes": {
+    "baseline_corpus": 1905952,
+    "rejected_object_draft_corpus": 21629744,
+    "compact_proposal_corpus": 6214528,
+    "compact_maximum_occupancy_fixture": 22378832
+  }
+}

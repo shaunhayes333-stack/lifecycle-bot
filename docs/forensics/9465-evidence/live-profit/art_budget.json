@@ -1,0 +1,10 @@
+{
+  "pinned_tokens": 7750,
+  "before_inline": 7806,
+  "after": {
+    "com/lifecyclebot/engine/Executor.kt::runManageOnly#0": {
+      "lines": 800,
+      "tokens": 7680
+    }
+  }
+}

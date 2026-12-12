@@ -174,8 +174,11 @@ class Aate8329EntryEconomicsTest {
         // measured (RoundTrip8418.markLift8418; behaviour in Aate8418RoundTripTest).
         // superseded (8480, owner: "use measured cost per lane") — the admission reads the measured median directly; the
         // markLift8418 stub (always null) had dropped it, so entries were judged on the 3.78 % model.
-        assertTrue(ne.contains("val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model"))
-        assertTrue(ne.contains("return maxOf(model, measured)"))
+        // superseded by V5.0.9465 — original test identity and pure median assertions remain; a mark gap is not a candidate fee.
+        // assertTrue(ne.contains("val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model"))
+        // assertTrue(ne.contains("return maxOf(model, measured)"))
+        assertTrue(ne.contains("RoundTrip8418.markLift8418(mark9465,"))
+        assertTrue(ne.contains("?: return model + gap"))
         assertTrue("the 8114 core's economic refusal reads the cost truth", ne.contains("val cost = preTradeCostPct8329(lane, entryTicket8151(), liquidity8037(ts), ts.mint, ts.lastMcap)"))
         assertTrue("exits keep the model (wins are not capped)", ne.contains("val rt = costPct8030(lane, sizeSol, liquidityUsd, mint, mcapUsd)"))
         assertTrue(NetEdge8030.entryClears8030(15.0, 10.0))

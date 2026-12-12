@@ -1003,12 +1003,15 @@ object ForwardReturnLabeler7731 {
         try {
             val checkpoint = modelledCheckpoint8527(p)
             val identities = com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, PRICE_IDENTITIES_KEY_8402)
+            val targetCheckpoint9465 = GateOutcome8418.validatedPendingTargets9465(
+                com.lifecyclebot.engine.OffloadedPrefs8501.readStringStrict9311(p, GateOutcome8418.TARGET_PENDING_KEY_9465))
             // The row reader validates the complete immutable transport before any observation side effect.
             // Cell/fresh history is loaded once; a retry cannot replace newer learner state with an old snapshot.
             val rows = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.validatedPendingRows9313(
                 checkpoint.pending.orEmpty(), ROW_SEP_7735)
             restoreCheckpointCells9313(p, checkpoint)
             val n = restorePendingRows9313(rows, now)
+            GateOutcome8418.restorePendingTargets9465(targetCheckpoint9465)
             pairedRestore8401 = checkpoint.paired
             try { com.lifecyclebot.engine.cortex.CrossAssetCortex7931.restorePriceIdentities8402(identities) }
             catch (_: Exception) { PipelineHealthCollector.labelInc("FORWARD_PRICE_IDENTITY_RESTORE_FAILED_8402") }
@@ -1092,6 +1095,7 @@ object ForwardReturnLabeler7731 {
                     .map { "${it.mint}|${it.lane}|${it.atMs}" }.toSet()) }
                 catch (_: Exception) { pairedSkipped8418.incrementAndGet(); null }
             val editor = p.edit().putString(CELLS_KEY_7946, enc).putString(PENDING_KEY_7946, encodePending7735(now, selected))
+                .putString(GateOutcome8418.TARGET_PENDING_KEY_9465, GateOutcome8418.encodePendingTargets9465())
                 .also { editor -> if (paired != null) editor.putString(PAIRED_CORTEX_KEY_8401, paired) }
                 .putString(PRICE_IDENTITIES_KEY_8402, com.lifecyclebot.engine.cortex.CrossAssetCortex7931
                     .checkpointPriceIdentities8402(selected.mapTo(HashSet()) { it.mint }))
@@ -1806,10 +1810,10 @@ object ForwardReturnLabeler7731 {
         if (horizon == 60 && o.gate8418.isNotEmpty()) try { GateOutcome8418.book8418(o.gate8418, o.lane, net, gross >= RUNNER_PCT_7731, o.mint, allLanes8766 = allLanes8766) } catch (_: Throwable) {}  // V5.0.8418
         if (horizon == 60 && o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
             try { GateOutcome8418.book8418(o.advisoryGate8715, o.lane, net, gross >= RUNNER_PCT_7731, o.mint) } catch (_: Throwable) {}
-        // V5.0.9462 — the same ruling graded under the target exit, the record a learned door binds on
-        if (horizon == 60 && o.gate8418.isNotEmpty()) try { GateOutcome8418.bookTarget9462(o.gate8418, o.lane, o.mint, o.atMs, allLanes = allLanes8766) } catch (_: Throwable) {}
-        if (horizon == 60 && o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
-            try { GateOutcome8418.bookTarget9462(o.advisoryGate8715, o.lane, o.mint, o.atMs) } catch (_: Throwable) {}
+        // superseded by V5.0.9465 — immediate bookTarget9462 at this 5/15-minute slot discarded an OPEN 30-minute
+        // target. bookEntryTarget8521 now registers the same gate/advisory identities before its booked flag; their
+        // compact outbox is committed with that flag and the existing label tick grades the matured target recipe.
+        // if (horizon == 60 && o.gate8418.isNotEmpty()) GateOutcome8418.bookTarget9462(o.gate8418, o.lane, o.mint, o.atMs, allLanes = allLanes8766)
         when (horizon) { 15 -> booked15.incrementAndGet(); 60 -> booked60.incrementAndGet(); else -> booked240.incrementAndGet() }
         if (horizon == 60) bookFresh8169(o, keys, net, gross, witnessed8324)
         // V5.0.8198 — the late (60-minute) read books into the fresh tally too: the stage rule spares a stage that pays late.
@@ -2384,8 +2388,22 @@ object ForwardReturnLabeler7731 {
             !horizonOpen7809((o.lastMark8386?.observedAtMs ?: 0L) - o.atMs, o.targetHorizon8521)) return
         // book() may trigger an atomic producer checkpoint. That checkpoint must already carry this target's receipt,
         // otherwise a restart can restore the incremented tally with an unbooked observation and add it a second time.
-        o.bookedNet7997 = net; o.bookedGross7997 = gross; o.bookedWitness8324 = witness
-        book(o, 60, net, gross, witness)
+        val targetProvenance9465 = targetProvenance9465(o)
+        val firstBooking9465 = synchronized(checkpointLock8401) {
+            if (o.bookedNet7997.isFinite()) false else {
+                val allLanes8766 = o.targetHorizon8521 <= H60_MS_7731
+                if (o.gate8418.isNotEmpty()) GateOutcome8418.registerTarget9465(o.gate8418, o.lane, o.mint,
+                    o.atMs, nowMs, allLanes8766, targetProvenance9465)
+                if (o.advisoryGate8715.isNotEmpty() && o.advisoryGate8715 != o.gate8418)
+                    GateOutcome8418.registerTarget9465(o.advisoryGate8715, o.lane, o.mint, o.atMs, nowMs,
+                        true, targetProvenance9465)
+                // superseded by V5.0.9465 — the flag without a durable target request lost open recipes after restart.
+                o.bookedNet7997 = net; o.bookedGross7997 = gross; o.bookedWitness8324 = witness
+                book(o, 60, net, gross, witness)
+                true
+            }
+        }
+        if (!firstBooking9465) return
         // V5.0.8915 §LEARN_WHAT_THE_LANE_TRADES — a meme lane does not hold to the label: it sells at its stop and, from a +10 % held
         // peak, on the doctrine line. The edge model learns that outcome (stop first, the order worst for the coin:
         // BasePocket8904.doctrineNet8910 over this observation's own low and held peak), so EDGE_MODEL_NEGATIVE refuses what loses
@@ -2406,6 +2424,18 @@ object ForwardReturnLabeler7731 {
             try { PipelineHealthCollector.labelInc("FORWARD_LABEL_FROZEN_HOUR_TARGET_8521") } catch (_: Throwable) {}
             try { com.lifecyclebot.engine.cortex.LaneGradeHorizon8406.noteHourGrade8408(o.lane) } catch (_: Throwable) {}
         }
+    }
+
+    /** Freeze available source/mode fields only. A restart or label-time market read must not invent the decision's context. */
+    private fun targetProvenance9465(o: Obs): String {
+        val frozen = try { org.json.JSONObject(o.precursor9049).takeIf {
+            it.optString("assetId") == o.mint && it.optString("lane") == o.lane && it.optLong("atMs") == o.atMs
+        } } catch (_: Exception) { null }
+        return org.json.JSONObject().put("runtimeMode", frozen?.optString("mode9286", "UNKNOWN") ?: "UNKNOWN")
+            .put("tradingMode", o.mode9347.ifBlank { "UNKNOWN" })
+            .put("source", frozen?.optString("source", "UNKNOWN") ?: "UNKNOWN")
+            .put("venue", frozen?.opt("venue") ?: "UNKNOWN")
+            .put("labelRecipe", if (o.labelRecipe9043 != null) ForwardLabelRecipe9043.RECIPE else "UNKNOWN").toString()
     }
 
     /** A forward outcome starts at the genuine fill-window observation, never an unreached decision price. */
@@ -4047,6 +4077,9 @@ object ForwardReturnLabeler7731 {
     private fun tickOnce8442(priceFor0: (String) -> Double?, nowMs: Long) {
         val sec9366 = Sec9366()
         if (pendingRestoreBlocked9313) retryPendingRestore9313()
+        // V5.0.9465 — bounded I/O on this existing background label worker, even after the original Obs has retired.
+        // A failed restore never publishes authority from a partial checkpoint. ACK follows the atomic gate receipt.
+        if (!pendingRestoreBlocked9313 && GateOutcome8418.drainTargets9465(nowMs, receiptClock9465 = System::currentTimeMillis) > 0) persist()
         try { shedForHeap9464() } catch (_: Throwable) {}   // V5.0.9464
         try { NativeZoneLab9058.expire(nowMs) } catch (_: Exception) {}
         prunePendingMints8475(nowMs)

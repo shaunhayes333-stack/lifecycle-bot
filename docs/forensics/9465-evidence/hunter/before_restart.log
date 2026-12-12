@@ -1,0 +1,5 @@
+codecVersion=1 bytes=343 fullMintExact=true
+lagBefore=25000 lagAfter=0 entryIndexBefore=3 entryIndexAfter=1
+ownerBefore=SELF ownerAfter=SHIPPED featuresBefore=45 featuresAfter=null
+lagNetBefore=-3.0 lagNetAfter=-53.0
+Scope=synthetic deterministic codec/wiring witness; not observed trade, profitability, or Android lifecycle test

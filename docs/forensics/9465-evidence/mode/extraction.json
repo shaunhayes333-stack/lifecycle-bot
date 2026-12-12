@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt": "100f8a09cb5fa685bab22b8dc0eead7123c0891d58a4ecb5788e47af80c72aed",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt": "1add61a08a25e90d1d5a76797a2a5931637c882e2255d9f49a64b60d122aa0d8",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTradeFinalizedBus6450.kt": "aa6fa0196a04711ce1f4046246a1436a0709028be164c8e137d9482f7f9ca9b8",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": "64dc0eddfc315cba89994f9206e69f3f9b0cfecbc5d3187ea60bc586d07b0ad1"
+  },
+  "scope": "Complete actual ModeLearning object, exact envelope/snapshot carriers and canonical Mode adapter, actual lane identity and epoch owners, verbatim economic proof functions; Android/SQLite/canonical consumer carrier services controlled. Verbatim deliverOne, deliverToConsumers, redeliverPending, requestRetry and worker-context bodies also execute against controlled registry, durable ACK, and scheduler boundaries. Full Android bus, real coroutine scheduling and Executor are not executed by this fixture."
+}

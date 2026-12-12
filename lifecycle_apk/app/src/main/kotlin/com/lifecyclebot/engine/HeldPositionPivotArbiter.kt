@@ -97,13 +97,20 @@ object HeldPositionPivotArbiter {
     internal fun applyMode8384(ts: TokenState, target: String, pnl: Double, peak: Double,
                               momentumConfirmed: Boolean, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val pos = ts.position
+        // V5.0.9465 — supersedes the caller's raw-price/current plus shared economic-peak pair. The
+        // existing position projection supplies both values; missing proof cannot buy more patience.
+        // Read it outside the position monitor, then reject a replacement before the atomic commit.
+        val profit9465 = if (pos.isPaperPosition) null else
+            com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        val current9465 = if (pos.isPaperPosition) pnl else profit9465?.pnlPct ?: Double.NaN
+        val peak9465 = if (pos.isPaperPosition) peak else profit9465?.peakPct ?: Double.NaN
         val owner = entryOwner8384(ts)
         val from: String
         synchronized(pos) {
             from = pos.tradingMode.uppercase()
-            if (!pos.isOpen || nowMs - pos.entryTime < MIN_HOLD_BEFORE_PIVOT_MS ||
+            if (ts.position !== pos || !pos.isOpen || nowMs - pos.entryTime < MIN_HOLD_BEFORE_PIVOT_MS ||
                 !switchSlotFree8384(pos.lastManagementSwitchAtMs8384, nowMs) ||
-                !switchAllowed8384(owner, from, target, pnl, peak, momentumConfirmed)) return false
+                !switchAllowed8384(owner, from, target, current9465, peak9465, momentumConfirmed)) return false
             pos.tradingMode = target
             pos.tradingModeEmoji = HoldingLogicLayer.getModeEmoji(target)
             pos.modeHistory = if (pos.modeHistory.isEmpty()) "$from>$target" else "${pos.modeHistory}>$target"
@@ -140,7 +147,8 @@ object HeldPositionPivotArbiter {
         peakPnlPct: Double,
         holdTimeMs: Long,
     ): PivotResult {
-        val current = ts.position.tradingMode.uppercase().ifBlank { "STANDARD" }
+        val evaluatedPosition9465 = ts.position
+        val current = evaluatedPosition9465.tradingMode.uppercase().ifBlank { "STANDARD" }
         try {
             val mint = ts.mint
             val now = System.currentTimeMillis()
@@ -154,6 +162,12 @@ object HeldPositionPivotArbiter {
             if (!switchSlotFree8384(last, now)) {
                 return PivotResult(false, current, current, 0.0, 0.0, "cooldown")
             }
+            val profit9465 = if (evaluatedPosition9465.isPaperPosition) null else
+                com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, now)
+            if (ts.position !== evaluatedPosition9465 || (!evaluatedPosition9465.isPaperPosition && profit9465 == null))
+                return PivotResult(false, current, current, 0.0, 0.0, "profit_unproved_9465")
+            val current9465 = if (evaluatedPosition9465.isPaperPosition) pnlPct else profit9465!!.pnlPct
+            val peak9465 = if (evaluatedPosition9465.isPaperPosition) peakPnlPct else profit9465!!.peakPct
 
             // ── Build the live signature the forecast model is keyed on ──
             val score = (ts.lastV3Score ?: 0).coerceIn(0, 100)
@@ -166,7 +180,7 @@ object HeldPositionPivotArbiter {
             // ── Predictive brains (shared, read-only) ──
             val momentum = try { MomentumPredictorAI.getPrediction(mint) } catch (_: Throwable) { null }
             val momentumBias = momentumBiasFor(momentum)   // [-0.15, +0.20]
-            val drawFromPeak = if (peakPnlPct > 0.0) (peakPnlPct - pnlPct) else 0.0
+            val drawFromPeak = if (peak9465 > 0.0) (peak9465 - current9465) else 0.0
 
             val owner8384 = entryOwner8384(ts)
             val ensemble8384 = com.lifecyclebot.engine.cortex.LanePlaybook7907.isEnsemble8384(owner8384)
@@ -175,7 +189,7 @@ object HeldPositionPivotArbiter {
             val incumbentScore = blendedScore(
                 lane = current, evidenceLane = if (ensemble8384) owner8384 else current, score = score, quality = quality, regime = regime,
                 edgePhase = edgePhase, momentumBias = momentumBias,
-                pnlPct = pnlPct, drawFromPeak = drawFromPeak, isIncumbent = true,
+                pnlPct = current9465, drawFromPeak = drawFromPeak, isIncumbent = true,
             )
 
             // ── Find the best candidate ──
@@ -189,7 +203,7 @@ object HeldPositionPivotArbiter {
                 val s = blendedScore(
                     lane = cand, evidenceLane = if (ensemble8384) owner8384 else cand, score = score, quality = quality, regime = regime,
                     edgePhase = edgePhase, momentumBias = momentumBias,
-                    pnlPct = pnlPct, drawFromPeak = drawFromPeak, isIncumbent = false,
+                    pnlPct = current9465, drawFromPeak = drawFromPeak, isIncumbent = false,
                 )
                 if (s > bestScore) { bestScore = s; bestLane = cand; bestReason = "fwd+mom+hive" }
             }
@@ -198,7 +212,7 @@ object HeldPositionPivotArbiter {
             if (bestLane == current || (bestScore - incumbentScore) < CONVICTION_MARGIN) {
                 return PivotResult(false, current, current, bestScore, incumbentScore, "below_margin")
             }
-            if (!switchAllowed8384(owner8384, current, bestLane, pnlPct, peakPnlPct,
+            if (!switchAllowed8384(owner8384, current, bestLane, current9465, peak9465,
                     momentum?.name in setOf("STRONG_PUMP", "PUMP_BUILDING"))) {
                 return PivotResult(false, current, current, bestScore, incumbentScore, "runner_lane_kept_7369")
             }
@@ -213,7 +227,7 @@ object HeldPositionPivotArbiter {
                 com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts)
             } catch (_: Throwable) { null }
             val runnerEarned7403 =
-                pnlPct >= 8.0 &&
+                current9465 >= 8.0 &&
                 drawFromPeak <= 8.0 &&
                 launch7403?.tooLateForSnipe != true &&
                 momentum?.name !in setOf("WEAK", "DISTRIBUTION")
@@ -221,13 +235,13 @@ object HeldPositionPivotArbiter {
                 try { PipelineHealthCollector.labelInc("HELD_PIVOT_PATIENCE_NOT_EARNED_7403") } catch (_: Throwable) {}
                 return PivotResult(false, current, current, bestScore, incumbentScore, "patience_not_earned_7403")
             }
-            if (pnlPct < -5.0 && bestLane !in setOf("MICRO_CAP", "REVIVAL")) {
+            if (current9465 < -5.0 && bestLane !in setOf("MICRO_CAP", "REVIVAL")) {
                 try { PipelineHealthCollector.labelInc("HELD_PIVOT_LOSER_CANNOT_EXTEND_THESIS_7403") } catch (_: Throwable) {}
                 return PivotResult(false, current, current, bestScore, incumbentScore, "loser_cannot_extend_thesis_7403")
             }
 
             // ── PIVOT. Soft-shape: only changes the live exit style. ──
-            if (!applyMode8384(ts, bestLane, pnlPct, peakPnlPct,
+            if (ts.position !== evaluatedPosition9465 || !applyMode8384(ts, bestLane, current9465, peak9465,
                     momentum?.name in setOf("STRONG_PUMP", "PUMP_BUILDING"), bestReason, now))
                 return PivotResult(false, current, current, bestScore, incumbentScore, "switch_not_granted_8384")
             pivotCount[mint] = (pivotCount[mint] ?: 0) + 1
@@ -256,7 +270,7 @@ object HeldPositionPivotArbiter {
                     "HELD_PIVOT",
                     "mint=${mint.take(8)} sym=${ts.symbol} $current->$bestLane " +
                     "score=${"%.3f".format(bestScore)} inc=${"%.3f".format(incumbentScore)} " +
-                    "pnl=${pnlPct.toInt()}% peak=${peakPnlPct.toInt()}% mom=${momentum?.name ?: "?"} " +
+                    "pnl=${current9465.toInt()}% peak=${peak9465.toInt()}% mom=${momentum?.name ?: "?"} " +
                     "n=${pivotCount[mint]}"
                 )
             } catch (_: Throwable) {}

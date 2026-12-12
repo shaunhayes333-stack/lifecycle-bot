@@ -1,0 +1,521 @@
+{
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "source_status": "FROZEN_PENDING_EXACT_COMMIT_ANDROID_ACCEPTANCE",
+  "source_preflights": 26,
+  "broken_rules": 0,
+  "locked_rules": 129,
+  "local_cortex_tests": 308,
+  "source_test_identity": {
+    "modified_tracked_test_files": 18,
+    "baseline_junit_test_methods": 559,
+    "current_junit_test_methods": 559,
+    "removed_or_renamed_methods": 0,
+    "added_methods_in_existing_files": 0,
+    "new_ignore_annotations": 0,
+    "unmatched_annotations": 0,
+    "baseline_all_named_functions_in_modified_files": 594,
+    "current_all_named_functions_in_modified_files": 594,
+    "new_test_files": 20,
+    "new_junit_methods": 219
+  },
+  "files": [
+    {
+      "path": ".github/workflows/build.yml",
+      "bytes": 54130,
+      "sha256": "20ed3023371893d62dafe97e4cc8d367012a584febfa26afc69d64c4a6455f06"
+    },
+    {
+      "path": "AATE_VERSION",
+      "bytes": 9,
+      "sha256": "9d3d0749d4f319bf1b29853791cf2e5bcd7e769df7ae41d46b3a20257f31f384"
+    },
+    {
+      "path": "lifecycle_apk/AATE_VERSION",
+      "bytes": 9,
+      "sha256": "9d3d0749d4f319bf1b29853791cf2e5bcd7e769df7ae41d46b3a20257f31f384"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+      "bytes": 49939,
+      "sha256": "bd0ae005f6ebbf443f1fa3a5aee67a66f9bd59736e08e10d91690f994611b5f3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/PositionProfitWitness9465.kt",
+      "bytes": 2293,
+      "sha256": "0b2b08cf0617e7e24887c19cbc719c21cd29803fd2360fb1c6ce62ee8723305a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+      "bytes": 2450221,
+      "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+      "bytes": 2220869,
+      "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+      "bytes": 17977,
+      "sha256": "7bfc264f07534706a1db5b4a657b991654522c5e8ef1a1567ffcb7ef1993c112"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeldPositionPivotArbiter.kt",
+      "bytes": 20426,
+      "sha256": "f7b3472480695331a4341bc917c92715bdc1ef5c2e5eba1a8c4f8101a8b3ca7e"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HoldingLogicLayer.kt",
+      "bytes": 59236,
+      "sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+      "bytes": 18952,
+      "sha256": "2027f467d67ba0d52ae4d195c4149a114eb821a30f65a6912704549ca1fbf3f3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+      "bytes": 55717,
+      "sha256": "64dc0eddfc315cba89994f9206e69f3f9b0cfecbc5d3187ea60bc586d07b0ad1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleEvidence8189.kt",
+      "bytes": 12195,
+      "sha256": "fb336ab462800d0bbe5c2655bee0546391d1f7f612bb1a9fdef33784093720e8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+      "bytes": 30153,
+      "sha256": "f6fabc557f6ef69f23bc547133563c7a3559ba1cd099f204463f83434970ab28"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleStrategy.kt",
+      "bytes": 219000,
+      "sha256": "83eccade4bd9425cbb404ba89046947f3280ed8ff77af47305087ee1290069c6"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MoonbagRunner7322.kt",
+      "bytes": 11203,
+      "sha256": "b6dae52fe750c8a086616e7f01ff6f1c8e0b6e027be164f24088659dc7eb19b4"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt",
+      "bytes": 61881,
+      "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitExitTruth8163.kt",
+      "bytes": 16880,
+      "sha256": "b13f45d6b83f320f74080ba58c9d7d073fb26fd27076b900868d61261501d7b3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitabilityLayer.kt",
+      "bytes": 21927,
+      "sha256": "ce04c8e167d3c928682a90e6cdfc622e3040a2094a28488d0db801df19e7e746"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+      "bytes": 45701,
+      "sha256": "e03628757e73e219d8fcbb74d858c1c44bef295bc0c7d01aa9be4f3215f669d9"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerLive8153.kt",
+      "bytes": 26141,
+      "sha256": "335a652f5f09784f8fe90c73aea5dd6c520a80318b57a056156d2d8e5496ca01"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerTrail8419.kt",
+      "bytes": 9750,
+      "sha256": "4c49aaa7f872b210d98610d6c4ad6916197b565f92145013a5ed1b661ce9589e"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "bytes": 282868,
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+      "bytes": 63229,
+      "sha256": "39af529e93c8a120a339b05f62a64618601245736d81530541e281f8dbffa813"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+      "bytes": 48980,
+      "sha256": "3dec7560a8c0dbbc5a38eb17d76b44f96a22c24e7810de49ddc1104dae6d80ec"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TailBag8034.kt",
+      "bytes": 15896,
+      "sha256": "921f13cc614ddc76560c11d8b5d671eff749012bf1c5f40a171f8670e50a558c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+      "bytes": 42998,
+      "sha256": "74905c6d6bb34d2094db84aeaac929a18799aa26b55bfbef85365501ad62b690"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+      "bytes": 58089,
+      "sha256": "cef592d986808649a85bfe963c63e2c8b940d5ac1626f38283fdb6b23999733a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+      "bytes": 16855,
+      "sha256": "577ff13cd9e4a48a8b5f3bcfc865c5132e5fa256f339d0d7a0b7ff518f63098c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVotersWide8004.kt",
+      "bytes": 46279,
+      "sha256": "c98f9a4a818596c6869d91bb658cfca074d4a06b42dbdd508514fc20b0abcb4c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "bytes": 220099,
+      "sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/LaneHunter7297.kt",
+      "bytes": 55288,
+      "sha256": "b97ee10e9201f43c439d373ed6c712a78a3d3ed7291f8e516b5071a2f86d19dd"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt",
+      "bytes": 6153,
+      "sha256": "36a238d07c20a897e9c710d365ba6409e492e73e3dc565b0448ed81cfe66ed2a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionBirth8144.kt",
+      "bytes": 20012,
+      "sha256": "3120b1adee9207c91d923da2cc5dbc72a152578f0c1e684bb00e52f54aa5c239"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+      "bytes": 220121,
+      "sha256": "817cade4439d2576cad368aeef90affadca125e46f02593f5d92e0648b021709"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "bytes": 39013,
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+      "bytes": 11418,
+      "sha256": "b8bd69653ba0f429151ac728225029805598ac185faada43b661de98a0b640ef"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+      "bytes": 33682,
+      "sha256": "9a85349c4de367d04696b26fabf7ba5782b8ef559e003040d131a648a7c1917b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyEntryAndPeakCapture6390.kt",
+      "bytes": 41238,
+      "sha256": "98d01df91b7a535b18a1d46878e527f703bcb7627a85e18433aa5aea5d3b6a14"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+      "bytes": 37555,
+      "sha256": "3caf40d5f6619e2350e1674ad40ec02f4f144d95bf56a17d236b76994d847be9"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRead9398.kt",
+      "bytes": 3587,
+      "sha256": "79c324fef8d08ba91472470359b5ece3ac5a02d66afc2313c2c76a812e260063"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitReturnBasis9465.kt",
+      "bytes": 3587,
+      "sha256": "c749517e5b2933c407e26ae3973f01ed4a985a837e587249a6ff6a45b0ca27a3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+      "bytes": 42425,
+      "sha256": "1add61a08a25e90d1d5a76797a2a5931637c882e2255d9f49a64b60d122aa0d8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+      "bytes": 343772,
+      "sha256": "a3dd262fdc153c556b8766409e3bff11d3183655a21c433c9c0b916f48a194fe"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
+      "bytes": 42192,
+      "sha256": "ee63bc1ffa1f1e047c3b08673510a7e4a41823278b00e1fba4bb6740ac2ca13f"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoldSupport8964.kt",
+      "bytes": 10756,
+      "sha256": "c19ab0d7628d86ff09bdd9d43d326ba6856fdd6879664e69366a89e1df5a826c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+      "bytes": 23672,
+      "sha256": "126dc473c1fb6269bd37bc3dade585b33a954abd157f3222f507dd24a8d66007"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterTape9384.kt",
+      "bytes": 12238,
+      "sha256": "3b64acf3650e81e1e6fe013f31e29a5cfcc87e04ef8d70ec0af26f92f768f542"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalReceiptCoverage9465.kt",
+      "bytes": 3172,
+      "sha256": "b7f4f1d963880d64d36ed4d8d01fa953c6c65ae42ad5c23b0dbb0b2700747b81"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchBirth8169.kt",
+      "bytes": 12031,
+      "sha256": "f279a041982ec1395cdcaaf0ad943ab8c7929ca2867cb9af2977bdf1e11e83e5"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+      "bytes": 27335,
+      "sha256": "9430cc45319c7b8f9198f89400a1841f17f8e7453bd6c641fe1150b2bcd800bb"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+      "bytes": 59469,
+      "sha256": "b93760f2f6be2b9ec4b9e94907bbd512c3a132185030d4b4826a9c82fe903be0"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+      "bytes": 27451,
+      "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionExcursion8082.kt",
+      "bytes": 18358,
+      "sha256": "e4261904be11a146ede016d1893f9bc1063f89032859e5d958aec1a3e6d86089"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+      "bytes": 83591,
+      "sha256": "5e36b9ce3a2771bf54e5d8f0fbba4bfb6bad44328d8419bdcfef7063f205caeb"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StopFill9441.kt",
+      "bytes": 7865,
+      "sha256": "0ec29e7b6c37c6bd660040817aeae2101b19fb41f774bb5503e13f939ba11a91"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+      "bytes": 69891,
+      "sha256": "51db9518c7ea9d1dd4f6974f55c86f6bd11637e5463e500025271372751c02ad"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+      "bytes": 63086,
+      "sha256": "e0edcf553b96f891172d5dd2a195f4b1f6056fca1f3a895c3c4ace57f5428a1d"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7803ResidentPipelineArchitectureTest.kt",
+      "bytes": 9810,
+      "sha256": "be34fad9c31525f18cd334b13ecd9ab49f7429180b43b7f715f521fa2c89d709"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8080PeakLockTest.kt",
+      "bytes": 4339,
+      "sha256": "417520ea762c29fe9c9b0895e85e53cd5c1ff2acb7b536f7476bdf674e32445b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8320CurveExitFloorTest.kt",
+      "bytes": 10027,
+      "sha256": "339f1f4b38aa8a03abdc7ebbaaf7af193e4f115200582fc6a33312a64cb1aa9b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8329EntryEconomicsTest.kt",
+      "bytes": 16476,
+      "sha256": "92711037afa3fe724169050c35b65b78eb9310244ecf23f779bd08359f697888"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
+      "bytes": 10975,
+      "sha256": "e41fc72da8c62346d352690be5b3fe538f497e7c11daef40f5a207f5f78d144c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerHoldingContinuityTest.kt",
+      "bytes": 6814,
+      "sha256": "43a160624993bb6c3620b22e87a9717ed482855915e32fc51d6b011b171e5643"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
+      "bytes": 11931,
+      "sha256": "c24dc197d1424db86d8f1c85820c3375db479180fe6815ffeca1664e4b339cb9"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerFloorLearningAlignmentTest.kt",
+      "bytes": 7214,
+      "sha256": "9f7b20c3fd889f87b9fc58b95d96b933a35aab8f42d96dd5f679f66ed31ab166"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8555LaneSweepTest.kt",
+      "bytes": 7440,
+      "sha256": "51415259b1cee20f9df8218aefb778ca1d8445d22c1f450fe07bf990485b4dd1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt",
+      "bytes": 4766,
+      "sha256": "9de22651f2c1d1f66004f2d09fbf371881dd48e7fa4981b7cfff5cafd041ed60"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9079DiscoveryTest.kt",
+      "bytes": 3893,
+      "sha256": "b28b436b9d7552f9dcfce0e80d77cc6699b6a7ba2dc1a41e21a9c2db6009db97"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9087ExecTraceTest.kt",
+      "bytes": 9169,
+      "sha256": "eb7e758b2b231fefc6cec68fc04a41725f3e75b0c5e1234ede5dcc402559fa93"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9115FiveSecondsTest.kt",
+      "bytes": 7153,
+      "sha256": "74974022a31b285f8dcc1378aaf2fdf8d3662b844aa8fcf79cafcd78c989b6a4"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9214SlidingPositionSellsAtTheDoorTest.kt",
+      "bytes": 6102,
+      "sha256": "bba91ba8948fc0a61e458b8e9cfbc630e465171e6e22d1a96844354de7a9abd3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9217FireJudgedFromItsPrintTest.kt",
+      "bytes": 3448,
+      "sha256": "80411be3d5224ab4a6c4eb32f1d8856b8842dd64f254861619561ffe5454a6c6"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9398TheLockReadsItsPeaksPriceTest.kt",
+      "bytes": 1996,
+      "sha256": "0160b517565c34ce3b3661c556419076448bcc9ca108e3bdfa686462db2f4873"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9459CurveOwnCostTest.kt",
+      "bytes": 1574,
+      "sha256": "e8272ce455f81db7ca5ee2d4249aa014a53c1f7e96d84331df568cd6aed42a0f"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465BirthClockTest.kt",
+      "bytes": 7710,
+      "sha256": "7753a60ced9c4cfef5c1a1765decb42ab2a752d9153034f01676b4afe9ba110b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465CostBasisTest.kt",
+      "bytes": 4112,
+      "sha256": "9c8f7cf6aaa48620bed7c520bfd89c24b50fc7bf0136a2f32b266bf1ae4e110c"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ExitReturnBasisTest.kt",
+      "bytes": 8879,
+      "sha256": "b3176c75987dff3eb2bf3badd88e88e605d30ae653e450c99ae170030e2fd602"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465FeatureClockTest.kt",
+      "bytes": 1855,
+      "sha256": "d0c22bb2c69e6b9d862f09d9f82d777788196bd9b7f3a30b0c0d34518de3f35f"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465GateTargetMaturityTest.kt",
+      "bytes": 16269,
+      "sha256": "a1ae657ed5277f881982a8665c85e846790e70dcd6e3834006152bede77b0aa1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+      "bytes": 15095,
+      "sha256": "cd8fdf8e51034301b0d509b31c1cb568e5ae81d3d5a7904cce532b8e5d71c15e"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
+      "bytes": 10486,
+      "sha256": "9583970e38b5d606ea48040b89d3f29f4e2dc7748e3e79b746efb741e893fd6b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465LiveReturnBasisTest.kt",
+      "bytes": 9440,
+      "sha256": "dc9baebbf3e28d564c383bfc836f8db53c9c787454a911ea620aced35edc46b1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ModeLearningTest.kt",
+      "bytes": 21028,
+      "sha256": "55c50259b74fe1ac0bff463dad16c0d9a0000a0d4e0de6ff8e378509696f50ea"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465NativePickCacheTest.kt",
+      "bytes": 2780,
+      "sha256": "db5d9e639441267924234e2cad7d6dc10909f6e2f562a0f3fb94af0c569fe1fc"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465PeakSetupTruthTest.kt",
+      "bytes": 8061,
+      "sha256": "7e85076713cd3c6d993c917abf9238e872e3dcda99cb972870b538cbe1a3188b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+      "bytes": 11613,
+      "sha256": "bed8c17e1a960f097c10f33915a22710359fc98581061cf60420f0a1a2951cb0"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
+      "bytes": 16391,
+      "sha256": "1b98ff6f0b88a1658fa19d1949302de6051b73b77e068ec7a7429304737179ec"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitRestoreTest.kt",
+      "bytes": 9903,
+      "sha256": "fc17e34c7d8433fd4d387c96ecd487650cdf5b1ec8869ef52942306bf208ff99"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ReceiptCoverageTest.kt",
+      "bytes": 3460,
+      "sha256": "85623bf1290b97c37f850a707a921ce0e030d62b8b2da2b6151e77ba2620e802"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ScannerFactsTest.kt",
+      "bytes": 6195,
+      "sha256": "1551d446996aca8c684d3a8c13f0dd25eb9fa94394340c15a3793d2ec8309a2a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SetupAuthorityTest.kt",
+      "bytes": 6122,
+      "sha256": "a01f9b37b1276a8706b463cd013a95355929d73b8ff91fc701747ebb0e1f98b1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SignatureClockTest.kt",
+      "bytes": 9446,
+      "sha256": "fd487b1f9e6bb02d13c03b11a0e536c45741e8d13139456af29e304ae532de31"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SniperContractTest.kt",
+      "bytes": 7279,
+      "sha256": "51a788ba81ed63da367c8f923d78f85c7e26dab5746bfae77fd265e0dc7c4c3b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465UnsubmittedExitRetryTest.kt",
+      "bytes": 7479,
+      "sha256": "c327486d9ec745401310f93126e3b1f4565a76d33646b2315ce082589e2264cd"
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+      "bytes": 1475272,
+      "sha256": "0557e8050ae56af3bce3f72426b89b77afbe5f15f3b66f8c7322711ea6af220e"
+    },
+    {
+      "path": "lifecycle_apk/ci/locked_rules.json",
+      "bytes": 263797,
+      "sha256": "2bcb71f80c588194bda74bd1fb7e33fae33a5bf60a27889f13226ca27b6a3450"
+    }
+  ],
+  "withheld_active_owners": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SetupBand9342.kt",
+      "sha256": "fd4f8f6ee7795cd1c9292926027161bb6a194ad2c03d004661c391e2e9038490",
+      "same_as_accepted_base": true
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt",
+      "sha256": "1d89cfa48391e24885db74e0adf1beaf1fdaa1dd5d9957f8ef0551c55ce1864c",
+      "same_as_accepted_base": true
+    }
+  ],
+  "scope_note": "Tranche evidence hashes describe their captured snapshots; these hashes identify final integrated source. Source/host checks are not installed-phone or profitability acceptance."
+}

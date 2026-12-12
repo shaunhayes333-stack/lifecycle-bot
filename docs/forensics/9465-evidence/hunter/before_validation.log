@@ -1,0 +1,6 @@
+ORIGINAL_FIT_PARITY exactPredictions=2400 serves=false selectedN=476 selectedMean=19.23958814847322 selectedSE=4.53628023073344 allMean=4.102225266936002 shippedN=141 shippedMean=42.988814133278865
+DONE CURRENT_ROW70_LAST8000 y_legacy MIXED train=5600 test=2400 mintOverlap=0 futureLabels=774 firstPicks=215 fitMs=866
+DONE SAME_WINDOW_DAY_HOLDOUT y_legacy 2026-12-08 train=4907 test=2162 mintOverlap=0 futureLabels=0 firstPicks=210 fitMs=324
+DONE DAY_WALK_FORWARD y_legacy 2026-12-07 train=6220 test=11587 mintOverlap=0 futureLabels=0 firstPicks=713 fitMs=421
+DONE DAY_WALK_FORWARD y_legacy 2026-12-08 train=8000 test=3421 mintOverlap=0 futureLabels=0 firstPicks=243 fitMs=552
+wrote /workspace/scratch/c230fc83bfd0/implementation_9465_hunter/before_validation/validation_summary.tsv and /workspace/scratch/c230fc83bfd0/implementation_9465_hunter/before_validation/identified_predictions.tsv

@@ -1,0 +1,185 @@
+analysis_9465_b2/harness/candidate_authority/CandidateAdmission8136.kt:380:55: warning: parameter 'edge' is never used
+    internal fun liveLocalGuard8325(c: Candidate8136, edge: Evidence8136?, own: Evidence8136?): String? {
+                                                      ^
+analysis_9465_b2/harness/candidate_authority/CandidateAdmission8136.kt:633:13: warning: variable 'liveCell8210' is never used
+        val liveCell8210 = if (c.lossEpochAware8169) c.cellLoss8169 else c.cell
+            ^
+analysis_9465_b2/harness/candidate_authority/CortexBoundaries.kt:3:42: warning: parameter 'm' is never used
+object CortexCoinStack9287 {fun describe(m:String,mode:String,t:Long):String=error("Unused stack branch");fun supportsStack(s:String):Boolean=error("Unused stack branch")}
+                                         ^
+analysis_9465_b2/harness/candidate_authority/CortexBoundaries.kt:3:51: warning: parameter 'mode' is never used
+object CortexCoinStack9287 {fun describe(m:String,mode:String,t:Long):String=error("Unused stack branch");fun supportsStack(s:String):Boolean=error("Unused stack branch")}
+                                                  ^
+analysis_9465_b2/harness/candidate_authority/CortexBoundaries.kt:3:63: warning: parameter 't' is never used
+object CortexCoinStack9287 {fun describe(m:String,mode:String,t:Long):String=error("Unused stack branch");fun supportsStack(s:String):Boolean=error("Unused stack branch")}
+                                                              ^
+analysis_9465_b2/harness/candidate_authority/CortexBoundaries.kt:3:125: warning: parameter 's' is never used
+object CortexCoinStack9287 {fun describe(m:String,mode:String,t:Long):String=error("Unused stack branch");fun supportsStack(s:String):Boolean=error("Unused stack branch")}
+                                                                                                                            ^
+analysis_9465_b2/harness/candidate_authority/OtherBoundaries.kt:2:54: warning: parameter 'g' is never used
+object RunTape8293 {fun conservativeNetFastTrack8520(g:Double,c:Double):Boolean=error("Unused tape branch")}
+                                                     ^
+analysis_9465_b2/harness/candidate_authority/OtherBoundaries.kt:2:63: warning: parameter 'c' is never used
+object RunTape8293 {fun conservativeNetFastTrack8520(g:Double,c:Double):Boolean=error("Unused tape branch")}
+                                                              ^
+analysis_9465_b2/harness/candidate_authority/OtherBoundaries.kt:4:64: warning: parameter 'k' is never used
+object LearningPersistence {fun ready():Boolean=false;fun load(k:String):String?=null;fun save(k:String,v:String) {}}
+                                                               ^
+analysis_9465_b2/harness/candidate_authority/OtherBoundaries.kt:4:96: warning: parameter 'k' is never used
+object LearningPersistence {fun ready():Boolean=false;fun load(k:String):String?=null;fun save(k:String,v:String) {}}
+                                                                                               ^
+analysis_9465_b2/harness/candidate_authority/OtherBoundaries.kt:4:105: warning: parameter 'v' is never used
+object LearningPersistence {fun ready():Boolean=false;fun load(k:String):String?=null;fun save(k:String,v:String) {}}
+                                                                                                        ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:3:40: warning: parameter 'm' is never used
+object LaunchHour8628 { fun prints9248(m:String,a:Long,b:Long):List<Double>?=error("Tape producer outside gate authority test") }
+                                       ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:3:49: warning: parameter 'a' is never used
+object LaunchHour8628 { fun prints9248(m:String,a:Long,b:Long):List<Double>?=error("Tape producer outside gate authority test") }
+                                                ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:3:56: warning: parameter 'b' is never used
+object LaunchHour8628 { fun prints9248(m:String,a:Long,b:Long):List<Double>?=error("Tape producer outside gate authority test") }
+                                                       ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:4:77: warning: parameter 'k' is never used
+object TrajectoryVerdict8855 {const val GATE_MIN_N_8856=40;fun gateStat8856(k:String):DoubleArray?=null;fun reviseGate8856(k:String,a:Double,b:Double){error("Followed book outside gate authority test")} }
+                                                                            ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:4:124: warning: parameter 'k' is never used
+object TrajectoryVerdict8855 {const val GATE_MIN_N_8856=40;fun gateStat8856(k:String):DoubleArray?=null;fun reviseGate8856(k:String,a:Double,b:Double){error("Followed book outside gate authority test")} }
+                                                                                                                           ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:4:133: warning: parameter 'a' is never used
+object TrajectoryVerdict8855 {const val GATE_MIN_N_8856=40;fun gateStat8856(k:String):DoubleArray?=null;fun reviseGate8856(k:String,a:Double,b:Double){error("Followed book outside gate authority test")} }
+                                                                                                                                    ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:4:142: warning: parameter 'b' is never used
+object TrajectoryVerdict8855 {const val GATE_MIN_N_8856=40;fun gateStat8856(k:String):DoubleArray?=null;fun reviseGate8856(k:String,a:Double,b:Double){error("Followed book outside gate authority test")} }
+                                                                                                                                             ^
+analysis_9465_b2/harness/candidate_authority/TargetServiceBoundaries.kt:5:44: warning: parameter 'l' is never used
+object EvidenceHold8336 { fun heldLane8342(l:String):Boolean=error("Attach outside gate authority test") }
+                                           ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:4:93: warning: parameter 'f' is never used
+object LaunchSniper8748 {const val KIND_8748="LAUNCH_SNIPER";class Fire;fun opportunity9043(f:Fire):Pair<String,Long> =unused()}
+                                                                                            ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:6:81: warning: parameter 's' is never used
+object ReadyPocket9161 {const val KIND_9161="READY_POCKET";fun noteAnswered9177(s:String,quiet:Boolean){}}
+                                                                                ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:6:90: warning: parameter 'quiet' is never used
+object ReadyPocket9161 {const val KIND_9161="READY_POCKET";fun noteAnswered9177(s:String,quiet:Boolean){}}
+                                                                                         ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:7:88: warning: parameter 'lane' is never used
+object BasePocket8904 {const val KIND_8904="BASE_POCKET";fun noteEconomicsAnswered9328(lane:String,quiet:Boolean){}}
+                                                                                       ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:7:100: warning: parameter 'quiet' is never used
+object BasePocket8904 {const val KIND_8904="BASE_POCKET";fun noteEconomicsAnswered9328(lane:String,quiet:Boolean){}}
+                                                                                                   ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:8:77: warning: parameter 'lane' is never used
+object LanePocket8934 {const val KIND_8934="LANE_POCKET";fun inLaneBand9336(lane:String,mcap:Double):Boolean=unused()}
+                                                                            ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:8:89: warning: parameter 'mcap' is never used
+object LanePocket8934 {const val KIND_8934="LANE_POCKET";fun inLaneBand9336(lane:String,mcap:Double):Boolean=unused()}
+                                                                                        ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:20: warning: parameter 'd' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                   ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:29: warning: parameter 'm' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                            ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:38: warning: parameter 'l' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                                     ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:47: warning: parameter 't' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                                              ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:54: warning: parameter 's' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                                                     ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:16:63: warning: parameter 'mode' is never used
+ fun certified9325(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=false // actual owner: appContext null
+                                                              ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:16: warning: parameter 'd' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+               ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:25: warning: parameter 'm' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+                        ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:34: warning: parameter 'l' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+                                 ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:43: warning: parameter 't' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+                                          ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:50: warning: parameter 's' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+                                                 ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:17:59: warning: parameter 'mode' is never used
+ fun binds9256(d:String,m:String,l:String,t:Long,s:String,mode:String):Boolean=true // actual owner: appContext null
+                                                          ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:20:18: warning: parameter 'at' is never used
+ fun pathEnd9308(at:Long):Long=unused()
+                 ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:21:21: warning: parameter 'p' is never used
+ fun managedNet9248(p:List<Double>,at:Long):Double?=unused()
+                    ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:21:36: warning: parameter 'at' is never used
+ fun managedNet9248(p:List<Double>,at:Long):Double?=unused()
+                                   ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:22:17: warning: parameter 'm' is never used
+ fun record9248(m:String,l:String,p:Double):Unit=unused()
+                ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:22:26: warning: parameter 'l' is never used
+ fun record9248(m:String,l:String,p:Double):Unit=unused()
+                         ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:22:35: warning: parameter 'p' is never used
+ fun record9248(m:String,l:String,p:Double):Unit=unused()
+                                  ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:26:46: warning: parameter 'l' is never used
+object TuningReport8618 {fun refusedPays9338(l:String,s:String):Boolean=false}
+                                             ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:26:55: warning: parameter 's' is never used
+object TuningReport8618 {fun refusedPays9338(l:String,s:String):Boolean=false}
+                                                      ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:28:23: warning: parameter 'e' is never used
+ fun provenLosing8418(e:CandidateAdmission8136.Evidence8136?):Boolean=unused()
+                      ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:29:23: warning: parameter 'l' is never used
+ fun noteDecision8418(l:String,refused:Boolean):Unit=unused()
+                      ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:29:32: warning: parameter 'refused' is never used
+ fun noteDecision8418(l:String,refused:Boolean):Unit=unused()
+                               ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:37:38: warning: parameter 'c' is never used
+object StageCarry8180 {fun carry8180(c:CandidateAdmission8136.Candidate8136):CandidateAdmission8136.Evidence8136?=unused()}
+                                     ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:40:23: warning: parameter 'lane' is never used
+ fun stageStatFor7928(lane:String,stage:String):CellStat?=unused()
+                      ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:40:35: warning: parameter 'stage' is never used
+ fun stageStatFor7928(lane:String,stage:String):CellStat?=unused()
+                                  ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:41:29: warning: parameter 'mint' is never used
+ fun noteOverriddenDoor8715(mint:String,lane:String,door:String,nowMs:Long){}
+                            ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:41:41: warning: parameter 'lane' is never used
+ fun noteOverriddenDoor8715(mint:String,lane:String,door:String,nowMs:Long){}
+                                        ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:41:53: warning: parameter 'door' is never used
+ fun noteOverriddenDoor8715(mint:String,lane:String,door:String,nowMs:Long){}
+                                                    ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:41:65: warning: parameter 'nowMs' is never used
+ fun noteOverriddenDoor8715(mint:String,lane:String,door:String,nowMs:Long){}
+                                                                ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:43:46: warning: parameter 's' is never used
+object LaneAuthority8577 {fun roleRecord9221(s:String,n:Int,m:Double,se:Double):String?=unused()}
+                                             ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:43:55: warning: parameter 'n' is never used
+object LaneAuthority8577 {fun roleRecord9221(s:String,n:Int,m:Double,se:Double):String?=unused()}
+                                                      ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:43:61: warning: parameter 'm' is never used
+object LaneAuthority8577 {fun roleRecord9221(s:String,n:Int,m:Double,se:Double):String?=unused()}
+                                                            ^
+analysis_9465_b2/harness/candidate_authority/TruthBoundaries.kt:43:70: warning: parameter 'se' is never used
+object LaneAuthority8577 {fun roleRecord9221(s:String,n:Int,m:Double,se:Double):String?=unused()}
+                                                                     ^
+JUnit version 4.13.2
+.......
+Time: 0.094
+
+OK (7 tests)

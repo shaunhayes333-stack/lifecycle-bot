@@ -1,0 +1,66 @@
+{
+  "before": {
+    "inlineModeBookLoads": 2,
+    "inlineModeBookCommits": 1,
+    "otherConsumerStillInline": true,
+    "canonicalOriginalNetPct": 250
+  },
+  "after": {
+    "originalImmutableNetPct": 250,
+    "inlineModeBookLoads": 0,
+    "durableBusAckRestartDoesNotRecommit": true,
+    "workerExitArrivalRaces": [
+      {
+        "totalWorkerLaunches": 2,
+        "inlineModeBookReads": 0,
+        "sumNetPct": 10,
+        "deliveredWholeOutcomes": 2,
+        "arrival": "AFTER_LAST_SCAN_BEFORE_RESET",
+        "inlineModeBookCommits": 0
+      },
+      {
+        "totalWorkerLaunches": 2,
+        "inlineModeBookReads": 0,
+        "sumNetPct": 10,
+        "deliveredWholeOutcomes": 2,
+        "arrival": "AFTER_RESET_BEFORE_RECHECK",
+        "inlineModeBookCommits": 0
+      },
+      {
+        "totalWorkerLaunches": 2,
+        "inlineModeBookReads": 0,
+        "sumNetPct": 10,
+        "deliveredWholeOutcomes": 2,
+        "arrival": "AFTER_RECHECK",
+        "inlineModeBookCommits": 0
+      }
+    ],
+    "readinessImportAndReadFailureRemainPendingUntilWorkerRetry": true,
+    "workerCommittedOnce": true,
+    "contextClearedAfterSuccessAndWorkerException": true,
+    "lostAckWorkerFailureRetriedAfterRestartExactlyOnce": true,
+    "eightPendingProgressOneBookPerPass": true,
+    "inlineModeBookCommits": 0,
+    "directAdapterRefusesOutsideWorker": true,
+    "otherConsumerStillInlineAndNotRepeated": true,
+    "quotaDeferralsNeitherAckExcludeNorReportFailure": true
+  },
+  "scope": "Actual complete Mode object and verbatim bus deliverOne/deliverToConsumers/redeliverPending/requestRetry/context plus exact Mode adapter. Canonical registry hydration, durable ACK storage, SQLite, and coroutine scheduler are controlled service boundaries. Worker runs on a separate unnamed host thread; existing 31s/backoff waits are driven without wall delay. Before is pending-9465 owner with only the worker permission/quota guards removed, not published 9464. Deadline and retry-reset interleavings use controlled clock/scheduler and an actual atomic flag wrapped by one-shot competing-publisher hooks.",
+  "host_source_hashes": {
+    "EconomicFinality.kt": "78cba8063bd5775a179df28ed512c7375f7c1ecb8fb81aaf31bde41e449875c3",
+    "ClockBoundary.kt": "4581ba3901af83fe720aa3c92f0a7a36e7d0ee9181a9e77357fe71a3efdce073",
+    "TruthBoundary.kt": "2be579d2e84440c2919fdd0581492d177b31dc1bc0b6c778194b84612fc1fa27",
+    "ServiceBoundary.kt": "998761f1458a30f066b56985cf4323ad910c13cecaac530810d062cb7607bf0b",
+    "ModeConsumerWitness.kt": "a2083149a8c6ba010fa824fad59ae91f408481d150f36fee6ebdb1f0410aa259",
+    "LaneIdentity.kt": "7494f568210f355ab4f7e92af82e913bf72d5c5189bdc85ba64275b842eb60f7",
+    "ModeHeap.kt": "398796accacf8b2cf97541c6f3bbc00ca07e635a7b33afb32bdeb9d9610d3a4e",
+    "CoroutineBoundary.kt": "0466dda77be9be758ed2279f4ae3c914368c4102695ec9cacfe4780f881f5941",
+    "FinalityBoundary.kt": "6fd553925ad4faca0bfbf2ee595d5b4274ecc186af8184339a6e9700afa9f7a4",
+    "ModeDispatchWitness.kt": "c3d8b3af45c1922f0bcab477ac65b390f57d38f6ec58f8a36cb8487ea0c94014",
+    "ModeLearning.kt": "4712465ddb42e0a23689258fdd1cbcb15fa7031d64452cf5663bfd534f0127b8",
+    "Bridge.kt": "69d4ff4e7f092d36f575248b57571e12ff50ccc9936bbb186b31d89fda2d34c4",
+    "LearningEpoch.kt": "ee12ea0f415bb224635a454d670b5cd9902120934fba674ea25915792e984da7",
+    "AndroidBoundary.kt": "9f56b4796f4c009e0dc7d9236729ba52fe64bdb599765ac8edf7a7cdfc7dfbbb",
+    "ModeResourceWitness.kt": "299fc30fcc824a2951b330a3c51aa1b4755867e244947a756de1fde46d9f4d9d"
+  }
+}

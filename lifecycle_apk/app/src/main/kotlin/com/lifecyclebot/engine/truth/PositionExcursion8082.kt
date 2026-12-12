@@ -12,7 +12,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Persisted per position (debounced) so a restart mid-hold keeps the path; released once the terminal is durable.
  */
 object PositionExcursion8082 {
-    data class Excursion(val mfePct: Double, val maePct: Double, val mfeAtMs: Long, val maeAtMs: Long, val samples: Int, val source: String)
+    data class Excursion(val mfePct: Double, val maePct: Double, val mfeAtMs: Long, val maeAtMs: Long, val samples: Int, val source: String,
+                         val returnBasis9465: String = ExitReturnBasis9465.fromSource(source), val denominator9465: Double = Double.NaN)
 
     private val book = ConcurrentHashMap<String, Excursion>()
     private val lastSaveMs = ConcurrentHashMap<String, Long>()
@@ -20,7 +21,8 @@ object PositionExcursion8082 {
     private const val MAX_TRACKED = 2_000
     private fun key(positionId: String) = "position_excursion_8082_$positionId"
 
-    fun observe(positionId: String, gainPct: Double, source: String, nowMs: Long = System.currentTimeMillis()) {
+    fun observe(positionId: String, gainPct: Double, source: String, nowMs: Long = System.currentTimeMillis(),
+                returnBasis9465: String = ExitReturnBasis9465.fromSource(source), denominator9465: Double = Double.NaN) {
         if (positionId.isBlank() || !gainPct.isFinite()) return
         if (book.size >= MAX_TRACKED && !book.containsKey(positionId)) return
         if (!book.containsKey(positionId)) restore(positionId)
@@ -28,14 +30,20 @@ object PositionExcursion8082 {
         // can lose the earlier high (and its source); serialize the accepted excursion per position.
         var toSave9426: Excursion? = null
         book.compute(positionId) { _, prev ->
-            val next = if (prev == null) Excursion(gainPct, gainPct, nowMs, nowMs, 1, source) else Excursion(
+            val sameUnit9465 = prev != null && ExitReturnBasis9465.sameDenominator(prev.denominator9465, denominator9465)
+            val unitChanged9465 = prev != null && prev.denominator9465.isFinite() && denominator9465.isFinite() && !sameUnit9465
+            val next = if (prev == null) Excursion(gainPct, gainPct, nowMs, nowMs, 1, source, returnBasis9465, denominator9465) else Excursion(
                 mfePct = maxOf(prev.mfePct, gainPct), maePct = minOf(prev.maePct, gainPct),
                 mfeAtMs = if (gainPct > prev.mfePct) nowMs else prev.mfeAtMs,
                 maeAtMs = if (gainPct < prev.maePct) nowMs else prev.maeAtMs,
                 samples = prev.samples + 1, source = if (gainPct > prev.mfePct) source else prev.source,
+                returnBasis9465 = if (unitChanged9465) ExitReturnBasis9465.MIXED else ExitReturnBasis9465.combine(prev.returnBasis9465, returnBasis9465),
+                denominator9465 = if (sameUnit9465) prev.denominator9465 else Double.NaN,
             )
             val extreme = prev == null || next.mfePct != prev.mfePct || next.maePct != prev.maePct
-            if (extreme && nowMs - (lastSaveMs[positionId] ?: 0L) >= SAVE_DEBOUNCE_MS) {
+            val basisChanged9465 = prev != null && (prev.returnBasis9465 != next.returnBasis9465 ||
+                (prev.denominator9465.isFinite() && !next.denominator9465.isFinite()))
+            if (basisChanged9465 || (extreme && nowMs - (lastSaveMs[positionId] ?: 0L) >= SAVE_DEBOUNCE_MS)) {
                 lastSaveMs[positionId] = nowMs
                 toSave9426 = next   // V5.0.9426 — written after the bin lock is released, on the excursion writer
             }
@@ -156,7 +164,9 @@ object PositionExcursion8082 {
                 writes9426.incrementAndGet()
                 try {
                     LearningPersistence.save(key(positionId), JSONObject().put("mfe", latest.mfePct).put("mae", latest.maePct)
-                        .put("mfeAt", latest.mfeAtMs).put("maeAt", latest.maeAtMs).put("n", latest.samples).put("src", latest.source).toString())
+                        .put("mfeAt", latest.mfeAtMs).put("maeAt", latest.maeAtMs).put("n", latest.samples).put("src", latest.source)
+                        .put("returnBasis9465", latest.returnBasis9465)
+                        .put("denominator9465", latest.denominator9465.takeIf { it.isFinite() } ?: JSONObject.NULL).toString())
                 } catch (_: Throwable) {}
             }
         } catch (_: Throwable) { pending9426.remove(positionId) }
@@ -189,7 +199,8 @@ object PositionExcursion8082 {
         if (raw.isNullOrBlank()) null else JSONObject(raw).let { j ->
             val mfe = j.optDouble("mfe", Double.NaN); val mae = j.optDouble("mae", Double.NaN)
             if (!mfe.isFinite() || !mae.isFinite()) null
-            else Excursion(mfe, mae, j.optLong("mfeAt"), j.optLong("maeAt"), j.optInt("n"), j.optString("src"))
+            else Excursion(mfe, mae, j.optLong("mfeAt"), j.optLong("maeAt"), j.optInt("n"), j.optString("src"),
+                j.optString("returnBasis9465", ExitReturnBasis9465.fromSource(j.optString("src"))), j.optDouble("denominator9465", Double.NaN))
                 .let { restored -> book.putIfAbsent(positionId, restored) ?: restored }
         }
     } catch (_: Throwable) { null }
@@ -218,7 +229,8 @@ object PositionExcursion8082 {
                 val j = JSONObject(raw)
                 for (k in j.keys()) j.optJSONObject(k)?.let { o ->
                     archive9397[k] = Excursion(o.optDouble("mfe", Double.NaN), o.optDouble("mae", Double.NaN),
-                        o.optLong("mfeAt"), o.optLong("maeAt"), o.optInt("n"), o.optString("src"))
+                        o.optLong("mfeAt"), o.optLong("maeAt"), o.optInt("n"), o.optString("src"),
+                        o.optString("returnBasis9465", ExitReturnBasis9465.fromSource(o.optString("src"))), o.optDouble("denominator9465", Double.NaN))
                 }
             }
         } catch (_: Throwable) {}
@@ -230,7 +242,8 @@ object PositionExcursion8082 {
         try {
             val j = JSONObject()
             for ((k, v) in archive9397) j.put(k, JSONObject().put("mfe", v.mfePct).put("mae", v.maePct)
-                .put("mfeAt", v.mfeAtMs).put("maeAt", v.maeAtMs).put("n", v.samples).put("src", v.source))
+                .put("mfeAt", v.mfeAtMs).put("maeAt", v.maeAtMs).put("n", v.samples).put("src", v.source)
+                .put("returnBasis9465", v.returnBasis9465).put("denominator9465", v.denominator9465.takeIf { it.isFinite() } ?: JSONObject.NULL))
             val text = j.toString()
             writeInOrder9426 { LearningPersistence.save(ARCHIVE_KEY_9397, text) }   // V5.0.9426 — the 800-hold archive is written off the close path
         } catch (_: Throwable) {}
@@ -246,7 +259,8 @@ object PositionExcursion8082 {
 
     val HOLD_COLUMNS_9397 = listOf("Hold Peak (%)", "Hold Peak At (s)", "Hold Low (%)", "Hold Low At (s)", "Hold Marks", "Hold Peak Source", "Peak To Exit (pts)")
 
-    /** Pure: the hold columns of a sell row — [ex] measured from entry at [entryMs]; exit gross [exitGrossPct] (NaN unknown). */
+    /** Pure: the hold columns of a sell row. [exitGrossPct] is already in [ex]'s return basis (NaN unknown).
+     * superseded by V5.0.9465 — callers must not pass raw price return for a SOL-economic hold. */
     internal fun holdColumns9397(ex: Excursion?, entryMs: Long, exitGrossPct: Double): List<String> {
         if (ex == null || !ex.mfePct.isFinite() || !ex.maePct.isFinite()) return List(HOLD_COLUMNS_9397.size) { "" }
         fun f(v: Double) = "%.1f".format(java.util.Locale.US, v)

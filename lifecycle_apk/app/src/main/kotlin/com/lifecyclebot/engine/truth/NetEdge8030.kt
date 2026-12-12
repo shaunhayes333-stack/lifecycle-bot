@@ -249,6 +249,8 @@ object NetEdge8030 {
      * measured 14.8 % (n=2) while entries were judged on a 3.7 % model. Exits and labels keep [costPct8030]; wins are never
      * capped — a dearer round trip only raises the move an ENTRY must clear.
      */
+    // V5.0.9465 — the 8329 description above is historical. Market-mark gaps are diagnostic;
+    // the existing itemized-cost authority decides whether any additional sample is chargeable.
     fun preTradeCostPct8329(lane: String, sizeSol: Double, liquidityUsd: Double, mint: String = "", mcapUsd: Double = 0.0): Double {
         val model = costPct8030(lane, sizeSol, liquidityUsd, mint, mcapUsd)
         // V5.0.8823 — plus the measured loss beyond the stop on the dumps of this liquidity band (PocketLedger8610.gapCostPct8823):
@@ -273,7 +275,12 @@ object NetEdge8030 {
         // 6 picked coins' grab refusals). Such a coin is charged its own curve's itemised trip (fees, tips, the curve fee, the
         // receipt-measured slippage and the impact on its virtual reserves) plus the band gap.
         if (activeSolCurve9459(mint)) { curveOwnCost9459.incrementAndGet(); return model + gap }
-        val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model + gap
+        // superseded by V5.0.9465 — val measured = (try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }) ?: return model + gap
+        // The lane ring compares fills with older market marks: it includes market movement, not just paid cost.
+        // Respect the existing 8418 cost owner here too. Current route/venue/size/depth/receipt costs above still bind.
+        val mark9465 = try { CostLedger7962.measuredMedianPct8329(lane, 2) } catch (_: Throwable) { null }
+        val measured = com.lifecyclebot.engine.RoundTrip8418.markLift8418(mark9465,
+            try { com.lifecyclebot.engine.RealisedSlip8418.receiptMeasured8418() } catch (_: Throwable) { false }) ?: return model + gap
         if (measured > model) {
             measuredLifts8329.incrementAndGet()
             try { PipelineHealthCollector.labelInc("COST_TRUTH_MEASURED_LIFTS_MODEL_8329_${lane.uppercase().take(16)}") } catch (_: Throwable) {}

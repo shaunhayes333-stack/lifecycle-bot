@@ -1,0 +1,2 @@
+baseline actual cache predicate: 3/3 changed hunter contexts reuse the old native verdict; expected recomputation
+controls: changed market fingerprint and expired TTL still recompute

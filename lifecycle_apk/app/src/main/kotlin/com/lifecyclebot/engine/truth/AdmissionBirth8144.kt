@@ -46,6 +46,8 @@ object AdmissionBirth8144 {
         val poolFloorMs: Long = 0L,
         /** V5.0.8179 — the block time of a confirmed transaction that initialised this mint (ChainLaunchFeed8179): its birth. */
         val chainMintInitMs: Long = 0L,
+        /** V5.0.9465 — the create frame supplied validated program event seconds, not just an arrival clock. */
+        val createFrameChainTime9465: Boolean = false,
     )
 
     /** [birthMs] is set only for KNOWN; [minAgeMs] is the age for KNOWN and the proven lower bound for PROVEN_OLDER_THAN. */
@@ -69,7 +71,7 @@ object AdmissionBirth8144 {
         // transaction that initialised the mint is held (proven oldest signature, chain mint init) the record is not used.
         val chainProof8418 = plausible8144(w.oldestSignatureMs, nowMs) || plausible8144(w.chainMintInitMs, nowMs)
         val direct = listOf(
-            "CREATE_FRAME" to w.createFrameMs,
+            (if (w.createFrameChainTime9465) PROGRAM_CREATE_TIME_9465 else "CREATE_FRAME") to w.createFrameMs,
             "PUMP_COIN_RECORD" to (if (chainProof8418) 0L else w.pumpRecordMs),
             "PAIR_CREATION" to w.pairCreatedMs,
             "OLDEST_SIGNATURE" to w.oldestSignatureMs,
@@ -97,7 +99,12 @@ object AdmissionBirth8144 {
     // ── runtime witnesses (bounded, earliest kept) ──
 
     private const val CAP_8144 = 8_000
-    private val createFrames = ConcurrentHashMap<String, Long>()
+    // superseded by V5.0.9465 — ConcurrentHashMap<String, Long> retained an arrival as if it were the program's time.
+    // Same bounded map; a typed value keeps source-time provenance without a second per-mint history.
+    internal data class CreateFrame9465(val birthMs: Long, val chainTime: Boolean) {
+        val source: String get() = if (chainTime) PROGRAM_CREATE_TIME_9465 else "CREATE_FRAME"
+    }
+    private val createFrames = ConcurrentHashMap<String, CreateFrame9465>()
     private val pumpRecords = ConcurrentHashMap<String, Long>()
     private val oldestSigs = ConcurrentHashMap<String, Long>()
     private val historyFloors = ConcurrentHashMap<String, Long>()
@@ -127,14 +134,38 @@ object AdmissionBirth8144 {
         try { PipelineHealthCollector.labelInc(label) } catch (_: Throwable) {}
     }
 
-    /** PumpFunWS: a create frame arrived for [mint] (recorded before the create throttle, with or without reserves). */
-    fun noteCreateFrame8144(mint: String, atMs: Long = System.currentTimeMillis()) {
+    internal const val PROGRAM_CREATE_TIME_9465 = "PROGRAM_CREATE_TIME_9465"
+
+    /** Program seconds are source time (not an exact wall clock). Missing/invalid seconds keep the existing arrival fallback. */
+    internal fun createFrame9465(receiptMs: Long, chainSecond: Long): CreateFrame9465 {
+        // Check seconds before multiplying: a future value, millisecond-valued input or overflow is never promoted.
+        val chain = receiptMs >= MIN_VALID_MS_8144 && chainSecond in (MIN_VALID_MS_8144 / 1000L)..(receiptMs / 1000L)
+        return CreateFrame9465(if (chain) chainSecond * 1000L else receiptMs, chain)
+    }
+
+    private fun putCreateFrame9465(mint: String, frame: CreateFrame9465) {
+        val m = mint.trim()
+        if (m.length !in 32..44 || !plausible8144(frame.birthMs, System.currentTimeMillis())) return
+        if (createFrames.size >= CAP_8144 && !createFrames.containsKey(m)) {
+            // The same earliest-birth/oldest-tenth retirement policy as putEarliest8144.
+            try { createFrames.entries.sortedBy { it.value.birthMs }.take(CAP_8144 / 10).forEach { createFrames.remove(it.key) } } catch (_: Throwable) {}
+        }
+        createFrames.merge(m, frame) { a, b ->
+            if (b.birthMs < a.birthMs || b.birthMs == a.birthMs && b.chainTime && !a.chainTime) b else a
+        }
+    }
+
+    /** A create arrived at [atMs]; authenticated program seconds may date its birth. Heard/dispatch time stays [atMs]. */
+    fun noteCreateFrame8144(mint: String, atMs: Long = System.currentTimeMillis(), chainSecond9465: Long = 0L) {
+        val frame9465 = createFrame9465(atMs, chainSecond9465)
         if (!createFrames.containsKey(mint.trim())) try { MarketEvidence8346.noteBirthPumpCreate8346() } catch (_: Throwable) {}   // V5.0.8346
-        LaunchHour8628.birth(mint.trim(), atMs)
+        // superseded by V5.0.9465 — LaunchHour8628.birth(mint.trim(), atMs)
+        LaunchHour8628.birth(mint.trim(), frame9465.birthMs)
         try { HeardClock9075.heard9075(mint, atMs, "CREATE") } catch (_: Throwable) {}   // V5.0.9075 — the heard-to-decision clock starts
         // V5.0.9217 — the supply is asked for at the create (once per mint), so a trigger seconds later has a verified cap
         if (!createFrames.containsKey(mint.trim())) try { MintSupply8418.wholeOrRequest8418(mint.trim()) } catch (_: Throwable) {}
-        putEarliest8144(createFrames, mint, atMs)
+        // superseded by V5.0.9465 — putEarliest8144(createFrames, mint, atMs)
+        putCreateFrame9465(mint, frame9465)
     }
 
     /** pump.fun coin record (mark fan-out, new-coin scan, birth hydrator): its created_timestamp is the create event. */
@@ -194,7 +225,8 @@ object AdmissionBirth8144 {
     internal fun chainMintInitMs8179(mint: String): Long? = chainMintInits8179[mint.trim()]
 
     /** V5.0.8169 — the direct create witnesses held here, each by name (LaunchBirth8169.launchBirth8169 reads them). */
-    internal fun createFrameMs8169(mint: String): Long? = createFrames[mint.trim()]
+    internal fun createFrameMs8169(mint: String): Long? = createFrames[mint.trim()]?.birthMs
+    internal fun createFrameRead9465(mint: String): CreateFrame9465? = createFrames[mint.trim()]
     internal fun pumpRecordMs8169(mint: String): Long? = pumpRecords[mint.trim()]
     internal fun curvePairMs8169(mint: String): Long? = curvePairs8169[mint.trim()]
     internal fun oldestSignatureMs8169(mint: String): Long? = oldestSigs[mint.trim()]
@@ -213,14 +245,16 @@ object AdmissionBirth8144 {
     /** CanonicalTokenBirthTime7440: the pump create event witnessed here (create frame or pump.fun coin record), or null. */
     fun pumpCreateMs8144(mint: String): Long? {
         val m = mint.trim()
-        return listOfNotNull(createFrames[m], pumpRecords[m]).minOrNull()
+        return listOfNotNull(createFrames[m]?.birthMs, pumpRecords[m]).minOrNull()
     }
 
     /** The witnesses this object holds for [ts] (the canonical resolver's own witnesses are read by it, not here). */
     internal fun witnessFor8144(ts: TokenState): Witness8144 {
         val m = ts.mint.trim()
+        val frame9465 = createFrames[m]
         return Witness8144(
-            createFrameMs = createFrames[m] ?: 0L,
+            createFrameMs = frame9465?.birthMs ?: 0L,
+            createFrameChainTime9465 = frame9465?.chainTime == true,
             pumpRecordMs = pumpRecords[m] ?: 0L,
             oldestSignatureMs = oldestSigs[m] ?: 0L,
             historyFloorMs = historyFloors[m] ?: 0L,

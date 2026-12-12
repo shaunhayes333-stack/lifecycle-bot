@@ -1,0 +1,10 @@
+{
+  "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/9465_profit_interpretation_evidence.zip",
+  "bytes": 4289783,
+  "sha256": "0d905dd15216408d77e0b134384a1dbb1e2c0dbe6d9d537a7d687bca665849b9",
+  "entries": 257,
+  "manifest_entries_verified": 256,
+  "status": "VERIFIED",
+  "supersedes_archive_sha256": "3e8a7d61c547444e79e25311eef24c37114634c0232b1379a3a0ef264d24449c",
+  "documentation_corrections": "Final frozen Mode owner source anchors; S10 and corrected installed lockcounter retained; no production changes."
+}

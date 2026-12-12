@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AdmissionBirth8144.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/AdmissionBirth8144.kt",
+    "sha256": "db15eb9ecc83b8d6eca82bd6e7f7bbcea6987b19eccec496b9fe13405a520178"
+  },
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/CanonicalTokenBirthTime7440.kt",
+    "sha256": "89b375f004d7b9cfd25ec76445ce722fb4610d10b1830520bc1dc408960bbcd4"
+  },
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/HeliusCurveTape8354.kt",
+    "sha256": "8c6a4bbf47326d31a00946948c3db402f43d2ea9d1a6547942cbaa175e64eded"
+  },
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/ChainLaunchFeed8179.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/ChainLaunchFeed8179.kt",
+    "sha256": "f17a4b5d334fee9c26be95309bfdde6eaf1fd6ddfa1a341df3b5c93904d7dc10"
+  },
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TokenMetricStageRouter.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/TokenMetricStageRouter.kt",
+    "sha256": "942caefa34c6b999713e2d7ee399bffc8f0d23f8c75667ea81607cdc24430f36"
+  },
+  {
+    "path": "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+    "baseline": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/clock_repair/baseline/LanePlaybook7907.kt",
+    "sha256": "22769517a409d820a42ff108e51abb7ff70220b6f54ba5d7891dfdb93ce0e1ff"
+  }
+]

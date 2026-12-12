@@ -22,7 +22,11 @@ class Aate9115FiveSecondsTest {
     private val t0 = 1_800_000_000_000L
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private fun leg(side: String, decided: Long, call: Long, send: Long, conf: Long) =
-        ExecTrace9087.Leg9087(side, "M$side$decided", "S", "R", call, 1.0, 0L, decided, 0L).also { it.submitMs = send; it.confirmMs = conf }
+        ExecTrace9087.Leg9087(side, "M$side$decided", "S", "R", call, 1.0, 0L, decided, 0L).also {
+            it.submitMs = send; it.confirmMs = conf
+            // V5.0.9465 — segment timing needs a signature-bound send; the full decision budget is unchanged.
+            it.confirmedSignature9278 = "fixture-$side-$decided-$send"; it.confirmedSubmitMs9465 = send
+        }
 
     @Test fun eachStepIsKeptOnTheLegsOwnClock() {
         ExecTrace9087.resetForTest9087(); HeardClock9075.resetForTest9075()
@@ -54,9 +58,9 @@ class Aate9115FiveSecondsTest {
             leg("SELL", t0, t0 + 800L, t0 + 3_000L, t0 + 4_000L),
             leg("BUY", 0L, t0, t0 + 1L, t0 + 2L),                           // no decision time: not judged
         )
-        assertEquals("BUY{n=3 within5s=2 p50=3.0s p90=9.0s ticket->call=0.2s call->send=1.2s send->confirmed=1.5s}",
+        assertEquals("BUY{n=3 within5s=2 p50=3.0s p90=9.0s ticket->call=0.2s call->send=1.2s send->confirmed=1.5s firstSend->confirmed=1.5s}",
             ExecTrace9087.budget9115(legs, "BUY"))
-        assertEquals("SELL{n=1 within5s=1 p50=4.0s p90=4.0s trigger->call=0.8s call->send=2.2s send->confirmed=1.0s}",
+        assertEquals("SELL{n=1 within5s=1 p50=4.0s p90=4.0s trigger->call=0.8s call->send=2.2s send->confirmed=1.0s firstSend->confirmed=1.0s}",
             ExecTrace9087.budget9115(legs, "SELL"))
         assertEquals("BUY{n=0}", ExecTrace9087.budget9115(emptyList(), "BUY"))
         assertEquals(5_000L, ExecTrace9087.BUDGET_MS_9115)

@@ -62,6 +62,7 @@ object LifecycleHold8065 {
     private class State(taken: Int, var promoted: Boolean, var peak: Double, var peakAt: Long) {
         val takes = TakeProgress8076(taken)
         val taken get() = takes.taken
+        var profitWindow9465 = "" // restored historical peak is not a typed denominator witness
     }
 
     private val states = ConcurrentHashMap<String, State>()
@@ -154,7 +155,7 @@ object LifecycleHold8065 {
     fun displayLock8080(ts: TokenState): Pair<Double, Boolean>? {
         if (!holding8065(ts)) return null
         val st = states[key(ts)] ?: return null
-        val peak = maxOf(st.peak, ts.position.peakGainPct.takeIf { it.isFinite() } ?: Double.NEGATIVE_INFINITY)
+        val peak = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)?.peakPct ?: return null
         return givebackLevel8080(peak, st.taken)?.let { it to (st.taken >= 1) }
     }
 
@@ -257,17 +258,20 @@ object LifecycleHold8065 {
         // Price-driven exits validate their observation at the executor boundary.
         val g = gross(ts, null)
         if (g.isFinite() && g <= -FLOOR_PCT) return release8189(ts, reason)
+        // V5.0.9465 — supersedes raw-current/economic-peak comparisons. Unknown proof releases this ordinary hold;
+        // the raw hard floor above and structural/liquidity releases retain their existing price inputs.
+        val profit9465 = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return release8189(ts, reason)
         // V5.0.8080 — a hold whose own give-back is due never swallows the profit lock / trail that
         // asked first (the rapid mark that would fire the hold's exit may not have a price this tick).
         val st8080 = states[key(ts)]
         val now8109 = System.currentTimeMillis()
-        val peak8109 = maxOf(st8080?.peak ?: Double.NEGATIVE_INFINITY, ts.position.peakGainPct.takeIf { it.isFinite() } ?: Double.NEGATIVE_INFINITY)
-        if (unprovenLoser8109(peak8109, g, now8109 - ts.position.entryTime) ||
+        val peak8109 = profit9465.peakPct
+        if (unprovenLoser8109(peak8109, profit9465.pnlPct, now8109 - ts.position.entryTime) ||
             metricsCollapsed8109(g, ts.position.entryLiquidityUsd, ts.lastLiquidityUsd, ts.lastBuyPressurePct, now8109 - ts.buyPressureObservedAtMs8084 in 0L..120_000L)) {
             try { PipelineHealthCollector.labelInc("LIFECYCLE_LOSER_RELEASED_8109") } catch (_: Throwable) {}
             return release8189(ts, reason)
         }
-        if (st8080 != null && givebackDue8080(maxOf(st8080.peak, ts.position.peakGainPct), g, st8080.taken)) {
+        if (st8080 != null && givebackDue8080(profit9465.peakPct, profit9465.pnlPct, st8080.taken)) {
             try { PipelineHealthCollector.labelInc("LIFECYCLE_GIVEBACK_RELEASED_8080") } catch (_: Throwable) {}
             return release8189(ts, reason)
         }
@@ -311,6 +315,7 @@ object LifecycleHold8065 {
     fun partialHeld8065(ts: TokenState, reason: String): Boolean {
         if (!holding8065(ts) || passes8065(reason)) return false
         if (reason.startsWith("SPIKE_CAPTURE_7943") && doctrineLadder8769(ts)) return false
+        if (com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) == null) return false
         partialsHeld.incrementAndGet()
         return true
     }
@@ -324,43 +329,49 @@ object LifecycleHold8065 {
         load()
         if (TradeExitContract8077.longHold(ts) == false) return false
         val g = gross(ts, px)
+        val profit9465 = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        val profitNow9465 = profit9465?.pnlPct ?: Double.NaN
+        val profitPeak9465 = profit9465?.peakPct ?: Double.NaN
         val k = key(ts)
         if (!holding8065(ts)) {
             // Promotion: any live position that reaches +100% is held for its lifecycle from here.
             // V5.0.8080 — promotion needs the chain-verified peak, not one rapid-mark print.
-            if (g.isFinite() && g >= PROMOTE_PCT && pos.peakGainPct >= PROMOTE_PCT) {
-                if (states[k] == null && states.putIfAbsent(k, State(0, true, minOf(g, pos.peakGainPct), nowMs)) == null) {
+            // superseded by V5.0.9465 — the promotion's current and corroborated peak now share their return basis.
+            if (profitNow9465.isFinite() && profitNow9465 >= PROMOTE_PCT && profitPeak9465 >= PROMOTE_PCT) {
+                if (states[k] == null && states.putIfAbsent(k, State(0, true, minOf(profitNow9465, profitPeak9465), nowMs)) == null) {
                     promotions.incrementAndGet()
                     try { PipelineHealthCollector.labelInc("LIFECYCLE_PROMOTED_8065") } catch (_: Throwable) {}
                     saveMaybe(nowMs, force = true)
                 }
             } else return false
         }
-        if (!g.isFinite() || px == null || !(px > 0.0)) return true
-        val st = states.getOrPut(k) { State(0, false, g, nowMs) }
+        if (!g.isFinite() && !profitNow9465.isFinite()) return true
+        val st = states.getOrPut(k) { State(0, false, profitNow9465, nowMs) }
         // V5.0.8080 — the hold's peak never runs ahead of the chain-verified position peak.
-        val gPeak8080 = minOf(g, pos.peakGainPct)
-        if (gPeak8080 > st.peak) { st.peak = gPeak8080; st.peakAt = nowMs }
-        val b = barsFor(ts.mint, px, nowMs)
+        // V5.0.9465 — supersedes min(raw current, economic HWM). Confirmed takes survive a comparison-window reset.
+        if (profit9465 != null && (st.profitWindow9465 != profit9465.comparisonKey || profitPeak9465 > st.peak)) {
+            st.peak = profitPeak9465; st.peakAt = profit9465.markAtMs; st.profitWindow9465 = profit9465.comparisonKey
+        }
+        val b = if (px != null && px.isFinite() && px > 0.0) barsFor(ts.mint, px, nowMs) else emptyList()
         val age = nowMs - pos.entryTime
         // V5.0.8136 — a profit take is decided on a fresh executable mark only; a stale print waits (stops do not).
-        val fresh8136 = takeMarkFresh8136(ts, px, nowMs)
+        val fresh8136 = px != null && takeMarkFresh8136(ts, px, nowMs)
         if (!fresh8136 && cumulativeTakeDue8079(g, st.taken) != null) try { RunnerExitLive8136.count8136("LIFECYCLE_TAKE_STALE_MARK_WAIT_8136") } catch (_: Throwable) {}
         val why: Pair<String, Double>? = when {
             g <= -FLOOR_PCT -> "LIFECYCLE_STOP_FLOOR_8065_${g.toInt()}PCT" to 1.0
-            profitablePeakReversal8079(st.peak, g, ts.lastPrice > 0.0 && px == ts.lastPrice &&
-                ts.lastPriceUpdate > 0L && nowMs - ts.lastPriceUpdate in 0L..5_000L) ->
-                "LIFECYCLE_PROFIT_GIVEBACK_8065_${st.peak.toInt()}PK_${g.toInt()}PCT" to 1.0
+            profitablePeakReversal8079(profitPeak9465, profitNow9465,
+                profit9465 != null && nowMs - profit9465.markAtMs in 0L..5_000L) ->
+                "LIFECYCLE_PROFIT_GIVEBACK_8065_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             // V5.0.8363 — the hold's floor. V5.0.8370: max(owner 8337 3a rule, 8114 trail at 65 % of the peak price).
-            GreenFloor8363.breachedFor8363(ts, g) -> "LIFECYCLE_GREEN_FLOOR_8363_${st.peak.toInt()}PK_${g.toInt()}PCT" to 1.0
+            GreenFloor8363.breachedFor8363(ts, g) -> "LIFECYCLE_GREEN_FLOOR_8363_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             fresh8136 && !doctrineLadder8769(ts) && cumulativeTakeDue8079(g, st.taken) != null -> cumulativeTakeDue8079(g, st.taken)!!.let { (i, f) -> "LIFECYCLE_PROFIT_TAKE${i + 1}_8065_${g.toInt()}PCT" to f }
             st.taken == 0 && age >= SETTLE_MS && g < BASE_BROKE_RED_PCT && closedBarBroke(b, 16) ->
                 "LIFECYCLE_STOP_BASE_BROKE_8065_${g.toInt()}PCT" to 1.0
-            st.taken >= 1 && (closedBarBroke(b, 24) || peakGiveback8065(st.peak, g)) ->
+            st.taken >= 1 && (closedBarBroke(b, 24) || peakGiveback8065(profitPeak9465, profitNow9465)) ->
                 "LIFECYCLE_STOP_TREND_BREAK_8065_${st.peak.toInt()}PK_${g.toInt()}PCT" to 1.0
             // V5.0.8080 — unbanked (the 2x take never confirmed): the same give-back rules guard the whole bag.
-            st.taken == 0 && givebackDue8080(st.peak, g, st.taken) ->
-                "LIFECYCLE_STOP_UNBANKED_GIVEBACK_8065_${st.peak.toInt()}PK_${g.toInt()}PCT" to 1.0
+            st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->
+                "LIFECYCLE_STOP_UNBANKED_GIVEBACK_8065_${profitPeak9465.toInt()}PK_${profitNow9465.toInt()}PCT" to 1.0
             deadMoney8065(age, g, nowMs - st.peakAt) -> "LIFECYCLE_STOP_DEAD_MONEY_8065_${g.toInt()}PCT" to 1.0
             else -> null
         }

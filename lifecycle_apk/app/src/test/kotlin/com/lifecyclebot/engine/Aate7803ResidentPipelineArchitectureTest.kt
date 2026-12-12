@@ -123,11 +123,20 @@ class Aate7803ResidentPipelineArchitectureTest {
     @Test fun sniperElectionAndNativeTraderSharePreIgnitionWindow() {
         val contract=File("src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt").readText()
         val sniper=File("src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt").readText()
-        assertTrue(contract.contains("SNIPER_LAUNCH_MAX_AGE_SECS_7393 = 180L"))
+        // 9465 supersedes the copied 180L pin: the unchanged native 180-second
+        // constant is now also the election/executor alias's source.
+        assertTrue(contract.contains("SNIPER_LAUNCH_MAX_AGE_SECS_7393 = com.lifecyclebot.v3.scoring.ProjectSniperAI.SNIPER_WINDOW_SECS_8169 * 1L"))
         assertTrue(contract.contains("Phase.PRE_IGNITION"))
         assertTrue(contract.contains("launch.distinctBuyers60s < 3"))
         assertTrue(sniper.contains("MAX_TOKEN_AGE_SECONDS = 180"))
         assertTrue(sniper.contains("Phase.PRE_IGNITION"))
+        assertEquals(com.lifecyclebot.v3.scoring.ProjectSniperAI.SNIPER_WINDOW_SECS_8169.toLong(),
+            LaneEntryContract6342.SNIPER_LAUNCH_MAX_AGE_SECS_7393)
+        assertEquals(com.lifecyclebot.v3.scoring.ProjectSniperAI.MAX_MCAP_USD,
+            LaneEntryContract6342.SNIPER_LAUNCH_MAX_MCAP_USD_7393, 0.0)
+        assertEquals(0, com.lifecyclebot.v3.scoring.ProjectSniperAI.MIN_TOKEN_AGE_SECONDS)
+        assertTrue(contract.contains("ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null"))
+        assertTrue(contract.contains("snapshot(ts, provenAgeMs8535 = ageMs)"))
     }
 
     @Test fun cryptoPendingRecoveryIsCausallyRepresented() {

@@ -1,0 +1,485 @@
+[
+  {
+    "key": "CORE|OPP_CONTINUATION|A3",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": 18.416750000000008,
+      "sumB": -324.23266,
+      "sumSq": 30231.130797892103,
+      "nA": 7,
+      "nB": 7,
+      "sum": -305.81591000000003,
+      "n": 14
+    },
+    "after": {
+      "sumA": -350.96914999999996,
+      "sumB": 104.41374000000002,
+      "sumSq": 33742.9376581421,
+      "nA": 8,
+      "nB": 7,
+      "sum": -246.55540999999997,
+      "n": 15
+    }
+  },
+  {
+    "key": "CORE|OPP_RS_LEADER|TBLUE_CHIP",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -30.431820000000002,
+      "sumB": -103.71117000000001,
+      "sumSq": 6863.2476665113,
+      "nA": 5,
+      "nB": 5,
+      "sum": -134.14299,
+      "n": 10
+    },
+    "after": {
+      "sumA": -114.45842999999999,
+      "sumB": -26.77472,
+      "sumSq": 6883.7457008993,
+      "nA": 7,
+      "nB": 6,
+      "sum": -141.23315000000002,
+      "n": 13
+    }
+  },
+  {
+    "key": "CORE|QUIET_ACCUMULATION|M0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -78.09303,
+      "sumB": -34.18994,
+      "sumSq": 2320.6293930865004,
+      "nA": 7,
+      "nB": 6,
+      "sum": -112.28297,
+      "n": 13
+    },
+    "after": {
+      "sumA": 171.52541000000002,
+      "sumB": -94.94033,
+      "sumSq": 37991.769703889004,
+      "nA": 7,
+      "nB": 7,
+      "sum": 76.58508000000005,
+      "n": 14
+    }
+  },
+  {
+    "key": "CORE|TURNOVER_SPIKE|L0",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -176.744525,
+      "sumB": -31.065490000000004,
+      "sumSq": 17671.661653349624,
+      "nA": 9,
+      "nB": 8,
+      "sum": -207.81001499999996,
+      "n": 17
+    },
+    "after": {
+      "sumA": -61.884665000000005,
+      "sumB": -166.55595000000002,
+      "sumSq": 18097.283309709626,
+      "nA": 9,
+      "nB": 9,
+      "sum": -228.44061499999998,
+      "n": 18
+    }
+  },
+  {
+    "key": "CORE|TURNOVER_SPIKE|M1",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -217.136375,
+      "sumB": -308.5407,
+      "sumSq": 35340.25925388062,
+      "nA": 6,
+      "nB": 5,
+      "sum": -525.677075,
+      "n": 11
+    },
+    "after": {
+      "sumA": -306.38857499999995,
+      "sumB": -274.491,
+      "sumSq": 38387.57526013062,
+      "nA": 6,
+      "nB": 6,
+      "sum": -580.8795749999999,
+      "n": 12
+    }
+  },
+  {
+    "key": "CYCLIC|OPP_RS_LEADER|M5",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -100.818603,
+      "sumB": -38.998388,
+      "sumSq": 2282.185902438134,
+      "nA": 9,
+      "nB": 9,
+      "sum": -139.816991,
+      "n": 18
+    },
+    "after": {
+      "sumA": -78.01553100000001,
+      "sumB": -40.505303,
+      "sumSq": 2771.471930038183,
+      "nA": 11,
+      "nB": 10,
+      "sum": -118.520834,
+      "n": 21
+    }
+  },
+  {
+    "key": "CYCLIC|RS_IN_WEAK_MARKET|TCOPY_TRADE",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -152.54482,
+      "sumB": -125.94485,
+      "sumSq": 22655.5362412199,
+      "nA": 6,
+      "nB": 5,
+      "sum": -278.48967,
+      "n": 11
+    },
+    "after": {
+      "sumA": -116.87484,
+      "sumB": -187.55207,
+      "sumSq": 22936.431840038294,
+      "nA": 8,
+      "nB": 8,
+      "sum": -304.42690999999996,
+      "n": 16
+    }
+  },
+  {
+    "key": "EXPRESS|OPP_RS_LEADER|TCOPY_TRADE",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -23.39773,
+      "sumB": -66.66650999999999,
+      "sumSq": 1723.263440349,
+      "nA": 7,
+      "nB": 6,
+      "sum": -90.06424000000001,
+      "n": 13
+    },
+    "after": {
+      "sumA": -37.792370000000005,
+      "sumB": -79.24056999999999,
+      "sumSq": 2087.688250319,
+      "nA": 8,
+      "nB": 7,
+      "sum": -117.03294,
+      "n": 15
+    }
+  },
+  {
+    "key": "EXPRESS|QUIET_ACCUMULATION|L0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -104.74889000000002,
+      "sumB": -94.55464199999999,
+      "sumSq": 3840.5529669655043,
+      "nA": 11,
+      "nB": 10,
+      "sum": -199.30353200000002,
+      "n": 21
+    },
+    "after": {
+      "sumA": -92.928842,
+      "sumB": 87.28283000000006,
+      "sumSq": 42486.38674191291,
+      "nA": 12,
+      "nB": 11,
+      "sum": -5.646011999999992,
+      "n": 23
+    }
+  },
+  {
+    "key": "EXPRESS|QUIET_ACCUMULATION|M0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -129.22708,
+      "sumB": -44.441449999999996,
+      "sumSq": 3599.9154375927005,
+      "nA": 9,
+      "nB": 9,
+      "sum": -173.66853,
+      "n": 18
+    },
+    "after": {
+      "sumA": -75.45635000000001,
+      "sumB": 98.35177000000006,
+      "sumSq": 42237.301877195205,
+      "nA": 10,
+      "nB": 9,
+      "sum": 22.895420000000026,
+      "n": 19
+    }
+  },
+  {
+    "key": "MANIPULATED|QUIET_ACCUMULATION|L0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -197.58048,
+      "sumB": -287.637322,
+      "sumSq": 20372.506976509205,
+      "nA": 12,
+      "nB": 11,
+      "sum": -485.217802,
+      "n": 23
+    },
+    "after": {
+      "sumA": -33.408172,
+      "sumB": -255.24568000000002,
+      "sumSq": 59009.893416111714,
+      "nA": 12,
+      "nB": 12,
+      "sum": -288.653852,
+      "n": 24
+    }
+  },
+  {
+    "key": "MANIPULATED|QUIET_ACCUMULATION|M0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -270.47187,
+      "sumB": -226.83539,
+      "sumSq": 20455.970158880602,
+      "nA": 12,
+      "nB": 12,
+      "sum": -497.30726000000004,
+      "n": 24
+    },
+    "after": {
+      "sumA": -288.13208,
+      "sumB": -12.611230000000003,
+      "sumSq": 59093.356598483115,
+      "nA": 13,
+      "nB": 12,
+      "sum": -300.74330999999995,
+      "n": 25
+    }
+  },
+  {
+    "key": "MOONSHOT|HIGHER_LOW_PULLBACK|L2",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -90.57686000000001,
+      "sumB": -63.01491,
+      "sumSq": 4266.019011311099,
+      "nA": 6,
+      "nB": 5,
+      "sum": -153.59177,
+      "n": 11
+    },
+    "after": {
+      "sumA": -90.57686000000001,
+      "sumB": -65.33798,
+      "sumSq": 4271.415665535999,
+      "nA": 6,
+      "nB": 6,
+      "sum": -155.91484,
+      "n": 12
+    }
+  },
+  {
+    "key": "MOONSHOT|HIGHER_LOW_PULLBACK|TWHALE_FOLLOW",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -44.96852,
+      "sumB": -92.20594,
+      "sumSq": 6759.868586341801,
+      "nA": 5,
+      "nB": 5,
+      "sum": -137.17446,
+      "n": 10
+    },
+    "after": {
+      "sumA": -127.85413000000001,
+      "sumB": -17.63167,
+      "sumSq": 6860.765507063801,
+      "nA": 6,
+      "nB": 6,
+      "sum": -145.48579999999998,
+      "n": 12
+    }
+  },
+  {
+    "key": "MOONSHOT|QUIET_ACCUMULATION|L0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -213.333922,
+      "sumB": -234.36364999999998,
+      "sumSq": 15084.920621997706,
+      "nA": 16,
+      "nB": 16,
+      "sum": -447.69757200000004,
+      "n": 32
+    },
+    "after": {
+      "sumA": -80.07976000000001,
+      "sumB": -173.960292,
+      "sumSq": 53730.75439694511,
+      "nA": 17,
+      "nB": 17,
+      "sum": -254.040052,
+      "n": 34
+    }
+  },
+  {
+    "key": "MOONSHOT|QUIET_ACCUMULATION|M0",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -263.165725,
+      "sumB": -178.14610000000002,
+      "sumSq": 15032.336212275626,
+      "nA": 16,
+      "nB": 15,
+      "sum": -441.311825,
+      "n": 31
+    },
+    "after": {
+      "sumA": -198.53641000000002,
+      "sumB": -46.21146499999999,
+      "sumSq": 53669.722651878124,
+      "nA": 16,
+      "nB": 16,
+      "sum": -244.74787500000002,
+      "n": 32
+    }
+  },
+  {
+    "key": "SHITCOIN|OPP_RS_LEADER|A6",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -198.94155999999998,
+      "sumB": -75.756815,
+      "sumSq": 11529.113788713721,
+      "nA": 18,
+      "nB": 18,
+      "sum": -274.69837499999994,
+      "n": 36
+    },
+    "after": {
+      "sumA": -155.345135,
+      "sumB": -187.88951,
+      "sumSq": 13004.404535078622,
+      "nA": 20,
+      "nB": 20,
+      "sum": -343.234645,
+      "n": 40
+    }
+  },
+  {
+    "key": "SHITCOIN|OPP_RS_LEADER|M2",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -195.48514,
+      "sumB": -133.8167,
+      "sumSq": 17341.269751679803,
+      "nA": 13,
+      "nB": 12,
+      "sum": -329.3018400000001,
+      "n": 25
+    },
+    "after": {
+      "sumA": -190.40624999999997,
+      "sumB": -31.085140000000024,
+      "sumSq": 29449.205580282294,
+      "nA": 14,
+      "nB": 13,
+      "sum": -221.49139000000002,
+      "n": 27
+    }
+  },
+  {
+    "key": "SHITCOIN|TURNOVER_SPIKE|M1",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -298.44612,
+      "sumB": -227.11870000000002,
+      "sumSq": 34281.0352640364,
+      "nA": 6,
+      "nB": 5,
+      "sum": -525.5648199999999,
+      "n": 11
+    },
+    "after": {
+      "sumA": -312.27792,
+      "sumB": -236.2586,
+      "sumSq": 34808.7342649264,
+      "nA": 6,
+      "nB": 6,
+      "sum": -548.53652,
+      "n": 12
+    }
+  },
+  {
+    "key": "SHITCOIN|VOLUME_CONTINUATION|TNICHE",
+    "before_verdict": "UNPROVEN",
+    "after_verdict": "LOSES",
+    "before": {
+      "sumA": -32.21025,
+      "sumB": -120.83404999999999,
+      "sumSq": 10511.977919945999,
+      "nA": 6,
+      "nB": 6,
+      "sum": -153.04430000000002,
+      "n": 12
+    },
+    "after": {
+      "sumA": -55.40917,
+      "sumB": -119.05277,
+      "sumSq": 10703.256577355598,
+      "nA": 8,
+      "nB": 7,
+      "sum": -174.46194,
+      "n": 15
+    }
+  },
+  {
+    "key": "TREASURY|CHART_UP_LO|A7",
+    "before_verdict": "LOSES",
+    "after_verdict": "UNPROVEN",
+    "before": {
+      "sumA": -53.54003,
+      "sumB": -68.190505,
+      "sumSq": 2470.8514022315253,
+      "nA": 6,
+      "nB": 6,
+      "sum": -121.73053500000002,
+      "n": 12
+    },
+    "after": {
+      "sumA": -98.42557500000001,
+      "sumB": -6.75066,
+      "sumSq": 2744.896250721525,
+      "nA": 7,
+      "nB": 6,
+      "sum": -105.176235,
+      "n": 13
+    }
+  }
+]

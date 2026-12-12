@@ -144,15 +144,20 @@ object HoldSupport8964 {
         val entry = pos.entryPrice
         val px = ts.lastPrice
         if (!(entry > 0.0 && px > 0.0)) { count(released, "MEME_UNPRICED"); return false }
+        val profit9465 = if (pos.isPaperPosition) null else PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        if (ts.position !== pos || (!pos.isPaperPosition && profit9465 == null)) {
+            count(released, "MEME_PROFIT_UNPROVED_9465"); return false
+        }
         val candles = try { synchronized(ts.history) { ts.history.map { it.ts to it.priceUsd } } } catch (_: Throwable) { emptyList() }
         val vols = try { synchronized(ts.history) { ts.history.map { it.ts to it.volumeH1 } } } catch (_: Throwable) { emptyList() }
         val volNow = vols.lastOrNull()?.second ?: Double.NaN
         val volThen = vols.lastOrNull { it.first <= nowMs - PARTICIPATION_LAG_MS_8964 }?.second ?: Double.NaN
-        val pnl = (px / entry - 1.0) * 100.0
+        val pnl = if (pos.isPaperPosition) (px / entry - 1.0) * 100.0 else profit9465!!.pnlPct
         val read = Read8964(
             priceFresh = ts.lastPriceUpdate > 0L && nowMs - ts.lastPriceUpdate in 0L..FRESH_MS_8964,
             pnlPct = pnl,
-            peakPct = maxOf(pos.peakGainPct, if (pos.highestPrice > 0.0) (pos.highestPrice / entry - 1.0) * 100.0 else 0.0),
+            peakPct = if (pos.isPaperPosition) maxOf(pos.peakGainPct, if (pos.highestPrice > 0.0) (pos.highestPrice / entry - 1.0) * 100.0 else 0.0)
+                else profit9465!!.peakPct,
             move15Pct = moveSince8964(candles, nowMs - W15_MS_8964, px),
             move60Pct = moveSince8964(candles, nowMs - W60_MS_8964, px),
             buyPct = if (nowMs - ts.buyPressureObservedAtMs8084 in 0L..FLOW_FRESH_MS_8964) ts.lastBuyPressurePct else Double.NaN,

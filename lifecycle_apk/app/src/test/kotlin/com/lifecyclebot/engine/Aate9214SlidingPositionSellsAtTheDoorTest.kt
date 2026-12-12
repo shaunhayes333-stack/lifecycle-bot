@@ -14,6 +14,7 @@ import java.io.File
  * live position styled SLIDE, 73 of its exits held by the runner doctrine in 3.4 minutes, sold by hand at +23.37 %.
  */
 class Aate9214SlidingPositionSellsAtTheDoorTest {
+    // V5.0.9465 supersedes the raw-current/economic-peak source pin; actual same-basis arbitration is covered by Aate9465LiveReturnBasisTest.
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
     private val slide = "SlideDoorMint9214aaaaaaaaaaaaaaaaaaaaaaaapump"
     private val rider = "RiderDoorMint9214aaaaaaaaaaaaaaaaaaaaaaaapump"
@@ -59,7 +60,7 @@ class Aate9214SlidingPositionSellsAtTheDoorTest {
         val ex = src("engine/Executor.kt")
         val door = ex.substringAfter("private fun runnerDoctrineHolds8584(").substringBefore("private fun moonbagWouldAct7349(")
         val stands = door.indexOf("val stands9214 = RunnerDoctrine8584.holdStands9214(held, ExitStyle9175.slides9175(ts.mint), door, lane8630, reason)")
-        assertTrue(stands > door.indexOf("val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, ts.position.peakGainPct, rider8941 = rider8941,"))
+        assertTrue(stands > door.indexOf("val held = RunnerDoctrine8584.holds8584(lane8630, reason, pnl, peak9465, rider8941 = rider8941,"))
         assertTrue(stands < door.indexOf("if (stands9214 && door != null) {"))
         assertTrue(door.contains("        stands9214\n    } catch (_: Throwable) { false }"))
         val gate = ex.substringAfter("private fun moonbagGate7322(").substringBefore("\n    }\n")

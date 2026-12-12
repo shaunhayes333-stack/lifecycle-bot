@@ -1,0 +1,420 @@
+{
+  "base_commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "target_build": 9465,
+  "source_status": "owned regions frozen after final worker/arrival/resource controls; no commit or push",
+  "tests": {
+    "JUnit": 26,
+    "failures": 0,
+    "seconds": 0.382,
+    "log": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/tests.log",
+    "actual_adapter_receipt": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/consumer_receipt.json",
+    "independent_peer": "runner_learning final source/host-receipt PASS on frozen bus6597c378 and bridge1add61a0; all184 resource passes/5454 synthetic envelopes reconciled. Full Android/platform release validation remains separate.",
+    "visibility_preflight": "hourUtc9465 is private; three real in-object calls; no fake caller or exemption",
+    "dispatch_receipt": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/dispatch_receipt.json",
+    "resource_worker_receipt": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/resource_worker_receipt.json",
+    "independent_peer_receipt": "/workspace/scratch/c230fc83bfd0/analysis_9465_semantics/mode_peer_review_runner_learning.json"
+  },
+  "mode_object_sha256": "325230b778750c5696b2b0bfa057723981289919712f426362d968e790389dc2",
+  "sources": {
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt": {
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b",
+      "owned_region": "ModeLearning object only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": {
+      "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef",
+      "owned_region": "paper pre-clear private snapshot; 33 stale-read lines/40 property reads in learning tails; final-slice exposure release; Mode slice call superseded"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleStrategy.kt": {
+      "sha256": "83eccade4bd9425cbb404ba89046947f3280ed8ff77af47305087ee1290069c6",
+      "owned_region": "Mode learning bonus block and its decision-clock capture only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVotersWide8004.kt": {
+      "sha256": "c98f9a4a818596c6869d91bb658cfca074d4a06b42dbdd508514fc20b0abcb4c",
+      "owned_region": "MODE_LEARNING_BONUS reader only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/market/LaneHunter7297.kt": {
+      "sha256": "b97ee10e9201f43c439d373ed6c712a78a3d3ed7291f8e516b5071a2f86d19dd",
+      "owned_region": "modeLiqMultiplier reader only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt": {
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "owned_region": "Mode consumer registration plus scoped eligibility in existing canonical retry worker only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt": {
+      "sha256": "1add61a08a25e90d1d5a76797a2a5931637c882e2255d9f49a64b60d122aa0d8",
+      "owned_region": "Mode dispatch and guarded deliverToMode9465 only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt": {
+      "sha256": "64dc0eddfc315cba89994f9206e69f3f9b0cfecbc5d3187ea60bc586d07b0ad1",
+      "owned_region": "existing restore completion callback and current-store readiness accessor only"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt": {
+      "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3",
+      "owned_region": "N228 old aggregate-export block and legacy startup log label; other edits parent-owned"
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt": {
+      "sha256": "577ff13cd9e4a48a8b5f3bcfc865c5132e5fa256f339d0d7a0b7ff518f63098c",
+      "owned_region": "Mode status row added by parent"
+    }
+  },
+  "anchors": {
+    "SolanaMarketScanner.kt": {
+      "object ModeLearning": [
+        245
+      ],
+      "private fun archiveLegacy9465": [
+        631
+      ],
+      "ENTRY_RECIPE_9465": [
+        731,
+        780,
+        880,
+        924,
+        943,
+        960,
+        992,
+        993
+      ],
+      "MAX_FEATURE_KEY_UNITS_9465": [
+        738,
+        857,
+        988,
+        993
+      ],
+      "fun terminalExclusion9465": [
+        793
+      ],
+      "fun entryExclusion9465": [
+        812
+      ],
+      "internal fun recordTerminal9465": [
+        826
+      ],
+      "internal fun hydrate9465": [
+        898
+      ],
+      "fun getScoreBonus9465": [
+        911
+      ],
+      "fun getScannerPrefs9465": [
+        923
+      ],
+      "fun status9465": [
+        991
+      ],
+      "private fun hourUtc9465": [
+        791
+      ]
+    },
+    "Executor.kt": {
+      "val paperEntry9465": [
+        27073
+      ],
+      "fun paperSellLearningTail8395": [
+        27553
+      ],
+      "Superseded by V5.0.9465: ModeLearning.recordTrade": [
+        27758
+      ],
+      "WalletPositionLock.recordClose(\"Meme\", terminalRemainingCost6492)": [
+        27889
+      ],
+      "val _psTm = paperEntry9465": [
+        27955
+      ]
+    },
+    "LifecycleStrategy.kt": {
+      "val modeDecisionAt9465": [
+        122
+      ],
+      "val environment9465": [
+        873
+      ]
+    },
+    "cortex/CortexVotersWide8004.kt": {
+      "ModeLearning.getScoreBonus9465": [
+        286
+      ]
+    },
+    "market/LaneHunter7297.kt": {
+      "private fun modeLiqMultiplier": [
+        383
+      ],
+      "ModeLearning.getScannerPrefs9465": [
+        386
+      ]
+    },
+    "truth/CanonicalFinalizedTradeBus6464.kt": {
+      "\"ModeLearning9465\",": [
+        125
+      ],
+      "internal fun modeLearningWorkerEligible9465": [
+        336
+      ],
+      "internal fun <T> withRetryWorker9465": [
+        347
+      ],
+      "private fun deliverOne6734": [
+        356
+      ],
+      "withRetryWorker9465 { redeliverPending6486() }": [
+        467
+      ],
+      "private class ModeRetryPass9465": [
+        334
+      ],
+      "internal fun reserveModeBookAttempt9465": [
+        339
+      ],
+      "fun redeliverPending6486": [
+        403
+      ],
+      "private fun modeRetryBatch9465": [
+        420
+      ],
+      "private fun modeRetryPending9465": [
+        451
+      ],
+      "if (modeRetryPending9465()) requestRetry6486()": [
+        476
+      ]
+    },
+    "truth/FinalizedBusConsumerBridge6465.kt": {
+      "\"ModeLearning9465\" ->": [
+        168
+      ],
+      "internal fun deliverToMode9465": [
+        348
+      ],
+      "if (!CanonicalFinalizedTradeBus6464.modeLearningWorkerEligible9465())": [
+        350
+      ],
+      "if (!CanonicalFinalizedTradeBus6464.reserveModeBookAttempt9465())": [
+        369
+      ]
+    },
+    "LearningPersistence.kt": {
+      "ModeLearning.hydrate9465": [
+        123
+      ],
+      "fun currentStoreReady9465": [
+        584
+      ]
+    },
+    "BotService.kt": {
+      "ModeLearning LEGACY_UNATTRIBUTED_V2": [
+        9053
+      ],
+      "V5.0.9465 / N228": [
+        20319
+      ]
+    },
+    "TradePath9074.kt": {
+      "ModeLearning.status9465": [
+        129
+      ]
+    }
+  },
+  "heap": [
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 3217687.2,
+        "mean_ms": 2.2870415,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 497912,
+      "feature_cells": 3720,
+      "wire_utf8_bytes": 58095,
+      "wire_chars": 58095,
+      "feature_key_utf16_units": 8040,
+      "inaccessible_reference_fields": 0,
+      "keys": "SHORT_ASCII",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 5656909.066666666,
+        "mean_ms": 5.8416488,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 2594607.7333333334,
+        "mean_ms": 1.7285488,
+        "iterations": 30
+      },
+      "cohorts": 30,
+      "decision_read": {
+        "allocated_bytes_per_operation": 104.00656,
+        "mean_ms": 0.00037290903,
+        "iterations": 100000
+      }
+    },
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 12927447.733333332,
+        "mean_ms": 13.7000328,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 2124024,
+      "feature_cells": 15872,
+      "wire_utf8_bytes": 247704,
+      "wire_chars": 247704,
+      "feature_key_utf16_units": 34304,
+      "inaccessible_reference_fields": 0,
+      "keys": "SHORT_ASCII",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 24000273.333333332,
+        "mean_ms": 14.836494466666666,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 11025805.6,
+        "mean_ms": 7.847213966666667,
+        "iterations": 30
+      },
+      "cohorts": 128,
+      "decision_read": {
+        "allocated_bytes_per_operation": 80.0096,
+        "mean_ms": 0.00014118467000000002,
+        "iterations": 100000
+      }
+    },
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 5456777.333333333,
+        "mean_ms": 3.317629166666667,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 772328,
+      "feature_cells": 3840,
+      "wire_utf8_bytes": 317524,
+      "wire_chars": 161920,
+      "feature_key_utf16_units": 65536,
+      "inaccessible_reference_fields": 0,
+      "keys": "256_UTF16_NON_LATIN_PHASE_SOURCE_128_UTF16_LANE",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 9448982.666666666,
+        "mean_ms": 6.384003966666667,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 3924615.7333333334,
+        "mean_ms": 3.361604133333333,
+        "iterations": 30
+      },
+      "cohorts": 128,
+      "decision_read": {
+        "allocated_bytes_per_operation": 356.13728,
+        "mean_ms": 0.00096080074,
+        "iterations": 100000
+      }
+    }
+  ],
+  "consumer": {
+    "lossAndLegacyPreservation": {
+      "sumNetPct": -100,
+      "newRows": 5,
+      "newLosses": 5,
+      "originalLegacyArchivedExactly": true,
+      "newCohortUnchangedByAutomaticLegacyResetAndClear": true
+    },
+    "unknownCoverage": {
+      "missingEconomicIdentityExcluded": true,
+      "missingEntryRetriesWithinExistingGrace": true,
+      "noSyntheticEntryFacts": true,
+      "missingEntryExplicitExclusionAfterGrace": true
+    },
+    "scope": "Actual canonical Mode adapter, complete ModeLearning owner, actual lane/epoch and proof functions. Whole-position terminal payload and Android/SQLite/snapshot durable storage supplied at service boundaries; full asynchronous bus and Executor not executed by this fixture.",
+    "wholePartialTerminal": {
+      "finalRemainderNetProceedsSol": 0.2,
+      "wholeDelivered": true,
+      "earlierPartialNetProceedsSol": 1.1,
+      "canonicalWholeNetReturnPct": 30,
+      "partialRejected": true,
+      "paperCountStill": 5,
+      "finalRemainderSliceReturnPct": -60,
+      "originalCostSol": 1
+    },
+    "explicitEpochReset": {
+      "oldAuthorityStopsImmediately": true,
+      "preResetTerminalExcluded": true
+    },
+    "archiveFailure": {
+      "originalLegacyBytesRetained": true
+    },
+    "startupAndImport": {
+      "importAwaitingRestartRefusesHydrationAndEvenDuplicateDelivery": true,
+      "initBeforeRestoreRemainsUnloaded": true,
+      "existingCompletionCallbackHydrates": true,
+      "existingEvidenceNeverBlindlyCleared": true
+    },
+    "retryCleanupRestart": {
+      "failedTransactionUnacknowledged": true,
+      "lostAckRecovered": true,
+      "residentCleanupRecoveredDurableEntry": true,
+      "repeatedDeliveryCount": 2
+    }
+  },
+  "preserved_controls": [
+    "existing +/-1.5% non-scratch win/loss floor",
+    "existing support counts and score clamp +/-20",
+    "existing +15% liquidity-rank formula",
+    "all existing other canonical consumers/order",
+    "original paper payout arithmetic and fees; only exposure book releases proved remaining cost",
+    "legacy working prefs readable and original payload archived once before writes/automatic clear",
+    "all remote historic data and every other collective feed"
+  ],
+  "limits": [
+    "No installed mode_learning_v2 payload supplied; old coefficient impact unmeasured",
+    "Full Android Executor and asynchronous canonical bus not executed in host fixture",
+    "SQLite and Android boundaries controlled; actual commitOnce8090 transaction contract used by production",
+    "Mode book adds bounded retained data; allocations are host fixture values, not phone measurements",
+    "The raw paper tail still contains other preexisting close-time feature recipes outside this identity repair",
+    "New compatible remote per-receipt schema and old pooled remote-data repair remain OPEN",
+    "No weekly target attainment, profitable strategy promotion or live trade result claimed"
+  ],
+  "worker_integration": {
+    "superseded_claim": "Initial canonical delivery was assumed to be an off-thread worker, but source and actual-owner fixture prove it can be inline on the sell caller.",
+    "before_inline_book_loads": 2,
+    "before_inline_book_commits": 1,
+    "after_inline_book_loads": 0,
+    "after_inline_book_commits": 0,
+    "same_existing_retry_worker": true,
+    "new_worker_or_queue": false,
+    "default_retry_delay_ms": 31000,
+    "scope": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/dispatch_receipt.json",
+    "mode_delivery_attempts_per_pass": 32,
+    "mode_book_attempts_per_pass": 1,
+    "pressure_owner": "LiveFirst9269.holds9453(mode_entry9465,31_000L,path=false)",
+    "quota_deferral_has_failure_ack_or_exclusion": false,
+    "worker_exit_arrival_interleavings_verified": 3,
+    "no_new_retained_queue": true,
+    "other_consumer_order_preserved": true
+  },
+  "resource_worker_summary": {
+    "maxModeDeliveriesPerPass": 32,
+    "maxBookAttemptsPerPass": 1,
+    "accepted": 14,
+    "newArrivalAcceptedPass": 2,
+    "missingEntryExcludedAfterExistingGrace": 2,
+    "pressureHeldPass": {
+      "bookReads": 0,
+      "pending": 5453,
+      "bookCommits": 0
+    },
+    "workerPassesAfterInitialHeldAndFailure": 184,
+    "preEpochExcluded": 5438,
+    "maxWorkerHostMs": 107.473208,
+    "outcomes": {
+      "wins": 7,
+      "atLeast100x": 2,
+      "netPctSum": 22795.5,
+      "above200": 4,
+      "scratch": 2,
+      "target25to200": 3,
+      "losses": 5
+    },
+    "scope": "Synthetic 5451 retained envelopes (5438 pre-epoch +13 eligible), two missing-entry controls, one later arrival, and a max-cell128-cohort existing book. These counts are a controlled sensitivity shape, not installed eligibility. Actual Mode owner/bus dispatch/retry/batch bodies; SQLite/ACK storage and scheduler/clock controlled.",
+    "totalEnvelopes": 5454,
+    "maxWorkerAllocatedBytes": 32940408,
+    "totalWorkerAllocatedBytes": 702892416,
+    "installed_eligibility": "UNKNOWN: report total5451/peer processed13 are not a reconstructed Mode cohort; actual immutable entry/proof tuples are absent."
+  }
+}

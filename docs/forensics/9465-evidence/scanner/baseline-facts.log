@@ -1,0 +1,1 @@
+phase=baseline fallbackLiquidity=500.0 fallbackAge=24.0 absentPairTimestampAge=499195.6816661111 unknownAgeLearningBonus=7.5 knownAgeLearningBonus=7.5 unknownDepthLearningBonus=7.5 validAgeHours=2.0 controls=wrong-mint,wrong-chain,invalid-price,unpriced-depth,observed-age PASS

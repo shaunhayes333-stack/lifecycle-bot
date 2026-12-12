@@ -12,7 +12,7 @@ import com.lifecyclebot.network.PumpCurveKeys7269
  * scanner discovery and registry insertion are deliberately absent.
  */
 object CanonicalTokenBirthTime7440 {
-    enum class Source { TOKEN_META_CREATION, PUMP_CREATE_EVENT, FIRST_POOL_CREATION }
+    enum class Source { TOKEN_META_CREATION, PUMP_CREATE_EVENT, FIRST_POOL_CREATION, PROGRAM_CREATE_TIME_9465 }
     data class Resolution(val birthMs: Long, val source: Source)
 
     private const val MIN_VALID_MS = 1_577_836_800_000L
@@ -66,7 +66,15 @@ object CanonicalTokenBirthTime7440 {
         // V5.0.8418 §THE_CHAIN_PROOF_WINS — pump.fun's coin record (created_timestamp, an API observation) counts only while no
         // chain proof of the mint's initialisation is held; with one, the record is not a candidate and the proof is the birth.
         val chainHeld8418 = chainProof8418(chainProvenMs8418, m, nowMs)
-        try { (if (chainHeld8418 != null) AdmissionBirth8144.createFrameMs8169(m) else AdmissionBirth8144.pumpCreateMs8144(m))?.let { if (plausible(it, nowMs)) candidates += Resolution(it, Source.PUMP_CREATE_EVENT) } } catch (_: Throwable) {}
+        // superseded by V5.0.9465 — the frame and API record both reported PUMP_CREATE_EVENT, losing source-clock provenance.
+        try {
+            val frame = AdmissionBirth8144.createFrameRead9465(m)
+            (if (chainHeld8418 != null) frame?.birthMs else listOfNotNull(frame?.birthMs, AdmissionBirth8144.pumpRecordMs8169(m)).minOrNull())?.let {
+                if (plausible(it, nowMs)) candidates += Resolution(it,
+                    if (it == frame?.birthMs && frame?.chainTime == true)
+                        Source.PROGRAM_CREATE_TIME_9465 else Source.PUMP_CREATE_EVENT)
+            }
+        } catch (_: Throwable) {}
         // V5.0.8173 — the other direct witnesses AdmissionBirth8144 already holds by mint: a pump mint's own bonding-curve pair
         // (MarketSweep7297 enrichment notes it there and nowhere else, so launch lanes read UNKNOWN_DEFER beside it) and the
         // mint's oldest signature with its history read to the end (in memory before the meta cache's lazy disk read).
@@ -86,7 +94,7 @@ object CanonicalTokenBirthTime7440 {
         }
         try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_RESOLVED_7440_${resolved.source.name}") } catch (_: Throwable) {}
 
-        if (resolved.source == Source.PUMP_CREATE_EVENT) {
+        if (resolved.source == Source.PUMP_CREATE_EVENT || resolved.source == Source.PROGRAM_CREATE_TIME_9465) {
             try {
                 val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
                 if (ctx != null) {
@@ -116,6 +124,7 @@ object CanonicalTokenBirthTime7440 {
     }
 
     private fun sourceRank7770(s: Source): Int = when (s) {
+        Source.PROGRAM_CREATE_TIME_9465 -> -1
         Source.PUMP_CREATE_EVENT -> 0
         Source.FIRST_POOL_CREATION -> 1
         Source.TOKEN_META_CREATION -> 2

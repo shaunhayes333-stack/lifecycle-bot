@@ -1,0 +1,140 @@
+{
+  "baseline_git_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "status": "PEAK repair frozen for parent integration; not installed; static retirement/envelope audit remains read-only",
+  "source_matches_after_replay": true,
+  "production_and_tests": [
+    {
+      "path": "aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8",
+      "bytes": 220099
+    },
+    {
+      "path": "aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465PeakSetupTruthTest.kt",
+      "sha256": "7e85076713cd3c6d993c917abf9238e872e3dcda99cb972870b538cbe1a3188b",
+      "bytes": 8061
+    },
+    {
+      "path": "aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8555LaneSweepTest.kt",
+      "sha256": "51415259b1cee20f9df8218aefb778ca1d8445d22c1f450fe07bf990485b4dd1",
+      "bytes": 7440
+    }
+  ],
+  "before_snapshot_note": "Captured immediately before PEAK removal; includes separately approved decision-clock repair. peak_only.patch isolates PEAK removal.",
+  "evidence": [
+    {
+      "path": "analysis_9465_semantics/lane_audit/lane_selection_findings.md",
+      "sha256": "00f2e7013ca9f20d114d49b2f4c3007a344423518d94e67236e04f1c8237bdbc",
+      "bytes": 13681
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/peak_only.patch",
+      "sha256": "b930fd6090da4d155c6a9deb32bf9709e4212231f0dead4d37fc571fba798d3a",
+      "bytes": 1812
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/LanePlaybook7907_before_peak.kt",
+      "sha256": "4f39ceea5af56e36737bfcedb27800db08a254620f780ef392a5b5e986daee22",
+      "bytes": 219927
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/classifier_comparison.json",
+      "sha256": "fcb8706f637b75ea86c506717ffb914efd96a3b7da4715453c43088749487b41",
+      "bytes": 7503
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/prefix_distinct_mint_counts.json",
+      "sha256": "19518c9e4e14ec5cc5c7b3b853cf8ff96abe58a74c21847b0ebf8c58d988cd31",
+      "bytes": 4378
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/peak_exact_case_receipts.json",
+      "sha256": "eee468a00752697f145797ec648b7e174ae655babd14b16873fbb3caea82dda4",
+      "bytes": 38534
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/peak_tests.log",
+      "sha256": "9c83b2b31f8f2d632f186326d5fcd8075e5363ead9734442afc13cd4a2b4cf53",
+      "bytes": 56
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/heap_summary.json",
+      "sha256": "7f437b58f67ca92baa193c0a9bd5f5a6480216376c6e64e92eea3097eb357f9b",
+      "bytes": 2896
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/lane_runtime_matrix.csv",
+      "sha256": "44110e2731c791677cc04f064f91e97441c4aa387af057f199c9d8282ac04bbf",
+      "bytes": 4204
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/classifier_before/manifest.json",
+      "sha256": "a8601e45f73dbea5e6c68d5636d24c6f75bf28868dacd09ed814f496056315d4",
+      "bytes": 388
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/classifier_after/manifest.json",
+      "sha256": "dfc3c44b825e4f124fb5cb18d7e32dd2b0ebdaa2d28cae6e9ffc20552cdd163d",
+      "bytes": 384
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/make_library.py",
+      "sha256": "9a551b19ebab276a270e4b498c5e28ae8b57e2deb00588ce66f76237b4d80a1b",
+      "bytes": 4789
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/make_classifier.py",
+      "sha256": "eacb0e024b01009856447e875a296e2ac1343f0052368d1c468c5af0a228e8e3",
+      "bytes": 4079
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/compare_classifiers.py",
+      "sha256": "4cf18e04b1b2ec3c721e16743e221a3e92a8ad60822a939121711ed6a23b6f0a",
+      "bytes": 4658
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/join_replay.py",
+      "sha256": "b2bc587f7f4696a62455bf3abdddd16baaa093e61ea70831d5d3872201aa9ca4",
+      "bytes": 5226
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/test_peak.sh",
+      "sha256": "a3a8bceddf032f4addc018157b8b93fc629a54dae4c097e820f9a7efa5b1db3c",
+      "bytes": 1020
+    },
+    {
+      "path": "analysis_9465_semantics/lane_audit/measure_peak_heap.sh",
+      "sha256": "e1b1cfd3946b8bea465defa2f7f8f4d6925d97557d6e42be104a8cb6f71bdb9c",
+      "bytes": 1084
+    }
+  ],
+  "host_tests": {
+    "passed": 7,
+    "failed": 0,
+    "command": "bash analysis_9465_semantics/lane_audit/test_peak.sh"
+  },
+  "full_rows": 57900,
+  "matched_changes": 1795,
+  "supported_physical_rows": 1397,
+  "supported_unique_decisions": 1389,
+  "supported_unique_mints": 450,
+  "prefix25_counts": {
+    "target_before_stop": 121,
+    "stop_before_target": 180,
+    "unresolved": 512
+  },
+  "memory_host_fixture": {
+    "keys": 4000,
+    "before_bytes": 961104,
+    "after_bytes": 1537424,
+    "delta_bytes": 576320,
+    "hard_capacity": false
+  },
+  "commands": [
+    "bash analysis_9465_semantics/lane_audit/run.sh",
+    "python analysis_9465_semantics/lane_audit/join_replay.py",
+    "bash analysis_9465_semantics/lane_audit/run_classifier.sh",
+    "python analysis_9465_semantics/lane_audit/compare_classifiers.py",
+    "bash analysis_9465_semantics/lane_audit/test_peak.sh",
+    "bash analysis_9465_semantics/lane_audit/measure_peak_heap.sh"
+  ]
+}

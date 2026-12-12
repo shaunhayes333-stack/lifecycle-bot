@@ -1,0 +1,127 @@
+{
+  "scope": "OpenJDK21 host full-bound fixtures, actual object graph/codec/decision reader/record owner. SQLite/storage service controlled; not measured phone state. Original installed legacy payload unavailable, immutable archive size is its exact original payload plus preference overhead.",
+  "empty_owner": {
+    "inaccessible_reference_fields": 0,
+    "objects": 61,
+    "classes": {
+      "com.lifecyclebot.engine.ModeLearning": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "[B": {
+        "count": 28,
+        "shallow_bytes": 712
+      },
+      "java.util.concurrent.ConcurrentHashMap": {
+        "count": 2,
+        "shallow_bytes": 128
+      },
+      "java.lang.Object": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.lang.String": {
+        "count": 28,
+        "shallow_bytes": 672
+      },
+      "[Ljava.lang.String;": {
+        "count": 1,
+        "shallow_bytes": 112
+      }
+    },
+    "total_bytes": 1656,
+    "string_objects_shallow_bytes": 672
+  },
+  "fixtures": [
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 3217687.2,
+        "mean_ms": 2.2870415,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 497912,
+      "feature_cells": 3720,
+      "wire_utf8_bytes": 58095,
+      "wire_chars": 58095,
+      "feature_key_utf16_units": 8040,
+      "inaccessible_reference_fields": 0,
+      "keys": "SHORT_ASCII",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 5656909.066666666,
+        "mean_ms": 5.8416488,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 2594607.7333333334,
+        "mean_ms": 1.7285488,
+        "iterations": 30
+      },
+      "cohorts": 30,
+      "decision_read": {
+        "allocated_bytes_per_operation": 104.00656,
+        "mean_ms": 3.7290903E-4,
+        "iterations": 100000
+      }
+    },
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 1.2927447733333332E7,
+        "mean_ms": 13.7000328,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 2124024,
+      "feature_cells": 15872,
+      "wire_utf8_bytes": 247704,
+      "wire_chars": 247704,
+      "feature_key_utf16_units": 34304,
+      "inaccessible_reference_fields": 0,
+      "keys": "SHORT_ASCII",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 2.4000273333333332E7,
+        "mean_ms": 14.836494466666666,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 1.10258056E7,
+        "mean_ms": 7.847213966666667,
+        "iterations": 30
+      },
+      "cohorts": 128,
+      "decision_read": {
+        "allocated_bytes_per_operation": 80.0096,
+        "mean_ms": 1.4118467000000002E-4,
+        "iterations": 100000
+      }
+    },
+    {
+      "encode": {
+        "allocated_bytes_per_operation": 5456777.333333333,
+        "mean_ms": 3.317629166666667,
+        "iterations": 30
+      },
+      "retained_increment_bytes": 772328,
+      "feature_cells": 3840,
+      "wire_utf8_bytes": 317524,
+      "wire_chars": 161920,
+      "feature_key_utf16_units": 65536,
+      "inaccessible_reference_fields": 0,
+      "keys": "256_UTF16_NON_LATIN_PHASE_SOURCE_128_UTF16_LANE",
+      "complete_owner_record_excluding_real_disk": {
+        "allocated_bytes_per_operation": 9448982.666666666,
+        "mean_ms": 6.384003966666667,
+        "iterations": 30
+      },
+      "decode": {
+        "allocated_bytes_per_operation": 3924615.7333333334,
+        "mean_ms": 3.361604133333333,
+        "iterations": 30
+      },
+      "cohorts": 128,
+      "decision_read": {
+        "allocated_bytes_per_operation": 356.13728,
+        "mean_ms": 9.6080074E-4,
+        "iterations": 100000
+      }
+    }
+  ]
+}

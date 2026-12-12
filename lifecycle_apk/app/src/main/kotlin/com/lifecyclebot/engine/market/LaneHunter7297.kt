@@ -383,9 +383,10 @@ object LaneHunter7297 {
     private fun modeLiqMultiplier(lane: String, liquidityUsd: Double): Double {
         val keys = if (lane == "BLUECHIP") listOf("BLUECHIP", "BLUE_CHIP") else listOf(lane)
         val prefs = keys.firstNotNullOfOrNull { k ->
-            try { com.lifecyclebot.engine.ModeLearning.getScannerPrefs(k).takeIf { it.confidence > 0.0 } } catch (_: Throwable) { null }
+            try { com.lifecyclebot.engine.ModeLearning.getScannerPrefs9465(k, com.lifecyclebot.engine.LearningEnvironment7835.mode()).takeIf { it.confidence > 0.0 && it.liquidityObserved } } catch (_: Throwable) { null }
         } ?: return 1.0
-        return if (liquidityUsd in prefs.preferredLiqMin..prefs.preferredLiqMax) 1.0 + 0.15 * prefs.confidence else 1.0
+        // Superseded by V5.0.9465: a legacy/default bucket is not observed entry-depth evidence.
+        return if (liquidityUsd.isFinite() && liquidityUsd > 0.0 && liquidityUsd in prefs.preferredLiqMin..prefs.preferredLiqMax) 1.0 + 0.15 * prefs.confidence else 1.0
     }
 
     /**

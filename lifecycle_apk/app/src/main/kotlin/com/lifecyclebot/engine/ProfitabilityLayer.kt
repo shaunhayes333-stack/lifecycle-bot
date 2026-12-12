@@ -25,7 +25,10 @@ object ProfitabilityLayer {
         return try {
             val pos = ts.position
             if (!pos.isOpen || pos.entryPrice <= 0 || ts.lastPrice <= 0) return null
-            val pnlPct = (ts.lastPrice / pos.entryPrice - 1.0) * 100.0
+            val profit9465 = if (pos.isPaperPosition) null else
+                com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+            if (ts.position !== pos || (!pos.isPaperPosition && profit9465 == null)) return null
+            val pnlPct = if (pos.isPaperPosition) (ts.lastPrice / pos.entryPrice - 1.0) * 100.0 else profit9465!!.pnlPct
 
             // V5.0.6591 — MEMETRADER PROFIT-LOCK RECALIBRATION.
             //
@@ -46,7 +49,8 @@ object ProfitabilityLayer {
 
             // We need peakGainPct to be meaningful. It's updated by Executor
             // on every poll via the existing highestPrice tracking.
-            val peakPct = pos.peakGainPct
+            // V5.0.9465 supersedes comparing the shared economic peak with raw token-price gain.
+            val peakPct = if (pos.isPaperPosition) pos.peakGainPct else profit9465!!.peakPct
             if (peakPct < activate) return null
 
             // Trailing hit when pullback from peak exceeds giveback budget.

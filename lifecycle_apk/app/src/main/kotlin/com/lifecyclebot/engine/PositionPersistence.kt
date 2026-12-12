@@ -153,6 +153,8 @@ object PositionPersistence {
         val treasuryTakeProfit: Double = 0.0,
         val treasuryStopLoss: Double = 0.0,
         val treasuryEntryPrice: Double = 0.0,
+        // V5.0.9465 — optional typed proof; legacy records remain unknown until fresh accepted marks rebuild.
+        val profitWitness9465: com.lifecyclebot.data.PositionProfitWitness9465? = null,
     )
     
     /**
@@ -319,6 +321,7 @@ object PositionPersistence {
                 highestPrice = saved.highestPrice,
                 lowestPrice = saved.lowestPrice,
                 peakGainPct = saved.peakGainPct,
+                profitWitness9465 = saved.profitWitness9465,
                 entryPhase = saved.entryPhase,
                 entryScore = saved.entryScore,
                 entryLiquidityUsd = saved.entryLiquidityUsd,
@@ -484,7 +487,8 @@ object PositionPersistence {
                             buyPressure = 0.0,
                             isPaper = saved.isPaperPosition,
                             highWaterMark = saved.highestPrice,
-                            peakPnlPct = saved.peakGainPct,
+                            // V5.0.9465 supersedes saved.peakGainPct (verified economic return) in a raw-price owner.
+                            peakPnlPct = nativePeak9465(saved.entryPrice, saved.highestPrice),
                         )
                     )
                     PipelineHealthCollector.labelInc("MANIPULATED_RESTORED_ACTIVE_POSITION_4214")
@@ -505,7 +509,7 @@ object PositionPersistence {
                             takeProfitPct = qTp,
                             stopLossPct = qSl,
                             highWaterMark = saved.highestPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
-                            peakPnlPct = saved.peakGainPct,
+                            peakPnlPct = nativePeak9465(nativePrice9320, saved.highestPrice),
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
                             lastPriceUpdateMs = saved.savedAt,
                             entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
@@ -532,7 +536,7 @@ object PositionPersistence {
                             takeProfitPct = bTp,
                             stopLossPct = bSl,
                             highWaterMark = saved.highestPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
-                            peakPnlPct = saved.peakGainPct,
+                            peakPnlPct = nativePeak9465(nativePrice9320, saved.highestPrice),
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: saved.entryPrice,
                             entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
                         ),
@@ -558,7 +562,7 @@ object PositionPersistence {
                             entryMcap = saved.entryMcap.takeIf { it > 0.0 } ?: saved.lastKnownMcap,
                             entryLiquidity = saved.entryLiquidityUsd.takeIf { it > 0.0 } ?: saved.lastKnownLiquidity,
                             isPaper = saved.isPaperPosition,
-                            recoveryHighPct = saved.peakGainPct.coerceAtLeast(0.0),
+                            recoveryHighPct = nativePeak9465(saved.entryPrice, restoredHigh),
                         )
                     )
                     PipelineHealthCollector.labelInc("DIP_HUNTER_RESTORED_ACTIVE_DIP_4221")
@@ -578,7 +582,7 @@ object PositionPersistence {
                             entryBuyPressure = 0.0,
                             isPaper = saved.isPaperPosition,
                             highWaterMark = expressHigh,
-                            peakPnlPct = saved.peakGainPct.coerceAtLeast(0.0),
+                            peakPnlPct = nativePeak9465(expressEntry, expressHigh),
                         )
                     )
                     PipelineHealthCollector.labelInc("EXPRESS_RESTORED_ACTIVE_RIDE_4223")
@@ -643,7 +647,7 @@ object PositionPersistence {
                             isPaperMode = saved.isPaperPosition,
                             highWaterMark = moonHigh,
                             trailingStop = moonEntry * 0.85,
-                            peakPnlPct = saved.peakGainPct.coerceAtLeast(0.0),
+                            peakPnlPct = nativePeak9465(moonEntry, moonHigh),
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: moonEntry,
                         )
                     )
@@ -675,7 +679,7 @@ object PositionPersistence {
                             stopLossPct = -15.0,
                             launchPlatform = com.lifecyclebot.v3.scoring.ShitCoinTraderAI.LaunchPlatform.UNKNOWN,
                             highWaterMark = shitHigh,
-                            peakPnlPct = saved.peakGainPct.coerceAtLeast(0.0),
+                            peakPnlPct = nativePeak9465(shitEntry, shitHigh),
                             entryScore = nativeEntry9320?.decisionScore?.toInt() ?: saved.entryScore.toInt(),
                             lastSeenPrice = saved.lastKnownPrice.takeIf { it > 0.0 } ?: shitEntry,
                         ),
@@ -813,6 +817,13 @@ object PositionPersistence {
             snapshot.positionId.isNotBlank() && snapshot.positionId == saved.positionId8384)
     }
 
+    /** V5.0.9465 — raw-native restore uses the actual price pair, never the shared economic peak percentage.
+     * Missing raw basis cannot arm a native profit lock; the native owner can rebuild on its next valid mark. */
+    internal fun nativePeak9465(entryPrice: Double, highestPrice: Double): Double {
+        if (!entryPrice.isFinite() || entryPrice <= 0.0 || !highestPrice.isFinite() || highestPrice <= 0.0) return 0.0
+        return ((maxOf(entryPrice, highestPrice) / entryPrice - 1.0) * 100.0).takeIf { it.isFinite() } ?: 0.0
+    }
+
     private fun createPersistedPosition(ts: TokenState): PersistedPosition {
         val pos = ts.position
         return PersistedPosition(
@@ -826,6 +837,7 @@ object PositionPersistence {
             highestPrice = pos.highestPrice,
             lowestPrice = pos.lowestPrice,
             peakGainPct = pos.peakGainPct,
+            profitWitness9465 = pos.profitWitness9465,
             entryPhase = pos.entryPhase,
             entryScore = pos.entryScore,
             entryLiquidityUsd = pos.entryLiquidityUsd,
@@ -911,6 +923,7 @@ object PositionPersistence {
                 putPrice("highestPrice", pos.highestPrice)
                 putPrice("lowestPrice", pos.lowestPrice)
                 putPrice("peakGainPct", pos.peakGainPct)
+                pos.profitWitness9465?.toJson9465()?.let { put("profitWitness9465", it) }
                 put("entryPhase", pos.entryPhase)
                 putPrice("entryScore", pos.entryScore)
                 putPrice("entryLiquidityUsd", pos.entryLiquidityUsd)
@@ -1003,6 +1016,7 @@ object PositionPersistence {
                     highestPrice = obj.getPrice("highestPrice"),
                     lowestPrice = obj.getPrice("lowestPrice"),
                     peakGainPct = obj.getPrice("peakGainPct"),
+                    profitWitness9465 = com.lifecyclebot.data.PositionProfitWitness9465.fromJson9465(obj.optJSONObject("profitWitness9465")),
                     entryPhase = obj.optString("entryPhase", ""),
                     entryScore = obj.getPrice("entryScore"),
                     entryLiquidityUsd = obj.getPrice("entryLiquidityUsd"),

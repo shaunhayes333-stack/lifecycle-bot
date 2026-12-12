@@ -100,12 +100,14 @@ object LaneEntryContract6342 {
     // V5.0.7803 — one Project Sniper identity contract shared by election and
     // its native trader. The old 2-hour/$150k predicate elected assets that the
     // 3-minute PRE_IGNITION trader would deterministically refuse.
-    private const val SNIPER_LAUNCH_MIN_MCAP_USD_7803 = 3_000.0
-    internal const val SNIPER_LAUNCH_MAX_MCAP_USD_7393 = 500_000.0
-    private const val SNIPER_LAUNCH_MIN_AGE_SECS_7803 = 15L
-    internal const val SNIPER_LAUNCH_MAX_AGE_SECS_7393 = 180L
-    private const val SNIPER_LAUNCH_MIN_LIQ_USD_7803 = 2_000.0
-    private const val SNIPER_LAUNCH_MAX_LIQ_USD_7803 = 250_000.0
+    // V5.0.9465 — 7803's copied floors survived the native 8605/8606 changes.
+    // Was: MIN_MCAP=3_000.0, MIN_AGE=15L, MIN_LIQ=2_000.0,
+    // MAX_MCAP=500_000.0, MAX_AGE=180L, MAX_LIQ=250_000.0.
+    // Native marketRefusal9465 owns both fluid floors and the curve exception;
+    // keep the executor-facing maximum aliases on that same native definition.
+    internal const val SNIPER_LAUNCH_MAX_MCAP_USD_7393 = com.lifecyclebot.v3.scoring.ProjectSniperAI.MAX_MCAP_USD
+    private const val SNIPER_LAUNCH_MIN_AGE_SECS_7803 = com.lifecyclebot.v3.scoring.ProjectSniperAI.MIN_TOKEN_AGE_SECONDS * 1L
+    internal const val SNIPER_LAUNCH_MAX_AGE_SECS_7393 = com.lifecyclebot.v3.scoring.ProjectSniperAI.SNIPER_WINDOW_SECS_8169 * 1L
 
     /**
      * V5.0.7807 — THE deterministic Project Sniper launch-identity test, read by
@@ -140,19 +142,23 @@ object LaneEntryContract6342 {
         val identity7807 = sniperLaunchIdentityRefusal7807(ts)
         if (identity7807 != null && identity7807 != "LAUNCH_AGE_UNKNOWN") return false
         if (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) return false
-        if (ts.lastMcap > 0.0 && ts.lastMcap !in SNIPER_LAUNCH_MIN_MCAP_USD_7803..SNIPER_LAUNCH_MAX_MCAP_USD_7393) return false
-        if (ts.lastLiquidityUsd > 0.0 && ts.lastLiquidityUsd !in SNIPER_LAUNCH_MIN_LIQ_USD_7803..SNIPER_LAUNCH_MAX_LIQ_USD_7803) return false
-        val age = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts)?.div(1000L) } catch (_: Throwable) { null }
+        // V5.0.9465 — was two copied positive-value range tests. Those refused
+        // native-compatible fresh/curve launches but let unread liquidity pass.
+        // Read the native checks once; do not call assessTarget a second time.
+        if (com.lifecyclebot.v3.scoring.ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null) return false
+        val ageMs = try { com.lifecyclebot.engine.truth.CanonicalTokenBirthTime7440.launchAgeMs7767(ts) } catch (_: Throwable) { null }
             // V5.0.8265 — the same witness fallback the identity test and ProjectSniperAI read (create frame, curve pair,
             // oldest signature, chain mint init): the door never reads "hydrating" on an age a witness already knows.
-            ?: try { com.lifecyclebot.engine.truth.AdmissionBirth8144.provenAgeMs8144(ts, SNIPER_LAUNCH_MAX_AGE_SECS_7393 * 1000L)?.div(1000L) } catch (_: Throwable) { null }
-        if (age == null) {
+            ?: try { com.lifecyclebot.engine.truth.AdmissionBirth8144.provenAgeMs8144(ts, SNIPER_LAUNCH_MAX_AGE_SECS_7393 * 1000L) } catch (_: Throwable) { null }
+        if (ageMs == null) {
             try { PipelineHealthCollector.labelInc("SNIPER_BIRTH_HYDRATION_PENDING_7440") } catch (_: Throwable) {}
             return false
         }
-        if (age !in SNIPER_LAUNCH_MIN_AGE_SECS_7803..SNIPER_LAUNCH_MAX_AGE_SECS_7393) return false
+        if (ageMs / 1000L !in SNIPER_LAUNCH_MIN_AGE_SECS_7803..SNIPER_LAUNCH_MAX_AGE_SECS_7393) return false
 
-        val launch = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts) } catch (_: Throwable) { null }
+        // V5.0.9465 — was snapshot(ts), losing a valid 8144 witness after the
+        // identity read. Native 8535 already passes this same resolved age.
+        val launch = try { com.lifecyclebot.engine.truth.LaunchPhaseAuthority7401.snapshot(ts, provenAgeMs8535 = ageMs) } catch (_: Throwable) { null }
             ?: return false
         // V5.0.8136 — the same ordered-lifecycle route ProjectSniperAI.assessTarget reads (PRE_IGNITION, or swap-proven
         // IGNITION with a proven setup); the legacy phase test below applies only when no lifecycle state exists.

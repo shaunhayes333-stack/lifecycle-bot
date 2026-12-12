@@ -121,13 +121,35 @@ object GreenFloor8363 {
         return if (p.isFinite() && p > 0.0) p else Double.NaN
     }
 
-    /** The armed floor of [ts]'s open position, NaN when not armed. */
-    fun floorFor8363(ts: TokenState): Double = floor8363(peakPct8363(ts), costPct8363(ts))
+    data class Comparison9465(val currentPct: Double, val peakPct: Double, val floorPct: Double)
+
+    /** V5.0.9465 — a net SOL return already includes its entry basis and executable exit costs. The existing
+     * break-even margin remains; applying an estimated round trip again changes its denominator and arming rule. */
+    internal fun comparableCost9465(returnBasis: String, priceBasisCostPct: Double): Double =
+        if (returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else priceBasisCostPct
+
+    fun comparisonFor9465(ts: TokenState): Comparison9465? {
+        if (ts.position.isPaperPosition) {
+            val e = ts.position.entryPrice
+            val g = if (e > 0.0 && ts.lastPrice > 0.0) (ts.lastPrice / e - 1.0) * 100.0 else Double.NaN
+            val peak = peakPct8363(ts)
+            return Comparison9465(g, peak, floor8363(peak, costPct8363(ts)))
+        }
+        val p = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return null
+        // The SOL path does not ask the cost model a second time; price-basis venues keep their original estimate.
+        val cost = if (p.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else costPct8363(ts)
+        return Comparison9465(p.pnlPct, p.peakPct, floor8363(p.peakPct, comparableCost9465(p.returnBasis, cost)))
+    }
+
+    /** The armed floor on its named comparison basis, NaN when unknown/unarmed. Consumers must use that current return. */
+    fun floorFor8363(ts: TokenState): Double = comparisonFor9465(ts)?.floorPct ?: Double.NaN
 
     /** Is [ts] at gross [grossPct] at or under its armed floor? */
     fun breachedFor8363(ts: TokenState, grossPct: Double): Boolean {
-        val f = floorFor8363(ts)
-        return f.isFinite() && grossPct.isFinite() && grossPct <= f
+        // superseded by V5.0.9465 — raw current was compared to an economic peak-derived floor.
+        val c = comparisonFor9465(ts) ?: return false
+        val current = if (ts.position.isPaperPosition) grossPct else c.currentPct
+        return c.floorPct.isFinite() && current.isFinite() && current <= c.floorPct
     }
 
     fun noteFired8363(site: String) {

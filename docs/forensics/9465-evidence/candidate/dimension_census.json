@@ -1,0 +1,20 @@
+{
+  "old_rows": 19416,
+  "old_dimensions": 62557,
+  "new_M": 19710,
+  "new_L": 19690,
+  "incompatible_existing_M": 1576,
+  "incompatible_existing_L": 1604,
+  "restored_M": 302,
+  "restored_L": 274,
+  "new_A": 15204,
+  "new_T": 9341,
+  "restored_A": 271,
+  "restored_T": 541,
+  "incompatible_existing_A": 1379,
+  "incompatible_existing_T": 239,
+  "coin_groups": 19416,
+  "new_dimensions": 63945,
+  "changed_rows": 882,
+  "exact_duplicate_dimensions": 285
+}

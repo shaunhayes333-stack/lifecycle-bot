@@ -165,6 +165,7 @@ object FinalizedBusConsumerBridge6465 {
             "LiveWinDNAStore" -> com.lifecyclebot.engine.LiveWinDNAStore.recordCanonical8417(env)
             "AdaptiveLearningEngine8527" -> deliverToAdaptive8527(env)
             "CopyTrade9311" -> deliverToCopy9311(env)
+            "ModeLearning9465" -> deliverToMode9465(env)
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
@@ -341,6 +342,32 @@ object FinalizedBusConsumerBridge6465 {
             return false
         }
         return com.lifecyclebot.engine.AdaptiveLearningEngine.onCanonicalTerminal8527(env)
+    }
+
+    /** V5.0.9465 — the original entry must remain available until this canonical consumer ACKs or excludes. */
+    internal fun deliverToMode9465(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
+        // Defensive boundary for direct delivery: only the existing canonical retry worker may do book I/O.
+        if (!CanonicalFinalizedTradeBus6464.modeLearningWorkerEligible9465()) return false
+        val terminalReason = com.lifecyclebot.engine.ModeLearning.terminalExclusion9465(env)
+        if (terminalReason != null) {
+            CanonicalFinalizedTradeBus6464.exclude("ModeLearning9465", env.tradeId, terminalReason)
+            return false
+        }
+        val entry = EntryStrategySnapshot6450.snapshot(env.positionId)
+        if (entry == null) {
+            if (System.currentTimeMillis() - env.atMs > EXACT_EVENT_GRACE_MS_6699)
+                CanonicalFinalizedTradeBus6464.exclude("ModeLearning9465", env.tradeId, "MODE_NO_FROZEN_ENTRY_9465")
+            return false
+        }
+        val entryReason = com.lifecyclebot.engine.ModeLearning.entryExclusion9465(env, entry)
+        if (entryReason != null) {
+            CanonicalFinalizedTradeBus6464.exclude("ModeLearning9465", env.tradeId, entryReason)
+            return false
+        }
+        // A retained cold backlog cannot rewrite the whole book thousands of times in one worker pass.
+        // Budget/pressure is pending, never an exclusion or an ACK; the existing retry owns the next attempt.
+        if (!CanonicalFinalizedTradeBus6464.reserveModeBookAttempt9465()) return false
+        return com.lifecyclebot.engine.ModeLearning.onCanonicalTerminal9465(env)
     }
 
     /** Superseded by V5.0.9311: the Executor's mutable-position/per-sale hook is now an exact terminal consumer. */

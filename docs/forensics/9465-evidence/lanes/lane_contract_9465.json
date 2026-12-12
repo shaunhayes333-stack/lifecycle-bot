@@ -1,0 +1,924 @@
+{
+  "baseline_git_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "source_state": "PENDING_9465_WORKTREE; individual source SHA256 anchors below",
+  "report_file": "upload/aate_pipeline_20261213_043237_003.txt",
+  "report_sha256": "abfda3e7c0b8c04f2b629b7d3191599b94ed0ab6effe249dbdf39fa470290057",
+  "runtime_scope": "Installed 9464 report. Counters have different owners/windows and are not one funnel or unique-token profit rates. All 12 report alive/buyerEnabled/executionEligible true and liveQuarantine false; access is not execution.",
+  "common_anchors": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 773,
+      "symbol": "    private fun buildMenu9309(",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 847,
+      "symbol": "    fun namedSetupFires9325(",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 1427,
+      "symbol": "    internal fun evaluate8084(",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 1676,
+      "symbol": "    fun timingBand8094(",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 650,
+      "symbol": "    internal val RETIRED_8555:",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+      "line": 554,
+      "symbol": "    fun envelope8383(",
+      "source_sha256": "f3fdd796b6d27ae1521f384e9a59b3de33045ccbf0c685d771a1fbe2ccc15ad8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FieldManual7715.kt",
+      "line": 306,
+      "symbol": "    fun mandateFor(",
+      "source_sha256": "ebcfd82eaaeef5f1f5f56872b5c98b3f06f91b03f06205a5653c29c126307826"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FieldManual7715.kt",
+      "line": 646,
+      "symbol": "    internal fun mandateFromRead7837(",
+      "source_sha256": "ebcfd82eaaeef5f1f5f56872b5c98b3f06f91b03f06205a5653c29c126307826"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+      "line": 2240,
+      "symbol": "    fun assess8136(",
+      "source_sha256": "817cade4439d2576cad368aeef90affadca125e46f02593f5d92e0648b021709"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+      "line": 28,
+      "symbol": "    val MEME_LANES_8584:",
+      "source_sha256": "ecc649f90d909b47718f9de4f6881b01a807dfe942fad321501f03a3235b1b7a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt",
+      "line": 211,
+      "symbol": "    fun profitTakingOwned8630(",
+      "source_sha256": "ecc649f90d909b47718f9de4f6881b01a807dfe942fad321501f03a3235b1b7a"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExitContract8468.kt",
+      "line": 69,
+      "symbol": "    fun beforeDoctrine9336(",
+      "source_sha256": "ac54675d465ea47b6035daf29277832e6c57b1c0305e2a80efacdbf99a4079a4"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HoldingLogicLayer.kt",
+      "line": 761,
+      "symbol": "    fun getHoldParams(",
+      "source_sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c"
+    }
+  ],
+  "lanes": [
+    {
+      "lane": "SHITCOIN",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinTraderAI.kt",
+        "line": 757,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "cc188f1f017dfc0bd6ffa585e87223963886aa305b7b6a41d28267b3e2d5dba2"
+      },
+      "entry_scope": "Fresh launch/crowd/early continuation; current cap bands from LaneHunter (base $500\u2013$500k), liquidity owner and actual age/score. Shared setup menus add reclaim/continuation without borrowing another lane record.",
+      "base_menu_symbols": [
+        "PLAN_PULLBACK_RECLAIM",
+        "PLAN_BASE_BREAKOUT",
+        "LAUNCH_CONTINUATION",
+        "FIRST_PULLBACK",
+        "PRE_IGNITION_BASE",
+        "CROWD_FORMING",
+        "LAUNCH_LADDER_PROVEN",
+        "FAST_CROWD",
+        "BROAD_DISTRIBUTION",
+        "NET_INFLOW_SURGE",
+        "FIRST_DIP_BOUGHT",
+        "DEV_HOLDS_CROWD_BUYS",
+        "CLEAN_DEV_LAUNCH",
+        "ACCELERATING_TAPE",
+        "GRADUATION_RUN",
+        "NO_BUNDLE_CLEAN",
+        "SOCIAL_LAUNCH",
+        "NARRATIVE_WAVE",
+        "INSIDER_ACCUMULATION",
+        "OPP_EARLY_IGNITION",
+        "HL_RECLAIM",
+        "SECOND_WAVE"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [],
+      "static_scope_note": "No 8555 pair mask; 8383 retirement rules and mandate-aware envelope remain.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 25,
+      "base_card_invalidation_pct": 10,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "12 h / 25-point legacy table trail",
+      "profit_route": "Native designed exits before promotion via LaneExitContract; then entry-lane RunnerDoctrine/RunnerTrail unless existing proved sliding routing owns it.",
+      "doctrine_member": true,
+      "fast_contract_member": true,
+      "runtime": {
+        "pipeline_line": 1232,
+        "lane": "SHITCOIN",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "335",
+        "qualifiedN": "207",
+        "fdgN": "2",
+        "execN": "0",
+        "nativeCalled": "6927",
+        "nativeAllow": "1324",
+        "nativeReject": "5603",
+        "nativeErr": "0",
+        "nativeReason": "THRESHOLD_FAIL:",
+        "status": "EXEC_CHOKED",
+        "preIntentRefusals7951": "NATIVE_TOO_OLD=1854,NATIVE_READY=1324,NATIVE_THRESHOLD_FAIL_SCORE=1242,NATIVE_NATIVE_AGE_ABOVE_MAX=1188",
+        "election8136": "D1675>Q346>E2/F81/R99/S6/X46/DD14/I95_open3_rescue8144=c47/a30>s4>e57>f1>x0>k0"
+      }
+    },
+    {
+      "lane": "MOONSHOT",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+        "line": 462,
+        "symbol": "    fun scoreToken(",
+        "source_sha256": "ed810449c5afb6fab095ec83b30b4831840cff9d11f613922d0bd5a396016c01"
+      },
+      "entry_scope": "Launch/continuation/runner; current LaneHunter base cap floor $1,500 and $500k ceiling; current $500 liquidity or existing active-curve amount witness. Own native score and current evidence remain required.",
+      "base_menu_symbols": [
+        "PLAN_BASE_BREAKOUT",
+        "LAUNCH_CONTINUATION",
+        "BREAKOUT_RUNNER",
+        "RS_LEADER",
+        "POST_EVENT_RECLAIM",
+        "CROWD_FORMING",
+        "LAUNCH_LADDER_PROVEN",
+        "FAST_CROWD",
+        "NET_INFLOW_SURGE",
+        "GRADUATION_RUN",
+        "POST_MIGRATION_HOLD",
+        "BOOSTED_LAUNCH",
+        "SOCIAL_LAUNCH",
+        "NARRATIVE_WAVE",
+        "VOLUME_IGNITION",
+        "OPP_BREAKOUT_EXPANSION",
+        "OPP_EARLY_IGNITION",
+        "SECOND_LEG",
+        "CTO_REVIVAL",
+        "HL_RECLAIM",
+        "SECOND_WAVE"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "BAND_MOMENTUM_8383",
+        "IGNITION_5M",
+        "BASE_BREAKOUT_FLOW",
+        "NEW_HIGH_PUSH"
+      ],
+      "static_scope_note": "Four fixed 8555 masks have historical aggregate rationale. Individual runner and loser cases also fire another active setup, so these rows alone do not prove the masks caused missed orders.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 50,
+      "base_card_invalidation_pct": 15,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "24 h direct MOONSHOT mode row / 15-point table trail",
+      "profit_route": "Entry-lane RunnerDoctrine from entry; target/stop/runner trail and existing sliding exception own profit.",
+      "doctrine_member": true,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1233,
+        "lane": "MOONSHOT",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "669",
+        "qualifiedN": "604",
+        "fdgN": "14",
+        "execN": "1",
+        "nativeCalled": "7033",
+        "nativeAllow": "4585",
+        "nativeReject": "2448",
+        "nativeErr": "0",
+        "nativeReason": "MOONSHOT_NATIVE_ALLOW",
+        "status": "ACTIVE",
+        "preIntentRefusals7951": "NATIVE_READY=4545,FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136=1351,FDG_CANDIDATE_ADMISSION_8136_SAFETY_REFUSED_8136=840,FDG_DATA_DEFER_FALLING_HOUR_8418=742",
+        "election8136": "D1719>Q789>E10/F254/R257/S13/X94/DD67/I87_open7_rescue8144=c145/a39>s57>e147>f4>x4>k1"
+      }
+    },
+    {
+      "lane": "EXPRESS",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ShitCoinExpress.kt",
+        "line": 289,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "8dbb30879f74efea39ba0473eacc756845cd5b09d608b0b87ea4e84fdc904582"
+      },
+      "entry_scope": "Fast continuation/velocity/ignition; current LaneHunter base cap floor $1,000 to $300k; own continuation and current flow; shared liquidity/active-curve owner.",
+      "base_menu_symbols": [
+        "PLAN_BASE_BREAKOUT",
+        "VOLUME_CONTINUATION",
+        "HIGHER_LOW_CONTINUATION",
+        "MICRO_FLAG",
+        "CROWD_FORMING",
+        "LAUNCH_LADDER_PROVEN",
+        "ACCELERATING_TAPE",
+        "FAST_CROWD",
+        "VOLUME_IGNITION",
+        "TX_VELOCITY_BREAK",
+        "MOMENTUM_PULLBACK_5M",
+        "OPP_EARLY_IGNITION",
+        "OPP_RS_LEADER",
+        "HL_RECLAIM"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [],
+      "static_scope_note": "No 8555 pair mask; 8383 retirement rules and mandate-aware envelope remain.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 30,
+      "base_card_invalidation_pct": 8,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "30 min / 10-point table trail",
+      "profit_route": "Native designed exits before promotion via LaneExitContract; then entry-lane RunnerDoctrine/RunnerTrail unless existing proved sliding routing owns it.",
+      "doctrine_member": true,
+      "fast_contract_member": true,
+      "runtime": {
+        "pipeline_line": 1234,
+        "lane": "EXPRESS",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "447",
+        "qualifiedN": "329",
+        "fdgN": "1",
+        "execN": "1",
+        "nativeCalled": "6671",
+        "nativeAllow": "2934",
+        "nativeReject": "3737",
+        "nativeErr": "0",
+        "nativeReason": "NO_CONTINUATION: -7.0% < 1.0% (learning=0%)",
+        "status": "ACTIVE",
+        "preIntentRefusals7951": "NATIVE_READY=2920,NATIVE_NO_CONTINUATION=1818,FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136=1250,NATIVE_LANE_LIQ_BELOW_FLOOR=679",
+        "election8136": "D1599>Q608>E1/F154/R248/S13/X66/DD12/I113_open1_rescue8144=c76/a43>s15>e111>f4>x3>k1"
+      }
+    },
+    {
+      "lane": "PROJECT_SNIPER",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+        "line": 284,
+        "symbol": "    fun assessTarget(",
+        "source_sha256": "e0edcf553b96f891172d5dd2a195f4b1f6056fca1f3a895c3c4ace57f5428a1d"
+      },
+      "entry_scope": "0\u2013180 whole seconds on resolved birth; PRE_IGNITION or own-setup-proven IGNITION, ordered route and 3 buyers/rising acceleration/60% buy share. Shared native marketRefusal9465 and resolved-age handoff now replace the stale election copy. Graduated/later phase routes still hand off or refuse.",
+      "base_menu_symbols": [
+        "PLAN_BASE_BREAKOUT",
+        "VERIFIED_LAUNCH",
+        "LOW_RUNUP_BASE",
+        "FIRST_PULLBACK",
+        "CROWD_FORMING",
+        "LAUNCH_LADDER_PROVEN",
+        "CLEAN_DEV_LAUNCH",
+        "SOCIAL_LAUNCH",
+        "BROAD_DISTRIBUTION",
+        "NO_BUNDLE_CLEAN",
+        "LP_LOCKED_BASE",
+        "DEV_HOLDS_CROWD_BUYS",
+        "POST_MIGRATION_HOLD",
+        "HL_RECLAIM"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "POST_MIGRATION_HOLD"
+      ],
+      "static_scope_note": "POST_MIGRATION_HOLD requires graduation; current native and contract deliberately refuse graduated launches and ordered lifecycle hands migration to EXPRESS. This is a lane-definition exclusion, not a proved missed-trade fix.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 50,
+      "base_card_invalidation_pct": 12,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "12 h / 25-point table trail; native TP/abort first",
+      "profit_route": "Native designed exits before promotion via LaneExitContract; then entry-lane RunnerDoctrine/RunnerTrail unless existing proved sliding routing owns it.",
+      "doctrine_member": true,
+      "fast_contract_member": true,
+      "runtime": {
+        "pipeline_line": 1235,
+        "lane": "PROJECT_SNIPER",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "58",
+        "qualifiedN": "0",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "1140",
+        "nativeAllow": "1",
+        "nativeReject": "1139",
+        "nativeErr": "0",
+        "nativeReason": "PHASE_HANDOFF_8136_BIRTH_TO_MOONSHOT_FLOW_UNKNOWN_PRICE_ONLY",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_PHASE_HANDOFF=746,NATIVE_SNIPER_TERMINAL=263,NATIVE_NATIVE_MCAP_UNHYDRATED_DEFER=51,NATIVE_BIRTH_METADATA_HYDRATING=35",
+        "election8136": "D332>Q1>E0/F0/R0/S0/X0/DD0/I1_open0_rescue8144=c0/a0>s0>e0>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "MANIPULATED",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ManipulatedTraderAI.kt",
+        "line": 268,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "d35c1ff7d423aedec241b09e7e7b7245c839998af4e19d11d83be9b6719cb419"
+      },
+      "entry_scope": "Early manipulation/reclaim; own actual manipulation evidence required, base cap $2k\u2013$300k, fluid age window 12\u21928 min and current liquidity/curve authority. A generic breakout does not manufacture manipulation.",
+      "base_menu_symbols": [
+        "PLAN_SWEEP_RECLAIM",
+        "DISTRIBUTION_RECLAIM",
+        "SWEEP_RECLAIM_FLOW",
+        "CTO_REVIVAL",
+        "ACCELERATING_TAPE",
+        "FIRST_DIP_BOUGHT",
+        "HL_RECLAIM"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "VOLUME_IGNITION",
+        "BREAKOUT_RUNNER",
+        "RS_LEADER",
+        "BAND_MOMENTUM_8383"
+      ],
+      "static_scope_note": "Four fixed 8555 masks retain historical aggregate rationale. The identified breakout control has no native manipulation evidence and insufficient pool depth absent a curve witness; do not auto-enable.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 20,
+      "base_card_invalidation_pct": 11,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "15 min / 8-point table trail; native 4-minute exit can act first",
+      "profit_route": "Native designed exits before promotion via LaneExitContract; then entry-lane RunnerDoctrine/RunnerTrail unless existing proved sliding routing owns it.",
+      "doctrine_member": true,
+      "fast_contract_member": true,
+      "runtime": {
+        "pipeline_line": 1236,
+        "lane": "MANIPULATED",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "119",
+        "qualifiedN": "55",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "1999",
+        "nativeAllow": "73",
+        "nativeReject": "1926",
+        "nativeErr": "0",
+        "nativeReason": "NO_KNOWN_MANIPULATION_EVIDENCE_7425",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_NO_KNOWN_MANIPULATION_EVIDENCE=996,NATIVE_MCAP_TOO_LOW=406,NATIVE_LANE_LIQ_BELOW_FLOOR=380,LANE_NO_KNOWN_MANIPULATION_EVIDENCE=206",
+        "election8136": "D518>Q20>E0/F1/R13/S0/X1/DD1/I3_open1_rescue8144=c7/a1>s0>e5>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "QUALITY",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
+        "line": 241,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "fe6b853f2bb44bbc1dc62a8d0bfd3aa9af1d359d66acfca9c627a58684f60357"
+      },
+      "entry_scope": "Established trend/pullback/reclaim; LaneHunter base cap $75k\u2013$1M, native liquidity $10k bootstrap\u2192$25k mature. Election separately requires $15k and excludes on-curve Pump launches. That second liquidity copy remains an unproved parity candidate; N229 endpoint-band CLOSE also remains OPEN.",
+      "base_menu_symbols": [
+        "PLAN_PULLBACK_RECLAIM",
+        "PLAN_BASE_BREAKOUT",
+        "PLAN_SWEEP_RECLAIM",
+        "HIGHER_LOW_PULLBACK",
+        "BREAKOUT_HOLD",
+        "RECLAIM_AFTER_WEAKNESS",
+        "HOLDER_EXPANSION",
+        "OPP_LIQUIDITY_EXPANSION",
+        "OPP_BREAKOUT_EXPANSION",
+        "LP_LOCKED_BASE",
+        "LOW_VOL_COIL",
+        "SECOND_LEG",
+        "MOMENTUM_PULLBACK_5M",
+        "RS_IN_WEAK_MARKET",
+        "HL_RECLAIM",
+        "RANGE_SUPPORT_SWING",
+        "SECOND_WAVE"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "SWEET_SPOT_8383",
+        "BAND_MOMENTUM_8383"
+      ],
+      "static_scope_note": "SWEET_SPOT_8383 is a $10k\u2013$50k shape versus base $75k native floor; earned fluid-floor exceptions would require their exact record. BAND_MOMENTUM remains a historical fixed retirement.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 25,
+      "base_card_invalidation_pct": 8,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "1 h / 5-point table trail",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1237,
+        "lane": "QUALITY",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "663",
+        "qualifiedN": "210",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "4754",
+        "nativeAllow": "0",
+        "nativeReject": "4754",
+        "nativeErr": "0",
+        "nativeReason": "LANE_LIQ_BAND_PROVEN_LOSING_8539_QUALITY: $29113",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_MCAP_TOO_LOW=2491,NATIVE_LANE_LIQ_BAND_PROVEN=1805,FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136=228,FDG_CANDIDATE_ADMISSION_8136_SAFETY_REFUSED_8136=144",
+        "election8136": "D1168>Q165>E0/F0/R0/S0/X0/DD0/I164_open1_rescue8144=c155/a0>s0>e0>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "BLUECHIP",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
+        "line": 634,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "78e8bf8eb09e6483e63d8e094998a78c8d0a7f6a16a343fcc70626f322b6c2ee"
+      },
+      "entry_scope": "Established liquid trend/relative strength; base cap $1M via LaneHunter and native $50k liquidity. LaneEntryContract explicitly excludes Pump-mint identity. N229 endpoint-band CLOSE remains OPEN; a small launch is not a BLUECHIP opportunity merely because its chart later runs.",
+      "base_menu_symbols": [
+        "PLAN_PULLBACK_RECLAIM",
+        "PLAN_BASE_BREAKOUT",
+        "TREND_PULLBACK",
+        "RELATIVE_STRENGTH",
+        "FLAG_CONTINUATION",
+        "DEEP_LIQ_TREND",
+        "LOW_VOL_COIL",
+        "MEAN_REVERSION_OVERSOLD",
+        "OPP_RS_LEADER",
+        "OPP_LIQUIDITY_EXPANSION",
+        "OPP_CONTINUATION",
+        "RS_IN_WEAK_MARKET",
+        "RANGE_SUPPORT_SWING"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "STRONG_TREND_8383",
+        "TREND_PULLBACK_8383"
+      ],
+      "static_scope_note": "Fixed trend masks remain; the identified low-cap token independently fails BLUECHIP cap scope.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 25,
+      "base_card_invalidation_pct": 8,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "8 h / 5-point table trail for canonical BLUECHIP; literal BLUE_CHIP style has separate direct 30-day MODE_PARAMS row",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1238,
+        "lane": "BLUECHIP",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "550",
+        "qualifiedN": "113",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "4712",
+        "nativeAllow": "0",
+        "nativeReject": "4712",
+        "nativeErr": "0",
+        "nativeReason": "MCAP_TOO_LOW: $185K < $1M",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_MCAP_TOO_LOW=3120,NATIVE_LANE_LIQ_BAND_PROVEN=200,NATIVE_NATIVE_MCAP_UNHYDRATED_DEFER=21,NATIVE_LANE_LIQ_BELOW_FLOOR=8",
+        "election8136": "D2125>Q1>E0/F0/R0/S0/X0/DD0/I1_open0_rescue8144=c1/a0>s0>e0>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "DIP_HUNTER",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt",
+        "line": 260,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "f2f06bed4c4a3c5599b37c57bc6ca7b8d8d85bc6183a17c46b255b15572f9ab2"
+      },
+      "entry_scope": "Established dip/recovery with actual bounce history; static age >=2 h, $10k liquidity and liquidity/cap >=0.10 plus its cap band; source bridge runs staticRefusal8555 and history before native scoring. N229 endpoint-band CLOSE remains OPEN.",
+      "base_menu_symbols": [
+        "PLAN_SWEEP_RECLAIM",
+        "SWEEP_RECLAIM_FLOW",
+        "CAPITULATION_HIGHER_LOW",
+        "SUPPORT_FLIP",
+        "MEAN_REVERSION_OVERSOLD",
+        "SECOND_LEG",
+        "FIRST_DIP_BOUGHT",
+        "HOLDER_EXPANSION",
+        "OPP_DIP_RECOVERY",
+        "HL_RECLAIM"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "FIRST_DIP_BOUGHT"
+      ],
+      "static_scope_note": "FIRST_DIP_BOUGHT is a 3\u201320-minute setup while native DIP requires >=2 h. Retain this scope exclusion.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 20,
+      "base_card_invalidation_pct": 12,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "6 h / 18-point table trail",
+      "profit_route": "Native designed exits before promotion via LaneExitContract; then entry-lane RunnerDoctrine/RunnerTrail unless existing proved sliding routing owns it.",
+      "doctrine_member": true,
+      "fast_contract_member": true,
+      "runtime": {
+        "pipeline_line": 1239,
+        "lane": "DIP_HUNTER",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "84",
+        "qualifiedN": "0",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "2953",
+        "nativeAllow": "0",
+        "nativeReject": "2953",
+        "nativeErr": "0",
+        "nativeReason": "WAIT_FOR_DIP_HISTORY_8535:bounce=3",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_WAIT_FOR_DIP_HISTORY=1693,NATIVE_DIP_STATIC_TOO_YOUNG=301,NATIVE_LANE_LIQ_BAND_PROVEN=215,NATIVE_DIP_STATIC_MCAP_LOW=129",
+        "election8136": "D816>Q0>E0/F0/R0/S0/X0/DD0/I0_open0_rescue8144=c0/a0>s0>e0>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "TREASURY",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TreasuryBrain.kt",
+        "line": 43,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "e15d53fd191382d75b24c63f98f38200406de9d29cef4ed482058eda52189cb8"
+      },
+      "entry_scope": "Range/reversion/cash scalp; actual TreasuryBrain and current role floor ($1M cap/$50k depth). Ensemble menu borrows predicates, not donor entry scope or learning.",
+      "base_menu_symbols": [
+        "PLAN_SWEEP_RECLAIM",
+        "RANGE_LOW_BOUNCE",
+        "RECLAIM_AFTER_WEAKNESS",
+        "MICRO_PULLBACK_TREND",
+        "DEEP_LIQ_TREND",
+        "LOW_VOL_COIL",
+        "MEAN_REVERSION_OVERSOLD",
+        "MOMENTUM_PULLBACK_5M",
+        "OPP_DIP_RECOVERY",
+        "RANGE_SUPPORT_SWING"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "STRONG_TREND_8383",
+        "YOUNG_LIQUID_8383"
+      ],
+      "static_scope_note": "Fixed strong-trend/young-liquid masks remain; actual role/native scope and all current target/safety owners still apply.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 15,
+      "base_card_invalidation_pct": 8,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "45 min / 6-point table trail",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1240,
+        "lane": "TREASURY",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "176",
+        "qualifiedN": "46",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "2602",
+        "nativeAllow": "34",
+        "nativeReject": "2568",
+        "nativeErr": "0",
+        "nativeReason": "TREASURY_ROLE_FLOOR_8031",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_TREASURY_ROLE_FLOOR=1030,NATIVE_WEAK_MOMENTUM=73,NATIVE_NEUTRAL_MOMENTUM_BALANCED_BOOK=65,FDG_CANDIDATE_ADMISSION_8136_EXECUTION_ECONOMICS_8136=64",
+        "election8136": "D1720>Q48>E0/F4/R2/S0/X0/DD0/I42_open0_rescue8144=c42/a1>s0>e2>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "CASHGEN",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt",
+        "line": 484,
+        "symbol": "    fun evaluate(",
+        "source_sha256": "86ef8595674d5e15f03e8f20ce7694c9109557c6080338a276f4c43ffc1df982"
+      },
+      "entry_scope": "Cash-generation/range scalp with native cash-flow readiness, own wallet/cap/depth and role contract. Shares cash mechanics with Treasury; identity and capital owners remain distinct.",
+      "base_menu_symbols": [
+        "PLAN_SWEEP_RECLAIM",
+        "RANGE_LOW_BOUNCE",
+        "RECLAIM_AFTER_WEAKNESS",
+        "MICRO_PULLBACK_TREND",
+        "DEEP_LIQ_TREND",
+        "LOW_VOL_COIL",
+        "MEAN_REVERSION_OVERSOLD",
+        "MOMENTUM_PULLBACK_5M",
+        "OPP_CONTINUATION",
+        "RANGE_SUPPORT_SWING"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "STRONG_TREND_8383",
+        "YOUNG_LIQUID_8383"
+      ],
+      "static_scope_note": "Fixed strong-trend/young-liquid masks remain; own native cash-flow and role scope still apply.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 15,
+      "base_card_invalidation_pct": 8,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "45 min / 6-point table trail",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1241,
+        "lane": "CASHGEN",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "157",
+        "qualifiedN": "94",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "1983",
+        "nativeAllow": "66",
+        "nativeReject": "1917",
+        "nativeErr": "0",
+        "nativeReason": "treasury_liq_floor_37909_below_50000_(wrong_pond_scalper_needs_depth)",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_TREASURY_LIQ_FLOOR=312,NATIVE_REJECTED_LIVE_WALLET_TOO=129,NATIVE_NATIVE_CASHFLOW_ROLE_MCAP=49,NATIVE_READY=46",
+        "election8136": "D1541>Q51>E0/F12/R1/S0/X16/DD1/I17_open4_rescue8144=c16/a0>s1>e1>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "CYCLIC",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+        "line": 208,
+        "symbol": "    fun evaluateCandidate7542(",
+        "source_sha256": "ac17c3fd3330119c74e7861ba8280daa0560fcd1ac1caf8232738e2d03b90cc3"
+      },
+      "entry_scope": "Range cycle with enablement, turn/slot, tradability and sellability; own named setup required. Shared-library strategies do not override the cycle owner.",
+      "base_menu_symbols": [
+        "PLAN_SWEEP_RECLAIM",
+        "PLAN_BASE_BREAKOUT",
+        "RANGE_LOW_BOUNCE",
+        "SUPPORT_FLIP",
+        "MEAN_REVERSION_OVERSOLD",
+        "LOW_VOL_COIL",
+        "OPP_LIQUIDITY_EXPANSION",
+        "SECOND_LEG",
+        "OPP_DIP_RECOVERY",
+        "RANGE_SUPPORT_SWING"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "BAND_MOMENTUM_8383",
+        "PLAN_BASE_BREAKOUT"
+      ],
+      "static_scope_note": "Static BAND_MOMENTUM/PLAN_BASE_BREAKOUT masks express range scope and historical policy; no exact current target-record override proven.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 20,
+      "base_card_invalidation_pct": 10,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "1 h direct CYCLIC mode row / 10-point table trail",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member. CYCLIC exit keeps its owner/position context.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1242,
+        "lane": "CYCLIC",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "499",
+        "qualifiedN": "299",
+        "fdgN": "0",
+        "execN": "0",
+        "nativeCalled": "2982",
+        "nativeAllow": "122",
+        "nativeReject": "2860",
+        "nativeErr": "0",
+        "nativeReason": "CYCLIC_SCORE_BELOW_FLOOR_0_LT_28",
+        "status": "REFUSED_BEFORE_INTENT_7951",
+        "preIntentRefusals7951": "NATIVE_CYCLIC_SCORE_BELOW_FLOOR=1748,NATIVE_SELLABILITY_REJECT=922,NATIVE_READY=122,NATIVE_POSITION_ALREADY_OPEN=103",
+        "election8136": "D509>Q26>E0/F6/R2/S4/X1/DD0/I13_open0_rescue8144=c0/a1>s0>e1>f0>x0>k0"
+      }
+    },
+    {
+      "lane": "CORE",
+      "native_anchor": {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+        "line": 666,
+        "symbol": "\"CORE_NO_NAMED_SETUP_8535\"",
+        "source_sha256": "39af529e93c8a120a339b05f62a64618601245736d81530541e281f8dbffa813"
+      },
+      "entry_scope": "Own ensemble of current eligible evidence, named setup and clear-specialist-owner yield. Election excludes on-curve Pump launches below its launch boundary; preserving a fired CORE name does not exempt that entry scope.",
+      "base_menu_symbols": [
+        "PLAN_PULLBACK_RECLAIM",
+        "PLAN_BASE_BREAKOUT",
+        "PLAN_SWEEP_RECLAIM",
+        "HIGHER_LOW_PULLBACK",
+        "RANGE_LOW_BOUNCE",
+        "OPP_BREAKOUT_EXPANSION",
+        "OPP_RS_LEADER",
+        "HOLDER_EXPANSION",
+        "VOLUME_IGNITION",
+        "DEEP_LIQ_TREND",
+        "CROWD_FORMING",
+        "HL_RECLAIM",
+        "RANGE_SUPPORT_SWING"
+      ],
+      "menu_composition": "Base menu plus existing experts/native additions/shape and launch libraries; ensemble desks CORE/TREASURY/CASHGEN/CYCLIC reuse predicates only. A menu entry is not a fired setup.",
+      "static_retired_8555": [
+        "BAND_MOMENTUM_8383"
+      ],
+      "static_scope_note": "BAND_MOMENTUM mask remains. PEAK name preservation does not remove the on-curve launch exclusion.",
+      "envelope_and_8383": "Existing mandate-aware envelope8383, retired8383 early-family/horizon exceptions and source guards remain. Only PEAK-only name deletion was repaired.",
+      "base_card_expected_gross_pct": 20,
+      "base_card_invalidation_pct": 10,
+      "target_interpretation": "Fallback FieldManual design card, not a realised-return promise. mandateFromRead7837 substitutes the current TradePlan target/stop; own entry-price/cost/size economics and stop authority apply.",
+      "hold_table": "4 h / 35-point table trail",
+      "profit_route": "Own native/coin exit route plus shared CoinExit9452 and HoldingLogicLayer/RunnerTrail as applicable; not a RunnerDoctrine member.",
+      "doctrine_member": false,
+      "fast_contract_member": false,
+      "runtime": {
+        "pipeline_line": 1243,
+        "lane": "CORE",
+        "runtimeAlive": "true",
+        "buyerEnabled": "true",
+        "executionEligible": "true",
+        "liveQuarantine": "false",
+        "candidateN": "393",
+        "qualifiedN": "156",
+        "fdgN": "1",
+        "execN": "0",
+        "nativeCalled": "8572",
+        "nativeAllow": "1625",
+        "nativeReject": "6947",
+        "nativeErr": "0",
+        "nativeReason": "CORE_YIELD_CLEAR_SPECIALIST_OWNER",
+        "status": "EXEC_CHOKED",
+        "preIntentRefusals7951": "NATIVE_CORE_YIELD_CLEAR_SPECIALIST=3164,NATIVE_READY=1612,NATIVE_CORE_OWN_ENSEMBLE_BELOW=1174,NATIVE_CORE_NO_NAMED_SETUP=711",
+        "election8136": "D3135>Q379>E2/F31/R13/S187/X42/DD1/I102_open1_rescue8144=c14/a0>s0>e12>f0>x0>k0"
+      }
+    }
+  ],
+  "identified_cases": [
+    {
+      "lane": "SHITCOIN",
+      "mint": "4tzyR5mUjL87xe2oUWSfjBWEY9upzdv3gR2w9rthpump",
+      "decision_ms": 1796969900360,
+      "dataset_line": 14664,
+      "research_line": 54662,
+      "setup": "several fired names; PEAK timing",
+      "evidence": "Original +25 and +100 inside prefix before stop; classification retains seven names after unchanged masks.",
+      "first_execution_blocker": "Unknown; no exact downstream buy/fill join."
+    },
+    {
+      "lane": "SHITCOIN",
+      "mint": "8fpi6HJDVP8bZ4tb6pCdouz9czqVD7LYuVMRWVa3pump",
+      "decision_ms": 1796991641573,
+      "dataset_line": 20222,
+      "research_line": 80552,
+      "setup": "same PEAK family/current fired predicates",
+      "evidence": "Original stop15 before +25 inside prefix; seven names also retained.",
+      "first_execution_blocker": "Unknown; losing prefix is not a current-fact veto."
+    },
+    {
+      "lane": "CORE",
+      "mint": "4tzyR5mUjL87xe2oUWSfjBWEY9upzdv3gR2w9rthpump",
+      "decision_ms": 1796969900360,
+      "dataset_line": 14682,
+      "research_line": 54676,
+      "setup": "PEAK native CORE_NO_NAMED_SETUP",
+      "evidence": "Fired names preserved, but on-curve <$69k contract still excludes this launch from CORE.",
+      "first_execution_blocker": "Retained native CORE_NO_NAMED_SETUP; independent current contract on-curve exclusion remains, no live fill claim."
+    },
+    {
+      "lane": "MOONSHOT",
+      "mint": "C226q5bDJ4QM7TRyK1fQSfD58Xd5HbteHvBJm8Ejpump",
+      "decision_ms": 1797035350353,
+      "dataset_line": 48484,
+      "research_line": 140889,
+      "setup": "IGNITION_5M retired; LAUNCH_CONTINUATION active",
+      "evidence": "Native ready; +25 and +100 inside original three-point prefix before later gap.",
+      "first_execution_blocker": "Unknown. Static retirement did not erase all current setups."
+    },
+    {
+      "lane": "MOONSHOT",
+      "mint": "NmY8NBQGEwNCUVwdyRHNskbWrr7nb633nf2j5P5pump",
+      "decision_ms": 1796962793834,
+      "dataset_line": 12367,
+      "research_line": 44437,
+      "setup": "BASE_BREAKOUT_FLOW/IGNITION_5M retired; BUYERS_DOMINATING active",
+      "evidence": "Native ready; original stop25 before +25.",
+      "first_execution_blocker": "Unknown; compare at this exact decision, not the later SNIPER decision."
+    },
+    {
+      "lane": "MANIPULATED",
+      "mint": "D7wTVwqy3fgXbFUnURieFzAxHLyg3CJyTsESra5Wpump",
+      "decision_ms": 1796991528483,
+      "dataset_line": 19815,
+      "research_line": 79744,
+      "setup": "BREAKOUT_RUNNER retired; ACCELERATING_TAPE active",
+      "evidence": "Native NO_MANIP; liquidity $224.844; same-mark jump targets are not executable economics.",
+      "first_execution_blocker": "Observed native no-known-manipulation evidence; no current curve witness reconstructed."
+    },
+    {
+      "lane": "BLUECHIP",
+      "mint": "CN4VaPQX2cXFTzHDXrt69wWaUQiHwER9emYVcTopump",
+      "decision_ms": 1797000897199,
+      "dataset_line": 27062,
+      "research_line": 90968,
+      "setup": "STRONG_TREND retired; RUNUP active",
+      "evidence": "Native cap-too-low ~$19k; original stop40 first.",
+      "first_execution_blocker": "Observed native cap scope, not proof the trend retirement caused a miss."
+    }
+  ],
+  "open_n229": {
+    "status": "N229 OPEN; no production removal",
+    "helper": {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+      "line": 161,
+      "symbol": "    fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double):",
+      "source_sha256": "685c1b1729b56571eec97fbe103b6daf41b7362814d65370eed0c7d874c90719"
+    },
+    "endpoint_reader": {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+      "line": 168,
+      "symbol": "ForwardReturnLabeler7731.liqBandStat8539(l, liquidityUsd)",
+      "source_sha256": "685c1b1729b56571eec97fbe103b6daf41b7362814d65370eed0c7d874c90719"
+    },
+    "binding_branch": {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+      "line": 173,
+      "symbol": "LearnedLiquidityFloor8539.Call.CLOSE ->",
+      "source_sha256": "685c1b1729b56571eec97fbe103b6daf41b7362814d65370eed0c7d874c90719"
+    },
+    "runner_stand_aside": {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+      "line": 184,
+      "symbol": "if (l in CURVE_FLOOR_LANES_8319)",
+      "source_sha256": "685c1b1729b56571eec97fbe103b6daf41b7362814d65370eed0c7d874c90719"
+    },
+    "callers": [
+      {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/QualityTraderAI.kt",
+        "line": 287,
+        "symbol": "laneLiquidityRefusal8140(\"QUALITY\", liquidityUsd, minLiqUsd)",
+        "source_sha256": "fe6b853f2bb44bbc1dc62a8d0bfd3aa9af1d359d66acfca9c627a58684f60357"
+      },
+      {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/BlueChipTraderAI.kt",
+        "line": 681,
+        "symbol": "laneLiquidityRefusal8140(\"BLUECHIP\", liquidityUsd, minLiq)",
+        "source_sha256": "78e8bf8eb09e6483e63d8e094998a78c8d0a7f6a16a343fcc70626f322b6c2ee"
+      },
+      {
+        "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/DipHunterAI.kt",
+        "line": 331,
+        "symbol": "laneLiquidityRefusal8140(\"DIP_HUNTER\", liquidityUsd, MIN_LIQUIDITY_USD)",
+        "source_sha256": "f2f06bed4c4a3c5599b37c57bc6ca7b8d8d85bc6183a17c46b255b15572f9ab2"
+      }
+    ],
+    "runtime_call_categories": {
+      "QUALITY": 1805,
+      "BLUECHIP": 200,
+      "DIP_HUNTER": 215
+    },
+    "minimum_completion_proof": "Exact full mint, canonical lane, fired setup, decision clock and current metric frame; applicable original liquidity-band label recipe/entry/horizon/mode; positive opportunity and losing matched pair through the actual binding native caller. Compare current target-record authority without replacing current pool depth, curve proof, sellability, sizing or cost safety. Repeated category counts alone do not justify removing the gate.",
+    "limits": "Endpoint statistical grading is not direct chain/depth/sellability safety. The five launch lanes already stand aside from this CLOSE branch. No blanket exemption is proposed."
+  },
+  "open_other": "Fixed 8555 retirements remain read-only pending exact matched opportunity proof. SetupBand cell-completeness repair is OPEN/MEASURED and unshipped for memory reasons. N215 weekly realised target alignment is OPEN; labels, raw peaks and operating backstops do not satisfy realised targets."
+}

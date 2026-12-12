@@ -20,6 +20,7 @@ object ExitRead9398 {
     private val verified = AtomicLong(0)
     private val fallback = AtomicLong(0)
     private val disagree = AtomicLong(0)
+    private val unproved9465 = AtomicLong(0)
     @Volatile private var maxGap = 0.0
 
     /** Pure: the lock's reading — the verified view's when it is verified, else the tick's. */
@@ -41,6 +42,21 @@ object ExitRead9398 {
         return out
     }
 
+    /** V5.0.9465 — live lock consumers require the peak and current from one witnessed denominator window.
+     * Supersedes the raw fallback for that decision; legacy pick9398/lockNow9398 remain explicit compatibility APIs. */
+    fun lockProfit9465(ts: TokenState, tickPnl: Double, nowMs: Long = System.currentTimeMillis()): PositionDisplayTruth8078.ProfitReturn9465? {
+        val out = PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        if (out == null) unproved9465.incrementAndGet() else {
+            verified.incrementAndGet()
+            if (tickPnl.isFinite()) {
+                val gap = kotlin.math.abs(tickPnl - out.pnlPct)
+                if (gap >= DISAGREE_PTS_9398) disagree.incrementAndGet()
+                if (gap > maxGap) maxGap = gap
+            }
+        }
+        return out
+    }
+
     fun statusLine9398(): String =
-        "lockRead9398{verified=${verified.get()} fallback=${fallback.get()} disagree3=${disagree.get()} maxGap=${"%.1f".format(java.util.Locale.US, maxGap)}}"
+        "lockRead9398{verified=${verified.get()} fallback=${fallback.get()} disagree3=${disagree.get()} maxGap=${"%.1f".format(java.util.Locale.US, maxGap)} unproved9465=${unproved9465.get()}}"
 }

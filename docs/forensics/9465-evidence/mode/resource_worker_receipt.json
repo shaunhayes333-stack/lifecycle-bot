@@ -1,0 +1,1502 @@
+{
+  "maxModeDeliveriesPerPass": 32,
+  "maxBookAttemptsPerPass": 1,
+  "accepted": 14,
+  "newArrivalAcceptedPass": 2,
+  "missingEntryExcludedAfterExistingGrace": 2,
+  "pressureHeldPass": {
+    "bookReads": 0,
+    "pending": 5453,
+    "bookCommits": 0
+  },
+  "passMeasurements": [
+    {
+      "hostMs": 91.621377,
+      "pass": 1,
+      "pending": 5452,
+      "modeDeliveries": 1,
+      "allocatedBytes": 32940408,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 79.737544,
+      "pass": 2,
+      "pending": 5452,
+      "modeDeliveries": 1,
+      "allocatedBytes": 31935680,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 107.473208,
+      "pass": 3,
+      "pending": 5451,
+      "modeDeliveries": 1,
+      "allocatedBytes": 28811184,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 48.02958,
+      "pass": 4,
+      "pending": 5450,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25988976,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 19.868671,
+      "pass": 5,
+      "pending": 5449,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25984984,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 23.460727,
+      "pass": 6,
+      "pending": 5448,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25890480,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 23.473019,
+      "pass": 7,
+      "pending": 5447,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25883464,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 21.00878,
+      "pass": 8,
+      "pending": 5446,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25883600,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 18.968438,
+      "pass": 9,
+      "pending": 5445,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25889712,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 24.226616,
+      "pass": 10,
+      "pending": 5444,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25889336,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 17.786137,
+      "pass": 11,
+      "pending": 5443,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25888544,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 22.426725,
+      "pass": 12,
+      "pending": 5442,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25893824,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 18.995137,
+      "pass": 13,
+      "pending": 5441,
+      "modeDeliveries": 1,
+      "allocatedBytes": 25887464,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 89.859096,
+      "pass": 14,
+      "pending": 5438,
+      "modeDeliveries": 3,
+      "allocatedBytes": 25891416,
+      "bookAttempts": 1
+    },
+    {
+      "hostMs": 17.062195,
+      "pass": 15,
+      "pending": 5406,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1926776,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 17.750614,
+      "pass": 16,
+      "pending": 5374,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1925832,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 11.64479,
+      "pass": 17,
+      "pending": 5342,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1924552,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 8.477948,
+      "pass": 18,
+      "pending": 5310,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1921720,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 9.549887,
+      "pass": 19,
+      "pending": 5278,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1919928,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 8.198144,
+      "pass": 20,
+      "pending": 5246,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1920200,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 8.001313,
+      "pass": 21,
+      "pending": 5214,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1916344,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 12.008508,
+      "pass": 22,
+      "pending": 5182,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1914584,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 11.002358,
+      "pass": 23,
+      "pending": 5150,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1912856,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.530325,
+      "pass": 24,
+      "pending": 5118,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1911160,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 9.440525,
+      "pass": 25,
+      "pending": 5086,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1909496,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.367122,
+      "pass": 26,
+      "pending": 5054,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1911856,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 6.95962,
+      "pass": 27,
+      "pending": 5022,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1906048,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.188008,
+      "pass": 28,
+      "pending": 4990,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1910656,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.563084,
+      "pass": 29,
+      "pending": 4958,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1918720,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 8.603534,
+      "pass": 30,
+      "pending": 4926,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1917024,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.133427,
+      "pass": 31,
+      "pending": 4894,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1915296,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.313443,
+      "pass": 32,
+      "pending": 4862,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1913632,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 9.471761,
+      "pass": 33,
+      "pending": 4830,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1911936,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.509724,
+      "pass": 34,
+      "pending": 4798,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1910240,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.37825,
+      "pass": 35,
+      "pending": 4766,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1911808,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.687108,
+      "pass": 36,
+      "pending": 4734,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1914656,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 5.65076,
+      "pass": 37,
+      "pending": 4702,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1912960,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.183274,
+      "pass": 38,
+      "pending": 4670,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1919472,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.076966,
+      "pass": 39,
+      "pending": 4638,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1909600,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.091198,
+      "pass": 40,
+      "pending": 4606,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1907872,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.09275,
+      "pass": 41,
+      "pending": 4574,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1906176,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.513343,
+      "pass": 42,
+      "pending": 4542,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1904512,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.974676,
+      "pass": 43,
+      "pending": 4510,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1902816,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.03243,
+      "pass": 44,
+      "pending": 4478,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1905184,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.205737,
+      "pass": 45,
+      "pending": 4446,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1904960,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.018761,
+      "pass": 46,
+      "pending": 4414,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1903168,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.993434,
+      "pass": 47,
+      "pending": 4382,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1901376,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.089636,
+      "pass": 48,
+      "pending": 4350,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1899584,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.056165,
+      "pass": 49,
+      "pending": 4318,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1897792,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.391682,
+      "pass": 50,
+      "pending": 4286,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1896000,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 5.217589,
+      "pass": 51,
+      "pending": 4254,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1894304,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.646169,
+      "pass": 52,
+      "pending": 4222,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1892608,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.187109,
+      "pass": 53,
+      "pending": 4190,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1897120,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.1804,
+      "pass": 54,
+      "pending": 4158,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1896768,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.107241,
+      "pass": 55,
+      "pending": 4126,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1894976,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.980954,
+      "pass": 56,
+      "pending": 4094,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1893216,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.237765,
+      "pass": 57,
+      "pending": 4062,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1891456,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.01126,
+      "pass": 58,
+      "pending": 4030,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1889664,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.927706,
+      "pass": 59,
+      "pending": 3998,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1887872,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.547113,
+      "pass": 60,
+      "pending": 3966,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1891200,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.883841,
+      "pass": 61,
+      "pending": 3934,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1890816,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.931301,
+      "pass": 62,
+      "pending": 3902,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1905424,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.877892,
+      "pass": 63,
+      "pending": 3870,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1887232,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.79573,
+      "pass": 64,
+      "pending": 3838,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1885472,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.60609,
+      "pass": 65,
+      "pending": 3806,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1883680,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.625349,
+      "pass": 66,
+      "pending": 3774,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1881888,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.127784,
+      "pass": 67,
+      "pending": 3742,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1880096,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.914838,
+      "pass": 68,
+      "pending": 3710,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1878368,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.757325,
+      "pass": 69,
+      "pending": 3678,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1876672,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.22671,
+      "pass": 70,
+      "pending": 3646,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1875008,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.745086,
+      "pass": 71,
+      "pending": 3614,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1873312,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.755352,
+      "pass": 72,
+      "pending": 3582,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1871616,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.263923,
+      "pass": 73,
+      "pending": 3550,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1872064,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.054365,
+      "pass": 74,
+      "pending": 3518,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1878848,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.910681,
+      "pass": 75,
+      "pending": 3486,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1877152,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.8076,
+      "pass": 76,
+      "pending": 3454,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1875456,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.774859,
+      "pass": 77,
+      "pending": 3422,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1873792,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.404954,
+      "pass": 78,
+      "pending": 3390,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1872096,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.01145,
+      "pass": 79,
+      "pending": 3358,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1870400,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.090827,
+      "pass": 80,
+      "pending": 3326,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1868704,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.850291,
+      "pass": 81,
+      "pending": 3294,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1867040,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.143416,
+      "pass": 82,
+      "pending": 3262,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1867744,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.010261,
+      "pass": 83,
+      "pending": 3230,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1865952,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.867238,
+      "pass": 84,
+      "pending": 3198,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1864192,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.14533,
+      "pass": 85,
+      "pending": 3166,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1862464,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.936102,
+      "pass": 86,
+      "pending": 3134,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1860768,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.638089,
+      "pass": 87,
+      "pending": 3102,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1859104,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.946997,
+      "pass": 88,
+      "pending": 3070,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1857408,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.345747,
+      "pass": 89,
+      "pending": 3038,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1855680,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.978281,
+      "pass": 90,
+      "pending": 3006,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1852480,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.789672,
+      "pass": 91,
+      "pending": 2974,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1866432,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.777713,
+      "pass": 92,
+      "pending": 2942,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1865760,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.734889,
+      "pass": 93,
+      "pending": 2910,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1863968,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.190608,
+      "pass": 94,
+      "pending": 2878,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1862208,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.197906,
+      "pass": 95,
+      "pending": 2846,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1860416,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.823253,
+      "pass": 96,
+      "pending": 2814,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1858688,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.230214,
+      "pass": 97,
+      "pending": 2782,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1857024,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.533564,
+      "pass": 98,
+      "pending": 2750,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1860832,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.909409,
+      "pass": 99,
+      "pending": 2718,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1861152,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.899013,
+      "pass": 100,
+      "pending": 2686,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1859360,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.444386,
+      "pass": 101,
+      "pending": 2654,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1857600,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.989316,
+      "pass": 102,
+      "pending": 2622,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1855840,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.736352,
+      "pass": 103,
+      "pending": 2590,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1854048,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.81602,
+      "pass": 104,
+      "pending": 2558,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1852256,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.910871,
+      "pass": 105,
+      "pending": 2526,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1854080,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.712236,
+      "pass": 106,
+      "pending": 2494,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1855200,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.130799,
+      "pass": 107,
+      "pending": 2462,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1853408,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.72153,
+      "pass": 108,
+      "pending": 2430,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1851616,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.644496,
+      "pass": 109,
+      "pending": 2398,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1849856,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.64069,
+      "pass": 110,
+      "pending": 2366,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1880848,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.388289,
+      "pass": 111,
+      "pending": 2334,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1846272,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.079571,
+      "pass": 112,
+      "pending": 2302,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1844480,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.530798,
+      "pass": 113,
+      "pending": 2270,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1842784,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.632368,
+      "pass": 114,
+      "pending": 2238,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1841088,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.604206,
+      "pass": 115,
+      "pending": 2206,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1839424,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.317383,
+      "pass": 116,
+      "pending": 2174,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1837696,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.63999,
+      "pass": 117,
+      "pending": 2142,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1836000,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.491429,
+      "pass": 118,
+      "pending": 2110,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1834304,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.394727,
+      "pass": 119,
+      "pending": 2078,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1840032,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.561633,
+      "pass": 120,
+      "pending": 2046,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1838240,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.109054,
+      "pass": 121,
+      "pending": 2014,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1836448,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.536466,
+      "pass": 122,
+      "pending": 1982,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1835936,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.776131,
+      "pass": 123,
+      "pending": 1950,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1839328,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.423169,
+      "pass": 124,
+      "pending": 1918,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1837536,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.381078,
+      "pass": 125,
+      "pending": 1886,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1835744,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.284605,
+      "pass": 126,
+      "pending": 1854,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1833952,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.904991,
+      "pass": 127,
+      "pending": 1822,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1832160,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.701711,
+      "pass": 128,
+      "pending": 1790,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1830368,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.064288,
+      "pass": 129,
+      "pending": 1758,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1828640,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.399493,
+      "pass": 130,
+      "pending": 1726,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1826880,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.497298,
+      "pass": 131,
+      "pending": 1694,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1825152,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.469597,
+      "pass": 132,
+      "pending": 1662,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1823456,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.431891,
+      "pass": 133,
+      "pending": 1630,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1821792,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.527273,
+      "pass": 134,
+      "pending": 1598,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1820096,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.432051,
+      "pass": 135,
+      "pending": 1566,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1818400,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.512951,
+      "pass": 136,
+      "pending": 1534,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1822240,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.442137,
+      "pass": 137,
+      "pending": 1502,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1822848,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.731035,
+      "pass": 138,
+      "pending": 1470,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1821056,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.338282,
+      "pass": 139,
+      "pending": 1438,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1819264,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.69765,
+      "pass": 140,
+      "pending": 1406,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1817504,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.514163,
+      "pass": 141,
+      "pending": 1374,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1815712,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.762181,
+      "pass": 142,
+      "pending": 1342,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1813920,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.470528,
+      "pass": 143,
+      "pending": 1310,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1814880,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.548254,
+      "pass": 144,
+      "pending": 1278,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1817600,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.327627,
+      "pass": 145,
+      "pending": 1246,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1816576,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.433153,
+      "pass": 146,
+      "pending": 1214,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1814976,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.60675,
+      "pass": 147,
+      "pending": 1182,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1813888,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.520332,
+      "pass": 148,
+      "pending": 1150,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1813248,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.38386,
+      "pass": 149,
+      "pending": 1118,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1812128,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.393164,
+      "pass": 150,
+      "pending": 1086,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1812896,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.656278,
+      "pass": 151,
+      "pending": 1054,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1812736,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.432452,
+      "pass": 152,
+      "pending": 1022,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1811264,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.401376,
+      "pass": 153,
+      "pending": 990,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1809856,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.487824,
+      "pass": 154,
+      "pending": 958,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1808320,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.53856,
+      "pass": 155,
+      "pending": 926,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1806528,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.136867,
+      "pass": 156,
+      "pending": 894,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1804736,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.371552,
+      "pass": 157,
+      "pending": 862,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1802976,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.310693,
+      "pass": 158,
+      "pending": 830,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1801184,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 7.220546,
+      "pass": 159,
+      "pending": 798,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1799392,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.122485,
+      "pass": 160,
+      "pending": 766,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1798272,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.348849,
+      "pass": 161,
+      "pending": 734,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1802240,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.394926,
+      "pass": 162,
+      "pending": 702,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1800448,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.240808,
+      "pass": 163,
+      "pending": 670,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1798656,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.242831,
+      "pass": 164,
+      "pending": 638,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1796896,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.376098,
+      "pass": 165,
+      "pending": 606,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1795104,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.29581,
+      "pass": 166,
+      "pending": 574,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1793312,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.185887,
+      "pass": 167,
+      "pending": 542,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1791904,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.189803,
+      "pass": 168,
+      "pending": 510,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1791072,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.293947,
+      "pass": 169,
+      "pending": 478,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1789280,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.326755,
+      "pass": 170,
+      "pending": 446,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1787584,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.872614,
+      "pass": 171,
+      "pending": 414,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1785888,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.718857,
+      "pass": 172,
+      "pending": 382,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1784192,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 1.251233,
+      "pass": 173,
+      "pending": 350,
+      "modeDeliveries": 32,
+      "allocatedBytes": 1789008,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 5.028468,
+      "pass": 174,
+      "pending": 318,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2421264,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.899334,
+      "pass": 175,
+      "pending": 286,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2422800,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.566392,
+      "pass": 176,
+      "pending": 254,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2421264,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.266288,
+      "pass": 177,
+      "pending": 222,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2419472,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.359605,
+      "pass": 178,
+      "pending": 190,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2418096,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.181562,
+      "pass": 179,
+      "pending": 158,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2416368,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.219658,
+      "pass": 180,
+      "pending": 126,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2414672,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 3.208182,
+      "pass": 181,
+      "pending": 94,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2781824,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 2.964832,
+      "pass": 182,
+      "pending": 62,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2780576,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 5.023922,
+      "pass": 183,
+      "pending": 30,
+      "modeDeliveries": 32,
+      "allocatedBytes": 2778816,
+      "bookAttempts": 0
+    },
+    {
+      "hostMs": 4.022178,
+      "pass": 184,
+      "pending": 0,
+      "modeDeliveries": 30,
+      "allocatedBytes": 3384904,
+      "bookAttempts": 0
+    }
+  ],
+  "workerPassesAfterInitialHeldAndFailure": 184,
+  "preEpochExcluded": 5438,
+  "maxWorkerHostMs": 107.473208,
+  "outcomes": {
+    "wins": 7,
+    "atLeast100x": 2,
+    "netPctSum": 22795.5,
+    "above200": 4,
+    "scratch": 2,
+    "target25to200": 3,
+    "losses": 5
+  },
+  "scope": "Synthetic 5451 retained envelopes (5438 pre-epoch +13 eligible), two missing-entry controls, one later arrival, and a max-cell128-cohort existing book. These counts are a controlled sensitivity shape, not installed eligibility. Actual Mode owner/bus dispatch/retry/batch bodies; SQLite/ACK storage and scheduler/clock controlled.",
+  "totalEnvelopes": 5454,
+  "maxWorkerAllocatedBytes": 32940408,
+  "totalWorkerAllocatedBytes": 702892416
+}

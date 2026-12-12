@@ -1,0 +1,81 @@
+Extracted unchanged production FieldManual lane mandate declarations
+Compiling 76 production files; outputs: /workspace/scratch/c230fc83bfd0/release_9465/final_cortex
+lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexScoreboard7885.kt:188:95: warning: parameter 'runnerLane' is never used
+        fun invertedProven7948(strong: CortexLedger7885.Stat, neutral: CortexLedger7885.Stat, runnerLane: Boolean = false): Boolean {
+                                                                                              ^
+lifecycle_apk/ci/cortex-jvm/FirstSightEngineAdapters.kt:12:26: warning: parameter 'token' is never used
+    fun holdAsRunner7972(token: TokenState, nowMs: Long): Unit = error("FirstSight pure regression must not create a runner")
+                         ^
+lifecycle_apk/ci/cortex-jvm/FirstSightEngineAdapters.kt:12:45: warning: parameter 'nowMs' is never used
+    fun holdAsRunner7972(token: TokenState, nowMs: Long): Unit = error("FirstSight pure regression must not create a runner")
+                                            ^
+lifecycle_apk/ci/cortex-jvm/FirstSightEngineAdapters.kt:14:39: warning: parameter 'event' is never used
+object ForensicLogger { fun lifecycle(event: String, detail: String): Unit = error("FirstSight pure regression must not reach grant publication") }
+                                      ^
+lifecycle_apk/ci/cortex-jvm/FirstSightEngineAdapters.kt:14:54: warning: parameter 'detail' is never used
+object ForensicLogger { fun lifecycle(event: String, detail: String): Unit = error("FirstSight pure regression must not reach grant publication") }
+                                                     ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:7:30: warning: parameter 'source' is never used
+    fun independentPrice8019(source: String): Boolean = error("FirstSight stale-mark test must stop before corroboration")
+                             ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:8:23: warning: parameter 'token' is never used
+    fun supplyFor8019(token: TokenState): Double = error("No supply reads in pure regression")
+                      ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:9:23: warning: parameter 'cap' is never used
+    fun reconcile8019(cap: Double, price: Double, supply: Double): Double = error("No live cap reads in pure regression")
+                      ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:9:36: warning: parameter 'price' is never used
+    fun reconcile8019(cap: Double, price: Double, supply: Double): Double = error("No live cap reads in pure regression")
+                                   ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:9:51: warning: parameter 'supply' is never used
+    fun reconcile8019(cap: Double, price: Double, supply: Double): Double = error("No live cap reads in pure regression")
+                                                  ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:12:18: warning: parameter 'usd' is never used
+    fun usdToSol(usd: Double, solUsd: Double): Double = error("No money sizing in pure regression")
+                 ^
+lifecycle_apk/ci/cortex-jvm/FirstSightTruthAdapters.kt:12:31: warning: parameter 'solUsd' is never used
+    fun usdToSol(usd: Double, solUsd: Double): Double = error("No money sizing in pure regression")
+                              ^
+lifecycle_apk/ci/cortex-jvm/RunnerAdapter.kt:5:27: warning: parameter 'lane' is never used
+    fun lifecycleLane8065(lane: String): Boolean = error("Pure Cortex tests must not decide lifecycle exit ownership")
+                          ^
+lifecycle_apk/ci/cortex-jvm/RunnerAdapter.kt:8:26: warning: parameter 'mode' is never used
+    fun runnerLaneAt8468(mode: String, owner: String, peakPct: Double): Boolean =
+                         ^
+lifecycle_apk/ci/cortex-jvm/RunnerAdapter.kt:8:40: warning: parameter 'owner' is never used
+    fun runnerLaneAt8468(mode: String, owner: String, peakPct: Double): Boolean =
+                                       ^
+lifecycle_apk/ci/cortex-jvm/RunnerAdapter.kt:8:55: warning: parameter 'peakPct' is never used
+    fun runnerLaneAt8468(mode: String, owner: String, peakPct: Double): Boolean =
+                                                      ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:5:14: warning: parameter 'tag' is never used
+    fun info(tag: String, message: String) = Unit
+             ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:5:27: warning: parameter 'message' is never used
+    fun info(tag: String, message: String) = Unit
+                          ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:6:14: warning: parameter 'tag' is never used
+    fun warn(tag: String, message: String) = Unit
+             ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:6:27: warning: parameter 'message' is never used
+    fun warn(tag: String, message: String) = Unit
+                          ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:14:47: warning: parameter 'label' is never used
+object PipelineHealthCollector { fun labelInc(label: String) = Unit }
+                                              ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:15:53: warning: parameter 'event' is never used
+object SentienceOrchestrator { fun noteRuntimeEvent(event: String, detail: String, severity: String = "INFO") = Unit }
+                                                    ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:15:68: warning: parameter 'detail' is never used
+object SentienceOrchestrator { fun noteRuntimeEvent(event: String, detail: String, severity: String = "INFO") = Unit }
+                                                                   ^
+lifecycle_apk/ci/cortex-jvm/ScannerAdapters.kt:15:84: warning: parameter 'severity' is never used
+object SentienceOrchestrator { fun noteRuntimeEvent(event: String, detail: String, severity: String = "INFO") = Unit }
+                                                                                   ^
+Compiling tests against the separate production module (Gradle-style friend visibility).
+Running pure-model behavior tests (not Android/service integration).
+JUnit version 4.13.2
+....................................................................................................................................................................................................................................................................................................................
+Time: 1.717
+
+OK (308 tests)

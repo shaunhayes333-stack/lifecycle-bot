@@ -1,0 +1,471 @@
+[
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 30,
+    "query": "internal data class ProfitScope9465",
+    "text": "internal data class ProfitScope9465(val mint: String, val positionId: String, val entryTime: Long, val generation: Long)",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 54,
+    "query": "internal fun witnessProfit9465",
+    "text": "internal fun witnessProfit9465(scope: ProfitScope9465, v: View, nowMs: Long,",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 98,
+    "query": "private fun checkpointProfit9465",
+    "text": "private fun checkpointProfit9465(scope: ProfitScope9465,",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 114,
+    "query": "internal fun verifiedRawHigh9465",
+    "text": "internal fun verifiedRawHigh9465(ts: TokenState, canonicalEntryUsd: Double, nowMs: Long): Double? {",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 130,
+    "query": "fun profitReturn9465",
+    "text": "fun profitReturn9465(ts: TokenState, nowMs: Long = System.currentTimeMillis()): ProfitReturn9465? {",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "truth/PositionDisplayTruth8078.kt",
+    "line": 184,
+    "query": "fun ratchetPeak8080",
+    "text": "fun ratchetPeak8080(ts: TokenState, candidatePnlPct: Double, writer: String): Double? {",
+    "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206"
+  },
+  {
+    "file": "PositionPersistence.kt",
+    "line": 822,
+    "query": "internal fun nativePeak9465",
+    "text": "internal fun nativePeak9465(entryPrice: Double, highestPrice: Double): Double {",
+    "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+  },
+  {
+    "file": "PositionPersistence.kt",
+    "line": 157,
+    "query": "val profitWitness9465",
+    "text": "val profitWitness9465: com.lifecyclebot.data.PositionProfitWitness9465? = null,",
+    "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+  },
+  {
+    "file": "PositionPersistence.kt",
+    "line": 324,
+    "query": "profitWitness9465 = saved",
+    "text": "profitWitness9465 = saved.profitWitness9465,",
+    "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+  },
+  {
+    "file": "PositionPersistence.kt",
+    "line": 926,
+    "query": "\"profitWitness9465\"",
+    "text": "pos.profitWitness9465?.toJson9465()?.let { put(\"profitWitness9465\", it) }",
+    "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+  },
+  {
+    "file": "PositionPersistence.kt",
+    "line": 1019,
+    "query": "\"profitWitness9465\"",
+    "text": "profitWitness9465 = com.lifecyclebot.data.PositionProfitWitness9465.fromJson9465(obj.optJSONObject(\"profitWitness9465\")),",
+    "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6"
+  },
+  {
+    "file": "truth/ExitRead9398.kt",
+    "line": 47,
+    "query": "fun lockProfit9465",
+    "text": "fun lockProfit9465(ts: TokenState, tickPnl: Double, nowMs: Long = System.currentTimeMillis()): PositionDisplayTruth8078.ProfitReturn9465? {",
+    "sha256": "79c324fef8d08ba91472470359b5ece3ac5a02d66afc2313c2c76a812e260063"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 1181,
+    "query": "private fun rapidFluidLevels9465",
+    "text": "private fun rapidFluidLevels9465(",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 1405,
+    "query": "private fun planTickRead7739",
+    "text": "private fun planTickRead7739(",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 1842,
+    "query": "private fun doctrineTrail8630",
+    "text": "private fun doctrineTrail8630(ts: com.lifecyclebot.data.TokenState, pnlPct: Double, peakPct: Double,",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 3667,
+    "query": "private fun peakAuthorityTick7809",
+    "text": "private fun peakAuthorityTick7809(ts: com.lifecyclebot.data.TokenState, pnlPct: Double) {",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 13761,
+    "query": "ExitRead9398.lockProfit9465",
+    "text": "val profit9465 = if (pos.isPaperPosition) null else com.lifecyclebot.engine.truth.ExitRead9398.lockProfit9465(ts, pnlPctNow)",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 12719,
+    "query": "val profitDue9465 = !rawLossDue9465",
+    "text": "val profitDue9465 = !rawLossDue9465 && fluid9465.profitStop.isFinite() && fluid9465.profitNow <= fluid9465.profitStop &&",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 25570,
+    "query": "val sweepNow9465",
+    "text": "val sweepNow9465 = if (ts.position.isPaperPosition) pnlPct else sweepProfit9465?.pnlPct ?: Double.NaN",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 1194,
+    "query": "PositionPersistence.nativePeak9465",
+    "text": "val rawPeak = PositionPersistence.nativePeak9465(ts.position.entryPrice, ts.position.highestPrice)",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 35103,
+    "query": "PositionPersistence.nativePeak9465",
+    "text": "val recoveredPeak = PositionPersistence.nativePeak9465(requireNotNull(entry9320.entryPriceUsd), recoveredHW)",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "BotService.kt",
+    "line": 35157,
+    "query": "PositionPersistence.nativePeak9465",
+    "text": "val scRecoveredPeak = PositionPersistence.nativePeak9465(requireNotNull(entry9320.entryPriceUsd), scRecoveredHW)",
+    "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 9010,
+    "query": "private fun settleProfitInputs9465",
+    "text": "private fun settleProfitInputs9465(ts: TokenState, currentPrice: Double): SettleProfitInputs9465 {",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 11689,
+    "query": "fun riskCheck",
+    "text": "fun riskCheck(ts: TokenState, modeConf: AutoModeEngine.ModeConfig? = null): String? {",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 23253,
+    "query": "private fun classifyLiveExitIntent",
+    "text": "private fun classifyLiveExitIntent(ts: TokenState, reason: String): LiveExitIntent {",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 25755,
+    "query": "private fun runnerDoctrineHolds8584",
+    "text": "private fun runnerDoctrineHolds8584(ts: TokenState, reason: String, door: String?): Boolean =",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 25702,
+    "query": "MoonbagRunner7322.bankedPeakFor9465",
+    "text": "when (MoonbagRunner7322.decideFunded8144(ts, mbLane7322, requestReason, mbPnl7322, mbPeak7322, MoonbagRunner7322.bankedPeakFor9465(ts, mbProfit9465), mbProfit9465?.returnBasis)) {  // V5.0.8144 \u2014 funded only",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Executor.kt",
+    "line": 23277,
+    "query": "unifiedExitSignalsFor(ts, rawPnlPct, maxOf(pos.peakGainPct, rawPnlPct))",
+    "text": "val exitPolicySignals = unifiedExitSignalsFor(ts, rawPnlPct, maxOf(pos.peakGainPct, rawPnlPct))",
+    "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef"
+  },
+  {
+    "file": "Exits8363.kt",
+    "line": 131,
+    "query": "fun comparisonFor9465",
+    "text": "fun comparisonFor9465(ts: TokenState): Comparison9465? {",
+    "sha256": "7bfc264f07534706a1db5b4a657b991654522c5e8ef1a1567ffcb7ef1993c112"
+  },
+  {
+    "file": "HoldingLogicLayer.kt",
+    "line": 761,
+    "query": "fun getHoldParams",
+    "text": "fun getHoldParams(mode: String): ModeHoldParams {",
+    "sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c"
+  },
+  {
+    "file": "HoldingLogicLayer.kt",
+    "line": 185,
+    "query": "val profitPeak9465",
+    "text": "val profitPeak9465 = if (position.isPaperPosition) position.peakGainPct else profit9465?.peakPct ?: Double.NaN",
+    "sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c"
+  },
+  {
+    "file": "HoldingLogicLayer.kt",
+    "line": 267,
+    "query": "position.highestPrice",
+    "text": "val aemHwmPrice = position.highestPrice.takeIf { it.isFinite() && it > 0.0 }",
+    "sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c"
+  },
+  {
+    "file": "HeldPositionPivotArbiter.kt",
+    "line": 97,
+    "query": "fun applyMode8384",
+    "text": "internal fun applyMode8384(ts: TokenState, target: String, pnl: Double, peak: Double,",
+    "sha256": "f7b3472480695331a4341bc917c92715bdc1ef5c2e5eba1a8c4f8101a8b3ca7e"
+  },
+  {
+    "file": "HeldPositionPivotArbiter.kt",
+    "line": 144,
+    "query": "fun evaluate",
+    "text": "fun evaluate(",
+    "sha256": "f7b3472480695331a4341bc917c92715bdc1ef5c2e5eba1a8c4f8101a8b3ca7e"
+  },
+  {
+    "file": "HeldPositionPivotArbiter.kt",
+    "line": 183,
+    "query": "val drawFromPeak =",
+    "text": "val drawFromPeak = if (peak9465 > 0.0) (peak9465 - current9465) else 0.0",
+    "sha256": "f7b3472480695331a4341bc917c92715bdc1ef5c2e5eba1a8c4f8101a8b3ca7e"
+  },
+  {
+    "file": "LifecycleStrategy.kt",
+    "line": 3056,
+    "query": "internal fun liveMilestoneExit9465",
+    "text": "internal fun liveMilestoneExit9465(ts: TokenState, rawGain: Double): Boolean {",
+    "sha256": "83eccade4bd9425cbb404ba89046947f3280ed8ff77af47305087ee1290069c6"
+  },
+  {
+    "file": "ProfitabilityLayer.kt",
+    "line": 24,
+    "query": "fun checkTrailingStop",
+    "text": "fun checkTrailingStop(ts: TokenState): String? {",
+    "sha256": "ce04c8e167d3c928682a90e6cdfc622e3040a2094a28488d0db801df19e7e746"
+  },
+  {
+    "file": "RunnerLive8153.kt",
+    "line": 130,
+    "query": "fun promotion8153",
+    "text": "fun promotion8153(ts: TokenState, gross: Double, standingDown: Boolean, nowMs: Long): RunnerPlan8153.Promotion8153 {",
+    "sha256": "335a652f5f09784f8fe90c73aea5dd6c520a80318b57a056156d2d8e5496ca01"
+  },
+  {
+    "file": "RunnerLive8153.kt",
+    "line": 167,
+    "query": "fun onMark8153",
+    "text": "fun onMark8153(ts: TokenState, gross: Double, nowMs: Long) {",
+    "sha256": "335a652f5f09784f8fe90c73aea5dd6c520a80318b57a056156d2d8e5496ca01"
+  },
+  {
+    "file": "RunnerLive8153.kt",
+    "line": 193,
+    "query": "fun continuationConfirmed8153",
+    "text": "fun continuationConfirmed8153(ts: TokenState): Boolean {",
+    "sha256": "335a652f5f09784f8fe90c73aea5dd6c520a80318b57a056156d2d8e5496ca01"
+  },
+  {
+    "file": "truth/HoldSupport8964.kt",
+    "line": 141,
+    "query": "fun holdMeme8964",
+    "text": "fun holdMeme8964(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Boolean {",
+    "sha256": "c19ab0d7628d86ff09bdd9d43d326ba6856fdd6879664e69366a89e1df5a826c"
+  },
+  {
+    "file": "ProfitExitTruth8163.kt",
+    "line": 160,
+    "query": "internal fun reconcileMark8237",
+    "text": "internal fun reconcileMark8237(ts: TokenState, rawIn: Long, outLamports: Long,",
+    "sha256": "b13f45d6b83f320f74080ba58c9d7d073fb26fd27076b900868d61261501d7b3"
+  },
+  {
+    "file": "ProfitExitTruth8163.kt",
+    "line": 181,
+    "query": "val witnessedRaw",
+    "text": "val witnessedRaw = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.verifiedRawHigh9465(ts, canonical.entryPriceUsd, nowMs)",
+    "sha256": "b13f45d6b83f320f74080ba58c9d7d073fb26fd27076b900868d61261501d7b3"
+  },
+  {
+    "file": "ProfitExitTruth8163.kt",
+    "line": 184,
+    "query": "returnBasis9465 ==",
+    "text": "it.returnBasis9465 == com.lifecyclebot.engine.truth.ExitReturnBasis9465.PRICE_RETURN &&",
+    "sha256": "b13f45d6b83f320f74080ba58c9d7d073fb26fd27076b900868d61261501d7b3"
+  },
+  {
+    "file": "LifecycleEvidence8189.kt",
+    "line": 43,
+    "query": "fun evidence8189",
+    "text": "fun evidence8189(sealedRunner: Boolean, setupProven: Boolean, corroboratedPeakPct: Double): Evidence8189 = when {",
+    "sha256": "fb336ab462800d0bbe5c2655bee0546391d1f7f612bb1a9fdef33784093720e8"
+  },
+  {
+    "file": "LifecycleHold8065.kt",
+    "line": 326,
+    "query": "fun onMark8065",
+    "text": "fun onMark8065(ts: TokenState, px: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {",
+    "sha256": "f6fabc557f6ef69f23bc547133563c7a3559ba1cd099f204463f83434970ab28"
+  },
+  {
+    "file": "RunnerGrab7967.kt",
+    "line": 433,
+    "query": "fun holding7967",
+    "text": "private fun holding7967(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Boolean {",
+    "sha256": "e03628757e73e219d8fcbb74d858c1c44bef295bc0c7d01aa9be4f3215f669d9"
+  },
+  {
+    "file": "RunnerGrab7967.kt",
+    "line": 71,
+    "query": "val TIERS_7967",
+    "text": "val TIERS_7967: List<Pair<Double, Double>> = listOf(",
+    "sha256": "e03628757e73e219d8fcbb74d858c1c44bef295bc0c7d01aa9be4f3215f669d9"
+  },
+  {
+    "file": "TailBag8034.kt",
+    "line": 126,
+    "query": "fun decide8034",
+    "text": "fun decide8034(ts: TokenState, reason: String, nowMs: Long = System.currentTimeMillis()): Decision {",
+    "sha256": "921f13cc614ddc76560c11d8b5d671eff749012bf1c5f40a171f8670e50a558c"
+  },
+  {
+    "file": "TailBag8034.kt",
+    "line": 156,
+    "query": "private fun funded8136",
+    "text": "private fun funded8136(d: Decision, ts: TokenState, capitalRecovered: Boolean): Decision {",
+    "sha256": "921f13cc614ddc76560c11d8b5d671eff749012bf1c5f40a171f8670e50a558c"
+  },
+  {
+    "file": "TailBag8034.kt",
+    "line": 174,
+    "query": "fun capitalRecovered8090",
+    "text": "fun capitalRecovered8090(positionId: String, mint: String): Boolean {",
+    "sha256": "921f13cc614ddc76560c11d8b5d671eff749012bf1c5f40a171f8670e50a558c"
+  },
+  {
+    "file": "ExitTruthArbiterLive8144.kt",
+    "line": 50,
+    "query": "fun inputsFor8144",
+    "text": "fun inputsFor8144(ts: TokenState, px: Double?): ExitTruthArbiter8144.Inputs8144 {",
+    "sha256": "0e12912abb3b2afc63af7b0936fd840604681646e2077ea9f2cc0bd05a3649fa"
+  },
+  {
+    "file": "RunnerExitContract8136.kt",
+    "line": 202,
+    "query": "fun tailFunded8136",
+    "text": "fun tailFunded8136(pnlPct: Double, capitalRecovered: Boolean, sellCostPct: Double, tailFraction: Double): Boolean {",
+    "sha256": "134a8186f29d7ecf85ac43e9df34c85b3530e301d307d3400796b572c1c725b1"
+  },
+  {
+    "file": "RunnerExitContract8136.kt",
+    "line": 78,
+    "query": "enum class Tier8136",
+    "text": "enum class Tier8136(val rank: Int) {",
+    "sha256": "134a8186f29d7ecf85ac43e9df34c85b3530e301d307d3400796b572c1c725b1"
+  },
+  {
+    "file": "RunnerDoctrine8584.kt",
+    "line": 108,
+    "query": "fun trailDue8759",
+    "text": "fun trailDue8759(key: String, lane: String?, pnlPct: Double, storedPeakPct: Double, markAtMs: Long,",
+    "sha256": "ecc649f90d909b47718f9de4f6881b01a807dfe942fad321501f03a3235b1b7a"
+  },
+  {
+    "file": "RunnerDoctrine8584.kt",
+    "line": 232,
+    "query": "fun holds8584",
+    "text": "fun holds8584(lane: String?, reason: String?, pnlPct: Double, peakPct: Double, stopPct: Double = stopFor8719(lane),",
+    "sha256": "ecc649f90d909b47718f9de4f6881b01a807dfe942fad321501f03a3235b1b7a"
+  },
+  {
+    "file": "truth/EarlyEntryAndPeakCapture6390.kt",
+    "line": 696,
+    "query": "val profitPeak9465",
+    "text": "val profitPeak9465 = if (i.requireProfitReturn9465) i.profitReturn9465?.peakPct ?: Double.NaN else i.peakGainPct",
+    "sha256": "98d01df91b7a535b18a1d46878e527f703bcb7627a85e18433aa5aea5d3b6a14"
+  },
+  {
+    "file": "truth/EarlyEntryAndPeakCapture6390.kt",
+    "line": 744,
+    "query": "if (i.peakGainPct >= MIN_PEAK_GAIN_FOR_VOL_EXHAUSTION_6919",
+    "text": "if (i.peakGainPct >= MIN_PEAK_GAIN_FOR_VOL_EXHAUSTION_6919 &&",
+    "sha256": "98d01df91b7a535b18a1d46878e527f703bcb7627a85e18433aa5aea5d3b6a14"
+  },
+  {
+    "file": "ExitStyle9175.kt",
+    "line": 68,
+    "query": "fun slides9175",
+    "text": "fun slides9175(mint: String?): Boolean {",
+    "sha256": "fa956a15746988150033085da7610c17862d197195ae4a2fae6b18f9e80ab2f3"
+  },
+  {
+    "file": "ExitStyle9175.kt",
+    "line": 103,
+    "query": "internal fun forecastStandsAside9352",
+    "text": "internal fun forecastStandsAside9352(): Boolean = standsAsideForTest9352",
+    "sha256": "fa956a15746988150033085da7610c17862d197195ae4a2fae6b18f9e80ab2f3"
+  },
+  {
+    "file": "truth/TradePlan7739.kt",
+    "line": 855,
+    "query": "fun exitFor",
+    "text": "fun exitFor(plan: Plan?, pnlPct: Double, peakPct: Double, holdMs: Long, trailBroken: Boolean, costPct: Double, runner: Boolean = false, underwaterMs: Long = UNDERWATER_MS_7739, targetMult: Double = 1.0): Exit? {",
+    "sha256": "a1622b3e5112684ef626bfa63e88cfc69cb537de1ac646d6b2a354b18e1b8b88"
+  },
+  {
+    "file": "cortex/CortexExit7897.kt",
+    "line": 204,
+    "query": "fun observe(",
+    "text": "fun observe(ts: TokenState, pnlPct: Double, peakPct: Double, nowMs: Long = System.currentTimeMillis()) {",
+    "sha256": "21701238abb955a4d69b21741fb55b1df717d79926551ed7ffcd0d0d93343195"
+  },
+  {
+    "file": "cortex/CortexExit7897.kt",
+    "line": 591,
+    "query": "fun sellReason",
+    "text": "fun sellReason(ts: TokenState, nowMs: Long = System.currentTimeMillis()): String? {",
+    "sha256": "21701238abb955a4d69b21741fb55b1df717d79926551ed7ffcd0d0d93343195"
+  },
+  {
+    "file": "UnifiedExitPolicyHead.kt",
+    "line": 173,
+    "query": "fun currentAuthority",
+    "text": "fun currentAuthority(lane: String): AuthorityTier {",
+    "sha256": "ae779231bd4bf73101372cb31617348d6479f3dfe1665f6350e510f8cf5713fd"
+  },
+  {
+    "file": "UnifiedExitPolicyHead.kt",
+    "line": 212,
+    "query": "fun exitBias",
+    "text": "fun exitBias(lane: String, s: ExitSignals): Double {",
+    "sha256": "ae779231bd4bf73101372cb31617348d6479f3dfe1665f6350e510f8cf5713fd"
+  },
+  {
+    "file": "UnifiedExitPolicyHead.kt",
+    "line": 345,
+    "query": "fun exportState",
+    "text": "fun exportState(): String = JSONObject().apply {",
+    "sha256": "ae779231bd4bf73101372cb31617348d6479f3dfe1665f6350e510f8cf5713fd"
+  },
+  {
+    "file": "UnifiedExitPolicyHead.kt",
+    "line": 352,
+    "query": "fun importState",
+    "text": "fun importState(json: String) {",
+    "sha256": "ae779231bd4bf73101372cb31617348d6479f3dfe1665f6350e510f8cf5713fd"
+  }
+]

@@ -118,13 +118,32 @@ object ScannerLearning {
         else -> "age_24h_plus"
     }
 
+    /** V5.0.9465 — source time, receipt time and unknown age remain different facts. */
+    internal fun observedAgeHours9465(createdAtMs: Long, nowMs: Long): Double =
+        if (createdAtMs > 0L && nowMs >= createdAtMs) (nowMs - createdAtMs) / 3_600_000.0
+        else Double.NaN
+
+    internal fun observedAgeSeconds9465(createdAtSec: Long, nowMs: Long): Double =
+        if (createdAtSec > 0L && nowMs > 0L && createdAtSec <= nowMs / 1000L)
+            observedAgeHours9465(createdAtSec * 1000L, nowMs)
+        else Double.NaN // includes seconds/milliseconds confusion and multiplication overflow
+
+    internal fun observedAgeValue9465(ageHours: Double): Double =
+        ageHours.takeIf { it.isFinite() && it >= 0.0 } ?: Double.NaN
+
+    internal fun ageDisplay9465(ageHours: Double, minutes: Boolean = false): String =
+        if (!ageHours.isFinite() || ageHours < 0.0) "UNKNOWN"
+        else "${(ageHours * if (minutes) 60.0 else 1.0).toInt()}${if (minutes) "m" else "h"}"
+
     fun getDiscoveryBonus(source: String, liqUsd: Double, ageHours: Double): Double {
         var bonus = 0.0
 
         val srcRate = getSourceWinRate(source)
         bonus += (srcRate - 0.5) * 20.0
 
-        liquidityBucket8527(liqUsd)?.let { liqBucket ->
+        // superseded by V5.0.9465 — liquidityBucket8527(liqUsd) read a measured shallow-pool prior for sentinel 0.
+        // Match Executor's frozen-entry writer: only positive observed depth is cohort evidence.
+        liquidityBucket8527(liqUsd.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN)?.let { liqBucket ->
             val liqWins = liqBucketWins[liqBucket] ?: 0
             val liqLosses = liqBucketLosses[liqBucket] ?: 0
             val liqTotal = liqWins + liqLosses
@@ -272,6 +291,10 @@ object ModeLearning {
         val preferredHours: List<Int>,
         val avoidHours: List<Int>,
         val confidence: Double,
+        val recipe: String = "LEGACY_UNATTRIBUTED_V2",
+        val environment: String = "UNKNOWN",
+        val graded: Long = 0L,
+        val liquidityObserved: Boolean = false,
     )
 
     private val modeData = ConcurrentHashMap<String, ModeLearningData>()
@@ -280,6 +303,8 @@ object ModeLearning {
     fun init(context: Context) {
         ctx = context.applicationContext
         load()
+        archiveLegacy9465()
+        // ENTRY_FACTS_9465 hydrates from the existing off-thread persistence-completion callback.
         ErrorLogger.info(TAG, "📊 Initialized: ${modeData.size} modes loaded")
     }
 
@@ -420,6 +445,7 @@ object ModeLearning {
         )
     }
 
+    /** Compatibility/diagnostic LEGACY_UNATTRIBUTED_V2 only; live readers use getScoreBonus9465. */
     fun getScoreBonus(
         mode: String,
         entryPhase: String,
@@ -495,12 +521,16 @@ object ModeLearning {
     }
 
     fun resetMode(mode: String) {
+        if (!archiveLegacy9465()) return // Do not erase the only original copy on storage failure.
         modeData[mode] = ModeLearningData()
         save()
         ErrorLogger.warn(TAG, "🧹 [$mode] Learning reset")
     }
 
     fun clear() {
+        if (!archiveLegacy9465()) return
+        // ENTRY_FACTS_9465 is evidence: automatic health clearing only affects the archived legacy working copy.
+        // Explicit RESET ALL LEARNING uses LearningEpoch8164 for the new cohort.
         modeData.clear()
         lastHealthCheck.clear()
         save()
@@ -597,8 +627,21 @@ object ModeLearning {
         }
     }
 
+    /** One immutable original payload before any legacy health/reset writer can replace it. Not a lane migration. */
+    private fun archiveLegacy9465(): Boolean {
+        val c = ctx ?: return false
+        return try {
+            val old = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString("modeData", null) ?: return true
+            val archive = c.getSharedPreferences("mode_learning_legacy_archive_9465", Context.MODE_PRIVATE)
+            if (archive.getString("originalModeData", null) != null) true
+            else archive.edit().putString("originalModeData", old).putString("source", "mode_learning_v2:LEGACY_UNATTRIBUTED")
+                .putString("capturedAtMs", System.currentTimeMillis().toString()).commit()
+        } catch (_: Exception) { false }
+    }
+
     private fun save() {
         val c = ctx ?: return
+        if (!archiveLegacy9465()) return
         try {
             val prefs = c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val json = JSONObject()
@@ -678,6 +721,280 @@ object ModeLearning {
             ErrorLogger.debug(TAG, "load error: ${e.message}")
         }
     }
+
+    /**
+     * V5.0.9465 — separate, entry-witnessed, whole-position evidence. The old mode_learning_v2 bytes
+     * remain a readable LEGACY_UNATTRIBUTED cohort; the cleared paper projection cannot identify its lanes.
+     * No automatic health reset touches this book. The existing explicit LearningEpoch8164 reset starts a
+     * new cohort. Existing support/score limits and the paper writer's symmetric +/-1.5% classification stay.
+     */
+    internal const val ENTRY_RECIPE_9465 = "ENTRY_FACTS_9465"
+    internal const val ENTRY_BOOK_9465 = "mode_entry_facts_9465"
+    internal const val MAX_COHORTS_9465 = 128
+    internal const val MAX_SOURCES_9465 = 64
+    internal const val MAX_PHASES_9465 = 32
+    private const val MAX_FEATURE_CHARS_9465 = 256
+    internal const val MAX_LANE_CHARS_9465 = 128
+    internal const val MAX_FEATURE_KEY_UNITS_9465 = 64 * 1024 // UTF-16 units across phase/source maps, not a trading threshold.
+    private val entryLock9465 = Any()
+
+    internal interface EntryStore9465 {
+        fun ready(): Boolean
+        fun read(key: String): String?
+        fun commit(receipt: String, rows: Map<String, String>): LearningPersistence.Commit8090
+    }
+    private object DurableEntryStore9465 : EntryStore9465 {
+        override fun ready() = LearningPersistence.currentStoreReady9465()
+        override fun read(key: String): String? {
+            val raw = LearningPersistence.load(key)
+            check(!LearningPersistence.readFailed8086(key)) { "MODE_ENTRY_STORE_UNREAD_9465" }
+            return raw
+        }
+        override fun commit(receipt: String, rows: Map<String, String>) = LearningPersistence.commitOnce8090(receipt, rows)
+    }
+
+    internal data class Feature9465(val wins: Long = 0L, val losses: Long = 0L) {
+        val n: Long get() = wins + losses
+        fun add(win: Boolean) = if (win) copy(wins = wins + 1L) else copy(losses = losses + 1L)
+        fun rate() = if (n > 0L) wins.toDouble() / n else 0.5
+    }
+    internal data class EntryCohort9465(
+        val environment: String, val lane: String,
+        val completed: Long = 0L, val wins: Long = 0L, val losses: Long = 0L, val scratch: Long = 0L,
+        val sumNetPct: Double = 0.0, val minNetPct: Double = 0.0, val maxNetPct: Double = 0.0,
+        val holdSumMs: Double = 0.0, val lastAtMs: Long = 0L,
+        val target25To200: Long = 0L, val above200: Long = 0L, val atLeast100x: Long = 0L,
+        val unknownPhase: Long = 0L, val unknownSource: Long = 0L, val unknownLiquidity: Long = 0L,
+        val overflowPhase: Long = 0L, val overflowSource: Long = 0L,
+        val phases: Map<String, Feature9465> = emptyMap(), val sources: Map<String, Feature9465> = emptyMap(),
+        val liquidity: Map<String, Feature9465> = emptyMap(), val hoursUtc: Map<String, Feature9465> = emptyMap(),
+    ) { val graded: Long get() = wins + losses }
+    internal data class EntryBook9465(val epoch: Long, val cohorts: Map<String, EntryCohort9465> = emptyMap(), val cohortOverflow: Long = 0L)
+    @Volatile private var entryBook9465: EntryBook9465? = null
+
+    // Length prefixes preserve complete identity, including delimiters and UTF-16 code units; hashes never decide equality.
+    internal fun exactTuple9465(vararg fields: String): String = fields.joinToString("") { "${it.length}:$it" }
+    // Environment is a closed PAPER/LIVE namespace; the complete lane follows one fixed prefix.
+    private fun cohortKey9465(environment: String, lane: String) = "$environment|$lane"
+    internal fun entryReceipt9465(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) =
+        "mode_entry_receipt_9465:" + escapeSurrogates9465(JSONObject.quote(exactTuple9465(ENTRY_RECIPE_9465, env.mode.uppercase(java.util.Locale.US), env.positionId, env.tradeId, env.economicEventId)))
+    private fun lane9465(lane: String) = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(lane)
+    private fun knownText9465(raw: String): String? = raw.takeIf {
+        it.isNotBlank() && !it.equals("UNKNOWN", true) && !it.equals("NONE", true) && !it.equals("N/A", true) && !it.equals("NULL", true)
+    }
+    /** Same exact source precedence as Executor.captureLearningEntry8527; no price-feed or exit-tag substitute. */
+    fun decisionSource9465(source: String, sourceScanner: String): String = source.ifBlank { sourceScanner }
+    private val hoursUtc9465 = Array(24) { it.toString() }
+    private fun contribution9465(f: Feature9465?, minimum: Int, weight: Int): Double =
+        if (f != null && f.n >= minimum) (f.rate() - 0.5) * weight else Double.NaN
+    private fun field9465(raw: String, key: String): String = raw.split(';').firstOrNull { it.startsWith("$key=") }?.substringAfter('=').orEmpty()
+    private fun hourUtc9465(atMs: Long): Int? = atMs.takeIf { it > 0L }?.let { ((it / 3_600_000L) % 24L).toInt() }
+
+    fun terminalExclusion9465(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope): String? {
+        val mode = env.mode.uppercase(java.util.Locale.US)
+        val proof = com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.economicFinality8082(env.mode, env.proofState)
+        return when {
+            !env.terminal -> "MODE_NON_TERMINAL_9465"
+            !env.learningEligible -> "MODE_LEARNING_INELIGIBLE_9465"
+            mode != "PAPER" && mode != "LIVE" -> "MODE_UNKNOWN_ENVIRONMENT_9465"
+            env.assetClassTag != com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag -> "MODE_CROSS_ASSET_9465"
+            env.positionId.isBlank() || env.tradeId.isBlank() || env.economicEventId.isBlank() || env.mint.isBlank() || knownText9465(env.lane) == null -> "MODE_MISSING_IDENTITY_9465"
+            env.atMs <= 0L -> "MODE_UNKNOWN_TERMINAL_CLOCK_9465"
+            !env.realizedPnlSol.isFinite() || !env.realizedReturnPct.isFinite() -> "MODE_NONFINITE_ECONOMICS_9465"
+            (env.realizedPnlSol > 0.0) != (env.realizedReturnPct > 0.0) || (env.realizedPnlSol < 0.0) != (env.realizedReturnPct < 0.0) -> "MODE_SIGN_CONFLICT_9465"
+            env.exitReason == "DEAD_TOKEN_NO_PRICE_EXIT" -> "MODE_UNPRICED_TERMINAL_9465"
+            mode == "PAPER" && proof != "PAPER_SIMULATED" -> "MODE_UNVERIFIED_PAPER_9465"
+            mode == "LIVE" && !com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450.chainFinalized8419(proof) -> "MODE_UNVERIFIED_LIVE_9465"
+            com.lifecyclebot.engine.truth.LearningEpoch8164.preEpoch8164(env.atMs) -> "MODE_PRE_RESET_EPOCH_9465"
+            else -> null
+        }
+    }
+    fun entryExclusion9465(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope,
+        entry: com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot): String? = when {
+        entry.positionId != env.positionId || entry.mint != env.mint || !entry.mode8090.equals(env.mode, true) ||
+            knownText9465(entry.entryLane) == null || lane9465(entry.entryLane) != lane9465(env.lane) -> "MODE_ENTRY_IDENTITY_CONFLICT_9465"
+        entry.entryTimestampMs <= 0L || entry.entryTimestampMs > env.atMs -> "MODE_ENTRY_CLOCK_UNKNOWN_9465"
+        else -> null
+    }
+
+    fun onCanonicalTerminal9465(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope): Boolean {
+        val entry = com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(env.positionId) ?: return false
+        return recordTerminal9465(env, entry, DurableEntryStore9465)
+    }
+
+    /** Existing terminal-bus side-effect worker is the only writer; every retry reloads durable book+receipt. */
+    internal fun recordTerminal9465(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope,
+        entry: com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.Snapshot, store: EntryStore9465): Boolean = synchronized(entryLock9465) {
+        if (terminalExclusion9465(env) != null || entryExclusion9465(env, entry) != null || !store.ready()) return@synchronized false
+        try {
+            val epoch = com.lifecyclebot.engine.truth.LearningEpoch8164.epochMs8164()
+            val restored = decodeEntryBook9465(store.read(ENTRY_BOOK_9465))
+            val old = if (restored.epoch == epoch) restored else EntryBook9465(epoch)
+            val receipt = entryReceipt9465(env)
+            if (store.read(receipt) != null) { entryBook9465 = old; return@synchronized true }
+            val environment = env.mode.uppercase(java.util.Locale.US)
+            val lane = lane9465(entry.entryLane)
+            val key = cohortKey9465(environment, lane)
+            val v3Phase = knownText9465(field9465(entry.v3Components, "phase"))
+            val metaPhase = knownText9465(field9465(entry.metaPolicyContext, "phase"))
+            val phase = if (v3Phase != null && metaPhase != null && v3Phase != metaPhase) null else v3Phase ?: metaPhase
+            // This exact scanner witness is also queried with the decision's ts.source. A price-feed source is a different key.
+            val source = knownText9465(field9465(entry.entryThresholdSnapshot, "scanner"))
+            val depth = field9465(entry.entryThresholdSnapshot, "liq").toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                ?: entry.entryLiquidityUsd.takeIf { it.isFinite() && it > 0.0 }
+            val previous = old.cohorts[key]
+            val cohortOverflow = lane.length > MAX_LANE_CHARS_9465 || (previous == null && old.cohorts.size >= MAX_COHORTS_9465)
+            val next = if (cohortOverflow) old.copy(cohortOverflow = old.cohortOverflow + 1L) else {
+                val c = previous ?: EntryCohort9465(environment, lane)
+                val net = env.realizedReturnPct // Canonical WHOLE-position net, including every partial and actual fees. Never capped.
+                val win = net >= 1.5
+                val loss = net <= -1.5
+                val graded = win || loss
+                var keyUnits = featureKeyUnits9465(old)
+                fun add(map: Map<String, Feature9465>, value: String?, cap: Int, budgeted: Boolean = false): Map<String, Feature9465> {
+                    if (!graded || value == null || value.length > MAX_FEATURE_CHARS_9465 || (value !in map && map.size >= cap)) return map
+                    if (value !in map && budgeted) {
+                        if (keyUnits + value.length > MAX_FEATURE_KEY_UNITS_9465) return map
+                        keyUnits += value.length
+                    }
+                    return LinkedHashMap(map).also { it[value] = (map[value] ?: Feature9465()).add(win) }
+                }
+                val phases = add(c.phases, phase, MAX_PHASES_9465, budgeted = true)
+                val sources = add(c.sources, source, MAX_SOURCES_9465, budgeted = true)
+                val phaseOverflow = if (graded && phase != null && phase !in phases) 1L else 0L
+                val sourceOverflow = if (graded && source != null && source !in sources) 1L else 0L
+                val n = c.copy(completed = c.completed + 1, wins = c.wins + if (win) 1 else 0, losses = c.losses + if (loss) 1 else 0,
+                    scratch = c.scratch + if (!graded) 1 else 0, sumNetPct = c.sumNetPct + net,
+                    minNetPct = if (c.completed == 0L) net else minOf(c.minNetPct, net), maxNetPct = if (c.completed == 0L) net else maxOf(c.maxNetPct, net),
+                    holdSumMs = c.holdSumMs + (env.atMs - entry.entryTimestampMs), lastAtMs = maxOf(c.lastAtMs, env.atMs),
+                    target25To200 = c.target25To200 + if (net in 25.0..200.0) 1 else 0,
+                    above200 = c.above200 + if (net > 200.0) 1 else 0, atLeast100x = c.atLeast100x + if (net >= 9_900.0) 1 else 0,
+                    unknownPhase = c.unknownPhase + if (phase == null) 1 else 0, unknownSource = c.unknownSource + if (source == null) 1 else 0,
+                    unknownLiquidity = c.unknownLiquidity + if (depth == null) 1 else 0,
+                    overflowPhase = c.overflowPhase + phaseOverflow, overflowSource = c.overflowSource + sourceOverflow,
+                    phases = phases, sources = sources,
+                    liquidity = add(c.liquidity, depth?.let(::getLiquidityBucket), 4), hoursUtc = add(c.hoursUtc, hourUtc9465(entry.entryTimestampMs)?.toString(), 24))
+                check(n.sumNetPct.isFinite() && n.holdSumMs.isFinite())
+                old.copy(cohorts = LinkedHashMap(old.cohorts).also { it[key] = n })
+            }
+            val evidence = JSONObject().put("recipe", ENTRY_RECIPE_9465).put("epoch", epoch).put("environment", environment)
+                .put("positionId", env.positionId).put("tradeId", env.tradeId).put("economicEventId", env.economicEventId).put("mint", env.mint)
+                .put("lane", lane).put("entryAtMs", entry.entryTimestampMs).put("terminalAtMs", env.atMs).put("hourUtc", hourUtc9465(entry.entryTimestampMs))
+                .put("scanner", source ?: JSONObject.NULL).put("phase", phase ?: JSONObject.NULL).put("liquidityUsd", depth ?: JSONObject.NULL)
+                .put("netReturnPct", env.realizedReturnPct).put("netPnlSol", env.realizedPnlSol)
+                .put("basis", "CANONICAL_WHOLE_POSITION_INCLUDING_PARTIALS_AND_FEES").put("sourceBasis", "FROZEN_SCANNER_POLICY")
+                .put("cohortCapacityUnknown", cohortOverflow)
+                .put("phaseCapacityUnknown", phase != null && (env.realizedReturnPct >= 1.5 || env.realizedReturnPct <= -1.5) && next.cohorts[key]?.phases?.containsKey(phase) != true)
+                .put("sourceCapacityUnknown", source != null && (env.realizedReturnPct >= 1.5 || env.realizedReturnPct <= -1.5) && next.cohorts[key]?.sources?.containsKey(source) != true).toString()
+            val result = store.commit(receipt, mapOf(ENTRY_BOOK_9465 to encodeEntryBook9465(next), "$receipt|evidence" to escapeSurrogates9465(evidence)))
+            when (result) {
+                LearningPersistence.Commit8090.COMMITTED -> { entryBook9465 = next; true }
+                LearningPersistence.Commit8090.ALREADY_COMMITTED -> { entryBook9465 = decodeEntryBook9465(store.read(ENTRY_BOOK_9465)); true }
+                LearningPersistence.Commit8090.RETRY -> false
+            }
+        } catch (_: Exception) { false }
+    }
+
+    internal fun hydrate9465(store: EntryStore9465 = DurableEntryStore9465): Boolean = synchronized(entryLock9465) {
+        if (!store.ready()) return@synchronized false
+        try { entryBook9465 = decodeEntryBook9465(store.read(ENTRY_BOOK_9465)); true } catch (_: Exception) { false }
+    }
+    private fun currentCohort9465(lane: String, environment: String): EntryCohort9465? {
+        val b = entryBook9465 ?: return null
+        if (b.epoch != com.lifecyclebot.engine.truth.LearningEpoch8164.epochMs8164()) return null
+        return b.cohorts[cohortKey9465(environment.uppercase(java.util.Locale.US), lane9465(lane))]
+    }
+    internal fun cohortForTest9465(lane: String, environment: String) = currentCohort9465(lane, environment)
+    internal fun forgetResident9465() { synchronized(entryLock9465) { entryBook9465 = null } }
+
+    /** Null means absent/immature evidence. A measured neutral score remains exactly zero. No I/O on readers. */
+    fun getScoreBonus9465(mode: String, environment: String, entryPhase: String, liquidityUsd: Double, source: String, decisionAtMs: Long): Int? {
+        val c = currentCohort9465(mode, environment) ?: return null
+        if (c.graded < MIN_TRADES_FOR_CONFIDENCE) return null
+        val phase = contribution9465(knownText9465(entryPhase)?.let { c.phases[it] }, 3, 20)
+        val depth = contribution9465(liquidityUsd.takeIf { it.isFinite() && it > 0.0 }?.let { c.liquidity[getLiquidityBucket(it)] }, 3, 15)
+        val scanner = contribution9465(knownText9465(source)?.let { c.sources[it] }, 3, 10)
+        val hour = contribution9465(hourUtc9465(decisionAtMs)?.let { c.hoursUtc[hoursUtc9465[it]] }, 2, 10)
+        if (phase.isNaN() && depth.isNaN() && scanner.isNaN() && hour.isNaN()) return null
+        val bonus = (if (phase.isNaN()) 0.0 else phase) + (if (depth.isNaN()) 0.0 else depth) +
+            (if (scanner.isNaN()) 0.0 else scanner) + (if (hour.isNaN()) 0.0 else hour)
+        return bonus.toInt().coerceIn(-20, 20)
+    }
+    fun getScannerPrefs9465(mode: String, environment: String): ModeScannerPrefs {
+        val fallback = getDefaultPrefs(mode).copy(recipe = ENTRY_RECIPE_9465, environment = environment.uppercase(java.util.Locale.US))
+        val c = currentCohort9465(mode, environment) ?: return fallback
+        if (c.graded < MIN_TRADES_FOR_CONFIDENCE) return fallback
+        fun preferred(m: Map<String, Feature9465>, min: Int, rate: Double) = m.filterValues { it.n >= min && it.rate() >= rate }.keys.toList()
+        fun avoided(m: Map<String, Feature9465>, min: Int, rate: Double) = m.filterValues { it.n >= min && 1.0 - it.rate() >= rate }.keys.toList()
+        val best = c.liquidity.filterValues { it.n >= 3 }.maxByOrNull { it.value.rate() }?.key
+        val range = when (best) { "0-2k" -> 0.0 to 2_000.0; "2k-20k" -> 2_000.0 to 20_000.0; "20k-100k" -> 20_000.0 to 100_000.0; "100k+" -> 100_000.0 to Double.MAX_VALUE; else -> getDefaultLiqRange(mode) }
+        return fallback.copy(preferredLiqMin = range.first, preferredLiqMax = range.second,
+            preferredSources = preferred(c.sources, 3, 0.6), avoidSources = avoided(c.sources, 3, 0.7),
+            preferredPhases = preferred(c.phases, 3, 0.6), avoidPhases = avoided(c.phases, 3, 0.7),
+            preferredHours = preferred(c.hoursUtc, 2, 0.65).map(String::toInt), avoidHours = avoided(c.hoursUtc, 2, 0.75).map(String::toInt),
+            confidence = c.graded.coerceAtMost(50).toDouble() / 50.0, graded = c.graded, liquidityObserved = best != null)
+    }
+
+    private fun escapeSurrogates9465(raw: String): String = buildString(raw.length) {
+        raw.forEach { ch -> if (ch.isSurrogate()) append("\\u" + ch.code.toString(16).padStart(4, '0')) else append(ch) }
+    }
+
+    internal fun encodeEntryBook9465(book: EntryBook9465): String = JSONObject().apply {
+        put("recipe", ENTRY_RECIPE_9465); put("epoch", book.epoch); put("cohortOverflow", book.cohortOverflow)
+        put("cohorts", org.json.JSONArray().also { rows -> book.cohorts.values.forEach { c ->
+            fun features(m: Map<String, Feature9465>) = org.json.JSONArray().also { a -> m.forEach { (key, v) -> a.put(org.json.JSONArray().put(key).put(v.wins).put(v.losses)) } }
+            rows.put(JSONObject().put("environment", c.environment).put("lane", c.lane)
+                .put("counts", org.json.JSONArray().put(c.completed).put(c.wins).put(c.losses).put(c.scratch).put(c.lastAtMs)
+                    .put(c.target25To200).put(c.above200).put(c.atLeast100x).put(c.unknownPhase).put(c.unknownSource).put(c.unknownLiquidity).put(c.overflowPhase).put(c.overflowSource))
+                .put("net", org.json.JSONArray().put(c.sumNetPct).put(c.minNetPct).put(c.maxNetPct).put(c.holdSumMs))
+                .put("phase", features(c.phases)).put("source", features(c.sources)).put("liquidity", features(c.liquidity)).put("hourUtc", features(c.hoursUtc)))
+        } })
+    }.toString().let { raw -> buildString(raw.length) { raw.forEach { ch -> if (ch.isSurrogate()) append("\\u" + ch.code.toString(16).padStart(4, '0')) else append(ch) } } }
+
+    internal fun featureKeyUnits9465(book: EntryBook9465): Int = book.cohorts.values.sumOf { c ->
+        c.phases.keys.sumOf { it.length } + c.sources.keys.sumOf { it.length }
+    }
+
+    internal fun decodeEntryBook9465(raw: String?): EntryBook9465 {
+        if (raw == null) return EntryBook9465(com.lifecyclebot.engine.truth.LearningEpoch8164.epochMs8164())
+        val root = JSONObject(raw); require(root.getString("recipe") == ENTRY_RECIPE_9465)
+        val epoch = root.getLong("epoch"); val overflow = root.getLong("cohortOverflow"); require(epoch >= 0L && overflow >= 0L)
+        val rows = root.getJSONArray("cohorts"); require(rows.length() <= MAX_COHORTS_9465)
+        val out = LinkedHashMap<String, EntryCohort9465>()
+        for (i in 0 until rows.length()) {
+            val j = rows.getJSONObject(i); val environment = j.getString("environment"); val lane = j.getString("lane")
+            require(environment in setOf("LIVE", "PAPER") && knownText9465(lane) != null && lane.length <= MAX_LANE_CHARS_9465 && lane9465(lane) == lane)
+            val a = j.getJSONArray("counts"); val v = j.getJSONArray("net"); require(a.length() == 13 && v.length() == 4)
+            val n = LongArray(13) { a.getLong(it).also { value -> require(value >= 0L) } }
+            val d = DoubleArray(4) { v.getDouble(it).also { value -> require(value.isFinite()) } }
+            require(n[0] == n[1] + n[2] + n[3] && n[5] + n[6] <= n[0] && n[7] <= n[6] && d[3] >= 0.0)
+            fun features(key: String, cap: Int): Map<String, Feature9465> {
+                val array = j.getJSONArray(key); require(array.length() <= cap)
+                val m = LinkedHashMap<String, Feature9465>()
+                for (k in 0 until array.length()) {
+                    val row = array.getJSONArray(k); require(row.length() == 3)
+                    val name = row.getString(0); val f = Feature9465(row.getLong(1), row.getLong(2))
+                    require(name.isNotBlank() && name.length <= MAX_FEATURE_CHARS_9465 && f.wins >= 0 && f.losses >= 0 && f.n <= n[1] + n[2] && name !in m)
+                    if (key == "hourUtc") require(name.toIntOrNull() in 0..23)
+                    if (key == "liquidity") require(name in setOf("0-2k", "2k-20k", "20k-100k", "100k+"))
+                    m[name] = f
+                }
+                return m
+            }
+            val c = EntryCohort9465(environment, lane, n[0], n[1], n[2], n[3], d[0], d[1], d[2], d[3], n[4],
+                n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], features("phase", MAX_PHASES_9465), features("source", MAX_SOURCES_9465), features("liquidity", 4), features("hourUtc", 24))
+            require(out.put(cohortKey9465(environment, lane), c) == null)
+        }
+        return EntryBook9465(epoch, out, overflow).also { require(featureKeyUnits9465(it) <= MAX_FEATURE_KEY_UNITS_9465) }
+    }
+
+    fun status9465(): String {
+        val b = entryBook9465 ?: return "modeEntry9465[recipe=$ENTRY_RECIPE_9465 coverage=UNLOADED legacy=UNATTRIBUTED_V2]"
+        return "modeEntry9465[recipe=$ENTRY_RECIPE_9465 timezone=UTC epoch=${b.epoch} cohorts=${b.cohorts.size} keyUnits=${featureKeyUnits9465(b)}/$MAX_FEATURE_KEY_UNITS_9465 overflow=${b.cohortOverflow} " +
+            listOf("PAPER", "LIVE").joinToString(" ") { mode -> val rows = b.cohorts.values.filter { it.environment == mode }
+                "$mode completed=${rows.sumOf { it.completed }} graded=${rows.sumOf { it.graded }} scratch=${rows.sumOf { it.scratch }} target25to200=${rows.sumOf { it.target25To200 }} above200=${rows.sumOf { it.above200 }}" } + "]"
+    }
+
 }
 
 /**
@@ -1446,7 +1763,9 @@ class SolanaMarketScanner(
                 val liq = pair.liquidity
                 if (liq < 1000) continue
 
-                val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
 
                 val token = ScannedToken(
                     mint = mint,
@@ -1470,8 +1789,8 @@ class SolanaMarketScanner(
 
                 emitWithRugcheck(token)
                 added++
-                ErrorLogger.info("Scanner", "TEST: Added ${pair.baseSymbol} (age=${ageHours.toInt()}h)")
-                onLog("🎯 Test: ${pair.baseSymbol} | age=${ageHours.toInt()}h | liq=\$${liq.toInt()}")
+                ErrorLogger.info("Scanner", "TEST: Added ${pair.baseSymbol} (age=${ScannerLearning.ageDisplay9465(ageHours)})")
+                onLog("🎯 Test: ${pair.baseSymbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liq.toInt()}")
             }
 
             if (added == 0) onLog("⚠️ Test: No tokens passed (checked $checked)")
@@ -1744,8 +2063,10 @@ class SolanaMarketScanner(
         for (r in rows) {
             if (isSeen(r.mint)) continue
             if (r.symbol.uppercase() in listOf("SOL", "WSOL", "USDC", "USDT", "RAY")) continue
-            // Same convention as the DexScreener emergency pass below: an unknown age is read as an established 24 h.
-            val ageHours = if (r.ageHours > 0.0) r.ageHours else 24.0
+            // superseded by V5.0.9465 — the former 24h fallback was fabricated age, not an established-token observation.
+            // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+            // val ageHours = if (r.ageHours > 0.0) r.ageHours else 24.0
+            val ageHours = ScannerLearning.observedAgeValue9465(r.ageHours)
             val token = ScannedToken(
                 mint = r.mint,
                 symbol = r.symbol.ifBlank { r.mint.take(6) },
@@ -1794,7 +2115,9 @@ class SolanaMarketScanner(
                 if (symbol.uppercase() in listOf("SOL", "WSOL", "USDC", "USDT", "RAY")) continue
                 val name = pair?.baseName?.takeIf { it.isNotBlank() }
                     ?: profile.optString("name", "").ifBlank { symbol }
-                val liq = (pair?.liquidity ?: 0.0).let { if (it > 0.0) it else 500.0 }
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val liq = (pair?.liquidity ?: 0.0).let { if (it > 0.0) it else 500.0 }
+                val liq = pair?.liquidity?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
                 val vol = pair?.candle?.volumeH1 ?: 0.0
                 // V5.0.7147 — an unmeasured market cap is 0.0 (unknown), not
                 // a multiple of liquidity. Every other walker in this file
@@ -1804,7 +2127,9 @@ class SolanaMarketScanner(
                 // up, so the old fallback could invent a $5,000 market cap for
                 // a token whose liquidity was never read at all.
                 val mcap = pair?.candle?.marketCap ?: 0.0
-                val ageHours = pair?.pairCreatedAtMs?.let { (System.currentTimeMillis() - it) / 3_600_000.0 } ?: 24.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = pair?.pairCreatedAtMs?.let { (System.currentTimeMillis() - it) / 3_600_000.0 } ?: 24.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair?.pairCreatedAtMs ?: 0L, System.currentTimeMillis())
                 val tx = pair?.candle?.let { it.buysH1 + it.sellsH1 } ?: 0
 
                 val token = ScannedToken(
@@ -1873,11 +2198,15 @@ class SolanaMarketScanner(
                           else (pair?.fdv ?: 0.0).let { if (it > 0) it * 0.05 else 0.0 }
                 val vol = pair?.candle?.volumeH1 ?: 0.0
                 val mcap = pair?.candle?.marketCap ?: 0.0
-                val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                val ageHours = ScannerLearning.observedAgeHours9465(pair?.pairCreatedAtMs ?: 0L, now)
                 val buys = pair?.candle?.buysH1 ?: 0
                 val sells = pair?.candle?.sellsH1 ?: 0
 
                 val ageBonus = when {
+                    // V5.0.9465 — no observed age means no age-derived ranking contribution.
+                    !ageHours.isFinite() || ageHours < 0.0 -> 0.0
                     ageHours < 0.5 -> 35.0
                     ageHours < 1 -> 30.0
                     ageHours < 3 -> 25.0
@@ -1906,7 +2235,7 @@ class SolanaMarketScanner(
                     emitWithRugcheck(token)
                     found++
                     val freshIcon = if (ageHours < 1) "🆕" else if (ageHours < 6) "📈" else "📊"
-                    onLog("$freshIcon NEW: $sym | ${ageHours.toInt()}h old | liq=\$${liq.toInt()}")
+                    onLog("$freshIcon NEW: $sym | ${ScannerLearning.ageDisplay9465(ageHours)} old | liq=\$${liq.toInt()}")
                 }
             }
             ErrorLogger.info("Scanner", "scanPumpFunActive: found $found tokens (checked $checked)")
@@ -2004,15 +2333,21 @@ class SolanaMarketScanner(
 
                     val createdTs = coin.optLong("created_timestamp", 0L)
                     try { com.lifecyclebot.engine.truth.AdmissionBirth8144.notePumpCoinRecord8144(mint, createdTs) } catch (_: Throwable) {}  // V5.0.8144 — the launch's birth
-                    val ageHours = if (createdTs > 0) {
-                        (now - createdTs) / 3_600_000.0
-                    } else {
-                        24.0
-                    }
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                    // val ageHours = if (createdTs > 0) {
+                    // (now - createdTs) / 3_600_000.0
+                    // } else {
+                    // 24.0
+                    // }
+                    // The birth owner already supports the API's documented seconds-or-ms field; ranking uses the same conversion.
+                    val ageHours = ScannerLearning.observedAgeHours9465(
+                        com.lifecyclebot.engine.truth.AdmissionBirth8144.epochMs8144(createdTs), now)
 
                     if (ageHours > 48) continue
 
                     val pumpBonus = when {
+                        // V5.0.9465 — no observed age means no age-derived ranking contribution.
+                        !ageHours.isFinite() || ageHours < 0.0 -> 0.0
                         ageHours < 0.25 -> 50.0
                         ageHours < 0.5 -> 45.0
                         ageHours < 1 -> 40.0
@@ -2046,7 +2381,7 @@ class SolanaMarketScanner(
                             ageHours < 6 -> "📈"
                             else -> "📊"
                         }
-                        onLog("$freshIcon PUMP: $symbol | ${(ageHours * 60).toInt()}m old | mcap=\$${mcap.toInt()}")
+                        onLog("$freshIcon PUMP: $symbol | ${ScannerLearning.ageDisplay9465(ageHours, minutes = true)} old | mcap=\$${mcap.toInt()}")
                     }
                 }
 
@@ -2124,7 +2459,9 @@ class SolanaMarketScanner(
 
                 val vol = pair?.candle?.volumeH1 ?: 0.0
                 val mcap = pair?.candle?.marketCap ?: 0.0
-                val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                val ageHours = ScannerLearning.observedAgeHours9465(pair?.pairCreatedAtMs ?: 0L, now)
                 val buys = pair?.candle?.buysH1 ?: 0
                 val sells = pair?.candle?.sellsH1 ?: 0
                 val boostBonus = 20.0
@@ -2147,7 +2484,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    onLog("💎 BOOST: ${pair.baseSymbol} | age=${ageHours.toInt()}h | liq=\$${liq.toInt()}")
+                    onLog("💎 BOOST: ${pair.baseSymbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liq.toInt()}")
                 }
             }
 
@@ -2182,7 +2519,9 @@ class SolanaMarketScanner(
                 val pair = withContext(Dispatchers.IO) { dex.getBestPair(mint) }
                 if (pair != null && pair.baseSymbol.uppercase() in listOf("SOL", "WSOL", "USDC", "USDT")) continue
 
-                val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.1
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.1
+                val ageHours = ScannerLearning.observedAgeHours9465(pair?.pairCreatedAtMs ?: 0L, now)
                 val ageMinutes = ageHours * 60.0
                 if (ageHours > 8) continue
 
@@ -2200,6 +2539,8 @@ class SolanaMarketScanner(
                 val sym = pair?.baseSymbol ?: profile.optString("tokenAddress", mint.take(8))
 
                 val freshnessBonus = when {
+                    // V5.0.9465 — no observed age means no age-derived ranking contribution.
+                    !ageMinutes.isFinite() || ageMinutes < 0.0 -> 0.0
                     ageMinutes < 5 -> 40.0
                     ageMinutes < 10 -> 35.0
                     ageMinutes < 15 -> 30.0
@@ -2226,7 +2567,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    onLog("🆕 FRESH: $sym | ${ageMinutes.toInt()}m old | liq=\$${liq.toInt()}")
+                    onLog("🆕 FRESH: $sym | ${ScannerLearning.ageDisplay9465(ageHours, minutes = true)} old | liq=\$${liq.toInt()}")
                 }
             }
 
@@ -2476,7 +2817,9 @@ class SolanaMarketScanner(
                         mint = mint, symbol = symbol, name = symbol,
                         source = TokenSource.DEX_PROFILES,  // V5.0.8633 — token-profiles/latest (was DEX_TRENDING)
                         liquidityUsd = 0.0, volumeH1 = 0.0, mcapUsd = 0.0,
-                        pairCreatedHoursAgo = 0.5, dexId = "solana",
+                        // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                        // pairCreatedHoursAgo = 0.5, dexId = "solana",
+                        pairCreatedHoursAgo = Double.NaN, dexId = "solana",
                         priceChangeH1 = 0.0, txCountH1 = 0,
                         score = 20.0, // minimal signal; V3 will score properly
                     )
@@ -2493,10 +2836,12 @@ class SolanaMarketScanner(
 
                 val token = buildScannedToken(mint, pair, TokenSource.DEX_PROFILES, fallbackLiq) ?: continue  // V5.0.8633 — was DEX_TRENDING
                 if (passesFilter(token)) {
-                    val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
                     emitWithRugcheck(token)
                     passed++
-                    onLog("📈 Trending: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${token.liquidityUsd.toInt()}")
+                    onLog("📈 Trending: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${token.liquidityUsd.toInt()}")
                 }
             }
 
@@ -2553,12 +2898,16 @@ class SolanaMarketScanner(
 
                 val vol = pair?.candle?.volumeH1 ?: 0.0
                 val mcap = pair?.candle?.marketCap ?: 0.0
-                val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (pair != null && pair.pairCreatedAtMs > 0) (now - pair.pairCreatedAtMs) / 3_600_000.0 else 0.5
+                val ageHours = ScannerLearning.observedAgeHours9465(pair?.pairCreatedAtMs ?: 0L, now)
                 val buys = pair?.candle?.buysH1 ?: 0
                 val sells = pair?.candle?.sellsH1 ?: 0
                 val sym = pair?.baseSymbol ?: profile.optString("tokenAddress", mint.take(8))
 
                 val ageBonus = when {
+                    // V5.0.9465 — no observed age means no age-derived ranking contribution.
+                    !ageHours.isFinite() || ageHours < 0.0 -> 0.0
                     ageHours < 1 -> 30.0
                     ageHours < 6 -> 25.0
                     ageHours < 12 -> 20.0
@@ -2593,7 +2942,7 @@ class SolanaMarketScanner(
                         ageHours < 24 -> "📈 YOUNG"
                         else -> "📊 TOKEN"
                     }
-                    onLog("$src: $sym | age=${ageHours.toInt()}h | liq=\$${liq.toInt()}")
+                    onLog("$src: $sym | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liq.toInt()}")
                 }
             }
 
@@ -2643,7 +2992,9 @@ class SolanaMarketScanner(
                     // V5.0.8292 — no mcap x 10% liquidity estimate (superseded by V5.0.8292): an unmeasured pool depth stays 0 (unknown), never fabricated.
                 }
 
-                val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
                 val token = buildScannedToken(mint, pair, TokenSource.DEX_BOOSTED, fallbackLiq) ?: continue
                 // V5.0.8292 — a paid boost earns its +15 only while DEX_BOOSTED's forward record is not proven losing.
                 val boostBonus8292 = if (ScannerSourceQuality8292.provenLosing8292(ScannerSourceQuality8292.record8292(TokenSource.DEX_BOOSTED.name))) 0.0 else 15.0
@@ -2651,7 +3002,7 @@ class SolanaMarketScanner(
 
                 if (passesFilter(boostedToken)) {
                     emit(boostedToken)
-                    onLog("💎 Boosted: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${token.liquidityUsd.toInt()}")
+                    onLog("💎 Boosted: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${token.liquidityUsd.toInt()}")
                 }
             }
         } catch (e: CancellationException) {
@@ -2694,11 +3045,15 @@ class SolanaMarketScanner(
 
                 val vol = pair.candle.volumeH1
                 val mcap = pair.candle.marketCap
-                val ageHours = (now - pair.pairCreatedAtMs) / 3_600_000.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (now - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, now)
                 val buys = pair.candle.buysH1
                 val sells = pair.candle.sellsH1
 
                 val graduateBonus = when {
+                    // V5.0.9465 — no observed age means no age-derived ranking contribution.
+                    !ageHours.isFinite() || ageHours < 0.0 -> 0.0
                     ageHours < 1 -> 30.0
                     ageHours < 6 -> 25.0
                     ageHours < 12 -> 20.0
@@ -2729,7 +3084,7 @@ class SolanaMarketScanner(
                         ageHours < 6 -> "🎓 GRADUATE"
                         else -> "📊 PROMOTED"
                     }
-                    onLog("$label: ${pair.baseSymbol} | age=${ageHours.toInt()}h | liq=\$${liq.toInt()}")
+                    onLog("$label: ${pair.baseSymbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liq.toInt()}")
                 }
             }
 
@@ -2771,11 +3126,13 @@ class SolanaMarketScanner(
                     // V5.0.8292 — no mcap x 10% liquidity estimate (superseded by V5.0.8292): an unmeasured pool depth stays 0 (unknown), never fabricated.
                 }
 
-                val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
                 val token = buildScannedToken(mint, pair, TokenSource.BIRDEYE_TRENDING, fallbackLiq) ?: continue
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
-                    onLog("🦅 Birdeye: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${token.liquidityUsd.toInt()}")
+                    onLog("🦅 Birdeye: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${token.liquidityUsd.toInt()}")
                 }
             }
         } catch (e: CancellationException) {
@@ -2815,7 +3172,9 @@ class SolanaMarketScanner(
 
                 val vol = pair.candle.volumeH1
                 val mcap = pair.candle.marketCap
-                val ageHours = (now - pair.pairCreatedAtMs) / 3_600_000.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (now - pair.pairCreatedAtMs) / 3_600_000.0
+                val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, now)
                 val buys = pair.candle.buysH1
                 val sells = pair.candle.sellsH1
 
@@ -2888,12 +3247,19 @@ class SolanaMarketScanner(
                 val sellsH1 = attrs.optJSONObject("transactions")?.optJSONObject("h1")?.optInt("sells", 0) ?: 0
                 val mcap = attrs.optString("fdv_usd", "0").toDoubleOrNull() ?: 0.0
                 val createdAt = attrs.optString("pool_created_at", "")
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (createdAt.isNotBlank()) {
+                // try {
+                // val ms = java.time.Instant.parse(createdAt).toEpochMilli()
+                // (System.currentTimeMillis() - ms) / 3_600_000.0
+                // } catch (_: Exception) { 24.0 }
+                // } else 24.0
                 val ageHours = if (createdAt.isNotBlank()) {
                     try {
                         val ms = java.time.Instant.parse(createdAt).toEpochMilli()
-                        (System.currentTimeMillis() - ms) / 3_600_000.0
-                    } catch (_: Exception) { 24.0 }
-                } else 24.0
+                        ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                    } catch (_: Exception) { Double.NaN }
+                } else Double.NaN
 
                 val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
@@ -2915,7 +3281,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    ErrorLogger.info("Scanner", "🦎 GeckoTerminal trending: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${liqUsd.toInt()}")
+                    ErrorLogger.info("Scanner", "🦎 GeckoTerminal trending: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liqUsd.toInt()}")
                 }
             }
             if (found > 0) ErrorLogger.info("Scanner", "scanCoinGeckoTrending: found $found tokens")
@@ -3028,7 +3394,7 @@ class SolanaMarketScanner(
                 found++
                 ErrorLogger.info(
                     "Scanner",
-                    "🏦 BLUECHIP-WATCHLIST: ${token.symbol} (${bc.category.name}) | mcap=\$${(token.mcapUsd / 1_000_000).toInt()}M | liq=\$${(token.liquidityUsd / 1_000).toInt()}K | age=${token.pairCreatedHoursAgo.toInt()}h",
+                    "🏦 BLUECHIP-WATCHLIST: ${token.symbol} (${bc.category.name}) | mcap=\$${(token.mcapUsd / 1_000_000).toInt()}M | liq=\$${(token.liquidityUsd / 1_000).toInt()}K | age=${ScannerLearning.ageDisplay9465(token.pairCreatedHoursAgo)}",
                 )
             }
             if (found > 0) {
@@ -3120,9 +3486,11 @@ class SolanaMarketScanner(
 
                 // Age from recent_listing_time (epoch seconds)
                 val createdSec = item.optLong("recent_listing_time", 0L)
-                val ageHours = if (createdSec > 0L) {
-                    (System.currentTimeMillis() / 1000.0 - createdSec) / 3600.0
-                } else 24.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (createdSec > 0L) {
+                // (System.currentTimeMillis() / 1000.0 - createdSec) / 3600.0
+                // } else 24.0
+                val ageHours = ScannerLearning.observedAgeSeconds9465(createdSec, System.currentTimeMillis())
 
                 val token = ScannedToken(
                     mint = mint,
@@ -3282,12 +3650,19 @@ class SolanaMarketScanner(
 
                     // True pool age from ISO timestamp
                     val createdAtStr = item.optString("createdAt", "")
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                    // val ageHours = if (createdAtStr.isNotBlank()) {
+                    // try {
+                    // val ms = java.time.Instant.parse(createdAtStr).toEpochMilli()
+                    // ((System.currentTimeMillis() - ms) / 3_600_000.0).coerceAtLeast(0.0)
+                    // } catch (_: Exception) { 24.0 }
+                    // } else 24.0
                     val ageHours = if (createdAtStr.isNotBlank()) {
                         try {
                             val ms = java.time.Instant.parse(createdAtStr).toEpochMilli()
-                            ((System.currentTimeMillis() - ms) / 3_600_000.0).coerceAtLeast(0.0)
-                        } catch (_: Exception) { 24.0 }
-                    } else 24.0
+                            ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                        } catch (_: Exception) { Double.NaN }
+                    } else Double.NaN
 
                     // Estimate volH1 from vol24h (best available; markets endpoint
                     // doesn't expose H1 directly). Conservative /24 split.
@@ -3393,6 +3768,7 @@ class SolanaMarketScanner(
     private suspend fun scanBirdeyeNewListing() {
         var totalEmitted = 0
         var totalScanned = 0
+        var skippedUnknownAge9465 = 0
         var skippedStale = 0
         var skippedSeen = 0
         var skippedThin = 0
@@ -3435,9 +3811,15 @@ class SolanaMarketScanner(
                                 addedAtStr
                             } else addedAtStr + "Z"
                             val ms = java.time.Instant.parse(withZ).toEpochMilli()
-                            ((System.currentTimeMillis() - ms) / 3_600_000.0).coerceAtLeast(0.0)
-                        } catch (_: Exception) { 999.0 }
-                    } else 999.0
+                            // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                            // ((System.currentTimeMillis() - ms) / 3_600_000.0).coerceAtLeast(0.0)
+                            // } catch (_: Exception) { 999.0 }
+                            // } else 999.0
+                            // if (ageHours > 6.0) { skippedStale++; continue }
+                            ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                        } catch (_: Exception) { Double.NaN }
+                    } else Double.NaN
+                    if (!ageHours.isFinite()) { skippedUnknownAge9465++; continue }
                     if (ageHours > 6.0) { skippedStale++; continue }
 
                     val symbol = item.optString("symbol", "").ifBlank { item.optString("name", "") }
@@ -3483,12 +3865,12 @@ class SolanaMarketScanner(
                 ErrorLogger.info(
                     "Scanner",
                     "🆕 scanBirdeyeNewListing: emitted $totalEmitted from $totalScanned listings " +
-                    "(stale=$skippedStale, seen=$skippedSeen, thin=$skippedThin, filter=$skippedFilter)"
+                    "(stale=$skippedStale unknownAge=$skippedUnknownAge9465, seen=$skippedSeen, thin=$skippedThin, filter=$skippedFilter)"
                 )
             } else {
                 ErrorLogger.debug(
                     "Scanner",
-                    "scanBirdeyeNewListing: 0 emitted from $totalScanned (stale=$skippedStale, " +
+                    "scanBirdeyeNewListing: 0 emitted from $totalScanned (stale=$skippedStale unknownAge=$skippedUnknownAge9465, " +
                     "seen=$skippedSeen, thin=$skippedThin, filter=$skippedFilter)"
                 )
             }
@@ -3634,7 +4016,9 @@ class SolanaMarketScanner(
             for (p in pools) {
                 if (found >= 30) break
                 if (isSeen(p.mint)) continue
-                val ageHours = (nowSec - p.openTimeSec) / 3_600.0
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = (nowSec - p.openTimeSec) / 3_600.0
+                val ageHours = ScannerLearning.observedAgeSeconds9465(p.openTimeSec, nowSec * 1000L)
                 val token = ScannedToken(
                     mint = p.mint,
                     symbol = p.symbol.ifBlank { p.mint.take(6) },
@@ -3690,12 +4074,19 @@ class SolanaMarketScanner(
                 val sellsH1 = attrs.optJSONObject("transactions")?.optJSONObject("h1")?.optInt("sells", 0) ?: 0
                 val mcap = attrs.optString("fdv_usd", "0").toDoubleOrNull() ?: 0.0
                 val createdAt = attrs.optString("pool_created_at", "")
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (createdAt.isNotBlank()) {
+                // try {
+                // val ms = java.time.Instant.parse(createdAt).toEpochMilli()
+                // (System.currentTimeMillis() - ms) / 3_600_000.0
+                // } catch (_: Exception) { 1.0 }
+                // } else 1.0
                 val ageHours = if (createdAt.isNotBlank()) {
                     try {
                         val ms = java.time.Instant.parse(createdAt).toEpochMilli()
-                        (System.currentTimeMillis() - ms) / 3_600_000.0
-                    } catch (_: Exception) { 1.0 }
-                } else 1.0
+                        ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                    } catch (_: Exception) { Double.NaN }
+                } else Double.NaN
 
                 val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
@@ -3717,7 +4108,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    ErrorLogger.info("Scanner", "🦎 GeckoTerminal new: ${token.symbol} | age=${(ageHours*60).toInt()}min | liq=\$${liqUsd.toInt()}")
+                    ErrorLogger.info("Scanner", "🦎 GeckoTerminal new: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours, minutes = true)} | liq=\$${liqUsd.toInt()}")
                 }
             }
             if (found > 0) ErrorLogger.info("Scanner", "scanRaydiumNewPools (GeckoTerminal): found $found tokens")
@@ -3759,12 +4150,19 @@ class SolanaMarketScanner(
                 val sellsH1 = attrs.optJSONObject("transactions")?.optJSONObject("h1")?.optInt("sells", 0) ?: 0
                 val mcap = attrs.optString("fdv_usd", "0").toDoubleOrNull() ?: 0.0
                 val createdAt = attrs.optString("pool_created_at", "")
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (createdAt.isNotBlank()) {
+                // try {
+                // val ms = java.time.Instant.parse(createdAt).toEpochMilli()
+                // (System.currentTimeMillis() - ms) / 3_600_000.0
+                // } catch (_: Exception) { 24.0 }
+                // } else 24.0
                 val ageHours = if (createdAt.isNotBlank()) {
                     try {
                         val ms = java.time.Instant.parse(createdAt).toEpochMilli()
-                        (System.currentTimeMillis() - ms) / 3_600_000.0
-                    } catch (_: Exception) { 24.0 }
-                } else 24.0
+                        ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                    } catch (_: Exception) { Double.NaN }
+                } else Double.NaN
 
                 val trendingBonus = 15.0
                 val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
@@ -3787,7 +4185,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    onLog("🔥 GeckoTrend: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${liqUsd.toInt()}")
+                    onLog("🔥 GeckoTrend: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liqUsd.toInt()}")
                 }
             }
             if (found > 0) ErrorLogger.info("Scanner", "scanGeckoTrendingPools: found $found tokens")
@@ -3826,12 +4224,19 @@ class SolanaMarketScanner(
                     val sellsH1 = attrs.optJSONObject("transactions")?.optJSONObject("h1")?.optInt("sells", 0) ?: 0
                     val mcap = attrs.optString("fdv_usd", "0").toDoubleOrNull() ?: 0.0
                     val createdAt = attrs.optString("pool_created_at", "")
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                    // val ageHours = if (createdAt.isNotBlank()) {
+                    // try {
+                    // val ms = java.time.Instant.parse(createdAt).toEpochMilli()
+                    // (System.currentTimeMillis() - ms) / 3_600_000.0
+                    // } catch (_: Exception) { 24.0 }
+                    // } else 24.0
                     val ageHours = if (createdAt.isNotBlank()) {
                         try {
                             val ms = java.time.Instant.parse(createdAt).toEpochMilli()
-                            (System.currentTimeMillis() - ms) / 3_600_000.0
-                        } catch (_: Exception) { 24.0 }
-                    } else 24.0
+                            ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                        } catch (_: Exception) { Double.NaN }
+                    } else Double.NaN
 
                     val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                     val token = ScannedToken(
@@ -3887,7 +4292,9 @@ class SolanaMarketScanner(
                 for (p in pools) {
                     if (found >= 40) break
                     if (isSeen(p.mint)) continue
-                    val ageHours = if (p.ageHours.isFinite()) p.ageHours else 6.0   // unknown age: the Gecko path's same neutral figure
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                    // val ageHours = if (p.ageHours.isFinite()) p.ageHours else 6.0   // unknown age: the Gecko path's same neutral figure
+                    val ageHours = ScannerLearning.observedAgeValue9465(p.ageHours)
                     val token = ScannedToken(
                         mint = p.mint, symbol = p.symbol, name = p.name, source = TokenSource.METEORA_POOL,
                         liquidityUsd = p.liquidityUsd, volumeH1 = p.volumeH1Usd, mcapUsd = p.mcapUsd,
@@ -3938,12 +4345,19 @@ class SolanaMarketScanner(
                 val sellsH1 = attrs.optJSONObject("transactions")?.optJSONObject("h1")?.optInt("sells", 0) ?: 0
                 val mcap = attrs.optString("fdv_usd", "0").toDoubleOrNull() ?: 0.0
                 val createdAt = attrs.optString("pool_created_at", "")
+                // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                // val ageHours = if (createdAt.isNotBlank()) {
+                // try {
+                // val ms = java.time.Instant.parse(createdAt).toEpochMilli()
+                // (System.currentTimeMillis() - ms) / 3_600_000.0
+                // } catch (_: Exception) { 6.0 }
+                // } else 6.0
                 val ageHours = if (createdAt.isNotBlank()) {
                     try {
                         val ms = java.time.Instant.parse(createdAt).toEpochMilli()
-                        (System.currentTimeMillis() - ms) / 3_600_000.0
-                    } catch (_: Exception) { 6.0 }
-                } else 6.0
+                        ScannerLearning.observedAgeHours9465(ms, System.currentTimeMillis())
+                    } catch (_: Exception) { Double.NaN }
+                } else Double.NaN
 
                 val hourChange = attrs.optJSONObject("price_change_percentage")?.optDouble("h1", Double.NaN) ?: Double.NaN
                 val token = ScannedToken(
@@ -3965,7 +4379,7 @@ class SolanaMarketScanner(
                 if (passesFilter(token)) {
                     emitWithRugcheck(token)
                     found++
-                    onLog("🌊 Meteora: ${token.symbol} | age=${ageHours.toInt()}h | liq=\$${liqUsd.toInt()}")
+                    onLog("🌊 Meteora: ${token.symbol} | age=${ScannerLearning.ageDisplay9465(ageHours)} | liq=\$${liqUsd.toInt()}")
                 }
             }
             if (found > 0) ErrorLogger.info("Scanner", "scanMeteoraPoolsViaGecko: found $found tokens")
@@ -3993,7 +4407,9 @@ class SolanaMarketScanner(
                     liquidityUsd = pair.liquidity,
                     volumeH1 = pair.candle.volumeH1,
                     mcapUsd = pair.candle.marketCap,
-                    pairCreatedHoursAgo = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0,
+                    // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+                    // pairCreatedHoursAgo = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0,
+                    pairCreatedHoursAgo = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis()),
                     dexId = "unknown",
                     priceChangeH1 = 0.0,
                     txCountH1 = pair.candle.buysH1 + pair.candle.sellsH1,
@@ -4061,6 +4477,8 @@ class SolanaMarketScanner(
         }
 
         s += when {
+            // V5.0.9465 — unknown previously fell through to an invented oldest-age contribution.
+            !ageHours.isFinite() || ageHours < 0.0 -> 0.0
             ageHours < 0.5 -> 5.0
             ageHours < 2.0 -> 15.0
             ageHours < 6.0 -> 20.0
@@ -4290,7 +4708,9 @@ class SolanaMarketScanner(
             return null
         }
 
-        val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+        // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+        // val ageHours = (System.currentTimeMillis() - pair.pairCreatedAtMs) / 3_600_000.0
+        val ageHours = ScannerLearning.observedAgeHours9465(pair.pairCreatedAtMs, System.currentTimeMillis())
         return ScannedToken(
             mint = mint,
             symbol = pair.baseSymbol,
@@ -4299,7 +4719,9 @@ class SolanaMarketScanner(
             liquidityUsd = liquidity,
             volumeH1 = pair.candle.volumeH1,
             mcapUsd = pair.candle.marketCap,
-            pairCreatedHoursAgo = ageHours.coerceAtLeast(0.0),
+            // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+            // pairCreatedHoursAgo = ageHours.coerceAtLeast(0.0),
+            pairCreatedHoursAgo = ageHours,
             dexId = pair.dexId,
             poolAddress9278 = pair.pairAddress,
             priceChangeH1 = pair.priceChangeH1,
@@ -4474,7 +4896,9 @@ class SolanaMarketScanner(
         val scannerLearningBoost = ScannerLearning.getDiscoveryBonus(
             source = token.source.name,
             liqUsd = token.liquidityUsd,
-            ageHours = if (token.pairCreatedHoursAgo > 0) token.pairCreatedHoursAgo else 1.0
+            // superseded by V5.0.9465 — unobserved age/depth is not a measured candidate fact.
+            // ageHours = if (token.pairCreatedHoursAgo > 0) token.pairCreatedHoursAgo else 1.0
+            ageHours = token.pairCreatedHoursAgo
         )
 
         // V5.9.907 — VELOCITY BOOST.

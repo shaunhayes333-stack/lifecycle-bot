@@ -1,0 +1,1009 @@
+{
+  "base": "f08f4a02466ffa306dc793c0b90671837f9abeec / published9464",
+  "target": 9465,
+  "files": {
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt": {
+      "sha256": "ee63bc1ffa1f1e047c3b08673510a7e4a41823278b00e1fba4bb6740ac2ca13f",
+      "lines": 642
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt": {
+      "sha256": "a3dd262fdc153c556b8766409e3bff11d3183655a21c433c9c0b916f48a194fe",
+      "lines": 4645
+    },
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465GateTargetMaturityTest.kt": {
+      "sha256": "a1ae657ed5277f881982a8665c85e846790e70dcd6e3834006152bede77b0aa1",
+      "lines": 265
+    }
+  },
+  "implementationTests": {
+    "initial": {
+      "tests": 18,
+      "seconds": 0.409
+    },
+    "second": {
+      "tests": 20,
+      "seconds": 0.355
+    },
+    "final": {
+      "tests": 24,
+      "seconds": 0.443
+    },
+    "scope": "Actual complete GateOutcome + actual PathCompletion + verbatim EdgeTruth kernel; persistence/provider adapters. Actual Android producer integration still needs its required gate."
+  },
+  "replay": {
+    "counts": {
+      "paths": 12607,
+      "after_25_to_200": 311,
+      "before5_25_to_200": 241,
+      "preserved5": 2624,
+      "before15_25_to_200": 294,
+      "preserved15": 2882,
+      "after_0_to_under25": 220,
+      "before5_0_to_under25": 177,
+      "before15_0_to_under25": 212,
+      "after_unknown": 9644,
+      "before5_unknown": 9983,
+      "before15_unknown": 9725,
+      "after_loss": 2376,
+      "added5_loss": 201,
+      "before15_loss": 2330,
+      "before5_loss": 2175,
+      "added5_25_to_200": 70,
+      "after_over200": 56,
+      "added5_over200": 25,
+      "before15_over200": 46,
+      "added5_0_to_under25": 43,
+      "added15_25_to_200": 17,
+      "added15_loss": 46,
+      "before5_over200": 31,
+      "added15_over200": 10,
+      "added15_0_to_under25": 8
+    },
+    "byDay": {
+      "2026-12-06": {
+        "paths": 5469,
+        "after_25_to_200": 126,
+        "before5_25_to_200": 92,
+        "before15_25_to_200": 120,
+        "after_0_to_under25": 92,
+        "before5_0_to_under25": 69,
+        "before15_0_to_under25": 90,
+        "after_unknown": 4277,
+        "before5_unknown": 4441,
+        "before15_unknown": 4310,
+        "after_loss": 945,
+        "added5_loss": 91,
+        "before15_loss": 927,
+        "before5_loss": 854,
+        "added5_25_to_200": 34,
+        "after_over200": 29,
+        "added5_over200": 16,
+        "before15_over200": 22,
+        "added5_0_to_under25": 23,
+        "added15_25_to_200": 6,
+        "added15_loss": 18,
+        "before5_over200": 13,
+        "added15_over200": 7,
+        "added15_0_to_under25": 2
+      },
+      "2026-12-07": {
+        "paths": 5467,
+        "after_unknown": 4120,
+        "before5_unknown": 4263,
+        "before15_unknown": 4156,
+        "after_25_to_200": 148,
+        "before5_25_to_200": 118,
+        "before15_25_to_200": 141,
+        "after_0_to_under25": 100,
+        "before5_0_to_under25": 86,
+        "before15_0_to_under25": 97,
+        "after_loss": 1079,
+        "before5_loss": 987,
+        "before15_loss": 1055,
+        "after_over200": 20,
+        "added5_over200": 7,
+        "before15_over200": 18,
+        "before5_over200": 13,
+        "added5_0_to_under25": 14,
+        "added5_25_to_200": 30,
+        "added5_loss": 92,
+        "added15_loss": 24,
+        "added15_25_to_200": 7,
+        "added15_0_to_under25": 3,
+        "added15_over200": 2
+      },
+      "2026-12-08": {
+        "paths": 1671,
+        "after_unknown": 1247,
+        "before5_unknown": 1279,
+        "before15_unknown": 1259,
+        "after_25_to_200": 37,
+        "before5_25_to_200": 31,
+        "before15_25_to_200": 33,
+        "after_loss": 352,
+        "before5_loss": 334,
+        "before15_loss": 348,
+        "added5_loss": 18,
+        "added15_loss": 4,
+        "after_0_to_under25": 28,
+        "before5_0_to_under25": 22,
+        "before15_0_to_under25": 25,
+        "added5_25_to_200": 6,
+        "added5_0_to_under25": 6,
+        "added15_0_to_under25": 3,
+        "after_over200": 7,
+        "before5_over200": 5,
+        "before15_over200": 6,
+        "added15_25_to_200": 4,
+        "added5_over200": 2,
+        "added15_over200": 1
+      }
+    },
+    "byMarket": {
+      "OTHER": {
+        "paths": 176,
+        "after_unknown": 159,
+        "after_loss": 13,
+        "after_0_to_under25": 2,
+        "after_25_to_200": 2
+      },
+      "PUMP_PAIRED_ASSET": {
+        "paths": 515,
+        "after_unknown": 358,
+        "after_25_to_200": 20,
+        "added5_25_to_200": 13,
+        "after_loss": 121,
+        "after_0_to_under25": 13,
+        "added5_loss": 26,
+        "added15_loss": 5,
+        "after_over200": 3,
+        "added5_over200": 3,
+        "added15_over200": 3,
+        "added5_0_to_under25": 4,
+        "added15_25_to_200": 4,
+        "added15_0_to_under25": 2
+      },
+      "PUMP_PAIRED_COIN": {
+        "paths": 144,
+        "after_unknown": 109,
+        "after_loss": 24,
+        "after_0_to_under25": 3,
+        "added5_0_to_under25": 3,
+        "added5_loss": 5,
+        "after_25_to_200": 7,
+        "added5_25_to_200": 3,
+        "added15_loss": 2,
+        "after_over200": 1,
+        "added5_over200": 1
+      },
+      "PUMP_PAIRED_USDC": {
+        "paths": 107,
+        "after_loss": 19,
+        "added5_loss": 1,
+        "after_unknown": 84,
+        "after_0_to_under25": 3,
+        "after_25_to_200": 1
+      },
+      "PUMP_SOL": {
+        "paths": 9529,
+        "after_unknown": 7162,
+        "after_0_to_under25": 174,
+        "after_loss": 1914,
+        "after_25_to_200": 234,
+        "added5_loss": 143,
+        "after_over200": 45,
+        "added5_over200": 15,
+        "added5_0_to_under25": 33,
+        "added5_25_to_200": 44,
+        "added15_25_to_200": 12,
+        "added15_loss": 29,
+        "added15_0_to_under25": 6,
+        "added15_over200": 6
+      },
+      "PUMP_SOL_NS": {
+        "paths": 2136,
+        "after_25_to_200": 47,
+        "after_0_to_under25": 25,
+        "after_unknown": 1772,
+        "after_loss": 285,
+        "added5_loss": 26,
+        "added5_0_to_under25": 3,
+        "added15_loss": 10,
+        "added5_25_to_200": 10,
+        "after_over200": 7,
+        "added5_over200": 6,
+        "added15_over200": 1,
+        "added15_25_to_200": 1
+      }
+    },
+    "examples": {
+      "added5_loss": [
+        {
+          "maxGapMs": 450000,
+          "birthMs": 1796495841000,
+          "decisionMs": 1796495891000,
+          "maturityMs": 1796497816000,
+          "bars": 6,
+          "market": "PUMP_SOL_NS",
+          "mint": "EPJonndAh4JWZYvFqhPgCPjRmUjEC69H71DHwWu6Tc16",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796495901000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496361000,
+          "net": -20.275486899540272,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 70000,
+          "birthMs": 1796496112186,
+          "decisionMs": 1796496122186,
+          "maturityMs": 1796498047186,
+          "bars": 32,
+          "market": "PUMP_SOL",
+          "mint": "8HXLsipeomtrXZp78WKDhZMRJVkZ9VPQ4wu6WC3Gpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796496182186,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496792186,
+          "net": -51.955632752912905,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 60000,
+          "birthMs": 1796496182000,
+          "decisionMs": 1796496192000,
+          "maturityMs": 1796498117000,
+          "bars": 21,
+          "market": "PUMP_SOL",
+          "mint": "9nPDW3VVWBpZCyuT3GLME77cvQTnRWnPrYuHrvvBpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796496202000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496522000,
+          "net": -59.06904531757495,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 190000,
+          "birthMs": 1796496530504,
+          "decisionMs": 1796496550504,
+          "maturityMs": 1796498475504,
+          "bars": 7,
+          "market": "PUMP_SOL",
+          "mint": "2L4WQmfs9F6RZmgFD5RNzUcgSbxjNCR4xrQxzFWypump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796496560504,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496920504,
+          "net": -19.079623304353863,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added5_25_to_200": [
+        {
+          "maxGapMs": 80000,
+          "birthMs": 1796496197000,
+          "decisionMs": 1796496287000,
+          "maturityMs": 1796498212000,
+          "bars": 70,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "GiwcTbofzfaz65f5NBtqABhYbqSodpGjuEwsjahuL4Qc",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796496347000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496707000,
+          "net": 65.25365389696172,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 390000,
+          "birthMs": 1796497565000,
+          "decisionMs": 1796497765000,
+          "maturityMs": 1796499690000,
+          "bars": 14,
+          "market": "PUMP_SOL",
+          "mint": "BiE78wZzHAuP5tbFnXPE5YYRE4tJYF1VheqciRwopump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796497775000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796498275000,
+          "net": 47.86284001481787,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 1640000,
+          "birthMs": 1796498964000,
+          "decisionMs": 1796498974000,
+          "maturityMs": 1796500899000,
+          "bars": 83,
+          "market": "PUMP_SOL",
+          "mint": "DWKjYYTNLYpyw3JkZ9MvbXQ7MgYs8WwQm6Y2qVySpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796498984000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796500784000,
+          "net": 57.57772874666241,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 440000,
+          "birthMs": 1796499020000,
+          "decisionMs": 1796500060000,
+          "maturityMs": 1796501985000,
+          "bars": 50,
+          "market": "PUMP_SOL",
+          "mint": "bWGv3zLhwsoz7EK892gAjtkc1xXTVRp7CLAHDTzpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796500070000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796500830000,
+          "net": 115.24984894944492,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added5_over200": [
+        {
+          "maxGapMs": 50000,
+          "birthMs": 1796496384000,
+          "decisionMs": 1796496394000,
+          "maturityMs": 1796498319000,
+          "bars": 43,
+          "market": "PUMP_SOL",
+          "mint": "BjjajMJMeYFSLV5zDDPXpdsreqmSvarRcyA2abdmpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796496404000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796496814000,
+          "net": 1084.1123554229318,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 190000,
+          "birthMs": 1796501042000,
+          "decisionMs": 1796501102000,
+          "maturityMs": 1796503027000,
+          "bars": 11,
+          "market": "PUMP_SOL",
+          "mint": "YCdY4C1tpQXEP44uJrcZtxfX46mTBRXeEQpBoAwpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796501112000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796501502000,
+          "net": 596.5918050166256,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 1040000,
+          "birthMs": 1796516001000,
+          "decisionMs": 1796516061000,
+          "maturityMs": 1796517986000,
+          "bars": 27,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "4irjfx6Lomvz6ZBuZVxrR62ahyDB1RbyTuBBZUSTpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796516091000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796517831000,
+          "net": 512.5496344646309,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 150000,
+          "birthMs": 1796516207000,
+          "decisionMs": 1796516257000,
+          "maturityMs": 1796518182000,
+          "bars": 21,
+          "market": "PUMP_SOL_NS",
+          "mint": "3D4K6XD63wSLdQ2iqHxG24RjGd8bxLUfM5eWPzT1bCkr",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796516267000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796516747000,
+          "net": 295.2739803186693,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added5_0_to_under25": [
+        {
+          "maxGapMs": 260000,
+          "birthMs": 1796497302000,
+          "decisionMs": 1796497312000,
+          "maturityMs": 1796499237000,
+          "bars": 62,
+          "market": "PUMP_SOL",
+          "mint": "F1yzFkh1CGorphN6vMdSt9p95gnViNxTyi1hXuYjpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796497322000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796497992000,
+          "net": 13.427784514282973,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 760000,
+          "birthMs": 1796498195000,
+          "decisionMs": 1796498205000,
+          "maturityMs": 1796500130000,
+          "bars": 22,
+          "market": "PUMP_SOL",
+          "mint": "DmdW2ATmvFBbbvcC22SBCxL6L6BEvAwARUGy7r4ypump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796498215000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796499105000,
+          "net": 19.185882694203162,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 630000,
+          "birthMs": 1796498693000,
+          "decisionMs": 1796498783000,
+          "maturityMs": 1796500708000,
+          "bars": 23,
+          "market": "PUMP_SOL",
+          "mint": "FzUoPZVN2mSCzy4NrUTr4GUGcDtrNH5Yj3gKFB6apump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796498793000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796499473000,
+          "net": 2.263383031408919,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 60000,
+          "birthMs": 1796499509000,
+          "decisionMs": 1796501099000,
+          "maturityMs": 1796503024000,
+          "bars": 111,
+          "market": "PUMP_SOL_NS",
+          "mint": "skeweXGL2rigTXPVq4KQWMLBNYedkMQjewkreSwfYqS",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796501109000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796501979000,
+          "net": 18.0640327686497,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added15_25_to_200": [
+        {
+          "maxGapMs": 1640000,
+          "birthMs": 1796498964000,
+          "decisionMs": 1796498974000,
+          "maturityMs": 1796500899000,
+          "bars": 83,
+          "market": "PUMP_SOL",
+          "mint": "DWKjYYTNLYpyw3JkZ9MvbXQ7MgYs8WwQm6Y2qVySpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796498984000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796500784000,
+          "net": 57.57772874666241,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 610000,
+          "birthMs": 1796514505000,
+          "decisionMs": 1796514515000,
+          "maturityMs": 1796516440000,
+          "bars": 51,
+          "market": "PUMP_SOL",
+          "mint": "At1XsJujTzdtss728tRnhWMoXUwjB5ndPW8SpxPApump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796514525000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796515655000,
+          "net": 27.682459960066467,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 690000,
+          "birthMs": 1796519712000,
+          "decisionMs": 1796519732000,
+          "maturityMs": 1796521657000,
+          "bars": 27,
+          "market": "PUMP_SOL",
+          "mint": "FdhaLMkyADANFtEzHbDXoWuWFcG4uLMmwaZtqe1Bpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796519742000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796521352000,
+          "net": 174.77298190071576,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 170000,
+          "birthMs": 1796521809000,
+          "decisionMs": 1796521839000,
+          "maturityMs": 1796523764000,
+          "bars": 64,
+          "market": "PUMP_SOL",
+          "mint": "EvQ4cpDTqGE8S4RbiBrrAjtpFtw5PzmRgiVmUHbApump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796521849000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796523049000,
+          "net": 114.17513126174559,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added15_loss": [
+        {
+          "maxGapMs": 1330000,
+          "birthMs": 1796499615000,
+          "decisionMs": 1796499705000,
+          "maturityMs": 1796501630000,
+          "bars": 7,
+          "market": "PUMP_SOL",
+          "mint": "AZRnyagNDRGRHD3BQTv6STDYQxDD6C8NvJM6Q8qhpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796499745000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796501165000,
+          "net": -22.605295638230903,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 760000,
+          "birthMs": 1796511205000,
+          "decisionMs": 1796511315000,
+          "maturityMs": 1796513240000,
+          "bars": 12,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "7peHdqqUrm2wzCJvVDsttPV5p7u1i9UroNTsAQQApump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796511325000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796513095000,
+          "net": -15.663452180151413,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 1180000,
+          "birthMs": 1796511955000,
+          "decisionMs": 1796511975000,
+          "maturityMs": 1796513900000,
+          "bars": 5,
+          "market": "PUMP_SOL_NS",
+          "mint": "2YBwLXm4n1MtLAzYdwDs4DgJFqM2kxkLTxzKazpGuFJp",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796511985000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796513215000,
+          "net": -60.11012602896406,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 1480000,
+          "birthMs": 1796514396000,
+          "decisionMs": 1796514446000,
+          "maturityMs": 1796516371000,
+          "bars": 7,
+          "market": "PUMP_SOL_NS",
+          "mint": "8rf8CmrQoU35hpzVsHKKNvJnyQdjhkK4XZmc1gcDVhSw",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796514456000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796516196000,
+          "net": -14.021408970142376,
+          "status": "HORIZON_MARK"
+        }
+      ],
+      "added15_over200": [
+        {
+          "maxGapMs": 1040000,
+          "birthMs": 1796516001000,
+          "decisionMs": 1796516061000,
+          "maturityMs": 1796517986000,
+          "bars": 27,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "4irjfx6Lomvz6ZBuZVxrR62ahyDB1RbyTuBBZUSTpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796516091000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796517831000,
+          "net": 512.5496344646309,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 1180000,
+          "birthMs": 1796542084890,
+          "decisionMs": 1796542094890,
+          "maturityMs": 1796544019890,
+          "bars": 13,
+          "market": "PUMP_SOL_NS",
+          "mint": "CNxf88YzpxRTHQWQbibJ3wcy98XpR5acPai36xHfY4Jh",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796542144890,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796543614890,
+          "net": 517.098809825143,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 210000,
+          "birthMs": 1796544239000,
+          "decisionMs": 1796544249000,
+          "maturityMs": 1796546174000,
+          "bars": 61,
+          "market": "PUMP_SOL",
+          "mint": "3aSMwK6X1b4xXjnVn3C7BzxjZfw9a3PZgthdu1uLpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796544259000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796545679000,
+          "net": 287.30165286405463,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 660000,
+          "birthMs": 1796544857000,
+          "decisionMs": 1796544867000,
+          "maturityMs": 1796546792000,
+          "bars": 46,
+          "market": "PUMP_SOL",
+          "mint": "GSrW8amyk3opdYM9WYSVQBiNuPK5NFV88BvqTZC8pump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796544877000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796546487000,
+          "net": 901.6607410452585,
+          "status": "STOP_OR_TRAIL"
+        }
+      ],
+      "added15_0_to_under25": [
+        {
+          "maxGapMs": 90000,
+          "birthMs": 1796543529000,
+          "decisionMs": 1796543539000,
+          "maturityMs": 1796545464000,
+          "bars": 149,
+          "market": "PUMP_SOL",
+          "mint": "8VqJZncwh4vGszRdkLKEhh6DktgydJCvJ6Yj4845pump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796543589000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796544899000,
+          "net": 4.695057976741548,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 180000,
+          "birthMs": 1796548387000,
+          "decisionMs": 1796548427000,
+          "maturityMs": 1796550352000,
+          "bars": 123,
+          "market": "PUMP_SOL",
+          "mint": "8jD3UzbyiB4W3uJw2A1DtNonTsgQXLhhJ294DcZFpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796548437000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796550187000,
+          "net": 16.945734803567895,
+          "status": "HORIZON_MARK"
+        },
+        {
+          "maxGapMs": 550000,
+          "birthMs": 1796614824000,
+          "decisionMs": 1796614834000,
+          "maturityMs": 1796616759000,
+          "bars": 13,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "7CnqWuwj37VdLPdKxPKqrW9PEH9WHiD5MjWekuuqpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796614844000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796615764000,
+          "net": 7.945396479339632,
+          "status": "STOP_OR_TRAIL"
+        },
+        {
+          "maxGapMs": 880000,
+          "birthMs": 1796643828000,
+          "decisionMs": 1796643838000,
+          "maturityMs": 1796645763000,
+          "bars": 6,
+          "market": "PUMP_PAIRED_ASSET",
+          "mint": "FZraVEaYTAQ3anxDPQYjZehrsysPXo7axEPFWYFhpump",
+          "known": true,
+          "maturedACK": 2,
+          "earlyAuthority": 0,
+          "entryMs": 1796643868000,
+          "expiredUnknownACK": 0,
+          "quoteMs": 1796645188000,
+          "net": 9.914158459077774,
+          "status": "STOP_OR_TRAIL"
+        }
+      ]
+    },
+    "maximumRawNet": 2881.131309181435,
+    "knownNetAbove1000": 3,
+    "knownNetAtLeast9900": 0,
+    "sourceScope": "All12607 retained PATH8741 paths. Before and after execute actual GateOutcome owner with identical EdgeTruth replay source. Counterfactual decision=first retained10sbar close; these are close-only bars, not complete prints or S10 exact reaction fills. No policy/threshold or live-profit claim.",
+    "invariants": {
+      "allPreviouslyKnownNetValuesPreservedExactly": true,
+      "earlyTargetAuthority": 0,
+      "restartDuplicates": 0,
+      "newAuthorityWaitsFor": "original decision+32m05s (EdgeTruth pathEnd9308)",
+      "unknownRemainsUnpriced": true
+    }
+  },
+  "heap": {
+    "checkpointEncodeNs": 48359858,
+    "registrationTotalNs": 28342064,
+    "scope": "OpenJDK21 compressed references, actual Gate owner at 6000 metadata rows; full raw-bank mint identities, representative frozen provenance, no bars/features/Obs retained. Not an Android heap result.",
+    "checkpointAllocatedBytes": 1917560,
+    "registrationAllocatedBytes": 13357480,
+    "checkpointCharacters": 323733,
+    "incrementalRetainedBytes": 2336968,
+    "full6000": {
+      "inaccessible_reference_fields": 0,
+      "objects": 42034,
+      "classes": {
+        "com.lifecyclebot.engine.truth.GateOutcome8418": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.util.LinkedHashMap": {
+          "count": 1,
+          "shallow_bytes": 64
+        },
+        "java.util.concurrent.atomic.AtomicLong": {
+          "count": 5,
+          "shallow_bytes": 120
+        },
+        "java.util.LinkedHashMap$Entry": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "[Ljava.util.HashMap$Node;": {
+          "count": 1,
+          "shallow_bytes": 32784
+        },
+        "[B": {
+          "count": 12010,
+          "shallow_bytes": 1296424
+        },
+        "com.lifecyclebot.engine.truth.GateOutcome8418$PendingTarget9465": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "com.lifecyclebot.engine.truth.GateOutcome8418$TargetId9465": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "java.util.concurrent.ConcurrentHashMap": {
+          "count": 3,
+          "shallow_bytes": 192
+        },
+        "java.util.concurrent.atomic.AtomicBoolean": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.lang.Object": {
+          "count": 2,
+          "shallow_bytes": 32
+        },
+        "java.lang.String": {
+          "count": 12010,
+          "shallow_bytes": 288240
+        }
+      },
+      "total_bytes": 2337888,
+      "string_objects_shallow_bytes": 288240
+    },
+    "empty": {
+      "inaccessible_reference_fields": 0,
+      "objects": 27,
+      "classes": {
+        "com.lifecyclebot.engine.truth.GateOutcome8418": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.util.LinkedHashMap": {
+          "count": 1,
+          "shallow_bytes": 64
+        },
+        "java.util.concurrent.atomic.AtomicLong": {
+          "count": 5,
+          "shallow_bytes": 120
+        },
+        "[B": {
+          "count": 7,
+          "shallow_bytes": 312
+        },
+        "java.util.concurrent.ConcurrentHashMap": {
+          "count": 3,
+          "shallow_bytes": 192
+        },
+        "java.util.concurrent.atomic.AtomicBoolean": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.lang.Object": {
+          "count": 2,
+          "shallow_bytes": 32
+        },
+        "java.lang.String": {
+          "count": 7,
+          "shallow_bytes": 168
+        }
+      },
+      "total_bytes": 920,
+      "string_objects_shallow_bytes": 168
+    }
+  },
+  "initialJSONCodecHeap": {
+    "checkpointEncodeNs": 41770430,
+    "registrationTotalNs": 33501281,
+    "scope": "OpenJDK21 compressed references, actual Gate owner at 6000 metadata rows; full raw-bank mint identities, representative frozen provenance, no bars/features/Obs retained. Not an Android heap result.",
+    "checkpointAllocatedBytes": 16492640,
+    "registrationAllocatedBytes": 12985008,
+    "checkpointCharacters": 2168698,
+    "incrementalRetainedBytes": 2336968,
+    "full6000": {
+      "inaccessible_reference_fields": 0,
+      "objects": 42034,
+      "classes": {
+        "com.lifecyclebot.engine.truth.GateOutcome8418": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.util.LinkedHashMap": {
+          "count": 1,
+          "shallow_bytes": 64
+        },
+        "java.util.concurrent.atomic.AtomicLong": {
+          "count": 5,
+          "shallow_bytes": 120
+        },
+        "java.util.LinkedHashMap$Entry": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "[Ljava.util.HashMap$Node;": {
+          "count": 1,
+          "shallow_bytes": 32784
+        },
+        "[B": {
+          "count": 12010,
+          "shallow_bytes": 1296424
+        },
+        "com.lifecyclebot.engine.truth.GateOutcome8418$PendingTarget9465": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "com.lifecyclebot.engine.truth.GateOutcome8418$TargetId9465": {
+          "count": 6000,
+          "shallow_bytes": 240000
+        },
+        "java.util.concurrent.ConcurrentHashMap": {
+          "count": 3,
+          "shallow_bytes": 192
+        },
+        "java.util.concurrent.atomic.AtomicBoolean": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.lang.Object": {
+          "count": 2,
+          "shallow_bytes": 32
+        },
+        "java.lang.String": {
+          "count": 12010,
+          "shallow_bytes": 288240
+        }
+      },
+      "total_bytes": 2337888,
+      "string_objects_shallow_bytes": 288240
+    },
+    "empty": {
+      "inaccessible_reference_fields": 0,
+      "objects": 27,
+      "classes": {
+        "com.lifecyclebot.engine.truth.GateOutcome8418": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.util.LinkedHashMap": {
+          "count": 1,
+          "shallow_bytes": 64
+        },
+        "java.util.concurrent.atomic.AtomicLong": {
+          "count": 5,
+          "shallow_bytes": 120
+        },
+        "[B": {
+          "count": 7,
+          "shallow_bytes": 312
+        },
+        "java.util.concurrent.ConcurrentHashMap": {
+          "count": 3,
+          "shallow_bytes": 192
+        },
+        "java.util.concurrent.atomic.AtomicBoolean": {
+          "count": 1,
+          "shallow_bytes": 16
+        },
+        "java.lang.Object": {
+          "count": 2,
+          "shallow_bytes": 32
+        },
+        "java.lang.String": {
+          "count": 7,
+          "shallow_bytes": 168
+        }
+      },
+      "total_bytes": 920,
+      "string_objects_shallow_bytes": 168
+    }
+  },
+  "limitations": [
+    "Legacy already-booked target rows have no target receipt and are not guessed/recounted. Existing aggregates remain.",
+    "No live trading/profit/S10 promotion claim; retained close-only10sbar source does not supply exact10sreaction execution.",
+    "Host heap fixture is not Android; final schema is metadata-only but adds2.34MB at6000full records.",
+    "Production queue snapshot/flags use the existing producer preference commit; target aggregate and receipt use LearningPersistence commitOnce; host boundary models those atomic contracts, not SQLite device crash fault injection."
+  ]
+}

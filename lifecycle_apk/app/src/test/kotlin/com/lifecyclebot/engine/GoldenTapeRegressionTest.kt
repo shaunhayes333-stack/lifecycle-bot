@@ -11169,7 +11169,12 @@ class GoldenTapeRegressionTest {
         val repair = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/MarkIdentityRepairAuthority7236.kt").readText()
         assertTrue(repair.indexOf("resolve7088(listOf(bare7298))") < repair.indexOf("PriceResolverFallback.resolve(cascadeMint8169, solUsd)"))
         val hunter = java.io.File("src/main/kotlin/com/lifecyclebot/engine/market/LaneHunter7297.kt").readText()
-        assertTrue(hunter.contains("ModeLearning.getScannerPrefs(k)"))
+        // Superseded by V5.0.9465: the legacy cohort has no proved PAPER/LIVE or original entry-lane identity.
+        val modeRank9465 = hunter.substringAfter("private fun modeLiqMultiplier(").substringBefore("/**")
+        assertTrue(modeRank9465.contains("ModeLearning.getScannerPrefs9465(k, com.lifecyclebot.engine.LearningEnvironment7835.mode())"))
+        assertTrue(modeRank9465.contains("it.confidence > 0.0 && it.liquidityObserved"))
+        assertTrue(modeRank9465.contains("liquidityUsd.isFinite() && liquidityUsd > 0.0"))
+        assertTrue(modeRank9465.contains("1.0 + 0.15 * prefs.confidence else 1.0"))
         assertTrue(hunter.contains("MomentumPredictorAI.getStrongMomentumTokens()"))
     }
 
@@ -15472,7 +15477,8 @@ class GoldenTapeRegressionTest {
         val l = java.io.File("src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt").readText()
         val r = java.io.File("src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt").readText()
         assertTrue("lifecycle hold must release a profit lock once its own give-back is due", l.contains("LIFECYCLE_GIVEBACK_RELEASED_8080"))
-        assertTrue("unbanked lifecycle hold must own a give-back exit", l.contains("""st.taken == 0 && givebackDue8080(st.peak, g, st.taken) ->"""))
+        // V5.0.9465 supersedes the old st.peak/g pin: the same give-back branch now compares one verified return basis.
+        assertTrue("unbanked lifecycle hold must own a give-back exit", l.contains("""st.taken == 0 && givebackDue8080(profitPeak9465, profitNow9465, st.taken) ->"""))
         assertTrue("green runner hold needs a standing tape to defer a give-back exit", r.contains("RUNNER_HOLD_RELEASED_GIVEBACK_NO_TAPE_8080"))
         val pd = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt").readText()
         assertTrue("live peak ratchets only from the chain-verified EXIT_ECONOMIC mark", pd.contains("PEAK_UNVERIFIED_MARK_REFUSED_8080_"))

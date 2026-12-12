@@ -329,7 +329,9 @@ object SpecialistOwnership7951 {
     /** "REASON=n,..." top four refusals that ended this lane before BUY_INTENT. */
     fun preIntentRefusals7951(lane: String): String {
         val prefix = lane7951(lane) + "|"
-        return preIntent7951.entries.filter { it.key.startsWith(prefix) }
+        // superseded by V5.0.9465 — the unfiltered book reported NATIVE_READY and handoffs as refusals.
+        // Keep every original count; this view names only events that actually refused before BUY_INTENT.
+        return preIntent7951.entries.filter { it.key.startsWith(prefix) && preIntentRefusalKey9465(it.key.removePrefix(prefix)) }
             .sortedByDescending { it.value.get() }
             .take(4)
             .joinToString(",") { "${it.key.removePrefix(prefix)}=${it.value.get()}" }
@@ -351,6 +353,9 @@ object SpecialistOwnership7951 {
     /** Pure (V5.0.8364): a pre-intent book key that is a refusal between QUALIFIED and OWNER_SELECTED. */
     fun ownerRefusalKey8364(key: String): Boolean =
         !key.startsWith("NATIVE_") && PROGRESS_PREFIXES_8364.none { key.startsWith(it) }
+
+    internal fun preIntentRefusalKey9465(key: String): Boolean =
+        ownerRefusalKey8364(key) || (key.startsWith("NATIVE_") && key != "NATIVE_READY")
 
     private val PROGRESS_PREFIXES_8364 = listOf("READY_HANDED_OFF_", "READY_CELL_PROVEN_EVALUATES", "READY_SHADOW_AUDIT_EVALUATES",
         "RESCUE_ELECTED_", "RUNNER_GRAB_ADMIT")

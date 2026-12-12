@@ -541,6 +541,8 @@ object RunnerGrab7967 {
         if (!holding7967(ts, nowMs)) return null
         val g = gross(ts, null)
         if (!deferrable7967(reason, g)) return null
+        // V5.0.9465 — an unproved LIVE profit window cannot indefinitely hold an otherwise valid exit.
+        if (!ts.position.isPaperPosition && com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs) == null) return null
         // V5.0.8363 — the green lock carries a floor: at or under max(net break-even, half the peak) nothing is deferred.
         if (GreenFloor8363.breachedFor8363(ts, g)) { GreenFloor8363.noteFired8363("RUNNER_DEFER_RELEASED"); return null }
         // V5.0.7991 — the hold is for runners, not for losers: a red position gets shakeout room
@@ -607,18 +609,22 @@ object RunnerGrab7967 {
         if (!holding7967(ts, nowMs)) return
         val pos = ts.position
         val g = gross(ts, px)
-        if (!g.isFinite()) return
+        val profit9465 = if (pos.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts, nowMs)
+        val profitNow9465 = if (pos.isPaperPosition) g else profit9465?.pnlPct ?: Double.NaN
+        if (!g.isFinite() && !profitNow9465.isFinite()) return
         // V5.0.7980 — the peak, tick by tick from entry (curve ticks / trade marks reach here per print).
         // V5.0.8144 — the CONFIRMED peak: a print never ratchets it above the chain-verified, corroborated position peak
         // (PositionDisplayTruth8078), so one phantom print cannot arm a peak capture that sells the runner on the next
         // ordinary print. The raw best print is tracked apart as MFE (ExitTruthArbiter8144.CaptureBook8144).
         val pk = "${ts.mint}|${pos.entryTime}"
-        val confirmed8144 = if (pos.peakGainPct.isFinite()) minOf(g, pos.peakGainPct) else g
-        val peak = peaks7980.merge(pk, confirmed8144) { a, b -> maxOf(a, b) } ?: confirmed8144
+        // superseded by V5.0.9465 — min(raw return, economic HWM) does not confirm a common denominator.
+        val confirmed8144 = if (pos.peakGainPct.isFinite()) minOf(g, pos.peakGainPct) else g // PAPER's price basis
+        val peak = if (pos.isPaperPosition) peaks7980.merge(pk, confirmed8144) { a, b -> maxOf(a, b) } ?: confirmed8144
+            else profit9465?.peakPct ?: Double.NaN
         if (peaks7980.size > 2_000) peaks7980.clear()
         // V5.0.8271 — hard-risk evaluation precedes the discretionary first-minute grace (R6): a fresh hard loss in the
         // first 60 s is sold like any other; only the soft structure/giveback reads wait for the minute.
-        if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, g) && g > HARD_STOP_PCT) return
+        if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, profitNow9465) && g > HARD_STOP_PCT) return
         // V5.0.8337 — the RUNNER hard stop keeps its 60 s grace (8114 had it): inside the first minute a -35% read sells
         // only when a fresh executable quote confirms it or it is past -80%. Rug / catastrophic / sellability exits are
         // not this door and stay binding.
@@ -631,10 +637,10 @@ object RunnerGrab7967 {
             g <= HARD_STOP_PCT -> "RUNNER_HARD_STOP_7967_${g.toInt()}PCT"
             // V5.0.7980 — a huge quick breakout gives back fast: once it has run +200%, the rest
             // goes when price is 35% below its peak, without waiting for a bar to close.
-            peakGiveback7980(peak, g) -> "RUNNER_PEAK_CAPTURE_7980_${peak.toInt()}PK_${g.toInt()}PCT"
+            peakGiveback7980(peak, profitNow9465) -> "RUNNER_PEAK_CAPTURE_7980_${peak.toInt()}PK_${profitNow9465.toInt()}PCT"
             // V5.0.8527 — one runner floor; the obsolete half-peak door must not sell inside it.
             // max(owner 8337 3a rule, 8114 trail at 65 % of the peak price).
-            GreenFloor8363.breachedFor8363(ts, g) -> "RUNNER_GREEN_FLOOR_8363_${peak.toInt()}PK_${g.toInt()}PCT"
+            GreenFloor8363.breachedFor8363(ts, g) -> "RUNNER_GREEN_FLOOR_8363_${peak.toInt()}PK_${profitNow9465.toInt()}PCT"
             r60 != null && r60.brokeStructure -> "RUNNER_STRUCTURE_BREAK_7967_1M_${g.toInt()}PCT"
             g >= 50.0 && r15 != null && r15.brokeStructure -> "RUNNER_STRUCTURE_BREAK_7967_15S_${g.toInt()}PCT"
             else -> return

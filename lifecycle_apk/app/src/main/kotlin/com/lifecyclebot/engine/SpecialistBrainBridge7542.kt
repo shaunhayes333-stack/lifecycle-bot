@@ -31,7 +31,9 @@ object SpecialistBrainBridge7542 {
     data class Snapshot(val mint:String,val fingerprint:Int,val evaluatedAtMs:Long,val opinions:Map<String,Opinion>,
                         val marketInputs8522: SpecialistMarketInputs8522.Read? = null,
                         val originalOpinions8522: Map<String,Opinion> = opinions,
-                        val opportunityDecisions8522: Map<String,NativeOpportunityPolicy8522.Decision> = emptyMap())
+                        val opportunityDecisions8522: Map<String,NativeOpportunityPolicy8522.Decision> = emptyMap(),
+                        /** V5.0.9465 — the actual hunter event read by this native evaluation, not a renewed window. */
+                        val hunterPickKey9465: String? = null)
     private data class Cached(val snapshot:Snapshot)
     private val cache=ConcurrentHashMap<String,Cached>()
     private val initialized=AtomicBoolean(false)
@@ -325,9 +327,10 @@ object SpecialistBrainBridge7542 {
     // native brains actually consume. The old fingerprint omitted momentum,
     // volatility, holder/bundle state and Treasury meta fields, allowing a
     // 2.5-second stale ALLOW/VETO to survive a fast lifecycle change.
-    private fun fp(ts:TokenState,paper:Boolean,residents8168:Set<String>,birthFingerprint8521:Int, recentMove:Double?)=listOf(
+    // superseded by V5.0.9465 — the old market-only fingerprint omitted a newly armed, replaced or expired hunter event.
+    private fun fp(ts:TokenState,paper:Boolean,residents8168:Set<String>,birthFingerprint8521:Int, recentMove:Double?, hunterPickKey9465:String?)=listOf(
         ts.mint,paper,ts.history.size,ts.buyPressureObservedAtMs8084,ts.priceChangeObservedAtMs8084,
-        birthFingerprint8521, recentMove,
+        birthFingerprint8521, recentMove, hunterPickKey9465,
         com.lifecyclebot.engine.truth.FeatureRevision8283.revision8283(ts.mint),
         residents8168.hashCode(),
         if(ts.lastPrice>0)(kotlin.math.ln(ts.lastPrice)*10000).toLong()else 0L,
@@ -353,6 +356,11 @@ object SpecialistBrainBridge7542 {
             } ?: 0
         } catch (_: Throwable) { 0 }
     ).hashCode()
+
+    /** The existing cache may be reused only for the same current hunter event. Full identity also protects hash collisions. */
+    internal fun snapshotReusable9465(snapshot: Snapshot, fingerprint: Int, nowMs: Long, hunterPickKey: String?): Boolean =
+        snapshot.fingerprint == fingerprint && nowMs - snapshot.evaluatedAtMs in 0L..CACHE_MS &&
+            snapshot.hunterPickKey9465 == hunterPickKey
 
     /**
      * V5.0.8180 — the lane an open hand-off names for [mint] reads the coin natively (a hand-off whose receiver is never
@@ -439,8 +447,10 @@ object SpecialistBrainBridge7542 {
         } catch (_: Throwable) { emptySet<String>() }) + handoffScope8180(ts.mint) + com.lifecyclebot.engine.market.LaneHunter7297.waveReaders8506(ts.mint, now, wave)
         val birthRead8521 = try { com.lifecyclebot.engine.truth.AdmissionBirth8144.readFor8144(ts, now) }
             catch (_: Throwable) { null }
-        val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct)
-        cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
+        val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }
+        val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465)
+        // superseded by V5.0.9465 — cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
+        cache[ts.mint]?.snapshot?.let { if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it }
         AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
         val inputs9413 = AllocMeter9261.begin9263()
         val marketInputs8522 = SpecialistMarketInputs8522.read8522(ts, now, birthRead8521, wave = wave)
@@ -681,7 +691,8 @@ object SpecialistBrainBridge7542 {
         // V5.0.8535 §P0-07 — the 7542 counters count the FINAL opinion each lane publishes, after every review.
         effective8522.values.forEach(::recordFinal8535)
         val tail9448 = AllocMeter9261.begin9263()
-        val snapshot8372 = Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522)
+        // superseded by V5.0.9465 — Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522)
+        val snapshot8372 = Snapshot(ts.mint, f, now, effective8522, marketInputs8522, original8522, opportunity8522, hunterPickKey9465)
         cache[ts.mint] = Cached(snapshot8372)
         pruneOnInsert8169(now)
         // Every gradeable native YES and NO is offered from this same published decision.

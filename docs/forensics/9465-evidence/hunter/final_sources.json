@@ -1,0 +1,39 @@
+{
+  "baseline": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+      "sha256": "5e36b9ce3a2771bf54e5d8f0fbba4bfb6bad44328d8419bdcfef7063f205caeb",
+      "lines": 1189
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterTape9384.kt",
+      "sha256": "3b64acf3650e81e1e6fe013f31e29a5cfcc87e04ef8d70ec0af26f92f768f542",
+      "lines": 165
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+      "sha256": "126dc473c1fb6269bd37bc3dade585b33a954abd157f3222f507dd24a8d66007",
+      "lines": 325
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+      "sha256": "cd8fdf8e51034301b0d509b31c1cb568e5ae81d3d5a7904cce532b8e5d71c15e",
+      "lines": 213
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
+      "sha256": "9583970e38b5d606ea48040b89d3f29f4e2dc7748e3e79b746efb741e893fd6b",
+      "lines": 159
+    }
+  ],
+  "tests": "JUnit version 4.13.2\n..............................\nTime: 0.598\n\nOK (30 tests)\n\n",
+  "artifactHashes": {
+    "production.jar": "026d61d7f24ba542204c2f95a45a9966aadb39b73ee8a134c998da1394645c81",
+    "tests.jar": "723531437ae939a378e9fd0afa6e2e8886ff09cd607b7351a40aac5e3a78ecfb",
+    "full_tape/owner_parity.json": "a4552eee7af53397c778b07224d85a1460e2c02b33c165a89f7d806033e86881",
+    "full_tape/actual_self_fit.json": "754fc1661a4aa72d1e9e7c0d471ae7d3cc4ed7bc774c587ace9b91399393d88d",
+    "full_tape/actual_self_selections.tsv": "04598315dede682167f916d213493ce2371d003b7cb7355c77006e65eaa0402a",
+    "full_tape/opportunities.tsv": "baf822023915000993254aa5065a883c40b64c186bd333d00a78edb2cef10e1e"
+  }
+}

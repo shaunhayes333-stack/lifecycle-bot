@@ -2460,18 +2460,26 @@
     },
     {
       "id": "R73_LOCK_READS_ITS_PEAKS_PRICE_9398",
-      "rule": "The tick profit lock compares its floor with the verified view's return (the reading its peak is ratcheted on) whenever that view is verified; the tick reading is used only without one.",
+      "rule": "The tick profit lock compares its floor with the verified view's return (the reading its peak is ratcheted on) whenever that view is verified; the tick reading is used only without one. V5.0.9465 strengthens the live profit comparison: peak and current require one exact-lot, return-basis and cost window; missing economic proof cannot be replaced by raw tick return. Legacy raw/PAPER helpers and independent raw safety exits remain.",
       "owner": "Owner 11 Dec 02:11: the sliding profit locks are totally off",
       "evidence": "OPSEC lock read +7 while the sell's call mark read -4.9 at the same moment",
       "datamap": "## 5.0.9398. The profit lock reads the price its peak was read on (9398)",
       "checks": [
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-          "contains": "val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)"
+          "contains": "ExitRead9398.lockProfit9465(ts, pnlPctNow)"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRead9398.kt",
           "contains": "if (viewVerified && viewPnl.isFinite()) viewPnl else tickPnl"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val pnlPctNow = if (pos.isPaperPosition) pnlPctNow else profit9465?.pnlPct ?: Double.NaN"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val peakPct = if (pos.isPaperPosition) peakPct else profit9465?.peakPct ?: Double.NaN"
         }
       ],
       "history": [
@@ -2480,6 +2488,13 @@
           "change": "Added: profit lock reads the verified view.",
           "datamap": "## 5.0.9398. The profit lock reads the price its peak was read on (9398)",
           "approval": "Owner 11 Dec 02:11: the sliding profit locks are totally off"
+        },
+        {
+          "version": "5.0.9465",
+          "change": "Superseded only the tick-lock wiring pin with typed comparable peak/current; preserved the original raw helper and historical pure tests. Existing verified-now guarantee strengthened to include peak denominator.",
+          "superseded_check": "val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: sliding profit locks ... built on wrong data wrong timing wrong interpretation ... everything checked; additive repairs to existing owners."
         }
       ]
     },
@@ -3458,7 +3473,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-          "contains": "val late9460 = isPick && !pickFresh9461(lag9460)"
+          "contains": "val late9460 = isPick && !timely9465"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/VerdictLedger9455.kt",
@@ -3475,12 +3490,40 @@
           "change": "Added (owner 13 Dec 00:33 / 00:35).",
           "datamap": "## 5.0.9461. Fluid from the first trade: learned verdicts graded per coin before they bind, runner rows graded at their trail, the hunter's lag allowance learned (9461)",
           "approval": "Owner 13 Dec 00:33 \"built from a first trade mindset and then self improve from there ... instead of it staying fluid\"; 00:35 \"hundreds of 25%-200% winners a week and handfuls of big winners over 200% to infinity\""
+        },
+        {
+          "version": "5.0.9465",
+          "change": "Freeze the same learned timeliness verdict once on the exact scored receipt; preserve it across restart and counterfactual grading. Original direct-call pin and first-trade allowance remain in source history; no new lag threshold.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+          "superseded_checks": [
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+              "contains": "FLUID_TIMING_9461.firstOrNull { r.contains(it) }?.let { return it }   // V5.0.9461 — before the never-list"
+            },
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+              "contains": "if (try { PerCoinTruth9256.asideAt9256(\"CHASING_SPIKE_8065\", ts.mint, lane, nowMs) } catch (_: Throwable) { false }) {"
+            },
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+              "contains": "val late9460 = isPick && !pickFresh9461(lag9460)"
+            },
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/VerdictLedger9455.kt",
+              "contains": "return d.copy(trace = d.trace + \"heldNoAdvisory9461 family="
+            },
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OpportunityFirst9457.kt",
+              "contains": "const val FLUID_9461 = "
+            }
+          ]
         }
       ]
     },
     {
       "id": "R109_OWNERS_SELF_TRAIN_FLUID_EXITS_9462",
-      "rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while their walk-forward on the newest 30 % of its own graded rows pays, beats every row and is no worse than the shipped picks. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record; the V3 score floor is a record door for a coin its own admission passed.",
+      "rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while the newer held-out full-mint/day cohort of its own compatible graded receipts pays, beats first qualifying baseline selections and is no worse than shipped first picks; training labels must have been available before that cohort, and unknown first selections cannot be replaced by later winners. The same default fitter and paying comparison remain controls; absent challenger proof keeps shipped first-trade behavior. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record; the V3 score floor is a record door for a coin its own admission passed.",
       "owner": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\"",
       "evidence": "00:46 report (5.0.9460): GC blocked 64 %, two thirds of allocation unowned; 6/6 closes HARD_STOP at R8; PICK:VENUE_NOT_EXIT_SAFE 30; hunter forward picks +3.3 % vs every cross +3.6 %; V3 floor first gate on 31 of 205 runners",
       "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
@@ -3491,7 +3534,7 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-          "contains": "val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()"
+          "contains": "HunterSelf9462.serving9462()?.also { retainProducer9465(c, it.producer9465) }"
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/CoinExit9452.kt",
@@ -3516,6 +3559,19 @@
           "change": "Added (owner 13 Dec 01:14).",
           "datamap": "## 5.0.9462. Every byte has an owner; the hunter trains itself on the tape it trades; stops, takes, the score floor and learned doors start at the design and follow their own target-exit record (9462)",
           "approval": "Owner 13 Dec 01:14 \"do all 4 now plus the issues you find in the data logs\"; 00:33 \"built from a first trade mindset and then self improve from there\""
+        },
+        {
+          "version": "5.0.9465",
+          "change": "Whole-mint/day causal grouping and label-availability embargo replace row-only 70/30 serving validation; old pure fitter remains a diagnostic. Unknown first selections and original model generations are preserved. Actual retained-window and day comparisons do not serve; this is not a target-objective profit claim.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+          "superseded_rule": "Every coroutine scope carries an allocation owner. The runner hunter serves self-trained trees only while their walk-forward on the newest 30 % of its own graded rows pays, beats every row and is no worse than the shipped picks. On a runner-doctrine lane the per-coin stop starts at 15 % and every lane's stop and +2R take follow that lane's exit regret. A learned door binds only on its target-exit record; the V3 score floor is a record door for a coin its own admission passed.",
+          "superseded_checks": [
+            {
+              "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+              "contains": "val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()"
+            }
+          ]
         }
       ]
     },
@@ -3568,6 +3624,588 @@
           "change": "Added (owner 13 Dec 02:33).",
           "datamap": "## 5.0.9464. While LIVE is short of memory the learning books that decide no live trade hold a third of their cap, oldest dropped (9464)",
           "approval": "Owner 13 Dec 02:33 \"Yes, cut them\""
+        }
+      ]
+    },
+    {
+      "id": "R112_NATIVE_PICK_EVENT_IDENTITY_9465",
+      "rule": "A native cache snapshot can be reused only for the same original current hunter event, market fingerprint and existing TTL. A changed event causes the existing native assessment, not a new trigger, waiver or renewed fire.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Three old-predicate event-change reproductions; five focused controls including unchanged input, market changes, TTL and hash collision. Four installed zero-candidate picks remain causally unjoined.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "snapshot.hunterPickKey9465 == hunterPickKey"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistBrainBridge7542.kt",
+          "contains": "if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R113_CURRENT_SETUP_ADVISORY_AUTHORITY_9465",
+      "rule": "The same resolved SHEET_AVOID authority governs upstream setup filtering, current native/clock witnesses, alternative pivot and final refusal. A compatible historical grade cannot invent a fired current setup or override current safety, price or executable economics.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Ten actual-core before/after controls: three terminal changes, one corrected pivot, six unchanged; seven owner/key regressions. No exact retained runner is attributed to SHEET_AVOID.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val bestSetup = bestSetup8153(c, sheetAvoidBinds9465)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "val binds = perCoin && GateOutcome8418.doorProtects8715(SHEET_AVOID_TARGET_REASON_9465, c.lane)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "internal const val SHEET_AVOID_TARGET_REASON_9465 = \"CANDIDATE_ADMISSION_8136_SHEET_AVOID_8323\""
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R114_HUNTER_ORIGINAL_RECEIPT_CONTINUITY_9465",
+      "rule": "Hunter checkpoints preserve exact bar/features/continuation state, producing model/recipe, original observed and decision clocks, lag and dispatch identity. Legacy absent evidence stays unknown; restart neither redispatches nor renews a pick. Paired observations cannot acquire SOL-model authority.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "12,607 paths, 67,090 bars and 30,606 scored moments: zero new-codec feature/pick/net/grade differences; 30 focused owner tests. Normal checkpoint/restart, not cross-file crash-atomic exactly-once.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterTape9384.kt",
+          "contains": "Double.fromBits(inp.readLong())"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "internal val dispatchIdentity9311 = savedIdentity9465 ?: pickSequence9311.incrementAndGet()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+          "contains": "fun laterPairedClassificationCannotCreditSolOrSelfAuthority()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R115_CAUSAL_FIRST_SELECTION_VALIDATION_9465",
+      "rule": "A challenger is validated on whole held-out mints/days, available training labels and first timely selections, including unknowns. Duplicate receipts and later known winners cannot manufacture a paying comparison. No absent challenger proof becomes a live-candidate refusal.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "The actual retained known-window old476 rows represent215 first mints; corrected same-window210 selections, neither serves. Unknown-inclusive274 selections contain92 unknowns and do not serve. Historical zero-lag sensitivity is not S10 profit.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "o.labelAvailableMs < boundary && r.y.isFinite()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "val picked = firstPicks9465(test)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
+          "contains": "fun unknownFirstSelectionCannotBeReplacedByALaterKnownWinner()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R116_EXACT_UNSIGNED_NORMAL_RETRY_9465",
+      "rule": "A definitive ordinary provider exhaustion with no signature may wake one existing-cadence retry for the exact mint/position/entry/mode/originating generation. Possibly landed work stays with finality. The retry rechecks after balance I/O; partials retain ownership, replacement and restart do not.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Old normal no-signature release lost its next wake; eight exact-owner tests. Grokia FAILED_RETRYABLE and BJL idle gap do not prove that classifier.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt",
+          "contains": "data class Key9465(val mint: String, val positionId: String, val entryTimeMs: Long,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/sell/NoSignatureLease8315.kt",
+          "contains": "nowMs >= retry.dueAtMs && retries9465.remove(retry.key, retry)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "executor.requestSell(ts, retry.reason, wallet, sol9465, expectedLot = retry.lot)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "ts.mint, pos, reason, routeGeneration9465, signatureMayLand9465)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R117_MATCHED_RETURN_UNIT_BASIS_9465",
+      "rule": "Derived held/trigger/fill comparisons require the same return type and witnessed unit denominator. Corrected, mixed or unknown legacy basis stays unknown; raw marks, extrema, prices and signed slice economics remain unchanged.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Recovered BTC mixes about64% economic with229% raw-price returns; DL5 cost revised .051900 to.052872 SOL. Matching unit arithmetic and changed/unknown basis regressions are preserved.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitReturnBasis9465.kt",
+          "contains": "comparisonStatus(basis, heldDenominator, receiptDenominator) == \"MATCHED_UNIT_BASIS\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitReturnBasis9465.kt",
+          "contains": "recordedNetSol / soldCostSol * 100.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+          "contains": "ExitReturnBasis9465.comparableVerified("
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R118_CONFIRMING_SIGNATURE_CLOCK_9465",
+      "rule": "A confirmation interval, quote and submitted reason belong to the signature that confirmed. Original first-send and complete-decision spans remain; legacy multiple-send final timing stays unknown without its receipt.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "BJL total450.409s/first-send span363.473s cannot identify the final transaction chain interval. Exact-signature/retry and legacy/nonfinite metadata regressions pass.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "leg.confirmedSubmitMs9465 = sent.submitMs9465"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+          "contains": "put(\"quote9190\", quote9190.takeIf { it.isFinite() } ?: JSONObject.NULL)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R119_SIGNED_SLICE_AND_CSV_CONTINUITY_9465",
+      "rule": "Signed sale coverage uses exact mint/position/entry/mode/raw-quantity/signature/event identity. Quantity completion does not invent original lifetime economics. New provenance columns append after the full existing CSV prefix.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "44 focused telemetry tests include the exact81-column prefix and recovered/duplicate/partial chains; the durable whole-position owner is unchanged.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+          "contains": "Finalized Whole Position Net (SOL)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradeJournal.kt",
+          "contains": "val slices9465 = entries.filter { it.mode.equals(\"live\", true) && isSellLike(it.side) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/JournalReceiptCoverage9465.kt",
+          "contains": "fun through(slices: List<Slice>, scope: Scope, throughMs: Long): Coverage"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R120_TARGET_POPULATION_IS_OBSERVED_9465",
+      "rule": "Historical lifetime counts are not the denominator of later-added winner bands. Preserve raw legacy totals and separately report observed target coverage; simulated recipe returns, price peaks, signed slices and whole-position realized returns stay distinct.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Installed hunter lifetime847 predates winner counters; target-book booked0/noTape51 is distinct from endpoint51. Seven retained weekly target-band closes are not hundreds.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "targetObserved9465"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterContinuityTest.kt",
+          "contains": "fun legacyLifetimeCountIsNotInventedAsTheTargetBandDenominator()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R121_TOKEN_COST_NOT_FOREIGN_MARK_GAP_9465",
+      "rule": "Live cost readers respect the existing itemized-cost authority. A lane statistic computed from older market marks is retained as diagnostic movement, never promoted to another candidate fee. Current venue/route/size/depth/receipt costs, existing gap treatment and economic margin remain binding.",
+      "owner": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\".",
+      "evidence": "Actual cost-side fixture has2% contemporaneous cost but8% from older marks; actual preTrade reader lifts an unrelated4% quote to8% and separate liveRefusal rejects6% move. Repaired readers preserve4%, existing higher-own-cost/gap controls unchanged; no historical fill-profit claim.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "val measured = com.lifecyclebot.engine.RoundTrip8418.markLift8418(mark9465,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CostLedger7962.kt",
+          "contains": "val measuredCost = com.lifecyclebot.engine.RoundTrip8418.markLift8418(mark9465,"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465CostBasisTest.kt",
+          "contains": "fun actualPreTradeOwnerDoesNotImportAnotherTokensMarkMedian()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        }
+      ]
+    },
+    {
+      "id": "R122_SOURCE_AND_DECISION_CLOCKS_9465",
+      "rule": "A validated program creation timestamp dates token birth; receipt time remains a separate delivery fact. A supplied decision clock must reach the stage feature owner. Missing or invalid event time retains explicit fallback provenance, not invented source time.",
+      "owner": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation.",
+      "evidence": "Actual late-create and supplied-feature-clock baselines; nine birth controls, unchanged valid native age windows, original bounded map measured.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/network/HeliusCurveTape8354.kt",
+          "contains": "AdmissionBirth8144.noteCreateFrame8144(ev.mint, nowMs, ev.timestampSec)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalTokenBirthTime7440.kt",
+          "contains": "Source.PROGRAM_CREATE_TIME_9465"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "contains": "TokenMetricStageRouter.snapshot(ts, nowMs)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added following reproduced owner/consumer contradiction and retained valid controls; operational target acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation."
+        }
+      ]
+    },
+    {
+      "id": "R123_MATURE_EXACT_ONCE_TARGET_LABELS_9465",
+      "rule": "A gate target recipe is graded after its own complete observation horizon on the existing worker, retaining full original identity and unknown outcomes. Short lane labels cannot permanently discard longer OPEN recipes; aggregate commit and receipt acknowledgment are atomic and restart-safe.",
+      "owner": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation.",
+      "evidence": "All 12,607 paths compared: 2,963 known / 9,644 unknown; earlier 5m/15m known values unchanged, no early authority or duplicate restart stats; 24 actual-owner tests. Host queue/checkpoint bounds measured.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
+          "contains": "nowMs >= EdgeTruth9248.pathEnd9308(it.id.atMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt",
+          "contains": "LearningPersistence.commitOnce8090(receipt, blobs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": ".putString(GateOutcome8418.TARGET_PENDING_KEY_9465, GateOutcome8418.encodePendingTargets9465())"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added following reproduced owner/consumer contradiction and retained valid controls; operational target acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation."
+        }
+      ]
+    },
+    {
+      "id": "R124_SCANNER_OBSERVED_FACTS_9465",
+      "rule": "Unknown candidate age or depth cannot be replaced with a synthetic age/depth, read a measured cohort, or be printed as a newborn. Real age zero and measured positive depth remain valid; source identity, fresh-listing requirements, quote/identity and measured-depth safeguards remain existing owners.",
+      "owner": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation.",
+      "evidence": "Actual scanner emergency/learning before-after: fabricated $500/24h and unsupported +7.5 age/depth bonuses removed; observed age/depth/source controls unchanged; eight tests. Pump seconds-or-ms conversion uses existing birth owner.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "internal fun observedAgeHours9465(createdAtMs: Long, nowMs: Long): Double"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "ageHours = token.pairCreatedHoursAgo"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "liquidityBucket8527(liqUsd.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "AdmissionBirth8144.epochMs8144(createdTs), now)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added following reproduced owner/consumer contradiction and retained valid controls; operational target acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation."
+        }
+      ]
+    },
+    {
+      "id": "R125_REFUSAL_VIEW_IS_NOT_PROGRESS_9465",
+      "rule": "Retain native readiness and successful handoff counts as progress, not refusals. The pre-intent refusal view keeps native failures, actual admission/FDG failures and capital failures without rewriting the original event book.",
+      "owner": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation.",
+      "evidence": "Installed MOONSHOT NATIVE_READY=4545 was listed as a refusal; exact extracted current view comparison preserves original counts and returns real blockers.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+          "contains": "preIntentRefusalKey9465(it.key.removePrefix(prefix))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpecialistOwnership7951.kt",
+          "contains": "ownerRefusalKey8364(key) || (key.startsWith(\"NATIVE_\") && key != \"NATIVE_READY\")"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added following reproduced owner/consumer contradiction and retained valid controls; operational target acceptance remains separate.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner 13 Dec: \"alot of trading tools are being ignored switched off built on wrong data wrong timing wrong interpretation or just bad code\"; \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane\"; \"I wanted everything checked ... go much deeper ... continue\". See original owner wording in the active conversation."
+        }
+      ]
+    },
+    {
+      "id": "R126_CURRENT_NAMED_SETUPS_SURVIVE_TIMING_9465",
+      "rule": "A measured PEAK timing band cannot erase named predicates that actually fire. Current setup identities and timing reach existing per-token admission together; static retirements, lane envelopes, physical safety and executable economics remain their existing owners.",
+      "owner": "Owner: \"it has to be additive\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". Earlier explicit instruction: \"I need it figured out, found, audited and fixed dude\".",
+      "evidence": "Complete 57,900-row classifier comparison: 56,105 unchanged, 1,795 changed physical rows. Exact runner and stopped-first controls retain real predicates; this is classification truth, not a count of rescued fills.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/cortex/LanePlaybook7907.kt",
+          "contains": "return decide8084(lane, fired, errs, best, missing, coreMissing, fp, nowMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465PeakSetupTruthTest.kt",
+          "contains": "fun exactRunnerAndLosingControlRetainCurrentFiredIdentitiesAndPeakFact()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465PeakSetupTruthTest.kt",
+          "contains": "fun anObservedFadingTapeWithoutAFiringPredicateStillHasNoSetup()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after actual owner before/after comparisons and preserved adverse controls; installed outcome acceptance remains open.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner: \"it has to be additive\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". Earlier explicit instruction: \"I need it figured out, found, audited and fixed dude\"."
+        }
+      ]
+    },
+    {
+      "id": "R127_SNIPER_NATIVE_HANDOFF_CONTRACT_9465",
+      "rule": "Sniper election reads the existing native market-refusal owner and carries its validated resolved age to the phase owner. No second copy of age/cap/depth thresholds or duplicate full native assessment may contradict that verdict; native flow, phase, price, route and safety checks remain.",
+      "owner": "Owner: \"it has to be additive\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". Earlier explicit instruction: \"I need it figured out, found, audited and fixed dude\".",
+      "evidence": "Actual native parity: 2,904 controlled market scenarios and 45,824 retained outer/precursor fact scenarios unchanged. Thirty-four handoff controls include eight intended eligibility corrections, two unread-depth deferrals and twenty-four unchanged. No retained row is called a fill.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+          "contains": "marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let { return noEngage(it, tokenAgeSecs) }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+          "contains": "ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+          "contains": "snapshot(ts, provenAgeMs8535 = ageMs)"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SniperContractTest.kt",
+          "contains": "fun theSameCurveWitnessOpensTheSharedReaderAndStaleOrGraduatedDoesNot()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after actual owner before/after comparisons and preserved adverse controls; installed outcome acceptance remains open.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner: \"it has to be additive\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". Earlier explicit instruction: \"I need it figured out, found, audited and fixed dude\"."
+        }
+      ]
+    },
+    {
+      "id": "R128_ORIGINAL_ENTRY_WHOLE_POSITION_LEARNING_9465",
+      "rule": "Mode learning consumes one proved canonical whole-position terminal with its immutable original entry, exact economic identity, explicit recipe, environment and UTC clock. Unknown entry components stay unknown. The existing durable transaction commits book, evidence and receipt together; startup/import readiness and existing off-thread hydration bind. Automatic legacy health clearing cannot erase verified losses, and the original legacy payload is archived before replacement. Unqualified cumulative legacy totals cannot be exported into the old additive remote schema. Only the existing canonical retry worker may deliver the new Mode book; at most32 pending attempts and one book mutation attempt per existing31-second pass use existing LiveFirst headroom. Budget deferrals remain pending without false failure, ACK or outcome exclusion. Worker-exit handoff preserves new arrivals.",
+      "owner": "Owner: \"it has to be additive\"; \"I need it figured out, found, audited and fixed dude\"; \"please don't drop the in process already work\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". See original conversation wording.",
+      "evidence": "Actual old paper-tail/Mode owner misclassifies five MOONSHOT closes as STANDARD and loses their entry clock. Repaired owner: 23 focused tests, exact canonical-adapter startup/import/retry/partial controls and independent source review. Bounded host heap/record allocations measured; installed economics remain open.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "ENTRY_RECIPE_9465 = \"ENTRY_FACTS_9465\""
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "store.commit(receipt, mapOf(ENTRY_BOOK_9465"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "CANONICAL_WHOLE_POSITION_INCLUDING_PARTIALS_AND_FEES"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+          "contains": "MAX_FEATURE_KEY_UNITS_9465 = 64 * 1024"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+          "contains": "fun currentStoreReady9465(): Boolean = db != null && restoreComplete8086 && !importAwaitingRestart8086"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+          "contains": "try { ModeLearning.hydrate9465() }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+          "contains": "\"ModeLearning9465\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+          "contains": "internal fun deliverToMode9465"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ModeLearningTest.kt",
+          "contains": "fun fiveLossesRetainAllNegativeFactsAndLargeProvedTailsStayUncapped()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ModeLearningTest.kt",
+          "contains": "fun existingCanonicalStartupAndDecisionReadersAreWiredWithoutLegacyCollectiveUpload()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+          "contains": "if (name == \"ModeLearning9465\" && !modeLearningWorkerEligible9465()) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+          "contains": "if (modeRetryPending9465()) requestRetry6486()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+          "contains": "if (pass.held || pass.bookAttempted) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+          "contains": "if (!CanonicalFinalizedTradeBus6464.reserveModeBookAttempt9465()) return false"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added after actual owner baselines, retained adverse/unknown controls, durable-adapter checks and measured resource costs. Remote schema migration and installed profitability remain open. Final integration reproduced inline persistence and bounded the existing worker catch-up;26 tests plus actual inline/worker/race/backlog controls pass, with no changed execution owner or new queue.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner: \"it has to be additive\"; \"I need it figured out, found, audited and fixed dude\"; \"please don't drop the in process already work\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". See original conversation wording."
+        }
+      ]
+    },
+    {
+      "id": "R129_COMPARABLE_LIVE_PROFIT_AND_RAW_PRICE_WITNESSES_9465",
+      "rule": "Existing live profit-lock, hold, pivot and unlatched promotion consumers compare current return and peak only from the same accepted exact-position, runtime, economic-unit and mark-clock witness. Cost corrections rebuild the comparable window and do not invent a never-ran history. The existing checkpoint requires fresh exact-lot proof on restore. Raw safety and gross ladder semantics remain raw; native raw USD history comes only from actual witnessed raw prices with the same entry denominator, never multiplication of NET_SOL return into USD. Historical learned vectors retain their recipe until a coordinated migration.",
+      "owner": "Owner: \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane its all broken\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". See original conversation wording.",
+      "evidence": "Recovered BTC-shaped mixed-basis controls reproduce false floors, holds and promotion. Actual-owner before/after suites retain healthy, unknown, partial, correction, stale, restart, PAPER, raw-safety and historical-latch controls. Bounded map/checkpoint host retention measured; installed outcomes remain open.",
+      "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+          "contains": "fun profitReturn9465(ts: TokenState"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+          "contains": "internal fun verifiedRawHigh9465"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt",
+          "contains": "PositionProfitWitness9465.fromJson9465(obj.optJSONObject(\"profitWitness9465\"))"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitRestoreTest.kt",
+          "contains": "fun freshExactLotProofAdoptsKnownPeakInTheNewRuntimeWindow()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitRestoreTest.kt",
+          "contains": "fun anOlderQuoteDuringACostCorrectionCannotImportFutureRawHistory()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+          "contains": "fun missingProfitProofDoesNotDisableDistribution()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+          "contains": "fun newPromotionAndCachedContinuationCannotImportAnotherReturnWindow()"
+        },
+        {
+          "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+          "contains": "fun directGivebackDoesNotSilentlyChangeTheHistoricalLearnedVector()"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9465",
+          "change": "Added following exact mixed-unit owner baselines, matching-pair corrections, preserved raw safety and bounded restore/heap witnesses. No threshold or learned feature recipe silently changed.",
+          "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
+          "approval": "Owner: \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane its all broken\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". See original conversation wording."
         }
       ]
     }

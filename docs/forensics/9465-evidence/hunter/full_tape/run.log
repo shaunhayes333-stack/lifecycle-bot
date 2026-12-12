@@ -1,0 +1,20 @@
+{
+  "oldNetDifferences": 18148,
+  "actualGradeMismatches": 0,
+  "newPickDifferences": 0,
+  "newFeatureDifferences": 0,
+  "legacyFeatureRowsMissing": 30606,
+  "actualOwnerCoinLabels": 381,
+  "bars": 67090,
+  "repeatedGradeChanges": 0,
+  "oldFeatureDifferences": 30606,
+  "newBarDifferences": 0,
+  "moments": 30606,
+  "paths": 12607,
+  "scope": "All retained10s paths; actual owner scorer+codec+grader; zero-lag fixture receipts and nominal fact-cut clocks. Existing legacy exit only, no S10 profit or tradability claim. Old Float comparison holds nominal facts constant to isolate precision loss.",
+  "unknownMoments": 12457,
+  "oldBarDifferences": 67090,
+  "oldPickDifferences": 0,
+  "newNetDifferences": 0,
+  "elapsedMs": 2154
+}

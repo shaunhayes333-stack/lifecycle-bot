@@ -23,6 +23,131 @@ object PositionDisplayTruth8078 {
     private const val VERIFIED_MARK_MAX_AGE_MS = 30_000L
     private val divergenceLoggedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** V5.0.9465 — the existing peak owner also owns proof of the denominator used by a live profit comparison.
+     * No historical peak is converted or overwritten. A typed checkpoint may restore this window only after fresh
+     * exact-lot canonical proof; a legacy/rebased lot rebuilds from accepted marks. Missing proof releases an ordinary
+     * hold; it cannot suppress a stop or safety exit. */
+    internal data class ProfitScope9465(val mint: String, val positionId: String, val entryTime: Long, val generation: Long)
+    data class ProfitReturn9465(val pnlPct: Double, val peakPct: Double, val markAtMs: Long, val comparisonKey: String,
+                               val returnBasis: String)
+    private data class ProfitWitness9465(val basis: String, val denominator: Double, val peak: Double,
+                                        val observedAtMs: Long, val epoch: Long,
+                                        val rawEntryUsd: Double, val rawHighUsd: Double)
+    private const val MAX_PROFIT_WITNESSES_9465 = 2_000 // same bounded position scale as the existing trail owners
+    private val profitEpoch9465 = java.util.concurrent.atomic.AtomicLong()
+    private val profitWitness9465 = object : LinkedHashMap<ProfitScope9465, ProfitWitness9465>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ProfitScope9465, ProfitWitness9465>?): Boolean =
+            size > MAX_PROFIT_WITNESSES_9465
+    }
+
+    private fun profitScope9465(ts: TokenState): ProfitScope9465? {
+        val p = ts.position
+        if (!p.isOpen || p.isPaperPosition || p.positionId.isBlank() || p.entryTime <= 0L || ts.mint.isBlank()) return null
+        val generation = try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { return null }
+        return ProfitScope9465(ts.mint, p.positionId, p.entryTime, generation)
+    }
+
+    private fun profitBasis9465(v: View): Pair<String, Double> =
+        if (v.solanaPosition) ExitReturnBasis9465.NET_SOL_ON_COST to ExitReturnBasis9465.unitCost(v.costSol, v.qty)
+        else ExitReturnBasis9465.PRICE_RETURN to v.entryUsd
+
+    internal fun witnessProfit9465(scope: ProfitScope9465, v: View, nowMs: Long,
+                                  restored: com.lifecyclebot.data.PositionProfitWitness9465? = null) {
+        val (basis, denominator) = profitBasis9465(v)
+        if (!v.markVerified || !v.basisOk || !v.pnlPct.isFinite() || !denominator.isFinite() || denominator <= 0.0 ||
+            v.markAgeMs !in 0L..VERIFIED_MARK_MAX_AGE_MS) return
+        val at = nowMs - v.markAgeMs
+        if (at < scope.entryTime) return // an equal-quantity quote from before this entry is not this lot's mark
+        val cached = synchronized(profitWitness9465) { profitWitness9465[scope] }
+        // A saved percentage alone is never restored as live profit authority. A new runtime generation can adopt
+        // only the same mint/position/entry and unit cost, on a current canonical basis and a newer verified quote.
+        val checkpoint = restored?.takeIf { cached == null && v.canonicalBasis && it.valid9465() &&
+            it.mint == scope.mint && it.positionId == scope.positionId && it.entryTimeMs == scope.entryTime &&
+            it.returnBasis == basis && ExitReturnBasis9465.sameDenominator(it.denominator, denominator) &&
+            it.markAtMs <= at }
+        val rawCheckpoint = restored?.takeIf { cached == null && v.canonicalBasis && it.valid9465() && it.hasRawPrice9465() &&
+            it.mint == scope.mint && it.positionId == scope.positionId && it.entryTimeMs == scope.entryTime &&
+            ExitReturnBasis9465.sameDenominator(it.rawEntryUsd, v.entryUsd) && it.markAtMs <= at }
+        val prior = cached ?: checkpoint?.let { ProfitWitness9465(it.returnBasis, it.denominator, it.peakPct,
+            it.markAtMs, profitEpoch9465.incrementAndGet(), it.rawEntryUsd, it.rawHighUsd) }
+        val samePrior = prior != null && prior.basis == basis && ExitReturnBasis9465.sameDenominator(prior.denominator, denominator)
+        // A retained HWM on an older denominator cannot waive the existing jump rule for this new window.
+        // The external corroboration-cache read stays outside the witness monitor.
+        if (!peakStepCorroborated8128(scope.mint, if (samePrior) prior!!.peak else 0.0, v.pnlPct, v.markUsd)) return
+        synchronized(profitWitness9465) {
+            if (profitWitness9465[scope] !== cached) return // concurrent accepted mark owns the update
+            val old = prior
+            val same = old != null && old.basis == basis && ExitReturnBasis9465.sameDenominator(old.denominator, denominator)
+            // An out-of-order/repeated quote cannot create another distinct mark or import a future peak.
+            if (cached != null && at < cached.observedAtMs) return
+            if (same && at < old!!.observedAtMs) return
+            if (same && at == old!!.observedAtMs && cached != null) return
+            val rawEntry = v.entryUsd.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
+            val rawPrevious = cached?.takeIf { ExitReturnBasis9465.sameDenominator(it.rawEntryUsd, rawEntry) }
+                ?.rawHighUsd?.takeIf { it.isFinite() && it > 0.0 } ?: rawCheckpoint?.rawHighUsd
+            val rawMark = v.markUsd.takeIf { it.isFinite() && it > 0.0 && rawEntry.isFinite() }
+            // A cost-per-token correction resets the economic window, but cannot erase an actual same-entry USD quote.
+            // An entry-price denomination correction does reset this raw window. No runtime ts.price is imported here.
+            val rawHigh = if (rawMark != null) maxOf(rawPrevious ?: rawMark, rawMark) else rawPrevious ?: Double.NaN
+            profitWitness9465[scope] = ProfitWitness9465(basis, denominator,
+                if (same) maxOf(old!!.peak, v.pnlPct) else v.pnlPct, at,
+                if (same) old!!.epoch else profitEpoch9465.incrementAndGet(), rawEntry, rawHigh)
+        }
+    }
+
+    private fun checkpointProfit9465(scope: ProfitScope9465,
+                                    previous: com.lifecyclebot.data.PositionProfitWitness9465?): com.lifecyclebot.data.PositionProfitWitness9465? {
+        val w = synchronized(profitWitness9465) { profitWitness9465[scope] } ?: return null
+        // A repeated cached quote is not a new checkpoint event. Reuse the immutable record on those hot reads.
+        if (previous != null && previous.mint == scope.mint && previous.positionId == scope.positionId &&
+            previous.entryTimeMs == scope.entryTime && previous.returnBasis == w.basis &&
+            previous.denominator == w.denominator && previous.peakPct == w.peak && previous.markAtMs == w.observedAtMs &&
+            previous.rawEntryUsd.toBits() == w.rawEntryUsd.toBits() && previous.rawHighUsd.toBits() == w.rawHighUsd.toBits())
+            return previous
+        return com.lifecyclebot.data.PositionProfitWitness9465(scope.mint, scope.positionId, scope.entryTime,
+            w.basis, w.denominator, w.peak, w.observedAtMs, w.rawEntryUsd, w.rawHighUsd)
+    }
+
+    /** ProfitExitTruth has already proved a new exact-position route quote and canonical entry before calling this.
+     * That quote may disprove today's mark, not an older actual raw USD high. Legacy percentage-only records provide
+     * no raw price proof. The checkpoint clock is the coverage end; it is not asserted to be the peak's exact clock. */
+    internal fun verifiedRawHigh9465(ts: TokenState, canonicalEntryUsd: Double, nowMs: Long): Double? {
+        val pos = ts.position
+        val scope = profitScope9465(ts) ?: return null
+        if (pos.priceBasisRescaled) return null
+        val w = synchronized(profitWitness9465) { profitWitness9465[scope] }
+        if (w != null) return w.rawHighUsd.takeIf { ts.position === pos && scope == profitScope9465(ts) &&
+            w.observedAtMs <= nowMs && it.isFinite() && it > 0.0 &&
+            ExitReturnBasis9465.sameDenominator(w.rawEntryUsd, canonicalEntryUsd) }
+        val saved = pos.profitWitness9465 ?: return null
+        return saved.rawHighUsd.takeIf { ts.position === pos && scope == profitScope9465(ts) && saved.valid9465() && saved.hasRawPrice9465() &&
+            saved.mint == scope.mint && saved.positionId == scope.positionId && saved.entryTimeMs == scope.entryTime &&
+            saved.markAtMs <= nowMs && ExitReturnBasis9465.sameDenominator(saved.rawEntryUsd, canonicalEntryUsd) }
+    }
+
+    /** Read-only live profit inputs. The verified quote's own clock, not a refreshed raw-price clock, pairs marks.
+     * The witness is written only by ratchetPeak8080 after its existing verification/corroboration checks. */
+    fun profitReturn9465(ts: TokenState, nowMs: Long = System.currentTimeMillis()): ProfitReturn9465? {
+        val scope = profitScope9465(ts) ?: return null
+        val v = try { view(ts, nowMs) } catch (_: Throwable) { return null }
+        if (scope != profitScope9465(ts)) return null
+        return profitReturnFromView9465(scope, v, nowMs)
+    }
+
+    internal fun profitReturnFromView9465(scope: ProfitScope9465, v: View, nowMs: Long): ProfitReturn9465? {
+        if (!v.markVerified || !v.basisOk || !v.pnlPct.isFinite() || v.markAgeMs !in 0L..VERIFIED_MARK_MAX_AGE_MS) return null
+        val (basis, denominator) = profitBasis9465(v)
+        val w = synchronized(profitWitness9465) { profitWitness9465[scope] } ?: return null
+        if (w.basis != basis || !ExitReturnBasis9465.sameDenominator(w.denominator, denominator)) return null
+        val at = nowMs - v.markAgeMs
+        if (at < scope.entryTime || at < w.observedAtMs) return null
+        return ProfitReturn9465(v.pnlPct, w.peak, at,
+            "${scope.mint}|${scope.positionId}|${scope.entryTime}|${scope.generation}|${w.epoch}", basis)
+    }
+
+    internal fun resetProfitWitnessForTest9465() = synchronized(profitWitness9465) { profitWitness9465.clear() }
+    internal fun profitWitnessCountForTest9465(): Int = synchronized(profitWitness9465) { profitWitness9465.size }
+
     data class View(
         val entryUsd: Double,
         val qty: Double,
@@ -60,11 +185,13 @@ object PositionDisplayTruth8078 {
         val pos = ts.position
         if (!pos.isOpen || !candidatePnlPct.isFinite()) return null
         if (pos.isPaperPosition) {
-            try { PositionExcursion8082.observe(pos.positionId, candidatePnlPct, "PAPER_MARK_$writer") } catch (_: Throwable) {}
+            try { PositionExcursion8082.observe(pos.positionId, candidatePnlPct, "PAPER_MARK_$writer", denominator9465 = pos.entryPrice) } catch (_: Throwable) {}
             if (candidatePnlPct > pos.peakGainPct) pos.peakGainPct = candidatePnlPct
             return candidatePnlPct
         }
-        val v = try { view(ts) } catch (_: Throwable) { null }
+        val scope9465 = profitScope9465(ts)
+        val now9465 = System.currentTimeMillis()
+        val v = try { view(ts, now9465) } catch (_: Throwable) { null }
         if (v == null || !v.markVerified || !v.basisOk || !v.pnlPct.isFinite()) {
             if (candidatePnlPct > pos.peakGainPct) try {
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PEAK_UNVERIFIED_MARK_REFUSED_8080_$writer")
@@ -79,7 +206,17 @@ object PositionDisplayTruth8078 {
             requestCorroboration8128(ts.mint)
             return null
         }
-        try { PositionExcursion8082.observe(pos.positionId, v.pnlPct, "VERIFIED_${v.markSource}") } catch (_: Throwable) {}
+        // V5.0.9465 — supersedes comparing raw token-price return with this economic peak in the profit consumers.
+        // Preserve the historical HWM; the existing ratchet's accepted mark establishes a comparable live window.
+        if (scope9465 != null && ts.position === pos && scope9465 == profitScope9465(ts)) {
+            witnessProfit9465(scope9465, v, now9465, pos.profitWitness9465)
+            if (ts.position === pos && scope9465 == profitScope9465(ts))
+                pos.profitWitness9465 = checkpointProfit9465(scope9465, pos.profitWitness9465)
+        }
+        // The excursion remains measurement only; it does not authorize the live comparison.
+        try { PositionExcursion8082.observe(pos.positionId, v.pnlPct, "VERIFIED_${v.markSource}",
+            returnBasis9465 = if (v.solanaPosition) ExitReturnBasis9465.NET_SOL_ON_COST else ExitReturnBasis9465.PRICE_RETURN,
+            denominator9465 = if (v.solanaPosition) ExitReturnBasis9465.unitCost(v.costSol, v.qty) else v.entryUsd) } catch (_: Throwable) {}
         if (v.pnlPct > pos.peakGainPct) pos.peakGainPct = v.pnlPct
         return v.pnlPct
     }
@@ -215,6 +352,7 @@ object PositionDisplayTruth8078 {
         val solanaPosition = canon?.let { HeldHotMarkAuthority7419.solanaPricedClass7960(it.assetClass, it.mint) }
             ?: !ts.mint.contains('|')
         val exitQuote = canon?.takeIf { solanaPosition }?.let { HeldExitQuote8189.take8189(ts.mint, it.remainingQtyRaw, it.quantityScale, nowMs) }
+            ?.takeIf { it.positionId8521.isBlank() || it.positionId8521 == pos.positionId }
         val exitPnl = exitQuote?.proceedsSol?.takeIf { it.isFinite() && it > 0.0 }?.let {
             it - com.lifecyclebot.engine.CostMeter8151.sellLegFixedSol8151() - costSol
         }

@@ -1,0 +1,334 @@
+{
+  "base_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "scope": "Pending9465 typed live profit, native raw history, journal telemetry/signature clocks; existing owner repairs, not a new trading policy. Shared source files also contain other owners\u2019 changes.",
+  "freeze_utc": "2026-12-12T20:47:27.547252+00:00",
+  "source_status": "FROZEN_LOCAL_PRODUCTION_AND_TESTS",
+  "android_gate_status": "Owned by parent; focused host checks are not an Android/release acceptance claim.",
+  "tests": [
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/after/tests.log",
+      "tests": 43,
+      "status": "PASS",
+      "sha256": "6effaf31315de1850d7b7498a6bb67c5e97d2ccd10ccb89d247bb62cee15dcc5"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/extended_after/tests.log",
+      "tests": 22,
+      "status": "PASS",
+      "sha256": "24a3f2d3f10cf11359b8c1c50b775d3340dace7c987c16db04a3ef315819362c"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase2_after/tests.log",
+      "tests": 15,
+      "status": "PASS",
+      "sha256": "abe3b0929fa326f69baf6b7a610bdf85747c31abf36a617307c649e3321693f1"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase3_after/tests.log",
+      "tests": 12,
+      "status": "PASS",
+      "sha256": "84ec59359025815b1276741f2aa3b18cef77992759a327052147cfad0258f9a4"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/pivot_after/tests.log",
+      "tests": 7,
+      "status": "PASS",
+      "sha256": "86b73d7f01a92e122b63009cfd3c673ca0d5dd4e7f47532199d5d6fdebaa2912"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/arbitration_after/tests.log",
+      "tests": 19,
+      "status": "PASS",
+      "sha256": "cd0943be9a70d3896ba25a423419eac094ff7317fff551b4d07b43479226632b"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase4_after/tests.log",
+      "tests": 8,
+      "status": "PASS",
+      "sha256": "9bc8f952b26c52869a7eab7fb4649e282d298442818a03390c60610589139d95"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/raw_price_after/tests.log",
+      "tests": 5,
+      "status": "PASS",
+      "sha256": "d965cc936621ee330ea8ec7bfef0ab4c2e72d6883c5e8158a17baa7187b19bad"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/promotion_after/tests.log",
+      "tests": 7,
+      "status": "PASS",
+      "sha256": "6b2b5c192a4a9f34afc5ffec656592dfb632e8c6f48f2265773b616c85020483"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_exit_telemetry/after/tests.log",
+      "tests": 44,
+      "status": "PASS",
+      "sha256": "bbd9cff260cea26baa4c9642dacbd36aa8f956d50a23c585febbeb12f6b4995d"
+    }
+  ],
+  "total_focused_checks": 182,
+  "before_change_controls": [
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/baseline/tests.log",
+      "tests": 5,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "2091ea691b858c25f97f644e6b33bd7fc10c757ccdfbf5df5f941bb15d834c6c"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/extended_baseline/tests.log",
+      "tests": 7,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "4255c078526a848c3b78de8b0c7d6570606c0b12b83c307ca31eb01294a4c42a"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase2_baseline/tests.log",
+      "tests": 8,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "7914cfef5427ac77502b60955292045bcb2f172f25a37e78fc5906c5e96bc934"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase3_baseline/tests.log",
+      "tests": 7,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "febcfb2801c4ddd649d398a9e274a129419e42f79c23bb819d18ecda7ae8d1cd"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/pivot_baseline/tests.log",
+      "tests": 4,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "4d0d3759ef721a5b2b4295b8c28fb0ce0e4de3e29573d424e55292d8ec105a71"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/phase4_baseline/tests.log",
+      "tests": 5,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "9e6c34ca5650918fb9476c5e6ef488e7b55795caab9c7a9ab4436ec0591dbc1d"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/raw_price_baseline/tests.log",
+      "tests": 4,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "9f5e44ccc5b2cba96425e946238301211cf8893dd48f7b67855287b6ef9f9147"
+    },
+    {
+      "path": "/workspace/scratch/c230fc83bfd0/analysis_9465_live_returns/promotion_baseline/tests.log",
+      "tests": 7,
+      "status": "PASS_OLD_OUTCOME_CONTROLS",
+      "sha256": "4498cf8acea1d9f436abfbe23ec2162ddc2c88db1ffe66bbcb58c5d63f8b7aed"
+    }
+  ],
+  "before_change_control_count": 47,
+  "files": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/Models.kt",
+      "sha256": "bd0ae005f6ebbf443f1fa3a5aee67a66f9bd59736e08e10d91690f994611b5f3",
+      "bytes": 49939
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/data/PositionProfitWitness9465.kt",
+      "sha256": "0b2b08cf0617e7e24887c19cbc719c21cd29803fd2360fb1c6ce62ee8723305a",
+      "bytes": 2293
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt",
+      "sha256": "460b6ce4ed52f471624c2925b939f9ce7f36efd0661dfe598b4dc92b0f6dd206",
+      "bytes": 27451
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExitRead9398.kt",
+      "sha256": "79c324fef8d08ba91472470359b5ece3ac5a02d66afc2313c2c76a812e260063",
+      "bytes": 3587
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+      "sha256": "5bd2827509a424af45ec61e97659088feefb739b81acb44f9d5e895f879298d3",
+      "bytes": 2450221
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+      "sha256": "c7b317a3a42b710d038d83888dfccb09e80fd1f703f04cf20450c9098db468ef",
+      "bytes": 2220869
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PositionPersistence.kt",
+      "sha256": "7f87de8fdda048f2fc98a1596d0cbf249e197503ed9f745f56064a6a95f95be6",
+      "bytes": 61881
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchEdge9275.kt",
+      "sha256": "9430cc45319c7b8f9198f89400a1841f17f8e7453bd6c641fe1150b2bcd800bb",
+      "bytes": 27335
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Exits8363.kt",
+      "sha256": "7bfc264f07534706a1db5b4a657b991654522c5e8ef1a1567ffcb7ef1993c112",
+      "bytes": 17977
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleEvidence8189.kt",
+      "sha256": "fb336ab462800d0bbe5c2655bee0546391d1f7f612bb1a9fdef33784093720e8",
+      "bytes": 12195
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleHold8065.kt",
+      "sha256": "f6fabc557f6ef69f23bc547133563c7a3559ba1cd099f204463f83434970ab28",
+      "bytes": 30153
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt",
+      "sha256": "e03628757e73e219d8fcbb74d858c1c44bef295bc0c7d01aa9be4f3215f669d9",
+      "bytes": 45701
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerTrail8419.kt",
+      "sha256": "4c49aaa7f872b210d98610d6c4ad6916197b565f92145013a5ed1b661ce9589e",
+      "bytes": 9750
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HoldingLogicLayer.kt",
+      "sha256": "4081985f0bb00b3cd0076a4b61fb0d5f3e4151d5b032ac58359df5370525338c",
+      "bytes": 59236
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TailBag8034.kt",
+      "sha256": "921f13cc614ddc76560c11d8b5d671eff749012bf1c5f40a171f8670e50a558c",
+      "bytes": 15896
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EarlyEntryAndPeakCapture6390.kt",
+      "sha256": "98d01df91b7a535b18a1d46878e527f703bcb7627a85e18433aa5aea5d3b6a14",
+      "bytes": 41238
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MoonbagRunner7322.kt",
+      "sha256": "b6dae52fe750c8a086616e7f01ff6f1c8e0b6e027be164f24088659dc7eb19b4",
+      "bytes": 11203
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HeldPositionPivotArbiter.kt",
+      "sha256": "f7b3472480695331a4341bc917c92715bdc1ef5c2e5eba1a8c4f8101a8b3ca7e",
+      "bytes": 20426
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitabilityLayer.kt",
+      "sha256": "ce04c8e167d3c928682a90e6cdfc622e3040a2094a28488d0db801df19e7e746",
+      "bytes": 21927
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LifecycleStrategy.kt",
+      "sha256": "83eccade4bd9425cbb404ba89046947f3280ed8ff77af47305087ee1290069c6",
+      "bytes": 219000
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerLive8153.kt",
+      "sha256": "335a652f5f09784f8fe90c73aea5dd6c520a80318b57a056156d2d8e5496ca01",
+      "bytes": 26141
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HoldSupport8964.kt",
+      "sha256": "c19ab0d7628d86ff09bdd9d43d326ba6856fdd6879664e69366a89e1df5a826c",
+      "bytes": 10756
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ProfitExitTruth8163.kt",
+      "sha256": "b13f45d6b83f320f74080ba58c9d7d073fb26fd27076b900868d61261501d7b3",
+      "bytes": 16880
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465LiveReturnBasisTest.kt",
+      "sha256": "dc9baebbf3e28d564c383bfc836f8db53c9c787454a911ea620aced35edc46b1",
+      "bytes": 9440
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitConsumerTest.kt",
+      "sha256": "1b98ff6f0b88a1658fa19d1949302de6051b73b77e068ec7a7429304737179ec",
+      "bytes": 16391
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitRestoreTest.kt",
+      "sha256": "fc17e34c7d8433fd4d387c96ecd487650cdf5b1ec8869ef52942306bf208ff99",
+      "bytes": 9903
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465ProfitArbitrationTest.kt",
+      "sha256": "bed8c17e1a960f097c10f33915a22710359fc98581061cf60420f0a1a2951cb0",
+      "bytes": 11613
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9398TheLockReadsItsPeaksPriceTest.kt",
+      "sha256": "0160b517565c34ce3b3661c556419076448bcc9ca108e3bdfa686462db2f4873",
+      "bytes": 1996
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8080PeakLockTest.kt",
+      "sha256": "417520ea762c29fe9c9b0895e85e53cd5c1ff2acb7b536f7476bdf674e32445b",
+      "bytes": 4339
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8370Restore8114Test.kt",
+      "sha256": "e41fc72da8c62346d352690be5b3fe538f497e7c11daef40f5a207f5f78d144c",
+      "bytes": 10975
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerExitEvidenceTest.kt",
+      "sha256": "c24dc197d1424db86d8f1c85820c3375db479180fe6815ffeca1664e4b339cb9",
+      "bytes": 11931
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8527RunnerFloorLearningAlignmentTest.kt",
+      "sha256": "9f7b20c3fd889f87b9fc58b95d96b933a35aab8f42d96dd5f679f66ed31ab166",
+      "bytes": 7214
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8521RunnerHoldingContinuityTest.kt",
+      "sha256": "43a160624993bb6c3620b22e87a9717ed482855915e32fc51d6b011b171e5643",
+      "bytes": 6814
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8630DoctrineSellsTest.kt",
+      "sha256": "9de22651f2c1d1f66004f2d09fbf371881dd48e7fa4981b7cfff5cafd041ed60",
+      "bytes": 4766
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9214SlidingPositionSellsAtTheDoorTest.kt",
+      "sha256": "bba91ba8948fc0a61e458b8e9cfbc630e465171e6e22d1a96844354de7a9abd3",
+      "bytes": 6102
+    },
+    {
+      "path": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+      "sha256": "0557e8050ae56af3bce3f72426b89b77afbe5f15f3b66f8c7322711ea6af220e",
+      "bytes": 1475272
+    }
+  ],
+  "memory": {
+    "runtime": "HotSpot/JDK17 instrumentation; not ART measured",
+    "probe_wrapper_subtracted_bytes": 16,
+    "map_cap": 2000,
+    "map_bytes_at_12": 4392,
+    "map_plus_12_checkpoint_records_and_probe_arrays_bytes": 5344,
+    "map_bytes_at_2000": 704520,
+    "map_plus_2000_checkpoint_records_and_probe_arrays_bytes": 856560,
+    "after_2100_inserts_retained": 2000,
+    "checkpoint_shallow_bytes": 72,
+    "continuation_added_bytes_at_12": 2400,
+    "continuation_added_bytes_at_2000": 400000,
+    "continuation_existing_clear_policy_max": 2001,
+    "continuation_2002nd_unique_insert_retained": 1
+  },
+  "art_budget": {
+    "method": "Executor.runManageOnly#0",
+    "pinned_tokens": 7750,
+    "after_tokens": 7680,
+    "guard": "PASS:19 oversized checked against20 pinned; pinned limit unchanged"
+  },
+  "open": [
+    "N225 ordered target label and all training/serving recipe migration",
+    "N226 UnifiedExitPolicyHead feature recipe migration; old serving vector preserved",
+    "N228 versioned idempotent remote ModeLearning migration",
+    "N229 endpoint liquidity authority case/target compatibility",
+    "BotService.planTickRead7739 -> TradePlan raw chart-target arming / CortexExit learned feature recipe",
+    "TailBag/ExitTruthArbiter original-principal funding proof across partial/recovered chains",
+    "Weekly original-position realized target and capital-feasible prospective evidence",
+    "RunnerDoctrine paired-high confirmation remains RAM only; checkpoint does not invent two distinct marks"
+  ]
+}

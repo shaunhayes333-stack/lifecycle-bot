@@ -11,6 +11,7 @@ class Aate8521RunnerHoldingContinuityTest {
         mint = "holding8521_${lane}_${System.nanoTime()}",
         position = Position(qtyToken = 1000.0, entryPrice = 1.0, costSol = 0.1,
             entryTime = System.currentTimeMillis() - ageMs, tradingMode = lane,
+            positionId = "${if (paper) "PAPER" else "LIVE"}:holding8521_${lane}_${System.nanoTime()}",
             isPaperPosition = paper, peakGainPct = 30.0, highestPrice = 1.3,
             entryLiquidityUsd = 1_000_000.0, entryPolicySnapshot = "style=QUICK_FLIP;entryTactic=BREAKOUT"),
         meta = StrategyMeta(momScore = 80.0, volScore = 60.0, emafanAlignment = "BULL_FAN"),
@@ -33,7 +34,10 @@ class Aate8521RunnerHoldingContinuityTest {
                 val ts = token(lane, paper)
                 assertFalse(RunnerTrail8419.runnerPosition8521(ts))
                 assertNull(RunnerTrail8419.holdLayerLevelFor8419(ts, lane, lane))
+                // V5.0.9465: a LIVE historical HWM alone does not prove a comparable current floor.
+                val live9465 = if (paper) null else LiveProfitFixture9465(ts)
                 try {
+                    live9465?.mark(30.0, atMs = System.currentTimeMillis() - 1_000L)
                     latchProvenStructure(ts)
                     val runner = RunnerTrail8419.runnerPosition8521(ts)
                     assertTrue(runner)
@@ -49,7 +53,7 @@ class Aate8521RunnerHoldingContinuityTest {
                     // Pure callers with only lane/peak evidence retain the existing 8468 contract.
                     assertEquals(6.5, RunnerTrail8419.holdLayerTrailPoints8419(lane, lane, 10.0, 0.65, 30.0), 1e-9)
                     assertTrue(LaneHolds8418.clockBinds8418(lane, lane, 20.0, 30.0))
-                } finally { RunnerLive8153.retire8153(ts.mint, ts.position.entryTime) }
+                } finally { live9465?.close(); RunnerLive8153.retire8153(ts.mint, ts.position.entryTime) }
             }
         }
     }

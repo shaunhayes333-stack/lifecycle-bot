@@ -1,0 +1,80 @@
+{
+  "contract_cases": 34,
+  "changed": 10,
+  "native_compatible_opened": 8,
+  "native_unread_deferred": 2,
+  "unchanged_controls": 24,
+  "changes": [
+    {
+      "case": "fresh_zero",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "fresh_11s_71Pq",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "fresh_8s_3PY",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "liq_600_existing_native",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "cap_2300_existing_native",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "cap_learned_1200",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "curve_observed_safe",
+      "before": false,
+      "after": true,
+      "market": null
+    },
+    {
+      "case": "liq_unknown",
+      "before": true,
+      "after": false,
+      "market": "LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER"
+    },
+    {
+      "case": "liq_nan",
+      "before": true,
+      "after": false,
+      "market": "LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER"
+    },
+    {
+      "case": "fallback_known",
+      "before": false,
+      "after": true,
+      "market": null
+    }
+  ],
+  "scope": "Actual extracted owners with explicit mutable service boundaries; not a complete historical buy or Android integration replay.",
+  "native_market_grid.tsv": {
+    "rows": 2904,
+    "identical_bytes": true,
+    "sha256": "7aad7f87b4a3306348c103faef7feb695483b86b0a4858333886e7d8496cc895"
+  },
+  "corpus_market_results.tsv": {
+    "rows": 45824,
+    "identical_bytes": true,
+    "sha256": "359ce27d0721bb6e9cdf3d3ac7a104c6623ab524949cb5123012684881aade73"
+  }
+}

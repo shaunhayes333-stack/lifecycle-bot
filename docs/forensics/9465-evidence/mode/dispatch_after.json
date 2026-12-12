@@ -1,0 +1,40 @@
+{
+  "originalImmutableNetPct": 250,
+  "inlineModeBookLoads": 0,
+  "durableBusAckRestartDoesNotRecommit": true,
+  "workerExitArrivalRaces": [
+    {
+      "totalWorkerLaunches": 2,
+      "inlineModeBookReads": 0,
+      "sumNetPct": 10,
+      "deliveredWholeOutcomes": 2,
+      "arrival": "AFTER_LAST_SCAN_BEFORE_RESET",
+      "inlineModeBookCommits": 0
+    },
+    {
+      "totalWorkerLaunches": 2,
+      "inlineModeBookReads": 0,
+      "sumNetPct": 10,
+      "deliveredWholeOutcomes": 2,
+      "arrival": "AFTER_RESET_BEFORE_RECHECK",
+      "inlineModeBookCommits": 0
+    },
+    {
+      "totalWorkerLaunches": 2,
+      "inlineModeBookReads": 0,
+      "sumNetPct": 10,
+      "deliveredWholeOutcomes": 2,
+      "arrival": "AFTER_RECHECK",
+      "inlineModeBookCommits": 0
+    }
+  ],
+  "readinessImportAndReadFailureRemainPendingUntilWorkerRetry": true,
+  "workerCommittedOnce": true,
+  "contextClearedAfterSuccessAndWorkerException": true,
+  "lostAckWorkerFailureRetriedAfterRestartExactlyOnce": true,
+  "eightPendingProgressOneBookPerPass": true,
+  "inlineModeBookCommits": 0,
+  "directAdapterRefusesOutsideWorker": true,
+  "otherConsumerStillInlineAndNotRepeated": true,
+  "quotaDeferralsNeitherAckExcludeNorReportFailure": true
+}

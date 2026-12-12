@@ -1,0 +1,109 @@
+{
+  "receipts": 65536,
+  "mints": 39322,
+  "templateCharacters": 665874,
+  "coins": 39322,
+  "stats": 30000,
+  "kind": "SYNTHETIC_MAXIMUM_OCCUPANCY_NOT_TRADING_REPLAY",
+  "sourceAcceptedTemplates": 20298,
+  "largestTemplateCharacters": 579,
+  "scopes": 29972,
+  "heap": {
+    "inaccessible_reference_fields": 0,
+    "objects": 475600,
+    "classes": {
+      "[Ljava.util.HashMap$Node;": {
+        "count": 4,
+        "shallow_bytes": 557184
+      },
+      "[Ljava.util.concurrent.ConcurrentHashMap$Node;": {
+        "count": 1,
+        "shallow_bytes": 262160
+      },
+      "java.util.concurrent.ConcurrentHashMap$Node": {
+        "count": 30000,
+        "shallow_bytes": 960000
+      },
+      "[B": {
+        "count": 103632,
+        "shallow_bytes": 6153584
+      },
+      "com.lifecyclebot.engine.truth.SetupBand9342$Stat": {
+        "count": 30000,
+        "shallow_bytes": 1680000
+      },
+      "java.util.concurrent.ConcurrentHashMap": {
+        "count": 1,
+        "shallow_bytes": 64
+      },
+      "[D": {
+        "count": 3,
+        "shallow_bytes": 248
+      },
+      "java.util.HashMap": {
+        "count": 3,
+        "shallow_bytes": 144
+      },
+      "[Ljava.lang.String;": {
+        "count": 3,
+        "shallow_bytes": 168
+      },
+      "java.lang.Integer": {
+        "count": 69167,
+        "shallow_bytes": 1106672
+      },
+      "[I": {
+        "count": 3,
+        "shallow_bytes": 786480
+      },
+      "[J": {
+        "count": 1,
+        "shallow_bytes": 524304
+      },
+      "java.util.LinkedHashMap": {
+        "count": 1,
+        "shallow_bytes": 64
+      },
+      "java.util.concurrent.atomic.AtomicLong": {
+        "count": 4,
+        "shallow_bytes": 96
+      },
+      "java.util.LinkedHashMap$Entry": {
+        "count": 6,
+        "shallow_bytes": 240
+      },
+      "[Lcom.lifecyclebot.engine.truth.SetupBand9342$Receipt9465;": {
+        "count": 1,
+        "shallow_bytes": 262160
+      },
+      "com.lifecyclebot.engine.truth.SetupBand9342": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.lang.Object": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.lang.String": {
+        "count": 103632,
+        "shallow_bytes": 2487168
+      },
+      "com.lifecyclebot.engine.truth.SetupBand9342$Receipt9465": {
+        "count": 65536,
+        "shallow_bytes": 5242880
+      },
+      "java.util.LinkedHashSet": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.util.HashMap$Node": {
+        "count": 73599,
+        "shallow_bytes": 2355168
+      }
+    },
+    "total_bytes": 22378832,
+    "string_objects_shallow_bytes": 2487168
+  },
+  "identityClears": 0,
+  "templateStrings": 4305
+}

@@ -985,6 +985,45 @@ class BotService : Service() {
             }
         }
     }
+    /** V5.0.9465 — the existing normal retry cadence also wakes definitive, unsubmitted provider failures. */
+    private fun normalUnsubmittedSell9465(retry: com.lifecyclebot.engine.sell.NoSignatureLease8315.Retry9465) {
+        val owner = com.lifecyclebot.engine.sell.NoSignatureLease8315
+        if (!scope.isActive || !status.running || isShuttingDown) { owner.release9465(retry); return }
+        val job9465 = scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(retry.reason) +
+            CoroutineName("normal-unsubmitted-sell-9465")) {
+            kotlinx.coroutines.delay((retry.dueAtMs - System.currentTimeMillis()).coerceAtLeast(0L))
+            if (!owner.take9465(retry, System.currentTimeMillis())) return@launch
+            val ts = synchronized(status.tokens) { status.tokens[retry.key.mint] } ?: return@launch
+            fun current9465(): Boolean = owner.current9465(retry, ts.mint, ts.position,
+                BotRuntimeController.currentGeneration(), RuntimeModeAuthority.isPaper(), status.running && !isShuttingDown)
+            fun pendingSignature9465(): Boolean =
+                com.lifecyclebot.network.SignedTxLedger8085.unresolvedFor(ts.mint, "SELL") != null ||
+                    TradeVerifier.activeSellSig(ts.mint) != null ||
+                    com.lifecyclebot.engine.sell.LivePositionCloseAuthority.isTerminalOrClosing(ts.mint)
+            if (!current9465() || pendingSignature9465()) return@launch
+            try {
+                val wallet = WalletManager.getWallet()
+                if (wallet == null) {
+                    owner.retryUnsubmitted9465(ts.mint, retry.lot, retry.reason, retry.key.generation, false)
+                    return@launch
+                }
+                val sol9465 = wallet.getSolBalance()
+                // Balance reads may outlive a stop/start or re-entry. Keep the original lot through the sell door.
+                if (!current9465() || pendingSignature9465()) return@launch
+                PipelineHealthCollector.labelInc("NORMAL_NO_SIGNATURE_RETRY_9465")
+                ForensicLogger.lifecycle("NORMAL_NO_SIGNATURE_RETRY_9465",
+                    "mint=${ts.mint} position=${retry.key.positionId} generation=${retry.key.generation} reason=${retry.reason} waitedMs=${System.currentTimeMillis() - retry.queuedAtMs}")
+                executor.requestSell(ts, retry.reason, wallet, sol9465, expectedLot = retry.lot)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (current9465() && !pendingSignature9465())
+                    owner.retryUnsubmitted9465(ts.mint, retry.lot, retry.reason, retry.key.generation, false)
+                ErrorLogger.warn("BotService", "normal unsubmitted retry failed: ${ts.symbol} | ${e.message?.take(60)}")
+            }
+        }
+        // Also releases a launch cancelled before its body starts; an older completion cannot erase its successor.
+        job9465.invokeOnCompletion { owner.release9465(retry) }
+    }
     private val RAPID_WAKE_PCT_8008 = -10.0
 
     /**
@@ -1117,7 +1156,7 @@ class BotService : Service() {
      */
     private fun fluidStop7928(
         ts: com.lifecyclebot.data.TokenState, modeDefaultStop: Double, currentPnlPct: Double, peakPnlPct: Double,
-        holdTimeSeconds: Double, volatility: Double, lane: String,
+        holdTimeSeconds: Double, volatility: Double, lane: String, returnBasis9465: String? = null,
     ): Double {
         val raw = com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(modeDefaultStop, currentPnlPct, peakPnlPct, holdTimeSeconds, volatility, lane)
         // V5.0.7935 — a runner under its give-back arm peak keeps its room, but a
@@ -1127,11 +1166,37 @@ class BotService : Service() {
         // in any lane, a pop-and-fade setup never waits, and the lock trails at the learned width.
         val plan7955 = try { ExitProfile7955.planFor7955(ts) } catch (_: Throwable) { null }
         val runnerDeferred = ExitProfile7955.deferGiveBack7955(plan7955, laneDeferred, peakPnlPct)
-        val costPct = planCostPct7766(ts)
+        // V5.0.9465 — NET_SOL_ON_COST already includes entry basis and the quoted exit leg. Raw callers keep cost.
+        val costPct = if (returnBasis9465 == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else planCostPct7766(ts)
         val stop = ExitDoctrine8169.runnerAwareStop8169(ts, raw, peakPnlPct, costPct, runnerDeferred) {  // V5.0.8169 — + the deferred runner's protective floor
             com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(modeDefaultStop, currentPnlPct, minOf(peakPnlPct, 2.9), holdTimeSeconds, volatility, lane)
         }
         return ExitProfile7955.applyTrail7955(plan7955, stop, peakPnlPct, costPct)
+    }
+
+    private data class RapidFluidLevels9465(val lossStop: Double, val profitStop: Double, val profitNow: Double)
+
+    /** Same existing pre-trail loss rule and profit-floor rule, with explicit independent units. No I/O is added.
+     * A missing economic quote cannot remove the raw loss stop; it also cannot borrow an old peak for profit. */
+    private fun rapidFluidLevels9465(
+        ts: TokenState, rawPnl: Double, paperPeak: Double,
+        profit: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465?,
+        modeDefaultStop: Double, holdTimeSeconds: Double, volatility: Double,
+    ): RapidFluidLevels9465 {
+        val lane = ts.position.tradingMode
+        if (ts.position.isPaperPosition) {
+            val stop = fluidStop7928(ts, modeDefaultStop, rawPnl, paperPeak, holdTimeSeconds, volatility, lane)
+            return RapidFluidLevels9465(if (stop <= 0.0) stop else Double.NaN,
+                if (stop > 0.0) stop else Double.NaN, rawPnl)
+        }
+        // This is fluidStop7928's existing preTrail callback, in its raw-price basis. The 2.9 cap keeps it in the
+        // pre-profit branch; the actual loss width, volatility, age and lane learning are unchanged.
+        val rawPeak = PositionPersistence.nativePeak9465(ts.position.entryPrice, ts.position.highestPrice)
+        val lossStop = com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(modeDefaultStop, rawPnl,
+            minOf(rawPeak, 2.9), holdTimeSeconds, volatility, lane).takeIf { it.isFinite() && it <= 0.0 } ?: Double.NaN
+        val profitStop = if (profit == null) Double.NaN else fluidStop7928(ts, modeDefaultStop, profit.pnlPct,
+            profit.peakPct, holdTimeSeconds, volatility, lane, profit.returnBasis).takeIf { it > 0.0 } ?: Double.NaN
+        return RapidFluidLevels9465(lossStop, profitStop, profit?.pnlPct ?: Double.NaN)
     }
 
     /** V5.0.8489 — the tick profit lock arms its full give-back floor at half the lane's learned target (hold target x tpMult). */
@@ -1776,10 +1841,17 @@ class BotService : Service() {
      */
     private fun doctrineTrail8630(ts: com.lifecyclebot.data.TokenState, pnlPct: Double, peakPct: Double,
                                   wallet: com.lifecyclebot.network.SolanaWallet?, balance: Double): Boolean {
+        // V5.0.9465 — supersedes raw-price pnlPct against economic peakGainPct. Stops already ran on their own
+        // unchanged inputs; only this ordinary profit trail reads the existing peak owner's matching return window.
+        val profit9465 = if (ts.position.isPaperPosition) null else
+            (com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts) ?: return false)
+        val current9465 = profit9465?.pnlPct ?: pnlPct
+        val peak9465 = profit9465?.peakPct ?: peakPct
+        val markAt9465 = profit9465?.markAtMs ?: ts.lastPriceUpdate
         // V5.0.9230 — a runner-hunter entry holds on its own measured trail: from a +25 % peak it sells on a 15 % fall
         val entry = com.lifecyclebot.engine.truth.LaunchEdge9275.managementEntry(ts)
         if (entry != null && entry.hunterPickAtMs > 0L && !ts.position.isPaperPosition) {
-            if (!com.lifecyclebot.engine.truth.RunnerHunter9230.trailDue9230(entry.positionId, pnlPct, peakPct, ts.lastPriceUpdate)) return false
+            if (!com.lifecyclebot.engine.truth.RunnerHunter9230.trailDue9230(profit9465?.comparisonKey ?: entry.positionId, current9465, peak9465, markAt9465)) return false
             try { PipelineHealthCollector.labelInc("RUNNER_HUNTER_TRAIL_9230") } catch (_: Throwable) {}
             return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230, wallet, balance).also { if (it) TradeStateMachine.startCooldown(ts.mint) }
         }
@@ -1787,16 +1859,16 @@ class BotService : Service() {
         // Use the position's sealed launch exit on the same two-mark clock as the lane trail.
         val launchEdge = entry?.launchEdge9278 == true
         if (launchEdge) {
-            if (!RunnerDoctrine8584.trailDue8759(ts.position.positionId, lane, pnlPct, peakPct, ts.lastPriceUpdate, launchEdge9278 = true)) return false
+            if (!RunnerDoctrine8584.trailDue8759(profit9465?.comparisonKey ?: ts.position.positionId, lane, current9465, peak9465, markAt9465, launchEdge9278 = true)) return false
             return requestSellOffLoop7288(ts, com.lifecyclebot.engine.truth.LaunchEdge9275.TRAIL_REASON_9278, wallet, balance)
                 .also { if (it) TradeStateMachine.startCooldown(ts.mint) }
         }
         // V5.0.8941 — a launch rider's trail has its own arm (RunnerDoctrine8584.trailArm8941; V5.0.9011: a 2x peak, was 10x)
-        if (!RunnerDoctrine8584.trailDue8759(ts.position.positionId.ifBlank { ts.mint }, lane, pnlPct, peakPct, ts.lastPriceUpdate,
+        if (!RunnerDoctrine8584.trailDue8759(profit9465?.comparisonKey ?: ts.position.positionId.ifBlank { ts.mint }, lane, current9465, peak9465, markAt9465,
                 armPct = RunnerDoctrine8584.trailArm8941(ts))) return false
         try {
             PipelineHealthCollector.labelInc("RUNNER_DOCTRINE_TRAIL_8630_${RunnerDoctrine8584.foldLane8630(lane)}")
-            ForensicLogger.lifecycle("RUNNER_DOCTRINE_TRAIL_8630", "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=$lane pnl=${pnlPct.toInt()} peak=${peakPct.toInt()}")
+            ForensicLogger.lifecycle("RUNNER_DOCTRINE_TRAIL_8630", "mint=${ts.mint.take(10)} sym=${ts.symbol} lane=$lane pnl=${current9465.toInt()} peak=${peak9465.toInt()}")
         } catch (_: Throwable) {}
         return requestSellOffLoop7288(ts, RunnerDoctrine8584.TRAIL_REASON_8630, wallet, balance).also { if (it) TradeStateMachine.startCooldown(ts.mint) }
     }
@@ -3642,6 +3714,7 @@ class BotService : Service() {
     override fun onCreate() {
         PendingSellQueue.urgentRetry8387 = { mint, reason -> urgentPendingSell8387(mint, reason) }   // V5.0.8387
         PendingSellQueue.normalRetry9430 = { mint, reason -> normalPendingSell9430(mint, reason) }   // V5.0.9430
+        com.lifecyclebot.engine.sell.NoSignatureLease8315.normalRetry9465 = { normalUnsubmittedSell9465(it) }
         super.onCreate()
         android.util.Log.i("AATE_BOOTSTRAP", "SERVICE_ONCREATE_PHASE_7438 phase=ENTERED")
         instance = this
@@ -5522,6 +5595,8 @@ class BotService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        // V5.0.9465 — a destroyed service cannot retain the normal retry callback or clear its replacement's callback.
+        if (instance === this) com.lifecyclebot.engine.sell.NoSignatureLease8315.normalRetry9465 = null
         com.lifecyclebot.engine.truth.TradeTape8100.setOnExecutedTrade(null)
         super.onDestroy()
         cancelShadowEvidenceTicks8372("onDestroy")
@@ -8975,7 +9050,7 @@ class BotService : Service() {
         ModeLearning.init(applicationContext)
         val bestMode = ModeLearning.getBestMode()
         val worstMode = ModeLearning.getWorstMode()
-        addLog("🎯 ModeLearning: Best=${bestMode ?: "N/A"} | Worst=${worstMode ?: "N/A"}")
+        addLog("🎯 ModeLearning LEGACY_UNATTRIBUTED_V2: Best=${bestMode ?: "N/A"} | Worst=${worstMode ?: "N/A"} (historical diagnostics)")
         
         // Initialize HistoricalChartScanner for backtesting and learning from historical data
         val birdeyeKey = cfg.birdeyeApiKey.ifEmpty { "" }
@@ -12294,7 +12369,10 @@ class BotService : Service() {
                         // the sliding lock silently did nothing. Ratchet from the freshly
                         // computed pnlPct (HWM only ever climbs) BEFORE reading it.
                         peakAuthorityTick7809(ts, pnlPct)
-                        val peakPnlPct = ts.position.peakGainPct
+                        // V5.0.9465 — profit comparisons share a typed window; the raw TP/rungs and stops keep pnlPct.
+                        val profit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+                        val profitNow9465 = if (ts.position.isPaperPosition) pnlPct else profit9465?.pnlPct ?: Double.NaN
+                        val peakPnlPct = if (ts.position.isPaperPosition) ts.position.peakGainPct else profit9465?.peakPct ?: Double.NaN
                         val volatility = ts.volatility ?: 50.0
 
                         // V5.0.6394 — PEAK CAPTURE AUTHORITY WIRE-UP.
@@ -12423,7 +12501,11 @@ class BotService : Service() {
                             com.lifecyclebot.engine.truth.PeakCaptureAuthority6390.decide(
                                 com.lifecyclebot.engine.truth.PeakCaptureAuthority6390.Inputs(
                                     positionId = positionIdForPeak,
-                                    peakGainPct = peakPnlPct, currentGainPct = pnlPct,
+                                    // Structural distribution and gross rungs keep their old inputs; only paired return
+                                    // comparisons require the typed window. Missing proof cannot suppress distribution.
+                                    peakGainPct = ts.position.peakGainPct, currentGainPct = pnlPct,
+                                    profitReturn9465 = profit9465,
+                                    requireProfitReturn9465 = !ts.position.isPaperPosition,
                                     peakBuyVolumeUsd = volPeak6919,
                                     currentBuyVolumeUsd = volNow6919,
                                     peakPriceUsd = peakPriceForPeak6919,
@@ -12517,22 +12599,15 @@ class BotService : Service() {
                             // to dynamic stop/normal management so stale fresh launches clear.
                         }
                         
-                        val dynamicStopPct = try {
-                            val modeDefault = com.lifecyclebot.engine.cortex.StopAuthority7887.stopMagFor(ts)
-                            fluidStop7928(ts,
-                                modeDefaultStop = modeDefault,
-                                currentPnlPct = pnlPct,
-                                peakPnlPct = peakPnlPct,
-                                holdTimeSeconds = holdTimeSecs,
-                                volatility = volatility,
-                                lane = ts.position.tradingMode,  // V5.0.7322 — lane-shaped band
-                            )
+                        val fluid9465 = try {
+                            rapidFluidLevels9465(ts, pnlPct, peakPnlPct, profit9465,
+                                com.lifecyclebot.engine.cortex.StopAuthority7887.stopMagFor(ts), holdTimeSecs, volatility)
                         } catch (_: Exception) {
-                            // Fallback to static fluid stop
-                            try {
-                                -com.lifecyclebot.v3.scoring.FluidLearningAI.getFluidStopLoss(cfg.stopLossPct)
-                            } catch (_: Exception) { -cfg.stopLossPct }
+                            val fallback = try { -com.lifecyclebot.v3.scoring.FluidLearningAI.getFluidStopLoss(cfg.stopLossPct) }
+                                catch (_: Exception) { -cfg.stopLossPct }
+                            RapidFluidLevels9465(fallback, Double.NaN, profitNow9465)
                         }
+                        val dynamicStopPct = fluid9465.lossStop
 
                         // V5.0.4301 — explicit peak-lock breach sell.
                         // A basic bot must not watch a live runner print a huge
@@ -12608,12 +12683,12 @@ class BotService : Service() {
                         // give-back lock on a runner lane). 25nV9u MOONSHOT sold at
                         // +31.8% here, ~4 points under a +36% peak.
                         // (runnerDefer7322 is now evaluated above, before the floor.)
-                        if (explicitPeakLockFloor4301.isFinite() && pnlPct <= explicitPeakLockFloor4301 && !runnerDefer7322) {
-                            ErrorLogger.warn("BotService", "🚨 RAPID_PEAK_LOCK_BREACH_4301: ${ts.symbol} peak=${peakPnlPct.toInt()}% lock=${explicitPeakLockFloor4301.toInt()}% now=${pnlPct.toInt()}% — force sell")
-                            addLog("🛑 PEAK LOCK BREACH: ${ts.symbol} peak +${peakPnlPct.toInt()}% → now ${pnlPct.toInt()}%", ts.mint)
+                        if (explicitPeakLockFloor4301.isFinite() && profitNow9465 <= explicitPeakLockFloor4301 && !runnerDefer7322) {
+                            ErrorLogger.warn("BotService", "🚨 RAPID_PEAK_LOCK_BREACH_4301: ${ts.symbol} peak=${peakPnlPct.toInt()}% lock=${explicitPeakLockFloor4301.toInt()}% now=${profitNow9465.toInt()}% — force sell")
+                            addLog("🛑 PEAK LOCK BREACH: ${ts.symbol} peak +${peakPnlPct.toInt()}% → now ${profitNow9465.toInt()}%", ts.mint)
                             try { PipelineHealthCollector.labelInc("RAPID_PEAK_LOCK_BREACH_4301") } catch (_: Throwable) {}
-                            try { ForensicLogger.lifecycle("RAPID_PEAK_LOCK_BREACH_4301", "mint=${ts.mint.take(10)} symbol=${ts.symbol} peak=${"%.1f".format(peakPnlPct)} lock=${"%.1f".format(explicitPeakLockFloor4301)} now=${"%.1f".format(pnlPct)} action=force_sell_before_generic_dynamic_stop") } catch (_: Throwable) {}
-                            requestSellOffLoop7288(ts, "RAPID_PEAK_LOCK_BREACH_4301_peak${peakPnlPct.toInt()}_now${pnlPct.toInt()}", wallet, effectiveBalance)  // V5.0.8327
+                            try { ForensicLogger.lifecycle("RAPID_PEAK_LOCK_BREACH_4301", "mint=${ts.mint.take(10)} symbol=${ts.symbol} peak=${"%.1f".format(peakPnlPct)} lock=${"%.1f".format(explicitPeakLockFloor4301)} now=${"%.1f".format(profitNow9465)} action=force_sell_before_generic_dynamic_stop") } catch (_: Throwable) {}
+                            requestSellOffLoop7288(ts, "RAPID_PEAK_LOCK_BREACH_4301_peak${peakPnlPct.toInt()}_now${profitNow9465.toInt()}", wallet, effectiveBalance)  // V5.0.8327
                             TradeStateMachine.startCooldown(ts.mint)
                             continue
                         }
@@ -12635,18 +12710,27 @@ class BotService : Service() {
                             try { PipelineHealthCollector.labelInc("RUNNER_FLUID_STOP_HELD_AT_LANE_FLOOR_7696") } catch (_: Throwable) {}
                             fluidStopOutsideCostBand8536(ts, RUNNER_LANE_MIN_FLUID_STOP_PCT_7696)
                         } else fluidStopOutsideCostBand8536(ts, dynamicStopPct)
-                        if (pnlPct <= dynamicStopPct7696 && ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&  // V5.0.8169 — a deferred runner's protective floor fires
+                        // V5.0.9465 — evaluate raw loss protection independently from the comparable profit floor.
+                        // A live profit witness already carries the fresh held-quantity quote; raw loss confirmation stays.
+                        val rawLossDue9465 = pnlPct <= dynamicStopPct7696 &&
+                            ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&
                             !planOwnsExit7754(ts, true, false, "RAPID_FLUID", stopSide = true) &&
-                            StopMarkConfirm8418.confirmed8418(ts, pnlPct, dynamicStopPct7696, cfg.paperMode)) {
+                            StopMarkConfirm8418.confirmed8418(ts, pnlPct, dynamicStopPct7696, cfg.paperMode)
+                        val profitDue9465 = !rawLossDue9465 && fluid9465.profitStop.isFinite() && fluid9465.profitNow <= fluid9465.profitStop &&
+                            ExitDoctrine8169.fires8169(ts, fluid9465.profitStop, runnerDefer7322) &&
+                            !planOwnsExit7754(ts, true, false, "RAPID_FLUID", stopSide = true)
+                        if (rawLossDue9465 || profitDue9465) {
+                            val exitStop9465 = if (rawLossDue9465) dynamicStopPct7696 else fluid9465.profitStop
+                            val exitNow9465 = if (rawLossDue9465) pnlPct else fluid9465.profitNow
                             // V5.9.1431 — RAPID ENTRY PROTECT REMOVED (operator
                             // directive). No more ENTRY_PROTECT stop label/behaviour.
                             // The 40s warmup HOLD above already prevents the dynamic
                             // stop from firing on a fresh token; everything that
                             // reaches here post-warmup is a normal trailing/fluid
                             // stop. Hard -15% floor (handled above) is untouched.
-                            val stopType = rapidStopKind7928(dynamicStopPct7696)
-                            ErrorLogger.warn("BotService", "⚠️ RAPID $stopType STOP: ${ts.symbol} at ${pnlPct.toInt()}% (limit=${dynamicStopPct7696.toInt()}%)")
-                            addLog("🛑 RAPID $stopType STOP: ${ts.symbol} ${pnlPct.toInt()}%")
+                            val stopType = rapidStopKind7928(exitStop9465)
+                            ErrorLogger.warn("BotService", "⚠️ RAPID $stopType STOP: ${ts.symbol} at ${exitNow9465.toInt()}% (limit=${exitStop9465.toInt()}%)")
+                            addLog("🛑 RAPID $stopType STOP: ${ts.symbol} ${exitNow9465.toInt()}%")
                             
                             requestSellOffLoop7288(ts, "RAPID_${stopType}_STOP", wallet, effectiveBalance)  // V5.0.8327 — off the sweep: one sell never holds the other positions' stops
                             
@@ -13673,9 +13757,12 @@ class BotService : Service() {
                                     // monitor but missed this 1 Hz lock, which arms on +8..+25 % peaks (where the trail is not armed) and, gapped,
                                     // sold a doctrine winner whole on one tick mark at pnl <= 0 (8622 984e63: lock "-5 %", fill +11 %).
                                     // V5.0.9398 — the lock reads "now" on the verified view its peak was ratcheted on (ExitRead9398)
-                                    val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)
+                                    // V5.0.9465 supersedes lockNow9398's raw fallback and the untyped historical peak.
+                                    val profit9465 = if (pos.isPaperPosition) null else com.lifecyclebot.engine.truth.ExitRead9398.lockProfit9465(ts, pnlPctNow)
+                                    val pnlPctNow = if (pos.isPaperPosition) pnlPctNow else profit9465?.pnlPct ?: Double.NaN
+                                    val peakPct = if (pos.isPaperPosition) peakPct else profit9465?.peakPct ?: Double.NaN
                                     val doctrineOwns8769 = try { RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) } catch (_: Throwable) { false }
-                                    val runnerLockDeferred7277 = planTrailsRemainder7935(ts) || doctrineOwns8769
+                                    val runnerLockDeferred7277 = planTrailsRemainder7935(ts) || doctrineOwns8769 || !pnlPctNow.isFinite() || !peakPct.isFinite()
                                     val lockedFloor0 = if (runnerLockDeferred7277) Double.NaN else try {
                                         fluidStop7928(ts,
                                             modeDefaultStop = 20.0,
@@ -13684,6 +13771,7 @@ class BotService : Service() {
                                             holdTimeSeconds = ((System.currentTimeMillis() - pos.entryTime) / 1000.0).coerceAtLeast(0.0),
                                             volatility = ts.volatility ?: 50.0,
                                             lane = ts.position.tradingMode,  // V5.0.7267 — learned give-back band
+                                            returnBasis9465 = profit9465?.returnBasis,
                                         )
                                     } catch (_: Throwable) { Double.NaN }
                                     // V5.0.8489 — below half the lane's (learned) target the lock only holds break-even + 1 %: 8488 EYqygb
@@ -13691,14 +13779,14 @@ class BotService : Service() {
                                     // give-back lock applies as before.
                                     val lockArm8489 = tickLockArm8489(ts)
                                     val lockedFloor = if (!lockedFloor0.isNaN() && peakPct < lockArm8489) {
-                                        val be8489 = planCostPct7766(ts) + 1.0
+                                        val be8489 = (if (profit9465?.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else planCostPct7766(ts)) + 1.0
                                         if (lockedFloor0 > be8489) try { PipelineHealthCollector.labelInc("TICK_LOCK_BELOW_ARM_BREAKEVEN_8489") } catch (_: Throwable) {}
                                         minOf(lockedFloor0, be8489)
                                     } else lockedFloor0
                                     // V5.0.7277 — a runner lane's give-back lock waits for a
                                     // +50% peak; "peak14 now11" is not a runner outcome.
                                     // V5.0.7392 — the lock remembers the highest floor it earned.
-                                    val floorKey7392 = "${ts.mint}|${pos.entryTime}"
+                                    val floorKey7392 = profit9465?.comparisonKey ?: "${ts.mint}|${pos.entryTime}"
                                     val storedFloor7392 = if (runnerLockDeferred7277) Double.NaN else {
                                         val prior7392 = tickLockFloor7392[floorKey7392]
                                         val next7392 = when {
@@ -19771,9 +19859,12 @@ class BotService : Service() {
         // the same 15.0 hard floor.
         val HARD_FLOOR_STOP_PCT_CONST = ExitDoctrine8169.rapidHardFloorMag8169(ts)  // V5.0.8169 — under the ordinary stop, 15..30%
         val catastropheThreshold = ExitDoctrine8169.rapidCatastrophePct8169(ts, getCatastropheThreshold(cfg.paperMode))  // V5.0.8169 — never above the hard floor / lifecycle floor
-        val peakGainPct = ts.position.peakGainPct
+        // V5.0.9465 — profit give-back uses the peak's exact return unit; the raw stops below keep pnlPct.
+        val profit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+        val profitNow9465 = if (ts.position.isPaperPosition) pnlPct else profit9465?.pnlPct ?: Double.NaN
+        val peakGainPct = if (ts.position.isPaperPosition) ts.position.peakGainPct else profit9465?.peakPct ?: Double.NaN
         StopMarkConfirm8418.noteMark8759(ts, pnlPct)   // V5.0.8759 — a mark back above a waiting stop's line ends that breach
-        val drawdownFromPeak = peakGainPct - pnlPct
+        val drawdownFromPeak = peakGainPct - profitNow9465
         // V5.0.6836 §GIVE_BACK_WAS_FLAT_POINTS — drawdownFromPeak is in pnl POINTS, so
         // comparing it to a flat 25.0 made the trigger scale-blind: peak +30% fired on a
         // 19% retrace (fine), but peak +900% fired the moment pnl touched +875% — a 2.8%
@@ -19805,7 +19896,7 @@ class BotService : Service() {
             RunnerExitProfile7277.deferGiveBackLock(ts.position.tradingMode, peakGainPct) && !ExitStyle9175.slides9175(ts.mint)   // V5.0.9175
         } catch (_: Throwable) { false }
         val giveBackTrigger = !RunnerDoctrine8584.profitTakingOwned8630(RunnerDoctrine8584.doctrineLane9175(ts)) &&
-            peakGainPct >= 20.0 && pnlPct > 0.0 && !runnerDefer7366 &&
+            peakGainPct >= 20.0 && profitNow9465 > 0.0 && !runnerDefer7366 &&
             drawdownFromPeak >= requiredGiveBackPts6836
 
         // V5.9.1521 — UNCONDITIONAL SAFETY MUST PRECEDE SETTLE-IN.
@@ -19881,11 +19972,11 @@ class BotService : Service() {
         if (giveBackTrigger) {
             ErrorLogger.warn(
                 "BotService",
-                "🚨 DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080: ${ts.symbol} pnl=${pnlPct.toInt()}% peak=${peakGainPct.toInt()}% drawdown=${drawdownFromPeak.toInt()}pts"
+                "🚨 DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080: ${ts.symbol} pnl=${profitNow9465.toInt()}% peak=${peakGainPct.toInt()}% drawdown=${drawdownFromPeak.toInt()}pts"
             )
-            addLog("📉 DRAWDOWN STOP: ${ts.symbol} ${pnlPct.toInt()}% (peak +${peakGainPct.toInt()}% → -${drawdownFromPeak.toInt()}pts give-back)")
+            addLog("📉 DRAWDOWN STOP: ${ts.symbol} ${profitNow9465.toInt()}% (peak +${peakGainPct.toInt()}% → -${drawdownFromPeak.toInt()}pts give-back)")
             try { PipelineHealthCollector.labelInc("DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080") } catch (_: Throwable) {}
-            try { ForensicLogger.lifecycle("DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${pnlPct.toInt()} peak=${peakGainPct.toInt()} drawdown=${drawdownFromPeak.toInt()} action=runner_lock_before_settle") } catch (_: Throwable) {}
+            try { ForensicLogger.lifecycle("DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080", "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${profitNow9465.toInt()} peak=${peakGainPct.toInt()} drawdown=${drawdownFromPeak.toInt()} action=runner_lock_before_settle") } catch (_: Throwable) {}
             requestSellOffLoop7288(ts, "RAPID_DRAWDOWN_FROM_PEAK_SETTLE_BYPASS_6080", wallet, effectiveBalance)  // V5.0.8008 — off the sweep: one sell never holds the other positions' stops
             TradeStateMachine.startCooldown(ts.mint)
             return true
@@ -20225,6 +20316,11 @@ class BotService : Service() {
                         } catch (e: Exception) {
                             ErrorLogger.debug("BotService", "Endpoint health hive upload error: ${e.message}")
                         }
+                        // V5.0.9465 / N228 — this legacy cohort has no entry/runtime identity. The old remote
+                        // UPSERT added its whole cumulative totals again every sync, and NEUTRAL/MID were invented.
+                        // Keep historical local/remote data; ENTRY_FACTS_9465 needs an idempotent qualified remote schema.
+                        // Superseded by V5.0.9465 (all other collective feeds continue):
+                        /*
                         val modeStats = ModeLearning.getAllModeStats()
                         val snapshots = modeStats.mapValues { (_, stats) ->
                             com.lifecyclebot.collective.CollectiveLearning.ModeStatSnapshot(
@@ -20238,6 +20334,7 @@ class BotService : Service() {
                             )
                         }
                         com.lifecyclebot.collective.CollectiveLearning.syncModeLearning(snapshots)
+                        */
                         // V5.0.6865 §THE_HIVE_ONLY_COMPARED_NOTES_AT_BOOT — the
                         // performance-genome round trip (upload this instance's adaptive
                         // weights, inherit a bounded nudge from proven positive peers)
@@ -25467,12 +25564,17 @@ if (hotExitHandledSweep) {
                     val exitPx4481 = walletCorrespondentOpenPrice4481(ts, execPx ?: last, "UNIVERSAL_EXIT_SWEEP")
                     val entryForExec = ts.position.entryPrice.takeIf { it.isFinite() && it > 0.0 } ?: entry
                     val pnlPct = if (exitPx4481 > 0.0 && entryForExec > 0.0) ((exitPx4481 - entryForExec) / entryForExec) * 100.0 else rawPnlPct
-                    val peakPct = if (com.lifecyclebot.engine.truth.PositionDisplayTruth8078.highStepOk8133(ts.mint, entryForExec, entryForExec * (1.0 + ts.position.peakGainPct / 100.0), exitPx4481, "UNIVERSAL_SWEEP")) kotlin.math.max(ts.position.peakGainPct, pnlPct) else ts.position.peakGainPct  // V5.0.8133
+                    // V5.0.9465 supersedes synthesizing an old USD high from an economic percentage. The raw
+                    // hard floor stays on pnlPct; the positive sweep lock uses its fresh comparable return window.
+                    val sweepProfit9465 = if (ts.position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+                    val sweepNow9465 = if (ts.position.isPaperPosition) pnlPct else sweepProfit9465?.pnlPct ?: Double.NaN
+                    val peakPct = if (!ts.position.isPaperPosition) sweepProfit9465?.peakPct ?: Double.NaN
+                        else if (com.lifecyclebot.engine.truth.PositionDisplayTruth8078.highStepOk8133(ts.mint, entryForExec, ts.position.highestPrice, exitPx4481, "UNIVERSAL_SWEEP")) kotlin.math.max(ts.position.peakGainPct, pnlPct) else ts.position.peakGainPct
                     val hardFloor = pnlPct <= -20.0
                     val fluidLockFloor = try {
                         com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(
                             modeDefaultStop = 20.0,
-                            currentPnlPct = pnlPct,
+                            currentPnlPct = sweepNow9465,
                             peakPnlPct = peakPct,
                             holdTimeSeconds = (posAgeMs / 1000.0).coerceAtLeast(0.0),
                             volatility = ts.volatility ?: 50.0,
@@ -25486,7 +25588,7 @@ if (hotExitHandledSweep) {
                     // universal sweep also force-closed every position that had
                     // printed a 3x, at its high. Removed; give-back alone
                     // triggers the peak lock, at any peak.
-                    val lockBreached = peakPct >= 30.0 && fluidLockFloor.isFinite() && fluidLockFloor > 0.0 && pnlPct < fluidLockFloor && pnlPct > 0.0
+                    val lockBreached = peakPct >= 30.0 && fluidLockFloor.isFinite() && fluidLockFloor > 0.0 && sweepNow9465 < fluidLockFloor && sweepNow9465 > 0.0
                     // V5.0.7759 — the tick lock defers to a position's plan (12889); this
                     // second copy did not, so it closed planned positions the plan holds.
                     val peakDrawdown = lockBreached && com.lifecyclebot.engine.truth.TradePlan7739.planFor(ts.mint, ts.position.entryTime) == null
@@ -25494,7 +25596,7 @@ if (hotExitHandledSweep) {
                     val reason = if (hardFloor)
                         "UNIVERSAL_HARD_FLOOR_${pnlPct.toInt()}PCT"
                     else
-                        "UNIVERSAL_PEAK_LOCK_peak${peakPct.toInt()}_now${pnlPct.toInt()}"
+                        "UNIVERSAL_PEAK_LOCK_peak${peakPct.toInt()}_now${sweepNow9465.toInt()}"
                     // V5.0.6835 §MISSING_MARK_EXIT_VETO — refuse this
                     // catastrophic terminal if the mark that produced
                     // the -N% pnl is stale/missing/frozen. Prevents
@@ -34995,9 +35097,10 @@ if (hotExitHandledSweep) {
             // defaulted to 0.0/entryPrice, disarming ALL profit protection for
             // recovered positions. A token that peaked +1034% and was re-registered
             // at peak=0% would dump all the way to 0% with no lock firing.
-            val recoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
             val recoveredHW   = ts.position.highestPrice.takeIf { it > requireNotNull(entry9320.entryPriceUsd) }
                 ?: requireNotNull(entry9320.entryPriceUsd)
+            // V5.0.9465 supersedes importing the shared economic peak into the native raw-price owner.
+            val recoveredPeak = PositionPersistence.nativePeak9465(requireNotNull(entry9320.entryPriceUsd), recoveredHW)
             val slPct = spaceMode.baseSL.let { if (it >= 0) -15.0 else it.coerceAtLeast(-15.0) }
             val recoveredTrail = if (recoveredHW > requireNotNull(entry9320.entryPriceUsd)) {
                 val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(recoveredPeak)
@@ -35048,9 +35151,10 @@ if (hotExitHandledSweep) {
             // V5.9.697 — Restore peak/HW/trailingStop so all profit locks re-arm after restart.
             // Without this, a ShitCoin position that peaked +300% would re-register
             // with peak=0.0 and ALL protection disarmed — same root cause as Moonshot fix.
-            val scRecoveredPeak = ts.position.peakGainPct.takeIf { it > 0.0 } ?: 0.0
             val scRecoveredHW   = ts.position.highestPrice.takeIf { it > requireNotNull(entry9320.entryPriceUsd) }
                 ?: requireNotNull(entry9320.entryPriceUsd)
+            // V5.0.9465 — same raw-price restore contract as Moonshot and PositionPersistence.
+            val scRecoveredPeak = PositionPersistence.nativePeak9465(requireNotNull(entry9320.entryPriceUsd), scRecoveredHW)
             val scRecoveredTrail = if (scRecoveredHW > requireNotNull(entry9320.entryPriceUsd)) {
                 val dynamicTrail = com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(scRecoveredPeak)
                 scRecoveredHW * (1.0 - dynamicTrail / 100.0)

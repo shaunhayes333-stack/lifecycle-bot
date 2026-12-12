@@ -1,0 +1,9 @@
+{
+  "base": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "baseline_sha256": "87bcd7e0f7f9ec16d28ceea493a5deaba89e549978437fc3a4098fbb5668b585",
+  "expression": "it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS",
+  "source_line": 443,
+  "scope": "Source-extracted native cache predicate; not a phone attribution or profitable fill replay",
+  "fresh_four_pick_report_line": 2326,
+  "missing": "No per-pick native cache hit or timed entry/exit receipt in report"
+}

@@ -1,0 +1,11 @@
+{
+  "sources": {
+    "/workspace/scratch/c230fc83bfd0/implementation_9465_gate/host/PersistenceBoundary.kt": "6b9be3f1799a7b8f72cbb4b7df40ac0db02e0c11b62d3b290121cd7706ebd6c4",
+    "/workspace/scratch/c230fc83bfd0/implementation_9465_gate/host/ProviderBoundary.kt": "8dd0e3e6e4b96129d209adfc8b2cc61142da1f4fe5b109f16d5ca9e800b076cd",
+    "/workspace/scratch/c230fc83bfd0/implementation_9465_gate/EdgeTruth9248.kt": "277d79ccad658cc7056dff2fdfca18f3b4ea18ff8c0cf15ad46be28bfddfd8c7",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt": "ee63bc1ffa1f1e047c3b08673510a7e4a41823278b00e1fba4bb6740ac2ca13f",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PathCompletion9308.kt": "2633741ead2ebe2eb7b96ba2a17cd70bdbea43e959b46e2b4f0412311de43f0a",
+    "/workspace/scratch/c230fc83bfd0/aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465GateTargetMaturityTest.kt": "a1ae657ed5277f881982a8665c85e846790e70dcd6e3834006152bede77b0aa1"
+  },
+  "scope": "Full actual GateOutcome, actual PathCompletion, verbatim EdgeTruth replay/constants; controlled persistence/provider boundaries. ForwardReturn integration requires Android/source gate."
+}

@@ -150,6 +150,18 @@ approval.
 | R110 | In LIVE under memory pressure the labeler admits new observations under half its cap; nothing waiting is dropped. | Owner 13 Dec 01:36 | Heap map 00:46:11 |
 | R111 | In LIVE under memory pressure the learning books that decide no live trade hold a third of their cap, oldest dropped. | Owner 13 Dec 02:33 | Heap map 00:46:11 |
 
+
+| R112 | Cached native evidence includes the original current hunter event identity as well as market inputs and TTL. | Owner 13 Dec, additive trading audit | Actual cache before/after controls |
+| R113 | The resolved current setup authority is shared by upstream filtering, native/clock witnesses, pivot and final refusal. | Owner 13 Dec, token facts first | Actual CandidateAdmission controls |
+| R114 | Hunter restarts retain exact features, clocks, producing model and dispatch identity; absent legacy proof remains unknown. | Owner 13 Dec, retained-bank audit | 12,607 paths / 67,090 bars owner parity |
+| R115 | Challenger validation holds out full mints and forward days, embargoes unavailable labels and keeps unknown first selections. | Owner 13 Dec, correct interpretation | Actual old/new/default fit comparisons |
+| R116 | Only definitive unsigned ordinary failure wakes the existing retry for that exact lot, mode and runtime generation. | Owner 13 Dec, additive completion | Actual lease/retry controls |
+| R117 | Derived return comparisons require the same witnessed return type and unit cost basis; historical raw facts remain. | Owner 13 Dec, correct trade interpretation | Recovered BTC and changed-cost controls |
+| R118 | Confirmation clock, submitted reason and quote are attributed to the confirming signature; total delay remains. | Owner 13 Dec, execution audit | Multi-send and nonfinite-quote cases |
+| R119 | Receipt coverage uses exact signed slices; original CSV order and canonical whole-position economics remain. | Owner 13 Dec, additive history | Partial/recovered/missing-original cases |
+| R120 | Newly measured target bands disclose their observed denominator; legacy lifetime counts cannot supply it. | Owner 13 Dec, weekly runner targets | Legacy checkpoint/restart controls |
+| R121 | Older market-mark movement is diagnostic and cannot become another token's paid fee; own executable economics still bind. | Owner 13 Dec, token facts first | Two actual live readers / same receipts with different older marks |
+
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
 
@@ -343,3 +355,45 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9463 addition.** R110: First cut from the owner's heap map; the ranked list is in docs/forensics/9463-heap-map-0046.md.
 
 **9464 addition.** R111: Owner-approved cut of five learning books under live memory pressure.
+
+
+**9465 interpretation repairs.** R112–R121 add evidence, identity, chronology and owner contracts; no profit target, arbitrary score cut or safety threshold is loosened. R108 now grades the original producing recipe and records known target-band coverage. R109's causal cohort is held out by full mint/day and label availability, with first selections including unresolved outcomes; the original fitter remains a comparison and the shipped default remains on absent challenger proof. The owner explicitly authorized finding and fixing incorrect interpretations while preserving all work in progress. See the full 9465 DATA_MAP entry, the source/consumer audit, and the retained before/after receipts. Operational profitability and phone-runtime obligations remain open.
+
+
+### 9465 continued scanner, timing and learning interpretation locks
+
+The full owner wording and source comparisons are retained in the 9465 DATA_MAP and audit ledger; these locks preserve factual/identity contracts, not a tuned profit threshold.
+
+| Rule | Contract | Evidence |
+|---|---|---|
+| R122_SOURCE_AND_DECISION_CLOCKS_9465 | A validated program creation timestamp dates token birth; receipt time remains a separate delivery fact. A supplied decision clock must reach the stage feature owner. Missing or invalid event time retains explicit fallback provenance, not invented source time. | Actual late-create and supplied-feature-clock baselines; nine birth controls, unchanged valid native age windows, original bounded map measured. |
+| R123_MATURE_EXACT_ONCE_TARGET_LABELS_9465 | A gate target recipe is graded after its own complete observation horizon on the existing worker, retaining full original identity and unknown outcomes. Short lane labels cannot permanently discard longer OPEN recipes; aggregate commit and receipt acknowledgment are atomic and restart-safe. | All 12,607 paths compared: 2,963 known / 9,644 unknown; earlier 5m/15m known values unchanged, no early authority or duplicate restart stats; 24 actual-owner tests. Host queue/checkpoint bounds measured. |
+| R124_SCANNER_OBSERVED_FACTS_9465 | Unknown candidate age or depth cannot be replaced with a synthetic age/depth, read a measured cohort, or be printed as a newborn. Real age zero and measured positive depth remain valid; source identity, fresh-listing requirements, quote/identity and measured-depth safeguards remain existing owners. | Actual scanner emergency/learning before-after: fabricated $500/24h and unsupported +7.5 age/depth bonuses removed; observed age/depth/source controls unchanged; eight tests. Pump seconds-or-ms conversion uses existing birth owner. |
+| R125_REFUSAL_VIEW_IS_NOT_PROGRESS_9465 | Retain native readiness and successful handoff counts as progress, not refusals. The pre-intent refusal view keeps native failures, actual admission/FDG failures and capital failures without rewriting the original event book. | Installed MOONSHOT NATIVE_READY=4545 was listed as a refusal; exact extracted current view comparison preserves original counts and returns real blockers. |
+
+R73 amendment in9465: the live tick lock now calls `lockProfit9465`, requiring a matching current/peak return basis and cost window. Its historical `pick9398` / `lockNow9398` APIs and tests remain; raw fallback is retained for their raw/PAPER compatibility uses, not against an economic peak. The source pin and superseded check are recorded in JSON history. Raw safety exits continue independently.
+
+
+### 9465 current-setup and native-handoff locks
+
+| Rule | Contract | Evidence |
+|---|---|---|
+| R126_CURRENT_NAMED_SETUPS_SURVIVE_TIMING_9465 | A measured PEAK timing band cannot erase named predicates that actually fire. Current setup identities and timing reach existing per-token admission together; static retirements, lane envelopes, physical safety and executable economics remain their existing owners. | Complete 57,900-row classifier comparison: 56,105 unchanged, 1,795 changed physical rows. Exact runner and stopped-first controls retain real predicates; this is classification truth, not a count of rescued fills. |
+| R127_SNIPER_NATIVE_HANDOFF_CONTRACT_9465 | Sniper election reads the existing native market-refusal owner and carries its validated resolved age to the phase owner. No second copy of age/cap/depth thresholds or duplicate full native assessment may contradict that verdict; native flow, phase, price, route and safety checks remain. | Actual native parity: 2,904 controlled market scenarios and 45,824 retained outer/precursor fact scenarios unchanged. Thirty-four handoff controls include eight intended eligibility corrections, two unread-depth deferrals and twenty-four unchanged. No retained row is called a fill. |
+
+
+### 9465 original-entry and canonical-learning contract
+
+| Id | Rule | Evidence |
+|---|---|---|
+| R128_ORIGINAL_ENTRY_WHOLE_POSITION_LEARNING_9465 | Grade the original immutable entry and one canonical whole-position terminal with exact receipt, recipe, LIVE/PAPER and UTC identity. Keep unknown components unknown, archive legacy bytes, retain verified losses and use existing off-thread restore/commit owners. Do not send unqualified cumulative totals through the old additive remote Mode schema. | Actual cleared-position baseline; 23 focused owner tests; exact canonical adapter, startup/import/lost-ACK/partial controls; bounded host heap and allocation receipts. Installed effects and compatible remote migration remain open. |
+
+
+### 9465 matching live-profit and raw-price contracts
+
+| Id | Rule | Evidence |
+|---|---|---|
+| R129_COMPARABLE_LIVE_PROFIT_AND_RAW_PRICE_WITNESSES_9465 | Live locks, holds, pivots and new promotions compare matching lot/unit/clock evidence. Rebase or absent restore proof cannot import an old economic peak. Actual raw USD history and gross safety/rungs remain independent; NET_SOL percentages cannot synthesize raw prices. Historical learned vectors require a coordinated recipe migration. | Actual owner before/after, healthy/PAPER/safety/partial/restart/correction/unknown controls; bounded existing witness and checkpoint measured. Installed trading and the historical exit-head migration remain open. |
+
+
+**R128 integration completion:** initial canonical publication may be synchronous. Only the existing retry worker may deliver the new Mode book, bounded to32 attempts and one book mutation attempt per31-second pass with existing LiveFirst pressure. Pending quota work is neither a delivery failure nor an ACK/exclusion. Exact worker-exit handoff, arrival, pressure, startup/import and lost-ACK controls accompany the26-test owner suite. No new outcome queue or worker is introduced.

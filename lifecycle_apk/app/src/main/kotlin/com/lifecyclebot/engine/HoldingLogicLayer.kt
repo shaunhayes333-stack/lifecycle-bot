@@ -178,6 +178,11 @@ object HoldingLogicLayer {
             // Management mode may change; training/tuning always belongs to the event-local entry owner.
             val learningLane8384 = HeldPositionPivotArbiter.entryOwner8384(ts).ifBlank { mode }
             val runnerLane8419 = RunnerTrail8419.runnerPosition8521(ts, mode, learningLane8384)
+            // V5.0.9465 — one comparable live window for profit predicates; raw currentPnlPct still owns hard stops,
+            // gross scale-out targets and native raw-price advisory. Unknown releases clock/ordinary hold deferrals.
+            val profit9465 = if (position.isPaperPosition) null else com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+            val profitNow9465 = if (position.isPaperPosition) currentPnlPct else profit9465?.pnlPct ?: Double.NaN
+            val profitPeak9465 = if (position.isPaperPosition) position.peakGainPct else profit9465?.peakPct ?: Double.NaN
             try { PipelineHealthCollector.labelInc("HOLD_PARAMS_CANONICAL_READ_7455") } catch (_: Throwable) {}
             
             val holdTimeMs = System.currentTimeMillis() - position.entryTime
@@ -221,7 +226,7 @@ object HoldingLogicLayer {
             // superseded by V5.0.8419 — 8418 multiplied LaneHolds8418's 35-POINT runner trail by the patience (floored at 0.65: 22.75
             // points under the peak GAIN); V5.0.8420 applied the floor after the patience (35 points). The owner's rule is 35 % under
             // the peak PRICE (ledger #34): RunnerTrail8419 owns it for a runner lane, the table x patience stays for the other desks.
-            val trailingStopPct6091 = RunnerTrail8419.holdLayerTrailPoints8419(mode, learningLane8384, params.trailingStopPct, ssiExitPatience6091, position.peakGainPct, runnerPosition = runnerLane8419)
+            val trailingStopPct6091 = RunnerTrail8419.holdLayerTrailPoints8419(mode, learningLane8384, params.trailingStopPct, ssiExitPatience6091, profitPeak9465, runnerPosition = runnerLane8419)
             val maxHoldTimeMs6091 = (baseMaxHoldMs6684.toDouble() * ssiExitPatience6091 * holdMult7455).toLong()
                 .coerceAtLeast(baseMaxHoldMs6684 / 2L)
             
@@ -257,9 +262,10 @@ object HoldingLogicLayer {
                 val aemCurrentPrice = if (position.entryPrice > 0.0)
                     position.entryPrice * (1.0 + currentPnlPct / 100.0)
                     else 0.0
-                val aemHwmPrice = if (position.peakGainPct > 0.0)
-                    position.entryPrice * (1.0 + position.peakGainPct / 100.0)
-                    else aemCurrentPrice
+                // V5.0.9465 supersedes synthesizing a USD price from an economic return. AEM is a raw-price owner;
+                // its raw thresholds/rungs remain unchanged and receive the actual raw price high, including restore.
+                val aemHwmPrice = position.highestPrice.takeIf { it.isFinite() && it > 0.0 }
+                    ?.let { maxOf(it, aemCurrentPrice) } ?: aemCurrentPrice
                 val aemProfile  = AdvancedExitManager.profileForMode(position.tradingMode)
                 val aemHoldMins = (holdTimeMs / 60_000L).toInt()
                 val aemDecision = AdvancedExitManager.evaluateExit(
@@ -372,10 +378,12 @@ object HoldingLogicLayer {
             // rule beneath), armed by its own rule and never multiplied by the patience; the table trail below is for the other desks.
             // V5.0.8468 — a fast contract lane is on the runner trail only once promoted (RunnerExitProfile7277.runnerExits8468).
             val runnerLevel8419 = if (runnerLane8419) RunnerTrail8419.holdLayerLevelFor8419(ts, mode, learningLane8384, runnerPosition = runnerLane8419) else null
-            if (runnerLevel8419 != null && currentPnlPct <= runnerLevel8419.levelPct) {
+            // V5.0.9465 — supersedes raw currentPnlPct against the verified economic floor. Raw hard stops above stay.
+            val runnerNow9465 = if (position.isPaperPosition) currentPnlPct else runnerLevel8419?.currentPct9465 ?: Double.NaN
+            if (runnerLevel8419 != null && runnerNow9465.isFinite() && runnerNow9465 <= runnerLevel8419.levelPct) {
                 return HoldEvaluation(
                     action = HoldAction.EXIT_NOW,
-                    reason = "RUNNER_TRAIL_GREEN_FLOOR_8363_8419_${position.peakGainPct.toInt()}PK_${currentPnlPct.toInt()}PCT: ${currentPnlPct.toInt()}% <= ${runnerLevel8419.levelPct.toInt()}% (${runnerLevel8419.source}, ${runnerLevel8419.pointsUnderPeak.toInt()}pt under peak)",
+                    reason = "RUNNER_TRAIL_GREEN_FLOOR_8363_8419_${runnerLevel8419.peakPct9465.toInt()}PK_${runnerNow9465.toInt()}PCT: ${runnerNow9465.toInt()}% <= ${runnerLevel8419.levelPct.toInt()}% (${runnerLevel8419.source}, ${runnerLevel8419.pointsUnderPeak.toInt()}pt under peak)",
                     confidence = 90.0,
                     urgency = Urgency.HIGH,
                 )
@@ -383,16 +391,16 @@ object HoldingLogicLayer {
             // Trailing stop (after profit achieved)
             // 8485: armed only once peak minus the trail still clears the round trip + 1 % — a 3-point trail armed at +4 %
             // sold MARKET_MAKER positions at +1..2 % gross, a net loss on a ~3.3 % curve round trip.
-            val trailCost8485 = try {
+            val trailCost8485 = if (profit9465?.returnBasis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0 else try {
                 com.lifecyclebot.engine.truth.NetEdge8030.costPct8030(learningLane8384, position.costSol, ts.lastLiquidityUsd, ts.mint, ts.lastMcap)
             } catch (_: Throwable) { Double.NaN }
             val trailArm8485 = maxOf(targetProfit6091 * 0.5, if (trailCost8485.isFinite()) trailCost8485 + trailingStopPct6091 + 1.0 else 0.0)
-            if (!runnerLane8419 && position.peakGainPct > trailArm8485) {
-                val trailingStop = position.peakGainPct - trailingStopPct6091
-                if (currentPnlPct < trailingStop) {
+            if (!runnerLane8419 && profitPeak9465 > trailArm8485) {
+                val trailingStop = profitPeak9465 - trailingStopPct6091
+                if (profitNow9465 < trailingStop) {
                     return HoldEvaluation(
                         action = HoldAction.EXIT_NOW,
-                        reason = "Trailing stop: ${currentPnlPct.toInt()}% < peak-trail (${position.peakGainPct.toInt()}%-${trailingStopPct6091.toInt()}%) ssiPatience=${"%.2f".format(ssiExitPatience6091)}",
+                        reason = "Trailing stop: ${profitNow9465.toInt()}% < peak-trail (${profitPeak9465.toInt()}%-${trailingStopPct6091.toInt()}%) ssiPatience=${"%.2f".format(ssiExitPatience6091)}",
                         confidence = 90.0,
                         urgency = Urgency.HIGH,
                     )
@@ -404,17 +412,17 @@ object HoldingLogicLayer {
             // Hard safety above still fires first; this is profit/top capture.
             val diamondHandsMode6091 = position.tradingMode.equals("DIAMOND_HANDS", true) || position.isLongHold
             // V5.0.8419 — not on a runner lane: `35.0 * patience` (patience floored at 0.65) is the same 22.75-point trail; RunnerTrail8419 owns it.
-            if (diamondHandsMode6091 && !runnerLane8419 && position.peakGainPct >= 150.0) {
+            if (diamondHandsMode6091 && !runnerLane8419 && profitPeak9465 >= 150.0) {
                 val diamondTrail6091 = when {
-                    position.peakGainPct >= 1000.0 -> 22.0
-                    position.peakGainPct >= 500.0 -> 28.0
+                    profitPeak9465 >= 1000.0 -> 22.0
+                    profitPeak9465 >= 500.0 -> 28.0
                     else -> 35.0
                 } * ssiExitPatience6091.coerceAtMost(1.15)
-                val diamondGiveback6091 = position.peakGainPct - currentPnlPct
+                val diamondGiveback6091 = profitPeak9465 - profitNow9465
                 if (diamondGiveback6091 >= diamondTrail6091) {
                     return HoldEvaluation(
                         action = HoldAction.EXIT_NOW,
-                        reason = "DIAMOND_TOP_GIVEBACK_6091 peak=${position.peakGainPct.toInt()}% now=${currentPnlPct.toInt()}% giveback=${diamondGiveback6091.toInt()}% trail=${diamondTrail6091.toInt()}%",
+                        reason = "DIAMOND_TOP_GIVEBACK_6091 peak=${profitPeak9465.toInt()}% now=${profitNow9465.toInt()}% giveback=${diamondGiveback6091.toInt()}% trail=${diamondTrail6091.toInt()}%",
                         confidence = 88.0,
                         urgency = Urgency.HIGH,
                     )
@@ -422,7 +430,7 @@ object HoldingLogicLayer {
             }
 
             // V5.2: Fluid max hold time exceeded (layer-specific, learning-aware)
-            if (holdTimeMinutes > tunedFluidMaxHold7455 && LaneHolds8418.clockBinds8418(mode, learningLane8384, currentPnlPct, position.peakGainPct, runnerPosition = runnerLane8419)) {   // V5.0.8418 — not on a green runner
+            if (holdTimeMinutes > tunedFluidMaxHold7455 && LaneHolds8418.clockBinds8418(mode, learningLane8384, profitNow9465, profitPeak9465, runnerPosition = runnerLane8419)) {   // V5.0.8418 — not on a green runner
                 return HoldEvaluation(
                     action = HoldAction.EXIT_NOW,
                     reason = "Fluid hold time exceeded: ${holdTimeMinutes}min > ${tunedFluidMaxHold7455.toInt()}min [$layer] tune×${"%.2f".format(holdMult7455)}",
@@ -432,7 +440,7 @@ object HoldingLogicLayer {
             }
             
             // Legacy max hold time fallback
-            if (holdTimeMs > maxHoldTimeMs6091 && LaneHolds8418.clockBinds8418(mode, learningLane8384, currentPnlPct, position.peakGainPct, runnerPosition = runnerLane8419)) {   // V5.0.8418 — not on a green runner
+            if (holdTimeMs > maxHoldTimeMs6091 && LaneHolds8418.clockBinds8418(mode, learningLane8384, profitNow9465, profitPeak9465, runnerPosition = runnerLane8419)) {   // V5.0.8418 — not on a green runner
                 return HoldEvaluation(
                     action = HoldAction.EXIT_NOW,
                     reason = "Max hold time exceeded: ${holdTimeMinutes}min > ${maxHoldTimeMs6091 / 60000}min ssiPatience=${"%.2f".format(ssiExitPatience6091)}",

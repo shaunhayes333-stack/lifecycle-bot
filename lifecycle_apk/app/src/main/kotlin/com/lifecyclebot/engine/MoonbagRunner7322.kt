@@ -91,11 +91,14 @@ object MoonbagRunner7322 {
      * Executor.moonbagGate7322 (V5.0.8144): [decide] under the funding contract for a LIVE position (capital recovered
      * = confirmed canonical + legacy-fallback proceeds, TailBag8034.capitalRecovered8090). Paper keeps [decide].
      */
-    fun decideFunded8144(ts: com.lifecyclebot.data.TokenState, lane: String, reason: String, pnlPct: Double, peakPct: Double, bankedAtPeak: Double?): Action {
+    fun decideFunded8144(ts: com.lifecyclebot.data.TokenState, lane: String, reason: String, pnlPct: Double, peakPct: Double,
+                        bankedAtPeak: Double?, returnBasis9465: String? = null): Action {
         val action = decide(lane, reason, pnlPct, peakPct, bankedAtPeak)
         if (action == Action.PASS || ts.position.isPaperPosition) return action
         val recovered = try { TailBag8034.capitalRecovered8090(ts.position.positionId, ts.mint) } catch (_: Throwable) { false }
-        val cost = try { RunnerExitLive8136.sellCostPct8136(ts) } catch (_: Throwable) { 3.0 }
+        // V5.0.9465 — the typed executable net return already prices the sell leg. Legacy/raw callers retain cost.
+        val cost = if (returnBasis9465 == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) 0.0
+            else try { RunnerExitLive8136.sellCostPct8136(ts) } catch (_: Throwable) { 3.0 }
         val funded = fundedAction8144(action, pnlPct, recovered, cost, 1.0 - bankFractionFor7791(lane))
         if (funded != action) try { PipelineHealthCollector.labelInc("MOONBAG_UNFUNDED_REFUSED_8144_${action.name}") } catch (_: Throwable) {}
         return funded
@@ -112,6 +115,15 @@ object MoonbagRunner7322 {
         val sold = ts.position.partialSoldPct
         return if (sold.isFinite() && sold / 100.0 >= bankFractionFor7791(ts.position.tradingMode) - 0.05)
             ts.position.peakGainPct.takeIf { it.isFinite() } ?: 0.0 else null
+    }
+
+    /** V5.0.9465 — retain the confirmed bank/partial latch, not an untyped old numeric peak. The current live
+     * comparison window includes every accepted peak on its denominator; a cost revision cannot import an old floor.
+     * An absent window is handled as PASS by the caller's unknown current, never as permission to bank twice. */
+    fun bankedPeakFor9465(ts: com.lifecyclebot.data.TokenState,
+                         profit: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465?): Double? {
+        if (ts.position.isPaperPosition) return bankedPeakFor8769(ts)
+        return if (profit != null && bankedPeakFor8769(ts) != null) profit.peakPct else null
     }
 
     private val latchedAt8769 = ConcurrentHashMap<String, Long>()

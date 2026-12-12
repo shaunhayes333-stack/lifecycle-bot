@@ -46,7 +46,7 @@ class Aate9217FireJudgedFromItsPrintTest {
         }
         val birth = src("engine/truth/AdmissionBirth8144.kt").substringAfter("fun noteCreateFrame8144(").substringBefore("\n    }\n")
         val ask = birth.indexOf("MintSupply8418.wholeOrRequest8418(mint.trim())")
-        assertTrue("asked before the create is recorded, so once per mint", ask in 0 until birth.indexOf("putEarliest8144(createFrames, mint, atMs)"))
+        assertTrue("asked before the create is recorded, so once per mint", ask in 0 until birth.indexOf("putCreateFrame9465(mint, frame9465)"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 323. A fire is judged from its own print (9217)"))
     }
 }

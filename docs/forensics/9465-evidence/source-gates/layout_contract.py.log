@@ -1,0 +1,3 @@
+layout_contract: 21 layouts, 886 ids, 20 Kotlin files binding ids
+layout_contract: 10 id(s) bound from a layout the file does not inflate directly (adapters/dialogs — informational)
+layout_contract: OK — every bound id resolves to a real layout id

@@ -1,0 +1,156 @@
+{
+  "distinct_mints_by_category": {
+    "DIFFERENT_OR_MISSING_RECIPE": 36,
+    "OTHER_MODE": 1,
+    "UNRESOLVED": 189,
+    "net100_UNRESOLVED": 199,
+    "NO_PREFIX": 102,
+    "STOP_BEFORE_TARGET": 61,
+    "net100_STOP_BEFORE_TARGET": 74,
+    "TARGET_BEFORE_STOP": 35,
+    "net100_TARGET_BEFORE_STOP": 9
+  },
+  "by_day": {
+    "2026-12-11": {
+      "DIFFERENT_OR_MISSING_RECIPE": 25,
+      "OTHER_MODE": 1,
+      "UNRESOLVED": 114,
+      "net100_UNRESOLVED": 121,
+      "NO_PREFIX": 65,
+      "STOP_BEFORE_TARGET": 32,
+      "net100_STOP_BEFORE_TARGET": 38,
+      "TARGET_BEFORE_STOP": 17,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "2026-12-12": {
+      "UNRESOLVED": 54,
+      "net100_UNRESOLVED": 57,
+      "NO_PREFIX": 36,
+      "STOP_BEFORE_TARGET": 27,
+      "net100_STOP_BEFORE_TARGET": 33,
+      "TARGET_BEFORE_STOP": 17,
+      "net100_TARGET_BEFORE_STOP": 5,
+      "DIFFERENT_OR_MISSING_RECIPE": 10
+    },
+    "2026-12-13": {
+      "UNRESOLVED": 21,
+      "net100_UNRESOLVED": 22,
+      "NO_PREFIX": 2,
+      "DIFFERENT_OR_MISSING_RECIPE": 1,
+      "TARGET_BEFORE_STOP": 1,
+      "net100_STOP_BEFORE_TARGET": 3,
+      "STOP_BEFORE_TARGET": 2
+    }
+  },
+  "by_lane": {
+    "BLUECHIP": {
+      "DIFFERENT_OR_MISSING_RECIPE": 1,
+      "UNRESOLVED": 17,
+      "net100_UNRESOLVED": 17,
+      "NO_PREFIX": 16,
+      "TARGET_BEFORE_STOP": 1,
+      "net100_STOP_BEFORE_TARGET": 1
+    },
+    "CASHGEN": {
+      "UNRESOLVED": 4,
+      "net100_UNRESOLVED": 4,
+      "STOP_BEFORE_TARGET": 3,
+      "net100_STOP_BEFORE_TARGET": 3,
+      "NO_PREFIX": 4,
+      "DIFFERENT_OR_MISSING_RECIPE": 5
+    },
+    "CORE": {
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "UNRESOLVED": 78,
+      "net100_UNRESOLVED": 84,
+      "NO_PREFIX": 37,
+      "STOP_BEFORE_TARGET": 32,
+      "net100_STOP_BEFORE_TARGET": 43,
+      "TARGET_BEFORE_STOP": 25,
+      "net100_TARGET_BEFORE_STOP": 8
+    },
+    "CYCLIC": {
+      "OTHER_MODE": 1,
+      "UNRESOLVED": 60,
+      "net100_UNRESOLVED": 61,
+      "NO_PREFIX": 37,
+      "STOP_BEFORE_TARGET": 19,
+      "net100_STOP_BEFORE_TARGET": 24,
+      "TARGET_BEFORE_STOP": 6,
+      "DIFFERENT_OR_MISSING_RECIPE": 6
+    },
+    "DIP_HUNTER": {
+      "UNRESOLVED": 18,
+      "net100_UNRESOLVED": 18,
+      "NO_PREFIX": 13,
+      "DIFFERENT_OR_MISSING_RECIPE": 4,
+      "STOP_BEFORE_TARGET": 4,
+      "net100_STOP_BEFORE_TARGET": 5,
+      "TARGET_BEFORE_STOP": 1
+    },
+    "EXPRESS": {
+      "UNRESOLVED": 69,
+      "net100_UNRESOLVED": 76,
+      "NO_PREFIX": 39,
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "STOP_BEFORE_TARGET": 27,
+      "net100_STOP_BEFORE_TARGET": 32,
+      "TARGET_BEFORE_STOP": 16,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "MANIPULATED": {
+      "NO_PREFIX": 20,
+      "UNRESOLVED": 41,
+      "net100_UNRESOLVED": 45,
+      "DIFFERENT_OR_MISSING_RECIPE": 9,
+      "STOP_BEFORE_TARGET": 23,
+      "net100_STOP_BEFORE_TARGET": 29,
+      "TARGET_BEFORE_STOP": 11,
+      "net100_TARGET_BEFORE_STOP": 1
+    },
+    "MOONSHOT": {
+      "DIFFERENT_OR_MISSING_RECIPE": 14,
+      "UNRESOLVED": 76,
+      "net100_UNRESOLVED": 86,
+      "NO_PREFIX": 35,
+      "STOP_BEFORE_TARGET": 20,
+      "net100_STOP_BEFORE_TARGET": 26,
+      "TARGET_BEFORE_STOP": 20,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "PROJECT_SNIPER": {
+      "DIFFERENT_OR_MISSING_RECIPE": 12,
+      "NO_PREFIX": 17,
+      "UNRESOLVED": 57,
+      "net100_UNRESOLVED": 64,
+      "STOP_BEFORE_TARGET": 26,
+      "net100_STOP_BEFORE_TARGET": 34,
+      "TARGET_BEFORE_STOP": 22,
+      "net100_TARGET_BEFORE_STOP": 7
+    },
+    "QUALITY": {
+      "UNRESOLVED": 11,
+      "net100_UNRESOLVED": 11,
+      "NO_PREFIX": 12,
+      "TARGET_BEFORE_STOP": 1,
+      "net100_STOP_BEFORE_TARGET": 1,
+      "DIFFERENT_OR_MISSING_RECIPE": 1
+    },
+    "SHITCOIN": {
+      "DIFFERENT_OR_MISSING_RECIPE": 11,
+      "UNRESOLVED": 73,
+      "net100_UNRESOLVED": 79,
+      "NO_PREFIX": 33,
+      "STOP_BEFORE_TARGET": 26,
+      "net100_STOP_BEFORE_TARGET": 34,
+      "TARGET_BEFORE_STOP": 18,
+      "net100_TARGET_BEFORE_STOP": 4
+    },
+    "TREASURY": {
+      "UNRESOLVED": 6,
+      "net100_UNRESOLVED": 6,
+      "NO_PREFIX": 7
+    }
+  },
+  "note": "Category mint counts overlap: one mint can have several lane/decision observations and more than one outcome category. NO_EXACT_RESEARCH rows are absent from this joined receipt list; use classifier comparison for their decision count."
+}

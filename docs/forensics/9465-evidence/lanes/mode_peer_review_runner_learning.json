@@ -1,0 +1,168 @@
+{
+  "status": "INDEPENDENT_SOURCE_AND_HOST_RECEIPT_REVIEW_PASS",
+  "anchors": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "line": 793,
+      "symbol": "fun terminalExclusion9465(",
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "line": 812,
+      "symbol": "fun entryExclusion9465(",
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "line": 826,
+      "symbol": "internal fun recordTerminal9465(",
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "line": 911,
+      "symbol": "fun getScoreBonus9465(",
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/SolanaMarketScanner.kt",
+      "line": 923,
+      "symbol": "fun getScannerPrefs9465(",
+      "sha256": "c5e33b13bf6b923de2734019a2e38fab60843c84acd58f23414e9c380bf34c4b"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+      "line": 348,
+      "symbol": "internal fun deliverToMode9465(",
+      "sha256": "1add61a08a25e90d1d5a76797a2a5931637c882e2255d9f49a64b60d122aa0d8"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+      "line": 123,
+      "symbol": "try { ModeLearning.hydrate9465() }",
+      "sha256": "64dc0eddfc315cba89994f9206e69f3f9b0cfecbc5d3187ea60bc586d07b0ad1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LearningPersistence.kt",
+      "line": 584,
+      "symbol": "fun currentStoreReady9465():",
+      "sha256": "64dc0eddfc315cba89994f9206e69f3f9b0cfecbc5d3187ea60bc586d07b0ad1"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EntryStrategySnapshot6450.kt",
+      "line": 300,
+      "symbol": "private fun restore6567(",
+      "sha256": "100f8a09cb5fa685bab22b8dc0eead7123c0891d58a4ecb5788e47af80c72aed"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "internal fun modeLearningWorkerEligible9465()",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 336
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "internal fun <T> withRetryWorker9465(",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 347
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "if (name == \"ModeLearning9465\" && !modeLearningWorkerEligible9465()) return",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 360
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "private fun modeRetryBatch9465()",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 420
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "withRetryWorker9465 { redeliverPending6486() }",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 467
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+      "symbol": "if (modeRetryPending9465()) requestRetry6486()",
+      "sha256": "6597c378cc24f63d638ec432f1a588d41ad18be725091edece0f54594d7a1c06",
+      "line": 476
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/FinalizedBusConsumerBridge6465.kt",
+      "symbol": "if (!CanonicalFinalizedTradeBus6464.reserveModeBookAttempt9465()) return false",
+      "sha256": "1add61a08a25e90d1d5a76797a2a5931637c882e2255d9f49a64b60d122aa0d8",
+      "line": 369
+    }
+  ],
+  "scope": "Independent read-only final production source and actual-owner host fixture/receipt review. Coroutine scheduling, durable ACK/SQLite and canonical registry hydration remain controlled fixture boundaries; not full Android asynchronous execution or profit proof.",
+  "final_fixture_tests": "26/26 actual-owner JUnit tests; inspected final tests.log (0.382 s). This peer pass did not rerun Android CI.",
+  "heap_receipt": "implementation_9465_mode/heap_receipt.json",
+  "heap_review": {
+    "short_30_cohorts_retained_bytes": 497912,
+    "short_128_cohorts_15872_cells_retained_bytes": 2124024,
+    "long_128_cohorts_3840_cells_retained_bytes": 772328,
+    "long_key_budget_utf16_units": 65536,
+    "max_cell_record_allocated_bytes": 24000273,
+    "max_cell_record_mean_ms": 14.836494466666666,
+    "scope": "Host graph/codec/controlled storage; not phone state, real disk time or proof of publishing thread."
+  },
+  "resolved_integration_blocker": {
+    "issue": "Initial canonical delivery previously invoked new Mode serialization/commit inline.",
+    "status": "RESOLVED_IN_REVIEWED_SOURCE_AND_ACTUAL_FUNCTION_FIXTURES",
+    "repair": "Source-owned synchronous ThreadLocal permission exists only inside the existing Dispatchers.IO retry pass; early delivery and adapter guards reject inline, pressure-held and quota-consumed work without false acknowledgments/exclusions/failures."
+  },
+  "worker_review": {
+    "new_worker_or_queue": false,
+    "production_permission_callsite": "CanonicalFinalizedTradeBus6464.requestRetry6486 existing IO coroutine, line 467",
+    "no_suspend_in_permission_scope": true,
+    "guard_precedes_durable_ack_lookup": true,
+    "adapter_guard_precedes_entry_snapshot": true,
+    "same_immutable_envelope": true,
+    "other_consumers_prior_delivery_path_preserved": true,
+    "source_batch_limit": 32,
+    "book_attempts_per_existing_31s_pass": 1,
+    "pressure_owner": "Existing LiveFirst9269.holds9453(mode_entry9465, 31000L, path=false)",
+    "pressure_hold_fixture_book_reads_and_commits": [
+      0,
+      0
+    ],
+    "quota_deferral_has_no_failure_ack_or_exclusion": true,
+    "ordering": "Existing owner eligibility, then untried/oldest due time, then newest terminal time and full trade ID. No return-sign selection.",
+    "arrival_races_covered": [
+      "AFTER_LAST_SCAN_BEFORE_RESET",
+      "AFTER_RESET_BEFORE_RECHECK",
+      "AFTER_RECHECK"
+    ],
+    "finally_handoff": "Reset existing CAS running flag, then Mode-only pending recheck and same requestRetry6486 scheduler; no inline redelivery or spin.",
+    "finite_fixture_progress": "5,454 synthetic envelopes: 5,438 pre-epoch, 13 eligible, two missing-entry controls, one later eligible arrival; all 14 known positive/negative/scratch outcomes retained; final pending zero after 184 passes. This is not installed eligibility or a guarantee under unlimited arrivals.",
+    "max_measured_whole_worker_allocated_bytes": 32940408,
+    "max_measured_whole_worker_ms": 107.473208,
+    "resource_scope": "Host measured maximum for the given synthetic mix and max-cell book, not an Android timing/allocation bound."
+  },
+  "receipts": {
+    "tests.log": {
+      "path": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/tests.log",
+      "sha256": "4a988c0534be5c1d0d60d624c9ffe46583ae12a9c26ab89afaefbbf278afc720"
+    },
+    "consumer_receipt.json": {
+      "path": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/consumer_receipt.json",
+      "sha256": "85bb8207d3f7ddae2bbd79a11e6141af55362db87676b3930997a450e86d6732"
+    },
+    "heap_receipt.json": {
+      "path": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/heap_receipt.json",
+      "sha256": "256f6770f810c444ffd807b61d64e57499b5aca7e130092ee8e6170da6e19f86"
+    },
+    "dispatch_receipt.json": {
+      "path": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/dispatch_receipt.json",
+      "sha256": "ca9e0ca6b2270d9383e9d63f6d56c4f8ac48cc5768c7948f0ee44838bcc1d05a"
+    },
+    "resource_worker_receipt.json": {
+      "path": "/workspace/scratch/c230fc83bfd0/implementation_9465_mode/resource_worker_receipt.json",
+      "sha256": "e7b2a1e7f46593bda46f0fb587817c47207f15a78d5ac76add10172fc46b02de"
+    }
+  }
+}

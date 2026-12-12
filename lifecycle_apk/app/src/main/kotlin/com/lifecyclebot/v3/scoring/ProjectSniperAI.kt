@@ -261,6 +261,26 @@ object ProjectSniperAI {
         return route
     }
 
+    /**
+     * V5.0.9465 — election reads the native trader's existing market authority.
+     * Keep this order and these reasons identical to the former assessTarget
+     * block: the active-curve exit witness, fluid cap floor and native ceilings
+     * are shared facts, not a second election-only numeric policy.
+     */
+    internal fun marketRefusal9465(mint: String, marketCapUsd: Double, liquidityUsd: Double): String? {
+        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("PROJECT_SNIPER", liquidityUsd, MIN_LIQUIDITY_USD, mint)?.let { return it }
+        if (liquidityUsd > MAX_LIQUIDITY_USD) {
+            return "HIGH_LIQ: \$${liquidityUsd.toInt()} > \$${MAX_LIQUIDITY_USD.toInt()}"
+        }
+        if (marketCapUsd < com.lifecyclebot.engine.market.LaneHunter7297.floorFor("PROJECT_SNIPER", MIN_MCAP_USD)) {
+            return "LOW_MCAP: \$${marketCapUsd.toInt()}"
+        }
+        if (marketCapUsd > MAX_MCAP_USD) {
+            return "HIGH_MCAP: \$${(marketCapUsd/1000).toInt()}K > \$${(MAX_MCAP_USD/1000).toInt()}K"
+        }
+        return null
+    }
+
     fun assessTarget(
         ts: TokenState,
         currentPrice: Double,
@@ -361,19 +381,10 @@ object ProjectSniperAI {
         // MARKET ASSESSMENT
         // ═══════════════════════════════════════════════════════════════════
         
-        // Liquidity check — V5.0.8140: an unread pool defers (never "low"); a real one below the floor refuses, naming PROJECT_SNIPER.
-        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("PROJECT_SNIPER", ts.lastLiquidityUsd, MIN_LIQUIDITY_USD, ts.mint)?.let { return noEngage(it, tokenAgeSecs) }
-        if (ts.lastLiquidityUsd > MAX_LIQUIDITY_USD) {
-            return noEngage("HIGH_LIQ: \$${ts.lastLiquidityUsd.toInt()} > \$${MAX_LIQUIDITY_USD.toInt()}", tokenAgeSecs)
-        }
-        
-        // Market cap check
-        if (ts.lastMcap < com.lifecyclebot.engine.market.LaneHunter7297.floorFor("PROJECT_SNIPER", MIN_MCAP_USD)) {
-            return noEngage("LOW_MCAP: \$${ts.lastMcap.toInt()}", tokenAgeSecs)
-        }
-        if (ts.lastMcap > MAX_MCAP_USD) {
-            return noEngage("HIGH_MCAP: \$${(ts.lastMcap/1000).toInt()}K > \$${(MAX_MCAP_USD/1000).toInt()}K", tokenAgeSecs)
-        }
+        // V5.0.9465 — the identical 8140 liquidity / native maximum / fluid cap
+        // checks now live in marketRefusal9465, also read by election. This call
+        // stays at the original point after age/phase/flow and before graduation.
+        marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let { return noEngage(it, tokenAgeSecs) }
         // V5.0.7385 — a graduated token is no longer a launch to snipe.
         if (ts.tokenMap.migratedOrGraduated) {
             return noEngage("GRADUATED: not a launch", tokenAgeSecs)

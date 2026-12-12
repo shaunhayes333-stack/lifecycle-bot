@@ -1,0 +1,343 @@
+{
+  "status": "ACCEPTED_AND_LOCAL_BYTES_VERIFIED",
+  "verified_at_utc": "2026-12-12T18:12:38.332438+00:00",
+  "verified_at_brisbane": "2026-12-13T04:12:38.332438+10:00",
+  "repository": "shaunhayes333-stack/lifecycle-bot",
+  "commit": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "repair_base_commit": "de1eb62954d10ad3a3df88b349021e6b196f1ef3",
+  "repair_changed_files": [
+    "docs/forensics/9310-full-audit-ledger.md",
+    "docs/forensics/9464-build-gate-repair.md",
+    "lifecycle_apk/ci/cortex-jvm/HeadroomServiceAdapters.kt",
+    "lifecycle_apk/ci/cortex-jvm/LiveHeadroomIntegrationTest.kt",
+    "lifecycle_apk/ci/cortex-jvm/run.sh",
+    "memory/AATE_ROLLING_AUDIT.md"
+  ],
+  "repair_scope": "Three standalone Cortex JVM harness files plus three audit records. The existing LiveHeadroom9464 production owner is compiled into the harness with controllable mode/pressure adapters and five integration regressions. Selection engineering is a separate deliverable.",
+  "apk": {
+    "apk": "AATE_v5.0.9464.apk",
+    "bytes": 125517618,
+    "sha256": "b0c956ec7421b58bd737df0db131d9e7a85e3993d6a7202034ead62f1dd7b4f9",
+    "expected_release_gate_sha256": "b0c956ec7421b58bd737df0db131d9e7a85e3993d6a7202034ead62f1dd7b4f9",
+    "matches_verified_and_published_sha256": true,
+    "apk_zip_crc_ok": true,
+    "apk_zip_members": 965,
+    "package": "com.lifecyclebot.aate",
+    "versionCode": 9964,
+    "versionName": "5.0.9464",
+    "minSdk": 26,
+    "targetSdk": 34,
+    "debuggable": false,
+    "accepted_artifact_id": 16631261291,
+    "accepted_artifact_name": "AATE_v5.0.9464_ACCEPTED",
+    "accepted_archive_sha256": "91b20bbe7e2b030cc4b2e804e0c65f09547d910f57c4878764dcd0a297198692",
+    "accepted_archive_bytes": 125517768
+  },
+  "signing": {
+    "verified": true,
+    "schemes": {
+      "v1": false,
+      "v2": true,
+      "v3": false,
+      "v3.1": false,
+      "v3.2": false,
+      "v4": false
+    },
+    "cert_sha256": [
+      "e9e0c91dc5fd72e53474f22c1fa57574d0d9dc1df906776b8218d9d0cc6a9ff3"
+    ],
+    "signers": 1,
+    "cryptographic_verifier": "CI Android apksigner verify --verbose --print-certs; exact downloaded APK byte identity independently verified locally against the release-gate hash",
+    "local_android_apksigner_run": false,
+    "matches_previous_published_signer": true,
+    "release_identity_security_errors": [],
+    "release_identity_security_warnings": []
+  },
+  "predecessor": {
+    "package": "com.lifecyclebot.aate",
+    "versionCode": 9963,
+    "versionName": "5.0.9463",
+    "minSdk": 26,
+    "targetSdk": 34,
+    "debuggable": false,
+    "artifact": {
+      "id": 16627846708,
+      "node_id": "MDg6QXJ0aWZhY3QxNjYyNzg0NjcwOA==",
+      "name": "AATE_v5.0.9463_ACCEPTED",
+      "size_in_bytes": 125516420,
+      "url": "https://api.github.com/repos/shaunhayes333-stack/lifecycle-bot/actions/artifacts/16627846708",
+      "archive_download_url": "https://api.github.com/repos/shaunhayes333-stack/lifecycle-bot/actions/artifacts/16627846708/zip",
+      "expired": false,
+      "digest": "sha256:dbbcaa1d37df4fe352fae2ff0ead07791713ce80a4e0aea14cf7d5485fc735a4",
+      "created_at": "2026-12-12T16:56:51Z",
+      "updated_at": "2026-12-12T16:56:51Z",
+      "expires_at": "2027-03-12T16:22:17Z",
+      "workflow_run": {
+        "id": 48997100918,
+        "repository_id": 1186225202,
+        "head_repository_id": 1186225202,
+        "head_branch": "main",
+        "head_sha": "b58dfa748a4fe7321b27375626637ad4bd239aa4"
+      }
+    },
+    "certificate_sha256": [
+      "e9e0c91dc5fd72e53474f22c1fa57574d0d9dc1df906776b8218d9d0cc6a9ff3"
+    ],
+    "comparison_errors": [],
+    "comparison_warnings": [],
+    "comparator_behavior": "Rejects decreasing versionCode; equal versionCode is permitted with an explicit same-version rebuild warning. The tested predecessor is 9963 and this candidate is 9964, so this upgrade strictly increases and has no warning.",
+    "phone_scope_note": "The emulator upgraded the published 9463 artifact at b58dfa748a4fe7321b27375626637ad4bd239aa4. The supplied phone export identified 9463@f501974ad; no installation or live trading test on that phone was performed here."
+  },
+  "tests": {
+    "local_standalone_cortex": {
+      "passed": 308,
+      "new_integration_cases": 5,
+      "log": "local_cortex_308_tests.log"
+    },
+    "required": {
+      "artifact_id": 16631066319,
+      "archive_sha256": "113c67f38be93ec29124967a0eeae947c94b1b5ef57b8ca2a610afaeb1febbc9",
+      "bytes": 1050570,
+      "archive_members": 1061,
+      "suites": 1055,
+      "tests": 5564,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "summed_test_seconds": 84.2710000000001
+    },
+    "historical": {
+      "suites": 2333,
+      "tests": 12677,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "unique_observed_tests": 12677,
+      "summed_test_seconds": 123.31800000000037,
+      "baseline": {
+        "tests": 4832,
+        "suites": 897,
+        "stored_failures": 0,
+        "source_commit": "32ec87f7a0daaeb690559e27aa7f60984b643ebe",
+        "source_run": 38437811388,
+        "file_sha256": "2fcef2e03b883801dcc413c68341eeb9d4245e7753c652a9d2a96b51bad297b2"
+      },
+      "new_or_changed_failures": 0,
+      "missing_baseline_tests": 0,
+      "skipped_baseline_tests": 0,
+      "preserved_baseline_failures": 0,
+      "failed_cases": [],
+      "new_failure_cases": [],
+      "missing_cases": [],
+      "skipped_cases": [],
+      "official_comparator_recomputed_locally": true,
+      "archive_artifact_id": 16630888625,
+      "archive_sha256": "1ef35f98f9357350a00a8586dd48c1ae8053ab7814ebd111f984defe43b9b707"
+    },
+    "count_note": "The required subset is included in the full historical suite; these are separate gate counts, not additive unique-test totals."
+  },
+  "runtime": {
+    "run_id": 49004036211,
+    "url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49004036211",
+    "scope": "Android API30 emulator, PAPER acceptance scenarios; not a live-wallet profitability result",
+    "conclusion": "success",
+    "started_at": "2026-12-12T17:29:20Z",
+    "completed_at": "2026-12-12T17:58:29Z",
+    "execution_witness": {
+      "passed": true,
+      "latest_window_start_ms": 1797097447060,
+      "canonical_paper_buys": 62,
+      "unidentified_committed_receipts": 0,
+      "acceptance_witnesses": [
+        {
+          "windowStartMs": "1797097447060",
+          "durationMs": "122005",
+          "safety": "301",
+          "v3": "399",
+          "workers": "12/12",
+          "dispatches": "3",
+          "cryptoDispatch": "3",
+          "cryptoPending": "0",
+          "cryptoTerminal": "3",
+          "cryptoOpen": "6",
+          "exit": "8/8",
+          "canonicalOpen": "52",
+          "exitEval": "309",
+          "verdict": "OK"
+        }
+      ],
+      "failures": [],
+      "failure_details": []
+    },
+    "device_checks": {
+      "background_home": {
+        "status": "PASS",
+        "detail": "pid=6653 foreground service held 180s; 40 loop records since HOME; focus=  mCurrentFocus=Window{c972f63 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLaunc"
+      },
+      "doze": {
+        "status": "PASS",
+        "detail": "survived 60s forced light idle (state=IDLE, deep unavailable: INACTIVE), pid=6653, 1 loop records after unforce"
+      },
+      "screens": {
+        "status": "PASS",
+        "detail": "23 screens: SecurityActivity ok; SplashActivity ok; MainActivity ok; AlertsActivity ok; JournalActivity ok; ErrorLogActivity ok; MultiAssetActivity ok; CollectiveBrainActivity ok; BehaviorActivity ok; PersonaStudioActivity ok; InsiderWalletsActivity ok; WatchlistActivity ok; CryptoAltActivity ok; LiveTradeLogActivity ok; LearningCounterActivity ok; TuningActivity ok; PipelineHealthActivity ok; UniverseHealthActivity ok; CurrencyActivity ok; WalletActivity ok; BacktestActivity ok; LabActivity ok; HyperliquidActivity ok; "
+      },
+      "report_pre": {
+        "status": "PASS",
+        "detail": "coin grade store 329c3c9e8ebe3a11472492c80c8de4e4 | restored8355=0"
+      },
+      "restart": {
+        "status": "PASS",
+        "detail": "start=tapped boot={\"events\": 8192, \"positions\": 82, \"duplicateMints\": 0, \"dupLots\": \"-\"} persistedEvents=0->0 learning_kv=14790656->14782464 loops=1 before=150 redispatched=[] | coin grade store 329c3c9e8ebe3a11472492c80c8de4e4 | restored8355=2764"
+      },
+      "heap_map": {
+        "status": "PASS",
+        "detail": "status=COMPLETE objects=5060127 classes=37114 samples=12703 layoutMismatch=0 staticOwners=96 traced=82%"
+      },
+      "live_dashboard_motion": {
+        "status": "PASS",
+        "detail": "ERROR: null root node returned by UiTestAutomationBridge.\nLIVE, Stop Bot visible; ring (178, 186, 236, 244), successive changed-pixel counts [189, 197, 89, 206]"
+      }
+    }
+  },
+  "upgrade": {
+    "scope": "Android API35 emulator; adb install -r over the actual previous published accepted APK",
+    "verdict": "PASS: published-APK upgrade, release version identity, ART verification, service bootstrap, UI Start, first bot-loop tick\nPASS 8418 [data access=root]: previous release ran (pins=['Confirm PIN', 'Set Your PIN'] boot=(0, 0, 0)); created 115 data files; installer kept every file; retired at startup=[]; install -r in place (firstInstallTime=2026-12-12 18:05:19 lastUpdateTime=2026-12-12 18:06:29); candidate pins=[] boot=(4, 4, 0)\n",
+    "data_access": "root",
+    "previous_data_files": 115,
+    "all_previous_data_files_retained": true,
+    "startup_retired_files": [],
+    "candidate_repeated_pin_setup": false,
+    "previous_first_install_time": "2026-12-12 18:05:19",
+    "candidate_last_update_time": "2026-12-12 18:06:29"
+  },
+  "ci": {
+    "build_run": {
+      "id": 49004036210,
+      "url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49004036210",
+      "conclusion": "success"
+    },
+    "runtime_run": {
+      "id": 49004036211,
+      "url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49004036211",
+      "conclusion": "success"
+    },
+    "build_job": {
+      "id": 150727269289,
+      "url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49004036210/job/150727269289",
+      "started_at": "2026-12-12T17:29:19Z",
+      "completed_at": "2026-12-12T18:07:44Z",
+      "conclusion": "success"
+    },
+    "release_gate_job": {
+      "id": 150740037989,
+      "url": "https://github.com/shaunhayes333-stack/lifecycle-bot/actions/runs/49004036210/job/150740037989",
+      "started_at": "2026-12-12T18:07:45Z",
+      "completed_at": "2026-12-12T18:07:52Z",
+      "conclusion": "success"
+    },
+    "required_build_steps": [
+      {
+        "name": "Cortex and source-model behavioral regressions",
+        "conclusion": "success",
+        "started_at": "2026-12-12T17:29:44Z",
+        "completed_at": "2026-12-12T17:30:43Z"
+      },
+      {
+        "name": "Build Release APK",
+        "conclusion": "success",
+        "started_at": "2026-12-12T17:32:01Z",
+        "completed_at": "2026-12-12T17:51:24Z"
+      },
+      {
+        "name": "Release APK signing, identity and security",
+        "conclusion": "success",
+        "started_at": "2026-12-12T17:51:24Z",
+        "completed_at": "2026-12-12T17:51:32Z"
+      },
+      {
+        "name": "Required lane and history regression tests",
+        "conclusion": "success",
+        "started_at": "2026-12-12T17:51:32Z",
+        "completed_at": "2026-12-12T18:01:15Z"
+      },
+      {
+        "name": "Complete historical suite and reject new failures",
+        "conclusion": "success",
+        "started_at": "2026-12-12T18:01:17Z",
+        "completed_at": "2026-12-12T18:03:35Z"
+      },
+      {
+        "name": "Download previous published APK for an Android upgrade test",
+        "conclusion": "success",
+        "started_at": "2026-12-12T18:03:35Z",
+        "completed_at": "2026-12-12T18:03:42Z"
+      },
+      {
+        "name": "Release upgrade order and signer continuity",
+        "conclusion": "success",
+        "started_at": "2026-12-12T18:03:42Z",
+        "completed_at": "2026-12-12T18:03:43Z"
+      },
+      {
+        "name": "Release upgrade over the previous APK on an emulator",
+        "conclusion": "success",
+        "started_at": "2026-12-12T18:03:43Z",
+        "completed_at": "2026-12-12T18:07:02Z"
+      },
+      {
+        "name": "Require runtime acceptance for this main commit",
+        "conclusion": "success",
+        "started_at": "2026-12-12T18:07:03Z",
+        "completed_at": "2026-12-12T18:07:04Z"
+      }
+    ]
+  },
+  "downloaded_archive_checks": [
+    {
+      "artifact_id": 16631261291,
+      "file": "AATE_v5.0.9464_ACCEPTED.zip",
+      "bytes": 125517768,
+      "sha256": "91b20bbe7e2b030cc4b2e804e0c65f09547d910f57c4878764dcd0a297198692",
+      "digest_matches_github": true,
+      "archive_crc_ok": true,
+      "members": 1
+    },
+    {
+      "artifact_id": 16631145856,
+      "file": "release-art-evidence-f08.zip",
+      "bytes": 1091258,
+      "sha256": "be039025c6c65611cf5489775536455b9cf1d14d29fadd60fa7de41688d70638",
+      "digest_matches_github": true,
+      "archive_crc_ok": true,
+      "members": 17
+    },
+    {
+      "artifact_id": 16630888625,
+      "file": "all-test-results-f08.zip",
+      "bytes": 5117026,
+      "sha256": "1ef35f98f9357350a00a8586dd48c1ae8053ab7814ebd111f984defe43b9b707",
+      "digest_matches_github": true,
+      "archive_crc_ok": true,
+      "members": 4684
+    },
+    {
+      "artifact_id": 16631066319,
+      "file": "required-regressions-f08.zip",
+      "bytes": 1050570,
+      "sha256": "113c67f38be93ec29124967a0eeae947c94b1b5ef57b8ca2a610afaeb1febbc9",
+      "digest_matches_github": true,
+      "archive_crc_ok": true
+    },
+    {
+      "artifact_id": 16630462765,
+      "file": "runtime-logcat-7933.zip",
+      "bytes": 23310700,
+      "sha256": "91329dba3f6700b783a5cf81188f14d2051c764408f6ff6265384e4e97ff0874",
+      "digest_matches_github": true,
+      "archive_crc_ok": true
+    }
+  ],
+  "verification_evidence_bundle": "AATE_9464_Verification_Evidence_2026-12-13.zip",
+  "validation_limits": "All reported acceptance checks concern CI and the downloaded accepted artifact. These checks establish compile/test/signing/upgrade/runtime acceptance for this commit; they do not establish live profitability or phone performance."
+}

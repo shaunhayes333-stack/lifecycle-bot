@@ -176,12 +176,18 @@ object ProfitExitTruth8163 {
             val sameBasis = !ts.position.priceBasisRescaled && canonical.entryPriceUsd.isFinite() && canonical.entryPriceUsd > 0.0 &&
                 ts.position.entryPrice.isFinite() && ts.position.entryPrice > 0.0 &&
                 kotlin.math.abs(ts.position.entryPrice / canonical.entryPriceUsd - 1.0) <= 0.02
-            val verifiedPeak = excursion?.takeIf {
+            // V5.0.9465 supersedes multiplying a NET_SOL excursion by raw USD entry. Preserve the actual accepted
+            // raw quote witness, or explicitly price-basis excursion history with its matching entry denominator.
+            val witnessedRaw = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.verifiedRawHigh9465(ts, canonical.entryPriceUsd, nowMs)
+            val priceExcursion = excursion?.takeIf {
                 sameBasis && it.source.startsWith("VERIFIED_") && it.samples > 0 &&
+                    it.returnBasis9465 == com.lifecyclebot.engine.truth.ExitReturnBasis9465.PRICE_RETURN &&
+                    com.lifecyclebot.engine.truth.ExitReturnBasis9465.sameDenominator(it.denominator9465, canonical.entryPriceUsd) &&
                     it.mfePct.isFinite() && it.mfePct >= 0.0 && it.mfeAtMs in canonical.openedAtMs..nowMs &&
-                    ts.position.peakGainPct.isFinite() && ts.position.peakGainPct >= 0.0
-            }?.let { canonical.entryPriceUsd * (1.0 + minOf(it.mfePct, ts.position.peakGainPct) / 100.0) }
+                    it.returnBasis9465 != com.lifecyclebot.engine.truth.ExitReturnBasis9465.MIXED
+            }?.let { canonical.entryPriceUsd * (1.0 + it.mfePct / 100.0) }
                 ?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+            val verifiedPeak = maxOf(witnessedRaw ?: 0.0, priceExcursion)
             val provenHigh = maxOf(q, canonical.entryPriceUsd.takeIf { it.isFinite() && it > 0.0 } ?: q, verifiedPeak)
             val priorHigh = ts.position.highestPrice.takeIf { it.isFinite() && it > 0.0 } ?: q
             // Also restore an earlier verified high if a previous quote correction already erased it.

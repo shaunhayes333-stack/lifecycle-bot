@@ -1,0 +1,333 @@
+{
+  "baseline_git_sha": "f08f4a02466ffa306dc793c0b90671837f9abeec",
+  "state": "PENDING_9465_UNCOMMITTED",
+  "anchors": [
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+      "line": 270,
+      "symbol": "internal fun marketRefusal9465(",
+      "sha256": "e0edcf553b96f891172d5dd2a195f4b1f6056fca1f3a895c3c4ace57f5428a1d"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ProjectSniperAI.kt",
+      "line": 387,
+      "symbol": "marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let",
+      "sha256": "e0edcf553b96f891172d5dd2a195f4b1f6056fca1f3a895c3c4ace57f5428a1d"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+      "line": 148,
+      "symbol": "if (com.lifecyclebot.v3.scoring.ProjectSniperAI.marketRefusal9465(",
+      "sha256": "2027f467d67ba0d52ae4d195c4149a114eb821a30f65a6912704549ca1fbf3f3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+      "line": 161,
+      "symbol": "snapshot(ts, provenAgeMs8535 = ageMs)",
+      "sha256": "2027f467d67ba0d52ae4d195c4149a114eb821a30f65a6912704549ca1fbf3f3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneEntryContract6342.kt",
+      "line": 110,
+      "symbol": "SNIPER_LAUNCH_MAX_AGE_SECS_7393 =",
+      "sha256": "2027f467d67ba0d52ae4d195c4149a114eb821a30f65a6912704549ca1fbf3f3"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneAgeLiquidityTruth8140.kt",
+      "line": 264,
+      "symbol": "fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double, mint: String)",
+      "sha256": "685c1b1729b56571eec97fbe103b6daf41b7362814d65370eed0c7d874c90719"
+    },
+    {
+      "path": "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LaneExecutionCoordinator.kt",
+      "line": 366,
+      "symbol": "fun readyOwnerForCycleCore8136(",
+      "sha256": "3b3762a0c29ba57d9ba87baaa6b5f10c19ca170b50e19ba305b48199ef63690a"
+    }
+  ],
+  "comparison": {
+    "contract_cases": 34,
+    "changed": 10,
+    "native_compatible_opened": 8,
+    "native_unread_deferred": 2,
+    "unchanged_controls": 24,
+    "changes": [
+      {
+        "case": "fresh_zero",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "fresh_11s_71Pq",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "fresh_8s_3PY",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "liq_600_existing_native",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "cap_2300_existing_native",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "cap_learned_1200",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "curve_observed_safe",
+        "before": false,
+        "after": true,
+        "market": null
+      },
+      {
+        "case": "liq_unknown",
+        "before": true,
+        "after": false,
+        "market": "LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER"
+      },
+      {
+        "case": "liq_nan",
+        "before": true,
+        "after": false,
+        "market": "LANE_LIQ_UNHYDRATED_DEFER_8140_PROJECT_SNIPER"
+      },
+      {
+        "case": "fallback_known",
+        "before": false,
+        "after": true,
+        "market": null
+      }
+    ],
+    "scope": "Actual extracted owners with explicit mutable service boundaries; not a complete historical buy or Android integration replay.",
+    "native_market_grid.tsv": {
+      "rows": 2904,
+      "identical_bytes": true,
+      "sha256": "7aad7f87b4a3306348c103faef7feb695483b86b0a4858333886e7d8496cc895"
+    },
+    "corpus_market_results.tsv": {
+      "rows": 45824,
+      "identical_bytes": true,
+      "sha256": "359ce27d0721bb6e9cdf3d3ac7a104c6623ab524949cb5123012684881aade73"
+    }
+  },
+  "cohort": {
+    "decision_lower_bound_ms": 1796911200000,
+    "counts": {
+      "all_rows": 5728,
+      "native_ready_rows": 194,
+      "LEGACY_LIQ_2000_250000": 58,
+      "LEGACY_AGE_15_180": 43,
+      "LEGACY_MCAP_3000_500000": 26,
+      "native_ready_unique_decisions": 68,
+      "native_ready_unique_mints": 68,
+      "native_ready_conflicting_unique_decisions": 62,
+      "native_ready_conflicting_unique_mints": 62,
+      "under_15_unique_decisions": 43,
+      "under_15_unique_mints": 43
+    },
+    "by_day": {
+      "2026-12-11": {
+        "decisions": 49,
+        "NO_PREFIX": 13,
+        "TARGET_BEFORE_STOP": 7,
+        "STOP_BEFORE_TARGET": 10,
+        "UNRESOLVED": 19
+      },
+      "2026-12-12": {
+        "decisions": 13,
+        "NO_PREFIX": 3,
+        "STOP_BEFORE_TARGET": 4,
+        "TARGET_BEFORE_STOP": 2,
+        "UNRESOLVED": 4
+      }
+    },
+    "runtime_modes_native_ready": {
+      "PAPER": 2,
+      "LIVE": 66
+    },
+    "runtime_modes_legacy_conflicts": {
+      "PAPER": 2,
+      "LIVE": 60
+    },
+    "runtime_modes_under_15": {
+      "LIVE": 43
+    },
+    "identities_with_trading_mode_missing_on_some_horizon_rows": 42,
+    "identities_with_conflicting_known_trading_modes": 0,
+    "prefix25_by_runtime_day_recipe": [
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "NO_PREFIX",
+        "n": 5
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "STOP_BEFORE_TARGET",
+        "n": 8
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "TARGET_BEFORE_STOP",
+        "n": 5
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "UNRESOLVED",
+        "n": 10
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "MISSING",
+        "result": "NO_PREFIX",
+        "n": 6
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "MISSING",
+        "result": "STOP_BEFORE_TARGET",
+        "n": 2
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "MISSING",
+        "result": "TARGET_BEFORE_STOP",
+        "n": 2
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-11",
+        "recipe": "MISSING",
+        "result": "UNRESOLVED",
+        "n": 9
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "NO_PREFIX",
+        "n": 1
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "STOP_BEFORE_TARGET",
+        "n": 4
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "TARGET_BEFORE_STOP",
+        "n": 2
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "UNRESOLVED",
+        "n": 2
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "MISSING",
+        "result": "NO_PREFIX",
+        "n": 2
+      },
+      {
+        "runtime": "LIVE",
+        "day": "2026-12-12",
+        "recipe": "MISSING",
+        "result": "UNRESOLVED",
+        "n": 2
+      },
+      {
+        "runtime": "PAPER",
+        "day": "2026-12-11",
+        "recipe": "FORWARD_8366_EDGE_8910_V1",
+        "result": "NO_PREFIX",
+        "n": 2
+      }
+    ],
+    "limits": [
+      "Native-ready is a recorded classifier/scorer result, not a buy/fill. The legacy boundary incompatibility is reproduced from frozen facts; exact later execution facts and curve witness must be re-read.",
+      "Outer mcap/liquidity and full precursor values are both preserved. Research rows are horizon repeats; independent counts use mint+decision, with mode retained.",
+      "Prefix labels use original entry/stop and contiguous-prefix clock only. Later chart peaks and laneExit scalar are never treated as wallet return.",
+      "Shared native cap/liquidity records can be fluid. Native before/after differential must test identical fixture records, not assume historical learned floors."
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "analysis_9465_semantics/sniper_parity/sniper_parity_findings.md",
+      "sha256": "4ad5386c59962f37d616ed7a081c76d26ce38b6057be80bf32b577cc27dc413e",
+      "bytes": 10114
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/individual_cases.csv",
+      "sha256": "b92f2a6028b74c521833d9fa0baa1260de5d316bcd100335f89aa83026ad4e47",
+      "bytes": 5042
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/individual_cases.json",
+      "sha256": "0a585b9cf8237cc5f461948f0176f002f9c52a61b9f12c732d7d1945ff9784dc",
+      "bytes": 10684
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/differential_summary.json",
+      "sha256": "3359a73f803a3b645238749450acbad61ff67c350c7a4333391b3cde927f2b1b",
+      "bytes": 1822
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/cohort_summary.json",
+      "sha256": "c1c6f931236474fb017f6aab9ea8c60308161ad5bbbf06fe48a5befdf8b41b4a",
+      "bytes": 4100
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/Probe.kt",
+      "sha256": "c8e3afa914cca53f353f9997128a4165d99740816b5b7b6730d702e35837ce30",
+      "bytes": 5092
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/make_harness.py",
+      "sha256": "ed220f099d4746eb8b89175f9837eb0b7468ab1f92e20963e095bfcc93088250",
+      "bytes": 5973
+    },
+    {
+      "path": "analysis_9465_semantics/sniper_parity/run.sh",
+      "sha256": "5cf8cf95bf1ef7edf24c442eebcc351cfa83a1cfbd3d71055063050fb7ec51de",
+      "bytes": 833
+    },
+    {
+      "path": "aate_9465/lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9465SniperContractTest.kt",
+      "sha256": "51a788ba81ed63da367c8f923d78f85c7e26dab5746bfae77fd265e0dc7c4c3b",
+      "bytes": 7279
+    }
+  ]
+}

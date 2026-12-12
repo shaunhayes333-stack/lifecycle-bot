@@ -18,7 +18,12 @@ class Aate9398TheLockReadsItsPeaksPriceTest {
 
     @Test fun theWiring() {
         val b = File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        val i = b.indexOf("val pnlPctNow = com.lifecyclebot.engine.truth.ExitRead9398.lockNow9398(ts, pnlPctNow)")
+        // V5.0.9465 supersedes the live lock's raw fallback: the same verified-now guarantee now also requires
+        // a matching peak denominator and scopes the remembered floor to that window. thePick retains 9398 history.
+        val i = b.indexOf("com.lifecyclebot.engine.truth.ExitRead9398.lockProfit9465(ts, pnlPctNow)")
+        assertTrue(b.contains("val pnlPctNow = if (pos.isPaperPosition) pnlPctNow else profit9465?.pnlPct ?: Double.NaN"))
+        assertTrue(b.contains("val peakPct = if (pos.isPaperPosition) peakPct else profit9465?.peakPct ?: Double.NaN"))
+        assertTrue(b.contains("val floorKey7392 = profit9465?.comparisonKey"))
         assertTrue(i > 0)
         assertTrue("before the lock's floor and dispatch", i < b.indexOf("val doctrineOwns8769 = try { RunnerDoctrine8584") && i < b.indexOf("val pnlAtDispatch = pnlPctNow"))
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("ExitRead9398.statusLine9398()"))

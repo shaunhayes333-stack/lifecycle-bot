@@ -30,15 +30,22 @@ class Aate8527RunnerFloorLearningAlignmentTest {
         val now = System.currentTimeMillis()
         val ts = runner(now)
         val exits = mutableListOf<Pair<Double, String>>()
-        assertEquals(40.0, GreenFloor8363.floorFor8363(ts), 1e-9)
-        // The same corroborated peak reaches the real live actuator before the retreat.
-        RunnerGrab7967.heldExit7967(ts, 2.0, now) { _, f, why -> exits += f to why }
-        RunnerGrab7967.heldExit7967(ts, 1.45, now + 1_000L) { _, f, why -> exits += f to why }
-        assertTrue("Old +50% half-peak branch must not pre-empt the +40% shared floor: $exits", exits.isEmpty())
-        RunnerGrab7967.heldExit7967(ts, 1.39, now + 2_000L) { _, f, why -> exits += f to why }
-        assertEquals(1, exits.size)
-        assertEquals(1.0, exits.single().first, 0.0)
-        assertTrue(exits.single().second.startsWith("RUNNER_GREEN_FLOOR_8363"))
+        // V5.0.9465 supersedes the untyped historical peak fixture: the actual live floor needs the
+        // same canonical/quantity-bound mark evidence the production peak owner now requires.
+        LiveProfitFixture9465(ts).use { f ->
+            val at = System.currentTimeMillis() - 1_000L
+            f.mark(100.0, atMs = at)
+            assertEquals(40.0, GreenFloor8363.floorFor8363(ts), 1e-9)
+            RunnerGrab7967.heldExit7967(ts, 2.0, at) { _, fraction, why -> exits += fraction to why }
+            f.mark(45.0, atMs = at + 1L)
+            RunnerGrab7967.heldExit7967(ts, 1.45, at + 1L) { _, fraction, why -> exits += fraction to why }
+            assertTrue("Old +50% half-peak branch must not pre-empt the +40% shared floor: $exits", exits.isEmpty())
+            f.mark(39.0, atMs = at + 2L)
+            RunnerGrab7967.heldExit7967(ts, 1.39, at + 2L) { _, fraction, why -> exits += fraction to why }
+            assertEquals(1, exits.size)
+            assertEquals(1.0, exits.single().first, 0.0)
+            assertTrue(exits.single().second.startsWith("RUNNER_GREEN_FLOOR_8363"))
+        }
     }
 
     @Test fun actualHardCollapseStillExitsAndFirstMinuteConfirmationRuleIsUnchanged() {

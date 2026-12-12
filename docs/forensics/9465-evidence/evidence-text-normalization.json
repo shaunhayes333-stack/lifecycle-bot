@@ -1,0 +1,357 @@
+{
+  "scope": "Publication packaging only; no production or test source changed.",
+  "archive": "original-evidence-texts.zip",
+  "archive_sha256": "bd8b0415d84e986dff0c9c5d76343377846cc3ab5c097b561c0e9b64b72d311e",
+  "originals_verified_byte_for_byte": true,
+  "records": [
+    {
+      "original_path": "candidate/harness/authority.log",
+      "original_bytes": 16741,
+      "original_sha256": "804b0475d04136650540a59cfed23241ff83bf629da5ee5d1412867251950674",
+      "published_path": "candidate/harness/authority.log",
+      "published_bytes": 16740,
+      "published_sha256": "71ef7cdf59f5e859c3bebf98745b5865f5bf0ec4857b7d0ee13ac9fdd894ec38",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "candidate/harness/band_tests.log",
+      "original_bytes": 64,
+      "original_sha256": "85991ea723553e6b8affe9404d356d5ecc5f50b13f7305cb2e9a9afac983a3d5",
+      "published_path": "candidate/harness/band_tests.log",
+      "published_bytes": 63,
+      "published_sha256": "b6e978b3414f6fc1d74a625f96362a48e7717f6927e1eb04f44792a9e5d36678",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "candidate/restored_dimension_rows.csv",
+      "original_bytes": 139324,
+      "original_sha256": "f9288f3f70c48e9761aac636e2d77fd64116a74c3051a64c80e8927241c6c7a2",
+      "published_path": "candidate/restored_dimension_rows.csv",
+      "published_bytes": 138441,
+      "published_sha256": "b0440197d378d230e842121b7a496ee73f07292a690f204ee1e5e5015f593824",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "clock/birth_tests.log",
+      "original_bytes": 58,
+      "original_sha256": "047e24e2e1c2bc799d12825d5ddbae5836817417dcab653f96a6a2ff58495255",
+      "published_path": "clock/birth_tests.log",
+      "published_bytes": 57,
+      "published_sha256": "0f56b3d1b3b98ea43bf0b195ceaec5723aae5cb6c0a786ae2c73b7ff767a3d27",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "cortex-308-final.log",
+      "original_bytes": 6522,
+      "original_sha256": "a75f4a5996232b461bd9e50a0d9a25c15282664008918f10ddf8a3119c142f52",
+      "published_path": "cortex-308-final.log",
+      "published_bytes": 6521,
+      "published_sha256": "7a2090acccf5aab456d83382ed37ee5e2dedba73e23e8fc3eda127e0c91b01e1",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "exit-telemetry/after/tests.log",
+      "original_bytes": 94,
+      "original_sha256": "bbd9cff260cea26baa4c9642dacbd36aa8f956d50a23c585febbeb12f6b4995d",
+      "published_path": "exit-telemetry/after/tests.log",
+      "published_bytes": 93,
+      "published_sha256": "d0484ad83e16114e389bc26562bbd28f1f6ec75d1bdfebabb98ba96ace8db706",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "exit-telemetry/baseline/tests.log",
+      "original_bytes": 322,
+      "original_sha256": "6d60eb859eafe6be907db91f8b60dcb802daa838c2554ff14470e4fb40556dc9",
+      "published_path": "exit-telemetry/baseline/tests.log",
+      "published_bytes": 321,
+      "published_sha256": "2946899c40994e199e90baea052630077aa504f7cf4e4726527b8c66e2d7675b",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "gate/tests.log",
+      "original_bytes": 74,
+      "original_sha256": "4a4e9882c617803583ab4a46b7914c8ea45a410492c5916b5c6d69d361d204d6",
+      "published_path": "gate/tests.log",
+      "published_bytes": 73,
+      "published_sha256": "7097d94cd658085daef72f567c0d472d44d73c71f50a71d5a4bf9a7a8420bee5",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "hunter/full_tape/actual_self_targets_by_day.csv",
+      "original_bytes": 2025,
+      "original_sha256": "a4c67255afa0d54ade6b14b9ce5ed1dd0e97d89f38478445593e2326d2e875ad",
+      "published_path": "hunter/full_tape/actual_self_targets_by_day.csv",
+      "published_bytes": 2011,
+      "published_sha256": "bfb860ba61a0266f229eaffa841187a757c7fb52ea63189043778204f66668b7",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "hunter/full_tape/path_targets_by_day.csv",
+      "original_bytes": 9262,
+      "original_sha256": "606196c69ed1da4318f22e0465aa7852915221db82cdf3661262cf019c26b00d",
+      "published_path": "hunter/full_tape/path_targets_by_day.csv",
+      "published_bytes": 9199,
+      "published_sha256": "21fcdea599a3a4c35061fb6922909be69d335ffcaaf21b8f944ede48513bdbb5",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "hunter/tests.log",
+      "original_bytes": 80,
+      "original_sha256": "8566648e491ad86cf31b32e4f19f770272aeb7947cee9711a2a5708f85fb2189",
+      "published_path": "hunter/tests.log",
+      "published_bytes": 79,
+      "published_sha256": "6cab5f65fae787e0952b86c4c742617ea8e7b1ac1e44be633b661b93d5b21ebd",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "lanes/lane_contract_9465.csv",
+      "original_bytes": 8558,
+      "original_sha256": "c4f2e4033508369b95945f8016a01551ede2a68c8d3ff6afd77e9f5eca6373ae",
+      "published_path": "lanes/lane_contract_9465.csv",
+      "published_bytes": 8545,
+      "published_sha256": "d9a17ffb617a599e5348852ec34248130bb9b7e09f61ac1c09711904ceb29da8",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "live-profit/after/tests.log",
+      "original_bytes": 93,
+      "original_sha256": "6effaf31315de1850d7b7498a6bb67c5e97d2ccd10ccb89d247bb62cee15dcc5",
+      "published_path": "live-profit/after/tests.log",
+      "published_bytes": 92,
+      "published_sha256": "5c1e864a0cbf39a4cc747f7d4736dfa9d3b99b022c759bf64599b2381103d6c6",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/arbitration_after/tests.log",
+      "original_bytes": 69,
+      "original_sha256": "cd0943be9a70d3896ba25a423419eac094ff7317fff551b4d07b43479226632b",
+      "published_path": "live-profit/arbitration_after/tests.log",
+      "published_bytes": 68,
+      "published_sha256": "4fca7791d1d908f9bf57916d6a5d1fcb5a9632d5b62ca860e5c889a92fb91d46",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/baseline/tests.log",
+      "original_bytes": 54,
+      "original_sha256": "2091ea691b858c25f97f644e6b33bd7fc10c757ccdfbf5df5f941bb15d834c6c",
+      "published_path": "live-profit/baseline/tests.log",
+      "published_bytes": 53,
+      "published_sha256": "9c8d1cb87b6df7bf2bea1b390620ef29dbf0916c8d8047477b0b2ac3c0a373e8",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/extended_after/tests.log",
+      "original_bytes": 72,
+      "original_sha256": "24a3f2d3f10cf11359b8c1c50b775d3340dace7c987c16db04a3ef315819362c",
+      "published_path": "live-profit/extended_after/tests.log",
+      "published_bytes": 71,
+      "published_sha256": "4f85f3690d59e941f82926a3fe597119bcdc716f8a124c0f08dbf23db181ba08",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/extended_baseline/tests.log",
+      "original_bytes": 56,
+      "original_sha256": "4255c078526a848c3b78de8b0c7d6570606c0b12b83c307ca31eb01294a4c42a",
+      "published_path": "live-profit/extended_baseline/tests.log",
+      "published_bytes": 55,
+      "published_sha256": "894f2ea6f37f9eef69eccb22efadd7d3c4ac2154f4e9d09cc74e82aa92bc23af",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/peak_reference_inventory.csv",
+      "original_bytes": 118503,
+      "original_sha256": "72c6033e8d9a2d6b0b81436e96571ea62ae747d29d9716a81ac3cbb98cdc0cf1",
+      "published_path": "live-profit/peak_reference_inventory.csv",
+      "published_bytes": 118260,
+      "published_sha256": "ce95f30067aaf8a9f96d73620a2287712928156925698109dc0c46128fef6b7c",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "live-profit/phase2_after/tests.log",
+      "original_bytes": 64,
+      "original_sha256": "abe3b0929fa326f69baf6b7a610bdf85747c31abf36a617307c649e3321693f1",
+      "published_path": "live-profit/phase2_after/tests.log",
+      "published_bytes": 63,
+      "published_sha256": "e4afb699e4421be52e82facbbaeb3e9bb8728f96c8e572203b2aa2848eaeaad9",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/phase2_baseline/tests.log",
+      "original_bytes": 57,
+      "original_sha256": "7914cfef5427ac77502b60955292045bcb2f172f25a37e78fc5906c5e96bc934",
+      "published_path": "live-profit/phase2_baseline/tests.log",
+      "published_bytes": 56,
+      "published_sha256": "2b67f4155db736d7478e088bfde34a4da1cc80214d320187d2eae44799bc89fc",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/phase3_after/tests.log",
+      "original_bytes": 62,
+      "original_sha256": "84ec59359025815b1276741f2aa3b18cef77992759a327052147cfad0258f9a4",
+      "published_path": "live-profit/phase3_after/tests.log",
+      "published_bytes": 61,
+      "published_sha256": "00eb3070fc0556ceaf5ec28e62f1bc49576a957f3eb7d052f20bf3627bb040f2",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/phase3_baseline/tests.log",
+      "original_bytes": 56,
+      "original_sha256": "febcfb2801c4ddd649d398a9e274a129419e42f79c23bb819d18ecda7ae8d1cd",
+      "published_path": "live-profit/phase3_baseline/tests.log",
+      "published_bytes": 55,
+      "published_sha256": "b450174c74a80d068d678428fc01e946e1f0902337c254108d1964b3c6d61e41",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/phase4_after/tests.log",
+      "original_bytes": 57,
+      "original_sha256": "9bc8f952b26c52869a7eab7fb4649e282d298442818a03390c60610589139d95",
+      "published_path": "live-profit/phase4_after/tests.log",
+      "published_bytes": 56,
+      "published_sha256": "1bebbc83321371d408c8d2432c6a5996b1431e0b852a3304c6c8c27cceffcde9",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/phase4_baseline/tests.log",
+      "original_bytes": 54,
+      "original_sha256": "9e6c34ca5650918fb9476c5e6ef488e7b55795caab9c7a9ab4436ec0591dbc1d",
+      "published_path": "live-profit/phase4_baseline/tests.log",
+      "published_bytes": 53,
+      "published_sha256": "287c35c0807df629d68158665b52f6c34099c09f7c0209bbbcd73e30daac153e",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/pivot_after/tests.log",
+      "original_bytes": 56,
+      "original_sha256": "86b73d7f01a92e122b63009cfd3c673ca0d5dd4e7f47532199d5d6fdebaa2912",
+      "published_path": "live-profit/pivot_after/tests.log",
+      "published_bytes": 55,
+      "published_sha256": "209d07de36283c74550a8b1aa6fdd66cf13f784c7a202d35990b8ab9b99ee74b",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/pivot_baseline/tests.log",
+      "original_bytes": 53,
+      "original_sha256": "4d0d3759ef721a5b2b4295b8c28fb0ce0e4de3e29573d424e55292d8ec105a71",
+      "published_path": "live-profit/pivot_baseline/tests.log",
+      "published_bytes": 52,
+      "published_sha256": "609ac465a16d61d29ad0e29ad0b74ba15919755dd70c80a57f814d02bfa417b6",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/promotion_after/tests.log",
+      "original_bytes": 56,
+      "original_sha256": "6b2b5c192a4a9f34afc5ffec656592dfb632e8c6f48f2265773b616c85020483",
+      "published_path": "live-profit/promotion_after/tests.log",
+      "published_bytes": 55,
+      "published_sha256": "0a392e241f34d7f3482449feeef842dcc393d9d667ddf0a62a653ae5874a3526",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/promotion_baseline/tests.log",
+      "original_bytes": 55,
+      "original_sha256": "4498cf8acea1d9f436abfbe23ec2162ddc2c88db1ffe66bbcb58c5d63f8b7aed",
+      "published_path": "live-profit/promotion_baseline/tests.log",
+      "published_bytes": 54,
+      "published_sha256": "d3f576ce948bdc73ce20c0c3d9f60b5862f924b58c78f2096787a4584d2b3d90",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/raw_price_after/tests.log",
+      "original_bytes": 54,
+      "original_sha256": "d965cc936621ee330ea8ec7bfef0ab4c2e72d6883c5e8158a17baa7187b19bad",
+      "published_path": "live-profit/raw_price_after/tests.log",
+      "published_bytes": 53,
+      "published_sha256": "5a950c506e46e24db4d4e2dae7182adde76a0507fd13b10ba9eebfd209a5175b",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "live-profit/raw_price_baseline/tests.log",
+      "original_bytes": 53,
+      "original_sha256": "9f5e44ccc5b2cba96425e946238301211cf8893dd48f7b67855287b6ef9f9147",
+      "published_path": "live-profit/raw_price_baseline/tests.log",
+      "published_bytes": 52,
+      "published_sha256": "c0e32aa6aa9df7fc49f53b8ecd47d6f6d9aacbb7ca67b8e5a3a63ba295f4c942",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "mode/paper_tail_changes.diff",
+      "original_bytes": 11413,
+      "original_sha256": "b81d7226602edb190580322c3d5dd00fdcce7784a1920bb1118f52e12aa46042",
+      "published_path": "mode/paper_tail_changes.diff.gz",
+      "published_bytes": 2980,
+      "published_sha256": "0e66d55fc82d600a576dd8b564872449fcb6b0c20e89a79bce37559a21b628e2",
+      "transformation": "Lossless gzip of original patch; context whitespace preserved exactly."
+    },
+    {
+      "original_path": "mode/post_clear_read_classification.csv",
+      "original_bytes": 3948,
+      "original_sha256": "5de3d45cda0ee5bfd11c0229f690635d8ba2723b01fc907b6e19ba0561ca0ea2",
+      "published_path": "mode/post_clear_read_classification.csv",
+      "published_bytes": 3914,
+      "published_sha256": "7e17115d22b527d744c9a54bfd633f963795eb002bd5f70a1915c1a87823cff2",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "mode/tests.log",
+      "original_bytes": 76,
+      "original_sha256": "4a988c0534be5c1d0d60d624c9ffe46583ae12a9c26ab89afaefbbf278afc720",
+      "published_path": "mode/tests.log",
+      "published_bytes": 75,
+      "published_sha256": "3f3464e9b45cd21a975cbfe0b84710d0e66127f95ab8ee4def3ae99de7cdc6a8",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "native-cache/after_test.log",
+      "original_bytes": 54,
+      "original_sha256": "403e9225b910baeca3a1343669a8b3b232fc5ee36b468a6fd991e876c2f28f48",
+      "published_path": "native-cache/after_test.log",
+      "published_bytes": 53,
+      "published_sha256": "07c7ba3488450fe377cd5f7f5b75bc5fb1f4427b8aec189ae55a55563efc304a",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "scanner/tests.log",
+      "original_bytes": 57,
+      "original_sha256": "6f514eb6b261e486900b755e13a62c9fcb7ce4d661470683e303d6668712db60",
+      "published_path": "scanner/tests.log",
+      "published_bytes": 56,
+      "published_sha256": "53c34b92e608e8b8c9c87af190d78d8b9927f822fd9dbbe8140e2b89aa170571",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "sniper/individual_cases.csv",
+      "original_bytes": 5042,
+      "original_sha256": "b92f2a6028b74c521833d9fa0baa1260de5d316bcd100335f89aa83026ad4e47",
+      "published_path": "sniper/individual_cases.csv",
+      "published_bytes": 5031,
+      "published_sha256": "703754bf55f840a4b44103573eff9683236c7076a248141a5a096f2a83929a58",
+      "transformation": "CRLF to LF; every parsed CSV field compared equal."
+    },
+    {
+      "original_path": "unsigned-retry/after/run.log",
+      "original_bytes": 57,
+      "original_sha256": "639707344f101c5129f95f1a66fdf84d2a9383d6ac566d403bbba811c5a607bd",
+      "published_path": "unsigned-retry/after/run.log",
+      "published_bytes": 56,
+      "published_sha256": "691319a0e47b8b3adcd1360d5ce8ee2992f0b098242b565964191e50ee604f34",
+      "transformation": "CRLF to LF and single final newline; log content retained."
+    },
+    {
+      "original_path": "withheld-setup-proposal/setup_band_proposal.patch",
+      "original_bytes": 25569,
+      "original_sha256": "1cdb8eb4dfa789aad68edcc005bff6055c5b8d2225f28d8da455e32b48462133",
+      "published_path": "withheld-setup-proposal/setup_band_proposal.patch.gz",
+      "published_bytes": 7694,
+      "published_sha256": "e8d5d2221ec8eab97ac5e54cd4030429ca02f10fec4d947b81ac5665f7db3f57",
+      "transformation": "Lossless gzip of original patch; context whitespace preserved exactly."
+    },
+    {
+      "original_path": "mode/MODE_LEARNING_RECEIPT.md",
+      "original_sha256": "95b6929dd74e6f01ac79204e0b69f1dec46914e559b0a3d96f20b82b07253f9e",
+      "published_path": "mode/MODE_LEARNING_RECEIPT.md",
+      "published_sha256": "5e602528d47d03443bb5efc60951fbe3a91ec48e0f2c28823b365993dbde2bdc",
+      "transformation": "Updated two references to the losslessly compressed source delta."
+    }
+  ]
+}

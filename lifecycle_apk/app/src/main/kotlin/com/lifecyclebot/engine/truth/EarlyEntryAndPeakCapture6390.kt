@@ -687,14 +687,21 @@ object PeakCaptureAuthority6390 {
          * gain. 0.0 = no evidence, trail falls back to the legacy table.
          */
         val atrPctPerCandle: Double = 0.0,
+        // V5.0.9465 — only give-back/return-trail predicates consume this typed live window. Structural distribution
+        // and the gross-price winner ladder keep their existing inputs; default native/raw callers are unchanged.
+        val profitReturn9465: PositionDisplayTruth8078.ProfitReturn9465? = null,
+        val requireProfitReturn9465: Boolean = false,
     )
     fun decide(i: Inputs): Decision {
+        val profitPeak9465 = if (i.requireProfitReturn9465) i.profitReturn9465?.peakPct ?: Double.NaN else i.peakGainPct
+        val profitNow9465 = if (i.requireProfitReturn9465) i.profitReturn9465?.pnlPct ?: Double.NaN else i.currentGainPct
         // 1. Safety net first — hard give-back → full cut.
-        when (PeakSlipExit6390.evaluate(i.peakGainPct, i.currentGainPct)) {
+        // Supersedes the shared economic peak paired with raw currentGainPct at the live monitor call site.
+        when (PeakSlipExit6390.evaluate(profitPeak9465, profitNow9465)) {
             PeakSlipExit6390.Action.CUT_FULL -> return Decision(Verdict.FULL_CUT,
-                "PEAK_SLIP_CUT_FULL peakGain=${i.peakGainPct} current=${i.currentGainPct}", 1.0)
+                "PEAK_SLIP_CUT_FULL peakGain=$profitPeak9465 current=$profitNow9465", 1.0)
             PeakSlipExit6390.Action.CUT_HALF -> return Decision(Verdict.FULL_CUT,
-                "PEAK_SLIP_CUT_HALF peakGain=${i.peakGainPct} current=${i.currentGainPct}", 0.5)
+                "PEAK_SLIP_CUT_HALF peakGain=$profitPeak9465 current=$profitNow9465", 0.5)
             PeakSlipExit6390.Action.HOLD -> {}
         }
         // 2. Whale distribution.
@@ -748,10 +755,10 @@ object PeakCaptureAuthority6390 {
         // passes a non-mint id simply finds no profile and gets a 0.0 floor,
         // i.e. exactly the prior behaviour.
         if (PeakAdaptiveTrail6390.shouldExitOnTrail(
-                i.peakGainPct, i.currentGainPct, i.atrPctPerCandle, i.positionId))
+                profitPeak9465, profitNow9465, i.atrPctPerCandle, i.positionId))
             return Decision(Verdict.TRAIL_EXIT,
-                "PEAK_ADAPTIVE_TRAIL_BROKEN peakGain=${"%.0f".format(i.peakGainPct)} " +
-                    "current=${"%.0f".format(i.currentGainPct)} " +
+                "PEAK_ADAPTIVE_TRAIL_BROKEN peakGain=${"%.0f".format(profitPeak9465)} " +
+                    "current=${"%.0f".format(profitNow9465)} " +
                     "atrPct=${"%.2f".format(i.atrPctPerCandle)} " +
                     "basis=${if (i.atrPctPerCandle > 0.0) "ATR_6926" else "LEGACY_TABLE"}", 1.0)
         // 5. Scheduled winner ladder partial.

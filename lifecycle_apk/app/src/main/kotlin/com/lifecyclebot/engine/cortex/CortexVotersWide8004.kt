@@ -281,9 +281,10 @@ internal object CortexVotersWide8004 {
         },
         // Old SCANNER_SOURCE_WR mixed missing-default50 with measured50; retain its ledger as legacy, never relabel it.
         v("SCANNER_SOURCE_WR_8527", "SCANNER", PROB, "scanner_learning") { ts, _, _ -> com.lifecyclebot.engine.ScannerLearning.sourceEvidence8527(ts.source)?.winRate },
-        v("MODE_LEARNING_BONUS", "SCANNER", ADJ, "mode_learning") { ts, lane, _ ->
-            com.lifecyclebot.engine.ModeLearning.getScoreBonus(lane, ts.phase, ts.lastLiquidityUsd, ts.source,
-                java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)).toDouble()
+        // Superseded by V5.0.9465: local wall hour + legacy paper/default-lane aggregates.
+        v("MODE_LEARNING_BONUS", "SCANNER", ADJ, "mode_learning") { ts, lane, now ->
+            com.lifecyclebot.engine.ModeLearning.getScoreBonus9465(lane, com.lifecyclebot.engine.LearningEnvironment7835.mode(),
+                ts.phase, ts.lastLiquidityUsd, com.lifecyclebot.engine.ModeLearning.decisionSource9465(ts.source, ts.tokenMap.sourceScanner), now)?.toDouble()
         },
         v("SOURCE_COHORT_WR", "SCANNER", e(30.0, 45.0, 55.0, 70.0), "source_cohort_adv") { ts, _, _ ->
             com.lifecyclebot.engine.truth.SourceCohortAdvisory6727.advisory(ts.source).takeIf { it.decidedCount >= 10 }?.winRatePct

@@ -1,0 +1,11 @@
+lane_identity_authority_scan: 4449 Kotlin file(s) scanned (authority excluded)
+lane_identity_authority_scan: 6 reviewed-local classifier(s), not alias folds:
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6099  Executor.kt:BLUE_CHIP->BLUECHIP  — behaviour bucket for the learners
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt:6101  Executor.kt:CASHGEN->TREASURY  — behaviour bucket for the learners
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:59  AdaptiveLaneReproof6684.kt:BLUE_CHIP->BLUECHIP  — self-consistent private key space
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:60  AdaptiveLaneReproof6684.kt:SHIT_COIN->SHITCOIN  — self-consistent private key space
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:62  AdaptiveLaneReproof6684.kt:MANIP->MANIPULATED  — self-consistent private key space
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AdaptiveLaneReproof6684.kt:63  AdaptiveLaneReproof6684.kt:DIP->DIP_HUNTER  — self-consistent private key space
+lane_identity_authority_scan: 1 KNOWN parallel lane authority object(s) — recorded, not yet unified:
+    lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaneIdentityNormalizer6459.kt  — keys persisted per-lane rewrite counters; folds MICROCAP -> MICRO_CAP, the OPPOSITE direction to the authority
+lane_identity_authority_scan: OK — no unreviewed inline lane-alias fold, and no unrecorded alias table

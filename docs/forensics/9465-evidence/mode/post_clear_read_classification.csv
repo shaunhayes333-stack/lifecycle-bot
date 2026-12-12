@@ -1,0 +1,34 @@
+before_line,fields,classification,before
+27700,entryTime,entry/context evidence,"tsEntry=sanitizeEntryTs(ts.position.entryTime, _exitTs1), tsExit=_exitTs1,"
+27702,entryPhase,entry/context evidence,"mode=if(ts.position.entryPhase.contains(""pump"")) ""LAUNCH"" else ""RANGE"","
+27703,"entryPrice,entryScore",entry/context evidence,"entryPrice=ts.position.entryPrice, entryScore=ts.position.entryScore,"
+27704,entryPhase,entry/context evidence,"entryPhase=ts.position.entryPhase, emaFan=ts.meta.emafanAlignment,"
+27709,entryTime,entry/context evidence,"heldMins=sanitizeHeldMins(ts.position.entryTime, _exitTs1),"
+27710,"topUpCount,partialSoldPct",entry/context evidence,"topUpCount=ts.position.topUpCount, partialSold=ts.position.partialSoldPct,"
+27711,costSol,entry/context evidence,"solIn=ts.position.costSol, solOut=value, pnlSol=pnl, pnlPct=pnlP,"
+27744,tradingMode,Mode slice writer superseded by whole terminal consumer,"val tradingMode = ts.position.tradingMode.ifEmpty { ""STANDARD"" }"
+27746,entryTime,Mode slice writer superseded by whole terminal consumer,val holdTimeMs = System.currentTimeMillis() - ts.position.entryTime
+27753,entryPhase,Mode slice writer superseded by whole terminal consumer,"entryPhase = ts.position.entryPhase,"
+27768,entryTime,entry/context evidence,val holdMins = ((System.currentTimeMillis() - ts.position.entryTime) / 60_000.0).toInt()
+27773,"highestPrice,entryPrice",entry/context evidence,ts.position.highestPrice > 0 && ts.position.entryPrice > 0 -> {
+27774,"highestPrice,lowestPrice,entryPrice",entry/context evidence,val swing = ((ts.position.highestPrice - ts.position.lowestPrice) / ts.position.entryPrice * 100)
+27799,entryScore,entry/context evidence,"entryScore = ts.position.entryScore.toInt(),"
+27800,entryPhase,entry/context evidence,"entryPhase = ts.position.entryPhase,"
+27802,entryScore,entry/context evidence,"ts.position.entryScore >= 90 -> ""A+"""
+27803,entryScore,entry/context evidence,"ts.position.entryScore >= 80 -> ""A"""
+27804,entryScore,entry/context evidence,"ts.position.entryScore >= 70 -> ""B"""
+27807,tradingMode,entry/context evidence,"tradingMode = ts.position.tradingMode.ifEmpty { ""SMART_SNIPER"" },"
+27835,"entryPhase,tradingMode",entry/context evidence,"patternType = ""${ts.position.entryPhase}_${ts.position.tradingMode.ifEmpty { ""STANDARD"" }}"","
+27850,tradingMode,entry/context evidence,"mode = ts.position.tradingMode.ifEmpty { ""STANDARD"" },"
+27854,entryScore,entry/context evidence,"entryScore = ts.position.entryScore.toInt(),"
+27887,costSol,exposure housekeeping: release canonical remaining cost once on ordinary close,"WalletPositionLock.recordClose(""Meme"", ts.position.costSol)"
+27891,"tradingMode,entryTime",diagnostic attribution,"if (shouldLearnAsWin) SentientPersonality.onTradeWin(tradeId.symbol, pnlP, ts.position.tradingMode, (System.currentTimeMillis() - ts.position.entryTime) / 1000)"
+27892,tradingMode,diagnostic attribution,"else if (shouldLearnAsLoss) SentientPersonality.onTradeLoss(tradeId.symbol, pnlP, ts.position.tradingMode, reason)"
+27952,tradingMode,lane scope for model writers: original specialist must not become default base,"val _psTm = (ts.position.tradingMode ?: """").uppercase()"
+27986,tradingMode,entry/context evidence,"mode = ts.position.tradingMode.ifEmpty { ""SMART_SNIPER"" },"
+28003,tradingMode,entry/context evidence,"AICrossTalk.recordStampedEntryOutcome(ts.mint, pnlP, pnlP > 0, ts.position.tradingMode)"
+28028,entryPhase,entry/context evidence,"entryPhase = ts.position.entryPhase.ifEmpty { ""UNKNOWN"" },"
+28029,tradingMode,entry/context evidence,"tradingMode = ts.position.tradingMode.ifEmpty { ""STANDARD"" },"
+28053,entryPhase,entry/context evidence,"entryPhase = ts.position.entryPhase,"
+28064,entryTime,entry/context evidence,val holdTimeMs = System.currentTimeMillis() - ts.position.entryTime
+28066,tradingMode,entry/context evidence,val modeStr = ts.position.tradingMode

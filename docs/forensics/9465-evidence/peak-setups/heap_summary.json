@@ -1,0 +1,105 @@
+{
+  "fixture": "4,000 distinct cache keys, all affected peak frame, every core observation marked observed; classification graph only; existing cleanup threshold is not a hard cap",
+  "before": {
+    "total_bytes": 961104,
+    "objects": 24012,
+    "string_objects_shallow_bytes": 96072,
+    "inaccessible_reference_fields": 0,
+    "classes": {
+      "[B": {
+        "count": 4003,
+        "shallow_bytes": 288112
+      },
+      "[Ljava.lang.Object;": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "[Ljava.util.concurrent.ConcurrentHashMap$Node;": {
+        "count": 1,
+        "shallow_bytes": 32784
+      },
+      "com.lifecyclebot.engine.cortex.LanePlaybook7907$Classification8084": {
+        "count": 4000,
+        "shallow_bytes": 224000
+      },
+      "com.lifecyclebot.engine.cortex.LanePlaybook7907$Outcome8084": {
+        "count": 1,
+        "shallow_bytes": 24
+      },
+      "com.lifecyclebot.engine.cortex.PeakHeap": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.lang.String": {
+        "count": 4003,
+        "shallow_bytes": 96072
+      },
+      "java.util.ArrayList": {
+        "count": 8000,
+        "shallow_bytes": 192000
+      },
+      "java.util.concurrent.ConcurrentHashMap": {
+        "count": 1,
+        "shallow_bytes": 64
+      },
+      "java.util.concurrent.ConcurrentHashMap$Node": {
+        "count": 4000,
+        "shallow_bytes": 128000
+      },
+      "kotlin.collections.EmptyList": {
+        "count": 1,
+        "shallow_bytes": 16
+      }
+    }
+  },
+  "after": {
+    "total_bytes": 1537424,
+    "objects": 40023,
+    "string_objects_shallow_bytes": 192216,
+    "inaccessible_reference_fields": 0,
+    "classes": {
+      "[B": {
+        "count": 8009,
+        "shallow_bytes": 448304
+      },
+      "[Ljava.lang.Object;": {
+        "count": 4001,
+        "shallow_bytes": 224016
+      },
+      "[Ljava.util.concurrent.ConcurrentHashMap$Node;": {
+        "count": 1,
+        "shallow_bytes": 32784
+      },
+      "com.lifecyclebot.engine.cortex.LanePlaybook7907$Classification8084": {
+        "count": 4000,
+        "shallow_bytes": 224000
+      },
+      "com.lifecyclebot.engine.cortex.LanePlaybook7907$Outcome8084": {
+        "count": 1,
+        "shallow_bytes": 24
+      },
+      "com.lifecyclebot.engine.cortex.PeakHeap": {
+        "count": 1,
+        "shallow_bytes": 16
+      },
+      "java.lang.String": {
+        "count": 8009,
+        "shallow_bytes": 192216
+      },
+      "java.util.ArrayList": {
+        "count": 12000,
+        "shallow_bytes": 288000
+      },
+      "java.util.concurrent.ConcurrentHashMap": {
+        "count": 1,
+        "shallow_bytes": 64
+      },
+      "java.util.concurrent.ConcurrentHashMap$Node": {
+        "count": 4000,
+        "shallow_bytes": 128000
+      }
+    }
+  },
+  "delta_bytes": 576320,
+  "runtime": "OpenJDK21 host Instrumentation compressed references, not Android heap"
+}

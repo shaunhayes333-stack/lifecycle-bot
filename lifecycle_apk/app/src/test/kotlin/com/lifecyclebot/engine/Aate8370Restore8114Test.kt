@@ -140,7 +140,9 @@ class Aate8370Restore8114Test {
         assertTrue(src("engine/RunnerGrab7967.kt").contains("(1.0 + grossPct / 100.0) <= 0.65 * (1.0 + peakPct / 100.0)"))
         assertTrue(src("engine/RunnerGrab7967.kt").contains("GreenFloor8363.breachedFor8363(ts, g) -> \"RUNNER_GREEN_FLOOR_8363_"))
         assertTrue(src("engine/LifecycleHold8065.kt").contains("GreenFloor8363.breachedFor8363(ts, g) -> \"LIFECYCLE_GREEN_FLOOR_8363_"))
-        assertTrue(src("engine/TailBag8034.kt").contains("GreenFloor8363.floorFor8363(ts)"))
+        // V5.0.9465 supersedes the floor-only pin: carry its matching current return too.
+        assertTrue(src("engine/TailBag8034.kt").contains("GreenFloor8363.comparisonFor9465(ts)"))
+        assertTrue(src("engine/TailBag8034.kt").contains("floor9465.currentPct <= floor9465.floorPct"))
         val canonical = src("engine/truth/LiveEdgeGate7877.kt")
         assertTrue(canonical.contains("canonicalRefusal8392"))
         assertFalse(canonical.contains("liveFiredSetupRefusal8364"))

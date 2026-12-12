@@ -78,7 +78,8 @@ object RunnerTrail8419 {
         GreenFloor8363.breached8363(grossPct, peakPct, costPct)
 
     /** The hold layer's runner verdict: the level (gross %), its points under the peak and which rule bound. */
-    data class Level8419(val levelPct: Double, val pointsUnderPeak: Double, val source: String)
+    data class Level8419(val levelPct: Double, val pointsUnderPeak: Double, val source: String,
+                         val currentPct9465: Double = Double.NaN, val peakPct9465: Double = Double.NaN)
 
     /** Pure: the hold layer's exit level for a runner-lane position at [peakPct] / [costPct], or null while not armed. */
     fun holdLayerLevel8419(peakPct: Double, costPct: Double): Level8419? {
@@ -125,14 +126,15 @@ object RunnerTrail8419 {
     /** HoldingLogicLayer: the runner exit level of [ts] (its confirmed peak, its priced round trip), or null (not a runner lane / not armed). */
     fun holdLayerLevelFor8419(ts: TokenState, mode: String, owner: String,
                              runnerPosition: Boolean = runnerPosition8521(ts, mode, owner)): Level8419? {
-        val peak = ts.position.peakGainPct
         if (!runnerPosition) return null   // A sealed style alone cannot promote a fast contract lane.
+        val comparison9465 = try { GreenFloor8363.comparisonFor9465(ts) } catch (_: Throwable) { null } ?: return null
+        val peak = comparison9465.peakPct
         if (!peak.isFinite() || peak <= 0.0) return null
-        val floor = try { GreenFloor8363.floorFor8363(ts) } catch (_: Throwable) { Double.NaN }
+        val floor = comparison9465.floorPct
         if (!floor.isFinite()) return null
         val trail = trailLevelPct8419(peak)
         val src = if (trail.isFinite() && floor <= trail + 1e-9) SOURCE_TRAIL_8419 else SOURCE_RULE_3A_8419
-        return Level8419(floor, peak - floor, src)
+        return Level8419(floor, peak - floor, src, comparison9465.currentPct, peak)
     }
 
     fun statusLine8419(): String =

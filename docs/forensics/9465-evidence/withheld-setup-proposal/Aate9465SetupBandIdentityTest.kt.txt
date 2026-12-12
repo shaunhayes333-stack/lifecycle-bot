@@ -1,0 +1,115 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.engine.truth.SetupBand9342 as B
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+/** Distinct coins, compatible decision receipts and missing dimensions; no new strategy or fabricated target labels. */
+class Aate9465SetupBandIdentityTest {
+    @Before fun before() { B.resetForTest() }
+    @After fun after() { B.resetForTest() }
+    private fun receipt(t: Long = 1_000L, net: Double = 40.0, mode: String = "") =
+        B.Receipt9465(t, 3_600_000L, "LIVE", "ENTRY_RECIPE", "LABEL_RECIPE", net.toRawBits(), mode,
+            entryObservedMs = t + 5L, entryReadMs = t + 7L, entryPriceBits = 0.0000123456789.toRawBits())
+    private fun learn(mint: String, r: B.Receipt9465 = receipt(), cap: Double = 7_000.0, liq: Double = 3_000.0,
+                      age: Double = 1.0, mode: String = r.tradingMode, net: Double = Double.fromBits(r.outcomeBits),
+                      lane: String = "EXPRESS", setup: String = "PRE_IGNITION_BASE") =
+        B.learnReceipt9465(lane, setup, mint, cap, net, liq, age, mode, r)
+    private fun n(key: String): Int {
+        val map = B.javaClass.getDeclaredField("stats").apply { isAccessible = true }.get(B) as Map<*, *>
+        val stat = map[key] ?: return 0
+        return stat.javaClass.getDeclaredField("n").apply { isAccessible = true }.getInt(stat)
+    }
+    private fun count(name: String) = B.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(B) as Number
+
+    @Test fun aCompatibleKnownModeCompletesOnlyItsMissingDimension() {
+        repeat(20) { i ->
+            val r = receipt(t = 1_000L + i)
+            learn("mint$i", r)
+            repeat(3) { learn("mint$i", r.copy(tradingMode = "STANDARD")) }
+        }
+        assertEquals(20, n("EXPRESS|PRE_IGNITION_BASE|M1"))
+        assertEquals(20, n("EXPRESS|PRE_IGNITION_BASE|L1"))
+        assertEquals(20, n("EXPRESS|PRE_IGNITION_BASE|A0"))
+        assertEquals(20, n("EXPRESS|PRE_IGNITION_BASE|TSTANDARD"))
+        assertEquals(20L, count("modeCompleted9465").toLong())
+        assertEquals(B.Verdict.PAYS, B.verdictOf("EXPRESS", "PRE_IGNITION_BASE", Double.NaN, mode = "STANDARD"))
+    }
+
+    @Test fun laterDecisionsLearnTheirOwnNewCellsButDoNotMultiplyOneCoinWithinACell() {
+        learn("mint", receipt(t = 1_000L))
+        learn("mint", receipt(t = 2_000L, net = -40.0, mode = "PUMP_SNIPER"), cap = 15_000.0, liq = 8_000.0, age = 10.0)
+        repeat(30) { learn("mint", receipt(t = 3_000L + it, net = 300.0, mode = "PUMP_SNIPER"), cap = 15_000.0, liq = 8_000.0, age = 10.0) }
+        for (cell in listOf("M1", "M2", "L1", "L2", "A0", "A2", "TPUMP_SNIPER"))
+            assertEquals(cell, 1, n("EXPRESS|PRE_IGNITION_BASE|$cell"))
+        learn("mint", receipt(), lane = "MOONSHOT")
+        learn("mint", receipt(), setup = "LAUNCH_CONTINUATION")
+        assertEquals(1, n("MOONSHOT|PRE_IGNITION_BASE|M1"))
+        assertEquals(1, n("EXPRESS|LAUNCH_CONTINUATION|M1"))
+    }
+
+    @Test fun incompatibleEntryRecipeRuntimeHorizonAndOutcomeCannotCompleteTheSameDecision() {
+        val r = receipt()
+        val incompatible = listOf(r.copy(entryObservedMs = r.entryObservedMs + 1), r.copy(entryReadMs = r.entryReadMs + 1),
+            r.copy(entryPriceBits = java.lang.Math.nextUp(Double.fromBits(r.entryPriceBits)).toRawBits()),
+            r.copy(entryBasis = "LATER_ENTRY"), r.copy(recipe = "OTHER_STOP_OR_COST"), r.copy(runtimeMode = "PAPER"),
+            r.copy(horizonMs = 14_400_000L), r.copy(outcomeBits = (-40.0).toRawBits()))
+        for ((i, other) in incompatible.withIndex()) {
+            learn("mint$i", r)
+            learn("mint$i", other.copy(tradingMode = "STANDARD"), cap = 15_000.0)
+        }
+        assertEquals(incompatible.size, n("EXPRESS|PRE_IGNITION_BASE|M1"))
+        assertEquals(0, n("EXPRESS|PRE_IGNITION_BASE|M2"))
+        assertEquals(0, n("EXPRESS|PRE_IGNITION_BASE|TSTANDARD"))
+        learn("modeConflict", r.copy(tradingMode = "STANDARD"))
+        learn("modeConflict", r.copy(tradingMode = "PUMP_SNIPER"), cap = 15_000.0)
+        assertEquals(0, n("EXPRESS|PRE_IGNITION_BASE|TPUMP_SNIPER"))
+    }
+
+    @Test fun fullMintEqualitySurvivesThePredecessorsAaBbHashCollision() {
+        repeat(6) { i ->
+            // "Aa" and "BB" have equal old 31-polynomial hashes. They are different full asset identities.
+            B.learn("EXPRESS", "X", "prefix${i}Aa", 7_000.0, -40.0)
+            B.learn("EXPRESS", "X", "prefix${i}BB", 7_000.0, -40.0)
+        }
+        assertEquals(12, n("EXPRESS|X|M1"))
+        assertEquals(B.Verdict.LOSES, B.verdictOf("EXPRESS", "X", 7_000.0))
+    }
+
+    @Test fun typedReceiptPreservesPriceBitsAndSeparatesDiagnosticLaterLabels() {
+        fun row(price: Double) = JSONObject().put("t", 1_000L).put("mint", "fullMint").put("lane", "EXPRESS")
+            .put("horizonMs", 3_600_000L).put("setup", "PRE_IGNITION_BASE")
+            .put("precursor9049", JSONObject().put("v", 1).put("assetId", "fullMint").put("lane", "EXPRESS").put("atMs", 1_000L).put("mode9286", "LIVE"))
+            .put("priceProof9043", JSONObject().put("version", 9043).put("entry", JSONObject().put("mint", "fullMint")
+                .put("observed", 1_005L).put("read", 1_007L).put("usd", price).put("units", "USD_PER_TOKEN").put("source", "CURVE_ACCOUNT")))
+            .put("labelRecipe9043", JSONObject().put("decidedAtMs", 1_000L).put("edgeStopPct", 15.0))
+        val r = row(-0.0); val a = B.receipt9465(r, -0.0)
+        assertEquals((-0.0).toRawBits(), a.entryPriceBits)
+        assertEquals((-0.0).toRawBits(), a.outcomeBits)
+        assertFalse(a.sameBasis(B.receipt9465(row(0.0), -0.0)))
+        r.put("tpNet9264", 9999.0).put("tpEntryMs9264", 99_999L).put("laneExitNet9308", -99.0)
+        assertTrue("diagnostic/old managed outputs cannot replace this row's basis", a.sameBasis(B.receipt9465(r, -0.0)))
+        r.getJSONObject("labelRecipe9043").put("edgeStopPct", 10.0)
+        assertFalse(a.sameBasis(B.receipt9465(r, -0.0)))
+    }
+
+    @Test fun nonfiniteRowsDoNotConsumeIdentityOrCreateFavour() {
+        B.learn("EXPRESS", "X", "mint", 7_000.0, Double.NaN, mode = "STANDARD")
+        assertEquals(0, count("seenN9465").toInt())
+        assertEquals(0, n("EXPRESS|X|TSTANDARD"))
+        B.learn("EXPRESS", "X", "mint", 7_000.0, 40.0, mode = "STANDARD")
+        assertEquals(1, n("EXPRESS|X|TSTANDARD"))
+    }
+
+    @Test fun boundedIdentityClearPreservesTheExistingCumulativeStatsPolicy() {
+        repeat(39_323) { B.learn("EXPRESS", "X", "mint$it", 7_000.0, -40.0) }
+        assertEquals(39_323, n("EXPRESS|X|M1"))
+        assertEquals(1L, count("identityClears9465").toLong())
+        assertEquals(1, count("seenN9465").toInt())
+        repeat(20) { B.learn("EXPRESS", "X", "mint39322", 7_000.0, -40.0) }
+        assertEquals("same retained cohort cannot inflate a coin", 39_323, n("EXPRESS|X|M1"))
+    }
+}

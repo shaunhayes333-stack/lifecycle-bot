@@ -42,8 +42,11 @@ class Aate8527RunnerExitEvidenceTest {
     @Test fun laterExecutableDrawdownDoesNotEraseThePositionsVerifiedRunnerHigh() {
         val ts = runner("drawdown")
         val now = ts.position.entryTime + 200L
+        // V5.0.9465 supersedes the ambiguous HELD_QUANTITY_EXIT_ESTIMATE fixture: it is NET_SOL, not raw USD.
+        // The retained test guarantee is the same: explicit verified price-basis history survives a later quote.
         PositionExcursion8082.observe(ts.position.positionId, 500.0,
-            "VERIFIED_HELD_QUANTITY_EXIT_ESTIMATE", now - 100L)
+            "VERIFIED_RAW_PRICE_9465", now - 100L,
+            returnBasis9465 = com.lifecyclebot.engine.truth.ExitReturnBasis9465.PRICE_RETURN, denominator9465 = 1.0)
         ProfitExitTruth8163.reconcileMark8237(ts, raw.toLong(), 3_000_000_000L, 100.0, now)
         assertEquals(3.0, ts.lastPrice, 1e-9)
         assertEquals(6.0, ts.position.highestPrice, 1e-9)
@@ -60,7 +63,8 @@ class Aate8527RunnerExitEvidenceTest {
         val ts = runner("restore")
         val now = ts.position.entryTime + 200L
         PositionExcursion8082.observe(ts.position.positionId, 500.0,
-            "VERIFIED_HELD_QUANTITY_EXIT_ESTIMATE", now - 100L)
+            "VERIFIED_RAW_PRICE_9465", now - 100L,
+            returnBasis9465 = com.lifecyclebot.engine.truth.ExitReturnBasis9465.PRICE_RETURN, denominator9465 = 1.0)
         ts.position.highestPrice = 1.5
         ProfitExitTruth8163.reconcileMark8237(ts, raw.toLong(), 3_000_000_000L, 100.0, now)
         assertEquals(6.0, ts.position.highestPrice, 1e-9)
@@ -113,8 +117,9 @@ class Aate8527RunnerExitEvidenceTest {
         for (rescaled in listOf(false, true)) {
             val ts = runner(if (rescaled) "rescaled" else "outside")
             ts.position.priceBasisRescaled = rescaled
-            PositionExcursion8082.observe(ts.position.positionId, 500.0, "VERIFIED_HELD_QUANTITY_EXIT_ESTIMATE",
-                if (rescaled) ts.position.entryTime + 100L else ts.position.entryTime - 1L)
+            PositionExcursion8082.observe(ts.position.positionId, 500.0, "VERIFIED_RAW_PRICE_9465",
+                if (rescaled) ts.position.entryTime + 100L else ts.position.entryTime - 1L,
+                returnBasis9465 = com.lifecyclebot.engine.truth.ExitReturnBasis9465.PRICE_RETURN, denominator9465 = 1.0)
             ProfitExitTruth8163.reconcileMark8237(ts, raw.toLong(), 3_000_000_000L, 100.0, ts.position.entryTime + 200L)
             assertEquals(3.0, ts.position.highestPrice, 1e-9)
         }

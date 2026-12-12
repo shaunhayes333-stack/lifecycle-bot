@@ -1,0 +1,43 @@
+{
+  "lossAndLegacyPreservation": {
+    "sumNetPct": -100,
+    "newRows": 5,
+    "newLosses": 5,
+    "originalLegacyArchivedExactly": true,
+    "newCohortUnchangedByAutomaticLegacyResetAndClear": true
+  },
+  "unknownCoverage": {
+    "missingEconomicIdentityExcluded": true,
+    "missingEntryRetriesWithinExistingGrace": true,
+    "noSyntheticEntryFacts": true,
+    "missingEntryExplicitExclusionAfterGrace": true
+  },
+  "scope": "Actual canonical Mode adapter, complete ModeLearning owner, actual lane/epoch and proof functions. Whole-position terminal payload and Android/SQLite/snapshot durable storage supplied at service boundaries; full asynchronous bus and Executor not executed by this fixture.",
+  "wholePartialTerminal": {
+    "finalRemainderNetProceedsSol": 0.2,
+    "wholeDelivered": true,
+    "earlierPartialNetProceedsSol": 1.1,
+    "canonicalWholeNetReturnPct": 30,
+    "partialRejected": true,
+    "paperCountStill": 5,
+    "finalRemainderSliceReturnPct": -60,
+    "originalCostSol": 1
+  },
+  "explicitEpochReset": {
+    "oldAuthorityStopsImmediately": true,
+    "preResetTerminalExcluded": true
+  },
+  "archiveFailure": {"originalLegacyBytesRetained": true},
+  "startupAndImport": {
+    "importAwaitingRestartRefusesHydrationAndEvenDuplicateDelivery": true,
+    "initBeforeRestoreRemainsUnloaded": true,
+    "existingCompletionCallbackHydrates": true,
+    "existingEvidenceNeverBlindlyCleared": true
+  },
+  "retryCleanupRestart": {
+    "failedTransactionUnacknowledged": true,
+    "lostAckRecovered": true,
+    "residentCleanupRecoveredDurableEntry": true,
+    "repeatedDeliveryCount": 2
+  }
+}
