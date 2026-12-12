@@ -151,6 +151,6 @@ class Aate9455DecideOnceTest {
             assertFalse(it.name, it.readText().contains("standsDown9455"))
         }
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9455."))
-        assertTrue(File("../../docs/LOCKED_RULES.md").readText().contains("DECIDE_ONCE_9455"))
+        assertTrue(File("../ci/locked_rules.json").readText().contains("\"id\": \"R102_DECIDE_ONCE_9455\""))
     }
 }
