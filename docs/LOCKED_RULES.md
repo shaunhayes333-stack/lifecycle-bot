@@ -144,6 +144,7 @@ approval.
 | R104 | Opportunity first: read the coins that ran, coin by coin, on the tape's clock; never first-look timing, managed exit or averages | Owner 12 Dec 23:02 | Tape cap-cross +10-11 %/trade 12/12 days; hunter picks +15.4 %; launch edge +12.75 % |
 | R105 | Pump.fun authorities revoked by construction at the grab lane (the door still proves them on chain) | Owner 12 Dec 23:08 | 6 picks, 0 reached admission; SAFETY_AUTHORITY_UNPROVEN 3 |
 | R106 | A curve coin is costed on its own curve's trip, not the lane's median | Owner 12 Dec 23:08 | Lane medians measured on 0 curve trades; picks refused on economics |
+| R107 | A hunter pick is bought only within 15 s of its bar's close on the chain clock | Owner 12 Dec 23:31 | Fill decay +21.8 % at 10 s to -2.3 % at 70 s; tape lag p50 20 s |
 
 To change a rule: run the backtest, write its DATA_MAP section, get the owner's approval, then add a history entry
 (version, change, datamap, approval) to the rule in `locked_rules.json` in the same commit as the code.
@@ -328,3 +329,5 @@ R11/R18 checks for the current contract. Historical paragraphs above describe su
 **9458 addition.** R105: grab lane reads a pump.fun program-made coin's unread authorities as revoked; door still proves on chain.
 
 **9459 addition.** R106: active SOL pump.fun curve coins charged their own itemised trip plus band gap.
+
+**9460 addition.** R107: hunter picks gated on the chain-clock age of their bar (15 s); lag histogram reported.

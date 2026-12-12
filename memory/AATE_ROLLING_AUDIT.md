@@ -710,3 +710,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ## 9459 continuation checkpoint
 
 - 9459: curve coins costed on their own trip. OPEN: venue-keyed measured trips in CostLedger7962; pick-to-fill inside 10-30 s; sell fills.
+
+## 9460 continuation checkpoint
+
+- 9460: hunter picks on the chain clock (15 s). OPEN: tape lag (GC), hunter retrain on the current tape (needs the phone's launch-hour export).

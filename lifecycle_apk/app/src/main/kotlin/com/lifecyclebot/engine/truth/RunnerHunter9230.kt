@@ -265,6 +265,28 @@ object RunnerHunter9230 {
 
     private val printsIn = AtomicLong(); private val notPump = AtomicLong(); private val nonSol = AtomicLong(); private val noBirth = AtomicLong()
     private val scoredN = AtomicLong(); private val picksN = AtomicLong(); private val disarmedSkips = AtomicLong(); private val llmSkips = AtomicLong()
+
+    /**
+     * V5.0.9460 §THE_PICK_RUNS_ON_THE_CHAIN_CLOCK — owner, 12 Dec 23:31: "rebuild the fucking runner hunter and scanners"; R104: a
+     * moment is buyable on the tape's own clock. The model's record is a fill measured from the bar's close on the chain clock:
+     * +21.8 % filled 10 s after, +15.5 % at 20 s, +7.0 % at 30 s, -2.3 % at 70 s. A bar closed only when the tape delivered the
+     * next print, and a pick's 30 s window counted from that moment: on the 22:18 report (5.0.9454) the tape ran sniper8748
+     * tapeLag p50 20 s / p75 30 s / p90 60 s (latePrints 5,293 against livePrints 4,174), so a pick could be dispatched 20-60 s
+     * after its bar closed and filled later still - the moments the record says lose. A pick whose bar closed more than
+     * [PICK_MAX_LAG_MS_9460] ago on the chain clock when it is scored is not dispatched (counted latePicks9460, still graded on its
+     * own coin's bars like every scored moment; the coin may still be picked at a later cap). Every pick's lag is reported.
+     */
+    internal const val PICK_MAX_LAG_MS_9460 = 15_000L
+    private val latePicks9460 = AtomicLong()
+    private val lagHist9460 = java.util.concurrent.atomic.AtomicLongArray(5)
+    /** Pure (V5.0.9460): a pick scored [lagMs] after its bar closed on the chain clock is still buyable. */
+    internal fun pickFresh9460(lagMs: Long): Boolean = lagMs <= PICK_MAX_LAG_MS_9460
+    private fun noteLag9460(lagMs: Long) {
+        val b = when { lagMs < 5_000L -> 0; lagMs < 10_000L -> 1; lagMs < 15_000L -> 2; lagMs < 30_000L -> 3; else -> 4 }
+        lagHist9460.incrementAndGet(b)
+    }
+    internal fun lagLine9460(): String = "pickLag9460{<5s=${lagHist9460.get(0)} <10s=${lagHist9460.get(1)} <15s=${lagHist9460.get(2)} " +
+        "<30s=${lagHist9460.get(3)} >=30s=${lagHist9460.get(4)} lateNotDispatched=${latePicks9460.get()} rule=chain-clock age of the pick's bar when scored; over 15 s it is not bought}"
     private val seatedBy = ConcurrentHashMap<String, AtomicLong>()
 
     /** TradeTape8100, beside RunnerModel8861.onPrint8861: one witnessed pump.fun print, as the tape stores it. Never throws. */
@@ -347,8 +369,13 @@ object RunnerHunter9230 {
                 val score = m.predict(x)
                 scoredN.incrementAndGet()
                 val isPick = score >= m.cut && !c.picked
+                // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
+                val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
+                if (isPick) noteLag9460(lag9460)
+                val late9460 = isPick && !pickFresh9460(lag9460)
+                if (late9460) latePicks9460.incrementAndGet()
                 c.scored.add(Scored(i, t, score, isPick))
-                if (isPick && pick == null) {
+                if (isPick && !late9460 && pick == null) {
                     c.picked = true
                     val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
                     pick = Pick9230(System.currentTimeMillis(), close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap)
@@ -854,7 +881,7 @@ object RunnerHunter9230 {
             "tape9384{saves=${tapeSaves9384.get()} restored=${tapeRestored9384.get()} staleDropped=${tapeStale9384.get()}} live{prints=${printsIn.get()} tracked=${coins.size} scored=${scoredN.get()} picks=${picksN.get()} disarmedSkips=${disarmedSkips.get()} llmSkips=${llmSkips.get()} " +
             "seated{${seatedBy.entries.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} evidenceServed=${served.get()} admitted=${admitted.get()} firstGate{$gates} countersStage=FIRST_LABELER_VERDICT_NOT_FDG_OR_FILL " +
             "band{in=${bandIn.get()} out=${bandOut.get()}} trailSells=${trails.get()} skipped{notPump=${notPump.get()} noBirth=${noBirth.get()}} " + line9416() + " " +
-            "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " +
+            "dispatched9234=${dispatched9234.get()} undispatched9234=${undispatched9234.get()}} " + lagLine9460() + " " +
             "paired9231{${if (pairedArmed9231()) "ARMED" else "SHADOW"} tracked=${nonSol.get()} shadowPicks=${pairedShadowPicks.get()} forward{picks n${ppr.first}/${f(ppr.second)}±${f(ppr.third)}% " +
             "of every first cross n${par.first}/${f(par.second)}±${f(par.third)}%} measured{walk-forward picks n51/-13.3±5.6% vs SOL n166/+28.0±9.8%} " +
             "arms at n$MIN_FORWARD_N_9230 with mean-2SE>0} " +

@@ -3373,6 +3373,31 @@
           "approval": "Owner 12 Dec 23:08 \"keep going\" (opportunity first, R104)"
         }
       ]
+    },
+    {
+      "id": "R107_HUNTER_PICK_ON_CHAIN_CLOCK_9460",
+      "rule": "A runner-hunter pick is bought only when scored within 15 s of its bar's close on the chain clock; a later pick is counted and graded, never dispatched.",
+      "owner": "Owner 12 Dec 23:31 \"rebuild the fucking runner hunter and scanners\"",
+      "evidence": "Hunter fill decay +21.8 % at 10 s to -2.3 % at 70 s; tapeLag p50 20 s p90 60 s; forward picks +3.4 % vs every cross +3.6 %",
+      "datamap": "## 5.0.9460. The runner hunter's pick runs on the chain clock: a pick whose bar closed more than 15 s ago when scored is not bought (9460)",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "internal const val PICK_MAX_LAG_MS_9460 = 15_000L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "if (isPick && !late9460 && pick == null) {"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9460",
+          "change": "Added (owner 12 Dec 23:31).",
+          "datamap": "## 5.0.9460. The runner hunter's pick runs on the chain clock: a pick whose bar closed more than 15 s ago when scored is not bought (9460)",
+          "approval": "Owner 12 Dec 23:31 \"rebuild the fucking runner hunter and scanners\""
+        }
+      ]
     }
   ]
 }
