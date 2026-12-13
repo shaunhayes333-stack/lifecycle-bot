@@ -10,8 +10,8 @@ import java.io.File
 class Aate9263JobAllocTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
-    @Test fun aClosedWindowMetersNothingAndRunsTheJob() {
-        assertNull("the first window opens minutes after start", AllocMeter9261.begin9263())
+    @Test fun aClosedWindowMetersNothingAndRunsTheJob() = inClosedAllocWindow9467 {
+        assertNull("the explicit closed window does not meter a job", AllocMeter9261.begin9263())
         assertEquals(7, AllocMeter9261.meter9263("T9263") { 7 })
         AllocMeter9261.end9263("T9263", null)
         assertTrue(!AllocMeter9261.statusLine9261().contains("T9263{"))

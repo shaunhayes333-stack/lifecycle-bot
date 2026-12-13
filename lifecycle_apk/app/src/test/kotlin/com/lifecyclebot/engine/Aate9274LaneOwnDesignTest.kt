@@ -99,10 +99,22 @@ class Aate9274LaneOwnDesignTest {
         assertTrue(t.contains("recordProof9310.allowsNativeFloor(context, nowMs, recordWritten9310)"))
         assertTrue(t.contains("SEEDS_9274.forEach { (k, v) ->"))
         assertTrue(t.contains("if (nowMs < p.dueMs) { keep.add(p); continue }"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-            .contains("if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,"))
-        assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-            .contains("it.chosenSetup ?: candidate.nativeSetup8213 ?: \"UNKNOWN\", mode)"))
+        val admission = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
+        val enrollmentAt = admission.indexOf("if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(")
+        assertTrue("the admitted lane enrollment remains present", enrollmentAt >= 0)
+        val guardAt = admission.lastIndexOf("if (!FdgGate8365.shadowOnly8393()) {", enrollmentAt)
+        val decisionAt = admission.indexOf("noteDecision8144(", enrollmentAt)
+        assertTrue("enrollment remains in the non-shadow admission block", guardAt >= 0 && guardAt < enrollmentAt && decisionAt > enrollmentAt)
+        val guardEnd = admission.indexOf("\n            }", guardAt)
+        assertTrue("the non-shadow guard still encloses enrollment and its decision", guardEnd > decisionAt)
+        val enrollment = admission.substring(guardAt, decisionAt).replace(Regex("\\s+"), " ")
+        val expected = """
+            if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,
+                it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode,
+                com.lifecyclebot.engine.SpecialistBrainBridge7542.liquidityContext9467(ts, candidate.lane, nowMs,
+                    it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN"))
+        """.trimIndent().replace(Regex("\\s+"), " ")
+        assertTrue("the original mint, lane, time, setup and mode carry the same current liquidity context", enrollment.contains(expected))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 380. Each lane is graded on its own design (9274)"))
     }
 }

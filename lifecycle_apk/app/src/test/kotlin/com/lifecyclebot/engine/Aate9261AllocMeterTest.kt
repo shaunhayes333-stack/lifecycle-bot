@@ -8,11 +8,11 @@ import java.io.File
 class Aate9261AllocMeterTest {
     private fun src(p: String) = File("src/main/kotlin/com/lifecyclebot/$p").readText()
 
-    @Test fun aPassStillTimesItsStagesWithTheMeterClosed() {
+    @Test fun aPassStillTimesItsStagesWithTheMeterClosed() = inClosedAllocWindow9467 {
         val p = CycleClock9238.Pass9238()
         p.mark("A"); p.mark("B")
         assertTrue(p.stages.map { it.first } == listOf("A", "B"))
-        assertTrue("the meter's first window opens minutes after start", p.bytes9261.isEmpty())
+        assertTrue("the explicit closed window does not meter allocation", p.bytes9261.isEmpty())
     }
 
     @Test fun meteredStagesAreSummedPerStage() {

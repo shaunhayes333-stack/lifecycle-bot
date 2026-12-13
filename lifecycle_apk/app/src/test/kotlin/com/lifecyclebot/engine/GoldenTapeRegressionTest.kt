@@ -14123,7 +14123,19 @@ class GoldenTapeRegressionTest {
         assertTrue(rec.contains("mints.forEach { m -> if (m.isNotBlank()) botAttributedAt7730[m] = now }"))
         assertTrue(rec.contains("return if (trackerSaysBot || coverageSaysBot7730) BOT_HOLDING_ADOPTION_FLOOR_USD_7718 else ADOPTION_MIN_VALUE_USD_7706"))
         assertTrue(rec.contains("BOT_HOLDING_ADOPTION_FLOOR_BY_COVERAGE_ATTRIBUTION_7730"))
-        assertTrue(rec.indexOf("botAttributedAt7730[m] = now") < rec.indexOf("val due = mints.filter { m -> m.isNotBlank() && now - (healKickedAt7718[m] ?: 0L) >= HEAL_KICK_MIN_INTERVAL_MS_7718 }"))
+        val healStart = rec.indexOf("fun requestAdoptionAsync7718(")
+        assertTrue("the heal entry owner remains present", healStart >= 0)
+        val healEnd = rec.indexOf("\n    }", healStart)
+        assertTrue("the heal entry owner has a bounded body", healEnd > healStart)
+        val healKick = rec.substring(healStart, healEnd)
+        val attributionAt = healKick.indexOf("botAttributedAt7730[m] = now")
+        val reservationAt = healKick.indexOf("val reservation9466 = reserveHealTargets9466(mints, healKickedAt7718, now, HEAL_KICK_MIN_INTERVAL_MS_7718)")
+        val dueAt = healKick.indexOf("val due = reservation9466.due")
+        val dispatchAt = healKick.indexOf("kotlinx.coroutines.GlobalScope.launch(")
+        assertTrue("coverage attribution remains present", attributionAt >= 0)
+        assertTrue("coverage attribution precedes atomic heal reservation", reservationAt > attributionAt)
+        assertTrue("heal targets come from the atomic reservation", dueAt > reservationAt)
+        assertTrue("the reserved targets precede asynchronous recovery", dispatchAt > dueAt)
 
         // Same snapshot: FIELD_MANUAL_WAIT_7715:quote=186 on marks the canonical
         // registry had stamped. Freshness falls back to the canonical mark.
