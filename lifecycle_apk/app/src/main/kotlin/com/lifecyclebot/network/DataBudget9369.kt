@@ -277,6 +277,7 @@ object DataBudget9369 {
     /** Pure: is a request to [host][path] with JSON-RPC [methods] execution (always allowed)? */
     internal fun execution9369(host: String, path: String, methods: List<String>): Boolean {
         val h = host.lowercase()
+        if (SenderRoute9477.matches(h, path)) return true
         if (h.contains("jup.ag") || h.contains("jupiter") || h.contains("jito") || h.contains("sender.helius-rpc.com")) return true
         if (h.contains("pumpportal.fun") && path.startsWith("/api/trade")) return true
         return methods.isNotEmpty() && try {

@@ -1,6 +1,7 @@
 package com.lifecyclebot.network
 
 import com.lifecyclebot.engine.ErrorLogger
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -13,7 +14,7 @@ import java.util.concurrent.TimeUnit
 /**
  * V5.9.1524 — Helius Sender: ultra-low-latency transaction submission.
  *
- *   POST https://sender.helius-rpc.com/fast?swqos_only=true
+ *   POST https://beta.helius-rpc.com/fast?swqos_only=true
  *   { jsonrpc, id, method:"sendTransaction",
  *     params:[ <base64 signed tx>, { encoding:"base64", skipPreflight:true, maxRetries:0 } ] }
  *
@@ -35,13 +36,22 @@ object HeliusSender {
     // V5.0.7248 — SWQOS transit is the correct fit for the existing bounded
     // 0.0002 SOL tip policy. Sender Max now requires a 0.001 SOL minimum tip,
     // which is inappropriate for a 0.15 SOL wallet and small meme entries.
-    private const val URL = "https://sender.helius-rpc.com/fast?swqos_only=true"
+    internal const val URL = "https://beta.helius-rpc.com/fast?swqos_only=true"
 
     /** V5.0.8169 — the documented minimum tip of the endpoint mode in use (SWQOS-only 5,000 lamports; default 0.001 SOL). */
     fun minTipLamports8169(): Long = com.lifecyclebot.engine.CostLanding8169.senderMinTipLamports8169(URL)
 
+    /** The key is attached only to the authenticated Gatekeeper route. Never log this URL. */
+    internal fun endpoint9477(key: String?): HttpUrl? {
+        val project = key?.trim()?.takeIf { com.lifecyclebot.engine.KeyValidator.isUsableEnhancedHeliusKey(it) }
+            ?: return null
+        return URL.toHttpUrl().newBuilder().addQueryParameter("api-key", project).build()
+    }
+
     private val httpClient: OkHttpClient by lazy {
         SharedHttpClient.builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .connectTimeout(4, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
             .callTimeout(10, TimeUnit.SECONDS)
@@ -80,6 +90,15 @@ object HeliusSender {
             lastError = "SENDER_DISABLED_NO_TIP_INJECTION"
             return null to R
         }
+        val endpoint = try {
+            endpoint9477(com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusKey())
+        } catch (_: Exception) { null }
+        if (endpoint == null) {
+            // No request left this process. The caller retains the original signed bytes.
+            lastError = "SENDER_PROJECT_KEY_UNAVAILABLE_9477"
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_NO_KEY_9477") } catch (_: Throwable) {}
+            return null to R
+        }
         try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_ATTEMPT_7248") } catch (_: Throwable) {}
         return try {
             val params = JSONArray()
@@ -96,11 +115,6 @@ object HeliusSender {
                 .put("method", "sendTransaction")
                 .put("params", params)
 
-            val key = com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusKey()
-            val endpoint = if (com.lifecyclebot.engine.KeyValidator.isUsableEnhancedHeliusKey(key))
-                "https://mainnet.helius-rpc.com/fast".toHttpUrl().newBuilder()
-                    .addQueryParameter("swqos_only", "true").addQueryParameter("api-key", key).build()
-            else URL.toHttpUrl()
             val req = Request.Builder()
                 .url(endpoint)
                 .header("Content-Type", "application/json")
@@ -120,9 +134,9 @@ object HeliusSender {
                 if (err != null) {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HELIUS_SENDER_FAIL_7248") } catch (_: Throwable) {}
                     val msg = err.optString("message", "unknown sender error")
-                    lastError = if (key.isEmpty()) msg.take(160) else msg.replace(key, "[redacted]").take(160)
+                    lastError = "Sender JSON-RPC error code=" + err.optInt("code")
                     ErrorLogger.warn(TAG, "Sender error: ${lastError}")
-                    if (com.lifecyclebot.network.SignedTxLedger8085.alreadyProcessed(lastError.orEmpty())) return localSignature to A
+                    if (com.lifecyclebot.network.SignedTxLedger8085.alreadyProcessed(msg)) return localSignature to A
                     return null to R
                 }
                 val sig = json.optString("result", "")

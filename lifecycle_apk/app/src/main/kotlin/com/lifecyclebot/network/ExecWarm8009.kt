@@ -13,9 +13,9 @@ import java.util.concurrent.atomic.AtomicLong
  * A trade's first call to Helius Sender, the Helius RPC or PumpPortal after a quiet spell paid
  * DNS + TCP + TLS again (~100-400 ms on mobile) because the idle connection had been evicted.
  * While the bot runs, one cheap request per host every [PERIOD_MS] keeps a pooled connection
- * open on the shared client those hosts' execution clients are built from: Sender's /ping
- * (built for exactly this), Helius getHealth, and PumpPortal's trade endpoint (a GET it refuses,
- * which still opens the TLS session). Off the trading threads; failures are ignored.
+ * open for Helius getHealth and PumpPortal. Gatekeeper has no legacy Sender ping.
+ * PumpPortal's trade endpoint receives a GET it refuses,
+ * which still opens the TLS session. Off the trading threads; failures are ignored.
  */
 object ExecWarm8009 {
     private const val PERIOD_MS = 25_000L
@@ -42,7 +42,6 @@ object ExecWarm8009 {
         // V5.0.8012 — keep the priority-fee reading fresh between trades (it only refreshed on a trade,
         // so the first trade after a quiet spell paid the fixed floor).
         try { PriorityFee8009.pumpPortalSol(0.0) } catch (_: Throwable) {}
-        hit(Request.Builder().url("https://sender.helius-rpc.com/ping").get().build())
         hit(Request.Builder().url("https://pumpportal.fun/api/trade-local").get().build())
         val rpc = try { com.lifecyclebot.engine.RuntimeProviderAuthority6685.configuredHeliusRpc() } catch (_: Throwable) { "" }
         if (rpc.isNotBlank()) hit(Request.Builder().url(rpc)

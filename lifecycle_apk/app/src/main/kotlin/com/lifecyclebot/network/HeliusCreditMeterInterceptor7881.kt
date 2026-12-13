@@ -57,6 +57,8 @@ object HeliusCreditMeterInterceptor7881 : Interceptor {
         val resp = chain.proceed(req)
         // V5.0.8169 — this process's Helius calls by caller, and repeated reads of one mint / account within 10 s.
         try { com.lifecyclebot.engine.LoadTelemetry8169.noteHelius8169(req.url.encodedPath, methods, bodyText8169, HeliusCreditEconomy7881.creditsFor(host, req.url.encodedPath, methods)) } catch (_: Throwable) {}
+        // A zero-credit relay can neither exhaust nor restore ordinary RPC credits.
+        if (SenderRoute9477.matches(host, req.url.encodedPath)) return resp
         if (resp.code == 402 || resp.code == 403 || resp.code == 429) try {
             val peek = resp.peekBody(4_096).string()
             if (HeliusCreditEconomy7881.isExhaustionAnswer8094(resp.code, peek)) HeliusCreditEconomy7881.noteExhaustionAnswer8191(resp.code)

@@ -142,7 +142,10 @@ object HeliusRateGate8191 {
     private val calls = AtomicLong(0L)
 
     /** Pure: which bucket a Helius host answers to; null = not paced (not Helius, or the Sender transaction relay). */
-    fun bucketFor8191(host: String): Bucket8191? {
+    fun bucketFor8191(host: String): Bucket8191? = bucketFor8191(host, "")
+
+    fun bucketFor8191(host: String, path: String): Bucket8191? {
+        if (SenderRoute9477.matches(host, path)) return null
         val h = host.lowercase()
         if (!(h.contains("helius-rpc.com") || h.contains("helius.xyz"))) return null
         if (h.startsWith("sender") || h.contains("-sender.")) return null
@@ -182,7 +185,7 @@ object HeliusRateGate8191 {
 object HeliusRateInterceptor8191 : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val req = chain.request()
-        val bucket = HeliusRateGate8191.bucketFor8191(req.url.host) ?: return chain.proceed(req)
+        val bucket = HeliusRateGate8191.bucketFor8191(req.url.host, req.url.encodedPath) ?: return chain.proceed(req)
         HeliusRateGate8191.noteCall8191()
         val wsUpgrade = req.header("Upgrade")?.equals("websocket", ignoreCase = true) == true
         val exec = ExitHttpScope7314.active() || try {

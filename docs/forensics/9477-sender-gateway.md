@@ -1,0 +1,11 @@
+# 5.0.9477 • Sender gateway migration
+
+Reviewed 13 December 2026 against [Helius migration instructions](https://www.helius.dev/docs/sending-transactions/sender-legacy) and the [Sender guide](https://www.helius.dev/docs/sending-transactions/sender).
+
+The 63482aee6 relay owner used mainnet.helius-rpc.com/fast for keyed requests, the deprecated Sender hostname without a key, and a periodic legacy ping. No response from the owner's provider account establishes that any particular historical transaction failed for this reason.
+
+Use the documented HTTPS beta.helius-rpc.com/fast route with the configured Helius project key encoded exactly once. Gatekeeper requires a project key. A Sender-only key is insufficient. The local key validator checks presence and rejects known dead defaults. It cannot establish server entitlement. Do not follow redirects or export response text containing credentials. Retain the signed envelope, SWQoS-only tier, priority policy, 5,000 lamport tier floor, acceptance/signature check and identical signed-byte fallback. No key means a definite local non-submission to this relay. The wallet still owns the existing Jito and RPC routes. Never re-sign merely because a reply is late.
+
+Keep ordinary RPC credit, rate and exhaustion accounting intact. Only the exact new relay path has independent Sender limits and zero API credits. A relay failure cannot exhaust the RPC credit allowance and a successful relay cannot clear the RPC exhaustion guard. Base Sender throughput is project-wide. Avoid inventing a new per-device rate or assuming a legacy custom limit migrated. No new paid plan, bundle route, tip increase or automatic trading switch is introduced.
+
+The 7248, 8151 and 8169 current endpoint assertions now require Gatekeeper with the same transport option. Legacy tier fixtures stay in the suite. The 9477 tests include encoded key isolation, absent key, path classification and negative checks on legacy routes. Before calling this an operational success, match a naturally occurring eligible request to the project's HTTP response, local signature, final status, slot and recorded wallet deltas. One failed relay can still correspond to a confirmed trade by another path. Never count it twice.

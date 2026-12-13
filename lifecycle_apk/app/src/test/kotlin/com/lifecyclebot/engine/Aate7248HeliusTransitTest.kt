@@ -39,6 +39,6 @@ class Aate7248HeliusTransitTest {
         assertTrue(jupiter.contains("computeUnitPriceMicroLamports"))
         assertTrue(envelope.contains("SYSTEM_TRANSFER_DISCRIMINATOR"))
         assertTrue(envelope.contains("SetComputeUnitPrice"))
-        assertTrue(sender.contains("sender.helius-rpc.com/fast?swqos_only=true"))
+        assertTrue(sender.contains("beta.helius-rpc.com/fast?swqos_only=true"))
     }
 }

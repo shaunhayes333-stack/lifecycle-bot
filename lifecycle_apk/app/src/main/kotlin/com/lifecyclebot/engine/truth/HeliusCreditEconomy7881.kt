@@ -114,7 +114,7 @@ object HeliusCreditEconomy7881 {
 
     /** Pure: credits for a request to [host]/[path] carrying [methods] (empty for REST). */
     fun creditsFor(host: String, path: String, methods: List<String>): Double = when {
-        host.contains("sender.helius-rpc.com") -> 0.0
+        com.lifecyclebot.network.SenderRoute9477.matches(host, path) || host.contains("sender.helius-rpc.com") -> 0.0
         host.contains("api.helius.xyz") || path.startsWith("/v0/") -> 100.0
         methods.isEmpty() -> 1.0
         else -> methods.sumOf { creditsForMethod(it) }
@@ -122,7 +122,7 @@ object HeliusCreditEconomy7881 {
 
     /** Pure: the costliest tier any method in the request belongs to. */
     fun tierFor(host: String, path: String, methods: List<String>): Tier = when {
-        host.contains("sender.helius-rpc.com") -> Tier.EXECUTION
+        com.lifecyclebot.network.SenderRoute9477.matches(host, path) || host.contains("sender.helius-rpc.com") -> Tier.EXECUTION
         host.contains("api.helius.xyz") || path.startsWith("/v0/") -> Tier.ENRICHMENT
         methods.isNotEmpty() && methods.all { it in EXECUTION_METHODS } -> Tier.EXECUTION
         methods.any { it in ENRICHMENT_METHODS } -> Tier.ENRICHMENT

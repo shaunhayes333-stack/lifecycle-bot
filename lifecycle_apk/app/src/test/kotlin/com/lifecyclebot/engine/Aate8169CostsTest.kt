@@ -152,7 +152,7 @@ class Aate8169CostsTest {
     @Test fun theSenderTipMeetsTheDocumentedMinimumOfTheEndpointInUse() {
         assertEquals(5_000L, l.senderMinTipLamports8169("https://sender.helius-rpc.com/fast?swqos_only=true"))
         assertEquals(1_000_000L, l.senderMinTipLamports8169("https://sender.helius-rpc.com/fast"))
-        assertTrue(src("network/HeliusSender.kt").contains("sender.helius-rpc.com/fast?swqos_only=true"))
+        assertTrue(src("network/HeliusSender.kt").contains("beta.helius-rpc.com/fast?swqos_only=true"))
         assertTrue(CostTrim8151.ORDINARY_SENDER_TIP_LAMPORTS_8151 >= l.senderMinTipLamports8169("https://sender.helius-rpc.com/fast?swqos_only=true"))
         assertTrue(CostTrim8151.senderTipLamports8151(CostTrim8151.Urgency8151.ORDINARY, 200_000L) >= l.SENDER_SWQOS_MIN_TIP_LAMPORTS_8169)
     }

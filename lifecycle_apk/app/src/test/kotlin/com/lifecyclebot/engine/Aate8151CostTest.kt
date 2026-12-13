@@ -40,7 +40,7 @@ class Aate8151CostTest {
         assertEquals(400_000L, c.senderTipLamports8151(Urgency8151.URGENT, 400_000L))
         assertEquals(200_000L, c.senderTipLamports8151(Urgency8151.EMERGENCY, 200_000L))
         // The ordinary tip is only safe because Sender is the SWQOS-only endpoint (5,000-lamport minimum).
-        assertTrue(src("network/HeliusSender.kt").contains("sender.helius-rpc.com/fast?swqos_only=true"))
+        assertTrue(src("network/HeliusSender.kt").contains("beta.helius-rpc.com/fast?swqos_only=true"))
         assertEquals(5_000L, com.lifecyclebot.network.HeliusSenderEnvelope7250.MIN_SWQOS_TIP_LAMPORTS)
     }
 
