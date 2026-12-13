@@ -80,6 +80,9 @@ object RunnerCapture8017 {
         @Synchronized
         fun closed(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
             if (env.mint != mint || !env.terminal || !(env.mode.equals("live", true) || env.mode.equals("paper", true))) return false
+            // Historical replay can deliver a sale weeks before this runner was detected.
+            // Keep genuine early exits within the observation window, without claiming a peak in hold.
+            if (env.atMs < atMs - KEEP_MS || env.atMs > atMs + KEEP_MS) return false
             if (!selectPosition(env.positionId, env.mode.equals("live", true), env.atMs)) return false
             positionLane9471 = env.lane
             positionSetup9471 = env.entrySetup
@@ -161,10 +164,28 @@ object RunnerCapture8017 {
      * V5.0.8169 — AdmissionRunnerTrace8144.restore8169: the runners of the last 24 h, rebuilt from the exported decision
      * traces after a restart (held flag, refusal and downstream stop as recorded). A run already seen this process wins.
      */
+    internal fun withObservedPeak9487(t: AdmissionRunnerTrace8144.Trace8144,
+                                       run: Run? = runs[t.mint]): AdmissionRunnerTrace8144.Trace8144 {
+        val r = run ?: return t
+        if (r.mint != t.mint || r.atMs != t.detectedAtMs || r.lane != t.lane ||
+            !(t.markPx > 0.0) || !t.markPx.isFinite() || r.startPx != t.markPx) return t
+        return synchronized(r) {
+            if (r.peakAtMs <= 0L || r.peakAtMs < r.atMs - KEEP_MS || r.peakAtMs > r.atMs + KEEP_MS ||
+                !r.peakPct.isFinite() || r.peakPct < t.peakPct || r.peakPct > MAX_PLAUSIBLE_RUN_PCT_8617 ||
+                (r.peakPct == t.peakPct && t.peakObservedMs9487 > 0L)) t
+            else t.copy(peakPct = r.peakPct, peakObservedMs9487 = r.peakAtMs)
+        }
+    }
+
+    internal fun restorePeak9487(t: AdmissionRunnerTrace8144.Trace8144, nowMs: Long): Long =
+        t.peakObservedMs9487.takeIf { it in 1L..nowMs && it >= t.detectedAtMs - KEEP_MS &&
+            it <= t.detectedAtMs + KEEP_MS && t.markPx.isFinite() && t.markPx > 0.0 } ?: 0L
+
     internal fun restore8169(traces: List<AdmissionRunnerTrace8144.Trace8144>, nowMs: Long) {
         for (t in restorableRuns8169(traces, nowMs)) {
             val r = Run(t.mint, t.symbol, t.lane, t.markPx.takeIf { it.isFinite() } ?: 0.0, t.detectedAtMs, t.refusedBy)
             r.peakPct = t.peakPct
+            r.peakAtMs = restorePeak9487(t, nowMs)
             r.held = t.held
             if (runs.putIfAbsent(t.mint, r) == null) {
                 restoredRuns8169++
@@ -372,7 +393,10 @@ object RunnerCapture8017 {
         val recent = runs.values.filter { now - it.atMs in 0L..KEEP_MS }.sortedByDescending { it.peakPct }
         val funnel8331 = try { com.lifecyclebot.engine.RunnerFunnel8331.statusLine8331() } catch (_: Throwable) { "runnerFunnel8331 unavailable" }  // V5.0.8331
         if (recent.isEmpty()) return "runners(4x+,24h)=0 restoredRuns8169=$restoredRuns8169 | $funnel8331 | ${try { AdmissionRunnerTrace8144.statusLine8144() } catch (_: Throwable) { "trace8144 unavailable" }}"
-        val held = recent.filter { it.held }
+        val flagged = recent.filter { it.held }
+        val held = flagged.filter { it.positionId.isNotBlank() }
+        val verifiedPeak = held.count { it.peakAtMs in 1L..now && it.closeAtMs in 1L..now &&
+            it.holdMs in 1L until it.closeAtMs && peakInHold8237(it.peakAtMs, it.closeAtMs, it.holdMs) }
         val liveHeld = held.count { it.live }
         val rows = recent.take(8).joinToString(" · ") { r ->
             val e = entryVsStart8017(r.entryPx, r.startPx)
@@ -386,7 +410,7 @@ object RunnerCapture8017 {
                 else -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% in@${if (e.isFinite()) "%+.0f%%".format(e) else "?"} HOLDING ${if (r.openNowPct.isFinite()) "%+.0f%%".format(r.openNowPct) else ""}${if (r.live) " LIVE" else " paper"}"
             }
         }
-        return "runners(4x+,24h)=${recent.size} held=${held.size} (live ${liveHeld}) missed=${recent.size - held.size} restoredRuns8169=$restoredRuns8169 " +
+        return "runners(4x+,24h)=${recent.size} held=${held.size} (live ${liveHeld}) missed=${recent.size - flagged.size} heldUnknown=${flagged.size - held.size} confirmedPeakInHold=$verifiedPeak restoredRuns8169=$restoredRuns8169 " +
             "${try { funnelLine8297(recent) } catch (_: Throwable) { "funnel8297 unavailable" }} | $funnel8331 | $rows" +
             " | ${try { AdmissionRunnerTrace8144.statusLine8144() } catch (_: Throwable) { "trace8144 unavailable" }}"  // V5.0.8144
     }

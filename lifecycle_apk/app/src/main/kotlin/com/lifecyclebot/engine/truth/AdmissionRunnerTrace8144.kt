@@ -86,6 +86,8 @@ object AdmissionRunnerTrace8144 {
         val priceWriteMs9479: Long = 0L,
         val heardMs9479: Long = 0L,
         val decisionMs9479: Long = 0L,
+        // Paired observation on the same markPx basis. Detection time is not a peak timestamp.
+        val peakObservedMs9487: Long = 0L,
     )
 
     // ── (b) replay: pure ──
@@ -218,6 +220,7 @@ object AdmissionRunnerTrace8144 {
         .put("binding", t.binding).put("bindingEvidence", t.bindingEvidence).put("identity", t.identity)
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114
+        .put("peakObservedMs9487", t.peakObservedMs9487)
         .put("setupLane9479", t.setupLane9479).put("windowLane9479", t.windowLane9479)
         .put("priceWriteMs9479", t.priceWriteMs9479).put("heardMs9479", t.heardMs9479).put("decisionMs9479", t.decisionMs9479)
 
@@ -241,6 +244,7 @@ object AdmissionRunnerTrace8144 {
         setupLane9479 = o.optString("setupLane9479", ""), windowLane9479 = o.optString("windowLane9479", ""),
         priceWriteMs9479 = o.optLong("priceWriteMs9479", 0L), heardMs9479 = o.optLong("heardMs9479", 0L),
         decisionMs9479 = o.optLong("decisionMs9479", 0L),
+        peakObservedMs9487 = o.optLong("peakObservedMs9487", 0L),
     )
 
     /** Pure: an exported JSONL file's traces (malformed lines skipped). */
@@ -476,7 +480,9 @@ object AdmissionRunnerTrace8144 {
     fun capture8144(mint: String, symbol: String, lane: String, startPx: Double, peakPct: Double, refusedBy: String,
                     downstream: String?, held: Boolean, nowMs: Long = System.currentTimeMillis()) {
         restore8169(nowMs)  // V5.0.8169 — before the export below rewrites the file
-        if (mint.isBlank() || traces.containsKey(mint)) return
+        if (mint.isBlank()) return
+        val prior = traces[mint]
+        if (prior != null && nowMs - prior.detectedAtMs <= 86_400_000L) return
         val e = early[mint]
         val ts = tokenOf8144(mint)
         val hand = AdmissionHandoff8144.handoffOf8144(mint, nowMs)
@@ -502,8 +508,11 @@ object AdmissionRunnerTrace8144 {
             priceWriteMs9479 = e?.priceWriteMs9479 ?: 0L,
             heardMs9479 = first9479?.get(0) ?: 0L, decisionMs9479 = first9479?.get(1) ?: 0L,
         )
-        if (traces.size >= MAX_TRACES_8144) traces.entries.minByOrNull { it.value.detectedAtMs }?.key?.let { traces.remove(it) }
-        traces[mint] = t
+        if (prior == null && traces.size >= MAX_TRACES_8144) traces.entries.minByOrNull { it.value.detectedAtMs }?.key?.let { traces.remove(it) }
+        val captured = RunnerCapture8017.withObservedPeak9487(t)
+        if (prior == null) {
+            if (traces.putIfAbsent(mint, captured) != null) return
+        } else if (!traces.replace(mint, prior, captured)) return
         try { PipelineHealthCollector.labelInc("RUNNER_TRACE_8144_${classify8144(t).miss.name}") } catch (_: Throwable) {}
         export8144()
     }
@@ -511,10 +520,12 @@ object AdmissionRunnerTrace8144 {
     /** RunnerCapture8017: a later label named a better refusal, a downstream stop, or the bot now holds it. */
     fun update8144(mint: String, refusedBy: String, downstream: String?, held: Boolean) {
         restore8169()  // V5.0.8169
-        val t = traces[mint] ?: return
-        val next = t.copy(refusedBy = refusedBy, downstream = downstream.orEmpty(), held = t.held || held)
-        if (next == t) return
-        traces[mint] = next
+        while (true) {
+            val t = traces[mint] ?: return
+            val next = t.copy(refusedBy = refusedBy, downstream = downstream.orEmpty(), held = t.held || held)
+            if (next == t) return
+            if (traces.replace(mint, t, RunnerCapture8017.withObservedPeak9487(next))) break
+        }
         export8144()
     }
 
@@ -529,7 +540,7 @@ object AdmissionRunnerTrace8144 {
         val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
         if (ctx == null) null else {
             val f = File(ctx.filesDir, FILE_8144)
-            f.writeText(traces8144().joinToString("\n") { toJson8144(it).toString() } + "\n")
+            f.writeText(traces8144().joinToString("\n") { toJson8144(RunnerCapture8017.withObservedPeak9487(it)).toString() } + "\n")
             f
         }
     } catch (_: Throwable) { null }

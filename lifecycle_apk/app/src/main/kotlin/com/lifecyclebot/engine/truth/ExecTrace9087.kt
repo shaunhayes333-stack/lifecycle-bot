@@ -228,13 +228,42 @@ object ExecTrace9087 {
         } catch (_: Throwable) {}
     }
 
+    /** A fill can reach memory and the file before the first report reads the file. Merge by signed
+     * transaction, side and full mint only. Legacy unsigned rows lack proof of identity. */
+    internal fun mergeHistory9487(history: Collection<Leg9087>, current: java.util.ArrayDeque<Leg9087>) {
+        val keys = HashSet<Triple<String, String, String>>()
+        fun unseen(l: Leg9087): Boolean = l.confirmedSignature9278.isBlank() ||
+            keys.add(Triple(l.side, l.mint, l.confirmedSignature9278))
+        current.forEach { unseen(it) }
+        for (leg in history.toList().asReversed()) {
+            if (current.size >= KEEP_9087) break
+            if (unseen(leg)) current.addFirst(leg)
+        }
+    }
+
+    private fun tail9487(n: Int): List<Leg9087> = synchronized(done) {
+        val count = n.coerceIn(0, done.size)
+        val rows = ArrayList<Leg9087>(count)
+        val it = done.descendingIterator()
+        while (rows.size < count && it.hasNext()) rows.add(it.next())
+        rows.reverse()
+        rows
+    }
+
     private fun ensureLoaded9087() {
         if (!loaded.compareAndSet(false, true)) return
         try {
             val f = file9087() ?: return
             if (!f.isFile) return
-            val legs = f.readLines().takeLast(KEEP_9087).mapNotNull { l -> try { readLeg9311(JSONObject(l)) } catch (_: Throwable) { null } }
-            synchronized(done) { legs.asReversed().forEach { done.addFirst(it) }; while (done.size > KEEP_9087) done.removeFirst() }
+            val legs = java.util.ArrayDeque<Leg9087>()
+            f.forEachLine { line ->
+                val leg = try { readLeg9311(JSONObject(line)) } catch (_: Exception) { null }
+                if (leg != null) {
+                    if (legs.size == KEEP_9087) legs.removeFirst()
+                    legs.addLast(leg)
+                }
+            }
+            synchronized(done) { mergeHistory9487(legs, done) }
         } catch (_: Throwable) {}
     }
 
@@ -448,10 +477,12 @@ object ExecTrace9087 {
     fun recentLines9087(n: Int = 12): List<String> {
         ensureLoaded9087()
         fun s(a: Long, b: Long) = if (a > 0L && b >= a) "%.1fs".format(java.util.Locale.US, (b - a) / 1000.0) else "-"
-        return synchronized(done) { done.toList() }.takeLast(n).reversed().map { l ->
+        return tail9487(n).reversed().map { l ->
             "${l.side} ${l.symbol.take(10)} ${l.reason.take(36)}: decided->call ${s(l.decidedMs, l.callMs)} call->send ${s(l.callMs, l.submitMs)} " +
                 "send->confirmed ${s(confirmedSendAt9465(l), l.confirmMs)} firstSend->confirmed ${s(l.submitMs, l.confirmMs)} total ${s(l.decidedMs, l.confirmMs)} priceAge ${if (decisionAge9311(l) >= 0) "%.1fs".format(java.util.Locale.US, decisionAge9311(l) / 1000.0) else "-"} " +
-                "route=${l.route.ifBlank { "-" }} sends=${l.submits}" +
+                "route=${l.route.ifBlank { "-" }} sends=${l.submits} mint=${l.mint} confirmMs=${l.confirmMs}" +
+                (if (l.side == "SELL") " calls=${l.calls9465} firstCall->confirmedCall=${s(l.callMs, l.confirmedCallMs9465)} " +
+                    "confirmedCall->send=${s(l.confirmedCallMs9465, confirmedSendAt9465(l))} confirmedReason=${l.confirmedCallReason9465.take(60).ifBlank { "?" }}" else "") +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
                 (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115
         }
@@ -491,7 +522,7 @@ object ExecTrace9087 {
     /** Brief: the 5-second record of the newest live legs (both sides). */
     fun line9115(n: Int = 200): String {
         ensureLoaded9087()
-        val legs = synchronized(done) { done.toList() }.takeLast(n)
+        val legs = tail9487(n)
         return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
@@ -512,7 +543,7 @@ object ExecTrace9087 {
     /** Brief: true when [side]'s p90 decision->confirmed over the newest legs is past 5 s (at least 3 timed legs). */
     fun budgetMissed9115(side: String, n: Int = 200): Boolean {
         ensureLoaded9087()
-        val l = synchronized(done) { done.toList() }.takeLast(n).filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
+        val l = tail9487(n).filter { it.side == side && it.decidedMs > 0L && it.confirmMs >= it.decidedMs }
         if (l.size < 3) return false
         val sorted = l.map { it.confirmMs - it.decidedMs }.sorted()
         return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
