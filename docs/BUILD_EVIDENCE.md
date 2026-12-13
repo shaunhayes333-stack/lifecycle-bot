@@ -51,3 +51,24 @@ The offer comparison used the 9499 scheduler before and after the change. The CO
 ## Continuing authority review
 
 Trace each producer, transformation, reader, time and actual authority to an individual decision before changing it. Include every specialist in all twelve native lanes. Compare raw versus effective opinions, missing evidence, overrides, vetoes, independent signals, pricing and rejections. Track CORE and CYCLIC separately. Review the two runner hunters, native books, admission, cross-talk, oracle, Cortex, meta-cognition, V3 and V4, execution, stop, lock and exit learning. Record which path actually ran. A source reference alone cannot establish live influence. Log the transfer from one stage to the next before attributing a miss. Keep the [full audit register](forensics/9310-full-audit-ledger.md) active.
+
+## 9502. Frozen-input runner comparison
+
+Run the offline research command with the private, deduplicated input table and the first archive cutoff. It needs pandas, numpy, scikit-learn and threadpoolctl. Keep the outputs outside Git. No model in this trial has live authority.
+
+```sh
+python3 -m unittest discover -s tools -p 'test_runner_replay.py'
+python3 tools/runner_replay.py /private/decision_inputs.csv.gz 1796802947750 /private/results
+```
+
+Use the first one-hour observation for each full mint and lane. Exclude contradictory inputs, missing path identity, unpriced rows, unsupported costs and marks outside 1–20,000 milliseconds after the decision. Keep time to the simulated entry distinct from time to a live fill. Verify raw precursor identity, owning lane, availability and decision time before exporting the input. Features come only from the matching precursor9049 snapshot and lane. A later market cap, repriced cost, setup, peak, admission and final return cannot train the inputs. Each training mint has unit total weight across lanes. The one-mint evaluation takes the earliest eligible read with a deterministic tie break. Results on separate lanes can overlap. The observed later mark and a one-hour simulated exit answer different questions.
+
+The initial archive supplied 1,352 training mints. There were 1,918 later mints with an eligible mark. Eight lacked a recorded forecast. Of the 1,910 common mints the top 191 compared as follows. The cutoff for held upside was the reported sustained gross move less quoted cost of at least 25%. This is a diagnostic proxy for opportunity. A row does not prove a safe or executable buy.
+
+| Ranking | Held upside ≥25% | Held upside >200% | Simulated exit ≥25% | Simulated losses | Median simulated exit |
+|---|---:|---:|---:|---:|---:|
+| Archived forecast | 40 | 5 | 35 | 133 | −3.259% |
+| Runner classifier | 60 | 7 | 38 | 146 | −30.710% |
+| Downside-aware trial | 48 | 7 | 41 | 128 | −2.994% |
+
+The second objective was explored after seeing initial results. Both alternatives require a fresh unseen window and an executable, after-cost exit replay. None has established positive net equity. The sample contains no held 10,000% moves in the common population. Inspect the individual losses, censored launches, missing forecasts and cross-lane disagreements before judging any lane.

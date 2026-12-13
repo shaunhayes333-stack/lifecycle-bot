@@ -1494,7 +1494,8 @@ object ForwardReturnLabeler7731 {
     // V5.0.8715 — floored at the stake: 770 of the 72,220 rows of the 8712 edge dataset read below -100 % (to -158 %), a
     // -98 % mark with a 60 % modelled cost subtracted on top. No position loses more than it cost.
     fun netPct(entryPrice: Double, markPrice: Double, costPct: Double): Double =
-        ((markPrice / entryPrice - 1.0) * 100.0 - costPct).coerceAtLeast(-100.0)
+        if (!entryPrice.isFinite() || entryPrice <= 0.0 || !markPrice.isFinite() || markPrice < 0.0) Double.NaN
+        else ForwardLabelCost.simulated((markPrice / entryPrice - 1.0) * 100.0, costPct)
 
     // ── observation (called from ExecutableOpenGate.recordFdg for every distinct verdict) ──
 
@@ -2036,7 +2037,8 @@ object ForwardReturnLabeler7731 {
             if (longFamily8080 == null) com.lifecyclebot.engine.ExitDoctrine8169.noteGraded8169(o.lane, stop8029, o.peakPct, dipFirst8029)
         } catch (_: Throwable) {}
         if (g > gross) capturedLabels7945.incrementAndGet()
-        return (net + (g - gross)).coerceAtMost(NET_CEILING_PCT_7738) to g
+        // Reprice the path actually simulated. The discarded endpoint's net may already be floored.
+        return ForwardLabelCost.simulated(g, o.costPct).coerceAtMost(NET_CEILING_PCT_7738) to g
     }
 
     private val capturedLabels7945 = AtomicLong(0)

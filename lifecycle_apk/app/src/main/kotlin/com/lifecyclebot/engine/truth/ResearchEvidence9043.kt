@@ -96,6 +96,11 @@ object ResearchEvidence9043 {
         val gross = number(row, "gross")
         if (gross.isFinite() && gross < -100.00001)
             return Outcome(Quality.QUARANTINED, Double.NaN, original, "IMPOSSIBLE_SPOT_PRICE_RATIO")
+        // Only the internal frozen spot recipe carries this accounting contract. Never infer a fee
+        // from the residual of a clipped label or change a stored outcome into a hypothetical win.
+        if (row.has("labelRecipe9043") && row.optString("labelRecipeOrigin9043") == "DECISION_FROZEN" &&
+            !ForwardLabelCost.consistent(gross, number(row, "cost"), net))
+            return Outcome(Quality.QUARANTINED, Double.NaN, original, "FROZEN_LABEL_COST_MISMATCH")
         val largest = listOf(net, gross, number(row, "peakPct"), number(row, "heldPeakPct"))
             .filter { it.isFinite() }.maxOrNull() ?: net
         if (largest > (LabelEvidence8386.EXTREME_PROOF_RATIO_9043 - 1.0) * 100.0 && !verifiedExtreme9043(row, largest))

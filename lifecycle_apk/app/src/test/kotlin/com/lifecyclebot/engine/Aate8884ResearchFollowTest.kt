@@ -19,6 +19,8 @@ class Aate8884ResearchFollowTest {
     @After fun tearDown() = ResearchFollow8884.resetForTest8884()
 
     @Test fun aReadIsNetAndGrossAgainstTheDecisionsOwnEntry() {
+        assertNull(ResearchFollow8884.returns8884(0.001, 0.05, Double.NaN))
+        assertNull(ResearchFollow8884.returns8884(0.001, 0.05, -1.0))
         val r = ResearchFollow8884.returns8884(0.001, 0.05, 3.0)!!
         assertEquals("a 50x is +4,900 % gross", 4_900.0, r.second, 1e-6)
         assertEquals(4_897.0, r.first, 1e-6)

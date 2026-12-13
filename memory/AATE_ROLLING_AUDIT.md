@@ -1028,3 +1028,7 @@ N241–N244 cover birth recovery, bar ordering, dispatch, runner attribution, st
 ### 14 December 2026 Brisbane. Engineering proof on every build
 
 The standing owner instruction covers every brain, hunter, cross-talk, oracle and data path. Carry R132 and docs/BUILD_EVIDENCE.md into each release. Report matched per-token discovery, confirmed buys, decision and buy latency, speed, automatic net capture and change in after-cost account equity. Keep weak and missing outcomes open. The $25 to $1 million target is a research objective. No raised exposure, profit promise, changed hard safeguards or manual attribution follows from it. The 9501 lab comparisons address N251 and start the authority audit. Keep N251 and the following open for device and outcome checks.
+
+### 9502. Forward costs and runner challenge
+
+Keep N260 and R132 active. Check current and persisted learning data for a simulated exit based on clipped endpoint net. Preserve raw evidence and loss accounting. Never promote a ranking on peak hits alone. Check realised capture, false positives, losses, timing, extreme runners, equity and drawdown independently.

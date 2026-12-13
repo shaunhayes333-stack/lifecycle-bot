@@ -166,9 +166,7 @@ object ResearchFollow8884 {
 
     /** Pure: (net, gross) % of a read at [usd] against [entryUsd] less the round trip [cost]; null when either price is unusable. */
     fun returns8884(entryUsd: Double, usd: Double, cost: Double): Pair<Double, Double>? {
-        if (!entryUsd.isFinite() || entryUsd <= 0.0 || !usd.isFinite() || usd <= 0.0) return null
-        val gross = (usd / entryUsd - 1.0) * 100.0
-        return (gross - (if (cost.isFinite()) cost else 0.0)) to gross
+        return ForwardLabelCost.follow(entryUsd, usd, cost)
     }
 
     /** Pure: the USD price of [mint] in a Jupiter price v3 answer ({"<mint>": {"usdPrice": x}}), or null. */
