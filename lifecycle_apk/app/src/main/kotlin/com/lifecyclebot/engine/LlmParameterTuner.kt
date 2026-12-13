@@ -331,6 +331,10 @@ object LlmParameterTuner {
                 continue
             }
 
+            if (AdvisorHealth9482.slows(key, delta)) {
+                rejected.add("$key: cadence increases reserved for manual settings")
+                continue
+            }
             val contractError8386 = proposalError8386(key, delta, entry.optString("unit"), entry.optString("scope"), entry.optString("semantics"), entry.optString("effect"))
             if (contractError8386 != null) { rejected.add("$key: $contractError8386"); continue }
             val clampedStep = delta.coerceIn(-spec.maxStep * stepCapMultiplier, spec.maxStep * stepCapMultiplier)

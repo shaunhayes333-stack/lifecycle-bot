@@ -33,7 +33,6 @@ object SelfHealingAdvisor {
 
     private const val TAG = "SelfHealingAdvisor"
     private const val MIN_INTERVAL_MS = 5L * 60_000L
-    private const val MAX_REPORT_CHARS = 18_000
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob() + com.lifecyclebot.engine.AllocOwner9462.of("SelfHealingAdvisor"))
     private val lastRunMs = AtomicLong(0L)
@@ -210,36 +209,11 @@ object SelfHealingAdvisor {
         return LlmParameterTuner.extractAndApply(ctx, block)
     }
 
-    private suspend fun buildReport(): String {
-        // V5.0.6417 — REPORT-BUILDER TIMEOUT GUARD.
-        // Operator report: self-healing advisor "currently won't generate
-        // the report." Root cause: full_builder_timeout_8s in the shared
-        // ReportingHub keeps the advisor waiting on the same choked builder.
-        // Wrap with a 5s timeout and fall back to the cheap labels dump so
-        // the advisor always has SOMETHING to score against.
-        return try {
-            kotlinx.coroutines.withTimeoutOrNull(5_000L) {
-                ReportingHub.buildText(ReportingHub.Kind.UNIFIED_HEALTH).text
-            }?.let { txt ->
-                if (txt.length > MAX_REPORT_CHARS) txt.take(MAX_REPORT_CHARS) + "\n[TRUNCATED]" else txt
-            } ?: run {
-                try {
-                    PipelineHealthCollector.labelInc("SELF_HEALING_REPORT_TIMEOUT_FALLBACK_6417")
-                    ForensicLogger.lifecycle(
-                        "SELF_HEALING_REPORT_TIMEOUT_FALLBACK_6417",
-                        "reportingHub_timeout_5s falling_back_to_labels_dump",
-                    )
-                } catch (_: Throwable) {}
-                try { PipelineHealthCollector.dumpText().take(MAX_REPORT_CHARS) } catch (_: Throwable) { "" }
-            }
-        } catch (_: Throwable) {
-            try { PipelineHealthCollector.dumpText().take(MAX_REPORT_CHARS) } catch (_: Throwable) { "" }
-        }
-    }
+    private fun buildReport(): String = AdvisorHealth9482.snapshot()
 
     private fun buildUserPrompt(report: String): String = """
 The live trading bot just published this operational report. You are an
-autonomous tuning advisor. Read the report carefully. Identify the top 1-3
+autonomous tuning advisor. Read the report carefully. If direct evidence is insufficient return {"suggestions":[]}. Never increase pollSeconds or scanIntervalSecs. Identify up to 3
 concrete parameter adjustments that would most improve WR / net PnL /
 throughput without introducing catastrophic risk. Emit ONLY valid JSON.
 
@@ -287,6 +261,7 @@ If nothing needs tuning, return {"suggestions": []}.
                 }
             } ?: continue
             if (!delta.isFinite() || delta == 0.0) continue
+            if (AdvisorHealth9482.slows(key, delta)) continue
             if (!advisoryOnly8353 && LlmParameterTuner.proposalError8386(key, delta, row.optString("unit"), row.optString("scope"), row.optString("semantics"), row.optString("effect")) != null) continue
             val reason = row.optString("reason").trim().take(240)
             val impact = row.optString("expected_impact").trim().take(160)
@@ -488,10 +463,11 @@ object AdvisorInbox {
 
     @Synchronized
     fun isCurrent8391(suggestion: SelfHealingAdvisor.Suggestion): Boolean =
-        store[suggestion.id] == suggestion && !applied.containsKey(suggestion.id)
+        store[suggestion.id] == suggestion && !applied.containsKey(suggestion.id) &&
+            !AdvisorHealth9482.slows(suggestion.key, suggestion.delta)
 
     fun pending(): List<SelfHealingAdvisor.Suggestion> =
-        store.values.filter { !applied.containsKey(it.id) }
+        store.values.filter { !applied.containsKey(it.id) && !AdvisorHealth9482.slows(it.key, it.delta) }
             .sortedByDescending { it.createdAtMs }
 
     @Synchronized

@@ -213,6 +213,8 @@ object LaunchAge9073 {
     private var rows = ArrayList<Row9073>()
     @Volatile private var idle9473: LaunchPages9473? = null
 
+    @Volatile private var packDeferred9482 = false
+
     private fun expand9473() {
         val packed = idle9473 ?: return
         rows = packed.restore()
@@ -220,14 +222,18 @@ object LaunchAge9073 {
     }
 
     private fun compact9473() {
+        packDeferred9482 = false
         if (idle9473 != null || rows.size < 1024) return
         val rt = Runtime.getRuntime()
         // Leave space for the temporary encoded copy. Never drop rows on a failed attempt.
         val reserve = rows.size * 8L * (FEATURES_9073.size + STOPS_9073.size + 8)
-        if (rt.maxMemory() - rt.totalMemory() + rt.freeMemory() < reserve + 16L * 1024 * 1024) return
+        if (rt.maxMemory() - rt.totalMemory() + rt.freeMemory() < reserve + 16L * 1024 * 1024) {
+            packDeferred9482 = true
+            return
+        }
         val packed = try { LaunchPages9473.pack(rows) } catch (_: Exception) { null } ?: return
         idle9473 = packed
-        rows.clear()
+        rows = ArrayList()
     }
     private val known = HashSet<String>()
     private val cands = ArrayList<Cand>()
@@ -304,10 +310,12 @@ object LaunchAge9073 {
     internal fun decode9073(line: String): Row9073? {
         val v = line.split('\t')
         if (v.size != 6) return null
-        val d = v[3].split(',').map { it == "1" }; val n = v[4].split(',').map { it.toDoubleOrNull() ?: Double.NaN }
-        val x = v[5].split(',').map { it.toDoubleOrNull() ?: Double.NaN }
-        if (d.size != STOPS_9073.size || n.size != STOPS_9073.size || x.size != FEATURES_9073.size) return null
-        return Row9073(v[0], v[1].toLongOrNull() ?: return null, v[2].toIntOrNull() ?: return null, x.toDoubleArray(), d.toBooleanArray(), n.toDoubleArray())
+        val flags = v[3].split(',')
+        if (flags.size != STOPS_9073.size) return null
+        val n = LaunchNumbers9482.read(v[4], STOPS_9073.size) ?: return null
+        val x = LaunchNumbers9482.read(v[5], FEATURES_9073.size) ?: return null
+        return Row9073(v[0], v[1].toLongOrNull() ?: return null, v[2].toIntOrNull() ?: return null,
+            x, BooleanArray(flags.size) { flags[it] == "1" }, n)
     }
 
     private fun load() {
@@ -403,6 +411,9 @@ object LaunchAge9073 {
     @Synchronized
     internal fun warmNow9215() {
         load()
+        // A warm policy may have missed its one packing opportunity during GC
+        // pressure. Retry on the existing background throttle without refitting.
+        if (policy != null && packDeferred9482) compact9473()
         if (policy != null) return
         val spec = storedSpec9215 ?: run { compact9473(); return }
         expand9473()
@@ -455,6 +466,7 @@ object LaunchAge9073 {
         try {
             if (!(priceSol > 0.0) || !priceSol.isFinite() || recvMs - eventMs !in -5_000L..LaunchReplay8744.LIVE_LAG_MS_8748) return
             if (policy == null) warm9215(recvMs)   // V5.0.9215 — a restart does not disarm the head
+            else if (packDeferred9482) warm9215(recvMs)
             val s: Buf = bufs[mint] ?: run {
                 if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) return
                 val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs)
@@ -560,7 +572,7 @@ object LaunchAge9073 {
     fun statusLine9073(): String {
         val p = policy
         return "launchAge9073[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every launch ${p.base.line()}} ") +
-            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} overflow9320=${overflow9320.get()} packedRows9473=${idle9473?.size ?: 0} packedBytes9473=${idle9473?.bytes ?: 0} " +
+            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} overflow9320=${overflow9320.get()} packedRows9473=${idle9473?.size ?: 0} packedBytes9473=${idle9473?.bytes ?: 0} packDeferred9482=$packDeferred9482 " +
             "live{scored=${scoredLive.get()} notScored9215{noPolicy=${noPolicy9215.get()} under3prints=${thin9215.get()} noBirthPrints=${noBirth9215.get()}} restoredMs9215=$warmMs9215 shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
             "target9172=$target9172 rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop (or the banked net, 9172) under the live ladder at the bot's delay; " +
             "stop and share chosen on the next 20% of launches, armed on the newest 20% (n>=$MIN_TEST_PICKS_9073, mean-2SE>0, positive without its best) while the forward record is not losing]"

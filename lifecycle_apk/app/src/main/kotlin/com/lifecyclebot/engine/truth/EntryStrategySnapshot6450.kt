@@ -252,6 +252,7 @@ object EntryStrategySnapshot6450 {
     /** MemoryGuard7977 (census "entrySnapshots9193"): drop the closed, durable, old entries; returns how many were dropped. */
     fun trim9193(hard: Boolean, nowMs: Long = System.currentTimeMillis()): Int {
         val resident = if (hard) RESIDENT_HARD_MS_9193 else RESIDENT_MS_9193
+        if (hard) history9482.clear()
         var n = 0
         for ((pid, s) in snapshots.entries) {
             val lifecycle = try { CanonicalPositionAuthority6441.getPosition(pid)?.lifecycle } catch (_: Throwable) { null }
@@ -263,7 +264,7 @@ object EntryStrategySnapshot6450 {
     }
 
     fun residentCount9193(): Int = snapshots.size
-    fun line9193(): String = "entryResident9193[resident=${snapshots.size} durable=${durable9193.size} dropped=${dropped9193.get()}]"
+    fun line9193(): String = "entryResident9193[resident=${snapshots.size} durable=${durable9193.size} dropped=${dropped9193.get()} history9482=${history9482.size()}]"
 
     /** V5.0.8332 — both durable copies; true when at least one store took the seal (the reset-proof copy or the open learning store). */
     private fun durableWrite8332(positionId: String, raw: String): Boolean {
@@ -280,7 +281,12 @@ object EntryStrategySnapshot6450 {
     }
 
     /** V5.0.8332 — the uncounted lookup (memory, then both durable copies). */
-    private fun lookup8332(positionId: String): Snapshot? = snapshots[positionId] ?: restore6567(positionId)
+    // Closed history can be walked thousands of times by reconciliation. An exact
+    // disk read must not undo a memory trim. Keep a bounded working set for repeated
+    // reads by adjacent consumers. New, live, unknown or non-durable rows stay hot.
+    private val history9482 = ClosedReadCache9482<Snapshot>(128)
+    private fun lookup8332(positionId: String): Snapshot? =
+        snapshots[positionId] ?: history9482.get(positionId) ?: restore6567(positionId)
 
     // ── V5.0.8867 §A_POSITION_WITH_NO_ENTRY_IS_ASKED_ONCE ──
     // 5.0.8866 phone, 11 minutes: entrySnap8332 readOk=2,779, missing=15,470. Every miss read both durable stores (the
@@ -315,7 +321,16 @@ object EntryStrategySnapshot6450 {
         }
         missAt8867.remove(positionId)
         durable9193.add(positionId)   // V5.0.9193 — read back from disk: durable by definition
-        decodeSnapshot(raw, positionId).also { snapshots.putIfAbsent(positionId, it) }
+        val restored = decodeSnapshot(raw, positionId)
+        val state = CanonicalPositionAuthority6441.getPosition(positionId)?.lifecycle
+        val closed = state == CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
+            state == CanonicalPositionAuthority6441.Lifecycle.QUARANTINED
+        if (droppable9193(closed, true, restored.entryTimestampMs, now, RESIDENT_MS_9193)) {
+            history9482.put(positionId, restored)
+        } else {
+            snapshots.putIfAbsent(positionId, restored)
+        }
+        snapshots[positionId] ?: restored
     } catch (_: Throwable) { null }
     }
 
@@ -406,6 +421,7 @@ object EntryStrategySnapshot6450 {
         val next = cur.copy(entryLane = newLane)
         missAt8867.remove(positionId)
         snapshots[positionId] = next
+        history9482.remove(positionId)
         persist6567(next)
         migrations.incrementAndGet()
         try {

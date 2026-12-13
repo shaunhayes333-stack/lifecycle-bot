@@ -358,6 +358,10 @@ object CanonicalFinalizedTradeBus6464 {
         // Pressure/quota deferral is not a delivery failure. Check before even the durable ACK lookup;
         // every other consumer keeps its original path, and a real attempted failure retains its backoff.
         if (name == "ModeLearning9465" && !modeLearningWorkerEligible9465()) return
+        // Most of a replay is already terminal. Avoid a Pair, in-flight node and
+        // persistence lookups for each settled consumer. Pending work still rechecks
+        // under the delivery claim, including persisted exclusions before ACKs.
+        if (isExcluded(name, env.tradeId) || consumerAcks[name]?.contains(env.tradeId) == true) return
         val key = name to env.tradeId
         if ((retryAfter7863[key] ?: 0L) > System.currentTimeMillis()) return
         if (!deliveryInFlight6734.add(key)) return
@@ -518,6 +522,32 @@ object CanonicalFinalizedTradeBus6464 {
     private class Terminals9026(val revision: Long, val list: List<Envelope>)
     private val terminals9026 = ConcurrentHashMap<String, Terminals9026>()
     private val terminalReuse9026 = AtomicLong(0L); private val terminalBuilds9026 = AtomicLong(0L)
+    // Session-only and bounded even during cold start. No whole-history sort or
+    // per-mint pooling. Each slot is one terminal, including unavailable economics.
+    internal fun advisorCloses9482(from: Long, now: Long, source: Collection<Envelope> = canonicalSeen.values): String {
+        if (from !in 1L..now) return ""
+        val recent = ArrayList<Envelope>(8)
+        for (row in source) {
+            if (!row.terminal || !row.mode.equals("LIVE", true) || row.atMs !in from..now) continue
+            val id = row.positionId.ifBlank { row.tradeId }
+            if (id.isBlank()) continue
+            val same = recent.indexOfFirst { it.positionId.ifBlank { it.tradeId } == id }
+            if (same >= 0) {
+                if (recent[same].atMs >= row.atMs) continue
+                recent.removeAt(same)
+            }
+            val at = recent.indexOfFirst { it.atMs < row.atMs }.let { if (it < 0) recent.size else it }
+            if (at >= 8) continue
+            if (recent.size == 8) recent.removeAt(7)
+            recent.add(at, row)
+        }
+        return recent.joinToString("\n") { r ->
+            val valid = r.learningEligible && r.realizedReturnPct.isFinite() && r.realizedPnlSol.isFinite()
+            val outcome = if (valid) "returnPct=${r.realizedReturnPct}" else "unavailable"
+            "realised: LIVE ageMs=${now - r.atMs} lane=${r.lane.take(32)} holdMs=${r.holdingTimeMs} $outcome"
+        }
+    }
+
     private fun terminalsOf9026(mode: String): List<Envelope> =
         canonicalSeen.values.asSequence().filter {
             it.terminal && it.mode.equals(mode, true) && it.realizedPnlSol.isFinite() && it.realizedReturnPct.isFinite()

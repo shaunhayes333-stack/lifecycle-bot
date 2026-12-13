@@ -10,6 +10,7 @@ import com.lifecyclebot.engine.ForensicLogger
 import com.lifecyclebot.engine.GeminiCopilot
 import com.lifecyclebot.engine.LlmParameterTuner
 import com.lifecyclebot.engine.PipelineHealthCollector
+import com.lifecyclebot.engine.AdvisorHealth9482
 import com.lifecyclebot.engine.SelfHealingAdvisor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -616,9 +617,9 @@ Respond with pure JSON, including the exact contract fields. Missing relevant ou
     }
 
     private fun evidenceSnapshot8386(): String = JSONObject()
-        .put("report_sections", JSONObject(evidenceSections8386(PipelineHealthCollector.dumpText())))
+        .put("report_sections", JSONObject(evidenceSections8386(AdvisorHealth9482.snapshot())))
         .put("qualification", EvidenceHold8336.statusLine8336())
-        .put("exploration", ExploreShadow8347.statusLine8347(0L))
+        .put("exploration", ExploreShadow8347.progress8398())
         .put("parameter_contracts", LlmParameterTuner.contractSummary8386())
         .put("effective_mode_config", "not established; global adjustments must not claim mode-effective changes")
         .toString()
@@ -641,6 +642,7 @@ Respond with pure JSON, including the exact contract fields. Missing relevant ou
             if (!advisoryOnly8353 && !LlmParameterTuner.isAllowedKey(key)) continue
             val delta = row.opt("delta")?.let { when (it) { is Number -> it.toDouble(); is String -> it.toDoubleOrNull(); else -> null } } ?: continue
             if (!delta.isFinite() || delta == 0.0) continue
+            if (AdvisorHealth9482.slows(key, delta)) continue
             if (!advisoryOnly8353 && LlmParameterTuner.proposalError8386(key, delta, row.optString("unit"),
                     row.optString("scope"), row.optString("semantics"), row.optString("effect")) != null) continue
             if (advisoryOnly8353) AdvisorKeyAuthority8353.noteAdvisoryOnly8353(key, delta, row.optString("reason"))

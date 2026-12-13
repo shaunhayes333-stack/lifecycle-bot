@@ -35,7 +35,7 @@ object LearnerAttribution8418 {
     /** Pure ledger: ids ingested this process and ids a previous process persisted. Bounded per learner. */
     class Ledger8418(private val capacity: Int = 20_000) {
         private val current = LinkedHashSet<String>()
-        private val prior = HashSet<String>()
+        private val prior = ExactReplayIds9482()
 
         // V5.0.9029 — one String per id across every learner's ledger (IdPool9029): the same close is in each of them
         @Synchronized fun loadPrior(ids: Collection<String>) { for (id in ids) if (id !in current) prior.add(IdPool9029.canon9029(id)) }
@@ -162,7 +162,7 @@ object LearnerAttribution8418 {
                     val t = l.indexOf('\t')
                     if (t <= 0 || t >= l.length - 1) continue
                     val q = byLearner.getOrPut(l.substring(0, t)) { ArrayDeque() }
-                    q.addLast(l.substring(t + 1))
+                    q.addLast(IdPool9029.canon9029(l.substring(t + 1)))
                     if (q.size > PRIOR_PER_LEARNER_8440) q.removeFirst()
                 }
             }
