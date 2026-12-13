@@ -251,6 +251,10 @@ object ToolkitSignalSheet {
     private fun advisoryBuild9386(ts: TokenState, classification: ModeRouter.Classification?): Sheet? {
         lockFreeHit9366(ts, classification, true)?.let { return it }
         if (workerCycling9386(workerAt9386[ts.mint], System.currentTimeMillis())) { advisoryWorkerSkips9386.incrementAndGet(); return null }
+        // The cycle lease starts before hydration and election. An advisory started in that
+        // interval used to hold the same mint's publication monitor when its worker arrived.
+        val key9478 = DecisionCycleQueue9302.Key(ts.mint, BotRuntimeController.currentGeneration(), RuntimeModeAuthority.isPaper())
+        if (DecisionCycleQueue9302.runtime.active9478(key9478)) { advisoryWorkerSkips9386.incrementAndGet(); return null }
         return SpecialistBuild8522.localIfFree9386(ts.mint) { underMonitor9386(ts, classification, true) { buildLocal8522(ts, classification) } }
     }
 

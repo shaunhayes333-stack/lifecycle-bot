@@ -31,6 +31,22 @@ internal class DecisionCycleQueue9302(private val capacity: Int = 128) {
     init { require(capacity > 0) }
 
     @Synchronized
+    fun active9478(key: Key): Boolean = states[key]?.active != null
+
+    // A print already has a full-cycle owner. Keep one replay without joining the slot queue.
+    // Preserve an existing wake (especially the chain answer's capacity limit) and its identity.
+    @Synchronized
+    fun retainPrint9478(key: Key, origin: String): Boolean {
+        if (origin != "PUMP_PORTAL_WS" && origin != "PUMP_BAND_ENTRY_8118" &&
+            origin != "LAUNCH_PRINTS_8942" && !origin.startsWith("LAUNCH_PRINTS_8942_")) return false
+        val state = states[key] ?: return false
+        if (state.active == null) return false
+        if (state.pending == null) state.pending = Wake(key, ++sequence, origin.take(80))
+        coalesced++
+        return true
+    }
+
+    @Synchronized
     fun enter(key: Key, origin: String, nowNs: Long = System.nanoTime(), retainIfBusy: Boolean = true): Entry {
         val state = states[key]
         if (state?.active != null) {

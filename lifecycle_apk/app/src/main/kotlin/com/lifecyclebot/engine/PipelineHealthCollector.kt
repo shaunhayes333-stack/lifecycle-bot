@@ -1626,6 +1626,7 @@ object PipelineHealthCollector {
         sb.append("  Buy simulation (§9235): ").append(try { BuySim9235.statusLine9235() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Pipeline pass stages (§9238): ").append(try { CycleClock9238.statusLine9238() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Decision work queue (§9302): ").append(try { DecisionCycleQueue9302.runtime.statusLine() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append(DecisionWait9478.lines()).append("\n")
         sb.append("  Jupiter one-call build (§9239): ").append(try { com.lifecyclebot.network.JupiterApi.statusLine9239() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Hive runner rows (§8862): ").append(try { com.lifecyclebot.engine.truth.HiveRunnerRows8862.statusLine8862() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paper book repair (§8855): ").append(try { com.lifecyclebot.engine.truth.MemePaperTrader8544.repairLine8855() } catch (_: Throwable) { "unavailable" }).append("\n")

@@ -11216,6 +11216,17 @@ class BotService : Service() {
         }
         // The exact heard claim remains pending until its actual full pass returns, or is released for retry.
         com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }
+        val clock9478 = com.lifecyclebot.engine.truth.HeardClock9075
+        clock9478.nudge9079?.let { listener ->
+            scope.launch(Dispatchers.Default + CoroutineName("heard-clock-9478")) {
+                while (isActive && clock9478.nudge9079 === listener &&
+                    streamGeneration == BotRuntimeController.currentGeneration()) {
+                    delay(250L)
+                    if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration))
+                        clock9478.pulse9478(listener, System.currentTimeMillis())
+                }
+            }
+        }
         // V5.0.8948 — a proven coin's data wait is answered by a direct request: its own full pipeline pass now (the
         // safety refresh it queued runs uncached in that pass), keyed per 20 s slot; every gate stands
         com.lifecyclebot.engine.truth.EvidenceWait8948.direct8948 = { mint, slot ->
@@ -26674,13 +26685,28 @@ if (hotExitHandledSweep) {
             cooldownAfterPass = replayKey9302 == null, onFinished = { heardNudge9321?.finish9321(it); curveAnswer9327?.finish(it) }) {
             val t0 = System.currentTimeMillis()
             try {
+                val dispatchNs9478 = System.nanoTime()
+                if ((origin.startsWith("LAUNCH_PRINTS_8942") || origin == "PUMP_PORTAL_WS" || origin == "PUMP_BAND_ENTRY_8118") &&
+                    originalRemaining9311 == null && curveAnswer9327 == null && heardNudge9321 == null &&
+                    replayKey9302 == null && copyEvent9311 == null && cfg.paperMode == RuntimeModeAuthority.isPaper()) {
+                    val key9478 = DecisionCycleQueue9302.Key(mint, generation9054, cfg.paperMode)
+                    if (DecisionCycleQueue9302.runtime.active9478(key9478) && valid9054() &&
+                        !routeCanonicalOpenBeforeDecision9302(mint) &&
+                        DecisionCycleQueue9302.runtime.retainPrint9478(key9478, origin)) {
+                        PipelineHealthCollector.labelInc("FAST_LANE_PRINT_RETAINED_9478")
+                        return@launch
+                    }
+                }
                 val firstDeadline = com.lifecyclebot.engine.truth.FastLaneWindow9311.firstDeadlineNs(
                     System.nanoTime(), deadline9054, originalRemaining9311 != null)
                 val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)
+                val slotNs9478 = System.nanoTime()
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
                 com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
                 if (!first) {
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
+                    DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
+                        dispatchNs9478, slotNs9478, null, "NO_SLOT_OR_INVALID")
                     return@launch
                 }
                 try {
@@ -26699,6 +26725,8 @@ if (hotExitHandledSweep) {
                     com.lifecyclebot.engine.truth.FastLane8962.notePassEnd9209(origin, onceKey)   // V5.0.9209
                 } finally {
                     com.lifecyclebot.engine.truth.FastLane8962.release9054(slotOrigin9302, fastLaneSemaphore7277)
+                    DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
+                        dispatchNs9478, slotNs9478, System.nanoTime(), if (completedHeardPass9321) "PASS_RETURNED" else "NO_FULL_PASS")
                 }
                 // A real market answer already supplied its data. Other sources may need one follow-up.
                 if (replayKey9302 != null || (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch

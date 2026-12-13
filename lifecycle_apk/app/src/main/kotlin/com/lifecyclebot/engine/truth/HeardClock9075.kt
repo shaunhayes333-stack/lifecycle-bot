@@ -171,6 +171,11 @@ object HeardClock9075 {
     internal fun nudgeDue9079(ageMs: Long): Boolean = ageMs in SWEEP_EVERY_MS_9075..30_000L
 
     /** At most every [SWEEP_EVERY_MS_9075]: coins heard [EXPIRE_MS_9075] ago and still undecided are never decided. */
+    // A quiet feed is not a timer. Reuse the same one-second CAS, two-claim budget and expiry.
+    internal fun pulse9478(expected: (Nudge9321) -> Unit, nowMs: Long) {
+        if (nudge9079 === expected && open.isNotEmpty()) sweep9075(nowMs)
+    }
+
     internal fun sweep9075(nowMs: Long, force: Boolean = false) {
         val last = lastSweep.get()
         if (!force && nowMs - last < SWEEP_EVERY_MS_9075) return
@@ -227,6 +232,7 @@ object HeardClock9075 {
                 current
             }
             if (!owned) return
+            if (listener !== nudge9079) { claim.finish9321(false); return }
             nudges9079.incrementAndGet()
             try { listener(claim) } catch (_: Throwable) { claim.finish9321(false) }
         }

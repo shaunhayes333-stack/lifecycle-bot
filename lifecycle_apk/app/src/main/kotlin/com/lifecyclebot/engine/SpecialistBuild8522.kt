@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
  * do not acquire it, and provider requests retain their existing asynchronous queues.
  */
 internal object SpecialistBuild8522 {
-    private class Gate(var users: Int = 0)
+    private class Gate(var users: Int = 0, val advisoryFirst: Boolean = false)
     private val active = ConcurrentHashMap<String, Gate>()
 
     fun <T> local8522(mint: String, build: () -> T): T {
@@ -19,7 +19,11 @@ internal object SpecialistBuild8522 {
         }!!
         val asked9366 = System.nanoTime()
         try {
-            return synchronized(gate) { noteWait9366((System.nanoTime() - asked9366) / 1_000_000L); build() }
+            return synchronized(gate) {
+                val waited = noteWait9366((System.nanoTime() - asked9366) / 1_000_000L)
+                if (waited > 0) DecisionWait9478.monitor(mint, waited, gate.advisoryFirst)
+                build()
+            }
         } finally {
             active.compute(mint) { _, current ->
                 check(current === gate) { "Specialist build guard changed while in use" }
@@ -42,7 +46,7 @@ internal object SpecialistBuild8522 {
     /** [build] under the mint's monitor only if no one holds or waits on it now; null (skipped) otherwise. */
     fun <T> localIfFree9386(mint: String, build: () -> T): T? {
         var mine = false
-        val gate = active.compute(mint) { _, prior -> prior ?: Gate(users = 1).also { mine = true } }!!
+        val gate = active.compute(mint) { _, prior -> prior ?: Gate(users = 1, advisoryFirst = true).also { mine = true } }!!
         if (!mine) { advisorySkips9386.incrementAndGet(); return null }
         try {
             return synchronized(gate) { build() }
@@ -70,9 +74,10 @@ internal object SpecialistBuild8522 {
     /** Pure: the band index of a [ms] wait (0 = under 10 ms ... last = 30 s or more). */
     internal fun band9366(ms: Long): Int = WAIT_BANDS_MS_9366.indexOfFirst { ms < it }.let { if (it < 0) WAIT_BANDS_MS_9366.size else it }
 
-    private fun noteWait9366(ms: Long) {
+    private fun noteWait9366(ms: Long): Long {
         val w = ms.coerceAtLeast(0L)
         waitBand9366[band9366(w)].incrementAndGet(); waitMsSum9366.addAndGet(w); waitMsMax9366.accumulateAndGet(w) { a, b -> maxOf(a, b) }
+        return w
     }
 
     fun statusLine9366(): String {
