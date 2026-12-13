@@ -440,9 +440,17 @@ object CortexVoters7885 {
      * summed into one score) as its own voter, from the per-mint component snapshot
      * the scorer records. Absent snapshot = no votes.
      */
-    fun dynamicVotes(ts: TokenState): List<CortexLedger7885.Vote> {
+    private fun scopedMint(ts: TokenState) = LaneBrainVotes8366.scopedKey(ts.mint,
+        if (com.lifecyclebot.engine.RuntimeModeAuthority.isPaper()) "PAPER" else "LIVE",
+        com.lifecyclebot.engine.BotRuntimeController.currentGeneration())
+
+    internal fun opinionsAtInput(ts: TokenState, at: Long) =
+        com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(ts.mint, at)
+            ?.takeIf { it.evaluatedAtMs in 1L..at }?.originalOpinions8522.orEmpty()
+
+    fun dynamicVotes(ts: TokenState, inputAtMs: Long = System.currentTimeMillis()): List<CortexLedger7885.Vote> {
         // V5.0.8366 — live votes when the snapshot is readable, else the coin's stamped votes inside the TTL (LaneBrainVotes8366).
-        val lanes = LaneBrainVotes8366.resolve8366(ts.mint, laneBrainVotes8003(ts), System.currentTimeMillis())
+        val lanes = LaneBrainVotes8366.resolve8366(scopedMint(ts), laneBrainVotes8003(ts), System.currentTimeMillis(), inputAtMs)
         val comps = com.lifecyclebot.v3.scoring.EducationSubLayerAI.peekEntryScores7895(ts.mint)
         val v3m = comps?.entries?.sortedBy { it.key }?.take(80)?.map { (name, v) ->
             val id = "V3M_" + name.uppercase().filter { it.isLetterOrDigit() || it == '_' }.take(32)
@@ -486,7 +494,10 @@ object CortexVoters7885 {
 
     /** V5.0.8366 — stamp the lane brains' current votes on [ts] at [nowMs] (decision time) so a queued assessment can use them. */
     fun stampLaneBrains8366(ts: TokenState, nowMs: Long) {
-        try { LaneBrainVotes8366.stamp8366(ts.mint, laneBrainVotes8003(ts), nowMs) } catch (_: Throwable) {}
+        try {
+            val votes = withOriginalOpinions8522(ts.mint, opinionsAtInput(ts, nowMs)) { laneBrainVotes8003(ts) }
+            LaneBrainVotes8366.stamp8366(scopedMint(ts), votes, nowMs)
+        } catch (_: Throwable) {}
     }
 
     val IDS: List<String> = ALL.map { it.id }

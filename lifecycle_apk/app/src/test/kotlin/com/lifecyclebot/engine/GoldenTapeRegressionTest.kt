@@ -5142,12 +5142,22 @@ class GoldenTapeRegressionTest {
 
     @Test
     fun crossTalk4304CreditsEntrySignalNotCloseTimeRecompute() {
-        val xt = java.io.File("src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt").readText()
-        val bridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/MemeCrossTalkEntryBridge.kt").readText()
-        val exec = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
-        assertTrue("V5.0.4304: cross-talk must stamp event-local entry signal keyed by mint+lane", xt.contains("V5.0.4304") && xt.contains("entrySignalByMintLane") && xt.contains("entryStampKey") && xt.contains("stampEntrySignal"))
-        assertTrue("V5.0.4304: meme entry bridge must stamp the exact signal that shaped entry", bridge.contains("AICrossTalk.stampEntrySignal") && bridge.contains("source = ts.source") && bridge.contains("positionId = TradeOutcomeLedger.positionId(ts)"))
-        assertTrue("V5.0.4304: terminal learning must credit stamped entry signal, not recompute AICrossTalk at close", exec.contains("recordStampedEntryOutcome(ts.mint") && exec.contains("credits the wrong teacher") && !exec.contains("val crossTalkSignal = AICrossTalk.analyzeCrossTalk(ts, isOpenPosition = false)"))
+        val dir = java.io.File("src/main/kotlin/com/lifecyclebot/engine")
+        val xt = dir.resolve("AICrossTalk.kt").readText()
+        val gate = dir.resolve("FinalDecisionGate.kt").readText()
+        val seal = dir.resolve("ExecutableOpenGate.kt").readText()
+        val exec = dir.resolve("Executor.kt").readText()
+        val bus = dir.resolve("truth/CanonicalFinalizedTradeBus6464.kt").readText()
+        assertTrue(gate.contains("AICrossTalk.analyzeCrossTalk(ts.mint, ts.symbol, false, laneName)"))
+        assertTrue(gate.contains("crossTalkEntry = AICrossTalk.stampEntrySignal("))
+        assertTrue(seal.contains("crossTalkEntry = if (exactFdgBuy7858") && seal.contains("authoritativeFdgDecision7858?.crossTalkEntry"))
+        assertTrue(exec.contains("AICrossTalk.bindLanded(pidLive6486, verifyMint, sealedIntent7835)"))
+        assertFalse(exec.contains("recordStampedEntryOutcome("))
+        assertFalse(exec.contains("val crossTalkSignal = AICrossTalk.analyzeCrossTalk(ts, isOpenPosition = false)"))
+        assertTrue(bus.contains("AICrossTalk.recordStampedEntryOutcome(env)"))
+        assertTrue(xt.contains("lotCredits.take(env.positionId, env.mint, env.lane, env.mode") &&
+            xt.contains("RunnerFunnel8297.automatic9499(env)") && xt.contains("ExitEvidence9483.cash9493") &&
+            !xt.contains("fallbackStamp"))
     }
 
 
@@ -5686,11 +5696,17 @@ class GoldenTapeRegressionTest {
 
     @Test
     fun crossTalkStamp4380CarriesEventLocalMetadata() {
-        val cross = java.io.File("src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt").readText()
-        val bridge = java.io.File("src/main/kotlin/com/lifecyclebot/engine/MemeCrossTalkEntryBridge.kt").readText()
-        assertTrue("V5.0.4380: AICrossTalk stamp must retain source/mode/positionId/build with the entry-time signal", cross.contains("source: String") && cross.contains("mode: String") && cross.contains("positionId: String") && cross.contains("build: String") && cross.contains("CROSSTALK_ENTRY_STAMP_4380") && cross.contains("CROSSTALK_ENTRY_OUTCOME_4380"))
-        assertTrue("V5.0.4380: MemeCrossTalkEntryBridge must stamp event-local source/mode/positionId instead of close-time recompute metadata", bridge.contains("source = ts.source") && bridge.contains("mode = ts.position.tradingMode") && bridge.contains("positionId = TradeOutcomeLedger.positionId(ts)"))
-        assertTrue("V5.0.4380: cross-talk metadata patch must preserve backward compatibility for existing callers", cross.contains("source: String = ") && cross.contains("mode: String = ") && cross.contains("positionId: String = ") && cross.contains("build: String = BuildConfig.VERSION_NAME"))
+        val dir = java.io.File("src/main/kotlin/com/lifecyclebot/engine")
+        val cross = dir.resolve("AICrossTalk.kt").readText()
+        val stamp = dir.resolve("EntrySignalCredit.kt").readText()
+        val gate = dir.resolve("FinalDecisionGate.kt").readText()
+        assertTrue(stamp.contains("source: String") && stamp.contains("mode: String") &&
+            stamp.contains("version: Long") && stamp.contains("build: String") && stamp.contains("attempt: String"))
+        assertTrue(cross.contains("CROSSTALK_ENTRY_STAMP_4380") && cross.contains("CROSSTALK_ENTRY_OUTCOME_4380"))
+        assertTrue(gate.contains("ts.source, crossTalkSignal, tags") && cross.contains("source.take(48), BuildConfig.VERSION_NAME"))
+        assertFalse(dir.resolve("MemeCrossTalkEntryBridge.kt").readText().contains("stampEntrySignal("))
+        assertTrue(cross.contains("lotCredits.bind(positionId, mint, ticket.canonicalLane, ticket.mode, ticket.candidateVersion"))
+        assertTrue(cross.contains("json.optJSONObject(\"settledLiveLanes\")") && !cross.contains("json.optDouble(\"smartMoneyBoostWeight\""))
     }
 
 

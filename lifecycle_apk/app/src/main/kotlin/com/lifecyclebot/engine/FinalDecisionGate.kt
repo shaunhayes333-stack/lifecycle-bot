@@ -41,6 +41,7 @@ object FinalDecisionGate {
         val effectiveEntryScore7687: Int = -1,
         val candidateVersion7835: Long = 0L,
         val canonicalLane7835: String = "",
+        val crossTalkEntry: EntrySignalCredit.Stamp? = null,
     ) {
         // V5.9.1368 — PROBE_ONLY is an APPROVED dust-size buy, NOT a veto. The lane
         // wait-override path (BotService ~7616/7640) deliberately returns
@@ -2050,8 +2051,7 @@ object FinalDecisionGate {
         val cleanStats6025 = try {
             TradeHistoryStore.getCleanStatsSnapshot4517(mode = if (liveMode6025) "LIVE" else "PAPER")
         } catch (_: Throwable) { null }
-        val cleanPerfSupportsFluid6025 = cleanStats6025 == null || cleanStats6025.totalTrades < 5 ||
-            cleanStats6025.totalPnlSol >= 0.0 || cleanStats6025.profitFactor >= 1.0 || cleanStats6025.winRate >= 35.0
+        // Only this assessment's inputs participate in the directional score.
         val laneScoreDelta6025 = laneConsensusScore6025 - rawCandidateGateScore6025
         // V5.0.7403 — consensus must be two-way. The old max(raw, consensus)
         // made learning structurally bullish: it could rescue a weak raw score but
@@ -2069,10 +2069,10 @@ object FinalDecisionGate {
             UnifiedPolicyHead.AuthorityTier.AUTHORITATIVE -> boundedBlend7403(0.55, 20.0)
             UnifiedPolicyHead.AuthorityTier.LEARNED -> boundedBlend7403(0.35, 14.0)
             UnifiedPolicyHead.AuthorityTier.ADVISORY ->
-                if (cleanPerfSupportsFluid6025 || metaCogMult6025 >= 0.98) boundedBlend7403(0.20, 8.0)
+                if (metaCogMult6025 >= 0.98) boundedBlend7403(0.20, 8.0)
                 else rawCandidateGateScore6025
             UnifiedPolicyHead.AuthorityTier.BOOTSTRAP ->
-                if ((cleanPerfSupportsFluid6025 || metaCogMult6025 >= 0.98) && kotlin.math.abs(laneScoreDelta6025) >= 8.0)
+                if ((metaCogMult6025 >= 0.98) && kotlin.math.abs(laneScoreDelta6025) >= 8.0)
                     boundedBlend7403(0.10, 5.0)
                 else rawCandidateGateScore6025
         }.coerceIn(0.0, 100.0)
@@ -4939,14 +4939,15 @@ object FinalDecisionGate {
         }
 
         val crossTalkSignal = try {
-            AICrossTalk.analyzeCrossTalk(ts, isOpenPosition = false)
+            AICrossTalk.analyzeCrossTalk(ts.mint, ts.symbol, false, laneName)
         } catch (_: Exception) {
             null
         }
 
-        if (crossTalkSignal != null && crossTalkSignal.sizeMultiplier != 1.0) {
+        if (crossTalkSignal != null && crossTalkSignal.sizeMultiplier.isFinite() &&
+            crossTalkSignal.sizeMultiplier > 0.0 && crossTalkSignal.sizeMultiplier != 1.0 && finalSize.isFinite() && finalSize > 0.0) {
             val originalSize = finalSize
-            finalSize = (finalSize * crossTalkSignal.sizeMultiplier).coerceAtLeast(0.01)
+            finalSize = (finalSize * crossTalkSignal.sizeMultiplier).coerceAtLeast(minOf(originalSize, 0.01))
             if (finalSize != originalSize) {
                 val direction = if (crossTalkSignal.sizeMultiplier > 1.0) "boosted" else "reduced"
                 tags.add("size_${direction}_crosstalk")
@@ -5601,6 +5602,7 @@ object FinalDecisionGate {
                 commonSenseBlocked = false,
                 commonSenseReason = null,
                 antiChokeSoftening = antiChokeSoftening6026,
+                pricedSetup = pricedSetup(candidateAdmission8136, laneName, floorLane7266),
             )
         } catch (_: Throwable) { null }
         if (fdgBrainChain6026 != null) {
@@ -6318,8 +6320,16 @@ object FinalDecisionGate {
             effectiveEntryScore7687 = effectiveGateScore6025.toInt().coerceIn(0, 100),
             candidateVersion7835 = candidateVersion7623,
             canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
+            crossTalkEntry = AICrossTalk.stampEntrySignal(ts.mint, laneName, mode.name, candidateVersion7623,
+                ts.source, crossTalkSignal, tags),
         ))
     }
+
+    private fun pricedSetup(d: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,
+                            owner: String, evaluatedLane: String): Boolean =
+        owner == evaluatedLane && d?.admitted == true && d.specific && !d.chosenSetup.isNullOrBlank() &&
+            d.expectedNetPct.isFinite() && d.expectedNetPct > 0.0 && d.costPct.isFinite() && d.costPct >= 0.0 &&
+            d.costSizeSol.isFinite() && d.costSizeSol > 0.0
 
     private fun resolveExecutableSize7835(ts: TokenState, lane: String, requested: Double, config: BotConfig,
                                           candidateVersion8198: Long, originalProposalSol9320: Double,

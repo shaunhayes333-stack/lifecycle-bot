@@ -26668,9 +26668,11 @@ if (hotExitHandledSweep) {
         val row = status.tokens[wake.mint] ?: return false
         if (row.position.isOpen || row.safety.isBlocked || row.safety.tier == SafetyTier.HARD_BLOCK ||
             row.safety.hardBlockReasons.isNotEmpty()) return false
-        return !DecisionCycleQueue9302.runtime.active9478(DecisionCycleQueue9302.Key(wake.mint, generation, false)) &&
-            LaneExecutionCoordinator.candidateVersionFor(wake.mint) == wake.version &&
-            SpecialistElection8136.openOffer9499(wake.mint, wake.version, now)
+        if (LaneExecutionCoordinator.candidateVersionFor(wake.mint) != wake.version ||
+            !SpecialistElection8136.openOffer9499(wake.mint, wake.version, now)) return false
+        val key = DecisionCycleQueue9302.Key(wake.mint, generation, false)
+        return OfferWake9499.live.readyForWorker(wake, System.currentTimeMillis(),
+            DecisionCycleQueue9302.runtime.active9478(key))
     }
 
     private fun reviewOpenOffer9499(cfg: BotConfig, generation: Long) {
@@ -26684,7 +26686,6 @@ if (hotExitHandledSweep) {
             return
         }
         if (!currentOffer9499(wake, generation)) return
-        OfferWake9499.live.launched()
         fastLaneEvaluate7277(wake.mint, cfg, OfferWake9499.ORIGIN, onceKey = wake.key, offer9499 = wake)
     }
 
@@ -26795,6 +26796,8 @@ if (hotExitHandledSweep) {
                 com.lifecyclebot.engine.truth.FastLane8962.note8962(origin, first)
                 com.lifecyclebot.engine.truth.FastLane8962.noteFire9209(origin, onceKey, first)   // V5.0.9209 — an armed fire's slot, on its own clock
                 if (!first) {
+                    // No token cycle started. Only a still-current offer can return to its original window.
+                    if (offer9499 != null && valid9054()) OfferWake9499.live.busy(offer9499, System.currentTimeMillis())
                     PipelineHealthCollector.labelInc("FAST_LANE_SATURATED_7277")
                     DecisionWait9478.record(mint, origin, generation9054, cfg.paperMode, t0, nowNs9311,
                         dispatchNs9478, slotNs9478, null, "NO_SLOT_OR_INVALID")
@@ -34509,6 +34512,7 @@ if (hotExitHandledSweep) {
             return false  // no false processed mark, no terminal gate stamped on another worker's open candidate
         }
         try {
+            if (origin == OfferWake9499.ORIGIN) OfferWake9499.live.launched()
             val copySignal9311 = acknowledgeCopySignal9311(key, "PIPELINE_LEASE")
             if (entry === DecisionCycleQueue9302.Untracked) PipelineHealthCollector.labelInc("DECISION_CYCLE_CAPACITY_FALLBACK_9302")
             if (entry is DecisionCycleQueue9302.Lease && entry.replayed) PipelineHealthCollector.labelInc("DECISION_CYCLE_REPLAY_STARTED_9302")

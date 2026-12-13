@@ -148,6 +148,7 @@ object LearnedAdmissionInputs6909 {
         foundationCandidate: com.lifecyclebot.data.CandidateDecision? = null,
         paperMode: Boolean = try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false },
         foundationSizeSol: Double? = null,
+        oracleVersion: Long = 0L,
     ): LearnedAdmissionAuthority6846.Inputs {
         assembled.incrementAndGet()
         val laneKey = lane.trim().uppercase().ifBlank { "UNKNOWN" }
@@ -380,7 +381,7 @@ object LearnedAdmissionInputs6909 {
             oracleReads6915.incrementAndGet()
             // V5.0.7809 — the lane-exact forecast, so the canonical open can freeze
             // the OWNER lane's verdict for grading (Field Manual L356).
-            try { OracleEdgeProof7263.stampLane7809(mint, laneKey, oracle6915) } catch (_: Throwable) {}
+            try { OracleEdgeProof7263.stampLane7809(mint, laneKey, oracle6915, if (paperMode) "PAPER" else "LIVE", oracleVersion) } catch (_: Throwable) {}
             when (oracle6915.verdict) {
                 PredictiveEntryOracle6915.Verdict.REFUSE -> oracleRefuse6915.incrementAndGet()
                 PredictiveEntryOracle6915.Verdict.ADMIT -> oracleAdmit6915.incrementAndGet()
@@ -553,13 +554,14 @@ object LearnedAdmissionInputs6909 {
         foundationCandidate: com.lifecyclebot.data.CandidateDecision? = null,
         paperMode: Boolean = try { com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false },
         foundationSizeSol: Double? = null,
+        oracleVersion: Long = 0L,
     ): ExecutableEntryAuthority6450.Decision {
         return try {
             val inputs = build(
                 lane, mint, requestedSizeSol, entryScore, minExecutableSol, probeSizeSol,
                 sourceFamilyHint, qualityHint, edgePhaseHint, emaFanHint,
                 tradeTypeHint, setupHint, styleHint, tacticHint, candidateConfidenceHint,
-                foundationCandidate, paperMode, foundationSizeSol,
+                foundationCandidate, paperMode, foundationSizeSol, oracleVersion,
             )
             val decision = ExecutableEntryAuthority6450.gate(inputs)
             if (decision.verdict != ExecutableEntryAuthority6450.Verdict.ALLOW) {

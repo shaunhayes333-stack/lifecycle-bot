@@ -1623,6 +1623,7 @@ object PipelineHealthCollector {
         sb.append("  Launch age (§9073): ").append(try { com.lifecyclebot.engine.truth.LaunchAge9073.statusLine9073() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Runner hunter (§9230): ").append(try { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Hunter learning (§9499): ").append(try { com.lifecyclebot.engine.truth.RunnerHunter9230.targetLine9461() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append(AICrossTalk.creditReport()).append("\n")
         sb.append(com.lifecyclebot.engine.truth.RunnerReview9499.live.report()).append("\n")
         sb.append(try { DecisionEpisode8535.runnerReview9499() } catch (_: Throwable) { "runnerReview9499 unavailable" }).append("\n")
         sb.append("  Strong coins' trail (§9231): ").append(try { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() } catch (_: Throwable) { "unavailable" }).append("\n")

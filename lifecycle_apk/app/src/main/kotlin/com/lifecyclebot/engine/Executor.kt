@@ -22531,6 +22531,9 @@ class Executor(
                         if (canonicalOpen6486) ExitStyle9175.bindLive9499(pidLive6486, verifyMint, sealedIntent7835.canonicalLane,
                             sealedIntent7835.candidateVersion, sealedIntent7835.admissionProof)
                     } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_STYLE_BIND_FAILED_9499") }
+                    if (canonicalOpen6486) try {
+                        AICrossTalk.bindLanded(pidLive6486, verifyMint, sealedIntent7835)
+                    } catch (_: Exception) { PipelineHealthCollector.labelInc("CROSS_TALK_BIND_FAILED") }
                     try { com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486) } catch (_: Throwable) {}  // V5.0.8500 — the door and chart position of this live buy
                     try { com.lifecyclebot.engine.ForensicLogger.lifecycle("LIVE_BUY_LANDED", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} sig=${verifySig.take(16)}") } catch (_: Throwable) {}
                     // V5.0.6405 §5/§7/§1+§2 — canonical buy-verified wire.
@@ -28077,11 +28080,7 @@ class Executor(
             LiquidityDepthAI.clearEntryLiquidity(ts.mint)
         } catch (_: Exception) {}
         
-        try {
-            // V5.0.4304 — credit the entry-time cross-talk signal that actually
-            // shaped the trade. Recomputing at close credits the wrong teacher.
-            AICrossTalk.recordStampedEntryOutcome(ts.mint, pnlP, pnlP > 0, paperEntry9465.tradingMode)
-        } catch (_: Exception) {}
+        // The canonical terminal bus owns cross-talk credit after all legs settle.
         } // end _psIsMemeBase gate (V5.9.390)
         
         // V5.9.1056 — HoldTimeOptimizerAI.recordOutcome also in ESL below.
@@ -30897,11 +30896,7 @@ class Executor(
         // Removed direct calls — were double-counting every live close.
         try { LiquidityDepthAI.clearEntryLiquidity(ts.mint) } catch (_: Exception) {}
         
-        try {
-            // V5.0.4304 — credit the entry-time cross-talk signal that actually
-            // shaped the trade. Recomputing at close credits the wrong teacher.
-            AICrossTalk.recordStampedEntryOutcome(ts.mint, pnlP, pnl > 0, ts.position.tradingMode)
-        } catch (_: Exception) {}
+        // The canonical terminal bus owns cross-talk credit after all legs settle.
         
         // V5.9.1056 — TokenWinMemory.recordTradeOutcome also in ESL below — removed.
         }  // V5.9.390 — end _lsIsMemeBase block

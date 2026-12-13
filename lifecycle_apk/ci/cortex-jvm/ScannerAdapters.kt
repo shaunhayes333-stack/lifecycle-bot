@@ -21,3 +21,6 @@ object ScannerSourceTags8292 {
         .filter { it.isNotBlank() && it !in setOf("SCANNER_DIRECT", "SCANNER_HEAL", "REGISTRY_DUPLICATE_HYDRATE") }
         .distinct().joinToString(",")
 }
+
+// Authority metadata only. The production voting logic runs unchanged.
+object UnifiedPolicyHead { enum class AuthorityTier { BOOTSTRAP, ADVISORY, LEARNED, AUTHORITATIVE } }

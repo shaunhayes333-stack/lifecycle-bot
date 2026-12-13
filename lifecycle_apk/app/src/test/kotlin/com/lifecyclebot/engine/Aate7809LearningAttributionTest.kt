@@ -90,17 +90,22 @@ class Aate7809LearningAttributionTest {
         val f = com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.Forecast(
             com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.Verdict.ADMIT, 5.0, 0.6, 0.5, emptyList(), "test",
         )
-        com.lifecyclebot.engine.truth.OracleEdgeProof7263.stampLane7809("Mint7809O", "QUALITY", f)
-        assertTrue(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809O", "Mint7809O", "QUALITY"))
-        assertFalse(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809P", "Mint7809None", "QUALITY"))
+        com.lifecyclebot.engine.truth.OracleEdgeProof7263.stampLane7809("Mint7809O", "QUALITY", f, "LIVE", 9)
+        val oracle = com.lifecyclebot.engine.truth.OracleEdgeProof7263
+        oracle.stamp("Mint7809O", f)
+        assertFalse(oracle.bindPosition7809("p", "Mint7809O", "CORE", "LIVE", 9))
+        assertFalse(oracle.bindPosition7809("p", "Mint7809O", "QUALITY", "PAPER", 9))
+        assertFalse(oracle.bindPosition7809("p", "Mint7809O", "QUALITY", "LIVE", 8))
+        assertTrue(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809O", "Mint7809O", "QUALITY", "LIVE", 9))
+        assertFalse(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809P", "Mint7809None", "QUALITY", "LIVE", 9))
         val proof = read("engine/truth/OracleEdgeProof7263.kt")
         assertTrue(proof.contains("val bound7809 = positionStamps7809.remove(event.positionId)"))
-        assertTrue(read("engine/truth/LearnedAdmissionInputs6909.kt").contains("OracleEdgeProof7263.stampLane7809(mint, laneKey, oracle6915)"))
+        assertTrue(read("engine/truth/LearnedAdmissionInputs6909.kt").contains("OracleEdgeProof7263.stampLane7809(mint, laneKey, oracle6915, if (paperMode)"))
     }
 
     @Test fun canonical_open_is_the_single_attribution_boundary() {
         val cpa = read("engine/truth/CanonicalPositionAuthority6441.kt")
-        assertTrue(cpa.contains("LearningAttributionBinder7809.onCanonicalOpen7809(positionId, mint, lane)"))
+        assertTrue(cpa.contains("LearningAttributionBinder7809.onCanonicalOpen7809(positionId, mint, lane, canonicalMode6490, candidateVersion7863)"))
         val binder = read("engine/truth/LearningAttributionBinder7809.kt")
         assertTrue(binder.contains("OracleEdgeProof7263.bindPosition7809("))
         assertTrue(binder.contains("LaneHunter7297.bindPosition7809("))

@@ -19,6 +19,9 @@ import java.util.concurrent.atomic.AtomicLong
  * Counted: used (live or stamped votes reached the fusion), expired (a stamp existed but was too old), cold (none).
  */
 object LaneBrainVotes8366 {
+    internal fun scopedKey(mint: String, mode: String, generation: Long): String =
+        if (mint.isBlank()) "" else "$generation|$mode|$mint"
+
     /** The TTL never drops below this (covers the capture queue's measured lag as well as the lock wait). */
     const val TTL_FLOOR_MS_8366 = 120_000L
     /** ... and never exceeds this (a vote this old describes a different market). */
@@ -77,15 +80,19 @@ object LaneBrainVotes8366 {
      * The lane-brain votes an assessment of [mint] at [nowMs] reads: the [live] votes when the snapshot is still readable
      * (and they are stamped), else the stamped votes inside the TTL, else none. Counts the outcome.
      */
-    fun resolve8366(mint: String, live: List<CortexLedger7885.Vote>, nowMs: Long): List<CortexLedger7885.Vote> {
+    fun resolve8366(mint: String, live: List<CortexLedger7885.Vote>, nowMs: Long,
+                    inputAtMs: Long = nowMs): List<CortexLedger7885.Vote> {
+        if (inputAtMs <= 0 || nowMs < inputAtMs) { expired.incrementAndGet(); return emptyList() }
         if (live.isNotEmpty()) {
-            stamp8366(mint, live, nowMs)
+            // A frozen read keeps its original time. Do not refresh cache age from the worker clock.
+            if (!accepts8366(inputAtMs, nowMs, ttlNow8366())) { expired.incrementAndGet(); return emptyList() }
+            stamp8366(mint, live, inputAtMs)
             used.incrementAndGet()
             return live
         }
         val s = byMint[mint]
         if (s == null) { cold.incrementAndGet(); return emptyList() }
-        if (!accepts8366(s.atMs, nowMs, ttlNow8366())) { expired.incrementAndGet(); return emptyList() }
+        if (s.atMs > inputAtMs || !accepts8366(s.atMs, nowMs, ttlNow8366())) { expired.incrementAndGet(); return emptyList() }
         used.incrementAndGet(); usedStamped.incrementAndGet()
         return s.votes
     }

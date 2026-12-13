@@ -1024,3 +1024,7 @@ N241–N244 cover birth recovery, bar ordering, dispatch, runner attribution, st
 9499 N252–N253. Verify the actual pool and remaining quantity at each extreme mark. Inspect each position ID separately when one mint is bought again, including its verified peak time and terminal decision source. Old profiles have no retroactive guarantee. Review the last successful main commit, never a superseded APK with the same version code.
 
 9499 N254. Compare fresh breakout requests and cycle starts to the exact lane and FDG clocks. Audit paced requests, holds, misses, simultaneous work and confirmed fills. Keep historical review coverage separate from timely entry and realized account growth. Preserve both hunter paths and every existing safety check.
+
+### 14 December 2026 Brisbane. Engineering proof on every build
+
+The standing owner instruction covers every brain, hunter, cross-talk, oracle and data path. Carry R132 and docs/BUILD_EVIDENCE.md into each release. Report matched per-token discovery, confirmed buys, decision and buy latency, speed, automatic net capture and change in after-cost account equity. Keep weak and missing outcomes open. The $25 to $1 million target is a research objective. No raised exposure, profit promise, changed hard safeguards or manual attribution follows from it. The 9501 lab comparisons address N251 and start the authority audit. Keep N251 and the following open for device and outcome checks.

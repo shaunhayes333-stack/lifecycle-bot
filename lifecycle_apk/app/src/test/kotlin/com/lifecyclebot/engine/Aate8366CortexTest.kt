@@ -353,7 +353,7 @@ class Aate8366CortexTest {
         assertTrue(cx.contains("nullWhy8201<CortexWalkForward8144.Stat8144>(\"AUTHORITY_8366_"))
         assertFalse(cx.contains("calibration.suspends8322(lane, MIN_CONSISTENT_SLOPE)) return 0.0"))
         val voters = src("engine/cortex/CortexVoters7885.kt")
-        assertTrue(voters.contains("LaneBrainVotes8366.resolve8366(ts.mint, laneBrainVotes8003(ts), System.currentTimeMillis())"))
+        assertTrue(voters.contains("LaneBrainVotes8366.resolve8366(scopedMint(ts), laneBrainVotes8003(ts), System.currentTimeMillis(), inputAtMs)"))
         val lab = src("engine/truth/ForwardReturnLabeler7731.kt")
         // V5.0.8379 — a launch-window entry grades the window play (still honest fills: HonestExit8366.stopFill8366); others the lane play.
         assertTrue(lab.contains("else playGross8366(o, stop8029, gross, ladder8040)"))

@@ -1,0 +1,98 @@
+{
+  "version": "5.0.9501",
+  "baseline": "44e20c555ac0fd09e841690d97bfdd2fa28ab82e",
+  "hypothesis": "Keeping eligible offers alive through worker contention can restore timely reviews. Removing unrelated book votes and requiring exact entry evidence should reduce misattribution. The direction of after-cost returns remains unknown.",
+  "authority": {
+    "native_lanes": "Retain an unanswered, current qualified offer within its original five seconds. A worker lease earns a dispatch. Never grant FDG authority.",
+    "Cortex": "Specialist votes can inform assessments using only observations available at their input time, scoped by runtime and mode. Review older caches separately.",
+    "FDG": "Token-specific agreement decides alignment. Capital context can only scale an independently aligned priced setup. Keep sizing ceilings and hard checks.",
+    "cross_talk": "Carry the actual sizing signal with the ticket. One confirmed lot and reconciled automatic outcome can update its own live lane.",
+    "oracle": "Grade only a forecast for this versioned admission, position and trading mode. Incomplete proof remains unmatched. New proof must earn authority again.",
+    "hunters_V3_V4_exits": "Discovery models, V3 module inputs, V4 learning, stops and profit locks have no new authority. Audit downstream consumers separately."
+  },
+  "regression_risks": [
+    "Requeues may add scheduling pressure or expire before a free worker.",
+    "Removing portfolio direction can also reduce valid buys or change conflicts.",
+    "Missing leg history, restarts and strict attribution can lower learning coverage.",
+    "Rebuilding proof makes the oracle advisory until enough eligible evidence settles."
+  ],
+  "metrics": {
+    "discovery": {
+      "mechanism": "Revisit an unanswered offer on the existing lane path. Raw feeds are unchanged.",
+      "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
+      "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
+      "missing": "No post-build capture or independent universe. Silent opportunities are unknown."
+    },
+    "buys": {
+      "mechanism": "Count only a real worker start. A resolved FDG verdict must still earn a ticket, send and confirmed lot.",
+      "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
+      "acceptance": "No duplicate opens, no bypass. Report gained and lost confirmed automatic positions and their cash outcomes.",
+      "missing": "The scheduler trial can prove retained offers only. Neither starts nor sends imply fills."
+    },
+    "decision_delay": {
+      "mechanism": "Run a fresh review inside the original five-second deadline. Do not refresh input age.",
+      "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
+      "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
+      "missing": "Phone timing pending. A missing decision is never zero latency."
+    },
+    "buy_delay": {
+      "mechanism": "Keep ticket identity through confirmation. Quote and network paths are unchanged.",
+      "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
+      "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
+      "missing": "No candidate fills observed. Distinguish the execution-leg window from discovery."
+    },
+    "speed": {
+      "mechanism": "Bound outstanding credit and avoid restamping old votes. Monitor extra retries and sale reconciliation.",
+      "measure": "Lane election p90, CPU time, blocked GC, allocation rate, worker starts, expiries, OOM and crash count.",
+      "acceptance": "No new crash, worsened tail latency or queue starvation at matched load. Target under five seconds to decision.",
+      "missing": "Controlled races do not establish phone throughput, memory use or wall time."
+    },
+    "profit_capture": {
+      "mechanism": "Insulate token votes and learner updates from unrelated books, manual exits and later reads.",
+      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
+      "acceptance": "Positive out-of-sample change on matched opportunities including losses and no-fills. Compare with retained stops and sliding locks.",
+      "missing": "Require documented executable prices and cost basis, all partials, and separate manual or mixed exits."
+    },
+    "net_equity": {
+      "mechanism": "Test whether better decisions actually grow available capital. Approval rate cannot establish growth.",
+      "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
+      "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
+      "missing": "Closed PnL is insufficient. Keep equity unknown without a complete account bridge and comparable quote units."
+    }
+  },
+  "sources": [
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/EntrySignalCredit.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/ExecutableOpenGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FdgBrainChain.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/MemeCrossTalkEntryBridge.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OfferWake9499.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OracleCredit.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/Cortex7885.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/CortexVoters7885.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/cortex/LaneBrainVotes8366.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalFinalizedTradeBus6464.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicEventSchema6464.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearnedAdmissionInputs6909.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LearningAttributionBinder7809.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OracleEdgeProof7263.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/MoonshotTraderAI.kt",
+    "tools/build_evidence.py",
+    "tools/paired_evidence.py"
+  ],
+  "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8003LaneBrainVotersTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8325CortexLockTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8366CortexTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499OfferWorkerTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateBuildEvidenceTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "tools/test_build_evidence.py"
+  ]
+}

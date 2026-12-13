@@ -14,6 +14,11 @@ while (($#)); do
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
+# Compare each release to the actual parent. Missing receipts cannot become a profit claim.
+if [[ "$fetch" == true ]]; then
+  python3 "$apk_dir/../tools/build_evidence.py" --release-check
+  python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_build_evidence.py'
+fi
 # Pinned coordinates from the official compiler POM and app/build.gradle.kts.
 artifacts=(
   org/jetbrains/kotlin/kotlin-compiler-embeddable/1.9.24/kotlin-compiler-embeddable-1.9.24.jar
@@ -62,6 +67,11 @@ python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
   "$sources/PassFrame9499.kt"
+  "$sources/FdgBrainChain.kt"
+  "$sources/EntrySignalCredit.kt"
+  "$sources/OracleCredit.kt"
+  "$sources/cortex/LaneBrainVotes8366.kt"
+  "$sources/OfferWake9499.kt"
   "$sources/RetiredRoute9499.kt"
   "$sources/ProfitFloorBook9499.kt"
   "$sources/truth/HeldQuoteBudget9499.kt"
@@ -157,6 +167,7 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/AateBuildEvidenceTest.kt" "$tests/Aate9499OfferWorkerTest.kt" \
   "$tests/Aate9499ReceiptsTest.kt" \
   "$tests/Aate9499RunnerTapeTest.kt" \
   "$tests/Aate9499FloorBookTest.kt" \
@@ -192,6 +203,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.AateBuildEvidenceTest com.lifecyclebot.engine.Aate9499OfferWorkerTest \
   com.lifecyclebot.engine.Aate9499ReceiptsTest \
   com.lifecyclebot.engine.Aate9499RunnerTapeTest \
   com.lifecyclebot.engine.Aate9499FloorBookTest \

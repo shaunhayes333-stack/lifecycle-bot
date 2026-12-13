@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine.truth
 
+import com.lifecyclebot.engine.OracleCredit
 import android.content.Context
 import android.content.SharedPreferences
 import com.lifecyclebot.engine.ForensicLogger
@@ -18,9 +19,9 @@ import java.util.concurrent.atomic.AtomicLong
  * granted by measurement and taken back the moment the measurement stops
  * holding.
  *
- * MECHANISM. Every forecast is stamped per mint (verdict, pWin, time). When
- * CanonicalTradeFinalizedBus6450 publishes a close for that mint within the
- * stamp TTL, the forecast is scored into its pile. While ADVISORY the
+ * Grading requires a candidate forecast frozen against the exact opening position.
+ * Mint-only forecasts are diagnostic. Live grades require reconciled automatic
+ * whole-position proceeds. While ADVISORY the
  * oracle's REFUSEs still trade, which is what fills the REFUSE pile with
  * real outcomes to compare against. PROVEN requires, all at once:
  *
@@ -60,9 +61,9 @@ object OracleEdgeProof7263 {
     private const val MAX_STAMPS_7263 = 4_000
 
     private const val PREFS_7287 = "aate_oracle_edge_proof_7287"
-    private const val KEY_ADMIT_7287 = "tally_admit"
-    private const val KEY_REFUSE_7287 = "tally_refuse"
-    private const val KEY_STAMPS_7287 = "stamps"
+    private const val KEY_ADMIT_7287 = "tally_admit_exact_position"
+    private const val KEY_REFUSE_7287 = "tally_refuse_exact_position"
+    private const val KEY_STAMPS_7287 = "stamps_exact_position"
     /** Stamps are written out at most this often; tallies on every scored close. */
     private const val STAMP_FLUSH_MS_7287 = 30_000L
 
@@ -70,6 +71,7 @@ object OracleEdgeProof7263 {
         val verdict: PredictiveEntryOracle6915.Verdict,
         val pWin: Double,
         val atMs: Long,
+        val owner: OracleCredit? = null,
     )
 
     private class Tally {
@@ -110,14 +112,7 @@ object OracleEdgeProof7263 {
     }
 
     private val stamps = ConcurrentHashMap<String, Stamp>()
-    /**
-     * V5.0.7809 — Field Manual L356 (exact ownership). [stamps] is keyed by
-     * mint and rewritten by EVERY later evaluation of that mint — other fanout
-     * lanes, re-evaluations while the position is held — so a close graded
-     * whichever verdict happened to be issued last, not the one the entry was
-     * made on. The owner lane's forecast is kept per mint|lane and frozen onto
-     * the canonical positionId at open; the close grades that frozen verdict.
-     */
+    /** Live and paper grades start in a separate namespace. Legacy pooled data remains on disk. */
     private val laneStamps7809 = ConcurrentHashMap<String, Stamp>()
     private val positionStamps7809 = ConcurrentHashMap<String, Stamp>()
     private val positionBound7809 = AtomicLong(0L)
@@ -141,8 +136,8 @@ object OracleEdgeProof7263 {
     private val admitLive7807 = Tally()
     private val refuseLive7807 = Tally()
     @Volatile private var liveTier7807: Tier = Tier.ADVISORY
-    private const val KEY_ADMIT_LIVE_7807 = "tally_admit_live_7807"
-    private const val KEY_REFUSE_LIVE_7807 = "tally_refuse_live_7807"
+    private const val KEY_ADMIT_LIVE_7807 = "tally_admit_live_7807_exact_position"
+    private const val KEY_REFUSE_LIVE_7807 = "tally_refuse_live_7807_exact_position"
     @Volatile private var tierReason: String = "no scored closes yet"
     @Volatile private var prefs7287: SharedPreferences? = null
     private val lastStampFlushMs7287 = AtomicLong(0L)
@@ -168,14 +163,17 @@ object OracleEdgeProof7263 {
             val now = System.currentTimeMillis()
             p.getString(KEY_STAMPS_7287, null)?.split(';')?.forEach { row ->
                 val f = row.split(',')
-                if (f.size != 4) return@forEach
+                if (f.size != 4 && f.size != 8) return@forEach
                 // A persisted PROBE (pre-7287) was a non-admit.
                 val v = if (f[1] == "ADMIT") PredictiveEntryOracle6915.Verdict.ADMIT
                     else PredictiveEntryOracle6915.Verdict.REFUSE
                 val at = f[3].toLongOrNull() ?: return@forEach
                 // V5.0.7809 — a position-bound entry verdict lives as long as the position.
                 if (f[0].startsWith(POSITION_KEY_PREFIX_7809)) {
-                    positionStamps7809[f[0].removePrefix(POSITION_KEY_PREFIX_7809)] = Stamp(v, f[2].toDoubleOrNull() ?: 0.5, at)
+                    if (f.size != 8 || f[1] != v.name) return@forEach
+                    val owner = OracleCredit.of(f[4], f[5], f[6], f[7].toLongOrNull() ?: 0L) ?: return@forEach
+                    val probability = f[2].toDoubleOrNull()?.takeIf { it in 0.0..1.0 } ?: return@forEach
+                    positionStamps7809[f[0].removePrefix(POSITION_KEY_PREFIX_7809)] = Stamp(v, probability, at, owner)
                     restored7287.incrementAndGet()
                     return@forEach
                 }
@@ -210,7 +208,10 @@ object OracleEdgeProof7263 {
                 .filter { !it.key.contains(',') && !it.key.contains(';') }
                 .sortedByDescending { it.value.atMs }
                 .take(MAX_POSITION_STAMPS_7809)
-                .joinToString(";") { "$POSITION_KEY_PREFIX_7809${it.key},${it.value.verdict.name},${it.value.pWin},${it.value.atMs}" }
+                .mapNotNull { (pid, stamp) ->
+                    val o = stamp.owner ?: return@mapNotNull null
+                    "$POSITION_KEY_PREFIX_7809$pid,${stamp.verdict.name},${stamp.pWin},${stamp.atMs},${o.mint},${o.lane},${o.mode},${o.version}"
+                }.joinToString(";")
             val all7809 = listOf(body, bound7809).filter { it.isNotBlank() }.joinToString(";")
             p.edit().putString(KEY_STAMPS_7287, all7809).apply()
         } catch (_: Throwable) {}
@@ -258,40 +259,32 @@ object OracleEdgeProof7263 {
         persistStampsIfDue7287(now)
     }
 
-    /** V5.0.7809 — the forecast a specific lane received for [mint] (LearnedAdmissionInputs6909). */
-    fun stampLane7809(mint: String, lane: String, forecast: PredictiveEntryOracle6915.Forecast) {
-        if (mint.isBlank() || lane.isBlank()) return
+    /** Save only a real forecast from this candidate. A mint-only read remains diagnostic. */
+    fun stampLane7809(mint: String, lane: String, forecast: PredictiveEntryOracle6915.Forecast,
+                      mode: String, version: Long) {
+        val owner = OracleCredit.of(mint, lane, mode, version) ?: return
+        if (forecast.pWin !in 0.0..1.0) return
+        ensureSubscribed()
         val now = System.currentTimeMillis()
-        if (laneStamps7809.size > MAX_STAMPS_7263) {
-            try { laneStamps7809.entries.removeIf { now - it.value.atMs > STAMP_TTL_MS_7263 } } catch (_: Throwable) {}
+        if (laneStamps7809.size >= MAX_STAMPS_7263) {
+            laneStamps7809.entries.removeIf { now - it.value.atMs !in 0L..STAMP_TTL_MS_7263 }
+            if (laneStamps7809.size >= MAX_STAMPS_7263 && !laneStamps7809.containsKey(owner.key())) return
         }
-        laneStamps7809["$mint|${lane.trim().uppercase()}"] =
-            Stamp(forecast.verdict, forecast.pWin.let { if (it.isFinite()) it.coerceIn(0.0, 1.0) else 0.5 }, now)
+        laneStamps7809[owner.key()] = Stamp(forecast.verdict, forecast.pWin, now, owner)
     }
 
-    /**
-     * V5.0.7809 — freeze the entry verdict on the canonical position at OPEN
-     * (LearningAttributionBinder7809). Owner lane's stamp first, then the mint
-     * stamp; never overwritten once bound, so later re-evaluations of the same
-     * mint cannot change what grades this trade.
-     */
-    fun bindPosition7809(positionId: String, mint: String, lane: String): Boolean {
-        if (positionId.isBlank() || mint.isBlank()) return false
-        if (positionStamps7809.containsKey(positionId)) return true
+    fun bindPosition7809(positionId: String, mint: String, lane: String, mode: String, version: Long): Boolean {
+        if (positionId.isBlank()) return false
+        val owner = OracleCredit.of(mint, lane, mode, version) ?: return false
+        positionStamps7809[positionId]?.let { return it.owner == owner }
         val now = System.currentTimeMillis()
-        val laneStamp = laneStamps7809.remove("$mint|${lane.trim().uppercase()}")
-            ?.takeIf { now - it.atMs in 0L..STAMP_TTL_MS_7263 }
-        val s = laneStamp ?: stamps[mint]?.takeIf { now - it.atMs in 0L..STAMP_TTL_MS_7263 } ?: run {
+        val s = laneStamps7809.remove(owner.key())?.takeIf { now - it.atMs in 0L..STAMP_TTL_MS_7263 } ?: run {
             try { PipelineHealthCollector.labelInc("ORACLE_EDGE_POSITION_BIND_NO_FORECAST_7809") } catch (_: Throwable) {}
             return false
         }
-        positionStamps7809.putIfAbsent(positionId, s)
+        positionStamps7809.putIfAbsent(positionId, s)?.let { return it.owner == owner }
         positionBound7809.incrementAndGet()
-        try {
-            PipelineHealthCollector.labelInc(
-                if (laneStamp != null) "ORACLE_EDGE_POSITION_BOUND_LANE_7809" else "ORACLE_EDGE_POSITION_BOUND_MINT_7809",
-            )
-        } catch (_: Throwable) {}
+        try { PipelineHealthCollector.labelInc("ORACLE_EDGE_POSITION_BOUND_LANE_7809") } catch (_: Throwable) {}
         if (positionStamps7809.size > MAX_POSITION_STAMPS_7809 * 2) {
             try {
                 positionStamps7809.entries.sortedBy { it.value.atMs }
@@ -319,20 +312,34 @@ object OracleEdgeProof7263 {
         try { FinalizedFanoutParity6459.recordConsumer("OracleEdgeProof7263") } catch (_: Throwable) {}
         // V5.0.7807 — only clean terminal truth grades the oracle (Field Manual L357).
         if (!CanonicalTradeFinalizedBus6450.isCleanForLearning7807(event)) {
-            stamps.remove(event.mint); positionStamps7809.remove(event.positionId); return
+            if (positionStamps7809.remove(event.positionId) != null) {
+                lastStampFlushMs7287.set(0L)
+                persistStampsIfDue7287(System.currentTimeMillis())
+            }
+            return
         }
-        // V5.0.7809 — the verdict frozen on this position at OPEN grades it; the
-        // per-mint stamp is only the fallback for positions opened before 7809.
         val bound7809 = positionStamps7809.remove(event.positionId)
-        val s = bound7809 ?: stamps[event.mint]
-        if (s == null) { unmatched.incrementAndGet(); return }
-        // V5.0.7287 — a durable replay re-publishes closes from before this
-        // forecast existed; a close can only grade a forecast issued before it.
-        if (event.settledAtMs < s.atMs) { unmatched.incrementAndGet(); return }
-        stamps.remove(event.mint)
-        // A position-bound verdict is the entry decision however long the hold.
-        if (bound7809 == null && event.settledAtMs - s.atMs > STAMP_TTL_MS_7263) { staleStamps.incrementAndGet(); return }
-        if (bound7809 != null) positionGraded7809.incrementAndGet()
+        if (bound7809 == null) { unmatched.incrementAndGet(); return }
+        // Consume once, even on manual, inconsistent or reordered outcomes. Keep later mint reads intact.
+        lastStampFlushMs7287.set(0L)
+        persistStampsIfDue7287(System.currentTimeMillis())
+        val s = bound7809
+        if (s.owner?.owns(event.mint, event.entryLane, event.mode, s.atMs, event.settledAtMs) != true ||
+            event.exitReason.isBlank() || event.exitReason.equals("UNKNOWN", true) ||
+            ExitEvidence9483.manual(event.exitReason) || !event.returnFraction.isFinite() ||
+            !ExitEvidence9483.eligibleOutcome(event.exitReason, event.netRealizedPnlSol, event.netReturnPct)) {
+            staleStamps.incrementAndGet()
+            return
+        }
+        if (event.mode.equals("LIVE", true)) {
+            val cash = ExitEvidence9483.cash9493(event.positionId, event.mint, EconomicEventSchema6464.creditLegs(event.positionId))
+            if (cash == null || cash.soldAt > event.settledAtMs || kotlin.math.abs(cash.net - event.netRealizedPnlSol) > 1e-9 ||
+                !ExitEvidence9483.matchesReturn9493(cash.principal, cash.net, event.returnFraction * 100.0)) {
+                unmatched.incrementAndGet()
+                return
+            }
+        }
+        positionGraded7809.incrementAndGet()
         val win = event.outcome == CanonicalTradeFinalizedBus6450.Outcome.WIN
         val ret = event.returnFraction
         when (s.verdict) {
@@ -351,9 +358,6 @@ object OracleEdgeProof7263 {
             PipelineHealthCollector.labelInc("ORACLE_EDGE_PROOF_SCORED_7263_${s.verdict.name}_${if (win) "WIN" else "LOSS"}")
         } catch (_: Throwable) {}
         persistTallies7287()
-        // The graded stamp must leave disk now, or a restart would grade it twice.
-        lastStampFlushMs7287.set(0L)
-        persistStampsIfDue7287(System.currentTimeMillis())
         recompute()
     }
 

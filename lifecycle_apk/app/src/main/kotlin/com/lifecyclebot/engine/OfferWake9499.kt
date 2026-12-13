@@ -66,7 +66,15 @@ internal class OfferWake9499(private val cap: Int = 256) {
         return null
     }
 
-    // Keep the original observation and deadline while another pass owns the mint.
+    // A competing token cycle may have started since selection, even during slot acquisition.
+    @Synchronized fun readyForWorker(o: Offer, now: Long, active: Boolean): Boolean {
+        if (!current(o, now)) return false
+        if (!active) return true
+        busy(o, now)
+        return false
+    }
+
+    // Keep the original observation and deadline while another pass owns the mint or no slot is free.
     @Synchronized fun busy(o: Offer, now: Long) {
         if (!current(o, now) || pending.size >= cap) return
         claimed.remove(o.mint)

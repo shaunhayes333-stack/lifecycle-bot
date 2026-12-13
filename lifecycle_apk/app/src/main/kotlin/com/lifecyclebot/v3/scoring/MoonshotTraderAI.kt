@@ -1117,11 +1117,7 @@ object MoonshotTraderAI {
         
         // Notify AI CrossTalk about the promotion
         try {
-            AICrossTalk.recordOutcome(
-                signalType = AICrossTalk.SignalType.MODE_SWITCH_RECOMMENDED,
-                pnlPct = currentPnlPct,
-                wasProfit = true
-            )
+            AICrossTalk.notePromotion()
         } catch (_: Exception) { }
         
         promotionCandidates.remove(mint)

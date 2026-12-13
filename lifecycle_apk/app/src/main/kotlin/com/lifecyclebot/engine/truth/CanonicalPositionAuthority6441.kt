@@ -624,7 +624,7 @@ object CanonicalPositionAuthority6441 {
         // position-bound snapshot, never a close-time reconstruction.
         try { com.lifecyclebot.engine.ExpertTraderKnowledge7813.bindPosition7813(positionId, mint, lane, canonicalMode6490) } catch (_: Throwable) {}
         // V5.0.7809 — freeze oracle / hunter / resident-book entry identity on the position (Field Manual L356).
-        try { LearningAttributionBinder7809.onCanonicalOpen7809(positionId, mint, lane) } catch (_: Throwable) {}
+        try { LearningAttributionBinder7809.onCanonicalOpen7809(positionId, mint, lane, canonicalMode6490, candidateVersion7863) } catch (_: Throwable) {}
     }
 
     fun promotePendingToOpen(

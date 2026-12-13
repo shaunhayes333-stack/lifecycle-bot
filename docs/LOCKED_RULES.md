@@ -402,3 +402,7 @@ R73 amendment in9465: the live tick lock now calls `lockProfit9465`, requiring a
 ### 9499 live profit protection
 
 R130 supplements R100, R103 and R129. Live per-coin profit protection uses the existing runner or sliding curve on fresh, comparable net sell estimates. An armed floor cannot decrease within that lot and cost window. Retain per-build fault and receipt evidence, separating manual sales. The runner ladder, initial loss stop and emergency ordering remain independent. The $25 to $1,000,000 after-cost goal is a research objective. No increase in exposure or live order is authorised by the goal.
+
+## R132. Evidence for each release
+
+Each main build carries an engineering specification tied to its parent. It must identify the change, component responsibilities, failure cases, tests, acceptance measures and missing proof across discovery, confirmed buys, decision latency, purchase latency, speed, automatic profit capture and net account equity. Keep per-token evidence and separate manual outcomes. See [the release protocol](BUILD_EVIDENCE.md).

@@ -4346,6 +4346,43 @@
           "approval": "Owner 14 December Brisbane, \"Arm at +25% net and bank 25% only when the sliding floor breaks\"."
         }
       ]
+    },
+    {
+      "id": "R132_BUILD_EVIDENCE",
+      "rule": "Every release compares against its actual parent and names all seven measures, downside, accountable code, tests and proof still needed. Keep book direction out of token votes and require exact entry evidence.",
+      "owner": "Owner 14 December Brisbane, “each build must be engineering spec” and “set this as a rule as add this to the current work”.",
+      "evidence": "AateBuildEvidenceTest, Aate9499OfferWorkerTest and test_build_evidence.py. Device performance and net equity remain open.",
+      "datamap": "## 5.0.9501. Engineering evidence for every build",
+      "checks": [
+        {
+          "file": "ci/cortex-jvm/run.sh",
+          "contains": "tools/build_evidence.py\" --release-check"
+        },
+        {
+          "file": "ci/cortex-jvm/run.sh",
+          "contains": "test_build_evidence.py"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FdgBrainChain.kt",
+          "contains": "val cleanPositive = pricedSetup"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/OracleEdgeProof7263.kt",
+          "contains": "s.owner?.owns(event.mint, event.entryLane, event.mode"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/AICrossTalk.kt",
+          "contains": "lotCredits.take(env.positionId, env.mint, env.lane, env.mode"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9501",
+          "change": "Require a release-specific engineering comparison and isolate live learning.",
+          "datamap": "## 5.0.9501. Engineering evidence for every build",
+          "approval": "Owner 14 December Brisbane, “each build must be engineering spec” and “set this as a rule as add this to the current work”."
+        }
+      ]
     }
   ]
 }

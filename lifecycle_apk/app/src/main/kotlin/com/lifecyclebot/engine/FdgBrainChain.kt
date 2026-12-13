@@ -5,7 +5,7 @@ package com.lifecyclebot.engine
  *
  * FDG should not be a pile of independent obstruction gates. This tiny brain-chain
  * reconciles the data path: lane/Toolkit score, UnifiedPolicyHead authority,
- * meta-cognition trust, orthogonal signal agreement, clean strategy performance,
+ * meta-cognition trust, orthogonal signal agreement, capital context,
  * common-sense mechanics, and AntiChoke state.
  *
  * Hard safety remains outside this class. A negative/common-sense objection is a
@@ -46,6 +46,7 @@ object FdgBrainChain {
         commonSenseBlocked: Boolean,
         commonSenseReason: String?,
         antiChokeSoftening: Boolean,
+        pricedSetup: Boolean = false,
     ): Report {
         val agree = mutableListOf<String>()
         val disagree = mutableListOf<String>()
@@ -65,22 +66,22 @@ object FdgBrainChain {
         if (metaCogMult >= 1.02) agree += "metacog_trust:${"%.2f".format(metaCogMult)}"
         else if (metaCogMult <= 0.96) disagree += "metacog_damp:${"%.2f".format(metaCogMult)}"
 
-        if (orthogonalAgreement != null) {
+        if (orthogonalAgreement != null && orthogonalAgreement in 0.0..1.0 &&
+            orthogonalComposite != null && orthogonalComposite.isFinite()) {
             when {
-                orthogonalAgreement >= 0.70 && (orthogonalComposite ?: 0.0) >= -8.0 -> agree += "orthogonal_agree:${(orthogonalAgreement * 100).toInt()}"
-                orthogonalAgreement < 0.45 && (orthogonalComposite ?: 0.0) < -10.0 -> disagree += "orthogonal_conflict:${(orthogonalAgreement * 100).toInt()}"
+                orthogonalAgreement >= 0.70 && orthogonalComposite >= -8.0 -> agree += "orthogonal_agree:${(orthogonalAgreement * 100).toInt()}"
+                orthogonalAgreement < 0.45 && orthogonalComposite < -10.0 -> disagree += "orthogonal_conflict:${(orthogonalAgreement * 100).toInt()}"
             }
         }
 
-        // V5.0.7403 — absence of evidence is neutral, not bullish.
-        val cleanEvidence7403 = cleanTrades >= 5
-        val cleanPositive = cleanEvidence7403 && cleanPnlSol > 0.0 && profitFactor >= 1.0
-        val cleanNegative = cleanEvidence7403 && cleanPnlSol < 0.0 && profitFactor < 1.0 && cleanWinRate < 35.0
-        if (cleanPositive) agree += "clean_perf_positive"
-        else if (cleanNegative) disagree += "clean_perf_bad"
+        // The statistics cover the runtime book. They cannot cast a token vote or lift a refusal.
+        // They can only cap capital after independent agreement and a priced, specific setup.
+        val cleanPositive = pricedSetup && lane.isNotBlank() && cleanTrades >= 5 &&
+            cleanPnlSol.isFinite() && cleanPnlSol > 0.0 && profitFactor.isFinite() &&
+            profitFactor >= 1.0 && cleanWinRate in 0.0..100.0
 
         // Current FDG caller does not wire CommonSense here, so no free "clear" vote.
-        if (commonSenseBlocked) disagree += "common_sense_blocked"
+        if (commonSenseBlocked) disagree += "common_sense_blocked:" + commonSenseReason.orEmpty().take(48)
 
         // Anti-choke is throughput state, never directional alpha.
         if (antiChokeSoftening) {

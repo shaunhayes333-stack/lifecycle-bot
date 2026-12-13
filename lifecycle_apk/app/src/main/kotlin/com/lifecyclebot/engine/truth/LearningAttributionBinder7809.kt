@@ -21,9 +21,9 @@ import com.lifecyclebot.engine.PipelineHealthCollector
  */
 object LearningAttributionBinder7809 {
 
-    fun onCanonicalOpen7809(positionId: String, mint: String, ownerLane: String) {
+    fun onCanonicalOpen7809(positionId: String, mint: String, ownerLane: String, mode: String, version: Long) {
         if (positionId.isBlank() || mint.isBlank() || ownerLane.isBlank()) return
-        val oracle = try { OracleEdgeProof7263.bindPosition7809(positionId, mint, ownerLane) } catch (_: Throwable) { false }
+        val oracle = try { OracleEdgeProof7263.bindPosition7809(positionId, mint, ownerLane, mode, version) } catch (_: Throwable) { false }
         val hunter = try { com.lifecyclebot.engine.market.LaneHunter7297.bindPosition7809(positionId, mint, ownerLane) } catch (_: Throwable) { false }
         val resident = try {
             com.lifecyclebot.engine.market.SpecialistCandidateBooks7803.bindPosition7809(positionId, mint, ownerLane)

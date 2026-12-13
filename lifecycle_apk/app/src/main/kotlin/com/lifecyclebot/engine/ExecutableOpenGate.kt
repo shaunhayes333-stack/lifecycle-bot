@@ -163,6 +163,7 @@ object ExecutableOpenGate {
         val executableMarkVenue9311: String = "",
         val sealPriceSource9311: String = "",
         val copyEntry9311: CopyEntryEvidence9311? = null,
+        val crossTalkEntry: EntrySignalCredit.Stamp? = null,
     ) {
         /** V5.0.8418 — the SOL notional the executor may submit and record for this ticket. */
         val sealedSpotNotionalSol8418: Double get() = resolvedSize * spotScaleLeverage8418
@@ -805,6 +806,41 @@ object ExecutableOpenGate {
      * Returns -1 for "no score recorded" so a caller can tell the two apart.
      * Both existing call sites already test `> 0`, so neither changes meaning.
      */
+    private fun admissionForCandidate(mint: String, lane: String, mode: String, candidateVersion: Long,
+                                      source: String, scoreNow6909: Int): com.lifecyclebot.engine.truth.ExecutableEntryAuthority6450.Decision {
+        val oracleToken7260 = try { BotService.status.tokens[mint] } catch (_: Throwable) { null }
+        // V5.0.7431 — use the same canonical taxonomy the FDG uses so
+        // learned admission can read realised EV for this exact playbook.
+        // This is local/cached computation only; no provider I/O is added.
+        val exactClass7431 = try { oracleToken7260?.let { ModeRouter.classify(it) } } catch (_: Throwable) { null }
+        val exactStyle7431 = try { exactClass7431?.let { cls -> oracleToken7260?.let { AgenticStyleRouter.decide(it, cls, lane) } } } catch (_: Throwable) { null }
+        return com.lifecyclebot.engine.truth.LearnedAdmissionInputs6909.gate(
+            oracleVersion = candidateVersion, paperMode = mode == "PAPER",
+            lane = lane,
+            mint = mint,
+            requestedSizeSol = 1.0,
+            // V5.0.7108 — entryScoreFor6909 now returns -1 for "not scored
+            // yet". Clamp here so an unknown cannot travel into the model as
+            // a negative band; behaviour at this site is identical to before,
+            // because by the time the exec gate runs FDG has stamped a state.
+            entryScore = scoreNow6909.coerceAtLeast(0),
+            minExecutableSol = 0.0,
+            probeSizeSol = 1.0,
+            // V5.0.6915 — discovery source reaches the oracle so realised
+            // per-source expectancy counts toward the entry decision.
+            sourceFamilyHint = source,
+            qualityHint = oracleToken7260?.meta?.setupQuality.orEmpty(),
+            edgePhaseHint = oracleToken7260?.phase.orEmpty(),
+            emaFanHint = oracleToken7260?.meta?.emafanAlignment.orEmpty(),
+            tradeTypeHint = exactClass7431?.tradeType?.name.orEmpty(),
+            setupHint = oracleToken7260?.let { t -> AgenticStyleRouter.sealedSetup8080(t, exactStyle7431?.toolkit, lane) }.orEmpty(),  // V5.0.8080 same seal rule as Executor/FDG
+            styleHint = exactStyle7431?.style?.name.orEmpty(),
+            tacticHint = exactStyle7431?.tactic?.name.orEmpty(),
+            candidateConfidenceHint =
+                ((oracleToken7260?.lastV3Confidence ?: 50).coerceIn(0, 100) / 100.0),
+        )
+    }
+
     fun entryScoreFor6909(mint: String): Int =
         try { states[mint]?.entryScore?.takeIf { it >= 0 } ?: -1 } catch (_: Throwable) { -1 }
 
@@ -2495,6 +2531,9 @@ object ExecutableOpenGate {
                             fdgDecisionId6613 = "${mode6512}:${mint}:${winner.candidateVersion}:${canonicalLane6519}",
                             fdgEvidence6613 = "fdgCan=true;preFdg=${winner.preFdgVerdict};safety=${winner.safetyTier};hardNo=0",
                             admissionProof = admissionProof,
+                            crossTalkEntry = if (exactFdgBuy7858 && !paperRuntime && winner.candidateVersion == candidateVersion &&
+                                canonicalLane6519 == authoritativeFdgDecision7858?.canonicalLane7835)
+                                authoritativeFdgDecision7858?.crossTalkEntry else null,
                             runnerEntry = admissionProof?.let { it.specificEdge && it.basis.startsWith("RUNNER_GRAB:") } == true,
                             expiresAtMs6613 = System.currentTimeMillis() + if (paperRuntime)
                                 // V5.0.6626 §RUNTIME_LOOP_UNCHOKE §2 — adaptive TTL on fresh ticket seal.
@@ -4084,36 +4123,7 @@ object ExecutableOpenGate {
         } else if (!mustReevaluate6909) {
             cachedEntryDecision6909!!
         } else try {
-            val oracleToken7260 = try { BotService.status.tokens[mint] } catch (_: Throwable) { null }
-            // V5.0.7431 — use the same canonical taxonomy the FDG uses so
-            // learned admission can read realised EV for this exact playbook.
-            // This is local/cached computation only; no provider I/O is added.
-            val exactClass7431 = try { oracleToken7260?.let { ModeRouter.classify(it) } } catch (_: Throwable) { null }
-            val exactStyle7431 = try { exactClass7431?.let { cls -> oracleToken7260?.let { AgenticStyleRouter.decide(it, cls, lane) } } } catch (_: Throwable) { null }
-            com.lifecyclebot.engine.truth.LearnedAdmissionInputs6909.gate(
-                lane = lane,
-                mint = mint,
-                requestedSizeSol = 1.0,
-                // V5.0.7108 — entryScoreFor6909 now returns -1 for "not scored
-                // yet". Clamp here so an unknown cannot travel into the model as
-                // a negative band; behaviour at this site is identical to before,
-                // because by the time the exec gate runs FDG has stamped a state.
-                entryScore = scoreNow6909.coerceAtLeast(0),
-                minExecutableSol = 0.0,
-                probeSizeSol = 1.0,
-                // V5.0.6915 — discovery source reaches the oracle so realised
-                // per-source expectancy counts toward the entry decision.
-                sourceFamilyHint = source,
-                qualityHint = oracleToken7260?.meta?.setupQuality.orEmpty(),
-                edgePhaseHint = oracleToken7260?.phase.orEmpty(),
-                emaFanHint = oracleToken7260?.meta?.emafanAlignment.orEmpty(),
-                tradeTypeHint = exactClass7431?.tradeType?.name.orEmpty(),
-                setupHint = oracleToken7260?.let { t -> AgenticStyleRouter.sealedSetup8080(t, exactStyle7431?.toolkit, lane) }.orEmpty(),  // V5.0.8080 same seal rule as Executor/FDG
-                styleHint = exactStyle7431?.style?.name.orEmpty(),
-                tacticHint = exactStyle7431?.tactic?.name.orEmpty(),
-                candidateConfidenceHint =
-                    ((oracleToken7260?.lastV3Confidence ?: 50).coerceIn(0, 100) / 100.0),
-            ).also {
+            admissionForCandidate(mint, lane, mode, candidateVersion, source, scoreNow6909).also {
                 entryAuthority6487[authorityKey6487(mint, candidateVersion)] = it
             }
         } catch (_: Throwable) {

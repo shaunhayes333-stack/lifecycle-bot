@@ -803,6 +803,10 @@ object EconomicEventSchema6464 {
     private val snapshotCache7499 =
         java.util.concurrent.atomic.AtomicReference<SnapshotCache7499?>(null)
 
+    /** Bound temporary storage to this position when validating one new terminal. */
+    @Synchronized
+    internal fun creditLegs(positionId: String): List<Event> = events.filter { it.positionId == positionId }
+
     @Synchronized
     fun snapshot(): List<Event> {
         val version7499 = eventVersion.get()

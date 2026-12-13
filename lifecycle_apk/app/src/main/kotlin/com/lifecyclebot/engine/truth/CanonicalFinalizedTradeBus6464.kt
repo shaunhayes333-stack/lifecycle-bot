@@ -299,6 +299,8 @@ object CanonicalFinalizedTradeBus6464 {
             if (finalLearningEligible6831 && env.lane.isNotBlank() && !LearningEpoch8164.preEpoch8164(env.atMs)) {
                 // V5.0.9483 — exit learning honours the same integrity exclusions and reset epoch.
                 try { ExitRegret7752.onClose(env) } catch (_: Throwable) {}
+                try { com.lifecyclebot.engine.AICrossTalk.recordStampedEntryOutcome(env) }
+                catch (_: Exception) { PipelineHealthCollector.labelInc("CROSS_TALK_TERMINAL_ERROR") }
                 val won = env.realizedPnlSol > 0.0
                 SelectionQualityAuthority6829.recordTerminal(env.mode, env.lane, won, env.atMs)
             }

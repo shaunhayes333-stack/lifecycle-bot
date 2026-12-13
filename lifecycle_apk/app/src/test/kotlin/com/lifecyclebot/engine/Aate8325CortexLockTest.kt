@@ -64,7 +64,7 @@ class Aate8325CortexLockTest {
             assertFalse("assess holds the lock through $k", b.contains(k))
         // the voters are read before the lock, the ranking verdict is only peeked (never computed) on the hot path
         assertTrue(assess.indexOf("CortexVoters7885.readAll(") in 0 until assess.indexOf("synchronized(this) {"))
-        assertTrue(assess.indexOf("CortexVoters7885.dynamicVotes(ts)") in 0 until assess.indexOf("synchronized(this) {"))
+        assertTrue(assess.indexOf("CortexVoters7885.dynamicVotes(ts, inputAtMs8522)") in 0 until assess.indexOf("synchronized(this) {"))
         val bucket = fn("private fun rankConsistentBucket8325(", "private fun runnerBucketNow8324(")
         assertTrue(bucket.contains("rankCache8325.peek()"))
         assertFalse(bucket.contains("rankings8325("))

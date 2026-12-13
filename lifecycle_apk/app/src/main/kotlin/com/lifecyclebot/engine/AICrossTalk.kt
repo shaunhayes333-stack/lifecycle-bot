@@ -1,6 +1,11 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.BuildConfig
+import com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464
+import com.lifecyclebot.engine.truth.ExitEvidence9483
+import com.lifecyclebot.engine.truth.EconomicEventSchema6464
+import com.lifecyclebot.engine.truth.RunnerFunnel8297
+import com.lifecyclebot.engine.truth.LearnerAttribution8418
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -59,18 +64,6 @@ object AICrossTalk {
 
     private data class CachedCrossTalk(val signal: CrossTalkSignal, val timestamp: Long)
 
-    private data class EntryCrossTalkStamp(
-        val signalType: SignalType,
-        val lane: String,
-        val confidenceBoost: Double,
-        val sizeMultiplier: Double,
-        val source: String,
-        val mode: String,
-        val positionId: String,
-        val build: String,
-        val timestamp: Long,
-    )
-
     private data class SignalCandidate(
         val signal: CrossTalkSignal,
         val priority: Int,
@@ -84,19 +77,20 @@ object AICrossTalk {
     private var metaCognitionBoostsDetected = 0
     private var totalCrossTalkAnalyses = 0
 
-    private var smartMoneyBoostWeight = 15.0
-    private var coordinatedDumpUrgencyWeight = 25.0
-    private var narrativeMomentumWeight = 10.0
+    private val neutral = SignalProfile()
+    private val profiles = ConcurrentHashMap<String, SignalProfile>()
+    private val lotCredits = EntrySignalCredit()
+    private val learned = java.util.concurrent.atomic.AtomicLong()
+    private val rejected = java.util.concurrent.atomic.AtomicLong()
+    internal fun creditReport() = lotCredits.report() + " learned=${learned.get()} excluded=${rejected.get()} lanes=${profiles.size}"
+
     private var regimeAmplificationFactor = 0.3
     private var metaCognitionWeight = 1.2
 
     private val crossTalkCache = ConcurrentHashMap<String, CachedCrossTalk>()
-    // V5.0.4304 — event-local cross-talk attribution. Entry shaping must be
-    // credited using the signal that actually influenced the buy, not a new
-    // close-time analysis after the market regime/liquidity/narrative changed.
-    private val entrySignalByMintLane = ConcurrentHashMap<String, EntryCrossTalkStamp>()
     private const val CACHE_TTL_MS = 5000L
-    private const val ENTRY_SIGNAL_TTL_MS = 6L * 60L * 60L * 1000L
+    private fun cacheKey(mint: String, lane: String?, held: Boolean) =
+        "${BotRuntimeController.currentGeneration()}|${RuntimeModeAuthority.isLive()}|$mint|${lane.orEmpty()}|$held"
 
     fun analyzeCrossTalk(mint: String, symbol: String, isOpenPosition: Boolean): CrossTalkSignal =
         analyzeCrossTalk(mint = mint, symbol = symbol, isOpenPosition = isOpenPosition, lane = null)
@@ -111,9 +105,9 @@ object AICrossTalk {
         isOpenPosition: Boolean = false,
     ): CrossTalkSignal? {
         if (mint.isBlank()) return null
-        val key = "${mint}_${lane ?: "_"}_${isOpenPosition}"
+        val key = cacheKey(mint, lane, isOpenPosition)
         val cached = crossTalkCache[key] ?: return null
-        return if (System.currentTimeMillis() - cached.timestamp <= CACHE_TTL_MS * 2L) cached.signal else null
+        return if (System.currentTimeMillis() - cached.timestamp in 0L..(CACHE_TTL_MS * 2L)) cached.signal else null
     }
 
     /**
@@ -156,14 +150,16 @@ object AICrossTalk {
         isOpenPosition: Boolean,
         lane: String?,
     ): CrossTalkSignal {
-        val cacheKey = "${mint}_${lane ?: "_"}_${isOpenPosition}"
+        val cacheKey = cacheKey(mint, lane, isOpenPosition)
         val now = System.currentTimeMillis()
         val cached = crossTalkCache[cacheKey]
 
-        if (cached != null && (now - cached.timestamp) < CACHE_TTL_MS) {
+        if (cached != null && now - cached.timestamp in 0L until CACHE_TTL_MS) {
             return cached.signal
         }
 
+        val weights = if (!lane.isNullOrBlank() && RuntimeModeAuthority.isLive())
+            profiles[canonLane7329(lane)] ?: neutral else neutral
         totalCrossTalkAnalyses++
 
         // V4 Meta: Feed narrative activity (non-blocking, read-only)
@@ -222,7 +218,7 @@ object AICrossTalk {
             }
 
             val avgStrength = (whaleStrength + momentumStrength + liquidityStrength) / 3.0
-            val bonus = smartMoneyBoostWeight * (avgStrength / 100.0)
+            val bonus = weights.pump * (avgStrength / 100.0)
             val regimeMult = getRegimeMultiplier(regime, regimeConfidence, isBullish = true)
             val finalBoost = bonus * regimeMult
 
@@ -253,7 +249,7 @@ object AICrossTalk {
             }
 
             val correlationStrength = (bearishSignalCount / 3.0) * 100.0
-            val urgency = coordinatedDumpUrgencyWeight * (correlationStrength / 100.0)
+            val urgency = weights.dump * (correlationStrength / 100.0)
             val regimeMult = getRegimeMultiplier(regime, regimeConfidence, isBullish = false)
             val finalUrgency = urgency * regimeMult
 
@@ -276,7 +272,7 @@ object AICrossTalk {
         if (isHotNarrative && isMomentumBullish && !isOpenPosition) {
             narrativeMomentumDetected++
 
-            val correlationBonus = narrativeMomentumWeight * (narrativeBoost / 15.0)
+            val correlationBonus = weights.narrative * (narrativeBoost / 15.0)
 
             candidates += candidate(
                 CrossTalkSignal(
@@ -867,57 +863,43 @@ object AICrossTalk {
 
 
 
-    private fun entryStampKey(mint: String, lane: String): String = "${mint}:${lane.uppercase().take(32)}"
-
-    fun stampEntrySignal(
-        mint: String,
-        lane: String,
-        signal: CrossTalkSignal,
-        source: String = "",
-        mode: String = "",
-        positionId: String = "",
-        build: String = BuildConfig.VERSION_NAME,
-    ) {
-        if (mint.isBlank() || signal.signalType == SignalType.NO_CORRELATION) return
-        val laneKey = lane.uppercase().take(32)
-        entrySignalByMintLane[entryStampKey(mint, laneKey)] = EntryCrossTalkStamp(
-            signalType = signal.signalType,
-            lane = laneKey,
-            confidenceBoost = signal.confidenceBoost,
-            sizeMultiplier = signal.sizeMultiplier,
-            source = source.take(48),
-            mode = mode.take(32),
-            positionId = positionId.take(80),
-            build = build.take(32),
-            timestamp = System.currentTimeMillis(),
-        )
-        try {
-            ErrorLogger.info("CrossTalk", "🔗📌 CROSSTALK_ENTRY_STAMP_4380: mint=${mint.take(10)} lane=${lane.uppercase().take(32)} source=${source.take(48)} mode=${mode.take(32)} positionId=${positionId.take(18)} build=${build.take(32)} signal=${signal.signalType} conf=${signal.confidenceBoost.toInt()} size=${"%.2f".format(signal.sizeMultiplier)}")
-        } catch (_: Throwable) {}
+    // Freeze only a signal that actually shaped the final gate. A lane probe cannot create a trade outcome.
+    internal fun stampEntrySignal(mint: String, lane: String, mode: String, version: Long, source: String,
+                                  signal: CrossTalkSignal?, tags: List<String>): EntrySignalCredit.Stamp? {
+        if (mode != "LIVE" || signal == null || signal.signalType == SignalType.NO_CORRELATION ||
+            version <= 0L || signal.sizeMultiplier == 1.0 ||
+            ("size_boosted_crosstalk" !in tags && "size_reduced_crosstalk" !in tags)) return null
+        return EntrySignalCredit.Stamp(mint, canonLane7329(lane), mode, version, signal.signalType.name,
+            source.take(48), BuildConfig.VERSION_NAME, System.currentTimeMillis())
     }
 
-    fun recordStampedEntryOutcome(mint: String, pnlPct: Double, wasProfit: Boolean, lane: String = ""): Boolean {
-        if (mint.isBlank()) return false
-        val laneKey = lane.uppercase().take(32)
-        val exactStamp = if (laneKey.isNotBlank()) {
-            entrySignalByMintLane.remove(entryStampKey(mint, laneKey))
-        } else null
-        val fallbackStamp = if (exactStamp == null) {
-            entrySignalByMintLane.entries.firstOrNull { it.key.startsWith("$mint:") }?.let { e ->
-                entrySignalByMintLane.remove(e.key)
-            }
-        } else null
-        val stamped = exactStamp ?: fallbackStamp ?: return false
-        val ageMs = System.currentTimeMillis() - stamped.timestamp
-        if (ageMs > ENTRY_SIGNAL_TTL_MS) {
-            try { ErrorLogger.debug("CrossTalk", "CROSSTALK_ENTRY_STAMP_EXPIRED_4304 mint=${mint.take(10)} signal=${stamped.signalType} ageMs=$ageMs") } catch (_: Throwable) {}
-            return false
+    internal fun bindLanded(positionId: String, mint: String, ticket: ExecutableOpenGate.ExecutionIntent) {
+        if (ticket.mint != mint || !ticket.fdgAllowed || ticket.mode != "LIVE") return
+        if (lotCredits.bind(positionId, mint, ticket.canonicalLane, ticket.mode, ticket.candidateVersion,
+                ticket.attemptId, ticket.createdAt, ticket.crossTalkEntry)) {
+            PipelineHealthCollector.labelInc("CROSSTALK_ENTRY_STAMP_4380")
         }
-        recordOutcome(stamped.signalType, pnlPct, wasProfit)
-        try {
-            ErrorLogger.info("CrossTalk", "🔗🎓 CROSSTALK_ENTRY_OUTCOME_4380: mint=${mint.take(10)} lane=${stamped.lane} source=${stamped.source} mode=${stamped.mode} positionId=${stamped.positionId.take(18)} build=${stamped.build} signal=${stamped.signalType} pnl=${pnlPct.toInt()}% win=$wasProfit")
-        } catch (_: Throwable) {}
-        return true
+    }
+
+    internal fun recordStampedEntryOutcome(env: CanonicalFinalizedTradeBus6464.Envelope) {
+        val stamp = lotCredits.take(env.positionId, env.mint, env.lane, env.mode, env.terminal, env.atMs) ?: return
+        if (!env.learningEligible || !RunnerFunnel8297.automatic9499(env) || env.tradeId.isBlank() ||
+            env.economicEventId.isBlank() || stamp.build != BuildConfig.VERSION_NAME) {
+            rejected.incrementAndGet()
+            return
+        }
+        // All legs must agree, including principal and fees. cash9493 excludes any manual partial.
+        val cash = ExitEvidence9483.cash9493(env.positionId, env.mint,
+            EconomicEventSchema6464.creditLegs(env.positionId))
+        if (cash == null || cash.soldAt > env.atMs || kotlin.math.abs(cash.net - env.realizedPnlSol) > 1e-9 ||
+            !ExitEvidence9483.matchesReturn9493(cash.principal, cash.net, env.realizedReturnPct) ||
+            !LearnerAttribution8418.admit8418("CrossTalk.entry", env.tradeId, env.mode)) {
+            rejected.incrementAndGet()
+            return
+        }
+        profiles.compute(stamp.lane) { _, old -> (old ?: neutral).observe(stamp.signal, env.realizedReturnPct) }
+        learned.incrementAndGet()
+        PipelineHealthCollector.labelInc("CROSSTALK_ENTRY_OUTCOME_4380")
     }
 
     fun shouldCheckModeSwitch(
@@ -934,39 +916,18 @@ object AICrossTalk {
         }
     }
 
-    fun recordOutcome(signalType: SignalType, pnlPct: Double, wasProfit: Boolean) {
-        // V4 Meta: Feed to CrossMarketRegimeAI (observe market conditions)
+    // A promotion is an observation. It has no realised cash receipt.
+    fun notePromotion() {
         try { com.lifecyclebot.v4.meta.CrossTalkFusionEngine.fuse() } catch (_: Exception) {}
-
-        when (signalType) {
-            SignalType.SMART_MONEY_PUMP -> {
-                if (wasProfit && pnlPct > 10.0) {
-                    smartMoneyBoostWeight = (smartMoneyBoostWeight + 1.0).coerceAtMost(25.0)
-                } else if (!wasProfit && pnlPct < -10.0) {
-                    smartMoneyBoostWeight = (smartMoneyBoostWeight - 1.0).coerceAtLeast(5.0)
-                }
-            }
-            SignalType.COORDINATED_DUMP -> {
-                if (!wasProfit) {
-                    coordinatedDumpUrgencyWeight = (coordinatedDumpUrgencyWeight + 2.0).coerceAtMost(40.0)
-                }
-            }
-            SignalType.NARRATIVE_MOMENTUM -> {
-                if (wasProfit && pnlPct > 5.0) {
-                    narrativeMomentumWeight = (narrativeMomentumWeight + 0.5).coerceAtMost(20.0)
-                } else if (!wasProfit) {
-                    narrativeMomentumWeight = (narrativeMomentumWeight - 0.5).coerceAtLeast(3.0)
-                }
-            }
-            else -> {}
-        }
     }
 
     fun saveToJson(): JSONObject {
         return JSONObject().apply {
-            put("smartMoneyBoostWeight", smartMoneyBoostWeight)
-            put("coordinatedDumpUrgencyWeight", coordinatedDumpUrgencyWeight)
-            put("narrativeMomentumWeight", narrativeMomentumWeight)
+            val byLane = JSONObject()
+            for ((lane, w) in profiles) {
+                byLane.put(lane, JSONObject().put("pump", w.pump).put("dump", w.dump).put("narrative", w.narrative))
+            }
+            put("settledLiveLanes", byLane)
             put("regimeAmplificationFactor", regimeAmplificationFactor)
             put("metaCognitionWeight", metaCognitionWeight)
             put("smartMoneyPumpsDetected", smartMoneyPumpsDetected)
@@ -980,9 +941,14 @@ object AICrossTalk {
 
     fun loadFromJson(json: JSONObject) {
         try {
-            smartMoneyBoostWeight = json.optDouble("smartMoneyBoostWeight", 15.0)
-            coordinatedDumpUrgencyWeight = json.optDouble("coordinatedDumpUrgencyWeight", 25.0)
-            narrativeMomentumWeight = json.optDouble("narrativeMomentumWeight", 10.0)
+            // Legacy pooled weights have no verifiable lane or runtime identity.
+            val byLane = json.optJSONObject("settledLiveLanes")
+            if (byLane != null) for (lane in byLane.keys()) {
+                if (lane.isBlank() || lane.length > 64 || profiles.size >= 128) continue
+                val w = byLane.optJSONObject(lane) ?: continue
+                val parsed = SignalProfile(w.optDouble("pump"), w.optDouble("dump"), w.optDouble("narrative"))
+                if (parsed.valid()) profiles.putIfAbsent(lane, parsed)
+            }
             regimeAmplificationFactor = json.optDouble("regimeAmplificationFactor", 0.3)
             metaCognitionWeight = json.optDouble("metaCognitionWeight", 1.2)
             smartMoneyPumpsDetected = json.optInt("smartMoneyPumpsDetected", 0)
@@ -1000,7 +966,7 @@ object AICrossTalk {
         return "CrossTalk: $totalCrossTalkAnalyses analyses | " +
             "pumps=$smartMoneyPumpsDetected dumps=$coordinatedDumpsDetected narrative=$narrativeMomentumDetected " +
             "switches=$modeSwitchesRecommended meta=$metaCognitionBoostsDetected | " +
-            "weights: pump=${smartMoneyBoostWeight.toInt()} dump=${coordinatedDumpUrgencyWeight.toInt()} narr=${narrativeMomentumWeight.toInt()} meta=${"%.2f".format(metaCognitionWeight)}"
+            creditReport()
     }
 
     fun cleanup() {
@@ -1008,8 +974,6 @@ object AICrossTalk {
         crossTalkCache.entries.removeIf { (_, cached) ->
             (now - cached.timestamp) > CACHE_TTL_MS * 2
         }
-        entrySignalByMintLane.entries.removeIf { (_, stamped) ->
-            (now - stamped.timestamp) > ENTRY_SIGNAL_TTL_MS
-        }
+
     }
 }

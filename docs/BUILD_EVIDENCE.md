@@ -1,0 +1,53 @@
+# AATE build evidence
+
+The research goal is growth from $25 to $1 million in after-cost account equity. Report progress in the same currency, with external transfers removed. Preserve the existing capital, stop, sliding floor, runner reserve and chain safety constraints. A target cannot authorise an order or raise a limit.
+
+## Required at build time
+
+1. Freeze the current main commit as the reference. Name the failure, input source and timestamp, what each affected component can decide, mechanism, downside and rollback condition. Update both version files and [the release specification](build-evidence.json). Use the real parent after concurrent work.
+2. Identify the production files and runnable tests. For each of seven outcomes specify mechanism, measure, acceptance and missing evidence. Where no direct effect is expected, state how regressions will be detected. Preserve all open audit items until outcome evidence exists.
+3. Run the following checks from the repository root. The release JVM job also runs the last two before building. A stale plan, missing dimension or absent test file fails the check.
+
+```sh
+python3 tools/build_evidence.py
+python3 -m unittest discover -s tools -p 'test_build_evidence.py'
+python3 tools/build_evidence.py --release-check
+```
+
+The last command runs after commit. The check establishes plan completeness. Publish build status separately from any performance claim. Report regression, unknown and matched improvement for each metric. A build with unknown outcomes stays unproven.
+
+## Measurement protocol
+
+Use the same time-ordered, held-out input for baseline and candidate. Freeze configuration, device load, inventory, opportunity window, route delay, fee, slippage and liquidity assumptions. Include missed runners, losers, refusals and no-fills. Use only information available at the decision. Later highs label outcomes and cannot be features. Keep near misses and qualification losses. Re-entry starts a new episode. Count unique launches separately from evaluations and attempts. Never subtract unrelated rolling counters to infer a loss.
+
+For each exact mint, birth, source, lane, setup and episode, record first discovery, qualification, FDG verdict, allow, ticket, submission and confirmed lot or the last known state and reason. A retry never restarts the clock. For each delay show sample size, p50, p90, within-five-second fraction, unknown, waiting, expired and never. Report sending and chain confirmation separately. Pair replay times only where both endpoints exist. Inspect GC stalls, memory, OOM, queue age, CPU time and service restarts alongside throughput. Reject duplicate entries, weakened safety, increased exposure or lost lifecycle receipts.
+
+Book every confirmed lot with all partial proceeds and all buy and sell costs exactly once. Mark operator, mixed, paper, shadow, inferred and automatic results separately. Compare executable net peak and realised capture only at supported timestamps and sizes. Show net gains of 25–200%, above 200%, extreme runners and the missed population. Compare accounting equity at common valuation times with open marks, external flows, fees, drawdown and exposure. Net equity change is ending less starting equity less net external deposits. Whole-lot results and equity must reconcile. Unpriced inventory or unknown deposits leave that result open.
+
+### Private comparison
+
+Run from a clean checkout of the candidate. Keep captures and outputs outside the repository.
+
+```sh
+python3 tools/build_evidence.py --reference /private/before.txt "$REFERENCE_SHA" --candidate /private/after.txt --out /private/capture.json
+python3 tools/build_evidence.py --replays /private/before.jsonl /private/after.jsonl --out /private/replay.json
+```
+
+A single phone report can establish a reference only. A different reference SHA is marked separately. Independent phone windows are descriptive. They cannot establish causality. Use a manifest with raw hashes, build SHA, times, device and omitted records. Reject truncated IDs and duplicate episodes. Keep exact receipts private.
+
+Each replay line requires commit, kind (replay), arm (bot, manual, mixed or paper), mint, birth_ms, lane, setup, episode, source, tape, scenario, cost_model, from_ms, until_ms and the seven stage fields heard, qualified, fdg, allowed, ticket, sent, confirmed in integer milliseconds. Use null for a known absent receipt through horizon. If instrumentation broke, flag the gap separately. Supply position_id on confirmation. net_after_cost_sol is null until a whole lot is closed and reconciled, with closed and reconciled both true. Each timing triple is reference, candidate, difference in milliseconds. A null delta remains unknown. See tools/test_build_evidence.py for small fixtures. Use the full operation log to reconcile equity separately.
+
+## First controlled comparisons
+
+| Question | Reference | Change | Remaining risk |
+|---|---|---|---|
+| Could a selected offer disappear without a worker? | Three of seven controlled sequences lost the pending review when another worker started, a slot vanished or memory pressure intervened. | Zero of those three were lost. Preserve the original deadline. A coalesced cycle owns its own review. | Expiry and real throughput under phone load. |
+| Can unrelated wins decide a token? | For CORE scores 50 and 60, trust 1.03 and missing independent data, changing the book alone produced either conflicted at 0.51 or aligned at 1.14 with softening. | Loss, cold and win all remain conflicted at 0.51. Compounding needs independent alignment and current positive priced setup evidence. | Check lower participation, calibration and sizing across all lanes. |
+| Who owns learning? | Probe stamps, promotion and mint-based fallback could misassign observations. | Winning signal, version and settled automatic lot determine live credit. Oracle proof uses its own versioned forecast and position. | Strict matching can reduce coverage. Inspect missing forecasts, restarts and partial legs. |
+| Can a queued brain see a later result? | The fallback used mint and worker time. | Stamped lane votes use runtime, mode and input cutoff. A future vote becomes unknown. | The broader assessment cache and V3 dynamic voters still require separate verification. |
+
+The offer comparison used the 9499 scheduler before and after the change. The CORE comparison used the production decision function, with metadata and telemetry adapters. They establish specific software behaviour only. The 9498 phone capture predates the code reference. Its 1,163 heard, 648 decided, 61 waiting past five seconds and 454 never decided include a median of 58.8 seconds. The 90th percentile did not reach a decision. Six linked live fills had a decision-to-fill p90 of 266.9 seconds. No post-release phone window was available at authoring.
+
+## Continuing authority review
+
+Trace each producer, transformation, reader, time and actual authority to an individual decision before changing it. Include every specialist in all twelve native lanes. Compare raw versus effective opinions, missing evidence, overrides, vetoes, independent signals, pricing and rejections. Track CORE and CYCLIC separately. Review the two runner hunters, native books, admission, cross-talk, oracle, Cortex, meta-cognition, V3 and V4, execution, stop, lock and exit learning. Record which path actually ran. A source reference alone cannot establish live influence. Log the transfer from one stage to the next before attributing a miss. Keep the [full audit register](forensics/9310-full-audit-ledger.md) active.

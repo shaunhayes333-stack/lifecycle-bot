@@ -1,0 +1,95 @@
+import json
+import tempfile
+import unittest
+from copy import deepcopy
+from pathlib import Path
+
+from build_evidence import check, read_capture, report, SPEC, ROOT
+from paired_evidence import paired, STAGES
+
+
+class BuildEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads(SPEC.read_text())
+        self.version = (ROOT / "AATE_VERSION").read_text().strip()
+        self.a, self.b = "a"*40, "b"*40
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.x, self.y = [Path(temp.name)/n for n in ("before", "after")]
+        self.raw = f"Build: {self.version} | Tag: {self.version}@{self.a[:9]}\n"
+        self.r = dict(mint="MiNT", lane="CORE", birth_ms=90, setup="breakout", episode="first", source="pump",
+                      tape="t1", from_ms=95, until_ms=1000, cost_model="c1", scenario="delay1", arm="bot",
+                      kind="replay", commit=self.a, net_after_cost_sol=None, **dict.fromkeys(STAGES))
+        self.r.update(heard=110, qualified=112)
+        self.s = dict(self.r, commit=self.b, fdg=120)
+
+    def compare(self):
+        self.x.write_text(json.dumps(self.r))
+        self.y.write_text(json.dumps(self.s))
+        return paired(self.x, self.y, self.a, self.b)
+
+    def test_missing_scope(self):
+        for metric in self.plan["metrics"]:
+            plan = deepcopy(self.plan)
+            del plan["metrics"][metric]
+            with self.assertRaises(ValueError):
+                check(plan,self.version)
+
+    def test_old_or_missing(self):
+        with self.assertRaises(ValueError):
+            check(self.plan, "stale")
+        with self.assertRaises(ValueError):
+            check(dict(self.plan,tests=["no/such/file"]), self.version)
+
+    def test_build_identity(self):
+        self.x.write_text(self.raw)
+        with self.assertRaises(ValueError):
+            read_capture(self.x,self.b)
+        self.x.write_text(self.raw*2)
+        with self.assertRaises(ValueError):
+            read_capture(self.x,self.a)
+
+    def test_unknowns(self):
+        self.x.write_text(self.raw+"heardToDecision9075{ALL n=2 within5s=0% p50=7s p90=never never=1 waitingPast5s=0}\n")
+        r = read_capture(self.x,self.a)
+        self.assertEqual(r["sources"]["ALL"]["p90"],"never")
+        self.assertNotIn("live_fills",r["measured"])
+        self.assertEqual("UNPROVEN",report(self.plan,self.b,r)["conclusion"])
+        with self.assertRaises(ValueError):
+            report(self.plan,self.a,r,r)
+        with self.assertRaises(ValueError):
+            report(self.plan,self.b,None,r)
+
+    def test_missing_is_not_zero(self):
+        result = self.compare()
+        self.assertEqual(result["receipts"]["fdg"]["recovered"],1)
+        self.assertEqual(result["paired"][0]["timing_ms"]["heard_decision"],[None,10,None])
+        self.assertEqual(result["receipts"]["confirmed"]["neither"],1)
+        self.assertIsNone(result["paired"][0]["paired_closed_cash_delta_sol"])
+
+    def test_reverse(self):
+        self.r.update(fdg=116,allowed=117,ticket=118,sent=119,confirmed=120,position_id="lot")
+        result = self.compare()
+        self.assertEqual(result["receipts"]["confirmed"]["lost"],1)
+        self.assertEqual(result["paired"][0]["timing_ms"]["heard_decision"],[6,10,4])
+
+    def test_lookahead_and_unpriced(self):
+        for change in (dict(fdg=1001),dict(fdg=111),dict(cost_model="free"),dict(tape="other"),
+                       dict(confirmed=121),dict(net_after_cost_sol=0.03)):
+            saved = self.s
+            self.s = dict(saved,**change)
+            with self.assertRaises(ValueError):
+                self.compare()
+            self.s = saved
+
+    def test_no_pooling(self):
+        self.s["mint"]="MINT"
+        self.assertEqual(2,len(self.compare()["excluded"]))
+        self.s.update(mint="MiNT",arm="manual")
+        self.assertFalse(self.compare()["paired"])
+
+    def test_duplicate(self):
+        self.compare()
+        self.x.write_text((json.dumps(self.r)+"\n")*2)
+        with self.assertRaises(ValueError):
+            paired(self.x,self.y,self.a,self.b)

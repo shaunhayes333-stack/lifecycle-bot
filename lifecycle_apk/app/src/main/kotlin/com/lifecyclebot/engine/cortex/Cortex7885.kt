@@ -363,14 +363,15 @@ object Cortex7885 {
                     it.canonicalAssetId7424, it.priceUsd.value.toDouble(), it.timestampMs) }
             } catch (_: Throwable) { null })
         val t0 = System.nanoTime()
-        val staticRaws = CortexVoters7885.withOriginalOpinions8522(ts.mint, source8522?.originalOpinions8522) {
+        val nativeAtInput = source8522?.originalOpinions8522 ?: CortexVoters7885.opinionsAtInput(ts, inputAtMs8522)
+        val staticRaws = CortexVoters7885.withOriginalOpinions8522(ts.mint, nativeAtInput) {
             CortexVoters7885.readAll(ts, lane, nowMs, voterFailures, coreVoters8291(lane, nowMs))
         }
         val runner = isRunner(lane)
         val voters: List<CortexVoters7885.Voter> = CortexVoters7885.ALL
         // V5.0.7895 — dynamic voters: every V3 UnifiedScorer module recorded for this mint (read outside the Cortex lock).
-        val dynamic8325 = try { CortexVoters7885.withOriginalOpinions8522(ts.mint, source8522?.originalOpinions8522) {
-            CortexVoters7885.dynamicVotes(ts)
+        val dynamic8325 = try { CortexVoters7885.withOriginalOpinions8522(ts.mint, nativeAtInput) {
+            CortexVoters7885.dynamicVotes(ts, inputAtMs8522)
         } } catch (_: Throwable) { emptyList() }
         val baseVotes8325 = voters.mapIndexed { i, v -> CortexLedger7885.Vote(v.id, v.edges, staticRaws[i], v.evidence) } + dynamic8325
         // V5.0.7898 — Cortex v4: the decision is read in the current market regime.
