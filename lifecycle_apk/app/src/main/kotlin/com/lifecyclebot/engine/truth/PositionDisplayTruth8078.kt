@@ -262,6 +262,12 @@ object PositionDisplayTruth8078 {
                 pos.profitWitness9465 = checkpointProfit9465(scope9465, pos.profitWitness9465)
         }
         // The excursion remains measurement only; it does not authorize the live comparison.
+        val observed9499 = now9465 - v.markAgeMs
+        if (v.canonicalBasis && v.solanaPosition && observed9499 in pos.entryTime..now9465 &&
+            ts.position === pos && v.pnlPct > pos.peakGainPct) {
+            try { com.lifecyclebot.engine.ExitProfile7955.notePeak7955(ts.mint, pos.positionId, v.pnlPct, observed9499) }
+            catch (_: Exception) { /* Diagnostic learning cannot stop the exit owner. */ }
+        }
         try { PositionExcursion8082.observe(pos.positionId, v.pnlPct, "VERIFIED_${v.markSource}",
             returnBasis9465 = if (v.solanaPosition) ExitReturnBasis9465.NET_SOL_ON_COST else ExitReturnBasis9465.PRICE_RETURN,
             denominator9465 = if (v.solanaPosition) ExitReturnBasis9465.unitCost(v.costSol, v.qty) else v.entryUsd) } catch (_: Throwable) {}
@@ -363,6 +369,16 @@ object PositionDisplayTruth8078 {
             .takeIf { it.isFinite() }
     }
 
+    // A routed quote has no proven pool. A reserve estimate may name its own
+    // pool only for the same remaining quantity, entry and case-sensitive address.
+    // Never use the pool of an unrelated chart print to validate a sale quote.
+    private fun quotePool9499(mint: String, quote: HeldExitQuote8189.Quote8189,
+                               row: CanonicalPositionAuthority6441.Position?): String {
+        if (row == null || quote.source != "VENUE_RESERVE_POOL" || quote.reservePool9499.isBlank() ||
+            quote.reservePool9499 != row.entryPoolAddress || !HeldExitQuote8189.bound9496(quote, mint, row)) return ""
+        return quote.reservePool9499
+    }
+
     fun view(ts: TokenState, nowMs: Long = System.currentTimeMillis()): View {
         val pos = ts.position
         val mode = if (pos.isPaperPosition) "PAPER" else "LIVE"
@@ -420,7 +436,7 @@ object PositionDisplayTruth8078 {
                 entrySource = canon?.entryPriceSource ?: pos.entryPriceSource,
                 currentSource = markSource,
                 entryPool = canon?.entryPoolAddress ?: pos.entryPoolAddress,
-                currentPool = ts.lastPricePoolAddr,
+                currentPool = if (exitQuote == null) ts.lastPricePoolAddr else quotePool9499(ts.mint, exitQuote, canon),
                 priceBasisRescaled = pos.priceBasisRescaled,
                 context = "PositionDisplayTruth8078/${ts.symbol}/${ts.mint.take(8)}",
                 emit = false, mint = ts.mint, tokenDecimals = ts.tokenMap.decimals ?: -1,

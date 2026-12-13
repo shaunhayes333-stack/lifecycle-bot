@@ -481,10 +481,13 @@ object RunnerGrabLane8343 {
     }
 
     /** CanonicalFinalizedTradeBus6464: a terminal close of a grabbed mint joins the grab's own record. */
+    internal fun ownClose9499(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope): Boolean =
+        env.learningEligible && com.lifecyclebot.engine.truth.RunnerFunnel8297.automatic9499(env) &&
+            canon(env.lane) in GRAB_LANES_8343 &&
+            (env.entrySetup == SETUP_8343 || env.entryTactic.startsWith("RUNNER_GRAB", true))
+
     fun onClose8343(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) {
-        val a = admits[env.mint] ?: return
-        if (!env.mode.equals(if (a.paper) "PAPER" else "LIVE", true) || canon(env.lane) != a.lane) return
-        if (!env.terminal || env.atMs < a.atMs || env.atMs - a.atMs > OPEN_WINDOW_MS_8343 + 3_600_000L) return
+        if (!ownClose9499(env)) return
         synchronized(closes) {
             closes.addLast(Triple(env.mode.lowercase(), env.realizedReturnPct, env.realizedPnlSol))
             while (closes.size > 200) closes.removeFirst()

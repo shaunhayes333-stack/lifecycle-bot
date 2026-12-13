@@ -271,7 +271,6 @@ object SpikeCapture7943 {
         if (gross > 100_000.0) return 0
         // V5.0.7955 — the position's own learned ladder (lane x setup); TIERS when unlearned.
         val now7955 = System.currentTimeMillis()
-        try { ExitProfile7955.notePeak7955(ts, gross, now7955) } catch (_: Throwable) {}
         val plan7955 = try { ExitProfile7955.planFor7955(ts, now7955) } catch (_: Throwable) { null }
         // V5.0.8018 — a position forming a run (structure firming at +25% or better) is promoted to the
         // runner hold before its scalp rung sells 60% at +40%; graded against that ladder on close.

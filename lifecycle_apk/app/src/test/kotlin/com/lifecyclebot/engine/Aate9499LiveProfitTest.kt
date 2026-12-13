@@ -206,6 +206,22 @@ class Aate9499LiveProfitTest {
         }
     }
 
+    @Test fun anUnrelatedChartCannotLendItsPoolToAnExtremeSaleEstimate() {
+        val ts = token("MOONSHOT")
+        ts.lastPricePoolAddr = "9465-fixture-pool"
+        val now = System.currentTimeMillis()
+        LiveProfitFixture9465(ts).use { f ->
+            f.mark(8900.0, 8900.0, now - 900L)
+            assertFalse(P.view(ts, now).basisOk)
+            f.mark(8900.0, 8900.0, now - 800L, reservePool9499 = "9465-fixture-POOL")
+            assertFalse(P.view(ts, now).basisOk)
+            f.mark(8900.0, 8900.0, now - 700L, reservePool9499 = "9465-fixture-pool")
+            assertTrue(P.view(ts, now).basisOk)
+            // Venue identity alone cannot corroborate a one-tick jump.
+            assertNull(P.rapidProfit9499(ts, now))
+        }
+    }
+
     @Test fun runnerCanClimbThroughSixRungsAndOnlyExitOnRetracement() {
         val ts = token("MOONSHOT")
         val tiers = RunnerGrab7967.TIERS_7967
@@ -216,8 +232,10 @@ class Aate9499LiveProfitTest {
         val rungs = linkedSetOf<Int>()
         LiveProfitFixture9465(ts).use { f ->
             fun tick(net: Double, index: Int): Double {
-                f.mark(net, net, now - 1000L + index)
-                val p = P.rapidProfit9499(ts, now)!!
+                f.mark(net, net, now - 1000L + index, reservePool9499 = "9465-fixture-pool")
+                val p = requireNotNull(P.rapidProfit9499(ts, now)) {
+                    "rung $index net=$net basis=" + P.view(ts, now).basisReason
+                }
                 LiveProfitLock9499.offer(ts, p, now) { _,_,reason -> offers.add(reason) }
                 return LiveProfitLock9499.saved(p, now)!!
             }
@@ -243,6 +261,18 @@ class Aate9499LiveProfitTest {
             "receipt", 1L, 0.01, 41.0, "mint", "MOONSHOT", "lot", "LIVE", "LIVE_FINALIZED",
             exitReason = "RUNNER_DOCTRINE_TRAIL_8630")
         assertTrue(r.automatic9499(e))
+        val exact = e.copy(entrySetup = RunnerGrabLane8343.SETUP_8343)
+        assertTrue(RunnerGrabLane8343.ownClose9499(exact))
+        assertFalse(RunnerGrabLane8343.ownClose9499(e))
+        assertFalse(RunnerGrabLane8343.ownClose9499(exact.copy(exitReason = "MANUAL")))
+        assertFalse(RunnerGrabLane8343.ownClose9499(exact.copy(learningEligible = false)))
+        val profiles = ExitProfile7955
+        val key = profiles.lotKey9499("m", "lot1", false)
+        assertNotEquals(key, profiles.lotKey9499("m", "lot2", false))
+        assertNotEquals(key, profiles.lotKey9499("m", "lot1", true))
+        assertTrue(profiles.timeToPeak9499(50.0, null, 100L, 100000L).isNaN())
+        assertTrue(profiles.timeToPeak9499(51.0, 50.0 to 60100L, 100L, 100000L).isNaN())
+        assertEquals(1.0, profiles.timeToPeak9499(50.0, 50.0 to 60100L, 100L, 100000L), 0.0)
         for (other in listOf(e.copy(exitReason = "MANUAL"), e.copy(exitReason = "USER_CLOSE"),
             e.copy(exitReason = ""), e.copy(realizedPnlSol = -0.01), e.copy(proofState = "PENDING"),
             e.copy(mode = "unknown"), e.copy(terminal = false))) assertFalse(r.automatic9499(other))

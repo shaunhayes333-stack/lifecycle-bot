@@ -49,7 +49,8 @@ object HeldExitQuote8189 {
                          val proceedsSol: Double? = null, val source: String = SOURCE_8189,
                          val positionId8521: String = "", val estimatedSellCostSol8521: Double? = null,
                          // Cache identity only. Never grants the stop proof carried by positionId8521.
-                         val lotId9496: String = "", val openedAt9496: Long = 0L, val scale9496: Int = -1)
+                         val lotId9496: String = "", val openedAt9496: Long = 0L, val scale9496: Int = -1,
+                         val reservePool9499: String = "")
 
     // ── pure ──
 
@@ -207,7 +208,8 @@ object HeldExitQuote8189 {
             return null
         }
         val q = Quote8189(estimate.priceUsd, minOf(askedAtMs, estimate.observedAtMs), qty, estimate.proceedsSol, estimate.source)
-            .copy(lotId9496 = lot?.positionId.orEmpty(), openedAt9496 = lot?.openedAtMs ?: 0L, scale9496 = scale)
+            .copy(lotId9496 = lot?.positionId.orEmpty(), openedAt9496 = lot?.openedAtMs ?: 0L, scale9496 = scale,
+                reservePool9499 = estimate.reservePool9499)
         val current = CanonicalPositionAuthority6441.firstOpenForMint(mint, "live")
         if (lot != null && !sameLot9496(lot, current, mint, scale)) return null
         // A slow background answer must not roll back a newer stop/mark observation.

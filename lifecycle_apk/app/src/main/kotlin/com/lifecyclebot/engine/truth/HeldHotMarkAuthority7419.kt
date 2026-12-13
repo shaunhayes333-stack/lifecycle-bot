@@ -436,7 +436,7 @@ object HeldHotMarkAuthority7419 {
 
     /** V5.0.7876 — blocking executable sell-quote price for [rawQty] of [mint] (callers run it off the main thread). */
     internal data class SellEstimate(val priceUsd: Double, val proceedsSol: Double,
-                                     val observedAtMs: Long, val source: String)
+                                     val observedAtMs: Long, val source: String, val reservePool9499: String = "")
 
     internal fun quoteMatchesHolding(q: com.lifecyclebot.network.SwapQuote, mint: String,
                                      rawQty: java.math.BigInteger): Boolean =
@@ -592,7 +592,7 @@ object HeldHotMarkAuthority7419 {
         reserveMarks8198.incrementAndGet()
         try { PipelineHealthCollector.labelInc("HELD_MARK_VENUE_RESERVE_8198_$venue") } catch (_: Throwable) {}
         val px = outSol * solUsd / tokens
-        return if (px.isFinite() && px > 0.0) SellEstimate(px, outSol, observedAt, "VENUE_RESERVE_$venue") else null
+        return if (px.isFinite() && px > 0.0) SellEstimate(px, outSol, observedAt, "VENUE_RESERVE_$venue", pool?.pool.orEmpty()) else null
     }
 
     fun summary(): Summary = Summary(requests.get(), advanced.get(), unchanged.get(), timeouts.get(), fallbacks.get(), waitedOnEnrichment.get(), waitedOnUi.get(), waitedOnKeyless.get())

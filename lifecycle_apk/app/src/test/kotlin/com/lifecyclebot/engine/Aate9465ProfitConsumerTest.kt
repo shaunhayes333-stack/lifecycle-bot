@@ -40,12 +40,16 @@ internal class LiveProfitFixture9465(private val ts: TokenState) : AutoCloseable
         lock.lock()
         old = try { rows.put(p.positionId, canonical).also { revision.incrementAndGet() } } finally { lock.unlock() }
     }
-    fun mark(net: Double, rawReturn: Double = net, atMs: Long = System.currentTimeMillis(), quotePositionId: String = p.positionId) {
+    fun mark(net: Double, rawReturn: Double = net, atMs: Long = System.currentTimeMillis(), quotePositionId: String = p.positionId,
+             reservePool9499: String? = null) {
         ts.lastPrice = p.entryPrice * (1.0 + rawReturn / 100.0)
         ts.lastPriceUpdate = atMs
         attempts[ts.mint] = System.currentTimeMillis()
         quotes[ts.mint] = Q.Quote8189(ts.lastPrice, atMs, raw,
-            p.costSol * (1.0 + net / 100.0) + CostMeter8151.sellLegFixedSol8151(), positionId8521 = quotePositionId)
+            p.costSol * (1.0 + net / 100.0) + CostMeter8151.sellLegFixedSol8151(), positionId8521 = quotePositionId,
+            source = if (reservePool9499 == null) Q.SOURCE_8189 else "VENUE_RESERVE_POOL",
+            lotId9496 = if (reservePool9499 == null) "" else quotePositionId,
+            openedAt9496 = p.entryTime, scale9496 = 6, reservePool9499 = reservePool9499.orEmpty())
         P.ratchetPeak8080(ts, rawReturn, "9465_TEST")
     }
     fun confirmQuarter9499() {

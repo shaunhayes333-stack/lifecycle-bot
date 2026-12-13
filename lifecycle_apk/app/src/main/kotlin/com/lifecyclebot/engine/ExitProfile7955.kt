@@ -284,7 +284,7 @@ object ExitProfile7955 {
     private val rings = HashMap<String, ArrayDeque<DoubleArray>>()
     private val planCache = ConcurrentHashMap<String, Pair<Long, Plan7955>>()
     private val positionPlans = ConcurrentHashMap<String, Plan7955>()
-    private val peaks = ConcurrentHashMap<String, Pair<Double, Long>>()     // mint|entryTime -> (peak gross %, at)
+    private val peaks = ConcurrentHashMap<String, Pair<Double, Long>>()     // exact live position -> (verified return %, observation time)
     private val tierFires = ConcurrentHashMap<String, AtomicLong>()
     private val fromLabels = AtomicLong(0)
     private val fromCloses = AtomicLong(0)
@@ -346,6 +346,15 @@ object ExitProfile7955 {
         fromLabels.incrementAndGet()
     }
 
+    internal fun lotKey9499(mint: String, positionId: String, paper: Boolean): String =
+        "${if (paper) "P" else "L"}|${mint.length}|$mint|$positionId"
+
+    internal fun timeToPeak9499(peak: Double, tracked: Pair<Double, Long>?, entry: Long, close: Long): Double {
+        if (tracked == null || tracked.first != peak || entry <= 0L || close <= entry ||
+            tracked.second !in entry..close) return Double.NaN
+        return (tracked.second - entry) / 60_000.0
+    }
+
     /** CanonicalFinalizedTradeBus6464: a realised close (peak, exit, hold) of a position this book planned or a lane fallback. */
     fun onClose7955(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope) {
         if (!env.terminal || env.mint.isBlank() || !env.realizedReturnPct.isFinite()) return
@@ -360,11 +369,17 @@ object ExitProfile7955 {
         // V5.0.8418 — called straight from publish(): once per close, a restart republish is refused.
         if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admit8418("ExitProfile7955.close", env.tradeId, env.mode)) return
         val entryMs = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
-        val planKey = positionPlans.keys.firstOrNull { it.startsWith(env.mint + "|") && kotlin.math.abs((it.substringAfter('|').toLongOrNull() ?: 0L) - entryMs) < 120_000L }
-        val plan = planKey?.let { positionPlans.remove(it) }
-        val tracked = planKey?.let { peaks.remove(it) }
-        val peak = maxOf(if (env.mfePct.isFinite()) env.mfePct else 0.0, tracked?.first ?: 0.0, env.realizedReturnPct)
-        val ttp = tracked?.second?.let { (it - entryMs).coerceAtLeast(0L) } ?: (env.holdingTimeMs.coerceAtLeast(0L) / 2)
+        val planKey = lotKey9499(env.mint, env.positionId, false)
+        val plan = positionPlans.remove(planKey)
+        val tracked = peaks.remove(planKey)
+        if (!com.lifecyclebot.engine.truth.RunnerFunnel8297.automatic9499(env)) {
+            try { PipelineHealthCollector.labelInc("EXIT_PROFILE_NON_AUTOMATIC_OR_UNPROVED_9499") } catch (_: Throwable) {}
+            return
+        }
+        if (!env.mfePct.isFinite() && tracked == null) return
+        val peak = maxOf(env.mfePct.takeIf { it.isFinite() } ?: Double.NEGATIVE_INFINITY,
+            tracked?.first ?: Double.NEGATIVE_INFINITY, env.realizedReturnPct)
+        val ttp = timeToPeak9499(peak, tracked, entryMs, env.atMs)
         // Our own capture exits cut the give-back short; they teach peak and timing only.
         val captured = env.exitReason.contains("SPIKE_CAPTURE") || env.exitReason.contains("CHART_CAPTURE")
         val gb = if (captured) Double.NaN else giveback7955(peak, env.realizedReturnPct)
@@ -374,7 +389,7 @@ object ExitProfile7955 {
         // A restart can lose the in-memory plan. Never grade an actually stamped
         // entry as NONE when its immutable exact strategy setup survived the close.
         val setup = keyParts?.getOrNull(1) ?: sealed8081 ?: "NONE"
-        add(lane, setup, doubleArrayOf(peak, ttp / 60_000.0, gb, Double.NaN))
+        add(lane, setup, doubleArrayOf(peak, ttp, gb, Double.NaN))
         fromCloses.incrementAndGet()
     }
 
@@ -415,7 +430,8 @@ object ExitProfile7955 {
     fun planFor7955(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Plan7955? {
         val pos = ts.position
         if (!pos.isOpen || pos.entryTime <= 0L) return null
-        val k = "${ts.mint}|${pos.entryTime}"
+        val k = if (pos.positionId.isBlank()) "unbound|${ts.mint}|${pos.entryTime}"
+            else lotKey9499(ts.mint, pos.positionId, pos.isPaperPosition)
         positionPlans[k]?.let { return it }
         val sealed8081 = try {
             com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.snapshot(pos.positionId)
@@ -443,14 +459,13 @@ object ExitProfile7955 {
         return plan
     }
 
-    /** SpikeCapture7943.onMark: the position's running peak and when it was set (time to peak at close). */
-    fun notePeak7955(ts: TokenState, grossPct: Double, nowMs: Long) {
-        if (!grossPct.isFinite()) return
-        val k = "${ts.mint}|${ts.position.entryTime}"
-        val cur = peaks[k]
-        if (cur == null || grossPct > cur.first) {
-            if (peaks.size > 2_000) peaks.clear()
-            peaks[k] = grossPct to nowMs
+    /** A raw trade tick cannot teach the live exit profile a peak or its timing. */
+    internal fun notePeak7955(mint: String, positionId: String, netPct: Double, observedAt: Long) {
+        if (!netPct.isFinite() || mint.isBlank() || positionId.isBlank() || observedAt <= 0L) return
+        val k = lotKey9499(mint, positionId, false)
+        if (peaks.size > 2_000 && k !in peaks.keys) peaks.remove(peaks.keys.firstOrNull() ?: return)
+        if ((peaks[k]?.first ?: Double.NEGATIVE_INFINITY) < netPct) peaks.compute(k) { _, old ->
+            if (old == null || netPct > old.first) netPct to observedAt else old
         }
     }
 
