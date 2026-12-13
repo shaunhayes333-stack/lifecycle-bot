@@ -43,6 +43,6 @@ class Aate8843SpecificProofAuthorityTest {
         assertNull(CandidateAdmission8136.edgeModelRefusal8537(c, grab, mutableListOf()))
         val source = File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
         val decision = source.substringAfter("fun decide8136(").substringBefore("internal fun edgeModelRefusal8537(")
-        assertTrue(decision.indexOf("EXECUTION_ECONOMICS_8136") < decision.indexOf("edgeModelRefusal8537(c, edge, trace)"))
+        assertTrue(decision.indexOf("EXECUTION_ECONOMICS_8136") < decision.indexOf("edgeModelRefusal8537(c, edge, trace, chosen)"))
     }
 }

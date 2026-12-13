@@ -60,7 +60,7 @@ class Aate9248RealPathGradeTest {
     @Test fun theGateAndTheCallsReadTheGrade() {
         assertTrue(src("engine/truth/EdgeModel8537.kt").contains("EdgeTruth9248.standsAside9248() -> Call.NONE"))
         val ca = src("engine/truth/CandidateAdmission8136.kt")
-        val i = ca.indexOf("EdgeTruth9248.record9248(c.mint, c.lane, v.predPct)")
+        val i = ca.indexOf("if (c.edgeDecisionAt9470 > 0L) EdgeTruth9248.record9248(c.mint, c.lane, v.predPct, c.edgeDecisionAt9470, chosen, if (c.live) \"LIVE\" else \"PAPER\", v.modelKey)")
         assertTrue(i > 0 && i < ca.indexOf("val call = EdgeModel8537.callOf(v)"))
         assertTrue(src("engine/truth/LaunchHour8628.kt").contains("internal fun prints9248(mint: String, fromMs: Long, toMs: Long): List<Pair<Long, Double>>?"))
         assertTrue(src("engine/TradePath9074.kt").contains("EdgeTruth9248.statusLine9248()"))

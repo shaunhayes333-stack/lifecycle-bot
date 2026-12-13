@@ -54,6 +54,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EdgeModel8537.kt",
           "contains": "EdgeTruth9248.standsAside9248() -> Call.NONE"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "EdgeTruth9248.record9248(c.mint, c.lane, v.predPct, c.edgeDecisionAt9470, chosen, if (c.live) \"LIVE\" else \"PAPER\", v.modelKey)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+          "contains": "edgeDecisionAt9470 = nowMs,"
         }
       ],
       "history": [
@@ -62,6 +70,12 @@
           "change": "locked",
           "datamap": "## 353. Graded on the real paths (9248)",
           "approval": "4 Dec 18:33 'lock in things as rules and standards'"
+        },
+        {
+          "version": "5.0.9470",
+          "change": "Tie path replay to the original candidate clock, owning setup, mode and model. Do not certify a new threshold.",
+          "datamap": "## 5.0.9470. Decision-time edge grades and executable rule checks",
+          "approval": "13 Dec owner: \"you need to check the locked rules for  sanity and go much further\""
         }
       ]
     },
@@ -863,7 +877,11 @@
         },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
-          "contains": "internal val dispatchIdentity9311 = pickSequence9311.incrementAndGet()"
+          "contains": "internal val dispatchIdentity9311 = savedIdentity9465 ?: pickSequence9311.incrementAndGet()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "receipt9465 = score, savedIdentity9465 = p.dispatchIdentity)"
         }
       ],
       "history": [
@@ -872,6 +890,12 @@
           "change": "Lock reproduced owner correction and preservation cases in the delivering build.",
           "datamap": "## 5.0.9311. Position-owned exits and complete signal delivery",
           "approval": "7 Dec owner: continue confirmed and related repairs; prioritize OPSEC handoff then missed launch verdicts; preserve HZaq whole-position partials; do not loosen QI, Optus and MoneyMon gates."
+        },
+        {
+          "version": "5.0.9470",
+          "change": "Check the active restored-identity expression. A superseded line inside a comment was sufficient before this repair.",
+          "datamap": "## 5.0.9470. Decision-time edge grades and executable rule checks",
+          "approval": "13 Dec owner: \"you need to check the locked rules for  sanity and go much further\""
         }
       ]
     },
@@ -3551,6 +3575,18 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerGrabLane8343.kt",
           "contains": "pickVenueByWitness9462.incrementAndGet(); return it }"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "improvesByMint9470(picked, baseline, shipped) &&"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "if ((next[mint]?.y ?: 0f) < old.y) return false"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "val exit = exit9470(c.bars, i0) ?: return@mapNotNull null"
         }
       ],
       "history": [
@@ -3572,6 +3608,12 @@
               "contains": "val self9462: HunterSelf9462.Self9462? = if (c.paired) null else HunterSelf9462.serving9462()"
             }
           ]
+        },
+        {
+          "version": "5.0.9470",
+          "change": "Require matched first receipts. Preserve each shipped winner. Separate line from witnessed sale and exclude unobserved outcomes.",
+          "datamap": "## 5.0.9470. Decision-time edge grades and executable rule checks",
+          "approval": "13 Dec owner: \"oi literal repo rules say do not uses aggregate data averages!!!!!!\""
         }
       ]
     },
@@ -3728,6 +3770,14 @@
         {
           "file": "app/src/test/kotlin/com/lifecyclebot/engine/Aate9465HunterValidationTest.kt",
           "contains": "fun unknownFirstSelectionCannotBeReplacedByALaterKnownWinner()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HunterSelf9462.kt",
+          "contains": "if (r.observation9465!!.labelAvailableMs > nowMs) Row9462(r.x, Float.NaN, r.bornMs, r.observation9465) else r"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt",
+          "contains": "window9470(c.bars, HunterShadow9375.QUARTER_MS_9383)"
         }
       ],
       "history": [
@@ -3736,6 +3786,12 @@
           "change": "Added after baseline owner reproduction and explicit retained-data comparison; phone/economic acceptance remains separate.",
           "datamap": "## 5.0.9465. Individual-token evidence owns selection, hunter continuity and attributable exits (9465)",
           "approval": "Owner 13 Dec: \"I want trading improvements better token selection\"; \"it has to be additive\"; \"we are also grading tokens on metrics not on aggregate data as the firm holder of truth\"; \"I need it figured out, found, audited and fixed\"."
+        },
+        {
+          "version": "5.0.9470",
+          "change": "Preserve embargoed first choices as unknown and bound the shadow quarter by its close clock.",
+          "datamap": "## 5.0.9470. Decision-time edge grades and executable rule checks",
+          "approval": "13 Dec owner: \"oi literal repo rules say do not uses aggregate data averages!!!!!!\""
         }
       ]
     },

@@ -213,6 +213,7 @@ object CandidateAdmission8136 {
         val launchSnapshotCaptured9043: Boolean = false,
         val sourceExitAt9043: Long = 0L,
         val admissionPrice9067: TokenFacts.Fact? = null,
+        val edgeDecisionAt9470: Long = 0L,
     ) {
         val launchOpportunity9043: Pair<String, Long>? get() = launchFire9043?.let { LaunchSniper8748.opportunity9043(it) }
         /** V5.0.9001 — what comes off a record POOLED over every age (setup, timing, Cortex cohort, runner grab) at a support test. */
@@ -1050,7 +1051,7 @@ object CandidateAdmission8136 {
         // reclassify optional absence as a fake signal; retain the gap in its seal.
         if (c.missingInputs.isNotEmpty()) trace += "optionalUnobserved8170=${c.missingInputs.joinToString(",")}"
         if (nativeOptional8213) trace += "nativeOptionalCleared8213=${c.nativeSetup8213} score=${fmt8136(c.genericScore)}"
-        edgeModelRefusal8537(c, edge, trace)?.let { return done(Terminal8136.REFUSE, it, true, chosen) }
+        edgeModelRefusal8537(c, edge, trace, chosen)?.let { return done(Terminal8136.REFUSE, it, true, chosen) }
 
         // V5.0.8325 — a LIVE admit needs the lane's and the setup's own evidence positive after cost (tail / cohort reads support only).
         val own8325 = c.setupsProof8290.firstOrNull { it.id == chosen }
@@ -1339,11 +1340,11 @@ object CandidateAdmission8136 {
      * prediction and averaged -11.5 % (both halves negative, -8.6 / -14.6); the 306 it kept averaged +4.4 %. One rule now
      * for both books. Every negative prediction the gate lets through is counted by why ([edgeLetThrough8827]).
      */
-    internal fun edgeModelRefusal8537(c: Candidate8136, edge: Evidence8136?, trace: MutableList<String>): String? {
+    internal fun edgeModelRefusal8537(c: Candidate8136, edge: Evidence8136?, trace: MutableList<String>, chosen: String? = c.selectedSetup): String? {
         val v = c.edge8537 ?: return null
         // V5.0.9248 — every scored decision is played on the coin's real prints later; while that grade says the forecasts do
         //    not separate outcomes, no forecast refuses (the 8865 / 9140 forecast-loss doors included)
-        EdgeTruth9248.record9248(c.mint, c.lane, v.predPct)
+        if (c.edgeDecisionAt9470 > 0L) EdgeTruth9248.record9248(c.mint, c.lane, v.predPct, c.edgeDecisionAt9470, chosen, if (c.live) "LIVE" else "PAPER", v.modelKey)
         if (EdgeTruth9248.standsAside9248()) {
             trace += "edgeTruthStandsAside9248=${fmt8136(v.predPct)}"
             if (v.predPct.isFinite() && v.predPct < 0.0) EdgeTruth9248.noteStoodAside9248()
@@ -1843,6 +1844,7 @@ object CandidateAdmission8136 {
     /** Candidate price age affects admission only at the stale/fresh boundary. */
     private fun cacheIdentity8144(c: Candidate8136): Candidate8136 = c.copy(
         admissionPrice9067 = null,
+        edgeDecisionAt9470 = 0L, // Memo identity excludes the observation clock.
         priceAgeMs = if (priceStale8136(c.priceAgeMs, c.hotLaunch, c.live, feedPeriodMs8855(c.lane))) Long.MAX_VALUE else 0L,
         costBreakdown = "",   // V5.0.8209 — the numbers (costPct, costSizeSol) are identity; the prose is not
     )
@@ -2599,6 +2601,7 @@ object CandidateAdmission8136 {
             launchFire9043 = launchFire9043, launchSnapshotCaptured9043 = true, sourceExitAt9043 = ts.lastExitTs,
             selectedSetup = selected,
             firedSetups8528 = try { pb.matchedSetups8083(ts, lane, nowMs).filter(::triggered8535).toSet() } catch (_: Throwable) { emptySet() },
+            edgeDecisionAt9470 = nowMs,
             edge8537 = edge8874,  // V5.0.8537 (read once above, V5.0.8874)
             liveEdge8114 = if (live8290) LiveEdgeGate7877.edge8114Live8538(ts, lane, nowMs) else null,  // V5.0.8538
             // V5.0.8748 — a coin the armed launch sniper fired on carries the replay rule's record as its market evidence

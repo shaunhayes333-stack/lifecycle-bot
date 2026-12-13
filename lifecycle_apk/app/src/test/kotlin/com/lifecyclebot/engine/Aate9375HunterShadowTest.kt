@@ -58,4 +58,18 @@ class Aate9375HunterShadowTest {
         assertTrue(File("src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt").readText().contains("HunterShadow9375.statusLine9375()"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("The hunter finishes its paper trade (9375)"))
     }
+
+    @Test fun noCopyAfterAStopOrOnAnOldHigh() {
+        val stopped=listOf(bar(0,1.0),bar(1,1.0),bar(2,.8),bar(3,2.0))
+        assertEquals(-1,S.freshCopy9470(stopped,0))
+        val wick=listOf(bar(0,1.0),bar(1,1.0),bar(2,1.21,hi=1.26))
+        assertEquals(-1,S.freshCopy9470(wick,0))
+        val cross=wick+bar(34,1.26)
+        assertEquals(0,S.freshCopy9470(cross,0))
+        assertEquals(-1,S.freshCopy9470(cross,1))
+        val next=cross+bar(35,1.27)
+        assertEquals(-1,S.freshCopy9470(next,0))
+        assertEquals(2,S.copies9375(next+bar(36,1.27))[0]!!.first)
+        assertNull(S.copies9375(cross+bar(38,1.27)+bar(39,1.27))[0])
+    }
 }

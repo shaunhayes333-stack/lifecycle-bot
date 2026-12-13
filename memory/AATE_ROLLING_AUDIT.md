@@ -835,3 +835,7 @@ All 317 current obligations and historical follow-ups remain active. N209 has a 
 ### 9469 — N209 promotion rejected
 
 The 9468 setup proposal worsened modeled win rate and mean on the 9174 held-out screen. Restore both production setup owners to 7ff598aa0 and keep the proposal exclusively in tests. See docs/forensics/9468-receipt-and-setup.md for denominators and clock limitations. Hunter V2 is independent, with no claim of improved realized performance. Full register remains open at existing scopes.
+
+### 9470 — R70/R104/R108 supersede the 9468 averaged interpretation
+
+Use full-mint receipts and matched first selections. Keep modeled line, delayed sale, subsequent peak and wallet close distinct. The 9468 setup proposal remains withdrawn. Clock, copy, target and proof checks are described in docs/forensics/9470-receipts.md. All 317 obligations and historical follow-ups remain open pending individual proof. Preserve the remaining global model, lag, shadow proof and producer economics dependencies as explicit audit work.

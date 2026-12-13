@@ -25,6 +25,10 @@ def main():
     assert any("pinned line gone" in e for e in check_rule(rule(), DM, {"a.kt": "const val MAX = 12\n"}.get))
     assert any("under its locked floor" in e for e in check_rule(rule(), DM, {"a.kt": "const val MAX = 3\nfun keep() = 1\n"}.get))
     assert any("DATA_MAP section not found" in e for e in check_rule(rule(datamap="## 9. Gone"), DM, read))
+    for prefix in ["// ", "/* /* retired */ ", "val a = 1 // "]:
+        assert check_rule(rule(), DM, {"a.kt": "const val MAX = 12\n" + prefix + "fun keep() = 1 */"}.get)
+    assert check_rule(rule(), DM, {"a.kt": "// const val MAX = 12\nconst val MAX = 2\nfun keep() = 1"}.get)
+    assert not check_rule(rule(), DM, {"a.kt": 'val url = "https://x/*"; ' + SRC["a.kt"]}.get)
     base = {"rules": [rule()]}
     assert against_base({"rules": [rule()]}, base, DM) == []
     assert any("deleted" in e for e in against_base({"rules": []}, base, DM))

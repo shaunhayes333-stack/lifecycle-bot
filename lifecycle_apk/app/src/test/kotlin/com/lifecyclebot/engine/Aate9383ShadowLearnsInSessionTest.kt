@@ -23,7 +23,7 @@ class Aate9383ShadowLearnsInSessionTest {
     @Test fun theWiring() {
         val h = File("src/main/kotlin/com/lifecyclebot/engine/truth/RunnerHunter9230.kt").readText()
         assertTrue(h.contains("HunterShadow9375.grade15m9383(it.first, it.second, it.third)"))
-        assertTrue(h.contains("c.bars.take(HunterShadow9375.QUARTER_BARS_9383 + 1)"))
+        assertTrue(h.contains("window9470(c.bars, HunterShadow9375.QUARTER_MS_9383)"))
         val s = File("src/main/kotlin/com/lifecyclebot/engine/truth/HunterShadow9375.kt").readText()
         assertTrue(s.contains("proofOf(\"\${ENTRY_NAMES[arm]}/\${EXITS[e].name}@15m\", arms15[arm][e])"))
         assertTrue(File("../../docs/DATA_MAP.md").readText().contains("## 5.0.9383."))

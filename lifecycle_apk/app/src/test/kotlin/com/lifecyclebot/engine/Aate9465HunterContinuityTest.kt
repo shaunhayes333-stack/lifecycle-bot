@@ -19,7 +19,8 @@ class Aate9465HunterContinuityTest {
         doubleArrayOf(10.0, 1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 1.0, 0.5),
         doubleArrayOf(20.0, 1.0, 1.0, .8, .8, 2.0, 1.0, 1.0, .5),
         doubleArrayOf(30.0, .8, .8, .5, .5, 2.0, 1.0, 1.0, .5),
-        doubleArrayOf(40.0, .5, .5, .5, .5, 2.0, 1.0, 1.0, .5),
+        // A confirmed stop at 40s and delayed sale at 50s, never an early horizon mark.
+        doubleArrayOf(40.0, .5, .5, .4, .5, 2.0, 1.0, 1.0, .5),
         doubleArrayOf(50.0, .5, .5, .5, .5, 2.0, 1.0, 1.0, .5))
     private fun receipt(id: String = "generation:1", bar: Int = 0, threshold: Int = 0, lag: Long = 25000L,
                         source: T.Model9465 = H.shippedProducer9465, timely: Boolean = true,

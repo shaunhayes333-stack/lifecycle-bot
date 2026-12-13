@@ -1,0 +1,22 @@
+# 5.0.9470 individual decision audit
+
+This supersedes the 9468 setup comparison as promotion evidence. That trial cannot attribute a better trade to a particular mint. Its proposed setup logic stays outside production. The 317 current obligations and historical follow-ups remain open.
+
+## What changed
+
+* R70, R104 and R108 require an individual opportunity, decision and exit history. For R109 and R115 the phone now compares the first timely selections for each held-out PUMP_SOL mint, using its receipt order and the existing mint-day split. It keeps first selections whose labels are still embargoed as unknown. It cannot substitute a later known win. A missing outcome, worse matched line or sale, lost shipped winner, lower coverage or absence of a new target win keeps the incumbent. A new selection has to pay for itself. Positive total simulated net remains a separate solvency check. No previous win on the candidate mint is required.
+* The training row now preserves the modeled exit line in addition to the delayed sale. Subtract line from sale to get the execution gap in percentage points. Both include the existing 3-point cost assumption. V3 requires the adjacent sale candle or a closing mark for the final hour bucket. A trade that might have exited in either order within one candle stays unknown. Prices after exit cannot reset its peak. V1 and V2 training targets cannot qualify as V3.
+* The 15-minute shadow window ends at 900 seconds from birth, including the bar beginning at 890 seconds. A missing terminal bucket cannot turn a stale mark into an observed quarter. T10 and T20 use elapsed time. Copy replay and live copy signals use the same first confirmed crossing on a still-open reference position. They use elapsed close age and reject a replay entry separated by a missing bucket. The live shadow route checks the original bar's age again before dispatch. A cap crossing takes priority over a generic watch signal on the same close. The revised quarter and copy histories have separate persistence keys. Cold books can affect volume.
+* Each research curve fact carries its own event and receipt clocks. Both must be available at the decision. A future block or invalid timestamp cannot overwrite the current reading. For direct account reads the local observation supplies both clocks.
+* R03 queues the original candidate time under mint, lane, chosen setup, mode and model. The worker logs a row for every matured queued decision, including missing evidence. The local edge_decisions_9470.tsv columns are mint, lane, setup, mode, model, decision ms, predicted percent, grading ms, status, entry ms, deadline ms, quote ms, witness ms, maximum gap ms and modeled completed net percent. The file rotates at 8 MiB with one previous generation. Status reports capacity misses and write failures. Pending decisions remain in memory until graded and can be lost on process death.
+* R23 had an obsolete assertion satisfied by a comment. The checker now verifies live source as well as any pinned annotation. The replacement checks preserved dispatch identity and restoration.
+
+## Controls
+
+The adversarial hunter fixture misses mint A at +25% while picking C at +9,900%. That challenger fails even when it has more winners. In another fixture the first outcome becomes available one millisecond after validation. The later profitable observation never replaces it. The gap fixture crosses a stop at -18% after costs and sells at -43%. A subsequent 100x print has no effect. A sparse copy signal in the sixth minute belongs in the 5–15 minute interval even when it is only the fourth stored bar. The reference can no longer issue a copy after its own stop.
+
+## Remaining evidence
+
+No APK installation, forward volume comparison or change in wallet results follows from these tests. The first observed quote is not proof of first buyability. Compare the same time interval, full mint, setup, lane and position ID, with all partial sales, cost and remaining quantity. Keep missing labels and unlinked decision clocks explicit.
+
+Existing global EdgeTruth separation, lag learning for the original hunter, producer-level economics and shadow cell qualification still depend on pooled statistics. The shadow and hunter models use different cost recipes. Their records cannot certify an individual entry or wallet return. R11 explicitly retains its own distinct-mint setup control. This change does not remove safety checks or establish a full R104 tape replay. N209, N215 and N225 stay open.

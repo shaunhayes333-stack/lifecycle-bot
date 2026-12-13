@@ -63,7 +63,9 @@ class Aate9207CreatorRecordTest {
         assertTrue(src("network/PumpCurveKeys7269.kt").contains("CreatorRecord9207.noteGraduated9207(m)"))
         val rows = src("engine/truth/ResearchRows8877.kt")
         assertTrue(rows.contains("CreatorRecord9207.forRow9207(mint)?.let { c -> o.put(\"crCoins\", c.priorCoins).put(\"crGrad\", c.priorGraduated); n(\"crGapS\", c.gapS) }"))
-        assertTrue(rows.contains("n(\"cvProg\", CurveProgress9108.progress9108(mint, atMs))"))
+        assertTrue(rows.contains("CurveProgress9108.reading9108(mint, atMs)?.let { curve ->"))
+        assertTrue(rows.contains("n(\"cvProg\", CurveProgress9108.fraction9108(curve.realTokens))"))
+        assertTrue(rows.contains("o.put(\"cvEventMs9470\", curve.atMs).put(\"cvReceivedMs9470\", curve.receivedMs)"))
         assertTrue(src("engine/DiagnosisBrief8438.kt").contains("CreatorRecord9207.statusLine9207()"))
         // nothing that admits, refuses, sizes or scores reads it yet
         val root = File("src/main/kotlin/com/lifecyclebot")

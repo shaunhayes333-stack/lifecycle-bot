@@ -40,7 +40,7 @@ object EdgeTruth9248 {
     private const val DEDUPE_MS_9248 = 10 * 60_000L
     private const val PENDING_CAP_9248 = 20_000
     private const val GRADE_EVERY_MS_9248 = 5 * 60_000L
-    private const val FILE_9248 = "edge_truth_9308.txt"
+    private const val FILE_9248 = "edge_truth_decision_9470.txt"
     private const val LEGACY_FILE_9308 = "edge_truth_9248.txt"
     internal const val PATH_BASIS_9308 = PathCompletion9308.BASIS
     internal const val HORIZON_EXIT_WINDOW_MS_9308 = PathCompletion9308.HORIZON_WITNESS_MS
@@ -70,7 +70,7 @@ object EdgeTruth9248 {
     @Volatile private var loaded9248 = false
     private val pending = ConcurrentLinkedQueue<Pending9248>()
     private val pendingN = AtomicInteger(0)
-    private val lastByKey = ConcurrentHashMap<String, Long>()
+    private val lastByKey = ConcurrentHashMap<Context9470, Long>()
     private val recorded = AtomicLong(0L)
     private val unfilled = AtomicLong(0L)
     private val incomplete9308 = AtomicLong(0L)
@@ -81,7 +81,12 @@ object EdgeTruth9248 {
     private val stoodAside = AtomicLong(0L)
     @Volatile private var worker: Thread? = null
 
-    private class Pending9248(val mint: String, val atMs: Long, val pred: Double)
+    private data class Context9470(val mint: String, val lane: String, val setup: String, val mode: String, val model: String)
+    private class Pending9248(val key: Context9470, val atMs: Long, val pred: Double) {
+        val mint get() = key.mint
+    }
+    private val traceFailures9470 = AtomicLong()
+    private val capacityMisses9470 = AtomicLong()
 
     /** Pure: is one side's mean above the other's by two standard errors (each side [MIN_N_9248] or more)? */
     internal fun separates9248(n: Side9248, p: Side9248): Boolean {
@@ -97,7 +102,7 @@ object EdgeTruth9248 {
         if (neg.n >= MIN_N_9248 && pos.n >= MIN_N_9248) return if (separates9248(neg, pos)) Grade9248.SEPARATES else Grade9248.DOES_NOT_SEPARATE
         if (seeded9248 && EdgeModel8537.MODEL_EPOCH_8642 == SEED_EPOCH_9248)
             return if (separates9248(seedNeg9248(), seedPos9248())) Grade9248.SEPARATES else Grade9248.DOES_NOT_SEPARATE
-        return Grade9248.UNGRADED
+        return if (seeded9248) Grade9248.DOES_NOT_SEPARATE else Grade9248.UNGRADED
     }
 
     /** Do the model's calls stand aside (graded on real paths and not separating)? */
@@ -105,16 +110,23 @@ object EdgeTruth9248 {
 
     fun noteStoodAside9248() { stoodAside.incrementAndGet() }
 
-    /** A decision the model scored: kept to be played on the coin's real path (one per coin and lane per 10 min). */
-    fun record9248(mint: String, lane: String, pred: Double, nowMs: Long = System.currentTimeMillis()) {
-        if (mint.length !in 32..44 || !pred.isFinite()) return
-        val key = mint + "|" + lane
-        val last = lastByKey[key]
-        if (last != null && nowMs - last < DEDUPE_MS_9248) return
-        lastByKey[key] = nowMs
+    /** A decision the model scored: kept to be played on the coin's real path (one per coin, lane, fired setup, mode and model per 10 min). */
+    fun record9248(mint: String, lane: String, pred: Double, nowMs: Long,
+                   setup: String? = null, mode: String = "UNKNOWN", model: String = "UNKNOWN") {
+        if (mint.length !in 32..44 || lane.isBlank() || !pred.isFinite() || nowMs <= 0L ||
+            nowMs > Long.MAX_VALUE - pathEnd9308(0L)) return
+        val key = Context9470(mint, lane, setup.orEmpty(), mode, model)
+        // Admission can race on a mint. A rejected reservation consumes no dedupe window.
+        synchronized(lastByKey) {
+            val last = lastByKey[key]
+            if (last != null && nowMs - last < DEDUPE_MS_9248) return
+            if (pendingN.get() >= PENDING_CAP_9248) { capacityMisses9470.incrementAndGet(); return }
+            lastByKey[key] = nowMs
+            pendingN.incrementAndGet()
+            pending.add(Pending9248(key, nowMs, pred))
+            recorded.incrementAndGet()
+        }
         if (lastByKey.size > 40_000) lastByKey.entries.removeIf { nowMs - it.value > DEDUPE_MS_9248 }
-        if (pendingN.get() >= PENDING_CAP_9248) return
-        pending.add(Pending9248(mint, nowMs, pred)); pendingN.incrementAndGet(); recorded.incrementAndGet()
         if (worker == null) startWorker9248()
     }
 
@@ -128,24 +140,47 @@ object EdgeTruth9248 {
         }, "edge-truth-9248").apply { isDaemon = true; start() }
     }
 
+    // One line per matured decision, including missing paths. Append on the existing grading
+    // worker, with a bounded local log and one previous generation. Never in the admission loop.
+    private fun trace9470(rows: StringBuilder) {
+        if (rows.isEmpty()) return
+        val dir = file9248()?.parentFile ?: return
+        try {
+            val file = File(dir, "edge_decisions_9470.tsv")
+            if (file.length() > 8L * 1024 * 1024) {
+                val old = File(dir, "edge_decisions_9470.previous.tsv")
+                check(file.renameTo(old))
+            }
+            file.appendText(rows.toString())
+        } catch (_: Exception) { traceFailures9470.incrementAndGet() }
+    }
+
     /** Play every decision whose horizon has passed on its coin's prints ([prints] = mint, from, to -> prints or null). */
     internal fun gradeDue9248(nowMs: Long, prints: (String, Long, Long) -> List<Pair<Long, Double>>?) {
         load9248()
         val keep = ArrayList<Pending9248>()
+        val traces = StringBuilder()
         var changed = false
         while (true) {
             val p = pending.poll() ?: break
-            pendingN.decrementAndGet()
             if (nowMs < pathEnd9308(p.atMs)) { keep.add(p); continue }
+            pendingN.decrementAndGet()
             val path = try { prints(p.mint, p.atMs, pathEnd9308(p.atMs)) } catch (_: Throwable) { null }
+            val replay = if (path.isNullOrEmpty()) null else replay9308(path, p.atMs)
+            val status = replay?.status ?: if (path.isNullOrEmpty()) "NO_TAPE" else "UNFILLED"
+            val k = p.key
+            traces.append(listOf(k.mint,k.lane,k.setup,k.mode,k.model,p.atMs,p.pred,nowMs,status,
+                replay?.entryMs,replay?.deadlineMs,replay?.quoteMs,replay?.witnessMs,replay?.maxGapMs,
+                replay?.completedNet).joinToString("\t") { it?.toString()?.replace('\t',' ')?.replace('\n',' ')?.replace('\r',' ').orEmpty() }).append('\n')
+            if (traces.length >= 65536) { trace9470(traces); traces.setLength(0) }
             if (path.isNullOrEmpty()) { noTape.incrementAndGet(); continue }
-            val replay = replay9308(path, p.atMs)
             if (replay == null) { unfilled.incrementAndGet(); continue }
             val net = replay.completedNet
             if (net == null) { incomplete9308.incrementAndGet(); continue }
             (if (p.pred < 0.0) neg else pos).add(net); changed = true
         }
-        keep.forEach { pending.add(it); pendingN.incrementAndGet() }
+        keep.forEach { pending.add(it) }
+        trace9470(traces)
         if (changed) save9248()
     }
 
@@ -247,11 +282,10 @@ object EdgeTruth9248 {
         if (loaded9248) return
         synchronized(this) {
             if (loaded9248) return
-            loaded9248 = true
             val f = file9248() ?: run { loadState9308 = "NO_APP"; return }   // a test process keeps existing model authority
             seeded9248 = true
             try {
-                legacyRetained9308 = File(f.parentFile, LEGACY_FILE_9308).exists()
+                legacyRetained9308 = File(f.parentFile, LEGACY_FILE_9308).exists() || File(f.parentFile, "edge_truth_9308.txt").exists()
                 if (!f.exists()) { loadState9308 = "FRESH_CORRECTED_BASIS"; return }
                 val parsed = decode9308(f.readText())
                 if (parsed == null) {
@@ -264,6 +298,7 @@ object EdgeTruth9248 {
                 pos.n = p.n; pos.sum = p.sum; pos.sumSq = p.sumSq
                 loadState9308 = "LOADED_CORRECTED_BASIS"
             } catch (_: Throwable) { loadState9308 = "LOAD_ERROR_WRITE_BLOCKED"; persistenceAllowed9308 = false }
+            finally { loaded9248 = true }
         }
     }
 
@@ -311,16 +346,16 @@ object EdgeTruth9248 {
         fun side(s: Side9248) = if (s.n > 0L) "n${s.n}/${"%+.1f".format(s.mean())}%" else "n0"
         val sn = seedNeg9248(); val sp = seedPos9248()
         return "edgeTruth9248[grade=$g modelCalls=${if (g == Grade9248.DOES_NOT_SEPARATE) "STAND_ASIDE" else "BIND"} " +
-            "phone{basis=$PATH_BASIS_9308 state=$loadState9308 forecastLoss=${side(neg)} forecastGain=${side(pos)} needs n$MIN_N_9248 each} " +
+            "phone{clock=decision9470 basis=$PATH_BASIS_9308 state=$loadState9308 forecastLoss=${side(neg)} forecastGain=${side(pos)} needs n$MIN_N_9248 each} " +
             "legacyCompatibility{notPooled=true retainedFile=$legacyRetained9308 forecastLoss=n${sn.n}/${"%+.2f".format(sn.mean())}% forecastGain=n${sp.n}/${"%+.2f".format(sp.mean())}%} " +
-            "recorded=${recorded.get()} pending=${pendingN.get()} unfilled=${unfilled.get()} incomplete=${incomplete9308.get()} noTape=${noTape.get()} stoodAside=${stoodAside.get()} " +
+            "traceWriteErrors=${traceFailures9470.get()} capacityMisses=${capacityMisses9470.get()} recorded=${recorded.get()} pending=${pendingN.get()} unfilled=${unfilled.get()} incomplete=${incomplete9308.get()} noTape=${noTape.get()} stoodAside=${stoodAside.get()} " +
             "rule=the edge model's calls bind only while its forecasts separate the coins' real outcomes (the tape's prints, one " +
             "managed unit: stop 15 %, trail 15 % from +25 %, 30 min, 3 % cost) by two standard errors]"
     }
 
     internal fun resetForTest9248() {
         neg.n = 0L; neg.sum = 0.0; neg.sumSq = 0.0; pos.n = 0L; pos.sum = 0.0; pos.sumSq = 0.0
-        pending.clear(); pendingN.set(0); lastByKey.clear(); recorded.set(0); unfilled.set(0); noTape.set(0); stoodAside.set(0); incomplete9308.set(0); legacyRetained9308 = false; loadState9308 = "TEST_EMPTY"; persistenceAllowed9308 = true; seeded9248 = false; loaded9248 = true
+        traceFailures9470.set(0); capacityMisses9470.set(0); pending.clear(); pendingN.set(0); lastByKey.clear(); recorded.set(0); unfilled.set(0); noTape.set(0); stoodAside.set(0); incomplete9308.set(0); legacyRetained9308 = false; loadState9308 = "TEST_EMPTY"; persistenceAllowed9308 = true; seeded9248 = false; loaded9248 = true
     }
 
     /** Test hook: the grade as a phone with the measured seed reads it. */

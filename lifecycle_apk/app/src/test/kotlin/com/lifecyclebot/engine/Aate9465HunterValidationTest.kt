@@ -16,7 +16,7 @@ class Aate9465HunterValidationTest {
         val birth=start+d*day+coin*1000L
         val x=DoubleArray(45){0.0};x[0]=threshold.toDouble();x[1]=if(coin%3==0).9 else .1
         val o=S.Observation9465(mint,birth+10000L,birth+11000L,available ?: birth+3600000L,threshold,receipt,
-            S.FEATURE_RECIPE_9465,S.TARGET_RECIPE_9465,"source-A","PUMP_SOL",timely,x,if(coin%3==0)2.0 else .1)
+            S.FEATURE_RECIPE_9465,S.TARGET_RECIPE_9465,"source-A","PUMP_SOL",timely,x,if(coin%3==0)2.0 else .1,value.toDouble())
         return S.Row9462(FloatArray(45){x[it].toFloat()},value,birth,o)
     }
     private fun cohort()=(0..2).flatMap { d -> (0 until 300).flatMap { i -> (0..2).map { t -> row("day$d-mint$i",d,i,t) } } }
@@ -91,7 +91,7 @@ class Aate9465HunterValidationTest {
         val out=ByteArrayOutputStream();S.writeRows9465(DataOutputStream(out),listOf(original))
         val restored=requireNotNull(S.readRows9465(DataInputStream(ByteArrayInputStream(out.toByteArray())))).single()
         assertTrue(restored.y.isNaN());val actual=requireNotNull(restored.observation9465)
-        assertEquals(o.mint,actual.mint);assertEquals(o.receipt,actual.receipt);assertEquals(o.labelAvailableMs,actual.labelAvailableMs)
+        assertTrue(actual.lineNet9470.isNaN());assertEquals(o.mint,actual.mint);assertEquals(o.receipt,actual.receipt);assertEquals(o.labelAvailableMs,actual.labelAvailableMs)
         assertArrayEquals(o.exactX.map {it.toRawBits()}.toLongArray(),actual.exactX.map {it.toRawBits()}.toLongArray())
         assertNull(S.readRows9465(DataInputStream(ByteArrayInputStream(out.toByteArray().copyOf(out.size()-2)))))
         assertNull(S.readRows9465(DataInputStream(ByteArrayInputStream(out.toByteArray()+byteArrayOf(1)))))
@@ -156,4 +156,13 @@ class Aate9465HunterValidationTest {
         } finally {S.resetForTest9462()}
     }
 
+
+    @Test fun futureFirstLabelCannotExposeALaterWinner() {
+        val data=cohort().toMutableList()
+        data[1800]=row("day2-mint0",2,0,0,available=now()+1L)
+        val fit=requireNotNull(S.fitCausal9465(data,now()){false})
+        assertEquals(1,fit.validation9465!!.unknownBaseline)
+        assertEquals(1,fit.validation9465!!.unknownSelected)
+        assertFalse(fit.serving)
+    }
 }

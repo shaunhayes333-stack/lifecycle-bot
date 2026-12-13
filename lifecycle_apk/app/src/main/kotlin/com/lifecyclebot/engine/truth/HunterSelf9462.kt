@@ -19,9 +19,8 @@ import java.util.concurrent.atomic.AtomicLong
  * moment is now kept as a training row (the features the model saw, that net, the coin's birth), newest [MAX_ROWS_9462], saved
  * across restarts. Once [MIN_ROWS_9462] rows are held and every [RETRAIN_NEW_ROWS_9462] new rows after, trees are fit on the
  * oldest 70 % (TreeRanker8737.train8737, nets clipped to -30..+150 so one coin cannot own the fit) and judged on the newest
- * 30 %, which the fit never saw: its picks there (score at or over the fit rows' 80th percentile) against every row and
- * against the shipped trees' picks on the same rows. The self-trained trees serve the live picks only while that walk-forward
- * says they select: n >= [MIN_VAL_PICKS_9462], mean - SE > 0, better than every row, and no worse than the shipped picks.
+ * whole later mint-days. Each timely choice is compared with both controls for that same full mint.
+ * No gain on another mint can excuse a worse choice. Counts refer to simulated target exits.
  * Otherwise the shipped trees keep serving. Re-judged at every retrain, so it follows the tape. First trade: the shipped model.
  */
 object HunterSelf9462 {
@@ -34,7 +33,7 @@ object HunterSelf9462 {
     private const val MAGIC_9462 = 0x48533932
 
     internal const val FEATURE_RECIPE_9465 = "HUNTER9230_45_V1_DOUBLE_LIVE_FLOAT_TRAIN"
-    internal const val TARGET_RECIPE_9465 = "HUNTER9230_FIRST_CLOSE_AFTER_RECEIPT_STOP15_ARM25_GIVE15_COST3_V2"
+    internal const val TARGET_RECIPE_9465 = "HUNTER9230_FIRST_CLOSE_AFTER_RECEIPT_STOP15_ARM25_GIVE15_COST3_WITNESSED_V3"
     private const val MAGIC_9465 = 0x48533935
 
     /** decisionMs is the closed bar's chain clock; observedMs is when this process scored it; labelAvailableMs is
@@ -42,7 +41,7 @@ object HunterSelf9462 {
     data class Observation9465(val mint: String, val decisionMs: Long, val observedMs: Long, val labelAvailableMs: Long,
         val threshold: Int, val receipt: String, val featureRecipe: String, val targetRecipe: String,
         val producerGeneration: String, val marketFamily: String, val timely: Boolean,
-        val exactX: DoubleArray, val peak: Double)
+        val exactX: DoubleArray, val peak: Double, val lineNet9470: Double = Double.NaN)
 
     // superseded by V5.0.9465 — Row9462(x,y,birth) remains the legacy codec/diagnostic constructor, not causal serving evidence.
     class Row9462(val x: FloatArray, val y: Float, val bornMs: Long, val observation9465: Observation9465? = null)
@@ -88,7 +87,7 @@ object HunterSelf9462 {
 
     /** The actual scored receipt is the row's identity; repeat checkpoint replay cannot add it twice. Unknown targets stay NaN. */
     internal fun addObservation9465(mint: String, bornMs: Long, score: HunterTape9384.Scored9465,
-                                    net: Double, peak: Double, labelAvailableMs: Long) {
+                                    net: Double, peak: Double, labelAvailableMs: Long, lineNet9470: Double = Double.NaN) {
         val x = score.x9462 ?: return
         val producer = score.producer9465 ?: return
         val decision = score.decisionMs9465 ?: return
@@ -100,7 +99,7 @@ object HunterSelf9462 {
         synchronized(rows) {
             if (!rowKeys9465.add(key)) return
             val observation = Observation9465(mint, decision, observed, labelAvailableMs, score.thrIdx, receipt,
-                producer.featureRecipe, TARGET_RECIPE_9465, producer.generation, "PUMP_SOL", timely, x.copyOf(), peak)
+                producer.featureRecipe, TARGET_RECIPE_9465, producer.generation, "PUMP_SOL", timely, x.copyOf(), peak, lineNet9470)
             rows.add(Row9462(FloatArray(x.size) { x[it].toFloat() }, net.toFloat(), bornMs, observation))
             while (rows.size > MAX_ROWS_9462) rows.removeAt(0).observation9465?.let { rowKeys9465.remove(ObservationKey9465(it.mint, it.receipt)) }
         }
@@ -116,15 +115,45 @@ object HunterSelf9462 {
         return Stat9462(n, mean, se, nets.count { it >= 25.0 && it <= 200.0 }, nets.count { it > 200.0 }, nets.count { it > 0.0 }, nets.sum())
     }
 
-    // Equal-stake simulation only. A large outlier cannot compensate for a loss
-    // of coverage, hit rate or either realized-return band on the same holdout.
-    internal fun improves9468(p: Stat9462, base: Stat9462): Boolean =
-        p.n > 0 && p.n >= base.n && p.netSum > 0.0 && p.netSum.isFinite() &&
-            p.won25 >= base.won25 && p.won200 >= base.won200 &&
-            (base.n == 0 || (p.mean > base.mean && p.netSum > base.netSum &&
-                p.wins.toLong() * base.n > base.wins.toLong() * p.n))
+    /** Inputs are first timely choices in one held-out PUMP_SOL experiment. Absence is no trade,
+     * distinct from an unknown outcome. Keep the incumbent's coverage and each of its paying
+     * trades. A new pick has to pay for itself. Check the first crossing on its own clock too.
+     * An unchanged book cannot earn replacement merely by avoiding some losing first crosses. */
+    internal fun improvesByMint9470(picked: List<Row9462>, baseline: List<Row9462>, shipped: List<Row9462>): Boolean {
+        fun index(rows: List<Row9462>): Map<String, Row9462>? {
+            val map = HashMap<String, Row9462>()
+            for (row in rows) {
+                val o = row.observation9465 ?: return null
+                if (!o.timely || !o.lineNet9470.isFinite() || o.mint.isBlank() || o.receipt.isBlank() || !row.y.isFinite() ||
+                    map.put(o.mint, row) != null) return null
+            }
+            return map
+        }
+        val next = index(picked) ?: return false
+        val first = index(baseline) ?: return false
+        val current = index(shipped) ?: return false
+        if (next.size < current.size || !first.keys.containsAll(current.keys)) return false
+        for ((mint, old) in current) {
+            if ((next[mint]?.y ?: 0f) < old.y) return false
+        }
+        var betterFirst = first.any { (mint, r) -> mint !in next && r.y < 0f }
+        var newTarget = false
+        for ((mint, candidate) in next) {
+            val cross = first[mint] ?: return false
+            val old = current[mint]
+            if (candidate.bornMs != cross.bornMs || (old != null && old.bornMs != candidate.bornMs)) return false
+            val line = candidate.observation9465!!.lineNet9470
+            if (line < cross.observation9465!!.lineNet9470 ||
+                (old != null && line < old.observation9465!!.lineNet9470)) return false
+            if (candidate.y < cross.y || (old == null && candidate.y <= 0f)) return false
+            if (candidate.y > cross.y) betterFirst = true
+            if (line > 0.0 && ((candidate.y >= 25f && (old?.y ?: 0f) < 25f) ||
+                (candidate.y > 200f && (old?.y ?: 0f) <= 200f))) newTarget = true
+        }
+        return betterFirst && newTarget
+    }
 
-    /** Pure: does the walk-forward say the self-trained picks select? */
+    /** Historical row-only test control for fit9462. Never used by the phone's causal fit. */
     internal fun serves9462(picks: Stat9462, all: Stat9462, shipped: Stat9462): Boolean =
         picks.n >= MIN_VAL_PICKS_9462 && picks.se.isFinite() && picks.mean - picks.se > 0.0 && picks.mean > all.mean &&
             (shipped.n < 20 || !shipped.mean.isFinite() || picks.mean >= shipped.mean)
@@ -173,9 +202,12 @@ object HunterSelf9462 {
             o.mint.isNotBlank() && o.receipt.isNotBlank() && o.producerGeneration.isNotBlank() &&
                 o.featureRecipe == FEATURE_RECIPE_9465 && o.targetRecipe == TARGET_RECIPE_9465 && o.marketFamily == "PUMP_SOL" &&
                 r.x.size == 45 && o.exactX.size == r.x.size && r.bornMs > 0L && o.decisionMs >= r.bornMs &&
-                o.observedMs >= o.decisionMs && o.labelAvailableMs >= o.observedMs && o.labelAvailableMs <= nowMs && o.decisionMs <= nowMs &&
+                o.observedMs >= o.decisionMs && o.labelAvailableMs >= o.observedMs && o.observedMs <= nowMs &&
                 r.x.none { it.isInfinite() } && o.exactX.none { it.isInfinite() } // NaN is the existing model's explicit missing branch
-        } == true }.distinctBy { ObservationKey9465(it.observation9465!!.mint, it.observation9465.receipt) }
+        } == true }.map { r ->
+            // Keep the observed receipt in selection order even while its label is embargoed.
+            if (r.observation9465!!.labelAvailableMs > nowMs) Row9462(r.x, Float.NaN, r.bornMs, r.observation9465) else r
+        }.distinctBy { ObservationKey9465(it.observation9465!!.mint, it.observation9465.receipt) }
         if (compatible.size < 100) return null
         // One mint cannot cross a fold even if inconsistent historical birth values exist; its earliest birth owns the group.
         val mintDays = compatible.groupBy { it.observation9465!!.mint }.mapValues { (_, rs) -> rs.minOf { day9465(it.bornMs) } }
@@ -184,7 +216,7 @@ object HunterSelf9462 {
         val test = compatible.filter { mintDays.getValue(it.observation9465!!.mint) >= testDay }
         val boundary = test.minOf { it.observation9465!!.decisionMs }
         val train = compatible.filter { r -> val o = r.observation9465!!
-            mintDays.getValue(o.mint) < testDay && o.timely && o.labelAvailableMs < boundary && r.y.isFinite()
+            mintDays.getValue(o.mint) < testDay && o.timely && o.labelAvailableMs < boundary && r.y.isFinite() && o.lineNet9470.isFinite()
         }.sortedBy { it.bornMs }
         if (train.size < 70 || test.isEmpty()) return null // original pure fitter's minimum training population, no live trade gate
         val xs = train.map { it.observation9465!!.exactX }
@@ -208,7 +240,9 @@ object HunterSelf9462 {
         val peakRate = if (peaks.isNotEmpty() && peaks.all { it.isFinite() }) peaks.count { it >= 1.0 }.toDouble() / peaks.size else Double.NaN
         // Unknown outcomes cannot constitute a paying comparison. This leaves the designed shipped flow active; it refuses no candidate.
         val complete = unknown == 0 && unknownAll == 0 && unknownShip == 0
-        return Self9462(model, cut, p, a, sh, compatible.size, nowMs, complete && comparisonValid && serves9462(p, a, sh) && improves9468(p, sh), validation9465 = validation, peak2xRate9465 = peakRate)
+        return Self9462(model, cut, p, a, sh, compatible.size, nowMs, complete && comparisonValid &&
+            picked.size >= MIN_VAL_PICKS_9462 && improvesByMint9470(picked, baseline, shipped) &&
+            p.netSum > 0.0 && p.netSum.isFinite(), validation9465 = validation, peak2xRate9465 = peakRate)
     }
 
     private fun maybeTrain9462() {
@@ -241,7 +275,7 @@ object HunterSelf9462 {
 
     /** Versioned row format: old x/y/birth rows remain readable and explicitly lack causal provenance. */
     internal fun writeRows9465(out: DataOutputStream, data: List<Row9462>) {
-        require(data.size <= MAX_ROWS_9462); out.writeInt(MAGIC_9465); out.writeInt(1); out.writeInt(data.size)
+        require(data.size <= MAX_ROWS_9462); out.writeInt(MAGIC_9465); out.writeInt(2); out.writeInt(data.size)
         for (r in data) {
             require(r.x.size in 1..512); out.writeInt(r.x.size); out.writeLong(r.bornMs); out.writeFloat(r.y)
             for (v in r.x) out.writeFloat(v)
@@ -250,7 +284,7 @@ object HunterSelf9462 {
                 out.writeUTF(o.mint); out.writeLong(o.decisionMs); out.writeLong(o.observedMs); out.writeLong(o.labelAvailableMs)
                 out.writeInt(o.threshold); out.writeUTF(o.receipt); out.writeUTF(o.featureRecipe); out.writeUTF(o.targetRecipe)
                 out.writeUTF(o.producerGeneration); out.writeUTF(o.marketFamily); out.writeBoolean(o.timely)
-                HunterTape9384.writeArray9465(out, o.exactX); out.writeDouble(o.peak)
+                HunterTape9384.writeArray9465(out, o.exactX); out.writeDouble(o.peak); out.writeDouble(o.lineNet9470)
             }
         }
         out.flush()
@@ -259,7 +293,8 @@ object HunterSelf9462 {
     internal fun readRows9465(inp: DataInputStream): List<Row9462>? = try {
         val magic = inp.readInt(); val legacy = magic == MAGIC_9462
         require(legacy || magic == MAGIC_9465)
-        val oldNf = if (legacy) inp.readInt().also { require(it in 1..512) } else { require(inp.readInt() == 1); 0 }
+        val version = if (legacy) 0 else inp.readInt().also { require(it in 1..2) }
+        val oldNf = if (legacy) inp.readInt().also { require(it in 1..512) } else 0
         val n = inp.readInt(); require(n in 0..MAX_ROWS_9462); val got = ArrayList<Row9462>(n)
         val keys = HashSet<ObservationKey9465>()
         repeat(n) {
@@ -271,7 +306,7 @@ object HunterSelf9462 {
                 val producer = inp.readUTF(); val market = inp.readUTF(); val timely = inp.readBoolean()
                 val exact = HunterTape9384.readArray9465(inp) ?: error("missing exact feature vector")
                 require(exact.size == nf && keys.add(ObservationKey9465(mint, receipt)))
-                Observation9465(mint, decision, observed, available, threshold, receipt, feature, target, producer, market, timely, exact, inp.readDouble())
+                Observation9465(mint, decision, observed, available, threshold, receipt, feature, target, producer, market, timely, exact, inp.readDouble(), if (version >= 2) inp.readDouble() else Double.NaN)
             }
             got.add(Row9462(x, y, birth, o))
         }
@@ -327,13 +362,13 @@ object HunterSelf9462 {
         newSince.set(0L); trainRuns.set(0L); loaded = false; lastWhy = "-" }
 
     fun line9462(): String {
-        fun st(s: Stat9462) = if (s.n == 0) "n0" else "n${s.n}/${"%+.1f".format(java.util.Locale.US, s.mean)}±${"%.1f".format(java.util.Locale.US, s.se)}% won25-200=${s.won25} over200=${s.won200} wins=${s.wins} equalStakeNetPctSum=${s.netSum}"
+        fun st(s: Stat9462) = "n${s.n} won25-200=${s.won25} over200=${s.won200} wins=${s.wins}"
         val s = self
         return "hunterSelf9462{rows=${synchronized(rows) { rows.size }}/${MAX_ROWS_9462} fits=${trainRuns.get()} " +
             (if (s == null) "model=none($lastWhy)" else "serving=${if (s.serving) "SELF" else "SHIPPED"} fitRows=${s.rows} cut=${"%.1f".format(java.util.Locale.US, s.cut)} " +
-                "walkForward{selfPicks ${st(s.picks)} | shippedPicks ${st(s.shipped)} | everyRow ${st(s.all)}}") +
+                "walkForward{selfPicks ${st(s.picks)} | shippedPicks ${st(s.shipped)} | firstCross ${st(s.all)}}") +
             (s?.validation9465?.let { " causal9465{trainMints=${it.trainMints} testMints=${it.testMints} selected=${it.selected} unknown=${it.unknownSelected}/${it.unknownBaseline}/${it.unknownShipped} lastTrainLabel=${it.lastTrainLabelMs} firstTestDecision=${it.firstTestDecisionMs}}" } ?: "") +
             " rule=identified moments keep their exact source and clocks; whole-mint day holdout with available training labels; first timely pick per mint; " +
-            "receipt V2 simulation requires better mean, win rate and equal-stake sum without fewer selections or band wins; default SHIPPED remains}"
+            "receipt V3 simulation requires a new target win and no worse same-mint result or loss of shipped coverage; default SHIPPED remains}"
     }
 }

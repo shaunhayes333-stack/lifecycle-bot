@@ -339,9 +339,9 @@ object RunnerHunter9230 {
             "observedWon25-200%=${r.targetWon25to2009465} observedOver200%=${r.targetWon200plus9465}"
         // superseded by V5.0.9465 — lifetime n beside 9461's new band counters was not a known target-band denominator.
         // Preserve the original n/raw counters; only observedWon/targetObserved form a supported rate.
-        "hunterTarget9461{picks n${pickRec.n} ${observed(pickRec)} receiptV2Bands{won25-200%=${pickRec.win25to200} over200%=${pickRec.win200plus}} | " +
-            "every first cross n${allRec.n} ${observed(allRec)} receiptV2Bands{won25-200%=${allRec.win25to200} over200%=${allRec.win200plus}} | " +
-            "selfPicks9462 n${selfPickRec9462.n} ${observed(selfPickRec9462)} receiptV2Bands{won25-200%=${selfPickRec9462.win25to200} " +
+        "hunterTarget9461{picks n${pickRec.n} ${observed(pickRec)} receiptV3SimulatedBands{won25-200%=${pickRec.win25to200} over200%=${pickRec.win200plus}} | " +
+            "every first cross n${allRec.n} ${observed(allRec)} receiptV3SimulatedBands{won25-200%=${allRec.win25to200} over200%=${allRec.win200plus}} | " +
+            "selfPicks9462 n${selfPickRec9462.n} ${observed(selfPickRec9462)} receiptV3SimulatedBands{won25-200%=${selfPickRec9462.win25to200} " +
             "over200%=${selfPickRec9462.win200plus}}} " + HunterSelf9462.line9462()
     }
     internal fun gradeLagForTest9461(lagMs: Long, net: Double) { synchronized(this) { lagRec9461[lagBucket9461(lagMs)].add(net, 0.0) } }
@@ -488,22 +488,22 @@ object RunnerHunter9230 {
             val i = c.bars.size - 1
             val close = c.bars[i][4]
             val newCross = c.scored.lastOrNull { it.barIdx == i }?.thrIdx
-            var copyK = -1
-            if (i >= 2 && c.bars[1][4] > 0.0) {
-                val ref = c.bars[1][4]; var hi = ref
-                for (j in 2..i) hi = maxOf(hi, c.bars[j][2])
-                for (k in HunterShadow9375.COPY_PCT.indices) if (c.copyBits9377 and (1 shl k) == 0 && (hi / ref - 1.0) * 100.0 >= HunterShadow9375.COPY_PCT[k]) {
-                    c.copyBits9377 = c.copyBits9377 or (1 shl k); copyK = k
-                }
-            }
-            Triple(i, close, newCross to copyK)
+            val bar = c.bars[i]
+            val closedAt = c.bornMs + (bar[0] * 1000.0).toLong() + BAR_MS_9230
+            // No pooled lag extension for shadow copies. Use the existing first-trade window.
+            if (System.currentTimeMillis() - closedAt !in 0L..PICK_MAX_LAG_MS_9460) return null
+            val copyK = HunterShadow9375.freshCopy9470(c.bars, c.copyBits9377)
+            if (copyK >= 0) c.copyBits9377 = c.copyBits9377 or (1 shl copyK)
+            Triple(i, close, Triple(newCross, copyK, HunterShadow9375.copyAge9470(bar)))
         }
         val (i, close, cross) = snap
-        val (newCross, copyK) = cross
+        val (newCross, copyK, copyAge) = cross
         val entryArm = when (i) { 0 -> 0; 1 -> 1; 2 -> 2; 3 -> 3; 6 -> 4; else -> null }
         val levelArm = when (newCross) { 1 -> 5; 2 -> 6; 3 -> 7; 4 -> 8; else -> null }
-        val proof = listOfNotNull(entryArm, levelArm).mapNotNull { HunterShadow9375.provenEntry9377(it) }.maxByOrNull { it.mean - 2.0 * it.se }
-            ?: copyK.takeIf { it >= 0 }?.let { k -> HunterShadow9375.provenCopy9377(k, HunterShadow9375.AGE_BARS.indexOfFirst { i < it }.let { a -> if (a < 0) 3 else a }) }
+        // A current cap crossing is more specific than the generic watch arm on the same close.
+        val proof = levelArm?.let { HunterShadow9375.provenEntry9377(it) }
+            ?: entryArm?.let { HunterShadow9375.provenEntry9377(it) }
+            ?: copyK.takeIf { it >= 0 }?.let { k -> HunterShadow9375.provenCopy9377(k, copyAge) }
             ?: return null
         val now = System.currentTimeMillis()
         synchronized(fireWindow9377) {
@@ -511,7 +511,12 @@ object RunnerHunter9230 {
             if (fireWindow9377.size >= SHADOW_FIRES_PER_MIN_9377) return null
             fireWindow9377.addLast(now)
         }
-        synchronized(c) { c.picked = true }
+        synchronized(c) {
+            if (c.picked || c.paired || c.bars.lastIndex != i) return null
+            val closedAt = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
+            if (now - closedAt !in 0L..PICK_MAX_LAG_MS_9460) return null
+            c.picked = true
+        }
         HunterShadow9375.noteFire9377(proof.cell)
         val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
         return Pick9230(now, close * (if (solUsd > 0.0) solUsd else Double.NaN), Double.NaN, -1, close * SUPPLY, proof)
@@ -621,7 +626,7 @@ object RunnerHunter9230 {
                 // V5.0.9383 — the 15-minute book: graded inside the session the coin was born in (a restart drops the hour book's coins)
                 if (!c.graded15m9383 && chainNow - c.bornMs > HunterShadow9375.QUARTER_MS_9383 + BAR_MS_9230 && c.bars.size >= 3 && !pairedNow9231(c)) {
                     c.graded15m9383 = true
-                    snap15m9383 = Triple(c.bars.take(HunterShadow9375.QUARTER_BARS_9383 + 1), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx)
+                    snap15m9383 = Triple(window9470(c.bars, HunterShadow9375.QUARTER_MS_9383), c.scored.associate { it.thrIdx to it.barIdx }, c.scored.firstOrNull { it.pick }?.barIdx)
                 }
             }
             snap15m9383?.let { HunterShadow9375.grade15m9383(it.first, it.second, it.third) }
@@ -831,9 +836,56 @@ object RunnerHunter9230 {
         return if (entry < bars.lastIndex) entry else -1
     }
 
+    // Bars are labelled by bucket START in seconds from birth. A mark is usable at its close.
+    internal fun window9470(bars: List<DoubleArray>, durationMs: Long): List<DoubleArray> =
+        bars.takeWhile { it.isNotEmpty() && it[0] >= 0.0 && it[0] * 1000.0 + BAR_MS_9230 <= durationMs }
+
+    internal data class Exit9470(val lineNet: Double, val saleNet: Double, val peak: Double,
+        val triggerIndex: Int, val saleIndex: Int)
+
+    /** The trained rule sells at the next close. Do not supply a missing close from the
+     * trigger bar or use a later rally as the peak of an already stopped position.
+     * If high/low order can change the trigger or the line, the path is unidentified. */
+    internal fun exit9470(bars: List<DoubleArray>, entryIndex: Int): Exit9470? {
+        if (entryIndex < 0 || entryIndex >= bars.lastIndex) return null
+        val entry = bars[entryIndex][4]
+        if (!entry.isFinite() || entry <= 0.0) return null
+        fun net(px: Double) = (px / entry - 1.0) * 100.0 - COST_PCT_9230
+        fun floorAt(high: Double) = if (high >= entry * (1.0 + TRAIL_ARM_PCT_9230 / 100.0))
+            high * (1.0 - TRAIL_GIVE_9230) else entry * (1.0 - STOP_FRAC_9230)
+        var peak = entry
+        for (j in entryIndex + 1 until bars.size) {
+            val bar = bars[j]
+            if (bar.size < 5 || bar[1] !in bar[3]..bar[2] || bar[0] * 1000.0 + BAR_MS_9230 > HOUR) return null
+            val openingPeak = maxOf(peak, bar[1])
+            val oldLine = floorAt(openingPeak)
+            val high = maxOf(peak, bar[2])
+            val line = floorAt(high)
+            if (bar[3] <= line) {
+                val triggerLine = when {
+                    bar[1] <= oldLine -> oldLine
+                    oldLine == line -> line
+                    bar[3] > oldLine && bar[4] <= line -> line
+                    else -> return null
+                }
+                val sale = bars.getOrNull(j + 1) ?: return null
+                if (sale[0] != bar[0] + BAR_MS_9230 / 1000.0 || sale[0] * 1000.0 + BAR_MS_9230 > HOUR) return null
+                val certainPeak = if (bar[1] <= oldLine || oldLine == line) openingPeak else high
+                return Exit9470(net(triggerLine), net(sale[4]), certainPeak / entry - 1.0, j, j + 1)
+                    .takeIf { it.lineNet.isFinite() && it.saleNet.isFinite() }
+            }
+            peak = high
+        }
+        val last = bars.last()
+        if (last[0] * 1000.0 + BAR_MS_9230 != HOUR.toDouble()) return null
+        val mark = net(last[4]).takeIf { it.isFinite() } ?: return null
+        return Exit9470(mark, mark, peak / entry - 1.0, bars.lastIndex, bars.lastIndex)
+    }
+
     private fun grade9230(c: Coin, availableMs9465: Long = System.currentTimeMillis(), notify9465: Boolean = true) {
         retainPendingCoin9465(c)
         try {
+        val exitByReceipt9470 = HashMap<String, Exit9470>()
         val graded = synchronized(c) {
             c.scored.mapNotNull { s ->
                 val i0 = if (s.producer9465 == null && s.receipt9465 == null) s.barIdx + 1
@@ -841,6 +893,12 @@ object RunnerHunter9230 {
                 if (i0 < 0 || i0 >= c.bars.size - 1) return@mapNotNull null
                 val entry = c.bars[i0][4]
                 if (!(entry > 0.0)) return@mapNotNull null
+                if (s.producer9465 != null || s.receipt9465 != null) {
+                    val exit = exit9470(c.bars, i0) ?: return@mapNotNull null
+                    s.receipt9465?.let { exitByReceipt9470[it] = exit }
+                    return@mapNotNull Triple(s, exit.saleNet, exit.peak)
+                }
+                // Legacy bars have no receipt. Their isolated diagnostic book keeps the original recipe.
                 var peak = entry; for (j in i0 + 1 until c.bars.size) peak = maxOf(peak, c.bars[j][2])
                 Triple(s, simExit9230(c.bars, i0, entry) - COST_PCT_9230, peak / entry - 1.0)
             }
@@ -850,8 +908,9 @@ object RunnerHunter9230 {
             val byReceipt = graded.associateBy { it.first.receipt9465 }
             for (s in synchronized(c) { c.scored.toList() }) {
                 val outcome = s.receipt9465?.let { byReceipt[it] }
+                val exit = s.receipt9465?.let { exitByReceipt9470[it] }
                 HunterSelf9462.addObservation9465(c.mint, c.bornMs, s, outcome?.second ?: Double.NaN,
-                    outcome?.third ?: Double.NaN, availableMs9465)
+                    outcome?.third ?: Double.NaN, availableMs9465, exit?.lineNet ?: Double.NaN)
             }
         }
         val gradeKey = GradeKey9465(c.mint, c.bornMs, c.scored.firstNotNullOfOrNull { it.receipt9465 } ?: "LEGACY_UNKNOWN")
@@ -1141,7 +1200,7 @@ object RunnerHunter9230 {
                 } })
                 o.put("graded9465", JSONArray().apply { graded9465.forEach { put(JSONArray().put(it.mint).put(it.bornMs).put(it.firstReceipt)) } })
             }
-            ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("recReceipt9468", o.toString()).apply()
+            ctx.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE).edit().putString("recReceipt9470", o.toString()).apply()
         } catch (_: Throwable) {}
     }
 
@@ -1153,9 +1212,9 @@ object RunnerHunter9230 {
         try {
             // superseded by V5.0.9465 — ?: return skipped a valid young tape before any forward record existed.
             val prefs = ctx.applicationContext.getSharedPreferences("aate_runner_hunter_9230", android.content.Context.MODE_PRIVATE)
-            // Original records remain readable in place. Never pool V1 and V2.
-            val saved = prefs.getString("recReceipt9468", null)
-            prefs.getString("rec", null)?.let { prior ->
+            // Original records remain readable in place. Never pool old recipes with V3.
+            val saved = prefs.getString("recReceipt9470", null)
+            (prefs.getString("recReceipt9468", null) ?: prefs.getString("rec", null))?.let { prior ->
                 decodeRecord9465(priorPick9468, JSONObject(prior).optJSONArray("picks"))
             }
             val o = if (saved == null) JSONObject() else JSONObject(saved)

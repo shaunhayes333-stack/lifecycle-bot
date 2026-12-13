@@ -65,7 +65,7 @@ object HunterShadow9375 {
     internal val AGE_NAMES = arrayOf("<2m", "<5m", "<15m", "<60m")
 
     internal class Book { var n = 0; var sum = 0.0; var sq = 0.0; val ring = FloatArray(RING); var r = 0
-        @Synchronized fun add(v: Double) { n++; sum += v; sq += v * v; ring[r % RING] = v.toFloat(); r++ }
+        @Synchronized fun add(v: Double) { if (!v.isFinite()) return; n++; sum += v; sq += v * v; ring[r % RING] = v.toFloat(); r++ }
         val mean: Double get() = if (n > 0) sum / n else Double.NaN
         val se: Double get() = if (n > 1) kotlin.math.sqrt(((sq - n * mean * mean) / (n - 1)).coerceAtLeast(0.0) / n) else Double.NaN
         @Synchronized fun recent(): DoubleArray = DoubleArray(minOf(r, RING)) { ring[it].toDouble() }
@@ -86,9 +86,10 @@ object HunterShadow9375 {
     /** RunnerHunter9230.sweep9230: one coin's first 15 minutes, every entry x exit arm, into the 15-minute book. */
     fun grade15m9383(bars: List<DoubleArray>, crossBar: Map<Int, Int>, pickBar: Int?) {
         try {
-            if (bars.size < 3) return
+            val window = RunnerHunter9230.window9470(bars, QUARTER_MS_9383)
+            if (window.size < 3 || window.last()[0] * 1000.0 + RunnerHunter9230.BAR_MS_9230 != QUARTER_MS_9383.toDouble()) return
             load9375()
-            val r = replay9375(bars, crossBar, pickBar)
+            val r = replay9375(window, crossBar, pickBar)
             for (a in r.indices) for (e in r[a].indices) if (r[a][e].isFinite()) arms15[a][e].add(r[a][e])
             graded15.incrementAndGet()
             persistSoon9375()
@@ -106,13 +107,15 @@ object HunterShadow9375 {
     internal fun exitPx9375(bars: List<DoubleArray>, i0: Int, x: Exit): Double {
         val entry = bars[i0][4]
         var peak = entry
-        val last = if (x.maxBars > 0) minOf(bars.size - 1, i0 + x.maxBars) else bars.size - 1
+        val deadline = bars[i0][0] + x.maxBars * 10.0
+        val last = if (x.maxBars > 0) bars.indexOfLast { it[0] <= deadline } else bars.lastIndex
         for (j in i0 + 1..last) {
             val b = bars[j]
             var trig = b[3] <= entry * (1.0 - x.stop)
             if (!trig) { peak = maxOf(peak, b[2]); trig = (peak / entry - 1.0) * 100.0 >= x.armPct && b[3] <= peak * (1.0 - x.give) }
-            if (trig) return bars[minOf(j + 1, bars.size - 1)][4]
+            if (trig) return bars.getOrNull(j + 1)?.takeIf { it[0] == b[0] + 10.0 }?.get(4) ?: Double.NaN
         }
+        if (x.maxBars > 0 && bars[last][0] < deadline && last < bars.lastIndex) return Double.NaN
         return bars[last][4]
     }
 
@@ -212,24 +215,46 @@ object HunterShadow9375 {
         return null
     }
 
-    /** Pure: the copy outcomes on the reference arm (enter bar 1, R10): [threshold] -> (age band, net) or null. */
-    internal fun copies9375(bars: List<DoubleArray>): Array<Pair<Int, Double>?> {
-        val res = arrayOfNulls<Pair<Int, Double>>(COPY_PCT.size)
-        if (bars.size < 4) return res
+    /** Use the signal candle's close age, never its index in a sparse list. */
+    internal fun copyAge9470(bar: DoubleArray): Int =
+        AGE_BARS.indexOfFirst { bar[0] + 10.0 < it * 10.0 }.let { if (it < 0) AGE_BARS.lastIndex else it }
+
+    /** Same first-cross path in replay and live. The reference cannot invite a copy after its exit.
+     * A high without a confirming close does not justify buying into a retracement. */
+    private inline fun copySignals9470(bars: List<DoubleArray>, signal: (Int, Int) -> Unit) {
+        if (bars.size < 3) return
         val ref = bars[1][4]
-        if (!(ref > 0.0)) return res
-        // the reference position's own life: it ends at its R10 exit
-        var peak = ref; var end = bars.size - 1
+        if (!ref.isFinite() || ref <= 0.0) return
+        var peak = ref
+        var fired = 0
         for (j in 2 until bars.size) {
             val b = bars[j]
-            if (b[3] <= ref * (1.0 - EXITS[0].stop)) { end = j; break }
+            if (b[3] <= ref * (1.0 - EXITS[0].stop)) return
             peak = maxOf(peak, b[2])
-            if ((peak / ref - 1.0) * 100.0 >= EXITS[0].armPct && b[3] <= peak * (1.0 - EXITS[0].give)) { end = j; break }
-            for (k in COPY_PCT.indices) if (res[k] == null && (b[2] / ref - 1.0) * 100.0 >= COPY_PCT[k]) {
-                val i0 = j + 1
-                if (i0 >= bars.size - 1) continue
-                val age = AGE_BARS.indexOfFirst { j < it }.let { if (it < 0) AGE_BARS.size - 1 else it }
-                res[k] = age to net9375(bars[i0][4], exitPx9375(bars, i0, EXITS[0]))
+            if (peak >= ref * (1.0 + EXITS[0].armPct / 100.0) && b[3] <= peak * (1.0 - EXITS[0].give)) return
+            for (k in COPY_PCT.indices) {
+                val bit = 1 shl k
+                if (fired and bit == 0 && b[4] >= ref * (1.0 + COPY_PCT[k] / 100.0)) {
+                    fired = fired or bit
+                    signal(j, k)
+                }
+            }
+        }
+    }
+
+    internal fun freshCopy9470(bars: List<DoubleArray>, prior: Int): Int {
+        var chosen = -1
+        copySignals9470(bars) { j, k -> if (j == bars.lastIndex && prior and (1 shl k) == 0) chosen = k }
+        return chosen
+    }
+
+    internal fun copies9375(bars: List<DoubleArray>): Array<Pair<Int, Double>?> {
+        val res = arrayOfNulls<Pair<Int, Double>>(COPY_PCT.size)
+        copySignals9470(bars) { j, k ->
+            val i0 = j + 1
+            if (i0 < bars.lastIndex && bars[i0][0] == bars[j][0] + 10.0) {
+                val net = net9375(bars[i0][4], exitPx9375(bars, i0, EXITS[0]))
+                if (net.isFinite()) res[k] = copyAge9470(bars[j]) to net
             }
         }
         return res
@@ -352,10 +377,10 @@ object HunterShadow9375 {
         loaded = true
         val p = prefs() ?: return
         for (a in arms.indices) for (e in arms[a].indices) decodeInto(arms[a][e], p.getString("a$a.$e", null))
-        for (k in copies.indices) for (g in copies[k].indices) decodeInto(copies[k][g], p.getString("c$k.$g", null))
-        for (a in arms15.indices) for (e in arms15[a].indices) decodeInto(arms15[a][e], p.getString("q$a.$e", null))   // V5.0.9383
+        for (k in copies.indices) for (g in copies[k].indices) decodeInto(copies[k][g], p.getString("c9470.$k.$g", null))
+        for (a in arms15.indices) for (e in arms15[a].indices) decodeInto(arms15[a][e], p.getString("q9470.$a.$e", null))   // V5.0.9383
         graded.addAndGet(p.getLong("graded", 0L))
-        graded15.addAndGet(p.getLong("graded15", 0L))
+        graded15.addAndGet(p.getLong("graded15_9470", 0L))
     }
 
     internal const val SAVE_EVERY_9383 = 5
@@ -368,9 +393,9 @@ object HunterShadow9375 {
         try {
             val ed = prefs()?.edit() ?: return
             for (a in arms.indices) for (e in arms[a].indices) ed.putString("a$a.$e", encode(arms[a][e]))
-            for (k in copies.indices) for (g in copies[k].indices) ed.putString("c$k.$g", encode(copies[k][g]))
-            for (a in arms15.indices) for (e in arms15[a].indices) ed.putString("q$a.$e", encode(arms15[a][e]))
-            ed.putLong("graded", graded.get()).putLong("graded15", graded15.get()).apply()
+            for (k in copies.indices) for (g in copies[k].indices) ed.putString("c9470.$k.$g", encode(copies[k][g]))
+            for (a in arms15.indices) for (e in arms15[a].indices) ed.putString("q9470.$a.$e", encode(arms15[a][e]))
+            ed.putLong("graded", graded.get()).putLong("graded15_9470", graded15.get()).apply()
         } catch (_: Throwable) {}
     }
 

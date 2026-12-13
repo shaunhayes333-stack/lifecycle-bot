@@ -21,6 +21,42 @@ MANIFEST = os.path.join(HERE, "locked_rules.json")
 DATA_MAP = os.path.join(APK, "..", "docs", "DATA_MAP.md")
 
 
+# Keep string literals (several rules explicitly pin reason strings), but never
+# count retired code in line or nested block comments as a live source match.
+_TOKEN = re.compile(r'//|/\*|"""|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)\'')
+_BLOCK = re.compile(r'/\*|\*/')
+
+
+def kotlin_source(text):
+    out = []
+    pos = start = 0
+    while (token := _TOKEN.search(text, pos)):
+        kind = token.group()
+        pos = token.end()
+        if kind == '"""':
+            end = text.find('"""', pos)
+            pos = len(text) if end < 0 else end + 3
+            continue
+        if kind not in ('//', '/*'):
+            continue
+        out.append(text[start:token.start()])
+        if kind == '//':
+            end = text.find('\n', pos)
+            pos = len(text) if end < 0 else end
+        else:
+            depth = 1
+            while depth:
+                part = _BLOCK.search(text, pos)
+                if part is None:
+                    pos = len(text)
+                    break
+                pos = part.end()
+                depth += 1 if part.group() == '/*' else -1
+        out.append(' ')
+        start = pos
+    return ''.join(out) + text[start:]
+
+
 def check_rule(rule, data_map, read):
     errs = []
     rid = rule.get("id", "?")
@@ -34,7 +70,13 @@ def check_rule(rule, data_map, read):
         if text is None:
             errs.append(f"{rid}: file not found: {c.get('file')}")
             continue
-        if "contains" in c and c["contains"] not in text:
+        raw = text
+        pin = c.get("contains", "")
+        if c["file"].endswith((".kt", ".kts")):
+            text = kotlin_source(raw)
+            pin = kotlin_source(pin).rstrip()
+        # Preserve exact annotations where a rule includes one. Require live code as well.
+        if "contains" in c and (c["contains"] not in raw or not pin or pin not in text):
             errs.append(f"{rid}: pinned line gone from {c['file']}: {c['contains']}")
         if "number" in c:
             m = re.search(c["number"], text)

@@ -9601,3 +9601,12 @@ Direct repairs and intentionally unchanged raw, learned, plan and original-princ
 
 
 9465 release-gate follow-through: first candidate572a5ca6 failed the new-declaration guard on the public internal-only JournalReceiptCoverage9465.scopeValid helper. The successor makes it private with no behavior change. Complete tracked-source checks compare against acceptedf08 and explicitly include all newly added production files; the original31-declaration local receipt did not. See `docs/forensics/9465-build-gate-followthrough.md`; final Android acceptance remains separate from source checks.
+
+
+## 5.0.9470. Decision-time edge grades and executable rule checks
+
+R03 retains the original candidate clock. Concurrent duplicates share one reservation within the same mint, lane, fired setup, mode and model. Trace rows preserve missing tape and missing completion. The earlier global model separation calculation is still an open dependency.
+
+R109 and R115. In the matched control a simulated +9,900% on C cannot compensate for missing A at +25%. An unreleased first outcome remains unknown. In the stop control the line after modeled cost is -18%, delayed sale -43%, and the later 100x print is outside the position. A bar starting at 900 seconds cannot grade the 15-minute window. These tests demonstrate ordering and identity only. See docs/forensics/9470-receipts.md.
+
+R23. The previous check matched only a superseded comment. Match the restored identity and its dispatch source. Check mutations with line and nested block comments. This changes enforcement only.

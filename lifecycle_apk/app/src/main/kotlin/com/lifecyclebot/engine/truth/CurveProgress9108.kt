@@ -30,7 +30,7 @@ object CurveProgress9108 {
     private const val TTL_MS_9108 = 60L * 60_000L
     private const val CAP_9108 = 6_000
 
-    data class Reading9108(val virtualTokens: Double, val realTokens: Double, val atMs: Long)
+    data class Reading9108(val virtualTokens: Double, val realTokens: Double, val atMs: Long, val receivedMs: Long = atMs)
 
     private val rows = ConcurrentHashMap<String, Reading9108>()
     private val notes = AtomicLong(0L)
@@ -60,20 +60,30 @@ object CurveProgress9108 {
     }
 
     /** A curve reading of [mint]: a program event's or an account's virtual and real token reserves (whole tokens). */
-    fun note9108(mint: String, virtualTokens: Double, realTokens: Double, atMs: Long = System.currentTimeMillis()) {
+    fun note9108(mint: String, virtualTokens: Double, realTokens: Double, atMs: Long = System.currentTimeMillis(), receivedMs: Long = atMs) {
         val m = mint.trim()
         if (m.isBlank() || !virtualTokens.isFinite() || !realTokens.isFinite() || realTokens < 0.0 || virtualTokens <= realTokens) return
+        // Neither a missing event time nor a future block can replace a usable observation.
+        if (atMs <= 0L || receivedMs < atMs || receivedMs - atMs > TTL_MS_9108) return
         val prior = rows[m]
         if (prior != null && prior.atMs > atMs) return
-        if (rows.size >= CAP_9108 && prior == null) rows.entries.removeIf { atMs - it.value.atMs > TTL_MS_9108 }
+        if (rows.size >= CAP_9108 && prior == null) rows.entries.removeIf { receivedMs - it.value.atMs > TTL_MS_9108 }
         if (rows.size >= CAP_9108 && prior == null) return
-        rows[m] = Reading9108(virtualTokens, realTokens, atMs)
-        notes.incrementAndGet()
+        val next = Reading9108(virtualTokens, realTokens, atMs, receivedMs)
+        val stored = rows.compute(m) { _, old ->
+            when {
+                old == null -> next
+                old.atMs > atMs -> old
+                old.atMs == atMs && old.receivedMs >= receivedMs -> old
+                else -> next
+            }
+        }
+        if (stored === next) notes.incrementAndGet()
     }
 
     /** [mint]'s last curve reading under an hour old, or null. */
     fun reading9108(mint: String, nowMs: Long = System.currentTimeMillis()): Reading9108? =
-        rows[mint.trim()]?.takeIf { nowMs - it.atMs in -60_000L..TTL_MS_9108 }
+        rows[mint.trim()]?.takeIf { it.receivedMs <= nowMs && nowMs - it.atMs in 0L..TTL_MS_9108 }
 
     /** [mint]'s curve progress 0..1 from its token side, or NaN when no fresh reading is held. */
     fun progress9108(mint: String, nowMs: Long = System.currentTimeMillis()): Double =

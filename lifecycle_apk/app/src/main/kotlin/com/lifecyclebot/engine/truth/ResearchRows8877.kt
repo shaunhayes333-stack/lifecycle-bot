@@ -453,7 +453,10 @@ object ResearchRows8877 {
             //    progress at this decision (with age: how fast it filled). Absent when not known; never a zero.
             try {
                 CreatorRecord9207.forRow9207(mint)?.let { c -> o.put("crCoins", c.priorCoins).put("crGrad", c.priorGraduated); n("crGapS", c.gapS) }
-                n("cvProg", CurveProgress9108.progress9108(mint, atMs))
+                CurveProgress9108.reading9108(mint, atMs)?.let { curve ->
+                    n("cvProg", CurveProgress9108.fraction9108(curve.realTokens))
+                    o.put("cvEventMs9470", curve.atMs).put("cvReceivedMs9470", curve.receivedMs)
+                }
             } catch (_: Throwable) {}
             for (k in listOf("agePrice","ageBp","ageChg","ageLiq","ageHolders","secsSincePrint",
                 "oppVolAccel","oppTxAccel","oppLiqDelta","buyTx15s","buyTxPrev15s","repeatBuyers60s"))
