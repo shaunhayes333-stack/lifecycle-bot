@@ -191,8 +191,9 @@ class Aate8521ForwardLifecycleTest {
                     assertTrue("$lane/$take has no five-minute entry contribution", (get(obs, "bookedNet7997") as Double).isNaN())
                     assertEquals(0, cells[cell]?.n60 ?: 0)
                     assertNull(nodes["L8527|CELL|$cell"])
-                    set(obs, "lastMark8386", mark(mint, at + 905_000L, 1.7))
-                    assertEquals(true, call("bookTwoForty7944", obs, 67.0, 70.0, true))
+                    val quarterHourMark = mark(mint, at + 905_000L, 1.7)
+                    set(obs, "lastMark8386", quarterHourMark)
+                    assertEquals(true, call("bookTwoForty7944", obs, 67.0, 70.0, quarterHourMark.observedAtMs, true))
                 }
                 val fixed = get(obs, "bookedNet7997") as Double
                 assertTrue("$lane/$take has its real target", fixed.isFinite())
@@ -216,8 +217,9 @@ class Aate8521ForwardLifecycleTest {
             set(missing, "targetHorizon8521", 3_600_000L); set(missing, "done60", true)
             set(missing, "interimUnavailable8521", true); set(missing, "rebased8076", true)
             set(missing, "basis8386", LabelBasis8386(mark(missingMint, at + 5_000L), 100_000.0))
-            set(missing, "lastMark8386", mark(missingMint, at + 3_605_000L, 1.7))
-            assertEquals(true, call("bookTwoForty7944", missing, 67.0, 70.0, true))
+            val hourMark = mark(missingMint, at + 3_605_000L, 1.7)
+            set(missing, "lastMark8386", hourMark)
+            assertEquals(true, call("bookTwoForty7944", missing, 67.0, 70.0, hourMark.observedAtMs, true))
             assertTrue("the first hour can teach without inventing an intermediate outcome", (get(missing, "bookedNet7997") as Double).isFinite())
             assertEquals(1, cells.getValue(missingCell).n60)
             assertEquals(1.0, nodes.getValue("L8527|CELL|$missingCell").w, 0.0)

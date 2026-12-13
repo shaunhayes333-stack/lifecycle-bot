@@ -84,7 +84,7 @@ class Aate8397ForwardRecoveryLifecycleTest {
             val hour = mark(mint, at + 60 * 60_000, 1.8)
             set(obs, "lastMark8386", hour)
             val stop = call("checkpoint7997", obs, 77.0, 80.0, 60 * 60_000L, hour.observedAtMs) as Boolean
-            call("completeHour8397", key, obs, 77.0, 80.0, stop, true)
+            call("completeHour8397", key, obs, 77.0, 80.0, stop, true, hour.observedAtMs)
             assertEquals(true, get(obs, "done240"))
             assertEquals(true, get(obs, "exitDeferred8006"))
             assertSame(obs, pending()[key])

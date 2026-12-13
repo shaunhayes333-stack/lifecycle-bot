@@ -902,3 +902,6 @@ The 13 December register has 317 current rows, 47 historical rows, two numeric c
 - Decode frozen numeric columns and scalar values without per-field regex matching. Keep unavailable values unknown and retain the original double representation. Manual exits remain financial events but no longer supply a profit figure as automated exit evidence to the advisor.
 - Correct the diagnostic's obsolete 4 GB, 3 GB and 6 GB text using the existing budget and band constants. No change to transport, limits, fee logic or the owner's manual controls.
 - Check both checkpoint writers, repeated restore, mismatched mint/lane/decision/price time, the raw numeric bits and the installed app separately. The two historical observations have no independent hour clock. No realised gain follows from either label.
+
+### 5.0.9486 — original observation times in the lifecycle regressions
+- The required suite on a85fb25a6 failed before invoking two lifecycle methods. The reflection fixtures did not pass the new observed time. Supply the exact mark from the same episode at 905,000 ms, 3,605,000 ms and the recovered hour. Keep all original assertions, production deadlines and release checks.
