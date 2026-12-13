@@ -53,6 +53,9 @@ object ResearchEvidence9043 {
         val original = originalReason9043(row)
         if (raw.startsWith("LATE_READ_8884:") || row.optString("quality9043") == Quality.LATE.name)
             return Outcome(Quality.LATE, Double.NaN, original, "OUTSIDE_HORIZON")
+        if (row.has("observationMs9480") && !ResearchFollow8884.inside9480(
+                row.optLong("t"), row.optLong("horizonMs"), row.optLong("observationMs9480")))
+            return Outcome(Quality.LATE, Double.NaN, original, "OUTSIDE_ORIGINAL_CLOCK_9480")
         if (row.optString("quality9043") == Quality.QUARANTINED.name)
             return Outcome(Quality.QUARANTINED, Double.NaN, original, row.optString("qualityDetail9043", "PREVIOUSLY_QUARANTINED"))
         if (raw.startsWith("IMPLAUSIBLE_RATIO_8923:") || raw.startsWith("QUARANTINED_9043:"))

@@ -326,7 +326,8 @@ object ResearchRows8877 {
                  pred: Double, v3: Double, mcapUsd: Double, liqUsd: Double, costPct: Double, net: Double, gross: Double,
                  peakPct: Double, heldPeakPct: Double, minPct: Double, reason: String, diag: String = "", flow: String = "",
                  ageMin: Double = Double.NaN, path: String = "", priceProof9043: String = "", labelRecipe9043: String = "",
-                 precursor9049: String = "", runnerPath9049: String = "", mode9347: String = ""): String {
+                 precursor9049: String = "", runnerPath9049: String = "", mode9347: String = "",
+                 observationMs9480: Long? = null, clockBasis9480: String = ""): String {
         fun n(v: Double) = if (v.isFinite()) "%.6g".format(java.util.Locale.US, v) else "null"
         fun s(v: String, max: Int) = v.replace("\\", "").replace("\"", "").take(max)
         return "{\"t\":$atMs,\"horizonMs\":$horizonMs,\"mint\":${org.json.JSONObject.quote(s(mint, mint.length))},\"lane\":\"${s(lane, 32)}\",\"admitted\":$admitted," +
@@ -348,6 +349,7 @@ object ResearchRows8877 {
             (if (path.startsWith("{") && path.endsWith("}")) ",\"path9013\":$path" else "") +
             // V5.0.8924 — the buyer flow at the decision, when it was read
             (if (flow.startsWith("{") && flow.endsWith("}")) ",\"flow8924\":$flow" else "") +
+            (if (observationMs9480 != null) ",\"observationMs9480\":$observationMs9480,\"clockBasis9480\":\"${s(clockBasis9480, 24)}\"" else "") +
             (if (precursor9049.startsWith("{") && precursor9049.endsWith("}")) ",\"precursor9049\":$precursor9049" else "") +
             (if (runnerPath9049.startsWith("{") && runnerPath9049.endsWith("}")) ",\"runnerPath9049\":$runnerPath9049" else "") + "}"
     }

@@ -53,10 +53,10 @@ class Aate8013GradingScheduleTest {
         val recovery = f.substring(recoveryStart, hourStart)
         val hour = f.substring(hourStart, expiryStart)
         assertTrue(f.contains("recoveredHorizon8397(key, o, recovered, nowMs)"))
-        assertTrue(recovery.contains("completeHour8397(key, o, net, gross, stop, bookable = true)"))
-        assertTrue(f.contains("completeHour8397(key, o, net, gross, stop7997, horizonOpen7809(observedAge8521, hourTargetMs8592))"))   // V5.0.8592 — hour lanes complete at their 15m target
+        assertTrue(recovery.contains("completeHour8397(key, o, net, gross, stop, bookable = true, observed9480 = recovered.observedAtMs)"))
+        assertTrue(f.contains("completeHour8397(key, o, net, gross, stop7997, horizonOpen7809(observedAge8521, hourTargetMs8592), mark8386.observedAtMs)"))   // V5.0.8592 — hour lanes complete at their 15m target
         assertTrue(hour.contains("val follow = !stop && keepRunning7997(o, gross)"))
-        assertTrue(hour.contains("bookTwoForty7944(o, net, gross, deferExit8006 = follow)"))
+        assertTrue(hour.contains("bookTwoForty7944(o, net, gross, observed9480, deferExit8006 = follow)"))
         // 8851: qualifying continuation is now a block that also freezes ownership of
         // the later 1h/4h/24h grades; the old one-line else no longer exists.
         assertTrue(hour.contains("if (!follow) pending.remove(key, o) else {"))

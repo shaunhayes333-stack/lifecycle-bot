@@ -35,7 +35,11 @@ object ResearchFollow8884 {
     private const val MAX_PENDING_8884 = 30_000
     private const val BATCH_8884 = 50
     private const val CALLS_PER_PASS_8884 = 4
-    private const val LATE_GRACE_MS_8884 = 6L * 3_600_000L
+    // Wall time at receipt can be much later than batch selection. Test both against the
+    // original decision, with the same grace as the labeler. Never renew a wait on restart.
+    internal fun inside9480(at: Long, horizon: Long, observed: Long): Boolean =
+        at > 0L && horizon > 0L && observed >= at &&
+            ForwardReturnLabeler7731.horizonOpen7809(observed - at, horizon)
     private const val JUP_8884 = "https://lite-api.jup.ag/price/v3?ids="
 
     /** One decision waiting for its next read ([next] = index into [HORIZONS_8884]). */
@@ -204,12 +208,13 @@ object ResearchFollow8884 {
     fun note8884(atMs: Long, mint: String, lane: String, admitted: Boolean, stage: String, setup: String, pred: Double, v3: Double,
                  mcap: Double, liq: Double, cost: Double, entryUsd: Double, reason: String,
                  peakPct8973: Double = Double.NaN, minPct8973: Double = Double.NaN, hour8983: Boolean = false,
-                 precursor9049: String = "", runnerPath9049: String = "", observedPath9129: String = "") {
+                 precursor9049: String = "", runnerPath9049: String = "", observedPath9129: String = "",
+                 scheduledHour9480: Boolean = false) {
         if (mint.isBlank() || !entryUsd.isFinite() || entryUsd <= 0.0) return
         if (!tradeable8923(liq)) { untradeable8923.incrementAndGet(); return }   // V5.0.8923
         ensureStarted8884()
         val w = Wait8884(atMs, mint, word8945(lane), admitted, word8945(stage), word8945(setup), pred, v3, mcap, liq, cost, entryUsd,
-            word8945(if (hour8983) LOST_TAG_8983 + reason.take(64) else reason.take(80)), 0, hour8983)
+            word8945(if (hour8983) LOST_TAG_8983 + reason.take(64) else reason.take(80)), 0, hour8983 || scheduledHour9480)
         w.precursor9049 = ResearchRows8877.validPrecursor9049(precursor9049,mint,lane,atMs)
         if (hour8983) w.runnerPath9049 = runnerPath9049.takeIf { it.length <= 1024 && it.startsWith("{") && it.endsWith("}") }.orEmpty()
         if (hour8983) w.observedPath9129 = observedPath9129.takeIf { it.length <= 256 && it.startsWith("{") && it.endsWith("}") }.orEmpty()   // V5.0.9129
@@ -305,26 +310,30 @@ object ResearchFollow8884 {
         }
         if (due.isNotEmpty()) {
             for (batch in due.chunked(BATCH_8884)) {
-                val mints = batch.filter { nowMs - it.atMs <= horizonOf8983(it) + LATE_GRACE_MS_8884 }.map { it.mint }.distinct()
+                val requested9480 = System.currentTimeMillis()
+                val mints = batch.filter { inside9480(it.atMs, horizonOf8983(it), requested9480) }.map { it.mint }.distinct()
                 // Expired horizons advance even during an outage, so they cannot monopolise every batch forever.
                 val body = if (mints.isEmpty()) JSONObject() else fetch8884(mints)
+                val jupiterAt9480 = System.currentTimeMillis()
                 // V5.0.9015 — what Jupiter did not price (or did not answer for) is asked of DexScreener, in a pool a holder could sell into
                 val dex9015 = try { dexPrices9015(mints.filter { priceOf8884(body, it) == null }) } catch (_: Throwable) { emptyMap() }
+                val dexAt9480 = System.currentTimeMillis()
                 val done = HashSet<Wait8884>()
                 val again = ArrayList<Wait8884>()
                 val rows9320 = ArrayList<String>()
                 for (w in batch) {
                     val horizon = horizonOf8983(w)
-                    val tooLate = nowMs - w.atMs > horizon + LATE_GRACE_MS_8884
-                    if (!tooLate && body == null && w.mint !in dex9015) continue   // a timely unanswered read stays pending
                     val jup9015 = priceOf8884(body, w.mint)
+                    val received9480 = if (jup9015 != null) jupiterAt9480 else dexAt9480
+                    val tooLate = !inside9480(w.atMs, horizon, received9480)
+                    if (!tooLate && body == null && w.mint !in dex9015) continue   // a timely unanswered read stays pending
                     val usd = jup9015 ?: dex9015[w.mint]
                     val implausible = usd != null && !plausible8923(w.entryUsd, usd)   // V5.0.8923
                     if (implausible) implausible8923.incrementAndGet()
                     // A late mark is not a return at the requested horizon. Never feed it to a horizon learner.
                     val r = usd?.takeIf { !implausible && !tooLate }?.let { returns8884(w.entryUsd, it, w.cost) }
                     // V5.0.8973 — the read price is a point of the path too; the row carries the path's high and low (gross %)
-                    if (usd != null && !implausible && !tooLate) w.see8973(usd, nowMs)
+                    if (usd != null && !implausible && !tooLate) w.see8973(usd, received9480)
                     val (peak8973, low8973) = pathPct8973(w.entryUsd, w.hiUsd8973, w.loUsd8973)
                     val why = when {
                         tooLate -> "LATE_READ_8884:" + w.reason
@@ -333,14 +342,15 @@ object ResearchFollow8884 {
                         else -> (if (jup9015 != null) "JUP_8884:" else DEX_PREFIX_9015) + w.reason
                     }
                     if (tooLate) late.incrementAndGet() else if (r == null) unpriced.incrementAndGet()
-                    if (w.hour8983 && !tooLate) (if (r == null) lostHourUnpriced8983 else lostHourPriced8983).incrementAndGet()
+                    if (w.hour8983 && w.reason.startsWith(LOST_TAG_8983) && !tooLate) (if (r == null) lostHourUnpriced8983 else lostHourPriced8983).incrementAndGet()
                     try {
                         val row8993 = ResearchRows8877.line8877(w.atMs, horizon, w.mint, w.lane, w.admitted, w.stage, w.setup,
                             w.pred, w.v3, w.mcap, w.liq, w.cost, r?.first ?: Double.NaN, r?.second ?: Double.NaN,
                             if (r != null) peak8973 else Double.NaN, Double.NaN,
                             if (r != null) low8973 else Double.NaN, why,
                             path = if (w.hour8983) w.observedPath9129 else "",   // V5.0.9129 — the hour path it observed before the mark was lost
-                            precursor9049 = w.precursor9049, runnerPath9049 = if (w.hour8983) w.runnerPath9049 else "")
+                            precursor9049 = w.precursor9049, runnerPath9049 = if (w.hour8983) w.runnerPath9049 else "",
+                            observationMs9480 = received9480, clockBasis9480 = if (jup9015 != null) "JUP_RECEIPT" else "FOLLOW_CHECK")
                         // V5.0.8993 — a read Jupiter could not price carries what the chain's answer needs to finish it
                         rows9320 += if (r == null && !tooLate && !implausible) carry8993(row8993, w.entryUsd, peak8973, low8973) else row8993
 
@@ -813,10 +823,11 @@ object ResearchFollow8884 {
         line.contains("\"reason\":\"$UNPRICED_PREFIX_8993") && line.contains("\"e8993\":") && !line.contains("\"e8993\":null")
 
     /** Pure: [line] finished with the chain's [usd]; null when the price is unusable or the ratio is not one a coin can have moved. */
-    internal fun finish8993(line: String, usd: Double): String? {
+    internal fun finish8993(line: String, usd: Double, received9480: Long? = null): String? {
         val o = try { JSONObject(line) } catch (_: Throwable) { return null }
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val entry = d("e8993")
+        if (received9480 != null && !inside9480(o.optLong("t"), o.optLong("horizonMs"), received9480)) return null
         if (!plausible8923(entry, usd)) return null
         val r = returns8884(entry, usd, d("cost")) ?: return null
         val peak = listOf(d("pk8993"), r.second).filter { it.isFinite() }.maxOrNull() ?: r.second
@@ -825,7 +836,8 @@ object ResearchFollow8884 {
             o.optBoolean("admitted"), o.optString("stage"), o.optString("setup"), d("pred"), d("v3"), d("mcap"), d("liq"), d("cost"),
             r.first, r.second, peak, Double.NaN, low, CHAIN_PREFIX_8993 + o.optString("reason").removePrefix(UNPRICED_PREFIX_8993),
             precursor9049 = o.optJSONObject("precursor9049")?.toString().orEmpty(),
-            runnerPath9049 = o.optJSONObject("runnerPath9049")?.toString().orEmpty())
+            runnerPath9049 = o.optJSONObject("runnerPath9049")?.toString().orEmpty(),
+            observationMs9480 = received9480, clockBasis9480 = "CHAIN_READ")
     }
 
     /** [mint]'s USD price as the chain last answered inside [CHAIN_AGE_MS_8993]: its pool (vaults or state), else its active curve. */
@@ -875,7 +887,7 @@ object ResearchFollow8884 {
             val usd = price(p.mint, nowMs)
             val expired = nowMs - p.atMs >= WAIT_MS_8993
             if (!(usd.isFinite() && usd > 0.0) && !expired) continue
-            val finished = if (usd.isFinite() && usd > 0.0) finish8993(p.line, usd) else null
+            val finished = if (usd.isFinite() && usd > 0.0) finish8993(p.line, usd, nowMs) else null
             if (finished != null) chainPriced8993.incrementAndGet()
             else { if (usd.isFinite() && usd > 0.0) chainImplausible8993.incrementAndGet(); chainUnpriced8993.incrementAndGet() }
             try { p.sink(finished ?: p.line, nowMs) } catch (_: Throwable) { failed.incrementAndGet(); continue }

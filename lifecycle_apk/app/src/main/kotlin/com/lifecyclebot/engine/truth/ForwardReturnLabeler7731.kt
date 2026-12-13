@@ -2639,7 +2639,7 @@ object ForwardReturnLabeler7731 {
         "checkpoints=1m,5m,15m,30m,1h,4h,24h (from 30m only if worth following: kept=${tokenomicsKept8040.get()} dropped=${tokenomicsDropped8040.get()}) entryTarget=frozen pathReads=${revisions7997.get()} missed8851=${checkpointMissed8851.get()} " +
             "followedPast1h=${extended7997.get()} stoppedDead=${diedEarly7997.get()} runExitSamples8006=${exitRunSamples8006.get()}"
 
-    private fun bookTwoForty7944(o: Obs, net0: Double, gross0: Double, deferExit8006: Boolean = false): Boolean {
+    private fun bookTwoForty7944(o: Obs, net0: Double, gross0: Double, observed9480: Long, deferExit8006: Boolean = false): Boolean {
         if (!eligible8386(o)) return true
         var (net, gross) = captured7945(o, net0, gross0)
         if (o.targetHorizon8521 > H60_MS_7731 && !flatMarkNow8342(o, gross0) &&   // V5.0.8592 — key off the per-obs hour target
@@ -2671,15 +2671,20 @@ object ForwardReturnLabeler7731 {
         // The hour research row is also consumed by the base/agreement/lane pockets through the shared quality reader.
         // V5.0.8923 — a decision on a pool no buyer could take (under ResearchFollow8884.MIN_POOL_USD_8923) is no research row:
         // its "price" is not the coin's (20-22 Nov: decision caps of $3-$80 reading +73,000 % later).
+        // The legacy slot name is not a duration. Use this observation's frozen horizon, even
+        // after restart. A 15-minute target gets an independent hour read before its 4h / 24h reads.
+        val completedMs9480 = completionHorizon8851(o.targetHorizon8521)
+        val needsHour9480 = completedMs9480 < H240_MS_7731
         if (ResearchFollow8884.tradeable8923(o.liqUsd8539)) try {
-            ResearchRows8877.note8877(ResearchRows8877.line8877(o.atMs, H240_MS_7731, o.mint, o.lane, o.admitted, o.stage, rowSetup9013(o.lane, o.setup7955, o.deskSetup9013),
+            ResearchRows8877.note8877(ResearchRows8877.line8877(o.atMs, completedMs9480, o.mint, o.lane, o.admitted, o.stage, rowSetup9013(o.lane, o.setup7955, o.deskSetup9013),
                 o.pred8855, o.v38877, o.entryMcap, o.liqUsd8539, o.costPct, net, gross, o.peakPct, o.heldPeak8071, o.minPct7962, o.reason7967,
                 diag8891(o, System.currentTimeMillis()), o.flow8924, o.age9002,
                 ResearchRows8877.pathJson9013(o.dipBeforePeak7962, if (o.peakAtMs7955 > o.atMs) o.peakAtMs7955 - o.atMs else 0L, o.giveback5_7955),
                 priceProof9043 = ResearchEvidence9043.priceProof9043(o.basis8386.mark, o.lastAcceptedMark8395,
                     o.peakMark9043, try { o.lastAcceptedMark8395?.let { LabelEvidence8386.migrationHook8911?.invoke(o.basis8386.mark, it) } == true } catch (_: Throwable) { false }),
                 labelRecipe9043 = o.labelRecipe9043?.json9043()?.toString().orEmpty(),
-                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty(), mode9347 = o.mode9347))
+                precursor9049 = o.precursor9049, runnerPath9049 = o.runnerPath9049?.json().orEmpty(), observationMs9480 = observed9480,
+                clockBasis9480 = "LABEL_MARK", mode9347 = o.mode9347))
             // V5.0.8891 — measurement: an hour booked on a last accepted mark older than this labeler's own price age bar
             if (o.lastPxAtMs > 0L && System.currentTimeMillis() - o.lastPxAtMs > MARK_MAX_AGE_MS_7731)
                 ResearchRows8877.noteStale8891(o.lastSkip8891.ifBlank { "NONE_REFUSED" })
@@ -2688,9 +2693,11 @@ object ForwardReturnLabeler7731 {
         try {
             ResearchFollow8884.note8884(o.atMs, o.mint, o.lane, o.admitted, o.stage, o.setup7955, o.pred8855, o.v38877,
                 o.entryMcap, o.liqUsd8539, o.costPct, o.entryPrice, o.reason7967, o.peakPct, o.minPct7962,
-                precursor9049 = o.precursor9049)
+                precursor9049 = o.precursor9049, scheduledHour9480 = needsHour9480)
         } catch (_: Throwable) {}
-        book(o, 240, net, gross)
+        // The early result has already gone to bookEntryTarget8521 and the per-mint research
+        // row. Never put it in the 60-minute slot. A sampled follow-up cannot stand in for a live label.
+        if (completedMs9480 == H240_MS_7731) book(o, 240, net, gross)
         return true // Cortex's old onLabel(..., 240) was a no-op; the exact revision now owns delivery.
     }
 
@@ -3921,13 +3928,13 @@ object ForwardReturnLabeler7731 {
             try { PipelineHealthCollector.labelInc("FORWARD_RECOVERED_FIRST_HORIZON_CONTINUES_8397") } catch (_: Throwable) {}
         } else {
             val stop = checkpoint7997(o, net, gross, recovered.observedAtMs - o.atMs, nowMs)
-            completeHour8397(key, o, net, gross, stop, bookable = true)
+            completeHour8397(key, o, net, gross, stop, bookable = true, observed9480 = recovered.observedAtMs)
         }
     }
 
-    private fun completeHour8397(key: String, o: Obs, net: Double, gross: Double, stop: Boolean, bookable: Boolean) {
+    private fun completeHour8397(key: String, o: Obs, net: Double, gross: Double, stop: Boolean, bookable: Boolean, observed9480: Long) {
         val follow = !stop && keepRunning7997(o, gross)
-        if (bookable) { if (!bookTwoForty7944(o, net, gross, deferExit8006 = follow)) return }
+        if (bookable) { if (!bookTwoForty7944(o, net, gross, observed9480, deferExit8006 = follow)) return }
         else horizonMissed7809.incrementAndGet()
         o.done240 = true
         if (!follow) pending.remove(key, o) else {
@@ -4428,7 +4435,7 @@ object ForwardReturnLabeler7731 {
             // keeps the 60-min path read. bookable keys off the same horizon so completeHour8397 books, not horizonMissed.
             val hourTargetMs8592 = completionHorizon8851(o.targetHorizon8521)
             if (!o.done240 && observedAge8521 >= hourTargetMs8592) {
-                completeHour8397(key, o, net, gross, stop7997, horizonOpen7809(observedAge8521, hourTargetMs8592))
+                completeHour8397(key, o, net, gross, stop7997, horizonOpen7809(observedAge8521, hourTargetMs8592), mark8386.observedAtMs)
             } else if (o.done240 && stop7997) {
                 endRun8006(o, gross)
                 pending.remove(key, o)
