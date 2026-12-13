@@ -111,7 +111,7 @@ class Aate9342SetupBandTest {
         assertTrue(adm.contains("ts.lastLiquidityUsd, try { EdgeModel8537.rawFor8610(ts, lane, nowMs).ageMin } catch (_: Throwable) { Double.NaN },"))
         assertTrue(adm.contains("SetupBand9342.modeOf9347(ts, nowMs)) } catch (_: Throwable) { sheet }"))
         val pocket = File("src/main/kotlin/com/lifecyclebot/engine/truth/LanePocket8934.kt").readText()
-        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, bandNet9468, d(\"liq\"), rowExtras9002(o).first, o.optString(\"mode9347\"))") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
+        assertTrue(pocket.indexOf("SetupBand9342.learn(lane, o.optString(\"setup\"), ResearchAsset9085.identity(o), mcap, net, d(\"liq\"), rowExtras9002(o).first, o.optString(\"mode9347\"))") in 1 until pocket.lastIndexOf("if (!inBand8934(mcap, lo, hi)) return"))
         assertTrue(pocket.contains("SetupBand9342.statusLine()"))
     }
 }

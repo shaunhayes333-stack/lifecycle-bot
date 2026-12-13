@@ -831,3 +831,7 @@ Owner capture 10 December 01:59 Brisbane (5.0.9349, LIVE) and the 64-close live 
 ### 9468 — runner timing and setup outcome evidence
 
 All 317 current obligations and historical follow-ups remain active. N209 has a bounded source correction. N215 still requires realized, after-cost position receipts and volume comparisons. N225 is a distinct unordered edge-label problem and remains open. See docs/forensics/9468-receipt-and-setup.md. No wallet action. Acceptance requires exact revision CI and device evidence.
+
+### 9469 — N209 promotion rejected
+
+The 9468 setup proposal worsened modeled win rate and mean on the 9174 held-out screen. Restore both production setup owners to 7ff598aa0 and keep the proposal exclusively in tests. See docs/forensics/9468-receipt-and-setup.md for denominators and clock limitations. Hunter V2 is independent, with no claim of improved realized performance. Full register remains open at existing scopes.

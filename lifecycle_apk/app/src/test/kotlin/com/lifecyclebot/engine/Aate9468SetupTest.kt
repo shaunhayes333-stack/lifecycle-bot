@@ -1,6 +1,7 @@
 package com.lifecyclebot.engine
 
-import com.lifecyclebot.engine.truth.SetupBand9342 as B
+import com.lifecyclebot.engine.truth.SetupBandReplay9468 as B
+import com.lifecyclebot.engine.truth.SetupBand9342.Verdict
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.After
@@ -16,21 +17,20 @@ class Aate9468SetupTest {
             B.learn("CORE", "X", "mint$i", 12000.0, 40.0, 8000.0, 2.0, "FAST")
             repeat(4) { B.learn("CORE", "X", "mint$i", 12000.0, -90.0, 8000.0, 2.0, "FAST") }
         }
-        assertEquals(B.Verdict.LOSES, B.verdictOf("CORE","X",4000.0))
-        assertEquals(B.Verdict.PAYS, B.verdictOf("CORE","X",12000.0))
-        assertEquals(B.Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,8000.0))
-        assertEquals(B.Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,ageMin=2.0))
-        assertEquals(B.Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,mode="FAST"))
+        assertEquals(Verdict.LOSES, B.verdictOf("CORE","X",4000.0))
+        assertEquals(Verdict.PAYS, B.verdictOf("CORE","X",12000.0))
+        assertEquals(Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,8000.0))
+        assertEquals(Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,ageMin=2.0))
+        assertEquals(Verdict.PAYS, B.verdictOf("CORE","X",Double.NaN,mode="FAST"))
     }
 
     @Test fun distinctCaseSensitiveMintsAndCapacityCannotManufactureVotes() {
         // "Aa" and "BB" collide under the old polynomial hash.
         repeat(16) { i -> B.learn("CORE","X", (0..3).joinToString("") { if (i and (1 shl it) == 0) "Aa" else "BB" }, 4000.0,-30.0) }
-        assertEquals(B.Verdict.LOSES,B.verdictOf("CORE","X",4000.0))
+        assertEquals(Verdict.LOSES,B.verdictOf("CORE","X",4000.0))
         repeat(50000) { B.learn("CORE","Y","m$it",5000.0,30.0) }
-        assertTrue(B.statusLine().contains("capacityMiss9468="))
-        assertFalse(B.statusLine().contains("capacityMiss9468=0 "))
+        assertTrue(B.capacityMiss9468() > 0L)
         repeat(20) { B.learn("CORE","Y","m0",15000.0,-50.0) }
-        assertEquals(B.Verdict.UNPROVEN,B.verdictOf("CORE","Y",15000.0))
+        assertEquals(Verdict.UNPROVEN,B.verdictOf("CORE","Y",15000.0))
     }
 }
