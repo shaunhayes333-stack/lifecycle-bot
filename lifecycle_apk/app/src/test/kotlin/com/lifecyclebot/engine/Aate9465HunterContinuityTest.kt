@@ -90,7 +90,7 @@ class Aate9465HunterContinuityTest {
     @Test fun actualGraderHasIdenticalOutcomeAfterRestartAndDoesNotCreditItTwice() {
         val original = saved();H.gradeStateForTest9465(original, 100000L)
         val before = H.forwardForTest9465(H.shippedProducer9465)
-        assertEquals(1, before.first);assertEquals(-53.0, before.second, 1e-12);assertEquals(1,H.lagSamplesForTest9465())
+        assertEquals(1, before.first);assertEquals(-3.0, before.second, 1e-12);assertEquals(1,H.lagSamplesForTest9465())
         H.gradeStateForTest9465(decoded(original),100001L)
         assertEquals(before,H.forwardForTest9465(H.shippedProducer9465));assertEquals(1,H.lagSamplesForTest9465())
         assertEquals(1,S.rowsForTest9465().size)
@@ -113,7 +113,7 @@ class Aate9465HunterContinuityTest {
         S.installForTest9465(a);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
         S.installForTest9465(b);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
         S.installForTest9465(null);assertEquals(30.0,H.fireRecord9230("mint",100001L)!!,0.0)
-        repeat(H.MIN_FORWARD_N_9230) { i -> H.gradeStateForTest9465(saved("coin-$i",listOf(receipt("a-$i",source=a.producer9465))),100000L) }
+        repeat(H.MIN_FORWARD_N_9230) { i -> H.gradeStateForTest9465(saved("coin-$i",listOf(receipt("a-$i",lag=1000L,source=a.producer9465))),100000L) }
         assertFalse(H.armedProducer9465(a.producer9465));assertTrue(H.armedProducer9465(b.producer9465));assertTrue(H.armed9230())
         assertEquals(60,H.forwardForTest9465(a.producer9465).first);assertEquals(0,H.forwardForTest9465(b.producer9465).first)
     }

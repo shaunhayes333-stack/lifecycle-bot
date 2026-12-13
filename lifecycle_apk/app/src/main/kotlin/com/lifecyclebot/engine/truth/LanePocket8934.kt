@@ -457,17 +457,27 @@ object LanePocket8934 {
         val h8991 = o.optLong("horizonMs", 0L)
         // V5.0.9440 — every lane's one-hour row is replayed on the owner's exit shape, per coin (before the design-horizon cut)
         try { StopTargetPocket9440.learn(o, lane, ResearchAsset9085.identity(o), if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN), ResearchRows8877.rowNet8983(o)) } catch (_: Throwable) {}
-        if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }   // V5.0.8991
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val hold9308 = LaneGrade9077.DESIGNS_9077[lane]?.holdMs
-        val managed9308 = LanePocketBasis9308.requiresManagedExit(lane, h8991, hold9308)
-        // A witnessed early stop/target has its own clock. A later missing endpoint cannot erase either outcome.
-        val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null
-        val net = ResearchRows8877.rowNet8983(o) // endpoint only; never substitute -100% for an unread endpoint
         val mcap = d("mcap")
-        // V5.0.9342 — every lane x setup x cap zone keeps its own record (before the hunt-band cut: a zone outside it is a zone too)
-        if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()   // V5.0.9348 — counted; superseded by V5.0.9415: not filed (rowNet8983 reads it UNKNOWN)
-        try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net, d("liq"), rowExtras9002(o).first, o.optString("mode9347")) } catch (_: Throwable) {}
+        // 9468: setup proof belongs to the lane's complete design, even where
+        // the endpoint pocket below has a shorter research horizon.
+        val setupHorizon = hold9308?.let { LaneGrade9077.recordHorizonMs9077(it) } ?: horizon8934(lane)
+        val managed9308 = LanePocketBasis9308.requiresManagedExit(lane, h8991, hold9308)
+        val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null
+        if (h8991 == setupHorizon) {
+            val bandNet9468 = when {
+                hold9308 == null -> ResearchRows8877.rowNet8983(o).takeIf { it.isFinite() }
+                managed9308 -> lane9077
+                else -> CoinGrades9286.modeledNet9290(o)
+            }
+            if (bandNet9468 != null) {
+                SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, bandNet9468, d("liq"), rowExtras9002(o).first, o.optString("mode9347"))
+            } else SetupBand9342.noteMissing9468()
+        }
+        if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }
+        val net = ResearchRows8877.rowNet8983(o)
+        if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return

@@ -102,42 +102,67 @@ object SetupBand9342 {
     private val stats = ConcurrentHashMap<String, Stat>()
     private fun key(lane: String, setup: String, z: Int, dim: Char = 'M') = "$lane|$setup|$dim$z"
 
-    // each coin once per lane and setup: a fixed primitive table (512 KB), cleared when it fills (rows arrive in time order)
+    // 9468: a mint contributes once per distinct marginal band, even when earlier rows
+    // lacked that dimension. Keep history and statistics together at capacity. Never
+    // clear membership while its votes survive. 1 MiB primitive payload (+512 KiB).
     private val seen = LongArray(1 shl 16)
+    private val votes = LongArray(seen.size)
+    private val modeBits = HashMap<String, Int>()
     private var seenN = 0
-    private fun firstSight(h0: Long): Boolean {
-        val h = if (h0 == 0L) 1L else h0
-        if (seenN > seen.size * 6 / 10) { java.util.Arrays.fill(seen, 0L); seenN = 0 }
-        var i = ((h xor (h ushr 29)).toInt() and Int.MAX_VALUE) and (seen.size - 1)
-        while (true) {
-            val k = seen[i]
-            if (k == h) return false
-            if (k == 0L) { seen[i] = h; seenN++; return true }
+    @Volatile private var overflow = 0L
+    private val missing9468 = AtomicLong()
+    internal fun noteMissing9468() { missing9468.incrementAndGet() }
+    private fun slot(lane: String, setup: String, mint: String): Int {
+        var h = -3750763034362895579L
+        fun feed(s: String) {
+            h = (h xor s.length.toLong()) * 1099511628211L
+            for (c in s) h = (h xor c.code.toLong()) * 1099511628211L
+        }
+        feed(lane); feed(setup); feed(mint)
+        if (h == 0L) h = 1L
+        var i = (h xor (h ushr 32)).toInt() and (seen.size - 1)
+        while (seen[i] != 0L) {
+            if (seen[i] == h) return i
             i = (i + 1) and (seen.size - 1)
         }
+        if (seenN >= seen.size * 3 / 4) { overflow++; return -1 }
+        seen[i] = h
+        seenN++
+        return i
     }
-    private fun hash(s: String): Long { var h = 1125899906842597L; for (ch in s) h = 31L * h + ch.code; return h }
 
     private val learned = AtomicLong(); private val avoided = AtomicLong(); private val favoured = AtomicLong()
 
-    /** LanePocket8934.file: one hour row of [lane] ([net] % net of cost; NaN = unread, not filed). */
+    /** LanePocket8934.file: one design-horizon row of [lane] ([net] % net of cost; NaN = unread, not filed). */
     @Synchronized fun learn(lane: String, setup: String, mint: String, mcapUsd: Double, net: Double,
                             liqUsd: Double = Double.NaN, ageMin: Double = Double.NaN, mode: String = "") {
         val s = setup.trim().uppercase()
         val z = zone(mcapUsd); val lz = liqZone(liqUsd); val az = ageZone(ageMin); val tm = modeKey9347(mode)
         if (lane.isBlank() || mint.isBlank() || (z < 0 && lz < 0 && az < 0 && tm.isEmpty()) || !net.isFinite() || s in NO_SETUP) return
-        if (!firstSight(hash("$lane|$s|$mint"))) return
+        val canonicalLane = lane.trim().uppercase()
+        val i = slot(canonicalLane, s, mint)
+        if (i < 0) return
+        val prior = votes[i]
         val v = net.coerceIn(-100.0, 300.0)
-        fun add(k: String) {
-            val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) return; Stat().also { stats[k] = it } }
+        fun add(bit: Int, z: Int, dim: Char) {
+            if (z < 0) return
+            val mask = 1L shl bit
+            if (votes[i] and mask != 0L) return
+            val k = if (dim == 'T') "$canonicalLane|$s|T$tm" else key(canonicalLane, s, z, dim)
+            val st = stats[k] ?: run { if (stats.size >= MAX_KEYS) { overflow++; return }; Stat().also { stats[k] = it } }
+            votes[i] = votes[i] or mask
             st.n++; st.sum += v; st.sumSq += v * v
             if (st.n % 2 == 1) { st.nA++; st.sumA += v } else { st.nB++; st.sumB += v }
         }
-        if (z >= 0) add(key(lane, s, z))
-        if (lz >= 0) add(key(lane, s, lz, 'L'))
-        if (az >= 0) add(key(lane, s, az, 'A'))
-        if (tm.isNotEmpty()) add("$lane|$s|T$tm")   // V5.0.9347 — the setup's own record in this trading mode
-        learned.incrementAndGet()
+        // 11 cap, 9 liquidity, 8 age and up to 36 mode cells.
+        add(z, z, 'M')
+        add(11 + lz, lz, 'L')
+        add(20 + az, az, 'A')
+        if (tm.isNotEmpty()) {
+            val bit = modeBits[tm] ?: (28 + modeBits.size).also { if (it < 64) modeBits[tm] = it }
+            if (bit < 64) add(bit, 0, 'T') else overflow++
+        }
+        if (votes[i] != prior) learned.incrementAndGet()
     }
 
     /** The verdict of [setup] in [lane] at [mcapUsd]; UNPROVEN for an unknown cap, a setup-less read or a thin record. */
@@ -195,10 +220,10 @@ object SetupBand9342 {
             "$lane{pays[${r.filter { it.second == Verdict.PAYS }.take(6).joinToString(", ") { it.third }.ifEmpty { "-" }}] " +
                 "loses[${r.filter { it.second == Verdict.LOSES }.take(8).joinToString(", ") { it.third }.ifEmpty { "-" }}]}"
         }
-        return "setupBand9342[rows=${learned.get()} endsAtOwnHigh9348=${frozenSkipped9348.get()} cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
-            "rule=each lane x setup has its own record per cap zone, liquidity zone, age zone and trading mode from the research rows; a setup is AVOID where its own zone loses " +
+        return "setupBand9342[rows=${learned.get()} endsAtOwnHigh9348=${frozenSkipped9348.get()} unknownOutcome9468=${missing9468.get()} capacityMiss9468=$overflow cells=${stats.size} avoidApplied=${avoided.get()} favourApplied=${favoured.get()} ${by.ifEmpty { "no proven zone yet" }} " +
+            "rule=each lane x setup has its own record per cap zone, liquidity zone, age zone and trading mode from witnessed lane exits or declared endpoint-only lanes; a setup is AVOID where its own zone loses " +
             "(${LOSES_MIN_N}+ coins, mean+SE<${LOSES_BELOW_PCT.toInt()}%: the lane pivots to another fired setup) and FAVOUR where it pays (${PAYS_MIN_N}+ coins, mean-2SE>0, both halves)]"
     }
 
-    @Synchronized internal fun resetForTest() { stats.clear(); java.util.Arrays.fill(seen, 0L); seenN = 0; learned.set(0); avoided.set(0); favoured.set(0); frozenSkipped9348.set(0) }
+    @Synchronized internal fun resetForTest() { stats.clear(); java.util.Arrays.fill(seen, 0L); seenN = 0; votes.fill(0L); modeBits.clear(); overflow = 0L; missing9468.set(0); learned.set(0); avoided.set(0); favoured.set(0); frozenSkipped9348.set(0) }
 }

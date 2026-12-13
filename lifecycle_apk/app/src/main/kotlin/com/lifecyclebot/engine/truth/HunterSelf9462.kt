@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong
  * (PICK:ECONOMICS_1_5X_COST 11). A retrain off the phone needs an export the owner has to send each time.
  *
  * The hunter already grades every scored moment of every coin it tracks on that coin's own 10-second bars under the target
- * exit (RunnerHunter9230.grade9230: stop 15 %, trail 15 % from +25 %, 3 % cost, entered at the next bar's close). Each graded
+ * exit (RunnerHunter9230.grade9230: stop 15 %, trail 15 % from +25 %, 3 % cost, entered at the first retained close after receipt). Each graded
  * moment is now kept as a training row (the features the model saw, that net, the coin's birth), newest [MAX_ROWS_9462], saved
  * across restarts. Once [MIN_ROWS_9462] rows are held and every [RETRAIN_NEW_ROWS_9462] new rows after, trees are fit on the
  * oldest 70 % (TreeRanker8737.train8737, nets clipped to -30..+150 so one coin cannot own the fit) and judged on the newest
@@ -34,7 +34,7 @@ object HunterSelf9462 {
     private const val MAGIC_9462 = 0x48533932
 
     internal const val FEATURE_RECIPE_9465 = "HUNTER9230_45_V1_DOUBLE_LIVE_FLOAT_TRAIN"
-    internal const val TARGET_RECIPE_9465 = "HUNTER9230_NEXT_RETAINED_CLOSE_STOP15_ARM25_GIVE15_COST3_V1"
+    internal const val TARGET_RECIPE_9465 = "HUNTER9230_FIRST_CLOSE_AFTER_RECEIPT_STOP15_ARM25_GIVE15_COST3_V2"
     private const val MAGIC_9465 = 0x48533935
 
     /** decisionMs is the closed bar's chain clock; observedMs is when this process scored it; labelAvailableMs is
@@ -49,7 +49,7 @@ object HunterSelf9462 {
     data class Validation9465(val trainRows: Int, val trainMints: Int, val testRows: Int, val testMints: Int,
         val selected: Int, val unknownSelected: Int, val unknownBaseline: Int, val unknownShipped: Int,
         val firstTestDecisionMs: Long, val lastTrainLabelMs: Long, val trainDays: List<Long>, val testDays: List<Long>)
-    class Stat9462(val n: Int, val mean: Double, val se: Double, val won25: Int, val won200: Int)
+    class Stat9462(val n: Int, val mean: Double, val se: Double, val won25: Int, val won200: Int, val wins: Int = 0, val netSum: Double = 0.0)
     class Self9462(val model: TreeRanker8737.Model, val cut: Double, val picks: Stat9462, val all: Stat9462, val shipped: Stat9462,
                    val rows: Int, val atMs: Long, val serving: Boolean,
                    val generation9465: String = "SELF9465/" + java.util.UUID.randomUUID().toString(),
@@ -113,8 +113,16 @@ object HunterSelf9462 {
         if (n == 0) return Stat9462(0, Double.NaN, Double.NaN, 0, 0)
         val mean = nets.sum() / n
         val se = if (n > 1) kotlin.math.sqrt(nets.sumOf { (it - mean) * (it - mean) } / (n - 1) / n) else Double.NaN
-        return Stat9462(n, mean, se, nets.count { it >= 25.0 && it < 200.0 }, nets.count { it >= 200.0 })
+        return Stat9462(n, mean, se, nets.count { it >= 25.0 && it <= 200.0 }, nets.count { it > 200.0 }, nets.count { it > 0.0 }, nets.sum())
     }
+
+    // Equal-stake simulation only. A large outlier cannot compensate for a loss
+    // of coverage, hit rate or either realized-return band on the same holdout.
+    internal fun improves9468(p: Stat9462, base: Stat9462): Boolean =
+        p.n > 0 && p.n >= base.n && p.netSum > 0.0 && p.netSum.isFinite() &&
+            p.won25 >= base.won25 && p.won200 >= base.won200 &&
+            (base.n == 0 || (p.mean > base.mean && p.netSum > base.netSum &&
+                p.wins.toLong() * base.n > base.wins.toLong() * p.n))
 
     /** Pure: does the walk-forward say the self-trained picks select? */
     internal fun serves9462(picks: Stat9462, all: Stat9462, shipped: Stat9462): Boolean =
@@ -176,16 +184,19 @@ object HunterSelf9462 {
         val test = compatible.filter { mintDays.getValue(it.observation9465!!.mint) >= testDay }
         val boundary = test.minOf { it.observation9465!!.decisionMs }
         val train = compatible.filter { r -> val o = r.observation9465!!
-            mintDays.getValue(o.mint) < testDay && o.labelAvailableMs < boundary && r.y.isFinite()
+            mintDays.getValue(o.mint) < testDay && o.timely && o.labelAvailableMs < boundary && r.y.isFinite()
         }.sortedBy { it.bornMs }
         if (train.size < 70 || test.isEmpty()) return null // original pure fitter's minimum training population, no live trade gate
-        val xs = train.map { r -> DoubleArray(r.x.size) { r.x[it].toDouble() } }
+        val xs = train.map { it.observation9465!!.exactX }
         val model = TreeRanker8737.train8737(xs, train.map { it.y.toDouble().coerceIn(-30.0, 150.0) }, List(train.size) { 1.0 }, nowMs, trees = TREES_9462)
         val trainScores = xs.map { model.predict(it) }.sorted()
         val cut = trainScores[((trainScores.size - 1) * 0.8).toInt()]
         val picked = firstPicks9465(test) { model.predict(it.observation9465!!.exactX) >= cut }
         val baseline = firstPicks9465(test) { true }
-        val shipped = firstPicks9465(test) { try { shippedPick(it.observation9465!!.exactX) } catch (_: Throwable) { false } }
+        var comparisonValid = true
+        val shipped = firstPicks9465(test) {
+            try { shippedPick(it.observation9465!!.exactX) } catch (_: Exception) { comparisonValid = false; false }
+        }
         fun known(rs: List<Row9462>) = rs.filter { it.y.isFinite() }.map { it.y.toDouble() }
         val p = stat9462(known(picked)); val a = stat9462(known(baseline)); val sh = stat9462(known(shipped))
         val unknown = picked.count { !it.y.isFinite() }; val unknownAll = baseline.count { !it.y.isFinite() }; val unknownShip = shipped.count { !it.y.isFinite() }
@@ -197,7 +208,7 @@ object HunterSelf9462 {
         val peakRate = if (peaks.isNotEmpty() && peaks.all { it.isFinite() }) peaks.count { it >= 1.0 }.toDouble() / peaks.size else Double.NaN
         // Unknown outcomes cannot constitute a paying comparison. This leaves the designed shipped flow active; it refuses no candidate.
         val complete = unknown == 0 && unknownAll == 0 && unknownShip == 0
-        return Self9462(model, cut, p, a, sh, compatible.size, nowMs, complete && serves9462(p, a, sh), validation9465 = validation, peak2xRate9465 = peakRate)
+        return Self9462(model, cut, p, a, sh, compatible.size, nowMs, complete && comparisonValid && serves9462(p, a, sh) && improves9468(p, sh), validation9465 = validation, peak2xRate9465 = peakRate)
     }
 
     private fun maybeTrain9462() {
@@ -215,11 +226,14 @@ object HunterSelf9462 {
                 val data = synchronized(rows) { ArrayList(rows) }
                 val shipped = try { RunnerHunter9230.model9230() } catch (_: Throwable) { null }
                 // superseded by V5.0.9465 — fit9462 row70 remains a historical diagnostic/test, not runtime serving authority.
-                val fit = fitCausal9465(data, System.currentTimeMillis()) { x -> shipped != null && shipped.predict(x) >= shipped.cut }
+                val fit = fitCausal9465(data, System.currentTimeMillis()) { x -> requireNotNull(shipped).predict(x) >= shipped.cut }
                 if (fit != null) { synchronized(RunnerHunter9230) { self = fit }; lastWhy = if (fit.serving) "serving" else "causal walk-forward does not select: shipped serves" }
-                else lastWhy = "waiting for identified completed day comparison; default remains"
+                else {
+                    synchronized(RunnerHunter9230) { self = null }
+                    lastWhy = "waiting for identified completed day comparison; shipped serves"
+                }
                 trainRuns.incrementAndGet()
-            } catch (t: Throwable) { lastWhy = "fit failed: ${t.javaClass.simpleName}" } finally { training.set(false) }
+            } catch (t: Throwable) { synchronized(RunnerHunter9230) { self = null }; lastWhy = "fit failed: ${t.javaClass.simpleName}" } finally { training.set(false) }
         }, "hunter-self-9462").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
     }
 
@@ -313,13 +327,13 @@ object HunterSelf9462 {
         newSince.set(0L); trainRuns.set(0L); loaded = false; lastWhy = "-" }
 
     fun line9462(): String {
-        fun st(s: Stat9462) = if (s.n == 0) "n0" else "n${s.n}/${"%+.1f".format(java.util.Locale.US, s.mean)}±${"%.1f".format(java.util.Locale.US, s.se)}% won25-200=${s.won25} won200+=${s.won200}"
+        fun st(s: Stat9462) = if (s.n == 0) "n0" else "n${s.n}/${"%+.1f".format(java.util.Locale.US, s.mean)}±${"%.1f".format(java.util.Locale.US, s.se)}% won25-200=${s.won25} over200=${s.won200} wins=${s.wins} equalStakeNetPctSum=${s.netSum}"
         val s = self
         return "hunterSelf9462{rows=${synchronized(rows) { rows.size }}/${MAX_ROWS_9462} fits=${trainRuns.get()} " +
             (if (s == null) "model=none($lastWhy)" else "serving=${if (s.serving) "SELF" else "SHIPPED"} fitRows=${s.rows} cut=${"%.1f".format(java.util.Locale.US, s.cut)} " +
                 "walkForward{selfPicks ${st(s.picks)} | shippedPicks ${st(s.shipped)} | everyRow ${st(s.all)}}") +
             (s?.validation9465?.let { " causal9465{trainMints=${it.trainMints} testMints=${it.testMints} selected=${it.selected} unknown=${it.unknownSelected}/${it.unknownBaseline}/${it.unknownShipped} lastTrainLabel=${it.lastTrainLabelMs} firstTestDecision=${it.firstTestDecisionMs}}" } ?: "") +
             " rule=identified moments keep their exact source and clocks; whole-mint day holdout with available training labels; first timely pick per mint; " +
-            "the existing paying/no-worse-than-shipped check serves SELF only with a complete comparison; default SHIPPED remains}"
+            "receipt V2 simulation requires better mean, win rate and equal-stake sum without fewer selections or band wins; default SHIPPED remains}"
     }
 }
