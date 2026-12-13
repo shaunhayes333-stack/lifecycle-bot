@@ -61,4 +61,36 @@ class Aate9499OfferWakeTest {
             assertEquals(4, claims.drop(4).distinct().size)
         } finally { c.resetForTest9075() }
     }
+
+    @Test fun busyMintRetainsOnlyTheOriginalDeadlineAndGateCancelsIt() {
+        val q = OfferWake9499()
+        q.start(1L)
+        val o = OfferWake9499.Offer("a", 7, 1, 5000)
+        q.offer(o)
+        assertEquals(o, q.due(6250, 1))
+        q.busy(o, 6300)
+        assertNull(q.due(6999, 1))
+        assertEquals(o, q.due(7250, 1))
+        q.busy(o, 7350)
+        q.gate("a", 7, 1)
+        assertNull(q.due(8300, 1))
+        val newer = o.copy(version = 8)
+        q.offer(newer)
+        assertEquals(newer, q.due(9200, 1))
+        q.busy(newer, 9300)
+        assertNull(q.due(10200, 1))
+    }
+
+    @Test fun changedVenueInvalidatesThePickRefusalButNeverApprovesIt() {
+        val grab = RunnerGrabLane8343
+        val v = RunnerGrabLane8343.Verdict8343(false, "VENUE_NOT_EXIT_SAFE",
+            grab.EVIDENCE_HUNTER_9240, "", 7000L, pickKey9499 = "p")
+        assertTrue(grab.changed9499(v, "CURVE"))
+        assertFalse(grab.changed9499(v, null))
+        assertFalse(grab.changed9499(v.copy(pickKey9499 = null), "CURVE"))
+        assertFalse(grab.changed9499(v.copy(why = "MAYHEM"), "CURVE"))
+        assertFalse(grab.changed9499(v.copy(why = "SAFETY"), "CURVE"))
+        assertTrue(grab.changed9499(v.copy(admitted = true, why = "OK", venue = "CURVE"), null))
+        assertFalse(v.admitted)
+    }
 }

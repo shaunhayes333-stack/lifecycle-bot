@@ -102,7 +102,8 @@ object RunnerGrabLane8343 {
     )
 
     data class Verdict8343(val admitted: Boolean, val why: String, val evidence: String, val venue: String, val atMs: Long,
-                           val candidateVersion8397: Long = 0L, val paper8397: Boolean = true, val hunterPickAt: Long? = null)
+                           val candidateVersion8397: Long = 0L, val paper8397: Boolean = true, val hunterPickAt: Long? = null,
+                           val pickKey9499: String? = null)
 
     private class Admit8343(val atMs: Long, val lane: String, val paper: Boolean, val evidence: String)
 
@@ -307,15 +308,41 @@ object RunnerGrabLane8343 {
         val paper8397 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { true }
         val key = "$mint|$l"
         val pickAt = RunnerHunter9230.activePickAt(mint, nowMs)
+        val pickKey = RunnerHunter9230.activePickKey9311(mint, nowMs)
         verdicts[key]?.let { v ->
             val ttl = if (v.admitted) ADMIT_TTL_MS_8343 else VERDICT_CACHE_MS_8343
-            if (nowMs - v.atMs in 0L..ttl && v.candidateVersion8397 == version8397 && v.paper8397 == paper8397 && v.hunterPickAt == pickAt) return v
+            if (nowMs - v.atMs in 0L..ttl && v.candidateVersion8397 == version8397 && v.paper8397 == paper8397 && v.hunterPickAt == pickAt &&
+                v.pickKey9499 == pickKey && !venueChanged9499(ts, v, nowMs)) return v
         }
         if (verdicts.size > 2_000) verdicts.entries.removeIf { nowMs - it.value.atMs > ADMIT_TTL_MS_8343 }
-        val v = decide(ts, l, nowMs, version8397, live = !paper8397).copy(candidateVersion8397 = version8397, paper8397 = paper8397, hunterPickAt = pickAt)
+        val v = decide(ts, l, nowMs, version8397, live = !paper8397).copy(candidateVersion8397 = version8397, paper8397 = paper8397, hunterPickAt = pickAt, pickKey9499 = pickKey)
+        if (pickKey != null && v.evidence == EVIDENCE_HUNTER_9240) {
+            DecisionEpisode8535.grab9499(pickKey, l, version8397, v.why, nowMs)
+            if (!paper8397 && !v.admitted && v.why == "VENUE_NOT_EXIT_SAFE" && claimDepth9224(pickKey)) {
+                try { ChainConfirm8950.confirm8950(ts, listOf("LIQUIDITY"), "DECISION", nowMs) }
+                catch (_: Exception) { PipelineHealthCollector.labelInc("RUNNER_DEPTH_UNAVAILABLE_9499") }
+            }
+        }
         verdicts[key] = v
         return v
     }
+
+    // A depth answer can land before the native snapshot or grab verdict expires. Recompute
+    // the entire verdict on a changed venue. Evidence never authorises a buy on its own.
+    internal fun changed9499(v: Verdict8343, currentVenue: String?): Boolean =
+        v.evidence == EVIDENCE_HUNTER_9240 && v.pickKey9499 != null &&
+            (v.admitted || v.why == "VENUE_NOT_EXIT_SAFE") && v.venue != currentVenue.orEmpty()
+
+    private fun venueChanged9499(ts: TokenState, v: Verdict8343, nowMs: Long): Boolean =
+        v.pickKey9499 != null && (v.admitted || v.why == "VENUE_NOT_EXIT_SAFE") &&
+            changed9499(v, venueLeg(ts, nowMs))
+
+    internal fun refreshNative9499(ts: TokenState, key: String, nowMs: Long): Boolean =
+        GRAB_LANES_8343.any { host ->
+            val v = verdicts["${ts.mint}|$host"]
+            v != null && v.pickKey9499 == key && nowMs - v.atMs in 0L..ADMIT_TTL_MS_8343 &&
+                venueChanged9499(ts, v, nowMs)
+        }
 
     private fun decide(ts: TokenState, l: String, nowMs: Long, version8397: Long, live: Boolean): Verdict8343 {
         val mint = ts.mint
@@ -390,7 +417,8 @@ object RunnerGrabLane8343 {
         val verdict = verdicts["$mint|${a.lane}"] ?: return false
         return verdict.atMs == a.atMs && verdict.admitted &&
             verdict.paper8397 == a.paper &&
-            (verdict.evidence != EVIDENCE_HUNTER_9240 || (verdict.hunterPickAt != null && verdict.hunterPickAt == RunnerHunter9230.activePickAt(mint, nowMs))) &&
+            (verdict.evidence != EVIDENCE_HUNTER_9240 || (verdict.hunterPickAt != null && verdict.hunterPickAt == RunnerHunter9230.activePickAt(mint, nowMs) &&
+                verdict.pickKey9499 != null && verdict.pickKey9499 == RunnerHunter9230.activePickKey9311(mint, nowMs))) &&
             nowMs - verdict.atMs in 0L..ADMIT_TTL_MS_8343 &&
             verdict.candidateVersion8397 > 0L && verdict.candidateVersion8397 == LaneExecutionCoordinator.candidateVersionFor(mint)
     }
@@ -410,7 +438,7 @@ object RunnerGrabLane8343 {
         if (!RuntimeModeAuthority.isLive() || opinions.none { it.authoritative && !it.eligible && lowDepth9224(it.reason) }) return
         val rule = LaunchSniper8748.capturedFire9043(ts.mint, nowMs)?.takeIf { LaunchSniper8748.liveFire8959(it, nowMs) }
         val ageFire = if (rule == null && LaunchAge9073.firing9219(ts.mint, nowMs)) LaunchAge9073.activeFireId9073(ts.mint, nowMs) else null
-        val id = rule?.opportunityId9043 ?: ageFire ?: RunnerHunter9230.activePickAt(ts.mint, nowMs)?.let { "HUNTER|${ts.mint}|$it" }
+        val id = rule?.opportunityId9043 ?: ageFire ?: RunnerHunter9230.activePickKey9311(ts.mint, nowMs)
         if (id == null || !claimDepth9224(id)) return
         ChainConfirm8950.confirm8950(ts, listOf("LIQUIDITY"), "DECISION", nowMs)
         PipelineHealthCollector.labelInc("ARMED_LOW_DEPTH_REQUEST_9224")

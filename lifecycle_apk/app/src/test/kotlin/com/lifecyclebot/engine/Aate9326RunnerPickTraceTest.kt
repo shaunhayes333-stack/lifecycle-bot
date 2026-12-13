@@ -168,4 +168,22 @@ class Aate9326RunnerPickTraceTest {
         val a = File("src/main/kotlin/com/lifecyclebot/engine/AutoDiagnostics9302.kt").readText()
         assertTrue(a.contains("runnerPickSource.name, runnerPickSource.receipt()"))
     }
+
+    @Test fun exactRunnerHistorySurvivesUnrelatedEpisodes() {
+        val p = pick()
+        admit(p)
+        val key = rows().single().key
+        d.grab9499(key, "MOONSHOT", 7L, "VENUE_NOT_EXIT_SAFE", at + 2L)
+        d.native9499(key, 7L, "MOONSHOT", at + 3L)
+        repeat(600) { d.noteNative8535("CORE", "other$it", 9L, 1.0, 100.0, false, null, at + 800L) }
+        d.noteFdg8535("MOONSHOT", mint, 8L, true, "OTHER", at + 810L, true)
+        val r = d.runnerReview9499()
+        assertTrue(r.contains("retainedCandidates=1"))
+        assertTrue(r.contains("firstGrab=v7/MOONSHOT/VENUE_NOT_EXIT_SAFE"))
+        assertTrue(r.contains("firstNative=v7/MOONSHOT"))
+        assertTrue(r.contains("NO_EXACT_RECEIPT"))
+        d.noteFdg8535("MOONSHOT", mint, 7L, false, "SAFETY", at + 820L, true)
+        assertTrue(d.runnerReview9499().contains("fdg=BLOCK:SAFETY"))
+        assertFalse(d.runnerReview9499().contains("fdg=ALLOW"))
+    }
 }

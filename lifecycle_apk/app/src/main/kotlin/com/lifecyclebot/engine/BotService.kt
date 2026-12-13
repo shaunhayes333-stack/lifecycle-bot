@@ -26655,7 +26655,12 @@ if (hotExitHandledSweep) {
         val pressure = MemoryGuard7977.pressure8144().name
         if (pressure == "HARD" || pressure == "CRITICAL") return
         val wake = OfferWake9499.live.due(System.currentTimeMillis(), generation) ?: return
+        if (DecisionCycleQueue9302.runtime.active9478(DecisionCycleQueue9302.Key(wake.mint, generation, false))) {
+            OfferWake9499.live.busy(wake, System.currentTimeMillis())
+            return
+        }
         if (!currentOffer9499(wake, generation)) return
+        OfferWake9499.live.launched()
         fastLaneEvaluate7277(wake.mint, cfg, OfferWake9499.ORIGIN, onceKey = wake.key, offer9499 = wake)
     }
 

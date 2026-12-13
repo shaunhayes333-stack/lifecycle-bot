@@ -459,7 +459,12 @@ object SpecialistBrainBridge7542 {
         val hunterPickKey9465 = try { com.lifecyclebot.engine.truth.RunnerHunter9230.activePickKey9311(ts.mint, now) } catch (_: Throwable) { null }
         val f = fp(ts, paper, residentScope7828, NativeLaneAge8521.fingerprint8521(birthRead8521, now), wave?.recentMovePct, hunterPickKey9465)
         // superseded by V5.0.9465 — cache[ts.mint]?.snapshot?.let { if (it.fingerprint == f && now - it.evaluatedAtMs in 0L..CACHE_MS) return it }
-        cache[ts.mint]?.snapshot?.let { if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it }
+        cache[ts.mint]?.snapshot?.let {
+            if (hunterPickKey9465 == null || it.hunterPickKey9465 != hunterPickKey9465 ||
+                !RunnerGrabLane8343.refreshNative9499(ts, hunterPickKey9465, now)) {
+                if (snapshotReusable9465(it, f, now, hunterPickKey9465)) return it
+            }
+        }
         AllocMeter9261.end9263("NATIVE_PRE_9413", pre9413)
         val inputs9413 = AllocMeter9261.begin9263()
         val marketInputs8522 = SpecialistMarketInputs8522.read8522(ts, now, birthRead8521, wave = wave)
@@ -760,6 +765,10 @@ object SpecialistBrainBridge7542 {
                 )
             }
             SpecialistElection8136.registerNative8136(s.mint, version, s.evaluatedAtMs, views)
+            s.hunterPickKey9465?.let { pickKey ->
+                val ownable = views.filterValues { it.eligible && it.ownable }.keys.joinToString(",")
+                DecisionEpisode8535.native9499(pickKey, version, ownable, s.evaluatedAtMs)
+            }
             if (version > 0L && views.values.any { it.eligible && it.ownable } && RuntimeModeAuthority.isLive()) {
                 val generation = BotRuntimeController.currentGeneration()
                 if (BotRuntimeController.isLiveGeneration(generation))

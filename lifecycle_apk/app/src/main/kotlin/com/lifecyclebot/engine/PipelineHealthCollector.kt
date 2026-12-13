@@ -1622,6 +1622,8 @@ object PipelineHealthCollector {
         sb.append("  Runner model (§8861): ").append(try { com.lifecyclebot.engine.truth.RunnerModel8861.statusLine8861() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Launch age (§9073): ").append(try { com.lifecyclebot.engine.truth.LaunchAge9073.statusLine9073() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Runner hunter (§9230): ").append(try { com.lifecyclebot.engine.truth.RunnerHunter9230.statusLine9230() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Hunter learning (§9499): ").append(try { com.lifecyclebot.engine.truth.RunnerHunter9230.targetLine9461() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append(try { DecisionEpisode8535.runnerReview9499() } catch (_: Throwable) { "runnerReview9499 unavailable" }).append("\n")
         sb.append("  Strong coins' trail (§9231): ").append(try { com.lifecyclebot.engine.truth.StrongTrail9231.statusLine9231() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Jito tip (§9231): ").append(try { com.lifecyclebot.network.JitoTipFetcher.statusLine9231() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Buy simulation (§9235): ").append(try { BuySim9235.statusLine9235() } catch (_: Throwable) { "unavailable" }).append("\n")

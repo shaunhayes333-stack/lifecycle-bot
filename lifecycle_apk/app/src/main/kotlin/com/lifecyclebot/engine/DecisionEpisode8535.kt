@@ -27,8 +27,51 @@ object DecisionEpisode8535 {
         var labelerLane = ""
         var labelerAtMs = 0L
         var labelerVerdict = ""
+        var firstNative = ""
+        var lastNative = ""
+        var firstGrab = ""
+        var lastGrab = ""
     }
     private val runnerPicks9326 = LinkedHashMap<String, RunnerPick9326>()
+    // Keep only exact admission references for the pick audit. The ordinary decision
+    // ring and the evaluator never read from this diagnostic retention window.
+    private val retained9499 = LinkedHashMap<String, Episode>()
+
+    @Synchronized internal fun native9499(key: String, version: Long, ownable: String, at: Long) {
+        val p = runnerPicks9326[key] ?: return
+        if (version <= 0 || at - p.pickAtMs !in 0L..com.lifecyclebot.engine.truth.RunnerHunter9230.FIRE_WINDOW_MS_9230) return
+        val text = "v$version/${ownable.take(160).ifBlank { "NONE" }}@$at"
+        if (p.firstNative.isEmpty()) p.firstNative = text
+        p.lastNative = text
+    }
+
+    @Synchronized internal fun grab9499(key: String, host: String, version: Long, why: String, at: Long) {
+        val p = runnerPicks9326[key] ?: return
+        if (version <= 0 || at - p.pickAtMs !in 0L..com.lifecyclebot.engine.truth.RunnerHunter9230.FIRE_WINDOW_MS_9230) return
+        val text = "v$version/$host/${why.take(90).replace(' ', '_')}@$at"
+        if (p.firstGrab.isEmpty()) p.firstGrab = text
+        p.lastGrab = text
+    }
+
+    // The pipeline brief has a character limit. Keep the complete bounded pick set
+    // in the full export, distinct from the first labeler gate and from execution.
+    @Synchronized internal fun runnerReview9499(): String {
+        val byPick = retained9499.values.groupBy { it.runnerPickKey9326 }
+        return runnerPicks9326.values.joinToString("\n", "runnerReview9499[picks=${runnerPicks9326.size} retained=${retained9499.size} maxPicks=256 maxEpisodes=256]\n") { p ->
+            val rows = byPick[p.key].orEmpty()
+            "  event=${p.key} mode=${p.mode} gen=${p.generation} dispatch=${p.dispatch}@${p.dispatchAtMs} " +
+                "firstLabel=${p.labelerLane}/${p.labelerVerdict}@${p.labelerAtMs} firstNative=${p.firstNative} lastNative=${p.lastNative} " +
+                "firstGrab=${p.firstGrab} lastGrab=${p.lastGrab} retainedCandidates=${rows.size}" +
+                rows.joinToString("") { e ->
+                    "\n    candidate=${e.lane}/v${e.version}/${e.mode9302} conflict=${e.runnerPickConflict9326} " +
+                        "admission=${e.admission.take(105)}@${e.admissionAtMs9302} " +
+                        "fdg=${if (e.fdgExactCandidate9326 && !e.runnerPickConflict9326) e.fdg.take(110) else "NO_EXACT_RECEIPT"} " +
+                        "ticketMs=${if (e.ticketExactCandidate9326 && !e.runnerPickConflict9326) e.ticketAtMs9302 else 0L} " +
+                        "execCallbackMs=${if (e.execExactCandidate9326 && !e.runnerPickConflict9326) e.execAtMs9302 else 0L}"
+                }
+        }
+    }
+
 
     /** Called once when the hunter accepts the original immutable pick; it grants no authority. */
     @Synchronized internal fun noteRunnerPick9326(mint: String, atMs: Long, identity: Long, priceUsd: Double,
@@ -156,6 +199,16 @@ object DecisionEpisode8535 {
             }
         }
         if (e.runnerPickKey9326.isNotBlank() && capturedPickKey9326 != e.runnerPickKey9326) e.runnerPickConflict9326 = true
+        val receiptKey = key(lane, mint, version)
+        val prior = retained9499[receiptKey]
+        if (prior != null && prior !== e && prior.runnerPickKey9326 != capturedPickKey9326) {
+            prior.runnerPickConflict9326 = true
+            e.runnerPickConflict9326 = true
+        }
+        if (capturedPickKey9326.isNotBlank()) {
+            retained9499[receiptKey] = e
+            while (retained9499.size > MAX_RUNNER_PICKS_9326) retained9499.remove(retained9499.keys.first())
+        }
         if (evidence8876.isNotBlank()) e.evidence = evidence8876.take(32)
         reach8876(e, "COINS")
         reach8876(e, if (terminal == "ADMIT") "ADMIT" else terminal.take(16), if (terminal == "ADMIT") null else reason)
@@ -181,6 +234,14 @@ object DecisionEpisode8535 {
         e.fdgAtMs9302 = nowMs
         e.fdgExactCandidate9326 = exactCandidate9326
         e.fdgReason9326 = reason.orEmpty().take(512)
+        if (exactCandidate9326) retained9499[key(lane, mint, version)]?.let { old ->
+            if (old !== e && !old.runnerPickConflict9326 && nowMs >= old.admissionAtMs9302) {
+                old.fdg = e.fdg
+                old.fdgAtMs9302 = nowMs
+                old.fdgExactCandidate9326 = true
+                old.fdgReason9326 = e.fdgReason9326
+            }
+        }
         reach8876(e, if (allow) "FDG_ALLOW" else "FDG_BLOCK", if (allow) null else reason)
         e.touchedMs = nowMs; written.incrementAndGet()
     }
@@ -195,6 +256,12 @@ object DecisionEpisode8535 {
             "EXEC" -> { e.execAtMs9302 = nowMs; e.execExactCandidate9326 = exactCandidate9326
                 e.execEventId9326 = eventId9326.orEmpty().take(512) }
             "CLOSE" -> { e.closeAtMs9302 = nowMs; e.closeExactCandidate9326 = exactCandidate9326 }
+        }
+        if (exactCandidate9326) retained9499[key(lane, mint, version)]?.let { old ->
+            if (old !== e && !old.runnerPickConflict9326 && nowMs >= old.admissionAtMs9302) {
+                if (stage == "TICKET") { old.ticketAtMs9302 = nowMs; old.ticketExactCandidate9326 = true }
+                if (stage == "EXEC") { old.execAtMs9302 = nowMs; old.execExactCandidate9326 = true }
+            }
         }
         if (!e.stages.split(',').contains(stage)) e.stages = if (e.stages.isBlank()) stage else e.stages + "," + stage
         if (stage in FUNNEL_STAGES_8876) reach8876(e, stage)
@@ -395,5 +462,5 @@ object DecisionEpisode8535 {
         return out
     }
 
-    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear(); safety9081.clear(); runnerPicks9326.clear() }
+    @Synchronized fun clearForTest8535() { ring.clear(); written.set(0); funnels8876.clear(); safety9081.clear(); runnerPicks9326.clear(); retained9499.clear() }
 }

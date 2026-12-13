@@ -14,6 +14,8 @@ internal class OfferWake9499(private val cap: Int = 256) {
     private var skipped = 0L
     private var wakes = 0L
     private var answeredFirst = 0L
+    private var busy = 0L
+    private var dispatched = 0L
 
     private var activeGeneration = 0L
     @Synchronized fun start(generation: Long) {
@@ -64,10 +66,20 @@ internal class OfferWake9499(private val cap: Int = 256) {
         return null
     }
 
+    // Keep the original observation and deadline while another pass owns the mint.
+    @Synchronized fun busy(o: Offer, now: Long) {
+        if (!current(o, now) || pending.size >= cap) return
+        claimed.remove(o.mint)
+        pending[o.mint] = o
+        busy++
+    }
+
+    @Synchronized fun launched() { dispatched++ }
+
     @Synchronized fun current(o: Offer, now: Long) = claimed[o.mint] == o && o.fresh(now) &&
         (answered[o.mint] ?: 0L) < o.version && (pending[o.mint]?.version ?: 0L) <= o.version
 
-    @Synchronized fun line() = "offerWake9499[pending=${pending.size} answeredFirst=$answeredFirst selected=$wakes expiredOrEvicted=$skipped]"
+    @Synchronized fun line() = "offerWake9499[pending=${pending.size} answeredFirst=$answeredFirst selected=$wakes busy=$busy dispatched=$dispatched expiredOrEvicted=$skipped]"
     companion object {
         const val ORIGIN = "OFFER_REVIEW_9499"
         val live = OfferWake9499()
