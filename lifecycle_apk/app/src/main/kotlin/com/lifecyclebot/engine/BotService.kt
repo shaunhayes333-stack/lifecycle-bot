@@ -34199,25 +34199,18 @@ if (hotExitHandledSweep) {
             val strategy = sellOptSignal.strategy
             val urgency = sellOptSignal.urgency
             
-            // For chunk sells, calculate actual amount to sell
-            val isChunkSell = strategy in listOf(
-                com.lifecyclebot.v3.scoring.SellOptimizationAI.ExitStrategy.CHUNK_25,
-                com.lifecyclebot.v3.scoring.SellOptimizationAI.ExitStrategy.CHUNK_50,
-                com.lifecyclebot.v3.scoring.SellOptimizationAI.ExitStrategy.CHUNK_75,
-            )
-            
-            if (isChunkSell) {
-                // Chunk sell - partial position exit
-                val chunkPct = sellOptSignal.sellPct / 100.0
-                val sellAmount = ts.position.qtyToken * chunkPct
-                
-                ErrorLogger.info("BotService", "📊 [SELL_OPT CHUNK] ${ts.symbol} | " +
+            val requested9490 = com.lifecyclebot.v3.scoring.SellOptimizationAI.dispatchFraction9490(
+                strategy, urgency, sellOptSignal.sellPct)
+            if (requested9490 > 0.0 && requested9490 < 1.0) {
+                val chunkPct = requested9490
+                ErrorLogger.info("BotService", "📊 [SELL_OPT PARTIAL] ${ts.symbol} | " +
                     "${strategy.emoji} ${strategy.label} | sell=${sellOptSignal.sellPct.toInt()}% | " +
                     "pnl=${pnlPct.toInt()}% | peak=${sellOptSignal.peakPnlPct.toInt()}% | " +
                     "locked=${sellOptSignal.lockedProfitSol}SOL")
                 
                 // Execute partial sell; only the actual canonical slice changes the chunk ledger.
-                val applyPartial8527 = com.lifecyclebot.v3.scoring.SellOptimizationAI.partialProjection8527(ts)
+                val applyPartial8527 = com.lifecyclebot.v3.scoring.SellOptimizationAI.partialProjection8527(
+                    ts, chunk = com.lifecyclebot.v3.scoring.SellOptimizationAI.chunk9490(strategy))
                 val partialReceipt6566 = executor.requestPartialSellConfirmed6566(
                     ts = ts,
                     sellPercentage = chunkPct,
@@ -34232,11 +34225,7 @@ if (hotExitHandledSweep) {
                     try { PipelineHealthCollector.labelInc("MEME_PARTIAL_NOT_APPLIED_6566_SELL_OPT") } catch (_: Throwable) {}
                 }
                 
-            } else if (urgency in listOf(
-                com.lifecyclebot.v3.scoring.SellOptimizationAI.ExitUrgency.HIGH,
-                com.lifecyclebot.v3.scoring.SellOptimizationAI.ExitUrgency.CRITICAL
-            )) {
-                // Full exit for high urgency signals
+            } else if (requested9490 == 1.0) {
                 ErrorLogger.info("BotService", "🎯 [SELL_OPT EXIT] ${ts.symbol} | " +
                     "${strategy.emoji} ${strategy.label} | urgency=${urgency.name} | " +
                     "pnl=${pnlPct.toInt()}% | peak=${sellOptSignal.peakPnlPct.toInt()}%")

@@ -1,11 +1,8 @@
 package com.lifecyclebot.v3.scoring
 
-import com.lifecyclebot.data.Candle
 import com.lifecyclebot.data.TokenState
 import com.lifecyclebot.engine.ErrorLogger
-import com.lifecyclebot.engine.TradeHistoryStore
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -69,6 +66,7 @@ object SellOptimizationAI {
         var lockedProfitSol: Double = 0.0,
         val canonicalPositionId8527: String = "",
         val mode8527: String = "",
+        val discretionaryTaken: Boolean = false,
     )
     
     private val activePositions = ConcurrentHashMap<String, PositionState>()
@@ -155,12 +153,14 @@ object SellOptimizationAI {
      * Update position after a chunk sell.
      */
     /** V5.0.8527 — chunk economics come from the exact applied canonical slice, never mark x requested share. */
-    fun partialProjection8527(ts: TokenState):
+    fun partialProjection8527(ts: TokenState, chunk: Boolean = true):
         (com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527?) -> Boolean {
         return com.lifecyclebot.engine.truth.NativePartialProjection8527.capture8527(
             activePositions, ts, { it.mode8527 == "paper" }, { pos, receipt ->
                 pos.copy(remainingSizeSol = receipt.remainingCostSol,
-                    chunksSold = pos.chunksSold + 1, lastChunkPnl = receipt.realizedPnlPct,
+                    chunksSold = if (chunk) pos.chunksSold + 1 else pos.chunksSold,
+                    discretionaryTaken = pos.discretionaryTaken || !chunk,
+                    lastChunkPnl = if (chunk) receipt.realizedPnlPct else pos.lastChunkPnl,
                     lockedProfitSol = pos.lockedProfitSol + receipt.realizedPnlSol)
             },
         )
@@ -280,8 +280,6 @@ object SellOptimizationAI {
             pos.peakPnlPct = currentPnlPct
         }
         
-        val hist = ts.history.toList()
-        val learningProgress = FluidLearningAI.getLearningProgress()
         
         // ─────────────────────────────────────────────────────────────────────
         // SIGNAL 1: STOP LOSS CHECK (Always highest priority)
@@ -322,7 +320,7 @@ object SellOptimizationAI {
         // ─────────────────────────────────────────────────────────────────────
         // SIGNAL 3: CHUNK SELLING (Progressive profit taking)
         // ─────────────────────────────────────────────────────────────────────
-        if (currentPnlPct > 0 && pos.remainingSizeSol > 0) {
+        if (recommendedStrategy == ExitStrategy.HOLD && currentPnlPct > 0 && pos.remainingSizeSol > 0) {
             val chunk1 = getChunk1Threshold()
             val chunk2 = getChunk2Threshold()
             val chunk3 = getChunk3Threshold()
@@ -360,10 +358,13 @@ object SellOptimizationAI {
         // SIGNAL 4: MOMENTUM EXHAUSTION
         // Calculate buy pressure from recent candles (buysH1 vs total)
         // ─────────────────────────────────────────────────────────────────────
-        val buyPressure = if (hist.size >= 3) {
-            val recentCandles = hist.takeLast(3)
-            val totalBuys = recentCandles.sumOf { it.buysH1 }
-            val totalSells = recentCandles.sumOf { it.sellsH1 }
+        // Only the ten most recent real observations are relevant. A missing
+        // trade count does not indicate selling, and a synthetic bar has no flow.
+        val hist = ts.history.takeLast(10).filter { !it.synthetic && it.buysH1 >= 0 && it.sellsH1 >= 0 }
+        val buyPressure = if (hist.size >= 3 && hist.last().ts >= incomingEntryTime) {
+            // These are rolling H1 snapshots. A repeated snapshot is not another hour of trades.
+            val totalBuys = hist.last().buysH1.coerceAtLeast(0).toLong()
+            val totalSells = hist.last().sellsH1.coerceAtLeast(0).toLong()
             if (totalBuys + totalSells > 0) {
                 (totalBuys.toDouble() / (totalBuys + totalSells)) * 100
             } else 50.0
@@ -397,9 +398,10 @@ object SellOptimizationAI {
         if (hist.size >= 5) {
             val recentCandles = hist.takeLast(5)
             // Detect heavy selling: sells > 2x buys AND significant volume
-            val bigSellCandles = recentCandles.count { candle ->
-                candle.sellsH1 > candle.buysH1 * 2 && candle.volumeH1 > 5000 
-            }
+            val bigSellCandles = recentCandles.filter { candle ->
+                candle.ts >= incomingEntryTime && candle.sellsH1 > candle.buysH1 * 2L &&
+                    candle.volumeH1.isFinite() && candle.volumeH1 > 5000
+            }.distinctBy { it.ts }.distinctBy { it.sellsH1 }.size
             if (bigSellCandles >= 2 && currentPnlPct > 0) {
                 signals.add("🐋 WHALE SELLING: $bigSellCandles heavy sell candles in last 5")
                 totalUrgency += 0.6
@@ -427,19 +429,8 @@ object SellOptimizationAI {
         }
         
         // ─────────────────────────────────────────────────────────────────────
-        // SIGNAL 7: LEARNED PATTERN MATCHING
-        // ─────────────────────────────────────────────────────────────────────
-        val learnedSignal = checkLearnedPatterns(ts, currentPnlPct, holdTimeMinutes)
-        if (learnedSignal != null) {
-            signals.add("🧠 LEARNED: ${learnedSignal.first}")
-            totalUrgency += learnedSignal.second
-            if (learnedSignal.second > 0.5 && recommendedStrategy == ExitStrategy.HOLD) {
-                recommendedStrategy = ExitStrategy.LEARNED_EXIT
-                sellPct = 50.0
-            }
-        }
-        
-        // ─────────────────────────────────────────────────────────────────────
+        // A pooled average winner or hold duration must never promote a
+        // medium-urgency suggestion to a live exit on an unrelated token.
         // FINAL DECISION
         // ─────────────────────────────────────────────────────────────────────
         val urgency = when {
@@ -450,6 +441,16 @@ object SellOptimizationAI {
             else -> ExitUrgency.NONE
         }
         
+        // A standing pressure signal is not a ladder. Do not halve the same
+        // holding every cycle. A recovered, already-partial lot lacks a safe
+        // attribution for that earlier slice. Protective full exits still pass.
+        if (sellPct > 0.0 && sellPct < 100.0 && !chunk9490(recommendedStrategy) &&
+            (pos.discretionaryTaken || ts.position.partialSoldPct > 0.0 ||
+                (canonical8527?.soldCostBasisSol ?: 0.0) > 0.0)) {
+            sellPct = 0.0
+            recommendedStrategy = ExitStrategy.HOLD
+        }
+
         val confidence = ((totalUrgency / 2.0) * 100).toInt().coerceIn(0, 100)
         
         // Calculate suggested stop loss (tighten as profits grow)
@@ -484,36 +485,18 @@ object SellOptimizationAI {
     }
     
     // ═══════════════════════════════════════════════════════════════════════════
-    // LEARNED PATTERN MATCHING
-    // ═══════════════════════════════════════════════════════════════════════════
-    
-    private fun checkLearnedPatterns(
-        ts: TokenState, 
-        currentPnlPct: Double, 
-        holdTimeMinutes: Int
-    ): Pair<String, Double>? {
-        // Get historical stats for similar situations
-        val stats = try { TradeHistoryStore.getStats() } catch (_: Exception) { return null }
-        
-        // Pattern 1: Similar token type + hold time → what happened?
-        // (This would ideally query a more detailed trade history)
-        
-        // Pattern 2: Current P&L level + momentum → historical outcome
-        val avgWinPct = stats.avgWinPct
-        if (currentPnlPct > avgWinPct * 1.5 && stats.totalTrades > 20) {
-            return "Above 1.5x avg win (${avgWinPct.toInt()}%), consider taking" to 0.4
-        }
-        
-        // Pattern 3: Hold time vs historical optimal
-        val avgHoldTime = stats.avgHoldTimeMinutes
-        if (holdTimeMinutes > avgHoldTime * 2 && currentPnlPct > 0) {
-            return "Held 2x avg time (${avgHoldTime}min), risk increasing" to 0.3
-        }
-        
-        return null
+    // The fraction controls quantity. Urgency controls dispatch only.
+    // Ignore invalid fractions and retain the old admission rule for soft exits.
+    internal fun dispatchFraction9490(strategy: ExitStrategy, urgency: ExitUrgency, pct: Double): Double {
+        if (!pct.isFinite() || pct <= 0.0 || pct > 100.0 || urgency == ExitUrgency.NONE ||
+            strategy == ExitStrategy.HOLD) return 0.0
+        if (!chunk9490(strategy) && urgency != ExitUrgency.HIGH && urgency != ExitUrgency.CRITICAL) return 0.0
+        return pct / 100.0
     }
-    
-    // ═══════════════════════════════════════════════════════════════════════════
+
+    internal fun chunk9490(strategy: ExitStrategy) = strategy == ExitStrategy.CHUNK_25 ||
+        strategy == ExitStrategy.CHUNK_50 || strategy == ExitStrategy.CHUNK_75
+
     // RECORD OUTCOMES FOR LEARNING
     // ═══════════════════════════════════════════════════════════════════════════
     
@@ -521,8 +504,11 @@ object SellOptimizationAI {
     fun strategyForReason7884(reason: String): ExitStrategy {
         val r = reason.lowercase()
         return when {
-            "stop" in r || "risk" in r || "rug" in r -> ExitStrategy.STOP_LOSS
-            "profit_lock" in r || "trailing" in r || "runner" in r -> ExitStrategy.TRAILING_LOCK
+            "rug" in r || "catastroph" in r || "hard_stop" in r || "hard_floor" in r -> ExitStrategy.STOP_LOSS
+            "trail" in r || "profit_lock" in r || "green_floor" in r -> ExitStrategy.TRAILING_LOCK
+            "time_stop" in r -> ExitStrategy.TIME_DECAY_EXIT
+            "stop" in r || "risk" in r -> ExitStrategy.STOP_LOSS
+            "runner" in r -> ExitStrategy.TRAILING_LOCK
             "time" in r || "stale" in r || "maxhold" in r -> ExitStrategy.TIME_DECAY_EXIT
             "whale" in r -> ExitStrategy.WHALE_EXIT
             "learn" in r || "fluid" in r -> ExitStrategy.LEARNED_EXIT
@@ -534,18 +520,16 @@ object SellOptimizationAI {
     /**
      * Record the outcome of an exit for future learning.
      */
+    @Synchronized
     fun recordExitOutcome(
         strategy: ExitStrategy,
         exitPnlPct: Double,
-        wouldHaveBeen: Double,  // What P&L would have been if held 5 more minutes
+        wouldHaveBeen: Double,  // Later marked estimate, not a confirmed sale
         tokenType: String,
         holdTimeMinutes: Int,
     ) {
-        val wasOptimal = when {
-            exitPnlPct > 0 && wouldHaveBeen < exitPnlPct -> true  // Exited before drop
-            exitPnlPct < 0 && wouldHaveBeen < exitPnlPct -> true  // Cut loss before worse
-            else -> false
-        }
+        if (!exitPnlPct.isFinite() || !wouldHaveBeen.isFinite()) return
+        val wasOptimal = wouldHaveBeen < exitPnlPct
         
         val outcome = ExitOutcome(
             strategy = strategy,
@@ -556,10 +540,10 @@ object SellOptimizationAI {
             holdTimeMinutes = holdTimeMinutes,
         )
         
-        exitHistory.getOrPut(strategy) { mutableListOf() }.add(outcome)
-        
-        // Update strategy win rate
-        val outcomes = exitHistory[strategy] ?: return
+        // Keep exactly the same 200 comparisons that survive a restart.
+        val outcomes = exitHistory.getOrPut(strategy) { mutableListOf() }
+        if (outcomes.size == 200) outcomes.removeAt(0)
+        outcomes.add(outcome)
         val winRate = outcomes.count { it.wasOptimal }.toDouble() / outcomes.size * 100
         strategyWinRates[strategy] = winRate
         
@@ -613,6 +597,7 @@ object SellOptimizationAI {
         }
     }
 
+    @Synchronized
     fun exportState(): String = try {
         val root = JSONObject()
         val hist = JSONObject()
@@ -636,6 +621,7 @@ object SellOptimizationAI {
         root.toString()
     } catch (_: Throwable) { "{}" }
 
+    @Synchronized
     fun importState(json: String) {
         try {
             val root = JSONObject(json)
@@ -644,24 +630,26 @@ object SellOptimizationAI {
             ExitStrategy.values().forEach { strategy ->
                 val arr = hist.optJSONArray(strategy.name) ?: return@forEach
                 val list = mutableListOf<ExitOutcome>()
-                for (i in 0 until arr.length()) {
+                for (i in (arr.length() - 200).coerceAtLeast(0) until arr.length()) {
                     val o = arr.optJSONObject(i)
                     if (o == null) continue
+                    val realized = o.optDouble("entryPnlPct", Double.NaN)
+                    val later = o.optDouble("finalPnlPct", Double.NaN)
+                    if (!realized.isFinite() || !later.isFinite()) continue
                     list.add(ExitOutcome(
                         strategy = strategy,
-                        entryPnlPct = o.optDouble("entryPnlPct", 0.0),
-                        finalPnlPct = o.optDouble("finalPnlPct", 0.0),
-                        wasOptimal = o.optBoolean("wasOptimal", false),
+                        entryPnlPct = realized,
+                        finalPnlPct = later,
+                        wasOptimal = later < realized,
                         tokenType = o.optString("tokenType", "STANDARD"),
                         holdTimeMinutes = o.optInt("holdTimeMinutes", 0),
                         timestamp = o.optLong("timestamp", System.currentTimeMillis()),
                     ))
                 }
-                if (list.isNotEmpty()) exitHistory[strategy] = list
-            }
-            val rates = root.optJSONObject("strategyWinRates") ?: JSONObject()
-            ExitStrategy.values().forEach { strategy ->
-                if (rates.has(strategy.name)) strategyWinRates[strategy] = rates.optDouble(strategy.name, 0.0)
+                if (list.isNotEmpty()) {
+                    exitHistory[strategy] = list
+                    strategyWinRates[strategy] = list.count { it.wasOptimal } * 100.0 / list.size
+                }
             }
         } catch (_: Throwable) {}
     }

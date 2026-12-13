@@ -27,6 +27,9 @@ object EconomicScorecard9037 {
         val observedReturnN9325: Int = n,
         val unknownSolN9325: Int = 0,
         val payoff9483: Payoff9483 = Payoff9483(),
+        val eligible9490: Payoff9483 = Payoff9483(),
+        val manual9490: Int = 0,
+        val excluded9490: Int = 0,
     ) {
         /** Gross won over gross lost; +infinity with wins and no loss, NaN with neither. */
         val profitFactor: Double get() = if (lossSol > 0.0) winSol / lossSol else if (winSol > 0.0) Double.POSITIVE_INFINITY else Double.NaN
@@ -52,6 +55,9 @@ object EconomicScorecard9037 {
         var net = 0.0; var win = 0.0; var loss = 0.0; var pctSum = 0.0; var fin = 0; var finNet = 0.0
         var observedPct = 0; var unknownSol = 0; var unknownFinalSol = false
         val payoff = Payoff9483()
+        val eligible = Payoff9483()
+        var manual = 0
+        var excluded = 0
         val shares = ArrayList<Double>()
         for (r in rows) {
             if (r.sol.isFinite()) {
@@ -63,6 +69,11 @@ object EconomicScorecard9037 {
             if (r.proof == FINAL_PROOF_9037) {
                 fin++
                 payoff.add(r)
+                when {
+                    ExitEvidence9483.manual(r.reason) -> manual++
+                    r.trainable && ExitEvidence9483.eligibleOutcome(r.reason, r.sol, r.pct) -> eligible.add(r)
+                    else -> excluded++
+                }
                 if (r.sol.isFinite()) finNet += r.sol else unknownFinalSol = true
             }
             if (r.pct.isFinite() && r.mfePct.isFinite() && r.mfePct >= 20.0) shares.add((r.pct / r.mfePct).coerceIn(-5.0, 1.0))
@@ -72,10 +83,11 @@ object EconomicScorecard9037 {
         return Card9037(rows.size, fin, if (unknownSol == 0) net else Double.NaN,
             if (unknownSol == 0) win else Double.NaN, if (unknownSol == 0) loss else Double.NaN,
             if (observedPct == 0) Double.NaN else pctSum / observedPct, bands, shares.size, median,
-            if (unknownFinalSol) Double.NaN else finNet, observedPct, unknownSol, payoff)
+            if (unknownFinalSol) Double.NaN else finNet, observedPct, unknownSol, payoff, eligible, manual, excluded)
     }
 
-    data class Row9037(val atMs: Long, val sol: Double, val pct: Double, val mfePct: Double, val proof: String)
+    data class Row9037(val atMs: Long, val sol: Double, val pct: Double, val mfePct: Double, val proof: String,
+                       val reason: String = "", val trainable: Boolean = false)
 
     /** Pure: the growth the trading made over the day, in percent of the opening equity; NaN without an opening. */
     fun tradingGrowthPct9037(openSol: Double, nowSol: Double, externalFlowsSol: Double): Double =
@@ -96,11 +108,13 @@ object EconomicScorecard9037 {
         return "$label closes=${c.n} (chain-finalised ${c.finalized}, net ${signed4(c.finalizedNetSol9040)}) net=${signed4(c.netSol)} SOL pf=${pf(c.profitFactor)} " +
             "expectancy=${signed4(c.expectancySol)} SOL / ${if (c.meanPct.isFinite()) "%+.1f".format(c.meanPct) else "UNAVAILABLE"}% " +
             "per observed return (n=${c.observedReturnN9325}, unknownSol=${c.unknownSolN9325}) | realised % {$dist} | ${c.payoff9483.line()}" +
+            " | finalizedByExit9490{manual=${c.manual9490} excludedOrUnknown=${c.excluded9490} " +
+            "eligibleNonManual=${c.eligible9490.line()}}" +
             (if (c.runs20 > 0) " | runs that reached +20%: ${c.runs20}, median share banked ${"%.0f".format(c.medianShareOfRun * 100.0)}%" else "")
     }
 
     private fun rows9037(sinceMs: Long): List<Row9037>? = try {
-        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState) }
+        CanonicalFinalizedTradeBus6464.reportTerminalCensus9330("live", sinceMs).map { Row9037(it.atMs, it.realizedPnlSol, it.realizedReturnPct, it.mfePct, it.proofState, it.exitReason, it.learningEligible) }
     } catch (_: Throwable) { null }
 
     // ── V5.0.9040 §THE_GROWTH_IS_RECONCILED — the first 9039 report printed tradingGrowth=+92.31 % (open 0.1951, now 0.3752,

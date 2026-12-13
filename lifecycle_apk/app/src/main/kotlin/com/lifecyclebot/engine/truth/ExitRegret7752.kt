@@ -175,7 +175,7 @@ object ExitRegret7752 {
             env.proofState !in setOf("LIVE_FINALIZED", "LIVE_RECONCILED") ||
             env.positionId.isBlank() || env.tradeId.isBlank() || !env.realizedPnlSol.isFinite()) return
         if (nowMs - env.atMs !in 0L..FRESH_CLOSE_MS_7752) return
-        if (!env.realizedReturnPct.isFinite() || env.mint.isBlank()) return
+        if (env.mint.isBlank() || !ExitEvidence9483.eligibleOutcome(env.exitReason, env.realizedPnlSol, env.realizedReturnPct)) return
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[env.mint] } catch (_: Throwable) { null }
         val exitPx = ts?.takeIf { it.lastPrice.isFinite() && it.lastPrice > 0.0 && ExitEvidence9483.fresh(nowMs, it.lastPriceUpdate, MARK_MAX_AGE_MS_7752) && kotlin.math.abs(it.lastPriceUpdate - env.atMs) <= MARK_MAX_AGE_MS_7752 }?.lastPrice
             ?: try {

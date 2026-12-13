@@ -7776,6 +7776,9 @@ class Executor(
     private fun profitEscalated8189(ts: TokenState, reason: String, wallet: SolanaWallet?, walletSol: Double,
                                    delivery8527: com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Delivery8527? = null): PartialSellReceipt6566? {
         val pos = ts.position
+        // A fractional optimizer ticket cannot authorise liquidation. A full stop
+        // uses requestSell directly. A refused partial remains unfilled.
+        if (reason.startsWith("[SELL_OPT]")) return null
         if (pos.isPaperPosition || !pos.isOpen || reason.startsWith(com.lifecyclebot.engine.sell.ProfitEscalation8189.REASON_PREFIX_8189)) return null
         val full = proceedsSol7029(pos.qtyToken, getActualPrice(ts)) ?: return null
         val canon = try { com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(pos.positionId)?.takeIf { it.mint == ts.mint } } catch (_: Throwable) { null }

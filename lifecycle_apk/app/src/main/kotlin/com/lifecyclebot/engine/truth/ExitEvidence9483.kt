@@ -11,9 +11,17 @@ internal object ExitEvidence9483 {
             family.startsWith("TP") || family.contains("PEAK") || family.contains("BANK") ||
             family.contains("GIVEBACK") || family.contains("TARGET") ||
             family.endsWith("GREEN_FLOOR") -> Kind.PROFIT
+        family.contains("TIME_STOP") || family.contains("TIME_EXIT") -> Kind.OTHER
         ExitRegret7752.isStopFamily7925(family) -> Kind.LOSS_STOP
         else -> Kind.OTHER
     }
+
+    fun manual(reason: String): Boolean = reason.contains("MANUAL", true) ||
+        reason.startsWith("OPERATOR_", true) || reason.startsWith("USER_", true)
+
+    fun eligibleOutcome(reason: String, sol: Double, pct: Double): Boolean =
+        reason.isNotBlank() && !manual(reason) && sol.isFinite() && pct.isFinite() &&
+            ((sol > 0 && pct > 0) || (sol < 0 && pct < 0) || (sol == 0.0 && pct == 0.0))
 
     fun inWindow(now: Long, due: Long, grace: Long) = due > 0L && now >= due && now - due <= grace
 
@@ -28,25 +36,26 @@ internal object ExitEvidence9483 {
         var sold = BigInteger.ZERO
         var proceeds = 0.0
         var terminal: EconomicEventSchema6464.Sell? = null
-        var latestPartial = 0L
-        var latestBuy = 0L
+        var previous = 0L
         val ids = HashSet<String>()
-        for (e in events) {
-            if (e.positionId != position || !e.mode.equals("live", true)) continue
+        val legs = events.filter { it.positionId == position && it.mode.equals("live", true) }.sortedBy { it.atMs }
+        for (e in legs) {
+            // Tied clocks have no ordering proof. Never spend a later top-up retroactively.
+            if (terminal != null || e.atMs <= previous) return null
+            previous = e.atMs
             if (e.mint != mint || e.idempotencyKey.isBlank() || !ids.add(e.idempotencyKey) || e.atMs <= 0L) return null
             when (e) {
                 is EconomicEventSchema6464.Buy -> {
                     if (e.filledQty.signum() <= 0) return null
                     bought += e.filledQty
-                    latestBuy = maxOf(latestBuy, e.atMs)
                 }
                 is EconomicEventSchema6464.Sell -> {
                     if (e.soldQty.signum() <= 0 || !e.netProceedsSol.isFinite() || e.netProceedsSol < 0.0) return null
+                    if (manual(e.exitReason8422) || bought - sold - e.soldQty != e.remainingQty) return null
                     if (e.partial) {
                         if (e.remainingQty.signum() <= 0) return null
-                        latestPartial = maxOf(latestPartial, e.atMs)
                     } else {
-                        if (terminal != null || e.remainingQty.signum() != 0) return null
+                        if (e.remainingQty.signum() != 0) return null
                         terminal = e
                     }
                     proceeds += e.netProceedsSol
@@ -55,7 +64,7 @@ internal object ExitEvidence9483 {
             }
         }
         val last = terminal ?: return null
-        if (last.atMs < maxOf(latestPartial, latestBuy) || bought != sold ||
+        if (bought != sold ||
             proceeds <= 0.0 || !proceeds.isFinite()) return null
         return last.netProceedsSol / proceeds
     }
