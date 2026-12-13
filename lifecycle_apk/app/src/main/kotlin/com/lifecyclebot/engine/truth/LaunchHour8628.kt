@@ -227,7 +227,8 @@ object LaunchHour8628 {
      * older row named none): one id per distinct wallet, so the paths never hold a string per print.
      */
     internal class Launch8756(val mint: String, val bornMs: Long, val t: LongArray, val p: DoubleArray, val buy: BooleanArray,
-                              val live: BooleanArray, val sol: DoubleArray, val wallet: IntArray)
+                              val live: BooleanArray, val sol: DoubleArray, val wallet: IntArray,
+                              val cross9494: RunnerClock9494.Receipt? = null, val rates9494: RunnerClock9494.Rates? = null)
 
     /**
      * V5.0.8744 — LaunchReplay8744's read: each stored launch born in the retention window with its first-hour prints in time
@@ -255,8 +256,17 @@ object LaunchHour8628 {
                 found
             }
             val cols = (if (hasWallet) "t,p,side,r,v,w" else "t,p,side,r,v") + (if (hasHistory) ",history_only" else ",0")
-            db.rawQuery("SELECT m,min(b) FROM birth GROUP BY m HAVING min(b)>=CAST(? AS INTEGER) ORDER BY min(b) DESC LIMIT $maxLaunches",
-                arrayOf((now - RETENTION).toString())).use { births ->
+            // One rate index per replay, never per coin. Old databases without receipts still export the primary tape.
+            val rates9494 = RunnerClock9494.Rates()
+            try {
+                db.rawQuery(RunnerClock9494.RATES, arrayOf((now - RETENTION - RunnerClock9494.RATE_AGE).toString(),
+                    now.toString())).use { c -> while (c.moveToNext()) rates9494.put(c.getLong(0), c.getDouble(1)) }
+            } catch (_: android.database.sqlite.SQLiteException) { /* absent exchange rates remain unknown */ }
+            val hasCross9494 = hasHistory && db.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='runner_cross_9050'", null
+            ).use { it.moveToFirst() }
+            db.rawQuery(if (hasCross9494) RunnerClock9494.WITH_CROSS else RunnerClock9494.BIRTHS,
+                arrayOf((now - RETENTION).toString(), maxLaunches.toString())).use { births ->
                 while (births.moveToNext()) {
                     val mint = births.getString(0); val born = births.getLong(1)
                     val ts = ArrayList<Long>(); val ps = ArrayList<Double>(); val bs = ArrayList<Boolean>(); val ls = ArrayList<Boolean>()
@@ -272,8 +282,13 @@ object LaunchHour8628 {
                             ws.add(if (w.isBlank()) -1 else ids.getOrPut(w) { walletNames.add(w); walletNames.size - 1 })
                         }
                     }
-                    if (ts.size >= REPLAY_MIN_PRINTS_8788) cb(Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(),
-                        ls.toBooleanArray(), vs.toDoubleArray(), ws.toIntArray()))
+                    if (ts.size >= REPLAY_MIN_PRINTS_8788) {
+                        val cross = if (!hasCross9494 || births.isNull(2)) null else RunnerClock9494.Receipt(
+                            births.getInt(2), births.getLong(3), births.getLong(4), births.getLong(5), births.getDouble(6),
+                            births.getDouble(7), births.getString(8).orEmpty(), births.getInt(9))
+                        cb(Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(),
+                            ls.toBooleanArray(), vs.toDoubleArray(), ws.toIntArray(), cross, rates9494))
+                    }
                 }
             }
         }

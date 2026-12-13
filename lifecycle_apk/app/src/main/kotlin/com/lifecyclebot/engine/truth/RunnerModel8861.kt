@@ -274,16 +274,30 @@ object RunnerModel8861 {
         }
         return n
     }
+    private val reordered9494 = AtomicLong()
+    private var captured9494 = 0L; private var unmatched9494 = 0L; private var noRate9494 = 0L
     private var paritySame = 0L; private var parityDiffer = 0L; private var parityOtherCross = 0L
 
     /** The live prints of [r] (first hour, time order) up to and including its floor cross as compact arrays, or null when it never crossed. */
-    private fun livePrefix(r: LaunchHour8628.Launch8756, floorPriceSol: Double): Candidate? {
+    private fun livePrefix(r: LaunchHour8628.Launch8756): Candidate? {
+        val frozen = r.cross9494
+        if (frozen != null) {
+            val cross = RunnerClock9494.match(frozen, r.bornMs, r.t, r.p, r.live, FEATURES_8861.size, MAX_PRINTS_8861,
+                LaunchReplay8744.SUPPLY, FloorWatch8856.FLOOR_CAP_USD_8856)
+            if (cross == null) { unmatched9494++; return null }
+            captured9494++
+            return Candidate(r, cross.offset, cross.price, cross.features)
+        }
+        // Without a receipt an unpriced earlier live print makes the first crossing unknown.
+        // Never substitute the current SOL price or silently move to the next priced tick.
         val idx = IntArray(minOf(r.t.size, MAX_PRINTS_8861 + 1)); var n = 0; var cross = -1
         for (i in r.t.indices) {
             if (!r.live[i] || !(r.p[i] > 0.0)) continue
             if (n >= idx.size) { overflow++; return null }
             idx[n++] = i
-            if (r.p[i] >= floorPriceSol) { cross = i; break }
+            val atRate = r.rates9494?.at(r.bornMs + r.t[i])
+            if (atRate == null) { noRate9494++; return null }
+            if (r.p[i] * LaunchReplay8744.SUPPLY * atRate >= FloorWatch8856.FLOOR_CAP_USD_8856) { cross = i; break }
         }
         if (cross < 0 || n > MAX_PRINTS_8861) return null
         val t = LongArray(n) { r.t[idx[it]] }; val p = DoubleArray(n) { r.p[idx[it]] }; val v = DoubleArray(n) { r.sol[idx[it]] }
@@ -296,7 +310,7 @@ object RunnerModel8861 {
     internal fun onLaunch8861(r: LaunchHour8628.Launch8756, solUsd: Double, nowMs: Long) {
         load()
         if (!(solUsd > 0.0) || r.bornMs <= 0L || r.bornMs + HOLD_MS_8861 > nowMs || r.mint in known) return
-        livePrefix(r, FloorWatch8856.FLOOR_CAP_USD_8856 / (LaunchReplay8744.SUPPLY * solUsd))?.let { candidates.add(it) }
+        livePrefix(r)?.let { candidates.add(it) }
     }
 
     /** Pure-ish: the row of one candidate on its whole stored tape ([tail]: the prints after the first hour), or null when its cross was a dropped spike. */
@@ -394,12 +408,25 @@ object RunnerModel8861 {
 
     // ── live ──
 
+    private val emptyTimes9494 = LongArray(0)
+    private val emptyNumbers9494 = DoubleArray(0)
+    private val emptySides9494 = BooleanArray(0)
+    private val emptyIds9494 = IntArray(0)
+
     private class Buf(val bornMs: Long) {
         var t = LongArray(32); var p = DoubleArray(32); var v = DoubleArray(32); var b = BooleanArray(32); var w = IntArray(32)
         var n = 0; var done = false; var lastSeen = 0L
-        fun add(tm: Long, px: Double, sol: Double, isBuy: Boolean, key: Int) {
+        fun add(tm: Long, px: Double, sol: Double, isBuy: Boolean, key: Int): Int {
             if (n == t.size) { val m = n * 2; t = t.copyOf(m); p = p.copyOf(m); v = v.copyOf(m); b = b.copyOf(m); w = w.copyOf(m) }
-            t[n] = tm; p[n] = px; v[n] = sol; b[n] = isBuy; w[n] = key; n++
+            val prefix = RunnerClock9494.insert(t,p,v,b,w,n,tm,px,sol,isBuy,key)
+            n++
+            return prefix
+        }
+        // Retain the completed-mint marker so a second print cannot fire it again.
+        fun finish9494() {
+            done = true
+            t = emptyTimes9494; p = emptyNumbers9494; v = emptyNumbers9494
+            b = emptySides9494; w = emptyIds9494
         }
     }
     private class Fire(val atMs: Long)
@@ -428,13 +455,13 @@ object RunnerModel8861 {
             }
             val solUsd = com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
             val scored = synchronized(s) {
-                s.lastSeen = recvMs
+                s.lastSeen = maxOf(s.lastSeen, recvMs)
                 if (s.done || eventMs - s.bornMs !in 0L..HOUR) return
-                if (s.n >= MAX_PRINTS_8861) { s.done = true; liveOverflow.incrementAndGet(); return }
-                s.add(eventMs - s.bornMs, priceSol, sol, isBuy, if (wallet.isBlank()) UNNAMED else wallet.hashCode().let { if (it == UNNAMED) 0 else it })
+                if (s.n >= MAX_PRINTS_8861) { s.finish9494(); liveOverflow.incrementAndGet(); return }
+                val prefix9494 = s.add(eventMs - s.bornMs, priceSol, sol, isBuy, if (wallet.isBlank()) UNNAMED else wallet.hashCode().let { if (it == UNNAMED) 0 else it })
                 if (!(solUsd > 0.0) || priceSol * LaunchReplay8744.SUPPLY * solUsd < FloorWatch8856.FLOOR_CAP_USD_8856) return
-                s.done = true
-                features8861(s.t, s.p, s.v, s.b, s.w, s.n)
+                if (prefix9494 < s.n) reordered9494.incrementAndGet()
+                try { features8861(s.t, s.p, s.v, s.b, s.w, prefix9494) } finally { s.finish9494() }
             }
             liveCrosses.incrementAndGet()
             if (liveSeen.size < MAX_LIVE_MINTS * 2) liveSeen[mint] = eventMs to scored
@@ -592,9 +619,10 @@ object RunnerModel8861 {
         return "runnerModel8861[$status ${if (armed) "ARMED" else "SHADOW"} model=${if (model != null) "fitted target=$target9167 buys top ${((1.0 - quantile) * 100).toInt()}%" else "waiting ${waitingFor8865(rowsN)}"} " +
             "newestFifth{$testLine} forward{picks $pl of every cross $al} ${forwardLine9167()} rowsGradedPastTheHour=$pastHourRows rowsFromOtherInstalls8862=$fromHive " +
             "live{crosses=${liveCrosses.get()} shadowPicks=${shadowPicks.get()} armedPicks=${armedPicks.get()} overflow=${liveOverflow.get()} evidenceServed=${served.get()}} " +
+            "runnerClock9494[receipt=$captured9494 ambiguousOrInvalid=$unmatched9494 noHistoricalRate=$noRate9494 outOfOrderCross=${reordered9494.get()}] " +
             "parity{same=$paritySame differ=$parityDiffer otherCrossPrint=$parityOtherCross} skipped{crossWasSpike=$spikeCross overflow=$overflow lateRows=$lateRows} " +
             "rule=tape features at the \$${FloorWatch8856.FLOOR_CAP_USD_8856.toInt()} cross -> doubled before a ${STOP_PCT_8861.toInt()}% stop; armed on the forward record only " +
-            "(n>=${LaunchReplay8744.PROVEN_MIN_N_8748}, mean-${LaunchReplay8744.FORWARD_Z_8856.toInt()}SE>0, positive without its best)] causal9050=embargoed; historical forward record remains mixed-latency; frozen crossing receipts are research only"
+            "(n>=${LaunchReplay8744.PROVEN_MIN_N_8748}, mean-${LaunchReplay8744.FORWARD_Z_8856.toInt()}SE>0, positive without its best)] causal9050=embargoed; historical forward record remains mixed-latency; receipt features only, selection still requires the separate forward proof"
     }
 
     @Synchronized
@@ -604,6 +632,8 @@ object RunnerModel8861 {
         model = null; livePolicy9050 = null; theta = Double.NaN; quantile = Double.NaN; armed = false; status = "not-run"; testLine = "-"
         bufs.clear(); fires.clear(); liveSeen.clear()
         lateRows = 0; spikeCross = 0; overflow = 0; pastHourRows = 0; paritySame = 0; parityDiffer = 0; parityOtherCross = 0
+        reordered9494.set(0)
+        captured9494 = 0; unmatched9494 = 0; noRate9494 = 0
         fromHive = 0; hiveInbox.clear()
         listOf(liveCrosses, shadowPicks, armedPicks, liveOverflow, served).forEach { it.set(0) }
     }
