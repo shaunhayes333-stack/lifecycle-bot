@@ -16,6 +16,53 @@ import com.lifecyclebot.data.TokenState
  */
 object LaneAgeLiquidityTruth8140 {
 
+    // V5.0.9467 — an endpoint-band statistic is a proposal for an established lane's learned door.
+    // It is not current pool depth or a completed lane exit. Keep the exact decision observation
+    // attached until the existing per-coin path book can qualify that proposal.
+    internal val LEARNED_LIQ_LANES_9467 = setOf("QUALITY", "BLUECHIP", "DIP_HUNTER")
+    internal const val SOLANA_SPOT_9467 = "SOLANA_SPOT"
+    internal const val LEARNED_LIQ_CONTEXT_AGE_MS_9467 = 5_000L
+    // Qualification freshness only; the physical safety owner still validates its selected venue.
+    internal const val LEARNED_LIQ_OBSERVATION_AGE_MS_9467 = 120_000L
+
+    data class LearnedContext9467(
+        val mint: String, val lane: String, val mode: String, val market: String, val setup: String,
+        val liquidityUsd: Double, val liquidityObservedAtMs: Long, val liquiditySource: String,
+        val liquidityRank: Int, val evaluatedAtMs: Long, val recipe: String,
+    )
+
+    /** A current caller supplies its fired setup, never a prior cached opinion or an exit-style name. */
+    internal fun learnedContext9467(ts: TokenState, lane: String, setup: String?, nowMs: Long,
+                                    mode: String = com.lifecyclebot.engine.truth.PerCoinTruth9256.currentRecordMode9325()): LearnedContext9467? {
+        val l = LaneAgeLiquidityScope8140.canonical8140(lane)
+        if (l !in LEARNED_LIQ_LANES_9467 || setup.isNullOrBlank() ||
+            SpecialistBrainBridge7542.cryptoDeskIdentity8549(ts.mint, ts.lastPriceSource)) return null
+        val fact = com.lifecyclebot.engine.truth.TokenFacts.fact(ts, com.lifecyclebot.engine.truth.TokenFacts.Field.LIQUIDITY_USD) ?: return null
+        val recipe = com.lifecyclebot.engine.truth.PerCoinTruth9256.liquidityRecipe9467(l) ?: return null
+        val context = LearnedContext9467(ts.mint, l, mode, SOLANA_SPOT_9467, setup,
+            fact.value, fact.observedAtMs, fact.source, fact.rank, nowMs, recipe)
+        return context.takeIf { learnedContextProblem9467(it, ts.mint, l, ts.lastLiquidityUsd, nowMs, mode) == null }
+    }
+
+    /** Pure identity/currentness check. Failure makes only the learned negative advisory. */
+    internal fun learnedContextProblem9467(context: LearnedContext9467?, mint: String?, lane: String,
+                                           liquidityUsd: Double, nowMs: Long, mode: String): String? {
+        val c = context ?: return "MISSING_CONTEXT"
+        if (mint == null || c.mint != mint || !com.lifecyclebot.engine.truth.FormingRunProof9302.fullMint(mint)) return "MINT"
+        if (c.lane != lane || lane !in LEARNED_LIQ_LANES_9467) return "LANE"
+        if (c.market != SOLANA_SPOT_9467) return "MARKET"
+        if (mode !in setOf("LIVE", "PAPER", "SHADOW") || c.mode != mode) return "MODE"
+        if (c.setup.isBlank() || c.setup.uppercase() in setOf("UNKNOWN", "NONE", "NO_SETUP", "NO_TRIGGER") ||
+            c.setup != c.setup.substringBefore(';').substringBefore('#').trim()) return "SETUP"
+        if (c.evaluatedAtMs <= 0L || nowMs - c.evaluatedAtMs !in 0L..LEARNED_LIQ_CONTEXT_AGE_MS_9467) return "DECISION_CLOCK"
+        if (!liquidityUsd.isFinite() || liquidityUsd <= 0.0 || c.liquidityUsd != liquidityUsd) return "LIQUIDITY"
+        if (c.liquidityObservedAtMs <= 0L || nowMs - c.liquidityObservedAtMs !in 0L..LEARNED_LIQ_OBSERVATION_AGE_MS_9467) return "OBSERVATION_CLOCK"
+        if (c.liquiditySource.isBlank() || c.liquidityRank !in
+            com.lifecyclebot.engine.truth.TokenFacts.Rank.PROVIDER..com.lifecyclebot.engine.truth.TokenFacts.Rank.CHAIN) return "OBSERVATION_SOURCE"
+        if (c.recipe != com.lifecyclebot.engine.truth.PerCoinTruth9256.liquidityRecipe9467(lane)) return "RECIPE"
+        return null
+    }
+
     private fun count8140(label: String) {
         try { PipelineHealthCollector.labelInc(label) } catch (_: Throwable) {}
     }
@@ -158,7 +205,8 @@ object LaneAgeLiquidityTruth8140 {
      * a real reading below the lane's floor (LIVE: never below the exit-safe floor) -> the
      * REFUSE label with the reading; else null (the scorer continues).
      */
-    fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double): String? {
+    fun laneLiquidityRefusal8140(lane: String, liquidityUsd: Double, laneFloorUsd: Double,
+                                 learnedContext9467: LearnedContext9467? = null, mint9467: String? = null): String? {
         val live = try { RuntimeModeAuthority.isLive() } catch (_: Throwable) { false }
         val v = LaneAgeLiquidityScope8140.liquidityVerdict8140(lane, liquidityUsd, laneFloorUsd, live)
         // V5.0.8539 — the floor is learnt and unlearnt from the lane's own record in this liquidity band (LearnedLiquidityFloor8539).
@@ -183,6 +231,17 @@ object LaneAgeLiquidityTruth8140 {
                     // bind; only this average-based refusal steps aside for the runner lanes.
                     if (l in CURVE_FLOOR_LANES_8319) {
                         count8140("LANE_LIQ_BAND_RUNNER_LANE_KEPT_8600_$l")
+                    } else if (l in LEARNED_LIQ_LANES_9467) {
+                        val at9467 = System.currentTimeMillis()
+                        val problem9467 = learnedContextProblem9467(learnedContext9467, mint9467, l, liquidityUsd, at9467,
+                            com.lifecyclebot.engine.truth.PerCoinTruth9256.currentRecordMode9325())
+                        val qualified9467 = problem9467 == null &&
+                            com.lifecyclebot.engine.truth.PerCoinTruth9256.liquidityBinds9467(learnedContext9467!!, at9467)
+                        if (qualified9467) {
+                            count8140("LANE_LIQ_BAND_PROVEN_LOSING_8539_$l")
+                            return "LANE_LIQ_BAND_PROVEN_LOSING_8539_$l: \$${liquidityUsd.toInt()} band=${LearnedLiquidityFloor8539.band(liquidityUsd)} qualified=LANE_PATH_9467"
+                        }
+                        count8140("LANE_LIQ_BAND_ADVISORY_9467_${l}_${problem9467 ?: "PATH_UNPROVEN"}")
                     } else {
                         count8140("LANE_LIQ_BAND_PROVEN_LOSING_8539_$l")
                         return "LANE_LIQ_BAND_PROVEN_LOSING_8539_$l: \$${liquidityUsd.toInt()} band=${LearnedLiquidityFloor8539.band(liquidityUsd)}"

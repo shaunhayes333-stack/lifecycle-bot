@@ -355,7 +355,55 @@ internal object LiveExitCoverageGuard7701 {
         completeSnapshot: Boolean,
     ): Set<String> = if (completeSnapshot) observedWalletMints else trackerPositiveMints + observedWalletMints
 
+    /** One atomic cache read: another wallet/read's completeness cannot prove this wallet empty. */
+    internal fun currentWalletEvidence9466(
+        walletAddress: String,
+        evidence: com.lifecyclebot.engine.WalletAccountCache.Evidence?,
+        nowMs: Long,
+    ): com.lifecyclebot.engine.WalletAccountCache.Evidence? = evidence?.takeIf {
+        walletAddress.isNotBlank() && it.owner == walletAddress && it.observedAtMs > 0L &&
+            nowMs - it.observedAtMs in 0L until 5_000L
+    }
+
+    internal data class Quantity9466(
+        val raw: java.math.BigInteger,
+        val unverifiedUi: Boolean,
+        val source: String,
+    )
+
+    /**
+     * Complete owner-bound reads outrank tracker metadata. Partial reads are lower bounds,
+     * never proof of absence or of a smaller holding. The existing ONE-raw-atom tolerance is
+     * shared with recovery; a display Double cannot turn that atom back into a recoverable lot.
+     * Zero/malformed raw with positive UI remains unresolved, not a manufactured balance proof.
+     */
+    internal fun quantity9466(
+        trackerRawText: String?, trackerUi: Double,
+        walletAmount: com.lifecyclebot.engine.truth.CanonicalTokenAmount?, complete: Boolean,
+    ): Quantity9466 {
+        val zero = java.math.BigInteger.ZERO
+        val trackerRaw = trackerRawText?.trim()?.takeIf { it.isNotEmpty() }
+            ?.toBigIntegerOrNull()?.takeIf { it.signum() >= 0 }
+        val validWallet = walletAmount?.takeIf { it.raw.signum() >= 0 && it.decimals in 0..18 }
+        if (complete && (walletAmount == null || validWallet != null)) {
+            return Quantity9466(validWallet?.raw ?: zero, false,
+                if (validWallet == null) "COMPLETE_WALLET_ABSENT" else "COMPLETE_WALLET_RAW")
+        }
+        val raw = maxOf(trackerRaw ?: zero, validWallet?.raw ?: zero)
+        return Quantity9466(raw, (trackerRaw == null || trackerRaw == zero) && trackerUi.isFinite() && trackerUi > 0.0,
+            if (validWallet != null) "PARTIAL_WALLET_TRACKER_LOWER_BOUND" else "TRACKER_UNVERIFIED")
+    }
+
     fun assess(walletAddress: String): Decision {
+        return assessWithEvidence9466(walletAddress)
+    }
+
+    /** Optional report-only sink; no diagnostic mutates a balance, receipt or protective owner. */
+    internal fun assessWithEvidence9466(
+        walletAddress: String,
+        diagnostics9466: MutableList<String>? = null,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Decision {
         if (walletAddress.isBlank()) {
             return Decision.Blocked("EXIT_COVERAGE_WALLET_UNKNOWN", "wallet identity unavailable", emptyList())
         }
@@ -376,32 +424,84 @@ internal object LiveExitCoverageGuard7701 {
         }
 
         val tracker = com.lifecyclebot.engine.HostWalletTokenTracker.snapshot()
+        val trackerByMint9466 = tracker.associateBy { it.mint }
         // Read only the existing short-lived full-wallet cache here. Admission
         // must never perform wallet RPC, but a fresh cache catches a tracker row
         // omission before it can turn a bot-held mint into invisible inventory.
-        val walletSnapshot = try {
-            com.lifecyclebot.engine.WalletAccountCache.snapshot(ttlMs = 5_000L)
+        val walletEvidence9466 = try {
+            currentWalletEvidence9466(walletAddress, com.lifecyclebot.engine.WalletAccountCache.evidence(), nowMs)
         } catch (_: Throwable) { null }
+        val walletSnapshot = walletEvidence9466?.tokens
+        val walletSnapshotComplete = walletEvidence9466?.complete == true
+        val quantities9466 = (trackerByMint9466.keys + walletSnapshot.orEmpty().keys).associateWith { mint ->
+            val row = trackerByMint9466[mint]
+            quantity9466(row?.rawAmount, row?.uiAmount ?: 0.0, walletSnapshot?.get(mint), walletSnapshotComplete)
+        }
         val trackerPositiveMints = tracker.asSequence()
             .filter { p ->
-                val raw = runCatching { java.math.BigInteger(p.rawAmount.trim().ifBlank { "0" }) }
-                    .getOrDefault(java.math.BigInteger.ZERO)
-                raw > java.math.BigInteger.ONE || (p.uiAmount.isFinite() && p.uiAmount > 0.0)
+                val quantity = quantities9466.getValue(p.mint)
+                quantity.raw > java.math.BigInteger.ONE || quantity.unverifiedUi
             }
             .map { it.mint }
             .toSet()
         val observedWalletMints = walletSnapshot.orEmpty()
-            .filterValues { it.raw > java.math.BigInteger.ONE }
+            .filterValues { it.raw > java.math.BigInteger.ONE && it.decimals in 0..18 }
             .keys
         // A fresh complete two-program read is current wallet truth. Tracker
         // rows absent from it are historical and must not consume live slots.
         // On partial/missing reads, retain the tracker lower bound and fail
         // closed for holdings that may have been hidden by a provider miss.
-        val walletSnapshotComplete = walletSnapshot != null &&
-            !com.lifecyclebot.engine.truth.WalletSnapshotCompleteness7140.isLastPartial()
         val positiveWalletMints = positiveWalletMints7712(
             trackerPositiveMints, observedWalletMints, walletSnapshotComplete,
         )
+
+        val quarantineRows9466 = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
+            .quarantinedLivePositions7454()
+        val walletLots9466 = com.lifecyclebot.engine.FillLotLedger6344.snapshotForWallet(walletAddress)
+            .filter { it.remainingQty > 1e-9 }
+        // A stamped remainder must not re-enter through a second provenance source (fill lots).
+        // More tokens, a recent bot buy, or the existing never-sold journal exception invalidate
+        // that exemption. No new dollar/value dust threshold is introduced here.
+        val dustMints9466 = (tracker.filter {
+            it.status == com.lifecyclebot.engine.HostWalletTokenTracker.PositionStatus.CLOSED_DUST_UNROUTABLE
+        }.map { it.mint } + quarantineRows9466.filter {
+            it.quarantineReason.startsWith("DUST_UNROUTABLE_7714")
+        }.map { it.mint }).filterTo(HashSet()) { mint ->
+            val row = trackerByMint9466[mint]
+            val trackerContradictsDust9466 = row != null &&
+                row.status != com.lifecyclebot.engine.HostWalletTokenTracker.PositionStatus.CLOSED_DUST_UNROUTABLE
+            val dustRows = quarantineRows9466.filter {
+                it.mint == mint && it.quarantineReason.startsWith("DUST_UNROUTABLE_7714")
+            }
+            // Tracker raw is refreshed in place even while CLOSED_DUST_UNROUTABLE. It
+            // cannot enlarge the retained canonical dust bound after another deposit/buy.
+            val trackerRaw = row?.takeUnless { trackerContradictsDust9466 }?.rawAmount?.trim()?.toBigIntegerOrNull()
+            val stampedRaw = (dustRows.map { it.remainingQtyRaw } + listOfNotNull(trackerRaw)).minOrNull()
+            val observedRaw = walletSnapshot?.get(mint)?.raw
+            val increased = observedRaw != null && (stampedRaw == null || observedRaw > stampedRaw)
+            val neverSoldBot = quarantineRows9466.any {
+                it.mint == mint && it.quarantineReason.startsWith("DUST_UNROUTABLE_7714") &&
+                    it.soldCostBasisSol <= 1e-12 && it.realizedProceedsSol <= 1e-12
+            } && com.lifecyclebot.engine.BotJournalMints8024.botTraded8024(mint)
+            !trackerContradictsDust9466 && !increased && !neverSoldBot && mint !in openRowMints7960 &&
+                !com.lifecyclebot.engine.LiveCanonicalRecovery6686.botBuySecondsOld8418(mint, nowMs)
+        }
+        // The new fill-lot exemption needs stronger evidence than a mutable tracker label:
+        // an owner-bound complete balance inside a retained, recent canonical dust bound,
+        // with no later buy generation. Missing evidence retains the original lot warning.
+        val lotDustMints9466 = dustMints9466.filterTo(HashSet()) { mint ->
+            val observed = walletSnapshot?.get(mint)
+            val quantity = quantities9466[mint]
+            walletSnapshotComplete && observed != null && quantity?.unverifiedUi == false &&
+                quarantineRows9466.any { dust ->
+                    dust.mint == mint && dust.quarantineReason.startsWith("DUST_UNROUTABLE_7714") &&
+                        dust.remainingQtyRaw > java.math.BigInteger.ONE && observed.raw <= dust.remainingQtyRaw &&
+                        observed.decimals == dust.tokenDecimals && observed.decimals == dust.quantityScale && dust.lastMutationMs > 0L &&
+                        nowMs - dust.lastMutationMs in 0L..(6L * 60L * 60_000L) &&
+                        (trackerByMint9466[mint]?.buyTimeMs ?: 0L) <= dust.lastMutationMs &&
+                        walletLots9466.none { it.mintAddress == mint && (it.entryTsMs <= 0L || it.entryTsMs > dust.lastMutationMs) }
+                }
+        }
 
         val botHeld = tracker.asSequence()
             .filter { p ->
@@ -411,15 +511,13 @@ internal object LiveExitCoverageGuard7701 {
                     com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.RECOVERED_AFTER_RESTART,
                 ) || (p.source != com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.MANUAL_IMPORT &&
                     !p.buySignature.isNullOrBlank())
-                val raw = runCatching { java.math.BigInteger(p.rawAmount.trim().ifBlank { "0" }) }
-                    .getOrDefault(java.math.BigInteger.ZERO)
                 // V5.0.7844 — a complete wallet observation outranks tracker hydration lag.
                 // 7843 proved two signed bot buys could be visible in the wallet while
                 // tracker raw/ui was still zero, so botHeld stayed empty and recovery
                 // falsely reported coverage OK.
                 val walletObservedPositive7844 = p.mint in observedWalletMints
-                val positive = raw > java.math.BigInteger.ONE ||
-                    (p.uiAmount.isFinite() && p.uiAmount > 0.0) ||
+                val quantity9466 = quantities9466.getValue(p.mint)
+                val positive = quantity9466.raw > java.math.BigInteger.ONE || quantity9466.unverifiedUi ||
                     walletObservedPositive7844
                 // A positive wallet balance outranks a historical terminal label.
                 // Sell/reconcile races can stamp CLOSED before the next wallet read;
@@ -431,7 +529,7 @@ internal object LiveExitCoverageGuard7701 {
                 // slots held for 37 minutes). The balance is still held and still
                 // visible; it is not inventory a buy should wait on, and recovery
                 // retries it after six hours.
-                val dustUnroutable7714 = p.status == com.lifecyclebot.engine.HostWalletTokenTracker.PositionStatus.CLOSED_DUST_UNROUTABLE
+                val dustUnroutable7714 = p.mint in dustMints9466
                 if (dustUnroutable7714 && botSource && positive) {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("LIVE_EXIT_COVERAGE_DUST_UNROUTABLE_IGNORED_7714") } catch (_: Throwable) {}
                 }
@@ -446,12 +544,11 @@ internal object LiveExitCoverageGuard7701 {
         // tracker lost its BUY source/signature. A positive wallet match keeps
         // it in the fail-closed set until recovery promotes it or a verified
         // zero balance closes it.
-        val heldQuarantines = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
-            .quarantinedLivePositions7454()
+        val heldQuarantines = quarantineRows9466
             .asSequence()
             // V5.0.7714 — a row quarantined as dust the routes refused is the
             // same evidence-based exception as the tracker stamp above.
-            .filter { !it.quarantineReason.startsWith("DUST_UNROUTABLE_7714") }
+            .filter { it.mint !in dustMints9466 }
             .map { it.mint }
             .filter { it in positiveWalletMints }
             .toSet()
@@ -463,8 +560,8 @@ internal object LiveExitCoverageGuard7701 {
         // V5.0.7707 — a lot is unresolved risk only while the wallet still
         // holds the mint. A lot whose mint is absent from the wallet snapshot
         // (sold, swept, or purged from the tracker) is history, not inventory.
-        val lots = com.lifecyclebot.engine.FillLotLedger6344.snapshotForWallet(walletAddress)
-            .filter { it.remainingQty > 1e-9 && it.mintAddress in positiveWalletMints }
+        val lots = walletLots9466
+            .filter { it.mintAddress in positiveWalletMints && it.mintAddress !in lotDustMints9466 }
         for (lot in lots) {
             val row = tracker.firstOrNull { it.mint == lot.mintAddress }
             val terminalZero = row != null && row.status in setOf(
@@ -475,8 +572,10 @@ internal object LiveExitCoverageGuard7701 {
                 com.lifecyclebot.engine.HostWalletTokenTracker.PositionStatus.CLOSED_SOLD_BY_AATE,
                 com.lifecyclebot.engine.HostWalletTokenTracker.PositionStatus.CLOSED_EXTERNALLY_MANUAL_SWAP,
             ) && row.uiAmount <= 0.0
-            if (!terminalZero) botHeld += lot.mintAddress
+            if (!terminalZero || lot.mintAddress in observedWalletMints) botHeld += lot.mintAddress
         }
+        // Manual ownership is a veto for every attribution source, including retained fill lots.
+        botHeld.removeAll { com.lifecyclebot.engine.OwnerManualHoldings7976.isOwnerManual7976(it) }
 
         // V5.0.7709 — every positive bot-owned balance stays inside the buy
         // coverage invariant, even when its mark is missing or the current route
@@ -492,16 +591,10 @@ internal object LiveExitCoverageGuard7701 {
                 tracker.none { row -> row.mint == mint && row.source == com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.BOT_BUY }
         }
         val unmanaged = botHeld.filter { mint ->
-            val walletRow = tracker.firstOrNull { it.mint == mint }
-            val cachedAmount = walletSnapshot?.get(mint)
-            val walletRaw = walletRow?.let {
-                runCatching { java.math.BigInteger(it.rawAmount.trim().ifBlank { "0" }) }
-                    .getOrDefault(java.math.BigInteger.ZERO)
-            }?.takeIf { it > java.math.BigInteger.ONE } ?: cachedAmount?.raw ?: java.math.BigInteger.ZERO
+            val quantity9466 = quantities9466[mint] ?: quantity9466(null, 0.0, null, walletSnapshotComplete)
+            val walletRaw = quantity9466.raw
             val canonicalRaw = canonicalRawByMint[mint] ?: java.math.BigInteger.ZERO
-            val walletUiAmount = walletRow?.uiAmount ?: cachedAmount?.uiDoubleForDisplay() ?: 0.0
-            val positiveUiWithoutRaw = walletUiAmount.isFinite() && walletUiAmount > 0.0 &&
-                walletRaw <= java.math.BigInteger.ONE
+            val positiveUiWithoutRaw = quantity9466.unverifiedUi
             // V5.0.7960 — an OPEN canonical row covers its whole wallet balance: a full exit
             // sells the on-chain balance (Executor liveSell confirmedSellUiQty = actual balance),
             // so tokens beyond the row's quantity leave with it. 5.0.7958 flagged such mints as
@@ -509,6 +602,39 @@ internal object LiveExitCoverageGuard7701 {
             if (mint in openRowMints7960) return@filter false
             walletRaw > canonicalRaw + java.math.BigInteger.ONE || positiveUiWithoutRaw
         }.sorted()
+        if (diagnostics9466 != null) {
+            val interesting9466 = (unmanaged + tracker.filter {
+                it.source in setOf(com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.BOT_BUY,
+                    com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.TX_PARSE,
+                    com.lifecyclebot.engine.HostWalletTokenTracker.PositionSource.RECOVERED_AFTER_RESTART) ||
+                    !it.buySignature.isNullOrBlank()
+            }.map { it.mint } + heldQuarantines + dustMints9466 + lots.map { it.mintAddress }).distinct()
+            for (mint in interesting9466.take(32)) {
+                val row = trackerByMint9466[mint]
+                val q = quantities9466[mint] ?: quantity9466(null, 0.0, null, walletSnapshotComplete)
+                val observedRaw9466 = walletSnapshot?.get(mint)?.raw
+                val verifiedGap9466 = observedRaw9466 != null && observedRaw9466 >
+                    (canonicalRawByMint[mint] ?: java.math.BigInteger.ZERO) + java.math.BigInteger.ONE
+                val classification = when {
+                    com.lifecyclebot.engine.OwnerManualHoldings7976.isOwnerManual7976(mint) -> "OWNER_MANUAL"
+                    mint in unmanaged && (q.unverifiedUi || !verifiedGap9466) -> "BALANCE_UNVERIFIED"
+                    mint in unmanaged -> "UNMANAGED_QUANTITY"
+                    q.raw.signum() == 0 && walletSnapshotComplete ->
+                        if (mint in canonicalRawByMint) "WALLET_ZERO_OWNER_RETAINED" else "WALLET_ZERO_STALE_METADATA"
+                    mint in openRowMints7960 -> "COVERED_OPEN"
+                    mint in canonicalRawByMint -> "COVERED_PROTECTIVE"
+                    q.raw == java.math.BigInteger.ONE -> "ATOMIC_REMAINDER"
+                    mint in dustMints9466 -> "ROUTE_REFUSED_DUST"
+                    else -> "NO_ACTIONABLE_BOT_BALANCE"
+                }
+                diagnostics9466 += "mint=$mint classification=$classification raw=${q.raw} source=${q.source} " +
+                    "walletRaw=${walletSnapshot?.get(mint)?.raw ?: "absent"} decimals=${walletSnapshot?.get(mint)?.decimals ?: row?.decimals} " +
+                    "owner=$walletAddress readAt=${walletEvidence9466?.observedAtMs ?: 0L} complete=$walletSnapshotComplete " +
+                    "trackerRaw=${row?.rawAmount ?: "absent"} trackerUi=${row?.uiAmount} trackerStatus=${row?.status} " +
+                    "canonicalRaw=${canonicalRawByMint[mint] ?: java.math.BigInteger.ZERO}"
+            }
+            if (interesting9466.size > 32) diagnostics9466 += "additionalMints=${interesting9466.size - 32} diagnosticLimit=32"
+        }
         // V5.0.7718 — an unmanaged bot holding is healed now, not at the next
         // reconcile pass: kick the adoption bridge for exactly these mints
         // (off-thread, wallet cache only; admission still performs no RPC).
@@ -517,7 +643,7 @@ internal object LiveExitCoverageGuard7701 {
         }
         return if (unmanaged.isEmpty()) Decision.Ready else Decision.Blocked(
             "UNMANAGED_BOT_WALLET_HOLDING",
-            "${unmanaged.size} positive bot-owned mint(s) or uncovered wallet quantities are outside canonical LIVE exit scope; mark/route recovery required",
+            "${unmanaged.size} bot-attributed mint(s) have uncovered or unverified wallet quantities outside canonical LIVE exit scope; mark/route recovery required",
             unmanaged,
         )
     }

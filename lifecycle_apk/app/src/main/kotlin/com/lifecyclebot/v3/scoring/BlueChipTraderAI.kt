@@ -642,7 +642,8 @@ object BlueChipTraderAI {
         v3Score: Int,
         v3Confidence: Int,
         momentum: Double,
-        volatility: Double
+        volatility: Double,
+        learnedLiquidityContext9467: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467? = null,
     ): BlueChipSignal {
         
         // Check current mode
@@ -678,7 +679,8 @@ object BlueChipTraderAI {
         // 2. LIQUIDITY FILTER - Must have real liquidity
         val minLiq = getFluidMinLiquidity()
         // V5.0.8140 — an unread pool defers (never "low"); a real one below the floor refuses, naming BLUECHIP.
-        val liqRefusal8140 = com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("BLUECHIP", liquidityUsd, minLiq)
+        val liqRefusal8140 = com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("BLUECHIP", liquidityUsd, minLiq,
+            learnedLiquidityContext9467, mint)
         if (liqRefusal8140 != null) {
             return BlueChipSignal(
                 shouldEnter = false,

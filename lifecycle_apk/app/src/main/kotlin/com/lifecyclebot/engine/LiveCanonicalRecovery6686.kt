@@ -219,6 +219,131 @@ object LiveCanonicalRecovery6686 {
 
     private val healProtected7819 = java.util.concurrent.atomic.AtomicLong(0)
 
+
+    // BEGIN HEAL_EVIDENCE_9466
+    // Bounded diagnostics only. No recovery, coverage, balance or sell authority reads this book.
+    private const val HEAL_EVIDENCE_LIMIT_9466 = 16
+    private val healFinished9466 = java.util.concurrent.atomic.AtomicLong(0)
+    private val healFailed9466 = java.util.concurrent.atomic.AtomicLong(0)
+    internal data class HealEvidence9466(
+        val mint: String, val outcome: String, val recordedAtMs: Long,
+        val raw: String, val decimals: Int?, val source: String,
+        val proofOwner: String, val observedAtMs: Long,
+        val trackerStatus: String, val trackerRaw: String, val trackerDecimals: Int?,
+        val trackerUi: Double?, val trackerBalanceAtMs: Long,
+    )
+    private val lastHealEvidence9466 = LinkedHashMap<String, HealEvidence9466>()
+
+    internal data class HealReservation9466(val due: List<String>, val capacityDeferred: List<String>)
+
+    /** One atomic check/reservation in the existing lease map; never evict a current lease. */
+    internal fun reserveHealTargets9466(
+        mints: Collection<String>, kickedAt: MutableMap<String, Long>, nowMs: Long, minIntervalMs: Long,
+    ): HealReservation9466 = synchronized(kickedAt) {
+        kickedAt.entries.removeIf { nowMs - it.value >= minIntervalMs }
+        val due = ArrayList<String>()
+        val deferred = ArrayList<String>()
+        for (mint in mints.distinct()) {
+            if (mint.isBlank() || mint in kickedAt) continue
+            if (kickedAt.size >= 512) { deferred += mint; continue }
+            kickedAt[mint] = nowMs
+            due += mint
+        }
+        HealReservation9466(due, deferred)
+    }
+
+    internal fun healOwnerMatches9466(expectedOwner: String, currentOwner: String): Boolean =
+        expectedOwner.isNotBlank() && expectedOwner == currentOwner
+
+    /** A targeted read's null means unknown. It never proves an empty account. */
+    internal fun healProofProblem9466(
+        mint: String, owner: String, proof: com.lifecyclebot.engine.truth.WalletHoldingRead8527?, nowMs: Long,
+    ): String? = when {
+        owner.isBlank() -> "OWNER_UNKNOWN"
+        proof == null -> "NO_CURRENT_BALANCE_PROOF"
+        proof.owner != owner -> "PROOF_OWNER_MISMATCH"
+        proof.mint != mint -> "PROOF_MINT_MISMATCH"
+        proof.observedAtMs <= 0L || nowMs - proof.observedAtMs !in 0L..60_000L -> "PROOF_CLOCK_NOT_CURRENT"
+        proof.amount.decimals !in 0..18 -> "PROOF_DECIMALS_INVALID"
+        proof.amount.raw <= BigInteger.ONE -> "PROOF_RAW_NOT_ACTIONABLE"
+        else -> null
+    }
+
+    /** Preserve ordinary retry pacing; only the existing fresh-buy indexing race releases its lease. */
+    internal fun releaseMissingHealLease9466(freshBotBuy: Boolean, expectedOwner: String, currentOwner: String): Boolean =
+        freshBotBuy && healOwnerMatches9466(expectedOwner, currentOwner)
+
+    /** Read-only classification. A partial map, even with raw zero, is only a lower bound. */
+    internal fun missingHealEvidenceReason9466(
+        snapshotAccepted: Boolean, snapshotComplete: Boolean, snapshotAmount: CanonicalTokenAmount?,
+        trackerHistorical: Boolean,
+    ): String = when {
+        snapshotAccepted && snapshotComplete && snapshotAmount == null -> "COMPLETE_WALLET_ABSENT"
+        snapshotAccepted && snapshotComplete && snapshotAmount?.raw == BigInteger.ZERO -> "COMPLETE_WALLET_ZERO"
+        snapshotAccepted && snapshotComplete && snapshotAmount?.raw == BigInteger.ONE -> "COMPLETE_ATOMIC_REMAINDER"
+        snapshotAccepted && !snapshotComplete && snapshotAmount != null && snapshotAmount.raw <= BigInteger.ONE ->
+            "PARTIAL_NONACTIONABLE_RAW_UNPROVEN"
+        trackerHistorical -> "HISTORICAL_TRACKER_REQUIRES_CURRENT_PROOF"
+        else -> "NO_CURRENT_BALANCE_PROOF"
+    }
+
+    /** Describes the existing 8527 rejection, never changes its predicate or manufactures finality. */
+    internal fun recoveryRejectionReason9466(
+        mint: String, amount: CanonicalTokenAmount, owner: String,
+        proof: com.lifecyclebot.engine.truth.WalletHoldingRead8527?, lastMovingSellAtMs: Long,
+        signedSellUnresolved: Boolean, nowMs: Long,
+    ): String = when {
+        mint.isBlank() || amount.raw.signum() <= 0 || amount.decimals !in 0..18 -> "RECOVERY_AMOUNT_INVALID"
+        signedSellUnresolved -> "SIGNED_SELL_PENDING"
+        proof == null -> "POST_SELL_BALANCE_UNPROVEN"
+        owner.isBlank() || proof.owner != owner -> "POST_SELL_PROOF_OWNER_MISMATCH"
+        proof.mint != mint -> "POST_SELL_PROOF_MINT_MISMATCH"
+        proof.amount != amount -> "POST_SELL_PROOF_AMOUNT_MISMATCH"
+        proof.observedAtMs <= lastMovingSellAtMs -> "STALE_BALANCE_AFTER_SELL"
+        nowMs - proof.observedAtMs !in 0L..60_000L -> "POST_SELL_PROOF_CLOCK_NOT_CURRENT"
+        else -> "RECOVERY_PROOF_REJECTED"
+    }
+
+    internal fun recordHealEvidence9466(row: HealEvidence9466) {
+        if (row.mint.isBlank()) return
+        synchronized(lastHealEvidence9466) {
+            lastHealEvidence9466.remove(row.mint)
+            lastHealEvidence9466[row.mint] = row
+            while (lastHealEvidence9466.size > HEAL_EVIDENCE_LIMIT_9466)
+                lastHealEvidence9466.remove(lastHealEvidence9466.keys.first())
+        }
+    }
+
+    internal fun healEvidenceLines9466(): String = synchronized(lastHealEvidence9466) {
+        lastHealEvidence9466.values.joinToString("\n") { row ->
+            "  botHealTarget9466 mint=${row.mint} outcome=${row.outcome} recordedAtMs=${row.recordedAtMs}" +
+                " raw=${row.raw} decimals=${row.decimals ?: "unknown"} source=${row.source}" +
+                " proofOwner=${row.proofOwner.ifBlank { "unknown" }} observedAtMs=${row.observedAtMs}" +
+                " trackerStatus=${row.trackerStatus} trackerRaw=${row.trackerRaw}" +
+                " trackerDecimals=${row.trackerDecimals ?: "unknown"} trackerUi=${row.trackerUi ?: "unknown"}" +
+                " trackerBalanceAtMs=${row.trackerBalanceAtMs} diagnosticOnly=true"
+        }
+    }
+
+    internal fun resetHealEvidenceForTest9466() {
+        synchronized(lastHealEvidence9466) { lastHealEvidence9466.clear() }
+    }
+    // END HEAL_EVIDENCE_9466
+
+    private fun recordHealTarget9466(
+        mint: String, outcome: String, amount: CanonicalTokenAmount? = null,
+        proof: com.lifecyclebot.engine.truth.WalletHoldingRead8527? = null,
+        source: String = "NO_CURRENT_PROOF", snapshotOwner9466: String = "", snapshotAt9466: Long = 0L,
+    ) {
+        val tracker = try { HostWalletTokenTracker.getEntry(mint) } catch (_: Throwable) { null }
+        recordHealEvidence9466(HealEvidence9466(
+            mint, outcome, System.currentTimeMillis(), amount?.raw?.toString() ?: "unknown", amount?.decimals,
+            source, proof?.owner ?: snapshotOwner9466, proof?.observedAtMs ?: snapshotAt9466,
+            tracker?.status?.name ?: "none", tracker?.rawAmount ?: "unknown", tracker?.decimals,
+            tracker?.uiAmount, tracker?.balanceAuthorityObservedAtMs ?: 0L,
+        ))
+    }
+
     /**
      * V5.0.7819 §THE_HEAL_READ_A_CACHE_ONLY_LIVE_MODE_FILLS.
      *
@@ -252,13 +377,18 @@ object LiveCanonicalRecovery6686 {
     }
 
     /** V5.0.7962 — direct per-mint wallet reads for heal targets the cached snapshot omits (positive answers only). */
-    private fun singleMintReads7962(mints: List<String>): Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> {
+    private fun singleMintReads7962(
+        mints: List<String>, expectedOwner9466: String, onOutcome9466: (String, String) -> Unit,
+    ): Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> {
         if (mints.isEmpty()) return emptyMap()
         val w = try { WalletManager.getWallet() } catch (_: Throwable) { null } ?: return emptyMap()
         val out = LinkedHashMap<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527>()
+        if (!healOwnerMatches9466(expectedOwner9466, w.publicKeyB58)) return out
         for (m in mints.take(4)) {
-            val a = try { w.getSingleMintBalanceRead8527(m) } catch (_: Throwable) { null } ?: continue
-            out[m] = a
+            val a = try { w.getSingleMintBalanceRead8527(m) } catch (_: Throwable) { null }
+            val problem9466 = healProofProblem9466(m, expectedOwner9466, a, System.currentTimeMillis())
+            if (problem9466 != null) { onOutcome9466(m, problem9466); continue }
+            out[m] = requireNotNull(a)
         }
         try { PipelineHealthCollector.labelInc(if (out.isEmpty()) "BOT_HOLDING_HEAL_SINGLE_MINT_EMPTY_7962" else "BOT_HOLDING_HEAL_SINGLE_MINT_FOUND_7962") } catch (_: Throwable) {}
         return out
@@ -267,6 +397,7 @@ object LiveCanonicalRecovery6686 {
     /** Operator-facing: the V5.0.7718 heal counters, appended to the adoption status line. */
     private fun healStatus7718(): String =
         "botHealKicks7718=${healKicks7718.get()} botHealAdopted7718=${healAdopted7718.get()} botHealProtected7819=${healProtected7819.get()}" +
+            " botHealFinishedBatches9466=${healFinished9466.get()} botHealFailedBatches9466=${healFailed9466.get()}" +
             (if (lastHeal7718.isNotBlank()) " lastHeal=[$lastHeal7718]" else "")
 
     /**
@@ -277,75 +408,154 @@ object LiveCanonicalRecovery6686 {
      */
     fun requestAdoptionAsync7718(mints: Collection<String>) {
         if (mints.isEmpty()) return
+        val ownerAtKick9466 = try { WalletManager.currentPubkey() } catch (_: Throwable) { "" }
+        if (ownerAtKick9466.isBlank()) {
+            mints.forEach { recordHealTarget9466(it, "OWNER_UNKNOWN") }
+            return
+        }
         val now = System.currentTimeMillis()
         // V5.0.7730 — the coverage guard's attribution travels with the kick.
         mints.forEach { m -> if (m.isNotBlank()) botAttributedAt7730[m] = now }
         if (botAttributedAt7730.size > 512) {
             botAttributedAt7730.entries.removeIf { now - it.value > BOT_ATTRIBUTION_TTL_MS_7730 }
         }
-        val due = mints.filter { m -> m.isNotBlank() && now - (healKickedAt7718[m] ?: 0L) >= HEAL_KICK_MIN_INTERVAL_MS_7718 }
+        val reservation9466 = reserveHealTargets9466(mints, healKickedAt7718, now, HEAL_KICK_MIN_INTERVAL_MS_7718)
+        if (reservation9466.capacityDeferred.isNotEmpty()) {
+            try { PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_LEASE_CAPACITY_WAIT_9466") } catch (_: Throwable) {}
+            reservation9466.capacityDeferred.forEach { recordHealTarget9466(it, "LEASE_CAPACITY_WAIT") }
+        }
+        val due = reservation9466.due
         if (due.isEmpty()) return
-        due.forEach { healKickedAt7718[it] = now }
-        if (healKickedAt7718.size > 512) healKickedAt7718.clear()
         healKicks7718.incrementAndGet()
         try { PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_KICKED_7718") } catch (_: Throwable) {}
         try {
             kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val outcomes9466 = LinkedHashMap<String, String>()
+                val onOutcome9466: (String, String) -> Unit = { mint, reason ->
+                    val prior = outcomes9466[mint]
+                    outcomes9466[mint] = if (prior == null || prior == reason) reason else "$prior|$reason".takeLast(320)
+                }
+                var amounts9466: Map<String, CanonicalTokenAmount> = emptyMap()
+                var proofs9466: Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> = emptyMap()
+                val sources9466 = LinkedHashMap<String, String>()
+                var snapshotForDiagnostics9466: WalletAccountCache.Evidence? = null
                 try {
-                    val owner8527 = WalletManager.currentPubkey()
+                    if (!healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey())) {
+                        due.forEach { onOutcome9466(it, "OWNER_CHANGED") }
+                        return@launch
+                    }
+                    val eligible9466 = due.filter { mint ->
+                        if (OwnerManualHoldings7976.isOwnerManual7976(mint)) {
+                            onOutcome9466(mint, "OWNER_MANUAL"); false
+                        } else true
+                    }
+                    if (eligible9466.isEmpty()) return@launch
                     val evidence8527 = WalletAccountCache.evidence()?.takeIf {
-                        owner8527.isNotBlank() && it.owner == owner8527 &&
+                        it.owner == ownerAtKick9466 && it.observedAtMs > 0L &&
                             System.currentTimeMillis() - it.observedAtMs in 0L..60_000L
                     }
+                    snapshotForDiagnostics9466 = evidence8527
                     val snap = evidence8527?.tokens
-                    // V5.0.7962 — a mint the coverage guard convicts but the cached wallet read
-                    // omits is asked for directly (one mint-filtered RPC read, both token
-                    // programs). 5.0.7961: 6LhyhWmD — 86 heal kicks, 81 ended NO_WALLET_SNAPSHOT
-                    // while the tokens sat in the wallet with no exit owner.
-                    val holdingProofs8527 = snap.orEmpty().filterKeys { it in due }.filterValues { it.raw > BigInteger.ONE }
+                    val cachedProofs9466 = snap.orEmpty().filterKeys { it in eligible9466 }
+                        .filterValues { it.raw > BigInteger.ONE && it.decimals in 0..18 }
                         .mapValues { (mint, amount) -> com.lifecyclebot.engine.truth.WalletHoldingRead8527(
-                            mint, owner8527, amount, requireNotNull(evidence8527).observedAtMs) } +
-                        singleMintReads7962(due.filter { snap?.get(it)?.let { a -> a.raw > BigInteger.ONE } != true })
+                            mint, ownerAtKick9466, amount, requireNotNull(evidence8527).observedAtMs) }
+                    cachedProofs9466.keys.forEach {
+                        sources9466[it] = if (evidence8527?.complete == true) "SNAPSHOT_COMPLETE" else "SNAPSHOT_PARTIAL"
+                    }
+                    val direct9466 = singleMintReads7962(eligible9466.filter { it !in cachedProofs9466 }, ownerAtKick9466, onOutcome9466)
+                    direct9466.keys.forEach { sources9466[it] = "SINGLE_MINT" }
+                    val holdingProofs8527 = (cachedProofs9466 + direct9466).filter { (mint, proof) ->
+                        val problem = healProofProblem9466(mint, ownerAtKick9466, proof, System.currentTimeMillis())
+                        if (problem != null) onOutcome9466(mint, problem)
+                        problem == null
+                    }
                     val subset = holdingProofs8527.mapValues { it.value.amount }
-                    // V5.0.7819 — see trackerHoldings7819: the guard's own evidence
-                    // stands in for the wallet cache nothing refreshes in PAPER.
-                    // A fresh COMPLETE read that omits a mint proves it gone, so the
-                    // tracker fills in only when that read is missing or partial.
-                    val completeRead7819 = evidence8527?.complete == true
-                    val trackerOnly7819 = if (completeRead7819) emptyMap<String, CanonicalTokenAmount>() else trackerHoldings7819(due.filter { it !in subset.keys })
+                    // A complete snapshot may establish absence for diagnostics. Partial
+                    // absence and a null single-mint answer remain unknown, never raw zero.
+                    val snapshotCurrent9466 = evidence8527 != null &&
+                        System.currentTimeMillis() - evidence8527.observedAtMs in 0L..60_000L
+                    val completeRead7819 = snapshotCurrent9466 && evidence8527?.complete == true
+                    val trackerOnly7819 = if (completeRead7819) emptyMap<String, CanonicalTokenAmount>()
+                        else trackerHoldings7819(eligible9466.filter { it !in subset.keys })
+                    trackerOnly7819.keys.forEach { sources9466[it] = "TRACKER_UNVERIFIED" }
+                    amounts9466 = subset + trackerOnly7819
+                    proofs9466 = holdingProofs8527
+                    for (mint in eligible9466.filter { it !in amounts9466 }) {
+                        val tracker = HostWalletTokenTracker.getEntry(mint)
+                        val history = tracker != null && HostWalletTokenTracker.historicalBuyBlocked8079(tracker.status, tracker.sellSignature)
+                        onOutcome9466(mint, missingHealEvidenceReason9466(snapshotCurrent9466, completeRead7819, snap?.get(mint), history))
+                        // Preserve the exact read for diagnosis only; it is not added to
+                        // recovery input, cached as a new zero, or made closure authority.
+                        val seen = snap?.get(mint)
+                        if (evidence8527 != null) sources9466[mint] = when {
+                            !snapshotCurrent9466 -> "SNAPSHOT_STALE"
+                            seen == null && completeRead7819 -> "SNAPSHOT_COMPLETE_ABSENT"
+                            seen == null -> "SNAPSHOT_PARTIAL_OMISSION"
+                            completeRead7819 -> "SNAPSHOT_COMPLETE"
+                            else -> "SNAPSHOT_PARTIAL"
+                        }
+                        if (seen != null && evidence8527 != null) {
+                            amounts9466 = amounts9466 + (mint to seen)
+                            proofs9466 = proofs9466 + (mint to com.lifecyclebot.engine.truth.WalletHoldingRead8527(
+                                mint, ownerAtKick9466, seen, evidence8527.observedAtMs))
+                        }
+                    }
                     if (subset.isEmpty() && trackerOnly7819.isEmpty()) {
                         PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_NO_WALLET_SNAPSHOT_7718")
-                        // V5.0.7844 — do not burn the one-minute heal lease when this
-                        // first attempt races wallet-account indexing after a signed buy.
-                        // The next pass may retry immediately; LiveWalletReconciler now
-                        // performs canonical recovery from its authoritative snapshot.
-                        due.forEach { healKickedAt7718.remove(it) }
-                        try {
+                        // Do not turn permanent unknown/dust/terminal metadata into a retry
+                        // storm. Only the original fresh-buy indexing race releases a lease.
+                        due.forEach {
+                            if (releaseMissingHealLease9466(botBuySecondsOld8418(it), ownerAtKick9466, WalletManager.currentPubkey()))
+                                healKickedAt7718.remove(it, now)
+                        }
+                        if (healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey())) try {
                             com.lifecyclebot.engine.sell.LiveWalletReconciler.reconcileNow(
-                                WalletManager.getWallet(),
-                                "BOT_HOLDING_HEAL_RETRY_7844",
+                                WalletManager.getWallet(), "BOT_HOLDING_HEAL_RETRY_7844",
                             )
                             PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_RETRY_ARMED_7844")
                         } catch (_: Throwable) {}
                         return@launch
                     }
-                    // Mark adoption stays on a fresh on-chain read only (empty map -> 0);
-                    // tracker evidence earns protective ownership, never a priced OPEN row.
-                    val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527)
+                    if (!healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey())) {
+                        due.forEach { onOutcome9466(it, "OWNER_CHANGED") }
+                        return@launch
+                    }
+                    // Keep the existing whole-batch recovery; do not reload the durable
+                    // books once per target simply to obtain a per-mint diagnostic.
+                    val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527, onOutcome9466)
                     if (n > 0) healAdopted7718.addAndGet(n.toLong())
-                    // V5.0.7807 — a bot holding whose basis is still unproven gets a
-                    // protective BASIS_UNCERTAIN owner now instead of staying unmanaged.
-                    val p7819 = protectUnadoptedBotHoldings7807(subset, holdingProofs8527) + protectUnadoptedBotHoldings7807(trackerOnly7819)
+                    if (!healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey())) {
+                        due.forEach { onOutcome9466(it, "OWNER_CHANGED") }
+                        return@launch
+                    }
+                    val p7819 = protectUnadoptedBotHoldings7807(subset, holdingProofs8527, onOutcome9466) +
+                        protectUnadoptedBotHoldings7807(trackerOnly7819, onOutcome9466 = onOutcome9466)
                     if (p7819 > 0) healProtected7819.addAndGet(p7819.toLong())
                     lastHeal7718 = "mints=${due.size} adopted=$n protected7819=$p7819 trackerOnly7819=${trackerOnly7819.size}"
+                    // Keep the historical counter; its zero-adoption name never proves a basis failure.
                     PipelineHealthCollector.labelInc(if (n > 0) "BOT_HOLDING_HEAL_ADOPTED_7718" else "BOT_HOLDING_HEAL_STILL_AWAITING_BASIS_7718")
-                    ForensicLogger.lifecycle(
-                        "BOT_HOLDING_HEAL_7718",
-                        "mints=${due.joinToString(",") { it.take(10) }} adopted=$n action=bot_holdings_are_never_left_unmanaged",
+                    if (n == 0) PipelineHealthCollector.labelInc("BOT_HOLDING_HEAL_NO_ADOPTION_9466")
+                    ForensicLogger.lifecycle("BOT_HOLDING_HEAL_7718",
+                        "mints=${due.joinToString(",")} adopted=$n protected=$p7819 action=see_per_target_evidence9466")
+                } catch (error9466: Throwable) {
+                    healFailed9466.incrementAndGet()
+                    due.forEach { onOutcome9466(it, "EXCEPTION_${error9466.javaClass.simpleName}") }
+                } finally {
+                    for (mint in due) recordHealTarget9466(
+                        mint, outcomes9466[mint] ?: "NO_PROGRESS_REASON_UNAVAILABLE",
+                        amounts9466[mint], proofs9466[mint], sources9466[mint] ?: "NO_CURRENT_PROOF",
+                        snapshotOwner9466 = if (sources9466[mint]?.startsWith("SNAPSHOT_") == true) snapshotForDiagnostics9466?.owner.orEmpty() else "",
+                        snapshotAt9466 = if (sources9466[mint]?.startsWith("SNAPSHOT_") == true) snapshotForDiagnostics9466?.observedAtMs ?: 0L else 0L,
                     )
-                } catch (_: Throwable) {}
+                    healFinished9466.incrementAndGet()
+                }
             }
-        } catch (_: Throwable) {}
+        } catch (error9466: Throwable) {
+            healFailed9466.incrementAndGet()
+            healFinished9466.incrementAndGet()
+            due.forEach { recordHealTarget9466(it, "LAUNCH_FAILED_${error9466.javaClass.simpleName}") }
+        }
     }
 
     /**
@@ -385,15 +595,27 @@ object LiveCanonicalRecovery6686 {
         mint: String, amount: CanonicalTokenAmount,
         proof8527: com.lifecyclebot.engine.truth.WalletHoldingRead8527? = null,
         nowMs: Long = System.currentTimeMillis(),
+        onRejected9466: ((String) -> Unit)? = null,
     ): Boolean {
         val signed8527 = try { com.lifecyclebot.network.SignedTxLedger8085.historyFor8090(mint) }
-            catch (_: Throwable) { return false }
+            catch (_: Throwable) {
+                try { onRejected9466?.invoke("SIGNED_HISTORY_UNAVAILABLE") } catch (_: Throwable) {}
+                return false
+            }
         val lastSell8527 = maxOf(
             SellLanding8368.lastMovingSellAt8368(signed8527),
             CanonicalPositionAuthority6441.lastClosedLiveAtMs8094(mint),
             com.lifecyclebot.engine.truth.LiveReceiptSpent7959.lastLiveFullCloseMs(mint) ?: 0L,
         )
         val owner8527 = WalletManager.currentPubkey()
+        // An explicit wallet read remains bound to its signer even for never-sold
+        // liabilities. Canonical mutation callers repeat this check under their lock.
+        // The existing null-proof protective fallback remains unchanged.
+        if (proof8527 != null && !healOwnerMatches9466(proof8527.owner, owner8527)) {
+            try { PipelineHealthCollector.labelInc("WALLET_RECOVERY_OWNER_MISMATCH_9466") } catch (_: Throwable) {}
+            try { onRejected9466?.invoke("PROOF_OWNER_MISMATCH") } catch (_: Throwable) {}
+            return false
+        }
         val observation8527 = proof8527 ?: com.lifecyclebot.engine.truth.WalletHoldingFreshness8527.fromSnapshot(
             WalletAccountCache.evidence(), mint, owner8527, nowMs, 60_000L,
         )
@@ -401,7 +623,13 @@ object LiveCanonicalRecovery6686 {
             mint, amount, owner8527, observation8527, lastSell8527,
             signed8527.any { it.side == "SELL" && it.unresolved }, nowMs,
         )
-        if (!accepted8527) try { PipelineHealthCollector.labelInc("WALLET_RECOVERY_STALE_AFTER_SELL_8527") } catch (_: Throwable) {}
+        if (!accepted8527) {
+            try { PipelineHealthCollector.labelInc("WALLET_RECOVERY_STALE_AFTER_SELL_8527") } catch (_: Throwable) {}
+            try { onRejected9466?.invoke(recoveryRejectionReason9466(
+                mint, amount, owner8527, observation8527, lastSell8527,
+                signed8527.any { it.side == "SELL" && it.unresolved }, nowMs,
+            )) } catch (_: Throwable) {}
+        }
         return accepted8527
     }
 
@@ -418,28 +646,38 @@ object LiveCanonicalRecovery6686 {
     internal fun protectUnadoptedBotHoldings7807(
         subset: Map<String, CanonicalTokenAmount>,
         holdingProofs8527: Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> = emptyMap(),
+        onOutcome9466: ((String, String) -> Unit)? = null,
     ): Int {
         if (subset.isEmpty()) return 0
         val covered7807 = try { CanonicalPositionAuthority6441.protectiveInventoryMints7807("live") } catch (_: Throwable) { emptySet<String>() }
         val pendingEntry8418 = try { CanonicalPositionAuthority6441.pendingEntryLivePositions8418() } catch (_: Throwable) { emptyMap<String, String>() }
         var n7807 = 0
         for ((mint, amount) in subset) {
-            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint])) continue
+            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint],
+                    onRejected9466 = onOutcome9466?.let { report -> { reason -> report(mint, "PROTECT_$reason") } })) continue
             // V5.0.7868 — a covered mint can still be under-covered (wallet > canonical
             // qty): reconcile a never-sold OPEN row's receipt-sized gap to the wallet.
             if (mint in covered7807 && amount.raw > BigInteger.ONE) {
-                if (CanonicalPositionAuthority6441.reconcileOpenQtyToWallet7868(mint, amount.raw, "BOT_HOLDING_HEAL_7718")) n7807++
+                val reconciled9466 = CanonicalPositionAuthority6441.reconcileOpenQtyToWallet7868(mint, amount.raw, "BOT_HOLDING_HEAL_7718")
+                if (reconciled9466) n7807++
+                onOutcome9466?.invoke(mint, if (reconciled9466) "PROTECT_QUANTITY_RECONCILED" else "PROTECT_ALREADY_COVERED")
                 continue
             }
-            if (mint.isBlank() || mint in covered7807 || amount.raw <= BigInteger.ONE) continue
+            if (mint.isBlank() || mint in covered7807 || amount.raw <= BigInteger.ONE) {
+                onOutcome9466?.invoke(mint, "PROTECT_NONACTIONABLE_RAW_OR_COVERED")
+                continue
+            }
             if (com.lifecyclebot.engine.truth.QuoteAssetBasis8418.kind8418(mint) !=
-                com.lifecyclebot.engine.truth.QuoteAssetBasis8418.Kind8418.NONE && !pairedPosition9290(mint)) continue   // V5.0.8418 — a quote asset is never a bot holding
+                com.lifecyclebot.engine.truth.QuoteAssetBasis8418.Kind8418.NONE && !pairedPosition9290(mint)) {
+                onOutcome9466?.invoke(mint, "PROTECT_QUOTE_CASH")
+                continue
+            }   // V5.0.8418 — a quote asset is never a bot holding
             // superseded by V5.0.8418 (review 55e527e6d) — the 8387 skip left a held token with no protective owner for up to
             // 10 min while its buy sat unverified (a hung verifier = unowned stops / rug exits). The bot's own pending buy now
             // gets its protective owner at once, on ITS OWN row (BASIS_UNCERTAIN, promotable by the verified fill, which keeps
             // the row's own buy cost); nothing is relabelled as a wallet remnant.
             val restored9048 = try { CanonicalPositionAuthority6441.restoreExactLiveReceipt9048(mint, amount, holdingProofs8527[mint]) } catch (_: Throwable) { null }
-            if (restored9048 != null) { n7807++; continue }
+            if (restored9048 != null) { n7807++; onOutcome9466?.invoke(mint, "PROTECT_EXACT_RECEIPT_RESTORED"); continue }
             val pendingId8418 = pendingEntry8418[mint]
             if (pendingId8418 != null) try { PipelineHealthCollector.labelInc("BOT_HOLDING_PENDING_VERIFY_PROTECTED_8418") } catch (_: Throwable) {}
             // V5.0.8418 — the bot's own buy whose canonical row is not written yet (tokens land before the receipt is booked)
@@ -447,11 +685,15 @@ object LiveCanonicalRecovery6686 {
             // (reconcile ids LIVE_PROTECT_7807:677RzF… / Ac6PLX…). Its own row arrives within the minute and owns it.
             if (pendingId8418 == null && botBuySecondsOld8418(mint)) {
                 try { PipelineHealthCollector.labelInc("BOT_BUY_OWN_ROW_PENDING_NO_SECOND_OWNER_8418") } catch (_: Throwable) {}
+                onOutcome9466?.invoke(mint, "PROTECT_RECENT_BUY_OWN_ROW_PENDING")
                 continue
             }
             // V5.0.8053 — a holding the bot's own journal bought is never left unmanaged: the dust stamp does not
             // exempt it from protective ownership (5.0.8051 Normie: coverage VIOLATION, 14 heal kicks, adopted 0).
-            if (isDustUnroutable7714(mint) && !botJournalBought8053(mint)) continue
+            if (isDustUnroutable7714(mint) && !botJournalBought8053(mint)) {
+                onOutcome9466?.invoke(mint, "PROTECT_ROUTE_DUST_RETRY")
+                continue
+            }
             val row7807 = try { HostWalletTokenTracker.getEntry(mint) } catch (_: Throwable) { null }
             val r7807 = try {
                 CanonicalPositionAuthority6441.ensureProtectiveLiveOwnership7807(
@@ -469,6 +711,7 @@ object LiveCanonicalRecovery6686 {
                     walletRecovery8527 = true, holdingRead8527 = holdingProofs8527[mint],
                 )
             } catch (_: Throwable) { CanonicalPositionAuthority6441.ProtectiveOwnership7807.REFUSED }
+            onOutcome9466?.invoke(mint, "PROTECT_${r7807.name}")
             if (r7807 == CanonicalPositionAuthority6441.ProtectiveOwnership7807.CREATED ||
                 r7807 == CanonicalPositionAuthority6441.ProtectiveOwnership7807.ATTACHED_TO_EXISTING_ROW) n7807++
         }
@@ -860,6 +1103,7 @@ object LiveCanonicalRecovery6686 {
         status: BotStatus,
         walletMints: Map<String, CanonicalTokenAmount>,
         holdingProofs8527: Map<String, com.lifecyclebot.engine.truth.WalletHoldingRead8527> = emptyMap(),
+        onOutcome9466: ((String, String) -> Unit)? = null,
     ): Int {
         if (walletMints.isEmpty()) return 0
         // The canonical promotion can commit before its entry snapshot. After a restart, finish that exact
@@ -879,10 +1123,17 @@ object LiveCanonicalRecovery6686 {
         var repaired = 0
 
         for ((mint, amount) in walletMints) {
-            if (mint.isBlank() || amount.raw <= BigInteger.ONE || existingLive.contains(mint)) continue
-            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint])) continue
+            if (mint.isBlank() || amount.raw <= BigInteger.ONE || existingLive.contains(mint)) {
+                onOutcome9466?.invoke(mint, if (existingLive.contains(mint)) "RECOVER_ALREADY_ACTIVE_CANONICAL" else "RECOVER_NONACTIONABLE_RAW")
+                continue
+            }
+            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint],
+                    onRejected9466 = onOutcome9466?.let { report -> { reason -> report(mint, "RECOVER_$reason") } })) continue
             // V5.0.8418 — USDC / USDT / wSOL (and every guarded base mint) is cash at its quote basis, never a position
-            if (!pairedPosition9290(mint) && com.lifecyclebot.engine.truth.QuoteAssetBasis8418.skipRecovery8418(mint, amount.raw, amount.decimals)) continue
+            if (!pairedPosition9290(mint) && com.lifecyclebot.engine.truth.QuoteAssetBasis8418.skipRecovery8418(mint, amount.raw, amount.decimals)) {
+                onOutcome9466?.invoke(mint, "RECOVER_QUOTE_CASH")
+                continue
+            }
             // V5.0.7714 — see DUST_THE_ROUTES_REFUSE above.
             if (isDustUnroutable7714(mint)) {
                 if (botJournalBought8053(mint)) {
@@ -891,6 +1142,7 @@ object LiveCanonicalRecovery6686 {
                     try { PipelineHealthCollector.labelInc("LIVE_WALLET_DUST_STAMP_LIFTED_BOT_BUY_8053") } catch (_: Throwable) {}
                 } else {
                     try { PipelineHealthCollector.labelInc("LIVE_WALLET_DUST_UNROUTABLE_SKIPPED_7714") } catch (_: Throwable) {}
+                    onOutcome9466?.invoke(mint, "RECOVER_ROUTE_DUST_RETRY")
                     continue
                 }
             }
@@ -901,6 +1153,7 @@ object LiveCanonicalRecovery6686 {
             if (restored9048 != null) {
                 existingLive.add(mint)
                 repaired++
+                onOutcome9466?.invoke(mint, "RECOVER_EXACT_RECEIPT_RESTORED")
                 continue
             }
 
@@ -1072,11 +1325,13 @@ object LiveCanonicalRecovery6686 {
             val chain8024 = if (botAttributed7967(mint)) com.lifecyclebot.engine.truth.OnChainCost8024.resultFor8024(mint, amount.raw) else null
             if (chain8024?.state == com.lifecyclebot.engine.truth.OnChainCost8024.State.PENDING) {
                 try { PipelineHealthCollector.labelInc("ONCHAIN_COST_PENDING_8024") } catch (_: Throwable) {}
+                onOutcome9466?.invoke(mint, "RECOVER_ONCHAIN_COST_PENDING")
                 continue
             }
             // V5.0.7959 — a receipt already realised by a full close is spent (LiveReceiptSpent7959).
             val basis: Basis? = chainBasis8024(mint, chain8024, amount, basisRaw7959) ?: spentReceiptGuard7959(mint, amount, ts, basisRaw7959)
             if (basis == null) {
+                onOutcome9466?.invoke(mint, "RECOVER_BASIS_MISSING")
                 try {
                     ForensicLogger.lifecycle(
                         "LIVE_WALLET_CANONICAL_RECOVERY_BASIS_MISSING_6686",
@@ -1108,7 +1363,8 @@ object LiveCanonicalRecovery6686 {
             }
 
             // Basis lookup may have waited on providers; recheck the same observation before ownership mutation.
-            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint])) continue
+            if (!recoveryHoldingCurrent8527(mint, amount, holdingProofs8527[mint],
+                    onRejected9466 = onOutcome9466?.let { report -> { reason -> report(mint, "RECOVER_$reason") } })) continue
             val safeIdentity = basis.identity.replace(Regex("[^A-Za-z0-9]"), "").takeLast(14).ifBlank { "basis" }
             val positionId = runtimePos?.positionId?.takeIf { it.isNotBlank() }
                 ?: "LIVE_RECOVERED_6686:${mint.take(16)}:$safeIdentity"
@@ -1145,6 +1401,7 @@ object LiveCanonicalRecovery6686 {
                 } catch (_: Throwable) {
                     CanonicalPositionAuthority6441.MutateResult.INVARIANT_VIOLATION
                 }
+                onOutcome9466?.invoke(mint, "RECOVER_QUARANTINE_${recovered7454.name}")
                 if (recovered7454 == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
                     existingLive.add(mint)
                     repaired++
@@ -1248,6 +1505,7 @@ object LiveCanonicalRecovery6686 {
                         walletRecovery8527 = true, holdingRead8527 = holdingProofs8527[mint],
                     )
                 } catch (_: Throwable) { CanonicalPositionAuthority6441.MutateResult.INVARIANT_VIOLATION }
+                onOutcome9466?.invoke(mint, "RECOVER_PENDING_${promoted7133.name}")
                 if (promoted7133 == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
                     existingLive.add(mint)
                     repaired++
@@ -1309,6 +1567,7 @@ object LiveCanonicalRecovery6686 {
                 )
             } catch (_: Throwable) { CanonicalPositionAuthority6441.MutateResult.INVARIANT_VIOLATION }
 
+            onOutcome9466?.invoke(mint, "RECOVER_OPEN_${result.name}")
             if (result == CanonicalPositionAuthority6441.MutateResult.APPLIED) {
                 existingLive.add(mint)
                 repaired++

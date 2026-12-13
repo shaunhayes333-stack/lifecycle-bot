@@ -199,10 +199,65 @@ class Aate9465ModeLearningTest {
     }
     @Test fun oversizedLaneIsExplicitCapacityCoverageAndItsFullExactReceiptSurvives() {
         val e = env("long-lane", 250.0, lane = "L".repeat(ModeLearning.MAX_LANE_CHARS_9465 + 1))
+            // An unrecognized lane correctly infers UNKNOWN. This capacity case needs the actual producer's typed asset witness.
+            .copy(assetClassTag = com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag)
+        assertNull(ModeLearning.terminalExclusion9465(e))
         assertTrue(put(e)); val b = ModeLearning.decodeEntryBook9465(store.rows[ModeLearning.ENTRY_BOOK_9465])
         assertEquals(1L, b.cohortOverflow); assertTrue(b.cohorts.isEmpty())
         val evidence = org.json.JSONObject(store.rows.getValue(ModeLearning.entryReceipt9465(e) + "|evidence"))
         assertEquals(e.lane, evidence.getString("lane")); assertEquals(250.0, evidence.getDouble("netReturnPct"), 0.0)
+        assertTrue(evidence.getBoolean("cohortCapacityUnknown"))
+        assertNull(cohort(lane = e.lane))
+    }
+    @Test fun oversizedLaneStillRequiresAnExplicitSolanaAssetWitness() {
+        val e = env("long-lane-unknown", lane = "L".repeat(ModeLearning.MAX_LANE_CHARS_9465 + 1))
+        assertEquals(com.lifecyclebot.engine.truth.AssetClass.UNKNOWN.tag, e.assetClassTag)
+        for (asset in com.lifecyclebot.engine.truth.AssetClass.values().filter { it != com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN }) {
+            val excluded = e.copy(assetClassTag = asset.tag)
+            assertEquals("MODE_CROSS_ASSET_9465", ModeLearning.terminalExclusion9465(excluded))
+            assertFalse(put(excluded))
+        }
+        assertTrue(store.rows.isEmpty()); assertEquals(0, store.commits); assertNull(cohort())
+    }
+    @Test fun capacityOverflowPreservesLossesExactReceiptsAndExistingCohortsAcrossRestart() {
+        val ordinary = env("ordinary-loss", -20.0)
+        assertTrue(put(ordinary)); val originalCohort = cohort()!!
+        val prefix = "L".repeat(ModeLearning.MAX_LANE_CHARS_9465)
+        val overflow = listOf(env("overflow-win", 250.0, lane = prefix + "A"),
+            env("overflow-loss", -20.0, mode = "LIVE", lane = prefix + "B"),
+            env("overflow-scratch", 0.0, lane = prefix + "A"))
+            .map { it.copy(assetClassTag = com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag) }
+        for (e in overflow) {
+            assertTrue(put(e))
+            val evidence = org.json.JSONObject(store.rows.getValue(ModeLearning.entryReceipt9465(e) + "|evidence"))
+            assertEquals(e.positionId, evidence.getString("positionId")); assertEquals(e.tradeId, evidence.getString("tradeId"))
+            assertEquals(e.economicEventId, evidence.getString("economicEventId")); assertEquals(e.mint, evidence.getString("mint"))
+            assertEquals(e.lane, evidence.getString("lane")); assertEquals(e.mode, evidence.getString("environment"))
+            assertEquals(e.realizedReturnPct, evidence.getDouble("netReturnPct"), 0.0)
+            assertEquals(e.realizedPnlSol, evidence.getDouble("netPnlSol"), 0.0)
+            assertEquals(entryAt, evidence.getLong("entryAtMs")); assertEquals(e.atMs, evidence.getLong("terminalAtMs"))
+            assertTrue(evidence.getBoolean("cohortCapacityUnknown"))
+            assertNull(cohort(e.mode, e.lane))
+        }
+        val committed = LinkedHashMap(store.rows)
+        ModeLearning.forgetResident9465(); assertTrue(ModeLearning.hydrate9465(store))
+        overflow.forEach { assertTrue(put(it)) }; assertTrue(put(ordinary))
+        assertEquals(committed, store.rows); assertEquals(4, store.commits)
+        val book = ModeLearning.decodeEntryBook9465(store.rows[ModeLearning.ENTRY_BOOK_9465])
+        assertEquals(3L, book.cohortOverflow); assertEquals(1, book.cohorts.size)
+        assertEquals(originalCohort, cohort()); assertEquals(1L, cohort()!!.losses)
+        for (e in overflow) assertNull(ModeLearning.getScoreBonus9465(e.lane, e.mode, "BUILDING", 5000.0, "CREATE", entryAt))
+    }
+    @Test fun laneAtCapacityBoundaryRetainsItsWholePositionOutcome() {
+        val e = env("lane-at-limit", 250.0, lane = "L".repeat(ModeLearning.MAX_LANE_CHARS_9465))
+            .copy(assetClassTag = com.lifecyclebot.engine.truth.AssetClass.SOLANA_TOKEN.tag)
+        assertTrue(put(e))
+        val c = cohort(lane = e.lane)!!
+        assertEquals(1L, c.completed); assertEquals(250.0, c.sumNetPct, 0.0); assertEquals(1L, c.above200)
+        val book = ModeLearning.decodeEntryBook9465(store.rows[ModeLearning.ENTRY_BOOK_9465])
+        assertEquals(0L, book.cohortOverflow); assertEquals(1, book.cohorts.size)
+        val evidence = org.json.JSONObject(store.rows.getValue(ModeLearning.entryReceipt9465(e) + "|evidence"))
+        assertFalse(evidence.getBoolean("cohortCapacityUnknown")); assertEquals(e.lane, evidence.getString("lane"))
     }
     @Test fun explicitLearningEpochStartsNewActiveCohortAndDoesNotReplayOldTerminals() {
         val old = env("old"); put(old); val reset = old.atMs + 1L; LearningEpoch8164.setForTest8164(reset)

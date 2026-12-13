@@ -10,6 +10,7 @@ import com.lifecyclebot.engine.sell.StopRoute8189
 import com.lifecyclebot.engine.truth.HeldExitQuote8189
 import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441
 import com.lifecyclebot.engine.truth.MarkIdentityRepairAuthority7236
+import com.lifecyclebot.engine.truth.PositionDisplayTruth8078
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -69,28 +70,56 @@ class Aate8189ExitBankingTest {
         LifecycleEvidence8189.resetForTest8189()
         // superseded by V5.0.8363 — a +120 % peak now arms the green floor (max(net BE, 50 % of the peak) = +60 %): the
         // hold no longer defers a -15 % stop after it (the 8360 audit: +180 % peaks realised at -13 %).
-        val peaked = live("peaked8363", "DIAMOND_HANDS_RUNNER", price = 0.85, peak = 120.0)
-        assertTrue(LifecycleHold8065.holding8065(peaked))
-        assertNull(LifecycleHold8065.defer8065(peaked, "STRICT_SL_-15"))
+        val peaked = live("peaked8363", "DIAMOND_HANDS_RUNNER", price = 0.85, peak = 120.0).also {
+            it.position = it.position.copy(positionId = "LIVE:${it.mint}:8189", costSol = 1.0)
+        }
+        // V5.0.9465 requires the exact LIVE lot's verified return window. A historical percentage alone
+        // cannot establish it. Exercise the real canonical/quote owners and peak ratchet used by live readers.
+        assertFalse(LifecycleHold8065.holding8065(peaked))
+        LiveProfitFixture9465(peaked).use { f ->
+            val at = System.currentTimeMillis() - 1_000L
+            f.mark(60.0, atMs = at)
+            f.mark(120.0, atMs = at + 1L)
+            f.mark(-15.0, atMs = at + 2L)
+            assertTrue(LifecycleHold8065.holding8065(peaked))
+            assertNull(LifecycleHold8065.defer8065(peaked, "STRICT_SL_-15"))
+        }
         // superseded by V5.0.8363 — with the green floor, the evidence hold defers only exits ABOVE the armed floor (a peak
         // under +25 % is an unproven loser and released by 8109; any peak at or above +20 % arms the floor). So the hold is
         // exercised at +70 % after a +120 % peak (floor +60 %): an ordinary exit there is still held and named.
         // V5.0.8370 — owner restored the 8114 trail: the floor at a +120 % peak is max(3a +48, trail +43) = +48 %; +70 % is held.
-        val ts = live("proven8189", "DIAMOND_HANDS_RUNNER", price = 1.70, peak = 120.0)
-        assertTrue(LifecycleHold8065.holding8065(ts))
-        val named = LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT")
-        assertNotNull(named)
-        assertTrue(named!!, named.startsWith("LIFECYCLE_HOLD_8189_PROVEN_PEAK_"))
-        assertEquals(LifecycleHold8065.FLOOR_PCT, StopAuthority7887.stopMagFor(ts), 0.0)
-        for (r in listOf("RUG_DETECTED", "LIQUIDITY_DRAIN_EXIT", "RAPID_CATASTROPHE_STOP", "MANUAL_SELL", "FREEZE_AUTHORITY_FROZEN_EXIT"))
-            assertNull(r, LifecycleHold8065.defer8065(ts, r))
-        // the tier-1 passes above settled the episode (no regret); defer again, then release once price falls through the floor
-        assertNotNull(LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT"))
-        assertEquals(1, LifecycleEvidence8189.deferralOf8189("proven8189|1")?.first)
-        ts.lastPrice = 0.55
-        assertNull(LifecycleHold8065.defer8065(ts, "STRICT_SL_-45"))
-        assertNull(LifecycleEvidence8189.deferralOf8189("proven8189|1"))
-        assertTrue(LifecycleEvidence8189.statusLine8189(), LifecycleEvidence8189.statusLine8189().contains("regret=1"))
+        val ts = live("proven8189", "DIAMOND_HANDS_RUNNER", price = 1.70, peak = 120.0).also {
+            it.position = it.position.copy(positionId = "LIVE:${it.mint}:8189", costSol = 1.0)
+        }
+        LiveProfitFixture9465(ts).use { f ->
+            val at = System.currentTimeMillis() - 1_000L
+            f.mark(60.0, atMs = at)
+            f.mark(120.0, atMs = at + 1L)
+            f.mark(70.0, atMs = at + 2L)
+            assertEquals(120.0, PositionDisplayTruth8078.profitReturn9465(ts)!!.peakPct, 1e-9)
+            // Unknown or another lot's quote cannot keep an ordinary hold armed, even with a historical peak.
+            f.loseQuote()
+            assertFalse(LifecycleHold8065.holding8065(ts))
+            assertNull(LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT"))
+            f.mark(70.0, atMs = at + 3L, quotePositionId = "LIVE:other-lot:8189")
+            assertNull(PositionDisplayTruth8078.profitReturn9465(ts))
+            assertFalse(LifecycleHold8065.holding8065(ts))
+            f.mark(70.0, atMs = at + 4L)
+            assertTrue(LifecycleHold8065.holding8065(ts))
+            val named = LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT")
+            assertNotNull(named)
+            assertTrue(named!!, named.startsWith("LIFECYCLE_HOLD_8189_PROVEN_PEAK_"))
+            assertEquals(LifecycleHold8065.FLOOR_PCT, StopAuthority7887.stopMagFor(ts), 0.0)
+            for (r in listOf("RUG_DETECTED", "LIQUIDITY_DRAIN_EXIT", "RAPID_CATASTROPHE_STOP", "MANUAL_SELL", "FREEZE_AUTHORITY_FROZEN_EXIT"))
+                assertNull(r, LifecycleHold8065.defer8065(ts, r))
+            // The tier-1 passes settled the episode (no regret); defer again, then release through the hard floor.
+            assertNotNull(LifecycleHold8065.defer8065(ts, "CORTEX_EXIT_7897_MOONSHOT_FWD-7PCT"))
+            assertEquals(1, LifecycleEvidence8189.deferralOf8189("proven8189|1")?.first)
+            f.mark(-45.0, atMs = at + 5L)
+            assertNull(LifecycleHold8065.defer8065(ts, "STRICT_SL_-45"))
+            assertNull(LifecycleEvidence8189.deferralOf8189("proven8189|1"))
+            assertTrue(LifecycleEvidence8189.statusLine8189(), LifecycleEvidence8189.statusLine8189().contains("regret=1"))
+        }
     }
 
     @Test fun sealedRunnerWithAProvenSetupIsHeldWithoutItThePositionTradesItsLane() {

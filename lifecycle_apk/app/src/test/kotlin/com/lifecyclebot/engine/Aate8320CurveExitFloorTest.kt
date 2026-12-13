@@ -89,9 +89,9 @@ class Aate8320CurveExitFloorTest {
         }
         assertTrue(src("v3/scoring/ProjectSniperAI.kt").contains("marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd)?.let { return noEngage(it, tokenAgeSecs) }"))
         assertTrue(src("engine/LaneEntryContract6342.kt").contains("ProjectSniperAI.marketRefusal9465(ts.mint, ts.lastMcap, ts.lastLiquidityUsd) != null"))
-        // Established lanes keep the 3-arg floor.
-        assertTrue(src("v3/scoring/QualityTraderAI.kt").contains("laneLiquidityRefusal8140(\"QUALITY\", liquidityUsd, minLiqUsd)"))
-        assertTrue(src("v3/scoring/BlueChipTraderAI.kt").contains("laneLiquidityRefusal8140(\"BLUECHIP\", liquidityUsd, minLiq)"))
+        // Established lanes keep their physical floor; the optional learned-negative context also carries the exact mint.
+        assertTrue(src("v3/scoring/QualityTraderAI.kt").contains("laneLiquidityRefusal8140(\"QUALITY\", liquidityUsd, minLiqUsd,\n            learnedLiquidityContext9467, mint)"))
+        assertTrue(src("v3/scoring/BlueChipTraderAI.kt").contains("laneLiquidityRefusal8140(\"BLUECHIP\", liquidityUsd, minLiq,\n            learnedLiquidityContext9467, mint)"))
     }
 
     @Test fun preTradeHardGateWiring() {

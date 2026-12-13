@@ -94,13 +94,16 @@ class Aate7819PaperSizingWalletTest {
     @Test fun healProtectsFromTrackerEvidenceWhenTheLiveCacheIsCold() {
         val rec = src("engine/LiveCanonicalRecovery6686.kt")
         val heal = rec.substringAfter("fun requestAdoptionAsync7718(").substringBefore("internal fun protectUnadoptedBotHoldings7807(")
-        assertTrue(heal.contains("trackerHoldings7819(due.filter { it !in subset.keys })"))
-        assertTrue(heal.contains("protectUnadoptedBotHoldings7807(subset, holdingProofs8527) + protectUnadoptedBotHoldings7807(trackerOnly7819)"))
+        // 9466 excludes explicit manual ownership and retains a diagnostic callback on both paths.
+        assertTrue(heal.contains("trackerHoldings7819(eligible9466.filter { it !in subset.keys })"))
+        assertTrue(heal.contains("protectUnadoptedBotHoldings7807(subset, holdingProofs8527, onOutcome9466) +"))
+        assertTrue(heal.contains("protectUnadoptedBotHoldings7807(trackerOnly7819, onOutcome9466 = onOutcome9466)"))
         // Priced adoption stays on the on-chain read; tracker evidence is protective only.
-        assertTrue(heal.contains("val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527)"))
+        assertTrue(heal.contains("val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527, onOutcome9466)"))
         assertFalse(heal.contains("recoverWalletSnapshot(BotService.status, trackerOnly7819)"))
         // A complete fresh read that omits a mint proves it gone.
-        assertTrue(heal.contains("if (completeRead7819) emptyMap<String, CanonicalTokenAmount>() else"))
+        assertTrue(heal.contains("if (completeRead7819) emptyMap<String, CanonicalTokenAmount>()"))
+        assertTrue(heal.contains("else trackerHoldings7819(eligible9466.filter"))
         // No buy, no paper ledger, no sell is reached from the heal.
         assertFalse(heal.contains("PaperAccountLedger6430"))
         assertFalse(heal.contains("liveBuy"))

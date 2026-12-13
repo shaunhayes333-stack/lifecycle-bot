@@ -138,7 +138,8 @@ class Aate7951SpecialistOwnershipTest {
         assertTrue("Native original common-scale ownership must be captured before opportunity review",
             Regex("""val\s+original8522\s*=\s*SpecialistOwnership7951\.onCommonScale7951\(ts\.mint,\s*out\.toMap\(\)\)""").containsMatchIn(bridge))
         assertTrue(compactBridge.contains("val(effective8522,opportunity8522)=opportunityReview8522(ts,original8522,now,paper)"))
-        assertTrue(compactBridge.contains("val snapshot8372=Snapshot(ts.mint,f,now,effective8522,marketInputs8522,original8522,opportunity8522)".replace(" ", "")))
+        // 9465 carries the current hunter pick identity with the same completed ownership snapshot.
+        assertTrue(compactBridge.contains("val snapshot8372=Snapshot(ts.mint,f,now,effective8522,marketInputs8522,original8522,opportunity8522,hunterPickKey9465)".replace(" ", "")))
         assertTrue(compactBridge.contains("cache[ts.mint]=Cached(snapshot8372)"))
         assertTrue(compactBridge.contains("return snapshot8372.also".replace(" ", "")))
         assertTrue(src("engine/TradeAuthorizer.kt").contains("SpecialistOwnership7951.authorizerReadyConviction7951(requestedBook.name, mint, candidateVersion7624, score, safeConfidence)"))

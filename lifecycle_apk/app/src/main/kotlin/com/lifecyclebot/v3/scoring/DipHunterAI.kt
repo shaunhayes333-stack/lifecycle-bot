@@ -273,6 +273,7 @@ object DipHunterAI {
         // V5.0.7389 — the caller's read of the chart: a higher low printed after the
         // dip low, price back above it, buy pressure >= 50 and volume present.
         bounceConfirmed: Boolean = true,
+        learnedLiquidityContext9467: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467? = null,
     ): DipSignal {
         
         // ═══════════════════════════════════════════════════════════════════
@@ -328,7 +329,8 @@ object DipHunterAI {
         }
         
         // Liquidity check — V5.0.8140: an unread pool defers (never "low"); a real one below the floor refuses, naming DIP_HUNTER.
-        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("DIP_HUNTER", liquidityUsd, MIN_LIQUIDITY_USD)?.let { return noDip(it) }
+        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("DIP_HUNTER", liquidityUsd, MIN_LIQUIDITY_USD,
+            learnedLiquidityContext9467, mint)?.let { return noDip(it) }
         
         val liqRatio = liquidityUsd / marketCapUsd
         if (liqRatio < MIN_LIQUIDITY_RATIO) {

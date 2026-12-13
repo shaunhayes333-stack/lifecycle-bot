@@ -2336,7 +2336,9 @@ object CandidateAdmission8136 {
             if (!FdgGate8365.shadowOnly8393()) {
                 if (it.admitted) PerCoinTruth9256.noteAdmitted9256(ts.mint, nowMs)   // V5.0.9256 — the side every record door is graded against
                 if (it.admitted) PerCoinTruth9256.noteLaneAdmitted9274(ts.mint, candidate.lane, nowMs,
-                    it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode)   // same mode/lane/setup as each recorded learned door
+                    it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN", mode,
+                    com.lifecyclebot.engine.SpecialistBrainBridge7542.liquidityContext9467(ts, candidate.lane, nowMs,
+                        it.chosenSetup ?: candidate.nativeSetup8213 ?: "UNKNOWN"))   // same current context on both sides of the learned liquidity door
                 noteDecision8144(ts.mint, candidate.lane, candidate, it, version, mode, nowMs, evidenceRevision8870)
                 VerdictLedger9455.noteAdmission9455(ts.mint, candidate.lane, it.terminal.name, it.reason, VerdictLedger9455.metricsOf9455(ts, it.costSizeSol), nowMs)   // V5.0.9455 — one verdict per metric
                 // V5.0.9231 — a LIVE STRONG coin under $100k is followed to where it stops (measurement only)

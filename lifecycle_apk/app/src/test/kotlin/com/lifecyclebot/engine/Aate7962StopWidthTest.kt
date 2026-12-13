@@ -34,6 +34,6 @@ class Aate7962StopWidthTest {
         val lab = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
         assertTrue(lab.contains("dipBeforePeakPct = o.dipBeforePeak7962"))
         val rec = File("src/main/kotlin/com/lifecyclebot/engine/LiveCanonicalRecovery6686.kt").readText()
-        assertTrue(rec.contains("singleMintReads7962(due.filter"))
+        assertTrue(rec.contains("singleMintReads7962(eligible9466.filter { it !in cachedProofs9466 }, ownerAtKick9466, onOutcome9466)"))
     }
 }

@@ -170,7 +170,7 @@ class Aate8527WalletRecoveryExitContinuityTest {
             assertTrue(method, body.indexOf("lock.lock()") < body.indexOf("recoveryHoldingCurrent8527("))
             assertTrue(method, body.contains("walletRecovery8527"))
         }
-        assertTrue(recovery.contains("recoverWalletSnapshot(BotService.status, subset, holdingProofs8527)"))
+        assertTrue(recovery.contains("recoverWalletSnapshot(BotService.status, subset, holdingProofs8527, onOutcome9466)"))
         assertTrue(src("engine/HostWalletTokenTracker.kt").contains("recoveryHoldingCurrent8527(mint, pair)"))
         assertTrue(src("engine/WalletReconciler.kt").contains("recoveryHoldingCurrent8527(mint, pair)"))
         assertTrue(src("engine/sell/LiveWalletReconciler.kt").contains("recoveryHoldingCurrent8527(mint, pair)"))

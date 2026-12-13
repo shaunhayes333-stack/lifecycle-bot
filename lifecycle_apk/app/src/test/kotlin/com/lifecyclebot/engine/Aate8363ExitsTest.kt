@@ -110,7 +110,11 @@ class Aate8363ExitsTest {
         assertTrue(lh.contains("GreenFloor8363.breachedFor8363(ts, g) -> \"LIFECYCLE_GREEN_FLOOR_8363_"))
         assertTrue(lh.contains("if (GreenFloor8363.breachedFor8363(ts, g)) { GreenFloor8363.noteFired8363(\"LIFECYCLE_RELEASED\"); return release8189(ts, reason) }"))
         val tb = src("engine/TailBag8034.kt")
-        assertTrue(tb.contains("decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered, floor8363)"))
+        // 9465 compares the current return with a floor of the same basis; missing proof releases an ordinary hold.
+        assertTrue(tb.contains("GreenFloor8363.comparisonFor9465(ts)"))
+        assertTrue(tb.contains("floor9465.currentPct <= floor9465.floorPct"))
+        assertTrue(tb.contains("val d = if (tail != null && (floor9465 == null || breached9465)) Decision.Pass else"))
+        assertTrue(tb.contains("funded8136(decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered), ts, capitalRecovered)"))
         // The rug / catastrophic exits still run first and are never held for a floor.
         val lhMark = lh.substringAfter("val why: Pair<String, Double>? = when {")
         assertTrue(lhMark.indexOf("g <= -FLOOR_PCT ->") < lhMark.indexOf("GreenFloor8363.breachedFor8363(ts, g)"))

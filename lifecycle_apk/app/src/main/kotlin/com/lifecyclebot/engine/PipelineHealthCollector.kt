@@ -4915,7 +4915,8 @@ object PipelineHealthCollector {
 
     private fun botBuyCoverageSection7819(): String {
         val pk7718 = try { com.lifecyclebot.engine.WalletManager.currentPubkey() } catch (_: Throwable) { "" }
-        val d7718 = com.lifecyclebot.engine.sell.LiveExitCoverageGuard7701.assess(pk7718)
+        val evidence9466 = ArrayList<String>()
+        val d7718 = com.lifecyclebot.engine.sell.LiveExitCoverageGuard7701.assessWithEvidence9466(pk7718, evidence9466)
         val unmanaged7819: List<String> = (d7718 as? com.lifecyclebot.engine.sell.LiveExitCoverageGuard7701.Decision.Blocked)
             ?.takeIf { it.reasonCode == "UNMANAGED_BOT_WALLET_HOLDING" }?.mints ?: emptyList()
         val line7718 = when (d7718) {
@@ -4923,7 +4924,7 @@ object PipelineHealthCollector {
                 if (d7718.reasonCode == "UNMANAGED_BOT_WALLET_HOLDING")
                     "VIOLATION unmanagedBotMints=${d7718.mints.size} mints=${d7718.mints.joinToString(",") { it.take(8) }.take(120)} (heal kicked; see Wallet adoption line)"
                 else "UNKNOWN ${d7718.reasonCode}"
-            else -> "OK every bot holding is inside canonical exit scope"
+            else -> "OK no actionable bot inventory coverage gap; see per-mint evidence"
         }
         val prot7807 = try {
             com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.protectiveInventory7807("live")
@@ -4932,6 +4933,9 @@ object PipelineHealthCollector {
         sb.append("  Bot-buy coverage (§7718):     ").append(line7718)
             .append(" protectiveInventory7807=${prot7807.size} fundedQuarantined7807=${prot7807.count { it.lifecycle == com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.Lifecycle.QUARANTINED }}")
             .append("\n")
+        for (line9466 in evidence9466) sb.append("  Bot inventory evidence (§9466): ").append(line9466).append("\n")
+        val healEvidence9466 = com.lifecyclebot.engine.LiveCanonicalRecovery6686.healEvidenceLines9466()
+        if (healEvidence9466.isNotBlank()) sb.append(healEvidence9466).append("\n")
         val paper7819 = try { RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }
         if (paper7819) sb.append(paperModeLiveHoldingsAlarm7819(unmanaged7819, prot7807.map { it.mint }.distinct()))
         return sb.toString()

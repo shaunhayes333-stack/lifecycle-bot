@@ -57,7 +57,8 @@ class Aate8271DirectiveTest {
         assertTrue(PipelineHealthCollector.isNonTerminalBuyDeferral7868("SAFETY_FREEZE_PROOF_PENDING_DEFER_8271"))
         assertTrue(g.contains("blockReason = \"HARD_BLOCK_FREEZE_AUTHORITY\""))   // verified retained authority still hard
         val r = File("src/main/kotlin/com/lifecyclebot/engine/RunnerGrab7967.kt").readText()
-        assertTrue(r.contains("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, g) && g > HARD_STOP_PCT) return"))
+        // 9465 uses the matched return for profit giveback, retaining raw g for the protective hard stop.
+        assertTrue(r.contains("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, profitNow9465) && g > HARD_STOP_PCT) return"))
     }
 
     @Test fun sizingCeilingAndFloorBehave() = synchronized(PaperAccountLedger6430) {

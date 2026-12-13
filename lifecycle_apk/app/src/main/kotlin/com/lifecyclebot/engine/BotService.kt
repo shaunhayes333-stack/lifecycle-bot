@@ -1255,11 +1255,14 @@ class BotService : Service() {
     /** Recheck physical native criteria first; the carried inverse can change only its late score verdict. */
     private fun operatorQualityAssessment8522(ts: com.lifecyclebot.data.TokenState,
                                                inputs: SpecialistMarketInputs8522.Read): com.lifecyclebot.v3.scoring.QualityTraderAI.QualitySignal {
+        val liquidity9467 = ts.lastLiquidityUsd
+        val liquidityContext9467 = SpecialistBrainBridge7542.liquidityContext9467(ts, "QUALITY")
         val raw = com.lifecyclebot.v3.scoring.QualityTraderAI.evaluate(
             mint = ts.mint, symbol = ts.symbol, currentPrice = inputs.price, marketCapUsd = ts.lastMcap,
-            liquidityUsd = ts.lastLiquidityUsd, buyPressure = (inputs.buyPressurePct ?: 50.0).toInt(),
+            liquidityUsd = liquidity9467, buyPressure = (inputs.buyPressurePct ?: 50.0).toInt(),
             tokenAgeMinutes = inputs.age.inputMinutes, holderCount = ts.peakHolderCount.coerceAtLeast(0),
             topHolderPct = laneTopHolderPct7809(ts), v3Score = inputs.v3Score, isMeme = false,
+            learnedLiquidityContext9467 = liquidityContext9467,
         )
         val (eligible, reason) = SpecialistInputParity8527.ageDecision8527("QUALITY", raw.shouldEnter, raw.reason, inputs.age)
         return NativeOpportunityDoor8522.quality8522(raw.copy(shouldEnter = eligible, reason = reason),
@@ -1268,12 +1271,15 @@ class BotService : Service() {
 
     private fun operatorBlueChipAssessment8522(ts: com.lifecyclebot.data.TokenState,
                                                 inputs: SpecialistMarketInputs8522.Read): com.lifecyclebot.v3.scoring.BlueChipTraderAI.BlueChipSignal {
+        val liquidity9467 = ts.lastLiquidityUsd
+        val liquidityContext9467 = SpecialistBrainBridge7542.liquidityContext9467(ts, "BLUECHIP")
         val raw = com.lifecyclebot.v3.scoring.BlueChipTraderAI.evaluate(
             mint = ts.mint, symbol = ts.symbol, currentPrice = inputs.price, marketCapUsd = ts.lastMcap,
-            liquidityUsd = ts.lastLiquidityUsd, topHolderPct = laneTopHolderPct7809(ts),
+            liquidityUsd = liquidity9467, topHolderPct = laneTopHolderPct7809(ts),
             buyPressurePct = inputs.buyPressurePct ?: 50.0, v3Score = inputs.v3Score,
             v3Confidence = inputs.v3Confidence, momentum = inputs.momentumPct ?: 0.0,
             volatility = ts.volatility ?: 0.0,
+            learnedLiquidityContext9467 = liquidityContext9467,
         )
         return NativeOpportunityDoor8522.blueChip8522(raw,
             SpecialistBrainBridge7542.opportunityDecision8522(ts.mint, "BLUECHIP", token = ts))
@@ -1310,13 +1316,15 @@ class BotService : Service() {
 
     private fun operatorDipAssessment8522(ts: com.lifecyclebot.data.TokenState, recentHigh: Double,
                                           dipVolVsAvg: Double, tokenAgeHours: Double, bounce: Boolean): com.lifecyclebot.v3.scoring.DipHunterAI.DipSignal {
+        val liquidity9467 = ts.lastLiquidityUsd
+        val liquidityContext9467 = SpecialistBrainBridge7542.liquidityContext9467(ts, "DIP_HUNTER")
         val raw = com.lifecyclebot.v3.scoring.DipHunterAI.evaluate(
             mint = ts.mint,
             symbol = ts.symbol,
             currentPrice = ts.ref,
             highPrice = recentHigh,
             marketCapUsd = ts.lastMcap,
-            liquidityUsd = ts.lastLiquidityUsd,
+            liquidityUsd = liquidity9467,
             buyPressurePct = ts.lastBuyPressurePct,
             volumeVsAvg = dipVolVsAvg,
             tokenAgeHours = tokenAgeHours,
@@ -1324,6 +1332,7 @@ class BotService : Service() {
             holderChange24h = holderChange7764(ts),
             isDevSelling = SpecialistInputParity8527.namedDevSelling8527(ts),
             bounceConfirmed = bounce,
+            learnedLiquidityContext9467 = liquidityContext9467,
         )
         return NativeOpportunityDoor8522.dip8522(raw,
             SpecialistBrainBridge7542.opportunityDecision8522(ts.mint, "DIP_HUNTER", token = ts), ts.ref, recentHigh)
@@ -14211,6 +14220,8 @@ class BotService : Service() {
         return try {
             val laneKey = lane.uppercase().replace('-', '_').replace(' ', '_')
             if (laneKey !in setOf("QUALITY", "BLUECHIP", "BLUE_CHIP", "TREASURY", "CASHGEN", "MOONSHOT", "STANDARD")) return null
+            // A setup bridge cannot replace this exact lane's already-qualified adverse path refusal.
+            if (com.lifecyclebot.engine.truth.PerCoinTruth9256.qualifiedLiquidityRefusal9467(blockedReason, laneKey.replace("BLUE_CHIP", "BLUECHIP"))) return null
             // V5.0.7389 — a lane's own hard criterion (its mcap/liquidity band, age,
             // holder concentration, minimum quality) is its design, not a near-miss
             // the bridge may rescue. It rescues only soft/timing refusals.

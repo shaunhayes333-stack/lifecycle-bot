@@ -67,7 +67,12 @@ class Aate8144AdmissionTest {
         assertEquals(Kind8144.UNKNOWN, b.read8144(Witness8144(createFrameMs = t0 + 120_000L), t0).kind)
         // Wiring: every create frame (before the throttle) and the pump.fun coin record reach the canonical resolver.
         assertTrue(src("network/PumpFunWS.kt").contains("AdmissionBirth8144.noteCreateFrame8144(mint)"))
-        assertTrue(src("engine/truth/CanonicalTokenBirthTime7440.kt").contains("AdmissionBirth8144.pumpCreateMs8144(m)"))
+        // 9465 keeps the create-frame source clock distinct from the API record while preserving chain-proof precedence.
+        val birth = src("engine/truth/CanonicalTokenBirthTime7440.kt")
+        assertTrue(birth.contains("val frame = AdmissionBirth8144.createFrameRead9465(m)"))
+        assertTrue(birth.contains("if (chainHeld8418 != null) frame?.birthMs else listOfNotNull(frame?.birthMs, AdmissionBirth8144.pumpRecordMs8169(m)).minOrNull()"))
+        assertTrue(birth.contains("if (it == frame?.birthMs && frame?.chainTime == true)"))
+        assertTrue(birth.contains("Source.PROGRAM_CREATE_TIME_9465 else Source.PUMP_CREATE_EVENT"))
         assertTrue(src("network/ParallelMarkFanout7088.kt").contains("AdmissionBirth8144.notePumpCoinRecord8144(mint, JSONObject(body).optLong(\"created_timestamp\", 0L))"))
     }
 

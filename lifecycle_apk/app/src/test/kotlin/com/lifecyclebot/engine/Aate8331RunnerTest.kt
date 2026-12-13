@@ -98,7 +98,8 @@ class Aate8331RunnerTest {
         assertTrue(LifecycleHold8065.passes8065("CATASTROPHIC_-40PCT"))
         // The runner's own hard stop is evaluated before the first-minute grace (8271) and claims the ticket first (8144).
         val grab = src("engine/RunnerGrab7967.kt")
-        assertTrue(grab.contains("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, g) && g > HARD_STOP_PCT) return"))
+        // 9465 changes only the profit comparison here; the raw hard-risk threshold still bypasses soft grace.
+        assertTrue(grab.contains("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, profitNow9465) && g > HARD_STOP_PCT) return"))
         assertTrue(grab.contains("try { ExitTruthArbiterLive8144.claimProtective8144(ts, why, nowMs) } catch (_: Throwable) {}"))
     }
 

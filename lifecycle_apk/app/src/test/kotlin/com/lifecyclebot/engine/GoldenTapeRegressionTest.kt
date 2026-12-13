@@ -11583,10 +11583,14 @@ class GoldenTapeRegressionTest {
         assertTrue(m.nextCaptureFraction("t7322", "MOONSHOT", 160.0, 20.0) == null)
         assertTrue(m.nextCaptureFraction("t7322", "MOONSHOT", 320.0, 20.0) == 0.25)
         val bs = java.io.File("src/main/kotlin/com/lifecyclebot/engine/BotService.kt").readText()
-        assertTrue(bs.contains("pnlPct <= explicitPeakLockFloor4301 && !runnerDefer7322"))
+        // 9465 uses compatible current/peak returns for the profit floor, with raw loss protection independent.
+        assertTrue(bs.contains("explicitPeakLockFloor4301.isFinite() && profitNow9465 <= explicitPeakLockFloor4301 && !runnerDefer7322"))
         // V5.0.7696 — the runner-lane fluid stop is held at the lane floor (dynamicStopPct7696).
         // V5.0.8169 — a deferred runner keeps its protective floor (ExitDoctrine8169.fires8169).
-        assertTrue(bs.contains("if (pnlPct <= dynamicStopPct7696 && ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&"))
+        assertTrue(bs.contains("val rawLossDue9465 = pnlPct <= dynamicStopPct7696 &&"))
+        assertTrue(bs.contains("ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&"))
+        assertTrue(bs.contains("val profitDue9465 = !rawLossDue9465 &&"))
+        assertTrue(bs.contains("if (rawLossDue9465 || profitDue9465)"))
         assertFalse(bs.contains("pnlPct >= 500.0 -> 1.0"))
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         assertTrue(ex.contains("if (isLivePositionEarly) moonbagGate7322(ts, requestReason, wallet, walletSol)?.let { return it }"))
@@ -12250,7 +12254,8 @@ class GoldenTapeRegressionTest {
         // 8642: the legacy give-back profit lock is inactive on doctrine-owned meme runners;
         // non-doctrine lanes still require positive PnL and honour their own deferral.
         assertTrue(bs.contains("val giveBackTrigger = !RunnerDoctrine8584.profitTakingOwned8630("))
-        assertTrue(bs.contains("peakGainPct >= 20.0 && pnlPct > 0.0 && !runnerDefer7366 &&"))
+        // 9465 keeps the owner and thresholds, comparing both returns in the same verified window.
+        assertTrue(bs.contains("peakGainPct >= 20.0 && profitNow9465 > 0.0 && !runnerDefer7366 &&"))
         val ex = java.io.File("src/main/kotlin/com/lifecyclebot/engine/Executor.kt").readText()
         // Runner lanes settle in live exactly as in paper (V5.0.7730: every lane does).
         assertTrue(ex.contains("if (!isPaperRT() && !runnerLiveSettle7366 && !liveSettleAllLanes7730) return@run false"))
@@ -13284,7 +13289,12 @@ class GoldenTapeRegressionTest {
         assertTrue(bot.contains("val dynamicStopPct7696 = if (runnerLane7696 && dynamicStopPct < 0.0 && dynamicStopPct > RUNNER_LANE_MIN_FLUID_STOP_PCT_7696) {"))
         // V5.0.7754 — a plan that owns the exit is consulted after the runner check.
         // V5.0.8169 — a deferred runner keeps its protective floor (ExitDoctrine8169.fires8169), not every positive stop dropped.
-        assertTrue(bot.contains("if (pnlPct <= dynamicStopPct7696 && ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&"))
+        // 9465 retains this raw loss door and confirmation before the independent typed profit branch.
+        assertTrue(bot.contains("val rawLossDue9465 = pnlPct <= dynamicStopPct7696 &&"))
+        assertTrue(bot.contains("ExitDoctrine8169.fires8169(ts, dynamicStopPct7696, runnerDefer7322) &&"))
+        assertTrue(bot.contains("StopMarkConfirm8418.confirmed8418(ts, pnlPct, dynamicStopPct7696, cfg.paperMode)"))
+        assertTrue(bot.contains("val profitDue9465 = !rawLossDue9465 &&"))
+        assertTrue(bot.contains("if (rawLossDue9465 || profitDue9465)"))
         assertFalse(bot.contains("if (pnlPct <= dynamicStopPct && !(dynamicStopPct > 0.0 && runnerDefer7322)) {"))
     }
 
@@ -13452,8 +13462,13 @@ class GoldenTapeRegressionTest {
 
         val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/sell/LiveBuyAdmissionGate.kt").readText()
         // Lots only count while the wallet still holds the mint.
-        assertTrue(gate.contains(".filter { it.remainingQty > 1e-9 && it.mintAddress in positiveWalletMints }"))
-        assertFalse(gate.contains(".filter { it.remainingQty > 1e-9 }\n"))
+        // 9466: shared active-lot provenance also checks whether a newer buy invalidated a dust stamp.
+        assertTrue(gate.contains("val walletLots9466 = com.lifecyclebot.engine.FillLotLedger6344.snapshotForWallet(walletAddress)"))
+        assertTrue(gate.contains(".filter { it.remainingQty > 1e-9 }"))
+        // Coverage still requires a held mint; only current, quantity/scale-bound dust may be exempt.
+        val coverageLots9466 = gate.substringAfter("val lots = walletLots9466").substringBefore("for (lot in lots)")
+        assertTrue(coverageLots9466.contains(".filter { it.mintAddress in positiveWalletMints && it.mintAddress !in lotDustMints9466 }"))
+        assertFalse(coverageLots9466.contains(".filter { it.remainingQty > 1e-9 }"))
         // The 7701 invariant itself is intact: a sellable bot holding outside canonical scope still blocks.
         assertTrue(gate.contains("\"UNMANAGED_BOT_WALLET_HOLDING\","))
         assertTrue(gate.contains("FillLotLedger6344.snapshotForWallet(walletAddress)"))
@@ -13494,7 +13509,9 @@ class GoldenTapeRegressionTest {
         // evidence-based terminal state, for the tracker stamp and the quarantine.
         val gate = java.io.File("src/main/kotlin/com/lifecyclebot/engine/sell/LiveBuyAdmissionGate.kt").readText()
         assertTrue(gate.contains("botSource && positive && p.mint in positiveWalletMints && !dustUnroutable7714"))
-        assertTrue(gate.contains(".filter { !it.quarantineReason.startsWith(\"DUST_UNROUTABLE_7714\") }"))
+        // 9466: share the dust evidence across tracker, quarantine and lots; renewed holdings invalidate it.
+        assertTrue(gate.contains(".filter { it.mint !in dustMints9466 }"))
+        assertTrue(gate.contains("!increased && !neverSoldBot && mint !in openRowMints7960"))
         assertTrue(gate.contains("\"LIVE_EXIT_COVERAGE_DUST_UNROUTABLE_IGNORED_7714\""))
     }
 
@@ -13747,8 +13764,10 @@ class GoldenTapeRegressionTest {
         // V5.0.7730 — coverage-attributed holdings also count as the bot's.
         assertTrue(rec.contains("return if (trackerSaysBot || coverageSaysBot7730) BOT_HOLDING_ADOPTION_FLOOR_USD_7718 else ADOPTION_MIN_VALUE_USD_7706"))
         assertTrue(rec.contains("fun requestAdoptionAsync7718(mints: Collection<String>) {"))
-        assertTrue(rec.contains("val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527)"))
-        assertTrue("Restored bot holdings must use owner-and-freshness wallet proof", rec.contains("WalletAccountCache.evidence()?.takeIf {") && rec.contains("it.owner == owner8527") && rec.contains("singleMintReads7962(due.filter"))
+        // 9466 records the actual per-mint return branch without changing the priced recovery inputs.
+        assertTrue(rec.contains("val n = recoverWalletSnapshot(BotService.status, subset, holdingProofs8527, onOutcome9466)"))
+        assertTrue("Restored bot holdings must use owner-and-freshness wallet proof", rec.contains("WalletAccountCache.evidence()?.takeIf {") && rec.contains("it.owner == ownerAtKick9466") && rec.contains("singleMintReads7962(eligible9466.filter"))
+        assertTrue(rec.contains("healOwnerMatches9466(ownerAtKick9466, WalletManager.currentPubkey())"))
         assertTrue(rec.contains("private const val HEAL_KICK_MIN_INTERVAL_MS_7718 = 60_000L"))
         assertTrue(rec.contains("BOT_HOLDING_HEAL_KICKED_7718"))
         assertTrue(rec.contains("botHealKicks7718="))

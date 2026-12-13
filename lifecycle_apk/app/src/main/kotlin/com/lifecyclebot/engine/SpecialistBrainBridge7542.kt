@@ -84,6 +84,15 @@ object SpecialistBrainBridge7542 {
             pick?.takeIf { it in fired }
         }
     } catch (_: Throwable) { null }
+
+    /** Current native/admission caller context; an earlier cached setup cannot certify a new liquidity decision. */
+    internal fun liquidityContext9467(ts: TokenState, lane: String, nowMs: Long = System.currentTimeMillis(),
+                                      expectedSetup: String? = null): LaneAgeLiquidityTruth8140.LearnedContext9467? {
+        if (lane !in LaneAgeLiquidityTruth8140.LEARNED_LIQ_LANES_9467) return null
+        val setup = firedSetup8535(ts, lane, nowMs) ?: return null
+        if (expectedSetup != null && expectedSetup != setup) return null
+        return LaneAgeLiquidityTruth8140.learnedContext9467(ts, lane, setup, nowMs)
+    }
     /** V5.0.8031 — READY means electable: the TREASURY role floor (mcap / liquidity) the election applies is applied here too. */
     private fun treasuryFloorOk8031(ts:com.lifecyclebot.data.TokenState):Boolean=
         ts.lastMcap>=TreasuryScannerFeed.MIN_TREASURY_MCAP&&ts.lastLiquidityUsd>=TreasuryScannerFeed.MIN_TREASURY_LIQUIDITY
@@ -483,6 +492,13 @@ object SpecialistBrainBridge7542 {
         // DataOrchestrator and these native lanes already use score-like bands.
         val vol=ts.volatility?.takeIf{it.isFinite()}?:abs(ts.meta.avgAtr)
         val v3=marketInputs8522.v3Score;val v3c=marketInputs8522.v3Confidence
+        val liquidity9467 = ts.lastLiquidityUsd
+        val firedSetups9467 = linkedMapOf<String, String?>()
+        fun liquidityContext9467(lane: String): LaneAgeLiquidityTruth8140.LearnedContext9467? {
+            val setup = firedSetup8535(ts, lane, now)
+            firedSetups9467[lane] = setup
+            return LaneAgeLiquidityTruth8140.learnedContext9467(ts, lane, setup, now)
+        }
         // V5.0.7552 — unknown data must stay neutral/pending, never masquerade
         // as best-possible holder distribution or a fabricated confirmed RC.
         val top = SpecialistInputParity8527.topHolderPct8527(ts)
@@ -509,8 +525,8 @@ object SpecialistBrainBridge7542 {
         } catch (_: Throwable) {}
 
         val out=linkedMapOf<String,Opinion>()
-        if (owns7828("QUALITY")) out["QUALITY"]=try{val x=QualityTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,ts.lastLiquidityUsd,bp.toInt(),ageMin,holders,top,v3,false);op("QUALITY",x.shouldEnter,x.qualityScore,x.qualityScore,x.positionSizeSol,x.reason,"LIQUIDITY_DEPTH_QUALITY","quality_native_entry","quality_native_exit",1.35,0.95,1.15,setOf("QUALITY_DEPTH","HOLDER_DISTRIBUTION","V3"))}catch(t:Throwable){err("QUALITY",t)}
-        if (owns7828("BLUECHIP")) out["BLUECHIP"]=try{val x=BlueChipTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,ts.lastLiquidityUsd,top,bp,v3,v3c,mom,vol);op("BLUECHIP",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"MAINSTREAM_CRYPTO_SWING","bluechip_native_swing","bluechip_native_exit",2.1,1.0,1.35,setOf("BLUECHIP_DEPTH","MCAP_LIQ_SANITY","SWING"))}catch(t:Throwable){err("BLUECHIP",t)}
+        if (owns7828("QUALITY")) out["QUALITY"]=try{val x=QualityTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,liquidity9467,bp.toInt(),ageMin,holders,top,v3,false,liquidityContext9467("QUALITY"));op("QUALITY",x.shouldEnter,x.qualityScore,x.qualityScore,x.positionSizeSol,x.reason,"LIQUIDITY_DEPTH_QUALITY","quality_native_entry","quality_native_exit",1.35,0.95,1.15,setOf("QUALITY_DEPTH","HOLDER_DISTRIBUTION","V3"))}catch(t:Throwable){err("QUALITY",t)}
+        if (owns7828("BLUECHIP")) out["BLUECHIP"]=try{val x=BlueChipTraderAI.evaluate(ts.mint,ts.symbol,price,ts.lastMcap,liquidity9467,top,bp,v3,v3c,mom,vol,liquidityContext9467("BLUECHIP"));op("BLUECHIP",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"MAINSTREAM_CRYPTO_SWING","bluechip_native_swing","bluechip_native_exit",2.1,1.0,1.35,setOf("BLUECHIP_DEPTH","MCAP_LIQ_SANITY","SWING"))}catch(t:Throwable){err("BLUECHIP",t)}
         if (owns7828("SHITCOIN")) out["SHITCOIN"]=try{val x=ShitCoinTraderAI.evaluate(mint=ts.mint,symbol=ts.symbol,currentPrice=price,marketCapUsd=ts.lastMcap,liquidityUsd=ts.lastLiquidityUsd,topHolderPct=top,buyPressurePct=shitcoinEvidence8527.buyPressurePct,momentum=shitcoinInputs8527.momentumPct,volatility=shitcoinEvidence8527.volatility,tokenAgeMinutes=ageMin,launchPlatform=platform,devWallet=shitcoinEvidence8527.devWallet,devHoldPct=shitcoinEvidence8527.devHoldPct,bundlePct=shitcoinInputs8527.bundlePct,socialScore=shitcoinEvidence8527.socialScore,hasWebsite=shitcoinEvidence8527.hasWebsite,hasTwitter=shitcoinEvidence8527.hasTwitter,hasTelegram=shitcoinEvidence8527.hasTelegram,hasGithub=false,isDexBoosted=boosted,dexTrendingRank=if(trending)1 else 0,graduationProgress=shitcoinEvidence8527.graduationProgress,recordEducationScores=true,tokenState8077=ts);op("SHITCOIN",x.shouldEnter,if(x.entryScore>0)x.entryScore else x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","shitcoin_native_meme_entry","shitcoin_native_exit",0.9,0.8,1.0,setOf("MEME_EDGE","BUNDLE","SOCIAL_CACHE","GRADUATION")).let{onLaneBar7948(it,ShitCoinTraderAI.getFluidScoreThreshold(),ShitCoinTraderAI.getFluidConfidenceThreshold())}}catch(t:Throwable){err("SHITCOIN",t)}
         if (owns7828("EXPRESS")) out["EXPRESS"]=try{val x=SpecialistInputParity8527.express8527(ts, marketInputs8522);op("EXPRESS",x.shouldRide,x.confidence,x.confidence,x.positionSizeSol,x.reason,"VOLUME_IGNITION_SCALP","express_native_${x.rideType.name.lowercase()}","express_native_exit",0.55,0.75,0.95,setOf("EXPRESS","MOMENTUM_1H","PRICE_5M","VOLUME_ACCELERATION"))}catch(t:Throwable){err("EXPRESS",t)}
         if (owns7828("MOONSHOT")) out["MOONSHOT"]=try{val x=MoonshotTraderAI.scoreToken(ts.mint,ts.symbol,ts.lastMcap,ts.lastLiquidityUsd,moonshotInputs8527.volumeScore,bp,rug,v3.toDouble(),v3c.toDouble(),moonshotInputs8527.phase,paper,runner);op("MOONSHOT",x.eligible,x.score,x.confidence.toInt(),x.suggestedSizeSol,x.rejectReason.ifBlank{"MOONSHOT_NATIVE_ALLOW"},"DIAMOND_HANDS_RUNNER","moonshot_native_runner","moonshot_native_runner_exit",2.8,0.92,1.55,setOf("MOONSHOT","RUNNER","LAUNCH_PHASE","MFE_TRAIL"),scaleMax=x.scaleMax8535)
@@ -534,7 +550,7 @@ object SpecialistBrainBridge7542 {
             } else {
                 val dipHigh8535 = if (dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.OBSERVED_HIGH) max(price, nativeHistory8521.high ?: price)
                     else (com.lifecyclebot.engine.market.DipHistory8535.referenceHigh(dipRef8535, price) ?: price)
-                val x=DipHunterAI.evaluate(ts.mint,ts.symbol,price,dipHigh8535,ts.lastMcap,ts.lastLiquidityUsd,bp,volVs,ageMin/60.0,holders,null,devSelling,bounce)
+                val x=DipHunterAI.evaluate(ts.mint,ts.symbol,price,dipHigh8535,ts.lastMcap,liquidity9467,bp,volVs,ageMin/60.0,holders,null,devSelling,bounce,liquidityContext9467("DIP_HUNTER"))
                 val basis8535 = if (dipState8535 == com.lifecyclebot.engine.market.DipHistory8535.State.ROW_REFERENCE) " basis=ROW_REF_8535" else ""
                 op("DIP_HUNTER",x.shouldBuy,x.confidence,x.confidence,x.positionSizeSol,x.reason+basis8535,"PANIC_REVERSION_BOUNCE","dip_native_reclaim","dip_native_recovery_exit",1.25,x.dipQuality.sizeMult.coerceIn(0.3,1.15),1.05,setOf("DIP_RECLAIM","BOUNCE","VOLUME_RETURN"))
             }}catch(t:Throwable){err("DIP_HUNTER",t)}
@@ -549,7 +565,8 @@ object SpecialistBrainBridge7542 {
         val review9433 = AllocMeter9261.begin9263()
         // V5.0.8535 §P0-06 — every opinion carries the playbook predicate that actually fired for its lane (or none) and the
         // signal time; the hard-coded style label stays what it is: the exit plan, not the strategy identity.
-        for ((lane, opinion) in out) out[lane] = opinion.copy(firedSetup8535 = firedSetup8535(ts, lane, now), signalAtMs8535 = now)
+        for ((lane, opinion) in out) out[lane] = opinion.copy(
+            firedSetup8535 = if (lane in firedSetups9467) firedSetups9467[lane] else firedSetup8535(ts, lane, now), signalAtMs8535 = now)
         // V5.0.8535 §P1-09 — CORE / CYCLIC READY must name a fired strategy of its own menu: a score band, a sellability pass or
         // an ensemble vote is a voter, not an entry event. CORE may inherit the fired setup of a specialist it ensembles.
         for ((lane, opinion) in out) {

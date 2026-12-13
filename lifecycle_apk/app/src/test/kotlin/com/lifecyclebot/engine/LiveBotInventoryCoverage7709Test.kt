@@ -18,7 +18,10 @@ class LiveBotInventoryCoverage7709Test {
         assertTrue(gate.contains("walletRaw > canonicalRaw + java.math.BigInteger.ONE"))
         assertTrue(gate.contains("val unmanaged = botHeld.filter { mint ->"))
         assertTrue(gate.contains("mark/route recovery required"))
-        assertTrue(gate.contains("WalletAccountCache.snapshot(ttlMs = 5_000L)"))
+        // 9466: the same five-second proof carries its own wallet identity and completeness.
+        assertTrue(gate.contains("currentWalletEvidence9466(walletAddress, com.lifecyclebot.engine.WalletAccountCache.evidence(), nowMs)"))
+        assertTrue(gate.contains("nowMs - it.observedAtMs in 0L until 5_000L"))
+        assertFalse(gate.substringAfter("internal object LiveExitCoverageGuard7701 {").contains("WalletSnapshotCompleteness7140.isLastPartial()"))
         assertFalse(gate.contains("LIVE_EXIT_COVERAGE_UNSELLABLE_IGNORED_7707"))
     }
 
@@ -109,7 +112,9 @@ class LiveBotInventoryCoverage7709Test {
         assertTrue(live.contains("LIVE_RECONCILER_CANONICAL_RECOVERY_7844"))
         assertTrue(live.contains("HeldPositionSupervisor7246.reconcileDiscoveryResidency()"))
         assertTrue(live.contains("SellReconciler.requestImmediateTick()"))
-        assertTrue(recovery.contains("healKickedAt7718.remove(it)"))
+        // 9466: only the fresh-buy indexing race releases its exact lease, never a newer callback's lease.
+        assertTrue(recovery.contains("releaseMissingHealLease9466(botBuySecondsOld8418(it), ownerAtKick9466, WalletManager.currentPubkey())"))
+        assertTrue(recovery.contains("healKickedAt7718.remove(it, now)"))
         assertTrue(recovery.contains("BOT_HOLDING_HEAL_RETRY_ARMED_7844"))
         assertTrue(crypto.contains("LiveCanonicalRecovery6686.requestAdoptionAsync7718"))
     }

@@ -64,6 +64,7 @@ object PerCoinTruth9256 {
         // V5.0.9461 — the entry-timing verdicts are learned doors too (FLUID_TIMING_9461)
         "MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
         "CANONICAL_V3_SCORE_FLOOR_7243",   // V5.0.9462 — the generic score floor, for a coin its own admission passed
+        "LANE_LIQ_BAND_PATH_LOSING_9467", // exact lane/mode/setup/market/band/recipe path evidence, never pool depth
     )
 
     /**
@@ -146,6 +147,67 @@ object PerCoinTruth9256 {
 
     internal fun currentRecordMode9325(): String = recordMode9310()
 
+    // BEGIN LIQUIDITY_PATH_CONTEXT_9467 — retained in the existing distinct-mint proof book.
+    internal const val LIQUIDITY_DOOR_9467 = "LANE_LIQ_BAND_PATH_LOSING_9467"
+    private const val LIQUIDITY_SETUP_SCOPE_9467 = "|LIQ9467_"
+
+    // Immutable model identities, not observations or another authority store. Construct/hash only once.
+    private val liquidityRecipes9467 by lazy {
+        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LEARNED_LIQ_LANES_9467.associateWith { lane ->
+            val d = LaneGrade9077.DESIGNS_9077.getValue(lane)
+            "LANE_NET9274_V9467|${PathCompletion9308.BASIS}|PRINT_DELAY5000|VAULT_DELAY0|ENTRY60000|" +
+                "WITNESS${PathCompletion9308.HORIZON_WITNESS_MS}|VAULT_GAP${3L * VaultFollow9076.cadenceMs9076(d.holdMs)}|" +
+                "TP${d.tp}|SL${d.sl}|HOLD${d.holdMs}|ARM${d.trailArm}|TRAIL${d.trail}|DEAD${d.deadMin}_${d.deadPct}|COST$LANE_COST_9274"
+        }
+    }
+    /** Identity of the existing laneNet9274 model, not the 30-minute pump target or a realized fill. */
+    internal fun liquidityRecipe9467(lane: String): String? = liquidityRecipes9467[lane]
+
+    private fun liquidityRecipeId9467(recipe: String): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(recipe.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02X".format(it.toInt() and 255) }
+
+    private val liquidityRecipeIds9467 by lazy { liquidityRecipes9467.mapValues { liquidityRecipeId9467(it.value) } }
+
+    /** Both sides share the full context. Old broad ADMITTED rows cannot certify this learned refusal. */
+    internal fun liquidityKey9467(c: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467,
+                                  nowMs: Long, actualMode: String, door: String = LIQUIDITY_DOOR_9467): LearnedDoorProof9310.Key? {
+        if (door != LIQUIDITY_DOOR_9467 && door != LearnedDoorProof9310.ADMITTED) return null
+        if (com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.learnedContextProblem9467(c, c.mint, c.lane,
+                c.liquidityUsd, nowMs, actualMode) != null) return null
+        val band = com.lifecyclebot.engine.LearnedLiquidityFloor8539.band(c.liquidityUsd)
+        val scopedSetup = c.setup + LIQUIDITY_SETUP_SCOPE_9467 + c.market + "_" + band + "_" + liquidityRecipeIds9467.getValue(c.lane)
+        return LearnedDoorProof9310.key(c.mode, c.lane, scopedSetup, door)
+    }
+
+    /** A future lane recipe must not label pending old-recipe trials with its changed exit. */
+    internal fun liquidityRecipeCurrent9467(key: LearnedDoorProof9310.Key): Boolean {
+        if (LIQUIDITY_SETUP_SCOPE_9467 !in key.setup) return true
+        val recipeId = liquidityRecipeIds9467[key.lane] ?: return false
+        return key.setup.substringAfterLast('_') == recipeId
+    }
+
+    internal fun liquidityBinds9467(c: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467,
+                                    nowMs: Long): Boolean {
+        val key = liquidityKey9467(c, nowMs, currentRecordMode9325()) ?: return false
+        if (!live9256()) return false
+        noteRecord9310(key, c.mint, c.evaluatedAtMs)
+        val binds = recordReady9310() && recordProof9310.protects(key, nowMs, recordWritten9310)
+        (if (binds) bound else stoodAside).computeIfAbsent(LIQUIDITY_DOOR_9467) { AtomicLong(0L) }.incrementAndGet()
+        return binds
+    }
+
+    private val qualifiedLiquidityDetail9467 = Regex("\\$[0-9]+ band=L[1-5] qualified=LANE_PATH_9467")
+
+    internal fun qualifiedLiquidityRefusal9467(reason: String?, lane: String?): Boolean {
+        if (reason == null || lane !in com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LEARNED_LIQ_LANES_9467) return false
+        // The DIP owner appends this exact reference-high basis to its native reason. It does not revoke path proof.
+        val native = if (lane == "DIP_HUNTER") reason.removeSuffix(" basis=ROW_REF_8535") else reason
+        val prefix = "LANE_LIQ_BAND_PROVEN_LOSING_8539_$lane: "
+        return native.startsWith(prefix) && qualifiedLiquidityDetail9467.matches(native.removePrefix(prefix))
+    }
+    // END LIQUIDITY_PATH_CONTEXT_9467
+
     private fun recordSetup9310(mint: String, lane: String, at: Long): String? =
         com.lifecyclebot.engine.SpecialistBrainBridge7542.cachedSnapshot7650(mint, at)?.takeIf {
             it.mint == mint && at - it.evaluatedAtMs in 0L..5_000L
@@ -194,6 +256,7 @@ object PerCoinTruth9256 {
         if (recordLoad9310 != "LOADED") return
         while (true) recordProof9310.offer(recordOffers9310.poll() ?: break)
         for (trial in recordProof9310.due(nowMs)) {
+            if (!liquidityRecipeCurrent9467(trial.key)) continue
             val net = try { laneNet(trial.key.lane, trial.mint, trial.at) } catch (_: Exception) { null }
             if (!recordProof9310.complete(trial, net, nowMs)) continue
             CoinGrades9286.note(CoinGrades9286.Event(CoinGrades9286.Key(trial.mint, trial.key.mode, trial.key.lane, trial.key.setup),
@@ -355,7 +418,7 @@ object PerCoinTruth9256 {
      */
     fun floorAside9270(reason: String?, mint: String, lane: String?, nowMs: Long = System.currentTimeMillis(),
                         setup: String? = null, mode: String? = null): Boolean =
-        nativeAside9272(reason, mint, lane, nowMs, setup, mode)
+        !qualifiedLiquidityRefusal9467(reason, lane) && nativeAside9272(reason, mint, lane, nowMs, setup, mode)
 
     // ── V5.0.9272 §EVERY_LANE_REFUSAL_FOLLOWS_ITS_RECORD_AND_OPENS_ONLY_ON_MONEY — owner, 5 Dec 13:10: "bluechip quality and
     //    manipulated never see coins to grade neither are multiple other lanes". The 5 Dec 10:20 research export, per lane:
@@ -533,11 +596,17 @@ object PerCoinTruth9256 {
 
     /** CandidateAdmission8136: lane [lane] admitted [mint] — the side that lane's refusals are graded against. */
     fun noteLaneAdmitted9274(mint: String, lane: String?, nowMs: Long = System.currentTimeMillis(),
-                             setup: String? = null, mode: String? = null) {
+                             setup: String? = null, mode: String? = null,
+                             liquidityContext9467: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467? = null) {
         if (!live9256() || lane.isNullOrBlank()) return
         val l = lane.trim().uppercase()
         noteLane9274(mint, laneAdmittedKey9274(l), l, nowMs)
         noteRecord9310(recordKey9310(LearnedDoorProof9310.ADMITTED, mint, l, nowMs, setup, mode), mint, nowMs)
+        // Add only the same current admitted decision to the scoped comparison. Ordinary admissions above
+        // remain unchanged; another mint, setup, mode, market or observation contributes no scoped proof.
+        liquidityContext9467?.takeIf { it.mint == mint && it.lane == l && it.setup == setup && it.mode == mode }
+            ?.let { liquidityKey9467(it, nowMs, currentRecordMode9325(), LearnedDoorProof9310.ADMITTED) }
+            ?.let { noteRecord9310(it, mint, nowMs) }
     }
 
     /** PreTradeHardGate: does a refusing holder reading bind for [mint]? (No app, or no band: yes.) */

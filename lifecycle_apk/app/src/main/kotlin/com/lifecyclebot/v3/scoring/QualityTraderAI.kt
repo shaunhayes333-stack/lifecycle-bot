@@ -250,6 +250,7 @@ object QualityTraderAI {
         topHolderPct: Double = 0.0,
         v3Score: Int = 0,
         isMeme: Boolean = false,
+        learnedLiquidityContext9467: com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.LearnedContext9467? = null,
     ): QualitySignal {
         
         // V5.0.7552 — local trader maps are projections for exits/UI, not
@@ -284,7 +285,8 @@ object QualityTraderAI {
         val minLiqUsd = (MIN_LIQUIDITY_BOOTSTRAP_USD_8555 + learningProgress * (MIN_LIQUIDITY_USD - MIN_LIQUIDITY_BOOTSTRAP_USD_8555))
             .coerceIn(MIN_LIQUIDITY_BOOTSTRAP_USD_8555, MIN_LIQUIDITY_USD)   // V5.0.8555 — $10k bootstrap -> $25k mature
         // V5.0.8140 — an unread pool defers (never "low"); a real one below the floor refuses, naming QUALITY.
-        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("QUALITY", liquidityUsd, minLiqUsd)?.let { return QualitySignal(false, reason = it) }
+        com.lifecyclebot.engine.LaneAgeLiquidityTruth8140.laneLiquidityRefusal8140("QUALITY", liquidityUsd, minLiqUsd,
+            learnedLiquidityContext9467, mint)?.let { return QualitySignal(false, reason = it) }
 
         // Age filter - FLUID: Lower during learning to gather data
         // V5.9.663b — operator: 'theres 9 traders total on the memetrader

@@ -194,8 +194,11 @@ class Aate8136RunnerExitAuthorityTest {
         assertEquals(TailFilter8136.KEEP, RunnerExitContract8136.tailFilter8136(false, true, -5.0, true, 3.0, f))
         // The legacy pure decision still sets aside (owner pin, Aate8034); the live door applies the contract on top.
         assertEquals(TailBag8034.Decision.SetAside, TailBag8034.decidePure8034("MOONSHOT", "STRICT_SL_-15", -15.0, null, 1000L))
-        // superseded by V5.0.8363 — the funding filter still wraps the decision; the retained tail also carries the green floor.
-        assertTrue(src("engine/TailBag8034.kt").contains("val d = funded8136(decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered, floor8363), ts, capitalRecovered)"))
+        // 9465 compares the retained tail's floor on a matching return basis, then preserves the funding filter.
+        val tailSource = src("engine/TailBag8034.kt")
+        assertTrue(tailSource.contains("val d = if (tail != null && (floor9465 == null || breached9465)) Decision.Pass else"))
+        assertTrue(tailSource.contains("funded8136(decidePure8034(lane, reason, pnlOf(ts), tail, nowMs, capitalRecovered), ts, capitalRecovered)"))
+        assertTrue(tailSource.contains("RunnerExitContract8136.tailFilter8136(d == Decision.SetAside, d == Decision.Hold, pnlOf(ts), capitalRecovered,"))
     }
 
     // ── 6. capture loss on the fill, fresh marks ──

@@ -51,7 +51,8 @@ class Aate8485ExitsSizingCortexTest {
 
     @Test fun winTargetsAreNotThreePercent() {
         val hold = File("src/main/kotlin/com/lifecyclebot/engine/HoldingLogicLayer.kt").readText()
-        assertTrue(hold.contains("position.peakGainPct > trailArm8485"))
+        // 9465 changes the peak's unit authority, not the earned target or trailing thresholds.
+        assertTrue(hold.contains("profitPeak9465 > trailArm8485"))
         val cash = File("src/main/kotlin/com/lifecyclebot/v3/scoring/CashGenerationAI.kt").readText()
         assertTrue(cash.contains("TRAIL_ARM_PCT = 12.0"))
         assertFalse(cash.contains("pnlPct > 5.0"))

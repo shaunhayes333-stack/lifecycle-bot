@@ -73,7 +73,8 @@ class Aate8337ExitsTest {
         assertTrue(grab.contains("PipelineHealthCollector.labelInc(\"RUNNER_HARD_STOP_UNCONFIRMED_8337\")"))
         assertTrue(grab.contains("com.lifecyclebot.engine.truth.HeldExitQuote8189.fresh8189(ts.mint, nowMs)"))
         // The grace is placed before the hard-stop sell and after the 8271 first-minute soft-exit grace.
-        val i8271 = grab.indexOf("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, g) && g > HARD_STOP_PCT) return")
+        // 9465 gives the profit comparison its own matched units; raw hard-risk confirmation and ordering remain.
+        val i8271 = grab.indexOf("if (nowMs - pos.entryTime < 60_000L && !peakGiveback7980(peak, profitNow9465) && g > HARD_STOP_PCT) return")
         val i8337 = grab.indexOf("if (hardStopWaits8337(g, nowMs - pos.entryTime, hardStopConfirmed8337(ts, nowMs))) {")
         val iSell = grab.indexOf("g <= HARD_STOP_PCT -> \"RUNNER_HARD_STOP_7967_\${g.toInt()}PCT\"")
         assertTrue(i8271 in 0 until i8337 && i8337 < iSell)
