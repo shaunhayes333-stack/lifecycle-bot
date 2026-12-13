@@ -257,6 +257,14 @@ object HostCircuitInterceptor : Interceptor {
             (wsUpgrade8191(req) && provider != "birdeye") ||   // V5.0.8191 — one long-lived socket's upgrade is never a storm
             halfOpenNow8179(provider, state.cooldownUntilMs.get(), now)   // V5.0.8179 — a scoped endpoint re-tests after a short rest
 
+        val routes9499 = com.lifecyclebot.engine.RetiredRoute9499.shared
+        val route9499 = if (req.method == "GET" && !isExit7314)
+            routes9499.key(wireHost8144, req.url.encodedPath) else -1
+        if (!isProbe && routes9499.remaining(route9499, now) > 0L) {
+            try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("RETIRED_PUBLIC_ROUTE_SKIPPED_9499_$route9499") } catch (_: Throwable) {}
+            return synthetic(req, 599, "Retired public read route resting")
+        }
+
         // V5.0.6758 — Birdeye is a paid/escalation source. The runtime snapshot
         // showed 150000/150000 daily CU while raw callers were still reaching the
         // network. Enforce the shared budget at the connection boundary so callers
@@ -334,6 +342,10 @@ object HostCircuitInterceptor : Interceptor {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("HOST_CIRCUIT_INNER_SYNTHETIC_NOT_RECORDED_8441") } catch (_: Throwable) {}
             return response
         }
+        if (route9499 >= 0) try {
+            val detail = if (response.code == 410 || response.code == 404) response.peekBody(1024L).string() else ""
+            routes9499.observe(route9499, response.code, detail, now)
+        } catch (_: Exception) { /* The caller still owns the original response. */ }
         state.nxStreak8136.set(0)
         noteScopedOutcome8179(provider, response.code, now)
 

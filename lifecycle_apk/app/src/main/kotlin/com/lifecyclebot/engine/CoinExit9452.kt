@@ -52,7 +52,7 @@ object CoinExit9452 {
     private const val BAR_MS_9452 = 10_000L
     private const val MIN_CLOSES_9452 = 3
     private const val MAX_CLOSES_9452 = 360
-    private const val SELL_RETRY_MS_9452 = 3_000L
+    internal const val SELL_RETRY_MS_9452 = 3_000L
     // Named so the exit arbiter ranks the stops as hard-risk exits (no hold or ticket suppresses them) and the take as a
     // profit slice (RunnerExitContract8136.tierOf8136: HARD_STOP / STOP_FLOOR / TAKE_PROFIT).
     private const val KIND_STOP_9452 = "HARD_STOP"
@@ -303,5 +303,6 @@ object CoinExit9452 {
     fun statusLine9452(): String =
         "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} " +
-            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}}"
+            "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}} " +
+            LiveProfitLock9499.report()
 }

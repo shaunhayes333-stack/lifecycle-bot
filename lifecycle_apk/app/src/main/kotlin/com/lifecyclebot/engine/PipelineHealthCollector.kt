@@ -1457,6 +1457,7 @@ object PipelineHealthCollector {
             try { sb.append("  Evidence shadow (§8344):      ").append(com.lifecyclebot.engine.truth.EvidenceShadow8344.statusLine8344(com.lifecyclebot.engine.truth.EvidenceHold8336.startMs8336)).append("\n") } catch (_: Throwable) {}
             try { sb.append("  Explore shadow (§8347):       ").append(com.lifecyclebot.engine.truth.ExploreShadow8347.statusLine8347(com.lifecyclebot.engine.truth.EvidenceHold8336.startMs8336)).append("\n") } catch (_: Throwable) {}
             try { sb.append("  Live vs shadow (§8366):       ").append(com.lifecyclebot.engine.truth.ShadowAlign8366.statusLine8366()).append("\n") } catch (_: Throwable) {}
+            sb.append("  Exit no inventory 9499 ").append(ExitAudit9497.noInventory9499.report()).append('\n')
             val unprotected7213 = drainedOpen7213 + q7809.fundedOutsideExitScope
             if (unprotected7213 > 0) {
                 labelInc("PROTECTIVE_EXIT_HOLDINGS_OUTSIDE_EXIT_SCOPE_7213")
@@ -1465,9 +1466,9 @@ object PipelineHealthCollector {
                 sb.append("         and a FUNDED quarantine outside the protective exit scope cannot\n")
                 sb.append("         latch a stop.\n")
             }
-            if (protectiveScope7809 == 0 && lc7213.total > 0) {
+            if (protectiveScope7809 == 0 && (lifecycleOpen7213 > 0 || q7809.fundedOutsideExitScope > 0)) {
                 labelInc("PROTECTIVE_EXIT_SCOPE_EMPTY_WITH_LEDGER_ROWS_7213")
-                sb.append("     ⚠️  exitScope=0 against ${lc7213.total} ledger row(s): the exit engine\n")
+                sb.append("     ⚠️  exitScope=0 against $lifecycleOpen7213 open ledger row(s), ${q7809.fundedOutsideExitScope} funded outside scope: the exit engine\n")
                 sb.append("         has NOTHING to evaluate. Read the scheduler's emptyInvTicks, not\n")
                 sb.append("         its starvations, and check admission (§6636 basis invariant).\n")
             }

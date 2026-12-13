@@ -145,7 +145,7 @@ object DiagnosisBrief8438 {
             " " + (try { ForwardReturnLabeler7731.deskSetupLine9013() } catch (_: Throwable) { "cryptoDeskSetups9013=?" })   // V5.0.9013
         // V5.0.8552 — the FDG's named zero sizes ride beside the funnel (kept out of the pure line)
         return paperFunnelLine8536(attempts, opened, notOpened, nonEconomic) + " " +
-            (try { TicketExec8304.sizeZeroLine8552() } catch (_: Throwable) { "fdgSizeZero8552{?}" }) + "\n               " + book8544   // V5.0.8544
+            (try { "allModes " + TicketExec8304.sizeZeroLine8552() + " " + TicketExec8304.floorFailures9499.report() } catch (_: Throwable) { "fdgSizeZero8552{?}" }) + "\n               " + book8544   // V5.0.8544
     }
 
     /** Pure (V5.0.8536). */
@@ -398,7 +398,7 @@ object DiagnosisBrief8438 {
             val ledger = com.lifecyclebot.engine.truth.GateOutcome8418.ledger8438()
             sb.append("  D DOORS      forward record of what each gate refused (n/mean/wr/run) -> verdict\n")
             if (ledger.isEmpty()) sb.append("               none graded yet\n")
-            for ((gate, st) in ledger.take(14)) {
+            for ((gate, st) in ledger) {
                 val v = gateVerdict8438(st.n, st.mean(), st.se())
                 sb.append("               ").append(gate.take(48).padEnd(48)).append(" n${st.n.toInt()}/${pct(st.mean())}/wr${(st.wins * 100.0 / st.n.coerceAtLeast(1.0)).toInt()}%/run${(st.runners * 100.0 / st.n.coerceAtLeast(1.0)).toInt()}%")
                     .append(" -> ").append(v).append('\n')
@@ -438,7 +438,7 @@ object DiagnosisBrief8438 {
             val d = com.lifecyclebot.engine.truth.DowntimeRecovery8430.counts8438()
             // V5.0.8439 — the recovery now yields the GeckoTerminal budget (10/min) to live chart reads: a queue that waits
             // because live reads hold the budget is not a fault; one that never asks, or whose asks all come back empty, is.
-            val stalled = d[0] > 0L && d[1] == 0L && d[5] == 0L
+            val stalled = d[0] > 0L && d[1] == 0L && d[4] == 0L && (d[5] == 0L || d[3] > 0L)
             sb.append("  F LEARNING   fallingHour saves ok=").append(saved).append(" failed=").append(failed)
                 .append(" | downtime labels queued=").append(d[0]).append(" fetched=").append(d[1]).append(" empty=").append(d[4])
                 .append(" recovered=").append(d[2]).append(" gaveUp=").append(d[3]).append(" yieldedToLive=").append(d[5])
@@ -454,14 +454,17 @@ object DiagnosisBrief8438 {
             val lm = ForwardReturnLabeler7731.labelMarks8441()
             val started = PipelineHealthCollector.sessionStartedAtMs7250()
             val hours = ((if (started > 0L) nowMs - started else 0L) / 3_600_000.0).coerceAtLeast(1.0 / 60.0)
-            val starved = labelsStarved8441(lm[0], lm[1])
+            // The due counter includes still-open and restored observations. A missed
+            // interim window may even be followed by an hour booking or downtime.
+            val lost9499 = lm[2] + lm[3]
+            val starved = labelsStarved8441(lm[1] + lost9499, lm[1])
             sb.append("               cortex assessed=").append(g[0]).append(" graded=").append(g[1]).append(" (").append("%.1f".format(g[1] / hours))
                 .append("/h) pendingLabels=").append(g[2]).append(" lost=").append(g[3])
                 .append(" | label marks due=").append(lm[0]).append(" priced=").append(lm[1])
-                .append(if (lm[0] > 0L) " (${lm[1] * 100 / lm[0]}%)" else "").append(" noSource=").append(lm[2]).append(" late=").append(lm[3])
+                .append(" ").append(ForwardReturnLabeler7731.windowCounts9499()).append(" noSource=").append(lm[2]).append(" late=").append(lm[3])
                 .append(if (starved) " [FAULT labels unpriced]" else "").append('\n')
-            if (starved) fixes += Fix8438((lm[0] - lm[1]) / 10.0, "FAULT",
-                "Cortex grading starved: ${lm[0] - lm[1]} of ${lm[0]} due label marks unpriced (noSource=${lm[2]} late=${lm[3]}), graded ${g[1]} of ${g[0]} assessed -> ForwardReturnLabeler7731.fetchOffWatchMarks7737 / KeylessMarks8359 lane; token states go stale when the loop is slow (A RUN)")
+            if (starved) fixes += Fix8438(lost9499 / 10.0, "FAULT",
+                "Cortex terminal mark losses=$lost9499 priced5m=${lm[1]} due5m=${lm[0]} (noSource=${lm[2]} late=${lm[3]}), graded ${g[1]} of ${g[0]} assessed -> ForwardReturnLabeler7731.fetchOffWatchMarks7737 / KeylessMarks8359 lane; token states go stale when the loop is slow (A RUN)")
         }
 
         section(sb, "G INPUTS") {
@@ -525,7 +528,7 @@ object DiagnosisBrief8438 {
         }
 
         section(sb, "I FIX QUEUE") {
-            val q = rank8438(fixes)
+            val q = rank8438(fixes, fixes.size)
             sb.append("  I FIX QUEUE  ").append(if (q.isEmpty()) "nothing flagged" else "${q.size} item(s), most money first").append('\n')
             q.forEachIndexed { i, f -> sb.append("               ").append(i + 1).append(". [").append(f.tag).append("] ").append(f.text).append('\n') }
         }

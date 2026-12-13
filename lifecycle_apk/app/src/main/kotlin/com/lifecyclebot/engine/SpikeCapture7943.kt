@@ -121,6 +121,9 @@ object SpikeCapture7943 {
     private fun rapidMarkOffers8144(ts: TokenState, nowMs: Long, tick8144: ExitTruthArbiterLive8144.Tick8144): Double? {
         val sell = tick8144.offer8144
         val px = ts.lastPrice.takeIf { it > 0 } ?: ts.history.lastOrNull()?.priceUsd
+        val lot9499 = ts.position
+        val profit9499 = try { com.lifecyclebot.engine.truth.PositionDisplayTruth8078.rapidProfit9499(ts, nowMs) }
+            catch (_: Exception) { null }
         // V5.0.8065 — a lifecycle hold runs its own exits (floor, 2x take, 15m base / trend breaks), not the scalp ones.
         // V5.0.8144 — but a tier-1 exit the chart reader sees beside it (dev sold, rug) is offered too: never held.
         if (try { LifecycleHold8065.onMark8065(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
@@ -137,6 +140,10 @@ object SpikeCapture7943 {
         // V5.0.9452 — every other live position is owned by the per-coin exit (CoinExit9452): its stop / 2R take / trail
         // only; the chart reader's tier-1 exits (dev sold, rug) are still offered beside it.
         if (try { CoinExit9452.onMark9452(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
+            // Raw stops and tier-one exits keep priority. Price the remaining
+            // holding independently of whether the raw mark was accepted.
+            if (ts.position === lot9499) try { LiveProfitLock9499.offer(ts, profit9499, nowMs, sell) }
+                catch (_: Exception) { LiveProfitLock9499.failed() }
             // V5.0.9456 — on a runner-doctrine lane the per-coin exit is the loss side only; the doctrine ladder's rungs are offered
             if (px != null && CoinExit9452.observed9489(px, ts.lastPrice, ts.lastPriceUpdate, ts.position.entryTime, nowMs) &&
                 CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}

@@ -288,6 +288,25 @@ class JupiterApi(
         }
     }
 
+    // Only the exact live holding can use the executor's unsigned quote when
+    // general observations are paused. One GET, no taker or build, no route ladder,
+    // and no latency sample attributed to an actual order.
+    internal fun observationPaused9499(now: Long): Boolean = observationOnly7397 &&
+        (now - last429AtMs7397 in 0L until OBSERVATION_YIELD_MS_7397 ||
+            try { com.lifecyclebot.engine.ApiBackoff.isLockedOut("jupiter_quote") } catch (_: Exception) { false })
+
+    internal fun heldEstimate9499(mint: String, raw: Long): SwapQuote {
+        require(!observationOnly7397 && raw > 0L && mint.isNotBlank() && mint != SOL_MINT)
+        val budget = ExitQuoteBudget7863.begin(budgetMs = ExitQuoteBudget7863.HOP_CAP_MS)
+        try {
+            val q = getUltraQuote(mint, SOL_MINT, raw)
+            // SwapQuote's convenience fields reflect the REQUEST. Check the response itself.
+            require(q.raw.optString("inputMint") == mint && q.raw.optString("outputMint") == SOL_MINT &&
+                q.raw.optString("inAmount").toLongOrNull() == raw && q.outAmount > 0L) { "Held quote identity mismatch" }
+            return q
+        } finally { budget.close() }
+    }
+
     private fun getQuoteUntimed8489(
         inputMint: String,
         outputMint: String,

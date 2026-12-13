@@ -132,6 +132,10 @@ object PumpFunCandles8359 {
 
     private fun fetch8359(mint: String, n: Int, refUsd: Double, solUsd: Double) {
         asked.incrementAndGet()
+        // Do not park the v3 alternate on a synthetic response to a retired swap route.
+        val retired = com.lifecyclebot.engine.RetiredRoute9499.shared
+        val swapId = retired.key("swap-api.pump.fun", "/v2/coins/$mint/candles")
+        if (retired.remaining(swapId, System.currentTimeMillis()) > 0L) routeIdx8418 = 1
         val route8418 = routes8418(mint, maxOf(n, 60)).let { it[routeIdx8418.coerceIn(0, it.size - 1)] }
         val req = Request.Builder().url(route8418).header("User-Agent", "Mozilla/5.0").header("Accept", "application/json").build()
         var code8418 = 0
@@ -151,7 +155,7 @@ object PumpFunCandles8359 {
         val arr = try {
             val t = body.trimStart()
             if (t.startsWith("[")) JSONArray(t) else JSONObject(t).let { o -> o.optJSONArray("candles") ?: o.optJSONArray("data") ?: JSONArray() }
-        } catch (_: Throwable) { return }
+        } catch (_: Throwable) { emptyBars8418.incrementAndGet(); onRouteAnswer8418(code8418, true); return }
         val bars = try { com.lifecyclebot.engine.chart.ChartParsers7955.pumpFun7955(arr) } catch (_: Throwable) { emptyList() }
         onRouteAnswer8418(code8418, bars.isEmpty())
         level = 0

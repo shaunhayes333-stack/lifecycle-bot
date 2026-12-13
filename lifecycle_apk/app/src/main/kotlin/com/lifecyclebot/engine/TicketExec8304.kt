@@ -219,6 +219,7 @@ object TicketExec8304 {
         return 0.0
     }
 
+    internal val floorFailures9499 = ExitAudit9497.Events(32)
     private val sizeZero8552 = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>()
 
     /**
@@ -238,7 +239,7 @@ object TicketExec8304 {
 
     /** The FDG's named zero sizes, most frequent first (the brief's B MONEY line). */
     fun sizeZeroLine8552(): String =
-        "fdgSizeZero8552{" + sizeZero8552.entries.sortedByDescending { it.value.get() }.take(8)
+        "fdgSizeZero8552{" + sizeZero8552.entries.sortedByDescending { it.value.get() }
             .joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } + "}"
 
     // ── reconcile: a complete empty wallet read is a zero-balance proof ──

@@ -57,6 +57,7 @@ internal object ExitAudit9497 {
         }
     }
 
+    val noInventory9499 = Events(32)
     val requests = Events(16)
     val reservations = Events(16)
     fun source(anchor: String, matches: Int, selected: String): String = when {

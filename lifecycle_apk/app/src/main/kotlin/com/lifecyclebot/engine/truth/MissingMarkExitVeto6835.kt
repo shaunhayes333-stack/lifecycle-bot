@@ -141,6 +141,16 @@ object MissingMarkExitVeto6835 {
         val markUntrusted6882: Boolean = false,
     )
 
+    /** A floor evaluated on the held quote must be rechecked on that same
+     * basis. Raw chart telemetry has no clock or freeze authority over a
+     * separately verified live quote. No timeout release for this path. */
+    internal fun heldLock9499(ts: com.lifecyclebot.data.TokenState, reason: String): Verdict? {
+        val lock = com.lifecyclebot.engine.LiveProfitLock9499
+        if (!lock.isLock(reason)) return null
+        return if (lock.validRequest(ts, reason)) Verdict(true, "HELD_NET_FLOOR_CONFIRMED_9499")
+            else Verdict(false, "HELD_NET_FLOOR_INVALIDATED_9499")
+    }
+
     /**
      * Consult before emitting any terminal catastrophic exit reason.
      *  * mintKey            — canonical mint key for

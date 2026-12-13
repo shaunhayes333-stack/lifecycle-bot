@@ -175,6 +175,19 @@ object BuyerFlow8666 {
         }
     }
 
+    // The signed swap is already available before the launch wake, even if
+    // the watch tape and launch record have not been populated yet.
+    internal fun witnessedSol9499(mint: String, nowMs: Long): Double {
+        val q = prints[mint] ?: return 0.0
+        return synchronized(q) {
+            if (q.latestMutationReceipt9056 !in 1L..nowMs) return@synchronized 0.0
+            var total = 0.0
+            for (p in q.prints) if (p.signed9056 && p.sourceTimeKnown9058 &&
+                nowMs - p.atMs in 0L..WINDOW_MS && p.sol.isFinite() && p.sol > 0.0) total += p.sol
+            if (total.isFinite()) total else 0.0
+        }
+    }
+
     /** Exact accepted-flow/identity mutation, independent of the shared two-second wake throttle. */
     internal fun revision9302(mint: String): Long = prints[mint]?.revision9302 ?: 0L
 

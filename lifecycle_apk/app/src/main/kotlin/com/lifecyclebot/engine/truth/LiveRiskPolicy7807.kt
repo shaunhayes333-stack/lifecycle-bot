@@ -879,6 +879,15 @@ object LiveRiskPolicy7807 {
             val floorRefusal8269 = if (raisedForFixedCost8269)
                 com.lifecyclebot.engine.CostLanding8169.FIXED_COST_REFUSAL_8169
             else "RISK_SIZE_BELOW_EXECUTABLE_MINIMUM_7835"
+            // Preserve every applicable wall. This trace is never an input to sizing.
+            if (i.mint8329.isNotBlank()) try {
+                val walls = com.lifecyclebot.engine.MinimumWalls9499.all(executableFloor8269, minCap7987, liqCap,
+                    executableMinRiskOk(executableFloor8269, stop, minCost7840, i.equitySol), tradeable8153, laneRoom8153)
+                com.lifecyclebot.engine.TicketExec8304.floorFailures9499.add(
+                    "riskFloor9499 at=${System.currentTimeMillis()} mint=${i.mint8329} lane=${i.lane} walls=$walls " +
+                    "ask=$executableFloor8269 cap=$minCap7987 depth=$liqCap cash=$tradeable8153 room=$laneRoom8153 " +
+                    "stop=$stop cost=$minCost7840 lossCap=${i.equitySol * hardPerTradeRiskCapFrac(i.equitySol)}")
+            } catch (_: Exception) {}
             return Decision(false, 0.0, floorRefusal8269, labels, stop, minCost7840, total, sizing8094)
         }
         // V5.0.8153 — the final size's own round trip (a compounding size pays more impact than the probe).

@@ -340,7 +340,10 @@ object SolanaOhlcvFeed6916 {
      * [maxWaitMs]); a host in 429/5xx cool-down is still never waited on. Callers are background workers.
      */
     private fun awaitSlot8191(maxWaitMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + maxWaitMs
+        // A successful pool lookup owns the previous slot. At the wider
+        // 429 pacing interval the original 3 s deadline could never reach the
+        // next one. This wait is bounded and never crosses a cooldown.
+        val deadline = System.currentTimeMillis() + maxOf(maxWaitMs, geckoIntervalMs8285.get().coerceAtMost(MAX_INTERVAL_MS_8285))
         var spins = 0
         while (spins++ < 64) {
             val now = System.currentTimeMillis()

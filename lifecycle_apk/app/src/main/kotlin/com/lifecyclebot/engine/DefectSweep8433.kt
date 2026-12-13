@@ -121,9 +121,11 @@ object DefectSweep8433 {
             fromErrors8433(ErrorLogger.getErrorsAndCrashes(ERROR_LIMIT_8433).map { Triple(it.component, it.message, it.stackTrace) })
         } catch (_: Throwable) { emptyList() }
         val counters = try { fromCounters8433(PipelineHealthCollector.labelSnapshotByPrefix6607("")) } catch (_: Throwable) { emptyList() }
-        val table = render8433(errors, counters)
+        // The local report carries the full retained evidence, even when
+        // a provider prompt only has room for a bounded summary.
+        val table = render8433(errors, counters, errors.size + counters.size)
         val funnel = try { LoadTelemetry8169.statusLine8169() } catch (_: Throwable) { "-" }
-        if (table != "none" && nowMs - lastLlmAtMs8433 >= LLM_EVERY_MS_8433) scheduleLlm8433(prompt8433(table, funnel), nowMs)
+        if (table != "none" && nowMs - lastLlmAtMs8433 >= LLM_EVERY_MS_8433) scheduleLlm8433(prompt8433(render8433(errors, counters), funnel), nowMs)
         val llm = when {
             lastLlm8433.isNotBlank() -> "\n    llmRead8433[${lastLlmProvider8433.ifBlank { "council" }} ${(nowMs - lastLlmAtMs8433) / 1000}s ago, advisory]:\n    " +
                 lastLlm8433.lines().filter { it.isNotBlank() }.joinToString("\n    ")
@@ -132,8 +134,9 @@ object DefectSweep8433 {
         }
         val ex8435 = errors.filter { it.kind == "EXCEPTION" }
         val safety8435 = errors.filter { it.kind == "SAFETY_DECISION" }
+        val safety9499 = safety8435.joinToString("") { "\n    SAFETY_DECISION where=${it.where} count=${it.count}" }
         return "exceptions=${ex8435.sumOf { it.count }} groups=${errors.size} errorLogs=${errors.count { it.kind == "ERROR_LOG" }} " +
-            "safetyDecisionsOmitted=${safety8435.sumOf { it.count }} failureCounters=${counters.size}\n    $table$llm"
+            "safetyDecisionsOmitted=${safety8435.sumOf { it.count }} failureCounters=${counters.size}\n    $table$safety9499$llm"
     }
 
     private fun scheduleLlm8433(prompt: String, nowMs: Long) {

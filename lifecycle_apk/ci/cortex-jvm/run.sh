@@ -61,6 +61,10 @@ classpath="$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$de
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
+  "$sources/PassFrame9499.kt"
+  "$sources/RetiredRoute9499.kt"
+  "$sources/ProfitFloorBook9499.kt"
+  "$sources/truth/HeldQuoteBudget9499.kt"
   "$sources/truth/NativeRecordPolicy9302.kt"
   "$sources/truth/DeskMandate9336.kt"
   "$sources/DiagnosticLocalFiles9302.kt"
@@ -150,6 +154,7 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/Aate9499FloorBookTest.kt" \
   "$tests/Aate9302NativeRecordPolicyTest.kt" \
   "$tests/Aate9302DiagnosticLocalFilesTest.kt" \
   "$tests/Aate9302WinningBaselineTest.kt" \
@@ -182,6 +187,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.Aate9499FloorBookTest \
   com.lifecyclebot.engine.Aate9302NativeRecordPolicyTest \
   com.lifecyclebot.engine.Aate9302DiagnosticLocalFilesTest \
   com.lifecyclebot.engine.Aate9302WinningBaselineTest \

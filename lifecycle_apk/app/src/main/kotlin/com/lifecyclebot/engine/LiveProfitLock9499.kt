@@ -1,0 +1,89 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.ExitReturnBasis9465
+import com.lifecyclebot.engine.truth.PositionDisplayTruth8078
+import com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465
+import com.lifecyclebot.v3.scoring.FluidLearningAI
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * The per-coin rapid branch returns before RunnerGrab's green floor and can
+ * hold ordinary tick/rapid exits. Carry the existing floor through that owner
+ * and its single tick arbitrator. No separate sale, raw-price fallback or
+ * change to the initial loss stop, rungs, hunter, or lifecycle policy.
+ */
+internal object LiveProfitLock9499 {
+    private const val PREFIX = "COINEXIT_9452_PROFIT_LOCK_GREEN_FLOOR_8363_9499_"
+    private val book = ProfitFloorBook9499()
+    private val offers = AtomicLong()
+    private val waiting = AtomicLong()
+    private val errors = AtomicLong()
+    private val invalidated = AtomicLong()
+    private val changes = ExitAudit9497.Events(16)
+
+    fun failed() { errors.incrementAndGet() }
+
+    fun saved(p: ProfitReturn9465, now: Long): Double? =
+        if (p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST && ProfitFloorBook9499.fresh(p.markAtMs, now))
+            book.saved(p.comparisonKey) else null
+
+    fun offer(ts: TokenState, p: ProfitReturn9465?, now: Long, sell: (TokenState, Double, String) -> Unit) {
+        val lot = ts.position
+        if (lot.isPaperPosition || !lot.isOpen || lot.positionId.isBlank()) return
+        if (p == null || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
+            !ProfitFloorBook9499.fresh(p.markAtMs, now)) {
+            waiting.incrementAndGet()
+            return
+        }
+        val key = p.comparisonKey
+        val before = book.saved(key)
+        val candidate = if (book.seen(key, p.markAtMs) || p.peakPct <= 0.0) Double.NaN else {
+            val lane = RunnerDoctrine8584.entryLane8630(ts)
+            val sliding = ExitStyle9175.slides9175(ts.mint) ||
+                (RunnerDoctrine8584.rides8584(lane) && !RunnerDoctrine8584.profitTakingOwned8630(lane))
+            if (!sliding && (RunnerDoctrine8584.rides8584(lane) ||
+                    RunnerExitProfile7277.runnerExits8468(lane, p.peakPct))) {
+                // The return is already net of remaining basis and estimated sell costs.
+                GreenFloor8363.floor8370(p.peakPct, 0.0)
+            } else {
+                // The dynamic stop starts above +3%, earlier than the explicit
+                // profit-floor curve. Use both and keep only positive levels.
+                val age = (p.markAtMs - lot.entryTime).coerceAtLeast(0L) / 1000.0
+                val vol = ts.volatility ?: 50.0
+                val dynamic = FluidLearningAI.getDynamicFluidStop(20.0, p.pnlPct, p.peakPct, age, vol, lane)
+                val floor = FluidLearningAI.fluidProfitFloor(p.peakPct, vol, age, lane, unclamped9175 = sliding)
+                if (dynamic.isFinite()) maxOf(dynamic, floor) else floor
+            }
+        }
+        if (ts.position !== lot) return
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452)
+        val floor = book.saved(key) ?: return
+        if (before != floor || trigger != null) changes.add(
+            "key=$key mark=${p.markAtMs} net=${p.pnlPct} peak=${p.peakPct} floor=$floor " +
+                "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")
+        if (trigger == null || ts.position !== lot) return
+        offers.incrementAndGet()
+        sell(ts, 1.0, PREFIX + trigger)
+    }
+
+    // A queued lock cannot follow a recovery, another buy, an expired price
+    // or a different cost window. Independent hard stops and manual exits pass.
+    fun isLock(reason: String) = reason.contains(PREFIX)
+
+    fun validRequest(ts: TokenState, reason: String): Boolean {
+        if (!reason.contains(PREFIX)) return true
+        val ok = try {
+            val trigger = reason.substringAfter(PREFIX).takeWhile { it.isDigit() }.toLongOrNull()
+            val now = System.currentTimeMillis()
+            val p = PositionDisplayTruth8078.recheckLock9499(ts, now)
+            trigger != null && p != null && p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST &&
+                book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct)
+        } catch (_: Exception) { false }
+        if (!ok) invalidated.incrementAndGet()
+        return ok
+    }
+
+    fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
+        "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}]"
+}

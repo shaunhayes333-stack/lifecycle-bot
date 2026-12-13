@@ -3196,6 +3196,9 @@ object ForwardReturnLabeler7731 {
     fun labelMarks8441(): LongArray = longArrayOf(labelDue8418.get(),
         labelPricedDex8418.get() + labelPricedCurve8418.get() + labelPricedTape8418.get(), labelLostNoSource8418.get(), labelLostLate8418.get())
 
+    // Event counters, never subtract overlapping interim and downtime events.
+    internal fun windowCounts9499() = "downtimeUnobserved=${labelLostDowntime8505.get()} interimMissed=${interimMissed8571.get()} pending5m=${pending.values.count { it.due8418 && !it.done60 }}"
+
     private fun labelMarksLine8418(): String = com.lifecyclebot.engine.cortex.CortexLabelFeed8291.labelMarksLine8418(
         labelDue8418.get(), labelPricedDex8418.get(), labelPricedCurve8418.get(), labelPricedTape8418.get(),
         labelLostNoSource8418.get(), labelLostLate8418.get(), try { KeylessMarks8359.labelCounts8418() } catch (_: Throwable) { null }) +

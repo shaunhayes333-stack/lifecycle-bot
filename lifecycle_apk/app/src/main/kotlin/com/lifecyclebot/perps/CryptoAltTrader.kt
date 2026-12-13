@@ -1661,7 +1661,7 @@ object CryptoAltTrader {
                 // DynScan was reporting scanned=0 on a 200-token universe.
                 // We try a cache-first DexScreener lookup and only bail if
                 // the token is genuinely unresolvable.
-                var priceNow = tok.price
+                var priceNow = tok.price.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
                 if (priceNow <= 0.0) {
                     // V5.0.8717 — a token whose last lookup found no price waits out its backoff; no call, no pass time.
                     if (PriceMissBackoff8717.cooling(tok.canonicalIdentity6544)) continue
@@ -2225,8 +2225,18 @@ object CryptoAltTrader {
                         }
                     } catch (_: Throwable) { 0.0 }
                     val reobserved7391 = DynamicAltTokenRegistry.heldMarkSnapshot7251(refreshed.canonicalIdentity6544)
-                    if (freshPrice7391 == reobserved7391.price && decisionPriceUsable8870(
-                            reobserved7391.observedAtMs, System.currentTimeMillis())) {
+                    // A registry update may win the race with the refresh. Take price
+                    // and timestamp together, only for this canonical asset. Never
+                    // attach a positive timestamp to a zero or a different asset.
+                    val now9499 = System.currentTimeMillis()
+                    if (reobserved7391.canonicalIdentity == refreshed.canonicalIdentity6544 &&
+                        reobserved7391.price.isFinite() && reobserved7391.price > 0.0 &&
+                        reobserved7391.observedAtMs in 1L..now9499 &&
+                        (freshPrice7391 == reobserved7391.price ||
+                            (reobserved7391.observedAtMs > priceObserved7391 &&
+                             now9499 - reobserved7391.observedAtMs <= LIVE_DECISION_REFRESH_TARGET_MS_8870)) &&
+                        decisionPriceUsable8870(reobserved7391.observedAtMs, now9499)) {
+                        freshPrice7391 = reobserved7391.price
                         priceObserved7391 = reobserved7391.observedAtMs
                     } else freshPrice7391 = 0.0
                     try {

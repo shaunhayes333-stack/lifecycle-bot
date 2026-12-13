@@ -36,7 +36,7 @@ object DowntimeRecovery8430 {
     private const val CANDLE_MS_8430 = 60_000L
     private const val CANDLES_8430 = 180
     /** V5.0.8435 — a provider interval gap up to this long is slept on the fetch thread rather than skipped. */
-    private const val MAX_SLOT_SLEEP_MS_8435 = 5_000L
+    private const val MAX_SLOT_SLEEP_MS_8435 = 6_000L // matches the longest adaptive non-cooldown slot
 
     /** [waiting]: the fetch for this mint is queued inside the boot window — keep the observation pending; else [mark] or nothing. */
     class Read8430(val waiting: Boolean, val mark: LabelMark8386?)

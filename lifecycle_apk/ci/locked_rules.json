@@ -4264,6 +4264,47 @@
           "approval": "Owner: \"the sliding profit locks scanners hunters the actual trading intent and targets lane by lane its all broken\"; \"as I said I wanted everything checked\"; \"go much deeper\"; \"continue\". See original conversation wording."
         }
       ]
+    },
+    {
+      "id": "R130_VERIFIED_PROFIT_RATCHET_9499",
+      "rule": "Live per-coin profit protection uses the existing runner or sliding curve on fresh, comparable net sell estimates. An armed floor cannot decrease within that lot and cost window. Retain per-build fault and receipt evidence, separating manual sales.",
+      "owner": "Owner 14 December Brisbane, \"dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains\" and \"all evidence and all faults per build\".",
+      "evidence": "9495 lock reads 0 verified, 36 unproved. The 9498 rapid branch can hold ordinary profit exits. Aate9499FloorBookTest covers the monotone transition and quote budget. Phone verification is outstanding.",
+      "datamap": "## 5.0.9499. Held quote availability and the per-position profit floor",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/SpikeCapture7943.kt",
+          "contains": "LiveProfitLock9499.offer(ts, profit9499, nowMs, sell)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/ProfitFloorBook9499.kt",
+          "contains": "candidate > w.floor"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "GreenFloor8363.floor8370(p.peakPct, 0.0)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveProfitLock9499.kt",
+          "contains": "FluidLearningAI.getDynamicFluidStop("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!LiveProfitLock9499.validRequest(ts, reason)) return SellResult.SIGNAL_INVALIDATED"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+          "contains": "if (exactLive9499 && quoteApi7876.observationPaused9499(observedAt))"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9499",
+          "change": "Pin the existing protections in the live decision owner and verify queued requests.",
+          "datamap": "## 5.0.9499. Held quote availability and the per-position profit floor",
+          "approval": "Owner 14 December Brisbane, \"dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains\" and \"all evidence and all faults per build\"."
+        }
+      ]
     }
   ]
 }

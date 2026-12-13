@@ -254,11 +254,13 @@ object RunnerDoctrine8584 {
             val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.cardProfit9495(ts, view)
                 ?: return "lock awaiting quote"
             if (ts.position !== pos) return "lock awaiting quote"
+            val activeFloor = LiveProfitLock9499.saved(profit, System.currentTimeMillis())
             val saved = BotService.instance?.savedTickFloor9495(profit.comparisonKey)
             val stop = if (rides8584(lane)) stopFor8719(lane) else Double.NaN
             val paired = if (rides8584(lane)) pairedText9495(profit.comparisonKey, profit.markAtMs, profit.pnlPct,
                 profit.peakPct, stop, liveKeep9135(lane)) else null
             val label = when {
+                activeFloor != null -> "lock +${"%.1f".format(java.util.Locale.US, activeFloor)}%"
                 saved != null && saved.isFinite() && saved > 0.0 -> "tick saved +${saved.toInt()}%"
                 paired != null -> paired
                 rides8584(lane) -> "trail awaiting check"

@@ -134,6 +134,17 @@ object PositionDisplayTruth8078 {
         return profitReturnFromView9465(scope, v, nowMs)
     }
 
+    // An executor read can only confirm a trigger. It cannot write a new peak
+    // or promote a chart-only observation to verified remaining-quantity evidence.
+    internal fun recheckLock9499(ts: TokenState, nowMs: Long): ProfitReturn9465? {
+        val pos = ts.position
+        val scope = profitScope9465(ts) ?: return null
+        val v = view(ts, nowMs)
+        if (!v.solanaPosition || !v.canonicalBasis || !v.markUsd.isFinite() || v.markUsd <= 0.0 ||
+            v.markAgeMs !in 0L..5_000L || pos !== ts.position || scope != profitScope9465(ts)) return null
+        return profitReturnFromView9465(scope, v, nowMs)
+    }
+
     /** Reuse the card's exact view and observation clock. No extra quote, peak update or new witness. */
     internal fun cardProfit9495(ts: TokenState, v: View?): ProfitReturn9465? {
         if (v == null || v.asOf9495 <= 0L) return null
@@ -202,6 +213,33 @@ object PositionDisplayTruth8078 {
         val scope9465 = profitScope9465(ts)
         val now9465 = System.currentTimeMillis()
         val v = try { view(ts, now9465) } catch (_: Throwable) { null }
+        return acceptLive9499(ts, pos, scope9465, v, now9465, candidatePnlPct, writer)
+    }
+
+    // The rapid loop can receive a new sell quote even when the raw price feed
+    // is quiet. Feed it through the same basis, jump and checkpoint writer,
+    // exactly once per observed quote. No synthetic price or time is supplied.
+    internal fun rapidProfit9499(ts: TokenState, nowMs: Long): ProfitReturn9465? {
+        val pos = ts.position
+        val scope = profitScope9465(ts) ?: return null
+        val v = view(ts, nowMs)
+        if (!v.solanaPosition || !v.canonicalBasis || !v.markVerified || !v.basisOk ||
+            !v.pnlPct.isFinite() || v.markAgeMs !in 0L..5_000L || pos !== ts.position ||
+            scope != profitScope9465(ts)) return null
+        val at = nowMs - v.markAgeMs
+        if (at < scope.entryTime) return null
+        val prior = synchronized(profitWitness9465) { profitWitness9465[scope] }
+        if (prior != null && at < prior.observedAtMs) return null
+        if (prior == null || prior.observedAtMs < at) {
+            acceptLive9499(ts, pos, scope, v, nowMs, v.pnlPct, "RAPID_QUOTE_9499") ?: return null
+        }
+        val seen = synchronized(profitWitness9465) { profitWitness9465[scope] } ?: return null
+        if (seen.observedAtMs != at || ts.position !== pos || scope != profitScope9465(ts)) return null
+        return profitReturnFromView9465(scope, v, nowMs)
+    }
+
+    private fun acceptLive9499(ts: TokenState, pos: com.lifecyclebot.data.Position, scope9465: ProfitScope9465?,
+                               v: View?, now9465: Long, candidatePnlPct: Double, writer: String): Double? {
         if (v == null || !v.markVerified || !v.basisOk || !v.pnlPct.isFinite()) {
             if (candidatePnlPct > pos.peakGainPct) try {
                 com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PEAK_UNVERIFIED_MARK_REFUSED_8080_$writer")
@@ -362,7 +400,8 @@ object PositionDisplayTruth8078 {
         val solanaPosition = canon?.let { HeldHotMarkAuthority7419.solanaPricedClass7960(it.assetClass, it.mint) }
             ?: !ts.mint.contains('|')
         val exitQuote = canon?.takeIf { solanaPosition }?.let { HeldExitQuote8189.take8189(ts.mint, it.remainingQtyRaw, it.quantityScale, nowMs) }
-            ?.takeIf { it.positionId8521.isBlank() || it.positionId8521 == pos.positionId }
+            ?.takeIf { (it.positionId8521.isBlank() || it.positionId8521 == pos.positionId) &&
+                (it.lotId9496.isBlank() || it.lotId9496 == pos.positionId) }
         val exitPnl = exitQuote?.proceedsSol?.takeIf { it.isFinite() && it > 0.0 }?.let {
             it - com.lifecyclebot.engine.CostMeter8151.sellLegFixedSol8151() - costSol
         }

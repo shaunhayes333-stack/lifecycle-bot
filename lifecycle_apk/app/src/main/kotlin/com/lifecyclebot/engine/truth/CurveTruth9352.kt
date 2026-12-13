@@ -84,7 +84,12 @@ object CurveTruth9352 {
         val m = mint.trim()
         if (!PumpCurveKeys7269.isPumpMint8658(m) || com.lifecyclebot.network.QuoteTruth8952.nonSol8952(m)) 0.0
         else {
-            val tape = TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352)
+            val recorded = TradeTape8100.executedSol9352(m, nowMs, VOLUME_WINDOW_MS_9352)
+            val early = if (recorded > 0.0 || PumpCurveKeys7269.isGraduated7392(m)) 0.0 else try {
+                com.lifecyclebot.engine.market.BuyerFlow8666.witnessedSol9499(m, nowMs)
+            } catch (_: Throwable) { 0.0 }
+            if (early > 0.0) note("signedBeforeWake9499")
+            val tape = hourSol9406(recorded, early)
             val launch = try { com.lifecyclebot.engine.market.LaunchTape7921.crowdSol9406(m, nowMs) } catch (_: Throwable) { 0.0 }
             if (launch > tape && launch > 0.0) note("volumeFromLaunchRecord9406")
             volumeUsd9352(hourSol9406(tape, launch), solUsd).also { if (it > 0.0) note("volumeWitnessed") }

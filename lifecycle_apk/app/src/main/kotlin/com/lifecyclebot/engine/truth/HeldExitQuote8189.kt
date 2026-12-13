@@ -191,7 +191,13 @@ object HeldExitQuote8189 {
     /** Blocking: quote [qty] of [mint] now and cache it (stamped at [askedAtMs]). Off the main thread only. */
     private fun quoteInto8189(mint: String, qty: BigInteger, scale: Int, askedAtMs: Long, lot: CanonicalPositionAuthority6441.Position?): Quote8189? {
         asked.incrementAndGet()
-        val estimate = try { HeldHotMarkAuthority7419.quoteSellEstimate(mint, qty, scale) } catch (_: Throwable) { null }
+        val estimate = try {
+            val exact = lot != null && lot.remainingQtyRaw == qty &&
+                sameLot9496(lot, CanonicalPositionAuthority6441.getPosition(lot.positionId), mint, scale) &&
+                HeldHotMarkAuthority7419.solanaPricedClass7960(lot.assetClass, mint) &&
+                com.lifecyclebot.engine.RuntimeModeAuthority.isLive()
+            HeldHotMarkAuthority7419.quoteSellEstimate(mint, qty, scale, exact)
+        } catch (_: Exception) { null }
         if (estimate == null || !estimate.priceUsd.isFinite() || estimate.priceUsd <= 0.0) {
             empty.incrementAndGet()
             try { PipelineHealthCollector.labelInc("HELD_EXIT_QUOTE_NO_ROUTE_8189") } catch (_: Throwable) {}
@@ -242,6 +248,7 @@ object HeldExitQuote8189 {
     fun statusLine8189(): String =
         HeldHotMarkAuthority7419.dustRouteLine8475() + " " +   // V5.0.8475
         HeldHotMarkAuthority7419.reserveFirstLine8486() + " " +   // V5.0.8486
+        HeldHotMarkAuthority7419.priority9499.report() + " " +
         "heldQuote8189[asked=${asked.get()} ok=${answered.get()} noRoute=${empty.get()} served=${served.get()} cached=${quotes.size} inFlight=${inFlight.size}" +
             " missBy8435{${missCauses8435.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}}]"
 

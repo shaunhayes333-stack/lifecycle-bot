@@ -99,7 +99,10 @@ object LanePlaybook7907 {
         val newBuyers15s8666: Double = Double.NaN,
         val sustainedDemand: Boolean = false,
         val marketReclaim: Boolean = false,
-    ) {
+    ) : Cloneable {
+        // All other fields are scalars, strings and read-only observations. Only
+        // the lane's specialist flag may change after the inputs are built.
+        internal fun forLane9499(): F = super.clone() as F
         /** V5.0.8084 — provenance of the core inputs (bp / chg / shape / age / liq ...): OBSERVED, STALE, UNKNOWN, INVALID, DEFAULT_UNOBSERVED. */
         var obs8084: Map<String, Obs8084> = emptyMap()
 
@@ -862,12 +865,16 @@ object LanePlaybook7907 {
 
     // V5.0.8399 — the last resolved feature set per mint: the economics gate (NetEdge8030.executableMove8153) reads the
     // SAME dated hour move the classifier judged, not the raw row scalar.
-    private val lastF8399 = ConcurrentHashMap<String, Pair<Long, F>>()
+    // The economics reader consumes only the hour change. Do not retain thousands
+    // of full feature objects and their provenance maps for this one number.
+    private class Hour9499(val atMs: Long, val change: Double)
+    private val lastF8399 = ConcurrentHashMap<String, Hour9499>()
+    private val samePass9499 = ThreadLocal<com.lifecyclebot.engine.PassFrame9499<F>>()
     internal const val RESOLVED_F_TTL_MS_8399 = 30_000L
     private fun remember8399(mint: String, nowMs: Long, f: F) {
         if (mint.isBlank()) return
-        if (lastF8399.size > 4_000) lastF8399.entries.removeIf { nowMs - it.value.first > RESOLVED_F_TTL_MS_8399 }
-        lastF8399[mint] = nowMs to f
+        if (lastF8399.size > 4_000) lastF8399.entries.removeIf { nowMs - it.value.atMs > RESOLVED_F_TTL_MS_8399 }
+        lastF8399.compute(mint) { _, old -> if (old != null && old.atMs > nowMs) old else Hour9499(nowMs, f.chg1h) }
     }
 
     /**
@@ -876,7 +883,7 @@ object LanePlaybook7907 {
      * a stale sign). Pure apart from the memo.
      */
     fun resolvedChg1h8399(ts: TokenState, nowMs: Long = System.currentTimeMillis()): Double {
-        lastF8399[ts.mint]?.let { (at, f) -> if (nowMs - at in 0L..RESOLVED_F_TTL_MS_8399) return f.chg1h }
+        lastF8399[ts.mint]?.let { if (nowMs - it.atMs in 0L..RESOLVED_F_TTL_MS_8399) return it.change }
         return if (chgObs8084(ts.lastPriceChange5m, ts.lastPriceChange1h, ts.priceChangeObservedAtMs8084, nowMs) == Obs8084.OBSERVED)
             ts.lastPriceChange1h else Double.NaN
     }
@@ -1363,7 +1370,7 @@ object LanePlaybook7907 {
         val frev8283 = featureRevision8283(ts.mint)
         val cached = classifyCache[ck]
         noteEvidenceInvalidation8283(cached, key, frev8283, nowMs)
-        if (cached != null) {
+        if (cached != null && key != 0L) {
             if (cached.pinnedAt == nowMs && cached.inputKey == key && cached.revision == revision) return cached.c
             val fresh = cached.inputKey == key && nowMs - cached.featuresAt in 0L..EXTERNAL_TTL_MS_8084
             if (fresh) {
@@ -1374,7 +1381,16 @@ object LanePlaybook7907 {
                 return c
             }
         }
-        val f = try { features(ts, nowMs) } catch (_: Throwable) {
+        val f = try {
+            // One worker, one token instance, exact decision millisecond and
+            // unchanged price, flow, holder, candle and provider revisions.
+            val base = samePass9499.get()?.read(ts, ts.mint, nowMs, key) ?: features(ts, nowMs).also {
+                if (key != 0L && (try { inputKey8084(ts) } catch (_: Throwable) { 0L }) == key)
+                    samePass9499.set(com.lifecyclebot.engine.PassFrame9499(ts, ts.mint, nowMs, key, it))
+                else samePass9499.remove()
+            }
+            base.forLane9499()
+        } catch (_: Throwable) {
             val c = Classification8084(lane, Outcome8084.CLASSIFIER_ERROR, null, emptyList(), emptyList(), listOf("features"), 0, nowMs, "feature build threw")
             count8084(c); return c
         }

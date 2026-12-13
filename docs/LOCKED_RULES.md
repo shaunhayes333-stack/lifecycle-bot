@@ -397,3 +397,8 @@ R73 amendment in9465: the live tick lock now calls `lockProfit9465`, requiring a
 
 
 **R128 integration completion:** initial canonical publication may be synchronous. Only the existing retry worker may deliver the new Mode book, bounded to32 attempts and one book mutation attempt per31-second pass with existing LiveFirst pressure. Pending quota work is neither a delivery failure nor an ACK/exclusion. Exact worker-exit handoff, arrival, pressure, startup/import and lost-ACK controls accompany the26-test owner suite. No new outcome queue or worker is introduced.
+
+
+### 9499 live profit protection
+
+R130 supplements R100, R103 and R129. Live per-coin profit protection uses the existing runner or sliding curve on fresh, comparable net sell estimates. An armed floor cannot decrease within that lot and cost window. Retain per-build fault and receipt evidence, separating manual sales. The runner ladder, initial loss stop and emergency ordering remain independent. The $25 to $1,000,000 after-cost goal is a research objective. No increase in exposure or live order is authorised by the goal.

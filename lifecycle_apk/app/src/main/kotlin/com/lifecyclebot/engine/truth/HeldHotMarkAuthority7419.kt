@@ -446,7 +446,9 @@ object HeldHotMarkAuthority7419 {
     internal fun quoteSellPriceUsd7876(mint: String, rawQty: java.math.BigInteger, decimals: Int): Double? =
         quoteSellEstimate(mint, rawQty, decimals)?.priceUsd
 
-    internal fun quoteSellEstimate(mint: String, rawQty: java.math.BigInteger, decimals: Int): SellEstimate? {
+    internal val priority9499 = HeldQuoteBudget9499()
+    internal fun quoteSellEstimate(mint: String, rawQty: java.math.BigInteger, decimals: Int,
+                                   exactLive9499: Boolean = false): SellEstimate? {
         val bare = mint.removePrefix("solana|").trim()
         if (bare.isBlank() || bare.contains('|') || rawQty.signum() <= 0 || rawQty.bitLength() > 62 || decimals !in 0..18) { miss8435(mint, "BAD_INPUT"); return null }
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
@@ -456,10 +458,27 @@ object HeldHotMarkAuthority7419 {
         // reserve read is the executable price at the venue the position sells on; Jupiter is asked only when none is fresh,
         // and the read is topped up in the background so it stays fresh.
         reserveFirst8486(bare, rawQty, decimals, solUsd, observedAt)?.let { return it }
+        // A missing reserve never reached the old refresh-on-hit branch. Request
+        // a batched refill without blocking this quote or inventing a reserve price.
+        if (exactLive9499) try {
+            val ts = synchronized(BotService.status.tokens) { BotService.status.tokens[bare] }
+            if (ts != null) OnChainDepth8038.request8038(ts, RESERVE_TOPUP_MS_8486)
+            else OnChainDepth8038.requestMint8540(bare, RESERVE_TOPUP_MS_8486)
+        } catch (_: Exception) { }
         var jup8435 = "JUP_NULL"
         val q = try {
-            quoteApi7876.getQuote(bare, com.lifecyclebot.network.JupiterApi.SOL_MINT, rawQty.toLong(), 300)
-        } catch (_: Throwable) { jup8435 = "JUP_EXCEPTION"; null }
+            if (exactLive9499 && quoteApi7876.observationPaused9499(observedAt)) {
+                // Decide before any HTTP request. A provider rejection never
+                // causes an additional priority request on this pass.
+                jup8435 = "HELD_BUDGET"
+                priority9499.tryOnce(observedAt) {
+                    BotService.instance?.executor?.heldEstimate9499(bare, rawQty.toLong())
+                }
+            } else quoteApi7876.getQuote(bare, com.lifecyclebot.network.JupiterApi.SOL_MINT, rawQty.toLong(), 300)
+        } catch (e: Exception) {
+            jup8435 = "JUP_" + HeldQuoteBudget9499.failure(e)
+            null
+        }
         if (q != null && quoteMatchesHolding(q, bare, rawQty)) {
             val px = sellQuotePriceUsd7876(q.outAmount, rawQty, decimals, solUsd) ?: run { miss8435(mint, "JUP_PRICE_INVALID_SOLUSD"); return null }
             // V5.0.8475 — a quote routed through dust is not a price. 8471 Candy (SHITCOIN, 152k tokens, pool mark 2.0e-5 USD,

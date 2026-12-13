@@ -6418,7 +6418,7 @@ object FinalDecisionGate {
             )
             val risk = com.lifecyclebot.engine.truth.LiveRiskPolicy7807.record("FDG", ts.mint, ts.symbol,
                 inputs, com.lifecyclebot.engine.truth.LiveRiskPolicy7807.decide(inputs))
-            if (!risk.open) return TicketExec8304.fdgSizeZero8304(lane, "RISK_" + risk.reason)
+            if (!risk.open) return TicketExec8304.fdgSizeZero8304(lane, "RISK_" + risk.reason.removePrefix("RISK_"))
             risk8094 = risk
             val compoundingApproved8094 = compoundingCeiling8094 > 0.0 && "PROVEN_EDGE_COMPOUNDING_SIZE_8057" in risk.labels
             riskSized = if (compoundingApproved8094) {

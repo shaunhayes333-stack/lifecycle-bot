@@ -563,6 +563,8 @@ class Executor(
     
     // Lazy init to get Jupiter API key from config
     private val jupiter: JupiterApi by lazy { JupiterApi(cfg().jupiterApiKey) }
+    internal fun heldEstimate9499(mint: String, raw: Long) = jupiter.heldEstimate9499(mint, raw)
+
     var brain: BotBrain? = null
     var tradeDb: TradeDatabase? = null
     var onPaperBalanceChange: ((Double) -> Unit)? = null  // Callback to update paper wallet balance
@@ -24308,6 +24310,7 @@ class Executor(
         // V5.0.8141 — an issuer-frozen live holding is FROZEN_HELD_UNSELLABLE: settled once, no sell routed, the poller owns the thaw.
         if (try { FrozenHeldUnsellableLive8141.refusesSell8141(ts, reason) } catch (_: Throwable) { false }) return SellResult.WAITING_BALANCE_PROOF
         // V5.0.9452 — one per-coin exit owns every live meme position: every other ordinary exit is held (CoinExit9452).
+        if (!LiveProfitLock9499.validRequest(ts, reason)) return SellResult.SIGNAL_INVALIDATED
         val own9452 = CoinExit9452.ownReason9452(reason)
         if (!own9452 && (try { CoinExit9452.defer9452(ts, reason) } catch (_: Throwable) { null }) != null) {
             try { DecisionReasons8031.hold8031(ts, "COINEXIT_OWNS_9452", reason) } catch (_: Throwable) {}
@@ -24458,6 +24461,9 @@ class Executor(
                             "mint=${ts.mint.take(10)} symbol=${ts.symbol ?: "?"} reason=$reason eligibility=${exitEligibility6570?.reason} walletHolds=false action=refuse_before_executor",
                         )
                         com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_REJECTED_NO_CANONICAL_POSITION_6501")
+                        ExitAudit9497.noInventory9499.add("at=${System.currentTimeMillis()} mint=${ts.mint} " +
+                            "id=${ts.position.positionId} paper=${ts.position.isPaperPosition} reason=${reason.take(80)} " +
+                            "eligibility=${exitEligibility6570?.reason} walletHolds=false")
                     } catch (_: Throwable) {}
                     // V5.0.7948 — nothing to sell: this request's trigger is not a pending exit.
                     com.lifecyclebot.engine.truth.ExitTelemetryStamper6732.clearTrigger7807(ts.mint)
@@ -25902,11 +25908,13 @@ class Executor(
     }
 
     private fun freshExitReasonOrVeto7948(ts: TokenState, reason: String): FreshExit8521 {
+        val heldFloor9499 = com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.heldLock9499(ts, reason)
+        if (heldFloor9499?.allow == false) return FreshExit8521(null, quoteRefuted = true)
         // V5.0.7897 — Cortex v3: an ordinary exit of a winner is held while the exit
         // cortex's PROVEN read says holding pays (never stops/emergencies/operator).
         // V5.0.9452 — the per-coin exit's own stop / take / trail is not the Cortex's to hold.
         if (!CoinExit9452.ownReason9452(reason) && com.lifecyclebot.engine.cortex.CortexExit7897.holdVeto(ts, reason)) return FreshExit8521(null)
-        val verdict = com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.evaluate(
+        val verdict = heldFloor9499 ?: com.lifecyclebot.engine.truth.MissingMarkExitVeto6835.evaluate(
             ts.mint, ts.lastPrice, ts.lastPriceUpdate, reason)
         if (!verdict.allow) return FreshExit8521(null)
         // The thin-pool riskCheck calls doSell directly. It must still ask the
