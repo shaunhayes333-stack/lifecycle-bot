@@ -224,8 +224,6 @@ object CanonicalFinalizedTradeBus6464 {
         }
         canonicalRevision7493.incrementAndGet()
         try { PipelineHealthCollector.labelInc("FINALIZED_BUS_PUBLISHED_6464") } catch (_: Throwable) {}
-        // V5.0.7752 — the token's price after a live close (did the exit keep the edge).
-        try { ExitRegret7752.onClose(env) } catch (_: Throwable) {}
         // V5.0.7955 — the realised close (peak, exit, hold) teaches its (lane, setup) exit profile.
         try { com.lifecyclebot.engine.ExitProfile7955.onClose7955(env) } catch (_: Throwable) {}
         try { RunnerCapture8017.onClose8017(env) } catch (_: Throwable) {}
@@ -299,6 +297,8 @@ object CanonicalFinalizedTradeBus6464 {
             // consumer bridge, so it never met the 8164 line: after RESET ALL LEARNING it kept raising intake floors on
             // closes the reset had retired for every other learner. A close settled before the line is history here too.
             if (finalLearningEligible6831 && env.lane.isNotBlank() && !LearningEpoch8164.preEpoch8164(env.atMs)) {
+                // V5.0.9483 — exit learning honours the same integrity exclusions and reset epoch.
+                try { ExitRegret7752.onClose(env) } catch (_: Throwable) {}
                 val won = env.realizedPnlSol > 0.0
                 SelectionQualityAuthority6829.recordTerminal(env.mode, env.lane, won, env.atMs)
             }

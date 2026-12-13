@@ -26,10 +26,47 @@ object EconomicScorecard9037 {
         val finalizedNetSol9040: Double = Double.NaN,   // V5.0.9040 — the chain-finalised closes' own net
         val observedReturnN9325: Int = n,
         val unknownSolN9325: Int = 0,
+        val payoff9483: Payoff9483 = Payoff9483(),
     ) {
         /** Gross won over gross lost; +infinity with wins and no loss, NaN with neither. */
         val profitFactor: Double get() = if (lossSol > 0.0) winSol / lossSol else if (winSol > 0.0) Double.POSITIVE_INFINITY else Double.NaN
         val expectancySol: Double get() = if (n > 0) netSol / n else Double.NaN
+    }
+
+    /** Whole positions with chain finality and consistent SOL and return signs. This does not steer a trade. */
+    class Payoff9483 {
+        var wins = 0; private set
+        var losses = 0; private set
+        var flats = 0; private set
+        var unresolved = 0; private set
+        var below25 = 0; private set
+        var target = 0; private set
+        var above200 = 0; private set
+        private var winSum = 0.0
+        private var lossSum = 0.0
+        val meanWin get() = if (wins == 0) Double.NaN else winSum / wins
+        val meanLoss get() = if (losses == 0) Double.NaN else lossSum / losses
+
+        internal fun add(r: Row9037) {
+            when {
+                !r.sol.isFinite() || !r.pct.isFinite() -> unresolved++
+                r.sol > 0.0 && r.pct > 0.0 -> {
+                    wins++
+                    winSum += r.pct
+                    when {
+                        r.pct < 25.0 -> below25++
+                        r.pct <= 200.0 -> target++
+                        else -> above200++
+                    }
+                }
+                r.sol < 0.0 && r.pct < 0.0 -> { losses++; lossSum += r.pct }
+                r.sol == 0.0 && r.pct == 0.0 -> flats++
+                else -> unresolved++
+            }
+        }
+        private fun pct(v: Double) = if (v.isFinite()) "%+.2f%%".format(java.util.Locale.US, v) else "NA"
+        fun line() = "finalized9483{wins=$wins avgWin=${pct(meanWin)} losses=$losses avgLoss=${pct(meanLoss)} " +
+            "flat=$flats unresolved=$unresolved winsBelow25=$below25 wins25to200Inclusive=$target winsAbove200=$above200}"
     }
 
     /** Pure: the band of a realised return in percent. */
@@ -50,6 +87,7 @@ object EconomicScorecard9037 {
         val bands = IntArray(BANDS_9037.size)
         var net = 0.0; var win = 0.0; var loss = 0.0; var pctSum = 0.0; var fin = 0; var finNet = 0.0
         var observedPct = 0; var unknownSol = 0; var unknownFinalSol = false
+        val payoff = Payoff9483()
         val shares = ArrayList<Double>()
         for (r in rows) {
             if (r.sol.isFinite()) {
@@ -60,6 +98,7 @@ object EconomicScorecard9037 {
             bands[band9037(r.pct)]++
             if (r.proof == FINAL_PROOF_9037) {
                 fin++
+                payoff.add(r)
                 if (r.sol.isFinite()) finNet += r.sol else unknownFinalSol = true
             }
             if (r.pct.isFinite() && r.mfePct.isFinite() && r.mfePct >= 20.0) shares.add((r.pct / r.mfePct).coerceIn(-5.0, 1.0))
@@ -69,7 +108,7 @@ object EconomicScorecard9037 {
         return Card9037(rows.size, fin, if (unknownSol == 0) net else Double.NaN,
             if (unknownSol == 0) win else Double.NaN, if (unknownSol == 0) loss else Double.NaN,
             if (observedPct == 0) Double.NaN else pctSum / observedPct, bands, shares.size, median,
-            if (unknownFinalSol) Double.NaN else finNet, observedPct, unknownSol)
+            if (unknownFinalSol) Double.NaN else finNet, observedPct, unknownSol, payoff)
     }
 
     data class Row9037(val atMs: Long, val sol: Double, val pct: Double, val mfePct: Double, val proof: String)
@@ -92,7 +131,7 @@ object EconomicScorecard9037 {
         val dist = BANDS_9037.indices.joinToString(" ") { "${BANDS_9037[it]}:${c.bands[it]}" }
         return "$label closes=${c.n} (chain-finalised ${c.finalized}, net ${signed4(c.finalizedNetSol9040)}) net=${signed4(c.netSol)} SOL pf=${pf(c.profitFactor)} " +
             "expectancy=${signed4(c.expectancySol)} SOL / ${if (c.meanPct.isFinite()) "%+.1f".format(c.meanPct) else "UNAVAILABLE"}% " +
-            "per observed return (n=${c.observedReturnN9325}, unknownSol=${c.unknownSolN9325}) | realised % {$dist}" +
+            "per observed return (n=${c.observedReturnN9325}, unknownSol=${c.unknownSolN9325}) | realised % {$dist} | ${c.payoff9483.line()}" +
             (if (c.runs20 > 0) " | runs that reached +20%: ${c.runs20}, median share banked ${"%.0f".format(c.medianShareOfRun * 100.0)}%" else "")
     }
 
