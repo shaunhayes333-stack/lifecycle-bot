@@ -1433,20 +1433,21 @@ object Cortex7885 {
     }
 
     /** Caller holds the Cortex lock: the traces and books must describe the same checkpoint. */
-    private fun detachAssessment8386(a: Assessment, edgeCopies9045: CortexSnapshotArrays9045? = null): Assessment = Assessment(a.lane, a.runnerLane, a.raws.copyOf(), a.ids.toList(),
+    private fun detachAssessment8386(a: Assessment, edgeCopies9045: CortexSnapshotArrays9045? = null, graded: Boolean = false): Assessment = Assessment(a.lane, a.runnerLane, a.raws.copyOf(), a.ids.toList(),
         a.edges.map { edgeCopies9045?.copyOf(it) ?: it.copyOf() }, a.regime, a.fused.copy(top = a.fused.top.toList()), a.calibratedEdge, a.bucket,
         a.unknownFeatures, a.staleMark, a.atMs,
-        a.prediction8076?.let { CortexLedger7885.PredictionSnapshot8076(it.preds.copyOf(), it.pWins.copyOf(), it.base, it.baseWin) },
+        // Only the graded trace's frozen predictions are serialized on a revision.
+        if (graded) null else a.prediction8076?.let { CortexLedger7885.PredictionSnapshot8076(it.preds.copyOf(), it.pWins.copyOf(), it.base, it.baseWin) },
         a.tailEv8324, a.scoreVersion8372, a.calibrationInput8372, a.inputAtMs8522, a.opportunitySource8522)
 
-    private fun detachPending8386(p: Pending, edgeCopies9045: CortexSnapshotArrays9045? = null): Pending = Pending(detachAssessment8386(p.a, edgeCopies9045), p.legacyAdmitted, p.atMs,
+    private fun detachPending8386(p: Pending, edgeCopies9045: CortexSnapshotArrays9045? = null, graded: Boolean = false): Pending = Pending(detachAssessment8386(p.a, edgeCopies9045, graded), p.legacyAdmitted, p.atMs,
         p.vetoRule, p.source, p.setup7961, p.fired8094.toList()).also {
         it.selected8153 = p.selected8153; it.lateRead8169 = p.lateRead8169; it.decisionMode8196 = p.decisionMode8196
         it.decisionReason8196 = p.decisionReason8196; it.context8372 = p.context8372 // immutable strings and booleans
         it.outcomeKind8394 = p.outcomeKind8394; it.outcomeDueAtMs8394 = p.outcomeDueAtMs8394
     }
 
-    private fun detachGraded8386(g: Graded8006, edgeCopies9045: CortexSnapshotArrays9045? = null): Graded8006 = Graded8006(detachPending8386(g.p, edgeCopies9045),
+    private fun detachGraded8386(g: Graded8006, edgeCopies9045: CortexSnapshotArrays9045? = null): Graded8006 = Graded8006(detachPending8386(g.p, edgeCopies9045, graded = true),
         CortexLedger7885.GradeTrace8006(g.trace.preds.copyOf(), g.trace.pWins.copyOf(), g.trace.base, g.trace.baseWin,
             g.trace.scales?.copyOf(), g.trace.scoreAt?.copyOf(), g.trace.shadowNet8404), g.net, g.gross, g.atMs,
         g.bookScales?.copyOf(), g.auxScales?.copyOf(), g.calStamp8322).also {
@@ -1556,7 +1557,11 @@ object Cortex7885 {
             val garr = StringBuilder("[")
             gradedRows.forEach { (k, g) ->
                 if (garr.length > 1) garr.append(',')
-                garr.append(section8418("g8013", encodeGradedCached8513(k, g, dict, edgeCache8513).toString()))
+                val a = g.p.a
+                val header = section8418("gradedMetadata9498", gradedMetadata9498(k, g).toString())
+                val revision = PendingVectors9497.Revision(g.trace.scales, g.trace.scoreAt)
+                garr.append(section8418("g8013", vectors9497.encode(header, dict, a.ids, a.raws,
+                    g.trace.preds, g.trace.pWins, a.edges, revision) { edgeReference8513(it, edgeCache8513) }))
             }
             val seals8395 = StringBuilder("[")
             sealRows8395.forEach { (rk, e, v) ->
@@ -1662,6 +1667,13 @@ object Cortex7885 {
             repeat(4) { rs.put(jsonNumber(g.trace.scales?.getOrNull(i * 4 + it))) }
         }
         repeat(3) { rs.put(jsonNumber(g.trace.scales?.getOrNull(a.ids.size * 4 + it))) }
+        return gradedMetadata9498(key, g)
+            .put("i", ids).put("x", xs).put("ee8372", ee).put("pr", pr).put("pw", pw)
+            .put("rs", rs).put("sc", sc)
+    }
+
+    private fun gradedMetadata9498(key: String, g: Graded8006): org.json.JSONObject {
+        val a = g.p.a
         return org.json.JSONObject().put("k", key).put("l", a.lane).put("g", a.regime).put("b", a.bucket.ordinal)
             .put("adm", g.p.legacyAdmitted).put("at", g.atMs).put("v", g.p.vetoRule.orEmpty()).put("su", g.p.setup7961)
             .put("outcomeKind8394", g.p.outcomeKind8394).put("outcomeDueAtMs8394", g.p.outcomeDueAtMs8394)
@@ -1675,8 +1687,7 @@ object Cortex7885 {
             .put("jointTrace8372", org.json.JSONArray().also { rows -> g.jointTrace8372.forEach { c ->
                 rows.put(org.json.JSONArray().put(c.key).put(c.generation).put(jsonNumber(c.scale)))
             } })
-            .put("i", ids).put("x", xs).put("ee8372", ee).put("pr", pr).put("pw", pw)
-            .put("rs", rs).put("sc", sc).put("bs", jsonNumbers(g.bookScales)).put("aux", jsonNumbers(g.auxScales))
+            .put("bs", jsonNumbers(g.bookScales)).put("aux", jsonNumbers(g.auxScales))
     }
 
     private fun jsonNumber(value: Double?): Any = value?.takeIf { it.isFinite() } ?: org.json.JSONObject.NULL

@@ -5042,6 +5042,8 @@ object PipelineHealthCollector {
         ).append("\n")
         sb.appendLine("  Live trail marks (§9497) mint|position|entryMs|generation|basisEpoch (0 clock = absent, breach does not prove dispatch or fill)" +
             RunnerDoctrine8584.trailReport9497())
+        sb.appendLine("  Recent exit decisions (§9498) per lot and rule, process only, 0 = unknown, label status never authorizes a sale")
+        sb.appendLine(DecisionReasons8031.report9498())
         sb.appendLine("  Protective requests (§9497) " + ExitAudit9497.requests.report())
         sb.appendLine("  LIVE reservations (§9497) " + ExitAudit9497.reservations.report())
         sb.append("  Sell qty boundary (§6459):    ").append(

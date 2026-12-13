@@ -287,6 +287,7 @@ object MoonshotTraderAI {
         /** V5.0.8535 §P0-07 — MOONSHOT's native scale tops out at 150, not 100. */
         val scaleMax8535: Int = 150,
         val sizingReceipt9320: com.lifecyclebot.engine.truth.ResolvedSizingProposal9320.Receipt? = null,
+        val hunter9498: com.lifecyclebot.engine.truth.HunterTrace9498.Read? = null,
     ) {
         fun resized9320(sizeSol: Double): MoonshotScore = copy(suggestedSizeSol = sizeSol,
             sizingReceipt9320 = sizingReceipt9320?.resized(suggestedSizeSol, sizeSol))
@@ -1011,6 +1012,10 @@ object MoonshotTraderAI {
             effectiveFloor8535 = effectiveMinScore,
             suggestedSizeSol = _moonshotFinalSol,
             sizingReceipt9320 = moonshotProposal9320.receipt,
+            hunter9498 = earlyHunter7791?.takeIf { it.signalsFired.isNotEmpty() }?.let {
+                com.lifecyclebot.engine.truth.HunterTrace9498.Read(mint, System.currentTimeMillis(), it.tier.name,
+                    it.composite, it.mcapUsd, it.signalsFired.joinToString(","))
+            },
             takeProfitPct = fluidTp,
             stopLossPct = clampedSl,  // V5.9.235: hard floor applied
             spaceMode = mode,

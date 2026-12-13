@@ -114,8 +114,10 @@ object ExitStyle9175 {
     fun statusLine9175(): String =
         "exitStyle9175[split=+${SPLIT_PRED_PCT_9175.toInt()}% held=${held.size} styled{" +
             styled.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" } +
-            "} slideReads=${reads.get()} forecastStoodAside9352=${stoodAside9352.get()} rule=a runner-lane position admitted on an edge forecast under the split exits by the sliding " +
-            "lock (fluid floor unclamped, give-back lock armed, doctrine not owning profit); at or over it, or unknown, the runner doctrine]"
+            "} slideReads=${reads.get()} forecastStoodAside9352=${stoodAside9352.get()} " +
+            "splitStatus9498=${if (forecastStandsAside9352()) "FORECAST_SIDELINED" else "FORECAST_ELIGIBLE"} " +
+            "styled=entryClassOnly slideReads=activeForecastSelections forecastStoodAside9352=suppressedChecks " +
+            "rule=below +16% on a runner lane can select SLIDE only while the forecast binds. No arm, breach or fill implied]"
 
     internal fun resetForTests9175() { admitted.clear(); held.clear(); styled.clear(); reads.set(0L); stoodAside9352.set(0L); standsAsideForTest9352 = false }
 }

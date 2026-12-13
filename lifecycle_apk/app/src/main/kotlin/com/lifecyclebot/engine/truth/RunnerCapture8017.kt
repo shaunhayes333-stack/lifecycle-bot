@@ -22,7 +22,9 @@ object RunnerCapture8017 {
     private const val KEEP_MS = 24L * 3_600_000L
     private const val MAX_RUNS = 300
 
-    class Run(val mint: String, val symbol: String, val lane: String, val startPx: Double, val atMs: Long, @Volatile var refusedBy: String) {
+    class Run(val mint: String, val symbol: String, val lane: String, val startPx: Double, val atMs: Long, @Volatile var refusedBy: String,
+              val labelMs9498: Long = 0L, val labelAdmit9498: Boolean? = null,
+              val labelSetup9498: String = "", val labelBasisMs9498: Long = 0L) {
         @Volatile var peakPct = 0.0
         @Volatile var held = false
         @Volatile var live = false
@@ -169,11 +171,16 @@ object RunnerCapture8017 {
         val r = run ?: return t
         if (r.mint != t.mint || r.atMs != t.detectedAtMs || r.lane != t.lane ||
             !(t.markPx > 0.0) || !t.markPx.isFinite() || r.startPx != t.markPx) return t
+        // Only the label that created this run can describe its start. A later responder cannot backfill it.
+        val first = if (t.labelMs9498 == 0L && r.labelMs9498 in 1L..r.atMs && r.labelAdmit9498 != null)
+            t.copy(labelMs9498 = r.labelMs9498, labelAdmit9498 = r.labelAdmit9498, labelSetup9498 = r.labelSetup9498,
+                labelBasisMs9498 = r.labelBasisMs9498.takeIf { it in 1L..r.atMs } ?: 0L)
+        else t
         return synchronized(r) {
             if (r.peakAtMs <= 0L || r.peakAtMs < r.atMs - KEEP_MS || r.peakAtMs > r.atMs + KEEP_MS ||
                 !r.peakPct.isFinite() || r.peakPct < t.peakPct || r.peakPct > MAX_PLAUSIBLE_RUN_PCT_8617 ||
-                (r.peakPct == t.peakPct && t.peakObservedMs9487 > 0L)) t
-            else t.copy(peakPct = r.peakPct, peakObservedMs9487 = r.peakAtMs)
+                (r.peakPct == t.peakPct && t.peakObservedMs9487 > 0L)) first
+            else first.copy(peakPct = r.peakPct, peakObservedMs9487 = r.peakAtMs)
         }
     }
 
@@ -205,7 +212,9 @@ object RunnerCapture8017 {
             .take(MAX_RUNS)
 
     /** ForwardReturnLabeler7731: a followed coin's peak passed (or rose further past) the runner bar. */
-    fun onRunnerPeak8017(mint: String, symbol: String, lane: String, startPx: Double, peakPct: Double, refusedBy: String, nowMs: Long = System.currentTimeMillis(), observedAtMs: Long = nowMs) {
+    fun onRunnerPeak8017(mint: String, symbol: String, lane: String, startPx: Double, peakPct: Double, refusedBy: String, nowMs: Long = System.currentTimeMillis(), observedAtMs: Long = nowMs,
+                         labelMs9498: Long = 0L, labelAdmit9498: Boolean? = null,
+                         labelSetup9498: String = "", labelBasisMs9498: Long = 0L) {
         if (nowMs <= 0L || observedAtMs > nowMs || mint.isBlank() || !peakPct.isFinite() || peakPct < RUNNER_PEAK_PCT_8017) return
         // V5.0.8617 — a run over 1,000x in its 24 h window is a mark on the wrong basis, not a runner (03:50: GLITCH
         // +1,413,645,606 %, FugyvQb7hr +964,338 %). It is not counted as a runner, a miss or a capture.
@@ -219,7 +228,8 @@ object RunnerCapture8017 {
             if (runs.size >= MAX_RUNS) runs.entries.minByOrNull { it.value.atMs }?.key?.let { runs.remove(it) }
             seen.incrementAndGet()
             try { PipelineHealthCollector.labelInc("RUNNER_SEEN_8017") } catch (_: Throwable) {}
-            Run(mint, symbol, lane, startPx, nowMs, refusedBy)
+            Run(mint, symbol, lane, startPx, nowMs, refusedBy,
+                labelMs9498, labelAdmit9498, labelSetup9498.take(96), labelBasisMs9498)
         }
         // V5.0.8237 — every observation's % is read over THIS run's start before it can raise the peak.
         val rebased8237 = rebasedPeakPct8237(peakPct, startPx, r.startPx)
@@ -246,7 +256,7 @@ object RunnerCapture8017 {
         // V5.0.8144 — the runner's decision trace is frozen the first time (no-op after); later labels refine it.
         try {
             AdmissionRunnerTrace8144.capture8144(mint, symbol, lane, startPx, peakPct, r.refusedBy, downstream8047[mint], r.held, nowMs)
-            AdmissionRunnerTrace8144.update8144(mint, r.refusedBy, downstream8047[mint], r.held)
+            AdmissionRunnerTrace8144.update8144(r, downstream8047[mint])
         } catch (_: Throwable) {}
     }
 
@@ -261,27 +271,31 @@ object RunnerCapture8017 {
         val r = runs[env.mint] ?: return
         if (!r.closed(env)) return
         if (!r.peakInHold) try { PipelineHealthCollector.labelInc("RUNNER_PEAK_OUTSIDE_HOLD_8237") } catch (_: Throwable) {}
-        try { AdmissionRunnerTrace8144.update8144(env.mint, r.refusedBy, downstream8047[env.mint], true) } catch (_: Throwable) {}  // V5.0.8144
+        try { AdmissionRunnerTrace8144.update8144(r, downstream8047[env.mint]) } catch (_: Throwable) {}  // V5.0.8144
     }
 
     /** V5.0.8297 — [r]'s first losing stage, from the run's own record and its frozen decision trace. */
-    private fun attribution8297(r: Run, trace: AdmissionRunnerTrace8144.Trace8144?): RunnerFunnel8297.Attribution8297 {
+    internal fun attribution8297(r: Run, trace: AdmissionRunnerTrace8144.Trace8144?): RunnerFunnel8297.Attribution8297 {
         if (r.held && (r.positionId.isBlank() || r.closeAtMs > 0L && r.entryAt9471 > r.closeAtMs)) return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED)
         val down = downstream8047[r.mint].orEmpty()
         val binding = trace?.let { AdmissionRunnerTrace8144.refusingGate8144(it.copy(refusedBy = r.refusedBy)) } ?: r.refusedBy
         val evaluated = trace != null && (trace.nativeAtMs > 0L || trace.admission.isNotBlank() || trace.fdgVerdict.isNotBlank())
+        if (!r.held && evaluated && binding.isBlank() && down.isBlank() && trace != null) {
+            RunnerProof9498.missing(trace.admission, trace.fdgVerdict, down)?.let {
+                return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED, it)
+            }
+        }
         return RunnerFunnel8297.attribute8297(r.held, r.bankedPct, r.peakPct, entryVsStart8017(r.entryPx, r.startPx),
             r.peakAtMs, r.closeAtMs, r.holdMs, evaluated || r.refusedBy.isNotBlank(), binding, down)
     }
 
     /** V5.0.8297 — the per-stage attribution of every runner of the window, plus the runner-admit outcome ledger. */
     private fun funnelLine8297(recent: List<Run>): String {
-        val traces = try { AdmissionRunnerTrace8144.traces8144().associateBy { it.mint } } catch (_: Throwable) { emptyMap() }
-        val list = recent.map { attribution8297(it, traces[it.mint]) }
+        val list = recent.map { attribution8297(it, AdmissionRunnerTrace8144.trace9498(it.mint, it.atMs, it.lane)) }
         // V5.0.9081 — each runner a safety refusal lost, with the finding and the check's own numbers (DecisionEpisode8535)
         val safety9081 = recent.zip(list).filter { it.second.stage == RunnerFunnel8297.Stage8297.SAFETY }.take(10).joinToString(" ; ") { (r, _) ->
             "${r.mint.take(8)} +${"%.0f".format(r.peakPct)}%: " + (try { com.lifecyclebot.engine.DecisionEpisode8535.safetyFinding9081(r.mint) } catch (_: Throwable) { null }
-                ?: traces[r.mint]?.safety9114?.takeIf { it.isNotBlank() } ?: "finding not kept") +   // V5.0.9114 — the persisted trace's finding
+                ?: AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane)?.safety9114?.takeIf { it.isNotBlank() } ?: "finding not kept") +   // V5.0.9114 — the persisted trace's finding
                 (try { HolderRefusal9442.brief(r.mint) } catch (_: Throwable) { "" }).let { if (it.isBlank()) "" else " $it" }   // V5.0.9442
         }
         return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${try { HolderRefusal9442.statusLine() } catch (_: Throwable) { "holderRefusal9442[-]" }} ${try { BigHolderWatch9445.statusLine() } catch (_: Throwable) { "bigHolder9445[-]" }} ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
@@ -312,7 +326,10 @@ object RunnerCapture8017 {
             "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}% " +
             "traceLane=${t.lane} detectedMs=${t.detectedAtMs} nativeMs=${t.nativeAtMs} windowMs=${t.windowAtMs}" +
             " setupLane9479=${t.setupLane9479.ifBlank { "-" }} windowLane9479=${t.windowLane9479.ifBlank { "-" }}" +
-            " priceWriteMs9479=${t.priceWriteMs9479} firstHeardMs9479=${t.heardMs9479} firstDecisionMs9479=${t.decisionMs9479}"
+            " priceWriteMs9479=${t.priceWriteMs9479} firstHeardMs9479=${t.heardMs9479} firstDecisionMs9479=${t.decisionMs9479}" +
+            " labelMs9498=${t.labelMs9498} labelBasisMs9498=${t.labelBasisMs9498} labelAdmit9498=${t.labelAdmit9498 ?: "-"}" +
+            " labelSetup9498=${t.labelSetup9498.ifBlank { "-" }} comparison9498=" + RunnerProof9498.comparison(lane, t.setupLane9479, t.windowLane9479, t.nativeAtMs,
+                t.windowAtMs, t.priceWriteMs9479, t.detectedAtMs)
     }
 
     // ── V5.0.9417 §A_HELD_RUNNERS_ENTRY_IS_ITS_FILL — Base44 P0-8: entryVsStart printed "?" on every held runner: the record's
@@ -370,12 +387,12 @@ object RunnerCapture8017 {
 
     /** The report section: every runner of the window, newest peak first by size, one line each. */
     fun coinSection9395(nowMs: Long = System.currentTimeMillis()): String {
+        try { AdmissionRunnerTrace8144.restore8169(nowMs) } catch (_: Throwable) {}
         val recent = runs.values.filter { nowMs - it.atMs in 0L..KEEP_MS }.sortedByDescending { it.peakPct }.take(MAX_COIN_LINES_9395)
         if (recent.isEmpty()) return "  no runner (4x+) in the last 24 h\n"
-        val traces = try { AdmissionRunnerTrace8144.traces8144().associateBy { it.mint } } catch (_: Throwable) { emptyMap() }
         val sb = StringBuilder()
         for (r in recent) {
-            val t = traces[r.mint]
+            val t = AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane)
             synchronized(r) {
                 val a = try { attribution8297(r, t) } catch (_: Throwable) { null }
                 // This receipt has no position key. Retain it separately for investigation only.
@@ -401,7 +418,10 @@ object RunnerCapture8017 {
         val rows = recent.take(8).joinToString(" · ") { r ->
             val e = entryVsStart8017(r.entryPx, r.startPx)
             when {
-                !r.held -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% MISSED(${missedWhy8047(r.refusedBy, downstream8047[r.mint]).take(40)})"
+                !r.held -> {
+                    val miss = attribution8297(r, AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane))
+                    "${r.symbol.take(10)} +${r.peakPct.toInt()}% MISSED(${miss.stage.name}:${miss.gate.ifBlank { "-" }})"
+                }
                 r.positionId.isBlank() -> "${r.symbol.take(10)} HELD_POSITION_UNVERIFIED"
                 r.bankedPct.isFinite() && (r.peakAtMs <= 0L || r.closeAtMs <= 0L || r.holdMs <= 0L) -> "${r.symbol.take(10)} PEAK_TIME_UNVERIFIED"
                 r.bankedPct.isFinite() && !r.peakInHold -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% PEAK_OUTSIDE_HOLD(${attribution8297(r, null).stage.name}) banked ${"%+.0f".format(r.bankedPct)}%${if (r.live) " LIVE" else " paper"}"

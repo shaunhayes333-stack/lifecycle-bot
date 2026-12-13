@@ -17,26 +17,24 @@ import java.util.concurrent.atomic.AtomicLong
  *   specialist's prediction. The labeler's per-token/lane episode deduplication and bounded capacity own admission.
  * HOLD / SELL — every exit the bot holds back (net-profit floor, broken basis, runner hold, missing mark ...) and every
  *   close is booked here ([hold8031], [sell8031]) at the mark of the decision and graded 15 minutes later (60 for a
- *   runner lane): after a HOLD, up = holding paid; after a SELL, up = the sale left money behind. Per gate and reason,
+ *   runner lane): price moves are diagnostic only. They do not prove a fill or a profit. Per gate and reason,
  *   live and paper apart.
  */
 object DecisionReasons8031 {
-    private const val GRADE_MS = 15L * 60_000L
-    private const val GRADE_RUNNER_MS = 60L * 60_000L
-    private const val HOLD_DEDUP_MS = 3L * 60_000L
-    private const val MAX_PENDING = 3_000
+    private val clock9498 = DecisionClock9498()
+    internal fun report9498(): String = clock9498.report()
 
-    data class Pending(val mint: String, val key: String, val px: Double, val dueMs: Long)
     class Agg { var n = 0; var sum = 0.0; var up = 0
         fun add(v: Double) { n++; sum += v; if (v > 0.0) up++ }
         fun line(k: String) = "$k n$n/${"%+.1f".format(if (n > 0) sum / n else 0.0)}%/up${if (n > 0) up * 100 / n else 0}%" }
 
-    private val pending = ConcurrentHashMap<String, Pending>()
     private val book = ConcurrentHashMap<String, Agg>()
 
     // V5.0.8062 — the graded HOLD / SELL book survives restarts. It lived in memory only, so every install (several a
     // night) wiped what the bot had learned about its own holds and sells (5.0.8059: graded=0 after 17 min).
-    private const val PERSIST_KEY_8062 = "decision_reasons_book_8062"
+    // Old mark clocks and mode membership cannot be reconstructed from totals.
+    // Keep decision_reasons_book_8062 intact and never blend it with clock-checked observations.
+    private const val PERSIST_KEY_8062 = "decision_reasons_book_9498"
     @Volatile private var loaded8062 = false
     private val sinceSave8062 = AtomicLong(0)
 
@@ -60,7 +58,6 @@ object DecisionReasons8031 {
             com.lifecyclebot.engine.LearningPersistence.save(PERSIST_KEY_8062, body)
         } catch (_: Throwable) {}
     }
-    private val lastHold = ConcurrentHashMap<String, Long>()
     private val nativeLabelled = AtomicLong(0)
     private val nativeNamed = AtomicLong(0)
     private val nativeReadyOffered8372 = AtomicLong(0)
@@ -117,20 +114,22 @@ object DecisionReasons8031 {
 
     // ── hold / sell ──
 
-    private fun mark(ts: com.lifecyclebot.data.TokenState): Double = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
+    private fun mark(ts: com.lifecyclebot.data.TokenState): DecisionClock9498.Mark {
+        val at = ts.lastPriceUpdate
+        val px = ts.lastPrice
+        return DecisionClock9498.Mark(px, if (at == ts.lastPriceUpdate && px == ts.lastPrice) at else 0L)
+    }
 
     private fun runnerLane(lane: String) = try { RunnerExitProfile7277.isRunnerLane(lane) } catch (_: Throwable) { false }
 
     /** Executor sell door: [gate] held an exit for [reason]. Deduped per position and gate. */
     fun hold8031(ts: com.lifecyclebot.data.TokenState, gate: String, reason: String, nowMs: Long = System.currentTimeMillis()) {
-        val px = mark(ts); if (!px.isFinite()) return
         val pos = ts.position
-        val dk = "${ts.mint}|${pos.entryTime}|$gate"
-        val last = lastHold[dk]
-        if (last != null && nowMs - last < HOLD_DEDUP_MS) return
-        lastHold[dk] = nowMs
-        if (lastHold.size > 4_000) lastHold.entries.removeIf { nowMs - it.value > HOLD_DEDUP_MS }
-        add(ts.mint, key8031(!pos.isPaperPosition, "HOLD", gate, reason, pos.tradingMode), px, nowMs, runnerLane(pos.tradingMode))
+        val source = mark(ts)
+        if (pos !== ts.position) return
+        val key = key8031(!pos.isPaperPosition, "HOLD", gate, reason, pos.tradingMode)
+        val lot = DecisionClock9498.Lot(!pos.isPaperPosition, ts.mint, pos.positionId, pos.entryTime, key)
+        clock9498.offer(lot, nowMs, nowMs, source, true, runnerLane(pos.tradingMode))
     }
 
     /** CanonicalFinalizedTradeBus6464: a close (live or paper) — graded by the price after it. */
@@ -140,26 +139,27 @@ object DecisionReasons8031 {
         // a decision at today's price for a trade that ended days ago. The same fresh-close window ExitRegret7752 keeps.
         if (nowMs - env.atMs !in 0L..com.lifecyclebot.engine.truth.ExitRegret7752.FRESH_CLOSE_MS_7752) return
         val ts = try { BotService.status.tokens[env.mint] } catch (_: Throwable) { null } ?: return
-        val px = mark(ts); if (!px.isFinite()) return
-        add(env.mint, key8031(env.mode.equals("live", true), "SELL", "CLOSE", env.exitReason, env.lane), px, nowMs, runnerLane(env.lane))
+        val live = DecisionClock9498.mode(env.mode) ?: return
+        if (ts.mint != env.mint) return
+        val key = key8031(live, "SELL", "CLOSE", env.exitReason, env.lane)
+        val lot = DecisionClock9498.Lot(live, env.mint, env.positionId, 0L, key)
+        clock9498.offer(lot, env.atMs, nowMs, mark(ts), false, runnerLane(env.lane))
     }
 
-    private fun add(mint: String, key: String, px: Double, nowMs: Long, runner: Boolean) {
-        if (pending.size >= MAX_PENDING) return
-        pending["$key|$mint|$nowMs"] = Pending(mint, key, px, nowMs + if (runner) GRADE_RUNNER_MS else GRADE_MS)
-    }
-
-    /** ExitRegret7752.tick: grade the due decisions on the loop's fresh prices. */
+    /** Compare at the original due time. The tick's price alone supplies no observation time. */
     fun tick8031(priceFor: (String) -> Double?, nowMs: Long = System.currentTimeMillis()) {
         load8062()
-        if (pending.isEmpty()) return
-        for ((id, p) in pending.entries.toList()) {
-            if (nowMs < p.dueMs) continue
-            val px = (try { priceFor(p.mint) } catch (_: Throwable) { null })?.takeIf { it.isFinite() && it > 0.0 }
-            if (px == null) { if (nowMs - p.dueMs > GRADE_MS) pending.remove(id); continue }
-            pending.remove(id)
+        for (p in clock9498.due(nowMs)) {
+            val mint = p.lot.mint
+            val px = try { priceFor(mint) } catch (_: Throwable) { null } ?: continue
+            val ts = try { BotService.status.tokens[mint] } catch (_: Throwable) { null } ?: continue
+            if (ts.mint != mint) continue
+            val observed = mark(ts)
+            if (observed.px != px || !clock9498.claim(p, observed, nowMs)) continue
             if (com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.basisSuspect7738(p.px, px)) continue
-            synchronized(book) { book.getOrPut(p.key) { Agg() }.add((px / p.px - 1.0) * 100.0) }
+            val change = (px / p.px - 1.0) * 100.0
+            if (!change.isFinite()) continue
+            synchronized(book) { book.getOrPut(p.lot.reasonKey) { Agg() }.add(change) }
             if (sinceSave8062.incrementAndGet() % 10L == 0L) save8062()
         }
         if (book.size > 2_000) synchronized(book) { book.entries.removeIf { it.value.n < 3 } }
@@ -170,7 +170,7 @@ object DecisionReasons8031 {
 
     fun statusLine(): String {
         val top = synchronized(book) { book.entries.sortedByDescending { it.value.n }.take(10).joinToString(" · ") { it.value.line(it.key) } }
-        return "native[named=${nativeNamed.get()} labelsOffered=${nativeLabelled.get()} readyOffered=${nativeReadyOffered8372.get()} refusedOffered=${nativeRefusedOffered8372.get()} ungradeable=${nativeUngradeable8372.get()} capacity=LABELER_OWNED] decisions[pending=${pending.size} graded=${book.values.sumOf { it.n }}] " +
-            "read=after HOLD up=holding paid, after SELL up=left money | ${top.ifBlank { "-" }}"
+        return "native[named=${nativeNamed.get()} labelsOffered=${nativeLabelled.get()} readyOffered=${nativeReadyOffered8372.get()} refusedOffered=${nativeRefusedOffered8372.get()} ungradeable=${nativeUngradeable8372.get()} capacity=LABELER_OWNED] decisions[${clock9498.counts()} graded=${book.values.sumOf { it.n }}] " +
+            "basis=sourceTimed9498 legacy8062=separate read=price change after HOLD or SELL, costs and execution unobserved | ${top.ifBlank { "-" }}"
     }
 }

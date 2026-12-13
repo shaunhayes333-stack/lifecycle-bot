@@ -1495,7 +1495,7 @@ object TradeHistoryStore {
     /** V5.0.7346 — builds vs reuses of the shared validated journal list. */
     fun validRowsStatus7346(): String =
         "validRowsBuilds7346=${validRowsBuilds7346.get()} validRowsReuse7346=${validRowsReuse7346.get()} " +
-            "rows=${validRowsMemo7346?.newestFirst?.size ?: 0} reusedPaper9474=${journalReuse9474.reused} ${JournalIo8368.status8368()}"  // V5.0.8368
+            "rows=${validRowsMemo7346?.newestFirst?.size ?: 0} reusedPaper9474=${journalReuse9474.reused} ceilingRechecked9498=${journalReuse9474.rechecked9498} ${JournalIo8368.status8368()}"  // V5.0.8368
 
     /** V5.0.4497 — bounded full lifecycle valid-trade snapshot for Journal UI.
      * Includes BUY, SELL, and PARTIAL_SELL rows newest-first. Do not use closed-row

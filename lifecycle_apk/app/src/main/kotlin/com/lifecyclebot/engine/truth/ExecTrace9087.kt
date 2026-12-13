@@ -32,6 +32,8 @@ object ExecTrace9087 {
         // reference is separately bound to its own sealed ticket; never relabel or overwrite the old raw observation.
         // null = pre-9497 or not a sell. A missing trigger used callMs as the legacy clock origin.
         internal var observedTrigger9497: Boolean? = null
+        internal var hunter9498: HunterTrace9498.Read? = null
+        internal fun hunterKey9498() = HunterTrace9498.Key(mint, attemptId9311, candidateVersion9311, decidedMs)
         var confirmedSignature9278 = ""
         internal val sendsBySignature = HashMap<String, SubmittedQuote>()
         @Volatile var submitMs = 0L
@@ -72,6 +74,7 @@ object ExecTrace9087 {
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
             put("confirmedSignature9278", confirmedSignature9278)
             observedTrigger9497?.let { put("observedTrigger9497", it) }
+            hunter9498?.let { put("hunter9498", HunterTrace9498.encode(it, hunterKey9498())) }
             put("signatureClockRecorded9465", signatureClockRecorded9465)
             put("confirmedSubmitMs9465", confirmedSubmitMs9465); put("confirmedCallMs9465", confirmedCallMs9465)
             put("confirmedCallReason9465", confirmedCallReason9465); put("calls9465", calls9465)
@@ -152,29 +155,38 @@ object ExecTrace9087 {
                      stages9114: String = "", intent9311: com.lifecyclebot.engine.ExecutableOpenGate.ExecutionIntent? = null,
                      callPriceSource9311: String = "") {
         if (mint.isBlank()) return
+        val ownTicket = intent9311?.takeIf {
+            it.mint == mint && it.mode == "LIVE" && it.createdAt == ticketAtMs9114 && it.createdAt in 1L..nowMs &&
+                CanonicalLaneIdentity6506.canonical(it.canonicalLane) == CanonicalLaneIdentity6506.canonical(lane)
+        }
         val key = "BUY|$mint"
         val cur = open[key]
         // superseded by V5.0.9201 — a call on a NEW sealed ticket is a new decision and opens its own leg; was
         //   "if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L) return" for every call
         if (cur != null && nowMs - cur.callMs < LEG_MAX_MS_9087 && cur.confirmMs == 0L &&
+            // Different attempts can seal in one millisecond. They cannot inherit the prior signal read.
+            (ownTicket == null || (ownTicket.attemptId == cur.attemptId9311 &&
+                ownTicket.candidateVersion == cur.candidateVersion9311 && ownTicket.createdAt == cur.decidedMs)) &&
             sameDecision9201(cur.decidedMs, ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L)) {
             synchronized(cur) {
-                if (cur.confirmMs == 0L) { cur.latestCallMs9465 = nowMs; cur.latestCallReason9465 = lane; cur.calls9465++ }
+                if (cur.confirmMs == 0L) {
+                    if (ownTicket == null || !ownTicket.fdgAllowed || nowMs < cur.callMs) cur.hunter9498 = null
+                    cur.latestCallMs9465 = nowMs; cur.latestCallReason9465 = lane; cur.calls9465++
+                }
             }
             return
         }
         if (cur != null && cur.confirmMs == 0L) refusedLegs9201.incrementAndGet()
         val t = try { HeardClock9075.timingForBuy9496(mint, ticketAtMs9114, nowMs) } catch (_: Throwable) { null }
-        val ownTicket = intent9311?.takeIf {
-            it.mint == mint && it.mode == "LIVE" && it.createdAt == ticketAtMs9114 && it.createdAt in 1L..nowMs &&
-                CanonicalLaneIdentity6506.canonical(it.canonicalLane) == CanonicalLaneIdentity6506.canonical(lane)
-        }
         open[key] = Leg9087("BUY", mint, symbol, lane, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
             decidedMs = ticketAtMs9114.takeIf { it in 1L..nowMs } ?: 0L, heardMs = t?.get(0) ?: 0L,
             reference9311 = ownTicket?.let(EntryEconomics8329::approvedReference9311), referenceRecorded9311 = true,
             callPriceSource9311 = callPriceSource9311, attemptId9311 = ownTicket?.attemptId.orEmpty(),
             candidateVersion9311 = ownTicket?.candidateVersion ?: 0L, callObservedAtMs9311 = pxAtMs.takeIf { it > 0L } ?: 0L
-        ).also { it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane }
+        ).also {
+            it.firstDecidedMs = t?.get(1) ?: 0L; it.stages9114 = stages9114.take(200); it.latestCallReason9465 = lane
+            if (ownTicket?.canonicalLane == "MOONSHOT") it.hunter9498 = HunterTrace9498.take(ownTicket)
+        }
     }
 
     /**
@@ -205,6 +217,7 @@ object ExecTrace9087 {
                 }
                 "CONFIRMED" -> {
                     val sent = if (signature.isBlank()) null else leg.sendsBySignature[signature] ?: return
+                    if (sent == null || sent.submitMs9465 !in leg.callMs..nowMs) leg.hunter9498 = null
                     leg.confirmedSignature9278 = signature
                     leg.confirmMs = nowMs
                     leg.route = sent?.route?.ifBlank { route } ?: route.ifBlank { leg.route }
@@ -292,6 +305,7 @@ object ExecTrace9087 {
             it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
             it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0); it.quote9190 = o.optDouble("quote9190", 0.0)
             it.observedTrigger9497 = o.opt("observedTrigger9497") as? Boolean
+
             it.signatureClockRecorded9465 = o.optBoolean("signatureClockRecorded9465", false)
             it.confirmedSubmitMs9465 = o.optLong("confirmedSubmitMs9465", 0L); it.confirmedCallMs9465 = o.optLong("confirmedCallMs9465", 0L)
             it.confirmedCallReason9465 = o.optString("confirmedCallReason9465", ""); it.calls9465 = o.optInt("calls9465", 0)
@@ -302,6 +316,12 @@ object ExecTrace9087 {
                 if (sig.isNotBlank()) it.sendsBySignature.putIfAbsent(sig, SubmittedQuote(s.optString("route", ""),
                     s.optDouble("quote", 0.0), s.optDouble("approvedPrice", 0.0), s.optLong("submitMs", 0L),
                     s.optLong("callMs", 0L), s.optString("reason", "")))
+            }
+            if (it.side == "BUY" && it.reason == "MOONSHOT" && o.has("hunter9498") &&
+                it.decidedMs in 1L..it.callMs && it.confirmedSignature9278.isNotBlank() &&
+                it.sendsBySignature[it.confirmedSignature9278]?.submitMs9465 == it.confirmedSubmitMs9465 &&
+                it.confirmedSubmitMs9465 in it.callMs..it.confirmMs) {
+                it.hunter9498 = HunterTrace9498.decode(o.optJSONObject("hunter9498"), it.hunterKey9498())
             }
         }
     }
@@ -510,6 +530,7 @@ object ExecTrace9087 {
                     false -> "CALL_FALLBACK"
                     true -> "TRIGGER " + (span9497(l)?.line() ?: "EXACT_TIMELINE_UNAVAILABLE")
                 } + "}" else "") +
+                (l.hunter9498?.let { " hunter9498{nativeScoredMs=${it.scoredMs} tier=${it.tier} signals=${it.signals}}" } ?: "") +
                 (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115
         }
     }
@@ -576,5 +597,5 @@ object ExecTrace9087 {
         return sorted[kotlin.math.ceil((sorted.size - 1) * 0.9).toInt()] > BUDGET_MS_9115
     }
 
-    internal fun resetForTest9087() { triggers.clear(); open.clear(); synchronized(done) { done.clear() }; loaded.set(true) }
+    internal fun resetForTest9087() { HunterTrace9498.clear(); triggers.clear(); open.clear(); synchronized(done) { done.clear() }; loaded.set(true) }
 }

@@ -2,7 +2,7 @@ package com.lifecyclebot.engine.truth
 
 /**
  * V5.0.8535 §P1-12 — the missed-runner register stratified by WHERE the opportunity was lost, from the decision trace
- * (AdmissionRunnerTrace8144) and its 8144 verdict, with a bankable estimate instead of the hindsight peak.
+ * (AdmissionRunnerTrace8144) and its 8144 verdict, with a separately labelled hindsight scenario.
  *
  * 8529: ~33 detected 4x+ opportunities, one held at the important moment; "WRONGLY_REFUSED" alone does not say whether
  * the coin was never seen, seen late, refused, elected out, allowed but never bought, or bought and sold early.
@@ -44,7 +44,7 @@ object RunnerFunnel8535 {
         if (t.detectedAtMs <= 0L && t.nativeAtMs <= 0L) return Bucket.NEVER_DETECTED
         val g = v.gate.uppercase()
         if (g.contains("ELECTION") || g.contains("NOT_PRIMARY") || g.contains("OWNER")) return Bucket.ELECTED_OUT
-        if (t.fdgVerdict.startsWith("ALLOW") && t.downstream.isBlank()) return Bucket.NO_BUY_ATTEMPT
+        if (v.gate == "ADMITTED>NO_BUY_ATTEMPT" && t.downstream.isBlank()) return Bucket.NO_BUY_ATTEMPT
         return when (v.miss) {
             AdmissionRunnerTrace8144.Miss8144.WRONGLY_REFUSED -> Bucket.WRONGLY_REFUSED
             AdmissionRunnerTrace8144.Miss8144.CORRECT_AT_DECISION -> Bucket.CORRECT_AT_DECISION
@@ -56,7 +56,7 @@ object RunnerFunnel8535 {
     }
 
     /**
-     * Pure: the bankable share of an observed peak on the runner ladder (RunnerExitProfile7277 shape: a quarter banked at
+     * Pure: a hindsight scenario from an observed peak on the runner ladder (RunnerExitProfile7277 shape: a quarter banked at
      * +50 %, a quarter at +100 %, a quarter at +200 %, the rest trailing 30 % below the peak), net of [costPct]. A peak
      * below the first rung banks the trailing read only. Never the hindsight peak itself.
      */
@@ -72,12 +72,14 @@ object RunnerFunnel8535 {
         return banked - cost
     }
 
-    /** Pure: one summary fragment over traces: counts per bucket and the bankable SOL-equivalent (% of ticket) by bucket. */
+    /** Counts by bucket. Sum of hypothetical peak scenarios has no account or realized basis. */
     fun line8535(traces: List<AdmissionRunnerTrace8144.Trace8144>, costPct: Double = 4.4): String {
         if (traces.isEmpty()) return "funnel8535{runners=0}"
         val rows = traces.map { it to bucketOf8535(it, AdmissionRunnerTrace8144.classify8144(it)) }
         val counts = Bucket.values().joinToString(" ") { b -> "${b.name.lowercase()}=${rows.count { it.second == b }}" }
-        val bankable = rows.filter { it.second != Bucket.CAPTURED }.sumOf { bankablePct8535(it.first.peakPct, costPct).coerceAtLeast(0.0) }
-        return "funnel8535{$counts bankableMissedPctOfTicket=${"%.0f".format(bankable)} basis=ladder25/25/25+trail30 net=${"%.1f".format(costPct)}%}"
+        // The historical peak ladder is a scenario. It has no entry, chronology, landed slices or capital series.
+        val scenario = rows.filter { it.second != Bucket.CAPTURED }.sumOf { bankablePct8535(it.first.peakPct, costPct).coerceAtLeast(0.0) }
+        return "funnel8535{$counts bankableMissedPctOfTicket=UNKNOWN peakScenarioSumPct=${"%.0f".format(scenario)} " +
+            "basis=hindsight_ladder25/25/25+trail30 assumedCostPct=${"%.1f".format(costPct)} capturedBasis=HELD_FLAG realizedEvidence=false}"
     }
 }

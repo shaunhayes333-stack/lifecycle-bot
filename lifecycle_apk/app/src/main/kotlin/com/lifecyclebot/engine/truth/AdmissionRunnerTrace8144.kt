@@ -3,6 +3,7 @@ package com.lifecyclebot.engine.truth
 import com.lifecyclebot.engine.PipelineHealthCollector
 import org.json.JSONObject
 import java.io.File
+import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -88,6 +89,11 @@ object AdmissionRunnerTrace8144 {
         val decisionMs9479: Long = 0L,
         // Paired observation on the same markPx basis. Detection time is not a peak timestamp.
         val peakObservedMs9487: Long = 0L,
+        // Forward label only. Not the native, gate, position or cash record.
+        val labelMs9498: Long = 0L,
+        val labelAdmit9498: Boolean? = null,
+        val labelSetup9498: String = "",
+        val labelBasisMs9498: Long = 0L,
     )
 
     // ── (b) replay: pure ──
@@ -155,6 +161,9 @@ object AdmissionRunnerTrace8144 {
             else Verdict8144(Miss8144.CORRECT_AT_DECISION, "GENERIC_PRIOR_NO_QUALIFIED_LANE:$gate")
         }
         if (gate.isBlank()) {
+            RunnerProof9498.missing(t.admission, t.fdgVerdict, t.downstream)?.let {
+                return Verdict8144(Miss8144.DATA_GAP, it)
+            }
             val d = t.downstream.uppercase()
             return when {
                 d.contains("CAPITAL") || d.contains("BALANCE") -> Verdict8144(Miss8144.CORRECT_AT_DECISION, "ADMITTED>NO_CAPITAL:${t.downstream}")
@@ -221,6 +230,8 @@ object AdmissionRunnerTrace8144 {
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114
         .put("peakObservedMs9487", t.peakObservedMs9487)
+        .put("labelMs9498", t.labelMs9498).put("labelAdmit9498", t.labelAdmit9498 ?: JSONObject.NULL)
+        .put("labelSetup9498", t.labelSetup9498).put("labelBasisMs9498", t.labelBasisMs9498)
         .put("setupLane9479", t.setupLane9479).put("windowLane9479", t.windowLane9479)
         .put("priceWriteMs9479", t.priceWriteMs9479).put("heardMs9479", t.heardMs9479).put("decisionMs9479", t.decisionMs9479)
 
@@ -245,11 +256,17 @@ object AdmissionRunnerTrace8144 {
         priceWriteMs9479 = o.optLong("priceWriteMs9479", 0L), heardMs9479 = o.optLong("heardMs9479", 0L),
         decisionMs9479 = o.optLong("decisionMs9479", 0L),
         peakObservedMs9487 = o.optLong("peakObservedMs9487", 0L),
+        labelMs9498 = o.optLong("labelMs9498", 0L), labelAdmit9498 = o.opt("labelAdmit9498") as? Boolean,
+        labelSetup9498 = o.optString("labelSetup9498", ""), labelBasisMs9498 = o.optLong("labelBasisMs9498", 0L),
     )
 
     /** Pure: an exported JSONL file's traces (malformed lines skipped). */
     fun parseJsonl8144(text: String): List<Trace8144> = text.lineSequence().map { it.trim() }.filter { it.startsWith("{") }
-        .mapNotNull { line -> try { fromJson8144(JSONObject(line)) } catch (_: Throwable) { null } }.toList()
+        .mapNotNull { line -> try {
+                    fromJson8144(JSONObject(line)).takeIf {
+                        it.mint.isNotBlank() && it.detectedAtMs > 0L && it.peakPct.isFinite()
+                    }
+                } catch (_: Throwable) { null } }.toList()
 
     // ── (a) recorder: runtime ──
 
@@ -451,7 +468,10 @@ object AdmissionRunnerTrace8144 {
     // owner's logs are minutes of uptime) erased the runners — caught and missed alike — and the first new capture
     // rewrote the file with only itself. The file is now restored once, before anything reads or rewrites it, and the
     // runner list is rebuilt from it; a frozen decision-time record is never overwritten by a later one.
-    private val restoreTried8169 = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val checkpoint9498 = RunnerCheckpoint9498()
+    private val peakWrite9498 = PeakFlush9498()
+    private val peakScope9498 = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+    @Volatile private var restoreDone9498 = false
     @Volatile private var restored8169 = 0
 
     /** Pure: the traces worth restoring from an exported file — real mints, plausible detection times, newest per mint. */
@@ -461,19 +481,32 @@ object AdmissionRunnerTrace8144 {
 
     /** Once per process, as soon as the app context exists: the exported traces back into memory and the runner list. */
     internal fun restore8169(nowMs: Long = System.currentTimeMillis()) {
-        if (restoreTried8169.get()) return
+        if (restoreDone9498) return
         val ctx = try { com.lifecyclebot.AATEApp.appContextOrNull() } catch (_: Throwable) { null } ?: return
-        if (!restoreTried8169.compareAndSet(false, true)) return
         try {
-            val f = File(ctx.filesDir, FILE_8144)
-            if (!f.exists()) return
-            val list = restorable8169(parseJsonl8144(f.readText()), nowMs)
-            var n = 0
-            for (t in list) if (traces.putIfAbsent(t.mint, t) == null) n++
-            restored8169 = n
-            RunnerCapture8017.restore8169(list, nowMs)
-            try { PipelineHealthCollector.labelInc("RUNNER_TRACE_RESTORED_8169") } catch (_: Throwable) {}
-        } catch (_: Throwable) {}
+            checkpoint9498.restore(File(ctx.filesDir, FILE_8144), { line ->
+                try {
+                    fromJson8144(JSONObject(line)).takeIf {
+                        it.mint.isNotBlank() && it.detectedAtMs > 0L && it.peakPct.isFinite()
+                    }
+                } catch (_: Exception) { null }
+            }) { recovered ->
+                val list = restorable8169(recovered, nowMs)
+                var n = 0
+                for (t in list) if (traces.putIfAbsent(t.mint, t) == null) n++
+                restored8169 = n
+                RunnerCapture8017.restore8169(list, nowMs)
+                if (n > 0) try { PipelineHealthCollector.labelInc("RUNNER_TRACE_RESTORED_8169") } catch (_: Throwable) {}
+            }
+            restoreDone9498 = true
+        } catch (_: Exception) {
+            try { PipelineHealthCollector.labelInc("RUNNER_RESTORE_FAILED_9498") } catch (_: Throwable) {}
+        }
+    }
+
+    /** Capture the latest immutable row only for the same detection. No substitute from a re-entry. */
+    internal fun trace9498(mint: String, detected: Long, lane: String): Trace8144? = traces[mint]?.takeIf {
+        detected > 0L && it.detectedAtMs == detected && it.lane == lane
     }
 
     /** RunnerCapture8017: [mint] passed the 4x runner bar — freeze its decision trace and export it. */
@@ -517,16 +550,36 @@ object AdmissionRunnerTrace8144 {
         export8144()
     }
 
+    internal fun refine9498(t: Trace8144, refusedBy: String, downstream: String?, held: Boolean): Trace8144 =
+        if (t.refusedBy == refusedBy && t.downstream == downstream.orEmpty() && (!held || t.held)) t
+        else t.copy(refusedBy = refusedBy, downstream = downstream.orEmpty(), held = t.held || held)
+
     /** RunnerCapture8017: a later label named a better refusal, a downstream stop, or the bot now holds it. */
-    fun update8144(mint: String, refusedBy: String, downstream: String?, held: Boolean) {
+    fun update8144(run: RunnerCapture8017.Run, downstream: String?) {
+        val mint = run.mint
         restore8169()  // V5.0.8169
         while (true) {
-            val t = traces[mint] ?: return
-            val next = t.copy(refusedBy = refusedBy, downstream = downstream.orEmpty(), held = t.held || held)
-            if (next == t) return
-            if (traces.replace(mint, t, RunnerCapture8017.withObservedPeak9487(next))) break
+            val t = trace9498(mint, run.atMs, run.lane) ?: return
+            val base = refine9498(t, run.refusedBy, downstream, run.held)
+            // Check a later peak before short-circuiting an unchanged decision.
+            val next = RunnerCapture8017.withObservedPeak9487(base, run)
+            if (next === t) return
+            if (!traces.replace(mint, t, next)) continue
+            if (base === t) schedulePeak9498() else export8144()
+            return
         }
-        export8144()
+    }
+
+    /** Many consecutive highs are one pending flush. A change during I/O requests the next flush. */
+    private fun schedulePeak9498() {
+        if (!peakWrite9498.request()) return
+        peakScope9498.launch {
+            do {
+                kotlinx.coroutines.delay(2_000L)
+                peakWrite9498.starting()
+                export8144()
+            } while (peakWrite9498.again())
+        }
     }
 
     /** The traces held now, newest first. */
@@ -540,8 +593,10 @@ object AdmissionRunnerTrace8144 {
         val ctx = com.lifecyclebot.AATEApp.appContextOrNull()
         if (ctx == null) null else {
             val f = File(ctx.filesDir, FILE_8144)
-            f.writeText(traces8144().joinToString("\n") { toJson8144(RunnerCapture8017.withObservedPeak9487(it)).toString() } + "\n")
-            f
+            restore8169()
+            checkpoint9498.write(f, { traces.values.sortedByDescending { it.detectedAtMs } }) {
+                checkNotNull(toJson8144(it).toString())
+            }
         }
     } catch (_: Throwable) { null }
 
@@ -551,7 +606,7 @@ object AdmissionRunnerTrace8144 {
             val v = classify8144(t)
             "${t.symbol.take(10)} observedPeak=+${t.peakPct.toInt()}% ${if (v.miss == Miss8144.CAPTURED) "HELD_ENTRY" else v.miss.name}${if (v.gate.isNotBlank()) "(${v.gate.take(48)})" else ""}"
         }
-        return "trace8144[${summary8144(list)} ${RunnerTraceReclass8331.summary8331(list)} file=$FILE_8144 restored8169=$restored8169]${if (rows.isNotBlank()) " | $rows" else ""} | " +  // V5.0.8331
+        return "trace8144[${summary8144(list)} ${RunnerTraceReclass8331.summary8331(list)} file=$FILE_8144 restored8169=$restored8169 ${checkpoint9498.status()} pendingPeak9498=${peakWrite9498.active}]${if (rows.isNotBlank()) " | $rows" else ""} | " +  // V5.0.8331
             "${AdmissionHandoff8144.statusLine8144()} | ${AdmissionBirth8144.statusLine8144()}"
     }
 }

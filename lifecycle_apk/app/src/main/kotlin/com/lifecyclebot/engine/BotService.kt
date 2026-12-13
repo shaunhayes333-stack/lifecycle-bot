@@ -30579,6 +30579,7 @@ if (hotExitHandledSweep) {
                                                 "TP=${moonshotEffectiveTpPct.toInt()}% SL=${moonshotEffectiveSlPct.toInt()}%")
                                             
                                             // Execute moonshot entry — live mode runs real on-chain swap
+                                            try { com.lifecyclebot.engine.truth.HunterTrace9498.stage(authResult.executionIntent7835, moonshotAttemptId, moonshotScore.hunter9498) } catch (_: Exception) {}
                                             val moonshotOpened = executor.moonshotBuy(
                                                 ts = ts,
                                                 sizeSol = msEffectiveSize,
