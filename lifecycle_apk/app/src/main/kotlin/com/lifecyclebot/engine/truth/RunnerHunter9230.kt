@@ -232,6 +232,7 @@ object RunnerHunter9230 {
         val bars = ArrayList<DoubleArray>()
         var open: DoubleArray? = null
         var openBucket = -1L
+        val endpoints9499 = RunnerTapeClock9499()
         var crossed = 0
         var cutIdx = 0
         val cuts = arrayOfNulls<DoubleArray>(CUTS_S_9230.size)
@@ -272,7 +273,8 @@ object RunnerHunter9230 {
 
     private val coins = ConcurrentHashMap<String, Coin>()
     private val picks = ConcurrentHashMap<String, Pick9230>()
-    @Volatile private var chainNowMs = 0L
+    private val chainTime9499 = AtomicLong(0L)
+    private val chainNowMs: Long get() = chainTime9499.get()
     @Volatile private var lastSweepMs = 0L
 
     private val printsIn = AtomicLong(); private val notPump = AtomicLong(); private val nonSol = AtomicLong(); private val noBirth = AtomicLong()
@@ -353,13 +355,15 @@ object RunnerHunter9230 {
         try {
             if (!(priceSol > 0.0) || !priceSol.isFinite() || eventMs <= 0L) return
             printsIn.incrementAndGet()
-            if (eventMs > chainNowMs) chainNowMs = eventMs
+            if (eventMs > recvMs || recvMs <= 0L) return
+            if (eventMs > chainNowMs) chainTime9499.updateAndGet { maxOf(it, eventMs) }
             val c: Coin = coins[mint] ?: run {
                 if (!com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint)) { notPump.incrementAndGet(); return }
                 // V5.0.9231 — superseded the skip: a Custom Pair coin (quoted in an xStock, wrapped BTC, another pump.fun coin,
                 // USDC) is tracked and scored on its own SOL-converted bars, its picks kept in shadow under the paired record.
                 val paired = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }
                 val born = CanonicalTokenBirthTime7440.peekBirthMs8418(mint, eventMs) ?: run { noBirth.incrementAndGet(); noBirth9416(mint); return }
+                birthRecovery9499.resolved(mint)
                 if (eventMs - born !in 0L..HOUR) return
                 firstPrintAge9416(eventMs - born)
                 if (coins.size >= MAX_COINS_9230) sweep9230(recvMs, force = true)
@@ -368,25 +372,26 @@ object RunnerHunter9230 {
                 coins.computeIfAbsent(mint) { Coin(mint, born, paired) }
             }
             val finalized = synchronized(c) {
-                c.lastSeen = recvMs
                 val age = eventMs - c.bornMs
                 if (age !in 0L..HOUR) return
-                takeCuts(mint, c, age)
                 val bucket = age / BAR_MS_9230
+                if (bucket < c.openBucket || (c.open == null && bucket == c.openBucket)) return
+                c.lastSeen = maxOf(c.lastSeen, recvMs)
+                takeCuts(mint, c, age)
                 var done: DoubleArray? = null
                 val open = c.open
-                if (open == null && bucket <= c.openBucket) return   // the bar was closed on the chain clock: a late print stands outside it
                 if (open == null || bucket > c.openBucket) {
                     if (open != null) { c.bars.add(open); done = open }
                     c.open = doubleArrayOf((bucket * BAR_MS_9230 / 1000L).toDouble(), priceSol, priceSol, priceSol, priceSol, 0.0, 0.0, 0.0, 0.0)
                     c.openBucket = bucket
-                } else if (bucket < c.openBucket) return   // a late print for a closed bar: the closed bar stands
-                val b = c.open!!
-                b[2] = maxOf(b[2], priceSol); b[3] = minOf(b[3], priceSol); b[4] = priceSol
-                if (isBuy) { b[5] += 1.0; if (sol.isFinite()) b[7] += sol } else { b[6] += 1.0; if (sol.isFinite()) b[8] += sol }
-                done
+                    c.endpoints9499.begin(eventMs)
+                }
+                c.endpoints9499.trade(c.open!!, eventMs, priceSol, isBuy, sol)
+                // Score under the same coin lock as the append. A sweep or
+                // second print must not replace the triggering bar before scoring.
+                if (done != null) scoreClosed9499(c) else null
             }
-            if (finalized != null) onBarClosed(mint, c)
+            if (finalized != null) deliverClosed9499(mint, c, finalized)
             if (recvMs - lastSweepMs >= 1_000L) { lastSweepMs = recvMs; sweep9230(recvMs) }
         } catch (_: Throwable) {}
     }
@@ -410,53 +415,61 @@ object RunnerHunter9230 {
         return out
     }
 
-    private fun onBarClosed(mint: String, c: Coin, observedAtMs9465: Long = System.currentTimeMillis(), dispatch9465: Boolean = true, solUsd9465: Double? = null) {
-        val m = model9230() ?: return
+    private data class Closed9499(val index: Int, val firstCross: Boolean, val pick: Pick9230?)
+
+    // Caller owns the coin. Registry, LLM and launch callbacks run after release.
+    private fun scoreClosed9499(c: Coin, observedAtMs9465: Long = System.currentTimeMillis(),
+                                solUsd9465: Double? = null): Closed9499? {
+        val m = model9230() ?: return null
         var pick: Pick9230? = null
         var firstCross = false
-        synchronized(c) {
-            val i = c.bars.size - 1
-            if (i < 0) return
-            val close = c.bars[i][4]
-            val cap = close * SUPPLY
-            for (t in THR_SOL_9230.indices) {
-                if (c.crossed and (1 shl t) != 0 || cap < THR_SOL_9230[t]) continue
-                c.crossed = c.crossed or (1 shl t)
-                if (t == LLM_LEVEL_9252) firstCross = true
-                val x = features9230(c.bars, i, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
-                val score = m.predict(x)
-                scoredN.incrementAndGet()
-                // V5.0.9462 — the self-trained trees serve the pick while their walk-forward on this tape says they select
-                val self9462: HunterSelf9462.Self9462? = if (c.paired) null else synchronized(this) {
-                    HunterSelf9462.serving9462()?.also { retainProducer9465(c, it.producer9465) }
-                }
-                val actualScore9465 = self9462?.model?.predict(x) ?: score
-                val actualCut9465 = self9462?.cut ?: m.cut
-                val isPick = actualScore9465 >= actualCut9465 && !c.picked
-                // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
-                val decisionMs9465 = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
-                // superseded by V5.0.9465 — val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
-                val lag9460 = observedAtMs9465 - decisionMs9465
-                if (isPick) noteLag9460(lag9460)
-                val timely9465 = pickFresh9461(lag9460) // the existing learned allowance, frozen also for counterfactual scores
-                // superseded by V5.0.9465 — val late9460 = isPick && !pickFresh9461(lag9460)
-                val late9460 = isPick && !timely9465   // same allowance, frozen once for this exact scored receipt
-                if (late9460) latePicks9460.incrementAndGet()
-                // superseded by V5.0.9465 — Scored(..., if (isPick) lag else 0, ..., self != null) could not survive restart or bind a generation.
-                val receipt = Scored(i, t, score, isPick, lag9460.coerceAtLeast(0L), x,
-                    self9462?.producer9465 ?: if (c.paired) pairedProducer9465 else shippedProducer9465,
-                    decisionMs9465, observedAtMs9465, actualScore9465, actualCut9465,
-                    "$receiptGeneration9465:${receiptSequence9465.incrementAndGet()}", timely9465, false)
-                c.scored.add(receipt)
-                if (isPick && !late9460 && pick == null) {
-                    c.picked = true
-                    val solUsd = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
-                    pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap, receipt9465 = receipt)
-                    c.pick9465 = pick
-                }
+        val i = c.bars.size - 1
+        if (i < 0) return null
+        val close = c.bars[i][4]
+        val cap = close * SUPPLY
+        for (t in THR_SOL_9230.indices) {
+            if (c.crossed and (1 shl t) != 0 || cap < THR_SOL_9230[t]) continue
+            c.crossed = c.crossed or (1 shl t)
+            if (t == LLM_LEVEL_9252) firstCross = true
+            val x = features9230(c.bars, i, t, factAt(c, c.bars[i][0] + 10.0), c.dev)
+            val score = m.predict(x)
+            scoredN.incrementAndGet()
+            // V5.0.9462 — the self-trained trees serve the pick while their walk-forward on this tape says they select
+            val self9462: HunterSelf9462.Self9462? = if (c.paired) null else synchronized(this) {
+                HunterSelf9462.serving9462()?.also { retainProducer9465(c, it.producer9465) }
+            }
+            val actualScore9465 = self9462?.model?.predict(x) ?: score
+            val actualCut9465 = self9462?.cut ?: m.cut
+            val isPick = actualScore9465 >= actualCut9465 && !c.picked
+            // V5.0.9460 — the pick's clock is the chain's: a bar the tape delivered late is a moment already gone
+            val decisionMs9465 = c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230
+            // superseded by V5.0.9465 — val lag9460 = System.currentTimeMillis() - (c.bornMs + (c.bars[i][0] * 1000.0).toLong() + BAR_MS_9230)
+            val lag9460 = observedAtMs9465 - decisionMs9465
+            if (isPick) noteLag9460(lag9460)
+            val timely9465 = pickFresh9461(lag9460) // the existing learned allowance, frozen also for counterfactual scores
+            // superseded by V5.0.9465 — val late9460 = isPick && !pickFresh9461(lag9460)
+            val late9460 = isPick && !timely9465   // same allowance, frozen once for this exact scored receipt
+            if (late9460) latePicks9460.incrementAndGet()
+            // superseded by V5.0.9465 — Scored(..., if (isPick) lag else 0, ..., self != null) could not survive restart or bind a generation.
+            val receipt = Scored(i, t, score, isPick, lag9460.coerceAtLeast(0L), x,
+                self9462?.producer9465 ?: if (c.paired) pairedProducer9465 else shippedProducer9465,
+                decisionMs9465, observedAtMs9465, actualScore9465, actualCut9465,
+                "$receiptGeneration9465:${receiptSequence9465.incrementAndGet()}", timely9465, false)
+            c.scored.add(receipt)
+            if (isPick && !late9460 && pick == null) {
+                c.picked = true
+                val solUsd = solUsd9465 ?: com.lifecyclebot.engine.WalletManager.lastKnownSolPrice
+                pick = Pick9230(observedAtMs9465, close * (if (solUsd > 0.0) solUsd else Double.NaN), score, t, cap, receipt9465 = receipt)
+                c.pick9465 = pick
             }
         }
-        if (!dispatch9465) return // test boundary after the actual scoring/pick owner, before provider/UI side effects
+        return Closed9499(i, firstCross, pick)
+    }
+
+    private fun deliverClosed9499(mint: String, c: Coin, closed: Closed9499) {
+        val firstCross = closed.firstCross
+        val pick = closed.pick
+        if (pick == null && synchronized(c) { closed.index != c.bars.lastIndex }) return
         if (firstCross && !c.paired) RunnerLlm9230.request9230(mint, c.bornMs)
         val p = pick ?: shadowFire9377(mint, c) ?: return
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
@@ -537,16 +550,16 @@ object RunnerHunter9230 {
     private val firstPrintAge9416 = LongArray(5)   // <10 s, <30 s, <60 s, <300 s, later
     private val pickFills9416 = java.util.concurrent.ConcurrentLinkedDeque<Long>()
 
-    @Volatile private var lastBirthAskMs9416 = 0L
-    private val birthAskPaced9416 = AtomicLong(0L)
+    private val birthRecovery9499 = HunterBirthRequests9499()
 
     private fun noBirth9416(mint: String) {
+        // The distinct-mint counter must never act as a permanent refusal.
+        when (birthRecovery9499.claim(mint, System.currentTimeMillis())) {
+            HunterBirthRequests9499.Result.WAIT, HunterBirthRequests9499.Result.PACED -> return
+            else -> Unit
+        }
         if (noBirthCoins9416.size > 20_000) noBirthCoins9416.clear()
-        if (!noBirthCoins9416.add(mint)) return
-        val now = System.currentTimeMillis()
-        // at most one birth read every 2 s from here (the walk is a chain history read): the rest are counted, asked again on a later print
-        if (now - lastBirthAskMs9416 in 0L until 2_000L) { birthAskPaced9416.incrementAndGet(); noBirthCoins9416.remove(mint); return }
-        lastBirthAskMs9416 = now
+        noBirthCoins9416.add(mint)
         birthAsked9416.incrementAndGet()
         try { TokenBirthHydrator7441.request(mint) } catch (_: Throwable) {}
     }
@@ -571,7 +584,7 @@ object RunnerHunter9230 {
         fun within(s: Long) = w.count { it <= s * 1000L }
         val a = synchronized(firstPrintAge9416) { firstPrintAge9416.copyOf() }
         return "pickToFill9416{n=${w.size} p50=${q(0.5)} p90=${q(0.9)} in10s=${within(10)} in20s=${within(20)} in30s=${within(30)} in70s=${within(70)}} " +
-            "noBirthCoins9416=${noBirthCoins9416.size} birthAsked9416=${birthAsked9416.get()} paced=${birthAskPaced9416.get()} firstPrintAge9416{<10s=${a[0]} <30s=${a[1]} <60s=${a[2]} <5m=${a[3]} later=${a[4]}}"
+            "noBirthCoins9416=${noBirthCoins9416.size} birthAsked9416=${birthAsked9416.get()} ${birthRecovery9499.line()} firstPrintAge9416{<10s=${a[0]} <30s=${a[1]} <60s=${a[2]} <5m=${a[3]} later=${a[4]}}"
     }
 
     /** The pick path: seat, ask the tape, dispatch (V5.0.9377: shared by the hunter's picks and the shadow's fires). */
@@ -614,13 +627,13 @@ object RunnerHunter9230 {
     internal fun sweep9230(nowMs: Long, force: Boolean = false) {
         val chainNow = chainNowMs
         for ((mint, c) in coins) {
-            var closed = false
+            var closed: Closed9499? = null
             var grade = false
             var snap15m9383: Triple<List<DoubleArray>, Map<Int, Int>, Int?>? = null
             synchronized(c) {
                 val o = c.open
                 if (o != null && chainNow > 0L && chainNow - c.bornMs >= (c.openBucket + 1) * BAR_MS_9230) {
-                    c.bars.add(o); c.open = null; closed = true
+                    c.bars.add(o); c.open = null; closed = scoreClosed9499(c)
                 }
                 if (chainNow - c.bornMs > HOUR + BAR_MS_9230 || (force && nowMs - c.lastSeen > 10L * 60_000L)) grade = true
                 // V5.0.9383 — the 15-minute book: graded inside the session the coin was born in (a restart drops the hour book's coins)
@@ -630,7 +643,7 @@ object RunnerHunter9230 {
                 }
             }
             snap15m9383?.let { HunterShadow9375.grade15m9383(it.first, it.second, it.third) }
-            if (closed) onBarClosed(mint, c)
+            closed?.let { deliverClosed9499(mint, c, it) }
             if (grade && coins.remove(mint, c)) grade9230(c)
         }
         saveSoon9384(nowMs)
@@ -675,7 +688,7 @@ object RunnerHunter9230 {
             if (!f.exists()) return
             val r = java.io.DataInputStream(java.io.BufferedInputStream(java.io.FileInputStream(f), 64 * 1024)).use { HunterTape9384.read(it) } ?: return
             if (!HunterTape9384.restorable(r.savedAtMs, System.currentTimeMillis())) { tapeStale9384.addAndGet(r.coins.size.toLong()); return }
-            if (r.chainNowMs > chainNowMs) chainNowMs = r.chainNowMs
+            chainTime9499.updateAndGet { maxOf(it, r.chainNowMs) }
             val largest = r.coins.mapNotNull { it.pick9465?.dispatchIdentity }.maxOrNull() ?: 0L
             pickSequence9311.accumulateAndGet(largest) { a, b -> maxOf(a, b) }
             for (s in r.coins) {
@@ -708,6 +721,7 @@ object RunnerHunter9230 {
     private fun coinFromSnapshot9465(s: HunterTape9384.Saved): Coin {
         val c = Coin(s.mint, s.bornMs, s.paired)
         c.bars.addAll(s.bars.map { it.copyOf() }); c.openBucket = s.openBucket; c.open = s.open9465?.copyOf()
+        if (c.open != null) c.endpoints9499.restore(s.lastSeen)
         c.crossed = s.crossed; c.picked = s.picked; c.copyBits9377 = s.copyBits; c.graded15m9383 = s.graded15m; c.lastSeen = s.lastSeen
         c.cutIdx = s.cutIdx9465?.coerceIn(0, CUTS_S_9230.size) ?: CUTS_S_9230.size // legacy unknown cuts stay unknown
         for (k in c.cuts.indices) c.cuts[k] = s.cuts9465.getOrNull(k)?.copyOf()
@@ -726,7 +740,7 @@ object RunnerHunter9230 {
     internal fun roundTripStateForTest9465(s: HunterTape9384.Saved): HunterTape9384.Saved = snapshotCoin9465(coinFromSnapshot9465(s))
     internal fun scoreStateForTest9465(s: HunterTape9384.Saved, observedMs: Long): HunterTape9384.Saved {
         val c = coinFromSnapshot9465(s)
-        try { onBarClosed(s.mint, c, observedMs, dispatch9465 = false, solUsd9465 = 100.0); return snapshotCoin9465(c) }
+        try { synchronized(c) { scoreClosed9499(c, observedMs, solUsd9465 = 100.0) }; return snapshotCoin9465(c) }
         finally { releasePendingCoin9465(c) }
     }
     internal fun gradeStateForTest9465(s: HunterTape9384.Saved, availableMs: Long) { grade9230(coinFromSnapshot9465(s), availableMs, notify9465 = false) }
@@ -1250,7 +1264,7 @@ object RunnerHunter9230 {
             it.n = 0; it.sum = 0.0; it.sq = 0.0; it.best = Double.NEGATIVE_INFINITY; it.twoX = 0; it.win25to200 = 0; it.win200plus = 0
             it.targetObserved9465 = 0; it.targetWon25to2009465 = 0; it.targetWon200plus9465 = 0
         }; modelRecs9465.clear(); pendingModelPins9465.clear(); graded9465.clear() }
-        loaded = false; chainNowMs = 0L; lastSweepMs = 0L
+        loaded = false; chainTime9499.set(0L); lastSweepMs = 0L
     }
 
     internal fun pickForTest9230(mint: String, p: Pick9230) { picks[mint] = p }

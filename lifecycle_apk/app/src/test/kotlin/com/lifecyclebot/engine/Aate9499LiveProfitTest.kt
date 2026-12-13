@@ -122,4 +122,77 @@ class Aate9499LiveProfitTest {
             assertFalse(LiveProfitLock9499.validRequest(ts, reason))
         }
     }
+
+    @Test fun stalePositiveChangeBeforeALossCannotBecomeTheTriggerGain() {
+        val S = com.lifecyclebot.engine.truth.StopFill9441
+        val points = listOf(9_000L to 1.1f, 24_000L to 1.09f, 31_000L to -39.2f)
+        val row = S.row9465(points, 30_300L, 33_003L,
+            com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST, -39.198950, 1.0, 0.608, 1.0, 1.0)
+        assertTrue(row[0].isNaN())
+        assertTrue(row[2].isNaN())
+        assertEquals(2703.0, row[3], 0.0)
+    }
+
+    @Test fun manualWinnerPathsNeverInventAnAutomaticSale() {
+        for ((path, expected) in listOf(
+            listOf(-6.0, 11.2, 13.6, 7.1, 82.6, 84.9, 86.2, 84.2) to 34.48,
+            listOf(-4.1, 20.7, 34.5, 23.3, 29.0, 49.0, 42.0, 41.4) to 19.6,
+            listOf(-11.6, 12.5, 1.6, 15.1, 5.1, 24.8, 27.0, 53.1, 80.8, 71.7) to 32.32
+        )) {
+            val ts = token(if (expected == 32.32) "MOONSHOT" else "SHITCOIN")
+            val now = System.currentTimeMillis()
+            LiveProfitFixture9465(ts).use { fixture ->
+                path.forEachIndexed { i, net ->
+                    fixture.mark(net, net, now - 1000L + i)
+                    val p = P.rapidProfit9499(ts, now)!!
+                    LiveProfitLock9499.offer(ts, p, now) { _,_,_ -> fail("above the runner floor") }
+                    if (i == path.lastIndex) assertEquals(expected, LiveProfitLock9499.saved(p, now)!!, 1e-5)
+                }
+            }
+        }
+    }
+
+    @Test fun runnerCanClimbThroughSixRungsAndOnlyExitOnRetracement() {
+        val ts = token("MOONSHOT")
+        val tiers = RunnerGrab7967.TIERS_7967
+        val now = System.currentTimeMillis()
+        val moves = listOf(50.0,100.0,210.0,400.0,700.0,900.0,1600.0,2900.0,5000.0,8900.0,
+            9900.0,16500.0,29900.0)
+        val offers = mutableListOf<String>()
+        val rungs = linkedSetOf<Int>()
+        LiveProfitFixture9465(ts).use { f ->
+            fun tick(net: Double, index: Int): Double {
+                f.mark(net, net, now - 1000L + index)
+                val p = P.rapidProfit9499(ts, now)!!
+                LiveProfitLock9499.offer(ts, p, now) { _,_,reason -> offers.add(reason) }
+                return LiveProfitLock9499.saved(p, now)!!
+            }
+            var floor = 0.0
+            moves.forEachIndexed { i, net ->
+                val next = tick(net, i)
+                assertTrue(next > floor)
+                floor = next
+                rungs.add(SpikeCapture7943.tierReached(net, tiers))
+            }
+            assertEquals((0..6).toSet(), rungs)
+            assertTrue(offers.isEmpty())
+            assertEquals(19400.0, floor, 1e-5)
+            tick(floor - 1.0, moves.size)
+            assertEquals(1, offers.size)
+            assertTrue(LiveProfitLock9499.validRequest(ts, offers.single()))
+        }
+    }
+
+    @Test fun manualSalesAndOppositeSignsCannotBeCreditedAsAutomatedRunnerWins() {
+        val r = com.lifecyclebot.engine.truth.RunnerFunnel8297
+        val e = com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope(
+            "receipt", 1L, 0.01, 41.0, "mint", "MOONSHOT", "lot", "LIVE", "LIVE_FINALIZED",
+            exitReason = "RUNNER_DOCTRINE_TRAIL_8630")
+        assertTrue(r.automatic9499(e))
+        for (other in listOf(e.copy(exitReason = "MANUAL"), e.copy(exitReason = "USER_CLOSE"),
+            e.copy(exitReason = ""), e.copy(realizedPnlSol = -0.01), e.copy(proofState = "PENDING"),
+            e.copy(mode = "unknown"), e.copy(terminal = false))) assertFalse(r.automatic9499(other))
+        assertEquals("UNKNOWN", r.outcome8297(-5.0, Double.NaN).name)
+        assertEquals("UNKNOWN", r.outcome8297(0.0, 2.0).name)
+    }
 }

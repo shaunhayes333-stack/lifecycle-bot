@@ -109,7 +109,7 @@ object RunnerFunnel8297 {
 
     /** Pure: a close graded on its realised return and its maximum favourable excursion (NaN = unknown). */
     fun outcome8297(realizedPct: Double, mfePct: Double): Outcome8297 = when {
-        !realizedPct.isFinite() -> Outcome8297.UNKNOWN
+        !realizedPct.isFinite() || realizedPct == 0.0 || (realizedPct < 0.0 && !mfePct.isFinite()) -> Outcome8297.UNKNOWN
         realizedPct >= 0.0 && mfePct.isFinite() && mfePct >= CAPPED_MFE_PCT_8297 && realizedPct < mfePct * SOLD_EARLY_SHARE_8297 -> Outcome8297.WIN_CAPPED
         realizedPct >= 0.0 -> Outcome8297.WIN
         mfePct.isFinite() && mfePct < TOP_MFE_PCT_8297 -> Outcome8297.LOSS_BOUGHT_TOP
@@ -119,10 +119,25 @@ object RunnerFunnel8297 {
     private val admitOutcomes = ConcurrentHashMap<String, AtomicLong>()
     private val liveCapped = AtomicLong(0)
     private val liveCloses = AtomicLong(0)
+    private val manual9499 = AtomicLong()
+    private val unknown9499 = AtomicLong()
+    private val unbound9499 = AtomicLong()
+
+    internal fun automatic9499(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean =
+        env.terminal && env.positionId.isNotBlank() && env.mint.isNotBlank() &&
+            env.exitReason.isNotBlank() && !env.exitReason.equals("UNKNOWN", true) &&
+            !ExitEvidence9483.manual(env.exitReason) &&
+            (env.mode.equals("paper", true) ||
+                (env.mode.equals("live", true) && env.proofState == "LIVE_FINALIZED")) &&
+            ExitEvidence9483.eligibleOutcome(env.exitReason, env.realizedPnlSol, env.realizedReturnPct)
 
     /** RunnerCapture8017.onClose8017: every finalized close (runner or not). */
     fun onAnyClose8297(env: CanonicalFinalizedTradeBus6464.Envelope) {
         if (!env.terminal || env.mint.isBlank()) return
+        if (!automatic9499(env)) {
+            if (ExitEvidence9483.manual(env.exitReason)) manual9499.incrementAndGet() else unknown9499.incrementAndGet()
+            return
+        }
         val o = outcome8297(env.realizedReturnPct, env.mfePct)
         val live = env.mode.equals("live", ignoreCase = true)
         if (live) {
@@ -132,9 +147,16 @@ object RunnerFunnel8297 {
                 try { PipelineHealthCollector.labelInc("RUNNER_WIN_CAPPED_8297") } catch (_: Throwable) {}
             }
         }
-        val runnerAdmit = (try { com.lifecyclebot.engine.RunnerGrab7967.isGrabbed7980(env.mint) } catch (_: Throwable) { false }) ||
-            env.entrySetup.contains("RUNNER", ignoreCase = true)
-        if (!runnerAdmit) return
+        // A current grab on this mint could be another entry. Require the
+        // settled lot's own entry classification before crediting the hunter.
+        val runnerAdmit = env.entrySetup.contains("RUNNER", ignoreCase = true) ||
+            env.entrySource.equals(RunnerHunter9230.ORIGIN_9234, true) ||
+            env.entryTactic.startsWith("RUNNER_GRAB", true)
+        if (!runnerAdmit) {
+            if (try { com.lifecyclebot.engine.RunnerGrab7967.isGrabbed7980(env.mint) } catch (_: Throwable) { false })
+                unbound9499.incrementAndGet()
+            return
+        }
         val k = "${if (live) "live" else "paper"}:${o.name}"
         if (admitOutcomes.size < 32 || admitOutcomes.containsKey(k)) admitOutcomes.computeIfAbsent(k) { AtomicLong(0) }.incrementAndGet()
         try { PipelineHealthCollector.labelInc("RUNNER_ADMIT_OUTCOME_8297_${o.name}") } catch (_: Throwable) {}
@@ -142,7 +164,8 @@ object RunnerFunnel8297 {
 
     fun outcomesLine8297(): String {
         val oc = admitOutcomes.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }
-        return "runnerAdmits8297[$oc] liveCapped8297=${liveCapped.get()}/${liveCloses.get()}"
+        return "runnerAdmits8297[$oc] liveCapped8297=${liveCapped.get()}/${liveCloses.get()} " +
+            "exitCredit9499[manualExcluded=${manual9499.get()} unknownExcluded=${unknown9499.get()} unboundGrab=${unbound9499.get()}]"
     }
 
 }

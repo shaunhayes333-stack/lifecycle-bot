@@ -39,7 +39,11 @@ object StopFill9441 {
     internal fun row9465(points: List<Pair<Long, Float>>, decidedMs: Long, confirmMs: Long, basis: String,
                          receiptNetPct: Double, entryPx: Double, fillPx: Double,
                          heldDenominator: Double = Double.NaN, receiptDenominator: Double = Double.NaN): DoubleArray {
-        val trig = gainAt9441(points, decidedMs)
+        // A retained change point is a proxy, not the actual trigger. Never
+        // borrow an arbitrarily old gain across a crash or a quote gap.
+        val previous = points.lastOrNull { it.first > 0L && it.first <= decidedMs }
+        val trig = if (previous != null && decidedMs - previous.first in 0L..5_000L)
+            previous.second.toDouble() else Double.NaN
         val fill = ExitReturnBasis9465.comparableVerified(basis, heldDenominator, receiptDenominator, receiptNetPct, entryPx, fillPx)
         val gap = if (trig.isFinite() && fill.isFinite()) fill - trig else Double.NaN
         val ms = if (decidedMs > 0L && confirmMs >= decidedMs) (confirmMs - decidedMs).toDouble() else -1.0
@@ -101,7 +105,7 @@ object StopFill9441 {
         fun by(lo: Double, hi: Double) = summary9441(loss.filter { it[3] >= lo && it[3] < hi }.map { it[2] })
         return "stopFill9441[sales=${snap.size} measured=${rows.size} lossSide{${summary9441(loss.map { it[2] })}} profitSide{${summary9441(win.map { it[2] })}} " +
             "lossSideByTriggerToFill{<=5s{${by(0.0, 5_001.0)}} 5-20s{${by(5_001.0, 20_001.0)}} >20s{${by(20_001.0, Double.MAX_VALUE)}}} " +
-            "rule=gap = same-basis receipt return - the hold's gain when the exit first became actionable; exact signature; unknown basis omitted; measurement only]"
+            "rule=gap compares the signed fill with a retained hold point up to 5s before the decision. Missing or incomparable observations omitted. This is a proxy.]"
     }
 
     internal fun resetForTest() { synchronized(sales) { sales.clear() } }

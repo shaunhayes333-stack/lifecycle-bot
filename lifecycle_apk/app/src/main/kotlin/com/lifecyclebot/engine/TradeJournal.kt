@@ -173,6 +173,20 @@ class TradeJournal(private val ctx: Context) {
         else List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" } }
 
+    // Existing positions can span builds. These clocks name their source and
+    // never replace the entry, trigger or signed time with a nearby event.
+    private val clocks9499 = listOf("Journal At (ms)", "Position Entry At (ms)",
+        "Recorded Decision At (ms)", "First Call At (ms)", "Confirmed Leg At (ms)",
+        "Journal Minus Confirmed (ms)", "Export Build Only")
+
+    private fun clockCells9499(e: JournalEntry, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> {
+        val confirmed = leg?.confirmMs?.takeIf { it > 0L }
+        return listOf(e.ts.takeIf { it > 0L }?.toString().orEmpty(), e.entryTsMs.takeIf { it > 0L }?.toString().orEmpty(),
+            leg?.decidedMs?.takeIf { it > 0L }?.toString().orEmpty(), leg?.callMs?.takeIf { it > 0L }?.toString().orEmpty(),
+            confirmed?.toString().orEmpty(), if (confirmed != null && e.ts > 0L) (e.ts - confirmed).toString() else "",
+            com.lifecyclebot.BuildConfig.VERSION_NAME + "@" + com.lifecyclebot.BuildConfig.GIT_SHA)
+    }
+
     private val receiptColumns9465 = listOf("Hold Return Basis", "Exit Comparison Return (%)", "Retained Signed Sale Slices",
         "Retained Slice Net Through Row (SOL)", "Retained Slice Coverage", "Original Entry Raw Qty", "Sold Slice Raw Qty", "Remaining Raw Qty",
         "Whole Position Net Authority", "Held Return Denominator", "Exit Comparison Basis Status", "Exit Receipt Return (%)")
@@ -644,7 +658,7 @@ class TradeJournal(private val ctx: Context) {
                 "Entry Price Source",
                 "Entry Pool"
             ).plus(com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9087).plus(com.lifecyclebot.engine.truth.AfterExit9088.COLUMNS_9088)
-                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + receiptColumns9465.joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
+                .plus(listOf("Transaction Signature", "Economic Event ID", "Proceeds (SOL)", "Approved Buy Price (USD)", "Pre-send Buy Quote (USD)", "Finalized Whole Position Net (SOL)")).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397).plus(com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428).plus(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441).joinToString(",") + "," + com.lifecyclebot.engine.truth.ExecTrace9087.COLUMNS_9465.joinToString(",") + "," + (receiptColumns9465 + clocks9499).joinToString(",")   // V5.0.9465 — append provenance after all 81 original columns.
         )
 
         // Canonical row emission. Each row uses deriveRowAccounting; rows that
@@ -661,8 +675,7 @@ class TradeJournal(private val ctx: Context) {
             if (signatures.isEmpty()) null else com.lifecyclebot.engine.truth.JournalTerminal9496(
                 com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot(), signatures)
         } catch (_: Exception) { null }
-        fun finalizedPositionNet9295(e: JournalEntry) = durableNet9496(e, index9496)
-
+        val whole9499 = WholeExitExport9499()
         entries.forEach { e ->
             val legacyInvalid = isInvalidAccounting(e)
             val acct = deriveRowAccounting(e, solPrice)
@@ -673,7 +686,21 @@ class TradeJournal(private val ctx: Context) {
                                else acct.invariantViolations.joinToString("|")
             val notes = if (legacyInvalid) "INVALID_LEGACY: zero price/proceeds with non-zero PnL"
                         else if (acct.invariantViolations.isNotEmpty()) "INVARIANT_VIOLATED"
+                        else if (com.lifecyclebot.engine.truth.ExitEvidence9483.manual(e.reason)) "Manual trade via bot"
+                        else if (e.reason.isBlank() || e.reason.equals("UNKNOWN", true)) "Trade origin unverified"
                         else "Trading bot automated trade"
+            fun finalizedPositionNet9295(e: JournalEntry): String {
+                val net = durableNet9496(e, index9496)
+                if (!legacyInvalid && acct.invariantViolations.isEmpty() && e.mode.equals("live", true) && isSellLike(e.side)) {
+                    val by = when {
+                        com.lifecyclebot.engine.truth.ExitEvidence9483.manual(e.reason) -> WholeExitExport9499.Owner.MANUAL
+                        e.reason.isBlank() || e.reason.equals("UNKNOWN", true) -> WholeExitExport9499.Owner.UNKNOWN
+                        else -> WholeExitExport9499.Owner.AUTOMATIC
+                    }
+                    whole9499.add(e.positionId, e.mint, e.economicEventId, e.side.equals("SELL", true), net, by)
+                }
+                return net
+            }
             // V5.0.7063 §4 — an INVALID_LEGACY row is a diagnostic, not a
             // trade. It was being emitted under rowType TRADE with an
             // explanatory note, which means every downstream reader that
@@ -731,7 +758,7 @@ class TradeJournal(private val ctx: Context) {
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.approvedPrice9294?.toString().orEmpty(),
                         leg?.takeIf { it.side == "BUY" && it.approvedPrice9294 > 0 }?.quote9190?.toString().orEmpty(),
                         finalizedPositionNet9295(e))).plus(hold9397(e)).joinToString(",") + "," + stopFill9441(e, leg).joinToString(",") + "," + exec9465(leg).joinToString(",") + "," +
-                        receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
+                        (receiptColumns9465(e, slices9465[receiptScope9465(e)].orEmpty()) + clockCells9499(e, leg)).joinToString(",") { it.csvEscape() }   // V5.0.9397 — the hold; 9441 — trigger vs fill
             )
             if (acct.invariantViolations.isEmpty() && !legacyInvalid) {
                 emitted += EmittedRow(e, acct)
@@ -782,6 +809,11 @@ class TradeJournal(private val ctx: Context) {
         summary("Total Trades", tradeRows.size.toString())
         summary("Buy Transactions", tradeRows.count { it.side.equals("BUY", true) }.toString())
         summary("Sell Transactions", sells.size.toString())
+        summary("Export build only (trade build may differ)", com.lifecyclebot.BuildConfig.VERSION_NAME + "@" + com.lifecyclebot.BuildConfig.GIT_SHA)
+        summary("Trigger Gain and Fill vs Trigger", "Uses the latest retained hold point up to 5 s before the decision. A blank has no usable comparison.")
+        summary("=== WHOLE LIVE POSITIONS ===", "Verified terminal net once per position. Ownership uses all visible sell reasons.")
+        whole9499.rows().forEach { (label, value) -> summary(label, value) }
+        summary("=== SALE SLICES AND TRANSACTION TOTALS ===", "Includes partial sales. Slice wins and net do not measure whole positions.")
         summary("Decisive Sells", decisiveSells.size.toString())
         summary("Scratch Sells", scratches.toString())
         summary("Unclassified Sells (No Economic Basis)", (sells.size - accountedSells.size).toString())
@@ -794,9 +826,9 @@ class TradeJournal(private val ctx: Context) {
         summary("Realized Gain/Loss (USD)", usdSummary(totalGainUsd))
         summary("Total Fees (SOL)", "%.6f".format(totalFeeSol))
         summary("Total Fees (USD)", usdSummary(totalFeeUsd))
-        summary("Net Realized Gain/Loss (SOL)", "%.6f".format(totalNetSol))
-        summary("Net Realized Gain/Loss (USD)", usdSummary(totalNetUsd))
-        summary("LIVE Net Realized (USD)", usdSummary(liveNetUsd))
+        summary("Sale slice net (SOL)", "%.6f".format(totalNetSol))
+        summary("Sale slice net (USD)", usdSummary(totalNetUsd))
+        summary("LIVE sale slice net (USD)", usdSummary(liveNetUsd))
         summary("PAPER Simulated Net (USD non-tax)", usdSummary(paperNetUsd))
         summary("DISCLAIMER", "Informational. PAPER lines are simulation only and must not be used for tax. Consult a tax professional.")
 

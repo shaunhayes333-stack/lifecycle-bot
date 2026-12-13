@@ -210,11 +210,14 @@ object TicketExec8304 {
 
     /** FinalDecisionGate.resolveExecutableSize7835: names why the FDG size is zero (SIZE_NOT_EXECUTABLE_7835); returns 0.0. */
     fun fdgSizeZero8304(lane: String, cause: String): Double {
+        // FDG prefixes every risk denial. The policy can already supply the namespace.
+        // Normalise once before truncation so both diagnostic streams retain the same cause.
+        val keyCause = reasonKey8304(if (cause.startsWith("RISK_RISK_")) cause.removePrefix("RISK_") else cause)
         try {
-            PipelineHealthCollector.labelInc("FDG_SIZE_ZERO_8304_${lane8304(lane)}_${reasonKey8304(cause).take(56)}")
+            PipelineHealthCollector.labelInc("FDG_SIZE_ZERO_8304_${lane8304(lane)}_${keyCause.take(56)}")
         } catch (_: Throwable) {}
         // V5.0.8552 — kept for the brief: 8550 PAPER refused 191 meme approvals SIZE_NOT_EXECUTABLE_7835 and no log line said why.
-        val key = "${lane8304(lane)}:${reasonKey8304(cause).take(48)}"
+        val key = "${lane8304(lane)}:${keyCause.take(48)}"
         if (sizeZero8552.size < 64 || sizeZero8552.containsKey(key)) sizeZero8552.computeIfAbsent(key) { java.util.concurrent.atomic.AtomicLong(0) }.incrementAndGet()
         return 0.0
     }

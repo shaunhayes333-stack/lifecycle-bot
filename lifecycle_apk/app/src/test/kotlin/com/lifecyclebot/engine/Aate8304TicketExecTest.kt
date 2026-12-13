@@ -107,6 +107,15 @@ class Aate8304TicketExecTest {
         assertTrue(sheet.contains("TicketExec8304.line8304(lane)?.let { appendLine(it) }"))
     }
 
+    @Test fun riskReasonsKeepOneNamespaceInTheSizeRefusalBook() {
+        assertEquals(0.0, TicketExec8304.fdgSizeZero8304("MOONSHOT", "RISK_RISK_DEPTH_9499"), 0.0)
+        assertEquals(0.0, TicketExec8304.fdgSizeZero8304("MOONSHOT", "RISK_BUDGET_9499"), 0.0)
+        val line = TicketExec8304.sizeZeroLine8552()
+        assertTrue(line.contains("MOONSHOT:RISK_DEPTH_9499="))
+        assertTrue(line.contains("MOONSHOT:RISK_BUDGET_9499="))
+        assertFalse(line.contains("MOONSHOT:RISK_RISK_DEPTH_9499="))
+    }
+
     @Test fun fdgSizingUsesObservedDepthAndNamesEveryZero() {
         assertEquals(5000.0, TicketExec8304.depthUsd8304(5000.0, 900.0), 1e-9)
         assertEquals(900.0, TicketExec8304.depthUsd8304(0.0, 900.0), 1e-9)
