@@ -1401,6 +1401,7 @@ object TradeHistoryStore {
     // 7346; full builds are single-flight.
     private const val SMALL_READ_CAP_7348 = 500
     private val validRowsBuildLock7348 = Any()
+    private val journalReuse9474 = JournalReuse9474()
 
     private fun validRowsHead7348(
         cap: Int,
@@ -1467,9 +1468,10 @@ object TradeHistoryStore {
             // Revision read inside the same lock as the copy, so a list can never be
             // stored under a revision newer than the rows it was built from.
             val raw = rawRowsFrame9324()
-            val out = raw.rows.asReversed()
-                .map { CloseOutcomeLabelSanitizer.canonicalize(it, emit = false) }
-                .filter { isValidAccountingTrade8397(it, paperCeiling8397) }
+            val out = journalReuse9474.validate(raw.rows, paperCeiling8397) { trade ->
+                CloseOutcomeLabelSanitizer.canonicalize(trade, emit = false)
+                    .takeIf { isValidAccountingTrade8397(it, paperCeiling8397) }
+            }
             val built = ValidRowsMemo7346(raw.revision, cfgBits, out)
             validRowsMemo7346 = built
             validRowsBuilds7346.incrementAndGet()
@@ -1493,7 +1495,7 @@ object TradeHistoryStore {
     /** V5.0.7346 — builds vs reuses of the shared validated journal list. */
     fun validRowsStatus7346(): String =
         "validRowsBuilds7346=${validRowsBuilds7346.get()} validRowsReuse7346=${validRowsReuse7346.get()} " +
-            "rows=${validRowsMemo7346?.newestFirst?.size ?: 0} ${JournalIo8368.status8368()}"  // V5.0.8368
+            "rows=${validRowsMemo7346?.newestFirst?.size ?: 0} reusedPaper9474=${journalReuse9474.reused} ${JournalIo8368.status8368()}"  // V5.0.8368
 
     /** V5.0.4497 — bounded full lifecycle valid-trade snapshot for Journal UI.
      * Includes BUY, SELL, and PARTIAL_SELL rows newest-first. Do not use closed-row
