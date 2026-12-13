@@ -310,22 +310,20 @@ object OracleEdgeProof7263 {
     /** Score one settled trade against the forecast issued for its mint. */
     fun onEvent(event: CanonicalTradeFinalizedBus6450.Event) {
         try { FinalizedFanoutParity6459.recordConsumer("OracleEdgeProof7263") } catch (_: Throwable) {}
-        // V5.0.7807 — only clean terminal truth grades the oracle (Field Manual L357).
-        if (!CanonicalTradeFinalizedBus6450.isCleanForLearning7807(event)) {
-            if (positionStamps7809.remove(event.positionId) != null) {
-                lastStampFlushMs7287.set(0L)
-                persistStampsIfDue7287(System.currentTimeMillis())
-            }
+        // Durable replay can arrive after a later entry. Inspect before consuming the receipt.
+        val s = positionStamps7809[event.positionId] ?: run { unmatched.incrementAndGet(); return }
+        if (event.settledAtMs < s.atMs) { staleStamps.incrementAndGet(); return }
+        if (s.owner?.owns(event.mint, event.entryLane, event.mode, s.atMs, event.settledAtMs) != true) {
+            unmatched.incrementAndGet()
             return
         }
         val bound7809 = positionStamps7809.remove(event.positionId)
-        if (bound7809 == null) { unmatched.incrementAndGet(); return }
-        // Consume once, even on manual, inconsistent or reordered outcomes. Keep later mint reads intact.
+        if (bound7809 !== s) { unmatched.incrementAndGet(); return }
+        // Consume the matching terminal once even if it proves unsuitable for learning.
         lastStampFlushMs7287.set(0L)
         persistStampsIfDue7287(System.currentTimeMillis())
-        val s = bound7809
-        if (s.owner?.owns(event.mint, event.entryLane, event.mode, s.atMs, event.settledAtMs) != true ||
-            event.exitReason.isBlank() || event.exitReason.equals("UNKNOWN", true) ||
+        if (!CanonicalTradeFinalizedBus6450.isCleanForLearning7807(event)) return
+        if (event.exitReason.isBlank() || event.exitReason.equals("UNKNOWN", true) ||
             ExitEvidence9483.manual(event.exitReason) || !event.returnFraction.isFinite() ||
             !ExitEvidence9483.eligibleOutcome(event.exitReason, event.netRealizedPnlSol, event.netReturnPct)) {
             staleStamps.incrementAndGet()

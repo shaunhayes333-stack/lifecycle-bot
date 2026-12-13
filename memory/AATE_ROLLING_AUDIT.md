@@ -1036,3 +1036,5 @@ Keep N260 and R132 active. Check current and persisted learning data for a simul
 9503 N261. Audit absence of pool information separately from a contradictory pool. Track held-quote refusals through later same-lot proof, quarantine and learner eligibility. Require a fresh exact ratio, separate jump corroboration and a real execution receipt. Keep the conflicting-pool regression as well as the six-rung climb.
 
 9503 N262. Reconcile recent CYCLIC sellability receipts with the full candidate path. Separate unavailable, unverified and confirmed false. No historical subtype inference. The bounded latest-read table cannot replace episode logs.
+
+9504 N263. Keep the original FDG economic return protected by Aate8418FdgEvaluateTextTest. Code and synthetic proof do not establish improved fill or net equity. Recheck the token, ticket, terminal, rejected credits and cold forecast coverage.

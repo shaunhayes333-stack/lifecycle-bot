@@ -1,5 +1,6 @@
 package com.lifecyclebot.engine
 
+import com.lifecyclebot.engine.truth.CanonicalTradeFinalizedBus6450 as FinalBus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -98,6 +99,15 @@ class Aate7809LearningAttributionTest {
         assertFalse(oracle.bindPosition7809("p", "Mint7809O", "QUALITY", "LIVE", 8))
         assertTrue(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809O", "Mint7809O", "QUALITY", "LIVE", 9))
         assertFalse(com.lifecyclebot.engine.truth.OracleEdgeProof7263.bindPosition7809("pos7809P", "Mint7809None", "QUALITY", "LIVE", 9))
+        val early = FinalBus.Event(positionId="pos7809O", mint="Mint7809O", outcome=FinalBus.Outcome.WIN,
+            netRealizedPnlSol=0.02, grossRealizedPnlSol=0.021, returnFraction=0.2, netReturnPct=20.0,
+            feesSol=0.001, entryLane="QUALITY", entryStrategyPid="fixture", entryTactic="fixture",
+            exitReason="AUTOMATIC", holdingTimeMs=1L, dataQuality="fixture", priceIntegrity="fixture",
+            mode="LIVE", settledAtMs=1L)
+        oracle.onEvent(early)
+        assertTrue(oracle.bindPosition7809("pos7809O", "Mint7809O", "QUALITY", "LIVE", 9))
+        oracle.onEvent(early.copy(entryLane="CYCLIC", settledAtMs=System.currentTimeMillis()+1L))
+        assertTrue(oracle.bindPosition7809("pos7809O", "Mint7809O", "QUALITY", "LIVE", 9))
         val proof = read("engine/truth/OracleEdgeProof7263.kt")
         assertTrue(proof.contains("val bound7809 = positionStamps7809.remove(event.positionId)"))
         assertTrue(read("engine/truth/LearnedAdmissionInputs6909.kt").contains("OracleEdgeProof7263.stampLane7809(mint, laneKey, oracle6915, if (paperMode)"))

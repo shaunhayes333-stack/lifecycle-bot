@@ -41,8 +41,14 @@ object FinalDecisionGate {
         val effectiveEntryScore7687: Int = -1,
         val candidateVersion7835: Long = 0L,
         val canonicalLane7835: String = "",
-        val crossTalkEntry: EntrySignalCredit.Stamp? = null,
     ) {
+        // Freeze the observation on the effective size check. Keep the sealed economic return unchanged.
+        val crossTalkEntry: EntrySignalCredit.Stamp?
+            get() = if (!shouldTrade || mode != TradeMode.LIVE || candidateVersion7835 <= 0L) null
+                else gateChecks.lastOrNull { it.name == "crosstalk_size" && it.passed }?.crossTalkEntry
+                    ?.takeIf { it.mint == mint && it.lane == canonicalLane7835 && it.version == candidateVersion7835 &&
+                        it.mode == mode.name }
+
         // V5.9.1368 — PROBE_ONLY is an APPROVED dust-size buy, NOT a veto. The lane
         // wait-override path (BotService ~7616/7640) deliberately returns
         // shouldTrade=true with blockReason="PROBE_ONLY" + qualityPenalty=DUST size to
@@ -136,7 +142,11 @@ object FinalDecisionGate {
         val name: String,
         val passed: Boolean,
         val reason: String?,
-    )
+        val crossTalkEntry: EntrySignalCredit.Stamp?,
+    ) {
+        // Keep the three-argument constructor at the other call sites in evaluate().
+        constructor(name: String, passed: Boolean, reason: String?) : this(name, passed, reason, null)
+    }
 
     data class ClosedLoopFeedback(
         val lifetimeWinRate: Double = 50.0,
@@ -4955,7 +4965,9 @@ object FinalDecisionGate {
                     GateCheck(
                         "crosstalk_size",
                         true,
-                        "Size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (${crossTalkSignal.signalType.name})"
+                        "Size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (${crossTalkSignal.signalType.name})",
+                        crossTalkEntry = AICrossTalk.stampEntrySignal(ts.mint, laneName, mode.name, candidateVersion7623,
+                            ts.source, crossTalkSignal, tags),
                     )
                 )
             }
@@ -6320,8 +6332,6 @@ object FinalDecisionGate {
             effectiveEntryScore7687 = effectiveGateScore6025.toInt().coerceIn(0, 100),
             candidateVersion7835 = candidateVersion7623,
             canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
-            crossTalkEntry = AICrossTalk.stampEntrySignal(ts.mint, laneName, mode.name, candidateVersion7623,
-                ts.source, crossTalkSignal, tags),
         ))
     }
 

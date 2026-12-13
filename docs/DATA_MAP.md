@@ -9769,3 +9769,9 @@ A held quote label describes what was measured. It cannot establish a common pro
 A previous log labelled unknown evidence and missing provider data as continuing to FDG. The live admission guard already stopped both. Record the result actually returned, the four-state evidence and the quote timestamp. Retain at most 48 latest observations across asset, role, book and service generation. Report the current generation only. An allowed check means the lane may continue its own work. Score, selection, FDG and finality remain independent. Use the full mint and observation clock in future comparisons. A later observation can replace an earlier one. Use event logs to recover distinct episodes.
 
 The offline downside-aware comparison selected 34 of 336 eligible CYCLIC mints. Twenty-seven had a historic sellability rejection, including 16 of 18 with a sustained move above the threshold. The source fields do not resolve historical subtypes, sale viability or attainable net. These cases remain for review only.
+
+## 5.0.9504. Keep the sealed FDG return intact
+
+The first Android test failure on 9501 reproduced against the exact 9503 source. Aate8418FdgEvaluateTextTest protects the original economics and return block byte for byte. Move the receipt to the successful size adjustment and read it only on a matching live decision. The same guard is now run before Android compilation. It was unchanged throughout the repair. The oracle checks settlement against forecast time and verifies owner identity before consuming a position receipt. A stale or unrelated close cannot spend that position's learning evidence.
+
+The complete 9501 suite also identified the held-quote regression inherited from 9499, addressed by the 9503 integration. Retain the two independent tests for unverified and contradictory pool identities. Inspect the full Android jobs and phone evidence before judging trading performance.
