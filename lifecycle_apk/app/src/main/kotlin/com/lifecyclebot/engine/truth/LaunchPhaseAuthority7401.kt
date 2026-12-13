@@ -22,13 +22,14 @@ object LaunchPhaseAuthority7401 {
     // hundreds of times per bot cycle. Cache only across the current observation
     // burst; 750ms is short enough for launch trading while collapsing duplicate
     // reads from V3/specialists/tools.
-    private data class Cached7408(val atMs: Long, val snapshot: Snapshot)
+    private data class Cached7408(val atMs: Long, val snapshot: Snapshot,
+        val quoteAt: Long, val quote: Double, val tail: com.lifecyclebot.data.Candle?, val usedAt: Long)
     private data class PhaseEmit7408(val phase: Phase, val atMs: Long)
     private val cache7408 = java.util.concurrent.ConcurrentHashMap<String, Cached7408>()
     private val phaseEmit7408 = java.util.concurrent.ConcurrentHashMap<String, PhaseEmit7408>()
     // V5.0.7425 — session high-water survives local history-window churn. A
     // watchlist/history refresh must not erase the fact that a token already pumped.
-    private val observedPeak7425 = java.util.concurrent.ConcurrentHashMap<String, Double>()
+    private val observedPeak7425 = java.util.concurrent.ConcurrentHashMap<String, LaunchPeak9476.Session>()
     private const val SNAPSHOT_TTL_MS_7408 = 750L
     private const val SAME_PHASE_EMIT_MS_7408 = 5_000L
 
@@ -168,10 +169,16 @@ object LaunchPhaseAuthority7401 {
 
     fun snapshot(ts: TokenState, nowMs: Long = System.currentTimeMillis(), provenAgeMs8535: Long? = null): Snapshot {
         val mintKey7408 = ts.mint
+        val quoteAt9476 = ts.lastPriceUpdate
+        val quote9476 = ts.lastPrice
+        val tail9476 = try { synchronized(ts.history) { ts.history.lastOrNull() } } catch (_: Exception) { null }
         if (mintKey7408.isNotBlank()) {
             val cached7408 = cache7408[mintKey7408]
             // V5.0.8535 §P0-09 — a cached unresolved-birth read does not outlive a caller that now holds a proven witness age.
             if (cached7408 != null && nowMs - cached7408.atMs in 0L..SNAPSHOT_TTL_MS_7408 &&
+                cached7408.quoteAt == quoteAt9476 && cached7408.quote == quote9476 &&
+                cached7408.tail === tail9476 &&
+                (!cached7408.snapshot.currentVsRecentPeak.isFinite() || LaunchPeak9476.fresh(cached7408.usedAt, nowMs)) &&
                 (provenAgeMs8535 == null || cached7408.snapshot.birthResolved)) {
                 return cached7408.snapshot
             }
@@ -187,30 +194,31 @@ object LaunchPhaseAuthority7401 {
             SmartMoneyFeed6394.smartMoneyBuysLast60s(ts.mint, nowMs)
         } catch (_: Throwable) { 0 }
 
-        val prices = try { com.lifecyclebot.engine.SignalHistory9302.read(ts.history, priceCount = 16)
-            .candles.map { it.priceUsd } } catch (_: Throwable) { emptyList() }
-        val current = ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: prices.lastOrNull() ?: 0.0
-        val recentPeak = prices.takeLast(16).maxOrNull()?.takeIf { it > 0.0 } ?: current
-        val sessionPeak7425 = if (mintKey7408.isNotBlank() && current > 0.0) {
-            observedPeak7425.merge(mintKey7408, maxOf(recentPeak, current)) { a, b -> maxOf(a, b) } ?: maxOf(recentPeak, current)
-        } else maxOf(recentPeak, current)
-        val effectivePeak7425 = maxOf(recentPeak, sessionPeak7425)
-        // Superseded by V5.0.9308: the old 1.0 fallback asserted "at the peak" with no price.
-        // Cortex's finite-value reader abstains on NaN, as do the existing positive threshold comparisons.
-        val peakPos = LaunchPriceTruth9308.peakRatio(current, effectivePeak7425) ?: Double.NaN
+        val bars9476 = try { com.lifecyclebot.engine.SignalHistory9302.read(ts.history, priceCount = 16)
+            .candles } catch (_: Throwable) { emptyList() }
+        val window9476 = LaunchPeak9476.read(quote9476, quoteAt9476, bars9476, nowMs)
+        val session9476 = if (mintKey7408.isNotBlank() && window9476.session.protective > 0.0) {
+            observedPeak7425.merge(mintKey7408, window9476.session) { old, fresh -> old.merge(fresh) }
+                ?: window9476.session
+        } else window9476.session
+        // Separate protective direction from the price evidence exported to FDG and Cortex.
+        val protectivePrice9476 = quote9476.takeIf { it.isFinite() && it > 0.0 && quoteAt9476 <= nowMs }
+            ?: window9476.protectiveLast
+        val protectiveRatio9476 = LaunchPriceTruth9308.peakRatio(protectivePrice9476, session9476.protective) ?: Double.NaN
+        val peakPos = window9476.ratio(session9476, nowMs)
         val multiple = createMultiple(ts)
         // Superseded by V5.0.9308: a non-finite change is unknown, not an observed flat return.
         val acute5m7425 = LaunchPriceTruth9308.finiteChange(ts.lastPriceChange5m)
         val hourlyChange9308 = LaunchPriceTruth9308.finiteChange(ts.lastPriceChange1h)
         val acuteCascade7425 = LaunchPriceTruth9308.acuteCascade(acute5m7425)
         val pumpedThenReversed7425 = LaunchPriceTruth9308.pumpedThenReversed(hourlyChange9308, acute5m7425)
-        val observedPeakBreak7425 = prices.size >= 4 && peakPos < 0.78
+        val observedPeakBreak7425 = window9476.usableBars >= 4 && (protectiveRatio9476 < 0.78 || peakPos < 0.78)
 
         val sellDominant = flow.sellTx60s >= 3 &&
             (flow.buySharePct < 45.0 || flow.sellTx60s > flow.buyTx60s)
         val devDump = flow.devSellTx60s > 0
         val alreadyExpanded = multiple != null && multiple >= 2.5
-        val rolledOver = peakPos < 0.80
+        val rolledOver = protectiveRatio9476 < 0.80 || peakPos < 0.80
         val lateByAge = age > 180_000L
 
         val creatorKnown = !dev.isNullOrBlank()
@@ -273,6 +281,7 @@ object LaunchPhaseAuthority7401 {
             append(" top3=").append("%.0f".format(flow.top3BuyerSharePct60s))
             append(" repeatWallets=").append(flow.repeatBuyerWallets60s)
             append(" smartMoney=").append(smartMoney7450)
+            append(" peakAt9476=").append(window9476.session.through)
             append(" peakPos=").append(peakPos.takeIf { it.isFinite() }?.let { "%.2f".format(it) } ?: "?")
             append(" chg5m=").append(acute5m7425?.let { "%.1f".format(it) } ?: "?")
             append(" chg1h=").append(hourlyChange9308?.let { "%.1f".format(it) } ?: "?")
@@ -297,7 +306,7 @@ object LaunchPhaseAuthority7401 {
             lifecycle8136 = ext8136.state,
         )
         if (mintKey7408.isNotBlank()) {
-            cache7408[mintKey7408] = Cached7408(nowMs, out7408)
+            cache7408[mintKey7408] = Cached7408(nowMs, out7408, quoteAt9476, quote9476, tail9476, window9476.session.through)
             val prior7408 = phaseEmit7408[mintKey7408]
             if (prior7408 == null || prior7408.phase != phase || nowMs - prior7408.atMs >= SAME_PHASE_EMIT_MS_7408) {
                 phaseEmit7408[mintKey7408] = PhaseEmit7408(phase, nowMs)

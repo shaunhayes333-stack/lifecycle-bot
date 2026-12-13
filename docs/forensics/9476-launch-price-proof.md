@@ -1,0 +1,7 @@
+# 5.0.9476 • P03 launch price provenance
+
+At a1bfb89ac, a missing quote and two history rows at decision minus 30 and 20 seconds, priced at 5 and 10, yield a ratio of 1.0. The final historical price becomes both current and high before the nullable helper runs. A cached read can also outlive the current quote or obscure a newer drop for up to 750 ms. The ratio feeds Cortex and the launch arm of the high-RSI exemption in FinalDecisionGate. This input alone cannot establish whether any trade was admitted.
+
+Keep the session high for drawdown protection. For the public comparison, require distinct observation times, the existing candidate freshness limit, a known price, and a coherent history. Read the most recent eligible price by observation time. A completed interval contributes at its close. A synthetic candle alone cannot supply evidence. A repeated lookup cannot extend the clock. Keep the real ratio of 1.0 when a new observation reaches the high. Feed the original independent buyer, velocity and creator inputs to the ignition classifier. No new buy path or exemption was added.
+
+Aate9476LaunchOwnerTest exercises the phase reader, stale fallback, cache boundary, newer drawdown and new history arrival. Aate9476LaunchPeakTest covers ordering, conflicts, future and incomplete rows, and the unchanged high across a window rollover. The state quote still depends on its producer's lastPriceUpdate. Provider and venue lineage, transitions between pools, the installed reaction time and matched outcomes are separate obligations.
