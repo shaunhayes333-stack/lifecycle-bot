@@ -4909,12 +4909,14 @@ class Executor(
         return try { com.lifecyclebot.engine.TradeOutcomeLedger.positionId(ts, trade) } catch (_: Throwable) { "" }
     }
 
-    private fun recordTrade(ts: TokenState, inputTrade8391: Trade) {
+    private fun recordTrade(ts: TokenState, inputTrade8391: Trade, netIncludesFee9491: Boolean = false) {
         val performanceFee8391 = if (inputTrade8391.side.equals("SELL", true) && inputTrade8391.mode.equals("live", true))
             PerformanceFees8391.feeForSignature(inputTrade8391.sig, "live", inputTrade8391.mint.ifBlank { ts.mint }) else 0.0
         val trade = if (performanceFee8391 > 0.0) inputTrade8391.copy(
             feeSol = inputTrade8391.feeSol + performanceFee8391,
-            netPnlSol = inputTrade8391.netPnlSol - performanceFee8391) else inputTrade8391
+            pnlSol = if (netIncludesFee9491) inputTrade8391.netPnlSol + performanceFee8391 else inputTrade8391.pnlSol,
+            netPnlSol = com.lifecyclebot.engine.truth.LiveSliceJournal9491.journalNet(
+                inputTrade8391.netPnlSol, performanceFee8391, netIncludesFee9491)) else inputTrade8391
         // V5.0.6324 — ACCOUNTING IDEMPOTENCY GATE (operator hotfix §13).
         // A single confirmed transaction can arrive via websocket +
         // polling + wallet reconciliation + retry sweep. Each callback
@@ -11142,7 +11144,7 @@ class Executor(
                 )
 
                 val sig: String
-                val livePartialReason = if (newSoldPct >= 99.9) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(100)}pct"
+                val livePartialReason = "PARTIAL_TAKE_PROFIT"
                 if (pumpSig != null) {
                     sig = pumpSig
                     // Estimate solBack from current mark + sold quantity.
@@ -11213,8 +11215,11 @@ class Executor(
                 val liveScore = settled7835.realizedPnl.realizedPnlPct
                 val netPnl = livePnl
                 val feeSol = 0.0
-                val liveTrade = Trade("PARTIAL_SELL", "live", livePartialCostBasisSol, actualPrice,
-                    System.currentTimeMillis(), livePartialReason,
+                val journal9491 = com.lifecyclebot.engine.truth.LiveSliceJournal9491.from(
+                    ts.mint, pos.positionId, proof7835.decimals, settled7835.actualConsumedRaw,
+                    settled7835.remainingRaw, settled7835.canonicalSlice8527)
+                val liveTrade = Trade(journal9491.side, "live", livePartialCostBasisSol, actualPrice,
+                    System.currentTimeMillis(), journal9491.label,
                     livePnl, liveScore, sig = sig, feeSol = feeSol, netPnlSol = netPnl,
                     mint = ts.mint, tradingMode = pos.tradingMode, tradingModeEmoji = pos.tradingModeEmoji,
                     // V5.0.7355 — the slice basis livePnl/liveScore were computed on;
@@ -11226,12 +11231,13 @@ class Executor(
                     // so TradeHistoryStore minted "LIVE:<mint>:<entryTs>" — a
                     // different id from the canonical LIVE:<mint>:<run>:<seq> — and no
                     // soldQtyToken, so the leg's sold quantity was unknown (0).
-                    positionId = pos.positionId.ifBlank { com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint, false) },
+                    positionId = pos.positionId.ifBlank { journal9491.positionId },
                     entryTsMs = pos.entryTime, entryQtyToken = pos.qtyToken,
-                    soldQtyToken = proof7835.uiTokenConsumed, remainingQtyToken = ts.position.qtyToken,
-                    canonicalConsumedRaw = proof7835.rawTokenConsumed,
-                    tokenDecimals = proof7835.decimals)
-                recordTrade(ts, liveTrade); security.recordTrade(liveTrade)
+                    soldQtyToken = proof7835.uiTokenConsumed, remainingQtyToken = journal9491.remainingUi,
+                    canonicalConsumedRaw = settled7835.actualConsumedRaw, remainingRawQty = settled7835.remainingRaw,
+                    tokenDecimals = proof7835.decimals, originalExitReason = livePartialReason,
+                    proofState = journal9491.proof)
+                recordTrade(ts, liveTrade, netIncludesFee9491 = true); security.recordTrade(liveTrade)
                 // V5.0.6041 — a finalized live partial is landed SOL movement.
                 // Do not fake-credit local SOL; force the wallet manager to pull
                 // on-chain balance immediately so the dashboard/sizers see the
@@ -11277,17 +11283,17 @@ class Executor(
                     } catch (_: Throwable) { /* fail-soft */ }
                 }
                 try { ForensicLogger.lifecycle("PARTIAL_SELL_ACCOUNTING",
-                    "mode=live mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(sellFraction*100).fmt(1)} cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} pct=${liveScore.fmtPctPrecise()} reason=${liveTrade.reason} sig=${sig.take(16)}") } catch (_: Throwable) {}
+                    "mode=live mint=${ts.mint.take(10)} symbol=${ts.symbol} legPct=${journal9491.legPct} requestedPct=${(sellFraction*100).fmt(1)} cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} pct=${liveScore.fmtPctPrecise()} reason=${liveTrade.reason} sig=${sig.take(16)}") } catch (_: Throwable) {}
                 // Flag an unusual verified return for inspection without inventing a replacement outcome.
                 if (liveScore > 1000.0 && livePartialCostBasisSol < 0.01) {
                     try { ForensicLogger.lifecycle("PHANTOM_SELL_DETECTED",
                         "mint=${ts.mint.take(10)} symbol=${ts.symbol} bookedPct=${liveScore.fmtPctPrecise()} bookedNetSol=${netPnl.fmtSignedSol()} cost=${livePartialCostBasisSol.fmtSol()} reason=ABSURD_PCT_TINY_COST action=review_verified_receipt") } catch (_: Throwable) {}
                     try { PipelineHealthCollector.labelInc("PHANTOM_SELL_DETECTED") } catch (_: Throwable) {}
                 }
-                onLog("LIVE PARTIAL SELL ${(sellFraction*100).toInt()}% @ ${liveScore.fmtPctPrecise()} | " +
+                onLog("LIVE ${journal9491.side} ${journal9491.legPct}% of prior balance @ ${liveScore.fmtPctPrecise()} | " +
                       "cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} | sig=${sig.take(16)}…", ts.mint)
-                onNotify("💰 Live Partial Sell",
-                    "${ts.symbol}: sold ${(sellFraction*100).toInt()}% | PnL ${liveScore.fmtPctPrecise()} (${netPnl.fmtSignedSol()} SOL net)",
+                onNotify(if (journal9491.side == "SELL") "💰 Live Sell" else "💰 Live Partial Sell",
+                    "${ts.symbol}: sold ${journal9491.legPct}% of prior balance | PnL ${liveScore.fmtPctPrecise()} (${netPnl.fmtSignedSol()} SOL net)",
                     com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
                 sounds?.playMilestone(gainPct)
                 // V5.9.743 — wire 70/30 treasury siphon onto LIVE autonomous
@@ -25285,9 +25291,6 @@ class Executor(
                     val sellQty = partialPlan.uiAmount
                     val newQty = (pos.qtyToken - sellQty).coerceAtLeast(0.0)
                     val newCost = pos.costSol * (newQty / pos.qtyToken.coerceAtLeast(0.000000001))
-                    // V5.0.7062 §5 — composition, not addition. See 7062.
-                    val newSoldPct = com.lifecyclebot.engine.truth.PartialLadderSemantics7062
-                        .compose7062(pos.partialSoldPct, pct)
                     var sellUnits = partialPlan.rawAmount
                     val sellSlippage = com.lifecyclebot.engine.sell.SellSafetyPolicy.initialSlippageBps(reason)
                     val broadcastSlipLadder = com.lifecyclebot.engine.sell.SellSafetyPolicy.ladder(reason)
@@ -25564,8 +25567,11 @@ class Executor(
                     val liveScore = settled7835.realizedPnl.realizedPnlPct
                     val netPnl = livePnl
                     val feeSol = 0.0
-                    val liveTrade = Trade(if (settled7835.remainingRaw.signum() == 0) "SELL" else "PARTIAL_SELL", "live", livePartialCostBasisSol, currentPrice,
-                        System.currentTimeMillis(), if (newSoldPct >= 99.9) "FULL_EXIT_100PCT" else "partial_${newSoldPct.toInt().coerceAtMost(100)}pct",
+                    val journal9491 = com.lifecyclebot.engine.truth.LiveSliceJournal9491.from(
+                        ts.mint, pos.positionId, proof7835.decimals, settled7835.actualConsumedRaw,
+                        settled7835.remainingRaw, settled7835.canonicalSlice8527)
+                    val liveTrade = Trade(journal9491.side, "live", livePartialCostBasisSol, currentPrice,
+                        System.currentTimeMillis(), journal9491.label,
                         livePnl, liveScore, sig = finalSig, feeSol = feeSol, netPnlSol = netPnl,
                         mint = ts.mint, tradingMode = pos.tradingMode, tradingModeEmoji = pos.tradingModeEmoji,
                         // V5.0.7355 — cost of THIS slice; ts.position already holds only the remainder.
@@ -25574,13 +25580,14 @@ class Executor(
                         // V5.0.7948 — the 7807 partial-leg identity (SPIKE_CAPTURE_7943 sells come
                         // through here): canonical positionId + exact sold/remaining raw, so the
                         // journal row links to the lot the canonical slice just reduced.
-                        positionId = pos.positionId.ifBlank { com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint, false) },
+                        positionId = pos.positionId.ifBlank { journal9491.positionId },
                         entryTsMs = pos.entryTime, entryQtyToken = pos.qtyToken,
-                        soldQtyToken = proof7835.uiTokenConsumed, remainingQtyToken = ts.position.qtyToken,
+                        soldQtyToken = proof7835.uiTokenConsumed, remainingQtyToken = journal9491.remainingUi,
                         canonicalConsumedRaw = settled7835.actualConsumedRaw, remainingRawQty = settled7835.remainingRaw,
-                        tokenDecimals = proof7835.decimals, proofState = "LIVE_FINALIZED")
+                        tokenDecimals = proof7835.decimals, originalExitReason = reason,
+                        proofState = journal9491.proof)
 
-                    recordTrade(ts, liveTrade)
+                    recordTrade(ts, liveTrade, netIncludesFee9491 = true)
                     security.recordTrade(liveTrade)
                     // V5.9.109: FAIRNESS — partial sell #2 pays same 0.5% fee.
                     // V8391: no per-side volume fee. Canonical terminal net-profit settlement owns the fee. V5.0.8418: still none on sells (buy-side only).
@@ -25588,7 +25595,7 @@ class Executor(
                     LiveTradeLogStore.log(
                         sellTradeKey, ts.mint, ts.symbol, "SELL",
                         LiveTradeLogStore.Phase.SELL_VERIFY_SOL_RETURNED,
-                        "Partial sold ${(pct*100).toInt()}% | got ${solBack.fmt(4)} SOL | net ${netPnl.fmt(4)}",
+                        "${journal9491.side} soldRaw=${settled7835.actualConsumedRaw} leftRaw=${settled7835.remainingRaw} requested=${(pct*100).toInt()}% | got ${solBack.fmt(4)} SOL | net ${netPnl.fmt(4)}",
                         sig = finalSig,
                         solAmount = solBack,
                         traderTag = "MEME",
@@ -25620,12 +25627,12 @@ class Executor(
                     // through TradeHistoryStore → CanonicalOutcomeBus when valid.
 
                     try { ForensicLogger.lifecycle("PARTIAL_SELL_ACCOUNTING",
-                        "mode=live mint=${ts.mint.take(10)} symbol=${ts.symbol} soldPct=${(pct*100).fmt(1)} cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} pct=${liveScore.fmtPctPrecise()} reason=${liveTrade.reason} sig=${finalSig.take(16)} source=requestPartialSell") } catch (_: Throwable) {}
-                    onLog("✅ LIVE PARTIAL SELL ${(pct*100).toInt()}% @ ${liveScore.fmtPctPrecise()} | " +
+                        "mode=live mint=${ts.mint.take(10)} symbol=${ts.symbol} legPct=${journal9491.legPct} requestedPct=${(pct*100).fmt(1)} cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} pct=${liveScore.fmtPctPrecise()} reason=${liveTrade.reason} sig=${finalSig.take(16)} source=requestPartialSell") } catch (_: Throwable) {}
+                    onLog("✅ LIVE ${journal9491.side} ${journal9491.legPct}% of prior balance @ ${liveScore.fmtPctPrecise()} | " +
                           "cost=${livePartialCostBasisSol.fmtSol()} gross=${solBack.fmtSol()} pnl=${livePnl.fmtSignedSol()} net=${netPnl.fmtSignedSol()} | sig=${finalSig.take(16)}…", ts.mint)
                     
-                    onNotify("💰 Live Partial Sell",
-                        "${ts.symbol}: sold ${(pct*100).toInt()}% | PnL ${liveScore.fmtPctPrecise()} (${netPnl.fmtSignedSol()} SOL net)",
+                    onNotify(if (journal9491.side == "SELL") "💰 Live Sell" else "💰 Live Partial Sell",
+                        "${ts.symbol}: sold ${journal9491.legPct}% of prior balance | PnL ${liveScore.fmtPctPrecise()} (${netPnl.fmtSignedSol()} SOL net)",
                         com.lifecyclebot.engine.NotificationHistory.NotifEntry.NotifType.INFO)
                     if (settled7835.canonicalSlice8527?.terminal == true)
                         com.lifecyclebot.engine.truth.NativeTerminalClose8527.close8527(settled7835.canonicalSlice8527, currentPrice)

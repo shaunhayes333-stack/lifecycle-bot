@@ -133,7 +133,7 @@ class Aate7948AccountingTest {
         assertTrue(partial.contains("val partialCompletion8527 = com.lifecyclebot.engine.truth.CanonicalPartialReceipt8527.Capture8527(delivery8527)"))
         assertTrue(partial.contains(settledCall))
         val leg = partial.substringAfter(settledCall, "")
-            .substringBefore("recordTrade(ts, liveTrade)", "")
+            .substringBefore("recordTrade(ts, liveTrade, netIncludesFee9491 = true)", "")
         assertTrue(leg.contains("positionId = pos.positionId.ifBlank"))
         assertTrue(leg.contains("canonicalConsumedRaw = settled7835.actualConsumedRaw"))
         assertTrue(leg.contains("remainingRawQty = settled7835.remainingRaw"))

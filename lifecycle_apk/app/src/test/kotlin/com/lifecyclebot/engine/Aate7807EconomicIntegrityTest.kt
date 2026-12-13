@@ -169,13 +169,15 @@ class Aate7807EconomicIntegrityTest {
     // ── #10 / #11 one identity, exact partial quantity, no sibling invention ──
     @Test fun `live partial journal leg carries canonical positionId and exact sold quantity`() {
         val ex = src("com/lifecyclebot/engine/Executor.kt")
-        val leg = ex.substringAfter("val liveTrade = Trade(\"PARTIAL_SELL\", \"live\"")
-            .substringBefore("recordTrade(ts, liveTrade)")
+        val leg = ex.substringAfter("val liveTrade = Trade(journal9491.side, \"live\"", "")
+            .substringBefore("recordTrade(ts, liveTrade, netIncludesFee9491 = true)")
         assertTrue(leg.contains("positionId = pos.positionId.ifBlank"))
         // V5.0.7835 — the exact sold quantity comes from the on-chain consumption proof.
         assertTrue(leg.contains("soldQtyToken = proof7835.uiTokenConsumed"))
-        assertTrue(leg.contains("remainingQtyToken = ts.position.qtyToken"))
-        assertTrue(leg.contains("canonicalConsumedRaw = proof7835.rawTokenConsumed"))
+        assertTrue(leg.contains("remainingQtyToken = journal9491.remainingUi"))
+        assertTrue(leg.contains("remainingRawQty = settled7835.remainingRaw"))
+        assertFalse(leg.contains("remainingQtyToken = ts.position.qtyToken"))
+        assertTrue(leg.contains("canonicalConsumedRaw = settled7835.actualConsumedRaw"))
         assertTrue(ex.contains("val ledgerPositionId = canonicalJournalPositionId7807(ts, trade)"))
         assertTrue(ex.contains("val _fanoutPositionId = tradeWithMint.positionId.ifBlank { ledgerPositionId }"))
     }
