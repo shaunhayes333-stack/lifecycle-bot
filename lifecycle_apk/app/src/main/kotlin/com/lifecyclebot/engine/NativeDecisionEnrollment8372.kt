@@ -28,9 +28,28 @@ internal object NativeDecisionEnrollment8372 {
     fun priceAge8870(observedAtMs: Long, nowMs: Long): Long =
         if (observedAtMs > 0L && observedAtMs <= nowMs) nowMs - observedAtMs else Long.MAX_VALUE
 
-    fun rule(reason: String): String =
-        reason.uppercase().replace(Regex("[^A-Z0-9_]+"), "_").split('_')
-            .takeWhile { w -> w.isNotEmpty() && w.none { it.isDigit() } }.take(4).joinToString("_").ifBlank { "UNKNOWN" }
+    // V5.0.9488 — same key as replace, split and takeWhile, with no regex or tail list.
+    // A run of punctuation is one separator. Each literal underscore is its own
+    // separator. A digit anywhere in a word excludes the entire word and the tail.
+    fun rule(reason: String): String {
+        val text = reason.uppercase()
+        var i = 0
+        var words = 0
+        var result: StringBuilder? = null
+        while (i < text.length && words < 4) {
+            val start = i
+            while (i < text.length && text[i] in 'A'..'Z') i++
+            if (i == start || (i < text.length && text[i] in '0'..'9')) break
+            if (result == null) result = StringBuilder(minOf(text.length, 64)) else result.append('_')
+            result.append(text, start, i)
+            words++
+            if (i == text.length) break
+            if (text[i++] != '_') {
+                while (i < text.length && text[i] != '_' && text[i] !in 'A'..'Z' && text[i] !in '0'..'9') i++
+            }
+        }
+        return result?.toString() ?: "UNKNOWN"
+    }
 
     fun observation(lane: String, eligible: Boolean, gradeable: Boolean, score: Int, reason: String): Observation? {
         if (!gradeable || lane.isBlank()) return null

@@ -37,26 +37,48 @@ object NativeLaneConstraints8521 {
     private val missingProof8522 = listOf("PENDING", "UNKNOWN", "UNVERIFIED", "UNRESOLVED", "UNOBSERVED",
         "MISSING", "STALE", "NOT_FRESH", "REFRESH", "INCOMPLETE", "TIMEOUT", "INCONCLUSIVE", "CHANGED", "MISMATCH", "DEFER")
 
+    private val dataWords9488 = arrayOf("UNHYDRATED", "UNOBSERVED", "HYDRATING", "DATA_INCOMPLETE", "DATA_PENDING", "_DEFER",
+                "METADATA_PENDING", "UNRESOLVED", "UNKNOWN", "MISSING_REQUIRED", "UNSCORED",
+                "PRICE_STALE", "PRICE_NOT_FRESH", "NO_PRICE", "HISTORY_SPARSE", "TOO_FEW_BARS")
+    private val safetyWords9488 = arrayOf("RUG", "SAFETY", "HONEYPOT", "BLOCK", "DEV", "BUNDLE", "SCAM", "FREEZE", "FROZEN",
+                "MINT_AUTH", "BLACKLIST", "ERROR", "TOXIC", "QUARANTIN", "IDENTITY", "SELLAB", "CANNOT_SELL",
+                "TOKEN_2022", "TOKEN2022", "MAYHEM")
+    private val ageWords9488 = arrayOf("TOO_OLD", "TOO_NEW", "TOO_YOUNG", "TOO_FRESH", "AGE_UNKNOWN", "AGE_LIMIT", "AGE_BELOW",
+                "AGE_ABOVE", "AGE_WINDOW", "AGE_FLOOR", "AGE_CEILING", "BIRTH_METADATA")
+    private val lifecycleWords9488 = arrayOf("ALREADY_", "POSITION_ACTIVE", "POSITION_OPEN", "MAX_POS", "MAX_OPEN", "MAX_CONCURRENT",
+                "DAILY_LIMIT", "RECENT_", "COOLDOWN", "DISABLED", "PAUSED")
+    private val scopeWords9488 = arrayOf("PHASE_HANDOFF", "GRADUATED", "SNIPER_WINDOW", "ROLE_FLOOR", "WRONG_LANE",
+                "USE_BLUECHIP", "USE_SHITCOIN", "NO_KNOWN_MANIPULATION_EVIDENCE")
+
+    // Only syntax is reusable. No lane, quote, eligibility, approval or trade is cached.
+    // A collision replaces a slot. A reader checks the whole immutable input before reuse.
+    private class Classification9488(val text: String, val kind: Kind?)
+    private val reasons9488 = java.util.concurrent.atomic.AtomicReferenceArray<Classification9488>(128)
+
     internal fun kind8521(reason: String?): Kind? {
-        val r = normalized(reason.orEmpty())
+        if (reason.isNullOrEmpty()) return null
+        if (reason.length > 160) return classify9488(reason)
+        val slot = reason.hashCode() and (reasons9488.length() - 1)
+        val known = reasons9488.get(slot)
+        if (known != null && known.text == reason) return known.kind
+        val answer = classify9488(reason)
+        reasons9488.set(slot, Classification9488(reason, answer))
+        return answer
+    }
+
+    private fun classify9488(reason: String): Kind? {
+        val r = normalized(reason)
         if (r.isBlank()) return null
         if (safetyFamilies8522.containsMatchIn(r) || holderLimit8522.containsMatchIn(r) || dipDanger8522.containsMatchIn(r) ||
             (r.contains("LP_ONLY_") && r.contains("%_LOCKED") && r.contains("NEEDS_"))) return Kind.SAFETY
         if (safetyProofSubjects8522.any { r.contains(it) } && missingProof8522.any { r.contains(it) }) return Kind.DATA
-        if (listOf("UNHYDRATED", "UNOBSERVED", "HYDRATING", "DATA_INCOMPLETE", "DATA_PENDING", "_DEFER",
-                "METADATA_PENDING", "UNRESOLVED", "UNKNOWN", "MISSING_REQUIRED", "UNSCORED",
-                "PRICE_STALE", "PRICE_NOT_FRESH", "NO_PRICE", "HISTORY_SPARSE", "TOO_FEW_BARS").any { r.contains(it) }) return Kind.DATA
-        if (listOf("RUG", "SAFETY", "HONEYPOT", "BLOCK", "DEV", "BUNDLE", "SCAM", "FREEZE", "FROZEN",
-                "MINT_AUTH", "BLACKLIST", "ERROR", "TOXIC", "QUARANTIN", "IDENTITY", "SELLAB", "CANNOT_SELL",
-                "TOKEN_2022", "TOKEN2022", "MAYHEM").any { r.contains(it) }) return Kind.SAFETY
+        if (dataWords9488.any { r.contains(it) }) return Kind.DATA
+        if (safetyWords9488.any { r.contains(it) }) return Kind.SAFETY
         if (r.contains("LIQ")) return Kind.LIQUIDITY
         if (r.contains("MCAP") || r.contains("MARKET_CAP")) return Kind.CAP
-        if (listOf("TOO_OLD", "TOO_NEW", "TOO_YOUNG", "TOO_FRESH", "AGE_UNKNOWN", "AGE_LIMIT", "AGE_BELOW",
-                "AGE_ABOVE", "AGE_WINDOW", "AGE_FLOOR", "AGE_CEILING", "BIRTH_METADATA").any { r.contains(it) }) return Kind.AGE
-        if (listOf("ALREADY_", "POSITION_ACTIVE", "POSITION_OPEN", "MAX_POS", "MAX_OPEN", "MAX_CONCURRENT",
-                "DAILY_LIMIT", "RECENT_", "COOLDOWN", "DISABLED", "PAUSED").any { r.contains(it) }) return Kind.LIFECYCLE
-        if (listOf("PHASE_HANDOFF", "GRADUATED", "SNIPER_WINDOW", "ROLE_FLOOR", "WRONG_LANE",
-                "USE_BLUECHIP", "USE_SHITCOIN", "NO_KNOWN_MANIPULATION_EVIDENCE").any { r.contains(it) }) return Kind.LANE_SCOPE
+        if (ageWords9488.any { r.contains(it) }) return Kind.AGE
+        if (lifecycleWords9488.any { r.contains(it) }) return Kind.LIFECYCLE
+        if (scopeWords9488.any { r.contains(it) }) return Kind.LANE_SCOPE
         return null
     }
 
