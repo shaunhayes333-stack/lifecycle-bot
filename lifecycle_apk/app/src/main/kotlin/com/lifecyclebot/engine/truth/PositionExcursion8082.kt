@@ -104,16 +104,23 @@ object PositionExcursion8082 {
     }
 
     /** The hold path of [positionId] for a journal row: open, archived this session, or written at release. */
-    @Synchronized fun path9428(positionId: String, entryMs: Long): String {
+    fun path9428(positionId: String, entryMs: Long): String = pathBefore9496(positionId, entryMs, null)
+
+    @Synchronized internal fun pathBefore9496(positionId: String, entryMs: Long, beforeMs: Long?): String {
+        fun render(points: List<Pair<Long, Float>>, truncated: Boolean): String {
+            if (beforeMs == null) return pathText9428(points, entryMs, truncated)
+            if (entryMs <= 0L || beforeMs <= entryMs) return ""
+            return pathText9428(points.filter { it.first >= entryMs && it.first < beforeMs }, entryMs, truncated)
+        }
         if (positionId.isBlank()) return ""
-        paths9428[positionId]?.let { return pathText9428(it.points(), entryMs, it.truncated) }
+        paths9428[positionId]?.let { return render(it.points(), it.truncated) }
         val raw = pathArchive9428[positionId] ?: try { LearningPersistence.load(pathKey9428(positionId)) } catch (_: Throwable) { null }
         if (raw.isNullOrBlank()) return ""
         return try {
             val j = JSONObject(raw)
             val t = j.optJSONArray("t"); val g = j.optJSONArray("g")
             if (t == null || g == null || t.length() != g.length()) "" else
-                pathText9428((0 until t.length()).map { t.optLong(it) to g.optDouble(it).toFloat() }, entryMs, j.optBoolean("cut"))
+                render((0 until t.length()).map { t.optLong(it) to g.optDouble(it).toFloat() }, j.optBoolean("cut"))
         } catch (_: Throwable) { "" }
     }
 

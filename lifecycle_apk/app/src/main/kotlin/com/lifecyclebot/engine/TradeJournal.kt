@@ -114,13 +114,15 @@ class TradeJournal(private val ctx: Context) {
     private fun receiptUnitSol9465(e: JournalEntry): Double = com.lifecyclebot.engine.truth.ExitReturnBasis9465.receiptUnitCost(
         e.soldCostBasisSol, e.canonicalConsumedRaw, e.tokenDecimals, e.soldQtyToken)
 
-    private fun finalizedPositionNet9295(e: JournalEntry): String {
+    private fun durableNet9496(e: JournalEntry, index: com.lifecyclebot.engine.truth.JournalTerminal9496?): String {
         if (!e.side.equals("SELL", true) || !e.mode.equals("live", true) || e.positionId.isBlank() || e.economicEventId.isBlank()) return ""
         val settled = try { com.lifecyclebot.engine.truth.CanonicalFinalityPersistence6486.durableEventForPosition7459(e.positionId) }
             catch (_: Exception) { null } ?: return ""
         if (settled.positionId != e.positionId || settled.mint != e.mint || !settled.mode.equals(e.mode, true) ||
-            settled.economicEventId != e.economicEventId || settled.economicFinality != "LIVE_FINALIZED" ||
+            settled.economicFinality != "LIVE_FINALIZED" ||
             !settled.netRealizedPnlSol.isFinite()) return ""
+        if (settled.economicEventId != e.economicEventId &&
+            index?.matches(receiptSlice9465(e), e.grossProceedsSol, settled.economicEventId) != true) return ""
         return "%.9f".format(Locale.US, settled.netRealizedPnlSol)
     }
 
@@ -146,22 +148,27 @@ class TradeJournal(private val ctx: Context) {
     private fun hold9397(e: JournalEntry): List<String> = try {
         val x = com.lifecyclebot.engine.truth.PositionExcursion8082
         if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank()) {
-            val hold = x.hold9397(e.positionId)
-            // superseded by V5.0.9465 — raw exit/entry price and a verified SOL return are not interchangeable.
-            val basis = hold?.returnBasis9465 ?: com.lifecyclebot.engine.truth.ExitReturnBasis9465.UNKNOWN
-            val exitReturn = com.lifecyclebot.engine.truth.ExitReturnBasis9465.comparableVerified(
-                basis, hold?.denominator9465 ?: Double.NaN,
-                if (basis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465(e) else e.entryPrice,
-                receiptNetPct9465(e), e.entryPrice, e.exitPrice)
-            (x.holdColumns9397(hold, e.entryTsMs, exitReturn) +
-                x.path9428(e.positionId, e.entryTsMs)).map { it.csvEscape() }   // V5.0.9428 — and the hold's path
+            if (e.side.equals("PARTIAL_SELL", true)) {
+                // The archive holds lifetime extrema/counts. They can include observations AFTER this receipt.
+                List(x.HOLD_COLUMNS_9397.size) { "" } + x.pathBefore9496(e.positionId, e.entryTsMs, e.ts).csvEscape()
+            } else {
+                val hold = x.hold9397(e.positionId)
+                // superseded by V5.0.9465 — raw exit/entry price and a verified SOL return are not interchangeable.
+                val basis = hold?.returnBasis9465 ?: com.lifecyclebot.engine.truth.ExitReturnBasis9465.UNKNOWN
+                val exitReturn = com.lifecyclebot.engine.truth.ExitReturnBasis9465.comparableVerified(
+                    basis, hold?.denominator9465 ?: Double.NaN,
+                    if (basis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465(e) else e.entryPrice,
+                    receiptNetPct9465(e), e.entryPrice, e.exitPrice)
+                (x.holdColumns9397(hold, e.entryTsMs, exitReturn) +
+                    x.path9428(e.positionId, e.entryTsMs)).map { it.csvEscape() }   // V5.0.9428 — and the hold's path
+            }
         }
         else List(x.HOLD_COLUMNS_9397.size + x.PATH_COLUMNS_9428.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.PositionExcursion8082.HOLD_COLUMNS_9397.size + com.lifecyclebot.engine.truth.PositionExcursion8082.PATH_COLUMNS_9428.size) { "" } }
 
     /** V5.0.9441 — a live SELL row's gain when its exit first became actionable, and the fill against it (StopFill9441). */
     private fun stopFill9441(e: JournalEntry, leg: com.lifecyclebot.engine.truth.ExecTrace9087.Leg9087?): List<String> = try {
-        if (e.mode.equals("live", ignoreCase = true) && isSellLike(e.side) && e.positionId.isNotBlank())
+        if (e.mode.equals("live", ignoreCase = true) && e.side.equals("SELL", true) && e.positionId.isNotBlank())
             com.lifecyclebot.engine.truth.StopFill9441.columns9441(leg, e.positionId, e.entryPrice, e.exitPrice, receiptNetPct9465(e), receiptUnitSol9465(e)).map { it.csvEscape() }
         else List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" }
     } catch (_: Throwable) { List(com.lifecyclebot.engine.truth.StopFill9441.COLUMNS_9441.size) { "" } }
@@ -180,7 +187,7 @@ class TradeJournal(private val ctx: Context) {
     /** Diagnostic provenance only. The canonical whole-position column above still requires its exact durable terminal. */
     private fun receiptColumns9465(e: JournalEntry, slices: List<com.lifecyclebot.engine.truth.JournalReceiptCoverage9465.Slice>): List<String> {
         if (!e.mode.equals("live", true) || !isSellLike(e.side)) return List(receiptColumns9465.size) { "" }
-        val hold = com.lifecyclebot.engine.truth.PositionExcursion8082.hold9397(e.positionId)
+        val hold = if (e.side.equals("PARTIAL_SELL", true)) null else com.lifecyclebot.engine.truth.PositionExcursion8082.hold9397(e.positionId)
         val basis = hold?.returnBasis9465 ?: com.lifecyclebot.engine.truth.ExitReturnBasis9465.UNKNOWN
         val denominator = hold?.denominator9465 ?: Double.NaN
         val receiptDenominator = if (basis == com.lifecyclebot.engine.truth.ExitReturnBasis9465.NET_SOL_ON_COST) receiptUnitSol9465(e) else e.entryPrice
@@ -647,6 +654,14 @@ class TradeJournal(private val ctx: Context) {
         val emitted = mutableListOf<EmittedRow>()
         val slices9465 = entries.filter { it.mode.equals("live", true) && isSellLike(it.side) }
             .map(::receiptSlice9465).groupBy { it.scope }   // export-local, no new trade-path I/O
+
+        val index9496 = try {
+            val signatures = entries.asSequence().filter { it.side == "SELL" && it.mode.equals("live", true) }
+                .map { it.signature9278 }.filter { it.isNotBlank() }.toSet()
+            if (signatures.isEmpty()) null else com.lifecyclebot.engine.truth.JournalTerminal9496(
+                com.lifecyclebot.engine.truth.EconomicEventSchema6464.snapshot(), signatures)
+        } catch (_: Exception) { null }
+        fun finalizedPositionNet9295(e: JournalEntry) = durableNet9496(e, index9496)
 
         entries.forEach { e ->
             val legacyInvalid = isInvalidAccounting(e)

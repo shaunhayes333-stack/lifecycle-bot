@@ -158,7 +158,7 @@ object ExecTrace9087 {
             return
         }
         if (cur != null && cur.confirmMs == 0L) refusedLegs9201.incrementAndGet()
-        val t = try { HeardClock9075.timing9087(mint) } catch (_: Throwable) { null }
+        val t = try { HeardClock9075.timingForBuy9496(mint, ticketAtMs9114, nowMs) } catch (_: Throwable) { null }
         val ownTicket = intent9311?.takeIf {
             it.mint == mint && it.mode == "LIVE" && it.createdAt == ticketAtMs9114 && it.createdAt in 1L..nowMs &&
                 CanonicalLaneIdentity6506.canonical(it.canonicalLane) == CanonicalLaneIdentity6506.canonical(lane)

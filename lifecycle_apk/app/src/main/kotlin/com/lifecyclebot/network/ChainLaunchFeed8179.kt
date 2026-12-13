@@ -658,6 +658,9 @@ object ChainLaunchFeed8179 {
     private val matches = AtomicLong(0)
     private val fetches = AtomicLong(0)
     private val fetchFailed = AtomicLong(0)
+    private val dataWait9496 = AtomicLong(0)
+    private val circuitWait9496 = AtomicLong(0)
+    private val feedEpoch9496 = AtomicLong(0)
     private val queueDropped = AtomicLong(0)
     private val backoffSkipped = AtomicLong(0)
     private val budgetSkipped = AtomicLong(0)
@@ -713,6 +716,7 @@ object ChainLaunchFeed8179 {
 
     fun stop8179() {
         running.set(false)
+        feedEpoch9496.incrementAndGet()
         state = "STOPPED"
         if (shared8191) unsubscribeAllShared8191()
         shared8191 = false
@@ -911,9 +915,9 @@ object ChainLaunchFeed8179 {
         enqueueFetch8179(t, ix, sig, 0)
     }
 
-    private fun enqueueFetch8179(t: Target8179, ix: String, sig: String, attempt: Int) {
+    private fun enqueueFetch8179(t: Target8179, ix: String, sig: String, attempt: Int, epoch: Long = feedEpoch9496.get()) {
         try {
-            fetchPool.execute { try { fetch8179(t, ix, sig, attempt) } catch (_: Throwable) { fetchFailed.incrementAndGet() } }
+            fetchPool.execute { try { fetch8179(t, ix, sig, attempt, epoch) } catch (_: Throwable) { fetchFailed.incrementAndGet() } }
         } catch (_: RejectedExecutionException) {
             queueDropped.incrementAndGet()
             label("CHAIN_LAUNCH_FETCH_QUEUE_FULL_8179")
@@ -921,17 +925,22 @@ object ChainLaunchFeed8179 {
     }
 
     /** Fetch worker (one thread): paced, backoff- and budget-aware getTransaction, then the launch hand-off. */
-    private fun fetch8179(t: Target8179, ix: String, sig: String, attempt: Int) {
-        if (!running.get()) return
+    private fun fetch8179(t: Target8179, ix: String, sig: String, attempt: Int, epoch: Long) {
+        if (!running.get() || epoch != feedEpoch9496.get()) return
         val gap = FETCH_MIN_GAP_MS - (System.currentTimeMillis() - lastFetchMs)
         if (gap > 0L) Thread.sleep(gap)
+        if (!running.get() || epoch != feedEpoch9496.get()) return
+        val key = key8179()
+        if (key.isBlank()) return
+        if (DataBudget9369.launchHeld9496(System.currentTimeMillis())) {
+            dataWait9496.incrementAndGet()
+            return
+        }
         lastFetchMs = System.currentTimeMillis()
         if (try { com.lifecyclebot.engine.ApiBackoff.isLockedOut("helius") } catch (_: Throwable) { false }) { backoffSkipped.incrementAndGet(); return }
         if (!(try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.admit(com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.Consumer.MARKET_SWEEP, 1.0) } catch (_: Throwable) { true })) {
             budgetSkipped.incrementAndGet(); return
         }
-        val key = key8179()
-        if (key.isBlank()) return
         fetches.incrementAndGet()
         val body = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", "getTransaction")
             .put("params", JSONArray().put(sig).put(JSONObject().put("encoding", "jsonParsed")
@@ -939,8 +948,11 @@ object ChainLaunchFeed8179 {
         val text: String? = try {
             http.newCall(Request.Builder().url("https://mainnet.helius-rpc.com/?api-key=$key").post(body.toRequestBody(JSON_8179)).build())
                 .execute().use { resp ->
-                    if (HostCircuitInterceptor.isSyntheticBlock(resp)) null
-                    else if (!resp.isSuccessful) {
+                    if (HostCircuitInterceptor.isSyntheticBlock(resp)) {
+                        if (resp.message == "DATA_BUDGET_9369") dataWait9496.incrementAndGet()
+                        else circuitWait9496.incrementAndGet()
+                        return
+                    } else if (!resp.isSuccessful) {
                         try { com.lifecyclebot.engine.ApiBackoff.markFailure("helius", resp.code) } catch (_: Throwable) {}
                         null
                     } else {
@@ -949,16 +961,17 @@ object ChainLaunchFeed8179 {
                     }
                 }
         } catch (_: Exception) { null }
+        if (!running.get() || epoch != feedEpoch9496.get()) return
         if (text == null) { fetchFailed.incrementAndGet(); return }
         val result = try { JSONObject(text).optJSONObject("result") } catch (_: Throwable) { null }
         if (result == null) {
             // A confirmed transaction can lag the log stream on the RPC node by a moment: one paced retry, then give up.
-            if (attempt == 0) enqueueFetch8179(t, ix, sig, 1) else unreadable.incrementAndGet()
+            if (attempt == 0) enqueueFetch8179(t, ix, sig, 1, epoch) else unreadable.incrementAndGet()
             return
         }
         val launch = extract8179(t, ix, sig, result)
         if (launch == null) { unreadable.incrementAndGet(); return }
-        deliver8179(launch)
+        if (running.get() && epoch == feedEpoch9496.get()) deliver8179(launch)
     }
 
     internal fun validatorLaunch8506(launch: Launch8179) {
@@ -1292,6 +1305,7 @@ object ChainLaunchFeed8179 {
         val age = if (lastLaunchMs > 0L) "${(now - lastLaunchMs) / 1000}s" else "-"
         return "chainLaunch8179[state=$state subs=${subByTarget.size}/${TARGETS_8179.size} parked{$parked} notes{$notes} " +
             "swapsFiltered=${swapsFiltered.get()} swapsTaped8307=${swapsTaped8307.get()} matches=${matches.get()} fetches=${fetches.get()} fetchFailed=${fetchFailed.get()} " +
+            "dataWait9496=${dataWait9496.get()} circuitWait9496=${circuitWait9496.get()} " +
             "unreadable=${unreadable.get()} queueDropped=${queueDropped.get()} backoffSkipped=${backoffSkipped.get()} budgetSkipped=${budgetSkipped.get()} " +
             "dupMints=${dupMints.get()} rateLimited=${rateLimited.get()} launches{$found} lastLaunch=$age births=${births.get()} floors=${floors.get()} " +
             "parks=${parks.get()} connects=${connects.get()} lastError=$lastError " +

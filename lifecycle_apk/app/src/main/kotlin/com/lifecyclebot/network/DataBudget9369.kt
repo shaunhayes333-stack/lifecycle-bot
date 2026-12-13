@@ -264,6 +264,15 @@ object DataBudget9369 {
     /** V5.0.9370 — the day is over its pace: Helius enrichment reads wait. */
     private fun overPace9370(nowMs: Long): Boolean = usedToday9369(nowMs) > pace9369(dayFraction(nowMs))
 
+    /** Same pacing and stream boundaries as Gate for the launch feed's untagged Helius getTransaction.
+     * Avoid charging MARKET_SWEEP for a known local refusal. Gate still checks the actual request. */
+    internal fun launchHeld9496(used: Long, pace: Long): Boolean =
+        used > pace || used >= STREAMS_STOP_BYTES_9390 || used >= TRADING_CEILING_BYTES_9390
+
+    internal fun launchHeld9496(nowMs: Long): Boolean =
+        launchHeld9496(usedToday9369(nowMs), pace9369(dayFraction(nowMs)))
+
+
     /** Pure: is a request Helius enrichment (history, parsed transactions, DAS) — the first HTTP to wait when over pace? */
     internal fun enrichment9370(host: String, path: String, methods: List<String>): Boolean {
         val h = host.lowercase()

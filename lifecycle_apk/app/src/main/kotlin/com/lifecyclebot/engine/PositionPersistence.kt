@@ -237,7 +237,7 @@ object PositionPersistence {
     }
     
     /**
-     * Quiet membership check for hot-path guards. Unlike loadPositions(), this
+     * Quiet membership check for hot-path guards. Like loadPositions(), this
      * does not emit per-position logs and is safe for exit-loop diagnostics.
      */
     fun hasPersistedPosition(mint: String): Boolean {
@@ -249,19 +249,9 @@ object PositionPersistence {
      * Load all persisted positions.
      * Returns map of mint -> PersistedPosition.
      */
-    fun loadPositions(): Map<String, PersistedPosition> {
-        val positions = loadPositionsInternal()
-        if (positions.isNotEmpty()) {
-            ErrorLogger.info(TAG, "📂 Loaded ${positions.size} persisted positions")
-            positions.forEach { (mint, pos) ->
-                val ageHours = (System.currentTimeMillis() - pos.savedAt) / 3600_000.0
-                ErrorLogger.info(TAG, "  • ${pos.symbol}: qty=${pos.qtyToken} cost=${pos.costSol} SOL | " +
-                    "saved ${String.format("%.1f", ageHours)}h ago | paper=${pos.isPaperPosition}")
-            }
-        }
-        return positions
-    }
-    
+    // The public getter is polled by reconciliation. Startup restore owns per-position reporting.
+    fun loadPositions(): Map<String, PersistedPosition> = loadPositionsInternal()
+
     /**
      * Restore positions to TokenState objects.
      * Call this during bot startup to restore positions.
@@ -986,96 +976,101 @@ object PositionPersistence {
             ?.apply()
     }
     
+    private val snapshot9496 = PositionSnapshot9496(::decodePositions9496)
+
     private fun loadPositionsInternal(): Map<String, PersistedPosition> {
-        val json = prefs?.getString(KEY_POSITIONS, null) ?: return emptyMap()
-        
+        val json = prefs?.getString(KEY_POSITIONS, null)
         return try {
-            val jsonArray = JSONArray(json)
-            val result = mutableMapOf<String, PersistedPosition>()
-            
-            for (i in 0 until jsonArray.length()) {
-                val obj = jsonArray.getJSONObject(i)
-                val qty = obj.getPrice("qtyToken")
-                val cost = obj.getPrice("costSol")
-                val rawEntry = obj.getPrice("entryPrice")
-                // USD/token cannot be reconstructed as SOL/token. Missing legacy basis
-                // stays unknown until the canonical immutable entry supplies it.
-                val (entryPrice, entryPriceSource) = if (rawEntry > 0.0) {
-                    rawEntry to obj.optString("entryPriceSource", "")
-                } else {
-                    0.0 to "RESTORED_ENTRY_BASIS_UNKNOWN_8521"
-                }
-                val pos = PersistedPosition(
-                    mint = obj.getString("mint"),
-                    symbol = obj.optString("symbol", "???"),
-                    name = obj.optString("name", ""),
-                    qtyToken = qty,
-                    entryPrice = entryPrice,
-                    entryTime = obj.getLong("entryTime"),
-                    costSol = cost,
-                    highestPrice = obj.getPrice("highestPrice"),
-                    lowestPrice = obj.getPrice("lowestPrice"),
-                    peakGainPct = obj.getPrice("peakGainPct"),
-                    profitWitness9465 = com.lifecyclebot.data.PositionProfitWitness9465.fromJson9465(obj.optJSONObject("profitWitness9465")),
-                    entryPhase = obj.optString("entryPhase", ""),
-                    entryScore = obj.getPrice("entryScore"),
-                    entryLiquidityUsd = obj.getPrice("entryLiquidityUsd"),
-                    entryMcap = obj.getPrice("entryMcap"),
-                    isPaperPosition = obj.optBoolean("isPaperPosition", false),  // V5.9.252 FIX: default LIVE not paper — old saved positions without this field are on-chain positions
-                    tradingMode = obj.optString("tradingMode", "STANDARD"),
-                    tradingModeEmoji = obj.optString("tradingModeEmoji", "📈"),
-                    modeHistory = obj.optString("modeHistory", ""),
-                    lastManagementSwitchAtMs8384 = obj.optLong("lastManagementSwitchAtMs8384", 0L),
-                    positionId8384 = obj.optString("positionId8384", ""),
-                    entryPolicySnapshot8384 = obj.optString("entryPolicySnapshot8384", ""),
-                    styleHoldMult8384 = obj.optDouble("styleHoldMult8384", 1.0).let { if (it.isFinite() && it > 0.0) it else 1.0 },
-                    styleTpMult8384 = obj.optDouble("styleTpMult8384", 1.0).let { if (it.isFinite() && it > 0.0) it else 1.0 },
-                    isTreasuryPosition = obj.optBoolean("isTreasuryPosition", false),
-                    treasuryTakeProfit = obj.optDouble("treasuryTakeProfit", 0.0),
-                    treasuryStopLoss = obj.optDouble("treasuryStopLoss", 0.0),
-                    treasuryEntryPrice = obj.optDouble("treasuryEntryPrice", 0.0),
-                    isBlueChipPosition = obj.optBoolean("isBlueChipPosition", false),
-                    isShitCoinPosition = obj.optBoolean("isShitCoinPosition", false),
-                    entryTakeProfitPct = obj.optDouble("entryTakeProfitPct", 0.0),
-                    entryRequiredEdgePct = obj.optDouble("entryRequiredEdgePct", 0.0),
-                    entryExpectedEdgePct = obj.optDouble("entryExpectedEdgePct", 0.0),
-                    isLongHold = obj.optBoolean("isLongHold", false),
-                    capitalRecovered = obj.optBoolean("capitalRecovered", false),
-                    capitalRecoveredSol = obj.getPrice("capitalRecoveredSol"),
-                    profitLocked = obj.optBoolean("profitLocked", false),
-                    profitLockedSol = obj.getPrice("profitLockedSol"),
-                    isHouseMoney = obj.optBoolean("isHouseMoney", false),
-                    lockedProfitFloor = obj.getPrice("lockedProfitFloor"),
-                    topUpCount = obj.optInt("topUpCount", 0),
-                    topUpCostSol = obj.getPrice("topUpCostSol"),
-                    lastTopUpTime = obj.optLong("lastTopUpTime", 0L),
-                    lastTopUpPrice = obj.getPrice("lastTopUpPrice"),
-                    partialSoldPct = obj.getPrice("partialSoldPct"),
-                    buildPhase = obj.optInt("buildPhase", 0),
-                    targetBuildSol = obj.getPrice("targetBuildSol"),
-                    lastKnownPrice = obj.getPrice("lastKnownPrice"),
-                    lastKnownLiquidity = obj.getPrice("lastKnownLiquidity"),
-                    lastKnownMcap = obj.getPrice("lastKnownMcap"),
-                    savedAt = obj.optLong("savedAt", 0L),
-                    pendingVerify = obj.optBoolean("pendingVerify", false), // V5.9.684-FIX
-                    entryPriceSource = entryPriceSource,
-                    entryPoolAddress = obj.optString("entryPoolAddress", ""),
-                    entryDex = obj.optString("entryDex", ""),
-                    entrySupplyAssumed = obj.getPrice("entrySupplyAssumed"),
-                    priceBasisRescaled = obj.optBoolean("priceBasisRescaled", false),
-                    priceBasisRescaleFactor = obj.getPrice("priceBasisRescaleFactor", 1.0),
-                    lastPriceSource = obj.optString("lastPriceSource", ""),
-                    lastPricePoolAddr = obj.optString("lastPricePoolAddr", ""),
-                    lastPriceDex = obj.optString("lastPriceDex", ""),
-                    lastPriceObservedAtMs8521 = obj.optLong("lastPriceObservedAtMs8521", 0L),
-                )
-                result[pos.mint] = pos
-            }
-            
-            result
+            snapshot9496.read(json)
         } catch (e: Exception) {
             ErrorLogger.error(TAG, "Failed to parse persisted positions: ${e.message}", e)
             emptyMap()
         }
+    }
+
+    private fun decodePositions9496(json: String): Map<String, PersistedPosition> {
+        val jsonArray = JSONArray(json)
+        val result = mutableMapOf<String, PersistedPosition>()
+
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            val qty = obj.getPrice("qtyToken")
+            val cost = obj.getPrice("costSol")
+            val rawEntry = obj.getPrice("entryPrice")
+            // USD/token cannot be reconstructed as SOL/token. Missing legacy basis
+            // stays unknown until the canonical immutable entry supplies it.
+            val (entryPrice, entryPriceSource) = if (rawEntry > 0.0) {
+                rawEntry to obj.optString("entryPriceSource", "")
+            } else {
+                0.0 to "RESTORED_ENTRY_BASIS_UNKNOWN_8521"
+            }
+            val pos = PersistedPosition(
+                mint = obj.getString("mint"),
+                symbol = obj.optString("symbol", "???"),
+                name = obj.optString("name", ""),
+                qtyToken = qty,
+                entryPrice = entryPrice,
+                entryTime = obj.getLong("entryTime"),
+                costSol = cost,
+                highestPrice = obj.getPrice("highestPrice"),
+                lowestPrice = obj.getPrice("lowestPrice"),
+                peakGainPct = obj.getPrice("peakGainPct"),
+                profitWitness9465 = com.lifecyclebot.data.PositionProfitWitness9465.fromJson9465(obj.optJSONObject("profitWitness9465")),
+                entryPhase = obj.optString("entryPhase", ""),
+                entryScore = obj.getPrice("entryScore"),
+                entryLiquidityUsd = obj.getPrice("entryLiquidityUsd"),
+                entryMcap = obj.getPrice("entryMcap"),
+                isPaperPosition = obj.optBoolean("isPaperPosition", false),  // V5.9.252 FIX: default LIVE not paper — old saved positions without this field are on-chain positions
+                tradingMode = obj.optString("tradingMode", "STANDARD"),
+                tradingModeEmoji = obj.optString("tradingModeEmoji", "📈"),
+                modeHistory = obj.optString("modeHistory", ""),
+                lastManagementSwitchAtMs8384 = obj.optLong("lastManagementSwitchAtMs8384", 0L),
+                positionId8384 = obj.optString("positionId8384", ""),
+                entryPolicySnapshot8384 = obj.optString("entryPolicySnapshot8384", ""),
+                styleHoldMult8384 = obj.optDouble("styleHoldMult8384", 1.0).let { if (it.isFinite() && it > 0.0) it else 1.0 },
+                styleTpMult8384 = obj.optDouble("styleTpMult8384", 1.0).let { if (it.isFinite() && it > 0.0) it else 1.0 },
+                isTreasuryPosition = obj.optBoolean("isTreasuryPosition", false),
+                treasuryTakeProfit = obj.optDouble("treasuryTakeProfit", 0.0),
+                treasuryStopLoss = obj.optDouble("treasuryStopLoss", 0.0),
+                treasuryEntryPrice = obj.optDouble("treasuryEntryPrice", 0.0),
+                isBlueChipPosition = obj.optBoolean("isBlueChipPosition", false),
+                isShitCoinPosition = obj.optBoolean("isShitCoinPosition", false),
+                entryTakeProfitPct = obj.optDouble("entryTakeProfitPct", 0.0),
+                entryRequiredEdgePct = obj.optDouble("entryRequiredEdgePct", 0.0),
+                entryExpectedEdgePct = obj.optDouble("entryExpectedEdgePct", 0.0),
+                isLongHold = obj.optBoolean("isLongHold", false),
+                capitalRecovered = obj.optBoolean("capitalRecovered", false),
+                capitalRecoveredSol = obj.getPrice("capitalRecoveredSol"),
+                profitLocked = obj.optBoolean("profitLocked", false),
+                profitLockedSol = obj.getPrice("profitLockedSol"),
+                isHouseMoney = obj.optBoolean("isHouseMoney", false),
+                lockedProfitFloor = obj.getPrice("lockedProfitFloor"),
+                topUpCount = obj.optInt("topUpCount", 0),
+                topUpCostSol = obj.getPrice("topUpCostSol"),
+                lastTopUpTime = obj.optLong("lastTopUpTime", 0L),
+                lastTopUpPrice = obj.getPrice("lastTopUpPrice"),
+                partialSoldPct = obj.getPrice("partialSoldPct"),
+                buildPhase = obj.optInt("buildPhase", 0),
+                targetBuildSol = obj.getPrice("targetBuildSol"),
+                lastKnownPrice = obj.getPrice("lastKnownPrice"),
+                lastKnownLiquidity = obj.getPrice("lastKnownLiquidity"),
+                lastKnownMcap = obj.getPrice("lastKnownMcap"),
+                savedAt = obj.optLong("savedAt", 0L),
+                pendingVerify = obj.optBoolean("pendingVerify", false), // V5.9.684-FIX
+                entryPriceSource = entryPriceSource,
+                entryPoolAddress = obj.optString("entryPoolAddress", ""),
+                entryDex = obj.optString("entryDex", ""),
+                entrySupplyAssumed = obj.getPrice("entrySupplyAssumed"),
+                priceBasisRescaled = obj.optBoolean("priceBasisRescaled", false),
+                priceBasisRescaleFactor = obj.getPrice("priceBasisRescaleFactor", 1.0),
+                lastPriceSource = obj.optString("lastPriceSource", ""),
+                lastPricePoolAddr = obj.optString("lastPricePoolAddr", ""),
+                lastPriceDex = obj.optString("lastPriceDex", ""),
+                lastPriceObservedAtMs8521 = obj.optLong("lastPriceObservedAtMs8521", 0L),
+            )
+            result[pos.mint] = pos
+        }
+
+        return result
     }
 }

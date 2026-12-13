@@ -131,7 +131,7 @@ object HeardClock9075 {
                     .also { heardN.computeIfAbsent("WATCHLIST") { AtomicLong(0L) }.incrementAndGet() } else null
                 resolved[m] = atMs
                 if (h != null) {
-                    timing9080[m] = longArrayOf(h.atMs, atMs)
+                    timing9080[m] = Discovery9496(h.atMs, atMs, filled9080.contains(m))
                     decidedN.incrementAndGet()
                     add9075(h.src, (atMs - h.atMs).coerceAtLeast(0L))
                     timed = true
@@ -245,7 +245,7 @@ object HeardClock9075 {
         dispatch(first ?: retryFirst)
         dispatch(second ?: if (first != null) retryFirst else retrySecond)
         if (resolved.size > 40_000) resolved.entries.removeIf { nowMs - it.value > 2 * 3_600_000L }
-        if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value[1] > 2 * 3_600_000L }
+        if (timing9080.size > 20_000) timing9080.entries.removeIf { nowMs - it.value.decided > 2 * 3_600_000L }
     }
 
     /** Pure: the [p] quantile of [v] (NEVER_9075 sorts last); -1 when empty. */
@@ -301,22 +301,36 @@ object HeardClock9075 {
     // ── V5.0.9080 §FROM_THE_DECISION_TO_THE_FILL — the spec's entry build: the 5 s acceptance is heard -> decision; what the
     //    owner is paid on is the fill. Each live buy that lands (TradeVerifier.verifyBuy) is timed from its coin's first lane
     //    decision and from when the coin was heard, once per coin per run. Measurement only. ──
-    private val timing9080 = ConcurrentHashMap<String, LongArray>()
+    private class Discovery9496(val heard: Long, val decided: Long, @Volatile var consumed: Boolean) {
+        fun stamps() = longArrayOf(heard, decided)
+    }
+    private val timing9080 = ConcurrentHashMap<String, Discovery9496>()
     private val filled9080 = ConcurrentHashMap.newKeySet<String>()
     private val decisionToFill9080 = Ring()
     private val heardToFill9080 = Ring()
     private val fillUntimed9080 = AtomicLong(0L)
 
     /** ExecTrace9087: [mint]'s heard time and first lane decision time, or null when the clock did not time it. */
-    fun timing9087(mint: String): LongArray? = timing9080[mint.trim()]?.copyOf()
+    fun timing9087(mint: String): LongArray? = timing9080[mint.trim()]?.stamps()
+
+    /** First sight stays in the discovery statistics. It cannot time a later position in the same mint. */
+    internal fun timingForBuy9496(mint: String, ticketMs: Long, nowMs: Long): LongArray? {
+        val key = mint.trim()
+        val t = timing9080[key] ?: return null
+        if (t.consumed || filled9080.contains(key) || ticketMs !in 0L..nowMs) return null
+        val end = if (ticketMs > 0L) ticketMs else nowMs
+        return if (t.heard in 1L..t.decided && t.decided <= end) t.stamps() else null
+    }
 
     /** TradeVerifier.verifyBuy (landed): a live buy of [mint] filled at [atMs]. */
     fun filled9080(mint: String, atMs: Long) {
         val m = mint.trim()
         try { RunnerHunter9230.filled9416(m, atMs) } catch (_: Throwable) {}   // V5.0.9416 — a pick's own pick -> fill clock
-        if (m.isBlank() || !filled9080.add(m)) return
+        if (m.isBlank()) return
+        timing9080[m]?.consumed = true
+        if (!filled9080.add(m)) return
         if (filled9080.size > 20_000) filled9080.clear()
-        val t = timing9080[m] ?: run { fillUntimed9080.incrementAndGet(); return }
+        val t = timing9087(m) ?: run { fillUntimed9080.incrementAndGet(); return }
         synchronized(decisionToFill9080) { decisionToFill9080.ms[(decisionToFill9080.n % KEEP_9075).toInt()] = (atMs - t[1]).coerceAtLeast(0L); decisionToFill9080.n++ }
         synchronized(heardToFill9080) { heardToFill9080.ms[(heardToFill9080.n % KEEP_9075).toInt()] = (atMs - t[0]).coerceAtLeast(0L); heardToFill9080.n++ }
     }

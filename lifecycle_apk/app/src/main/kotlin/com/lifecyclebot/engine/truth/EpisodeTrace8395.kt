@@ -49,6 +49,7 @@ object EpisodeTrace8395 {
                   val generation: Long, val electedAtMs: Long) {
         val events = ArrayList<Event>(12)
         @Volatile var attemptId: String = ""
+        var rebound9496 = false
         @Volatile var positionId: String = ""
         @Volatile var materialAtMs: Long = 0L
         @Volatile var orderViolations: Int = 0
@@ -154,8 +155,12 @@ object EpisodeTrace8395 {
 
     fun onTicket(attemptId: String, mode: String, mint: String, version: Long, lane: String, atMs: Long, sizeSol: Double) {
         val ep = episodes[episodeKey(mode, mint, version, lane, generation())] ?: run { inc("EPISODE_TRACE_TICKET_UNBOUND_8395"); return }
-        ep.attemptId = attemptId; byAttempt[attemptId] = ep.key
-        add(ep, Event(Stage.TICKET, "SEALED", attemptId.take(40), Basis.DECISION, atMs, sizeSol, ep.lane))
+        synchronized(ep) {
+            if (ep.attemptId != attemptId && ep.events.any { it.stage == Stage.TICKET }) ep.rebound9496 = true
+            ep.attemptId = attemptId
+            byAttempt[attemptId] = ep.key
+            add(ep, Event(Stage.TICKET, "SEALED", attemptId.take(40), Basis.DECISION, atMs, sizeSol, ep.lane))
+        }
     }
 
     fun onSubmission(attemptId: String, mode: String, mint: String, version: Long, lane: String, atMs: Long, sizeSol: Double) {
@@ -255,7 +260,9 @@ object EpisodeTrace8395 {
         .put("ev", JSONArray().also { a -> ep.snapshot().forEach { e -> a.put(JSONObject().put("s", e.stage.name).put("vd", e.verdict)
             .put("r", e.reason).put("b", e.basis.name).put("t", e.atMs).put("x", if (e.value.isFinite()) e.value else JSONObject.NULL).put("l", e.lane).put("mat", e.materialAtMs)) } })
 
-    fun parseJsonl(text: String): List<Episode> = text.lineSequence().map { it.trim() }.filter { it.startsWith("{") }.mapNotNull { line ->
+    fun parseJsonl(text: String): List<Episode> = parseLines9496(text.lineSequence())
+
+    private fun parseLines9496(lines: Sequence<String>): List<Episode> = lines.map { it.trim() }.filter { it.startsWith("{") }.mapNotNull { line ->
         try {
             val j = JSONObject(line)
             val ep = Episode(j.getString("k"), j.getString("mode"), j.getString("mint"), j.getLong("v"), j.getString("lane"), j.optLong("g"), j.getLong("el"))
@@ -280,7 +287,7 @@ object EpisodeTrace8395 {
                     val ctx = com.lifecyclebot.AATEApp.appContextOrNull() ?: return@execute
                     val f = File(ctx.filesDir, FILE_8395)
                     if (f.exists() && f.length() > 4_000_000L) {
-                        val kept = merged(parseJsonl(f.readText())).takeLast(MAX_EPISODES_8395)
+                        val kept = f.useLines { merged(parseLines9496(it)) }.takeLast(MAX_EPISODES_8395)
                         f.writeText(kept.joinToString("\n") { toJson(it).toString() } + "\n")
                     }
                     f.appendText(line + "\n")
@@ -295,7 +302,7 @@ object EpisodeTrace8395 {
 
     private fun restoredHistory(): List<Episode> = try {
         val f = com.lifecyclebot.AATEApp.appContextOrNull()?.let { File(it.filesDir, FILE_8395) }
-        if (f == null || !f.exists()) emptyList() else merged(parseJsonl(f.readText()))
+        if (f == null || !f.exists()) emptyList() else f.useLines { merged(parseLines9496(it)) }
     } catch (_: Throwable) { emptyList() }
 
     // ── frozen chronological replay (pure) ──────────────────────────────────────────────────────────────────────
@@ -364,7 +371,13 @@ object EpisodeTrace8395 {
         val h = restoredHistory()
         val out = if (h.isEmpty()) "===== EPISODE REPLAY (V5.0.8395 R10) no disposed episodes exported yet =====\n" else {
             val cut = chronologicalCutoff8395(h)
-            "LIVE " + render8395(replay8395(h, cut, live = true)) + "PAPER " + render8395(replay8395(h, cut, live = false))
+            buildString {
+                appendLine("Reported position returns with matching fill basis. Fees require separate proof. DD uses closed net only.")
+                for (mode in listOf("LIVE", "PAPER")) {
+                    appendLine("$mode ${EpisodeReturns9496.check(h, cut, mode)}")
+                    append("$mode " + render8395(replay8395(h, cut, live = mode == "LIVE")))
+                }
+            }
         }
         replayCache8395 = nowMs to out
         return out
@@ -391,12 +404,18 @@ object EpisodeTrace8395 {
      * says which stage held them. "" when the ticket is not bound to an episode.
      */
     internal fun stageClock9114(attemptId: String, mint9125: String = ""): String {
-        // V5.0.9125 — the 18:38 JENSEN buy printed no clock: its ticket was not bound to an episode (onTicket unbound). The
-        //    coin's latest LIVE episode is then the buy's (the newest election of that mint), not nothing.
-        val ep = byAttempt[attemptId]?.let { episodes[it] }
-            ?: mint9125.takeIf { it.isNotBlank() }?.let { m -> episodes.values.filter { it.mint == m && it.mode == "LIVE" }.maxByOrNull { it.electedAtMs } }
-            ?: return ""
-        return stageClockOf9114(ep.electedAtMs, ep.snapshot())
+        // An unbound ticket has no stage clock. The newest same-mint election may belong to a different attempt.
+        if (attemptId.isBlank()) return ""
+        val ep = byAttempt[attemptId]?.let { episodes[it] } ?: return ""
+        val gen = generation()
+        val events = synchronized(ep) {
+            if (ep.rebound9496 || ep.attemptId != attemptId || ep.generation != gen || ep.mode != "LIVE" ||
+                (mint9125.isNotBlank() && mint9125 != ep.mint)) return ""
+            ep.events.toList()
+        }
+        val ticket = events.firstOrNull { it.stage == Stage.TICKET } ?: return ""
+        if (ep.electedAtMs !in 1L..ticket.atMs) return ""
+        return stageClockOf9114(ep.electedAtMs, events.filter { it.atMs <= ticket.atMs })
     }
 
     /** Pure (V5.0.9114): "ELECTION+0.0s ADMISSION+12.3s FDG+40.1s TICKET+41.0s" from the first event at or before [electedAtMs]. */

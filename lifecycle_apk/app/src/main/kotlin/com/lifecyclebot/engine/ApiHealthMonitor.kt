@@ -159,9 +159,11 @@ object ApiHealthMonitor {
         Regex("""(?i)\bgsk_[A-Za-z0-9]{8,}"""),         // Groq-style
         Regex("""\b[A-Za-z0-9_\-]{24,}\b"""),          // long opaque blobs
     )
+    // RPC clients sometimes report just the path, truncated below the opaque-token threshold.
+    private val rpcPath9496 = Regex("""(?i)/v2/[^/\s?#"']+""")
     private fun redactSecrets(raw: String?): String? {
         if (raw.isNullOrBlank()) return raw
-        var out: String = raw
+        var out: String = rpcPath9496.replace(raw, "/v2/[REDACTED]")
         for (re in SECRET_PATTERNS) out = re.replace(out) { m ->
             // Keep a short prefix so the error is still debuggable, mask the rest.
             val t = m.value
