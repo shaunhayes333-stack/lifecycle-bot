@@ -22527,6 +22527,10 @@ class Executor(
                         "LIVE_BUY_LANDED — proof=${proof.source} raw=${proof.amountRaw} decimals=${proof.decimals} host_tracker open=$beforeOpen→$afterOpen | mint_tracked=$opened",
                         tokenAmount = ts.position.qtyToken, sig = verifySig, traderTag = "MEME",
                     )
+                    try {
+                        if (canonicalOpen6486) ExitStyle9175.bindLive9499(pidLive6486, verifyMint, sealedIntent7835.canonicalLane,
+                            sealedIntent7835.candidateVersion, sealedIntent7835.admissionProof)
+                    } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_STYLE_BIND_FAILED_9499") }
                     try { com.lifecyclebot.engine.truth.EntryReceipt8500.onLiveBuy8500(ts, entryEvidence7863.receipt8506, pidLive6486) } catch (_: Throwable) {}  // V5.0.8500 — the door and chart position of this live buy
                     try { com.lifecyclebot.engine.ForensicLogger.lifecycle("LIVE_BUY_LANDED", "mint=${verifyMint.take(10)} symbol=$verifySymbol source=${proof.source} rawAmount=${proof.amountRaw} decimals=${proof.decimals} sig=${verifySig.take(16)}") } catch (_: Throwable) {}
                     // V5.0.6405 §5/§7/§1+§2 — canonical buy-verified wire.

@@ -1818,7 +1818,7 @@ object CandidateAdmission8136 {
         try { AdmissionRunnerTrace8144.noteAdmission8144(mint, laneRaw, d.terminal.name, d.reason,
             finding9114 = d.trace.firstOrNull { it.startsWith("safety=") }?.removePrefix("safety=").orEmpty()) } catch (_: Throwable) {}   // V5.0.9114
         try { noteFunnel8283(candidate, d) } catch (_: Throwable) {}  // V5.0.8283 — unique-candidate feature funnel
-        try { AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty(), candidate.marketCell8723?.hunterPick) } catch (_: Throwable) {}  // V5.0.8180 / 8198 — this lane's own proof, sizers read it
+        try { AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty(), candidate.marketCell8723?.hunterPick, candidate.edge8537?.predPct ?: Double.NaN) } catch (_: Throwable) {}  // V5.0.8180 / 8198 — this lane's own proof, sizers read it
         // V5.0.8169 — a loss refusal that decayed to neutral on its epoch, counted once per fresh decision.
         try {
             if (d.trace.any { it.startsWith(STALE_CELL_TRACE_8169) }) com.lifecyclebot.engine.ExitDoctrine8169.noteStaleDecay8169(cell = true)

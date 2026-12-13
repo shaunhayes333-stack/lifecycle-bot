@@ -18,6 +18,14 @@ class Aate9498RunnerTest {
         "", "", "", "", "", "", 0.001, 2000L, 4.4, true, "CURVE", false)
     private val run = R.Run(native.mint, native.symbol, native.lane, native.markPx, native.detectedAtMs, "")
 
+    @Test fun aSafetyFindingBelongsToOneRunAndLane() {
+        val t = native.copy(safety9114 = "LP only 12% locked")
+        assertEquals(t.safety9114, R.safetyForRun9499(run, t))
+        for (other in listOf(null, t.copy(mint = "other"), t.copy(lane = "CORE"),
+            t.copy(detectedAtMs = t.detectedAtMs + 1L), t.copy(safety9114 = " ")))
+            assertEquals("finding not kept", R.safetyForRun9499(run, other))
+    }
+
     @Test fun sameGateLaterPeakSurvivesRestartWithItsOwnClock() {
         val f = dir.newFile().apply { writeText(A.toJson8144(native).toString() + "\n") }
         val c = RunnerCheckpoint9498()

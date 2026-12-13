@@ -90,7 +90,9 @@ class Aate9114BuyClockTest {
         assertTrue(ex.contains("ticketAtMs9114 = sealedIntent7835?.createdAt ?: 0L,"))   // superseded by V5.0.9127 — a resumed ticket is timed from its resume
         assertTrue(ex.contains("EpisodeTrace8395.stageClock9114(attemptId, ts.mint)"))   // superseded by V5.0.9125 — the coin's latest LIVE episode when the ticket is unbound
         assertTrue(src("engine/truth/CandidateAdmission8136.kt").contains("finding9114 = d.trace.firstOrNull { it.startsWith(\"safety=\") }?.removePrefix(\"safety=\").orEmpty()"))
-        assertTrue(src("engine/truth/RunnerCapture8017.kt").contains("?: traces[r.mint]?.safety9114?.takeIf { it.isNotBlank() } ?: \"finding not kept\""))
+        val runner = src("engine/truth/RunnerCapture8017.kt")
+        assertTrue(runner.contains("safetyForRun9499(r, AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane))"))
+        assertTrue("latest mint-level refusal can belong to another detection", !runner.contains("DecisionEpisode8535.safetyFinding9081(r.mint)"))
         assertTrue(src("engine/truth/AdmissionRunnerTrace8144.kt").contains("if (finding9114.isNotBlank() && reason == \"SAFETY_REFUSED_8136\") e.safety9114 = finding9114.take(160)"))
     }
 }

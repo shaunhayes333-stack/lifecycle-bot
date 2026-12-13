@@ -74,6 +74,31 @@ class Aate9499LiveProfitTest {
         }
     }
 
+    @Test fun simultaneousBreachesCannotShareDispatchAuthority() {
+        val x = token("QUALITY")
+        val y = token("QUALITY")
+        val now = System.currentTimeMillis()
+        fun crossing(ts: TokenState, f: LiveProfitFixture9465): String {
+            f.mark(12.0, 12.0, now - 250)
+            LiveProfitLock9499.offer(ts, P.rapidProfit9499(ts, now), now) { _,_,_ -> fail() }
+            f.mark(0.1, 0.1, now - 100)
+            var request = ""
+            LiveProfitLock9499.offer(ts, P.rapidProfit9499(ts, now), now) { _,_,r -> request = r }
+            assertTrue(request.isNotBlank())
+            return request
+        }
+        LiveProfitFixture9465(x).use { a ->
+            LiveProfitFixture9465(y).use { b ->
+                val one = crossing(x, a)
+                val two = crossing(y, b)
+                assertTrue(LiveProfitLock9499.validRequest(x, one))
+                assertTrue(LiveProfitLock9499.validRequest(y, two))
+                assertFalse(LiveProfitLock9499.validRequest(x, two))
+                assertFalse(LiveProfitLock9499.validRequest(y, one))
+            }
+        }
+    }
+
     @Test fun smallGainsFollowTheExistingDynamicStopWithoutLoweringItsArm() {
         val ts = token("QUALITY")
         val now = System.currentTimeMillis()
@@ -91,6 +116,8 @@ class Aate9499LiveProfitTest {
             var reason = ""
             LiveProfitLock9499.offer(ts, P.rapidProfit9499(ts, now), now) { _,_,r -> reason = r }
             assertTrue(reason.contains("PROFIT_LOCK"))
+            f.mark(0.1, 13.0, now - 750, "")
+            assertFalse(LiveProfitLock9499.validRequest(ts, reason))
             f.mark(0.1, 13.0, now - 700, "different_lot")
             assertFalse(LiveProfitLock9499.validRequest(ts, reason))
         }

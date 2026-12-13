@@ -40,7 +40,7 @@ internal object LiveProfitLock9499 {
         val before = book.saved(key)
         val candidate = if (book.seen(key, p.markAtMs) || p.peakPct <= 0.0) Double.NaN else {
             val lane = RunnerDoctrine8584.entryLane8630(ts)
-            val sliding = ExitStyle9175.slides9175(ts.mint) ||
+            val sliding = ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane) ||
                 (RunnerDoctrine8584.rides8584(lane) && !RunnerDoctrine8584.profitTakingOwned8630(lane))
             if (!sliding && (RunnerDoctrine8584.rides8584(lane) ||
                     RunnerExitProfile7277.runnerExits8468(lane, p.peakPct))) {
@@ -64,7 +64,9 @@ internal object LiveProfitLock9499 {
                 "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")
         if (trigger == null || ts.position !== lot) return
         offers.incrementAndGet()
-        sell(ts, 1.0, PREFIX + trigger)
+        // Two lots can cross in one millisecond. Bind the dispatch to
+        // the process-unique verified cost epoch, as well as the mark.
+        sell(ts, 1.0, PREFIX + trigger + "_" + key.substringAfterLast('|'))
     }
 
     // A queued lock cannot follow a recovery, another buy, an expired price
@@ -74,10 +76,13 @@ internal object LiveProfitLock9499 {
     fun validRequest(ts: TokenState, reason: String): Boolean {
         if (!reason.contains(PREFIX)) return true
         val ok = try {
-            val trigger = reason.substringAfter(PREFIX).takeWhile { it.isDigit() }.toLongOrNull()
+            val proof = reason.substringAfter(PREFIX)
+            val trigger = proof.substringBefore('_').toLongOrNull()
+            val epoch = proof.substringAfter('_', "").takeWhile { it.isDigit() }.toLongOrNull()
             val now = System.currentTimeMillis()
             val p = PositionDisplayTruth8078.recheckLock9499(ts, now)
-            trigger != null && p != null && p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST &&
+            trigger != null && p != null && epoch != null && epoch == p.comparisonKey.substringAfterLast('|').toLongOrNull() &&
+                p.returnBasis == ExitReturnBasis9465.NET_SOL_ON_COST &&
                 book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct)
         } catch (_: Exception) { false }
         if (!ok) invalidated.incrementAndGet()

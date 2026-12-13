@@ -289,14 +289,20 @@ object RunnerCapture8017 {
             r.peakAtMs, r.closeAtMs, r.holdMs, evaluated || r.refusedBy.isNotBlank(), binding, down)
     }
 
+    /** Same mint alone is insufficient when the coin was detected twice. */
+    internal fun safetyForRun9499(run: Run, trace: AdmissionRunnerTrace8144.Trace8144?): String =
+        trace?.takeIf { it.mint == run.mint && it.lane == run.lane &&
+            run.atMs > 0L && it.detectedAtMs == run.atMs }?.safety9114?.takeIf { it.isNotBlank() }
+            ?: "finding not kept"
+
     /** V5.0.8297 — the per-stage attribution of every runner of the window, plus the runner-admit outcome ledger. */
     private fun funnelLine8297(recent: List<Run>): String {
         val list = recent.map { attribution8297(it, AdmissionRunnerTrace8144.trace9498(it.mint, it.atMs, it.lane)) }
-        // V5.0.9081 — each runner a safety refusal lost, with the finding and the check's own numbers (DecisionEpisode8535)
-        val safety9081 = recent.zip(list).filter { it.second.stage == RunnerFunnel8297.Stage8297.SAFETY }.take(10).joinToString(" ; ") { (r, _) ->
-            "${r.mint.take(8)} +${"%.0f".format(r.peakPct)}%: " + (try { com.lifecyclebot.engine.DecisionEpisode8535.safetyFinding9081(r.mint) } catch (_: Throwable) { null }
-                ?: AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane)?.safety9114?.takeIf { it.isNotBlank() } ?: "finding not kept") +   // V5.0.9114 — the persisted trace's finding
-                (try { HolderRefusal9442.brief(r.mint) } catch (_: Throwable) { "" }).let { if (it.isBlank()) "" else " $it" }   // V5.0.9442
+        // A later mint-level finding may concern a different decision.
+        val safety9081 = recent.zip(list).filter { it.second.stage == RunnerFunnel8297.Stage8297.SAFETY }.joinToString(" ; ") { (r, _) ->
+            "${r.mint} lane=${r.lane} detectedMs=${r.atMs} +${"%.0f".format(r.peakPct)}%: " +
+                safetyForRun9499(r, AdmissionRunnerTrace8144.trace9498(r.mint, r.atMs, r.lane)) +
+                (try { HolderRefusal9442.brief(r.mint) } catch (_: Throwable) { "" }).let { if (it.isBlank()) "" else " latestMintContext=[$it]" }
         }
         return "${RunnerFunnel8297.summary8297(list)} runnerSafety9081[$safety9081] ${try { HolderRefusal9442.statusLine() } catch (_: Throwable) { "holderRefusal9442[-]" }} ${try { BigHolderWatch9445.statusLine() } catch (_: Throwable) { "bigHolder9445[-]" }} ${RunnerFunnel8297.outcomesLine8297()} ${RunnerDefer8297.statusLine8297()} ${try { EntryReceipt8500.line8500() } catch (_: Throwable) { "entryReceipts8500[ERR]" }}"
     }

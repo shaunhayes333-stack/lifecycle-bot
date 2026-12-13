@@ -70,6 +70,7 @@ object AdmissionEdge8180 {
         val marketKind9162: String = "", val strong9162: Boolean = false,
         val launchEdge9278: Boolean = false,
         val hunterPick: RunnerHunter9230.EntryPick? = null,
+        val exitForecast9499: Double = Double.NaN,
     ) {
         /** The admission's expected GROSS (%) — net plus the round trip it was charged; NaN when either is unknown. */
         val expectedGrossPct: Double get() =
@@ -95,7 +96,8 @@ object AdmissionEdge8180 {
      * specific-edge ADMIT carries promotion rights ([admitted8180]).
      */
     fun note8180(mode: String, mint: String, lane: String, candidateVersion: Long, d: CandidateAdmission8136.Decision8136, nowMs: Long,
-                 admissionPrice9067: TokenFacts.Fact? = null, marketKind9162: String = "", hunterPick: RunnerHunter9230.EntryPick? = null) {
+                 admissionPrice9067: TokenFacts.Fact? = null, marketKind9162: String = "", hunterPick: RunnerHunter9230.EntryPick? = null,
+                 exitForecast9499: Double = Double.NaN) {
         if (mint.isBlank() || lane.isBlank()) return
         val k = key8198(mode, mint, lane)
         val proof = if (d.terminal != CandidateAdmission8136.Terminal8136.ADMIT) null else Proof8198(mode.trim().uppercase(), mint, k.substringAfterLast('|'), candidateVersion, d.basis, d.chosenSetup, nowMs,
@@ -103,6 +105,7 @@ object AdmissionEdge8180 {
             evaluatedStage = d.evaluatedStage, evaluatedEntryWait = d.evaluatedEntryWait, admissionPrice9067 = admissionPrice9067,
             launchEdge9278 = d.trace.any { it == "launchEdge9275 verdict=PASS" || it.startsWith("launchEdge9277 ") },
             hunterPick = hunterPick?.takeIf { mode.equals("LIVE", true) && it.mint == mint && marketKind9162 == RunnerHunter9230.KIND_9230 },
+            exitForecast9499 = exitForecast9499,
             marketKind9162 = marketKind9162, strong9162 = d.trace.any { it.startsWith("perTokenStrong9144 verdict=STRONG ") })
         synchronized(terminals) {
             val prior = terminals[k]

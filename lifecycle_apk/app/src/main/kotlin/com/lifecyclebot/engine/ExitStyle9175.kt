@@ -38,6 +38,32 @@ object ExitStyle9175 {
     private class Entry(val lane: String, val pred: Double, val atMs: Long)
     private val admitted = ConcurrentHashMap<String, Entry>()
     private val held = ConcurrentHashMap<String, Entry>()
+    // The legacy mint view also serves paper evaluations. Only the exact
+    // signed buy's admission is eligible for the live, quantity-bound lock.
+    private data class LiveStyle(val mint: String, val lane: String, val slide: Boolean)
+    private val landed9499 = LinkedHashMap<String, LiveStyle>()
+
+    internal fun bindLive9499(pid: String, mint: String, lane: String, version: Long,
+                             proof: com.lifecyclebot.engine.truth.AdmissionEdge8180.Proof8198?) {
+        if (pid.isBlank() || mint.isBlank() || lane.isBlank() || proof == null ||
+            proof.mode != "LIVE" || proof.mint != mint || proof.lane != lane || version <= 0L ||
+            proof.candidateVersion != version) return
+        val entry = LiveStyle(mint, lane, styleOf9175(lane, proof.exitForecast9499) == "SLIDE")
+        synchronized(landed9499) {
+            if (pid in landed9499) return
+            if (landed9499.size >= 512) landed9499.remove(landed9499.keys.first())
+            landed9499[pid] = entry
+        }
+    }
+
+    internal fun slidesLive9499(pid: String, mint: String, lane: String): Boolean {
+        val entry = synchronized(landed9499) { landed9499[pid] } ?: return false
+        if (!entry.slide || mint != entry.mint || lane != entry.lane) return false
+        if (forecastStandsAside9352()) { stoodAside9352.incrementAndGet(); return false }
+        reads.incrementAndGet()
+        return true
+    }
+
     private val styled = ConcurrentHashMap<String, AtomicLong>()
     private val reads = AtomicLong(0L)
 
@@ -119,5 +145,5 @@ object ExitStyle9175 {
             "styled=entryClassOnly slideReads=activeForecastSelections forecastStoodAside9352=suppressedChecks " +
             "rule=below +16% on a runner lane can select SLIDE only while the forecast binds. No arm, breach or fill implied]"
 
-    internal fun resetForTests9175() { admitted.clear(); held.clear(); styled.clear(); reads.set(0L); stoodAside9352.set(0L); standsAsideForTest9352 = false }
+    internal fun resetForTests9175() { synchronized(landed9499) { landed9499.clear() }; admitted.clear(); held.clear(); styled.clear(); reads.set(0L); stoodAside9352.set(0L); standsAsideForTest9352 = false }
 }

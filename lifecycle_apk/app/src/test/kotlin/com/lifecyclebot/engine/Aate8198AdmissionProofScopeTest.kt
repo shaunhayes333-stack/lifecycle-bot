@@ -20,6 +20,33 @@ class Aate8198AdmissionProofScopeTest {
     @Before fun setUp() = a.resetForTests8180()
     @After fun tearDown() = a.resetForTests8180()
 
+    @Test fun onlyThisLiveBuyMayUseItsEntryForecast() {
+        val old = ExitStyle9175.standsAsideForTest9352
+        val pid = "pid9499-${System.nanoTime()}"
+        try {
+            ExitStyle9175.standsAsideForTest9352 = false
+            a.note8180("LIVE", "mint9499", "SHITCOIN", 7L, admit, t0, exitForecast9499 = 9.0)
+            val p = a.proof8198("LIVE", "mint9499", "SHITCOIN", 7L, t0 + 1)!!
+            fun bind(proof: AdmissionEdge8180.Proof8198) = ExitStyle9175.bindLive9499(pid, "mint9499", "SHITCOIN", 7L, proof)
+            fun active() = ExitStyle9175.slidesLive9499(pid, "mint9499", "SHITCOIN")
+            for (invalid in listOf(p.copy(mode = "PAPER"), p.copy(lane = "EXPRESS"),
+                p.copy(mint = "different"), p.copy(candidateVersion = 6L))) {
+                bind(invalid)
+                assertFalse(active())
+            }
+            bind(p)
+            bind(p.copy(exitForecast9499 = 25.0))
+            assertTrue(active())
+            assertFalse(ExitStyle9175.slidesLive9499(pid + "-next", "mint9499", "SHITCOIN"))
+            assertFalse(ExitStyle9175.slidesLive9499(pid, "mint9499", "EXPRESS"))
+            ExitStyle9175.standsAsideForTest9352 = true
+            assertFalse(active())
+        } finally {
+            ExitStyle9175.resetForTests9175()
+            ExitStyle9175.standsAsideForTest9352 = old
+        }
+    }
+
     @Test fun anotherLanesRefusalDoesNotClearTheAdmittingLanesProof() {
         a.note8180("LIVE", "mLEGO", "SHITCOIN", 3L, admit, t0)
         a.note8180("LIVE", "mLEGO", "MOONSHOT", 3L, refuse, t0 + 10)
@@ -75,7 +102,7 @@ class Aate8198AdmissionProofScopeTest {
 
     @Test fun theLiveAdmissionAdapterStampsItsOwnLaneAndGeneration() {
         val src = java.io.File("src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt").readText()
-        assertTrue(src.contains("AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty(), candidate.marketCell8723?.hunterPick)"))
+        assertTrue(src.contains("AdmissionEdge8180.note8180(mode, mint, laneRaw, candidateVersion, d, nowMs, candidate.admissionPrice9067, candidate.marketCell8723?.kind.orEmpty(), candidate.marketCell8723?.hunterPick, candidate.edge8537?.predPct ?: Double.NaN)"))
         assertFalse(src.contains("note8180(mint, AdmissionEdge8180.carriesEdge8180(d), nowMs)"))
     }
 

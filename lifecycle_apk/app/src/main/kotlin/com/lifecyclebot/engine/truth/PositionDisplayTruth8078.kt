@@ -400,8 +400,13 @@ object PositionDisplayTruth8078 {
         val solanaPosition = canon?.let { HeldHotMarkAuthority7419.solanaPricedClass7960(it.assetClass, it.mint) }
             ?: !ts.mint.contains('|')
         val exitQuote = canon?.takeIf { solanaPosition }?.let { HeldExitQuote8189.take8189(ts.mint, it.remainingQtyRaw, it.quantityScale, nowMs) }
-            ?.takeIf { (it.positionId8521.isBlank() || it.positionId8521 == pos.positionId) &&
-                (it.lotId9496.isBlank() || it.lotId9496 == pos.positionId) }
+            ?.takeIf {
+                // A mint-only estimate may help mark repair, never proof of
+                // proceeds on an equal-quantity re-entry.
+                (it.positionId8521.isNotBlank() || it.lotId9496.isNotBlank()) &&
+                    (it.positionId8521.isBlank() || it.positionId8521 == pos.positionId) &&
+                    (it.lotId9496.isBlank() || it.lotId9496 == pos.positionId) && it.observedAtMs >= pos.entryTime
+            }
         val exitPnl = exitQuote?.proceedsSol?.takeIf { it.isFinite() && it > 0.0 }?.let {
             it - com.lifecyclebot.engine.CostMeter8151.sellLegFixedSol8151() - costSol
         }
