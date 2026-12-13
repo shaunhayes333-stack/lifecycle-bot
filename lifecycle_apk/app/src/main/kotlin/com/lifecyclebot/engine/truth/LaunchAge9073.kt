@@ -210,7 +210,25 @@ object LaunchAge9073 {
     // ── the replay's run (LaunchReplay8744's worker) ──
 
     private class Cand(val r: LaunchHour8628.Launch8756, val path: LaunchReplay8744.Path8748)
-    private val rows = ArrayList<Row9073>()
+    private var rows = ArrayList<Row9073>()
+    @Volatile private var idle9473: LaunchPages9473? = null
+
+    private fun expand9473() {
+        val packed = idle9473 ?: return
+        rows = packed.restore()
+        idle9473 = null
+    }
+
+    private fun compact9473() {
+        if (idle9473 != null || rows.size < 1024) return
+        val rt = Runtime.getRuntime()
+        // Leave space for the temporary encoded copy. Never drop rows on a failed attempt.
+        val reserve = rows.size * 8L * (FEATURES_9073.size + STOPS_9073.size + 8)
+        if (rt.maxMemory() - rt.totalMemory() + rt.freeMemory() < reserve + 16L * 1024 * 1024) return
+        val packed = try { LaunchPages9473.pack(rows) } catch (_: Exception) { null } ?: return
+        idle9473 = packed
+        rows.clear()
+    }
     private val known = HashSet<String>()
     private val cands = ArrayList<Cand>()
     @Volatile private var forward = Rec9073(); @Volatile private var forwardAll = Rec9073()
@@ -233,6 +251,7 @@ object LaunchAge9073 {
     @Synchronized
     internal fun evaluate9073(solUsd: Double, costPct: Double, needDelayMs: Long, nowMs: Long) {
         load()
+        expand9473()
         val delay = maxOf(LaunchReplay8744.ARM_MIN_DELAY_MS_8748, needDelayMs)
         val fresh = ArrayList<Row9073>()
         for (c in cands) { com.lifecyclebot.engine.JobCost8813.cooperate9043(); fresh.addAll(rowsOf9073(c.r, c.path, solUsd, delay, costPct)); known.add(c.r.mint) }
@@ -249,7 +268,14 @@ object LaunchAge9073 {
             }
         }
         rows.addAll(fresh)
-        if (rows.size > MAX_ROWS) { rows.sortBy { it.bornMs }; val drop = rows.subList(0, rows.size - MAX_ROWS); drop.forEach { known.remove(it.mint) }; drop.clear() }
+        if (rows.size > MAX_ROWS) {
+            rows.sortBy { it.bornMs }
+            val drop = rows.subList(0, rows.size - MAX_ROWS)
+            drop.forEach { known.remove(it.mint) }
+            drop.clear()
+            // An age cut can straddle one launch. Its retained ages still belong to this mint.
+            rows.forEach { known.add(it.mint) }
+        }
         val p = try { fit9073(rows, nowMs) } catch (_: Throwable) { null }
         policy = p
         armed = p != null && proves9073(p.test) && !forwardLosing9073(forward)
@@ -259,6 +285,7 @@ object LaunchAge9073 {
         status = if (p == null) "unfit rows=${rows.size} launches=${rows.map { it.mint }.toSet().size}"
             else "ran rows=${rows.size} new=${fresh.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${kotlin.math.round((1.0 - p.q) * 100).toInt()}% delay=${delay / 1000}s " +
                 (if (armed) "ARMED" else "SHADOW")
+        compact9473()
     }
 
     private fun merge(a: Rec9073, b: Rec9073): Rec9073 = Rec9073().also { r ->
@@ -377,14 +404,16 @@ object LaunchAge9073 {
     internal fun warmNow9215() {
         load()
         if (policy != null) return
-        val spec = storedSpec9215 ?: return
+        val spec = storedSpec9215 ?: run { compact9473(); return }
+        expand9473()
         val t0 = System.currentTimeMillis()
-        val p = restore9215(rows, spec, storedTest9215, storedBase9215) ?: return
+        val p = restore9215(rows, spec, storedTest9215, storedBase9215) ?: run { compact9473(); return }
         target9172 = spec.target
         policy = p
         armed = proves9073(p.test) && !forwardLosing9073(forward)
         warmMs9215 = (System.currentTimeMillis() - t0).coerceAtLeast(1L)
         status = "restored rows=${rows.size} stop=${STOPS_9073[p.stopIdx].toInt()}% top${kotlin.math.round((1.0 - p.q) * 100).toInt()}% " + (if (armed) "ARMED" else "SHADOW")
+        compact9473()
     }
 
     // why an age a launch passed was not scored (the live{} part of the status line)
@@ -523,7 +552,7 @@ object LaunchAge9073 {
 
     /** V5.0.9074 — TradePath9074's one-line state of this head. */
     fun brief9074(): String {
-        val p = policy ?: return "launchAge=${status.substringBefore(' ')} rows=${rows.size}"
+        val p = policy ?: return "launchAge=${status.substringBefore(' ')} rows=${idle9473?.size ?: rows.size}"
         val m = if (p.test.mean.isFinite()) "%+.1f".format(java.util.Locale.US, p.test.mean) else "-"
         return "launchAge=${if (armed) "ARMED" else "SHADOW"} test n${p.test.n}/$m% (needs n$MIN_TEST_PICKS_9073) fires=${armedFires.get()} served=${served.get()} admitted=${admits.get()} held=${held.get()}"
     }
@@ -531,7 +560,7 @@ object LaunchAge9073 {
     fun statusLine9073(): String {
         val p = policy
         return "launchAge9073[$status " + (if (p == null) "" else "test{picks ${p.test.line()} of every launch ${p.base.line()}} ") +
-            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} overflow9320=${overflow9320.get()} " +
+            "forward{picks ${forward.line()} of every launch ${forwardAll.line()}} overflow9320=${overflow9320.get()} packedRows9473=${idle9473?.size ?: 0} packedBytes9473=${idle9473?.bytes ?: 0} " +
             "live{scored=${scoredLive.get()} notScored9215{noPolicy=${noPolicy9215.get()} under3prints=${thin9215.get()} noBirthPrints=${noBirth9215.get()}} restoredMs9215=$warmMs9215 shadowFires=${shadowFires.get()} armedFires=${armedFires.get()} evidenceServed=${served.get()} admitted=${admits.get()} heldOnStop=${held.get()}} " +
             "target9172=$target9172 rule=tape features at ${AGES_S_9073.joinToString("/")} s of a launch's life -> doubled before the stop (or the banked net, 9172) under the live ladder at the bot's delay; " +
             "stop and share chosen on the next 20% of launches, armed on the newest 20% (n>=$MIN_TEST_PICKS_9073, mean-2SE>0, positive without its best) while the forward record is not losing]"

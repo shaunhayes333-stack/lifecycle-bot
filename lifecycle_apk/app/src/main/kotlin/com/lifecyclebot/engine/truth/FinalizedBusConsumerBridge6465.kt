@@ -169,7 +169,7 @@ object FinalizedBusConsumerBridge6465 {
             "ExactStrategyPerformance7429" -> deliverToExactStrategyPerformance7429(env)
             "MemeCausalLearning6568" -> deliverToMemeCausalLearning6568(env)
             "ForwardOutcomeModel" -> deliverToForwardOutcomeModel6696(env)
-            "UnifiedExitPolicyHead" -> deliverToUnifiedExitPolicyHead6696(env)
+            "UnifiedExitPolicyHead" -> com.lifecyclebot.engine.UnifiedExitPolicyHead.withClose9473(env) { deliverToUnifiedExitPolicyHead6696(env) }
             "CausalFeedback6715"  -> deliverToCausalFeedback6715(env)
             "SuperIntelligenceCalibration7636" -> deliverToSuperIntelligenceCalibration7636(env)
             "QuantMetrics7665" -> deliverToQuantMetrics7665(env)
@@ -671,7 +671,11 @@ object FinalizedBusConsumerBridge6465 {
             CanonicalFinalizedTradeBus6464.exclude("UnifiedExitPolicyHead", env.tradeId, "EXIT_TIMING_LABEL_UNOBSERVABLE_7835")
             return false
         }
-        com.lifecyclebot.engine.UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)
+        val credited9473 = com.lifecyclebot.engine.UnifiedExitPolicyHead.recordOutcome(env.mint, exitWasOptimal)
+        if (!credited9473) {
+            CanonicalFinalizedTradeBus6464.exclude("UnifiedExitPolicyHead", env.tradeId, "EXIT_FORECAST_NOT_CREDITED_9473")
+            return false
+        }
         try {
             PipelineHealthCollector.labelInc("UNIFIED_EXIT_POLICY_POST_COMMIT_CREDIT_6696")
             ForensicLogger.lifecycle(

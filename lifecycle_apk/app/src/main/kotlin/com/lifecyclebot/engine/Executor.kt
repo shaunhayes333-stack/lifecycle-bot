@@ -23172,7 +23172,17 @@ class Executor(
             val rawPnlPct = ((px - entry) / entry) * 100.0
             val peakGainPct = maxOf(pos.peakGainPct, rawPnlPct)
             val lane = unifiedExitLaneFor(ts)
-            UnifiedExitPolicyHead.stamp(ts.mint, lane, unifiedExitSignalsFor(ts, rawPnlPct, peakGainPct))
+            val signals9473 = unifiedExitSignalsFor(ts, rawPnlPct, peakGainPct)
+            if (pos.positionId.isBlank()) UnifiedExitPolicyHead.stamp(ts.mint, lane, signals9473)
+            else {
+                val pid = pos.positionId
+                val entryTime = pos.entryTime
+                val mark = if (pos.isPaperPosition) null else try {
+                    com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
+                } catch (_: Throwable) { null }
+                if (pid == ts.position.positionId && entryTime == ts.position.entryTime)
+                    UnifiedExitPolicyHead.forecast9473(ts.mint, pid, entryTime, if (pos.isPaperPosition) "PAPER" else "LIVE", lane, signals9473, mark)
+            }
             try {
                 PipelineHealthCollector.labelInc(
                     if (pos.isPaperPosition) "UNIFIED_EXIT_POLICY_HEAD_STAMPED_PAPER_6920"
@@ -23276,7 +23286,7 @@ class Executor(
         val exitPolicyLane = unifiedExitLaneFor(ts)
         val exitPolicySignals = unifiedExitSignalsFor(ts, rawPnlPct, maxOf(pos.peakGainPct, rawPnlPct))
         val exitPolicyBias = try {
-            UnifiedExitPolicyHead.stamp(ts.mint, exitPolicyLane, exitPolicySignals)
+            if (pos.positionId.isBlank()) UnifiedExitPolicyHead.stamp(ts.mint, exitPolicyLane, exitPolicySignals)
             UnifiedExitPolicyHead.exitBias(exitPolicyLane, exitPolicySignals)
         } catch (_: Throwable) { 1.0 }
         val exitPolicyBankSoon = exitPolicyBias < 0.85 && profitNow9465 > 0.5

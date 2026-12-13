@@ -229,6 +229,39 @@ object UnifiedExitPolicyHead {
         } catch (_: Throwable) { 1.0 }
     }
 
+    private val forecasts9473 = ExitForecast9473()
+    private val delivery9473 = ThreadLocal<com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope?>()
+
+    internal fun <T> withClose9473(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope, block: () -> T): T {
+        val old = delivery9473.get()
+        delivery9473.set(env)
+        return try { block() } finally { if (old == null) delivery9473.remove() else delivery9473.set(old) }
+    }
+
+    internal fun forecast9473(mint: String, position: String, entry: Long, mode: String, lane: String,
+                              signals: ExitSignals, mark: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.ProfitReturn9465?) {
+        if (position.isBlank()) return
+        if (mode != LearningEnvironment7835.mode()) {
+            LearningEnvironment7835.withMode(mode) { forecast9473(mint, position, entry, mode, lane, signals, mark) }
+            return
+        }
+        val key = ExitForecast9473.Key(mint, mode, normalizeLane(lane), position)
+        val x = signals.toArray()
+        val h = laneHeads[key.lane]
+        val p = if (h != null) rawProbLane(h, x) else {
+            var z = COLD_START_HOLD_LONGER_BIAS[key.lane] ?: bias
+            for (i in 0 until NF) z += w[i] * (x[i] - featMean[i])
+            sigmoid(z)
+        }
+        val economic = mark?.let { ExitForecast9473.Economic(it.returnBasis, it.comparisonKey, it.pnlPct, it.peakPct, it.markAtMs) }
+        forecasts9473.add(key, ExitForecast9473.Stamp(System.currentTimeMillis(), entry, x, p, h?.trained ?: 0L, economic))
+    }
+
+    private fun matched9473(env: com.lifecyclebot.engine.truth.CanonicalFinalizedTradeBus6464.Envelope): ExitForecast9473.Stamp? {
+        if (!env.terminal || !env.mode.equals(LearningEnvironment7835.mode(), true)) return null
+        return forecasts9473.take(ExitForecast9473.Key(env.mint, env.mode.uppercase(), normalizeLane(env.lane), env.positionId), env.atMs)
+    }
+
     /** Stamp signals at exit-decision time (or on every position-tick). */
     fun stamp(mint: String, lane: String, s: ExitSignals) {
         try { pending[mint] = normalizeLane(lane) to s.toArray() } catch (_: Throwable) {}
@@ -285,16 +318,27 @@ object UnifiedExitPolicyHead {
      * Heuristic for "right call" set by caller — typically pnlAtExit
      * vs peakPnl (banked >70% of peak = right call).
      */
-    fun discardOutcome7835(mint: String) { pending.remove(mint) }
+    fun discardOutcome7835(mint: String) {
+        val env = delivery9473.get()
+        if (env != null && env.positionId.isNotBlank()) matched9473(env) else pending.remove(mint)
+    }
 
-    fun recordOutcome(mint: String, exitWasOptimal: Boolean) {
-        if (!LearningEnvironment7835.isCanonical()) return
+    fun recordOutcome(mint: String, exitWasOptimal: Boolean): Boolean {
+        if (!LearningEnvironment7835.isCanonical()) return false
         try {
-            val rec = pending.remove(mint) ?: return
+            val env = delivery9473.get()
+            val forecast = if (env != null && env.positionId.isNotBlank()) matched9473(env) else null
+            val rec = if (env != null && env.positionId.isNotBlank()) {
+                if (forecast == null || env.mint != mint) {
+                    PipelineHealthCollector.labelInc("EXIT_FORECAST_UNMATCHED_9473")
+                    return false
+                }
+                normalizeLane(env.lane) to forecast.x
+            } else pending.remove(mint) ?: return false
             // V5.0.8418 — one weight set serves the runtime: it learns from the runtime's own book (the canonical scope's
             // mode). Once per close: the pending stamp is consumed by the first delivery.
-            if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admitRuntimeBook8418("UnifiedExitPolicyHead", "",
-                    LearningEnvironment7835.mode())) return
+            if (!com.lifecyclebot.engine.truth.LearnerAttribution8418.admitRuntimeBook8418("UnifiedExitPolicyHead", env?.tradeId.orEmpty(),
+                    LearningEnvironment7835.mode())) return false
             val (lane, x) = rec
             val y = if (exitWasOptimal) 1.0 else 0.0
 
@@ -333,11 +377,22 @@ object UnifiedExitPolicyHead {
                     "Exit-timing on $lane just clicked. Tier=$tierName at n=${h.trained}. I know when to bank and when to ride now."
                 ) } catch (_: Throwable) {}
             }
-            h.brierSum += (pL - y) * (pL - y); h.brierN += 1
+            // Score a keyed close using the probability frozen before its outcome. Gradients still use current weights.
+            val scored = forecast?.laneProbability ?: pL
+            h.brierSum += (scored - y) * (scored - y); h.brierN += 1
+            if (env != null && forecast != null) try {
+                val key = com.lifecyclebot.engine.truth.CoinGrades9286.Key(mint, env.mode.uppercase(), lane, env.entrySetup.ifBlank { "UNKNOWN" })
+                val detail = forecast.receipt().put("positionId", env.positionId).put("tradeId", env.tradeId)
+                    .put("closed", env.atMs).put("legacyOptimal", exitWasOptimal)
+                    .put("terminalPct", env.realizedReturnPct).put("mfePct", env.mfePct)
+                com.lifecyclebot.engine.truth.CoinGrades9286.note(com.lifecyclebot.engine.truth.CoinGrades9286.Event(
+                    key, forecast.time, "EXIT_FORECAST_9473", env.tradeId, env.atMs, detail.toString()))
+            } catch (_: Exception) { PipelineHealthCollector.labelInc("EXIT_FORECAST_ARCHIVE_MISS_9473") }
             if (h.brierN > 200L) { h.brierSum *= (200.0 / h.brierN); h.brierN = 200L }
 
             if (trained % 25L == 0L) appContext?.let { save(it) }
-        } catch (_: Throwable) {}
+            return true
+        } catch (_: Throwable) { return false }
     }
 
     fun attachContext(context: Context) { try { appContext = context.applicationContext; load(context) } catch (_: Throwable) {} }
@@ -365,6 +420,7 @@ object UnifiedExitPolicyHead {
         JSONObject().apply {
             // V5.0.6009 — model version tag for poisoned-state reset.
             put("modelVersion", MODEL_VERSION_V6009)
+            put("featureRecipe9473", ExitForecast9473.LEGACY)
             put("trained", trained); put("bias", bias)
             put("w", JSONArray().also { for (v in w) it.put(v) })
             put("fm", JSONArray().also { for (v in featMean) it.put(v) })
@@ -399,6 +455,7 @@ object UnifiedExitPolicyHead {
                 } catch (_: Throwable) {}
                 return
             }
+            if (!ExitForecast9473.compatible(o)) return
             trained = o.optLong("trained", 0L); bias = o.optDouble("bias", 0.0)
             o.optJSONArray("w")?.let { for (i in 0 until minOf(NF, it.length())) w[i] = it.optDouble(i, 0.0) }
             o.optJSONArray("fm")?.let { for (i in 0 until minOf(NF, it.length())) featMean[i] = it.optDouble(i, 0.5) }
