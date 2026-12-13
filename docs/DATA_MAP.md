@@ -9759,3 +9759,13 @@ The forward label uses the selected path's gross percentage and the applicable c
 ResearchEvidence9043 checks only internal, decision-frozen recipes for fee consistency within independent six-significant-digit export rounding. Contradictions keep their original reason, are read as quarantined and have no numeric learning outcome. Never rewrite a raw archive or infer an actual fill from this result. The earlier trained state still needs a clean chronological replay.
 
 Three archives yielded 47,955 price-witnessed first lane reads for examination. Exclude 43 input conflicts and 112 other recipes. Of 47,800 remaining records, the Kotlin fee check flagged 1,780 across 422 mints. The recomputed simulation would move 1,004 down and 776 up, changing two signs on one asset and zero classifications at +25%. That is a measurement correction. Discovery, live timing, costs, profit and equity require the separate R132 comparison.
+
+### 9503 Missing pool and conflicting pool
+
+A held quote label describes what was measured. It cannot establish a common provider. For the ratio check, a held routing or curve quote with no pool, or a reserve without concrete pools for both sides, supplies unknown venue provenance. The display retains its actual label. The existing 7349 rule refuses an unproven extreme return without attributing a contradiction to the mint. A later exact reserve on the same position must still pass all other price checks. A conflicting named pool, including a case change, retains execution suppression and requires independent repair. A generic display label cannot supply agreement with itself. No quarantine is cleared by this change.
+
+### 9503 CYCLIC sellability decisions
+
+A previous log labelled unknown evidence and missing provider data as continuing to FDG. The live admission guard already stopped both. Record the result actually returned, the four-state evidence and the quote timestamp. Retain at most 48 latest observations across asset, role, book and service generation. Report the current generation only. An allowed check means the lane may continue its own work. Score, selection, FDG and finality remain independent. Use the full mint and observation clock in future comparisons. A later observation can replace an earlier one. Use event logs to recover distinct episodes.
+
+The offline downside-aware comparison selected 34 of 336 eligible CYCLIC mints. Twenty-seven had a historic sellability rejection, including 16 of 18 with a sustained move above the threshold. The source fields do not resolve historical subtypes, sale viability or attainable net. These cases remain for review only.

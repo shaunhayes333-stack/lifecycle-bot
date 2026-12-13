@@ -212,12 +212,29 @@ class Aate9499LiveProfitTest {
         val now = System.currentTimeMillis()
         LiveProfitFixture9465(ts).use { f ->
             f.mark(8900.0, 8900.0, now - 900L)
-            assertFalse(P.view(ts, now).basisOk)
+            val missing = P.view(ts, now)
+            assertFalse(missing.basisOk)
+            assertEquals("PRICE_BASIS_UNPROVEN_EXTREME_RATIO_7349", missing.basisReason)
+            assertFalse(com.lifecyclebot.engine.truth.MarkIdentityExecutionGate7230.isExecutionSuppressed7243(ts.mint))
+            assertNull(P.rapidProfit9499(ts, now))
+            f.mark(8900.0, 8900.0, now - 700L, reservePool9499 = "9465-fixture-pool")
+            val exact = P.view(ts, now)
+            assertTrue(exact.basisReason, exact.basisOk)
+            // Venue identity alone cannot corroborate a one-tick jump.
+            assertNull(P.rapidProfit9499(ts, now))
+        }
+    }
+
+    @Test fun aContradictoryPoolStillSuppressesTheMintUntilIndependentRepair() {
+        val ts = token("MOONSHOT")
+        ts.lastPricePoolAddr = "9465-fixture-pool"
+        val now = System.currentTimeMillis()
+        LiveProfitFixture9465(ts).use { f ->
             f.mark(8900.0, 8900.0, now - 800L, reservePool9499 = "9465-fixture-POOL")
             assertFalse(P.view(ts, now).basisOk)
+            assertTrue(com.lifecyclebot.engine.truth.MarkIdentityExecutionGate7230.isExecutionSuppressed7243(ts.mint))
             f.mark(8900.0, 8900.0, now - 700L, reservePool9499 = "9465-fixture-pool")
-            assertTrue(P.view(ts, now).basisOk)
-            // Venue identity alone cannot corroborate a one-tick jump.
+            assertFalse(P.view(ts, now).basisOk)
             assertNull(P.rapidProfit9499(ts, now))
         }
     }

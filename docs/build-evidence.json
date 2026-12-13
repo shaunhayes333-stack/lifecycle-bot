@@ -1,81 +1,80 @@
 {
-  "version": "5.0.9502",
-  "baseline": "995be078188b3ddd2d00e6988214d940db90d3e0",
-  "hypothesis": "Reprice the gross result of the simulated path before clipping. This should stop an unrelated endpoint from changing fees, creating false winners or labelling losses below the forward model floor. Recording fidelity can improve without an increase in profit.",
+  "version": "5.0.9503",
+  "baseline": "011322e621c261c0eb77c917e894de5f96cc0ef4",
+  "hypothesis": "Missing pool information must refuse an extreme quote without inventing a conflict. A verified different pool must still suppress the mint. A truthful CYCLIC diagnostic should distinguish an unverified or absent provider from a hard veto at the lane.",
   "authority": {
-    "ForwardReturnLabeler7731": "Compute simulated forward labels, including stops and held-level credit. Never modify live fills or wallet accounting.",
-    "ResearchFollow8884": "Reject a missing, invalid or negative quote cost instead of inventing free execution. Follow marks retain uncapped gross less cost.",
-    "ResearchEvidence9043": "On a frozen internal recipe only, quarantine inconsistent labels at read time. Preserve original rows and reasons.",
-    "Cortex, oracle, V3, V4, lane and cross-talk": "No new trading authority. Keep R132. Compare their downstream inputs and missing-data counts separately.",
-    "runner_replay": "Offline only. Use immutable decision inputs across chronological, disjoint mints. Both experimental rankings remain unapproved. See docs/BUILD_EVIDENCE.md."
+    "held_estimate": "At each quote observation for the exact mint, lot and quantity, preserve the display tag. Supply unknown provenance to the extreme ratio check for missing pool identity. Never borrow the pool from a chart.",
+    "price_sanity": "Keep the existing extreme, synthetic and decimal checks. A missing venue cannot authorize a ratio. A conflicting address still suppresses the mint. A later exact pool cannot stand in for jump corroboration.",
+    "learning_and_execution": "No clearing of prior suppression, no new credit, no change to hunter selection, V3/V4, Cortex, oracle, FDG, lane thresholds, position size or the exit curves. Preserve the 9501 ticket and worker changes.",
+    "cyclic": "Use the existing guard Boolean for the receipt. Distinguish the native lane, candidate and probe. No new permit, provider call or risk tolerance.",
+    "integration": "Retain the 9501 decision and worker paths, the 9502 frozen label contract and the offline-only runner comparison."
   },
   "regression_risks": [
-    "Strict validation reduces sample size and may defer cohorts.",
-    "External observations and internal forward simulations have different loss semantics.",
-    "Previously trained and persisted parameters may already contain contaminated labels. No history rewrite or reset."
+    "Revert this change if a missing or contradictory identity authorizes an extreme mark, if a fabricated discontinuity trains, or if a single unconfirmed jump sets a peak.",
+    "A genuine runner can still lack timely reserve proof. Track waits and stale prices separately.",
+    "A generic label was previously enough for source equality. Unproven same-label prices may now wait longer. Compare held-loop time, missed exits and each qualified runner.",
+    "A bounded latest-read table can lose older decisions under churn. It is neither a full ledger nor proof of reaching FDG."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "Discovery scheduling is unchanged. Compare eligible and excluded first reads by source, including missing cost.",
+      "mechanism": "Expose recent lane-level evidence and the actual action before FDG by mint, role, generation and book. Discovery sources remain unchanged.",
       "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
       "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
-      "missing": "No post-build capture or independent universe. Silent opportunities are unknown."
+      "missing": "No new intake capture or independent universe for either build."
     },
     "buys": {
-      "mechanism": "No new permission. A correction can change future learning and refusals. Count lost and gained permits, attempts and landings.",
+      "mechanism": "Distinguish hard rejection, missing provider, unverified and continued lane checks. Keep real confirmed buys separate. Never count a diagnostic as a gate receipt.",
       "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
       "acceptance": "No duplicate opens, no bypass. Report gained and lost confirmed automatic positions and their cash outcomes.",
-      "missing": "The scheduler trial can prove retained offers only. Neither starts nor sends imply fills."
+      "missing": "No post-change signed trades. Unknown prices remain unknown."
     },
     "decision_delay": {
-      "mechanism": "Time from discovery to FDG still uses the original clock. Verify that stricter evidence handling adds no backlog.",
+      "mechanism": "Record the original price clock and read time. Compare first heard, lane and FDG per source. No clock resets.",
       "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
       "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
-      "missing": "Phone timing pending. A missing decision is never zero latency."
+      "missing": "No matched device latency capture."
     },
     "buy_delay": {
-      "mechanism": "Execution is unchanged. Keep no-fills and separate the entry-label mark delay from time to a real fill.",
+      "mechanism": "Leave offer selection, wallet, quote and submission paths untouched. Check the same tickets through confirmation.",
       "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
       "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
-      "missing": "No candidate fills observed. Distinguish the execution-leg window from discovery."
+      "missing": "No matched landed lots or failed-attempt windows."
     },
     "speed": {
-      "mechanism": "One bounded arithmetic check on a frozen row. No new provider or training call in the trade path.",
+      "mechanism": "Cap diagnostics at 48 latest reads with no provider work. Verify bounded cost, dropped older records and the service clock on device.",
       "measure": "Lane election p90, CPU time, blocked GC, allocation rate, worker starts, expiries, OOM and crash count.",
       "acceptance": "No new crash, worsened tail latency or queue starvation at matched load. Target under five seconds to decision.",
-      "missing": "Controlled races do not establish phone throughput, memory use or wall time."
+      "missing": "No before and after device profile."
     },
     "profit_capture": {
-      "mechanism": "Subtract the recorded cost from the simulated play exactly once. Compare peak, final result, sign changes and quarantines per mint and lane.",
+      "mechanism": "Require an exact pool or comparable source and corroborated peak. Compare no-pool then exact, conflicting then exact, and six-rung climb then retrace per lot.",
       "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
-      "acceptance": "No missing quote promoted to free profit, no internal label below the floor and no loss of round-trip fee in the reproduced stop case. Require separate held-out and live net improvement before any performance claim.",
-      "missing": "Historical checks are counterfactual label diagnostics. They cannot prove a better entry, exit, price or return."
+      "acceptance": "Reject the first unknown 90x reading without suppressing the mint. Accept later exact provenance while refusing a lone jump. Retain suppression for conflicting pools. Require no lost rungs and improved automatic realized net capture on matched trials before claiming economic benefit.",
+      "missing": "Regression fixtures prove request conditions only. No paired signed partials or automatic outcomes for this release."
     },
     "net_equity": {
-      "mechanism": "Keep simulated and realised cash separate. Validate the complete account bridge under the existing risk limits.",
+      "mechanism": "Keep exposure unchanged. Reconcile confirmed partials, terminal proceeds, open inventory and external changes.",
       "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
       "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
-      "missing": "Closed PnL is insufficient. Keep equity unknown without a complete account bridge and comparable quote units."
+      "missing": "Wallet bridge and matched post-release live capture unavailable. Manual sales cannot establish automatic improvement."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardLabelCost.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchEvidence9043.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ResearchFollow8884.kt",
-    "tools/runner_replay.py"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicGateEvidence.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/CyclicTradeEngine.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/OpenPnlSanity.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PositionDisplayTruth8078.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8884ResearchFollowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateForwardLabelCostTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateCyclicGateEvidenceTest.kt",
     "tools/test_build_evidence.py",
     "tools/test_runner_replay.py"
   ],
   "controlled_comparison": {
-    "test": "Earlier gross endpoint -99.5%, simulated exit -30%, quoted cost 3%.",
-    "reference": "-30.5% due to adding the gross difference to already clipped net.",
-    "candidate": "-33.0% after charging the full cost of the played exit.",
-    "historical": "47,955 witnessed first lane observations checked against three source archives. 43 conflicts and 112 without the frozen recipe excluded. Of 47,800 remaining rows, 1,780 failed the simulated cost contract across 422 mints. Two label signs changed on one mint. No 25% threshold crossings changed. No historical row rewritten.",
-    "release_status": "Trading performance unproven. Continue collecting comparative observations."
+    "pool": "The 9499 main suite failed one of 13,154 tests at Aate9499LiveProfitTest line 219. Split missing then exact recovery from contradictory then exact suppression. Keep the single jump and six-rung controls.",
+    "cyclic": "27 of the 34 top CYCLIC research picks in the downside-aware trial had a sellability rejection. This is a selected sample. No inference about the historical rejection subtype. Check provider, hard risk, unknown and positive evidence separately at the next run.",
+    "applicability": "No historical winner grants authority. No new live model, increased risk, changes to profit locks or release claims."
   }
 }

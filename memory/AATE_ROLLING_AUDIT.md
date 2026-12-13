@@ -1032,3 +1032,7 @@ The standing owner instruction covers every brain, hunter, cross-talk, oracle an
 ### 9502. Forward costs and runner challenge
 
 Keep N260 and R132 active. Check current and persisted learning data for a simulated exit based on clipped endpoint net. Preserve raw evidence and loss accounting. Never promote a ranking on peak hits alone. Check realised capture, false positives, losses, timing, extreme runners, equity and drawdown independently.
+
+9503 N261. Audit absence of pool information separately from a contradictory pool. Track held-quote refusals through later same-lot proof, quarantine and learner eligibility. Require a fresh exact ratio, separate jump corroboration and a real execution receipt. Keep the conflicting-pool regression as well as the six-rung climb.
+
+9503 N262. Reconcile recent CYCLIC sellability receipts with the full candidate path. Separate unavailable, unverified and confirmed false. No historical subtype inference. The bounded latest-read table cannot replace episode logs.

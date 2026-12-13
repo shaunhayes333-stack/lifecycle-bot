@@ -320,18 +320,25 @@ object CyclicTradeEngine {
                 softUnknown -> CyclicSellabilityEvidence6567.UNKNOWN
                 else -> CyclicSellabilityEvidence6567.CONFIRMED_TRUE
             }
+            val allowed = if (isLiveMode) evidence == CyclicSellabilityEvidence6567.CONFIRMED_TRUE
+                else evidence != CyclicSellabilityEvidence6567.CONFIRMED_FALSE
             val label = "CYCLIC_SELLABILITY_${evidence.name}_6567"
             try {
+                val action = CyclicGateEvidence.recent.record(ts.mint, isLiveMode, context, BotRuntimeController.currentGeneration(),
+                    System.currentTimeMillis(), ts.lastPriceUpdate, evidence.name, allowed)
                 PipelineHealthCollector.labelInc(label)
                 ForensicLogger.lifecycle(label,
-                    "context=$context symbol=${ts.symbol} mint=${ts.mint.take(10)} liq=$liq ageMin=${"%.1f".format(ageMin)} tier=${safety.tier} lpLock=${safety.lpLockPct} holder=${safety.topHolderPct} action=${if (evidence == CyclicSellabilityEvidence6567.CONFIRMED_FALSE) "hard_reject" else "continue_to_fdg_advisory"}")
+                    "context=$context symbol=${ts.symbol} mint=${ts.mint} live=$isLiveMode liq=$liq ageMin=${"%.1f".format(ageMin)} tier=${safety.tier} lpLock=${safety.lpLockPct} holder=${safety.topHolderPct} action=$action")
                 if (evidence == CyclicSellabilityEvidence6567.CONFIRMED_FALSE)
                     PipelineHealthCollector.labelInc("CYCLIC_SELLABILITY_ENTRY_REJECT_6097")
             } catch (_: Throwable) {}
-            if (isLiveMode) evidence == CyclicSellabilityEvidence6567.CONFIRMED_TRUE
-            else evidence != CyclicSellabilityEvidence6567.CONFIRMED_FALSE
+            allowed
         } catch (_: Throwable) {
-            try { PipelineHealthCollector.labelInc("CYCLIC_SELLABILITY_PROVIDER_UNAVAILABLE_6567") } catch (_: Throwable) {}
+            try {
+                CyclicGateEvidence.recent.record(ts.mint, isLiveMode, context, BotRuntimeController.currentGeneration(),
+                    System.currentTimeMillis(), ts.lastPriceUpdate, "PROVIDER_UNAVAILABLE", !isLiveMode)
+                PipelineHealthCollector.labelInc("CYCLIC_SELLABILITY_PROVIDER_UNAVAILABLE_6567")
+            } catch (_: Throwable) {}
             !isLiveMode
         }
     }

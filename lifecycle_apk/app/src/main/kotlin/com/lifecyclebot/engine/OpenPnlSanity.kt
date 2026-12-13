@@ -38,6 +38,8 @@ object OpenPnlSanity {
         val source: String,
     )
 
+    internal fun hasConcretePool9499(pool: String) = concretePool6680(pool) != null
+
     private fun concretePool6680(pool: String): String? {
         val p = pool.trim().uppercase()
         if (p.isBlank()) return null
@@ -276,7 +278,8 @@ object OpenPnlSanity {
             return reject("ENTRY_PRICE_SENTINEL_6680", entryPrice, currentPrice, context, emit, mint)
         }
 
-        val sameSource = eSrc.isNotBlank() && cSrc.isNotBlank() && eSrc == cSrc
+        // This display label is shared by different routes. It proves no common price source.
+        val sameSource = eSrc.isNotBlank() && cSrc.isNotBlank() && eSrc == cSrc && cSrc != "HELD_QUANTITY_EXIT_ESTIMATE"
         val entryConcretePool6680 = concretePool6680(entryPool)
         val currentConcretePool6680 = concretePool6680(currentPool)
         val samePool = entryConcretePool6680 != null && currentConcretePool6680 != null &&

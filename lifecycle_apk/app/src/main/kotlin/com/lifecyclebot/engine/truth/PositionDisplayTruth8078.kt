@@ -379,6 +379,21 @@ object PositionDisplayTruth8078 {
         return quote.reservePool9499
     }
 
+    // A held estimate describes the quantity, not the pool. A missing identity must still
+    // fail the extreme-ratio check, but it cannot establish contradictory provenance.
+    // A named, different pool (including case changes) retains the normal quarantine.
+    private fun basisSource9499(quote: HeldExitQuote8189.Quote8189?, entryPool: String, display: String): String {
+        if (quote == null) return display
+        return when (quote.source) {
+            HeldExitQuote8189.SOURCE_8189, "VENUE_RESERVE_CURVE" ->
+                if (quote.reservePool9499.isBlank()) "" else display
+            "VENUE_RESERVE_POOL" ->
+                if (!com.lifecyclebot.engine.OpenPnlSanity.hasConcretePool9499(quote.reservePool9499) ||
+                    !com.lifecyclebot.engine.OpenPnlSanity.hasConcretePool9499(entryPool)) "" else display
+            else -> display
+        }
+    }
+
     fun view(ts: TokenState, nowMs: Long = System.currentTimeMillis()): View {
         val pos = ts.position
         val mode = if (pos.isPaperPosition) "PAPER" else "LIVE"
@@ -434,7 +449,7 @@ object PositionDisplayTruth8078 {
             com.lifecyclebot.engine.OpenPnlSanity.inspect(
                 entryPrice = entryUsd, currentPrice = markUsd,
                 entrySource = canon?.entryPriceSource ?: pos.entryPriceSource,
-                currentSource = markSource,
+                currentSource = basisSource9499(exitQuote, canon?.entryPoolAddress ?: pos.entryPoolAddress, markSource),
                 entryPool = canon?.entryPoolAddress ?: pos.entryPoolAddress,
                 currentPool = if (exitQuote == null) ts.lastPricePoolAddr else quotePool9499(ts.mint, exitQuote, canon),
                 priceBasisRescaled = pos.priceBasisRescaled,
