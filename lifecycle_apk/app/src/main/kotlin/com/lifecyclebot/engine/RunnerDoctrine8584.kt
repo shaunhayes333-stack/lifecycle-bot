@@ -51,8 +51,18 @@ object RunnerDoctrine8584 {
     /** The position's entry lane: the canonical position's own lane (immutable), else its trading mode. */
     fun entryLane8630(ts: com.lifecyclebot.data.TokenState): String {
         val canonical = try {
-            val pid = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint, ts.position.isPaperPosition)
-            com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(pid)?.lane
+            // An explicit position ID always wins. Do not borrow another entry's lane from a mint cache.
+            val lot = ts.position
+            val mode = if (lot.isPaperPosition) "PAPER" else "LIVE"
+            val row = if (lot.positionId.isNotBlank()) {
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(lot.positionId)
+            } else {
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().singleOrNull {
+                    it.mint == ts.mint && it.mode.equals(mode, true) &&
+                        !com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.isCryptoAltTraderOwned8082(it)
+                }
+            }
+            row?.takeIf { it.mint == ts.mint && it.mode.equals(mode, true) }?.lane
         } catch (_: Throwable) { null }
         return canonical?.takeIf { it.isNotBlank() && !it.equals("STANDARD", ignoreCase = true) } ?: ts.position.tradingMode
     }

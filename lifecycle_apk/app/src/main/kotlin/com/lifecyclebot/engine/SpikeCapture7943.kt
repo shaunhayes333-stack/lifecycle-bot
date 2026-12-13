@@ -29,7 +29,7 @@ object SpikeCapture7943 {
     private val rearms = ConcurrentHashMap<String, Int>()
     private val rearmed = java.util.concurrent.atomic.AtomicLong(0)
     /** V5.0.7944 — a non-curve mark must be this fresh to sell on (a stale print is not a spike). */
-    private const val FRESH_MARK_MS_7944 = 5_000L
+    internal const val FRESH_MARK_MS_7944 = 5_000L
 
     /**
      * V5.0.7944 — the sell for [tier] did not land (another sell held the lock, no
@@ -138,7 +138,7 @@ object SpikeCapture7943 {
         // only; the chart reader's tier-1 exits (dev sold, rug) are still offered beside it.
         if (try { CoinExit9452.onMark9452(ts, px, nowMs, sell) } catch (_: Throwable) { false }) {
             // V5.0.9456 — on a runner-doctrine lane the per-coin exit is the loss side only; the doctrine ladder's rungs are offered
-            if (px != null && px > 0.0 && ts.lastPriceUpdate > 0L && nowMs - ts.lastPriceUpdate <= FRESH_MARK_MS_7944 &&
+            if (px != null && CoinExit9452.observed9489(px, ts.lastPrice, ts.lastPriceUpdate, ts.position.entryTime, nowMs) &&
                 CoinExit9452.ladderRides9456(ts) && rungMarkAuthoritative8331(ts)) try { onMark(ts, px, sell) } catch (_: Throwable) {}
             try { chartExit7950(ts, px, nowMs, tick8144.tier1Only8144) } catch (_: Throwable) {}
             return px

@@ -64,14 +64,25 @@ object CoinExit9452 {
         val closes = ArrayDeque<Double>()   // gross % at each 10 s close
         var barStart = 0L
         var lastGross = Double.NaN
+        var lastStopMult = Double.NaN
+        var lastRides = false
+        @Volatile var seenAt = 0L
+        var lastSellMs = 0L
+        var lastWasSlice = false
     }
     private val states = ConcurrentHashMap<String, State>()
-    /** V5.0.9456 — position key -> its last mark here: an exit that is not running owns nothing. */
-    private val lastMark9456 = ConcurrentHashMap<String, Long>()
+    // Only actual observations advance the position clock.
+    private val invalidMark9489 = AtomicLong(0)
+    internal fun observed9489(px: Double, lastPrice: Double, at: Long, entry: Long, now: Long): Boolean =
+        px.isFinite() && px > 0.0 && px == lastPrice && entry > 0L &&
+            at >= entry && now - at in 0L..SpikeCapture7943.FRESH_MARK_MS_7944
+
+    internal fun cooldown9489(lastMs: Long, lastWasSlice: Boolean, fraction: Double, nowMs: Long): Boolean =
+        lastMs > 0L && nowMs - lastMs in 0L until SELL_RETRY_MS_9452 && !(lastWasSlice && fraction == 1.0)
+
     internal const val RUNNING_MS_9456 = 15_000L
     private val doctrineMarks9456 = AtomicLong(0)
     private val notRunning9456 = AtomicLong(0)
-    private val lastSell = ConcurrentHashMap<String, Long>()
     private val held = AtomicLong(0)
     private val partialsHeld = AtomicLong(0)
     private val exits = ConcurrentHashMap<String, AtomicLong>()
@@ -166,12 +177,12 @@ object CoinExit9452 {
 
     // ── ownership ──
 
-    private fun key(ts: TokenState) = "${ts.mint}|${ts.position.entryTime}"
+    private fun key(ts: TokenState) = ts.position.let { "${ts.mint}|${it.positionId}|${it.entryTime}|${it.entryPrice.toBits()}" }
 
     /** Does this exit own [ts]'s open live position AND run its exit (V5.0.9456: a mark here in the last 15 s)? */
     private fun ownsRunning9456(ts: TokenState): Boolean {
         if (!owns9452(ts)) return false
-        if (running9456(lastMark9456[key(ts)], System.currentTimeMillis())) return true
+        if (running9456(states[key(ts)]?.seenAt, System.currentTimeMillis())) return true
         notRunning9456.incrementAndGet()
         try { PipelineHealthCollector.labelInc("COINEXIT_NOT_RUNNING_RELEASED_9456") } catch (_: Throwable) {}
         return false
@@ -210,33 +221,54 @@ object CoinExit9452 {
     fun onMark9452(ts: TokenState, px: Double?, nowMs: Long, sell: (TokenState, Double, String) -> Unit): Boolean {
         if (!owns9452(ts)) return false
         val pos = ts.position
-        if (px == null || !(px > 0.0)) return true
+        // Poll time cannot renew authority, form bars or ratchet a peak. No fallback
+        // history price may borrow a clock from a different observation.
+        val at = ts.lastPriceUpdate
+        if (px == null || !observed9489(px, ts.lastPrice, at, pos.entryTime, nowMs) || at != ts.lastPriceUpdate) {
+            invalidMark9489.incrementAndGet()
+            return true
+        }
         val g = (px / pos.entryPrice - 1.0) * 100.0
         if (!g.isFinite()) return true
         val k = key(ts)
-        if (lastMark9456.size > 2_000) lastMark9456.clear()
-        lastMark9456[k] = nowMs
-        if (states.size > 2_000) states.clear()
-        val st = states.getOrPut(k) { State(R_DEFAULT_PCT_9452, g) }
+        if (pos !== ts.position) return true
+        val st = states[k] ?: synchronized(states) {
+            states[k] ?: run {
+                if (states.size >= 2_000) {
+                    // Do not drop an active runner's peak when another coin enters.
+                    states.entries.removeIf { nowMs - it.value.seenAt > 3_600_000L }
+                    if (states.size >= 2_000) states.minByOrNull { it.value.seenAt }?.let { states.remove(it.key, it.value) }
+                }
+                State(R_DEFAULT_PCT_9452, g).also { states[k] = it }
+            }
+        }
         val taken = halfTaken9452(pos.partialSoldPct)
-        val rides9462 = ladderRides9456(ts)
         val lane9462 = try { RunnerDoctrine8584.entryLane8630(ts) } catch (_: Throwable) { "" }
+        val rides9462 = try { RunnerDoctrine8584.rides8584(lane9462) } catch (_: Throwable) { false }
         val stopMult9462 = try { com.lifecyclebot.engine.truth.ExitRegret7752.stopMultFor(lane9462) } catch (_: Throwable) { 1.0 }
         if (stopMult9462 > 1.0) stopRoom9462.incrementAndGet()
         synchronized(st) {
+            if (at < st.seenAt || (at == st.seenAt && g != st.lastGross)) return true
+            st.seenAt = at
             if (g > st.peak) st.peak = g
-            val bar = nowMs / BAR_MS_9452
+            val bar = at / BAR_MS_9452
             if (st.barStart == 0L) st.barStart = bar
-            if (bar != st.barStart && st.lastGross.isFinite()) {
+            val completedBar = bar != st.barStart && st.lastGross.isFinite()
+            if (completedBar) {
                 st.closes.addLast(st.lastGross)
                 while (st.closes.size > MAX_CLOSES_9452) st.closes.removeFirst()
                 st.barStart = bar
             }
             st.lastGross = g
             // R is the coin's own until the half is banked; from then it is fixed.
-            if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
+            // Re-sort the closes only when a risk input changes.
+            if (completedBar || st.lastStopMult != stopMult9462 || st.lastRides != rides9462) {
+                if (!taken) st.r = liveRisk9462(risk9452(medianSwing9452(st.closes.toList())), rides9462, stopMult9462)   // V5.0.9462
+                st.lastStopMult = stopMult9462
+                st.lastRides = rides9462
+            }
         }
-        val doctrine9456 = ladderRides9456(ts)
+        val doctrine9456 = rides9462
         if (doctrine9456) doctrineMarks9456.incrementAndGet()
         val why = (if (doctrine9456) decideLoss9456(g, st.r) else decide9452(g, st.peak, st.r, taken)) ?: return true
         // V5.0.9462 — the +2R half waits while the regret book says this lane's takes were followed by the price running on
@@ -244,12 +276,15 @@ object CoinExit9452 {
             !takeDue9462(g, st.r, try { com.lifecyclebot.engine.truth.ExitRegret7752.profitMultFor7888(lane9462) } catch (_: Throwable) { 1.0 })) {
             takeHeldByRegret9462.incrementAndGet(); return true
         }
-        if (nowMs - (lastSell[k] ?: 0L) < SELL_RETRY_MS_9452) return true
-        if (lastSell.size > 2_000) lastSell.clear()
-        lastSell[k] = nowMs
         val (reason, frac) = why
+        synchronized(st) {
+            if (st.seenAt != at || pos !== ts.position || k != key(ts)) return true
+            if (cooldown9489(st.lastSellMs, st.lastWasSlice, frac, nowMs)) return true
+            st.lastSellMs = nowMs
+            st.lastWasSlice = frac < 1.0
+        }
         try { sell(ts, frac, reason) } catch (_: Exception) {
-            lastSell.remove(k, nowMs)
+            synchronized(st) { if (st.lastSellMs == nowMs && st.lastWasSlice == (frac < 1.0)) st.lastSellMs = 0L }
             try { PipelineHealthCollector.labelInc("COINEXIT_SELL_DISPATCH_FAILED_9452") } catch (_: Throwable) {}
             return true
         }
@@ -266,7 +301,7 @@ object CoinExit9452 {
 
     /** The pipeline report's line. */
     fun statusLine9452(): String =
-        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} open=${states.size} " +
+        "coinExit9452{held=${held.get()} partialsHeld=${partialsHeld.get()} exits=${exits.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value.get()}" }} tracked=${states.size} invalidMark9489=${invalidMark9489.get()} " +
             "doctrineLossSideMarks9456=${doctrineMarks9456.get()} notRunningReleased9456=${notRunning9456.get()} " +
             "stop9462{doctrineFloor=${DOCTRINE_STOP_PCT_9462.toInt()}% marksWithRegretRoom=${stopRoom9462.get()} takeHeldByRegret=${takeHeldByRegret9462.get()}}}"
 }

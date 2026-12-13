@@ -2104,16 +2104,28 @@ class BotService : Service() {
         // V5.0.8153 — every open live position's balance proof and confirmed venue stay warm (low-priority prewarm lane),
         // so a stop's trigger -> broadcast never starts with blocking wallet / venue reads.
         com.lifecyclebot.engine.sell.StopLatencyWiring8153.startPrewarm8153({ WalletManager.getWallet() }, { status.running && !isShuttingDown })
+        com.lifecyclebot.engine.sell.CloseLease.ownedHandoff9489 = { mint, reason, owner ->
+            dispatchEmergencyLot9489(mint, reason, owner)
+        }
         com.lifecyclebot.engine.sell.CloseLease.emergencyHandoff8087 = { mint8087, reason8087 ->
-            scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(reason8087)) {
-                val ts8087 = synchronized(status.tokens) { status.tokens[mint8087] }
-                if (ts8087 != null && ts8087.position.isOpen && !ts8087.position.isPaperPosition) {
-                    try {
-                        executor.requestSell(ts8087, reason8087, WalletManager.getWallet(),
-                            status.getEffectiveBalance(ConfigStore.load(applicationContext).paperMode))
-                    } catch (_: Throwable) {
-                        try { PipelineHealthCollector.labelInc("EXIT_EMERGENCY_HANDOFF_SELL_ERROR_8087") } catch (_: Throwable) {}
-                    }
+            dispatchEmergencyLot9489(mint8087, reason8087, null)
+        }
+    }
+
+    private fun dispatchEmergencyLot9489(mint8087: String, reason8087: String, owner: com.lifecyclebot.engine.sell.CloseLease.Lot?) {
+        scope.launch(com.lifecyclebot.engine.sell.EmergencyExitDispatcher7807.forReason(reason8087)) {
+            val ts8087 = synchronized(status.tokens) { status.tokens[mint8087] }
+            val lot = ts8087?.position ?: return@launch
+            if (lot.isOpen && !lot.isPaperPosition) {
+                if (owner != null && !owner.matches(com.lifecyclebot.engine.sell.CloseLease.Lot(lot.positionId, lot.entryTime))) {
+                    try { PipelineHealthCollector.labelInc("STALE_EMERGENCY_HANDOFF_9489") } catch (_: Throwable) {}
+                    return@launch
+                }
+                try {
+                    executor.requestSell(ts8087, reason8087, WalletManager.getWallet(),
+                        status.getEffectiveBalance(ConfigStore.load(applicationContext).paperMode), expectedLot = lot)
+                } catch (_: Throwable) {
+                    try { PipelineHealthCollector.labelInc("EXIT_EMERGENCY_HANDOFF_SELL_ERROR_8087") } catch (_: Throwable) {}
                 }
             }
         }

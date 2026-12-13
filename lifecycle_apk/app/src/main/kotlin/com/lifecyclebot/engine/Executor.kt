@@ -313,6 +313,12 @@ class Executor(
     private val sounds: SoundManager? = null,
 ) {
     companion object {
+        internal fun liveReserveRefusal9489(result: com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult): SellResult {
+            require(result != com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED)
+            return if (result == com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.REJECTED_ALREADY_CLOSED)
+                SellResult.ALREADY_CLOSED else SellResult.WAITING_POSITION_PROOF
+        }
+
         /** V5.0.9427 — a cull that was asked is asked again after this while its position stays open and still qualifies. */
         internal const val CULL_REASK_MS_9427 = 15_000L
 
@@ -23505,7 +23511,10 @@ class Executor(
         // PendingSellQueue.add() (which would emit SELL_RETRY_TEMPORARY_ONLY)
         // and does NOT emit SELL_NO_CURRENT_HELD_PROOF_NOT_RETRIED. The mint
         // is owned by BalanceProofPoller until proof arrives or zero confirmed.
-        WAITING_BALANCE_PROOF;
+        WAITING_BALANCE_PROOF,
+        // Nothing was signed. This is a live position identity/reservation wait.
+        // The current owner still holds the lot. Never book a close or queue by mint.
+        WAITING_POSITION_PROOF;
 
         /** Only these outcomes may retire specialist ownership; a refused/unsubmitted sell keeps the position. */
         fun settled8521(): Boolean = this == CONFIRMED || this == PAPER_CONFIRMED || this == ALREADY_CLOSED
@@ -24624,7 +24633,8 @@ class Executor(
         // are NOT leased.
         val isLivePosition = !ts.position.isPaperPosition
         if (isLivePosition) {
-            val lease = com.lifecyclebot.engine.sell.CloseLease.acquire(ts.mint, ts.symbol ?: "?", requestReason)
+            val lease = com.lifecyclebot.engine.sell.CloseLease.acquireForLot(ts.mint, ts.symbol ?: "?", requestReason,
+                com.lifecyclebot.engine.sell.CloseLease.Lot(expectedLot.positionId, expectedLot.entryTime))
             if (lease == null) {
                 // A fresh close is already in flight for this mint — suppress the
                 // duplicate. The owning close job will complete or terminally fail.
@@ -24701,6 +24711,9 @@ class Executor(
                     // suppression for the poller's future re-entry).
                     SellResult.WAITING_BALANCE_PROOF ->
                         com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "WAITING_BALANCE_PROOF")
+                    // Wait on this lot's existing short cadence, without spending a route or advancing slippage.
+                    SellResult.WAITING_POSITION_PROOF ->
+                        com.lifecyclebot.engine.sell.CloseLease.recordPreRouteWait8288(ts.mint, lease)
                     // Retryable → keep the lease, record the attempt (de-pollutes reason).
                     SellResult.FAILED_RETRYABLE ->
                         if (preRoute8288) com.lifecyclebot.engine.sell.CloseLease.recordPreRouteWait8288(ts.mint, lease)  // V5.0.8288 — not a route attempt
@@ -28466,8 +28479,8 @@ class Executor(
         // safe: stamp() overwrites pending[mint].
         stampUnifiedExitForClose6920(ts, reason)
         // V5.0.6455 §SELL_DOOR_MIGRATION — CAS reserve BEFORE any live
-        // side effect. Blank/unknown positionId => fail closed (return
-        // ALREADY_CLOSED). Prevents DsXR94-style repeat live SELLs from
+        // side effect. Blank/unknown positionId waits for proof without assuming
+        // settlement. Prevents DsXR94-style repeat live SELLs from
         // ever reaching cash mutation / journal / reward.
         // V5.0.7129 — USE THE BUY-COMMITTED ANCHOR, NOT A FABRICATED ID.
         //
@@ -28491,15 +28504,19 @@ class Executor(
         // never fall back to mint-scan when it is present + resolvable." The LIVE
         // path skipped straight to the mirror and so never honoured it.
         //
-        // The mirror remains the fallback for positions with no runtime anchor
-        // (reconciler requeues, wallet-recovered rows). This only stops a REAL id
-        // from being discarded in favour of a synthetic one.
+        // A recovered row without a runtime anchor may use only one current
+        // LIVE meme position. The mirror can return a paper, stale or fabricated id.
         val anchorPidLive7129 = ts.position.positionId.trim()
         val terminalPidLive6455 = if (anchorPidLive7129.isNotBlank()) {
             try { PipelineHealthCollector.labelInc("LIVE_SELL_PID_FROM_BUY_ANCHOR_7129") } catch (_: Throwable) {}
             anchorPidLive7129
         } else {
-            com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint)
+            try {
+                com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().singleOrNull {
+                    it.mint == ts.mint && it.mode.equals("LIVE", true) && it.remainingQtyRaw.signum() > 0 &&
+                        !com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.isCryptoAltTraderOwned8082(it)
+                }?.positionId.orEmpty()
+            } catch (_: Throwable) { "" }
         }
         val reserveResultLive6455 = com.lifecyclebot.engine.truth.PositionStateLedger6454
             .reserveTerminalSell(terminalPidLive6455, reason)
@@ -28511,11 +28528,10 @@ class Executor(
                 )
                 PipelineHealthCollector.labelInc("LIVE_SELL_TERMINAL_RESERVE_REJECTED_6455")
             } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.sell.CloseLease.release(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.HostWalletTokenTracker.clearSellInFlight(ts.mint, "TERMINAL_RESERVE_REJECTED_6485") } catch (_: Throwable) {}
-            try { com.lifecyclebot.engine.sell.SellExecutionLocks.forceRelease(ts.mint) } catch (_: Throwable) {}
-            sellWait9265(ts.mint, "WAIT_RESERVE_$reserveResultLive6455")   // V5.0.9265 — the sell leg names why it waited
-            return SellResult.ALREADY_CLOSED
+            // An absent row or competing reservation proves no sale. The caller releases
+            // only its own execution lock in finally. Leave any other verifier intact.
+            sellWait9265(ts.mint, "WAIT_RESERVE_$reserveResultLive6455")
+            return liveReserveRefusal9489(reserveResultLive6455)
         }
         liveSellReservedPid7317.set(terminalPidLive6455)
         // V5.0.6486 — canonical LIVE sell mutation occurs only inside

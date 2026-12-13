@@ -31,6 +31,13 @@ object CloseLease {
 
     const val LEASE_TTL_MS: Long = 600_000L
 
+    /** No TokenState or wallet is retained by the retry timer. */
+    internal data class Lot(val pid: String, val entryMs: Long) {
+        fun matches(other: Lot): Boolean =
+            if (pid.isNotBlank() && other.pid.isNotBlank()) pid == other.pid
+            else entryMs > 0L && entryMs == other.entryMs
+    }
+
     data class Lease(
         val mint: String,
         val originalExitReason: String,
@@ -73,6 +80,7 @@ object CloseLease {
         // expose a new lease until those mutations have finished.
         @Volatile internal var signalInvalidating8521: Boolean = false
         internal var deferredRelease8521: String? = null
+        @Volatile internal var owner: Lot? = null
     }
 
     private val leases = ConcurrentHashMap<String, Lease>()
@@ -163,8 +171,11 @@ object CloseLease {
         return l
     }
 
+    fun acquire(mint: String, symbol: String, rawReason: String): Lease? =
+        acquireForLot(mint, symbol, rawReason, null)
+
     @Synchronized
-    fun acquire(mint: String, symbol: String, rawReason: String): Lease? {
+    internal fun acquireForLot(mint: String, symbol: String, rawReason: String, lot: Lot?): Lease? {
         if (mint.isBlank()) return null
         // V5.0.3746 — operator spec items 1, 4, 7: WAITING_BALANCE_PROOF must never
         // hold a close lease, and a NEW close lease must NEVER be acquired while
@@ -182,9 +193,17 @@ object CloseLease {
             } catch (_: Throwable) {}
             return null
         }
-        val existing = current(mint)
+        val prior = current(mint)
         val now = System.currentTimeMillis()
+        // Never transfer a stop, a retry timer or its backoff to a later purchase.
+        if (prior != null && lot != null && prior.owner?.matches(lot) == false) {
+            if (prior.inFlight || prior.signalInvalidating8521 || prior.finalityPending) return null
+            if (!leases.remove(mint, prior)) return null
+            selfRetryAt8094.remove(mint)
+        }
+        val existing = leases[mint]
         if (existing != null) {
+            if (lot != null && existing.owner?.pid.isNullOrBlank()) existing.owner = lot
             // V5.0.7807 — B1: an emergency never waits out a backoff scheduled for a
             // softer exit (up to 60s before 7807). It is gated only by its own
             // 2/3/5/8/10s cadence from the last attempt; an in-flight attempt is
@@ -235,6 +254,7 @@ object CloseLease {
         }
         val canonical = canonicalReason(rawReason)
         val lease = Lease(mint, canonical, now, now, 1, null)
+        lease.owner = lot
         val raced = leases.putIfAbsent(mint, lease)
         if (raced != null) {
             _dupSuppressed.incrementAndGet()
@@ -473,6 +493,14 @@ object CloseLease {
     /** Set by BotService: dispatch [reason] for [mint] on the emergency pool. */
     @Volatile var emergencyHandoff8087: ((mint: String, reason: String) -> Unit)? = null
 
+    @Volatile internal var ownedHandoff9489: ((String, String, Lot) -> Unit)? = null
+
+    private fun dispatchOwned9489(mint: String, reason: String, l: Lease) {
+        val lot = l.owner
+        if (lot == null) emergencyHandoff8087?.invoke(mint, reason)
+        else ownedHandoff9489?.invoke(mint, reason, lot)
+    }
+
     private val selfRetryAt8094 = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val retryTimer8094 by lazy {
         java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "emergency-retry-8094").apply { isDaemon = true } }
@@ -486,7 +514,9 @@ object CloseLease {
         pendingAtMs == null || pendingAtMs < nowMs || requestedAtMs < pendingAtMs
 
     private fun scheduleEmergencyRetry8094(mint: String, reason: String, eligibleAtMs: Long) {
-        if (emergencyHandoff8087 == null) return
+        val scheduledLease = current(mint) ?: return
+        if (scheduledLease.owner == null && emergencyHandoff8087 == null) return
+        if (scheduledLease.owner != null && ownedHandoff9489 == null) return
         val now = System.currentTimeMillis()
         val delay = selfRetryDelayMs8094(eligibleAtMs, now)
         val dueAt = now + delay
@@ -502,9 +532,12 @@ object CloseLease {
         if (!scheduled) return
         try {
             retryTimer8094.schedule({
-                if (selfRetryAt8094.remove(mint, dueAt) && current(mint) != null) {
+                val stillDue = synchronized(this) {
+                    leases[mint] === scheduledLease && selfRetryAt8094.remove(mint, dueAt) && current(mint) != null
+                }
+                if (stillDue) {
                     try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_EMERGENCY_SELF_RETRY_8094") } catch (_: Throwable) {}
-                    try { emergencyHandoff8087?.invoke(mint, reason) } catch (_: Throwable) {}
+                    try { dispatchOwned9489(mint, reason, scheduledLease) } catch (_: Throwable) {}
                 }
             }, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (_: Throwable) { selfRetryAt8094.remove(mint, dueAt) }
@@ -518,11 +551,12 @@ object CloseLease {
             com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_EMERGENCY_HANDOFF_8087")
             ForensicLogger.lifecycle("EXIT_EMERGENCY_HANDOFF_8087", "mint=${mint.take(10)} reason=${reason.take(60)} waitedMs=$waitedMs")
         } catch (_: Throwable) {}
-        val h = emergencyHandoff8087 ?: run {
+        val missing = if (l.owner == null) emergencyHandoff8087 == null else ownedHandoff9489 == null
+        if (missing) {
             try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("EXIT_EMERGENCY_HANDOFF_NO_DISPATCHER_8087") } catch (_: Throwable) {}
             return
         }
-        try { h(mint, reason) } catch (_: Throwable) {}
+        try { dispatchOwned9489(mint, reason, l) } catch (_: Throwable) {}
     }
 
     /**
