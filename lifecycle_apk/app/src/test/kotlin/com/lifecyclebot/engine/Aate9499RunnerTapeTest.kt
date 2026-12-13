@@ -58,4 +58,26 @@ class Aate9499RunnerTapeTest {
         clock.trade(bar, 9100L, 1.2, true, 2.0)
         assertEquals(1.2, bar[4], 0.0)
     }
+
+    @Test fun freshConsecutiveBuyingSchedulesOneReviewWithoutMintingAPick() {
+        val q = com.lifecyclebot.engine.truth.RunnerReview9499()
+        val a = doubleArrayOf(0.0, 54.55, 80.26, 37.82, 74.16, 62.0, 27.0, 36.4, 19.9)
+        val b = doubleArrayOf(10.0, 70.35, 118.4, 68.6, 110.94, 53.0, 22.0, 34.3, 25.4)
+        val e = requireNotNull(q.signal("mint", 1000, a, b, 21000))
+        assertEquals(21000L, e.close)
+        assertFalse(q.claim(e, 20999))
+        assertTrue(q.claim(e, 21000))
+        assertFalse(q.claim(e, 23000))
+        assertFalse(q.claim(e.copy(mint = "other"), 21999))
+        assertTrue(q.claim(e.copy(mint = "other"), 22000))
+        assertNull(q.signal("m", 1000, a, b, 26001))
+        assertNull(q.signal("m", 1000, a, b.copyOf().apply { this[0] = 20.0 }, 31000))
+        for ((i,v) in listOf(1 to 120.0, 4 to 80.26, 5 to 2.0, 6 to 54.0, 7 to 24.9, 8 to Double.NaN)) {
+            assertNull(q.signal("mint", 1000, a, b.copyOf().apply { this[i] = v }, 21000))
+        }
+        val lateA = a.copyOf().apply { this[0] = 110.0 }
+        val lateB = b.copyOf().apply { this[0] = 120.0 }
+        assertNull(q.signal("m", 1000, lateA, lateB, 131000))
+        assertTrue(q.report().contains("cycleStarts=0"))
+    }
 }

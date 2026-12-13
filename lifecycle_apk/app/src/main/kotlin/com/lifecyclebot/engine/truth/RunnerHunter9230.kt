@@ -268,6 +268,7 @@ object RunnerHunter9230 {
      */
     const val ORIGIN_9234 = "RUNNER_PICK_9230"
     @Volatile var dispatch9234: ((String, Pick9230) -> Unit)? = null
+    @Volatile internal var review9499: ((RunnerReview9499.Event) -> Unit)? = null
     private val dispatched9234 = AtomicLong()
     private val undispatched9234 = AtomicLong()
 
@@ -466,12 +467,36 @@ object RunnerHunter9230 {
         return Closed9499(i, firstCross, pick)
     }
 
+    // Only schedule an ordinary read when no armed or proven shadow pick owns
+    // this bar. Do not write picks, opportunities, candidate evidence or prices.
+    private fun reviewClosed9499(c: Coin, index: Int) {
+        val submit = review9499 ?: return
+        if (index < 1 || c.paired) return
+        val e = synchronized(c) {
+            if (c.picked || c.bars.lastIndex != index || c.bars[index][0] > 110.0) return
+            RunnerReview9499.live.signal(c.mint, c.bornMs, c.bars[index - 1], c.bars[index], System.currentTimeMillis())
+        } ?: return
+        if (reviewCurrent9499(e, System.currentTimeMillis())) submit(e)
+    }
+
+    internal fun reviewCurrent9499(e: RunnerReview9499.Event, now: Long): Boolean {
+        if (!e.fresh(now) || RunnerLlm9230.filters9230(e.mint) || activePickAt(e.mint, now) != null) return false
+        val c = coins[e.mint] ?: return false
+        if (c.bornMs != e.birth || pairedNow9231(c) ||
+            com.lifecyclebot.network.MarketKey9107.of9107(e.mint) != com.lifecyclebot.network.MarketKey9107.PUMP_SOL) return false
+        return synchronized(c) {
+            val last = c.bars.lastOrNull() ?: return@synchronized false
+            !c.picked && c.bornMs + last[0].toLong() * 1_000L + BAR_MS_9230 == e.close &&
+                last[4] > e.high && (c.open?.get(4) ?: last[4]) > e.high
+        }
+    }
+
     private fun deliverClosed9499(mint: String, c: Coin, closed: Closed9499) {
         val firstCross = closed.firstCross
         val pick = closed.pick
         if (pick == null && synchronized(c) { closed.index != c.bars.lastIndex }) return
         if (firstCross && !c.paired) RunnerLlm9230.request9230(mint, c.bornMs)
-        val p = pick ?: shadowFire9377(mint, c) ?: return
+        val p = pick ?: shadowFire9377(mint, c) ?: return reviewClosed9499(c, closed.index)
         if (p.shadow9377 != null) { dispatchPick9377(mint, p); return }
         if (pairedNow9231(c)) {
             if (!pairedArmed9231()) { pairedShadowPicks.incrementAndGet(); return }

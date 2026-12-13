@@ -11213,6 +11213,20 @@ class BotService : Service() {
         }
         // V5.0.9234 — a runner-hunter pick runs its full pipeline at once: a row priced at the pick's own bar when it has none
         //    (no DexScreener wait), then the fast lane on the armed reserve (it may wait inside its 30 s window). Every gate stands.
+        com.lifecyclebot.engine.truth.RunnerHunter9230.review9499 = review@{ event ->
+            if (!status.running || !BotRuntimeController.isLiveGeneration(streamGeneration) ||
+                !RuntimeModeAuthority.isLive() || !status.tokens.containsKey(event.mint)) return@review
+            val session = streamGeneration
+            scope.launch(Dispatchers.IO) {
+                if (!reviewReady9499(event, session)) return@launch
+                val cfg = ConfigStore.load(applicationContext)
+                if (!cfg.paperMode && reviewReady9499(event, session) &&
+                    com.lifecyclebot.engine.truth.RunnerReview9499.live.claim(event, System.currentTimeMillis())) {
+                    fastLaneEvaluate7277(event.mint, cfg, com.lifecyclebot.engine.truth.RunnerReview9499.ORIGIN,
+                        onceKey = event.key, review9499 = event, reviewSession9499 = session)
+                }
+            }
+        }
         com.lifecyclebot.engine.truth.RunnerHunter9230.dispatch9234 = dispatch9234@{ mint, pick ->
             if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration)) {
                 // Superseded by V5.0.9311: a wall-clock bucket was not the originating pick's identity.
@@ -26636,6 +26650,16 @@ if (hotExitHandledSweep) {
         } catch (_: Throwable) { dispatch.finish(false) }
     }
 
+    private fun reviewReady9499(e: com.lifecyclebot.engine.truth.RunnerReview9499.Event, session: Long): Boolean {
+        if (!status.running || !BotRuntimeController.isLiveGeneration(session) || !RuntimeModeAuthority.isLive()) return false
+        val row = status.tokens[e.mint] ?: return false
+        if (row.position.isOpen || row.safety.isBlocked || row.safety.tier == SafetyTier.HARD_BLOCK ||
+            row.safety.hardBlockReasons.isNotEmpty() || DecisionCycleQueue9302.runtime.active9478(
+                DecisionCycleQueue9302.Key(e.mint, session, false))) return false
+        return try { com.lifecyclebot.engine.truth.RunnerHunter9230.reviewCurrent9499(e, System.currentTimeMillis()) }
+            catch (_: Exception) { false }
+    }
+
     private fun currentOffer9499(wake: OfferWake9499.Offer, generation: Long): Boolean {
         if (generation != wake.generation || !RuntimeModeAuthority.isLive() ||
             !BotRuntimeController.isLiveGeneration(generation)) return false
@@ -26691,7 +26715,9 @@ if (hotExitHandledSweep) {
                                      slotOrigin9302: String = origin,
                                      heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
                                      curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null,
-                                     offer9499: OfferWake9499.Offer? = null) {
+                                     offer9499: OfferWake9499.Offer? = null,
+                                     review9499: com.lifecyclebot.engine.truth.RunnerReview9499.Event? = null,
+                                     reviewSession9499: Long = 0L) {
         if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
@@ -26709,6 +26735,8 @@ if (hotExitHandledSweep) {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
             if (offer9499 != null && (completedHeardPass9321 || !currentOffer9499(offer9499, generation9054))) return false
+            if (review9499 != null && (completedHeardPass9321 || cfg.paperMode || generation9054 != reviewSession9499 ||
+                mint != review9499.mint || onceKey != review9499.key || !reviewReady9499(review9499, generation9054))) return false
             if (curveAnswer9327 != null && (generation9054 != curveAnswer9327.generation || !RuntimeModeAuthority.isLive() ||
                 (!completedHeardPass9321 && !curveAnswer9327.current()))) return false
             if (heardNudge9321 != null && (generation9054 != heardNudge9321.generation || RuntimeModeAuthority.isPaper() != heardNudge9321.paper ||
@@ -26774,6 +26802,7 @@ if (hotExitHandledSweep) {
                 }
                 try {
                     if (!valid9054()) return@launch
+                    if (review9499 != null) com.lifecyclebot.engine.truth.RunnerReview9499.live.begin(review9499, System.currentTimeMillis())
                     seedPriceFromTape9217(mint)   // V5.0.9217 — a coin with no price yet is judged on the print the tape holds
                     fastLanePass9238.set(true)   // V5.0.9238
                     fastLaneOrigin9302.set(origin)
