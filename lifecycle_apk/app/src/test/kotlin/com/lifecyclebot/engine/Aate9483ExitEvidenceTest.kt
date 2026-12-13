@@ -43,10 +43,39 @@ class Aate9483ExitEvidenceTest {
         val share = Evidence.finalShare("p", "m", listOf(buy, part, last, last.copy(positionId = "reentry"),
             last.copy(mode = "paper")))!!
         assertEquals(0.52, share, 1e-9)
-        assertEquals(90.0, Evidence.markedHold(25.0, 100.0, share)!!, 1e-9)
-        assertEquals(-7.5, Evidence.markedHold(25.0, -50.0, share)!!, 1e-9)
-        assertEquals(150.0, Evidence.markedHold(25.0, 100.0, 1.0)!!, 1e-9)
-        assertNull(Evidence.markedHold(25.0, Double.NaN, share))
+        val cash = Evidence.cash9493("p","m",listOf(buy,part,last))!!
+        assertEquals(90.0, Evidence.markedHold9493(cash,.25,25.0,100.0,30)!!,1e-9)
+        assertEquals(-7.5, Evidence.markedHold9493(cash,.25,25.0,-50.0,30)!!,1e-9)
+        val single = Evidence.cash9493("p","m",listOf(buy,last.copy(soldQty=BigInteger.TEN,
+            allocatedCostBasisSol=1.0,grossProceedsSol=1.25,netProceedsSol=1.25,realizedPnlSol=.25,realizedReturnPct=25.0)))!!
+        assertEquals(150.0, Evidence.markedHold9493(single,.25,25.0,100.0,30)!!,1e-9)
+        assertNull(Evidence.markedHold9493(cash,.25,25.0,Double.NaN,30))
+    }
+
+    @Test fun fixedFeesAndPriorSalesStayFixed() {
+        val entry = buy.copy(entryFeesSol=.01)
+        val exit = last.copy(exitFeesSol=.02,netProceedsSol=.63,performanceFeeSol8391=.015)
+        val cash = Evidence.cash9493("p","m",listOf(entry,part,exit))!!
+        assertEquals(.22,cash.net,1e-12)
+        assertEquals(87.0,Evidence.markedHold9493(cash,.22,22.0,100.0,30)!!,1e-9)
+        assertNull(Evidence.markedHold9493(cash,.22,25.0,100.0,30))
+        assertNull(Evidence.markedHold9493(cash,.25,25.0,100.0,30))
+        assertNull(Evidence.markedHold9493(cash,.22,22.0,100.0,29))
+        for (bad in listOf(exit.copy(exitFeesSol=.00), exit.copy(allocatedCostBasisSol=.61),
+            exit.copy(remainingCostBasisSol=.01), exit.copy(basisDerived8418=true),
+            exit.copy(performanceFeeSol8391=.03),exit.copy(grossProceedsSol=Double.NaN))) {
+            assertNull(Evidence.cash9493("p","m",listOf(entry,part,bad)))
+        }
+    }
+
+    @Test fun independentlyCheckTheReturnAgainstPrincipalEvenForLargeWins() {
+        assertFalse(Evidence.matchesReturn9493(.0517,-.007382016,-13.865846814092878))
+        assertFalse(Evidence.matchesReturn9493(.0517,-.000774651,-1.455048607370107))
+        assertFalse(Evidence.matchesReturn9493(.054779276,-.00608583118,-11.427))
+        assertTrue(Evidence.matchesReturn9493(.0517,.0178869,34.59748549323018))
+        assertTrue(Evidence.matchesReturn9493(.01,.5688,5688.0))
+        assertFalse(Evidence.matchesReturn9493(.01,.567,5688.0))
+        assertFalse(Evidence.matchesReturn9493(.0,.0,25.0))
     }
 
     @Test fun incompleteOrConflictingReceiptsStayUnresolved() {

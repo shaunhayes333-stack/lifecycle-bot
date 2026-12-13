@@ -34,10 +34,10 @@ object ExitRegret7752 {
     private const val MARK_MAX_AGE_MS_7752 = 2L * 60_000L
     private const val FETCH_GAP_MS_7752 = 20_000L
     // Keep the old unclocked aggregates on disk. Their membership cannot be recovered from totals.
-    private const val PERSIST_KEY_7752 = "EXIT_REGRET_9483"
+    private const val PERSIST_KEY_7752 = "EXIT_REGRET_9493"
 
     private class Pending(val positionId: String, val mint: String, val lane: String, val family: String, val realizedPct: Double, val exitPx: Double, val dueMs: Long,
-        val reason: String, val holdMin: Int, val setup: String, val closedMs: Long)
+        val reason: String, val holdMin: Int, val setup: String, val closedMs: Long, val realizedSol: Double)
 
     // Diagnostic receipts only. No aggregation or disk write on the sale path.
     private val recent9483 = ArrayDeque<String>()
@@ -45,7 +45,7 @@ object ExitRegret7752 {
                             after: Double? = null, hold: Double? = null) {
         val row = "LIVE mint=${p.mint} position=${p.positionId} lane=${p.lane} setup=${p.setup.ifBlank { "UNKNOWN" }} " +
             "exit=${p.reason} closed=${p.closedMs} due=${p.dueMs} checked=$now state=$state " +
-            "realizedPct=${p.realizedPct} finalShare=$share afterPct=$after markedHoldPct=$hold"
+            "realizedSol=${p.realizedSol} realizedPct=${p.realizedPct} finalShare=$share afterPct=$after markedHoldPct=$hold"
         synchronized(this) {
             if (recent9483.size == 8) recent9483.removeFirst()
             recent9483.addLast(row)
@@ -165,7 +165,7 @@ object ExitRegret7752 {
         // neither a stop nor a profit family, and the exit that owns every live meme position taught the regret book nothing.
         reason.removePrefix("COINEXIT_9452_").split('_').takeWhile { w -> w.isNotEmpty() && w.all { it.isUpperCase() } }.take(4).joinToString("_").ifBlank { "UNKNOWN" }
 
-    /** Single-sale compatibility calculation. Multi-leg positions use markedHold instead. */
+    /** Single-sale compatibility calculation. The exit learner uses markedHold9493 with actual receipts. */
     fun holdPct(realizedPct: Double, exitPx: Double, laterPx: Double): Double =
         ((1.0 + realizedPct / 100.0) * (laterPx / exitPx) - 1.0) * 100.0
 
@@ -187,7 +187,7 @@ object ExitRegret7752 {
         val entryMs = env.atMs - env.holdingTimeMs.coerceAtLeast(0L)
         val due = maxOf(entryMs + HOLD_MS_7752, env.atMs + MIN_AFTER_CLOSE_MS_7752)
         pending[env.tradeId] = Pending(env.positionId, env.mint, CanonicalLaneIdentity6506.canonical(env.lane), family(env.exitReason), env.realizedReturnPct, exitPx, due,
-            env.exitReason, (env.holdingTimeMs.coerceAtLeast(0L) / 60_000L).toInt(), env.entrySetup, env.atMs)
+            env.exitReason, (env.holdingTimeMs.coerceAtLeast(0L) / 60_000L).toInt(), env.entrySetup, env.atMs, env.realizedPnlSol)
         try { PipelineHealthCollector.labelInc("EXIT_REGRET_TRACKED_7752") } catch (_: Throwable) {}
     }
 
@@ -226,13 +226,14 @@ object ExitRegret7752 {
                 continue
             }
             val after = (px / p.exitPx - 1.0) * 100.0
-            val share = try {
-                ExitEvidence9483.finalShare(p.positionId, p.mint, EconomicEventSchema6464.snapshot())
+            val cash: ExitEvidence9483.Cash9493? = try {
+                ExitEvidence9483.cash9493(p.positionId, p.mint, EconomicEventSchema6464.snapshot())
             } catch (_: Exception) { null }
-            val hold = share?.let { ExitEvidence9483.markedHold(p.realizedPct, after, it) }
+            val share = cash?.finalShare
+            val hold = cash?.let { ExitEvidence9483.markedHold9493(it, p.realizedSol, p.realizedPct, after, p.closedMs) }
             if (hold == null) {
                 unresolvedLegs9483.incrementAndGet()
-                receipt9483(p, nowMs, "UNRESOLVED", share, after)
+                receipt9483(p, nowMs, if (cash == null) "UNRESOLVED_LEGS" else "UNRESOLVED_CLOSE", share, after)
                 continue
             }
             receipt9483(p, nowMs, "MARK_ONLY", share, after, hold)

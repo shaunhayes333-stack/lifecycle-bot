@@ -27,10 +27,24 @@ internal object ExitEvidence9483 {
 
     fun fresh(now: Long, stamp: Long, maxAge: Long) = stamp > 0L && now >= stamp && now - stamp <= maxAge
 
-    /** Percentage of total net proceeds attributable to the last sale, expressed as a fraction.
-     * An incomplete or ambiguous ledger is unusable. Never assume the terminal sold the whole lot.
-     */
-    fun finalShare(position: String, mint: String, events: List<EconomicEventSchema6464.Event>): Double? {
+    /** A receipt covers one position. Entry principal excludes entry fees. */
+    class Cash9493(val principal: Double, val net: Double, val lastGross: Double, val finalShare: Double, val soldAt: Long)
+
+    // One lamport plus floating-point noise, including near zero. No percentage-based amnesty.
+    private fun agrees(a: Double, b: Double) = a.isFinite() && b.isFinite() &&
+        kotlin.math.abs(a - b) <= 1e-9 + 1e-13 * maxOf(kotlin.math.abs(a), kotlin.math.abs(b))
+
+    fun matchesReturn9493(principal: Double, net: Double, pct: Double) =
+        principal.isFinite() && principal > 0.0 && pct.isFinite() && agrees(net, principal * (pct / 100.0))
+
+    fun finalShare(position: String, mint: String, events: List<EconomicEventSchema6464.Event>): Double? =
+        cash9493(position, mint, events)?.finalShare
+
+    /** One ordered pass over actual legs. Check every allocation and fee against its own event. */
+    fun cash9493(position: String, mint: String, events: List<EconomicEventSchema6464.Event>): Cash9493? {
+        var principal = 0.0
+        var unallocated = 0.0
+        var entryFees = 0.0
         if (position.isBlank() || mint.isBlank()) return null
         var bought = BigInteger.ZERO
         var sold = BigInteger.ZERO
@@ -47,11 +61,26 @@ internal object ExitEvidence9483 {
             when (e) {
                 is EconomicEventSchema6464.Buy -> {
                     if (e.filledQty.signum() <= 0) return null
+                    if (!e.executedCostSol.isFinite() || e.executedCostSol <= 0.0 ||
+                        !e.entryFeesSol.isFinite() || e.entryFeesSol < 0.0) return null
+                    principal += e.executedCostSol
+                    unallocated += e.executedCostSol
+                    entryFees += e.entryFeesSol
                     bought += e.filledQty
                 }
                 is EconomicEventSchema6464.Sell -> {
                     if (e.soldQty.signum() <= 0 || !e.netProceedsSol.isFinite() || e.netProceedsSol < 0.0) return null
                     if (manual(e.exitReason8422) || bought - sold - e.soldQty != e.remainingQty) return null
+                    if (sold >= bought || e.soldQty > bought - sold || e.basisDerived8418 ||
+                        !e.grossProceedsSol.isFinite() || e.grossProceedsSol < 0.0 ||
+                        !e.exitFeesSol.isFinite() || e.exitFeesSol < 0.0 ||
+                        !e.performanceFeeSol8391.isFinite() || e.performanceFeeSol8391 < 0.0 ||
+                        e.performanceFeeSol8391 > e.exitFeesSol + 1e-9 ||
+                        !agrees(e.grossProceedsSol - e.exitFeesSol, e.netProceedsSol)) return null
+                    val allocated = unallocated * (e.soldQty.toDouble() / (bought - sold).toDouble())
+                    if (e.allocatedCostBasisSol <= 0.0 || !agrees(allocated, e.allocatedCostBasisSol)) return null
+                    unallocated -= e.allocatedCostBasisSol
+                    if (!agrees(unallocated, e.remainingCostBasisSol)) return null
                     if (e.partial) {
                         if (e.remainingQty.signum() <= 0) return null
                     } else {
@@ -66,13 +95,16 @@ internal object ExitEvidence9483 {
         val last = terminal ?: return null
         if (bought != sold ||
             proceeds <= 0.0 || !proceeds.isFinite()) return null
-        return last.netProceedsSol / proceeds
+        val net = proceeds - principal - entryFees
+        if (!net.isFinite() || !agrees(unallocated, 0.0)) return null
+        return Cash9493(principal, net, last.grossProceedsSol, last.netProceedsSol / proceeds, last.atMs)
     }
 
-    /** Counterfactual mark only. Earlier fills stay fixed. Assumes unchanged costs and SOL/USD. */
-    fun markedHold(realizedPct: Double, afterPct: Double, finalShare: Double): Double? {
-        if (!realizedPct.isFinite() || realizedPct < -100.0 || !afterPct.isFinite() ||
-            afterPct <= -100.0 || finalShare !in 0.0..1.0) return null
-        return (realizedPct + (100.0 + realizedPct) * finalShare * (afterPct / 100.0)).takeIf { it.isFinite() }
+    /** Hold only the final quantity. Fixed fees and SOL/USD. No claim of a tradable quote. */
+    fun markedHold9493(cash: Cash9493, realizedSol: Double, realizedPct: Double, afterPct: Double, closedMs: Long): Double? {
+        if (cash.soldAt > closedMs || !agrees(cash.net, realizedSol) ||
+            !matchesReturn9493(cash.principal, realizedSol, realizedPct) || realizedPct < -100.0 ||
+            !afterPct.isFinite() || afterPct <= -100.0) return null
+        return (realizedPct + cash.lastGross / cash.principal * afterPct).takeIf { it.isFinite() }
     }
 }
