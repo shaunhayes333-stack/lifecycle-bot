@@ -69,4 +69,19 @@ class Aate9480ResearchClockTest {
         assertEquals("CHAIN_READ", valid.getString("clockBasis9480"))
         assertNull(Follow.finish8993(pending, 1.1, at + hour + Label.graceFor7946(hour) + 1))
     }
+
+    @Test fun thePersistedOutcomeClockBeatsThePrintedHourAndDiskTime() {
+        val decision = 1796947754823L
+        val mark = JSONObject().put("mint", mint).put("observed", decision + 1317525L)
+            .put("read", decision + hour)
+        val row = JSONObject().put("mint", mint).put("t", decision).put("horizonMs", hour)
+            .put("net", -15.7752).put("reason", "NATIVE_CORE_OWN_ENSEMBLE_BELOW")
+            .put("followFiledAt9320", decision + hour).put("priceProof9043", JSONObject().put("outcome", mark))
+        assertEquals(Evidence.Quality.LATE, Evidence.read9043(row).quality)
+        assertFalse(Evidence.read9043(row).cohortEligible)
+        assertEquals(-15.7752, row.getDouble("net"), 0.0)
+        assertEquals(hour, row.getLong("horizonMs"))
+        mark.put("observed", decision + hour)
+        assertEquals(Evidence.Quality.PRICED, Evidence.read9043(row).quality)
+    }
 }

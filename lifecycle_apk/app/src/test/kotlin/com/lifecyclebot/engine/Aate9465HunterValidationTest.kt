@@ -133,10 +133,22 @@ class Aate9465HunterValidationTest {
         assertNotNull("NaN is the trained missing-value branch, not fabricated zero or a trade veto",S.fitCausal9465(missing,now()){false})
     }
 
+    @Test fun tightHeapKeepsAllLegacyRowsAndNeverStartsTheFit() {
+        S.resetForTest9462()
+        try {
+            repeat(S.MIN_ROWS_9462) { i ->
+                S.addRow9462(DoubleArray(45), -10.0, start + i * 1000L, availableMiB9481 = 79L)
+            }
+            assertEquals(Triple(0L, S.MIN_ROWS_9462.toLong(), false), S.trainingStateForTest9465())
+            assertEquals(S.MIN_ROWS_9462, S.rowsForTest9465().size)
+            assertNull(S.serving9462())
+        } finally { S.resetForTest9462() }
+    }
+
     @Test fun aNullCausalFitStillWaitsForTheExistingNewRowCadence() {
         S.resetForTest9462()
         try {
-            fun add(i:Int) = S.addRow9462(DoubleArray(45),-10.0,start+i*1000L)
+            fun add(i:Int) = S.addRow9462(DoubleArray(45),-10.0,start+i*1000L, availableMiB9481 = 80L)
             fun awaitAttempts(n:Long) {
                 val deadline=System.nanoTime()+5_000_000_000L
                 while (System.nanoTime()<deadline) {

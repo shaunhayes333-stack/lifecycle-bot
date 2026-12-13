@@ -6,6 +6,15 @@ import kotlin.math.max
 
 /** Research provenance is not the original trading objection, and a finite number is not price proof. */
 object ResearchEvidence9043 {
+    // Pure source clock. Used by both the standalone evidence reader and the device.
+    internal const val MAX_GRACE_9480 = 10L * 60_000L
+    internal fun grace9480(horizon: Long): Long = (horizon / 2).coerceIn(60_000L, MAX_GRACE_9480)
+    internal fun inside9480(at: Long, horizon: Long, observed: Long): Boolean {
+        if (at <= 0L || horizon <= 0L || observed < at) return false
+        val elapsed = observed - at
+        return elapsed >= horizon && elapsed - horizon <= grace9480(horizon)
+    }
+
     enum class Quality { PRICED, UNPRICED, QUARANTINED, LATE, UNREADABLE }
     data class Outcome(val quality: Quality, val net: Double, val originalReason: String, val detail: String = "") {
         val cohortEligible: Boolean get() = quality == Quality.PRICED || quality == Quality.UNPRICED || quality == Quality.QUARANTINED
@@ -53,9 +62,18 @@ object ResearchEvidence9043 {
         val original = originalReason9043(row)
         if (raw.startsWith("LATE_READ_8884:") || row.optString("quality9043") == Quality.LATE.name)
             return Outcome(Quality.LATE, Double.NaN, original, "OUTSIDE_HORIZON")
-        if (row.has("observationMs9480") && !ResearchFollow8884.inside9480(
+        if (row.has("observationMs9480") && !inside9480(
                 row.optLong("t"), row.optLong("horizonMs"), row.optLong("observationMs9480")))
             return Outcome(Quality.LATE, Double.NaN, original, "OUTSIDE_ORIGINAL_CLOCK_9480")
+        // Historical rows sometimes have an independent typed outcome even though the
+        // writer hardcoded the horizon. Never relabel them or substitute filing/peak time.
+        if (!row.has("observationMs9480") && row.has("t") && row.has("horizonMs")) {
+            val outcome = row.optJSONObject("priceProof9043")?.optJSONObject("outcome")
+            if (outcome != null && outcome.optLong("observed") > 0L && row.optString("mint").isNotBlank() &&
+                row.optString("mint") == outcome.optString("mint") &&
+                !inside9480(row.optLong("t"), row.optLong("horizonMs"), outcome.optLong("observed")))
+                return Outcome(Quality.LATE, Double.NaN, original, "LEGACY_MARK_OUTSIDE_HORIZON_9481")
+        }
         if (row.optString("quality9043") == Quality.QUARANTINED.name)
             return Outcome(Quality.QUARANTINED, Double.NaN, original, row.optString("qualityDetail9043", "PREVIOUSLY_QUARANTINED"))
         if (raw.startsWith("IMPLAUSIBLE_RATIO_8923:") || raw.startsWith("QUARANTINED_9043:"))

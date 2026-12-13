@@ -38,8 +38,7 @@ object ResearchFollow8884 {
     // Wall time at receipt can be much later than batch selection. Test both against the
     // original decision, with the same grace as the labeler. Never renew a wait on restart.
     internal fun inside9480(at: Long, horizon: Long, observed: Long): Boolean =
-        at > 0L && horizon > 0L && observed >= at &&
-            ForwardReturnLabeler7731.horizonOpen7809(observed - at, horizon)
+        ResearchEvidence9043.inside9480(at, horizon, observed)
     private const val JUP_8884 = "https://lite-api.jup.ag/price/v3?ids="
 
     /** One decision waiting for its next read ([next] = index into [HORIZONS_8884]). */

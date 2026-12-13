@@ -67,7 +67,7 @@ object ForwardReturnLabeler7731 {
     /** A mark older than this is not a price for this purpose (tightened for the 5-minute read). */
     private const val MARK_MAX_AGE_MS_7731 = 45_000L
     /** Lost-mark grace past the longest horizon before the observation is dropped. */
-    private const val LOST_GRACE_MS_7731 = 10L * 60_000L
+    private const val LOST_GRACE_MS_7731 = ResearchEvidence9043.MAX_GRACE_9480
     /** V5.0.7946 — one observation per mint and lane per 15 minutes (the read is 5). */
     private const val REOBSERVE_MS_7731 = 15L * 60_000L
     // V5.0.8064 — a fresh book: every cell before it was graded with spike credit live never banks (see captured7945).
@@ -87,7 +87,7 @@ object ForwardReturnLabeler7731 {
     )
 
     /** V5.0.7946 — Pure: how late a horizon may still be read: half the horizon, between 1 and 10 minutes. */
-    fun graceFor7946(horizonMs: Long): Long = (horizonMs / 2).coerceIn(60_000L, LOST_GRACE_MS_7731)
+    fun graceFor7946(horizonMs: Long): Long = ResearchEvidence9043.grace9480(horizonMs)
     private const val MAX_PENDING_7731 = com.lifecyclebot.engine.cortex.ForwardCheckpoint8401.MAX_PENDING_ROWS_9313
 
     /** V5.0.8031 — how full the pending book is (0..1): low-priority labels (native verdicts) back off above half. */

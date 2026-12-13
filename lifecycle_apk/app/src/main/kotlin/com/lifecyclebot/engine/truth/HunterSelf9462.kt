@@ -72,8 +72,8 @@ object HunterSelf9462 {
     /** The self-trained model while its walk-forward says it selects; null: the shipped trees serve. */
     fun serving9462(): Self9462? = self?.takeIf { it.serving }
 
-    /** RunnerHunter9230.grade9230: one scored moment's features and the net the target exit made of it. */
-    fun addRow9462(x: DoubleArray?, net: Double, bornMs: Long) {
+    /** Legacy fixture intake. Live observations use addObservation9465 and always read real heap. */
+    internal fun addRow9462(x: DoubleArray?, net: Double, bornMs: Long, availableMiB9481: Long? = null) {
         if (x == null || !net.isFinite()) return
         synchronized(rows) {
             if (rows.isNotEmpty() && rows[0].x.size != x.size) rows.clear()   // the feature list changed with a build
@@ -81,7 +81,7 @@ object HunterSelf9462 {
             if (rows.size > MAX_ROWS_9462) rows.subList(0, rows.size - MAX_ROWS_9462).clear()
         }
         newSince.incrementAndGet()
-        maybeTrain9462()
+        maybeTrain9462(availableMiB9481)
         saveSoon9462()
     }
 
@@ -245,13 +245,13 @@ object HunterSelf9462 {
             p.netSum > 0.0 && p.netSum.isFinite(), validation9465 = validation, peak2xRate9465 = peakRate)
     }
 
-    private fun maybeTrain9462() {
+    private fun maybeTrain9462(legacyFixtureMiB9481: Long? = null) {
         val n = synchronized(rows) { rows.size }
         if (n < MIN_ROWS_9462) { lastWhy = "rows $n < $MIN_ROWS_9462"; return }
         // superseded by V5.0.9465 — self != null alone retried every new legacy row when causal fitting returned null.
         if ((self != null || trainRuns.get() > 0L) && newSince.get() < RETRAIN_NEW_ROWS_9462) return
         // trading first: the fit waits while the heap is short (owner 12 Dec); it is a few seconds of one background thread
-        val free = try { val rt = Runtime.getRuntime(); (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())) / 1_048_576L } catch (_: Throwable) { 0L }
+        val free = legacyFixtureMiB9481 ?: try { val rt = Runtime.getRuntime(); (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory())) / 1_048_576L } catch (_: Throwable) { 0L }
         if (free < 80L) { lastWhy = "waiting for heap (free ${free}MB)"; return }
         if (!training.compareAndSet(false, true)) return
         newSince.set(0L)
