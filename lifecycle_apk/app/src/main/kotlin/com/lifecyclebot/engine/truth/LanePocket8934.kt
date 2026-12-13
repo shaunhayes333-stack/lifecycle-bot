@@ -396,7 +396,7 @@ object LanePocket8934 {
         val net = ResearchRows8877.rowNet8983(o)
         if (!net.isFinite()) return
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
-        val mcap = d("mcap")
+        val mcap = ResearchAsset9085.decisionCap9492(o)
         if (!lane.startsWith("CRYPTO_")) {   // V5.0.9012 — crypto lanes are unbanded, as at their own hour
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
@@ -456,7 +456,7 @@ object LanePocket8934 {
         if (lane.isBlank() || lane.startsWith("LPSTATE") || lane.startsWith("SETUP") || lane.startsWith("PLANWAIT") || lane.startsWith("ORIGIN")) return
         val h8991 = o.optLong("horizonMs", 0L)
         // V5.0.9440 — every lane's one-hour row is replayed on the owner's exit shape, per coin (before the design-horizon cut)
-        try { StopTargetPocket9440.learn(o, lane, ResearchAsset9085.identity(o), if (o.isNull("mcap")) Double.NaN else o.optDouble("mcap", Double.NaN), ResearchRows8877.rowNet8983(o)) } catch (_: Throwable) {}
+        try { StopTargetPocket9440.learn(o, lane, ResearchAsset9085.identity(o), ResearchAsset9085.decisionCap9492(o), ResearchRows8877.rowNet8983(o)) } catch (_: Throwable) {}
         if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }   // V5.0.8991
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val hold9308 = LaneGrade9077.DESIGNS_9077[lane]?.holdMs
@@ -464,7 +464,7 @@ object LanePocket8934 {
         // A witnessed early stop/target has its own clock. A later missing endpoint cannot erase either outcome.
         val lane9077 = if (managed9308) CoinGrades9286.modeledNet9290(o) else null
         val net = ResearchRows8877.rowNet8983(o) // endpoint only; never substitute -100% for an unread endpoint
-        val mcap = d("mcap")
+        val mcap = ResearchAsset9085.decisionCap9492(o)
         // V5.0.9342 — every lane x setup x cap zone keeps its own record (before the hunt-band cut: a zone outside it is a zone too)
         if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()   // V5.0.9348 — counted; superseded by V5.0.9415: not filed (rowNet8983 reads it UNKNOWN)
         try { SetupBand9342.learn(lane, o.optString("setup"), ResearchAsset9085.identity(o), mcap, net, d("liq"), rowExtras9002(o).first, o.optString("mode9347")) } catch (_: Throwable) {}

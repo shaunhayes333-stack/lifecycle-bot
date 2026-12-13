@@ -83,29 +83,32 @@ object DecisionReasons8031 {
         // One token observation time for all lanes; neither ownership nor final live admission is required to learn.
         val nowMs = System.currentTimeMillis()
         val mode9059=if(RuntimeModeAuthority.isPaper())"PAPER" else "LIVE"
+        val overlay9492 = NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource)
+        // One synchronous call only. Overlay identities have independent feeds and clocks.
+        val pass9492 = if (overlay9492) null else com.lifecyclebot.engine.truth.NativePricePass9492(ts, ts.mint, nowMs, mode9059)
         for (o in verdicts) {
-            val reason = "NATIVE_${if (o.eligible) "READY" else rule8031(o.reason)}"
-            // V5.0.8549 — a crypto-desk overlay's verdict is not a meme lane's pre-intent (it polluted every meme counter)
-            if (!NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource)) try { SpecialistOwnership7951.notePreIntent7951(o.lane, reason) } catch (_: Throwable) {}
-            nativeNamed.incrementAndGet()
             val observation = NativeDecisionEnrollment8372.observation(o.lane, o.eligible, o.gradeable, o.score, o.reason)
+            val reason = observation?.reason ?: "NATIVE_${if (o.eligible) "READY" else rule8031(o.reason)}"
+            // V5.0.8549 — a crypto-desk overlay's verdict is not a meme lane's pre-intent (it polluted every meme counter)
+            if (!overlay9492) try { SpecialistOwnership7951.notePreIntent7951(o.lane, reason) } catch (_: Throwable) {}
+            nativeNamed.incrementAndGet()
             if (observation == null) { nativeUngradeable8372.incrementAndGet(); continue }
             try {
                 val zone9059=com.lifecyclebot.engine.cortex.LanePlaybook7907.cachedZoneEvidence9059(ts.mint,o.lane,o.signalAtMs8535)
                 val signal9060=if(o.authoritative)com.lifecyclebot.engine.truth.NativeZoneContract9059.signal(
-                    if(NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource))"OVERLAY" else "PB",
+                    if(overlay9492)"OVERLAY" else "PB",
                     o.signalAtMs8535,o.firedSetup8535,zone9059?.second?:emptyList(),zone9059?.first?:"UNOBSERVED",
                     o.rawScore8535.toDouble(),o.scaleMax8535.toDouble(),o.confidence.toDouble(),nowMs) else null
                 // V5.0.8372: the 30%-full gate silently removed ALL native observations after warmup. The existing
                 // labeler still rejects duplicate episodes, unpriced observations and genuine capacity exhaustion.
                 // This is an observation only: no FDG allow, live intent, execution fanout or wallet mutation.
-                if (NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource)) {
+                if (overlay9492) {
                     if (!com.lifecyclebot.engine.cortex.CrossAssetCortex7931.observeNativeLong8372(ts,
                             observation.lane, observation.admitted, observation.reason, nowMs, observation.score,
                             nativeSetup9059=o.firedSetup8535,nativeSignalAt9059=o.signalAtMs8535,observationMode9059=mode9059,zoneSignal9059=signal9060)) continue
                 } else com.lifecyclebot.engine.truth.ForwardReturnLabeler7731.observe(ts, observation.lane,
                     observation.admitted, observation.reason, nowMs, observation.score,
-                    nativeSetup9059=o.firedSetup8535,nativeSignalAt9059=o.signalAtMs8535,observationMode9059=mode9059,zoneSignal9059=signal9060)
+                    nativeSetup9059=o.firedSetup8535,nativeSignalAt9059=o.signalAtMs8535,observationMode9059=mode9059,zoneSignal9059=signal9060, nativePass9492=pass9492)
                 nativeLabelled.incrementAndGet()
                 (if (observation.admitted) nativeReadyOffered8372 else nativeRefusedOffered8372).incrementAndGet()
             } catch (_: Throwable) {}

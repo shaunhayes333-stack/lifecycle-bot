@@ -27,6 +27,21 @@ object LaunchHour8628 {
         if (!queue.offer(Write(sql, args))) dropped.incrementAndGet()
     }
 
+    /** A small receipt on the existing database writer. Reserve half the queue for the primary tape. */
+    internal fun gap9492(mint: String, at: Long, lane: String, setup: String?, admitted: Boolean,
+                         mode: String?, reason: String?, gap: String, score: Int, signal: Long?, basis: LabelMark8386?) {
+        try {
+            if (queue.remainingCapacity() < 4096) { LabelRecovery9492.offered(false); return }
+            val mark = basis?.takeIf { it.mint == mint && it.known() && it.observedAtMs <= at && it.readAtMs <= at }
+            worker
+            val accepted = queue.offer(Write(LabelRecovery9492.INSERT, arrayOf(
+                mint, at, lane, setup?.takeIf { it.isNotBlank() } ?: "UNKNOWN", if (admitted) 1 else 0,
+                mode?.takeIf { it.isNotBlank() } ?: "UNKNOWN", reason.orEmpty().take(160), gap, score,
+                signal ?: 0L, mark?.usd ?: 0.0, mark?.observedAtMs ?: 0L, mark?.source ?: "UNKNOWN", mark?.venue.orEmpty())))
+            LabelRecovery9492.offered(accepted)
+        } catch (_: Exception) { LabelRecovery9492.failed(1) }
+    }
+
     internal fun rate9291(price: Double, at: Long) {
         record("INSERT OR IGNORE INTO sol_usd(minute,t,price) VALUES(?,?,?)", at / 60_000L, at, price)
     }
@@ -118,6 +133,7 @@ object LaunchHour8628 {
     private fun drain() {
         var db: SQLiteDatabase? = null
         var lastTrim = 0L
+        var gapTable9492 = false
         val batch = ArrayList<Write>(128)
         while (true) {
             batch.clear()
@@ -129,6 +145,7 @@ object LaunchHour8628 {
                 if (batch.size == 128 || left <= 0) break
                 batch.add(queue.poll(left, TimeUnit.NANOSECONDS) ?: break)
             }
+            var gapRows9492 = 0
             val m9453 = com.lifecyclebot.engine.AllocMeter9261.begin9263()   // V5.0.9453 — each written batch's own allocation (hot frames: drain 8.5 %)
             try {
                 val store = db ?: run {
@@ -158,9 +175,18 @@ object LaunchHour8628 {
                 }
                 val now = System.currentTimeMillis()
                 val trim = now < lastTrim || now - lastTrim >= HOUR
+                if (!gapTable9492) try {
+                    store.execSQL(LabelRecovery9492.CREATE)
+                    gapTable9492 = true
+                } catch (_: Exception) { /* a failed auxiliary migration cannot block the primary tape */ }
                 store.beginTransactionNonExclusive()
                 try {
-                    for (w in batch) store.execSQL(w.sql, w.args)
+                    for (w in batch) {
+                        if (w.sql != LabelRecovery9492.INSERT) store.execSQL(w.sql, w.args)
+                        else if (!gapTable9492) LabelRecovery9492.failed(1)
+                        else try { store.execSQL(w.sql, w.args); gapRows9492++ }
+                        catch (_: Exception) { LabelRecovery9492.failed(1) }
+                    }
                     if (trim) {
                         val cutoff = arrayOf<Any>(now - RETENTION - HOUR)
                         store.execSQL("DELETE FROM sol_usd WHERE t < ?", cutoff)
@@ -168,14 +194,20 @@ object LaunchHour8628 {
                         store.execSQL("DELETE FROM birth WHERE b < ?", cutoff)
                         store.execSQL("DELETE FROM trade WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM decision WHERE t < ?", cutoff)
+                        if (gapTable9492) try { store.execSQL("DELETE FROM label_gap_9492 WHERE t < ?", cutoff) }
+                        catch (_: Exception) { gapTable9492 = false }
                         store.execSQL("DELETE FROM creator WHERE t < ?", cutoff)
                         store.execSQL("DELETE FROM runner_cross_9050 WHERE b < ?", cutoff)
                         store.execSQL("INSERT OR REPLACE INTO retention_clock VALUES (1,?)", arrayOf(now))
                     }
                     store.setTransactionSuccessful()
                 } finally { store.endTransaction() }
+                LabelRecovery9492.committed(gapRows9492)
                 if (trim) lastTrim = now
-            } catch (_: Exception) { dropped.addAndGet(batch.size.toLong()) }
+            } catch (_: Exception) {
+                dropped.addAndGet(batch.size.toLong())
+                LabelRecovery9492.failed(batch.count { it.sql == LabelRecovery9492.INSERT })
+            }
             com.lifecyclebot.engine.AllocMeter9261.end9263("LAUNCH_HOUR_WRITE_9453", m9453)
         }
     }
@@ -481,6 +513,40 @@ object LaunchHour8628 {
         }
     }
 
+    /** Stream the decision separately from later evidence. One tape read per mint and clock across all lanes. */
+    private fun exportGaps9492(db: SQLiteDatabase, out: java.io.BufferedWriter, now: Long, maxRow: Long, maxTrade: Long) {
+        if (maxRow <= 0L) return
+        var previousMint = ""
+        var previousAt = 0L
+        var tape: JSONObject? = null
+        db.rawQuery(LabelRecovery9492.ROWS, arrayOf(maxRow.toString(), (now - RETENTION).toString(), now.toString())).use { c ->
+            while (c.moveToNext()) {
+                val mint = c.getString(0)
+                val at = c.getLong(1)
+                if (tape == null || previousMint != mint || previousAt != at) {
+                    previousMint = mint
+                    previousAt = at
+                    tape = LabelRecovery9492.evidence(at, now) { target ->
+                        val until = minOf(now, target + LabelRecovery9492.WINDOW).toString()
+                        db.rawQuery(LabelRecovery9492.PRINT, arrayOf(mint, target.toString(), until, maxTrade.toString(), until)).use { p ->
+                            if (!p.moveToFirst()) null else LabelRecovery9492.Print(p.getLong(0),p.getLong(1),
+                                p.getDouble(2),p.getString(3),p.getString(4),p.getInt(5))
+                        }
+                    }
+                }
+                out.appendLine(JSONObject().put("kind","LABEL_GAP_9492").put("mint",mint).put("decisionMs",at)
+                    .put("lane",c.getString(2)).put("setup",c.getString(3)).put("admitted",c.getInt(4)==1)
+                    .put("mode",c.getString(5)).put("reason",c.getString(6)).put("gap",c.getString(7))
+                    .put("score",c.getInt(8).takeIf { it >= 0 } ?: JSONObject.NULL)
+                    .put("signalMs",c.getLong(9).takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("decisionUsd",c.getDouble(10).takeIf { it > 0.0 } ?: JSONObject.NULL)
+                    .put("observedMs",c.getLong(11).takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("source",c.getString(12)).put("venue",c.getString(13))
+                    .put("trainingEligible",false).put("tape",tape).toString())
+            }
+        }
+    }
+
     /** Stream a consistent snapshot for Save report, including launches with no price or decision. */
     /** V5.0.8906 — this process's count of rows refused for a unit mismatch, handed to the lab process's export. */
     fun unitMismatchRejected8906(): Long = rejectedUnitMismatch8642.get()
@@ -491,6 +557,10 @@ object LaunchHour8628 {
         val out = File.createTempFile("launch_hour_", ".jsonl", dir)
         try {
             SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                // Acquire the optional gap boundary first. A pre-migration database has no recovery table.
+                val gapMax9492 = try { db.rawQuery("SELECT max(rowid) FROM label_gap_9492", null).use {
+                    if (it.moveToFirst()) it.getLong(0) else 0L
+                } } catch (_: android.database.sqlite.SQLiteException) { 0L }
                 // One read captures all three high-water marks. Later inserts cannot enter this export.
                 val limits = db.rawQuery("SELECT (SELECT max(rowid) FROM birth),(SELECT max(rowid) FROM trade),(SELECT max(rowid) FROM decision)", null).use {
                     it.moveToFirst()
@@ -560,6 +630,11 @@ object LaunchHour8628 {
                     }
                     // V5.0.9250 — the real paths of the coins outside a launch hour (every venue, every market cap): VENUE_PATH_9250 rows
                     try { VenueTruth9250.appendTo9250(w) } catch (_: Exception) {}
+                    try { exportGaps9492(db, w, now, gapMax9492, limits[1]) }
+                    catch (_: android.database.sqlite.SQLiteException) {
+                        w.appendLine(JSONObject().put("kind","LABEL_GAP_EXPORT_INCOMPLETE_9492")
+                            .put("trainingEligible",false).toString())
+                    }
                 }
 
             }

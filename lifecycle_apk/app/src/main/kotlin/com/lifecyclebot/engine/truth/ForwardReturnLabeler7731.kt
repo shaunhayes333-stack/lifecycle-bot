@@ -112,16 +112,24 @@ object ForwardReturnLabeler7731 {
         var over = pending.size - cap
         if (cap >= MAX_PENDING_7731 || over <= 0) return
         val old = pending.entries.filter { it.value.done60 }.sortedBy { it.value.atMs }
-        for (e in old) { if (over <= 0) break; if (pending.remove(e.key, e.value)) { over--; shedForHeap9464.incrementAndGet() } }
+        for (e in old) {
+            if (over <= 0) break
+            val o = e.value
+            if (pending.remove(e.key, o)) {
+                over--
+                shedForHeap9464.incrementAndGet()
+                LaunchHour8628.gap9492(o.mint, o.atMs, o.lane, rowSetup9013(o.lane, o.setup7955, o.deskSetup9013),
+                    o.admitted, o.runMode9492, o.reason7967, "POST_HOUR_RELEASE", o.score, null, o.decisionBasis8386.mark)
+            }
+        }
     }
     private fun pendingCap9463(): Int {
         val live = try { !com.lifecyclebot.engine.RuntimeModeAuthority.isPaper() } catch (_: Throwable) { false }
         val cap = pendingCapPure9463(live, try { com.lifecyclebot.engine.MemoryGuard7977.pressure8144().name } catch (_: Throwable) { "NORMAL" })
-        if (cap < MAX_PENDING_7731 && pending.size >= cap) heldForHeap9463.incrementAndGet()
         return cap
     }
     internal fun heapHoldLine9463(): String = "labelerHeapHold9463{newObservationsHeld=${heldForHeap9463.get()} pending=${pending.size} cap=${MAX_PENDING_7731} shed9464=${shedForHeap9464.get()} " +
-        "rule=in LIVE while memory is SOFT or worse the queue holds a third of its cap: new observations wait and the oldest already past their hour label are dropped}"
+        "rule=on live heap pressure cap is one third. Count refused observation attempts, not unique coins. Older post-hour rows leave memory.} ${LabelRecovery9492.line()}"
     private const val MAX_CELLS_7731 = 1_000 // V5.0.7928 — +lane x stage aggregates (never pruned); V5.0.8063 — +coin kind / narrative books
     private const val MAX_SEEN_7731 = 12_000
     private const val PERSIST_EVERY_BOOKINGS_7731 = 25
@@ -501,6 +509,8 @@ object ForwardReturnLabeler7731 {
         @Volatile var pred8855 = Double.NaN
         /** V5.0.8877 — the V3 score at the decision, for the hour's research row (not checkpointed: NaN after a restart). */
         @Volatile var v38877 = Double.NaN
+        // Keep the runtime mode without inflating a compressed precursor under heap pressure. Older restores stay unknown.
+        @Volatile var runMode9492: String? = null
         @Volatile var mode9347 = ""   // V5.0.9347 — the trading mode at the decision, for the research row
         @Volatile var age9002 = Double.NaN   // V5.0.9002 — the coin's age (minutes) at the decision, for the research row
         // V5.0.8924 — the buyer flow at the decision (BuyerFlow8666.View), for the research row.
@@ -1577,7 +1587,8 @@ object ForwardReturnLabeler7731 {
 
     fun observe(ts: TokenState, lane: String, admitted: Boolean, reason: String?, nowMs: Long = System.currentTimeMillis(), score: Int = -1, incumbent8506: Boolean? = null, deskSetup9058: String? = null,
                 nativeSetup9059: String? = null, nativeSignalAt9059: Long? = null, observationMode9059: String? = null,
-                zoneSignal9059:NativeZoneContract9059.Signal?=null,zoneLevels9059:Pair<Double,Double>?=null) {
+                zoneSignal9059:NativeZoneContract9059.Signal?=null,zoneLevels9059:Pair<Double,Double>?=null,
+                nativePass9492: NativePricePass9492? = null) {
         val l = lane.trim().uppercase().ifBlank { "UNKNOWN" }
         laneVerdicts9268.incrementAndGet()   // V5.0.9268 — every lane verdict, before any skip (StallSentinel9268's heartbeat)
         try { FloorWatch8856.onDecision8856(ts.mint, admitted, reason, nowMs) } catch (_: Throwable) {}   // V5.0.8856 — cross -> first verdict
@@ -1597,37 +1608,54 @@ object ForwardReturnLabeler7731 {
         pending[key]?.let { p ->
             GateOutcome8418.attachGate8418(p.gate8418, p.atMs, admitted, reason, l, nowMs)?.let { g -> p.gate8418 = g; GateOutcome8418.noteAttached8418() }
         }
-        // Freeze the number and source clock BEFORE ancillary setup/liquidity work can race a live mark update.
-        // Future-dated state is not fresh; the canonical market fallback still uses its own real observation time.
-        val stateMark8527 = LabelMark8386(ts.mint, ts.lastPriceDex, ts.lastPrice, ts.lastPriceUpdate, nowMs, "TOKEN_STATE")
-        val canonicalMark9302 = typedMark8386(ts.mint, { null }, nowMs)
-        val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, canonicalMark9302,
-            nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735) ?: run {
-            skippedNoPrice.incrementAndGet()
-            return
+        // Native lanes keep their own verdicts, clocks and setups. Only their common
+        // decision-price search and its immutable result are shared for this pass.
+        fun readPrice9492(): NativePricePass9492.Read {
+            // Freeze the number and source clock BEFORE ancillary setup/liquidity work can race a live mark update.
+            // Future-dated state is not fresh; the canonical market fallback still uses its own real observation time.
+            val source9492 = ts.lastPriceSource
+            val stamp9492 = ts.lastPriceUpdate
+            val stateMark8527 = LabelMark8386(ts.mint, ts.lastPriceDex, ts.lastPrice, ts.lastPriceUpdate, nowMs, "TOKEN_STATE")
+            // Reject a changing state snapshot. A fresh typed source may still establish the decision.
+            val stable9492 = source9492 == ts.lastPriceSource && stamp9492 == stateMark8527.observedAtMs &&
+                stateMark8527.observedAtMs == ts.lastPriceUpdate && stateMark8527.usd == ts.lastPrice &&
+                stateMark8527.venue == ts.lastPriceDex
+            val canonicalMark9302 = typedMark8386(ts.mint, { null }, nowMs)
+            val snapshot9492 = if (stable9492) stateMark8527 else stateMark8527.copy(source = "UNKNOWN")
+            val entryMark8527 = ForwardEntryMark8527.select(snapshot9492, canonicalMark9302,
+                nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735) ?: run {
+                return NativePricePass9492.NO_PRICE
+            }
+            try {
+                if (entryMark8527 !== stateMark8527) PipelineHealthCollector.labelInc("FORWARD_LABEL_ENTRY_FROM_CANONICAL_MARK_7733")
+                else if (nowMs - entryMark8527.observedAtMs > MARK_MAX_AGE_MS_7731) PipelineHealthCollector.labelInc("FORWARD_LABEL_ENTRY_STALE_MARK_7735")
+            } catch (_: Throwable) {}
+            // V5.0.8165 — an entry price the coin's own bonding curve contradicts is not a buyable price.
+            // V5.0.8337 (10d) — compared on the mark's own time: a curve read out of sync with it is no witness against it.
+            // V5.0.8571 — the coin's own chain mark (curve account / print / vaults / tape) is the decision's basis when it is fresh
+            // (<= 5 s), and it replaces a contradicted price instead of dropping the decision (8562: curveWitness entry=459 lost).
+            val basisChosen8571 = preferChainEntry8571(entryMark8527, canonicalMark9302, nowMs) {
+                curveContradicts8165(ts.mint, it.usd, nowMs, it.observedAtMs)
+            } ?: run {
+                return NativePricePass9492.CONTRADICTED
+            }
+            // V5.0.8627 — a decision priced by the intake seed (cap / supply, PUMP_FUN_BC_SYNTHETIC) has no traded basis: the seed
+            // reached the label as "TOKEN_STATE", and the first real curve price 27-30x above it was refused as a suspect re-base,
+            // so 13 fresh launches booked +2,600..+2,930 % at 5 min (8622 export) and made PROJECT_SNIPER read PF 3.3 to every
+            // learner. The basis is UNKNOWN instead: the first typed mark in the re-base window becomes it (adoptBasis8418).
+            val basisMark8571 = seedBasis8627(basisChosen8571, stateMark8527, source9492)
+            if (basisChosen8571 != entryMark8527) {
+                if (curveContradicts8165(ts.mint, entryMark8527.usd, nowMs, entryMark8527.observedAtMs)) curveRebasedEntry8571.incrementAndGet()
+                else chainEntry8571.incrementAndGet()
+            }
+            return NativePricePass9492.Read(basisMark8571)
         }
-        try {
-            if (entryMark8527 !== stateMark8527) PipelineHealthCollector.labelInc("FORWARD_LABEL_ENTRY_FROM_CANONICAL_MARK_7733")
-            else if (nowMs - entryMark8527.observedAtMs > MARK_MAX_AGE_MS_7731) PipelineHealthCollector.labelInc("FORWARD_LABEL_ENTRY_STALE_MARK_7735")
-        } catch (_: Throwable) {}
-        // V5.0.8165 — an entry price the coin's own bonding curve contradicts is not a buyable price.
-        // V5.0.8337 (10d) — compared on the mark's own time: a curve read out of sync with it is no witness against it.
-        // V5.0.8571 — the coin's own chain mark (curve account / print / vaults / tape) is the decision's basis when it is fresh
-        // (<= 5 s), and it replaces a contradicted price instead of dropping the decision (8562: curveWitness entry=459 lost).
-        val basisChosen8571 = preferChainEntry8571(entryMark8527, canonicalMark9302, nowMs) {
-            curveContradicts8165(ts.mint, it.usd, nowMs, it.observedAtMs)
-        } ?: run {
-            curveRefusedEntry8165.incrementAndGet()
+        val price9492 = nativePass9492?.read(ts, ts.mint, nowMs, observationMode9059) { readPrice9492() }
+            ?: readPrice9492()
+        val basisMark8571 = price9492.mark ?: run {
+            if (price9492 === NativePricePass9492.CONTRADICTED) curveRefusedEntry8165.incrementAndGet()
+            else skippedNoPrice.incrementAndGet()
             return
-        }
-        // V5.0.8627 — a decision priced by the intake seed (cap / supply, PUMP_FUN_BC_SYNTHETIC) has no traded basis: the seed
-        // reached the label as "TOKEN_STATE", and the first real curve price 27-30x above it was refused as a suspect re-base,
-        // so 13 fresh launches booked +2,600..+2,930 % at 5 min (8622 export) and made PROJECT_SNIPER read PF 3.3 to every
-        // learner. The basis is UNKNOWN instead: the first typed mark in the re-base window becomes it (adoptBasis8418).
-        val basisMark8571 = seedBasis8627(basisChosen8571, stateMark8527, ts.lastPriceSource)
-        if (basisChosen8571 != entryMark8527) {
-            if (curveContradicts8165(ts.mint, entryMark8527.usd, nowMs, entryMark8527.observedAtMs)) curveRebasedEntry8571.incrementAndGet()
-            else chainEntry8571.incrementAndGet()
         }
         val px = basisMark8571.usd
         // Research windows must not disappear behind the original pending mint/lane or 15-minute lock.
@@ -1667,6 +1695,12 @@ object ForwardReturnLabeler7731 {
         if (!upgrade7930 && seen != null && nowMs - seen < REOBSERVE_MS_7731) { skippedRecent.incrementAndGet(); return }
         if (pending.containsKey(key)) { skippedRecent.incrementAndGet(); return }
         if (pending.size >= pendingCap9463()) {
+            // Count a refused observation, never a maintenance sweep that merely checked the cap.
+            val reduced9492 = pending.size < MAX_PENDING_7731
+            if (reduced9492) heldForHeap9463.incrementAndGet()
+            LaunchHour8628.gap9492(ts.mint, nowMs, l, nativeSetup9059 ?: deskSetup9058, admitted,
+                observationMode9059, reason, if (reduced9492) "HEAP_CAP" else "QUEUE_FULL",
+                score, nativeSignalAt9059, basisMark8571)
             skippedFull.incrementAndGet()
             try { PipelineHealthCollector.labelInc("FORWARD_LABELER_PENDING_FULL_7731") } catch (_: Throwable) {}
             return
@@ -1763,6 +1797,12 @@ object ForwardReturnLabeler7731 {
         pending[key]?.takeIf { it.atMs == nowMs }?.let { o ->
             val frozen = o.precursor9049.takeIf { it.isNotEmpty() }?.let { org.json.JSONObject(it) } ?: org.json.JSONObject()
             val setup = rowSetup9013(l, o.setup7955, o.deskSetup9013)
+            o.runMode9492 = when (frozen.optString("mode9286")) {
+                "LIVE" -> "LIVE"
+                "PAPER" -> "PAPER"
+                "SHADOW" -> "SHADOW"
+                else -> null
+            }
             CoinGrades9286.decision(ts.mint,l,setup,frozen.optString("mode9286","UNKNOWN"),nowMs,"OBSERVATION",
                 detail = frozen.put("admitted",admitted).put("reason",reason).put("nativeSetup",nativeSetup9059)
                     .put("entryPrice",px.takeIf { it.isFinite() && it > 0 }).put("stage",o.stage))
@@ -4680,7 +4720,7 @@ object ForwardReturnLabeler7731 {
         val lanes = cells.keys.filter { it.startsWith("LANE|") }.map { it.removePrefix("LANE|") }.sorted()
             .mapNotNull { l -> laneStat(l)?.let { "$l[${fmtStat(it)}]" } }
         return "read=5m(slot60) early=1m late=60m pending=${pending.size} restored7735=${restoredPending7735.get()} observed=${observed.get()} booked15=${booked15.get()} booked60=${booked60.get()} booked240=${booked240.get()} " +
-            "${heapHoldLine9463()} ${DenseMarks9443.statusLine()} lostMark=${lostMark.get()} ${tickLine9333()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} underObservedHours9191=${underObservedHours9191.get()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
+            "${heapHoldLine9463()} ${NativePricePass9492.line()} ${DenseMarks9443.statusLine()} lostMark=${lostMark.get()} ${tickLine9333()} vanished7944[lastMark=${vanishedLastMark7944.get()} dead=${vanishedDead7944.get()}] spikeCredited7945=${capturedLabels7945.get()} ${honestLine8366()} offWatch7737[priced=${offWatchPriced7737.get()} missed=${offWatchMissed7737.get()} limiterRetry8474=${offWatchLimiterRetry8474.get()} curve7753=${offWatchCurvePriced7753.get()} chain8540=${offWatchChainPriced8540.get()}/asked${chainRequested8540.get()}/reads${OnChainDepth8038.mintRequests8540()} deferred7809=${offWatchDeferred7809.get()} batches8508=${offWatchBatches8508.get()} avgMs8508=${offWatchBatches8508.get().let { n -> if (n > 0) offWatchBatchMsSum8508.get() / n else 0 }} maxMs8508=$offWatchBatchMsMax8508 stallReleased8508=${offWatchStallReleased8508.get()} running8508=${offWatchRunning8508.get()} markNoSolRate8508=${noSolRate8508.get()}] horizonMissed7809=${horizonMissed7809.get()} ${horizonPricerLine8583()} ${labelMarksLine8418()} hourTarget8571[lost=${hourTargetLost8571Count.get()} interimMissed=${interimMissed8571.get()}] basisSuspect7738=${basisSuspect7738.get()} ${LabelBasis8180.line9186()} underObservedHours9191=${underObservedHours9191.get()} entryBasis8571[chain=${chainEntry8571.get()} curveRebased=${curveRebasedEntry8571.get()}] curveWitness8165[entry=${curveRefusedEntry8165.get()} mark=${curveRefusedMark8165.get()} held8337=${curveHeldMark8337.get()}] hourSlot8337=${revisedToHour8337.get()} witnessedRunnerLabels8324=${witnessedLabels8324.get()} purged7738=${purgedCells7738.get()} curvePriced8062=${curvePriced8062.get()} rebased8076[up=${rebasedUp8076.get()} down=${rebasedDown8076.get()} flat8322=${rebasedFlat8322.get()} flatLostMarks8342=${flatMarks8322.get()} meanGap=${(rebasedUp8076.get() + rebasedDown8076.get() + rebasedFlat8322.get()).let { n -> if (n > 0) "%+.1f".format(rebaseGapSum8076 / n) else "-" }}% lateFirstPrice8153=${lateFirstCount8153.get()}] skipped[noPrice=${skippedNoPrice.get()} noState8572=${skippedNoState8572.get()} recent=${skippedRecent.get()} full=${skippedFull.get()}] cells=${cellStats.size}/${cells.size}\n" +
             "      admitted60[${fmtStat(cellStat(AGG_ADMITTED))}] refused60[${fmtStat(cellStat(AGG_REFUSED))}]\n" +
             "      best60: ${best.joinToString(" · ") { "${it.key}[${fmtStat(it)}]" }.ifBlank { "none at n>=30" }}\n" +
             "      tail8303: ${best.joinToString(" · ") { CellTail8303.line8303(it.key, it.meanNet60Pct, it.winRate60, it.runnerRate60) }.ifBlank { "-" }}\n" +  // V5.0.8303

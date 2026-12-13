@@ -14435,7 +14435,8 @@ class GoldenTapeRegressionTest {
         // later versions widened the pending row format (17..34 fields).
         assertTrue(lab.contains("private const val ENTRY_MARK_MAX_AGE_MS_7735 = 90_000L"))
         assertTrue(lab.contains("val canonicalMark9302 = typedMark8386(ts.mint, { null }, nowMs)"))
-        assertTrue(lab.contains("val entryMark8527 = ForwardEntryMark8527.select(stateMark8527, canonicalMark9302,"))
+        assertTrue(lab.contains("val snapshot9492 = if (stable9492) stateMark8527 else stateMark8527.copy(source = \"UNKNOWN\")"))
+        assertTrue(lab.contains("val entryMark8527 = ForwardEntryMark8527.select(snapshot9492, canonicalMark9302,"))
         assertTrue(lab.contains("nowMs, MARK_MAX_AGE_MS_7731, ENTRY_MARK_MAX_AGE_MS_7735)"))
         assertTrue(lab.contains("FORWARD_LABEL_ENTRY_STALE_MARK_7735"))
         assertTrue(lab.contains(".putString(PENDING_KEY_7946, encodePending7735(now, selected))"))

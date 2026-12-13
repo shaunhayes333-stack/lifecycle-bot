@@ -42,6 +42,8 @@ class Aate8627StaleCoinAndSeedBasisTest {
         assertSame("a chain mark chosen over the seed stays", chain, ForwardReturnLabeler7731.seedBasis8627(chain, state, "PUMP_FUN_BC_SYNTHETIC"))
         assertTrue(ForwardReturnLabeler7731.seedBasisUnknownCount8627() >= 1L)
         val src = File("src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt").readText()
-        assertTrue(src.contains("val basisMark8571 = seedBasis8627(basisChosen8571, stateMark8527, ts.lastPriceSource)"))
+        val source = src.indexOf("val source9492 = ts.lastPriceSource")
+        assertTrue(source >= 0 && source < src.indexOf("val canonicalMark9302 = typedMark8386"))
+        assertTrue(src.contains("val basisMark8571 = seedBasis8627(basisChosen8571, stateMark8527, source9492)"))
     }
 }

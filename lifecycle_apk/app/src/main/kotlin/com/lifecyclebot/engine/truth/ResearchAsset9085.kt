@@ -17,6 +17,30 @@ internal object ResearchAsset9085 {
             t > 0L && p.optLong("atMs") == t && p.optString("lane") == row.optString("lane")) full else fallback
     }
 
+    /**
+     * V5.0.9492. A research row can carry an entry basis rebased to a later mark.
+     * Only the feature snapshot describes the cap the lane model saw. Do not
+     * rewrite the entry economics. Legacy single-basis rows keep their original
+     * cap unless labelled as a recovery. An invalid snapshot is never legacy.
+     */
+    fun decisionCap9492(row: JSONObject): Double {
+        fun positive(o: JSONObject): Double =
+            o.optDouble("mcap", Double.NaN).takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN
+        if (!row.has("precursor9049")) {
+            val reason = row.optString("reason")
+            return if ("LOSTMARK8983" in reason || reason.startsWith("LATE_READ_8884:") ||
+                row.has("clockBasis9480")) Double.NaN else positive(row)
+        }
+        val p = row.optJSONObject("precursor9049") ?: return Double.NaN
+        val t = row.optLong("t", 0L)
+        val lane = row.optString("lane")
+        val mint = identity(row)
+        if (t <= 0L || mint.isBlank() || lane.isBlank() || p.optInt("v") != 1 ||
+            !p.optBoolean("rawPresent") || p.optString("assetId") != mint ||
+            p.optLong("atMs") != t || p.optString("lane") != lane) return Double.NaN
+        return positive(p)
+    }
+
     private val chainPattern = Regex("[a-z0-9][a-z0-9-]{0,31}")
     fun validChain(chain: String): Boolean = chainPattern.matches(chain) && chain != "solana"
 

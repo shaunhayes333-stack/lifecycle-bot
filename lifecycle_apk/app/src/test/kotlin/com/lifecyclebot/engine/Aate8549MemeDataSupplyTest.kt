@@ -35,7 +35,10 @@ class Aate8549MemeDataSupplyTest {
         val b = src("engine/SpecialistBrainBridge7542.kt")
         assertTrue(b.contains("if (!cryptoDesk8549) try { com.lifecyclebot.engine.truth.DiscoveryCapture8400.captureMcap8400(ts, \"BRIDGE\") }"))
         assertTrue(b.contains("if (!cryptoDesk8549) try { com.lifecyclebot.engine.truth.LiquidityTruth8037.hydrate8037(ts) }"))
-        assertTrue(src("engine/DecisionReasons8031.kt").contains("if (!NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource)) try { SpecialistOwnership7951.notePreIntent7951(o.lane, reason) }"))
+        val reasons9492 = src("engine/DecisionReasons8031.kt")
+        assertTrue(reasons9492.contains("val overlay9492 = NativeDecisionEnrollment8372.isCryptoDesk(ts.lastPriceSource)"))
+        assertTrue(reasons9492.contains("if (!overlay9492) try { SpecialistOwnership7951.notePreIntent7951(o.lane, reason) }"))
+        assertTrue(reasons9492.contains("val pass9492 = if (overlay9492) null"))
     }
 
     @Test fun shitcoinsAgeCeilingIsDecidable() {

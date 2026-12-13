@@ -324,7 +324,7 @@ object AgreementPocket8874 {
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val net = ResearchRows8877.rowNet8983(o)   // V5.0.8983 row reader; V5.0.8992 — an unpriced read is unknown, not filed
         val mint = ResearchAsset9085.identity(o)
-        if (!net.isFinite() || !memeLane8895(o.optString("lane")) || !inPocket8874(mint, d("mcap"), d("v3"), d("pred"))) return null
+        if (!net.isFinite() || !memeLane8895(o.optString("lane")) || !inPocket8874(mint, ResearchAsset9085.decisionCap9492(o), d("v3"), d("pred"))) return null
         return Triple(mint, o.optLong("t", 0L), net)
     }
 

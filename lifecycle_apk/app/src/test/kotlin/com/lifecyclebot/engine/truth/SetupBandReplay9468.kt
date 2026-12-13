@@ -114,7 +114,7 @@ object SetupBandReplay9468 {
         val h8991 = o.optLong("horizonMs")
         fun d(k: String) = if (o.isNull(k)) Double.NaN else o.optDouble(k, Double.NaN)
         val hold9308 = LaneGrade9077.DESIGNS_9077[lane]?.holdMs
-        val mcap = d("mcap")
+        val mcap = ResearchAsset9085.decisionCap9492(o)
         // 9468: setup proof belongs to the lane's complete design, even where
         // the endpoint pocket below has a shorter research horizon.
         val setupHorizon = hold9308?.let { LaneGrade9077.recordHorizonMs9077(it) } ?: LanePocket8934.horizon8934(lane)
