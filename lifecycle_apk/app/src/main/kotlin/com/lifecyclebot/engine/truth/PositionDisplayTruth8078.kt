@@ -134,6 +134,14 @@ object PositionDisplayTruth8078 {
         return profitReturnFromView9465(scope, v, nowMs)
     }
 
+    /** Reuse the card's exact view and observation clock. No extra quote, peak update or new witness. */
+    internal fun cardProfit9495(ts: TokenState, v: View?): ProfitReturn9465? {
+        if (v == null || v.asOf9495 <= 0L) return null
+        val scope = profitScope9465(ts) ?: return null
+        if (v.lot9495 != scope.positionId || v.entryTime9495 != scope.entryTime || v.mint9495 != scope.mint) return null
+        return profitReturnFromView9465(scope, v, v.asOf9495)
+    }
+
     internal fun profitReturnFromView9465(scope: ProfitScope9465, v: View, nowMs: Long): ProfitReturn9465? {
         if (!v.markVerified || !v.basisOk || !v.pnlPct.isFinite() || v.markAgeMs !in 0L..VERIFIED_MARK_MAX_AGE_MS) return null
         val (basis, denominator) = profitBasis9465(v)
@@ -165,6 +173,8 @@ object PositionDisplayTruth8078 {
         val executablePnlPct: Double? = null,
         val executablePnlSol: Double? = null,
         val solanaPosition: Boolean = true,
+        val asOf9495: Long = 0L, val entryTime9495: Long = 0L,
+        val lot9495: String = "", val mint9495: String = "",
     ) {
         fun canDisplayPnl(paper: Boolean): Boolean = basisOk &&
             (paper || !solanaPosition || (executablePnlPct?.isFinite() == true && executablePnlSol?.isFinite() == true))
@@ -377,6 +387,7 @@ object PositionDisplayTruth8078 {
         val pnlSol = if (ok) costSol * pct / 100.0 else 0.0
         return View(
             entryUsd = entryUsd, qty = qty, costSol = costSol,
+            asOf9495 = nowMs, entryTime9495 = pos.entryTime, lot9495 = pos.positionId, mint9495 = ts.mint,
             markUsd = markUsd, markSource = markSource, markAgeMs = markAge, markVerified = if (solanaPosition) exitPnl != null else verified != null,
             canonicalBasis = canon != null, basisOk = ok, basisReason = verdict?.reason.orEmpty(),
             pnlPct = if (ok && exitPnl != null) exitPnl / costSol * 100.0 else pct,

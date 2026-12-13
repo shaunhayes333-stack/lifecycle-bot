@@ -107,7 +107,11 @@ object RunnerDoctrine8584 {
      * [TWO_MARK_WINDOW_MS_8759] apart do not pair.
      */
     const val TWO_MARK_WINDOW_MS_8759 = 30_000L
-    private class Trail8759(var prevPnl: Double, var prevMarkAt: Long, var peak: Double)
+    private class Trail8759(var prevPnl: Double, var prevMarkAt: Long, var peak: Double) {
+        // Display metadata only. The exit still takes its inputs directly from the caller.
+        var lastArm9495 = Double.NaN
+        var edge9495 = false
+    }
     private val trail8759 = ConcurrentHashMap<String, Trail8759>()
 
     /** Pure: the peak once a mark at [pnlPct] follows one at [prevPnl] — the lower of the two is what both agree on. */
@@ -127,6 +131,8 @@ object RunnerDoctrine8584 {
             if (paired) s.peak = twoMarkPeak8759(s.peak, prev, pnlPct)
             s.prevPnl = pnlPct
             s.prevMarkAt = markAtMs
+            s.lastArm9495 = armPct
+            s.edge9495 = launchEdge9278
             if (!paired) return false
             val peak = if (storedPeakPct.isFinite()) minOf(storedPeakPct, s.peak) else s.peak
             if (launchEdge9278) return com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(pnlPct, peak) &&
@@ -192,14 +198,59 @@ object RunnerDoctrine8584 {
         return if (rider) "rides to ${(1.0 + arm / 100.0).toInt()}x · $stopTxt" else "$stopTxt · trail from +${arm.toInt()}%"
     }
 
-    /** V5.0.8979 — [ts]'s STOP / LOCK text under the doctrine at [pnlPct] / [peakPct]; null when the doctrine does not own it. */
-    fun lockText8979(ts: com.lifecyclebot.data.TokenState, pnlPct: Double, peakPct: Double): String? = try {
-        val lane = entryLane8630(ts)
-        if (!rides8584(lane)) null else {
-            val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) } catch (_: Throwable) { null } else null
-            lockText8979(lane, launchRider8941(ts), pnlPct, peakPct, stopFor8719(lane), moonshotStop)
+    /** A card must never count as a second observation. Read only the current lot and quote.
+     * A stored stop, a forecast, or a previous generation's high cannot arm this display. */
+    internal fun pairedText9495(key: String, markAt: Long, nowPct: Double, witnessedPeak: Double,
+                                stop: Double, keep: Double): String? {
+        val state = trail8759[key] ?: return null
+        val arm: Double
+        val peak: Double
+        synchronized(state) {
+            if (state.prevMarkAt != markAt || state.prevPnl != nowPct || markAt <= 0L ||
+                !nowPct.isFinite() || !witnessedPeak.isFinite()) return null
+            if (state.edge9495) return "launch trail"
+            arm = state.lastArm9495
+            peak = minOf(witnessedPeak, state.peak)
         }
-    } catch (_: Throwable) { null }
+        if (!arm.isFinite()) return null
+        if (!peak.isFinite() || peak < arm) return if (witnessedPeak >= arm) "trail awaiting pair"
+            else "trail from +${arm.toInt()}%"
+        val level = (lineWithStop8719(1.0 + peak / 100.0, stop, keep) - 1.0) * 100.0
+        return "trail +${kotlin.math.floor(level + 1e-9).toInt()}%"
+    }
+
+    /** Live status is separate from the paper projection and uses the same return window as the exit. */
+    fun lockText8979(ts: com.lifecyclebot.data.TokenState, pnlPct: Double, peakPct: Double,
+                     view: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.View?): String? {
+        val pos = ts.position
+        return try {
+            val lane = entryLane8630(ts)
+            if (pos.isPaperPosition) {
+                if (!rides8584(lane)) return null
+                val moonshotStop = if (foldLane8630(lane) == "MOONSHOT") try { com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) } catch (_: Throwable) { null } else null
+                return lockText8979(lane, launchRider8941(ts), pnlPct, peakPct, stopFor8719(lane), moonshotStop)
+            }
+            val profit = com.lifecyclebot.engine.truth.PositionDisplayTruth8078.cardProfit9495(ts, view)
+                ?: return "lock awaiting quote"
+            if (ts.position !== pos) return "lock awaiting quote"
+            val saved = BotService.instance?.savedTickFloor9495(profit.comparisonKey)
+            val stop = if (rides8584(lane)) stopFor8719(lane) else Double.NaN
+            val paired = if (rides8584(lane)) pairedText9495(profit.comparisonKey, profit.markAtMs, profit.pnlPct,
+                profit.peakPct, stop, liveKeep9135(lane)) else null
+            val label = when {
+                saved != null && saved.isFinite() && saved > 0.0 -> "tick saved +${saved.toInt()}%"
+                paired != null -> paired
+                rides8584(lane) -> "trail awaiting check"
+                else -> null
+            }
+            if (label != null && stop.isFinite() && stop > 0.0 && !label.startsWith("trail +")) {
+                val nativeStop = if (foldLane8630(lane) == "MOONSHOT")
+                    com.lifecyclebot.v3.scoring.MoonshotTraderAI.stopFor(ts.mint) else null
+                val sl = nativeStop?.takeIf { it.isFinite() && it < 0.0 } ?: -stop
+                "SL ${sl.toInt()}% · $label"
+            } else label
+        } catch (_: Throwable) { if (pos.isPaperPosition) null else "lock unverified" }
+    }
 
     /** Pure: is [reason] one of the doctrine's own exits (never held, deferred or banked as a partial by another door)? */
     fun ownExit8630(reason: String?): Boolean = reason == com.lifecyclebot.engine.truth.RunnerHunter9230.TRAIL_REASON_9230 || reason?.trim()?.uppercase()?.startsWith("RUNNER_DOCTRINE_") == true

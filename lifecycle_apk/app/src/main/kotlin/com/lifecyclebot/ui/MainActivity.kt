@@ -5694,12 +5694,16 @@ for legal compliance.
     private val openPosCardCache = LinkedHashMap<String, OpenPosCard>(48)
 
     /** V5.0.8080 — the lock the lifecycle hold will actually fire, for the position card (projection only). */
+    private fun livePeak9495(paper: Boolean, peak: Double): String? =
+        if (!paper && peak.isFinite() && peak >= 10.0) "Peak +${peak.toInt()}%" else null
+
     private fun holdLockText8080(ts: com.lifecyclebot.data.TokenState): String? =
         try { com.lifecyclebot.engine.LifecycleHold8065.displayLock8080(ts)?.let { "hold lock +${it.first.toInt()}%" } } catch (_: Throwable) { null }
 
     /** V5.0.8979 — the doctrine's own exit for a meme position (rider to 10x / stop / trail line); null when it does not own it. */
-    private fun doctrineLockText8979(ts: com.lifecyclebot.data.TokenState, gainPct: Double, peakPct: Double): String? =
-        com.lifecyclebot.engine.RunnerDoctrine8584.lockText8979(ts, gainPct, peakPct)
+    private fun doctrineLockText8979(ts: com.lifecyclebot.data.TokenState, gainPct: Double, peakPct: Double,
+                                     view: com.lifecyclebot.engine.truth.PositionDisplayTruth8078.View?): String? =
+        com.lifecyclebot.engine.RunnerDoctrine8584.lockText8979(ts, gainPct, peakPct, view)
 
     private fun openPositionStructureHash(positions: List<TokenState>): Int = positions.map {
             val p = it.position
@@ -6152,17 +6156,17 @@ for legal compliance.
                     com.lifecyclebot.v3.scoring.FluidLearningAI.fluidTrailPct(gainPct)
                 } catch (_: Exception) { Double.NaN }
                 if (basisTrusted) run {
-                    val doctrineR8979 = doctrineLockText8979(ts, gainPct, kotlin.math.max(pos.peakGainPct, gainPct))
+                    val doctrineR8979 = doctrineLockText8979(ts, gainPct, kotlin.math.max(pos.peakGainPct, gainPct), view8078)
                     val tpTxtR = when {   // V5.0.8979 — a doctrine position's trail is its own line, not the fluid trail
                         !fluidTrailR.isNaN() && gainPct > 3.0 && doctrineR8979 == null -> "trail ${fluidTrailR.toInt()}%"
                         else -> null
                     }
                     val slTxtR = holdLockText8080(ts) ?: doctrineR8979 ?: when { // V5.0.8080 card is a projection: never writes the canonical peak
-                        !fluidStopR.isNaN() && fluidStopR > 0.0 -> "lock +${fluidStopR.toInt()}%"
+                        !fluidStopR.isNaN() && fluidStopR > 0.0 -> "est. +${fluidStopR.toInt()}%"
                         !fluidStopR.isNaN() && fluidStopR < 0.0 -> "SL ${fluidStopR.toInt()}%"
                         else -> null
                     }
-                    val labelR = listOfNotNull(tpTxtR, slTxtR).joinToString("  ")
+                    val labelR = listOfNotNull(livePeak9495(pos.isPaperPosition, pos.peakGainPct), tpTxtR, slTxtR).joinToString("  ")
                     if (cached.trailLockTv != null) {
                         if (labelR.isNotEmpty()) {
                             cached.trailLockTv.text = labelR
@@ -6533,7 +6537,7 @@ for legal compliance.
             }
 
             // Compose the display: live trail % + live fluid stop %.
-            val doctrine8979: String? = if (basisTrusted) doctrineLockText8979(ts, gainPct, kotlin.math.max(pos.peakGainPct, gainPct)) else null; val hold8080 = try { com.lifecyclebot.engine.LifecycleHold8065.displayLock8080(ts) } catch (_: Throwable) { null }
+            val doctrine8979: String? = if (basisTrusted) doctrineLockText8979(ts, gainPct, kotlin.math.max(pos.peakGainPct, gainPct), view8078) else null; val hold8080 = try { com.lifecyclebot.engine.LifecycleHold8065.displayLock8080(ts) } catch (_: Throwable) { null }
             val tpTxt: String? = if (basisTrusted && doctrine8979 == null) when {   // V5.0.8979 — a doctrine position's trail is its own line
                 !fluidTrail.isNaN() && gainPct > 3.0 -> "trail ${fluidTrail.toInt()}%"
                 staticTp > 0                          -> "TP +${staticTp.toInt()}%"
@@ -6543,11 +6547,11 @@ for legal compliance.
                 hold8080 != null -> "hold lock +${hold8080.first.toInt()}%"
                 doctrine8979 != null -> doctrine8979   // V5.0.8979 — the doctrine's own exit, not the fluid lock
                 !fluidStop.isNaN() && fluidStop < 0.0 -> "SL ${fluidStop.toInt()}%"
-                !fluidStop.isNaN() && fluidStop > 0.0 -> "lock +${fluidStop.toInt()}%"
+                !fluidStop.isNaN() && fluidStop > 0.0 -> "est. +${fluidStop.toInt()}%"
                 staticSl != 0.0                       -> "SL ${staticSl.toInt()}%"
                 else                                  -> null
             } else null
-            val label = listOfNotNull(tpTxt, slTxt).joinToString("  ")
+            val label = listOfNotNull(if (basisTrusted) livePeak9495(pos.isPaperPosition, pos.peakGainPct) else null, tpTxt, slTxt).joinToString("  ")
             // V5.9.1493 — always build the trail/lock TextView (even if empty now)
             // so the reuse path has a stable handle to mutate in place; just hide it
             // when there's nothing to show.
@@ -6561,11 +6565,8 @@ for legal compliance.
                 trailLockTvRef = this
             })
 
-            // V5.9.118: Peak Gain / Profit-Lock badge — shows the peak gain,
-            // current give-back, and the dynamic profit-floor lock level so
-            // the user can SEE the lock armed on every open position. If this
-            // row shows peak=+290% now=+251% lock=+255%, the lock is live.
-            if (pos.peakGainPct >= 10.0) {
+            // Live peak and trail share the refreshed row. A second static badge can retain a stale lock.
+            if (pos.isPaperPosition && pos.peakGainPct >= 10.0) {
                 val lockLevel = try {
                     val stop = com.lifecyclebot.v3.scoring.FluidLearningAI.getDynamicFluidStop(
                         modeDefaultStop = 20.0,

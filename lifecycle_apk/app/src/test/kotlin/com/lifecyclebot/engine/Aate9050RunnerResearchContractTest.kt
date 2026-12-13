@@ -22,18 +22,31 @@ class Aate9050RunnerResearchContractTest {
         assertNull(BasePocket8904.rowOf8904(row))
         LanePocket8934.resetForTest8934()
         try {
+            // A recovered mark without a decision snapshot cannot place the coin in a cap band.
+            @Suppress("UNCHECKED_CAST")
+            val books = LanePocket8934::class.java.getDeclaredField("books").apply { isAccessible = true }.get(null)
+                as Map<String, Map<String, LanePocket8934.Coin8934>>
+            assertTrue(ResearchAsset9085.decisionCap9492(row).isNaN())
+            LanePocket8934.fileForTest8934(row)
+            assertNull(books["CORE"]?.get(row.getString("mint")))
+            fun snapshot(lane: String, cap: Double) = JSONObject().put("v",1).put("rawPresent",true)
+                .put("assetId",row.getString("mint")).put("atMs",row.getLong("t")).put("lane",lane).put("mcap",cap)
+            row.put("precursor9049",snapshot("CORE",50_000.0))
+            assertEquals(50_000.0, ResearchAsset9085.decisionCap9492(row), 0.0)
             LanePocket8934.fileForTest8934(row)
             // CORE's one-hour research horizon precedes its two-hour design. Preserve the
             // -8% endpoint in that endpoint book; never turn its sampled +100% into an exit.
             assertTrue(LanePocket8934.statusLine8934().contains("endpointOnlyManaged9050=0"))
             assertTrue(LanePocket8934.statusLine8934().contains("exitsGraded8971=0"))
-            @Suppress("UNCHECKED_CAST")
-            val books = LanePocket8934::class.java.getDeclaredField("books").apply { isAccessible = true }.get(null)
-                as Map<String, Map<String, LanePocket8934.Coin8934>>
-            assertEquals(-8.0, books["CORE"]!!.getValue(row.getString("mint")).net, 0.0)
+            assertEquals(-8.0, books.getValue("CORE").getValue(row.getString("mint")).net, 0.0)
             // QUALITY's one-hour book requires a completed managed path. The same endpoint
             // remains unusable there, so the original no-invented-held-peak invariant stays.
             val managed = JSONObject(row.toString()).put("lane", "QUALITY").put("mcap", 200_000.0)
+            assertTrue(ResearchAsset9085.decisionCap9492(managed).isNaN())
+            LanePocket8934.fileForTest8934(managed)
+            assertTrue(LanePocket8934.statusLine8934().contains("endpointOnlyManaged9050=0"))
+            managed.put("precursor9049",snapshot("QUALITY",200_000.0))
+            assertEquals(200_000.0, ResearchAsset9085.decisionCap9492(managed), 0.0)
             LanePocket8934.fileForTest8934(managed)
             assertTrue(LanePocket8934.statusLine8934().contains("endpointOnlyManaged9050=1"))
             assertNull(books["QUALITY"]?.get(row.getString("mint")))

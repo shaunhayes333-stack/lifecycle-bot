@@ -928,6 +928,8 @@ class BotService : Service() {
     // "mint|entryTime". The floor was recomputed from the current tick, so a
     // stale or skipped tick could never remember a lock it had already earned.
     private val tickLockFloor7392 = java.util.concurrent.ConcurrentHashMap<String, Double>()
+    // Display only. A retained level does not imply that a sell is currently eligible.
+    internal fun savedTickFloor9495(comparisonKey: String): Double? = tickLockFloor7392[comparisonKey]
     private val OFF_LOOP_SELL_RETRY_MS_7288 = 60_000L
 
     // V5.0.8387 — a queued emergency-class sell is retried on the emergency pool at its retry rung (2 s first), not at the

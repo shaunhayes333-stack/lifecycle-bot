@@ -9636,3 +9636,9 @@ On the existing launch replay thread, join the primary birth list to runner_cros
 If no receipt exists, reconstruct from the first qualifying live print with a contemporaneous rate from sol_usd. Read the last rate at or before each event, at most 120 seconds old. An earlier live print with missing rate makes this first crossing unresolved. This changes the runner model only. Other strategy replays that receive a single rate still need separate validation.
 
 runnerClock9494 counts replay matches, invalid or ambiguous lookups and missing historical rates by attempt, plus late triggering events in the live path. Completed crossing markers no longer retain their working arrays. Historical training files are retained. The delayed market path remains a modelled outcome. Matching the decision does not verify execution.
+
+## 5.0.9495 — Live trail status and replay eligibility
+
+PositionDisplayTruth8078.View carries its own read time, mint, lot and entry clock. The live card reuses that view with the current return window. RunnerDoctrine8584.pairedText9495 reads an existing pair under its monitor. It cannot submit a mark, advance the trail or issue a sale. A changed quote, lot or denominator cannot use the preceding pair. A saved tick floor can be deferred. A displayed estimate has no execution authority. The ordinary trail, launch trail, rider threshold and paper projection remain distinct. The live peak badge now refreshes with the card.
+
+LaunchHour8628.emitReplay9495 invokes the replay callback at three or more prints regardless of receipt coverage. A recovered valuation needs a matching decision snapshot to select a cap band. A sampled one-hour endpoint remains ineligible as a held peak or proof of a managed exit.

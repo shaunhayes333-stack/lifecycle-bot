@@ -1,6 +1,8 @@
 package com.lifecyclebot.engine
 
 import com.lifecyclebot.engine.truth.LaunchReplay8744
+import com.lifecyclebot.engine.truth.LaunchHour8628
+import com.lifecyclebot.engine.truth.RunnerClock9494
 import com.lifecyclebot.engine.truth.LaunchReplay8744.Ladder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,7 +60,26 @@ class Aate8788PairedLaddersAndHonestBooksTest {
     @Test fun theReplaysGradeEveryLaunchNotOnlyTheSurvivors() {
         val hour = src("engine/truth/LaunchHour8628.kt")
         assertTrue(hour.contains("private const val REPLAY_MIN_PRINTS_8788 = 3"))
-        assertTrue(hour.contains("if (ts.size >= REPLAY_MIN_PRINTS_8788) cb(Launch8756("))
+        assertTrue(hour.contains("emitReplay9495(ts.size, cb) {"))
+        assertTrue(src("engine/truth/RunnerClock9494.kt").contains("z LEFT JOIN"))
+        // No receipt, a single receipt and an ambiguous receipt must produce the same set of launches.
+        for (records in 0..2) for (n in listOf(0, 1, 2, 3, 4, 19, 20)) {
+            val receipt = if (records == 0) null else RunnerClock9494.Receipt(records,100,101,102,1e-7,70.0,"",1)
+            var reads = 0
+            val delivered = mutableListOf<LaunchHour8628.Launch8756>()
+            LaunchHour8628.emitReplay9495(n, { delivered.add(it) }) {
+                reads++
+                LaunchHour8628.Launch8756("coin",100,LongArray(n),DoubleArray(n),BooleanArray(n),
+                    BooleanArray(n),DoubleArray(n),IntArray(n),receipt)
+            }
+            val expected = if (n >= 3) 1 else 0
+            assertEquals(expected, reads)
+            assertEquals(expected, delivered.size)
+            if (expected == 1) {
+                assertEquals(n, delivered.single().t.size)
+                assertTrue(delivered.single().cross9494 === receipt)
+            }
+        }
         assertTrue("the export keeps its floor", hour.contains("if (prints.size >= PATH_MIN_PRINTS_8741) w.appendLine(pathRow8741("))
         assertFalse(hour.contains("fun forEachLaunch8744("))
         assertTrue(src("engine/truth/LaunchReplay8744.kt").contains("launches>=3prints=\${set.size}"))

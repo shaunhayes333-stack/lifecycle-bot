@@ -282,12 +282,12 @@ object LaunchHour8628 {
                             ws.add(if (w.isBlank()) -1 else ids.getOrPut(w) { walletNames.add(w); walletNames.size - 1 })
                         }
                     }
-                    if (ts.size >= REPLAY_MIN_PRINTS_8788) {
+                    emitReplay9495(ts.size, cb) {
                         val cross = if (!hasCross9494 || births.isNull(2)) null else RunnerClock9494.Receipt(
                             births.getInt(2), births.getLong(3), births.getLong(4), births.getLong(5), births.getDouble(6),
                             births.getDouble(7), births.getString(8).orEmpty(), births.getInt(9))
-                        cb(Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(),
-                            ls.toBooleanArray(), vs.toDoubleArray(), ws.toIntArray(), cross, rates9494))
+                        Launch8756(mint, born, ts.toLongArray(), ps.toDoubleArray(), bs.toBooleanArray(),
+                            ls.toBooleanArray(), vs.toDoubleArray(), ws.toIntArray(), cross, rates9494)
                     }
                 }
             }
@@ -400,6 +400,11 @@ object LaunchHour8628 {
     private const val PATH_MIN_PRINTS_8741 = 1  // include failed/sparse launches; do not condition research on survival
     private const val FACT_MIN_PRINTS_9050 = 20  // expensive creator folds retain their previous export budget
     private const val REPLAY_MIN_PRINTS_8788 = 3
+
+    /** Eligibility uses only the observed print count. Read optional evidence lazily, even for a missing receipt. */
+    internal inline fun emitReplay9495(printCount: Int, cb: (Launch8756) -> Unit, read: () -> Launch8756) {
+        if (printCount >= REPLAY_MIN_PRINTS_8788) cb(read())
+    }
     private const val BAR_MS_8741 = 10_000L
 
     /** One launch's first hour as 10-second bars: [secFromBirth, open, high, low, close, buys, sells, buySol, sellSol]. */
