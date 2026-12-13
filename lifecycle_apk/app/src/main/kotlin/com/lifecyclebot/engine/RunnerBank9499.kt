@@ -1,0 +1,109 @@
+package com.lifecyclebot.engine
+
+import com.lifecyclebot.data.TokenState
+import com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441 as Positions
+import com.lifecyclebot.engine.truth.ExitReturnBasis9465
+import com.lifecyclebot.engine.truth.PositionDisplayTruth8078 as Truth
+import com.lifecyclebot.v3.scoring.FluidLearningAI
+import java.math.BigInteger
+import java.util.concurrent.atomic.AtomicLong
+
+/** One early bank on a runner. The wider remainder stop and the regular rungs stay independent.
+ * A request cannot spend the bank. The canonical original/remaining quantities and realised basis
+ * survive a restart and disqualify a position that has already sold a slice. */
+internal object RunnerBank9499 {
+    const val ARM = 25.0
+    const val FRACTION = 0.25
+    private const val PREFIX = "COINEXIT_9452_RUNNER_BANK_TAKE_PROFIT_9499_"
+    private val book = ProfitFloorBook9499()
+    private val changes = ExitAudit9497.Events(24)
+    private val requests = AtomicLong()
+    private val invalidated = AtomicLong()
+    private val applied = AtomicLong()
+    private val refused = AtomicLong()
+
+    fun bank(reason: String) = reason.contains(PREFIX)
+
+    private fun untouched(ts: TokenState): Positions.Position? {
+        val lot = ts.position
+        if (!lot.isOpen || lot.isPaperPosition || lot.pendingVerify || lot.positionId.isBlank() ||
+            lot.partialSoldPct != 0.0 || lot.capitalRecovered || lot.profitLocked) return null
+        val row = Positions.getPosition(lot.positionId) ?: return null
+        return row.takeIf { it.mode.equals("live", true) && it.mint == ts.mint &&
+            it.positionId == lot.positionId && it.lifecycle == Positions.Lifecycle.OPEN && it.quarantineReason.isBlank() &&
+            it.soldCostBasisSol == 0.0 && it.remainingQtyRaw == it.originalQtyRaw &&
+            it.remainingQtyRaw >= BigInteger.valueOf(4) && ts.position === lot }
+    }
+
+    fun display(ts: TokenState, p: Truth.ProfitReturn9465, now: Long): Double? {
+        if (p.peakPct < ARM || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
+            !ProfitFloorBook9499.fresh(p.markAtMs, now)) return null
+        return book.saved(p.comparisonKey)?.takeIf { untouched(ts) != null }
+    }
+
+    fun offer(ts: TokenState, p: Truth.ProfitReturn9465, now: Long, wholeFloor: Double,
+              sell: (TokenState, Double, String) -> Unit) {
+        if (p.peakPct < ARM || !p.peakPct.isFinite() || p.returnBasis != ExitReturnBasis9465.NET_SOL_ON_COST ||
+            !ProfitFloorBook9499.fresh(p.markAtMs, now)) return
+        val lot = ts.position
+        val lane = RunnerDoctrine8584.entryLane8630(ts)
+        if (!RunnerDoctrine8584.rides8584(lane) || untouched(ts) == null) return
+        val key = p.comparisonKey
+        val before = book.saved(key)
+        val candidate = if (book.seen(key, p.markAtMs)) Double.NaN else
+            FluidLearningAI.fluidProfitFloor(p.peakPct, ts.volatility ?: 50.0,
+                (p.markAtMs - lot.entryTime).coerceAtLeast(0L) / 1000.0, lane, unclamped9175 = true)
+        if (ts.position !== lot) return
+        val trigger = book.observe(key, p.markAtMs, now, p.pnlPct, p.peakPct, candidate, CoinExit9452.SELL_RETRY_MS_9452)
+        val floor = book.saved(key) ?: return
+        if (floor != before || trigger != null) changes.add(
+            "key=$key mark=${p.markAtMs} peak=${p.peakPct} net=${p.pnlPct} bankFloor=$floor wholeFloor=$wholeFloor")
+        if (trigger == null || p.pnlPct <= 0.0 || p.pnlPct <= wholeFloor || ts.position !== lot) return
+        requests.incrementAndGet()
+        sell(ts, FRACTION, PREFIX + trigger + "_" + key.substringAfterLast('|'))
+    }
+
+    /** Verify the same crossing and remaining quantity again under the sell lock and before signing. */
+    fun valid(ts: TokenState, reason: String, fraction: Double, raw: Long? = null): Boolean {
+        if (!bank(reason)) return true
+        val ok = try { validate(ts, reason, fraction, raw) } catch (_: Exception) { false }
+        if (!ok) invalidated.incrementAndGet()
+        return ok
+    }
+
+    private fun validate(ts: TokenState, reason: String, fraction: Double, raw: Long?): Boolean {
+        if (!reason.startsWith(PREFIX) || fraction != FRACTION) return false
+        val lot = ts.position
+        val row = untouched(ts) ?: return false
+        if (raw != null && !quarter(row.remainingQtyRaw, raw)) return false
+        val now = System.currentTimeMillis()
+        val p = Truth.recheckLock9499(ts, now) ?: return false
+        val trigger = reason.removePrefix(PREFIX).substringBefore('_').toLongOrNull() ?: return false
+        val whole = LiveProfitLock9499.saved(p, now) ?: return false
+        return ts.position === lot && p.peakPct >= ARM && p.pnlPct > maxOf(0.0, whole) &&
+            reason == PREFIX + trigger + "_" + p.comparisonKey.substringAfterLast('|') &&
+            book.stillDue(p.comparisonKey, trigger, p.markAtMs, now, p.pnlPct)
+    }
+
+    internal fun quarter(total: BigInteger, raw: Long): Boolean =
+        raw > 0 && total.shiftRight(2) == BigInteger.valueOf(raw)
+
+    fun beforeSend(ts: TokenState, reason: String, fraction: Double, acquiredAt: Long?, raw: Long? = null): Boolean {
+        if (acquiredAt != null && com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint) == acquiredAt &&
+            valid(ts, reason, fraction, raw)) return true
+        cancelBeforeSend(ts.mint, acquiredAt)
+        return false
+    }
+
+    fun cancelBeforeSend(mint: String, acquiredAt: Long?) {
+        if (acquiredAt != null && TradeVerifier.activeSellSig(mint) == null)
+            com.lifecyclebot.engine.sell.SellExecutionLocks.releaseOwned7835(mint, acquiredAt)
+    }
+
+    fun result(reason: String, confirmed: Boolean) {
+        if (bank(reason)) (if (confirmed) applied else refused).incrementAndGet()
+    }
+
+    fun report() = "runnerBank9499[armNet=25% fraction=25% requests=${requests.get()} " +
+        "applied=${applied.get()} unapplied=${refused.get()} invalidated=${invalidated.get()} ${changes.report()}]"
+}

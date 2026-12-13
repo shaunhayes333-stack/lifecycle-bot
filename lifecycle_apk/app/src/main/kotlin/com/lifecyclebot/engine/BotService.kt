@@ -11230,6 +11230,7 @@ class BotService : Service() {
         }
         // The exact heard claim remains pending until its actual full pass returns, or is released for retry.
         com.lifecyclebot.engine.truth.HeardClock9075.nudge9079 = { claim -> dispatchHeardNudge9321(claim, cfg, streamGeneration) }
+        OfferWake9499.live.start(streamGeneration)
         val clock9478 = com.lifecyclebot.engine.truth.HeardClock9075
         clock9478.nudge9079?.let { listener ->
             scope.launch(Dispatchers.Default + CoroutineName("heard-clock-9478")) {
@@ -11238,6 +11239,8 @@ class BotService : Service() {
                     delay(250L)
                     if (status.running && BotRuntimeController.isLiveGeneration(streamGeneration))
                         clock9478.pulse9478(listener, System.currentTimeMillis())
+                    try { reviewOpenOffer9499(cfg, streamGeneration) }
+                    catch (_: Exception) { PipelineHealthCollector.labelInc("OFFER_REVIEW_ERROR_9499") }
                 }
             }
         }
@@ -16601,6 +16604,18 @@ class BotService : Service() {
         }
     }
 
+    private fun noteSourceAdmission9499(symbol: String, mint: String, source: String, sourceBrainMult: Double,
+        sourceBrainProbationOnly: Boolean, sourceBrainHotRescue: Boolean, multiSourceConfirmed: Boolean,
+        liquidityUsd: Double, volumeH1: Double, pressurePark: Boolean, pressureReason: String?) {
+        try {
+            ForensicLogger.lifecycle(
+                "SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195",
+                "symbol=${symbol.ifBlank { mint.take(6) }} mint=${mint.take(10)} src=$source mult=${"%.2f".format(sourceBrainMult)} probation=$sourceBrainProbationOnly hotRescue=$sourceBrainHotRescue multi=$multiSourceConfirmed liq=${liquidityUsd.toInt()} vol1h=${volumeH1.toInt()} pressure=${pressurePark}:${pressureReason}"
+            )
+            PipelineHealthCollector.labelInc(if (sourceBrainProbationOnly) "SCANNER_SOURCE_BRAIN_PROBATION_4195" else "SCANNER_SOURCE_BRAIN_HOT_RESCUE_4195")
+        } catch (_: Throwable) {}
+    }
+
     private fun admitProtectedMemeIntake(
         mint: String,
         symbol: String,
@@ -17024,16 +17039,10 @@ class BotService : Service() {
             val pick9234 = runnerPick9234(source, mint)
             val coldPumpBase = !lenientIntake && isPumpPortalWs && !isUserAdded && !isRestoredVetted && !pick9234 && volumeH1 <= 0.0 && liquidityUsd < 1_500.0
             val coldPump = FreshLaunchIntake8303.park8303(coldPumpBase || (sourceBrainProbationOnly && !pick9234),
-                pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint)  // V5.0.8303
-            if (sourceBrainProbationOnly || sourceBrainHotRescue) {
-                try {
-                    ForensicLogger.lifecycle(
-                        "SCANNER_SOURCE_BRAIN_ADMISSION_SHAPED_4195",
-                        "symbol=${symbol.ifBlank { mint.take(6) }} mint=${mint.take(10)} src=$source mult=${"%.2f".format(sourceBrainMult)} probation=$sourceBrainProbationOnly hotRescue=$sourceBrainHotRescue multi=$multiSourceConfirmed liq=${liquidityUsd.toInt()} vol1h=${volumeH1.toInt()} pressure=${pressureDecision.probationOnly}:${pressureDecision.reason}"
-                    )
-                    PipelineHealthCollector.labelInc(if (sourceBrainProbationOnly) "SCANNER_SOURCE_BRAIN_PROBATION_4195" else "SCANNER_SOURCE_BRAIN_HOT_RESCUE_4195")
-                } catch (_: Throwable) {}
-            }
+                pressureDecision.probationOnly && !sourceBrainHotRescue && !pick9234, source, mint, volumeH1 = volumeH1)  // V5.0.8303
+            if (sourceBrainProbationOnly || sourceBrainHotRescue)
+                noteSourceAdmission9499(symbol, mint, source, sourceBrainMult, sourceBrainProbationOnly, sourceBrainHotRescue,
+                    multiSourceConfirmed, liquidityUsd, volumeH1, pressureDecision.probationOnly, pressureDecision.reason)
             if (coldPump) {
                 val (laneAffinity, toolAffinity) = intakeAffinity8394(source, allSources, trustedMarketCapUsd6492, liquidityUsd, claims8394, mint)
                 val added = try {
@@ -26160,6 +26169,7 @@ if (hotExitHandledSweep) {
                         // V5.0.9134 — a rung sale that is not applied names the door that refused it (RungRefusal9134)
                         try { RungRefusal9134.begin9134() } catch (_: Throwable) {}
                         val receipt9134 = executor.requestPartialSellConfirmed6566(ts, fraction, reason, wallet, bal)
+                        if (RunnerBank9499.bank(reason)) RunnerBank9499.result(reason, receipt9134.applied)
                         if (!receipt9134.applied && !paper) try { RungRefusal9134.refused9134(ts.symbol, reason, receipt9134.authorityResult) } catch (_: Throwable) {}
                         receipt9134.applied
                     }
@@ -26626,6 +26636,29 @@ if (hotExitHandledSweep) {
         } catch (_: Throwable) { dispatch.finish(false) }
     }
 
+    private fun currentOffer9499(wake: OfferWake9499.Offer, generation: Long): Boolean {
+        if (generation != wake.generation || !RuntimeModeAuthority.isLive() ||
+            !BotRuntimeController.isLiveGeneration(generation)) return false
+        val now = System.currentTimeMillis()
+        if (!OfferWake9499.live.current(wake, now)) return false
+        val row = status.tokens[wake.mint] ?: return false
+        if (row.position.isOpen || row.safety.isBlocked || row.safety.tier == SafetyTier.HARD_BLOCK ||
+            row.safety.hardBlockReasons.isNotEmpty()) return false
+        return !DecisionCycleQueue9302.runtime.active9478(DecisionCycleQueue9302.Key(wake.mint, generation, false)) &&
+            LaneExecutionCoordinator.candidateVersionFor(wake.mint) == wake.version &&
+            SpecialistElection8136.openOffer9499(wake.mint, wake.version, now)
+    }
+
+    private fun reviewOpenOffer9499(cfg: BotConfig, generation: Long) {
+        if (!status.running || cfg.paperMode || !RuntimeModeAuthority.isLive() ||
+            !BotRuntimeController.isLiveGeneration(generation) || fastLaneSemaphore7277.availablePermits() < 2) return
+        val pressure = MemoryGuard7977.pressure8144().name
+        if (pressure == "HARD" || pressure == "CRITICAL") return
+        val wake = OfferWake9499.live.due(System.currentTimeMillis(), generation) ?: return
+        if (!currentOffer9499(wake, generation)) return
+        fastLaneEvaluate7277(wake.mint, cfg, OfferWake9499.ORIGIN, onceKey = wake.key, offer9499 = wake)
+    }
+
     private fun dispatchHeardNudge9321(claim: com.lifecyclebot.engine.truth.HeardClock9075.Nudge9321,
                                      cfg: BotConfig, generation: Long) {
         val mint = claim.mint
@@ -26652,7 +26685,8 @@ if (hotExitHandledSweep) {
     private fun fastLaneEvaluate7277(mint: String, cfg: BotConfig, origin: String, onceKey: String = mint,
                                      slotOrigin9302: String = origin,
                                      heardNudge9321: com.lifecyclebot.engine.truth.HeardNudgeDispatch9321? = null,
-                                     curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null) {
+                                     curveAnswer9327: com.lifecyclebot.engine.truth.CurveAnswerClaims9327.Dispatch? = null,
+                                     offer9499: OfferWake9499.Offer? = null) {
         if (mint.isBlank() || !status.running) { heardNudge9321?.finish9321(false); curveAnswer9327?.finish(false); return }
         val generation9054 = BotRuntimeController.currentGeneration()
         val nowNs9311 = System.nanoTime()
@@ -26669,6 +26703,7 @@ if (hotExitHandledSweep) {
         fun valid9054(): Boolean {
             if (!status.running || !BotRuntimeController.isLiveGeneration(generation9054) ||
                 !status.tokens.containsKey(mint) || deadline9054 - System.nanoTime() <= 0L) return false
+            if (offer9499 != null && (completedHeardPass9321 || !currentOffer9499(offer9499, generation9054))) return false
             if (curveAnswer9327 != null && (generation9054 != curveAnswer9327.generation || !RuntimeModeAuthority.isLive() ||
                 (!completedHeardPass9321 && !curveAnswer9327.current()))) return false
             if (heardNudge9321 != null && (generation9054 != heardNudge9321.generation || RuntimeModeAuthority.isPaper() != heardNudge9321.paper ||
@@ -26752,7 +26787,7 @@ if (hotExitHandledSweep) {
                         dispatchNs9478, slotNs9478, System.nanoTime(), if (completedHeardPass9321) "PASS_RETURNED" else "NO_FULL_PASS")
                 }
                 // A real market answer already supplied its data. Other sources may need one follow-up.
-                if (replayKey9302 != null || (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
+                if (offer9499 != null || replayKey9302 != null || (origin == "CHAIN_ANSWER_8957" && onceKey.contains("|market8959|"))) return@launch
                 delay(1_500L)
                 if (!valid9054()) return@launch
                 val alreadyOpen7278 = try {

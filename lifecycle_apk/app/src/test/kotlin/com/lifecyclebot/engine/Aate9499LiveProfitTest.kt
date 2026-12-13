@@ -44,7 +44,7 @@ class Aate9499LiveProfitTest {
             assertNull(step(2.0, 0))
             assertEquals(8.4, step(21.0, 1)!!, 1e-6)
             assertEquals(24.0, step(60.0, 2)!!, 1e-6)
-            assertEquals(24.0, step(30.0, 3)!!, 1e-6)
+            assertEquals(24.0, step(59.0, 3)!!, 1e-6)
             assertTrue(reasons.isEmpty())
             step(22.0, 4)
             val r = reasons.single()
@@ -63,7 +63,7 @@ class Aate9499LiveProfitTest {
             val hard = ExitTruthArbiter8144.Intent8144("COINEXIT_9452_HARD_STOP_R15", 1.0)
             assertEquals(r, arb.decide8144(listOf(floor), input).act?.reason)
             assertEquals(hard.reason, arb.decide8144(listOf(floor,hard), input).act?.reason)
-            step(40.0, 5)
+            step(61.0, 5)
             assertFalse(veto.heldLock9499(ts, r)!!.allow)
             assertFalse(LiveProfitLock9499.validRequest(ts, r))
             f.loseQuote()
@@ -133,7 +133,7 @@ class Aate9499LiveProfitTest {
         assertEquals(2703.0, row[3], 0.0)
     }
 
-    @Test fun manualWinnerPathsNeverInventAnAutomaticSale() {
+    @Test fun manualWinnerPathsCannotBecomeAutomaticFullExits() {
         for ((path, expected) in listOf(
             listOf(-6.0, 11.2, 13.6, 7.1, 82.6, 84.9, 86.2, 84.2) to 34.48,
             listOf(-4.1, 20.7, 34.5, 23.3, 29.0, 49.0, 42.0, 41.4) to 19.6,
@@ -141,14 +141,68 @@ class Aate9499LiveProfitTest {
         )) {
             val ts = token(if (expected == 32.32) "MOONSHOT" else "SHITCOIN")
             val now = System.currentTimeMillis()
+            val banks = mutableListOf<Double>()
             LiveProfitFixture9465(ts).use { fixture ->
                 path.forEachIndexed { i, net ->
                     fixture.mark(net, net, now - 1000L + i)
                     val p = P.rapidProfit9499(ts, now)!!
-                    LiveProfitLock9499.offer(ts, p, now) { _,_,_ -> fail("above the runner floor") }
+                    LiveProfitLock9499.offer(ts, p, now) { _,fraction,reason ->
+                        assertEquals(0.25, fraction, 0.0)
+                        assertTrue(RunnerBank9499.bank(reason))
+                        banks.add(net)
+                    }
                     if (i == path.lastIndex) assertEquals(expected, LiveProfitLock9499.saved(p, now)!!, 1e-5)
                 }
             }
+            assertTrue(banks.size <= 1)
+            if (expected == 19.6) assertEquals(listOf(23.3), banks)
+            if (expected == 34.48) assertTrue(banks.isEmpty())
+        }
+    }
+
+    @Test fun aQuarterRequiresAPositiveVerifiedBreakAndCannotEscalateToAFullExit() {
+        val ts = token("SHITCOIN")
+        val now = System.currentTimeMillis()
+        LiveProfitFixture9465(ts).use { f ->
+            val calls = mutableListOf<String>()
+            fun mark(pct: Double, ms: Long): Double? {
+                f.mark(pct, 170.0, now - 1000 + ms)
+                val p = P.rapidProfit9499(ts, now)!!
+                LiveProfitLock9499.offer(ts, p, now) { _, portion, reason ->
+                    assertEquals(0.25, portion, 0.0)
+                    calls.add(reason)
+                }
+                return RunnerBank9499.display(ts, p, now)
+            }
+            assertNull(mark(24.0, 0))
+            val first = mark(25.0, 1)!!
+            assertTrue(first in 17.49..24.99)
+            val raised = mark(60.0, 2)!!
+            assertTrue(raised > first)
+            assertTrue(calls.isEmpty())
+            assertEquals(raised, mark(35.0, 3)!!, 1e-9)
+            mark(35.0, 4)
+            val r = calls.single()
+            assertTrue(ProfitExitTruth8163.profitTaking(r))
+            assertFalse(CoinExit9452.partialHeld9452(ts, r))
+            assertTrue(RunnerBank9499.valid(ts, r, 0.25, 25_000_000L))
+            assertFalse(RunnerBank9499.valid(ts, r, 0.25, 25_000_001L))
+            assertFalse(RunnerBank9499.valid(ts, r, 1.0))
+            assertFalse(LiveProfitLock9499.validRequest(ts, r))
+            val x = ExitTruthArbiter8144.Intent8144(r, 0.25)
+            val hard = ExitTruthArbiter8144.Intent8144("COINEXIT_9452_HARD_STOP_R15", 1.0)
+            val input = ExitTruthArbiter8144.Inputs8144("", "", true, 60.0, false, 35.0, 1.0, 1.0, true)
+            assertEquals(0.25, ExitTruthArbiter8144.decide8144(listOf(x), input).act!!.fraction, 1e-9)
+            assertEquals(hard.reason, ExitTruthArbiter8144.decide8144(listOf(x, hard), input).act!!.reason)
+            mark(61.0, 5)
+            assertFalse(RunnerBank9499.valid(ts, r, 0.25))
+            mark(35.0, 6)
+            assertEquals(2, calls.size)
+            val next = calls.last()
+            assertTrue(RunnerBank9499.valid(ts, next, 0.25))
+            f.confirmQuarter9499()
+            assertFalse(RunnerBank9499.valid(ts, next, 0.25))
+            assertFalse(RunnerBank9499.valid(ts, r, 0.25))
         }
     }
 

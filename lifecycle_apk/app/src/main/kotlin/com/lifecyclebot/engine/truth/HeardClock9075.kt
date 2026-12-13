@@ -30,6 +30,7 @@ object HeardClock9075 {
     internal class Heard(val atMs: Long, val src: String) {
         val nudge9321 = AtomicReference<Nudge9321?>(null)
         @Volatile var attempted9321 = false
+        @Volatile var attemptedAt9499 = 0L
     }
     private class Ring { val ms = LongArray(KEEP_9075); var n = 0L }
 
@@ -211,11 +212,11 @@ object HeardClock9075 {
                     oldest = entry
                 } else if (h.atMs < (nextOldest?.value?.atMs ?: Long.MAX_VALUE)) nextOldest = entry
             } else {
-                if (age <= TARGET_MS_9075 && h.atMs < (retryTimely?.value?.atMs ?: Long.MAX_VALUE)) retryTimely = entry
-                if (h.atMs < (retryOldest?.value?.atMs ?: Long.MAX_VALUE)) {
+                if (age <= TARGET_MS_9075 && h.attemptedAt9499 < (retryTimely?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryTimely = entry
+                if (h.attemptedAt9499 < (retryOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) {
                     retryNextOldest = retryOldest
                     retryOldest = entry
-                } else if (h.atMs < (retryNextOldest?.value?.atMs ?: Long.MAX_VALUE)) retryNextOldest = entry
+                } else if (h.attemptedAt9499 < (retryNextOldest?.value?.attemptedAt9499 ?: Long.MAX_VALUE)) retryNextOldest = entry
             }
         }
         // One slot before the five-second deadline and one for the oldest eligible waiting mint.
@@ -226,6 +227,7 @@ object HeardClock9075 {
             var owned = false
             open.computeIfPresent(entry.key) { _, current ->
                 if (current === entry.value && !resolved.containsKey(entry.key) && current.nudge9321.compareAndSet(null, claim)) {
+                    current.attemptedAt9499 = nowMs
                     current.attempted9321 = true
                     owned = true
                 }

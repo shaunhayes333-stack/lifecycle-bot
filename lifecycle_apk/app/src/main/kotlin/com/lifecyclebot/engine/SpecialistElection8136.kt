@@ -849,6 +849,7 @@ object SpecialistElection8136 {
         val l = canon8136(lane)
         if (mint.isBlank() || l.isBlank()) return
         val why = reason?.takeIf { it.isNotBlank() } ?: "FDG_NO_REASON"
+        if (RuntimeModeAuthority.isLive()) OfferWake9499.live.gate(mint, version, BotRuntimeController.currentGeneration())
         if (FdgReceipt8397.outcome(shouldTrade, reason) == FdgReceipt8397.Outcome.DEFER_DATA) {
             noteFdgDataDefer8397(mint, l, version, why, qualified, normalised, nowMs)
             return
@@ -1333,12 +1334,18 @@ object SpecialistElection8136 {
         return synchronized(lock8136) { compact8136(laneCountTable8136[l] ?: LongArray(C_TERMINAL0 + Terminal8136.values().size)) }
     }
 
+    internal fun openOffer9499(mint: String, version: Long, nowMs: Long): Boolean = synchronized(lock8136) {
+        val r = records8136[mint] ?: return@synchronized false
+        r.version == version && !r.primaryJudgement && !r.primaryVerdictSeen &&
+            r.slots.values.any { it.terminal == null && nowMs - it.evidenceAtMs in 0L..5_000L }
+    }
+
     fun statusLine8136(): String = synchronized(lock8136) {
         val lanes = laneCountTable8136.entries.filter { it.value[C_DISCOVERED] > 0L || it.value[C_QUALIFIED] > 0L }
             .sortedByDescending { it.value[C_QUALIFIED] }
             .joinToString(" ; ") { "${it.key}=${compact8136(it.value)}" }
         val refused = yieldRefusals8136.entries.sortedByDescending { it.value }.take(4).joinToString(",") { "${it.key}=${it.value}" }
-        "election8136 records=${records8136.size} closed=$closedRecords8136 rescue(claim=$rescueClaims8136 adopted=$rescueAdopted8136 " +
+        "election8136 records=${records8136.size} ${OfferWake9499.live.line()} closed=$closedRecords8136 rescue(claim=$rescueClaims8136 adopted=$rescueAdopted8136 " +
             "overflow=$rescueOverflow8136 replaced8214=$rescueReplaced8214 nativeEval8214=${nativeEval8214.size} readySlot8435=${readySlotTaken8435.get()} heldDenied=$rescueHeldDenied8136 outranked=$outranked8136 judgementNone=$judgementNoRescue8136) " +
             "yield(named=$yieldNamed8136 reached=$yieldReached8136 refused={${refused.ifBlank { "-" }}}) authoritative=$authoritativeOverrides8136 " +
             "stale=$staleEvents8136 unqualifiedFdg=$unqualifiedFdg8136 | ${lanes.ifBlank { "no proposals yet" }}" +

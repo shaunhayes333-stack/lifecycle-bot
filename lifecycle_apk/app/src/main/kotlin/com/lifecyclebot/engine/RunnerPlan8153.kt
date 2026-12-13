@@ -179,6 +179,7 @@ object RunnerPlan8153 {
      */
     fun scalpPartialHeld8153(plan: Plan8153, continuationConfirmed: Boolean, reason: String, grossPct: Double): Boolean {
         if (plan == Plan8153.SCALP || !continuationConfirmed) return false
+        if (RunnerBank9499.bank(reason)) return false // the owner's runner bank, checked by Executor
         val r = reason.uppercase()
         if (r.startsWith("SPIKE_CAPTURE_7943_T") || r.startsWith("TAIL_") || r.startsWith("LIFECYCLE_") || r.startsWith("RUNNER_")) return false
         if (RunnerExitContract8136.tierOf8136(r) != RunnerExitContract8136.Tier8136.PROFIT_LOCK) return false

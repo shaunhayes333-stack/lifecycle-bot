@@ -24872,6 +24872,11 @@ class Executor(
         // refused tranche never holds the position's ticket; they read the requested fraction.
         val requestedLot = ts.position
         val requested8337 = sellPercentage.coerceIn(0.0, 1.0)
+        val bank9499 = RunnerBank9499.bank(reason)
+        if (bank9499 && !RunnerBank9499.valid(ts, reason, sellPercentage)) {
+            receipt6566?.invoke(PartialSellReceipt6566(false))
+            return
+        }
         // V5.0.8769 §A_FULL_EXIT_IS_NOT_A_SLICE — code audit (exits F5): a fraction-1.0 request (the arbiter's full exits:
         // SCALP_TIME_8351, STRUCTURE_BREAK_7962_*, LIFECYCLE_GREEN_FLOOR_8363_*) met every partial-only door first and, at any
         // pnl under the +8 % partial floor, was dropped without a receipt and re-offered every 500 ms. A full exit goes to
@@ -24889,7 +24894,7 @@ class Executor(
         // V5.0.8094 — a discretionary profit slice whose net its own exit costs consume is not sent.
         if (partialUneconomic8094(ts, requested8337, reason)) {
             // A requested full exit can still be refused by its quote/route/finality doors. Preserve that result.
-            profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
+            if (!bank9499) profitEscalated8189(ts, reason, wallet, walletBalance, delivery8527)?.let { receipt6566?.invoke(it); return }
             try { DecisionReasons8031.hold8031(ts, "PARTIAL_EXIT_NET_UNECONOMIC", reason) } catch (_: Throwable) {}
             spikeRefused8337(reason, "UNECONOMIC")
             receipt6566?.invoke(PartialSellReceipt6566(false))
@@ -24897,6 +24902,7 @@ class Executor(
         }
         val pct = RunnerExitLive8136.budget8136(ts, sellPercentage.coerceIn(0.0, 1.0), reason)  // V5.0.8136 — one residual share budget
         if (pct <= 0) { spikeRefused8337(reason, "SHARE_BUDGET_OR_TICKET_8502"); return }
+        if (bank9499 && pct != RunnerBank9499.FRACTION) return
         // V5.0.8034 — a moonbag tail sells no ordinary slice (only its own TAIL_ milestones or a structural exit).
         if (try { TailBag8034.partialHeld8034(ts, reason) } catch (_: Throwable) { false }) {
             spikeRefused8337(reason, "TAILBAG")
@@ -24999,41 +25005,7 @@ class Executor(
         val economicPnlPct7029: Double? = if (pnlVerdict6038.ok) pnlVerdict6038.pnlPct else null
         if (economicPnlPct7029 == null) recordUnpricedPartial(pnlVerdict6038.reason)
 
-        // V5.9.1515 — P0 FIX 3: NEVER partial-ladder a deeply red position.
-        // Operator audit: snapshot showed partial_10/20/30pct sells firing at
-        // -50% to -80%, dripping a loser out in slices instead of one clean cut —
-        // the exact opposite of what partials are for (capturing UPSIDE). Once a
-        // position has fallen past the -15% canonical floor, a partial is just a
-        // slow bleed that leaves the rump exposed to further downside. Collapse it
-        // into a single FULL risk exit. The only partials allowed below entry are
-        // EXPLICIT forced-risk/liquidity cuts (reason carries RISK/LIQUIDITY/
-        // STOP/RUG/RECOVERY) — those are deliberate, not laddering.
-        run {
-            val isForcedCut = explicitPartialExit(reason)
-            // V5.0.6920 — same floor, same authority, both modes. The old
-            // predicate here was `!isPaper` while the sibling guard in
-            // checkPartialSell used `RuntimeModeAuthority.isLive()` — one fact
-            // asked two ways, and both let paper ladder below break-even.
-            // Forced risk cuts and explicit profit captures still bypass.
-            val partialFloor6920 = LiveStrategyTuner.partialProfitFloorPct6920(
-                positionSizeSol = ts.position.costSol,
-                liquidityUsd = ts.lastLiquidityUsd.takeIf { it > 0.0 } ?: ts.position.entryLiquidityUsd,
-            )
-            // V5.0.8769 — code audit (exits F5): the -15 % collapse ran after the +8 % floor check and could never fire.
-            if (pnlPct <= -15.0 && !isForcedCut) {
-                try { ForensicLogger.lifecycle("PARTIAL_COLLAPSED_TO_RISK_EXIT",
-                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${pnlPct.toInt()}% reqPct=${(pct*100).toInt()} reason=$reason") } catch (_: Throwable) {}
-                requestSell(ts, "PARTIAL_LADDER_COLLAPSED_RISK_EXIT_${pnlPct.toInt()}", wallet, walletBalance)
-                return
-            }
-            if (pnlPct < partialFloor6920 && !isForcedCut) {
-                try { ForensicLogger.lifecycle("PARTIAL_BLOCKED_BELOW_BREAKEVEN",
-                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${"%.2f".format(pnlPct)} floor=${"%.2f".format(partialFloor6920)} flatFloor=${LiveStrategyTuner.livePartialProfitFloorPct()} paper=$isPaper reqPct=${(pct*100).toInt()} reason=$reason action=hold_runner") } catch (_: Throwable) {}
-                try { PipelineHealthCollector.labelInc("PARTIAL_BLOCKED_BELOW_BREAKEVEN") } catch (_: Throwable) {}
-                spikeRefused8337(reason, "BELOW_BREAKEVEN_8502")
-                return
-            }
-        }
+        if (holdPartial9499(ts, reason, pnlPct, pct, isPaper, wallet, walletBalance)) return
 
         onLog("📊 PARTIAL SELL: ${ts.symbol} | ${(pct * 100).toInt()}% of position | " +
             "sell=$sellAmount remain=$remainingAmount | pnl=${pnlPct.toInt()}% | $reason", ts.mint)
@@ -25271,6 +25243,7 @@ class Executor(
                             "SELL_BLOCKED_ALREADY_IN_PROGRESS partial reason=$reason", traderTag = "MEME")
                     return
                 }
+                val acquired9499 = if (bank9499) com.lifecyclebot.engine.sell.SellExecutionLocks.acquiredAtMs(ts.mint) else null
                 // V5.6.27: Implement actual partial sell for LIVE mode
                 try {
                     val c = cfg()
@@ -25279,6 +25252,7 @@ class Executor(
                         com.lifecyclebot.engine.sell.SellExecutionLocks.release(ts.mint)
                         return
                     }
+                    if (bank9499 && !RunnerBank9499.beforeSend(ts, reason, pct, acquired9499)) return
                     val requestedSellQty = pos.qtyToken * pct
                     val sellTradeKey = LiveTradeLogStore.keyFor(ts.mint, pos.entryTime)
                     var plannerRefusal9162: String? = null
@@ -25403,6 +25377,11 @@ class Executor(
                             }
                             val dynSlipCap = com.lifecyclebot.engine.sell.SellSafetyPolicy.maxSlippageBps(reason).coerceAtLeast(currentSlip)
                             // 8168: revalidate every exact slice after every re-quote.
+                            if (bank9499 && (quote.inAmount != sellUnits ||
+                                !RunnerBank9499.valid(ts, reason, pct, sellUnits))) {
+                                RunnerBank9499.cancelBeforeSend(ts.mint, acquired9499)
+                                return
+                            }
                             if (!ProfitExitTruth8163.acceptQuote(ts, reason, quote, dynSlipCap)) {
                                 spikeRefused8337(reason, "QUOTE_REFUSED_8502")
                                 receipt6566?.invoke(PartialSellReceipt6566(false))
@@ -25425,6 +25404,7 @@ class Executor(
                             val jitoTip = effectiveJitoTipLamports(c, urgent = isDrainExit || spike7944)
                             val ultraReqId = if (quote.isUltra) txResult.requestId else null
 
+                            if (bank9499 && !RunnerBank9499.beforeSend(ts, reason, pct, acquired9499, sellUnits)) return
                             onLog("📊 LIVE PARTIAL: Signing and broadcasting @ ${currentSlip}bps (attempt $broadcastAttempts)...", ts.mint)
                             LiveTradeLogStore.log(
                                 sellTradeKey, ts.mint, ts.symbol, "SELL",
@@ -25687,6 +25667,46 @@ class Executor(
                 }
             }
         }
+    }
+
+    private fun holdPartial9499(ts: TokenState, reason: String, pnlPct: Double, pct: Double,
+                                isPaper: Boolean, wallet: SolanaWallet?, walletBalance: Double): Boolean {
+        // V5.9.1515 — P0 FIX 3: NEVER partial-ladder a deeply red position.
+        // Operator audit: snapshot showed partial_10/20/30pct sells firing at
+        // -50% to -80%, dripping a loser out in slices instead of one clean cut —
+        // the exact opposite of what partials are for (capturing UPSIDE). Once a
+        // position has fallen past the -15% canonical floor, a partial is just a
+        // slow bleed that leaves the rump exposed to further downside. Collapse it
+        // into a single FULL risk exit. The only partials allowed below entry are
+        // EXPLICIT forced-risk/liquidity cuts (reason carries RISK/LIQUIDITY/
+        // STOP/RUG/RECOVERY) — those are deliberate, not laddering.
+        run {
+            val isForcedCut = explicitPartialExit(reason)
+            // V5.0.6920 — same floor, same authority, both modes. The old
+            // predicate here was `!isPaper` while the sibling guard in
+            // checkPartialSell used `RuntimeModeAuthority.isLive()` — one fact
+            // asked two ways, and both let paper ladder below break-even.
+            // Forced risk cuts and explicit profit captures still bypass.
+            val partialFloor6920 = LiveStrategyTuner.partialProfitFloorPct6920(
+                positionSizeSol = ts.position.costSol,
+                liquidityUsd = ts.lastLiquidityUsd.takeIf { it > 0.0 } ?: ts.position.entryLiquidityUsd,
+            )
+            // V5.0.8769 — code audit (exits F5): the -15 % collapse ran after the +8 % floor check and could never fire.
+            if (pnlPct <= -15.0 && !isForcedCut) {
+                try { ForensicLogger.lifecycle("PARTIAL_COLLAPSED_TO_RISK_EXIT",
+                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${pnlPct.toInt()}% reqPct=${(pct*100).toInt()} reason=$reason") } catch (_: Throwable) {}
+                requestSell(ts, "PARTIAL_LADDER_COLLAPSED_RISK_EXIT_${pnlPct.toInt()}", wallet, walletBalance)
+                return true
+            }
+            if (pnlPct < partialFloor6920 && !isForcedCut) {
+                try { ForensicLogger.lifecycle("PARTIAL_BLOCKED_BELOW_BREAKEVEN",
+                    "mint=${ts.mint.take(10)} symbol=${ts.symbol} pnl=${"%.2f".format(pnlPct)} floor=${"%.2f".format(partialFloor6920)} flatFloor=${LiveStrategyTuner.livePartialProfitFloorPct()} paper=$isPaper reqPct=${(pct*100).toInt()} reason=$reason action=hold_runner") } catch (_: Throwable) {}
+                try { PipelineHealthCollector.labelInc("PARTIAL_BLOCKED_BELOW_BREAKEVEN") } catch (_: Throwable) {}
+                spikeRefused8337(reason, "BELOW_BREAKEVEN_8502")
+                return true
+            }
+        }
+        return false
     }
 
     private fun isNonRouteSellWait(ts: TokenState): Boolean {

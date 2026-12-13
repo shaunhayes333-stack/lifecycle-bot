@@ -121,16 +121,18 @@ object FreshLaunchIntake8303 {
      * BotService.admitProtectedMemeIntake (one line): the probation park decision. Only a park the cold-pump base or the
      * source brain would make is re-read; a fresh witnessed create inside the window and the budget goes hot.
      */
-    fun park8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long = System.currentTimeMillis()): Boolean =
+    fun park8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long = System.currentTimeMillis(), volumeH1: Double = 0.0): Boolean =
         parkInner8303(wouldPark, pressurePark, source, mint, nowMs).also { parked ->
-            // V5.0.9405 — every park counted by kind and origin (every park here reads an hour volume of 0)
+            // V5.0.9405 — every park counted by kind and origin using the supplied volume
             if (parked) try { com.lifecyclebot.engine.truth.IntakePark9405.note9405(
-                com.lifecyclebot.engine.truth.IntakePark9405.kind9405(false, wouldPark && !pressurePark, pressurePark), source, 0.0, mint) } catch (_: Throwable) {}
+                com.lifecyclebot.engine.truth.IntakePark9405.kind9405(false, wouldPark && !pressurePark, pressurePark), source, volumeH1, mint) } catch (_: Throwable) {}
         }
 
     private fun parkInner8303(wouldPark: Boolean, pressurePark: Boolean, source: String, mint: String, nowMs: Long): Boolean {
         if (pressurePark || !wouldPark) return parkDecision8303(wouldPark, pressurePark, exempt = false)
-        val birth9455 = createBirthMs8303(mint)
+        // Direct creation witnesses only. An older chain timestamp can veto a late create frame.
+        val birth9455 = earliestBirth8303(listOf(createBirthMs8303(mint),
+            AdmissionBirth8144.chainMintInitMs8179(mint), AdmissionBirth8144.oldestSignatureMs8169(mint)))
         val byCoin9455 = !freshCreate8303(source, birth9455, nowMs) &&
             youngWitnessed9455(try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }, birth9455, nowMs)
         if (!freshCreate8303(source, birth9455, nowMs) && !byCoin9455) {
@@ -143,14 +145,18 @@ object FreshLaunchIntake8303 {
                 val head = recentHot.peekFirst() ?: break
                 if (nowMs - head >= MINUTE_MS_8303 || head > nowMs + CLOCK_SKEW_MS_8303) recentHot.pollFirst() else break
             }
+            val prior = hotAt8631[mint.trim()]
+            if (prior != null && nowMs - prior in 0L until MINUTE_MS_8303) return@synchronized true
             val ok = budgetOpen8303(recentHot, nowMs)
-            if (ok) recentHot.addLast(nowMs)
+            if (ok) {
+                recentHot.addLast(nowMs)
+                noteHot8631(mint, nowMs)
+            }
             ok
         }
         if (!open) { parkedBudget.incrementAndGet(); count8303("FRESH_CREATE_PARKED_BUDGET_8303"); return true }
         hot.incrementAndGet()
         count8303("FRESH_CREATE_HOT_8303")
-        noteHot8631(mint, nowMs)
         return parkDecision8303(wouldPark, pressurePark, exempt = true)
     }
 

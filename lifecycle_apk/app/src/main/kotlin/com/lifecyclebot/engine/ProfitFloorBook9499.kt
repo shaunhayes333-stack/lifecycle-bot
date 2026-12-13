@@ -20,7 +20,7 @@ internal class ProfitFloorBook9499(private val capacity: Int = 2_000) {
     @Synchronized fun saved(key: String): Double? = windows[key]?.floor?.takeIf { it.isFinite() }
     @Synchronized fun seen(key: String, at: Long): Boolean = (windows[key]?.at ?: 0L) >= at
 
-    /** Returns the triggering quote clock only when a full remainder exit should be offered. */
+    /** Returns the triggering quote clock only when this floor should offer its exit. */
     @Synchronized fun observe(key: String, at: Long, now: Long, current: Double, peak: Double,
                               candidate: Double, retryMs: Long): Long? {
         if (key.isBlank() || !fresh(at, now) || !current.isFinite() || !peak.isFinite() || current > peak) return null

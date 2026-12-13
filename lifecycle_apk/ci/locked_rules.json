@@ -4305,6 +4305,47 @@
           "approval": "Owner 14 December Brisbane, \"dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains\" and \"all evidence and all faults per build\"."
         }
       ]
+    },
+    {
+      "id": "R131_RUNNER_FIRST_QUARTER_9499",
+      "rule": "Arm the first runner quarter at 25% net. Only a verified sliding break can request the slice. Never escalate this request to a full sale. A lane recheck has no FDG authority.",
+      "owner": "Owner 14 December Brisbane, \"Arm at +25% net and bank 25% only when the sliding floor breaks\".",
+      "evidence": "Aate9499LiveProfitTest and Aate9499OfferWakeTest. The 9498 capture and 04:05 manual sales require a separate phone comparison.",
+      "datamap": "## 5.0.9499. First runner slice on a sliding break and unanswered native offers",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "const val ARM = 25.0"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "const val FRACTION = 0.25"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/RunnerBank9499.kt",
+          "contains": "it.remainingQtyRaw == it.originalQtyRaw"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "if (!bank9499) profitEscalated8189"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+          "contains": "!RunnerBank9499.valid(ts, reason, pct, sellUnits)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "SpecialistElection8136.openOffer9499(wake.mint, wake.version, now)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9499",
+          "change": "Protect a first runner slice without sacrificing the remainder or bypassing evaluation.",
+          "datamap": "## 5.0.9499. First runner slice on a sliding break and unanswered native offers",
+          "approval": "Owner 14 December Brisbane, \"Arm at +25% net and bank 25% only when the sliding floor breaks\"."
+        }
+      ]
     }
   ]
 }

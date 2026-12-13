@@ -91,6 +91,7 @@ object ResearchScan9385 {
 
     /** Pure-ish: offer one [l] to [cs] with a parse shared by all of them (at most once). */
     internal fun offer9385(l: String, cs: List<Consumer>, seed: Boolean) {
+        if ((linesRead.get() and 31L) == 0L) com.lifecyclebot.engine.JobCost8813.cooperate9043()
         var tried = false
         var o: JSONObject? = null
         val get = { if (!tried) { tried = true; o = try { JSONObject(l).also { parsed.incrementAndGet() } } catch (_: Throwable) { null } }; o }
@@ -108,14 +109,18 @@ object ResearchScan9385 {
                     lines.forEach { l -> if (l.isNotBlank()) { linesRead.incrementAndGet(); offer9385(l, cs, false) } }
                 }
             }
+            if (Thread.currentThread().isInterrupted) throw InterruptedException("research scan cancelled")
             passes.incrementAndGet()
             lastServed = cs.joinToString(",") { it.name }
             for (c in cs) try { c.done(true) } catch (_: Throwable) {}
         } catch (_: com.lifecyclebot.engine.JobCost8813.BatchDeferred9043) {
             deferred.incrementAndGet()
             for (c in cs) try { c.done(false) } catch (_: Throwable) {}
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            for (c in cs) try { c.done(false) } catch (_: Throwable) {}
         } catch (_: Throwable) {
-            for (c in cs) try { c.done(true) } catch (_: Throwable) {}
+            for (c in cs) try { c.done(false) } catch (_: Throwable) {}
         }
     }
 

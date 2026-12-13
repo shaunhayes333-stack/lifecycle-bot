@@ -42,8 +42,11 @@ internal object LiveProfitLock9499 {
             val lane = RunnerDoctrine8584.entryLane8630(ts)
             val sliding = ExitStyle9175.slidesLive9499(lot.positionId, ts.mint, lane) ||
                 (RunnerDoctrine8584.rides8584(lane) && !RunnerDoctrine8584.profitTakingOwned8630(lane))
-            if (!sliding && (RunnerDoctrine8584.rides8584(lane) ||
-                    RunnerExitProfile7277.runnerExits8468(lane, p.peakPct))) {
+            // From the owner's +25% arm, a sliding break takes a quarter. The wider
+            // runner rule alone owns the remaining size, even for a SLIDE admission.
+            if ((p.peakPct >= RunnerBank9499.ARM && RunnerDoctrine8584.rides8584(lane)) ||
+                (!sliding && (RunnerDoctrine8584.rides8584(lane) ||
+                    RunnerExitProfile7277.runnerExits8468(lane, p.peakPct)))) {
                 // The return is already net of remaining basis and estimated sell costs.
                 GreenFloor8363.floor8370(p.peakPct, 0.0)
             } else {
@@ -62,7 +65,11 @@ internal object LiveProfitLock9499 {
         if (before != floor || trigger != null) changes.add(
             "key=$key mark=${p.markAtMs} net=${p.pnlPct} peak=${p.peakPct} floor=$floor " +
                 "event=${if (trigger != null) "OFFER" else if (before == null) "ARM" else "RAISE"}")
-        if (trigger == null || ts.position !== lot) return
+        if (ts.position !== lot) return
+        if (trigger == null) {
+            RunnerBank9499.offer(ts, p, now, floor, sell)
+            return
+        }
         offers.incrementAndGet()
         // Two lots can cross in one millisecond. Bind the dispatch to
         // the process-unique verified cost epoch, as well as the mark.
@@ -74,6 +81,7 @@ internal object LiveProfitLock9499 {
     fun isLock(reason: String) = reason.contains(PREFIX)
 
     fun validRequest(ts: TokenState, reason: String): Boolean {
+        if (RunnerBank9499.bank(reason)) return false // a quarter cannot enter the full-sale path
         if (!reason.contains(PREFIX)) return true
         val ok = try {
             val proof = reason.substringAfter(PREFIX)
@@ -90,5 +98,5 @@ internal object LiveProfitLock9499 {
     }
 
     fun report() = "liveFloor9499[waitingPolls=${waiting.get()} offers=${offers.get()} " +
-        "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}]"
+        "invalidated=${invalidated.get()} errors=${errors.get()} ${changes.report()}] ${RunnerBank9499.report()}"
 }

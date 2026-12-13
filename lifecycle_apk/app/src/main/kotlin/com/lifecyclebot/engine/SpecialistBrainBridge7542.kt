@@ -760,6 +760,11 @@ object SpecialistBrainBridge7542 {
                 )
             }
             SpecialistElection8136.registerNative8136(s.mint, version, s.evaluatedAtMs, views)
+            if (version > 0L && views.values.any { it.eligible && it.ownable } && RuntimeModeAuthority.isLive()) {
+                val generation = BotRuntimeController.currentGeneration()
+                if (BotRuntimeController.isLiveGeneration(generation))
+                    OfferWake9499.live.offer(OfferWake9499.Offer(s.mint, version, generation, s.evaluatedAtMs))
+            }
         } catch (_: Throwable) {}
         // V5.0.8144 — a sniper hand-off arrives only when its receiver has judged the token (and the runner trace's first read).
         try { com.lifecyclebot.engine.truth.AdmissionHandoff8144.onNativeSnapshot8144(s.mint, s.evaluatedAtMs, s.opinions.values.filter { it.authoritative }.map { handoffRead8527(it) }) } catch (_: Throwable) {}

@@ -259,7 +259,9 @@ object RunnerDoctrine8584 {
             val stop = if (rides8584(lane)) stopFor8719(lane) else Double.NaN
             val paired = if (rides8584(lane)) pairedText9495(profit.comparisonKey, profit.markAtMs, profit.pnlPct,
                 profit.peakPct, stop, liveKeep9135(lane)) else null
+            val bankFloor = RunnerBank9499.display(ts, profit, System.currentTimeMillis())
             val label = when {
+                bankFloor != null && activeFloor != null -> "25% sale at +${"%.1f".format(java.util.Locale.US, bankFloor)}% · remainder +${"%.1f".format(java.util.Locale.US, activeFloor)}%"
                 activeFloor != null -> "lock +${"%.1f".format(java.util.Locale.US, activeFloor)}%"
                 saved != null && saved.isFinite() && saved > 0.0 -> "tick saved +${saved.toInt()}%"
                 paired != null -> paired

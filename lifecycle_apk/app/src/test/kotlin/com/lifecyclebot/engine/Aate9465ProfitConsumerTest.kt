@@ -48,6 +48,16 @@ internal class LiveProfitFixture9465(private val ts: TokenState) : AutoCloseable
             p.costSol * (1.0 + net / 100.0) + CostMeter8151.sellLegFixedSol8151(), positionId8521 = quotePositionId)
         P.ratchetPeak8080(ts, rawReturn, "9465_TEST")
     }
+    fun confirmQuarter9499() {
+        // Emulate a restored canonical partial with a stale runtime projection.
+        lock.lock()
+        try {
+            val row = rows.getValue(p.positionId)
+            rows[p.positionId] = row.copy(lifecycle = C.Lifecycle.PARTIALLY_CLOSED,
+                soldCostBasisSol = p.costSol * 0.25, remainingQtyRaw = raw - raw.shiftRight(2))
+            revision.incrementAndGet()
+        } finally { lock.unlock() }
+    }
     fun loseQuote() { quotes.remove(ts.mint); attempts[ts.mint] = System.currentTimeMillis() }
     override fun close() {
         lock.lock()
