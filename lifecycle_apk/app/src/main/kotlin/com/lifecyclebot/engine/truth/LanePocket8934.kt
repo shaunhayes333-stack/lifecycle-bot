@@ -477,7 +477,7 @@ object LanePocket8934 {
         }
         if (h8991 != horizon8934(lane)) { if (extended8991(lane, h8991)) fileExt8991(o, lane, h8991); return }
         val net = ResearchRows8877.rowNet8983(o)
-        if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()
+        if (SetupBand9342.frozenHigh9348(d("gross"), d("peakPct"), d("minPct"))) SetupBand9342.noteFrozen9348()   // V5.0.9348 — count the endpoint separately from the witnessed setup grade.
         if (!lane.startsWith("CRYPTO_")) {
             val (lo, hi) = band(lane) ?: return
             if (!inBand8934(mcap, lo, hi)) return
