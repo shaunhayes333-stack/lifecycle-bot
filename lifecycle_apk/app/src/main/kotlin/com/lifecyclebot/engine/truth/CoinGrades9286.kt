@@ -263,7 +263,8 @@ object CoinGrades9286 {
     }
 
     internal fun outcome(row: JSONObject, observed: Long): Event? {
-        val mint = row.optString("mint"); val lane = row.optString("lane")
+        val asset9472 = ResearchAsset9085.identity(row)
+        val mint = asset9472.ifBlank { row.optString("mint") }; val lane = row.optString("lane")
         val at = row.optLong("t"); val h = row.optLong("horizonMs")
         if (mint.isBlank() || lane.isBlank() || at <= 0 || h <= 0 || observed < at) return null
         val p = row.optJSONObject("precursor9049")?.takeIf { it.optString("assetId") == mint && it.optString("lane") == lane && it.optLong("atMs") == at }
@@ -281,6 +282,9 @@ object CoinGrades9286 {
         val managedValid = modeledNet9290(row) != null && exit != null &&
             exit.optLong("witnessMs9308", Long.MAX_VALUE) <= observed
         body.put("validManaged9308", managedValid)
+        // Keep the full observation, including unknown and repeat attempts. No endpoint substitution.
+        if (asset9472 != row.optString("mint")) body.put("storedMint9472", row.optString("mint"))
+        SetupContext9472.from(row, asset9472, managedValid)?.let { body.put("setupContext9472", it) }
         val net = if (managedValid) exit?.optDouble("net")?.takeIf { it.isFinite() } else null
         return Event(key,at,"HORIZON",h.toString(),observed,body.toString(),net)
     }

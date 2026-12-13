@@ -1594,6 +1594,30 @@ object EdgeModel8537 {
         unfilled8546.incrementAndGet()
         appendDataset(s, netPct, filled = false, witnessed = chainWitness)
     }
+    private val pending9472 = AtomicLong()
+    internal fun archiveMiss9472() {
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("ORDER_ARCHIVE_MISS_9472") } catch (_: Throwable) {}
+    }
+
+    /** Permanent, exportable evidence only. No managed net and no path into the legacy training loader. */
+    internal fun archiveOrder9472(s: Snap, receipt: org.json.JSONObject) {
+        if (pending9472.incrementAndGet() > 32) {
+            pending9472.decrementAndGet()
+            archiveMiss9472()
+            return
+        }
+        try {
+            io.execute {
+                try {
+                    val key = CoinGrades9286.Key(s.mint, "UNKNOWN", receipt.getString("lane"), receipt.getString("setup"))
+                    val body = receipt.put("snapshot", encodeSnap8571(s)).toString()
+                    CoinGrades9286.note(CoinGrades9286.Event(key, receipt.getLong("decisionMs"), "ORDER_SIGNALS_9472",
+                        receipt.getLong("horizonMs").toString(), receipt.getLong("recordedMs"), body))
+                } catch (_: Exception) { archiveMiss9472() } finally { pending9472.decrementAndGet() }
+            }
+        } catch (_: Exception) { pending9472.decrementAndGet(); archiveMiss9472() }
+    }
+
     private val unfilled8546 = AtomicLong(0)
     private val lastTrimMilestone8642 = AtomicLong(0)
     // V5.0.8844 — unfillable observations are exported too. Their volume can exceed the 60k replay cap

@@ -302,6 +302,7 @@ object PaperEconomicAtomicCommit6632 {
             e.committedAtMs = System.currentTimeMillis()
             commits.incrementAndGet()
             lastCommitKey.set(e.key)
+            SettlementWake9472.paper.settled()
             try {
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_OK_6632")
                 PipelineHealthCollector.labelInc("PAPER_ATOMIC_COMMIT_OK_${e.side.name}_6632")

@@ -520,6 +520,7 @@ object ForwardReturnLabeler7731 {
             set(v) { precursorZ9434 = deflate9434(v) }
         /** Cheap: is a precursor held (no inflate)? */
         fun hasPrecursor9434(): Boolean = precursorZ9434 != null
+        @Volatile var ordered9472: OrderedEdge9472? = null
         @Volatile var runnerPath9049: RunnerTargetPath9049? = null
         @Volatile var pathNet8855 = Double.NaN
         @Volatile var pathStopped8855 = false
@@ -1212,6 +1213,7 @@ object ForwardReturnLabeler7731 {
             .put("pred8855", o.pred8855.toString()).put("pathNet8855", o.pathNet8855.toString()).put("pathStopped8855", o.pathStopped8855)
             .put("v38877", o.v38877.toString()).put("age9002", o.age9002.toString()).put("mode9347", o.mode9347).put("flow8924", o.flow8924)
             .put("precursor9049", o.precursor9049).put("runnerPath9049", o.runnerPath9049?.pack().orEmpty())
+            .put("ordered9472", o.ordered9472?.state())
             .put("deskSetup9013",o.deskSetup9013)
             .put("gateNet8856", o.gateNet8856.toString()).put("gateFlags8856", o.gateFlags8856)
             .put("targetHorizon", o.targetHorizon8521).put("interimUnavailable", o.interimUnavailable8521)
@@ -1265,6 +1267,8 @@ object ForwardReturnLabeler7731 {
         o.heldPeak8071 = e.optDouble("heldPeak", 0.0); o.heldPeak8366 = e.optDouble("heldPeakHonest", 0.0)
         o.peakMark9043 = e.optJSONObject("peakMark9043")?.let { try { LabelMark8386.decode(it) } catch (_: Exception) { null } }
         o.labelRecipe9043 = ForwardLabelRecipe9043.decode9043(e.optJSONObject("labelRecipe9043"))
+        o.ordered9472 = OrderedEdge9472.restore(e.optJSONObject("ordered9472"),
+            maxOf(o.atMs, o.basis8386.mark.observedAtMs), o.atMs + o.targetHorizon8521, o.entryPrice)
         o.invalidRecipe9043 = e.optBoolean("invalidRecipe9043") ||
             (e.has("labelRecipe9043") && !e.isNull("labelRecipe9043") && o.labelRecipe9043 == null) ||
             (o.labelRecipe9043?.decidedAtMs?.let { it != o.atMs } == true)
@@ -2409,6 +2413,7 @@ object ForwardReturnLabeler7731 {
         // BasePocket8904.doctrineNet8910 over this observation's own low and held peak), so EDGE_MODEL_NEGATIVE refuses what loses
         // as traded, not what loses held. Every other book keeps the held net. Crypto and other lanes learn the held net, as before.
         val edgeNet8915 = edgeTarget8915(o.lane, gross, o.minPct7962, o.heldPeak8071, o.costPct, net, o.labelRecipe9043) { stop -> edgeStopFill9139(o, stop) }
+        if (conflict9472(o, edgeNet8915, false, witness)) o.edge8537 = null
         // V5.0.9191 — an hour that accepted <= 3 marks did not see its own low: the edge model, its pockets and the scorer league
         //    do not learn it (ResearchRows8877.underObserved9191; 巴菲特 booked +2.4 % on 3 marks against -97 % live)
         if (!o.restored9191 && ResearchRows8877.underObserved9191(o.accepted8891)) { o.edge8537 = null; underObservedHours9191.incrementAndGet() }
@@ -2807,7 +2812,9 @@ object ForwardReturnLabeler7731 {
         if (!(o.minPct7962.isFinite() && o.minPct7962 <= -stop)) return
         val y = ForwardLabelRecipe9043.stoppedAt9139(stop, edgeStopFill9139(o, stop)) - o.costPct
         if (!y.isFinite()) return
+        val conflict = conflict9472(o, y, true, false)
         o.edge8537 = null
+        if (conflict) return
         try { EdgeModel8537.learn(snap, y, false) } catch (_: Throwable) {}
         vanishedStopLearned9156.incrementAndGet()
     }
@@ -3830,6 +3837,46 @@ object ForwardReturnLabeler7731 {
      * Recovery finishes a horizon, not the original observation. Keep its identity and basis for the next
      * checkpoint. The hour uses the same tokenomics/exit-deferral decision as an on-time hour completion.
      */
+    private fun noteOrder9472(o: Obs, mark: LabelMark8386) {
+        val r = o.labelRecipe9043 ?: return
+        if (!r.meme || o.edge8537 == null || !entryFill8521(o) || !eligible8386(o)) return
+        val start = maxOf(o.atMs, o.basis8386.mark.observedAtMs)
+        if (mark.observedAtMs <= start || mark.observedAtMs > o.atMs + o.targetHorizon8521) return
+        val path = o.ordered9472 ?: run {
+            if (o.restored9191 || o.lastPxAtMs > start || !o.entryPrice.isFinite() || o.entryPrice <= 0) return
+            OrderedEdge9472(start, o.atMs + o.targetHorizon8521, o.entryPrice).also { o.ordered9472 = it }
+        }
+        path.observe(mark.observedAtMs, mark.usd, r,
+            LabelEvidence8386.independent8418(o.basis8386.mark) && LabelEvidence8386.independent8418(mark))
+    }
+
+    /** Preserve the old target and features separately when ordering is material. No model reads this stream. */
+    private fun conflict9472(o: Obs, oldNet: Double, vanished: Boolean, witnessed: Boolean): Boolean {
+        val snap = o.edge8537 ?: return false
+        val r = o.labelRecipe9043 ?: return false
+        if (!r.meme) return false
+        val stop = o.minPct7962 <= -r.edgeStopPct
+        val high = o.heldPeak8071 >= 10.0
+        val path = o.ordered9472
+        o.ordered9472 = null
+        if (!(stop && high) && path?.signal != "TRAIL") return false
+        val state = path?.state()
+        val conflict = OrderedEdge9472.conflict(state, stop, high)
+        try {
+            val receipt = org.json.JSONObject().put("version", "ORDER_SIGNALS_9472")
+                .put("decisionMs", o.atMs).put("mint", o.mint).put("lane", o.lane)
+                .put("setup", rowSetup9013(o.lane, o.setup7955, o.deskSetup9013)).put("mode", o.mode9347)
+                .put("entryPx", o.entryPrice).put("entryObservedMs", o.basis8386.mark.observedAtMs)
+                .put("source", o.basis8386.mark.source).put("costPct", o.costPct).put("recipe", r.json9043())
+                .put("minimum", o.minPct7962).put("heldPeak", o.heldPeak8071).put("horizonMs", o.targetHorizon8521)
+                .put("vanished", vanished).put("witnessed", witnessed).put("legacyNet", oldNet)
+                .put("path", state ?: org.json.JSONObject.NULL).put("orderConflict", conflict)
+                .put("execution", "UNRESOLVED").put("recordedMs", System.currentTimeMillis())
+            EdgeModel8537.archiveOrder9472(snap, receipt)
+        } catch (_: Exception) { EdgeModel8537.archiveMiss9472() }
+        return conflict
+    }
+
     /** Same accepted-mark path for every lane; no signal/entry authority is granted. */
     private fun noteRunnerPath9049(o: Obs, mark: LabelMark8386, gross: Double) {
         val recipe = o.labelRecipe9043 ?: return
@@ -3862,6 +3909,7 @@ object ForwardReturnLabeler7731 {
         }
         o.lastMark8386 = recovered; o.lastAcceptedMark8395 = recovered
         try { NativeZoneLab9058.acceptedMark(recovered,nowMs) } catch (_: Exception) {}
+        noteOrder9472(o, recovered)
         noteRunnerPath9049(o, recovered, gross)
         o.lastPx = recovered.usd; o.lastPxAtMs = recovered.observedAtMs
         val net = netPct(o.entryPrice, recovered.usd, o.costPct).coerceAtMost(NET_CEILING_PCT_7738)
@@ -4290,6 +4338,7 @@ object ForwardReturnLabeler7731 {
                     // V5.0.8094 — the rebased entry already holds the decision-to-fill move: the chase is not charged twice.
                     if (rebaseClearsChase8094(labelEntryLatency9043(o))) { o.costPct = (o.costPct - o.chase8094).coerceAtLeast(0.0); o.chase8094 = 0.0 }
                     o.peakPct = 0.0; o.minPct7962 = 0.0; o.heldPeak8071 = 0.0; o.dipBeforePeak7962 = Double.NaN; o.peakMark9043 = null
+                    o.ordered9472 = null
                     o.runnerPath9049 = null   // the new reachable entry has its own barrier clock
                     synchronized(o.recent8071) { o.recent8071.clear(); resetPath8366(o) }
                 }
@@ -4319,6 +4368,7 @@ object ForwardReturnLabeler7731 {
             o.accepted8891++
             tickWhy9333[TW_ACCEPTED_9333].incrementAndGet()
             val gross = (px / o.entryPrice - 1.0) * 100.0
+            noteOrder9472(o, mark8386)
             noteRunnerPath9049(o, mark8386, gross)
             noteWindowRelease8418(o, gross, mark8386.observedAtMs)   // V5.0.8418 — before the low is graded
             if (gross < o.minPct7962) { notePathLow8366(o, mark8386.observedAtMs, gross); o.minPct7962 = gross }  // V5.0.8366 — first mark past a stop

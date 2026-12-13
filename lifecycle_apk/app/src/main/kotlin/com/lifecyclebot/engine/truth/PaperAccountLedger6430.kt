@@ -116,6 +116,7 @@ object PaperAccountLedger6430 {
         // A replay captured during the provisional phase must not become valid
         // merely because the final receipt has since reached both stores.
         mutationRevision8674.incrementAndGet()
+        SettlementWake9472.paper.settled()
         return true
     }
 
@@ -124,6 +125,7 @@ object PaperAccountLedger6430 {
         val pending = pendingBuys9065[attemptKey] ?: return false
         if (!rollbackBuy(pending.cost, pending.fee, reason)) return false
         pendingBuys9065.remove(attemptKey)
+        SettlementWake9472.paper.settled()
         return true
     }
 

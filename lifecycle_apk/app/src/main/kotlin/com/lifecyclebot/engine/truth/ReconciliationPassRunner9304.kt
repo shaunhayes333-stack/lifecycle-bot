@@ -52,6 +52,8 @@ internal class ReconciliationPassRunner9304<T>(
     /** Accounting outlives bot stop/start; only an explicit state/test reset invalidates this work. */
     fun invalidateQueuedWork() { epoch.incrementAndGet() }
 
+    fun requestAfterSettlement9472() = defer()
+
     private fun defer() {
         onDeferred()
         try {

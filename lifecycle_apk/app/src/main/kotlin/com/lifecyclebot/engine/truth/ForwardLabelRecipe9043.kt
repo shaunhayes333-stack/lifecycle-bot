@@ -40,6 +40,8 @@ data class ForwardLabelRecipe9043(
         return grossPct - costPct
     }
 
+    internal fun orderedLine9472(peak: Double) = line9043(peak)
+
     private fun line9043(peak: Double): Double {
         fun halfLine(p: Double): Double = if (p < 2.0) maxOf(1.05, 1.0 + 0.5 * (p - 1.0)) else maxOf(1.5, p * doctrineKeep)
         val half = halfLine(peak)
