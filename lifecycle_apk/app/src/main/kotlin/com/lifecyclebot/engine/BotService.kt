@@ -34800,6 +34800,7 @@ if (hotExitHandledSweep) {
                 var proofAt9311 = 0L
                 var requestAt9311 = 0L
                 var outcome9311 = "OBSOLETE_POSITION_OR_RUNTIME"
+                var requestIntentAt9497 = triggerAt9311
                 var reason9311 = sellReason6882
                 try {
                     if (!current9311()) return@launch
@@ -34835,6 +34836,7 @@ if (hotExitHandledSweep) {
                         if (!current9311() || catastropheRefused9311(flight9311.snapshot())) return@launch
                         flight9311.readyForRequest(catastropheChecked = true) ?: return@launch
                     }
+                    requestIntentAt9497 = ready9311.triggerAtMs
                     reason9311 = "PROTECTIVE_EXIT_${ready9311.kind}_6450_RISKCLOCK"
                     // Check again after provider/wallet work. requestSell's
                     // default argument would otherwise capture a later re-entry.
@@ -34861,6 +34863,8 @@ if (hotExitHandledSweep) {
                     try {
                         com.lifecyclebot.engine.truth.ExitStageTiming7876.handoff9311(reason9311,
                             queuedAt9311, workerAt9311, proofAt9311, requestAt9311, returnedAt9311)
+                        ExitAudit9497.request(mint, generation9311, positionId, paperMode, requestIntentAt9497, queuedAt9311,
+                            workerAt9311, proofAt9311, requestAt9311, returnedAt9311, reason9311, outcome9311)
                         ForensicLogger.lifecycle("PROTECTIVE_HANDOFF_9311",
                             "mint=$mint positionId=$positionId generation=$generation9311 paper=$paperMode reason=$reason9311 " +
                                 "triggerAt=${flight9311.snapshot().triggerAtMs} queuedAt=$queuedAt9311 workerAt=$workerAt9311 " +

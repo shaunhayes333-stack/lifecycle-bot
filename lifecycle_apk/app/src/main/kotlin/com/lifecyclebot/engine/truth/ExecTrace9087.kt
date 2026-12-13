@@ -30,6 +30,8 @@ object ExecTrace9087 {
                   val attemptId9311: String = "", val candidateVersion9311: Long = 0L, val callObservedAtMs9311: Long = 0L) {
         // `decisionPx` / persisted `px` are the original raw CALL mark, including historical rows. A BUY's decision
         // reference is separately bound to its own sealed ticket; never relabel or overwrite the old raw observation.
+        // null = pre-9497 or not a sell. A missing trigger used callMs as the legacy clock origin.
+        internal var observedTrigger9497: Boolean? = null
         var confirmedSignature9278 = ""
         internal val sendsBySignature = HashMap<String, SubmittedQuote>()
         @Volatile var submitMs = 0L
@@ -69,6 +71,7 @@ object ExecTrace9087 {
             put("px", decisionPx); put("pxAgeMs", pxAgeMs); put("decidedMs", decidedMs); put("heardMs", heardMs)
             put("submitMs", submitMs); put("confirmMs", confirmMs); put("route", route); put("submits", submits)
             put("confirmedSignature9278", confirmedSignature9278)
+            observedTrigger9497?.let { put("observedTrigger9497", it) }
             put("signatureClockRecorded9465", signatureClockRecorded9465)
             put("confirmedSubmitMs9465", confirmedSubmitMs9465); put("confirmedCallMs9465", confirmedCallMs9465)
             put("confirmedCallReason9465", confirmedCallReason9465); put("calls9465", calls9465)
@@ -134,7 +137,10 @@ object ExecTrace9087 {
         }
         val trig = triggers.remove(mint)?.takeIf { nowMs - it.first in 0L..LEG_MAX_MS_9087 }
         open[key] = Leg9087("SELL", mint, symbol, trig?.second ?: reason, nowMs, px, if (pxAtMs > 0L) nowMs - pxAtMs else -1L,
-            decidedMs = trig?.first ?: nowMs, heardMs = 0L).also { it.latestCallReason9465 = reason }
+            decidedMs = trig?.first ?: nowMs, heardMs = 0L).also {
+                it.observedTrigger9497 = trig != null
+                it.latestCallReason9465 = reason
+            }
     }
 
     /**
@@ -285,6 +291,7 @@ object ExecTrace9087 {
             it.submitMs = o.optLong("submitMs", 0L); it.confirmMs = o.optLong("confirmMs", 0L)
             it.route = o.optString("route"); it.submits = o.optInt("submits", 0)
             it.approvedPrice9294 = o.optDouble("approvedPrice9294", 0.0); it.quote9190 = o.optDouble("quote9190", 0.0)
+            it.observedTrigger9497 = o.opt("observedTrigger9497") as? Boolean
             it.signatureClockRecorded9465 = o.optBoolean("signatureClockRecorded9465", false)
             it.confirmedSubmitMs9465 = o.optLong("confirmedSubmitMs9465", 0L); it.confirmedCallMs9465 = o.optLong("confirmedCallMs9465", 0L)
             it.confirmedCallReason9465 = o.optString("confirmedCallReason9465", ""); it.calls9465 = o.optInt("calls9465", 0)
@@ -473,6 +480,20 @@ object ExecTrace9087 {
     val COLUMNS_9465 = listOf("First Send->Confirmed (ms)", "Confirmed Signature Send At (ms)", "Confirmed Send Clock Basis",
         "Confirmed Attempt Call->Send (ms)", "Execution Calls", "Submitted Decision Reason", "Confirmed Attempt Call At (ms)")
 
+    internal fun span9497(l: Leg9087): SellTiming9497.Span? {
+        if (l.side != "SELL" || sendClockBasis9465(l) != "EXACT_CONFIRMED_SIGNATURE") return null
+        return SellTiming9497.from(l.observedTrigger9497, l.decidedMs, l.callMs, l.confirmedCallMs9465,
+            l.confirmedSubmitMs9465, l.confirmMs)
+    }
+
+    private fun sellCoverage9497(legs: List<Leg9087>): String {
+        val sells = legs.filter { it.side == "SELL" }
+        val spans = sells.mapNotNull { span9497(it) }
+        val fallback = sells.count { it.observedTrigger9497 == false }
+        val legacy = sells.count { it.observedTrigger9497 == null }
+        return SellTiming9497.summary(spans, fallback, legacy, sells.size - spans.size - fallback - legacy)
+    }
+
     /** Brief: the last [n] legs, one per line, newest first. */
     fun recentLines9087(n: Int = 12): List<String> {
         ensureLoaded9087()
@@ -484,6 +505,11 @@ object ExecTrace9087 {
                 (if (l.side == "SELL") " calls=${l.calls9465} firstCall->confirmedCall=${s(l.callMs, l.confirmedCallMs9465)} " +
                     "confirmedCall->send=${s(l.confirmedCallMs9465, confirmedSendAt9465(l))} confirmedReason=${l.confirmedCallReason9465.take(60).ifBlank { "?" }}" else "") +
                 (if (l.side == "BUY") " watched->ticket ${s(l.firstDecidedMs, l.decidedMs)}${if (l.stages9114.isNotBlank()) " [${l.stages9114}]" else ""}" else "") +   // V5.0.9114
+                (if (l.side == "SELL") " sellTiming9497{origin=" + when (l.observedTrigger9497) {
+                    null -> "LEGACY_UNKNOWN"
+                    false -> "CALL_FALLBACK"
+                    true -> "TRIGGER " + (span9497(l)?.line() ?: "EXACT_TIMELINE_UNAVAILABLE")
+                } + "}" else "") +
                 (if (l.path9115.isNotBlank()) " path{${l.path9115}}" else "")   // V5.0.9115
         }
     }
@@ -523,7 +549,8 @@ object ExecTrace9087 {
     fun line9115(n: Int = 200): String {
         ensureLoaded9087()
         val legs = tail9487(n)
-        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50} " +
+        return "exec5s9115{${budget9115(legs, "BUY")} ${budget9115(legs, "SELL")} unfilledBuyLegs9201=${refusedLegs9201.get()} rule=decision (buy ticket / sell trigger) -> confirmed on chain, target <= 5 s; segment values are p50, call->send ends at first send, missing sell triggers use call time} " +
+            sellCoverage9497(legs) + " " +
             try { SellProof9115.statusLine9115() } catch (_: Throwable) { "sellProof9115{-}" } + " " +
             try { com.lifecyclebot.network.QuoteHedge9116.statusLine9116() } catch (_: Throwable) { "quoteHedge9116{-}" } + " " +
             try { com.lifecyclebot.network.PumpLocalProof9117.statusLine9117() } catch (_: Throwable) { "localPump9117{-}" } + " " +

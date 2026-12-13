@@ -111,6 +111,7 @@ object RunnerDoctrine8584 {
         // Display metadata only. The exit still takes its inputs directly from the caller.
         var lastArm9495 = Double.NaN
         var edge9495 = false
+        val audit = ExitAudit9497.Trail()
     }
     private val trail8759 = ConcurrentHashMap<String, Trail8759>()
 
@@ -125,7 +126,11 @@ object RunnerDoctrine8584 {
         if (trail8759.size > 2_000) trail8759.clear()
         val s = trail8759.getOrPut(key) { Trail8759(Double.NaN, 0L, Double.NEGATIVE_INFINITY) }
         synchronized(s) {
-            if (markAtMs == s.prevMarkAt) return false   // the same mark again: nothing new to pair
+            if (markAtMs == s.prevMarkAt) {
+                s.audit.repeats++
+                return false   // the same mark again: nothing new to pair
+            }
+            val previousAt9497 = s.prevMarkAt
             val paired = s.prevPnl.isFinite() && markAtMs - s.prevMarkAt in 1L..TWO_MARK_WINDOW_MS_8759
             val prev = s.prevPnl
             if (paired) s.peak = twoMarkPeak8759(s.peak, prev, pnlPct)
@@ -133,11 +138,27 @@ object RunnerDoctrine8584 {
             s.prevMarkAt = markAtMs
             s.lastArm9495 = armPct
             s.edge9495 = launchEdge9278
-            if (!paired) return false
             val peak = if (storedPeakPct.isFinite()) minOf(storedPeakPct, s.peak) else s.peak
-            if (launchEdge9278) return com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(pnlPct, peak) &&
+            val due9497 = if (!paired) false else if (launchEdge9278) com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(pnlPct, peak) &&
                 com.lifecyclebot.engine.truth.LaunchEdge9275.belowTrail9278(prev, peak)
-            return trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane)) && trailBreached8630(lane, prev, peak, armPct = armPct, keep = liveKeep9135(lane))
+            else trailBreached8630(lane, pnlPct, peak, armPct = armPct, keep = liveKeep9135(lane)) && trailBreached8630(lane, prev, peak, armPct = armPct, keep = liveKeep9135(lane))
+            s.audit.step(lane, markAtMs, previousAt9497, paired, peak, armPct, due9497, launchEdge9278)
+            return due9497
+        }
+    }
+
+    /** Only exact live comparison keys carry mint, lot, entry, runtime and basis epoch together. */
+    internal fun trailReport9497(): String {
+        val latest = trail8759.entries.asSequence().filter { (k, _) -> k.count { it == '|' } == 4 }
+            .map { (k, s) -> Triple(k, s, synchronized(s) { s.audit.seenAt }) }
+            .sortedByDescending { it.third }.take(12).toList()
+        return latest.joinToString("") { (key, s, _) ->
+            synchronized(s) {
+                val a = s.audit
+                "\n    key=$key lane=${a.lane} mark=${s.prevMarkAt} nowPct=${s.prevPnl} pairPeakPct=${a.peak.takeIf { it.isFinite() } ?: "-"} " +
+                    "armPct=${if (s.edge9495) "LAUNCH_RULE" else s.lastArm9495.toString()} pairGapMs=${a.gap} repeats=${a.repeats} " +
+                    "firstPairedArm=${a.firstArmAt} lastBreach=${a.dueAt} last=${a.last}"
+            }
         }
     }
 

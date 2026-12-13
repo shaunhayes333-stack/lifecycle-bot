@@ -39,6 +39,7 @@ object LiveTruth8064 {
     /** V5.0.8083 — lane|setup -> [atMs, netPct] of live closes bought on that exact setup. */
     private val bySetup8083 = ConcurrentHashMap<String, ArrayDeque<DoubleArray>>()
     /** V5.0.8083 — mint -> lane|setup|admittedAtMs of a live admit awaiting its close (persisted). */
+    private val setupImage9497 = SetupSnapshot9497()
     private val pendingSetup8083 = ConcurrentHashMap<String, String>()
     private const val SETUP_KEY_8083 = "LIVE_TRUTH_SETUP_8083"
     private const val PENDING_TTL_MS_8083 = 72L * 60L * 60_000L
@@ -96,6 +97,7 @@ object LiveTruth8064 {
                 }
             } catch (_: Throwable) {}
             try {
+                setupImage9497.invalidate()
                 val o = org.json.JSONObject(LearningPersistence.load(SETUP_KEY_8083) ?: "{}")
                 o.optJSONObject("books")?.let { b ->
                     for (k in b.keys()) {
@@ -222,6 +224,7 @@ object LiveTruth8064 {
         if (key.endsWith("|$UNATTRIBUTED_SETUP_8083")) try { PipelineHealthCollector.labelInc("LIVE_CLOSE_SETUP_UNATTRIBUTED_8083_$lane") } catch (_: Throwable) {}
         val t = if (atMs > 0L) atMs else System.currentTimeMillis()
         synchronized(this) {
+            setupImage9497.invalidate()
             bySetup8083.getOrPut(key) { ArrayDeque() }.apply { addLast(doubleArrayOf(t.toDouble(), netPct)); while (size > MAX_PER_LANE) removeFirst() }
         }
         persistSetup8083()
@@ -229,10 +232,9 @@ object LiveTruth8064 {
 
     private fun persistSetup8083() {
         try {
-            val books = org.json.JSONObject()
-            synchronized(this) { for ((k, q) in bySetup8083) books.put(k, org.json.JSONArray().apply { q.forEach { put(org.json.JSONArray().put(it[0]).put(it[1])) } }) }
-            val pending = org.json.JSONObject().apply { pendingSetup8083.forEach { (k, v) -> put(k, v) } }
-            LearningPersistence.save(SETUP_KEY_8083, org.json.JSONObject().put("books", books).put("pending", pending).toString())
+            val encode = synchronized(this) { setupImage9497.freeze(bySetup8083, pendingSetup8083) }
+            encode()
+            LearningPersistence.saveLatest9497(SETUP_KEY_8083, setupImage9497.latest)
         } catch (_: Throwable) {}
     }
 
@@ -247,7 +249,10 @@ object LiveTruth8064 {
             val xs = synchronized(this) { bySetup8083[k]?.filter { now - it[0].toLong() in 0L..WINDOW_MS }?.map { it[1] }.orEmpty() }
             if (xs.isEmpty()) null else "$k[n=${xs.size} mean=${"%+.1f".format(xs.average())}%${if (provenLosing8064(xs)) " REFUSED" else ""}]"
         }
-        return "recorded=${recorded.get()} lanePriorShaped=${priorShaped8083.get()} setupRefused=${setupRefused8083.get()} window=6h bar=n>=$MIN_N,mean+SE<0 " +
+        val checkpoint9497 = synchronized(this) {
+            "setupWrites9497[captures=${setupImage9497.captures} rebuilt=${setupImage9497.rebuilds} pending=${setupImage9497.latest.get()!=null}]"
+        }
+        return "recorded=${recorded.get()} $checkpoint9497 lanePriorShaped=${priorShaped8083.get()} setupRefused=${setupRefused8083.get()} window=6h bar=n>=$MIN_N,mean+SE<0 " +
             "lanes(prior,size x$LOSING_LANE_SIZE_FACTOR_8083 when HELD)=${lanes.joinToString(" · ").ifBlank { "none" }} setups=${setups.joinToString(" · ").ifBlank { "none" }}"
     }
 }

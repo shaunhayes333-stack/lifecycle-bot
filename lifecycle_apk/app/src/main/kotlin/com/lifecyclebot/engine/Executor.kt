@@ -28516,6 +28516,7 @@ class Executor(
         //
         // A recovered row without a runtime anchor may use only one current
         // LIVE meme position. The mirror can return a paper, stale or fabricated id.
+        var canonicalMatches9497 = 0
         val anchorPidLive7129 = ts.position.positionId.trim()
         val terminalPidLive6455 = if (anchorPidLive7129.isNotBlank()) {
             try { PipelineHealthCollector.labelInc("LIVE_SELL_PID_FROM_BUY_ANCHOR_7129") } catch (_: Throwable) {}
@@ -28523,13 +28524,19 @@ class Executor(
         } else {
             try {
                 com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.openPositions().singleOrNull {
-                    it.mint == ts.mint && it.mode.equals("LIVE", true) && it.remainingQtyRaw.signum() > 0 &&
+                    val matches9497 = it.mint == ts.mint && it.mode.equals("LIVE", true) && it.remainingQtyRaw.signum() > 0 &&
                         !com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.isCryptoAltTraderOwned8082(it)
+                    if (matches9497) canonicalMatches9497++
+                    matches9497
                 }?.positionId.orEmpty()
-            } catch (_: Throwable) { "" }
+            } catch (_: Throwable) { canonicalMatches9497 = -1; "" }
         }
         val reserveResultLive6455 = com.lifecyclebot.engine.truth.PositionStateLedger6454
             .reserveTerminalSell(terminalPidLive6455, reason)
+        try {
+            ExitAudit9497.reservation(ts.mint, routeGeneration9465, anchorPidLive7129, canonicalMatches9497,
+                terminalPidLive6455, reason, reserveResultLive6455.name)
+        } catch (_: Exception) {}
         if (reserveResultLive6455 != com.lifecyclebot.engine.truth.PositionStateLedger6454.ReserveResult.RESERVED) {
             try {
                 ForensicLogger.lifecycle(

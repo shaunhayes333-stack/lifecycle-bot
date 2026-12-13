@@ -498,6 +498,35 @@ object LearningPersistence {
         } catch (e: Exception) { ErrorLogger.warn(TAG, "paired learning checkpoint failed: ${e.message}") }
     }
 
+    /**
+     * Concurrent admissions can reach SQLite in the reverse order of capture. Drain the newest
+     * immutable image under the database writer lock. No model lock is acquired from SQLite.
+     * Only an outermost successful commit can release the exact image it wrote.
+     */
+    internal fun saveLatest9497(name: String, pending: java.util.concurrent.atomic.AtomicReference<String?>) {
+        val d = db ?: return
+        if (pending.get() == null || writeRefused8086(name)) return
+        val own = !d.inTransaction()
+        if (own && Looper.getMainLooper()?.thread == Thread.currentThread()) {
+            GlobalScope.launch(Dispatchers.IO) { saveLatest9497(name, pending) }
+            return
+        }
+        try {
+            if (own) d.beginTransaction()
+            val saved = try {
+                val image = pending.get()
+                if (image != null && !writeRefused8086(name)) {
+                    writeRow8086(d, name, image, System.currentTimeMillis())
+                    if (own) d.setTransactionSuccessful()
+                    image
+                } else null
+            } finally { if (own) d.endTransaction() }
+            if (own && saved != null) pending.compareAndSet(saved, null)
+        } catch (e: Exception) {
+            ErrorLogger.warn(TAG, "saveLatest9497($name) error: ${e.message}")
+        }
+    }
+
     private fun putBlob(name: String, json: String) {
         val d = db ?: return
         if (Looper.getMainLooper().thread == Thread.currentThread() && !d.inTransaction()) {

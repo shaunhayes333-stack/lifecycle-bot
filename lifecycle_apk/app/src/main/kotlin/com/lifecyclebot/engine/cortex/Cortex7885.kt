@@ -1472,11 +1472,6 @@ object Cortex7885 {
     private fun storedEdges(id: String, e: DoubleArray?, cache: MutableMap<String, DoubleArray?>? = null): Any =
         if (e != null && edgeReference8513(id, cache)?.contentEquals(e) == true) org.json.JSONObject.NULL else jsonNumbers(e)
 
-    /** Open decisions only; graded rows keep exact provenance for contribution reversal. */
-    private fun storedEdgesCompact8498(id: String, e: DoubleArray?, cache: MutableMap<String, DoubleArray?>): Any =
-        if (e != null && edgeReference8513(id, cache)?.contentEquals(e) == true) org.json.JSONObject.NULL
-        else org.json.JSONArray().also { j -> e?.forEach { j.put(compactNumber8498(it)) } }
-
     private fun pendingSnapshot8076(episodes8401: Set<String>?, generation8403: Long?): () -> String {
         val now8144 = System.currentTimeMillis()
         // The memo lives only while this generation is detached. The returned
@@ -1499,7 +1494,8 @@ object Cortex7885 {
         }.orEmpty()
         // V5.0.8447 — superseded episodes (8443) are saved as paired rows: a restart restores each one beside the newer
         // decision (pairedPending8401) or as the lane's pending when no newer one survived, and its own label still finds it.
-        val pairedIds8417 = pairedPending8401.keys.toSet() + superseded8443.keys
+        val pairedIds8417 = if (episodes8401 == null) pairedPending8401.keys.toSet() + superseded8443.keys
+            else episodes8401.filterTo(HashSet()) { it in pairedPending8401.keys || it in superseded8443.keys }
         val awaitingHour8417 = if (episodes8401 == null) (pairedPending8401.entries + superseded8443.entries)
             .filter { persistablePending8144(it.value.atMs, now8144) }
             .map { Triple(it.key.substringBeforeLast('|'), it.value, false) } else emptyList()
@@ -1512,7 +1508,8 @@ object Cortex7885 {
         val gradedRows = if (episodes8401 == null) graded8006.entries.sortedByDescending { it.value.atMs }.take(GRADED_PERSIST_MAX_8013)
             .map { it.key to detachGraded8386(it.value, edgeCopies9045) }
             else emptyList() // A companion preserves predictions, never imports gradients without their atomic ledger checkpoint.
-        val missing8401 = episodes8401.orEmpty() - rows8372.map { "${it.first}|${it.second.atMs}" }.toSet() - gradedRows.map { it.first }.toSet()
+        val missing8401 = if (episodes8401 == null) emptySet() else
+            episodes8401 - rows8372.map { "${it.first}|${it.second.atMs}" }.toSet() - gradedRows.map { it.first }.toSet()
         val bounds = if (episodes8401 == null) positionReads8076.snapshot().map { it.copy(read = detachAssessment8386(it.read, edgeCopies9045)) } else emptyList()
         val sealRows8395 = if (episodes8401 == null) entrySeals8395.snapshot() else emptyList()
         val outcomes = if (episodes8401 == null) outcomeBook8372.detached8386() else null
@@ -1521,34 +1518,24 @@ object Cortex7885 {
         return {
             val dict = LinkedHashMap<String, Int>()
             val edgeCache8513 = HashMap<String, DoubleArray?>()
-            val arr = StringBuilder("[")
+            // Write the pending rows in the final builder. Dictionary keys are read by name on restore.
+            val vectors9497 = PendingVectors9497()
+            val arr = StringBuilder((rows8372.size.coerceAtMost(512) * 2048) + 128).append("{\"p\":[")
+            var firstPending9497 = true
             rows8372.forEach { (k, p, shadow8372) ->
                 val a = p.a
-                val ids = org.json.JSONArray()
-                val xs = org.json.JSONArray()
-                val pr = org.json.JSONArray(); val pw = org.json.JSONArray(); val frozenEdges8372 = org.json.JSONArray()
-                for (i in a.ids.indices) {
-                    val r = a.raws.getOrNull(i) ?: continue
-                    if (r.isFinite()) {
-                        ids.put(dict.getOrPut(a.ids[i]) { dict.size }); xs.put(compactNumber8498(r))
-                        pr.put(compactNumber8498(a.prediction8076?.preds?.getOrNull(i)))
-                        pw.put(compactNumber8498(a.prediction8076?.pWins?.getOrNull(i)))
-                        frozenEdges8372.put(storedEdgesCompact8498(a.ids[i], a.edges.getOrNull(i), edgeCache8513))
-                    }
-                }
-                // All decision-time context must survive a process restart unchanged.
                 val ctx8196 = p.context8372?.let { c ->
                     org.json.JSONObject().put("timing", c.timing).put("cost", c.costBand)
                         .put("cohort", c.cohort).put("latency", c.latencyMeasured)
                         .put("executable", c.executable).put("native8506", c.incumbent8506)
                 } ?: org.json.JSONObject.NULL
-                if (arr.length > 1) arr.append(',')
-                arr.append(section8418("p",
+                if (!firstPending9497) arr.append(',')
+                firstPending9497 = false
+                val metadata9497 = section8418("p",
                     org.json.JSONObject().put("k", k).put("l", a.lane).put("r", a.runnerLane).put("g", a.regime)
                         .put("b", a.bucket.ordinal).put("e", jsonNumber(a.fused.edgePct)).put("m", jsonNumber(a.fused.laneMean))
                         .put("ce", jsonNumber(a.calibratedEdge)).put("adm", p.legacyAdmitted).put("at", p.atMs)
-                        .put("v", p.vetoRule.orEmpty()).put("s", p.source).put("su", p.setup7961).put("ep", PERSIST_KEY).put("i", ids).put("x", xs)
-                        .put("pr8076", pr).put("pw8076", pw)
+                        .put("v", p.vetoRule.orEmpty()).put("s", p.source).put("su", p.setup7961).put("ep", PERSIST_KEY)
                         .put("base8076", jsonNumber(a.prediction8076?.base)).put("bw8076", jsonNumber(a.prediction8076?.baseWin))
                         .put("lr8169", p.lateRead8169)
                         .put("mode8196", p.decisionMode8196)
@@ -1560,7 +1547,9 @@ object Cortex7885 {
                         .put("paired8417", "$k|${p.atMs}" in pairedIds8417)
                         .put("aat8372", a.atMs).put("sv8372", a.scoreVersion8372)
                         .put("staleMark8404", a.staleMark)
-                        .put("ee8372", frozenEdges8372).put("provenance8372", provenance8372(a).encode()).toString()))
+                        .put("provenance8372", provenance8372(a).encode()).toString())
+                arr.append(section8418("p", vectors9497.encode(metadata9497, dict, a.ids, a.raws,
+                    a.prediction8076?.preds, a.prediction8076?.pWins, a.edges) { edgeReference8513(it, edgeCache8513) }))
             }
             // V5.0.8013 — graded decisions held for progressive revision ride along (newest decisions first),
             // so a 5 h / 24 h / later re-grade still reaches the voters after an app restart.
@@ -1580,10 +1569,9 @@ object Cortex7885 {
                 if (bound.length > 1) bound.append(',')
                 bound.append(encodeEntryRead8076(b.read).put("pid", b.positionId).put("mint", b.mint).put("mode", b.mode))
             }
-            buildString {
-                append("{\"dict\":").append(org.json.JSONArray(dict.keys.toList()))
+            arr.apply {
+                append("],\"dict\":").append(org.json.JSONArray(dict.keys.toList()))
                 append(",\"forwardEpoch8521\":").append(CortexForwardEpoch8521.EPOCH)
-                append(",\"p\":").append(arr.append(']'))
                 append(",\"g8013\":").append(garr.append(']'))
                 append(",\"bound8076\":").append(bound.append(']'))
                 append(",\"seal8395\":").append(seals8395.append(']'))
@@ -1595,7 +1583,7 @@ object Cortex7885 {
                 append(",\"unpaired8401\":").append(org.json.JSONArray(missing8401.toList()))
                 generation8403?.let { append(",\"snapshotGeneration8386\":").append(it) }
                 append('}')
-            }
+            }.toString()
         }
     }
 
@@ -1700,12 +1688,7 @@ object Cortex7885 {
      */
     internal fun compactNumber8498(value: Double?): Any {
         val v = value?.takeIf { it.isFinite() } ?: return org.json.JSONObject.NULL
-        if (v == 0.0) return 0.0
-        val mag = kotlin.math.floor(kotlin.math.log10(kotlin.math.abs(v))).toInt()
-        if (mag > 12 || mag < -12) return v
-        val scale = Math.pow(10.0, (5 - mag).toDouble())
-        val r = Math.round(v * scale) / scale
-        return if (r.isFinite()) r else v
+        return PendingVectors9497.compact(v)
     }
     private fun jsonNumbers(values: DoubleArray?): org.json.JSONArray = org.json.JSONArray().also { a ->
         values?.forEach { a.put(jsonNumber(it)) }

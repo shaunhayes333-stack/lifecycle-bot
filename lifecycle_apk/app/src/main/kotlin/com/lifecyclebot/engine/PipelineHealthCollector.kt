@@ -3869,18 +3869,7 @@ object PipelineHealthCollector {
             sb.append("  Reward bootstrap (§6453):     ").append(
                 com.lifecyclebot.engine.truth.CanonicalRewardBootstrap6453.statusLine()
             ).append("\n")
-            sb.append("  Risk clock (§6454):           ").append(
-                com.lifecyclebot.engine.truth.CanonicalRiskClock6454.statusLine()
-            ).append("\n")
-            sb.append("  Wall-clock reconciler (§6454):").append(
-                com.lifecyclebot.engine.truth.WallClockReconciler6454.statusLine()
-            ).append("\n")
-            sb.append("  Position state ledger (§6454):").append(
-                com.lifecyclebot.engine.truth.PositionStateLedger6454.statusLine()
-            ).append("\n")
-            sb.append("  Sell qty boundary (§6459):    ").append(
-                com.lifecyclebot.engine.truth.SellQuantityBoundary6459.statusLine()
-            ).append("\n")
+            appendExitAudit9497(sb)
             sb.append("  Mint occupancy (§6459):       ").append(
                 com.lifecyclebot.engine.truth.CanonicalMintOccupancyRegistry6464.statusLine()
             ).append("\n")
@@ -5040,6 +5029,25 @@ object PipelineHealthCollector {
     /** V5.0.8144 — distinct label keys kept (each ~150 B); census reads [labelKeyCount8144]. */
     const val LABEL_KEY_CAP_8144 = 20_000
     fun labelKeyCount8144(): Int = labelCounts.size
+
+    private fun appendExitAudit9497(sb: StringBuilder) {
+        sb.append("  Risk clock (§6454):           ").append(
+            com.lifecyclebot.engine.truth.CanonicalRiskClock6454.statusLine()
+        ).append("\n")
+        sb.append("  Wall-clock reconciler (§6454):").append(
+            com.lifecyclebot.engine.truth.WallClockReconciler6454.statusLine()
+        ).append("\n")
+        sb.append("  Position state ledger (§6454):").append(
+            com.lifecyclebot.engine.truth.PositionStateLedger6454.statusLine()
+        ).append("\n")
+        sb.appendLine("  Live trail marks (§9497) mint|position|entryMs|generation|basisEpoch (0 clock = absent, breach does not prove dispatch or fill)" +
+            RunnerDoctrine8584.trailReport9497())
+        sb.appendLine("  Protective requests (§9497) " + ExitAudit9497.requests.report())
+        sb.appendLine("  LIVE reservations (§9497) " + ExitAudit9497.reservations.report())
+        sb.append("  Sell qty boundary (§6459):    ").append(
+            com.lifecyclebot.engine.truth.SellQuantityBoundary6459.statusLine()
+        ).append("\n")
+    }
 
     /** V5.0.8144 — the chain reconcile line, outside dumpText (ART method budget). */
     private fun appendReconcile8144(sb: StringBuilder) {
