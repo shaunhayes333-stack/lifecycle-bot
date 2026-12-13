@@ -335,8 +335,8 @@ object DataBudget9369 {
             "ownerResets9392=${ownerResets9392.get()}${if (lastReset9392 > 0L) "@${(System.currentTimeMillis() - lastReset9392) / 60_000}minAgo" else ""} " +
             "band9390=${listOf("ALL", "TRADING_READS_AND_EXECUTION", "EXECUTION_ONLY")[band9390(u)]} streamsStop=${STREAMS_STOP_BYTES_9390 / 1_000_000}MB ceiling=${TRADING_CEILING_BYTES_9390 / 1_000_000}MB " +
             "spent=${u >= TRADING_CEILING_BYTES_9390} refusedHttp=${refused.get()} enrichmentWaited=${enrichmentRefused9370.get()} doorReads9425=${doorReadsLet9425.get()} walletStreamHeld=${firehoseHeld.get()} " +
-            "rule=owner 10 Dec: max 4 GB a day by the phone's count, spent by priority: execution always; the pump.fun program tape always on " +
-            "(owner 11 Dec 15:04; its bytes are counted apart and left out of the budget); the per-mint tape under 3/4 pace; Helius enrichment waits over pace (the buy door's holder proof is a trading read; a wait is never recorded as Helius failing); no wallet firehose; from 3 GB only held " +
-            "positions' streams, trading reads and execution; from 6 GB execution only]"
+            "rule=network usage only. Local day allowance ${DAY_BUDGET_BYTES_9369 / 1_000_000} MB excluding the program tape. " +
+            "Trading reads and execution from ${STREAMS_STOP_BYTES_9390 / 1_000_000} MB. " +
+            "Execution only from ${TRADING_CEILING_BYTES_9390 / 1_000_000} MB. Program tape remains on.]"
     }
 }

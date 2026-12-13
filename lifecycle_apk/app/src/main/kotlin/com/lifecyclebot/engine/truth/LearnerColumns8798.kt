@@ -207,7 +207,7 @@ object LearnerColumns8798 {
 
     fun fromJson(o: org.json.JSONObject?): DoubleArray {
         if (o == null) return DoubleArray(0)
-        return DoubleArray(SIZE) { i -> o.optString(NAMES[i]).toDoubleOrNull() ?: Double.NaN }
+        return DoubleArray(SIZE) { i -> CheckpointNumber9485.read(o.optString(NAMES[i])) }
     }
 
     private fun note(x: DoubleArray) {

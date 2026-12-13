@@ -519,7 +519,7 @@ object EdgeModel8537 {
     // lane rarely survives an hour of uptime, which is why the dataset held 1-10 rows per meme lane. NaN is "unobserved"
     // and JSON has no NaN, so doubles travel as strings.
     private fun d8571(v: Double): String = v.toString()
-    private fun d8571(j: org.json.JSONObject, k: String): Double = j.optString(k).toDoubleOrNull() ?: Double.NaN
+    private fun d8571(j: org.json.JSONObject, k: String): Double = CheckpointNumber9485.read(j.optString(k))
 
     fun encodeSnap8571(s: Snap): org.json.JSONObject {
         val r = s.raw

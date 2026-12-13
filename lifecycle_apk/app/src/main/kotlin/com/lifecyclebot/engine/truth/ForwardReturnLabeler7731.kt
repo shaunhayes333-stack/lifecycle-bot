@@ -567,12 +567,13 @@ object ForwardReturnLabeler7731 {
         /**
          * V5.0.8891 — measurement only (research rows): how many marks this observation refused at each check
          * ([SKIP_NAMES_8891] order, [SKIP_COUNT_8891] of them), how many it accepted, the last refusal's status / venue / source, and how its hour was
-         * booked. Not persisted: a restored observation starts counting again.
+         * booked. Rejection counters remain process-local. Accepted coverage survives a verified checkpoint.
          */
         val skips8891 = IntArray(SKIP_COUNT_8891)   // a const: an observation restored while the object initialises needs no other field
         @Volatile var accepted8891 = 0
-        /** V5.0.9191 — restored from the snapshot: marks accepted before the restart are not counted, so the count is unknown. */
+        /** Legacy or incomplete restore with unknown coverage. Independent of ordered-path continuity. */
         @Volatile var restored9191 = false
+        @Volatile var resumed9485 = false
         @Volatile var lastSkip8891 = ""
         @Volatile var lastSkipVenue8891 = ""
         @Volatile var lastSkipSource8891 = ""
@@ -1198,6 +1199,7 @@ object ForwardReturnLabeler7731 {
 
     /** One field list feeds both the compatibility tree and ordinary checkpoint text. */
     private fun writeObservationState9325(o: Obs, out: ObservationCheckpointWriter9325) {
+        AcceptedCount9485.write(out, o.restored9191, o.accepted8891, o.lane, o.atMs)
         out.put("v", 8521).put("entry", o.basis8386.json())
             .put("decision", o.decisionBasis8386.json()).put("last", o.lastMark8386?.json())
             .put("accepted8395", o.lastAcceptedMark8395?.json())
@@ -1244,17 +1246,17 @@ object ForwardReturnLabeler7731 {
         o.trajectoryBand8851 = e.optString("trajectoryBand8851")
         o.trajectoryVenueEpoch8851 = e.optInt("trajectoryVenueEpoch8851").takeIf { it > 0 }
         o.qualifiedLong8851 = e.optBoolean("qualifiedLong8851")
-        o.pred8855 = e.optString("pred8855").toDoubleOrNull() ?: Double.NaN
-        o.v38877 = e.optString("v38877").toDoubleOrNull() ?: Double.NaN
-        o.age9002 = e.optString("age9002").toDoubleOrNull() ?: Double.NaN
+        o.pred8855 = CheckpointNumber9485.read(e.optString("pred8855"))
+        o.v38877 = CheckpointNumber9485.read(e.optString("v38877"))
+        o.age9002 = CheckpointNumber9485.read(e.optString("age9002"))
         o.mode9347 = SetupBand9342.modeKey9347(e.optString("mode9347"))
         o.flow8924 = e.optString("flow8924").takeIf { it.length <= 1024 }.orEmpty()
         o.precursor9049 = ResearchRows8877.validPrecursor9049(e.optString("precursor9049"), o.mint, o.lane, o.atMs)
         o.deskSetup9013 = e.optString("deskSetup9013").takeIf { o.lane.startsWith("CRYPTO_") && it.startsWith("CX_") && it.length<=40 }.orEmpty()
         o.runnerPath9049 = RunnerTargetPath9049.unpack(e.optString("runnerPath9049"), o.atMs, o.basis8386.mark.observedAtMs)
-        o.pathNet8855 = e.optString("pathNet8855").toDoubleOrNull() ?: Double.NaN
+        o.pathNet8855 = CheckpointNumber9485.read(e.optString("pathNet8855"))
         o.pathStopped8855 = e.optBoolean("pathStopped8855")
-        o.gateNet8856 = e.optString("gateNet8856").toDoubleOrNull() ?: Double.NaN
+        o.gateNet8856 = CheckpointNumber9485.read(e.optString("gateNet8856"))
         o.gateFlags8856 = e.optInt("gateFlags8856")
         e.optJSONArray("trajectoryDone8851")?.let { a -> for (i in 0 until a.length()) {
             val h = a.optLong(i)
@@ -1263,7 +1265,7 @@ object ForwardReturnLabeler7731 {
         o.interimUnavailable8521 = e.optBoolean("interimUnavailable")
         o.firstReadValid8521 = e.optBoolean("firstReadValid")
         o.chase8094 = e.optDouble("chase", 0.0); o.honest8366 = e.optBoolean("honest")
-        o.giveback5_7955 = e.optString("giveback5").toDoubleOrNull() ?: Double.NaN
+        o.giveback5_7955 = CheckpointNumber9485.read(e.optString("giveback5"))
         o.heldPeak8071 = e.optDouble("heldPeak", 0.0); o.heldPeak8366 = e.optDouble("heldPeakHonest", 0.0)
         o.peakMark9043 = e.optJSONObject("peakMark9043")?.let { try { LabelMark8386.decode(it) } catch (_: Exception) { null } }
         o.labelRecipe9043 = ForwardLabelRecipe9043.decode9043(e.optJSONObject("labelRecipe9043"))
@@ -1273,8 +1275,8 @@ object ForwardReturnLabeler7731 {
             (e.has("labelRecipe9043") && !e.isNull("labelRecipe9043") && o.labelRecipe9043 == null) ||
             (o.labelRecipe9043?.decidedAtMs?.let { it != o.atMs } == true)
         o.windowEnd8379 = e.optLong("windowEnd")
-        o.bookedLongNet8080 = e.optString("longNet").toDoubleOrNull() ?: Double.NaN
-        o.bookedLongGross8080 = e.optString("longGross").toDoubleOrNull() ?: Double.NaN
+        o.bookedLongNet8080 = CheckpointNumber9485.read(e.optString("longNet"))
+        o.bookedLongGross8080 = CheckpointNumber9485.read(e.optString("longGross"))
         o.witnessed8324 = e.optBoolean("witness"); o.bookedWitness8324 = e.optBoolean("bookedWitness")
         o.nativeTrigger8468 = e.optBoolean("nativeTrigger"); o.gate8418 = e.optString("gate"); o.advisoryGate8715 = e.optString("advisoryGate")
         o.expertAtDecision = e.optJSONObject("expert8629")?.let { com.lifecyclebot.engine.ExpertTraderKnowledge7813.snapshotFromJson(it) }
@@ -1294,6 +1296,10 @@ object ForwardReturnLabeler7731 {
         restoreRows("recentHonest", 2, 256) { o.recent8366.addLast(it) }
         restoreRows("lows", 4, HonestExit8366.MAX_LOWS_8366) { o.lows8366.add(it) }
         restoreRows("postLows", 4, HonestExit8366.MAX_LOWS_8366) { o.postLows8379.add(it) }
+        if (o.resumed9485) AcceptedCount9485.read(e, o.mint, o.lane, o.atMs, o.lastPxAtMs, nowMs, o.lastAcceptedMark8395)?.let {
+            o.accepted8891 = it
+            o.restored9191 = false
+        }
         if (o.lateEntry8521 && !o.done60) lateFirst8153["${o.mint}|${o.lane}|${o.atMs}"] = nowMs
     }
 
@@ -1319,6 +1325,8 @@ object ForwardReturnLabeler7731 {
             if (f[15] == "1" && nowMs - atMs > H240_MS_7731 + LOST_GRACE_MS_7731 && !scheduleOpen8013(ck8013, nowMs - atMs)) return@visit
             val px = f[10].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: return@visit
             val o = Obs(f[0], f[1], f[2], f[3], f[4], f[5] == "1", f[6].toIntOrNull() ?: -1, f[7], f[8], f[9], px, f[11].toDoubleOrNull() ?: 0.0, atMs)
+            o.resumed9485 = true
+            o.restored9191 = true
             o.done15 = f[13] == "1"; o.done60 = f[14] == "1"; o.done240 = f[15] == "1"
             o.peakPct = f[16].toDoubleOrNull() ?: 0.0
             if (f.size >= 18) o.entryMcap = f[17].toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
@@ -1330,13 +1338,12 @@ object ForwardReturnLabeler7731 {
             if (f.size >= 23) { o.setup7955 = f[21]; o.peakAtMs7955 = f[22].toLongOrNull() ?: 0L }
             if (f.size >= 31) {
                 o.ck7997 = ck8013
-                o.bookedNet7997 = f[24].toDoubleOrNull() ?: Double.NaN
-                o.bookedGross7997 = f[25].toDoubleOrNull() ?: Double.NaN
+                o.bookedNet7997 = CheckpointNumber9485.read(f[24])
+                o.bookedGross7997 = CheckpointNumber9485.read(f[25])
                 o.entryLiq7997 = f[26].toDoubleOrNull() ?: 0.0
                 o.exitDeferred8006 = f[27] == "1"
                 o.minPct7962 = f[28].toDoubleOrNull() ?: 0.0
-                o.restored9191 = true   // V5.0.9191
-                o.dipBeforePeak7962 = f[29].toDoubleOrNull() ?: Double.NaN
+                o.dipBeforePeak7962 = CheckpointNumber9485.read(f[29])
                 o.feats7972 = f[30].split('\u0002').filter { it.isNotBlank() }
             }
             if (f.size >= 32) o.reason7967 = f[31]
@@ -1353,7 +1360,7 @@ object ForwardReturnLabeler7731 {
                     ?: o.lastMark8386?.takeIf { LabelEvidence8386.eligible(o.basis8386.mark,it) }
                 // V5.0.8418 — a first value the learners already booked survives the restart (never re-booked).
                 o.windowReleasedAtMs8418 = e.optLong("windowRelease8418", 0L)
-                o.windowReleaseGross8418 = e.optString("windowReleaseGross8418", "").toDoubleOrNull() ?: Double.NaN
+                o.windowReleaseGross8418 = CheckpointNumber9485.read(e.optString("windowReleaseGross8418", ""))
                 o.staged8418 = e.optString("staged8418", "").takeIf { it.isNotBlank() }?.split(':')?.map { it.toDoubleOrNull() ?: Double.NaN }
                     ?.toDoubleArray()?.takeIf { it.size == 8 }
                 restoreObservationState8521(o, e, nowMs)
@@ -3850,7 +3857,7 @@ object ForwardReturnLabeler7731 {
         val start = maxOf(o.atMs, o.basis8386.mark.observedAtMs)
         if (mark.observedAtMs <= start || mark.observedAtMs > o.atMs + o.targetHorizon8521) return
         val path = o.ordered9472 ?: run {
-            if (o.restored9191 || o.lastPxAtMs > start || !o.entryPrice.isFinite() || o.entryPrice <= 0) return
+            if (o.resumed9485 || o.restored9191 || o.lastPxAtMs > start || !o.entryPrice.isFinite() || o.entryPrice <= 0) return
             OrderedEdge9472(start, o.atMs + o.targetHorizon8521, o.entryPrice).also { o.ordered9472 = it }
         }
         path.observe(mark.observedAtMs, mark.usd, r,
@@ -4410,6 +4417,8 @@ object ForwardReturnLabeler7731 {
                 // (V5.0.7944), lost only when there is none inside the window.
                 // V5.0.8395 — the same bounded recovery / durable unavailable terminal as every other expiry: only the
                 // last ACCEPTED in-window mark may label it; otherwise one exact unavailable terminal.
+                // This late price is being rolled back. It cannot also be the fourth accepted mark.
+                o.accepted8891--
                 o.lastPx = priorPx7944.first; o.lastPxAtMs = priorPx7944.second
                 o.lastAcceptedMark8395 = priorAccepted8395; o.lastMark8386 = priorAccepted8395
                 o.lateMark8418 = true   // V5.0.8418 — if this closes unavailable, its mark came after the window

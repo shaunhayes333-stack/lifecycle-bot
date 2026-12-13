@@ -896,3 +896,9 @@ The 13 December register has 317 current rows, 47 historical rows, two numeric c
 ### 5.0.9484 — X08 and L04, scorecard wiring
 
 9483 passed the 308 source-model tests. The new-dead-code guard rejected Payoff9483 because it was nested in its only consumer. Extracted it to its own file and kept EconomicScorecard9037 as its production consumer. The unchanged guard passed locally against the 9483 diff along with all five focused tests, the two-lane harness and the 68-position scorecard replay. Android acceptance and forward results remain open.
+
+### 5.0.9485 — pending observations across restarts
+- In the 9474 research export, lines 207100 and 207416 both carry accepted=-1. Restart discarded how many marks the observation had accepted. Keep that count across a matching checkpoint, including a zero, so the original three-mark coverage test still applies. An expired price rolled back to the prior accepted price cannot become the fourth mark. Preserve the independent ordered-path restart restriction. No reconstruction of legacy counts.
+- Decode frozen numeric columns and scalar values without per-field regex matching. Keep unavailable values unknown and retain the original double representation. Manual exits remain financial events but no longer supply a profit figure as automated exit evidence to the advisor.
+- Correct the diagnostic's obsolete 4 GB, 3 GB and 6 GB text using the existing budget and band constants. No change to transport, limits, fee logic or the owner's manual controls.
+- Check both checkpoint writers, repeated restore, mismatched mint/lane/decision/price time, the raw numeric bits and the installed app separately. The two historical observations have no independent hour clock. No realised gain follows from either label.

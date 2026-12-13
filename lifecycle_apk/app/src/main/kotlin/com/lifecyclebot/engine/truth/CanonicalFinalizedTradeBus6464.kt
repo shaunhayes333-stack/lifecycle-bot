@@ -543,7 +543,11 @@ object CanonicalFinalizedTradeBus6464 {
         }
         return recent.joinToString("\n") { r ->
             val valid = r.learningEligible && r.realizedReturnPct.isFinite() && r.realizedPnlSol.isFinite()
-            val outcome = if (valid) "returnPct=${r.realizedReturnPct}" else "unavailable"
+            val outcome = when {
+                r.exitReason.startsWith("MANUAL", ignoreCase = true) -> "manual exit excluded from automatic exit evaluation"
+                valid -> "returnPct=${r.realizedReturnPct}"
+                else -> "unavailable"
+            }
             "realised: LIVE ageMs=${now - r.atMs} lane=${r.lane.take(32)} holdMs=${r.holdingTimeMs} $outcome"
         }
     }
