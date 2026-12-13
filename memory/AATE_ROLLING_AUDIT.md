@@ -839,3 +839,7 @@ The 9468 setup proposal worsened modeled win rate and mean on the 9174 held-out 
 ### 9470 — R70/R104/R108 supersede the 9468 averaged interpretation
 
 Use full-mint receipts and matched first selections. Keep modeled line, delayed sale, subsequent peak and wallet close distinct. The 9468 setup proposal remains withdrawn. Clock, copy, target and proof checks are described in docs/forensics/9470-receipts.md. All 317 obligations and historical follow-ups remain open pending individual proof. Preserve the remaining global model, lag, shadow proof and producer economics dependencies as explicit audit work.
+
+### 9471 — runner attribution correction, verification open
+
+The 9464 report called held runners SOLD_EARLY with unknown entryVsStart. The report mixed a mint-only fill fallback with a separate share computation that supplied zero entry distance for an unknown basis. A real before/after-peak judgment needs position clocks. A share judgment additionally needs its own entry and a valid denominator. Trace lane, position lane, setup, position ID, unlinked verifier mark and clocks now travel separately in the runner line. The section still represents one latest selected position per mint. Use the canonical journal for other re-entries and partial-sale reconciliation. A restored flag alone is unverified. There is no change to order execution in this follow-up.

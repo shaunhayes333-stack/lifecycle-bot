@@ -36,15 +36,26 @@ object RunnerCapture8017 {
         @Volatile var closeAtMs = 0L
         @Volatile var holdMs = 0L
 
-        private var positionId = ""
+        @Volatile var positionId = ""
+            private set
+        @Volatile var positionLane9471 = ""
+            private set
+        @Volatile var positionSetup9471 = ""
+            private set
+        @Volatile var entryAt9471 = 0L
+            private set
         private var eventAtMs = 0L
 
         // Display the latest LIVE position when present. A paper close on the same mint
         // must never supply that position's return or entry basis.
         private fun selectPosition(id: String, isLive: Boolean, at: Long): Boolean {
+            if (id.isBlank() || at <= 0L) return false
             if (live && !isLive || live == isLive && at < eventAtMs) return false
             if (id.isBlank() || positionId != id || live != isLive) {
                 positionId = id
+                positionLane9471 = ""
+                positionSetup9471 = ""
+                entryAt9471 = 0L
                 entryPx = 0.0
                 bankedPct = Double.NaN
                 openNowPct = Double.NaN
@@ -61,16 +72,26 @@ object RunnerCapture8017 {
         @Synchronized
         fun holding(id: String, isLive: Boolean, at: Long, entry: Double, px: Double) {
             if (!selectPosition(id, isLive, at) || closeAtMs > 0L) return
+            entryAt9471 = at
             entryPx = entry
             openNowPct = if (px > 0.0) (px / entry - 1.0) * 100.0 else Double.NaN
         }
 
         @Synchronized
         fun closed(env: CanonicalFinalizedTradeBus6464.Envelope): Boolean {
-            if (!env.terminal || !(env.mode.equals("live", true) || env.mode.equals("paper", true))) return false
+            if (env.mint != mint || !env.terminal || !(env.mode.equals("live", true) || env.mode.equals("paper", true))) return false
             if (!selectPosition(env.positionId, env.mode.equals("live", true), env.atMs)) return false
+            positionLane9471 = env.lane
+            positionSetup9471 = env.entrySetup
             closeAtMs = env.atMs
             holdMs = env.holdingTimeMs
+            if (entryAt9471 == 0L && holdMs in 1L until closeAtMs) entryAt9471 = closeAtMs - holdMs
+            if (entryPx <= 0.0) {
+                val locked = LockedEntryMetrics6634.read6634(positionId)
+                if (locked != null && locked.mint == mint && locked.positionId == positionId &&
+                    locked.lockedAtMs in 1L..closeAtMs && locked.entryPriceUsd.isFinite() && locked.entryPriceUsd > 0.0)
+                    entryPx = locked.entryPriceUsd
+            }
             bankedPct = env.realizedReturnPct
             openNowPct = Double.NaN
             peakInHold = peakInHold8237(peakAtMs, closeAtMs, holdMs)
@@ -125,14 +146,15 @@ object RunnerCapture8017 {
 
     /** Pure: the entry's distance above (+) or below (-) the coin's start mark, in %. */
     fun entryVsStart8017(entryPx: Double, startPx: Double): Double =
-        if (entryPx > 0.0 && startPx > 0.0) (entryPx / startPx - 1.0) * 100.0 else Double.NaN
+        if (entryPx.isFinite() && startPx.isFinite() && entryPx > 0.0 && startPx > 0.0) (entryPx / startPx - 1.0) * 100.0 else Double.NaN
 
     /** Pure: the share of the run the bot could have had from its own entry that it actually banked. */
     fun bankedShare8017(bankedPct: Double, peakOverStartPct: Double, entryVsStartPct: Double): Double {
         if (!bankedPct.isFinite() || !peakOverStartPct.isFinite()) return Double.NaN
-        val e = if (entryVsStartPct.isFinite()) entryVsStartPct else 0.0
+        if (!entryVsStartPct.isFinite() || entryVsStartPct <= -100.0) return Double.NaN
+        val e = entryVsStartPct
         val available = ((1.0 + peakOverStartPct / 100.0) / (1.0 + e / 100.0) - 1.0) * 100.0
-        return if (available > 0.0) bankedPct / available else Double.NaN
+        return if (available.isFinite() && available > 0.0) bankedPct / available else Double.NaN
     }
 
     /**
@@ -163,11 +185,14 @@ object RunnerCapture8017 {
 
     /** ForwardReturnLabeler7731: a followed coin's peak passed (or rose further past) the runner bar. */
     fun onRunnerPeak8017(mint: String, symbol: String, lane: String, startPx: Double, peakPct: Double, refusedBy: String, nowMs: Long = System.currentTimeMillis(), observedAtMs: Long = nowMs) {
-        if (mint.isBlank() || !peakPct.isFinite() || peakPct < RUNNER_PEAK_PCT_8017) return
+        if (nowMs <= 0L || observedAtMs > nowMs || mint.isBlank() || !peakPct.isFinite() || peakPct < RUNNER_PEAK_PCT_8017) return
         // V5.0.8617 — a run over 1,000x in its 24 h window is a mark on the wrong basis, not a runner (03:50: GLITCH
         // +1,413,645,606 %, FugyvQb7hr +964,338 %). It is not counted as a runner, a miss or a capture.
         if (peakPct > MAX_PLAUSIBLE_RUN_PCT_8617) { try { PipelineHealthCollector.labelInc("RUNNER_PEAK_IMPLAUSIBLE_8617") } catch (_: Throwable) {}; return }
         try { AdmissionRunnerTrace8144.restore8169(nowMs) } catch (_: Throwable) {}  // V5.0.8169 — restored runs first, never duplicated
+        runs[mint]?.let { previous ->
+            if (nowMs - previous.atMs > KEEP_MS && runs.remove(mint, previous)) downstream8047.remove(mint)
+        }
         val r = runs.getOrPut(mint) {
             if (runs.size >= MAX_RUNS) runs.entries.removeIf { nowMs - it.value.atMs > KEEP_MS }
             if (runs.size >= MAX_RUNS) runs.entries.minByOrNull { it.value.atMs }?.key?.let { runs.remove(it) }
@@ -178,10 +203,12 @@ object RunnerCapture8017 {
         // V5.0.8237 — every observation's % is read over THIS run's start before it can raise the peak.
         val rebased8237 = rebasedPeakPct8237(peakPct, startPx, r.startPx)
         if (rebased8237 != peakPct) try { PipelineHealthCollector.labelInc("RUNNER_PEAK_REBASED_TO_RUN_START_8237") } catch (_: Throwable) {}
-        if (rebased8237.isFinite() && rebased8237 > r.peakPct) {
-            r.peakPct = rebased8237
-            r.peakAtMs = observedAtMs
-            if (r.closeAtMs > 0L) r.peakInHold = peakInHold8237(observedAtMs, r.closeAtMs, r.holdMs)
+        synchronized(r) {
+            if (rebased8237.isFinite() && rebased8237 <= MAX_PLAUSIBLE_RUN_PCT_8617 && rebased8237 > r.peakPct) {
+                r.peakPct = rebased8237
+                r.peakAtMs = observedAtMs
+                if (r.closeAtMs > 0L) r.peakInHold = peakInHold8237(observedAtMs, r.closeAtMs, r.holdMs)
+            }
         }
         // V5.0.8055 — a lane's native opinion (TREASURY "role floor" on a $30K meme) is not what stopped the buy: the
         // first label of a runner is often a lane that would never own it. A gate refusal (watch first, Cortex, net
@@ -218,6 +245,7 @@ object RunnerCapture8017 {
 
     /** V5.0.8297 — [r]'s first losing stage, from the run's own record and its frozen decision trace. */
     private fun attribution8297(r: Run, trace: AdmissionRunnerTrace8144.Trace8144?): RunnerFunnel8297.Attribution8297 {
+        if (r.held && (r.positionId.isBlank() || r.closeAtMs > 0L && r.entryAt9471 > r.closeAtMs)) return RunnerFunnel8297.Attribution8297(RunnerFunnel8297.Stage8297.UNVERIFIED)
         val down = downstream8047[r.mint].orEmpty()
         val binding = trace?.let { AdmissionRunnerTrace8144.refusingGate8144(it.copy(refusedBy = r.refusedBy)) } ?: r.refusedBy
         val evaluated = trace != null && (trace.nativeAtMs > 0L || trace.admission.isNotBlank() || trace.fdgVerdict.isNotBlank())
@@ -260,13 +288,14 @@ object RunnerCapture8017 {
             "admission=${t.admission.take(70).ifBlank { "-" }} fdg=${t.fdgLane.ifBlank { "-" }}:${t.fdgVerdict.take(60).ifBlank { "-" }} handoff=${t.handoff.take(40).ifBlank { "-" }} " +
             "binding=${t.binding.take(70).ifBlank { "-" }} evidence=[${t.bindingEvidence.take(140)}] identity=${t.identity.take(60).ifBlank { "-" }} " +
             "safety=${t.safety9114.take(120).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
-            "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}%"
+            "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}% " +
+            "traceLane=${t.lane} detectedMs=${t.detectedAtMs} nativeMs=${t.nativeAtMs} windowMs=${t.windowAtMs}"
     }
 
     // ── V5.0.9417 §A_HELD_RUNNERS_ENTRY_IS_ITS_FILL — Base44 P0-8: entryVsStart printed "?" on every held runner: the record's
     //    entry is written only while the labeler sees the position open, and a runner is recorded when it reaches 4x — usually
     //    after the bot already sold. Each live buy that lands now leaves its fill price (SOL spent / tokens, in USD at the SOL
-    //    price of the moment) for the coin, kept 24 h; a held runner with no entry of its own reads it. Measurement only. ──
+    //    price of the moment) for the coin. V9471 keeps mint-only receipts separate from identified entries. Measurement only. ──
     private class Fill9417(val pxUsd: Double, val atMs: Long)
     private val fills9417 = java.util.concurrent.ConcurrentHashMap<String, Fill9417>()
 
@@ -275,17 +304,39 @@ object RunnerCapture8017 {
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
         val px = fillPxUsd9417(solSpent, tokens, solUsd)
         if (!px.isFinite() || mint.isBlank()) return
-        if (fills9417.size > 4_000) fills9417.entries.removeIf { atMs - it.value.atMs > KEEP_MS }
-        fills9417[mint] = Fill9417(px, atMs)
+        if (atMs <= 0L) return
+        if (fills9417.size >= 4_000 && mint !in fills9417.keys) {
+            fills9417.entries.removeIf { atMs - it.value.atMs > KEEP_MS }
+            if (fills9417.size >= 4_000) return
+        }
+        fills9417.compute(mint) { _, old -> if (old != null && old.atMs >= atMs) old else Fill9417(px, atMs) }
     }
 
     /** Pure: a fill's USD price per token, or NaN. */
     internal fun fillPxUsd9417(solSpent: Double, tokens: Double, solUsd: Double): Double =
         if (solSpent > 0.0 && tokens > 0.0 && solUsd > 0.0) solSpent / tokens * solUsd else Double.NaN
 
-    /** The entry a runner's line reads: its own, else the coin's last live fill inside the record window. */
+    /** The mint-only verifier receipt cannot identify which re-entry was sold. */
     internal fun entryPx9417(r: Run, nowMs: Long): Double =
-        if (r.entryPx > 0.0) r.entryPx else fills9417[r.mint]?.takeIf { nowMs - it.atMs in 0L..KEEP_MS && it.atMs >= r.atMs - KEEP_MS }?.pxUsd ?: 0.0
+        r.entryPx.takeIf { r.positionId.isNotBlank() && r.entryAt9471 in 1L..nowMs &&
+            r.closeAtMs <= nowMs && it.isFinite() && it > 0.0 } ?: Double.NaN
+
+    internal fun heldText9471(r: Run, nowMs: Long): String = synchronized(r) {
+        if (!r.held) return@synchronized ""
+        if (r.positionId.isBlank()) return@synchronized " HELD(unknown) positionId=? banked=? peakInHold=?"
+        val e = entryVsStart8017(entryPx9417(r, nowMs), r.startPx)
+        val mode = if (r.live) "LIVE" else "paper"
+        val banked = when {
+            r.closeAtMs <= 0L -> "open"
+            r.closeAtMs > nowMs || !r.bankedPct.isFinite() -> "?"
+            else -> "%+.2f%%".format(java.util.Locale.US, r.bankedPct)
+        }
+        val inside = if (r.peakAtMs in 1L..nowMs && r.closeAtMs in 1L..nowMs &&
+            r.holdMs in 1L until r.closeAtMs) r.peakInHold.toString() else "?"
+        " HELD($mode) entryVsStart=${if (e.isFinite()) "%+.2f%%".format(java.util.Locale.US,e) else "?"} " +
+            "banked=$banked peakInHold=$inside positionId=${r.positionId} positionLane=${r.positionLane9471.ifBlank { "?" }} " +
+            "positionSetup=${r.positionSetup9471.ifBlank { "?" }} entryMs=${r.entryAt9471} peakMs=${r.peakAtMs} closeMs=${r.closeAtMs}"
+    }
 
     /** Pure (V5.0.9412): how long ago the coin was first seen — the trace's time, else the run record's, else unknown. */
     internal fun seen9412(traceFirstSeenMs: Long, runAtMs: Long, nowMs: Long): String = when {
@@ -296,17 +347,19 @@ object RunnerCapture8017 {
 
     /** The report section: every runner of the window, newest peak first by size, one line each. */
     fun coinSection9395(nowMs: Long = System.currentTimeMillis()): String {
-        val recent = runs.values.filter { nowMs - it.atMs <= KEEP_MS }.sortedByDescending { it.peakPct }.take(MAX_COIN_LINES_9395)
+        val recent = runs.values.filter { nowMs - it.atMs in 0L..KEEP_MS }.sortedByDescending { it.peakPct }.take(MAX_COIN_LINES_9395)
         if (recent.isEmpty()) return "  no runner (4x+) in the last 24 h\n"
         val traces = try { AdmissionRunnerTrace8144.traces8144().associateBy { it.mint } } catch (_: Throwable) { emptyMap() }
         val sb = StringBuilder()
         for (r in recent) {
             val t = traces[r.mint]
-            val a = try { attribution8297(r, t) } catch (_: Throwable) { null }
-            val e = entryVsStart8017(entryPx9417(r, nowMs), r.startPx)
-            val heldText = if (!r.held) "" else " HELD${if (r.live) "(LIVE)" else "(paper)"} entryVsStart=${if (e.isFinite()) "%+.0f%%".format(e) else "?"} " +
-                "banked=${if (r.bankedPct.isFinite()) "%+.0f%%".format(r.bankedPct) else "open"} peakInHold=${r.peakInHold}"
-            sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs)).append('\n')
+            synchronized(r) {
+                val a = try { attribution8297(r, t) } catch (_: Throwable) { null }
+                // This receipt has no position key. Retain it separately for investigation only.
+                val unbound = fills9417[r.mint]?.takeIf { nowMs - it.atMs in 0L..KEEP_MS }
+                val heldText = heldText9471(r, nowMs) + (unbound?.let { " unlinkedBuyMs=${it.atMs} unlinkedBuyUsd=${it.pxUsd}" } ?: "")
+                sb.append(coinLine9395(r.mint, r.symbol, r.peakPct, r.lane, a?.stage?.name ?: "?", a?.gate ?: r.refusedBy, downstream8047[r.mint].orEmpty(), heldText, t, nowMs, r.atMs)).append('\n')
+            }
         }
         return sb.toString()
     }
@@ -314,26 +367,24 @@ object RunnerCapture8017 {
     fun statusLine(): String {
         val now = System.currentTimeMillis()
         try { AdmissionRunnerTrace8144.restore8169(now) } catch (_: Throwable) {}  // V5.0.8169 — survive the restart
-        val recent = runs.values.filter { now - it.atMs <= KEEP_MS }.sortedByDescending { it.peakPct }
+        val recent = runs.values.filter { now - it.atMs in 0L..KEEP_MS }.sortedByDescending { it.peakPct }
         val funnel8331 = try { com.lifecyclebot.engine.RunnerFunnel8331.statusLine8331() } catch (_: Throwable) { "runnerFunnel8331 unavailable" }  // V5.0.8331
         if (recent.isEmpty()) return "runners(4x+,24h)=0 restoredRuns8169=$restoredRuns8169 | $funnel8331 | ${try { AdmissionRunnerTrace8144.statusLine8144() } catch (_: Throwable) { "trace8144 unavailable" }}"
         val held = recent.filter { it.held }
         val liveHeld = held.count { it.live }
-        val entries = held.mapNotNull { entryVsStart8017(it.entryPx, it.startPx).takeIf { v -> v.isFinite() } }.sorted()
-        val shares = held.filter { it.peakInHold }.mapNotNull { bankedShare8017(it.bankedPct, it.peakPct, entryVsStart8017(it.entryPx, it.startPx)).takeIf { v -> v.isFinite() } }.sorted()
-        fun med(xs: List<Double>) = if (xs.isEmpty()) "-" else "%+.0f%%".format(xs[xs.size / 2])
         val rows = recent.take(8).joinToString(" · ") { r ->
             val e = entryVsStart8017(r.entryPx, r.startPx)
             when {
                 !r.held -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% MISSED(${missedWhy8047(r.refusedBy, downstream8047[r.mint]).take(40)})"
+                r.positionId.isBlank() -> "${r.symbol.take(10)} HELD_POSITION_UNVERIFIED"
                 r.bankedPct.isFinite() && (r.peakAtMs <= 0L || r.closeAtMs <= 0L || r.holdMs <= 0L) -> "${r.symbol.take(10)} PEAK_TIME_UNVERIFIED"
                 r.bankedPct.isFinite() && !r.peakInHold -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% PEAK_OUTSIDE_HOLD(${attribution8297(r, null).stage.name}) banked ${"%+.0f".format(r.bankedPct)}%${if (r.live) " LIVE" else " paper"}"
-                r.bankedPct.isFinite() -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% in@${if (e.isFinite()) "%+.0f%%".format(e) else "?"} banked ${"%+.0f".format(r.bankedPct)}% (${"%.0f".format((bankedShare8017(r.bankedPct, r.peakPct, e).takeIf { it.isFinite() } ?: 0.0) * 100)}% of run)${if (r.live) " LIVE" else " paper"}"
+                r.bankedPct.isFinite() -> "${r.symbol.take(10)} ${attribution8297(r,null).stage.name}" + heldText9471(r, now)
+                r.closeAtMs > 0L -> "${r.symbol.take(10)} CLOSED_OUTCOME_UNVERIFIED"
                 else -> "${r.symbol.take(10)} +${r.peakPct.toInt()}% in@${if (e.isFinite()) "%+.0f%%".format(e) else "?"} HOLDING ${if (r.openNowPct.isFinite()) "%+.0f%%".format(r.openNowPct) else ""}${if (r.live) " LIVE" else " paper"}"
             }
         }
         return "runners(4x+,24h)=${recent.size} held=${held.size} (live ${liveHeld}) missed=${recent.size - held.size} restoredRuns8169=$restoredRuns8169 " +
-            "entryVsStart(median)=${med(entries)} bankedShareOfRun(median)=${if (shares.isEmpty()) "-" else "%.0f%%".format(shares[shares.size / 2] * 100)} | " +
             "${try { funnelLine8297(recent) } catch (_: Throwable) { "funnel8297 unavailable" }} | $funnel8331 | $rows" +
             " | ${try { AdmissionRunnerTrace8144.statusLine8144() } catch (_: Throwable) { "trace8144 unavailable" }}"  // V5.0.8144
     }

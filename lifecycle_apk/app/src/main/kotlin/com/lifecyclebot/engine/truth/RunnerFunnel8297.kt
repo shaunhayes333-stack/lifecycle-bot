@@ -32,7 +32,7 @@ object RunnerFunnel8297 {
 
     enum class Stage8297 {
         NOT_EVALUATED, DATA_DEFER, SAFETY, GATE_REFUSED, ADMITTED_NOT_BOUGHT,
-        BOUGHT_AFTER_PEAK, SOLD_BEFORE_PEAK, SOLD_EARLY, HOLDING, CAPTURED,
+        BOUGHT_AFTER_PEAK, SOLD_BEFORE_PEAK, SOLD_EARLY, HOLDING, CAPTURED, UNVERIFIED,
     }
 
     data class Attribution8297(val stage: Stage8297, val gate: String = "")
@@ -65,13 +65,15 @@ object RunnerFunnel8297 {
         evaluated: Boolean, binding: String, downstream: String,
     ): Attribution8297 {
         if (held) {
-            if (!bankedPct.isFinite()) return Attribution8297(Stage8297.HOLDING)
+            if (!bankedPct.isFinite()) return Attribution8297(if (closeAtMs > 0L) Stage8297.UNVERIFIED else Stage8297.HOLDING)
+            if (holdMs > closeAtMs) return Attribution8297(Stage8297.UNVERIFIED)
             if (peakAtMs > 0L && closeAtMs > 0L && holdMs > 0L) {
                 if (peakAtMs < closeAtMs - holdMs) return Attribution8297(Stage8297.BOUGHT_AFTER_PEAK)
                 if (peakAtMs > closeAtMs) return Attribution8297(Stage8297.SOLD_BEFORE_PEAK)
-            }
+            } else return Attribution8297(Stage8297.UNVERIFIED)
             val share = RunnerCapture8017.bankedShare8017(bankedPct, peakPct, entryVsStartPct)
-            return if (share.isFinite() && share < SOLD_EARLY_SHARE_8297) Attribution8297(Stage8297.SOLD_EARLY)
+            if (!share.isFinite()) return Attribution8297(Stage8297.UNVERIFIED)
+            return if (share < SOLD_EARLY_SHARE_8297) Attribution8297(Stage8297.SOLD_EARLY)
             else Attribution8297(Stage8297.CAPTURED)
         }
         val all = "$binding $downstream".uppercase()
