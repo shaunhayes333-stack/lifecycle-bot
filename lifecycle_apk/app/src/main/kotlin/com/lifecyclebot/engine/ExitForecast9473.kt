@@ -50,6 +50,20 @@ internal class ExitForecast9473 {
         const val LEGACY = "RAW_CURRENT_STORED_PEAK_CLIPPED_6009"
         const val ECONOMIC = "MATCHED_SOL_SIGNED_PERCENT_9473"
 
+        /** Use the same ownership precedence as the canonical terminal, including an explicit migration.
+         * Stage routing chooses an entry candidate. It cannot reassign an existing position. */
+        fun owner9475(mint: String, positionId: String, mode: String,
+                      entryId: String?, entryMint: String?, entryLane: String?,
+                      lotId: String?, lotMint: String?, lotMode: String?, lotLane: String?,
+                      heldLane: String): String? {
+            if (mint.isBlank() || positionId.isBlank() || mode !in setOf("LIVE", "PAPER")) return null
+            if (entryId != null && (entryId != positionId || entryMint != mint)) return null
+            if (lotId != null && (lotId != positionId || lotMint != mint || !mode.equals(lotMode, true))) return null
+            val owner = if (entryId != null && !entryLane.isNullOrBlank()) entryLane
+                else if (lotId != null && !lotLane.isNullOrBlank()) lotLane else heldLane
+            return owner.trim().uppercase().takeUnless { it.isEmpty() || it == "UNKNOWN" }
+        }
+
         fun compatible(model: JSONObject): Boolean =
             model.optInt("modelVersion", 0) == 6009 &&
                 (!model.has("featureRecipe9473") || model.optString("featureRecipe9473") == LEGACY)

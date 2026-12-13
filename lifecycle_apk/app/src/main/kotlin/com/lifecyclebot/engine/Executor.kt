@@ -23079,7 +23079,15 @@ class Executor(
     )
 
     private fun unifiedExitLaneFor(ts: TokenState): String {
-        return resolveExecutionLane(ts, fallback = ts.position.tradingMode.ifBlank { "STANDARD" })
+        val held = ts.position
+        val pid = held.positionId
+        if (pid.isBlank()) return resolveExecutionLane(ts, fallback = held.tradingMode.ifBlank { "STANDARD" })
+        // No disk restore or pending-seal flush on the sell path.
+        val entry = com.lifecyclebot.engine.truth.EntryStrategySnapshot6450.cachedManagement8384(pid)
+        val lot = com.lifecyclebot.engine.truth.CanonicalPositionAuthority6441.getPosition(pid)
+        return ExitForecast9473.owner9475(ts.mint, pid, if (held.isPaperPosition) "PAPER" else "LIVE",
+            entry?.positionId, entry?.mint, entry?.entryLane, lot?.positionId, lot?.mint, lot?.mode, lot?.lane,
+            held.tradingMode).orEmpty()
     }
 
     private fun unifiedExitSignalsFor(ts: TokenState, rawPnlPct: Double, peakGainPct: Double): UnifiedExitPolicyHead.ExitSignals {
@@ -23171,12 +23179,16 @@ class Executor(
             val px = ts.lastPrice.takeIf { it > 0.0 } ?: return
             val rawPnlPct = ((px - entry) / entry) * 100.0
             val peakGainPct = maxOf(pos.peakGainPct, rawPnlPct)
+            val pid = pos.positionId
+            val entryTime = pos.entryTime
             val lane = unifiedExitLaneFor(ts)
+            if (lane.isBlank()) {
+                PipelineHealthCollector.labelInc("EXIT_FORECAST_OWNER_UNRESOLVED_9475")
+                return
+            }
             val signals9473 = unifiedExitSignalsFor(ts, rawPnlPct, peakGainPct)
-            if (pos.positionId.isBlank()) UnifiedExitPolicyHead.stamp(ts.mint, lane, signals9473)
+            if (pid.isBlank()) UnifiedExitPolicyHead.stamp(ts.mint, lane, signals9473)
             else {
-                val pid = pos.positionId
-                val entryTime = pos.entryTime
                 val mark = if (pos.isPaperPosition) null else try {
                     com.lifecyclebot.engine.truth.PositionDisplayTruth8078.profitReturn9465(ts)
                 } catch (_: Throwable) { null }
@@ -23285,7 +23297,7 @@ class Executor(
             advanced.exitReason == com.lifecyclebot.v3.scoring.AdvancedExitManager.ExitReason.TIME_EXIT)
         val exitPolicyLane = unifiedExitLaneFor(ts)
         val exitPolicySignals = unifiedExitSignalsFor(ts, rawPnlPct, maxOf(pos.peakGainPct, rawPnlPct))
-        val exitPolicyBias = try {
+        val exitPolicyBias = if (exitPolicyLane.isBlank()) 1.0 else try {
             if (pos.positionId.isBlank()) UnifiedExitPolicyHead.stamp(ts.mint, exitPolicyLane, exitPolicySignals)
             UnifiedExitPolicyHead.exitBias(exitPolicyLane, exitPolicySignals)
         } catch (_: Throwable) { 1.0 }
