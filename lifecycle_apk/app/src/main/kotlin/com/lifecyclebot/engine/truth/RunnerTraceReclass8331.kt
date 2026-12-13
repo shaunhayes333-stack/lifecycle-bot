@@ -37,6 +37,9 @@ object RunnerTraceReclass8331 {
         if (AdmissionRunnerTrace8144.classify8144(t).miss != AdmissionRunnerTrace8144.Miss8144.WRONGLY_REFUSED) return null
         if (t.windowAtMs <= 0L || t.route.isBlank()) return Reclass8331.DATA_GAP
         if (!carriesEvidence8331(t)) return Reclass8331.UNPROVEN
+        if (!RunnerWindow9479.same(t.lane, t.setupLane9479, t.windowLane9479, t.setup, t.qualified,
+                AdmissionRunnerTrace8144.evidence8153(t, "lane"), t.nativeAtMs, t.windowAtMs,
+                t.priceWriteMs9479, t.detectedAtMs)) return Reclass8331.UNPROVEN
         return if (evidenceFavours8331(t.hardSafetyPassed, t.route, t.exitDepthUsd, t.expectedNetPct, floorUsd)) Reclass8331.WRONG_REFUSAL
         else Reclass8331.UNPROVEN
     }

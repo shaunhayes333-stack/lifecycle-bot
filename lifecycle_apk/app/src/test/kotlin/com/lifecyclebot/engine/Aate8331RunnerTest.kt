@@ -185,8 +185,14 @@ class Aate8331RunnerTest {
         // Without the evidence fields it is UNPROVEN: qualified elsewhere only.
         assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(base))
         // With every piece of evidence in favour it is a WRONG_REFUSAL.
-        val proven = base.copy(exitDepthUsd = 2_400.0, expectedNetPct = 18.0, hardSafetyPassed = true)
+        val proven = base.copy(exitDepthUsd = 2_400.0, expectedNetPct = 18.0, hardSafetyPassed = true,
+            setupLane9479 = base.lane, windowLane9479 = base.lane, priceWriteMs9479 = base.windowAtMs)
         assertEquals(Reclass8331.WRONG_REFUSAL, r.reclassify8331(proven))
+        assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(proven.copy(setupLane9479 = "")))
+        assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(proven.copy(windowLane9479 = "EXPRESS")))
+        assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(proven.copy(priceWriteMs9479 = base.windowAtMs + 1L)))
+        val restored9479 = AdmissionRunnerTrace8144.fromJson8144(AdmissionRunnerTrace8144.toJson8144(proven))
+        assertEquals(Reclass8331.WRONG_REFUSAL, r.reclassify8331(restored9479))
         // Any failing condition keeps it UNPROVEN: safety not passed, depth under the live floor, no positive net.
         assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(proven.copy(hardSafetyPassed = false)))
         assertEquals(Reclass8331.UNPROVEN, r.reclassify8331(proven.copy(exitDepthUsd = 400.0)))

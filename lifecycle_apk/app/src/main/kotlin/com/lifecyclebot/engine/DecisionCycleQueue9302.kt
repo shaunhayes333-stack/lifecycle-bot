@@ -39,6 +39,15 @@ internal class DecisionCycleQueue9302(private val capacity: Int = 128) {
     fun retainPrint9478(key: Key, origin: String): Boolean {
         if (origin != "PUMP_PORTAL_WS" && origin != "PUMP_BAND_ENTRY_8118" &&
             origin != "LAUNCH_PRINTS_8942" && !origin.startsWith("LAUNCH_PRINTS_8942_")) return false
+        return retainActive9479(key, origin)
+    }
+
+    // A heard nudge is acknowledged only on a completed pass. Preserve the active owner's
+    // replay, release the unperformed nudge and let the original heard clock govern retry.
+    @Synchronized
+    fun retainHeard9479(key: Key): Boolean = retainActive9479(key, "HEARD_NUDGE_9079")
+
+    private fun retainActive9479(key: Key, origin: String): Boolean {
         val state = states[key] ?: return false
         if (state.active == null) return false
         if (state.pending == null) state.pending = Wake(key, ++sequence, origin.take(80))

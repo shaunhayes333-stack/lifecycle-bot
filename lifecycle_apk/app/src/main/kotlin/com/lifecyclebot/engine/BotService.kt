@@ -26697,6 +26697,15 @@ if (hotExitHandledSweep) {
                         return@launch
                     }
                 }
+                if (origin == "HEARD_NUDGE_9079" && heardNudge9321 != null && cfg.paperMode == heardNudge9321.paper) {
+                    val key9479 = DecisionCycleQueue9302.Key(mint, generation9054, heardNudge9321.paper)
+                    if (DecisionCycleQueue9302.runtime.active9478(key9479) && valid9054() &&
+                        !routeCanonicalOpenBeforeDecision9302(mint) &&
+                        DecisionCycleQueue9302.runtime.retainHeard9479(key9479)) {
+                        PipelineHealthCollector.labelInc("FAST_LANE_HEARD_RETAINED_9479")
+                        return@launch
+                    }
+                }
                 val firstDeadline = com.lifecyclebot.engine.truth.FastLaneWindow9311.firstDeadlineNs(
                     System.nanoTime(), deadline9054, originalRemaining9311 != null)
                 val first = com.lifecyclebot.engine.truth.FastLane8962.acquire9054(slotOrigin9302, fastLaneSemaphore7277, firstDeadline, ::valid9054)

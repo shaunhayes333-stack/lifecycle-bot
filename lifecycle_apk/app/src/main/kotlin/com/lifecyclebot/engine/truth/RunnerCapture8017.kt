@@ -289,7 +289,9 @@ object RunnerCapture8017 {
             "binding=${t.binding.take(70).ifBlank { "-" }} evidence=[${t.bindingEvidence.take(140)}] identity=${t.identity.take(60).ifBlank { "-" }} " +
             "safety=${t.safety9114.take(120).ifBlank { "-" }} route=${t.route.ifBlank { "-" }} exitDepth=$${n(t.exitDepthUsd)} expectedNet=${n(t.expectedNetPct, 1)}% " +
             "hardSafetyPassed=${t.hardSafetyPassed} windowCost=${n(t.windowCostPct, 1)}% " +
-            "traceLane=${t.lane} detectedMs=${t.detectedAtMs} nativeMs=${t.nativeAtMs} windowMs=${t.windowAtMs}"
+            "traceLane=${t.lane} detectedMs=${t.detectedAtMs} nativeMs=${t.nativeAtMs} windowMs=${t.windowAtMs}" +
+            " setupLane9479=${t.setupLane9479.ifBlank { "-" }} windowLane9479=${t.windowLane9479.ifBlank { "-" }}" +
+            " priceWriteMs9479=${t.priceWriteMs9479} firstHeardMs9479=${t.heardMs9479} firstDecisionMs9479=${t.decisionMs9479}"
     }
 
     // ── V5.0.9417 §A_HELD_RUNNERS_ENTRY_IS_ITS_FILL — Base44 P0-8: entryVsStart printed "?" on every held runner: the record's

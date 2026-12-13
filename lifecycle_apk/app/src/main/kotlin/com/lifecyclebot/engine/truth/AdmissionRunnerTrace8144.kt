@@ -81,6 +81,11 @@ object AdmissionRunnerTrace8144 {
         /** V5.0.9114 — the hard safety finding (with the check's own numbers) that refused this coin at admission; "" = none.
          * Kept on the persisted trace so a runner refused before an app restart still names its finding. */
         val safety9114: String = "",
+        val setupLane9479: String = "",
+        val windowLane9479: String = "",
+        val priceWriteMs9479: Long = 0L,
+        val heardMs9479: Long = 0L,
+        val decisionMs9479: Long = 0L,
     )
 
     // ── (b) replay: pure ──
@@ -213,6 +218,8 @@ object AdmissionRunnerTrace8144 {
         .put("binding", t.binding).put("bindingEvidence", t.bindingEvidence).put("identity", t.identity)
         .put("exitDepthUsd", fin8144(t.exitDepthUsd)).put("expectedNetPct", fin8144(t.expectedNetPct)).put("hardSafetyPassed", t.hardSafetyPassed)  // V5.0.8331
         .put("safety9114", t.safety9114)  // V5.0.9114
+        .put("setupLane9479", t.setupLane9479).put("windowLane9479", t.windowLane9479)
+        .put("priceWriteMs9479", t.priceWriteMs9479).put("heardMs9479", t.heardMs9479).put("decisionMs9479", t.decisionMs9479)
 
     private fun fin8144(v: Double): Any = if (v.isFinite()) v else JSONObject.NULL
 
@@ -231,6 +238,9 @@ object AdmissionRunnerTrace8144 {
         exitDepthUsd = o.optDouble("exitDepthUsd", Double.NaN), expectedNetPct = o.optDouble("expectedNetPct", Double.NaN),
         hardSafetyPassed = o.optBoolean("hardSafetyPassed", false),  // V5.0.8331
         safety9114 = o.optString("safety9114", ""),  // V5.0.9114
+        setupLane9479 = o.optString("setupLane9479", ""), windowLane9479 = o.optString("windowLane9479", ""),
+        priceWriteMs9479 = o.optLong("priceWriteMs9479", 0L), heardMs9479 = o.optLong("heardMs9479", 0L),
+        decisionMs9479 = o.optLong("decisionMs9479", 0L),
     )
 
     /** Pure: an exported JSONL file's traces (malformed lines skipped). */
@@ -245,6 +255,11 @@ object AdmissionRunnerTrace8144 {
 
     private class Early8144(val firstAtMs: Long) {
         @Volatile var nativeAtMs = 0L
+        @Volatile var setupLane9479 = ""
+        @Volatile var windowLane9479 = ""
+        @Volatile var priceWriteMs9479 = 0L
+        var writingNative9479 = false
+        var writingWindow9479 = false
         @Volatile var natives = ""
         @Volatile var qualified = ""
         @Volatile var birthKind = ""
@@ -290,9 +305,13 @@ object AdmissionRunnerTrace8144 {
         if (reads.isNotEmpty()) EpisodeTrace8395.preSafe8395(mint, EpisodeTrace8395.Stage.NATIVE_SCOPE, "READ",
             reads.joinToString(",") { "${it.lane}:${if (it.eligible) "Y" else "N"}" })
         val e = earlyFor8144(mint, atMs) ?: return
+        if (reads.isEmpty() || (e.nativeAtMs != 0L && e.windowAtMs != 0L)) return
         val ts = tokenOf8144(mint)
-        if (e.nativeAtMs == 0L && reads.isNotEmpty()) {
-            e.nativeAtMs = atMs
+        val first9479 = synchronized(e) {
+            if (e.writingNative9479) return
+            (e.nativeAtMs == 0L).also { if (it) e.writingNative9479 = true }
+        }
+        if (first9479) try {
             e.natives = reads.sortedByDescending { it.score }.take(8)
                 .joinToString(";") { "${it.lane}:${if (it.eligible) "Y" else "N"}:${it.score}:${it.reason.take(28)}" }
             e.qualified = reads.filter { it.eligible && it.lane.uppercase() != "CORE" }.joinToString(",") { it.lane }
@@ -306,17 +325,34 @@ object AdmissionRunnerTrace8144 {
                     val r = AdmissionBirth8144.readFor8144(ts, atMs)
                     e.birthKind = r.kind.name; e.birthSource = r.source; e.birthAgeMs = r.minAgeMs
                 }
-                val lane = reads.firstOrNull { it.eligible && it.lane.uppercase() != "CORE" }?.lane ?: reads.first().lane
+                val lane = readOwner9479(reads)
+                e.setupLane9479 = lane
                 e.setup = try { com.lifecyclebot.engine.cortex.LanePlaybook7907.selectedSetup8094(ts, lane, atMs).orEmpty() } catch (_: Throwable) { "" }
             }
+            e.nativeAtMs = atMs
+        } finally { synchronized(e) { e.writingNative9479 = false } }
+        if (e.windowAtMs == 0L && ts != null && atMs >= e.nativeAtMs) {
+            synchronized(e) {
+                if (e.writingWindow9479 || e.windowAtMs != 0L) return
+                e.writingWindow9479 = true
+            }
+            try { noteWindow8144(e, ts, reads, atMs) }
+            finally { synchronized(e) { e.writingWindow9479 = false } }
         }
-        if (e.windowAtMs == 0L && ts != null) noteWindow8144(e, ts, reads, atMs)
+    }
+
+    internal fun readOwner9479(reads: Collection<AdmissionHandoff8144.LaneRead8144>): String {
+        val first = reads.firstOrNull() ?: return ""
+        return (reads.firstOrNull { it.eligible && !it.lane.equals("CORE", true) }
+            ?: reads.firstOrNull { it.eligible } ?: first).lane
     }
 
     /** The first executable window: a price, observed depth and route evidence, with the round trip charged there. */
     private fun noteWindow8144(e: Early8144, ts: com.lifecyclebot.data.TokenState, reads: Collection<AdmissionHandoff8144.LaneRead8144>, atMs: Long) {
         // V5.0.8153 — a live pump curve is depth and route evidence of its own: an unread pool figure does not hide its window.
-        if (!(ts.lastPrice > 0.0)) return
+        val mark9479 = ts.lastPrice
+        val written9479 = ts.lastPriceUpdate
+        if (!mark9479.isFinite() || mark9479 <= 0.0) return
         val m = ts.mint
         val graduated = (try { ts.tokenMap.migratedOrGraduated } catch (_: Throwable) { false }) ||
             (try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(m) } catch (_: Throwable) { false })
@@ -326,8 +362,9 @@ object AdmissionRunnerTrace8144 {
         } catch (_: Throwable) { false }
         val route = when { curve -> "CURVE"; pool -> "POOL"; else -> return }
         if (route != "CURVE" && !(ts.lastLiquidityUsd > 0.0)) return
-        val lane = reads.firstOrNull { it.eligible && it.lane.uppercase() != "CORE" }?.lane ?: "SHITCOIN"
-        e.windowAtMs = atMs
+        val lane = readOwner9479(reads)
+        if (lane.isBlank()) return
+        e.windowLane9479 = lane
         e.route = route
         e.windowCostPct = try { NetEdge8030.entryCostPct8136(ts, lane) } catch (_: Throwable) { Double.NaN }
         e.windowCostMeasured = try { CostLedger7962.measuredCostPct7962(lane, NetEdge8030.DEFAULT_TICKET_SOL) != null } catch (_: Throwable) { false }
@@ -336,9 +373,16 @@ object AdmissionRunnerTrace8144 {
         e.exitDepthUsd = try { LiquidityTruth8037.hydrate8037(ts).takeIf { it.isFinite() && it > 0.0 } ?: Double.NaN } catch (_: Throwable) { Double.NaN }
         e.expectedNetPct = try {
             val cost = e.windowCostPct
-            if (cost.isFinite()) NetEdge8030.expectedGrossFor8153(ts, lane, e.setup.ifBlank { null }, cost) - cost else Double.NaN
+            // Do not spend an economics pass applying another lane's setup or a later quote
+            // to this earlier native read. Route, depth, cost and the clock remain visible.
+            if (e.nativeAtMs != atMs || e.setupLane9479 != lane || !RunnerWindow9479.fresh(written9479, atMs) ||
+                e.setup.isBlank()) Double.NaN
+            else if (cost.isFinite()) NetEdge8030.expectedGrossFor8153(ts, lane, e.setup.ifBlank { null }, cost) - cost else Double.NaN
         } catch (_: Throwable) { Double.NaN }
         e.hardSafetyPassed = try { ts.safety.tier != com.lifecyclebot.engine.SafetyTier.HARD_BLOCK } catch (_: Throwable) { false }
+        if (ts.lastPriceUpdate == written9479 && ts.lastPrice == mark9479) e.priceWriteMs9479 = written9479
+        else { e.priceWriteMs9479 = 0L; e.expectedNetPct = Double.NaN }
+        e.windowAtMs = atMs // publish after the evidence fields
     }
 
     /** CandidateAdmission8136.assess8136: the first terminal admission (a later one replaces only a data deferral). */
@@ -436,6 +480,9 @@ object AdmissionRunnerTrace8144 {
         val e = early[mint]
         val ts = tokenOf8144(mint)
         val hand = AdmissionHandoff8144.handoffOf8144(mint, nowMs)
+        val first9479 = HeardClock9075.timing9087(mint)?.takeIf {
+            it.size == 2 && it[0] > 0L && it[0] <= it[1] && it[1] <= nowMs
+        }
         val t = Trace8144(
             mint = mint, symbol = symbol, lane = lane, peakPct = peakPct, detectedAtMs = nowMs,
             firstSeenMs = ts?.addedToWatchlistAt ?: 0L, source = ts?.source.orEmpty(),
@@ -451,6 +498,9 @@ object AdmissionRunnerTrace8144 {
             exitDepthUsd = e?.exitDepthUsd ?: Double.NaN, expectedNetPct = e?.expectedNetPct ?: Double.NaN,
             hardSafetyPassed = e?.hardSafetyPassed ?: false,  // V5.0.8331
             safety9114 = e?.safety9114.orEmpty(),  // V5.0.9114
+            setupLane9479 = e?.setupLane9479.orEmpty(), windowLane9479 = e?.windowLane9479.orEmpty(),
+            priceWriteMs9479 = e?.priceWriteMs9479 ?: 0L,
+            heardMs9479 = first9479?.get(0) ?: 0L, decisionMs9479 = first9479?.get(1) ?: 0L,
         )
         if (traces.size >= MAX_TRACES_8144) traces.entries.minByOrNull { it.value.detectedAtMs }?.key?.let { traces.remove(it) }
         traces[mint] = t
