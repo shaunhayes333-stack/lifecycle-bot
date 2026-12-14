@@ -420,7 +420,11 @@ object NetEdge8030 {
             bars.minOf { minOf(it.lowUsd.takeIf { l -> l > 0.0 } ?: it.priceUsd, it.priceUsd) },
             maxOf(bars.maxOf { maxOf(it.highUsd, it.priceUsd) }, ts.lastPrice.takeIf { it.isFinite() } ?: 0.0),
             ts.lastPrice.takeIf { it.isFinite() && it > 0.0 } ?: bars.maxByOrNull { it.ts }!!.priceUsd)
-        val m = StrategyMove8153.expected8153(
+        // V5.0.9526 — one read carries the move after the spent-move cut and the move before it (Move8153.uncutGrossPct). On
+        // the lane's fixed mandate the cut was used as it came: the coin's own run was subtracted from the lane's number and a
+        // coin at its high was scored 0 % on every lane, proven or not (SpentMove9526: 27 named 4x runners). The cut on that
+        // basis now goes through the coin's own graded record before it can refuse the entry.
+        val read = StrategyMove8153.expected8153(
             mandatePct = mandatePct, rangePct = range, rangeDense = StrategyMove8153.dense8153(bars.size, spanMs), h1Pct = h1,
             strategyN = rec?.get(0)?.toInt() ?: 0, strategyMeanPct = rec?.get(1) ?: Double.NaN, strategySePct = rec?.get(2) ?: Double.NaN,
             costPct = costPct, freshLaunch = StrategyMove8153.fresh8153(age),
@@ -428,6 +432,7 @@ object NetEdge8030 {
             inLaunchWindow8418 = FallingHourCohort8418.inLaunchWindow8418(age),
             runupFromHourLowPct8529 = pos8529?.first, roomToHourHighPct8529 = pos8529?.second,
         )
+        val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)
         // The isolated 8521 setup book already uses the decision's frozen target horizon.
         // Its measured estimate must not be raised by a historical range or lane mandate.
         if (ts.mint.isNotBlank()) {
@@ -435,6 +440,37 @@ object NetEdge8030 {
             moves8153[ts.mint] = "${m.basis}:${"%.1f".format(m.expectedGrossPct)}/bars${bars.size}"
         }
         return m
+    }
+
+    /**
+     * V5.0.9526 §THE_MANDATE_MINUS_THE_RUN_IS_A_LEARNED_VERDICT (SpentMove9526). [read] is the expected move with the spent-move
+     * cut applied and the number before the cut beside it. When it is priced on the lane's fixed mandate and the cut is what
+     * stops it clearing [costPct], the coin is filed under SpentMove9526.DOOR_9526 and graded on its own path; the cut stands
+     * once that record binds (PerCoinTruth9256.binds9256), and until then the coin is priced on the mandate. Any other read
+     * is returned untouched. Never throws into the entry path.
+     */
+    private fun spentCutGraded9526(ts: TokenState, lane: String, setup: String?, costPct: Double, read: StrategyMove8153.Move8153,
+                                   pos: Pair<Double, Double>?, nowMs: Long): StrategyMove8153.Move8153 {
+        if (pos == null || !costPct.isFinite()) return read
+        return try {
+            val margin = margin8391(lane, entryTicket8151(), costPct)
+            val decides = SpentMoveDecision9527.cutDecides9527(read, costPct, margin, positionKnown = true)
+            if (!decides) return read
+            val l = lane.trim().uppercase()
+            val laneGraded = LaneGrade9077.DESIGNS_9077.containsKey(l)
+            val proof = if (!laneGraded) SpentMove9526.Proof9527.LANE_NOT_GRADED else
+                PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, ts.mint, l, nowMs, setup)
+            val stands = proof.binds
+            SpentMove9526.note9526(ts.mint, ts.symbol, l, pos.first, pos.second, read.uncutGrossPct, read.expectedGrossPct,
+                costPct, stands, nowMs, PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,
+                    ts.lastPricePoolAddr.ifBlank { ts.pairAddress }, ts.lastPriceDex.ifBlank { ts.source }),
+                setup9527 = setup, proof9527 = proof, margin9527 = margin,
+                watchlistMs9527 = ts.addedToWatchlistAt, lastExitMs9527 = ts.lastExitTs)
+            if (!stands) {
+                try { PipelineHealthCollector.labelInc("MANDATE_MOVE_SPENT_ADVISORY_9526_${l.take(16)}") } catch (_: Throwable) {}
+            }
+            SpentMoveDecision9527.select9527(read, costPct, margin, positionKnown = true, proof = proof)
+        } catch (_: Throwable) { read }
     }
 
     private val moves8153 = java.util.concurrent.ConcurrentHashMap<String, String>()

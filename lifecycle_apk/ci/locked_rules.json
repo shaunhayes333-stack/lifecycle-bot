@@ -458,9 +458,9 @@
     },
     {
       "id": "R13_FORMING_RUN_PAPER_FIRST",
-      "rule": "In PROJECT_SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live takes the pass only once its passes paid on their own prints (n >= 100, mean - 2 SE > 0 after cost).",
+      "rule": "In PROJECT_SNIPER / MOONSHOT / CORE a forming run passes the chase rule in paper; live takes the pass only once the forming runs measured in that lane paid on their own prints (n >= 100, mean - 2 SE > 0 after cost). The measured members are paper passes and, on a live phone, forming coins the chase rule refused: those are not bought and get no pass themselves; each is one member per coin and lane, graded on its own prints.",
       "owner": "4 Dec 18:51 answer 'Paper first' (8113's +1,238 % runner-ticket pass)",
-      "evidence": "8113 34fph3 +1,238 % on the ticket pass; no graded record of the pass yet",
+      "evidence": "8113 34fph3 +1,238 % on the ticket pass; no graded record of the pass yet; 22:01 Brisbane 9511 capture on a live-only phone: formingRunProof9302 entries=0/20000, CORE / MOONSHOT / PROJECT_SNIPER n=0, so the pass could never be proven or disproven",
       "datamap": "## 362. The lanes grade each coin on everything the phone saw (9257)",
       "checks": [
         {
@@ -482,6 +482,14 @@
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
           "contains": "requireCompleteHorizon = true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+          "contains": "PerCoinTruth9256.noteFormingShadow9526(mint, lane, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "if (!formingProof9302.offer(mint, lane, nowMs, true)) return false"
         }
       ],
       "history": [
@@ -496,6 +504,12 @@
           "change": "Repair the forming-pass producer/consumer: unique full-mint PAPER trials per lane, decision-clock eligible complete own-print grades, unchanged n100 and mean-2SE threshold; preserve valid exact-mint prior clearance. Do not seed from unscoped repeated pooled totals.",
           "datamap": "## 5.0.9302. Native evidence, retained winners and decision work",
           "approval": "6 Dec user instruction to work until the bot functions as designed, preserve profitable behavior and repair misapplied rules; retains the 4 Dec paper-first requirement"
+        },
+        {
+          "version": "5.0.9526",
+          "change": "Before: only a paper pass enrolled a coin in the trial, and a live-only phone makes no paper pass, so the trial stayed empty and the live pass could never open. After: a forming coin the live chase rule refused is measured as a shadow member (not bought, no pass for that coin). The pass rule and its n >= 100, mean - 2 SE > 0 threshold are unchanged.",
+          "datamap": "## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone",
+          "approval": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”"
         }
       ]
     },
@@ -4493,6 +4507,106 @@
           "change": "Fresh exit prices for held positions within seconds.",
           "datamap": "## 5.0.9512. Held positions get a fresh exit price within seconds",
           "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions)."
+        }
+      ]
+    },
+    {
+      "id": "R145_POOLED_FORECAST_BINDS_ONLY_WHEN_PROVEN_9520",
+      "rule": "A forecast built from a lane's or the book's pooled record cancels a coin's buy only as a recorded hard-safety fact, or once its own graded calls are PROVEN and the estimator is not degenerate. Otherwise its no is advisory, the coin keeps its own row with its full mint, and the coin walks on to the checks that read the coin itself. The rule admits nothing and removes no safety, data, sizing or exit check.",
+      "owner": "Owner 14 December Brisbane, “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”.",
+      "evidence": "22:01 Brisbane 9511 capture: PROJECT_SNIPER qualified 5 of 54, 0 reached the final decision gate; 46 of 46 buy-block runs refused by the forecast while OracleEdgeProof7263 read ADVISORY with 0 graded calls.",
+      "datamap": "## 5.0.9520. A pooled forecast binds one coin only once its own calls are proven",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
+          "contains": "refused && (hardSafety || (proven && !degenerate))"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "val sniperOracleRefused7406 = com.lifecyclebot.engine.truth.PerCoinBind9520.forecastBinds9520("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "hardSafety = sniperOracle7406?.hardSafety7287 == true"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "com.lifecyclebot.engine.truth.PerCoinBind9520.line9520()"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R145. A pooled forecast binds one coin only once its own calls are proven"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9520",
+          "change": "The sniper lane binds the pooled forecast's refusal only as every other caller does; each refused coin is printed on its own row.",
+          "datamap": "## 5.0.9520. A pooled forecast binds one coin only once its own calls are proven",
+          "approval": "Owner 14 December Brisbane, “you keep working on aggregate data which ive banned you from”; “youve made it read, scan, judge and score and trade on aggregate data”; “any l9cked rules that no longer make sense modify”."
+        }
+      ]
+    },
+    {
+      "id": "R151_MANDATE_SPENT_CUT_IS_A_GRADED_DOOR_9526",
+      "rule": "When a coin's expected move is priced on the lane's fixed mandate, subtracting the coin's own run from that number refuses the entry only once the coins it refuses are graded losers on their own paths (door MANDATE_MOVE_SPENT_9526 through PerCoinTruth9256). Until then the coin is priced on the mandate, kept on its own row with its full mint, and walks on to the checks that read the coin itself. A move priced on the coin's own hour keeps its cut. A lane with no grading design keeps the cut. The cost is never changed, and no safety, structure, creator, data, sizing or exit check is removed.",
+      "owner": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”",
+      "evidence": "22:01 Brisbane 9511 capture, runner rows coin by coin: 27 of 141 named 4x runners were scored at exactly 0.0 % on the lane mandate. 10 show no safety, structure or creator refusal beside it (JEMO +909 %, EED2GB +795 %, 29U4x7 +734 %, HhRJEB +626 %, 9Rnuds +613 %, the coin printed as a diamond +428 %, GyUL6h +428 %, AUGMENTE +322 %, 2q7Wap +322 %, 645w4D +312 %). The other 17 also carry one of those refusals, which stays in force (XRPUP +2124 %, J9uZ6p +1433 %, Gx1k9S +1268 %, 9C1hbW +658 %, 2Srcoh +541 %, WANGCAI +478 %, NASA +471 %, EJ7t1v +417 %, FUCKOFF +401 %, C1c97C +354 %, AJUT41 +331 %, D1tg1t +322 %, 4gnUKL +313 %, HLha3C +311 %, 2yYaeR +306 %, GPQLys +305 %, HoACWq +304 %). The capture names no coin refused this way that did not run, so that side is unmeasured and is graded forward by the door's own record.",
+      "datamap": "## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+          "contains": "basis == \"MANDATE\" && uncutPct.isFinite() && leftPct.isFinite() && leftPct < uncutPct && uncutClears && !leftClears"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+          "contains": "!decides || !laneGraded || recordBinds"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+          "contains": "return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "val m = spentCutGraded9526(ts, lane, setup, costPct, read, pos8529, nowMs)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+          "contains": "PerCoinTruth9256.bindingState9527(SpentMove9526.DOOR_9526, ts.mint, l, nowMs, setup)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "\"MANDATE_MOVE_SPENT_9526\","
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+          "contains": "com.lifecyclebot.engine.truth.SpentMove9526.line9526()"
+        },
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R151. The lane mandate minus a coin's run refuses an entry only once its own record proves it"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+          "contains": "bindingState9527(reason, mint, lane, nowMs, setup, mode).binds"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMoveDecision9527.kt",
+          "contains": "if (!cutDecides9527(read, costPct, margin, positionKnown) || proof.binds) return read"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9526",
+          "change": "The spent-move cut on the lane mandate becomes a per-coin graded door; the expected-move read carries the number before the cut; each refused coin is printed on its own row.",
+          "datamap": "## 5.0.9526. The lane mandate minus a coin's run is a graded door, and the forming-run trial fills on a live phone",
+          "approval": "Owner 14 December Brisbane, “any l9cked rules that no longer make sense modify”; “youve made it read, scan, judge and score and trade on aggregate data”; 13 December 00:33, “everything is meant to be built from a first trade mindset and then self improve from there. we seem to be locking in behaviour instead of it staying fluid.”"
+        },
+        {
+          "version": "5.0.9527",
+          "change": "Preserve the same binding rule and side effects through an enum proof adapter, pin the Boolean compatibility wrapper and actual final move selector, and test the live/no-app/missing-context branches. No forecast, threshold or cost change.",
+          "datamap": "## 5.0.9527. Exact unsigned entry ownership, held read scheduling and original entry receipts",
+          "approval": "Owner 15 December Brisbane: “brother you have msin branch build authority. each build must be a case of fixing whats there plus building towards our targets of turning $25 balance into $1,000,000”; continuing authorization for additive defect repair; rule semantics preserved."
         }
       ]
     }

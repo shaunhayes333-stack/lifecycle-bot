@@ -65,6 +65,7 @@ object PerCoinTruth9256 {
         "MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
         "CANONICAL_V3_SCORE_FLOOR_7243",   // V5.0.9462 — the generic score floor, for a coin its own admission passed
         "LANE_LIQ_BAND_PATH_LOSING_9467", // exact lane/mode/setup/market/band/recipe path evidence, never pool depth
+        "MANDATE_MOVE_SPENT_9526",        // V5.0.9526 — the lane mandate minus the coin's own run (SpentMove9526.DOOR_9526)
     )
 
     /**
@@ -630,9 +631,14 @@ object PerCoinTruth9256 {
      * under it to be graded on its own path, and it binds only while graded SEPARATES. No app (a test process): yes.
      */
     fun binds9256(reason: String, mint: String, lane: String, nowMs: Long = System.currentTimeMillis(),
-                  setup: String? = null, mode: String? = null): Boolean {
-        val door = door9256(reason) ?: return true
-        if (!live9256()) return true
+                  setup: String? = null, mode: String? = null): Boolean =
+        bindingState9527(reason, mint, lane, nowMs, setup, mode).binds
+
+    /** Same proof and side effects as binds9256; an enum keeps the actual absence reason without allocating per read. */
+    internal fun bindingState9527(reason: String, mint: String, lane: String, nowMs: Long,
+                                  setup: String? = null, mode: String? = null): SpentMove9526.Proof9527 {
+        val door = door9256(reason) ?: return SpentMove9526.Proof9527.NOT_RECORD_DOOR
+        if (!live9256()) return SpentMove9526.Proof9527.NO_APP
         note9256(mint, door, nowMs)
         val context = recordKey9310(door, mint, lane, nowMs, setup, mode)
         noteRecord9310(context, mint, nowMs)
@@ -641,7 +647,11 @@ object PerCoinTruth9256 {
         val binds = context != null && recordReady9310() && recordProof9310.protects(context, nowMs, recordWritten9310)
         (if (binds) bound else stoodAside).computeIfAbsent(door) { AtomicLong(0L) }.incrementAndGet()
         if (!binds) try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("PER_COIN_TRUTH_STOOD_ASIDE_9256_$door") } catch (_: Throwable) {}
-        return binds
+        return when {
+            binds -> SpentMove9526.Proof9527.CERTIFIED
+            context == null -> SpentMove9526.Proof9527.MISSING_CONTEXT
+            else -> SpentMove9526.Proof9527.LIVE_UNGRADED
+        }
     }
 
     /** Read-only composition check. A generic positive exemption cannot erase an actually certified negative. */
@@ -703,6 +713,21 @@ object PerCoinTruth9256 {
         if (!formingProof9302.offer(mint, lane, nowMs, paper)) return
         queueFormingWrite9302()
         if (worker == null) start9256()
+    }
+
+    /**
+     * V5.0.9526 — a forming coin that LIVE refused at the chase rule joins R13's trial as a shadow member (LiveEdgeGate7877.
+     * formingRunTrial9302): one first decision per full mint and lane, exactly like a paper pass, never bought on this call.
+     * Returns whether a new member was enrolled.
+     */
+    internal fun noteFormingShadow9526(mint: String, lane: String, nowMs: Long): Boolean {
+        load9256()
+        if (!loadForming9302()) { if (worker == null) start9256(); return false }
+        if (!formingProof9302.offer(mint, lane, nowMs, true)) return false
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FORMING_RUN_SHADOW_ENROLLED_9526_$lane") } catch (_: Throwable) {}
+        queueFormingWrite9302()
+        if (worker == null) start9256()
+        return true
     }
 
     /** Keep a valid exact-mint legacy clearance; otherwise R13 consumes the trial it actually produces. */

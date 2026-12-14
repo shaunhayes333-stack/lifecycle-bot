@@ -43,7 +43,9 @@ class Aate9512HeldMarkFreshnessTest {
     @Test fun heldReadsDrainFirstOnTheirOwnFlush() {
         assertEquals(250L, PoolBatch8418.HELD_FLUSH_MS_9512)
         val batch = src("engine/truth/PoolBatch8418.kt")
-        assertTrue(batch.contains("scheduler.schedule({ drainHeld9512() }, HELD_FLUSH_MS_9512, TimeUnit.MILLISECONDS)"))
+        // 9527: a short timer on the analytics worker did not isolate held I/O. Behavioral queue tests and the
+        // production latch witness now verify this binding under an actually blocked analytics request.
+        assertTrue(batch.contains("scheduleHeld = { task, delay -> heldScheduler9527.schedule(task, delay, TimeUnit.MILLISECONDS); Unit }"))
         assertTrue(batch.contains("private const val FLUSH_MS = 2_000L"))   // analytics reads keep their flush
         val depth = src("engine/truth/OnChainDepth8038.kt")
         assertTrue(depth.contains("if (PoolBatch8418.enqueueHeld9512(m, ps.take(2)) || PoolBatch8418.enqueue8418(m, ps.take(2))) return"))

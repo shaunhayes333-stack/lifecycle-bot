@@ -18,7 +18,13 @@ package com.lifecyclebot.engine.truth
  *    nobody read ([probeSizeUsd8153]), as NetEdge8030.costPct8030 already does for the entry.
  */
 object StrategyMove8153 {
-    data class Move8153(val expectedGrossPct: Double, val basis: String, val deferForHistory: Boolean)
+    /**
+     * [expectedGrossPct] is the move the entry test uses. [uncutGrossPct] (V5.0.9526) is the same read before the spent-move
+     * cut ([remaining8529]) lowered it; the two are equal when nothing was cut. One read carries both, so the caller can see
+     * whether the cut is the thing refusing an entry without reading the coin twice.
+     */
+    data class Move8153(val expectedGrossPct: Double, val basis: String, val deferForHistory: Boolean,
+                        val uncutGrossPct: Double = expectedGrossPct)
 
     internal const val DENSE_MIN_BARS_8153 = 6
     internal const val DENSE_MIN_SPAN_MS_8153 = 15L * 60_000L
@@ -80,7 +86,7 @@ object StrategyMove8153 {
         // low of at least [LAUNCH_SPENT_MIN_PCT_8535] is consumed move like any other. A first-block base (run ~0) keeps its read.
         if (inLaunchWindow8418 && !launchRunDocumented8535(runupFromHourLowPct8529)) return m
         val left = remaining8529(m.expectedGrossPct, runupFromHourLowPct8529, roomToHourHighPct8529) ?: return m
-        return m.copy(expectedGrossPct = left)
+        return m.copy(expectedGrossPct = left, uncutGrossPct = m.expectedGrossPct)
     }
 
     /** An in-window run from the low that counts as consumed move (below it, the coin's first move is not a spent hour). */
@@ -97,6 +103,10 @@ object StrategyMove8153 {
      * the hour's move minus the part already run from the hour's low, and never less than the room back to the hour's high.
      * A setup with its own supported record (basis STRATEGY) and a coin inside its launch window keep their reads.
      * Null (no change) when either price position is unknown.
+     * V5.0.9526 — on the coin's own hour (RANGE / H1 / RANGE_SPARSE) this is the coin's own chart and applies as it is. On the
+     * lane's fixed mandate (MANDATE) the hour move is one number for every coin in the lane, so there the cut is a learned
+     * verdict: NetEdge8030.executableMove8153 files the coin under SpentMove9526.DOOR_9526 and the cut refuses an entry only
+     * once the coins it refuses are graded losers on their own paths (22:01 report: 27 named 4x runners scored 0 % here).
      */
     fun remaining8529(expectedPct: Double, runupFromLowPct: Double?, roomToHighPct: Double?): Double? {
         if (!expectedPct.isFinite() || runupFromLowPct == null || roomToHighPct == null) return null

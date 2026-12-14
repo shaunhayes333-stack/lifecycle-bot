@@ -1,92 +1,124 @@
 {
-  "version": "5.0.9512",
-  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
-  "hypothesis": "The 20:49 Brisbane 9510 capture shows held trust and BCAT paired exit marks 12,464 ms and 12,059 ms apart (RunnerDoctrine8584 pairGapMs) while the 500 ms monitor re-read the same mark 175 and 665 times; 11 live losses averaged -21.8 % against -10 % to -15 % stops. The held reserve mark asked for a new pool read only when the last was 8 s old and that read waited PoolBatch8418's 2 s flush. 9512 asks for a held live position's read from 1.5 s old, drains held reads first on a 250 ms flush and re-asks the reserve-first exit quote on each new read. Separately, all kept closes printed a +31.9 % mean while the balance lost 5.05 SOL and no component scores balance growth; 9512 prints the R135 growth objective (mean ln(1 + f*r)) for the balance, at a $25 stake fraction and per refusing door, and records every refused coin's 1/5/15/60-minute move and peak so the gates can be graded coin by coin. A pump coin judged without its heard create re-asks for it (walkBusy=138, NO_CREATE_HEARD_9348=1,425).",
+  "version": "5.0.9527",
+  "baseline": "ed4820a9237e9361805907e6cfddd881181e22dc",
+  "hypothesis": "The current 9526 capture and actual-production witnesses show failed unsigned reservations contaminating a later same-mint buy with an earlier lane, and held reserve reads blocked by background RPC on one scheduler. Exact sealed-attempt ownership and independent bounded held scheduling address those causes. Carry authorized 9520/9526 entry changes forward, test the actual final expected-move transformation, preserve first decision facts separately from rereads, and restore the historical allocation-report footer. These corrections build toward the owner's $25-to-$1,000,000 after-cost equity research goal; live improvement remains unproven.",
   "latency_target": {
-    "strict_less_than_ms": 5000,
-    "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
-    "population": "Every exact live held position with a pool or curve reserve read.",
-    "status": "NOT_MET on 9510: pairGapMs 12,464 and 12,059 ms. Candidate phone outcome UNPROVEN."
+    "strict_less_than_ms": 10000,
+    "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
+    "population": "Every applicable candidate and attempt, including late, expired, never-decided, waiting, unknown and unfilled. Label legitimate setup waiting without removing it from the original-clock population.",
+    "status": "FAILED in supplied 9526 capture. No 9527 phone result. This repair does not claim to close all original-clock latency."
   },
   "authority": {
-    "held exit price": "HeldHotMarkAuthority7419 asks OnChainDepth8038.requestHeld9512 for exact live holdings; PoolBatch8418 drains those first; HeldExitQuote8189 re-asks on a newer read. No stop, trail, floor, size or permission changes.",
-    "growth objective": "GrowthObjective9512, EconomicScorecard9037 money9512 and PipelineHealthCollector Door growth print R135. Report-only: nothing admits, refuses or sizes from them.",
-    "refused paths": "RefusedPath9512 records refused observations from ForwardReturnLabeler7731's accepted marks. Report-only, bounded at 2,000 coins.",
-    "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
-    "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
+    "reservation": "Exact full-mint/mode/lane/attempt/candidateVersion/position owner. Only its unchanged, zero-quantity pending row can retire with positive process-local proof that signing never started. Sent, uncertain, restored, changed, open, partial and foreign lots remain.",
+    "held reads": "Independent bounded held scheduling, atomic queued promotion, one active request per mint, pending retained on rejection, and monotonic accepted reserve timestamps. Prices, reserve formulas, safety and exit policies keep authority. Paired vault/virtual-reserve pricing uses the same response, or a cache observation no newer than that vault read; shared caches independently retain their newest valid observation.",
+    "expected move": "Keep authorized 9526 semantics. Execute actual NetEdge selection for explicit proof states. Compare accepted9512, installed9526 and candidate9527 separately; an advisory retained mandate is not proven upside.",
+    "receipts": "Bounded first decision facts and exact observable candidate context remain separate from later rereads. Missing identity remains unknown; diagnostics grant no entry authority.",
+    "preservation": "Stops, sliding profit locks, runner reserves, sizing, wallet limits, chain safety and live/paper separation remain. The growth goal grants no new exposure or order authority.",
+    "release": "Required and full historical tests, method budgets, signing/security, signed upgrade and exact-commit runtime acceptance all remain mandatory. Restore 9449 footer without weakening its assertion."
   },
   "regression_risks": [
-    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
-    "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
-    "Held and background drains share PoolBatch8418's one scheduler thread, so a held read can still wait behind a running background call.",
-    "The exit quote re-ask is a local reserve computation at most every 400 ms; the Jupiter fallback keeps its 2.5 s debounce.",
-    "Re-asking a missing create on each judgement is bounded by the hydrator's queue cap of 8 and its own dedupe.",
-    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
+    "Missing/uncertain reservations refuse execution instead of allowing a blank position ID; verify no valid fresh attempt is stranded and every refusal releases its exact ticket.",
+    "Never retire a sender, delayed confirmation, changed/funded lot, foreign lane/mode/version or paper cash; exercise concurrent signing and same-ticket resumption.",
+    "Bounded held concurrency must preserve queue ownership, capacity fallback, rejection and read ordering, without duplicate active requests.",
+    "Inherited authorized ungraded MANDATE behavior still needs forward loser and non-runner evidence. This release does not retune it or claim positive expectancy.",
+    "Bounded first-receipt tracking cannot invent ticket identity or let later reads replace decision facts. Direct calls remain explicitly unjoined.",
+    "Executor is oversized; preserve budgets and require compiled Android release startup. Source checks alone are insufficient.",
+    "Any ownership, duplicate-order, cash, safety, successful-path, test, signing, upgrade or runtime regression blocks accepted publication. Latency and financial outcomes remain open.",
+    "This prevents new incorrect reservation ownership; it does not invent no-send proof for legacy pending rows or rewrite already finalized historical lots. Historical ownership contamination and forward phone outcomes remain open."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source change. Pump coins without a heard create re-ask for it when judged.",
-      "measure": "launchFacts8840 sniperUnread9340 NO_CREATE_HEARD_9348 and creates9436 reAskedWhenJudged9512.",
-      "acceptance": "NO_CREATE_HEARD_9348 falls as a share of judgements; no rise in walk failures.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No scanner/source inclusion or retention change; retain authorized sniper and shadow-learning work.",
+      "measure": "Per full mint/source/episode discovery, qualification, final gate and terminal reason; repeated evaluations separate.",
+      "acceptance": "No candidate loss or hidden refusal population; retain all scanner regressions.",
+      "missing": "No candidate phone capture or matched market replay. Screenshot counters cannot establish a unique-token funnel."
     },
     "buys": {
-      "mechanism": "No buy size, risk, score, safety or permission change.",
-      "measure": "Per buy leg as 9511.",
-      "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Exact unsigned reservation retirement prevents old lane/clock ownership passing to a later buy.",
+      "measure": "Actual-production failed-lane-A then eligible-lane-B witness; owner/mode/version/race/late-fill/reentry controls. Phone joins full mint, attempt, lane, lot and fill.",
+      "acceptance": "Later buy owns its sealed identity; sent/uncertain/open/partial/foreign rows and cash remain; fresh valid paths pass.",
+      "missing": "No candidate live fills. Host lifecycle tests do not establish on-chain execution or positive expectancy."
     },
     "decision_delay": {
-      "mechanism": "Unchanged; watching a coin before its buy signal is intended.",
-      "measure": "Heard to decision stays reported.",
-      "acceptance": "No new waiting rule.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Original clocks retained; no new waiting rule. Diagnostic work stays bounded.",
+      "measure": "First heard to verdict, qualification, ticket and fill separately, including all late/never/waiting cases and five-second measures.",
+      "acceptance": "Every applicable signal-to-execution attempt strictly under 10000 ms with no excluded failures.",
+      "missing": "Baseline fails. This scope does not resolve all waiting; candidate phone timing is unproven."
     },
     "buy_delay": {
-      "mechanism": "Unchanged.",
-      "measure": "Ticket to confirmed p50/p90 under 5 s.",
-      "acceptance": "Every live buy under 5 s decision to landing.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Correct reservation ownership without sender, fee or confirmation policy changes.",
+      "measure": "Per attempt original decision, queue, send, confirmation and total including expired/unfilled/unknown.",
+      "acceptance": "Retain under-five-second decision-to-landing target and strict under-ten-second full-path requirement.",
+      "missing": "No candidate live timings; RPC and chain confirmation remain unproven."
     },
     "speed": {
-      "mechanism": "Held exit prices refresh from a 1.5 s old read on a 250 ms held flush.",
-      "measure": "trailReport9497 pairGapMs per held coin; batch8418 held9512{queued drains}; reserveFirst8486 heldTopUps9512.",
-      "acceptance": "pairGapMs under 3 s for held coins with a pool or curve read.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Independent bounded held worker; queued promotion, rejection preservation and monotonic accepted reads.",
+      "measure": "Actual PoolBatch blocked-background latch witness, promotion/capacity/rejection/concurrency controls; then phone mark gaps, allocation, GC, queue ages and restarts.",
+      "acceptance": "Held read starts while background RPC remains blocked; no duplicate active mint, lost pending work or stale overwrite.",
+      "missing": "Host timing is controlled evidence only. Current phone allocation/GC problems and whole-device latency remain open."
     },
     "profit_capture": {
-      "mechanism": "Stops and trails decide on a price seconds old, so a loss is cut nearer its stop.",
-      "measure": "Per losing live close: realised % vs the lane stop; refusedPath9512 per refused coin.",
-      "acceptance": "Average live loss within 3 points of its stop.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Timely held reserve access supports existing exits; exact lane ownership preserves the proper contract. Exit policies remain.",
+      "measure": "Per automatic whole lot: entry, executable marks, peak, floor, exit time/rule, partial proceeds and all costs; manual sales separated.",
+      "acceptance": "Preserve successful exit, partial, stop and runner cases and exact-lot state. Fresh matched evidence required for capture improvement.",
+      "missing": "Existing profitable receipts lack complete entry/exit replay inputs. Earlier manual wins do not establish bot exit skill; no candidate live outcome."
     },
     "net_equity": {
-      "mechanism": "R135 prints balance log-growth per trade, the same at a $25 stake fraction, trades per doubling and trades to $1,000,000. The 7-day replay (n302, wr 19.5 %, -6.16 %/trade at f 0.118) shrinks the balance; break-even needs average loss of -3.5 % or less, or average win of +46 % or more.",
-      "measure": "money9512 logGrowth/trade at $25 and tradesPerDoubling, reconciled by money9040.",
-      "acceptance": "Positive logGrowth/trade at $25 with its standard error above zero over at least 100 live closes, with reconciled equity growth.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "Repair lot identity, stale scheduling and decision evidence toward $25-to-$1,000,000 after-cost equity without risk expansion.",
+      "measure": "Same-currency end liquid plus verified open equity less start and net external transfers after all costs; reconcile lots, partials and manual activity.",
+      "acceptance": "Positive reconciled automatic equity and forward evidence before any profitability claim.",
+      "missing": "No candidate money result or complete matched equity ledger. Gross proceeds/basis differences are not fully reconciled all-cost account growth."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BuySubmissionReceipt8397.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPositionAuthority6441.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecutorCanonicalMirror6442.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEntryReservation9527.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolBatch8418.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusedPath9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolReadQueue9527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolReadOrder9527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMoveDecision9527.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CandidateAdmission8136.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/network/PoolVirtualQuote8952.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ConcentratedPrice8418.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512HeldMarkFreshnessTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512GrowthObjectiveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
-    "tools/test_build_evidence.py"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9520PerCoinBindTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9520SniperForecastWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7406MonotonicAuthorityRegressionTest.kt",
+    "tools/test_build_evidence.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9449OneReadForEveryPocketTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302WinningBaselineTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527LiveEntryReservationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527HeldPoolQueueTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527PoolReadOrderTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527SpentMoveReceiptTest.kt",
+    "lifecycle_apk/ci/test_live_entry_reservation_9527.py",
+    "lifecycle_apk/ci/test_held_pool_priority_9527.py",
+    "lifecycle_apk/ci/test_spent_move_9527.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527PoolFreshnessIntegrationTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9527ObservationSinksTest.kt"
   ],
   "controlled_comparison": {
-    "baseline": "Main 044a48d8169274422f95e770979caf319cc970b1 (5.0.9511); the 20:49 Brisbane 9510 capture for held mark gaps.",
-    "candidate": "A held reserve read 1.5 s old is asked for again (9510: 8 s); held reads drain on a 250 ms flush (background 2 s). Growth tests: one +300 % and four -60 % closes average +12 % yet shrink the balance at f 0.5; a 0.0515 SOL stake is f 0.118 of $25 at $57.27. The 7-day replay at f 0.118 gives -6.16 %/trade, so the balance shrinks; +5 %/trade would need about 118 trades per doubling and 1,802 to $1,000,000."
+    "baseline": "Accepted main9512 ed4820a9237e9361805907e6cfddd881181e22dc; installed9526 synthetic10824997afff1739cf3dc6078a985e107ecad81a includes c9d56465195b40f5af9542ab004b93af34480b73. Reservation and scheduler failures reproduce in shared unchanged methods. 9526 Build49304661772 failed one historical footer assertion; Runtime49304661516 passed. Main9512 Build49301421259 and Runtime49301421244 passed.",
+    "candidate": "9527 preserves 9526 entry semantics while repairing reservation ownership and held scheduling, testing actual transformation and causal receipts, restoring report footer. Record controlled witness and release results separately; no phone/financial acceptance claimed.",
+    "held_reads": "Installed 9526 fails four expected production witness conditions: held one-second deadline behind blocked analytics, queued promotion, exact held cache-miss priority and stale reserve overwrite. Candidate passes all five conditions including ACTIVE single ownership; final controlled held completion261 ms with analytics blocked. Nine acceptance/sink cases and eleven queue/order tests pass. Same-response virtual reserves, no-future cache reads, negative virtual reserves, raw-unit conversion, invalid-newer rejection and equal-time replacement are covered. Controlled scheduling only; phone performance unproven.",
+    "expected_move": "Controlled rounded-input comparison, not a recovered full-precision historical replay: 99% run, 0.3% remaining room, 6% cost and 30% mandate. Accepted 9512 selects 0.3%; installed 9526 and candidate 9527 select 30% while proof stands aside (ungraded, missing context or store not ready). Certified/no-app keep 0.3%. Twenty-three actual branch/receipt tests pass, including 240 installed-equivalence combinations and invalid cost/margin controls. Four source blobs are pinned to reachable c9d and matched to installed108.",
+    "reservation": "Sixteen focused production-method tests pass: frozen installed-9526 wrong-lane defect, two actual Executor admission-handler tests including duplicate-finish/resume interleaving, and thirteen reservation/canonical/receipt cases. Changed-before-sign never enters the wallet callback; sent, uncertain, delayed and funded cases remain. Oversized method budgets pass unchanged. Controlled lifecycle evidence only."
   }
 }

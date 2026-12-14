@@ -32011,8 +32011,45 @@ if (hotExitHandledSweep) {
                                 liquidityUsd = ts.lastLiquidityUsd,
                             )
                         } catch (_: Throwable) { null }
-                        val sniperOracleRefused7406 =
+                        // superseded by V5.0.9520 — `sniperOracleRefused7406` was this bare REFUSE test, so the pooled lane
+                        //   forecast cancelled the coin's buy on its own word (22:01, 14 Dec: 46 of 46 sniper attempts, forecast
+                        //   proof ADVISORY with 0 graded calls). The bare test is kept as `sniperOracleSaidNo9520`; it binds
+                        //   only as every other caller binds it (PerCoinBind9520): a recorded hard-safety fact, or a forecast
+                        //   whose own graded calls are PROVEN and not degenerate. Otherwise the coin walks on to the final
+                        //   decision gate and the admission, which read the coin itself.
+                        val sniperOracleSaidNo9520 =
                             sniperOracle7406?.verdict == com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.Verdict.REFUSE
+                        val sniperOracleRefused7406 = com.lifecyclebot.engine.truth.PerCoinBind9520.forecastBinds9520(
+                            refused = sniperOracleSaidNo9520,
+                            hardSafety = sniperOracle7406?.hardSafety7287 == true,
+                            proven = try {
+                                com.lifecyclebot.engine.truth.OracleEdgeProof7263.tier() ==
+                                    com.lifecyclebot.engine.truth.OracleEdgeProof7263.Tier.PROVEN
+                            } catch (_: Throwable) { false },
+                            degenerate = try {
+                                com.lifecyclebot.engine.truth.PredictiveEntryOracle6915.isDegenerateNow7120()
+                            } catch (_: Throwable) { false },
+                        )
+                        if (sniperOracleSaidNo9520) {
+                            try {
+                                com.lifecyclebot.engine.truth.PerCoinBind9520.note9520(
+                                    ts.mint, ts.symbol, "PROJECT_SNIPER", _sniperScore,
+                                    sniperOracle7406?.reason ?: "-", sniperOracle7406?.expectancyPct ?: Double.NaN,
+                                    sniperOracleRefused7406, System.currentTimeMillis(),
+                                    com.lifecyclebot.engine.truth.PerCoinBind9520.Facts9526(ts.lastPrice, ts.lastLiquidityUsd, ts.lastMcap,
+                                        ts.lastPricePoolAddr.ifBlank { ts.pairAddress }, ts.lastPriceDex.ifBlank { ts.source }),
+                                )
+                            } catch (_: Throwable) {}
+                        }
+                        if (sniperOracleSaidNo9520 && !sniperOracleRefused7406) {
+                            try {
+                                PipelineHealthCollector.labelInc("SNIPER_ORACLE_REFUSE_ADVISORY_9520")
+                                ForensicLogger.lifecycle(
+                                    "SNIPER_ORACLE_REFUSE_ADVISORY_9520",
+                                    "mint=${ts.mint} sym=${ts.symbol} score=$_sniperScore reason=${sniperOracle7406?.reason} action=advisory_walks_on_to_coin_checks",
+                                )
+                            } catch (_: Throwable) {}
+                        }
                         if (sniperOracleRefused7406) {
                             try {
                                 PipelineHealthCollector.labelInc("SNIPER_ORACLE_REFUSE_BINDING_7406")

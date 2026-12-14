@@ -133,6 +133,8 @@ object CanonicalPositionAuthority6441 {
     }
 
     private val positions = MintIndexed9036()   // V5.0.9036 — a ConcurrentHashMap that also knows each mint's position ids
+    // No reconstructed row acquires a no-send proof. The exact creator owns this transient handle.
+    private val pendingEntryReservations9527 = ConcurrentHashMap<String, LiveEntryReservation9527>()
 
     /**
      * V5.0.9036 §ONE_MINT_ONE_LOOKUP — the 26 Nov 23:38 report: `hasOpenMint` was 2.7 % of every running stack the sampler
@@ -338,12 +340,20 @@ object CanonicalPositionAuthority6441 {
         walletRecovery8527: Boolean = false,
         holdingRead8527: WalletHoldingRead8527? = null,
         recoveredOpenedAtMs9048: Long? = null,
+        pendingOwner9527: LiveEntryReservation9527.Owner? = null,
     ): MutateResult {
         lock.lock()
         try {
+            if (pendingOwner9527 != null) pendingEntryReservations9527.entries.removeIf {
+                positions[it.key] !== it.value.reservedPosition
+            }
             if (isDuplicate(idempotencyKey)) return MutateResult.DUPLICATE
             val canonicalMode6490 = modeOverride?.trim()?.lowercase()?.takeIf { it in setOf("paper", "live") }
                 ?: if (paperMode) "paper" else "live"
+            if (pendingOwner9527 != null && (!pendingOwner9527.valid() || paperMode ||
+                canonicalMode6490 != pendingOwner9527.mode || mint != pendingOwner9527.mint ||
+                lane != pendingOwner9527.lane || candidateVersion7863 != pendingOwner9527.candidateVersion ||
+                openedQtyRaw != BigInteger.ZERO)) return MutateResult.INVARIANT_VIOLATION
             // Recovery is a wallet read, not a new signed BUY. Revalidate under the same lock as the sell/close.
             if (walletRecovery8527 && (canonicalMode6490 != "live" ||
                 !com.lifecyclebot.engine.LiveCanonicalRecovery6686.recoveryHoldingCurrent8527(
@@ -564,6 +574,9 @@ object CanonicalPositionAuthority6441 {
                 entryDex = entryDex,
                 assetClass = effectiveAssetClass6592,
             )
+            if (pendingOwner9527 != null) pendingEntryReservations9527[positionId] =
+                LiveEntryReservation9527(pendingOwner9527, requireNotNull(positions[positionId]))
+            else pendingEntryReservations9527.remove(positionId)
             markKeyUsed(idempotencyKey)
             if (lifecycle == Lifecycle.OPEN || lifecycle == Lifecycle.PARTIALLY_CLOSED) {
                 if (!walletRecovery8527) positions[positionId]?.let { bindOpenLearning7863(it, candidateVersion7863) }
@@ -766,6 +779,7 @@ object CanonicalPositionAuthority6441 {
                 entryDex = actualEntryDex.ifBlank { prev.entryDex },
             )
             positions[positionId] = promoted
+            pendingEntryReservations9527.remove(positionId)
             // V5.0.8387 — the verified fill proves the basis for EVERY promoter (Executor's verifier, 8308's late proof):
             // the canonical row cleared its quarantine reason, but the learning gate kept the position excluded unless
             // 8308 happened to be the promoter (8385 FbbLXq: finalized live close excluded as BASIS_UNCERTAIN_7807).
@@ -957,6 +971,52 @@ object CanonicalPositionAuthority6441 {
         } finally { lock.unlock() }
     }
 
+    internal fun entryReservation9527(owner: LiveEntryReservation9527.Owner, positionId: String): LiveEntryReservation9527? {
+        lock.lock()
+        try {
+            return pendingEntryReservations9527[positionId]?.takeIf {
+                it.owner == owner && owner.matches(it.reservedPosition) && positions[positionId] === it.reservedPosition
+            }
+        } finally { lock.unlock() }
+    }
+
+    /** Caller already holds the canonical lock. Identity protects against same-id replacement as well as fills. */
+    private fun currentUnfundedOwner9527(reservation: LiveEntryReservation9527): Position? {
+        val position = positions[reservation.positionId] ?: return null
+        return position.takeIf {
+            pendingEntryReservations9527[reservation.positionId] === reservation && it === reservation.reservedPosition &&
+                reservation.owner.matches(it) && it.lifecycle == Lifecycle.PENDING_ENTRY &&
+                it.remainingQtyRaw == BigInteger.ZERO && it.originalQtyRaw == BigInteger.ZERO &&
+                it.soldCostBasisSol == 0.0 && it.realizedProceedsSol == 0.0 && it.realizedPnlSol == 0.0
+        }
+    }
+
+    internal fun signingOwnerCurrent9527(reservation: LiveEntryReservation9527): Boolean {
+        lock.lock()
+        try { return currentUnfundedOwner9527(reservation) != null }
+        finally { lock.unlock() }
+    }
+
+    /** No legacy abort: OPEN, changed, foreign, sent and uncertain owners are never erased here. */
+    internal fun retireUnsentPending9527(reservation: LiveEntryReservation9527, reason: String): Boolean =
+        reservation.finishUnsent9527 {
+            lock.lock()
+            try {
+                val positionId = reservation.positionId
+                val position = currentUnfundedOwner9527(reservation) ?: return@finishUnsent9527 false
+                positions.remove(positionId)
+                pendingEntryReservations9527.remove(positionId, reservation)
+                muts.incrementAndGet()
+                try {
+                    PipelineHealthCollector.labelInc("CANONICAL_UNSENT_PENDING_RETIRED_9527")
+                    ForensicLogger.lifecycle("CANONICAL_UNSENT_PENDING_RETIRED_9527",
+                        "positionId=$positionId mint=${position.mint} attempt=${reservation.owner.attemptId} " +
+                            "mode=${position.mode} lane=${position.lane} version=${reservation.owner.candidateVersion} reason=$reason")
+                } catch (_: Throwable) {}
+                true
+            } finally { lock.unlock() }
+        }
+
     /** V5.0.6485 — remove an uncommitted entry; never expose it to schedulers. */
     fun abortEntry6485(positionId: String, refundPaperFacade: Boolean, reason: String): Boolean {
         lock.lock()
@@ -964,6 +1024,7 @@ object CanonicalPositionAuthority6441 {
             val pos = positions[positionId] ?: return false
             if (pos.lifecycle == Lifecycle.CLOSED || pos.lifecycle == Lifecycle.PARTIALLY_CLOSED) return false
             positions.remove(positionId)
+            pendingEntryReservations9527.remove(positionId)
             muts.incrementAndGet()
             if (refundPaperFacade) paperCashSol.getAndUpdate { it + pos.entryCostSol + pos.feesSol }
             try {
@@ -1039,6 +1100,7 @@ object CanonicalPositionAuthority6441 {
                 quarantineReason = reason.take(120),
                 lastMutationMs = System.currentTimeMillis(),
             )
+            pendingEntryReservations9527.remove(positionId)
             quarantines.incrementAndGet()
             muts.incrementAndGet()
             try {
@@ -1859,7 +1921,10 @@ object CanonicalPositionAuthority6441 {
                 val current = positions[p.positionId] ?: return@mapNotNull null
                 if (!eligibleForUnfundedPaperHeal8836(current, System.currentTimeMillis()) ||
                     CanonicalLotQuantity6464.hasFundedOpenLot6485(current.positionId)) return@mapNotNull null
-                if (positions.remove(current.positionId, current)) current else null
+                if (positions.remove(current.positionId, current)) {
+                    pendingEntryReservations9527.remove(current.positionId)
+                    current
+                } else null
             }
             if (victims.isNotEmpty()) try { PipelineHealthCollector.labelInc("UNFUNDED_PAPER_ENTRY_PURGED_6485") } catch (_: Throwable) {}
             return victims
@@ -2471,6 +2536,7 @@ object CanonicalPositionAuthority6441 {
                     quarantineReason = "PENDING_ENTRY_TTL_CANCELLED_6461",
                     lastMutationMs = now,
                 )
+                pendingEntryReservations9527.remove(cur.positionId)
                 cancelledIds += cur.positionId
                 quarantines.incrementAndGet()
                 muts.incrementAndGet()
@@ -2591,7 +2657,7 @@ object CanonicalPositionAuthority6441 {
         try { com.lifecyclebot.engine.RuntimeModeAuthority.publishConfig(paperMode = true, autoTrade = false) } catch (_: Throwable) {}
         lock.lock()
         try {
-            positions.clear(); mutationKeys.clear()
+            positions.clear(); mutationKeys.clear(); pendingEntryReservations9527.clear()
             LockedEntryMetrics6634.resetForTest()
             paperCashSol.set(0.0); paperCashInitialisedMs.set(0L); liveCashObservedSol.set(0.0)
             muts.set(0L); duplicates.set(0L); invariantViolations.set(0L); quarantines.set(0L)

@@ -77,6 +77,7 @@ object OnChainDepth8038 {
     private val unsupportedByVenue8418 = ConcurrentHashMap<String, AtomicLong>()
     private val unsupported = ConcurrentHashMap<String, Long>()                  // pool -> at
     private val reads = ConcurrentHashMap<String, Read>()                        // mint -> read
+    private val readOrder9527 = PoolReadOrder9527()
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val apiBeforeChain = ConcurrentHashMap<String, Double>()            // mint -> API depth the chain replaced
     private val verified = AtomicLong(0)
@@ -304,7 +305,13 @@ object OnChainDepth8038 {
      */
     fun requestHeld9512(mint: String, maxAgeMs: Long) {
         val m = mint.trim()
-        if (m.isBlank() || freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null || !inFlight.add(m)) return
+        if (m.isBlank() || freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null) return
+        if (!inFlight.add(m)) {
+            // An analytics request already owns this mint. It may still be queued: promote that same request
+            // atomically. An ACTIVE read keeps its existing I/O and completion; never issue a duplicate here.
+            PoolBatch8418.promoteHeld9527(m)
+            return
+        }
         val ts = try { com.lifecyclebot.engine.BotService.status.tokens[m] } catch (_: Throwable) { null }
         val ps = if (ts != null) pools(ts) else poolsForMint8540(m)
         if (ps.isEmpty()) { inFlight.remove(m); return }
@@ -573,13 +580,27 @@ object OnChainDepth8038 {
     /** V5.0.8418 — what one answered vault read became. */
     internal enum class Accept8418 { CONSTANT_PRODUCT, CONCENTRATED, NOT_COIN_SOL,
         /** V5.0.9105 — the coin's pool against another asset whose SOL rate is not known yet (asked; read again). */
-        QUOTE_UNPRICED_9105 }
+        QUOTE_UNPRICED_9105,
+        /** A virtual reserve from a later observation cannot price these older vault balances. Ask again. */
+        OBSERVATION_UNSYNCED_9527 }
 
     /**
      * V5.0.8418 — accept one answered read of [p] (owner [owner8418]): the two vault accounts and, on a price-in-state
      * venue, the pool account. Shared by the blocking buy-door read and PoolBatch8418.
      */
     internal fun accept8418(mint: String, p: String, owner8418: String, acctA: JSONObject?, acctB: JSONObject?, poolAcct: JSONObject?, observedAt: Long): Accept8418 {
+        // Held/background workers and a blocking buy-door read can answer out of order. Guard all publication,
+        // including virtual reserves and state prices, before allowing an older response to alter either cache.
+        return readOrder9527.accept(mint, observedAt,
+            newestAt = { maxOf(reads[mint]?.atMs ?: Long.MIN_VALUE, depthOnlyReads8418[mint]?.atMs ?: Long.MIN_VALUE) },
+            superseded = {
+                if ((reads[mint]?.atMs ?: Long.MIN_VALUE) >= (depthOnlyReads8418[mint]?.atMs ?: Long.MIN_VALUE))
+                    Accept8418.CONSTANT_PRODUCT else Accept8418.CONCENTRATED
+            },
+            publish = { acceptCurrent9527(mint, p, owner8418, acctA, acctB, poolAcct, observedAt) })
+    }
+
+    private fun acceptCurrent9527(mint: String, p: String, owner8418: String, acctA: JSONObject?, acctB: JSONObject?, poolAcct: JSONObject?, observedAt: Long): Accept8418 {
         // V5.0.9105 — a pool against another priced asset (a paired pump.fun coin's own pool; a tokenized stock's USDC pool):
         //    read in that asset's raw vault units and valued in SOL at its chain rate. A rate not known yet is not a wrong
         //    pool: the read is not kept and the pool is asked again.
@@ -593,24 +614,32 @@ object OnChainDepth8038 {
             unsupportedByVenue8418.computeIfAbsent(venueName8418(owner8418) + "_NOT_COIN_SOL") { AtomicLong(0) }.incrementAndGet()
             return Accept8418.NOT_COIN_SOL
         }
-        // V5.0.8986 — the pool account read with these vaults names its virtual quote reserves now (not only a heard swap)
-        if (owner8418 == PUMP_AMM) try {
-            accountData8418(poolAcct)?.let { pumpVirtualQuote8986(it) }?.let {
-                com.lifecyclebot.network.PoolVirtualQuote8952.note8952(p, it.toDouble(), observedAt)
+        // V5.0.8986 — the pool account read with these vaults names its virtual quote reserves now (not only a heard swap).
+        // V5.0.9527 — keep that same-response value even when the shared cache already contains a newer swap event.
+        val sameResponseVirtual9527 = if (owner8418 == PUMP_AMM) try {
+            accountData8418(poolAcct)?.let { pumpVirtualQuote8986(it) }?.toDouble()?.also {
+                com.lifecyclebot.network.PoolVirtualQuote8952.note8952(p, it, observedAt)
                 poolAccountVirtual8986.incrementAndGet()
             }
-        } catch (_: Throwable) {}
+        } catch (_: Throwable) { null } else null
+        val virtualRead9527 = if (owner8418 == PUMP_AMM)
+            com.lifecyclebot.network.PoolVirtualQuote8952.quoteForRead9527(p, sameResponseVirtual9527, observedAt)
+                ?: return Accept8418.OBSERVATION_UNSYNCED_9527
+            else null
         // V5.0.8952 — a PumpSwap pool prices on its effective quote (vault + virtual_quote_reserves, pump.fun 21 Jul 2026)
         val quoteSol8952 = if (owner8418 == PUMP_AMM && cross9105 != null) {
             // V5.0.9105 — the pool's virtual quote reserves are raw units of its own quote mint
             val dec = parsedDecimals8418(quoteAcct9105)
-            val units = if (dec == null) null else com.lifecyclebot.network.PoolVirtualQuote8952.effectiveUnits9105(p, cross9105.second, dec)
+            val units = if (dec == null || virtualRead9527 == null) null
+                else com.lifecyclebot.network.PoolVirtualQuote8952.effectiveRead9527(cross9105.second, virtualRead9527, dec)
             if (units == null) {
                 unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_EFFECTIVE_QUOTE_NONPOSITIVE_8952") { AtomicLong(0) }.incrementAndGet()
                 return Accept8418.NOT_COIN_SOL
             }
             units * rate9105
-        } else if (owner8418 == PUMP_AMM) com.lifecyclebot.network.PoolVirtualQuote8952.effectiveSol8952(p, sides.first) ?: run {
+        } else if (owner8418 == PUMP_AMM) virtualRead9527?.let {
+            com.lifecyclebot.network.PoolVirtualQuote8952.effectiveRead9527(sides.first, it, 9)
+        } ?: run {
             unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_EFFECTIVE_QUOTE_NONPOSITIVE_8952") { AtomicLong(0) }.incrementAndGet()
             return Accept8418.NOT_COIN_SOL
         } else sides.first
@@ -630,7 +659,7 @@ object OnChainDepth8038 {
                 }
             // V5.0.8418 — depth only: kept apart from [reads] so no price check or constant-product sell-out reads it.
             depthOnlyReads8418[mint] = read
-            if (depthOnlyReads8418.size > 3_000) depthOnlyReads8418.entries.sortedBy { it.value.atMs }.take(300).forEach { depthOnlyReads8418.remove(it.key) }
+            if (depthOnlyReads8418.size > 3_000) depthOnlyReads8418.entries.sortedBy { it.value.atMs }.take(300).forEach { depthOnlyReads8418.remove(it.key, it.value) }
             CandidateAdmission8136.evidenceArrived8252(mint, setOf("liq", "liquidity"), read.atMs)
             try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs) } catch (_: Throwable) {}
             fetched.incrementAndGet()
@@ -640,7 +669,7 @@ object OnChainDepth8038 {
         }
         reads[mint] = read
         // V5.0.8963 — a constant-product vault read is the pool's price: written when newer than the coin's (ChainPrice8963)
-        if (owner8418 == PUMP_AMM && !com.lifecyclebot.network.PoolVirtualQuote8952.known8952(p)) {
+        if (owner8418 == PUMP_AMM && virtualRead9527?.known != true) {
             unsupportedByVenue8418.computeIfAbsent("PUMP_AMM_PRICE_AWAITS_VIRTUAL_QUOTE_8963") { AtomicLong(0) }.incrementAndGet()
         } else if (owner8418 == PUMP_AMM || com.lifecyclebot.network.GradTicks8018.vaultRatioPrices8419(owner8418)) try {
             ChainPrice8963.publish8963(mint, priceUsd8038(read.quoteSol, read.baseTokens, priceConversion9067()),
@@ -650,7 +679,7 @@ object OnChainDepth8038 {
         RugChainEvidence8957.record(mint, p, read.quoteSol / read.baseTokens, sides.first, observedAt)
         CandidateAdmission8136.evidenceArrived8252(mint, setOf("liq", "liquidity"), read.atMs)
         try { com.lifecyclebot.engine.HydrationReeval8343.onDepthRead8343(mint, depthUsd8038(read.quoteSol, solUsd()), read.atMs) } catch (_: Throwable) {}  // V5.0.8343 — the vault answer ends a liquidity deferral
-        if (reads.size > 3_000) reads.entries.sortedBy { it.value.atMs }.take(300).forEach { reads.remove(it.key) }
+        if (reads.size > 3_000) reads.entries.sortedBy { it.value.atMs }.take(300).forEach { reads.remove(it.key, it.value) }
         fetched.incrementAndGet()
         ChainConfirm8950.marketObserved8959(mint, observedAt)
         return Accept8418.CONSTANT_PRODUCT

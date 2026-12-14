@@ -180,8 +180,13 @@ object ConcentratedPrice8418 {
 
     fun record8418(mint: String, solPerCoin: Double, owner: String, atMs: Long, pool: String = "") {
         if (mint.isBlank() || !(solPerCoin.isFinite() && solPerCoin > 0.0)) return
-        prices[mint] = ChainPrice8418(solPerCoin, sourceOf8418(owner), atMs, pool)
-        if (prices.size > 3_000) prices.entries.sortedBy { it.value.atMs }.take(300).forEach { prices.remove(it.key) }
+        // V5.0.9527 — held and analytics answers can complete out of order. Validate before comparing timestamps:
+        // an invalid newer observation must not suppress a valid later-arriving one; ties keep existing behavior.
+        prices.compute(mint) { _, previous ->
+            if (previous != null && previous.atMs > atMs) previous
+            else ChainPrice8418(solPerCoin, sourceOf8418(owner), atMs, pool)
+        }
+        if (prices.size > 3_000) prices.entries.sortedBy { it.value.atMs }.take(300).forEach { prices.remove(it.key, it.value) }
     }
 
     /** The decoded chain price of [mint] at most [maxAgeMs] old, or null. Never requests. */

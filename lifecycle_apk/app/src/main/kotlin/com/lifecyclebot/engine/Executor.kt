@@ -19294,6 +19294,27 @@ class Executor(
         }
     } catch (_: Throwable) { 1.0 }
 
+    private fun reserveLiveEntry9527(ts: TokenState, sol: Double,
+                                    intent: ExecutableOpenGate.ExecutionIntent): com.lifecyclebot.engine.truth.LiveEntryReservation9527? =
+        resolveLiveEntryAdmission9527(ts, sol, intent, com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442
+            .reserveLiveAttempt9527(ts.mint, ts.symbol.ifBlank { ts.mint.take(6) }, intent))
+
+    private fun resolveLiveEntryAdmission9527(ts: TokenState, sol: Double, intent: ExecutableOpenGate.ExecutionIntent,
+                                            admission: com.lifecyclebot.engine.truth.LiveEntryReservation9527.Admission): com.lifecyclebot.engine.truth.LiveEntryReservation9527? =
+        when (admission) {
+            is com.lifecyclebot.engine.truth.LiveEntryReservation9527.Admission.Reserved -> admission.reservation
+            com.lifecyclebot.engine.truth.LiveEntryReservation9527.Admission.InFlight -> {
+                lastLiveBuyStop8252[ts.mint] = "BUY_LEASE_DEFERRED_8496:ENTRY_RESERVATION_IN_FLIGHT_9527"
+                PipelineHealthCollector.labelInc("LIVE_ENTRY_RESERVATION_IN_FLIGHT_9527")
+                null
+            }
+            com.lifecyclebot.engine.truth.LiveEntryReservation9527.Admission.Unavailable -> {
+                emitLiveBuyFail(ts, sol, "LIVE_ENTRY_RESERVATION_UNAVAILABLE_9527", attemptId8198 = intent.attemptId)
+                ExecutableOpenGate.releaseFailedBuy8475(intent.attemptId, ts.mint, "LIVE_ENTRY_RESERVATION_UNAVAILABLE_9527")
+                null
+            }
+        }
+
     private fun liveBuy(ts: TokenState, sol: Double, score: Double,
                         wallet: SolanaWallet, walletSol: Double,
                         identity: TradeIdentity? = null,
@@ -19408,24 +19429,10 @@ class Executor(
         // priority vote cannot revoke its sealed order. Current wallet/reserve,
         // exact size, inventory, route and pending-signature checks still bind below.
         val entryAuthoritySol6487 = requireNotNull(sealedIntent7835).resolvedSize
-        // V5.0.6444 §1 LIVE EXECUTOR MIGRATION — mirror the live buy
-        // attempt into CanonicalPositionAuthority6441 via
-        // ExecutorCanonicalMirror6442. Runs at the earliest point so
-        // even a downstream reject leaves a canonical PENDING_ENTRY
-        // trace with the SQLite idempotency key reserved. The mirror is
-        // no-op on failure so a bug never breaks the live path.
-        val canonicalAttemptPosition7863 = try {
-            val reserved = com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.mirrorBuyAttempt(
-                mint = ts.mint,
-                symbol = ts.symbol.ifBlank { ts.mint.take(6) },
-                lane = layerTag.uppercase().take(24).ifBlank { "LIVE_STANDARD" },
-                estimatedCostSol = entryAuthoritySol6487,
-                estimatedFeesSol = 0.0,
-                paperMode = false,
-            )
-            if (reserved) com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.positionIdOf(ts.mint, false) else ""
-        } catch (_: Throwable) { "" }
-
+        // V5.0.9527 — bind the sealed owner; a failed attempt cannot lend its lane/id to the next buy.
+        val liveReservation9527 = reserveLiveEntry9527(ts, sol, requireNotNull(sealedIntent7835)) ?: return false
+        val canonicalAttemptPosition7863 = liveReservation9527.positionId
+        try {
         run {
             // Collapse-guard signal set. Uses defaults when a field is
             // unavailable so we never fabricate a bad signal; the guard
@@ -20655,7 +20662,7 @@ class Executor(
         var buyTerminalRecorded = false
         // V5.0.7733 — the signature of the transaction this attempt sent, once it exists.
         var broadcastSig7733: String? = null
-        val submission8397 = BuySubmissionReceipt8397(recoveredLiveAttemptId)
+        val submission8397 = BuySubmissionReceipt8397(recoveredLiveAttemptId).also { it.bindReservation9527(liveReservation9527) }
         fun buyAttemptTrace4576(stage: String, detail: String = "") {
             try {
                 ForensicLogger.lifecycle(
@@ -22912,6 +22919,9 @@ class Executor(
             // V5.9.778/V5.0.3910 — release MEME_LIVE_BUY_MUTEX only if this
             // invocation actually acquired it at the wallet-spend boundary.
             releaseBuyMutex8330(liveBuyMutexAcquired)  // V5.0.8330 — release, then resume mutex-held tickets
+        }
+        } finally {
+            com.lifecyclebot.engine.truth.ExecutorCanonicalMirror6442.finishLiveAttempt9527(liveReservation9527, "LIVE_BUY_INVOCATION_FINISHED_9527")
         }
     }
 
@@ -32958,7 +32968,7 @@ class Executor(
                 "RAYDIUM buy (third builder) ${"%.4f".format(solAmount)}◎ | txs=${built.transactions.size} | sender=HELIUS_FIRST",
                 traderTag = "MEME",
             )
-            val sig = BuySubmissionReceipt8397.observe8397(submission8397) {
+            val sig = BuySubmissionReceipt8397.observeRoute9527(submission8397) {
                 com.lifecyclebot.network.RaydiumSellRoute7311.sendBuilt(
                     wallet, built, effectiveSenderTipLamports(c, urgent = false), c.jitoEnabled, effectiveJitoTipLamports(c, urgent = false),
                     intent8085 = com.lifecyclebot.network.SignedTxLedger8085.Intent(ts.mint, "BUY", intentId = submission8397.attemptId, route = "RAYDIUM"),

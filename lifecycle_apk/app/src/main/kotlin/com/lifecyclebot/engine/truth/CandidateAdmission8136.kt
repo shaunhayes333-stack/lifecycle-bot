@@ -2291,7 +2291,12 @@ object CandidateAdmission8136 {
         val evidenceRevision8870 = FeatureRevision8283.revision8283(ts.mint)
         val sourceContext9326 = ts.source
         val scannerContext9326 = ts.tokenMap.sourceScanner
-        val built = candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223)
+        // The builder and its net-edge reads are synchronous. Retain only this supplied admission identity; direct
+        // candidate builders remain unjoined, and a nested/failing build restores the previous diagnostic context.
+        val built = SpentMove9526.withEpisode9527(ts.mint, laneKey8223, mode, version, nowMs,
+            try { com.lifecyclebot.engine.BotRuntimeController.currentGeneration() } catch (_: Throwable) { -1L }) {
+            candidateFor8136(ts, laneRaw, nowMs, sizeForQuote8223)
+        }
         val rawCandidate = if (prior8223 != null) built.copy(genericScore = prior8223.score, genericFloor = prior8223.floor) else built
         val candidate = withCryptoNative8871(rawCandidate.copy(candidateVersion = version, live = mode == "LIVE"), cryptoNative8871, nowMs)
         try { PriceAge8549.noteDecision8549(candidate.lane, candidate.priceAgeMs) } catch (_: Throwable) {}   // V5.0.8549
