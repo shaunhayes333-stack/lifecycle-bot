@@ -36,9 +36,9 @@ class Aate9528HistoryRepairPressureTest {
         val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
             .substringAfter("fun repairCryptoHistory6659(): Boolean")
             .substringBefore("internal fun historicalEntryFees8077")
-        assertTrue(repair.contains("paceHistoryRepairJournal9528(projectedRows9528)"))
+        assertTrue(repair.contains("paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)"))
         assertTrue(repair.contains("timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531"))
-        assertTrue(repair.contains("if (!paceHistoryRepairJournal9528(projectedRows9528)) return"))
+        assertTrue(repair.contains("if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return"))
         assertTrue(repair.contains("HISTORY_REPAIR_JOURNAL_BATCH_TIMEOUT_9528"))
         assertTrue(repair.contains("HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528"))
         assertTrue(repair.substringAfter("if (projectedRows9528 > 0)")
@@ -47,8 +47,8 @@ class Aate9528HistoryRepairPressureTest {
         assertFalse(repair.substringAfter("private fun paceHistoryRepairJournal9528")
             .substringBefore("internal fun historicalEntryFees8077")
             .contains("JournalEconomicAuthority6616.refreshAfterDurableJournal()"))
-        assertTrue(repair.indexOf("TradeHistoryStore.recordTrade(Trade(") <
-            repair.lastIndexOf("paceHistoryRepairJournal9528(projectedRows9528)"))
+        assertTrue(repair.indexOf("durableBatch9536.add(Trade(") <
+            repair.lastIndexOf("paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)"))
     }
 
     @Test fun historicalProjectionIsAccountingNotACurrentSessionExecution() {

@@ -238,7 +238,10 @@ object CanonicalPaperTransaction6486 {
      * open and rehydrate repairs already-funded legacy positions without a
      * second debit or a duplicate journal row.
      */
-    fun ensureOpenProjection6659(position: CanonicalPositionAuthority6441.Position): String = lock.withLock {
+    fun ensureOpenProjection6659(
+        position: CanonicalPositionAuthority6441.Position,
+        historicalBatch9536: MutableList<Trade>? = null,
+    ): String = lock.withLock {
         if (!position.mode.equals("paper", true) || position.positionId.isBlank() ||
             position.mint.isBlank() || position.entryCostSol <= 0.0 ||
             position.originalQtyRaw <= BigInteger.ZERO
@@ -310,8 +313,7 @@ object CanonicalPaperTransaction6486 {
         val qtyToken = try {
             position.originalQtyRaw.toBigDecimal().movePointLeft(position.quantityScale.coerceIn(0, 18)).toDouble()
         } catch (_: Throwable) { 0.0 }
-        TradeHistoryStore.recordTrade(
-            Trade(
+        val journalRow9536 = Trade(
                 side = "BUY", mode = "paper", sol = position.entryCostSol,
                 price = position.entryPriceUsd, ts = position.openedAtMs,
                 reason = "CROSS_ASSET_CANONICAL_OPEN_6659",
@@ -330,7 +332,8 @@ object CanonicalPaperTransaction6486 {
                 entryPoolAddress = position.entryPoolAddress,
                 economicEventId = eventId,
             )
-        )
+        if (historicalBatch9536 != null) historicalBatch9536.add(journalRow9536)
+        else TradeHistoryStore.recordTrade(journalRow9536)
         try { PipelineHealthCollector.labelInc("CROSS_ASSET_OPEN_JOURNAL_PROJECTED_6659") } catch (_: Throwable) {}
         return eventId
     }
@@ -405,6 +408,7 @@ object CanonicalPaperTransaction6486 {
             .filterIsInstance<EconomicEventSchema6464.Sell>()
             .mapTo(HashSet()) { it.positionId }
         var projectedRows9528 = 0
+        val durableBatch9536 = ArrayList<Trade>(HISTORY_REPAIR_JOURNAL_BATCH_9528)
         val historicalAtomicKeys9528 = HashSet<String>()
         positions.values.forEach { p ->
             if (p.lifecycle != CanonicalPositionAuthority6441.Lifecycle.CLOSED ||
@@ -422,10 +426,10 @@ object CanonicalPaperTransaction6486 {
                         historicalAtomicKeys9528.add(eventId9528)
                         PaperEconomicAtomicCommit6632.markHistoricalRepairKey9528(eventId9528)
                     }
-                    ensureOpenProjection6659(p.copy(feesSol = entryFees8077))
+                    ensureOpenProjection6659(p.copy(feesSol = entryFees8077), durableBatch9536)
                     if (!wasDurable9528) {
                         projectedRows9528++
-                        if (!paceHistoryRepairJournal9528(projectedRows9528)) return false
+                        if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return false
                     }
                 }
                 else PipelineHealthCollector.labelInc("HISTORY_ENTRY_FEE_UNPROVEN_8077")
@@ -509,12 +513,21 @@ object CanonicalPaperTransaction6486 {
                     "CanonicalPaperTransaction6486.historyProjection6660",
                 ) == PaperEconomicAtomicCommit6632.Verdict.DUPLICATE_IGNORED
             ) {
-                try { PipelineHealthCollector.labelInc("ATOMIC_COMMIT_REPAIR_SKIPPED_ALREADY_STAMPED_7050") } catch (_: Throwable) {}
-                return@forEach
+                // V5.0.9536 — a ledger stamp precedes the asynchronous journal
+                // write. If that write was rejected, timed out or the process
+                // died before SQLite committed it, the old branch skipped this
+                // SELL forever on every retry. Only a durable journal leg may
+                // retire the exact repair row; otherwise reuse the stamp and
+                // submit the same immutable receipt again.
+                if (TradeHistoryStore.isDurableEconomicEvent7371(eventId)) {
+                    try { PipelineHealthCollector.labelInc("ATOMIC_COMMIT_REPAIR_SKIPPED_ALREADY_STAMPED_7050") } catch (_: Throwable) {}
+                    return@forEach
+                }
+                try { PipelineHealthCollector.labelInc("HISTORY_REPAIR_LEDGER_STAMP_RETRY_9536") } catch (_: Throwable) {}
             }
             val buy = buyByPosition[sell.positionId]
             val grossPnl = sell.grossProceedsSol - sell.allocatedCostBasisSol
-            TradeHistoryStore.recordTrade(Trade(
+            durableBatch9536.add(Trade(
                 side = if (sell.partial) "PARTIAL_SELL" else "SELL", mode = "paper",
                 sol = sell.grossProceedsSol, price = exitPrice, ts = sell.atMs,
                 reason = "CROSS_ASSET_HISTORY_REPAIR_6660", pnlSol = grossPnl,
@@ -531,12 +544,12 @@ object CanonicalPaperTransaction6486 {
                 grossProceedsSol = sell.grossProceedsSol, economicEventId = eventId,
             ))
             projectedRows9528++
-            if (!paceHistoryRepairJournal9528(projectedRows9528)) return false
+            if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return false
         }
         // Flush a short final batch as well. This leaves no large writer tail for
         // the screen/restart phase even when the row count is not a multiple of 32.
         if (projectedRows9528 % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0 &&
-            !paceHistoryRepairJournal9528(projectedRows9528, force = true)
+            !paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536, force = true)
         ) return false
         if (projectedRows9528 > 0) {
             // The account is intentionally incomplete between repair batches.
@@ -565,9 +578,21 @@ object CanonicalPaperTransaction6486 {
      * manufacturing success or allowing an unbounded queue. The timeout covers
      * the measured cold-start writer backlog; it is not an acceptance grace.
      */
-    private fun paceHistoryRepairJournal9528(projected: Int, force: Boolean = false): Boolean {
+    private fun paceHistoryRepairJournal9528(
+        projected: Int,
+        durableBatch9536: MutableList<Trade>,
+        force: Boolean = false,
+    ): Boolean {
         if (projected <= 0 || (!force && projected % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0)) return true
-        val reached = TradeHistoryStore.awaitDurableJournalBoundary6669(
+        // V5.0.9536 — the 9535 device witness persisted 4,096 BUYs and only
+        // ~2,160 SELLs in 120 seconds because every restored row was its own
+        // SQLite transaction. The acceptance report therefore observed a
+        // moving half-account (seed_sell_2135 OPEN), not a reconciled cohort.
+        // Commit the existing bounded 32-row unit as one SQLite transaction.
+        // The method returns only after all rows are durable and journal-stamped;
+        // it neither drops rows nor lengthens the witness timeout.
+        val reached = TradeHistoryStore.recordHistoricalRepairBatch9536(
+            durableBatch9536.toList(),
             timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531,
         )
         try {
@@ -577,6 +602,7 @@ object CanonicalPaperTransaction6486 {
             )
         } catch (_: Throwable) {}
         if (reached) {
+            durableBatch9536.clear()
             // Per-row and per-batch authority refresh are deliberately
             // suppressed. repairCryptoHistory6659 publishes once after every
             // projected leg has crossed an exact durable boundary.

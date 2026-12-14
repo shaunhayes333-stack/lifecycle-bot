@@ -1288,6 +1288,141 @@ object TradeHistoryStore {
         } catch (_: Throwable) { /* non-fatal — never break the trade record path */ }
     }
 
+    /**
+     * V5.0.9536 — persist one bounded historical-repair batch in one SQLite
+     * transaction. These rows are complete immutable accounting projections,
+     * not current-session executions. They retain the same accounting
+     * validation, in-memory journal, lifetime totals, durable economic ids,
+     * atomic journal stamps and deferred hive upload as [recordTrade], while
+     * avoiding one fsync transaction per restored leg.
+     *
+     * False is an incomplete repair boundary. The caller retries the exact
+     * durable suffix and must not run orphan reconstruction or publish the
+     * account. A pre-existing ledger stamp is required for every row; this
+     * cannot create journal-only cash.
+     */
+    fun recordHistoricalRepairBatch9536(inputRows: List<Trade>, timeoutMs: Long): Boolean {
+        if (inputRows.isEmpty()) return true
+        if (inputRows.size > com.lifecyclebot.engine.truth.CanonicalPaperTransaction6486.HISTORY_REPAIR_JOURNAL_BATCH_9528 ||
+            inputRows.any {
+                !HistoryRepairHive8339.isRepairRow8339(it.reason) ||
+                    !it.mode.equals("paper", true) || it.economicEventId.isBlank()
+            }
+        ) return false
+        ensureInitialized()
+        if (journalWriteExecutor8368 == null || db == null) return false
+
+        val claimedIds9536 = ArrayList<String>(inputRows.size)
+        val prepared9536 = ArrayList<Trade>(inputRows.size)
+        fun releaseClaims9536() {
+            claimedIds9536.forEach { economicEventWritesInFlight.remove(it) }
+        }
+        for (input in inputRows) {
+            val trade = liveSellKey8422(input)?.let { input.copy(economicEventId = it) } ?: input
+            if (trade.economicEventId in durableEconomicEventIds) {
+                stampDurableJournalCommit6641(trade)
+                continue
+            }
+            if (!economicEventWritesInFlight.add(trade.economicEventId)) {
+                releaseClaims9536()
+                return false
+            }
+            claimedIds9536.add(trade.economicEventId)
+            if (isJournalSellLike(trade.side)) {
+                RealizedReturn8163.percent(trade.pnlSol, trade.soldCostBasisSol, trade.entryCostSol, trade.pnlPct)?.let {
+                    trade.pnlPct = it
+                }
+            }
+            val normalizedMode = normalizeTradeModeName(trade.tradingMode)
+            val normalizedProof = normalizeProofState(trade)
+            val normalized = if (normalizedMode != trade.tradingMode || normalizedProof != trade.proofState)
+                trade.copy(tradingMode = normalizedMode, proofState = normalizedProof) else trade
+            val row = CloseOutcomeLabelSanitizer.canonicalize(normalized)
+            if (!isValidAccountingTrade(row) ||
+                !com.lifecyclebot.engine.truth.PaperEconomicAtomicCommit6632.hasLedgerStamp7407(row.economicEventId)
+            ) {
+                releaseClaims9536()
+                return false
+            }
+            prepared9536.add(row)
+        }
+        if (prepared9536.isEmpty()) {
+            releaseClaims9536()
+            return true
+        }
+
+        val finished9536 = java.util.concurrent.CountDownLatch(1)
+        val committed9536 = java.util.concurrent.atomic.AtomicBoolean(false)
+        val enqueuedMs9536 = System.currentTimeMillis()
+        val posted9536 = postJournalWrite8368(Runnable {
+            val database9536 = db
+            var transactionSuccessful9536 = false
+            try {
+                if (database9536 == null) throw IllegalStateException("journal database unavailable")
+                database9536.beginTransaction()
+                for (row in prepared9536) {
+                    val inserted = database9536.insertWithOnConflict(
+                        TradeDbHelper.TABLE, null, tradeToContentValues(row), SQLiteDatabase.CONFLICT_IGNORE,
+                    )
+                    if (inserted <= 0L) throw IllegalStateException(
+                        "historical repair row not inserted: ${row.economicEventId.take(48)}"
+                    )
+                }
+                database9536.setTransactionSuccessful()
+                transactionSuccessful9536 = true
+            } catch (e: Throwable) {
+                try {
+                    ErrorLogger.error("TradeHistoryStore", "Historical repair batch failed: ${e.message}")
+                    PipelineHealthCollector.labelInc("HISTORY_REPAIR_BATCH_FAILED_9536")
+                } catch (_: Throwable) {}
+            } finally {
+                try { if (database9536?.inTransaction() == true) database9536.endTransaction() } catch (_: Throwable) {
+                    transactionSuccessful9536 = false
+                }
+            }
+
+            if (transactionSuccessful9536) {
+                synchronized(lock) {
+                    for (row in prepared9536) {
+                        trades.add(row)
+                        rememberBuy8269(row)
+                    }
+                    if (trades.size > MAX_IN_MEMORY_TRADES) {
+                        val evicted = trades.subList(0, trades.size - MAX_IN_MEMORY_TRADES).toList()
+                        com.lifecyclebot.engine.truth.ReconLag8358.noteWindowTrimmed8358(evicted.size)
+                        trades.subList(0, trades.size - MAX_IN_MEMORY_TRADES).clear()
+                        discardTrimmedBuys8269(evicted)
+                    }
+                    journalRevision7343.incrementAndGet()
+                    latestBuyByMintCache9306.invalidate()
+                }
+                for (row in prepared9536) {
+                    bumpLifetimeFor(row)
+                    durableEconomicEventIds.add(row.economicEventId)
+                    stampDurableJournalCommit6641(row)
+                    noteJournalCommitLatency8368(enqueuedMs9536, row)
+                    try {
+                        HistoryRepairHive8339.deferIfRepairRow8339(row) { uploadCollectiveJournalRow(it) }
+                    } catch (_: Throwable) {}
+                }
+                committed9536.set(true)
+            }
+            releaseClaims9536()
+            finished9536.countDown()
+        })
+        if (!posted9536) {
+            releaseClaims9536()
+            return false
+        }
+        val finished = try {
+            finished9536.await(timeoutMs.coerceAtLeast(1L), java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+        return finished && committed9536.get()
+    }
+
     private fun uploadCollectiveJournalRow(trade: Trade) {
         try {
             // V5.0.3828 — canonical hive trade upload. Executor-side BUY uploads

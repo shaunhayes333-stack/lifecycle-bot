@@ -41,12 +41,12 @@ class Aate9533HistoryRepairCompletionTest {
             .substringBefore("private fun paceHistoryRepairJournal9528")
 
         assertTrue(repair.contains("if (positions.isEmpty()) return true"))
-        assertEquals(2, Regex("if \\(!paceHistoryRepairJournal9528\\(projectedRows9528\\)\\) return false")
+        assertEquals(2, Regex("if \\(!paceHistoryRepairJournal9528\\(projectedRows9528, durableBatch9536\\)\\) return false")
             .findAll(repair).count())
-        assertTrue(repair.contains("!paceHistoryRepairJournal9528(projectedRows9528, force = true)"))
+        assertTrue(repair.contains("!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536, force = true)"))
         assertTrue(repair.contains(") return false"))
         assertTrue(Regex("return true\\s*\\n\\s*}\\s*\\n\\s*/\\*\\*").containsMatchIn(repair))
-        assertFalse(repair.contains("if (!paceHistoryRepairJournal9528(projectedRows9528)) return\n"))
+        assertFalse(repair.contains("if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return\n"))
     }
 
     @Test fun deferredCryptoStartupDoesNotAddMoreRowsAfterAnIncompletePass() {

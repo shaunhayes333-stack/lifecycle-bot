@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9535",
-  "baseline": "c6375b5cea4b6d18659fc7fb5b59c8fb4e9517e6",
-  "hypothesis": "Reject 9534 because its dead-code guard compared the exact recovered tree to a corrupt parent blob and crashed while decoding the Git diff as UTF-8. Keep the exact 9534 production tree, decode diff bytes explicitly, fail closed with a named integrity error for corrupt source, and execute unit cases before the unchanged declaration/reference audit. No exemption, production protection, risk, financial limit, order, wallet, live-mode, sizing, stop, floor or route authority changes.",
+  "version": "5.0.9536",
+  "baseline": "13605bde4e4be13154802b40bb8d9238367efc0a",
+  "hypothesis": "Reject 9535 because the unchanged 120-second runtime witness sampled 4,096 restored BUYs but only about 2,160 restored SELLs: each of 8,192 historical legs used an independent SQLite transaction. Persist each existing bounded 32-row unit in one transaction, stamp journal durability only after commit, and retry a ledger-stamped SELL unless its exact journal event is durable. Keep every event, exact order, timeout and fail-closed prefix fence. No accounting tolerance, witness extension, production protection, risk, financial limit, order, wallet, live-mode, sizing, stop, floor or route authority changes.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
@@ -13,12 +13,12 @@
     "receipts": "AdmissionEdge8180 attaches an optional immutable spent-move record at admission. AICrossTalk records confirmed exact lots independently of signal credit. No new learning authority or order, size, risk or exit policy.",
     "growth_math": "Reporting only: exact ln(1+f*r) from individual outcomes, explicit ruin and missing values, no clipping, pooled-moment substitute or silent resizing. Repeated samples are scenarios, not forecasts.",
     "cash_join": "Read-only exact mode, position, full mint and lane join across buys, partials and terminal sale. Reconcile raw quantity, basis, recorded fees, canonical net and return; separate manual, mixed, eligible non-manual and unknown lots.",
-    "history_repair": "Historical paper projections remain durable and drain through bounded 32-row FIFO batches. Each exact key retires only after ledger and durable journal stamps pair. The repair returns explicit completion; a timeout resets the retry owner and exits before orphan SELL reconstruction, replay or publication. Authority publishes once only after the complete cohort.",
+    "history_repair": "Historical paper projections remain bounded to 32 exact FIFO rows. Each bound is now one SQLite transaction rather than 32 independent transactions. Validation and ledger stamps precede persistence; durable ids, journal stamps, memory rows and deferred upload follow a successful commit. A timeout or transaction failure resets retry ownership and exits before orphan reconstruction, replay or publication. A ledger-stamped SELL retires only when its exact journal event is durable.",
     "heard_retry": "HEARD retains the original episode/source clock, immediate first attempt, two-new-episode fairness, thirty-second deadline and causal InputLanded reruns. Only unchanged fallback retries move to three seconds and the unrelated generic second full pass is removed. Runtime counters retain handoff, first, retry, full-pass, no-full-pass and in-flight denominators.",
     "protective_exit": "Existing RUNNER_GREEN_FLOOR and LIFECYCLE_GREEN_FLOOR reasons remain never-held once breached. Their thresholds, route selection, stop doctrine, sizing and exposure are unchanged; ordinary rapid trails retain launch-rider ownership.",
     "conflict_trace": "Episode replay retains a bounded exact identity for contradictory fill/net/percentage rows and excludes every conflict from payoff windows. Growth cash independently refuses the 2X2Nitaj denominator mismatch rather than choosing a basis.",
     "preservation": "Keep all 9529 R151/R152 per-token economics, landed input receipt, exact-parent scope, 144 entry controls and no-regression gate. Preserve safety, capital limits, live/paper separation, dynamic stops, sliding floors, runner ladders and send authority except for the reproduced protective-floor collision.",
-    "release": "Require actual parent c6375b5cea4b6d18659fc7fb5b59c8fb4e9517e6, current source stamp, dead-code guard integrity tests, all retained controls plus added 9533 production tests, complete Android suites, max-history runtime accounting, all screens, restart, signing, predecessor upgrade, release gate and accepted artifact for one exact commit. Evidence never authorizes extra capital."
+    "release": "Require actual parent 13605bde4e4be13154802b40bb8d9238367efc0a, current source stamp, dead-code guard integrity tests, all retained controls plus the 9536 batch/retry tests, complete Android suites, unchanged 120-second max-history runtime accounting, all screens, restart, signing, predecessor upgrade, release gate and accepted artifact for one exact commit. Evidence never authorizes extra capital."
   },
   "regression_risks": [
     "Genuine runners can extend past mandate. Track rejected moves separately including positive held and simulated outcomes.",
@@ -47,7 +47,7 @@
       "mechanism": "Preserve the immediate HEARD pass and evidence-triggered reruns; pace only unchanged fallback retries at three seconds and remove the generic duplicate full pass.",
       "measure": "First heard to verdict, qualification, ticket and fill separately, including all late/never/waiting cases, plus handoff/first/retry/full/no-full/in-flight retry denominators.",
       "acceptance": "All applicable signals strictly below ten seconds with no waiting or expired observations silently omitted.",
-      "missing": "9532 failed accounting and therefore cannot be a behavior acceptance baseline. No measured 9533 device improvement exists."
+      "missing": "9535 failed accounting and therefore cannot be a behavior acceptance baseline. No measured 9536 device timing exists."
     },
     "buy_delay": {
       "mechanism": "Seal the input once at ADMIT and observe the existing confirmation callback. No change to sender, ticket or fees.",
@@ -56,10 +56,10 @@
       "missing": "No repaired live fills or device timing."
     },
     "speed": {
-      "mechanism": "Drain restored history through a 32-row FIFO, propagate an incomplete boundary as retry, forbid orphan SELL repair on a partial prefix, and reduce unchanged HEARD full-pass amplification.",
-      "measure": "Exact 8,192-row restore and accounting witness; repair completion/retry counters; HEARD handoff/full-pass denominators; pass allocation, heap, PSS, GC, queue ages, screens and restart.",
-      "acceptance": "All projected rows remain durable and ordered; orphan repair begins only after complete history; no false current settlement; first-attempt work is preserved while unchanged retries are bounded.",
-      "missing": "9532 device UI/restart/heap checks passed, but at 155 seconds only 6,474/8,192 historical events were committed and the current accounting witness failed. 9533 cohort completion, allocation/GC and timing remain unverified."
+      "mechanism": "Persist each existing 32-row historical FIFO bound in one SQLite transaction, propagate any incomplete transaction as retry, forbid orphan SELL repair on a partial prefix, and retire ledger-stamped rows only after exact journal durability.",
+      "measure": "Exact 8,192-row restore and accounting witness; transaction count and peak bound; completion/retry counters; allocation, heap, PSS, GC, queue ages, screens and restart.",
+      "acceptance": "All 8,192 projected rows durable and ordered inside the unchanged 120-second window, zero in-flight event, current/reconciled cash, basis, realised and raw quantity, and no false publication.",
+      "missing": "9535 committed 6,255/6,256 observed events at the witness and left seed_sell_2135 in flight; cash and realised remained divergent. The 256-transaction source/model prediction, device allocation/GC and completion time are unverified."
     },
     "profit_capture": {
       "mechanism": "Preserve dynamic stops, profit locks, exits and partials; correct only the reproduced launch-rider ownership collision after a green floor has breached.",
@@ -112,6 +112,7 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528HistoryRepairPressureTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HeardRetryBudgetTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9533HistoryRepairCompletionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt",
     "lifecycle_apk/ci/test_growth_objective_9528.py",
     "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
     "lifecycle_apk/ci/test_new_dead_code.py",
@@ -122,9 +123,12 @@
     "tools/preflight_9529.sh"
   ],
   "non_regression": {
-    "tested_change": "6e2cf95b3d79fa9e87cbe425619b88c47857860ad307ec3c14c604dea89e2e17",
+    "tested_change": "e443267000e5248d8993c92fdada9432f5461a9d920ad9f87d2f42b33bf8803f",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
-    "coverage": {},
+    "coverage": {
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt",
+      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9536HistoricalRepairBatchTest.kt"
+    },
     "phone_status": "unproven",
     "controls": 144,
     "historical_failure_flips": 36,
@@ -132,11 +136,11 @@
   },
   "controlled_comparison": {
     "arms": [
-      "c6375b5cea4b6d18659fc7fb5b59c8fb4e9517e6",
+      "13605bde4e4be13154802b40bb8d9238367efc0a",
       "current tree"
     ],
-    "boundary": "Exact parent 9532 controls remain mandatory. Added controls require incomplete history to stop before orphan SELL reconstruction and require HEARD retry populations to preserve first attempts while bounding unchanged fallback work. All prior entry, cash, protective-floor and conflict controls remain. No order route or wallet is invoked.",
-    "phone": "9532 runtime 49388405120 is rejected: 6,474/8,192 history events were committed at the witness, 2,157 SELL_WITHOUT_MATCHING_BUY_LOT refusals were named, and cash/realised/currentness failed although all device checks passed. The prior 9530 timing/heap population remains the measured retry-amplification baseline. Four cash conflicts remain unresolved; 2X2Nitaj stays a negative control.",
+    "boundary": "Exact parent 9535 controls remain mandatory. Added controls require one atomic SQLite transaction per existing 32-row bound, journal stamps only after commit, incomplete history to stop before orphan reconstruction, and ledger-stamped undurable SELLs to retry. All prior entry, cash, protective-floor, timing and conflict controls remain. No order route or wallet is invoked.",
+    "phone": "9535 runtime 49402885345 is rejected: 6,256 economic events were observed, 6,255 committed, seed_sell_2135 remained in flight, cash differed by 0.401408 SOL and realised by 0.409600 SOL, and no completed passing current window existed. Functional screen/restart checks passed. Four cash conflicts remain unresolved; 2X2Nitaj stays a negative control.",
     "downside": "No prospective profit claim. Existing 9529 entry outcomes must remain byte-for-byte within its locked controls; the added changes can be accepted only if exact lot accounting, history durability, exit ownership and all Android/runtime release gates pass without a matched regression."
   }
 }

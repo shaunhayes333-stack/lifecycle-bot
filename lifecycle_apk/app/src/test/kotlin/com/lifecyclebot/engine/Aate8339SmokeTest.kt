@@ -130,7 +130,8 @@ class Aate8339SmokeTest {
         assertTrue(ths.contains("try { if (!HistoryRepairHive8339.deferIfRepairRow8339(tradeToStore) { uploadCollectiveJournalRow(it) }) uploadCollectiveJournalRow(tradeToStore) } catch (_: Throwable) {}"))
         val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
         assertTrue(repair.contains("reason = \"CROSS_ASSET_HISTORY_REPAIR_6660\", pnlSol = grossPnl,"))
-        assertTrue(repair.contains("TradeHistoryStore.recordTrade(Trade("))
+        assertTrue(repair.contains("durableBatch9536.add(Trade("))
+        assertTrue(repair.contains("TradeHistoryStore.recordHistoricalRepairBatch9536("))
         assertEquals("CROSS_ASSET_HISTORY_REPAIR_6660", HistoryRepairHive8339.REPAIR_REASON_8339)
         // The drain runs after bootstrap (the smoke's crypto-alt init timed out at ~41 s) and holds the 4 096-row seed whole.
         assertTrue(HistoryRepairHive8339.DRAIN_DELAY_MS_8339 >= 60_000L)

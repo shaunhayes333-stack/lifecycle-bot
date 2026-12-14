@@ -48,9 +48,9 @@ def main() -> None:
     assert upload_capacity >= SEEDED_ROWS
 
     for needle in (
-        "paceHistoryRepairJournal9528(projectedRows9528)",
+        "paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)",
         "timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531",
-        "if (!paceHistoryRepairJournal9528(projectedRows9528)) return",
+        "if (!paceHistoryRepairJournal9528(projectedRows9528, durableBatch9536)) return",
         "HISTORY_REPAIR_JOURNAL_BATCH_TIMEOUT_9528",
         "HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528",
     ):
@@ -76,8 +76,23 @@ def main() -> None:
         "if (!historicalProjection9528 && tradeToStore.side.equals(\"SELL\", true)",
         "if (!historicalProjection9528) CanonicalOutcomeBus.publishFromLegacyTrade(tradeToStore)",
         "!HistoryRepairHive8339.isRepairRow8339(trade.reason)",
+        "fun recordHistoricalRepairBatch9536(inputRows: List<Trade>, timeoutMs: Long): Boolean",
+        "database9536.beginTransaction()",
+        "database9536.setTransactionSuccessful()",
+        "stampDurableJournalCommit6641(row)",
     ):
         require(store, needle)
+    batch = store.split("fun recordHistoricalRepairBatch9536", 1)[1].split(
+        "private fun uploadCollectiveJournalRow", 1
+    )[0]
+    assert batch.index("database9536.setTransactionSuccessful()") < batch.index(
+        "stampDurableJournalCommit6641(row)"
+    )
+    require(repair, "HISTORY_REPAIR_LEDGER_STAMP_RETRY_9536")
+    retry = repair.split("HISTORY_REPAIR_LEDGER_STAMP_RETRY_9536", 1)[0].rsplit(
+        "PaperEconomicAtomicCommit6632.Verdict.DUPLICATE_IGNORED", 1
+    )[1]
+    require(retry, "TradeHistoryStore.isDurableEconomicEvent7371(eventId)")
     for needle in (
         "historicalRepairKeys9528",
         "if (!historicalRepair9528) SettlementWake9472.paper.settled()",
