@@ -9036,10 +9036,12 @@ class Executor(
     /** V5.0.9508 — dead-feed age counted from this bot session's start at the earliest, so a position restored
      *  after the app was down is repriced before a dead-feed sell (StaleFeedAnchor9508). */
     private fun staleFeedAge9508(ts: TokenState, nowMs: Long): Long? {
+        // V5.0.3843 — an unknown price timestamp is not a stale feed; eviction waits for a real tick.
+        val feedAnchorMs = ts.lastPriceUpdate.takeIf { it > 0L } ?: return null
         val start = BotService.botStartTimeMs
-        val age = com.lifecyclebot.engine.truth.StaleFeedAnchor9508.feedAgeMs(ts.lastPriceUpdate, ts.position.entryTime, start, nowMs)
-        if (com.lifecyclebot.engine.truth.StaleFeedAnchor9508.heldForSession(ts.lastPriceUpdate, ts.position.entryTime, start, nowMs) &&
-            nowMs - maxOf(ts.lastPriceUpdate, ts.position.entryTime) >= 10L * 60_000L && (age ?: 0L) < 10L * 60_000L) {
+        val age = com.lifecyclebot.engine.truth.StaleFeedAnchor9508.feedAgeMs(feedAnchorMs, ts.position.entryTime, start, nowMs)
+        if (com.lifecyclebot.engine.truth.StaleFeedAnchor9508.heldForSession(feedAnchorMs, ts.position.entryTime, start, nowMs) &&
+            nowMs - maxOf(feedAnchorMs, ts.position.entryTime) >= 10L * 60_000L && (age ?: 0L) < 10L * 60_000L) {
             try { PipelineHealthCollector.labelInc("STALE_FEED_EVICT_HELD_FOR_SESSION_9508") } catch (_: Throwable) {}
         }
         return age
