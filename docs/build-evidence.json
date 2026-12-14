@@ -1,92 +1,94 @@
 {
-  "version": "5.0.9512",
-  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
-  "hypothesis": "The 20:49 Brisbane 9510 capture shows held trust and BCAT paired exit marks 12,464 ms and 12,059 ms apart (RunnerDoctrine8584 pairGapMs) while the 500 ms monitor re-read the same mark 175 and 665 times; 11 live losses averaged -21.8 % against -10 % to -15 % stops. The held reserve mark asked for a new pool read only when the last was 8 s old and that read waited PoolBatch8418's 2 s flush. 9512 asks for a held live position's read from 1.5 s old, drains held reads first on a 250 ms flush and re-asks the reserve-first exit quote on each new read. Separately, all kept closes printed a +31.9 % mean while the balance lost 5.05 SOL and no component scores balance growth; 9512 prints the R135 growth objective (mean ln(1 + f*r)) for the balance, at a $25 stake fraction and per refusing door, and records every refused coin's 1/5/15/60-minute move and peak so the gates can be graded coin by coin. A pump coin judged without its heard create re-asks for it (walkBusy=138, NO_CREATE_HEARD_9348=1,425).",
+  "version": "5.0.9526",
+  "baseline": "ed4820a9237e9361805907e6cfddd881181e22dc",
+  "hypothesis": "Two rules in the 22:01 Brisbane 9511 capture act on a lane number in place of the coin, read runner row by runner row. (1) 9520: PROJECT_SNIPER qualified 5 of 54 and sent 0 to the final decision gate; its buy block ran 46 times and the pooled forecast refused all 46 while its proof had 0 graded calls. (2) 9526: the expected-move test priced 27 named 4x runners at exactly 0.0 % by subtracting each coin's run from the lane's fixed mandate; 10 of those rows show no safety, structure or creator refusal beside it (JEMO, EED2GB, 29U4x7, HhRJEB, 9Rnuds, the coin printed as a diamond, GyUL6h, AUGMENTE, 2q7Wap, 645w4D). R13's forming-run trial held 0 of 20,000 members because only a paper pass enrolled and the phone is live only. Binding each of these through the coin's own graded record lets those coins reach the checks that read the coin itself. Whether they are then admitted, bought or profitable is unproven, and the non-runner side of the mandate cut is unmeasured.",
   "latency_target": {
     "strict_less_than_ms": 5000,
-    "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
-    "population": "Every exact live held position with a pool or curve reserve read.",
-    "status": "NOT_MET on 9510: pairGapMs 12,464 and 12,059 ms. Candidate phone outcome UNPROVEN."
+    "clock": "A live buy ticket or sell rule's decision through signed send and on-chain confirmation (owner 14 Dec: 'speed up the point from where a decision is made to landing'). Watching a coin before its buy signal is intended and is not this clock.",
+    "population": "Every live sale from coin exit, profit floor, rung, mode partial and plan HALF, including not-applied and refused attempts; queue wait reported as liveSellLane9511 queueMs.",
+    "status": "NOT_MET on 9510: CHROME floor sale 5.10 s decision -> landing with 3.08 s before the executor; SELL p90 80.8 s. Candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "held exit price": "HeldHotMarkAuthority7419 asks OnChainDepth8038.requestHeld9512 for exact live holdings; PoolBatch8418 drains those first; HeldExitQuote8189 re-asks on a newer read. No stop, trail, floor, size or permission changes.",
-    "growth objective": "GrowthObjective9512, EconomicScorecard9037 money9512 and PipelineHealthCollector Door growth print R135. Report-only: nothing admits, refuses or sizes from them.",
-    "refused paths": "RefusedPath9512 records refused observations from ForwardReturnLabeler7731's accepted marks. Report-only, bounded at 2,000 coins.",
-    "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
+    "forecast binding (9520)": "PerCoinBind9520.forecastBinds9520 is the one test for whether a pooled forecast's refusal cancels the sniper lane's buy: a recorded hard-safety fact, or PROVEN and not degenerate.",
+    "expected move (9526)": "StrategyMove8153.expected8153 is still the one read of a coin's expected move; it now returns the number before the spent-move cut beside the number after it. NetEdge8030.spentCutGraded9526 lets the cut on basis MANDATE refuse an entry only when PerCoinTruth9256.binds9256(MANDATE_MOVE_SPENT_9526) binds, or the lane has no grading design. Bases RANGE, H1 and RANGE_SPARSE are untouched. Cost is unchanged.",
+    "forming-run trial (9526)": "LiveEdgeGate7877.formingRunTrial9302 still returns the same pass (lane listed, forming, paper or proven). A live refusal now also enrols the coin as a shadow member through PerCoinTruth9256.noteFormingShadow9526; a shadow member is never bought and never passes.",
+    "downstream": "Safety, structure, creator, data-completeness, the chase rule, the buy-the-high door, FinalDecisionGate, TradeAuthorizer, sizing, wallet, loss-limit and exit-safety checks are unchanged and still decide each coin.",
+    "per-coin rows": "PerCoinBind9520 and SpentMove9526 each keep at most 240 rows (full mint, lane, the coin's numbers, bound or advisory) and print the newest 60. Rows have no trading authority.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
-    "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
-    "Held and background drains share PoolBatch8418's one scheduler thread, so a held read can still wait behind a running background call.",
-    "The exit quote re-ask is a local reserve computation at most every 400 ms; the Jupiter fallback keeps its 2.5 s debounce.",
-    "Re-asking a missing create on each judgement is bounded by the hydrator's queue cap of 8 and its own dedupe.",
+    "More coins that already ran reach the later entry checks in every graded lane. The 8529/8535 cut was written after recorded top-buy losses; while the door is unproven a coin bought at its high can lose. Stake, wallet, loss-limit and exit-safety checks are unchanged and bound each loss, and the door binds again by itself once its refused coins are graded losers.",
+    "More PROJECT_SNIPER candidates reach the final decision gate (9520). The lane's pooled record is negative; downstream per-coin checks decide each coin.",
+    "If the forming-run shadow trial proves in a lane (100 graded members, mean - 2 SE above zero), live starts passing forming runs through the chase rule there, as R13 always specified. Shadow members are refused coins, so their paths may differ from coins the bot would have filled.",
+    "Move8153 gained a fourth field with a default; every existing constructor call and copy keeps its meaning. The 7406 terminal behaviour and every 8153/8418/8529/8535 expected-move test must still pass.",
+    "The row books are bounded and synchronized; they must never throw into the buy path (every call is wrapped).",
     "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source change. Pump coins without a heard create re-ask for it when judged.",
-      "measure": "launchFacts8840 sniperUnread9340 NO_CREATE_HEARD_9348 and creates9436 reAskedWhenJudged9512.",
-      "acceptance": "NO_CREATE_HEARD_9348 falls as a share of judgements; no rise in walk failures.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No source, sampling or retention change.",
+      "measure": "Same as 9512.",
+      "acceptance": "No change in discovered coins.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "buys": {
-      "mechanism": "No buy size, risk, score, safety or permission change.",
-      "measure": "Per buy leg as 9511.",
-      "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "An unproven pooled forecast no longer cancels a qualified sniper coin (9520). An unproven lane-mandate cut no longer scores a coin 0 % before the checks that read the coin (9526). No size, score, safety or permission change.",
+      "measure": "Per coin: spentMove9526 and perCoinBind9520 rows by mint, the door each coin met next, ticket, fill, and its own path afterwards. PROJECT_SNIPER chain per coin: qualified, final-gate seen, admitted or refused with its named reason.",
+      "acceptance": "Final-gate seen is above 0 for qualified sniper coins; each spentMove9526 row shows the coin's next door; formingRunProof9302 entries above 0; no buy without the final gate, admission and authorizer; no duplicate or unauthorised buy.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Unchanged; watching a coin before its buy signal is intended.",
-      "measure": "Heard to decision stays reported.",
+      "mechanism": "Unchanged.",
+      "measure": "Heard to decision stays reported, not targeted.",
       "acceptance": "No new waiting rule.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "buy_delay": {
       "mechanism": "Unchanged.",
       "measure": "Ticket to confirmed p50/p90 under 5 s.",
-      "acceptance": "Every live buy under 5 s decision to landing.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "acceptance": "Every live buy under 5 s decision to landing, with failures kept.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "speed": {
-      "mechanism": "Held exit prices refresh from a 1.5 s old read on a 250 ms held flush.",
-      "measure": "trailReport9497 pairGapMs per held coin; batch8418 held9512{queued drains}; reserveFirst8486 heldTopUps9512.",
-      "acceptance": "pairGapMs under 3 s for held coins with a pool or curve read.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "One boolean test and one bounded row per forecast refusal; no new provider call.",
+      "measure": "Cycle time and allocation lines as in 9511.",
+      "acceptance": "No measurable change.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "profit_capture": {
-      "mechanism": "Stops and trails decide on a price seconds old, so a loss is cut nearer its stop.",
-      "measure": "Per losing live close: realised % vs the lane stop; refusedPath9512 per refused coin.",
-      "acceptance": "Average live loss within 3 points of its stop.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No exit change.",
+      "measure": "Per sniper position: entry, peak in hold, exit rule, banked net.",
+      "acceptance": "Each sniper trade reported on its own row; no average over trades used as a grade.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     },
     "net_equity": {
-      "mechanism": "R135 prints balance log-growth per trade, the same at a $25 stake fraction, trades per doubling and trades to $1,000,000. The 7-day replay (n302, wr 19.5 %, -6.16 %/trade at f 0.118) shrinks the balance; break-even needs average loss of -3.5 % or less, or average win of +46 % or more.",
-      "measure": "money9512 logGrowth/trade at $25 and tradesPerDoubling, reconciled by money9040.",
-      "acceptance": "Positive logGrowth/trade at $25 with its standard error above zero over at least 100 live closes, with reconciled equity growth.",
-      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
+      "mechanism": "No accounting, exposure or sizing change. Coins that already ran can reach the later entry checks, toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
+      "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
+      "acceptance": "Positive reconciled automatic equity before any financial claim.",
+      "missing": "No 9520 or 9526 phone capture yet. The 22:01 capture names the 27 zero-scored runners and counts the 46 sniper refusals without mints; it names no coin the mandate cut refused that did not run. Unit tests establish the rules only; financial outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolBatch8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusedPath9512.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinBind9520.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SpentMove9526.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StrategyRunner8153.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/NetEdge8030.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PerCoinTruth9256.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveEdgeGate7877.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512HeldMarkFreshnessTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512GrowthObjectiveTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9520PerCoinBindTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9520SniperForecastWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9526SpentMoveWiringTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9302FormingRunProofTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7406MonotonicAuthorityRegressionTest.kt",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Main 044a48d8169274422f95e770979caf319cc970b1 (5.0.9511); the 20:49 Brisbane 9510 capture for held mark gaps.",
-    "candidate": "A held reserve read 1.5 s old is asked for again (9510: 8 s); held reads drain on a 250 ms flush (background 2 s). Growth tests: one +300 % and four -60 % closes average +12 % yet shrink the balance at f 0.5; a 0.0515 SOL stake is f 0.118 of $25 at $57.27. The 7-day replay at f 0.118 gives -6.16 %/trade, so the balance shrinks; +5 %/trade would need about 118 trades per doubling and 1,802 to $1,000,000."
+    "baseline": "Main ed4820a9237e9361805907e6cfddd881181e22dc (5.0.9512). The 22:01 Brisbane capture (5.0.9511, same entry rules): 46 of 46 sniper buy-block runs zeroed by the forecast; 27 named runners scored 0.0 % on the lane mandate; forming-run trial entries 0 of 20,000.",
+    "candidate": "With the capture's state the forecast refusal is advisory for the 46 sniper runs; a coin priced on the lane mandate whose cut alone stops it clearing cost keeps the mandate number until MANDATE_MOVE_SPENT_9526 binds, and is printed on its own row; a live-refused forming coin joins the trial as a shadow member. Outcome of those coins is not known."
   }
 }

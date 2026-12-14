@@ -78,6 +78,8 @@ classpath="$deps_dir/kotlinx-coroutines-core-jvm-1.8.1.jar:$deps_dir/kotlin-stdl
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
+  "$sources/truth/SpentMove9526.kt"
+  "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/SellLane9511.kt"
   "$sources/truth/StaleFeedAnchor9509.kt"
   "$apk_dir/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt"
@@ -184,6 +186,8 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/Aate9526SpentMoveTest.kt" \
+  "$tests/Aate9520PerCoinBindTest.kt" \
   "$tests/Aate9511DecisionToLandingTest.kt" \
   "$tests/Aate9509StaleFeedAnchorTest.kt" \
   "$tests/Aate9508BuyerFlowAllocationTest.kt" \
@@ -224,6 +228,8 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.Aate9526SpentMoveTest \
+  com.lifecyclebot.engine.Aate9520PerCoinBindTest \
   com.lifecyclebot.engine.Aate9511DecisionToLandingTest \
   com.lifecyclebot.engine.Aate9509StaleFeedAnchorTest \
   com.lifecyclebot.engine.Aate9508BuyerFlowAllocationTest \

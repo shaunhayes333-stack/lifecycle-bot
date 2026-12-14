@@ -65,6 +65,7 @@ object PerCoinTruth9256 {
         "MEME_BUYS_THE_HIGH_8582", "CHASING_SPIKE_8065", "LIVE_RUNNER_STALE_COIN_8627",
         "CANONICAL_V3_SCORE_FLOOR_7243",   // V5.0.9462 — the generic score floor, for a coin its own admission passed
         "LANE_LIQ_BAND_PATH_LOSING_9467", // exact lane/mode/setup/market/band/recipe path evidence, never pool depth
+        "MANDATE_MOVE_SPENT_9526",        // V5.0.9526 — the lane mandate minus the coin's own run (SpentMove9526.DOOR_9526)
     )
 
     /**
@@ -703,6 +704,21 @@ object PerCoinTruth9256 {
         if (!formingProof9302.offer(mint, lane, nowMs, paper)) return
         queueFormingWrite9302()
         if (worker == null) start9256()
+    }
+
+    /**
+     * V5.0.9526 — a forming coin that LIVE refused at the chase rule joins R13's trial as a shadow member (LiveEdgeGate7877.
+     * formingRunTrial9302): one first decision per full mint and lane, exactly like a paper pass, never bought on this call.
+     * Returns whether a new member was enrolled.
+     */
+    internal fun noteFormingShadow9526(mint: String, lane: String, nowMs: Long): Boolean {
+        load9256()
+        if (!loadForming9302()) { if (worker == null) start9256(); return false }
+        if (!formingProof9302.offer(mint, lane, nowMs, true)) return false
+        try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FORMING_RUN_SHADOW_ENROLLED_9526_$lane") } catch (_: Throwable) {}
+        queueFormingWrite9302()
+        if (worker == null) start9256()
+        return true
     }
 
     /** Keep a valid exact-mint legacy clearance; otherwise R13 consumes the trial it actually produces. */
