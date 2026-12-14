@@ -9775,3 +9775,7 @@ The offline downside-aware comparison selected 34 of 336 eligible CYCLIC mints. 
 The first Android test failure on 9501 reproduced against the exact 9503 source. Aate8418FdgEvaluateTextTest protects the original economics and return block byte for byte. Move the receipt to the successful size adjustment and read it only on a matching live decision. The same guard is now run before Android compilation. It was unchanged throughout the repair. The oracle checks settlement against forecast time and verifies owner identity before consuming a position receipt. A stale or unrelated close cannot spend that position's learning evidence.
 
 The complete 9501 suite also identified the held-quote regression inherited from 9499, addressed by the 9503 integration. Retain the two independent tests for unverified and contradictory pool identities. Inspect the full Android jobs and phone evidence before judging trading performance.
+
+## 5.0.9508. A restored position is priced before a dead-feed sell
+
+Owner capture 14 Dec 13:51 (9507): at the 9504 start (11:18 Brisbane, under 24 s uptime) restored LOOKSMAX, EU5eoL and UOX sold as data_quality_stale_feed_evict with feed ages of 348-349 minutes that were outage time (priceAge 20,930-20,946 s). StaleFeedAnchor9508 counts feed silence from the bot session start at the earliest. Thresholds, the paper fast tier, the runner bypass and the confirmed startup sweep are unchanged. See docs/forensics/9508-restart-stale-feed.md.

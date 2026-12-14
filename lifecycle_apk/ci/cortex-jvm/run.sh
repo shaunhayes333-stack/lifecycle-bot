@@ -68,6 +68,7 @@ classpath="$deps_dir/kotlin-stdlib-1.9.24.jar:$deps_dir/annotations-13.0.jar:$de
 python3 "$script_dir/extract_field_manual.py" "$sources/truth/FieldManual7715.kt" "$output_dir/FieldManual7715.kt"
 python3 "$script_dir/extract_strategy_rank.py" "$sources/truth/StrategyRank8153.kt" "$output_dir/StrategyRank8153.kt"
 production=(
+  "$sources/truth/StaleFeedAnchor9508.kt"
   "$apk_dir/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt"
   "$sources/PassFrame9499.kt"
   "$sources/FdgBrainChain.kt"
@@ -172,6 +173,7 @@ printf 'Compiling tests against the separate production module (Gradle-style fri
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath:$output_dir/production.jar" \
   -Xfriend-paths="$output_dir/production.jar" -d "$output_dir/tests.jar" \
+  "$tests/Aate9508StaleFeedAnchorTest.kt" \
   "$tests/Aate9507ApprovalPatternAllocationTest.kt" \
   "$tests/Aate8418FdgEvaluateTextTest.kt" "$tests/AateCyclicGateEvidenceTest.kt" "$tests/AateForwardLabelCostTest.kt" "$tests/AateBuildEvidenceTest.kt" "$tests/Aate9499OfferWorkerTest.kt" \
   "$tests/Aate9499ReceiptsTest.kt" \
@@ -209,6 +211,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
 printf 'Running pure-model behavior tests (not Android/service integration).\n'
 cd -- "$apk_dir/app"
 java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/app/src/test/resources" org.junit.runner.JUnitCore \
+  com.lifecyclebot.engine.Aate9508StaleFeedAnchorTest \
   com.lifecyclebot.engine.Aate9507ApprovalPatternAllocationTest \
   com.lifecyclebot.engine.Aate8418FdgEvaluateTextTest com.lifecyclebot.engine.AateCyclicGateEvidenceTest com.lifecyclebot.engine.AateForwardLabelCostTest com.lifecyclebot.engine.AateBuildEvidenceTest com.lifecyclebot.engine.Aate9499OfferWorkerTest \
   com.lifecyclebot.engine.Aate9499ReceiptsTest \

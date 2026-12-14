@@ -9093,8 +9093,17 @@ class Executor(
                 // stale feed. Do not let Long.MAX_VALUE become an exit trigger or
                 // journal reason. Restored positions stamp lastPriceUpdate; if a
                 // legacy row still has none, stale-feed eviction waits for a real tick.
-                val feedAnchorMs = ts.lastPriceUpdate.takeIf { it > 0L }
-                val feedAgeMs = feedAnchorMs?.let { (nowMs - maxOf(it, ts.position.entryTime)).coerceAtLeast(0L) }
+                // V5.0.9508 — the silent time counts from this bot session's start at the earliest, so a position
+                // restored after the app was down is repriced before a dead-feed sell (StaleFeedAnchor9508).
+                val sessionStart9508 = BotService.botStartTimeMs
+                val feedAgeMs = com.lifecyclebot.engine.truth.StaleFeedAnchor9508.feedAgeMs(
+                    ts.lastPriceUpdate, ts.position.entryTime, sessionStart9508, nowMs)
+                if (ts.lastPriceUpdate > 0L && nowMs - maxOf(ts.lastPriceUpdate, ts.position.entryTime) >= 10L * 60_000L &&
+                    com.lifecyclebot.engine.truth.StaleFeedAnchor9508.heldForSession(
+                        ts.lastPriceUpdate, ts.position.entryTime, sessionStart9508, nowMs) &&
+                    (feedAgeMs ?: 0L) < 10L * 60_000L) {
+                    try { PipelineHealthCollector.labelInc("STALE_FEED_EVICT_HELD_FOR_SESSION_9508") } catch (_: Throwable) {}
+                }
                 // V5.9.1264 — FAST-EVICT TIER for genuinely-dead paper micros.
                 // Runtime evidence (build 3228, 21:52): 20/20 slots pinned by
                 // pump.fun micros with vol1h=$0 that NEVER tick → PnL stuck at

@@ -1,88 +1,79 @@
 {
-  "version": "5.0.9507",
-  "baseline": "44cb0ce76c9c2ad1134946a784c611fdd490b545",
-  "hypothesis": "The 9505 phone capture has zero live fills, a false executable-minimum refusal caused by optional 3% headroom, and 51% blocking GC. Bound optional headroom by the unchanged risk position cap so the ordinary route floor can reach the complete risk decision. Remove repeated learned-signature splitting without caching or changing scores. Correct episode-unit labels so provisional FDG allowances cannot be mistaken for sealed orders or fills.",
+  "version": "5.0.9508",
+  "baseline": "7de8773944d9df42456f053360190b9af131240b",
+  "hypothesis": "The 9507 capture shows three live positions restored after about six hours with the app not running (LOOKSMAX, EU5eoL, UOX) sold within 24 s of the 9504 start as data_quality_stale_feed_evict_feedAge348-349m, with priceAge 20,930-20,946 s. The dead-feed clock counted time the bot was not running, so the sell was decided before any current price was read and before the startup hard-floor sweep could confirm the loss. Start the silent-feed clock no earlier than this bot session, so a restored position is repriced and handled by its ordinary stops, locks and the startup sweep, and still evicts if its feed stays silent for the full ten minutes of the session.",
   "authority": {
-    "FDG": "Select optional seal headroom only when the existing wallet, cash and risk position caps fund it. Otherwise retain the original configured/route floor. Complete admission, risk, fee, depth, sealed-economics and finality checks remain binding. The evaluate body remains byte-identical to 9506.",
-    "native scorer": "Read current counts and expectancy on every call. Preserve exact precedence, minimum samples, longest-subset preference, tie order, score conversion and bootstrap rules. No vote or selected pattern is cached.",
-    "diagnostics": "Relabel existing evidence counters as candidate episodes and FDG results, not unique mints or sealed orders. Do not change counter keys, values, authority or bounded-record semantics.",
-    "release gate": "Keep required and full historical tests, signing/security, in-place upgrade, Android35 release ART/bootstrap/first loop and exact-commit runtime acceptance. Retain the 391-declaration ceiling and startup extraction."
+    "dead-feed eviction": "Executor's universal stale-feed eviction reads its silent time from StaleFeedAnchor9508: the latest of the last tick, the entry and BotService.botStartTimeMs. The 10 min / 20 min thresholds, the paper fast tier, the 6651 refresh hold, the runner bypass and its provenance guard, paper settle-in and the 9188 pool-gone booking are unchanged.",
+    "startup sweep": "Unchanged. The confirmed two-read hard-floor sweep remains the owner of underwater restored positions.",
+    "diagnostics": "STALE_FEED_EVICT_HELD_FOR_SESSION_9508 counts passes where the old clock was past ten minutes and the session clock was not.",
+    "release gate": "Keep required and full historical tests, signing/security, in-place upgrade, Android35 release ART/bootstrap/first loop and exact-commit runtime acceptance. FinalDecisionGate is untouched."
   },
   "regression_risks": [
-    "A fallback route minimum must still fit every actual risk, liquidity, fee, cash and lane-envelope constraint. Replay below-floor and CAP+LOSS cases; never infer an eventual fill from a passed size gate.",
-    "The earlier headroom equity read may differ from the later complete risk read. The complete risk decision and execution-time wallet/price controls remain authoritative; no earlier read grants permission.",
-    "Literal signature splitting has empty-segment, duplicate, Unicode and first-encounter semantics. Compare the new selector with the exact old expression over randomized and adversarial books and changed records.",
-    "A JVM allocation benchmark does not establish total phone allocation, GC or latency. Keep the full workload, owner history, queue loss and missed opportunities open until a new capture.",
-    "Candidate episode counts are not unique mints and provisional FDG results are not sealed tickets. Keep exact identity joins and canonical fills separate.",
-    "Actual release ART and in-place upgrade must pass; package verification or debug startup cannot substitute. Preserve PIN and data without reset.",
-    "No change to capital limits, dynamic stops, sliding profit locks, runner reserve, executor economics or realized accounting. Existing open audit obligations remain open."
+    "A restored position whose feed really is dead and whose price cannot be read stays open up to ten more minutes after a restart. Ordinary stops cannot fire on a stale price in that window; the startup sweep skips positions it cannot price. Eviction still fires at ten minutes.",
+    "botStartTimeMs is set inside startBot after the deferred sweep is launched. Any exit pass before it is set reads 0 and uses the previous clock unchanged.",
+    "A stop and start of the bot inside one process restarts the clock, which delays eviction by at most ten minutes for a feed that was already silent.",
+    "No change to entries, gates, sizing, FDG, exit thresholds, runner reserve, accounting or learning exclusions. The three 11:18 sells were real chain fills at the market of the time; this build does not claim they would have closed higher."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No feed, hunter or discovery eligibility change. Reduced scorer allocation may give existing lane processing more useful time; verify exact timely offers and misses.",
+      "mechanism": "No feed, hunter or discovery change.",
       "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
-      "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "acceptance": "No reduction in matched intake.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "buys": {
-      "mechanism": "Remove false CAP rejection when optional 3% padding exceeds the unchanged position cap but the ordinary executable floor fits. All actual risk and send-time constraints still run.",
+      "mechanism": "No entry change. Positions restored after a restart keep their slot until repriced or ten session minutes pass.",
       "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
-      "acceptance": "The exact cap-bound fixture chooses 0.05 instead of 0.0515 and passes the complete existing risk decision. Below-floor, cash, fee, liquidity, lane and stop-loss failures remain refused. Require exact automatic ticket/send/fill receipts before claiming restored trading.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "acceptance": "No loss of buy capacity from held restored slots beyond ten minutes after start.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "decision_delay": {
-      "mechanism": "Avoid allocating signature lists for every learned pattern on native fallback lookups. No cached verdict, slower cadence, shortened study window or freshness relaxation.",
+      "mechanism": "No admission or verdict change.",
       "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
-      "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "acceptance": "Unchanged on the same population.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "buy_delay": {
-      "mechanism": "No executor, RPC, send or confirmation changes. Measure any additional eligible attempt separately from quote refusal and confirmed fill.",
-      "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
-      "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "No executor, RPC, send or confirmation change.",
+      "measure": "Decision to sent, sent to confirmed and heard to confirmed p50 and p90 with unfilled count.",
+      "acceptance": "Unchanged.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "speed": {
-      "mechanism": "Preserve the startup fix and reduce one measured scorer allocation source. Compare actual old/new selection and allocation, then release startup and sustained phone GC independently.",
-      "measure": "Release ART verification, PIN to dashboard/service bootstrap and first loop, crash or VerifyError count; report seeded restart retention, heap and GC independently.",
-      "acceptance": "Require unchanged selection across 5,000 randomized books and materially lower allocated bytes in the fixed 513-pattern fallback workload. The exact signed 9507 APK must pass all release upgrade/ART/bootstrap/first-loop gates and same-commit runtime; confirm phone behavior separately.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "One extra pure comparison per held position per exit pass; no allocation beyond a boxed Long.",
+      "measure": "Release ART verification, bootstrap, first loop, crash or VerifyError count, heap and GC.",
+      "acceptance": "The exact signed 9508 APK passes every release upgrade/ART/bootstrap/first-loop gate and same-commit runtime.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "profit_capture": {
-      "mechanism": "Entry sizing correction can allow an otherwise refused candidate to continue. No exit policy change. Preserve dynamic stops, sliding locks, partial ownership and runner reserve; no modeled peak is realized profit.",
-      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
-      "acceptance": "Require no lost sliding-floor rungs or runner reserve and improved automatic realized net capture on matched trials. Report no-fill opportunities, losses, manual exits, giveback and uncertainty rather than counting later highs as attainable proceeds.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "A restored position is no longer sold on outage time alone. It is repriced, then its dynamic stop, sliding lock, runner logic and the confirmed startup sweep decide, with dead-feed eviction ten minutes into the session as before.",
+      "measure": "Per restored position after each restart: first fresh price age, exit reason, seconds from start to exit and after-cost result, separating STALE_FEED_EVICT_HELD_FOR_SESSION_9508 rows.",
+      "acceptance": "No restored live position sold as data_quality_stale_feed_evict in the first ten minutes of a session; every restored exit names a priced reason.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     },
     "net_equity": {
-      "mechanism": "No accounting, deposit, exposure or risk-budget changes. A corrected sizing decision and lower allocations do not establish after-cost account growth.",
-      "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
-      "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
-      "missing": "9505 owner-phone reference only: zero live fills, one sealed attempt, no subsequent 9507 capture or matched executable outcome. Local controlled tests establish software behavior; Android acceptance and forward after-cost outcomes remain separate."
+      "mechanism": "No accounting, deposit, exposure or risk-budget change.",
+      "measure": "End minus start wallet and marked open inventory less external net deposits after all fees.",
+      "acceptance": "Positive net improvement on held-out reconciled live windows before any claim.",
+      "missing": "Only the 9507 owner capture of 14 Dec 2026 13:51 Brisbane (703 s uptime) and the 11:18 restart sells in it. Controlled JVM tests establish the clock only; no 9508 phone capture, restart outcome or after-cost result yet."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LiveRiskPolicy7807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/EducationSubLayerAI.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/v3/scoring/ApprovalPatternMatch9507.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/DecisionEpisode8535.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradePath9074.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/StaleFeedAnchor9508.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9508StaleFeedAnchorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ExecutableFloorTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9507ApprovalPatternAllocationTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9074WiringAuditTest.kt",
-    "lifecycle_apk/ci/test_executable_floor_9507.py",
     "lifecycle_apk/ci/test_fdg_startup_9505.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
     "ci/test_release_startup_failure.py",
-    "ci/test_upgrade_data_access_8418.py",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Code parent 9506 44cb0ce76c9c2ad1134946a784c611fdd490b545. Latest owner evidence is 9505 d566b1766, captured 14 Dec 2026 12:38 Brisbane, SHA256 72a767c66febcbc667b8f7ef1d4441ba14b35c618e7db4a507ffe9c7851475e4. 1,118s uptime, zero live fills, one sealed executor attempt, 51% blocking GC. The old 9499 heap-map subsection is not current 9505 evidence.",
-    "candidate": "Actual selector and complete risk-decision tests replay the numerical cap boundary and preserved refusal walls; a negative control with the old selector fails two cases. Approval selection matches the exact old algorithm on 5,000 randomized books. A warmed 513-pattern/100-read run allocated 23,060,808 bytes before and 100,048 after. That workload is not a phone-memory forecast. Keep all release acceptance gates.",
-    "financial_status": "No 9507 phone outcomes or restored trading/profit claim. The one identified 9505 executor attempt failed the current sealed economics check; no change to that guard is justified by this capture."
+    "baseline": "Code parent 9507 7de8773944d9df42456f053360190b9af131240b. Owner evidence: 9507 capture aate_pipeline_20261214_135154, 14 Dec 2026 13:51 Brisbane, 703 s uptime. It holds the 11:18 9504-start sells of LOOKSMAX, EU5eoL and UOX (feedAge 348-349 min, priceAge 20,930-20,946 s, held 349-370 min) and today's 3 closes, all losses, net -0.0613 SOL.",
+    "candidate": "Aate9508StaleFeedAnchorTest replays those three rows: the previous clock gives 349, 348 and 349 minutes (eviction); with a session start 24 s before the decision the clock gives 24 s (held). A feed still silent ten session minutes later evicts; a feed that died during the session, an unknown tick and an unknown session start are unchanged.",
+    "financial_status": "No 9508 phone outcome. The report has no price for those three coins after 11:18, so the result of holding them cannot be measured; no profit claim."
   }
 }
