@@ -406,3 +406,15 @@ R130 supplements R100, R103 and R129. Live per-coin profit protection uses the e
 ## R132. Evidence for each release
 
 Each main build carries an engineering specification tied to its parent. It must identify the change, component responsibilities, failure cases, tests, acceptance measures and missing proof across discovery, confirmed buys, decision latency, purchase latency, speed, automatic profit capture and net account equity. Keep per-token evidence and separate manual outcomes. See [the release protocol](BUILD_EVIDENCE.md).
+
+## R133. Decision to landing for every live sale
+
+Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing. if a coin needs to be watched while we wait for the right buy signal that is the l9gical behaviour”.
+
+Speed is measured from a live decision (a sealed buy ticket or a sell rule firing) to the transaction landing on chain, with a target under 5 seconds. Watching a coin while waiting for the right buy signal is intended and is not this clock. Every live exit sale from coin exit, profit floor, rung and mode or plan partials carries its own decision time (`ExecTrace9087.sellTrigger9087`) and starts on its own threads (`LiveSellLane9511`), never behind the shared IO pool. Paper sales keep their path. The lane decides nothing: every existing entry, lease, venue and executor check still applies. Evidence: Aate9511DecisionToLandingTest; the 9510 CHROME floor sale decided at mark 1797245107211, reached the executor 3.08 s later and landed 5.10 s after its decision at -22.87 %.
+
+## R134. A $25 starting balance to $1,000,000 plus, no exceptions
+
+Owner, 14 December Brisbane: “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”.
+
+The goal is a $25 starting balance grown to $1,000,000 plus. Work goes in this order: fix what is broken first, then tune forward. Each build's evidence states how it moves the bot toward compounding from a small balance. R130 still holds: the goal alone authorises no increase in exposure and no live order.

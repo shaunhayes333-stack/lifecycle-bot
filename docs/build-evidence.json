@@ -1,103 +1,86 @@
 {
-  "version": "5.0.9510",
-  "baseline": "ba6a3c9c465f0e5d62819aa067b30e08d228eced",
-  "hypothesis": "The 9509 phone capture shows first-verdict p50 58.2 seconds, 405 failed strict-under-ten-second cases among 447 retained decisions and waiting coins, and one first-heard-to-fill interval of 294.6 seconds. Fix three traced sources of unnecessary work: repeated launch-flow collection trees on native reads; a telemetry-only L7 branch synchronously rebuilding the historical leaderboard on entry workers; and authority-table grading/save escaping the exclusive background memory permit. Preserve exact inputs, clocks, numerical outputs, safety and order authority. Add exact lot/attempt refusal receipts to resolve the protective-exit wait without assigning unrelated aggregate failures to a trade. Close the batch-admission race where memory pressure changes while a job waits for the turn: recheck the existing LIVE deferral policy after acquisition before any work starts.",
+  "version": "5.0.9511",
+  "baseline": "129c963013e082c50866590073e810e611bc2b63",
+  "hypothesis": "The 20:49 Brisbane 9510 capture shows buy decision-to-confirmed of 1.7-5.1 s on 8 of 9 legs (12.4 s with 11.5 s on chain), but SELL exec5s p90 80.8 s with 14 of 23 timed sells on CALL_FALLBACK, so their decision time is unmeasured. CHROME (EoyU9N) shows why: its profit floor decided at mark 1797245107211 (-7.04 %), the executor reserved the sale at 1797245110294 (3.08 s later) and it landed at 1797245112313 for -22.87 %. Coin-exit, profit-floor, rung and mode/plan partial sales launched on the shared Dispatchers.IO pool, the only live exit path not on a dedicated exit pool. 9511 starts every live exit sale from those paths on its own 8-thread lane and stamps its decision time, so decision -> landing is measured and the queue wait is removed.",
   "latency_target": {
-    "strict_less_than_ms": 10000,
-    "clock": "Original first hearing through first lane verdict, qualification, sealed ticket, send and actual confirmation; retries never reset it.",
-    "population": "Retain late, expired, never-decided, waiting and unfilled cases in the applicable populations. Preserve five-second measurements.",
-    "status": "NOT_MET in the 9509 phone reference: 40 passed, 405 failed, 2 pending under ten seconds. Candidate phone outcome UNPROVEN."
+    "strict_less_than_ms": 5000,
+    "clock": "A live buy ticket or sell rule's decision through signed send and on-chain confirmation (owner 14 Dec: 'speed up the point from where a decision is made to landing'). Watching a coin before its buy signal is intended and is not this clock.",
+    "population": "Every live sale from coin exit, profit floor, rung, mode partial and plan HALF, including not-applied and refused attempts; queue wait reported as liveSellLane9511 queueMs.",
+    "status": "NOT_MET on 9510: CHROME floor sale 5.10 s decision -> landing with 3.08 s before the executor; SELL p90 80.8 s. Candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "launch-flow features": "WhaleDetector reads the same detached per-mint tape and creator at each call. Encounter-order accumulators replace intermediate collections; fields, windows, source clocks, retention and freshness are unchanged.",
-    "lane diagnostic observation": "BotService L7 labels read one immutable completed observation. They cannot trigger a leaderboard scan. Actual LiveLayerGateRelaxer policy consumers retain the original refresh path and values. A cold observation is absent.",
-    "background grading": "AuthorityTable8887 retains the existing real JobCost8813 memory permit and background priority through parsing, grading, RAM publication and save, with cooperative checkpoints. Formulas, authority cells, missing/quarantine classifications and publication order are unchanged.",
-    "exit diagnostics": "Per-call immutable lot identity and refusal context report the exact observed full-exit failure. No receipt authorises, prevents or changes an order. Unknown downstream causes remain unknown.",
-    "release": "Retain signing/security, required and full historical regressions, in-place upgrade, actual API35 release ART/bootstrap/first loop and exact-commit runtime acceptance. Do not grow oversized methods or weaken their budgets.",
-    "queued batch admission": "JobCost8813 rechecks the same LIVE HARD/CRITICAL research deferral policy after acquiring its turn. On refusal release exactly once before throwing the existing retry exception. PAPER and mandatory datasetSeed behavior are preserved."
+    "live exit lane": "SellLane9511/LiveSellLane9511 own the thread a live exit sale starts on. They do not decide, size, price or permit a sale; RungDispatch8397, executor.requestPartialSellConfirmed6566 and the full-exit door keep every existing check.",
+    "decision clock": "ExecTrace9087.sellTrigger9087 receives the floor's own breach mark when the reason carries it (0-60 s old) or the offer time otherwise; a sale that does not apply withdraws it.",
+    "paper": "Paper sales keep the existing Dispatchers.IO launch unchanged.",
+    "position UI": "MainActivity rebuilds an open-position row once when it leaves the 45 s settle window, so RISK SETTLE and SETTLING no longer stay on screen after settling. No trading effect.",
+    "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "Collection replacement must preserve floating-point summation order, creator/wallet exclusions, exact timestamp boundaries and fresh tape visibility. Frozen complete-owner differential comparisons gate it.",
-    "Diagnostic labels may describe the last completed historical observation, including an old one; they have no trading authority. A failed scan must not fabricate a completed observation.",
-    "Keeping the background permit through grading delays the next batch. The actual job keeps its retained heap while waiting or yielding; no second heavy scan may overlap this phase.",
-    "Cooperative checkpoints do not bound all grouping, sorting, serialization or IO work. Phone-wide CPU, allocation and blocked GC need a new capture.",
-    "Authority RAM publication still precedes save, with the prior save-error behavior. An interruption before publication keeps the prior table; a save failure does not roll back RAM.",
-    "Exit diagnostics must stay bounded, restore nested worker context and never attribute a previous retry or another lot to this attempt. The existing executor inventory extraction must preserve its branch order and return values.",
-    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance. Revert the offending implementation while retaining the failing regression and evidence; do not lower the gate.",
-    "Research child work that runs on the lane-pocket executor or retained-grade importer is still outside the scanner thread's cooperative context. This build preserves those writer sequences and does not claim to eliminate their allocation."
+    "Eight dedicated threads can run more live sales at once than the IO queue let through. Each sale still passes RungDispatch8397's entry check, the executor's close lease and venue proof, so a duplicate lot sale is refused as before.",
+    "A floor reason's embedded mark is used only when it is 0-60 s old; a wrong or missing mark falls back to the offer time, never earlier.",
+    "Lane threads are daemon threads with core timeout; a stuck sale holds one of eight threads, and the unbounded queue keeps later sales rather than dropping them.",
+    "The settle-window row rebuild happens once per position; it must not change the row's trading state.",
+    "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source, sampling or retention change. Reduced native feature work may free time to review existing discoveries.",
-      "measure": "Same-mint source/birth/first-heard, native readiness and FDG receipt coverage; include all absent and expired decisions.",
-      "acceptance": "Exact launch-flow outputs and source clocks match the frozen parent; no input is dropped to improve timing.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "No source, sampling or retention change.",
+      "measure": "Same as 9510.",
+      "acceptance": "No change in discovered coins.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "buys": {
-      "mechanism": "No size, risk, score, safety, quote or order-permission change. Remove non-decision history work and unnecessary allocation ahead of admission.",
-      "measure": "Per mint/lane/setup/episode: offer, qualification, FDG result, sealed ticket, send, confirmation and explicit non-fill cause.",
-      "acceptance": "No duplicate or unauthorised buy; no loss of a valid parent outcome on a matched replay. More confirmed eligible buys requires live evidence.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "No buy size, risk, score, safety or permission change. 9510 buy legs already land in 1.7-5.1 s from the ticket.",
+      "measure": "Per buy leg: ticket, send, confirmation.",
+      "acceptance": "No duplicate or unauthorised buy.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "decision_delay": {
-      "mechanism": "Entry diagnostic reads become constant-time completed observations; launch-flow computation avoids collection trees; background graders keep their exclusive memory turn.",
-      "measure": "Original first-heard to first decisive verdict, qualification and ticket with p50/p90, each under 5/10 seconds, late, never and overdue waiting.",
-      "acceptance": "Strictly less than 10000ms for every applicable case, with failures retained. Local removal of history blocking does not satisfy the phone outcome.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "Watching a coin before its buy signal is intended (owner 14 Dec) and is unchanged.",
+      "measure": "Heard to decision stays reported, not targeted.",
+      "acceptance": "No new waiting rule.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "buy_delay": {
-      "mechanism": "Reduced pre-execution contention is the intended effect. First-heard, retry, route and confirmation clocks remain unchanged.",
-      "measure": "Heard to confirmed, verdict to sealed ticket, ticket to send, and send to confirm, including every pending or unfilled attempt.",
-      "acceptance": "Strict original-heard-to-execution deadline; no late case excluded or clock restarted. 9509 reference one fill at 294.6 seconds remains a failed case.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "Unchanged; the decision -> landing rule now names the buy ticket to confirmation target of 5 s.",
+      "measure": "Ticket to confirmed p50/p90 under 5 s.",
+      "acceptance": "Every live buy under 5 s decision to landing, with failures kept.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "speed": {
-      "mechanism": "Launch-flow full-owner fixtures allocate 82-91 percent less. Authority grading/save retain the real batch permit; telemetry no longer performs a synchronous history scan.",
-      "measure": "Actual-owner allocation and CPU, exact outputs, background overlap, phone loop/stage latency, blocked GC, peak heap, low-memory exits, startup and ART verifier.",
-      "acceptance": "Exact parent-output parity and all release gates pass. Phone-wide allocation, GC and latency must be measured independently.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "Live exit sales start on an 8-thread lane instead of the shared 64-thread IO pool shared with provider reads.",
+      "measure": "liveSellLane9511 queueMs p50/p90/max and sellTiming9497 exact/within5s/callFallback.",
+      "acceptance": "queueMs p90 under 100 ms and callFallback near zero for lane sales.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "profit_capture": {
-      "mechanism": "Trading stops, sliding floor, partial quantities, runner reserve and learning remain in force; exact full-exit refusal context makes retries attributable to their lot.",
-      "measure": "Automatic whole-position net after all partials and fees, executable peak/floor/trigger/send/fill clocks, refused retries and manual/mixed separation.",
-      "acceptance": "Preserve existing protective/runner paths and no false attribution. A later high or diagnostic refusal cannot be booked as recovered profit.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "The floor, coin exit, rung and partial sales start when their rule decides. CHROME lost 3.08 s between a -7.04 % floor decision and the executor and banked -22.87 %.",
+      "measure": "Per sale: rule decision, executor reserve, signed send, confirmation and net vs decision mark.",
+      "acceptance": "Decision -> landing under 5 s for every live sale; no duplicate lot sale.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     },
     "net_equity": {
-      "mechanism": "No accounting, exposure, capital-limit or reward change. Work removes execution delay causes toward the owner after-cost research objective.",
-      "measure": "End minus start liquid plus verified open equity less net external deposits after all fees; chronological held-out periods and drawdown.",
-      "acceptance": "Positive reconciled automatic equity improvement before any financial claim; the 40000x objective is not a forecast or sizing input.",
-      "missing": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+      "mechanism": "No accounting, exposure or sizing change. Faster exits toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
+      "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
+      "acceptance": "Positive reconciled automatic equity before any financial claim.",
+      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/WhaleDetector.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveLayerGateRelaxer.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SellLane9511.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt",
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/AuthorityTable8887.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FullExitRefusal9510.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RungRefusal9134.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/StopMarkConfirm8418.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/JobCost8813.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OpenPositionPanel7807.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510WhaleFlowTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7450LaunchTapeCausalityTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7867TokenSelectionTest.kt",
-    "ci/run_whale_flow_9510.py",
-    "lifecycle_apk/ci/test_lane_observation_9510.py",
-    "lifecycle_apk/ci/test_authority_batch_9510.py",
-    "ci/run_canonical_exit_projection_9508.py",
-    "tools/test_build_evidence.py",
-    "ci/run_full_exit_refusal_9510.py",
-    "ci/run_batch_pressure_9510.py",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510BatchPressureAdmissionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9510FullExitRefusalTest.kt"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
+    "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Accepted 9509 ba6a3c9c465f0e5d62819aa067b30e08d228eced. The phone tag 2e90e0c116b7fe1edbbd71b39dca88c184e916d6 is the test merge with the identical source tree e9d2e81e29fbb8a9d11c9243f8da682ce93d6ff6. Parent build 49237568026 and runtime 49237568068 passed.",
-    "candidate": "Complete launch-flow owners: 12094 parity comparisons in each of two JVM forks, 8 behavior tests; L7 complete owner/caller: 6 pass vs exactly 2 frozen-parent failures; complete authority owner/real batch semaphore: parent overlap reproduced, candidate exclusion and whole saved/published output parity, failed grading preserves prior state and releases permit. Full-exit diagnostics: 13 tests compare the actual full-door path with frozen9509, preserve returned authority and canonical receipt, and isolate lot/mode/worker identity; canonical inventory guard extraction is byte-exact. Queued pressure: real semaphore and actual RuntimeModeAuthority, five tests / six queue scenarios pass in three candidate JVM forks; frozen parent fails exactly the two newer-LIVE-pressure cases. PAPER, mandatory decision seed and reusable permit checks pass.",
-    "financial_status": "No 9510 phone capture or matched live trial yet. Controlled production-owner comparisons establish the named mechanisms only. The 9509 strict-under-ten-second requirement fails; financial outcomes remain unproven."
+    "baseline": "Main 129c963013e082c50866590073e810e611bc2b63 (5.0.9510), the build in the 20:49 Brisbane capture.",
+    "candidate": "With all 64+ Dispatchers.IO threads blocked, a SellLane9511 sale starts within 1 s while an IO launch stays queued; CHROME's floor reason yields its 1797245107211 decision, so the reported decided->call becomes 3083 ms instead of 0.0 s. All 364 JVM runner tests pass."
   }
 }

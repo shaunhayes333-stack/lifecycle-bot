@@ -4383,6 +4383,56 @@
           "approval": "Owner 14 December Brisbane, “each build must be engineering spec” and “set this as a rule as add this to the current work”."
         }
       ]
+    },
+    {
+      "id": "R133_DECISION_TO_LANDING_9511",
+      "rule": "Speed is measured from a live decision (a sealed buy ticket or a sell rule firing) to the transaction landing, with a target under 5 seconds. Watching a coin while waiting for the right buy signal is intended and is not this clock. Every live exit sale from coin exit, profit floor, rung and mode or plan partials carries its own decision time and starts on its own threads, never behind the shared IO pool.",
+      "owner": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing. if a coin needs to be watched while we wait for the right buy signal that is the l9gical behaviour”.",
+      "evidence": "Aate9511DecisionToLandingTest and the 20:49 9510 capture (CHROME floor decided 1797245107211, reserved 3.08 s later, landed 5.10 s later at -22.87 %). Phone decision -> landing remains open.",
+      "datamap": "## 5.0.9511. Decision to landing for every live sale",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
+          "contains": "if (LiveSellLane9511.launch9511(scope, ts.position.isPaperPosition, ts.mint, reason, sale9511)) return"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt",
+          "contains": "ExecTrace9087.sellTrigger9087(mint, reason, decided)"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SellLane9511.kt",
+          "contains": "fun decidedAt9511(reason: String, nowMs: Long): Long"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9511",
+          "change": "Measure and shorten decision to landing for live sales.",
+          "datamap": "## 5.0.9511. Decision to landing for every live sale",
+          "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing. if a coin needs to be watched while we wait for the right buy signal that is the l9gical behaviour”."
+        }
+      ]
+    },
+    {
+      "id": "R134_GOAL_25_TO_1M_FIX_THEN_TUNE_9511",
+      "rule": "The owner's locked goal is a $25 starting balance to $1,000,000 plus, no exceptions. Work goes in this order: fix what is broken first, then tune forward. Each build states how it moves the bot toward compounding from a small balance. R130 still holds: the goal alone authorises no increase in exposure or live order.",
+      "owner": "Owner 14 December Brisbane, “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”.",
+      "evidence": "docs/build-evidence.json net_equity names the goal for every release; R130 and R132 remain in force.",
+      "datamap": "## 5.0.9511. The $25 to $1,000,000+ goal, fix first then tune forward",
+      "checks": [
+        {
+          "file": "../docs/LOCKED_RULES.md",
+          "contains": "R134. A $25 starting balance to $1,000,000 plus, no exceptions"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9511",
+          "change": "Lock the owner's goal and work order.",
+          "datamap": "## 5.0.9511. The $25 to $1,000,000+ goal, fix first then tune forward",
+          "approval": "Owner 14 December Brisbane, “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”."
+        }
+      ]
     }
   ]
 }
