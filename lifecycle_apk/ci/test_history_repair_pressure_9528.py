@@ -39,15 +39,17 @@ def main() -> None:
     atomic = read("engine/truth/PaperEconomicAtomicCommit6632.kt")
 
     journal_batch = const(repair, "HISTORY_REPAIR_JOURNAL_BATCH_9528")
+    journal_boundary_ms = const(repair, "HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531")
     upload_batch = const(hive, "DRAIN_BATCH_9528")
     upload_capacity = const(hive, "MAX_QUEUE_8339")
     assert 1 <= journal_batch <= 64
+    assert journal_boundary_ms >= 51_000
     assert 1 <= upload_batch <= 32
     assert upload_capacity >= SEEDED_ROWS
 
     for needle in (
         "paceHistoryRepairJournal9528(projectedRows9528)",
-        "awaitDurableJournalBoundary6669(timeoutMs = 5_000L)",
+        "timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531",
         "if (!paceHistoryRepairJournal9528(projectedRows9528)) return",
         "HISTORY_REPAIR_JOURNAL_BATCH_TIMEOUT_9528",
         "HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528",
@@ -86,6 +88,7 @@ def main() -> None:
         require(atomic, needle)
     require(repair, "PaperEconomicAtomicCommit6632.markHistoricalRepairKey9528")
     require(repair, "PaperEconomicAtomicCommit6632.finishHistoricalRepairKeys9528")
+    require(atomic, "if (historicalRepair9528) historicalRepairKeys9528.remove(e.key)")
 
     # Model the actual producer contract: a durable boundary drains each exact
     # journal batch before the producer is allowed to continue.

@@ -99,9 +99,11 @@ object PaperEconomicAtomicCommit6632 {
     /**
      * A restored receipt is accounting history, not a new settlement in this
      * process. The repair owner marks its exact stable key before either leg is
-     * stamped, then clears the cohort only after the journal boundary proves
-     * every row durable. Counters remain exact; per-row wakeups, forensic lines
-     * and authority rebuilds are coalesced by CanonicalPaperTransaction6486.
+     * stamped. Each key is cleared only after both its ledger stamp and durable
+     * journal stamp pair; the repair owner also clears any duplicate/no-op keys
+     * after the cohort boundary. Counters remain exact; per-row wakeups,
+     * forensic lines and authority rebuilds are coalesced by
+     * CanonicalPaperTransaction6486.
      */
     fun markHistoricalRepairKey9528(key: String) {
         if (key.isNotBlank()) historicalRepairKeys9528.add(key)
@@ -343,6 +345,11 @@ object PaperEconomicAtomicCommit6632 {
             if (!historicalRepair9528) try {
                 JournalEconomicAuthority6616.notifyEconomicMutationAsync8077("ATOMIC_${e.side.name}")
             } catch (_: Throwable) {}
+            // V5.0.9531 — a timed-out 9530 repair pass returned before its
+            // cohort cleanup, so keys whose FIFO journal rows later became
+            // durable stayed resident indefinitely. Capture suppression above,
+            // then retire this exact key only after both stamps are paired.
+            if (historicalRepair9528) historicalRepairKeys9528.remove(e.key)
         }
     }
 

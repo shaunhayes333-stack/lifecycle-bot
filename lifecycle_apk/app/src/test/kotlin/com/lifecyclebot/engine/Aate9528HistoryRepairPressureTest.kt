@@ -32,11 +32,12 @@ class Aate9528HistoryRepairPressureTest {
     @Test fun maxHistoryRepairCannotBuildAnUnboundedJournalTail() {
         assertTrue(CanonicalPaperTransaction6486.HISTORY_REPAIR_JOURNAL_BATCH_9528 in 1..64)
         assertTrue(CanonicalPaperTransaction6486.HISTORY_REPAIR_PACE_MS_9528 > 0L)
+        assertTrue(CanonicalPaperTransaction6486.HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531 >= 51_000L)
         val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
             .substringAfter("fun repairCryptoHistory6659()")
             .substringBefore("internal fun historicalEntryFees8077")
         assertTrue(repair.contains("paceHistoryRepairJournal9528(projectedRows9528)"))
-        assertTrue(repair.contains("awaitDurableJournalBoundary6669(timeoutMs = 5_000L)"))
+        assertTrue(repair.contains("timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531"))
         assertTrue(repair.contains("if (!paceHistoryRepairJournal9528(projectedRows9528)) return"))
         assertTrue(repair.contains("HISTORY_REPAIR_JOURNAL_BATCH_TIMEOUT_9528"))
         assertTrue(repair.contains("HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528"))
@@ -51,6 +52,9 @@ class Aate9528HistoryRepairPressureTest {
     }
 
     @Test fun historicalProjectionIsAccountingNotACurrentSessionExecution() {
+        val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
+            .substringAfter("fun repairCryptoHistory6659()")
+            .substringBefore("internal fun historicalEntryFees8077")
         val store = src("engine/TradeHistoryStore.kt")
         val record = store.substringAfter("fun recordTrade(inputTrade8422: Trade)")
             .substringBefore("private fun uploadCollectiveJournalRow")
@@ -70,6 +74,7 @@ class Aate9528HistoryRepairPressureTest {
         assertTrue(atomic.contains("if (!historicalRepair9528) SettlementWake9472.paper.settled()"))
         assertTrue(atomic.contains("if (!historicalRepair9528) try {\n                JournalEconomicAuthority6616.notifyEconomicMutationAsync8077"))
         assertTrue(atomic.contains("if (key !in historicalRepairKeys9528)"))
+        assertTrue(atomic.contains("if (historicalRepair9528) historicalRepairKeys9528.remove(e.key)"))
         assertTrue(repair.contains("PaperEconomicAtomicCommit6632.markHistoricalRepairKey9528"))
         assertTrue(repair.contains("PaperEconomicAtomicCommit6632.finishHistoricalRepairKeys9528"))
     }

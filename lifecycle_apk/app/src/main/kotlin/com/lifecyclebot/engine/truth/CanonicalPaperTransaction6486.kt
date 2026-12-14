@@ -20,6 +20,12 @@ object CanonicalPaperTransaction6486 {
     private const val STUCK_REPAIR_BACKOFF_MS_7925 = 30L * 60_000L
     internal const val HISTORY_REPAIR_JOURNAL_BATCH_9528 = 32
     internal const val HISTORY_REPAIR_PACE_MS_9528 = 25L
+    // V5.0.9531 — 9530 device evidence measured the startup journal backlog
+    // clearing after ~51 s. A 5 s repair boundary abandoned a complete account
+    // after only one 32-row prefix and left 5,124 historical sells without their
+    // buy lots. This remains finite and fail closed, but covers the measured
+    // cold-start writer window instead of treating normal startup work as loss.
+    internal const val HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531 = 60_000L
     @Volatile private var lastRepairDivergence7925 = Double.NaN
 
     /** Background startup reconciliation. Scalars move only after durable
@@ -543,11 +549,14 @@ object CanonicalPaperTransaction6486 {
      * 366 threads and 132 s of blocking GC before MainActivity could inflate.
      * Every batch remains exact and FIFO. A failed boundary stops this pass so
      * the existing reconciler retry resumes from durable event ids instead of
-     * manufacturing success or allowing an unbounded queue.
+     * manufacturing success or allowing an unbounded queue. The timeout covers
+     * the measured cold-start writer backlog; it is not an acceptance grace.
      */
     private fun paceHistoryRepairJournal9528(projected: Int, force: Boolean = false): Boolean {
         if (projected <= 0 || (!force && projected % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0)) return true
-        val reached = TradeHistoryStore.awaitDurableJournalBoundary6669(timeoutMs = 5_000L)
+        val reached = TradeHistoryStore.awaitDurableJournalBoundary6669(
+            timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531,
+        )
         try {
             PipelineHealthCollector.labelInc(
                 if (reached) "HISTORY_REPAIR_JOURNAL_BATCH_DURABLE_9528"

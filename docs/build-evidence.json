@@ -1,19 +1,19 @@
 {
-  "version": "5.0.9530",
-  "baseline": "023331f027269bbaf4e746bff01945825a9ea57a",
-  "hypothesis": "Preserve 9529's per-token remaining-move correction and enforced entry regression suite, then fix four independent defects: pooled growth arithmetic that can invert a +10,000% runner; max-history startup fanout that caused a failed 9527 runtime; a launch-rider branch that suppressed ALON's already-breached +7% green floor until a -45.56% catastrophe; and replay cash conflicts that lost exact position identity. Exact individual-return math, whole-lot recorded-cost joins, bounded historical repair, protective-floor ownership and per-conflict evidence improve engineering correctness toward the after-cost growth research target without changing exposure, limits, live mode or wallet authority.",
+  "version": "5.0.9531",
+  "baseline": "682c21dfc8e430e330f744edb00726e5b224356b",
+  "hypothesis": "Preserve 9530's exact individual-return math, whole-lot cash joins, bounded historical repair, protective-floor ownership and per-conflict evidence, then repair the exact runtime regression observed on that commit. Its five-second history boundary abandoned an accounting cohort after a 32-row prefix while the cold-start FIFO needed about 51 seconds to clear, leaving 5,124 sells without projected buy lots and failing cash and realized conservation. A finite 60-second boundary matched to that measured backlog plus receipt-driven historical-key retirement should complete or fail closed as one coherent cohort without raising risk, changing trade authority, weakening the witness or treating a green build as growth evidence.",
   "latency_target": {
     "strict_less_than_ms": 10000,
     "clock": "Original first heard / signal, first lane verdict, qualification, sealed ticket, send and confirmation separately. Preserve original timestamps across retries and existing five-second decision-to-landing measurements.",
     "population": "Every applicable candidate and attempt, including late, expired, never-decided, waiting, unknown and unfilled. Label legitimate setup waiting without removing it from the original-clock population.",
-    "status": "FAILED on the retained 9527 phone population: 145 within ten seconds, 642 failed and one pending. Main 9529 build and runtime are still separate in-flight gates; no 9530 phone or emulator observation exists. A functional or host pass cannot clear this requirement."
+    "status": "FAILED on the 9530 emulator population: 321/600 (53%) were strictly below ten seconds and 279 failed. ALL p50 improved to 7.9 s, but CREATE p50 was 93.9 s and p90 485.5 s. This is contradictory partial improvement, not target achievement. No 9531 device observation exists."
   },
   "authority": {
     "entry": "NetEdge8030 passes through StrategyMove8153 for all proof states. The pre-cut target is a historical diagnostic. PerCoinTruth proof and independent setup or runner authority remain intact.",
     "receipts": "AdmissionEdge8180 attaches an optional immutable spent-move record at admission. AICrossTalk records confirmed exact lots independently of signal credit. No new learning authority or order, size, risk or exit policy.",
     "growth_math": "Reporting only: exact ln(1+f*r) from individual outcomes, explicit ruin and missing values, no clipping, pooled-moment substitute or silent resizing. Repeated samples are scenarios, not forecasts.",
     "cash_join": "Read-only exact mode, position, full mint and lane join across buys, partials and terminal sale. Reconcile raw quantity, basis, recorded fees, canonical net and return; separate manual, mixed, eligible non-manual and unknown lots.",
-    "history_repair": "Historical paper projections remain durable but drain through bounded FIFO batches, publish authority once after the complete book, and never masquerade as current fills, mutate current loss streaks or republish fresh learning outcomes.",
+    "history_repair": "Historical paper projections remain durable and drain through bounded 32-row FIFO batches. Each exact key retires only after ledger and durable journal stamps pair. Authority publishes once after the complete cohort; timeout aborts without reconciliation. Historical rows never masquerade as current fills, mutate current loss streaks or republish fresh learning outcomes.",
     "protective_exit": "Existing RUNNER_GREEN_FLOOR and LIFECYCLE_GREEN_FLOOR reasons remain never-held once breached. Their thresholds, route selection, stop doctrine, sizing and exposure are unchanged; ordinary rapid trails retain launch-rider ownership.",
     "conflict_trace": "Episode replay retains a bounded exact identity for contradictory fill/net/percentage rows and excludes every conflict from payoff windows. Growth cash independently refuses the 2X2Nitaj denominator mismatch rather than choosing a basis.",
     "preservation": "Keep all 9529 R151/R152 per-token economics, landed input receipt, exact-parent scope, 144 entry controls and no-regression gate. Preserve safety, capital limits, live/paper separation, dynamic stops, sliding floors, runner ladders and send authority except for the reproduced protective-floor collision.",
@@ -58,13 +58,13 @@
       "mechanism": "Drain restored history through a 32-row FIFO and emit one completion authority/wake after all 8,192 durable rows, instead of per-row current-session fanout.",
       "measure": "Exact 8,192-row restore, peak queue 32, eight bounded upload batches, zero per-row learning fanout, zero current-fill fanout and one terminal authority/wake; then phone heap, GC, queue ages and restarts.",
       "acceptance": "All projected rows remain durable and ordered with bounded resident work and no false current-session learning or settlement activity.",
-      "missing": "Device max-history heap, GC and long-runtime smoke remain unverified."
+      "missing": "9530 captured 251/512 MB heap after five hard trims but 568 MB PSS, 96% peak heap, 718 pressure prunes and four ANR hints; its accounting witness failed. 9531 max-history heap, GC, complete cohort, screens and restart remain unverified."
     },
     "profit_capture": {
       "mechanism": "Preserve dynamic stops, profit locks, exits and partials; correct only the reproduced launch-rider ownership collision after a green floor has breached.",
       "measure": "Per exact lot: entry cash, fresh executable marks, peak, moving floor, trigger, dispatch, partial proceeds, terminal cash and all recorded costs; manual and mixed-authority sales separated.",
       "acceptance": "ALON's breached +7% runner floor and the lifecycle equivalent dispatch protectively, while the ordinary rapid-trail control remains launch-rider-held and every supported setup is preserved.",
-      "missing": "No matched device counterfactual or 9530 terminal receipt; the historical ALON path proves the collision, not prospective profit."
+      "missing": "No matched device counterfactual or 9531 terminal receipt; the historical ALON path proves the collision, not prospective profit."
     },
     "net_equity": {
       "mechanism": "Compute scenario growth from exact individual after-cost returns and reconcile whole-lot recorded cash without changing trading authority or exposure.",
@@ -116,21 +116,10 @@
     "tools/preflight_9529.sh"
   ],
   "non_regression": {
-    "tested_change": "12aa1ce59646c32c434984954820684f6613ebff86b3005a1b053823a140446a",
+    "tested_change": "89f6ae772ef6dca4d98b7a5766fe61e9dfe2d20110964d0153e14c30d0a642c4",
     "controls_sha256": "bbab0854f9dc794516c8a13bb2800a6c15cbf8a198814d99631b040c32ea58db",
     "coverage": {
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/Executor.kt": "lifecycle_apk/ci/test_stop_route_order_9528.py",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/HistoryRepairHive8339.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/RunnerDoctrine8584.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8941LaunchRidersTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/TradeHistoryStore.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/CanonicalPaperTransaction6486.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EpisodeReturns9496.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9496EpisodeReturnsTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GateOutcome8418.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthAccounting9528.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthAccountingTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthCash9528.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthCashTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthObjectiveTest.kt",
-      "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthReplayEvidence9528.kt": "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9528GrowthObjectiveTest.kt",
       "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PaperEconomicAtomicCommit6632.kt": "lifecycle_apk/ci/test_history_repair_pressure_9528.py"
     },
     "phone_status": "unproven",
@@ -140,11 +129,11 @@
   },
   "controlled_comparison": {
     "arms": [
-      "023331f027269bbaf4e746bff01945825a9ea57a",
+      "682c21dfc8e430e330f744edb00726e5b224356b",
       "current tree"
     ],
     "boundary": "Exact parent 9529 controls remain mandatory: 60 supported, 84 adverse/deferred and 36 historical failure flips. Added deterministic boundaries cover individual-return math, exact whole-lot cash joins, 8,192 restored rows under a 32-row FIFO, protective green-floor ownership and rapid-trail negative control. No order route or wallet is invoked.",
-    "phone": "Retained 9527 latency is 145 pass, 642 fail and one pending. Historical ALON supplies a reproduced protective-floor collision. Four cash conflicts remain excluded and unresolved; 2X2Nitaj is the exact negative control. No 9530 phone capture or terminal receipt exists.",
+    "phone": "9530 runtime is rejected: accounting cash differed by 0.166600 SOL and realized by 0.170000 SOL, with 5,124 sells lacking matching projected buy lots. It recorded 321/600 strict-under-ten-second decisions, but CREATE remained late and memory/ANR evidence remained adverse. Four cash conflicts remain excluded and unresolved; 2X2Nitaj is the exact negative control. No 9531 device capture or terminal receipt exists.",
     "downside": "No prospective profit claim. Existing 9529 entry outcomes must remain byte-for-byte within its locked controls; the added changes can be accepted only if exact lot accounting, history durability, exit ownership and all Android/runtime release gates pass without a matched regression."
   }
 }
