@@ -4420,58 +4420,8 @@ object FinalDecisionGate {
             }
         } else if (config.paperMode) checks.add(GateCheck("gemini_narrative", true, "skipped (paper mode)"))
 
-        var orthogonalBonus = 0
-        var fdgOrthogonalAgreement6026: Double? = null
-        var fdgOrthogonalComposite6026: Double? = null
-        if (blockReason == null) {
-            try {
-                // V5.0.6478 — provider IO is forbidden in FDG. Cached Gemini
-                // risk or neutral scoring feeds orthogonal assessment.
-                val orthogonalAssessment = OrthogonalSignals.collectSignals(
-                    ts = ts,
-                    momentumScore = candidate.aiConfidence,
-                    liquidityScore = if (ts.lastLiquidityUsd > 5000) 70.0 else if (ts.lastLiquidityUsd > 1000) 50.0 else 30.0,
-                    whaleSignal = null,
-                    timeScore = null,
-                    narrativeScore = (geminiRiskScore + narrativeAdjustment * 5).coerceIn(0.0, 100.0),
-                    patternMatchScore = try {
-                        com.lifecyclebot.engine.TokenWinMemory.patternScoreForToken(ts.name ?: "", ts.symbol ?: "")
-                    } catch (_: Throwable) { null },
-                    marketRegimeScore = null,
-                    topHolderPcts = emptyList(),
-                    tokenReturns = ts.history.takeLast(10).zipWithNext { a, b ->
-                        if (a.priceUsd > 0) ((b.priceUsd - a.priceUsd) / a.priceUsd) * 100 else 0.0
-                    },
-                    marketReturns = emptyList(),
-                )
-
-                val compositeScore = orthogonalAssessment.compositeScore
-                val agreementRatio = orthogonalAssessment.agreementRatio
-                fdgOrthogonalAgreement6026 = agreementRatio
-                fdgOrthogonalComposite6026 = compositeScore
-
-                orthogonalBonus = when {
-                    agreementRatio >= 0.8 && compositeScore > 20 -> 5
-                    agreementRatio >= 0.8 && compositeScore < -20 -> -5
-                    agreementRatio < 0.5 -> -2
-                    else -> 0
-                }
-
-                val presentSignals = orthogonalAssessment.signals.size
-                checks.add(
-                    GateCheck(
-                        "orthogonal",
-                        true,
-                        "score=${compositeScore.toInt()} agree=${(agreementRatio * 100).toInt()}% signals=$presentSignals/8 bonus=$orthogonalBonus"
-                    )
-                )
-
-                if (orthogonalBonus != 0) tags.add("orthogonal:$orthogonalBonus")
-                if (agreementRatio >= 0.8) tags.add("signal_consensus")
-            } catch (e: Exception) {
-                checks.add(GateCheck("orthogonal", true, "skipped (error: ${e.message?.take(30)})"))
-            }
-        }
+        val orthogonal9505 = collectOrthogonal9505(ts, candidate, geminiRiskScore, narrativeAdjustment,
+            blockReason != null, tags, checks)
 
         // V5.9.47: confidence threshold + bootstrap probe both route through
         // ModeLeniency so proven-edge live runs get the same leniency.
@@ -4479,9 +4429,9 @@ object FinalDecisionGate {
         val confidenceThreshold = getAdaptiveConfidence(fdgLenient, ts)
         val isBootstrap = isPaperMode && currentConditions.totalSessionTrades < 30
         val bootstrapTag = if (isBootstrap) " [PAPER_BOOTSTRAP]" else ""
-        val adjustedConfidence = ((confidence + narrativeAdjustment + orthogonalBonus) * wrRecoveryQualityPenaltyMult).coerceIn(0.0, 100.0)
+        val adjustedConfidence = ((confidence + narrativeAdjustment + orthogonal9505.bonus) * wrRecoveryQualityPenaltyMult).coerceIn(0.0, 100.0)
         val narrativeTag = if (narrativeAdjustment != 0) " [NAR:$narrativeAdjustment]" else ""
-        val orthoTag = if (orthogonalBonus != 0) " [ORTHO:$orthogonalBonus]" else ""
+        val orthoTag = if (orthogonal9505.bonus != 0) " [ORTHO:${orthogonal9505.bonus}]" else ""
 
         var confidenceProbeSizeMultiplier = 1.0
 
@@ -4571,7 +4521,7 @@ object FinalDecisionGate {
                 GateCheck(
                     "confidence",
                     true,
-                    "conf=${confidence.toInt()}%+nar=$narrativeAdjustment+ortho=$orthogonalBonus=${adjustedConfidence.toInt()}% >= ${confidenceThreshold.toInt()}%$bootstrapTag (adaptive)"
+                    "conf=${confidence.toInt()}%+nar=$narrativeAdjustment+ortho=${orthogonal9505.bonus}=${adjustedConfidence.toInt()}% >= ${confidenceThreshold.toInt()}%$bootstrapTag (adaptive)"
                 )
             )
             if (isBootstrap) tags.add("paper_bootstrap_phase")
@@ -4861,609 +4811,8 @@ object FinalDecisionGate {
             }
         } catch (_: Throwable) { /* observe-only, never shapes */ }
 
-        val winMemoryMultiplier = try {
-            val latestBuyPct = ts.history.lastOrNull()?.buyRatio?.times(100) ?: 50.0
-            TokenWinMemory.getConfidenceMultiplier(
-                mint = ts.mint,
-                symbol = ts.symbol,
-                name = ts.name,
-                mcap = ts.lastMcap,
-                liquidity = ts.lastLiquidityUsd,
-                buyPercent = latestBuyPct,
-                phase = ts.phase,
-                source = ts.source,
-            )
-        } catch (_: Exception) {
-            1.0
-        }
-
-        // V5.0.7925 — a negative memory read already shrank size via the memory
-        // penalty (tags memory_penalized / memory_negative_soft_shape_4298); it is
-        // not applied a second time here. The boost side is unchanged.
-        if (winMemoryMultiplier != 1.0 && !(winMemoryMultiplier < 1.0 &&
-                ("memory_penalized" in tags || "memory_negative_soft_shape_4298" in tags))) {
-            val originalSize = finalSize
-            finalSize = (finalSize * winMemoryMultiplier).coerceAtLeast(0.01)
-            if (winMemoryMultiplier > 1.0) {
-                tags.add("size_boosted_win_memory")
-                checks.add(GateCheck("win_memory", true, "Size boosted ${originalSize.format(3)} → ${finalSize.format(3)} (memory=${winMemoryMultiplier.format(2)}x)"))
-
-                if (TokenWinMemory.isKnownWinner(ts.mint)) {
-                    val past = TokenWinMemory.getWinnerStats(ts.mint)
-                    tags.add("REPEAT_WINNER")
-                    checks.add(
-                        GateCheck(
-                            "repeat_winner",
-                            true,
-                            "🔥 REPEAT WINNER: ${past?.timesTraded ?: 0} trades, +${past?.totalPnl?.toInt() ?: 0}% total"
-                        )
-                    )
-                }
-            } else {
-                tags.add("size_reduced_win_memory")
-                checks.add(GateCheck("win_memory", true, "Size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (dissimilar to winners)"))
-            }
-        }
-
-        val liqSizeMultiplier = LiquidityDepthAI.getSizeMultiplier(ts.mint, ts.symbol)
-        if (liqSizeMultiplier < 1.0) {
-            val originalSize = finalSize
-            finalSize = (finalSize * liqSizeMultiplier).coerceAtLeast(0.01)
-            if (finalSize < originalSize) {
-                tags.add("size_reduced_liq_depth")
-                checks.add(GateCheck("liquidity_size", true, "Size adjusted ${originalSize.format(3)} → ${finalSize.format(3)} (depth=${liqSizeMultiplier.format(2)}x)"))
-            }
-        }
-
-        val collectiveAdj = try {
-            if (com.lifecyclebot.collective.CollectiveLearning.isEnabled()) {
-                val marketSentiment = when {
-                    ts.meta.emafanAlignment.contains("BULL") -> "BULL"
-                    ts.meta.emafanAlignment.contains("BEAR") -> "BEAR"
-                    else -> "NEUTRAL"
-                }
-                com.lifecyclebot.collective.CollectiveLearning.getPatternScoreAdjustment(
-                    entryPhase = ts.phase.ifEmpty { "UNKNOWN" },
-                    tradingMode = tradingModeTag?.name ?: "STANDARD",
-                    discoverySource = ts.source.ifEmpty { "UNKNOWN" },
-                    liquidityUsd = ts.lastLiquidityUsd,
-                    emaTrend = marketSentiment
-                )
-            } else 0
-        } catch (_: Exception) {
-            0
-        }
-
-        if (collectiveAdj != 0) {
-            val direction = if (collectiveAdj > 0) "boost" else "penalty"
-            val multiplier = 1.0 + (collectiveAdj.toDouble() / 100.0)
-            val originalSize = finalSize
-            finalSize = (finalSize * multiplier).coerceAtLeast(0.01)
-
-            tags.add("collective_${direction}")
-            checks.add(GateCheck("collective_learning", collectiveAdj > 0, "🌐 Collective $direction: ${originalSize.format(3)} → ${finalSize.format(3)} (adj=$collectiveAdj)"))
-
-            if (kotlin.math.abs(collectiveAdj) >= 20) {
-                ErrorLogger.info("FDG", "🌐 COLLECTIVE: ${ts.symbol} | adj=$collectiveAdj | ${if (collectiveAdj > 0) "PROVEN_WINNER" else "KNOWN_LOSER"}")
-            }
-        }
-
-        val crossTalkSignal = try {
-            AICrossTalk.analyzeCrossTalk(ts.mint, ts.symbol, false, laneName)
-        } catch (_: Exception) {
-            null
-        }
-
-        if (crossTalkSignal != null && crossTalkSignal.sizeMultiplier.isFinite() &&
-            crossTalkSignal.sizeMultiplier > 0.0 && crossTalkSignal.sizeMultiplier != 1.0 && finalSize.isFinite() && finalSize > 0.0) {
-            val originalSize = finalSize
-            finalSize = (finalSize * crossTalkSignal.sizeMultiplier).coerceAtLeast(minOf(originalSize, 0.01))
-            if (finalSize != originalSize) {
-                val direction = if (crossTalkSignal.sizeMultiplier > 1.0) "boosted" else "reduced"
-                tags.add("size_${direction}_crosstalk")
-                checks.add(
-                    GateCheck(
-                        "crosstalk_size",
-                        true,
-                        "Size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (${crossTalkSignal.signalType.name})",
-                        crossTalkEntry = AICrossTalk.stampEntrySignal(ts.mint, laneName, mode.name, candidateVersion7623,
-                            ts.source, crossTalkSignal, tags),
-                    )
-                )
-            }
-        }
-
-        // V5.0.7925 — the V5.9.931 swarm block that stood here read the same
-        // CollectiveLearning pattern (phase x mode x source x liquidity x trend)
-        // as getPatternScoreAdjustment above and shrank size a second time
-        // (WR <= 20%: 0.7 x 0.6 = 0.42). The pattern is counted once, above.
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.934 — AI STARTUP COORDINATOR soft-shape (4th dormant subsystem).
-        //
-        // Operator V5.9.929 audit (audit_v5.9.928_dormant_intelligence.md):
-        // AIStartupCoordinator.isTradingAllowed() has ZERO callers anywhere
-        // in the codebase. Pre-934 the flag flipped, the bot never read it.
-        // Pure dormant safety subsystem.
-        //
-        // Per doctrine #86: not a hard veto (AI degradation ≠ rug/freeze/
-        // BlockFatal/SIZE_ZERO/-15% floor). Treat as soft-shape:
-        //   isTradingAllowed = false (AI degraded/critical-failed) → size × 0.5
-        //   isTradingAllowed = true  → 1.00 (no opinion)
-        //
-        // Paper mode bypass — per doctrine #87.1 (dropped signal = dropped
-        // AGI sample), paper continues at full size so learning never stops
-        // even when AI subsystems are degraded. Live mode honors the dim.
-        //
-        // Bounded floor 0.01; fail-open per FDG doctrine.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            if (mode == TradeMode.LIVE) {
-                val aiReady = com.lifecyclebot.v3.core.AIStartupCoordinator.isTradingAllowed()
-                if (!aiReady) {
-                    val originalSize = finalSize
-                    finalSize = (finalSize * 0.5).coerceAtLeast(0.01)
-                    tags.add("size_reduced_ai_degraded")
-                    checks.add(
-                        GateCheck(
-                            "ai_startup",
-                            true,
-                            "AI degraded — size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (×0.5 soft-shape)"
-                        )
-                    )
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — startup coordinator is soft-shape only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.1378 (P0 #7) — DATA_DEGRADED SOFT-SHAPE.
-        // Entry scores are only as trustworthy as the price/liquidity feeds.
-        // When PRICE-CRITICAL providers (dexscreener/geckoterminal/birdeye) are
-        // degraded, mcap/liq/score can be stale → entry is a blind bet. Per
-        // doctrine #86 SOFT-SHAPE not hard veto; per #87.1 PAPER full-size so
-        // learning never stops. LIVE size dampened ∝ #feeds down. Floor 0.01.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            if (mode == TradeMode.LIVE) {
-                val snap = com.lifecyclebot.engine.ApiHealthMonitor.snapshot()
-                val priceCritical = listOf("dexscreener", "geckoterminal", "birdeye")
-                var degraded = 0
-                val degradedNames = mutableListOf<String>()
-                for (host in priceCritical) {
-                    val hs = snap[host] ?: continue
-                    val samples = hs.successes.get() + hs.failures4xx.get() + hs.failures5xx.get() + hs.networkErrors.get()
-                    if (samples >= 8 && hs.successRate() < 0.50) { degraded++; degradedNames.add(host) }
-                }
-                if (degraded > 0) {
-                    val dataMult = when (degraded) { 1 -> 0.75; 2 -> 0.50; else -> 0.35 }
-                    val originalSize = finalSize
-                    finalSize = (finalSize * dataMult).coerceAtLeast(0.01)
-                    tags.add("size_reduced_data_degraded_${degraded}")
-                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_DATA_DEGRADED_SOFTSHAPE|feeds=${degraded}") } catch (_: Throwable) {}
-                    checks.add(GateCheck("data_degraded", true,
-                        "Price feeds degraded (${degradedNames.joinToString(",")}) — size ${originalSize.format(3)} → ${finalSize.format(3)} (×$dataMult)"))
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — data-health is soft-shape only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.939 — TIER-MODULATED SOFT-SHAPE HELPER.
-        //
-        // The 5 Birdeye soft-shapes (V5.9.937-938) below all use a baseMult
-        // computed from raw signal data. Pre-V5.9.939 the baseMult was
-        // applied identically across tiers — a volatility-INSANE shape of
-        // 0.60 hit a $500 micro the same as a $500M chip. That's wrong:
-        //
-        //   On a MICRO ($500-$50K): high volatility is EXPECTED. Damp the
-        //   penalty. No social? Memes don't need socials. Damp the penalty.
-        //
-        //   On a SCALED+ ($50M+): high volatility is CATASTROPHE. Amplify
-        //   the penalty. No social? Massive red flag. Amplify the penalty.
-        //
-        // tierShape(baseMult, mcapUsd):
-        //   - For penalty shapes (baseMult < 1.0):
-        //       MICRO     → softer penalty   (mult moves toward 1.0)
-        //       STANDARD  → 0.85× of penalty distance
-        //       GROWTH    → exact baseMult (neutral)
-        //       SCALED    → 1.15× of penalty distance
-        //       BLUECHIP  → 1.30× of penalty distance (mult further from 1.0)
-        //
-        //   - For bonus shapes (baseMult > 1.0):
-        //       MICRO     → mild dampening  (rapid-pump bonuses are dime-a-dozen)
-        //       BLUECHIP  → amplified       (rare high-quality survivors deserve more)
-        //
-        // Floor 0.40, ceiling 1.30 to keep composed product safe under
-        // multiple stacked penalties on the same token.
-        // ═══════════════════════════════════════════════════════════════════
-        val candidateMcap = ts.lastMcap
-        fun tierShape(baseMult: Double, mcap: Double): Double {
-            if (mcap <= 0.0) return baseMult            // unknown, no opinion
-            val tierBias = when {
-                mcap <      50_000.0 -> 0.55            // MICRO   dampen 45%
-                mcap <     500_000.0 -> 0.85            // STANDARD dampen 15%
-                mcap <   5_000_000.0 -> 1.00            // GROWTH  neutral
-                mcap <  50_000_000.0 -> 1.15            // SCALED  amplify 15%
-                else                 -> 1.30            // BLUE    amplify 30%
-            }
-            // distance from 1.0 (penalty if neg, bonus if pos)
-            val delta = baseMult - 1.0
-            val scaled = delta * tierBias
-            return (1.0 + scaled).coerceIn(0.40, 1.30)
-        }
-
-                // ═══════════════════════════════════════════════════════════════════
-        // V5.9.937 — BIRDEYE SECURITY TRUST soft-shape (5th dormant subsystem).
-        //
-        // Operator upgraded to Birdeye Starter ($99/mo) 2026-05-19, which
-        // unlocks /defi/token_security. BirdeyeSecurityProvider has existed
-        // since V5.9.910 with FULL scoring logic (top10HolderPct, freeze
-        // authority, transferFeeEnable, mutableMetadata, fakeToken, creator
-        // concentration, LP lock, jupStrict) — but ZERO callers because the
-        // free tier 401'd every request. Pure dormant safety subsystem.
-        //
-        // Trust score is in [0.5, 1.0]:
-        //   1.00 = clean (no flags, jupStrict, low concentration)
-        //   0.50 = floor (multiple flags, e.g. freeze+honeypot+top10>80%)
-        //
-        // Shape (per doctrine #86 — soft-shape only, no veto):
-        //   trust >= 0.95 (clean)                → size × 1.10
-        //   trust >= 0.80 (low risk)             → 1.00 (no opinion)
-        //   trust >= 0.65 (medium risk)          → size × 0.80
-        //   trust <  0.65 (high risk)            → size × 0.60
-        //
-        // Bounded floor 0.01 SOL. Never blocks (rug/freeze/honeypot are
-        // already hard-vetoed by SecurityGuard upstream — this is incremental
-        // shaping on the survivors). Fail-open per FDG doctrine.
-        //
-        // Paper mode INCLUDED: per doctrine #87.1 we want paper to learn
-        // from security signals too. The fetch is cached 30min so each
-        // unique mint costs ≤1 Birdeye CU per half-hour (well under budget).
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            // peekCached avoids triggering a network fetch from inside FDG
-            // (FDG is sync and hot — fetches happen async upstream during
-            // scanner/V3 intake). If not cached, neutral 1.0.
-            val secSnapshot = com.lifecyclebot.engine.BirdeyeSecurityProvider.peekCached(ts.mint)
-            if (secSnapshot != null) {
-                val trust = secSnapshot.trust
-                val secMult = when {
-                    trust >= 0.95 -> 1.10
-                    trust >= 0.80 -> 1.00
-                    trust >= 0.65 -> 0.80
-                    else          -> 0.60
-                }
-                val tieredSecMult = tierShape(secMult, candidateMcap)
-                if (tieredSecMult != 1.00) {
-                    val originalSize = finalSize
-                    finalSize = (finalSize * tieredSecMult).coerceAtLeast(0.01)
-                    val direction = if (tieredSecMult > 1.0) "boosted" else "reduced"
-                    tags.add("size_${direction}_birdeye_security")
-                    val flags = buildList {
-                        if (secSnapshot.freezeAuth) add("freeze")
-                        if (secSnapshot.mutableMeta) add("mutable_meta")
-                        if (secSnapshot.honeypot) add("honeypot")
-                        if (secSnapshot.top10Pct > 0.40) add("top10=${(secSnapshot.top10Pct*100).toInt()}%")
-                        if (secSnapshot.jupStrict) add("jup_strict")
-                    }.joinToString(",").ifBlank { "none" }
-                    checks.add(
-                        GateCheck(
-                            "birdeye_security",
-                            true,
-                            "Trust ${"%.2f".format(trust)} (flags=$flags) — size $direction ${originalSize.format(3)} → ${finalSize.format(3)}"
-                        )
-                    )
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — security is soft-shape only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.937 — BIRDEYE TRADE-DATA flow-imbalance soft-shape.
-        //
-        // Birdeye Starter unlocks /defi/v3/token/trade-data/single which
-        // returns 5m/30m/1h/2h/4h/8h/24h buy/sell counts + volume splits
-        // in ONE call. This is high-value flow data that we previously
-        // synthesised from DexScreener 1h aggregates (much coarser).
-        //
-        // Signal: 30-minute buy/sell imbalance ratio.
-        //   buyRatio = buys30m / (buys30m + sells30m)
-        //   buyRatio >= 0.70 → strong accumulation → size × 1.15
-        //   buyRatio >= 0.60 → mild accumulation   → size × 1.05
-        //   buyRatio in 0.40..0.60 → balanced      → 1.00
-        //   buyRatio <  0.40 → distribution        → size × 0.85
-        //   buyRatio <  0.30 → heavy distribution  → size × 0.70
-        //
-        // Requires min volume floor (10 trades / $500 USD in 30m) to avoid
-        // shaping on noise. Cached via BirdeyeTradeDataProvider (similar to
-        // security — 30s cache TTL because trade data is fresher than sec).
-        //
-        // Bounded floor 0.01; fail-open per doctrine.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val tradeSnapshot = com.lifecyclebot.engine.BirdeyeTradeDataProvider.peekCached(ts.mint)
-            if (tradeSnapshot != null) {
-                val totalTrades30m = tradeSnapshot.buys30m + tradeSnapshot.sells30m
-                if (totalTrades30m >= 10 && tradeSnapshot.volume30m >= 500.0) {
-                    val buyRatio = tradeSnapshot.buys30m.toDouble() / totalTrades30m
-                    val flowMult = when {
-                        buyRatio >= 0.70 -> 1.15
-                        buyRatio >= 0.60 -> 1.05
-                        buyRatio <= 0.30 -> 0.70
-                        buyRatio <= 0.40 -> 0.85
-                        else             -> 1.00
-                    }
-                    val tieredFlowMult = tierShape(flowMult, candidateMcap)
-                    if (tieredFlowMult != 1.00) {
-                        val originalSize = finalSize
-                        finalSize = (finalSize * tieredFlowMult).coerceAtLeast(0.01)
-                        val direction = if (tieredFlowMult > 1.0) "boosted" else "reduced"
-                        tags.add("size_${direction}_flow_imbalance")
-                        checks.add(
-                            GateCheck(
-                                "flow_imbalance_30m",
-                                true,
-                                "buyRatio=${"%.0f".format(buyRatio*100)}% (b=${tradeSnapshot.buys30m}/s=${tradeSnapshot.sells30m} vol=\$${tradeSnapshot.volume30m.toInt()}) — size $direction ${originalSize.format(3)} → ${finalSize.format(3)}"
-                            )
-                        )
-                    }
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — flow shape is advisory only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.938 — BIRDEYE VOLATILITY REGIME soft-shape (size-by-volatility).
-        //
-        // /defi/v3/price/stats/single returns 30m/1h/24h min/max/stddev.
-        // Stddev as a % of price classifies the regime. Calm tokens with
-        // tight ranges deserve larger size; insane tokens need smaller.
-        //
-        //   CALM      < 1%  → × 1.10
-        //   NORMAL    1-3%  → × 1.00
-        //   CHOPPY    3-6%  → × 0.85
-        //   VOLATILE  6-12% → × 0.70
-        //   INSANE    > 12% → × 0.60
-        //
-        // Cached 30min by BirdeyePriceStatsProvider. Paper included
-        // (doctrine #87.1). Fail-open per FDG doctrine.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val statsSnap = com.lifecyclebot.engine.BirdeyePriceStatsProvider.peekCached(ts.mint)
-            if (statsSnap != null) {
-                val (regime, volMult) = statsSnap.volatilityRegime()
-                val tieredVolMult = tierShape(volMult, candidateMcap)
-                if (tieredVolMult != 1.00 && regime != "UNKNOWN") {
-                    val originalSize = finalSize
-                    finalSize = (finalSize * tieredVolMult).coerceAtLeast(0.01)
-                    val direction = if (tieredVolMult > 1.0) "boosted" else "reduced"
-                    tags.add("size_${direction}_volatility_${regime.lowercase()}")
-                    checks.add(
-                        GateCheck(
-                            "volatility_regime",
-                            true,
-                            "Regime=$regime — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(volMult)})"
-                        )
-                    )
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — volatility shape is advisory only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.938 — FRESH DEPLOY soft-shape (age-based size discipline).
-        //
-        // /defi/token_creation_info returns the actual deploy timestamp.
-        // Tokens < 1h old are highly volatile and prone to honeypot/dump.
-        // Tokens > 24h old that survived are more mature.
-        //
-        //   age <  1h  → × 0.75 (fresh deploy, smaller size)
-        //   age <  6h  → × 0.90
-        //   age <  24h → × 1.00 (no opinion)
-        //   age >= 24h → × 1.05 (mild boost for survivors)
-        //   age >= 72h → × 1.10
-        //
-        // Note: this complements (does not replace) the existing
-        // addedToWatchlistAt-based age logic. addedToWatchlistAt is when
-        // WE saw it; createdAtMs is when it was DEPLOYED. Big difference
-        // for tokens we discover late.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val creationInfo = com.lifecyclebot.engine.BirdeyeCreationInfoProvider.peekCached(ts.mint)
-            if (creationInfo != null) {
-                val ageH = creationInfo.ageHours()
-                if (ageH >= 0.0) {
-                    val ageMult = when {
-                        ageH < 1.0  -> 0.75
-                        ageH < 6.0  -> 0.90
-                        ageH < 24.0 -> 1.00
-                        ageH < 72.0 -> 1.05
-                        else        -> 1.10
-                    }
-                    val tieredAgeMult = tierShape(ageMult, candidateMcap)
-                    if (tieredAgeMult != 1.00) {
-                        val originalSize = finalSize
-                        finalSize = (finalSize * tieredAgeMult).coerceAtLeast(0.01)
-                        val direction = if (tieredAgeMult > 1.0) "boosted" else "reduced"
-                        tags.add("size_${direction}_age_${ageH.toInt()}h")
-                        checks.add(
-                            GateCheck(
-                                "deploy_age",
-                                true,
-                                "Age=${"%.1f".format(ageH)}h — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(ageMult)})"
-                            )
-                        )
-                    }
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — age shape is advisory only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.938 — TOKEN SOCIAL DEPTH soft-shape.
-        //
-        // /defi/v3/token/meta-data/single returns twitter/telegram/discord/
-        // website + coingeckoId. Token social channel count is a weak but
-        // real quality proxy — devs willing to put their face on multiple
-        // channels are less likely to rug.
-        //
-        //   coingecko_id present (listed)   → × 1.10 (high-quality survivor)
-        //   3+ social channels populated    → × 1.05
-        //   2 channels                      → × 1.00
-        //   1 channel                       → × 0.95
-        //   0 channels (no socials at all)  → × 0.85
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val meta = com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint)
-            if (meta != null) {
-                val sc = meta.socialChannelCount()
-                val socialMult = when {
-                    meta.isListed() -> 1.10
-                    sc >= 3         -> 1.05
-                    sc == 2         -> 1.00
-                    sc == 1         -> 0.95
-                    else            -> 0.85
-                }
-                val tieredSocialMult = tierShape(socialMult, candidateMcap)
-                if (tieredSocialMult != 1.00) {
-                    val originalSize = finalSize
-                    finalSize = (finalSize * tieredSocialMult).coerceAtLeast(0.01)
-                    val direction = if (tieredSocialMult > 1.0) "boosted" else "reduced"
-                    val tagFlag = if (meta.isListed()) "listed" else "${sc}ch"
-                    tags.add("size_${direction}_social_$tagFlag")
-                    checks.add(
-                        GateCheck(
-                            "social_depth",
-                            true,
-                            "Socials=$sc${if (meta.isListed()) " +CG" else ""} — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(socialMult)})"
-                        )
-                    )
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — social shape is advisory only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.939 PHASE 5 — TIER-AWARE SAFETY SOFT-SHAPE.
-        //
-        // ScalingMode.Tier defines per-tier safety requirements:
-        //   MICRO         rugcheck 70, no LP-lock req, no CG-listed req
-        //   STANDARD      rugcheck 72, no LP-lock req, no CG-listed req
-        //   GROWTH        rugcheck 80, LP-locked required, top-holder<30%
-        //   SCALED        rugcheck 85, LP-locked + CG-listed required
-        //   INSTITUTIONAL rugcheck 90, LP-locked + CG-listed required
-        //
-        // Pre-V5.9.939 these per-tier requirements were INERT — defined in
-        // ScalingMode but never enforced anywhere. Hard-vetoing them now
-        // would violate doctrine #86 ("help, don't hinder"). Instead we
-        // apply them as size-dampening SOFT-SHAPES — a token that should
-        // be tier GROWTH but lacks LP-lock gets a smaller position, not
-        // a veto. This matches existing FDG soft-shape pattern.
-        //
-        // Fail-open per FDG doctrine.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            val tier = com.lifecyclebot.engine.ScalingMode.tierForToken(
-                liquidityUsd = ts.lastLiquidityUsd,
-                mcapUsd = candidateMcap,
-            )
-            val tierSafetyPenalties = mutableListOf<String>()
-            var tierSafetyMult = 1.0
-
-            // LP-lock requirement (GROWTH+)
-            if (tier.requireLpLock90) {
-                val lpOk = try {
-                    val lpPct = com.lifecyclebot.engine.TokenSafetyChecker.peekLpLockPct(ts.mint)
-                    lpPct >= 90.0
-                } catch (_: Throwable) { true /* fail-open */ }
-                if (!lpOk) {
-                    tierSafetyMult *= 0.75
-                    tierSafetyPenalties.add("LP_NOT_LOCKED")
-                }
-            }
-
-            // CoinGecko-listed requirement (SCALED+)
-            if (tier.requireCoinGeckoListed) {
-                val cgListed = try {
-                    com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint)?.isListed() == true
-                } catch (_: Throwable) { true /* fail-open */ }
-                if (!cgListed) {
-                    tierSafetyMult *= 0.70
-                    tierSafetyPenalties.add("NOT_CG_LISTED")
-                }
-            }
-
-            // Top-holder concentration (GROWTH+)
-            if (tier.requireTopHolder30) {
-                val topConcOk = try {
-                    val sec = com.lifecyclebot.engine.BirdeyeSecurityProvider.peekCached(ts.mint)
-                    sec == null || sec.top10Pct <= 0.30
-                } catch (_: Throwable) { true /* fail-open */ }
-                if (!topConcOk) {
-                    tierSafetyMult *= 0.80
-                    tierSafetyPenalties.add("TOP_HOLDERS_>30%")
-                }
-            }
-
-            if (tierSafetyMult < 1.0 && tierSafetyPenalties.isNotEmpty()) {
-                val originalSize = finalSize
-                finalSize = (finalSize * tierSafetyMult).coerceAtLeast(0.01)
-                tags.add("size_reduced_tier_safety_${tier.label.lowercase()}")
-                checks.add(
-                    GateCheck(
-                        "tier_safety",
-                        true,
-                        "Tier=${tier.label} (${tier.icon}) penalties=${tierSafetyPenalties.joinToString(",")} — size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(tierSafetyMult)})"
-                    )
-                )
-            }
-        } catch (_: Throwable) { /* fail-open — tier-safety shape is advisory only */ }
-
-        // ═══════════════════════════════════════════════════════════════════
-        // V5.9.940 PHASE 6 — TIER-AWARE SCAN-SOURCE MATCH SOFT-SHAPE.
-        //
-        // ScalingMode.Tier defines a scanSources whitelist per tier:
-        //   MICRO         PUMP_FUN_NEW, PUMP_FUN_GRADUATE, DEX_TRENDING, DEX_GAINERS, RAYDIUM_NEW_POOL
-        //   STANDARD      PUMP_FUN_GRADUATE, DEX_TRENDING, DEX_GAINERS, BIRDEYE_TRENDING
-        //   GROWTH        DEX_TRENDING, BIRDEYE_TRENDING, COINGECKO_TRENDING, NARRATIVE_SCAN
-        //   SCALED        COINGECKO_TRENDING, BIRDEYE_TRENDING, DEX_TRENDING
-        //   INSTITUTIONAL COINGECKO_TRENDING, BIRDEYE_TRENDING
-        //
-        // These whitelists existed in ScalingMode but were INERT — no
-        // caller checked source-vs-tier compatibility. This means a
-        // PUMP_FUN_NEW intake at \$50M mcap (theoretically possible if
-        // a $50M token re-launches on pump.fun) was treated the same
-        // as a COINGECKO_TRENDING intake at \$50M.
-        //
-        // Per doctrine #86 we soft-shape, not veto. A source-tier
-        // mismatch reduces size by 0.85× — strong enough to register
-        // as a signal, weak enough not to choke learning.
-        //
-        // Fail-open: unknown source or empty whitelist → no shape.
-        // ═══════════════════════════════════════════════════════════════════
-        try {
-            if (ts.source.isNotBlank()) {
-                val tier = com.lifecyclebot.engine.ScalingMode.tierForToken(
-                    liquidityUsd = ts.lastLiquidityUsd,
-                    mcapUsd = candidateMcap,
-                )
-                // Normalise source — scanner tags use various casings/aliases
-                val srcNormalised = ts.source.uppercase()
-                    .replace(".", "_")
-                    .replace("-", "_")
-                val whitelist = tier.scanSources
-                val isMatch = whitelist.any { allowed ->
-                    srcNormalised.contains(allowed) || allowed.contains(srcNormalised)
-                }
-                if (!isMatch && whitelist.isNotEmpty()) {
-                    val mismatchMult = 0.85
-                    val originalSize = finalSize
-                    finalSize = (finalSize * mismatchMult).coerceAtLeast(0.01)
-                    tags.add("size_reduced_source_tier_mismatch")
-                    checks.add(
-                        GateCheck(
-                            "source_tier_match",
-                            true,
-                            "Source=${ts.source} not in ${tier.label} tier whitelist (${whitelist.joinToString(",")}) — size ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(mismatchMult)})"
-                        )
-                    )
-                }
-            }
-        } catch (_: Throwable) { /* fail-open — source-tier shape is advisory only */ }
+        finalSize = applyEvidenceSizing9505(finalSize, ts, tradingModeTag, laneName, mode,
+            candidateVersion7623, tags, checks)
 
         if (blockReason == null && useKellySizing && evResult != null && !config.paperMode) {
             val kellyRecommendedSize = evResult.kellyFraction * kellyFraction
@@ -5605,8 +4954,8 @@ object FinalDecisionGate {
                 laneScore = laneConsensusScore6025,
                 policyAuthority = policyAuthority6025,
                 metaCogMult = metaCogMult6025,
-                orthogonalAgreement = fdgOrthogonalAgreement6026,
-                orthogonalComposite = fdgOrthogonalComposite6026,
+                orthogonalAgreement = orthogonal9505.agreement,
+                orthogonalComposite = orthogonal9505.composite,
                 cleanTrades = cleanStats6025?.totalTrades ?: 0,
                 cleanWinRate = cleanStats6025?.winRate ?: 0.0,
                 cleanPnlSol = cleanStats6025?.totalPnlSol ?: 0.0,
@@ -6333,6 +5682,696 @@ object FinalDecisionGate {
             candidateVersion7835 = candidateVersion7623,
             canonicalLane7835 = com.lifecyclebot.engine.truth.CanonicalLaneIdentity6506.canonical(canonicalPrimaryLane6658),
         ))
+    }
+
+    private data class OrthogonalResult9505(val bonus: Int, val agreement: Double?, val composite: Double?)
+
+    // Keep nullable signal state and its exception joins in this bounded method frame.
+    private fun collectOrthogonal9505(
+        ts: TokenState,
+        candidate: CandidateDecision,
+        geminiRiskScore: Double,
+        narrativeAdjustment: Int,
+        blocked: Boolean,
+        tags: MutableList<String>,
+        checks: MutableList<GateCheck>,
+    ): OrthogonalResult9505 {
+        var orthogonalBonus = 0
+        var fdgOrthogonalAgreement6026: Double? = null
+        var fdgOrthogonalComposite6026: Double? = null
+        if (!blocked) {
+            try {
+                // V5.0.6478 — provider IO is forbidden in FDG. Cached Gemini
+                // risk or neutral scoring feeds orthogonal assessment.
+                val orthogonalAssessment = OrthogonalSignals.collectSignals(
+                    ts = ts,
+                    momentumScore = candidate.aiConfidence,
+                    liquidityScore = if (ts.lastLiquidityUsd > 5000) 70.0 else if (ts.lastLiquidityUsd > 1000) 50.0 else 30.0,
+                    whaleSignal = null,
+                    timeScore = null,
+                    narrativeScore = (geminiRiskScore + narrativeAdjustment * 5).coerceIn(0.0, 100.0),
+                    patternMatchScore = try {
+                        com.lifecyclebot.engine.TokenWinMemory.patternScoreForToken(ts.name ?: "", ts.symbol ?: "")
+                    } catch (_: Throwable) { null },
+                    marketRegimeScore = null,
+                    topHolderPcts = emptyList(),
+                    tokenReturns = ts.history.takeLast(10).zipWithNext { a, b ->
+                        if (a.priceUsd > 0) ((b.priceUsd - a.priceUsd) / a.priceUsd) * 100 else 0.0
+                    },
+                    marketReturns = emptyList(),
+                )
+
+                val compositeScore = orthogonalAssessment.compositeScore
+                val agreementRatio = orthogonalAssessment.agreementRatio
+                fdgOrthogonalAgreement6026 = agreementRatio
+                fdgOrthogonalComposite6026 = compositeScore
+
+                orthogonalBonus = when {
+                    agreementRatio >= 0.8 && compositeScore > 20 -> 5
+                    agreementRatio >= 0.8 && compositeScore < -20 -> -5
+                    agreementRatio < 0.5 -> -2
+                    else -> 0
+                }
+
+                val presentSignals = orthogonalAssessment.signals.size
+                checks.add(
+                    GateCheck(
+                        "orthogonal",
+                        true,
+                        "score=${compositeScore.toInt()} agree=${(agreementRatio * 100).toInt()}% signals=$presentSignals/8 bonus=$orthogonalBonus"
+                    )
+                )
+
+                if (orthogonalBonus != 0) tags.add("orthogonal:$orthogonalBonus")
+                if (agreementRatio >= 0.8) tags.add("signal_consensus")
+            } catch (e: Exception) {
+                checks.add(GateCheck("orthogonal", true, "skipped (error: ${e.message?.take(30)})"))
+            }
+        }
+
+        return OrthogonalResult9505(orthogonalBonus, fdgOrthogonalAgreement6026, fdgOrthogonalComposite6026)
+    }
+
+    /**
+     * 9505: Keep the existing evidence sizing sequence outside evaluate's register frame.
+     * The block retains its original reads, bounds, receipt stamps and side-effect order.
+     */
+    private fun applyEvidenceSizing9505(
+        initialSize: Double,
+        ts: TokenState,
+        tradingModeTag: ModeSpecificGates.TradingModeTag?,
+        laneName: String,
+        mode: TradeMode,
+        candidateVersion7623: Long,
+        tags: MutableList<String>,
+        checks: MutableList<GateCheck>,
+    ): Double {
+        var finalSize = initialSize
+        val winMemoryMultiplier = try {
+            val latestBuyPct = ts.history.lastOrNull()?.buyRatio?.times(100) ?: 50.0
+            TokenWinMemory.getConfidenceMultiplier(
+                mint = ts.mint,
+                symbol = ts.symbol,
+                name = ts.name,
+                mcap = ts.lastMcap,
+                liquidity = ts.lastLiquidityUsd,
+                buyPercent = latestBuyPct,
+                phase = ts.phase,
+                source = ts.source,
+            )
+        } catch (_: Exception) {
+            1.0
+        }
+
+        // V5.0.7925 — a negative memory read already shrank size via the memory
+        // penalty (tags memory_penalized / memory_negative_soft_shape_4298); it is
+        // not applied a second time here. The boost side is unchanged.
+        if (winMemoryMultiplier != 1.0 && !(winMemoryMultiplier < 1.0 &&
+                ("memory_penalized" in tags || "memory_negative_soft_shape_4298" in tags))) {
+            val originalSize = finalSize
+            finalSize = (finalSize * winMemoryMultiplier).coerceAtLeast(0.01)
+            if (winMemoryMultiplier > 1.0) {
+                tags.add("size_boosted_win_memory")
+                checks.add(GateCheck("win_memory", true, "Size boosted ${originalSize.format(3)} → ${finalSize.format(3)} (memory=${winMemoryMultiplier.format(2)}x)"))
+
+                if (TokenWinMemory.isKnownWinner(ts.mint)) {
+                    val past = TokenWinMemory.getWinnerStats(ts.mint)
+                    tags.add("REPEAT_WINNER")
+                    checks.add(
+                        GateCheck(
+                            "repeat_winner",
+                            true,
+                            "🔥 REPEAT WINNER: ${past?.timesTraded ?: 0} trades, +${past?.totalPnl?.toInt() ?: 0}% total"
+                        )
+                    )
+                }
+            } else {
+                tags.add("size_reduced_win_memory")
+                checks.add(GateCheck("win_memory", true, "Size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (dissimilar to winners)"))
+            }
+        }
+
+        val liqSizeMultiplier = LiquidityDepthAI.getSizeMultiplier(ts.mint, ts.symbol)
+        if (liqSizeMultiplier < 1.0) {
+            val originalSize = finalSize
+            finalSize = (finalSize * liqSizeMultiplier).coerceAtLeast(0.01)
+            if (finalSize < originalSize) {
+                tags.add("size_reduced_liq_depth")
+                checks.add(GateCheck("liquidity_size", true, "Size adjusted ${originalSize.format(3)} → ${finalSize.format(3)} (depth=${liqSizeMultiplier.format(2)}x)"))
+            }
+        }
+
+        val collectiveAdj = try {
+            if (com.lifecyclebot.collective.CollectiveLearning.isEnabled()) {
+                val marketSentiment = when {
+                    ts.meta.emafanAlignment.contains("BULL") -> "BULL"
+                    ts.meta.emafanAlignment.contains("BEAR") -> "BEAR"
+                    else -> "NEUTRAL"
+                }
+                com.lifecyclebot.collective.CollectiveLearning.getPatternScoreAdjustment(
+                    entryPhase = ts.phase.ifEmpty { "UNKNOWN" },
+                    tradingMode = tradingModeTag?.name ?: "STANDARD",
+                    discoverySource = ts.source.ifEmpty { "UNKNOWN" },
+                    liquidityUsd = ts.lastLiquidityUsd,
+                    emaTrend = marketSentiment
+                )
+            } else 0
+        } catch (_: Exception) {
+            0
+        }
+
+        if (collectiveAdj != 0) {
+            val direction = if (collectiveAdj > 0) "boost" else "penalty"
+            val multiplier = 1.0 + (collectiveAdj.toDouble() / 100.0)
+            val originalSize = finalSize
+            finalSize = (finalSize * multiplier).coerceAtLeast(0.01)
+
+            tags.add("collective_${direction}")
+            checks.add(GateCheck("collective_learning", collectiveAdj > 0, "🌐 Collective $direction: ${originalSize.format(3)} → ${finalSize.format(3)} (adj=$collectiveAdj)"))
+
+            if (kotlin.math.abs(collectiveAdj) >= 20) {
+                ErrorLogger.info("FDG", "🌐 COLLECTIVE: ${ts.symbol} | adj=$collectiveAdj | ${if (collectiveAdj > 0) "PROVEN_WINNER" else "KNOWN_LOSER"}")
+            }
+        }
+
+        val crossTalkSignal = try {
+            AICrossTalk.analyzeCrossTalk(ts.mint, ts.symbol, false, laneName)
+        } catch (_: Exception) {
+            null
+        }
+
+        if (crossTalkSignal != null && crossTalkSignal.sizeMultiplier.isFinite() &&
+            crossTalkSignal.sizeMultiplier > 0.0 && crossTalkSignal.sizeMultiplier != 1.0 && finalSize.isFinite() && finalSize > 0.0) {
+            val originalSize = finalSize
+            finalSize = (finalSize * crossTalkSignal.sizeMultiplier).coerceAtLeast(minOf(originalSize, 0.01))
+            if (finalSize != originalSize) {
+                val direction = if (crossTalkSignal.sizeMultiplier > 1.0) "boosted" else "reduced"
+                tags.add("size_${direction}_crosstalk")
+                checks.add(
+                    GateCheck(
+                        "crosstalk_size",
+                        true,
+                        "Size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (${crossTalkSignal.signalType.name})",
+                        crossTalkEntry = AICrossTalk.stampEntrySignal(ts.mint, laneName, mode.name, candidateVersion7623,
+                            ts.source, crossTalkSignal, tags),
+                    )
+                )
+            }
+        }
+
+        // V5.0.7925 — the V5.9.931 swarm block that stood here read the same
+        // CollectiveLearning pattern (phase x mode x source x liquidity x trend)
+        // as getPatternScoreAdjustment above and shrank size a second time
+        // (WR <= 20%: 0.7 x 0.6 = 0.42). The pattern is counted once, above.
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.934 — AI STARTUP COORDINATOR soft-shape (4th dormant subsystem).
+        //
+        // Operator V5.9.929 audit (audit_v5.9.928_dormant_intelligence.md):
+        // AIStartupCoordinator.isTradingAllowed() has ZERO callers anywhere
+        // in the codebase. Pre-934 the flag flipped, the bot never read it.
+        // Pure dormant safety subsystem.
+        //
+        // Per doctrine #86: not a hard veto (AI degradation ≠ rug/freeze/
+        // BlockFatal/SIZE_ZERO/-15% floor). Treat as soft-shape:
+        //   isTradingAllowed = false (AI degraded/critical-failed) → size × 0.5
+        //   isTradingAllowed = true  → 1.00 (no opinion)
+        //
+        // Paper mode bypass — per doctrine #87.1 (dropped signal = dropped
+        // AGI sample), paper continues at full size so learning never stops
+        // even when AI subsystems are degraded. Live mode honors the dim.
+        //
+        // Bounded floor 0.01; fail-open per FDG doctrine.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            if (mode == TradeMode.LIVE) {
+                val aiReady = com.lifecyclebot.v3.core.AIStartupCoordinator.isTradingAllowed()
+                if (!aiReady) {
+                    val originalSize = finalSize
+                    finalSize = (finalSize * 0.5).coerceAtLeast(0.01)
+                    tags.add("size_reduced_ai_degraded")
+                    checks.add(
+                        GateCheck(
+                            "ai_startup",
+                            true,
+                            "AI degraded — size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (×0.5 soft-shape)"
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — startup coordinator is soft-shape only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.1378 (P0 #7) — DATA_DEGRADED SOFT-SHAPE.
+        // Entry scores are only as trustworthy as the price/liquidity feeds.
+        // When PRICE-CRITICAL providers (dexscreener/geckoterminal/birdeye) are
+        // degraded, mcap/liq/score can be stale → entry is a blind bet. Per
+        // doctrine #86 SOFT-SHAPE not hard veto; per #87.1 PAPER full-size so
+        // learning never stops. LIVE size dampened ∝ #feeds down. Floor 0.01.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            if (mode == TradeMode.LIVE) {
+                val snap = com.lifecyclebot.engine.ApiHealthMonitor.snapshot()
+                val priceCritical = listOf("dexscreener", "geckoterminal", "birdeye")
+                var degraded = 0
+                val degradedNames = mutableListOf<String>()
+                for (host in priceCritical) {
+                    val hs = snap[host] ?: continue
+                    val samples = hs.successes.get() + hs.failures4xx.get() + hs.failures5xx.get() + hs.networkErrors.get()
+                    if (samples >= 8 && hs.successRate() < 0.50) { degraded++; degradedNames.add(host) }
+                }
+                if (degraded > 0) {
+                    val dataMult = when (degraded) { 1 -> 0.75; 2 -> 0.50; else -> 0.35 }
+                    val originalSize = finalSize
+                    finalSize = (finalSize * dataMult).coerceAtLeast(0.01)
+                    tags.add("size_reduced_data_degraded_${degraded}")
+                    try { com.lifecyclebot.engine.PipelineHealthCollector.labelInc("FDG_DATA_DEGRADED_SOFTSHAPE|feeds=${degraded}") } catch (_: Throwable) {}
+                    checks.add(GateCheck("data_degraded", true,
+                        "Price feeds degraded (${degradedNames.joinToString(",")}) — size ${originalSize.format(3)} → ${finalSize.format(3)} (×$dataMult)"))
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — data-health is soft-shape only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.939 — TIER-MODULATED SOFT-SHAPE HELPER.
+        //
+        // The 5 Birdeye soft-shapes (V5.9.937-938) below all use a baseMult
+        // computed from raw signal data. Pre-V5.9.939 the baseMult was
+        // applied identically across tiers — a volatility-INSANE shape of
+        // 0.60 hit a $500 micro the same as a $500M chip. That's wrong:
+        //
+        //   On a MICRO ($500-$50K): high volatility is EXPECTED. Damp the
+        //   penalty. No social? Memes don't need socials. Damp the penalty.
+        //
+        //   On a SCALED+ ($50M+): high volatility is CATASTROPHE. Amplify
+        //   the penalty. No social? Massive red flag. Amplify the penalty.
+        //
+        // tierShape(baseMult, mcapUsd):
+        //   - For penalty shapes (baseMult < 1.0):
+        //       MICRO     → softer penalty   (mult moves toward 1.0)
+        //       STANDARD  → 0.85× of penalty distance
+        //       GROWTH    → exact baseMult (neutral)
+        //       SCALED    → 1.15× of penalty distance
+        //       BLUECHIP  → 1.30× of penalty distance (mult further from 1.0)
+        //
+        //   - For bonus shapes (baseMult > 1.0):
+        //       MICRO     → mild dampening  (rapid-pump bonuses are dime-a-dozen)
+        //       BLUECHIP  → amplified       (rare high-quality survivors deserve more)
+        //
+        // Floor 0.40, ceiling 1.30 to keep composed product safe under
+        // multiple stacked penalties on the same token.
+        // ═══════════════════════════════════════════════════════════════════
+        val candidateMcap = ts.lastMcap
+        fun tierShape(baseMult: Double, mcap: Double): Double {
+            if (mcap <= 0.0) return baseMult            // unknown, no opinion
+            val tierBias = when {
+                mcap <      50_000.0 -> 0.55            // MICRO   dampen 45%
+                mcap <     500_000.0 -> 0.85            // STANDARD dampen 15%
+                mcap <   5_000_000.0 -> 1.00            // GROWTH  neutral
+                mcap <  50_000_000.0 -> 1.15            // SCALED  amplify 15%
+                else                 -> 1.30            // BLUE    amplify 30%
+            }
+            // distance from 1.0 (penalty if neg, bonus if pos)
+            val delta = baseMult - 1.0
+            val scaled = delta * tierBias
+            return (1.0 + scaled).coerceIn(0.40, 1.30)
+        }
+
+                // ═══════════════════════════════════════════════════════════════════
+        // V5.9.937 — BIRDEYE SECURITY TRUST soft-shape (5th dormant subsystem).
+        //
+        // Operator upgraded to Birdeye Starter ($99/mo) 2026-05-19, which
+        // unlocks /defi/token_security. BirdeyeSecurityProvider has existed
+        // since V5.9.910 with FULL scoring logic (top10HolderPct, freeze
+        // authority, transferFeeEnable, mutableMetadata, fakeToken, creator
+        // concentration, LP lock, jupStrict) — but ZERO callers because the
+        // free tier 401'd every request. Pure dormant safety subsystem.
+        //
+        // Trust score is in [0.5, 1.0]:
+        //   1.00 = clean (no flags, jupStrict, low concentration)
+        //   0.50 = floor (multiple flags, e.g. freeze+honeypot+top10>80%)
+        //
+        // Shape (per doctrine #86 — soft-shape only, no veto):
+        //   trust >= 0.95 (clean)                → size × 1.10
+        //   trust >= 0.80 (low risk)             → 1.00 (no opinion)
+        //   trust >= 0.65 (medium risk)          → size × 0.80
+        //   trust <  0.65 (high risk)            → size × 0.60
+        //
+        // Bounded floor 0.01 SOL. Never blocks (rug/freeze/honeypot are
+        // already hard-vetoed by SecurityGuard upstream — this is incremental
+        // shaping on the survivors). Fail-open per FDG doctrine.
+        //
+        // Paper mode INCLUDED: per doctrine #87.1 we want paper to learn
+        // from security signals too. The fetch is cached 30min so each
+        // unique mint costs ≤1 Birdeye CU per half-hour (well under budget).
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            // peekCached avoids triggering a network fetch from inside FDG
+            // (FDG is sync and hot — fetches happen async upstream during
+            // scanner/V3 intake). If not cached, neutral 1.0.
+            val secSnapshot = com.lifecyclebot.engine.BirdeyeSecurityProvider.peekCached(ts.mint)
+            if (secSnapshot != null) {
+                val trust = secSnapshot.trust
+                val secMult = when {
+                    trust >= 0.95 -> 1.10
+                    trust >= 0.80 -> 1.00
+                    trust >= 0.65 -> 0.80
+                    else          -> 0.60
+                }
+                val tieredSecMult = tierShape(secMult, candidateMcap)
+                if (tieredSecMult != 1.00) {
+                    val originalSize = finalSize
+                    finalSize = (finalSize * tieredSecMult).coerceAtLeast(0.01)
+                    val direction = if (tieredSecMult > 1.0) "boosted" else "reduced"
+                    tags.add("size_${direction}_birdeye_security")
+                    val flags = buildList {
+                        if (secSnapshot.freezeAuth) add("freeze")
+                        if (secSnapshot.mutableMeta) add("mutable_meta")
+                        if (secSnapshot.honeypot) add("honeypot")
+                        if (secSnapshot.top10Pct > 0.40) add("top10=${(secSnapshot.top10Pct*100).toInt()}%")
+                        if (secSnapshot.jupStrict) add("jup_strict")
+                    }.joinToString(",").ifBlank { "none" }
+                    checks.add(
+                        GateCheck(
+                            "birdeye_security",
+                            true,
+                            "Trust ${"%.2f".format(trust)} (flags=$flags) — size $direction ${originalSize.format(3)} → ${finalSize.format(3)}"
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — security is soft-shape only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.937 — BIRDEYE TRADE-DATA flow-imbalance soft-shape.
+        //
+        // Birdeye Starter unlocks /defi/v3/token/trade-data/single which
+        // returns 5m/30m/1h/2h/4h/8h/24h buy/sell counts + volume splits
+        // in ONE call. This is high-value flow data that we previously
+        // synthesised from DexScreener 1h aggregates (much coarser).
+        //
+        // Signal: 30-minute buy/sell imbalance ratio.
+        //   buyRatio = buys30m / (buys30m + sells30m)
+        //   buyRatio >= 0.70 → strong accumulation → size × 1.15
+        //   buyRatio >= 0.60 → mild accumulation   → size × 1.05
+        //   buyRatio in 0.40..0.60 → balanced      → 1.00
+        //   buyRatio <  0.40 → distribution        → size × 0.85
+        //   buyRatio <  0.30 → heavy distribution  → size × 0.70
+        //
+        // Requires min volume floor (10 trades / $500 USD in 30m) to avoid
+        // shaping on noise. Cached via BirdeyeTradeDataProvider (similar to
+        // security — 30s cache TTL because trade data is fresher than sec).
+        //
+        // Bounded floor 0.01; fail-open per doctrine.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            val tradeSnapshot = com.lifecyclebot.engine.BirdeyeTradeDataProvider.peekCached(ts.mint)
+            if (tradeSnapshot != null) {
+                val totalTrades30m = tradeSnapshot.buys30m + tradeSnapshot.sells30m
+                if (totalTrades30m >= 10 && tradeSnapshot.volume30m >= 500.0) {
+                    val buyRatio = tradeSnapshot.buys30m.toDouble() / totalTrades30m
+                    val flowMult = when {
+                        buyRatio >= 0.70 -> 1.15
+                        buyRatio >= 0.60 -> 1.05
+                        buyRatio <= 0.30 -> 0.70
+                        buyRatio <= 0.40 -> 0.85
+                        else             -> 1.00
+                    }
+                    val tieredFlowMult = tierShape(flowMult, candidateMcap)
+                    if (tieredFlowMult != 1.00) {
+                        val originalSize = finalSize
+                        finalSize = (finalSize * tieredFlowMult).coerceAtLeast(0.01)
+                        val direction = if (tieredFlowMult > 1.0) "boosted" else "reduced"
+                        tags.add("size_${direction}_flow_imbalance")
+                        checks.add(
+                            GateCheck(
+                                "flow_imbalance_30m",
+                                true,
+                                "buyRatio=${"%.0f".format(buyRatio*100)}% (b=${tradeSnapshot.buys30m}/s=${tradeSnapshot.sells30m} vol=\$${tradeSnapshot.volume30m.toInt()}) — size $direction ${originalSize.format(3)} → ${finalSize.format(3)}"
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — flow shape is advisory only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.938 — BIRDEYE VOLATILITY REGIME soft-shape (size-by-volatility).
+        //
+        // /defi/v3/price/stats/single returns 30m/1h/24h min/max/stddev.
+        // Stddev as a % of price classifies the regime. Calm tokens with
+        // tight ranges deserve larger size; insane tokens need smaller.
+        //
+        //   CALM      < 1%  → × 1.10
+        //   NORMAL    1-3%  → × 1.00
+        //   CHOPPY    3-6%  → × 0.85
+        //   VOLATILE  6-12% → × 0.70
+        //   INSANE    > 12% → × 0.60
+        //
+        // Cached 30min by BirdeyePriceStatsProvider. Paper included
+        // (doctrine #87.1). Fail-open per FDG doctrine.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            val statsSnap = com.lifecyclebot.engine.BirdeyePriceStatsProvider.peekCached(ts.mint)
+            if (statsSnap != null) {
+                val (regime, volMult) = statsSnap.volatilityRegime()
+                val tieredVolMult = tierShape(volMult, candidateMcap)
+                if (tieredVolMult != 1.00 && regime != "UNKNOWN") {
+                    val originalSize = finalSize
+                    finalSize = (finalSize * tieredVolMult).coerceAtLeast(0.01)
+                    val direction = if (tieredVolMult > 1.0) "boosted" else "reduced"
+                    tags.add("size_${direction}_volatility_${regime.lowercase()}")
+                    checks.add(
+                        GateCheck(
+                            "volatility_regime",
+                            true,
+                            "Regime=$regime — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(volMult)})"
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — volatility shape is advisory only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.938 — FRESH DEPLOY soft-shape (age-based size discipline).
+        //
+        // /defi/token_creation_info returns the actual deploy timestamp.
+        // Tokens < 1h old are highly volatile and prone to honeypot/dump.
+        // Tokens > 24h old that survived are more mature.
+        //
+        //   age <  1h  → × 0.75 (fresh deploy, smaller size)
+        //   age <  6h  → × 0.90
+        //   age <  24h → × 1.00 (no opinion)
+        //   age >= 24h → × 1.05 (mild boost for survivors)
+        //   age >= 72h → × 1.10
+        //
+        // Note: this complements (does not replace) the existing
+        // addedToWatchlistAt-based age logic. addedToWatchlistAt is when
+        // WE saw it; createdAtMs is when it was DEPLOYED. Big difference
+        // for tokens we discover late.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            val creationInfo = com.lifecyclebot.engine.BirdeyeCreationInfoProvider.peekCached(ts.mint)
+            if (creationInfo != null) {
+                val ageH = creationInfo.ageHours()
+                if (ageH >= 0.0) {
+                    val ageMult = when {
+                        ageH < 1.0  -> 0.75
+                        ageH < 6.0  -> 0.90
+                        ageH < 24.0 -> 1.00
+                        ageH < 72.0 -> 1.05
+                        else        -> 1.10
+                    }
+                    val tieredAgeMult = tierShape(ageMult, candidateMcap)
+                    if (tieredAgeMult != 1.00) {
+                        val originalSize = finalSize
+                        finalSize = (finalSize * tieredAgeMult).coerceAtLeast(0.01)
+                        val direction = if (tieredAgeMult > 1.0) "boosted" else "reduced"
+                        tags.add("size_${direction}_age_${ageH.toInt()}h")
+                        checks.add(
+                            GateCheck(
+                                "deploy_age",
+                                true,
+                                "Age=${"%.1f".format(ageH)}h — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(ageMult)})"
+                            )
+                        )
+                    }
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — age shape is advisory only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.938 — TOKEN SOCIAL DEPTH soft-shape.
+        //
+        // /defi/v3/token/meta-data/single returns twitter/telegram/discord/
+        // website + coingeckoId. Token social channel count is a weak but
+        // real quality proxy — devs willing to put their face on multiple
+        // channels are less likely to rug.
+        //
+        //   coingecko_id present (listed)   → × 1.10 (high-quality survivor)
+        //   3+ social channels populated    → × 1.05
+        //   2 channels                      → × 1.00
+        //   1 channel                       → × 0.95
+        //   0 channels (no socials at all)  → × 0.85
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            val meta = com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint)
+            if (meta != null) {
+                val sc = meta.socialChannelCount()
+                val socialMult = when {
+                    meta.isListed() -> 1.10
+                    sc >= 3         -> 1.05
+                    sc == 2         -> 1.00
+                    sc == 1         -> 0.95
+                    else            -> 0.85
+                }
+                val tieredSocialMult = tierShape(socialMult, candidateMcap)
+                if (tieredSocialMult != 1.00) {
+                    val originalSize = finalSize
+                    finalSize = (finalSize * tieredSocialMult).coerceAtLeast(0.01)
+                    val direction = if (tieredSocialMult > 1.0) "boosted" else "reduced"
+                    val tagFlag = if (meta.isListed()) "listed" else "${sc}ch"
+                    tags.add("size_${direction}_social_$tagFlag")
+                    checks.add(
+                        GateCheck(
+                            "social_depth",
+                            true,
+                            "Socials=$sc${if (meta.isListed()) " +CG" else ""} — size $direction ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(socialMult)})"
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — social shape is advisory only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.939 PHASE 5 — TIER-AWARE SAFETY SOFT-SHAPE.
+        //
+        // ScalingMode.Tier defines per-tier safety requirements:
+        //   MICRO         rugcheck 70, no LP-lock req, no CG-listed req
+        //   STANDARD      rugcheck 72, no LP-lock req, no CG-listed req
+        //   GROWTH        rugcheck 80, LP-locked required, top-holder<30%
+        //   SCALED        rugcheck 85, LP-locked + CG-listed required
+        //   INSTITUTIONAL rugcheck 90, LP-locked + CG-listed required
+        //
+        // Pre-V5.9.939 these per-tier requirements were INERT — defined in
+        // ScalingMode but never enforced anywhere. Hard-vetoing them now
+        // would violate doctrine #86 ("help, don't hinder"). Instead we
+        // apply them as size-dampening SOFT-SHAPES — a token that should
+        // be tier GROWTH but lacks LP-lock gets a smaller position, not
+        // a veto. This matches existing FDG soft-shape pattern.
+        //
+        // Fail-open per FDG doctrine.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            val tier = com.lifecyclebot.engine.ScalingMode.tierForToken(
+                liquidityUsd = ts.lastLiquidityUsd,
+                mcapUsd = candidateMcap,
+            )
+            val tierSafetyPenalties = mutableListOf<String>()
+            var tierSafetyMult = 1.0
+
+            // LP-lock requirement (GROWTH+)
+            if (tier.requireLpLock90) {
+                val lpOk = try {
+                    val lpPct = com.lifecyclebot.engine.TokenSafetyChecker.peekLpLockPct(ts.mint)
+                    lpPct >= 90.0
+                } catch (_: Throwable) { true /* fail-open */ }
+                if (!lpOk) {
+                    tierSafetyMult *= 0.75
+                    tierSafetyPenalties.add("LP_NOT_LOCKED")
+                }
+            }
+
+            // CoinGecko-listed requirement (SCALED+)
+            if (tier.requireCoinGeckoListed) {
+                val cgListed = try {
+                    com.lifecyclebot.engine.BirdeyeMetaDataProvider.peekCached(ts.mint)?.isListed() == true
+                } catch (_: Throwable) { true /* fail-open */ }
+                if (!cgListed) {
+                    tierSafetyMult *= 0.70
+                    tierSafetyPenalties.add("NOT_CG_LISTED")
+                }
+            }
+
+            // Top-holder concentration (GROWTH+)
+            if (tier.requireTopHolder30) {
+                val topConcOk = try {
+                    val sec = com.lifecyclebot.engine.BirdeyeSecurityProvider.peekCached(ts.mint)
+                    sec == null || sec.top10Pct <= 0.30
+                } catch (_: Throwable) { true /* fail-open */ }
+                if (!topConcOk) {
+                    tierSafetyMult *= 0.80
+                    tierSafetyPenalties.add("TOP_HOLDERS_>30%")
+                }
+            }
+
+            if (tierSafetyMult < 1.0 && tierSafetyPenalties.isNotEmpty()) {
+                val originalSize = finalSize
+                finalSize = (finalSize * tierSafetyMult).coerceAtLeast(0.01)
+                tags.add("size_reduced_tier_safety_${tier.label.lowercase()}")
+                checks.add(
+                    GateCheck(
+                        "tier_safety",
+                        true,
+                        "Tier=${tier.label} (${tier.icon}) penalties=${tierSafetyPenalties.joinToString(",")} — size reduced ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(tierSafetyMult)})"
+                    )
+                )
+            }
+        } catch (_: Throwable) { /* fail-open — tier-safety shape is advisory only */ }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // V5.9.940 PHASE 6 — TIER-AWARE SCAN-SOURCE MATCH SOFT-SHAPE.
+        //
+        // ScalingMode.Tier defines a scanSources whitelist per tier:
+        //   MICRO         PUMP_FUN_NEW, PUMP_FUN_GRADUATE, DEX_TRENDING, DEX_GAINERS, RAYDIUM_NEW_POOL
+        //   STANDARD      PUMP_FUN_GRADUATE, DEX_TRENDING, DEX_GAINERS, BIRDEYE_TRENDING
+        //   GROWTH        DEX_TRENDING, BIRDEYE_TRENDING, COINGECKO_TRENDING, NARRATIVE_SCAN
+        //   SCALED        COINGECKO_TRENDING, BIRDEYE_TRENDING, DEX_TRENDING
+        //   INSTITUTIONAL COINGECKO_TRENDING, BIRDEYE_TRENDING
+        //
+        // These whitelists existed in ScalingMode but were INERT — no
+        // caller checked source-vs-tier compatibility. This means a
+        // PUMP_FUN_NEW intake at \$50M mcap (theoretically possible if
+        // a $50M token re-launches on pump.fun) was treated the same
+        // as a COINGECKO_TRENDING intake at \$50M.
+        //
+        // Per doctrine #86 we soft-shape, not veto. A source-tier
+        // mismatch reduces size by 0.85× — strong enough to register
+        // as a signal, weak enough not to choke learning.
+        //
+        // Fail-open: unknown source or empty whitelist → no shape.
+        // ═══════════════════════════════════════════════════════════════════
+        try {
+            if (ts.source.isNotBlank()) {
+                val tier = com.lifecyclebot.engine.ScalingMode.tierForToken(
+                    liquidityUsd = ts.lastLiquidityUsd,
+                    mcapUsd = candidateMcap,
+                )
+                // Normalise source — scanner tags use various casings/aliases
+                val srcNormalised = ts.source.uppercase()
+                    .replace(".", "_")
+                    .replace("-", "_")
+                val whitelist = tier.scanSources
+                val isMatch = whitelist.any { allowed ->
+                    srcNormalised.contains(allowed) || allowed.contains(srcNormalised)
+                }
+                if (!isMatch && whitelist.isNotEmpty()) {
+                    val mismatchMult = 0.85
+                    val originalSize = finalSize
+                    finalSize = (finalSize * mismatchMult).coerceAtLeast(0.01)
+                    tags.add("size_reduced_source_tier_mismatch")
+                    checks.add(
+                        GateCheck(
+                            "source_tier_match",
+                            true,
+                            "Source=${ts.source} not in ${tier.label} tier whitelist (${whitelist.joinToString(",")}) — size ${originalSize.format(3)} → ${finalSize.format(3)} (×${"%.2f".format(mismatchMult)})"
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) { /* fail-open — source-tier shape is advisory only */ }
+
+        return finalSize
     }
 
     private fun pricedSetup(d: com.lifecyclebot.engine.truth.CandidateAdmission8136.Decision8136?,

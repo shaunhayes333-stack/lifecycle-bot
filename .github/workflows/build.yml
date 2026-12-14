@@ -1055,7 +1055,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Upgrade data-access fallback tests
         working-directory: .
-        run: python3 ci/test_upgrade_data_access_8418.py
+        run: |
+          python3 ci/test_upgrade_data_access_8418.py
+          python3 -m unittest discover -s ci -p 'test_release_startup_failure.py'
       # V5.0.8418 — the previous release now RUNS first (PIN, Start, first loop) so the upgrade
       # carries real data; then install -r in place, files/PIN/canonical events must survive.
       # Without adb root the data checks fall back to run-as, then to package-level checks

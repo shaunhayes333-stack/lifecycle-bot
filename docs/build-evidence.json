@@ -1,76 +1,80 @@
 {
-  "version": "5.0.9504",
-  "baseline": "8a520b58bd683b3ceb70e5f4dd0c85379139587d",
-  "hypothesis": "Moving the frozen signal to the actual sizing check should restore the exact sealed economics return without losing winner attribution. Checking oracle time and ownership before removal preserves the correct prediction across stale replay.",
+  "version": "5.0.9505",
+  "baseline": "d13dba6dd8ecd444e0d7af68805e0c437a42769d",
+  "hypothesis": "Android35 rejects the9504 release FinalDecisionGate.evaluate DEX at0x6B43 because registerv320 for nullable orthogonal agreement is undefined on skipped/error branches. Returning the orthogonal read in one immutable object and moving604 unchanged sizing lines into a separate non-inline method should eliminate the invalid merge and reduce register pressure, restoring release startup without changing trading policy.",
   "authority": {
-    "FDG": "The pinned economic block stays byte-identical. Only a passed cross-talk size adjustment from the same mint, candidate, lane and live mode can supply a ticket receipt. Existing three-argument checks stay unchanged.",
-    "oracle": "Reject pre-forecast and mismatched terminals before consuming an entry stamp. Keep one-use proof, frozen costs, ledger and integrity controls.",
-    "other components": "Retain 9501–9503 worker, grading, pool and CYCLIC repairs. Runner model comparison remains offline. No change to safety, capital or quote limits."
+    "FDG": "Same guards, collection inputs, execution order, cached reads, sizing arithmetic, tags, gate checks, winning signal stamp and sealed economics. Only method boundaries and the representation of three orthogonal outputs change.",
+    "startup": "Same PIN, service readiness, upgrade identity and data preservation. No wallet or learning reset and no authority to start live trading from CI.",
+    "release gate": "Keep every existing required regression, full-history, signing, upgrade, release ART and runtime acceptance gate. Print bounded app-scoped verifier/bootstrap evidence on failure; do not accept a debug pass as a release pass."
   },
   "regression_risks": [
-    "Receipt loss when the owner lane changes after sizing. Reject that credit and report its coverage.",
-    "Older replay must never displace another candidate.",
-    "Keep other checks on the original three-argument constructor to limit FDG method growth."
+    "Method extraction could change evaluation order, exception fallbacks or an output; compare the moved sizing body exactly and exercise neutral, blocked, successful and exceptional orthogonal reads.",
+    "Source size is a guard, not proof of DEX validity. Only the actual signed release must pass Android35 ART and startup after in-place upgrade.",
+    "An emulator does not reproduce the owner phone history or all Android16 behavior. Retain phone acceptance as missing until reported.",
+    "No change to existing live safety, capital limits, dynamic stops, sliding profit locks or runner reserve. Any changed trading result requires exact-lot evidence."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No feed changes. Compare owner and FDG receipts against 9503. Cold oracle and missing-signal cases must remain visible.",
+      "mechanism": "Startup recovery makes existing discovery workers reachable. No feed or hunter policy changes.",
       "measure": "Unique launches heard by source, age, lane and setup, plus qualified offers reaching FDG before expiry.",
       "acceptance": "No reduction in matched intake. Recover more timely receipts than lost under load. List later runners missed on both arms.",
-      "missing": "No new intake capture or independent universe for either build."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "buys": {
-      "mechanism": "The exact final economics return is restored. Match allowed, ticket and landed per candidate, including the missing or rejected receipts.",
+      "mechanism": "Restore loading of the existing FDG class. Keep exact source ordering, checks, sealed economics and attribution; no extra admission permission.",
       "measure": "Matched offer, gate, allowed, ticket, sent, confirmed and failed or pending legs by version.",
       "acceptance": "No duplicate opens, no bypass. Report gained and lost confirmed automatic positions and their cash outcomes.",
-      "missing": "No post-change signed trades. Unknown prices remain unknown."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "decision_delay": {
-      "mechanism": "Only inspect the gate checks on ticket handoff. Compare gate time at equivalent traffic and cache load.",
+      "mechanism": "Reduce the size of the method verified at class load. No provider reads, scheduling budgets or decision thresholds change.",
       "measure": "First heard to first decisive verdict p50 and p90, within five seconds and no decision by horizon.",
       "acceptance": "Improve timely coverage and p90 on the same population. Show never and censored rows.",
-      "missing": "No matched device latency capture."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "buy_delay": {
-      "mechanism": "The handoff still uses the order version and sealed timestamps. Check call, send and confirmation independently.",
+      "mechanism": "No change to executor, transaction building, RPC routing, send or confirmation. Startup must first be proven.",
       "measure": "Decision to sent, sent to confirmed, decision to confirmed and heard to confirmed p50 and p90 with unfilled count.",
       "acceptance": "Lower end-to-end p90 with no increased unfilled share in comparable conditions.",
-      "missing": "No matched landed lots or failed-attempt windows."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "speed": {
-      "mechanism": "No extra provider call. Keep existing gate constructor for the other call sites. Measure GC, cold voting and cost under load.",
-      "measure": "Lane election p90, CPU time, blocked GC, allocation rate, worker starts, expiries, OOM and crash count.",
-      "acceptance": "No new crash, worsened tail latency or queue starvation at matched load. Target under five seconds to decision.",
-      "missing": "No before and after device profile."
+      "mechanism": "Split the oversized FDG method and remove its invalid nullable register merge. Check ART, first loop, restart, heap and GC separately.",
+      "measure": "Release ART verification, PIN to dashboard/service bootstrap and first loop, crash or VerifyError count; report seeded restart retention, heap and GC independently.",
+      "acceptance": "The exact signed9505 APK upgrades over the accepted9497 APK, preserves PIN/data, verifies on Android35 and reaches SERVICE_BOOTSTRAP_READY_6516 and BOT_LOOP_TICK. Runtime smoke must pass for the same commit. Owner-phone acceptance remains separate.",
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "profit_capture": {
-      "mechanism": "Ensure valid entry and close attribution survives an early or wrong-lane replay. Retain exact-pool and sliding-floor proof.",
+      "mechanism": "Preserve every sizing expression and the exact final economic block. Exits, dynamic stops, sliding locks and runner reserve are unchanged.",
       "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
       "acceptance": "Reject the first unknown 90x reading without suppressing the mint. Accept later exact provenance while refusing a lone jump. Retain suppression for conflicting pools. Require no lost rungs and improved automatic realized net capture on matched trials before claiming economic benefit.",
-      "missing": "Regression fixtures prove request conditions only. No paired signed partials or automatic outcomes for this release."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "net_equity": {
-      "mechanism": "No direct change to cash accounting. Keep automatic and manual results separate and compare reconciled equity.",
+      "mechanism": "No accounting or exposure-policy changes. A restored startup is not evidence of profitable account growth.",
       "measure": "End minus start wallet and marked open inventory less external net deposits after all fees, drawdown and exposure.",
       "acceptance": "Require positive net improvement with unchanged risk on held-out runs and independently reconciled live windows. Report both absolute and relative change.",
-      "missing": "Wallet bridge and matched post-release live capture unavailable. Manual sales cannot establish automatic improvement."
+      "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     }
   },
   "sources": [
     "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OracleEdgeProof7263.kt"
+    "lifecycle_apk/ci/fdg_evaluate_budget_scan.py",
+    "lifecycle_apk/ci/oversized_method_budget_7809.json",
+    "ci/release-art-startup.py",
+    "ci/release_startup_failure.py"
   ],
   "tests": [
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate7809LearningAttributionTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateGateSignalReceiptTest.kt",
+    "lifecycle_apk/ci/test_fdg_startup_9505.py",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8418FdgEvaluateTextTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9499LiveProfitTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateGateSignalReceiptTest.kt",
+    "ci/test_release_startup_failure.py",
+    "ci/test_upgrade_data_access_8418.py",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "The unchanged Aate8418FdgEvaluateTextTest failed on 9503 source. The Android 9501 suite also identified the historical pool control and the oracle timestamp regression.",
-    "candidate": "Run the same byte-for-byte guard before Android compilation. Carry cross-talk credit only on the effective check. Test missing, failed, wrong mint, book, lane and version. Check that old and foreign oracle outcomes leave the correct binding intact.",
-    "financial_status": "Live results and return improvements remain unproven."
+    "baseline": "9504 d13dba6 release run49157788825: compile/signing/regressions passed, but Android35 upgrade failed with VerifyError at0x6B43 in FinalDecisionGate.evaluate. Exact DEX has664 registers and34968 code units. Latest accepted predecessor is9497 42ed733.",
+    "candidate": "Compare the original604-line sizing block byte for byte and keep the final economics fixture identical. Use a single orthogonal result with explicit neutral fallbacks. Run every existing release and runtime gate before delivery.",
+    "financial_status": "No change in economic authority and no measured claim of better fills, profit capture or equity."
   }
 }

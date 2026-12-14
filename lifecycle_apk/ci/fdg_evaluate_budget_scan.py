@@ -41,7 +41,9 @@ FDG = os.path.join(REPO, "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/eng
 
 # 8677 extracted learned sizing after ART rejected the old method below its old budget.
 # Keep the reclaimed register headroom; device acceptance remains mandatory.
-MAX_DECLARATIONS = 484
+# 9505: the9504 release failed ART despite passing the old source budget.
+# Preserve the headroom from both extractions; this is not a substitute for release startup.
+MAX_DECLARATIONS = 391
 MAX_FINAL_DECISION_RETURNS = 11
 
 DECL = re.compile(r"\b(?:val|var)\s+[A-Za-z_]\w*")

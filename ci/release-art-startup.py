@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import upgrade_data_access_8418 as access8418  # noqa: E402
+from release_startup_failure import failure_excerpt  # noqa: E402
 
 
 def adb(*args):
@@ -85,6 +86,9 @@ def drive_to_first_loop(log_path, ui_name):
     while time.monotonic() < deadline:
         text = log_path.read_text(errors="replace")
         if re.search(r"Verifier rejected class com\.lifecyclebot|java\.lang\.VerifyError|SERVICE_BOOTSTRAP_FAILED_6516|FATAL EXCEPTION", text):
+            detail = failure_excerpt(text)
+            if detail:
+                print("Release startup failure:\n" + detail, flush=True)
             raise RuntimeError("Release verifier/bootstrap failure; see logcat.txt")
         if "SERVICE_BOOTSTRAP_READY_6516" in text and "BOT_LOOP_TICK" in text:
             return pin_stages

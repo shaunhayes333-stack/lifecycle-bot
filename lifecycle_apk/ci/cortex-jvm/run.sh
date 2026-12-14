@@ -55,6 +55,7 @@ for artifact in "${artifacts[@]}"; do
     mv -- "$temporary" "$target"
   fi
 done
+python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
 if [[ -z "$output_dir" ]]; then
   output_dir="$(mktemp -d "${TMPDIR:-/tmp}/aate-cortex-jvm.XXXXXX")"
 else
