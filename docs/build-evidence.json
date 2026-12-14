@@ -1,13 +1,14 @@
 {
-  "version": "5.0.9505",
-  "baseline": "d13dba6dd8ecd444e0d7af68805e0c437a42769d",
-  "hypothesis": "Android35 rejects the9504 release FinalDecisionGate.evaluate DEX at0x6B43 because registerv320 for nullable orthogonal agreement is undefined on skipped/error branches. Returning the orthogonal read in one immutable object and moving604 unchanged sizing lines into a separate non-inline method should eliminate the invalid merge and reduce register pressure, restoring release startup without changing trading policy.",
+  "version": "5.0.9506",
+  "baseline": "d566b17669de500400c5723fe4dd079904c81c38",
+  "hypothesis": "The 9505 startup repair compiled and passed 5,838 required tests, but one of 13,176 historical tests still required the former 484 declaration limit. Enforcing the tighter positive ceiling <= 391 in that test and executing the actual historical guard before the Android build removes the stale fixture failure without changing production startup code or relaxing any acceptance gate.",
   "authority": {
-    "FDG": "Same guards, collection inputs, execution order, cached reads, sizing arithmetic, tags, gate checks, winning signal stamp and sealed economics. Only method boundaries and the representation of three orthogonal outputs change.",
+    "FDG": "The 9505 production extractions and all trading policy remain byte-identical. The historical test now enforces a positive declaration ceiling no larger than 391 and retains every original field-manual/return/workflow assertion.",
     "startup": "Same PIN, service readiness, upgrade identity and data preservation. No wallet or learning reset and no authority to start live trading from CI.",
     "release gate": "Keep every existing required regression, full-history, signing, upgrade, release ART and runtime acceptance gate. Print bounded app-scoped verifier/bootstrap evidence on failure; do not accept a debug pass as a release pass."
   },
   "regression_risks": [
+    "The corrected fixture must reject increases above 391, and the actual historical method must execute in the fast gate. No skipped test or baseline update may hide a failure.",
     "Method extraction could change evaluation order, exception fallbacks or an output; compare the moved sizing body exactly and exercise neutral, blocked, successful and exceptional orthogonal reads.",
     "Source size is a guard, not proof of DEX validity. Only the actual signed release must pass Android35 ART and startup after in-place upgrade.",
     "An emulator does not reproduce the owner phone history or all Android16 behavior. Retain phone acceptance as missing until reported.",
@@ -41,12 +42,12 @@
     "speed": {
       "mechanism": "Split the oversized FDG method and remove its invalid nullable register merge. Check ART, first loop, restart, heap and GC separately.",
       "measure": "Release ART verification, PIN to dashboard/service bootstrap and first loop, crash or VerifyError count; report seeded restart retention, heap and GC independently.",
-      "acceptance": "The exact signed9505 APK upgrades over the accepted9497 APK, preserves PIN/data, verifies on Android35 and reaches SERVICE_BOOTSTRAP_READY_6516 and BOT_LOOP_TICK. Runtime smoke must pass for the same commit. Owner-phone acceptance remains separate.",
+      "acceptance": "The exact signed 9506 APK upgrades over the accepted 9497 APK, preserves PIN/data, verifies on Android35 and reaches SERVICE_BOOTSTRAP_READY_6516 and BOT_LOOP_TICK. Runtime smoke must pass for the same commit. Owner-phone acceptance remains separate.",
       "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
     "profit_capture": {
       "mechanism": "Preserve every sizing expression and the exact final economic block. Exits, dynamic stops, sliding locks and runner reserve are unchanged.",
-      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25–200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
+      "measure": "Bot-only realised after-cost SOL and percent by whole lot, 25\u2013200%, over 200%, extreme runners, missed runners and fee-adjusted peak giveback.",
       "acceptance": "Reject the first unknown 90x reading without suppressing the mint. Accept later exact provenance while refusing a lone jump. Retain suppression for conflicting pools. Require no lost rungs and improved automatic realized net capture on matched trials before claiming economic benefit.",
       "missing": "No candidate owner-phone capture, matched token/lot replay or reconciled live outcomes yet. Emulator startup is software acceptance only."
     },
@@ -58,11 +59,9 @@
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
-    "lifecycle_apk/ci/fdg_evaluate_budget_scan.py",
-    "lifecycle_apk/ci/oversized_method_budget_7809.json",
-    "ci/release-art-startup.py",
-    "ci/release_startup_failure.py"
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt",
+    "lifecycle_apk/ci/test_fdg_startup_9505.py",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt"
   ],
   "tests": [
     "lifecycle_apk/ci/test_fdg_startup_9505.py",
@@ -70,11 +69,12 @@
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/AateGateSignalReceiptTest.kt",
     "ci/test_release_startup_failure.py",
     "ci/test_upgrade_data_access_8418.py",
-    "tools/test_build_evidence.py"
+    "tools/test_build_evidence.py",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt"
   ],
   "controlled_comparison": {
-    "baseline": "9504 d13dba6 release run49157788825: compile/signing/regressions passed, but Android35 upgrade failed with VerifyError at0x6B43 in FinalDecisionGate.evaluate. Exact DEX has664 registers and34968 code units. Latest accepted predecessor is9497 42ed733.",
-    "candidate": "Compare the original604-line sizing block byte for byte and keep the final economics fixture identical. Use a single orthogonal result with explicit neutral fallbacks. Run every existing release and runtime gate before delivery.",
-    "financial_status": "No change in economic authority and no measured claim of better fills, profit capture or equity."
+    "baseline": "9505 d566b17669de500400c5723fe4dd079904c81c38 run 49191977296: compile and release signing passed; required 5,838 / 0 failures; historical 13,176 / 1 failure (stale 484 assertion),0 errors or skips. Debug runtime passed; release ART/upgrade skipped; no accepted APK.",
+    "candidate": "Run the actual historical guard against the stricter 391 maximum before Android compilation and retain all 13 actual producer cases. Production FinalDecisionGate bytes remain identical to 9505. Repeat required/full tests, signing, actual release upgrade/startup and runtime for the exact 9506 commit.",
+    "financial_status": "No changed trading authority, signed live outcomes or measured economic improvement."
   }
 }

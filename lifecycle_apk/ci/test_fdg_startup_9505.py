@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute the actual FDG producer with controlled external signal reads.
+"""Execute the actual FDG producer and its historical method-budget regression.
 
 This JVM check is separate from Android ART, startup and upgrade acceptance.
 """
@@ -119,29 +119,47 @@ def main():
     parser.add_argument("--deps-dir", default=os.environ.get(
         "CORTEX_JVM_DEPENDENCIES", "/tmp/aate-cortex-jvm-dependencies-1.9.24"))
     deps = Path(parser.parse_args().deps_dir)
-    for name in ("kotlin-compiler-embeddable-1.9.24.jar", "kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar"):
+    for name in ("kotlin-compiler-embeddable-1.9.24.jar", "kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar",
+                 "junit-4.13.2.jar", "hamcrest-core-1.3.jar"):
         if not (deps / name).is_file():
             raise SystemExit(f"Missing {name}; run cortex-jvm dependency setup or pass --deps-dir")
-    source = (Path(__file__).resolve().parents[1] /
-              "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").read_text()
+    apk_dir = Path(__file__).resolve().parents[1]
+    source = (apk_dir / "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt").read_text()
     begin = source.index("    private data class OrthogonalResult9505(")
     end = source.index("    /**\n     * 9505: Keep the existing evidence sizing sequence", begin)
     fixture = ("package com.lifecyclebot.engine\nimport com.lifecyclebot.data.*\n"
                "object ProducerFixture9505 {\n"
                "    data class GateCheck(val name: String, val passed: Boolean, val reason: String?)\n" +
                source[begin:end] + HARNESS)
+    # Run the same historical test as the complete Android/JVM suite before
+    # building the APK. Do not create a second, independently drifting guard.
+    historical = (apk_dir / "app/src/test/kotlin/com/lifecyclebot/engine/GoldenTapeRegressionTest.kt").read_text()
+    method = historical.index("    fun V5_0_7720_the_field_manual_leaves_no_footprint_inside_the_giant_evaluate()")
+    test_begin = historical.rindex("    @Test\n", 0, method)
+    test_end = historical.index("\n    @Test", method)
+    historical_fixture = ("package com.lifecyclebot.engine\n"
+                          "import org.junit.Test\nimport org.junit.Assert.assertTrue\n"
+                          "import org.junit.Assert.assertFalse\n"
+                          "class HistoricalFdgBudget9505Test {\n" +
+                          historical[test_begin:test_end] + "\n}\n")
     with tempfile.TemporaryDirectory(prefix="aate-fdg-9505-") as tmp:
         work = Path(tmp)
-        for name, content in (("Models.kt", ADAPTERS), ("Signals.kt", SIGNALS), ("Producer.kt", fixture)):
+        sources = (("Models.kt", ADAPTERS), ("Signals.kt", SIGNALS), ("Producer.kt", fixture),
+                   ("HistoricalBudget.kt", historical_fixture))
+        for name, content in sources:
             (work / name).write_text(content)
-        cp = os.pathsep.join(str(deps / n) for n in ("kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar"))
+        cp = os.pathsep.join(str(deps / n) for n in ("kotlin-stdlib-1.9.24.jar", "annotations-13.0.jar",
+                                                   "junit-4.13.2.jar", "hamcrest-core-1.3.jar"))
         jar = work / "producer.jar"
         subprocess.run(["java", "-Xmx768m", "-cp", str(deps / "*"),
                         "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-jvm-target", "17", "-no-stdlib",
                         "-no-reflect", "-nowarn", "-classpath", cp, "-d", str(jar),
-                        *(str(work / n) for n in ("Models.kt", "Signals.kt", "Producer.kt"))], check=True)
+                        *(str(work / n) for n, _ in sources)], check=True)
         subprocess.run(["java", "-cp", str(jar) + os.pathsep + cp,
                         "com.lifecyclebot.engine.ProducerKt"], check=True)
+        subprocess.run(["java", "-cp", str(jar) + os.pathsep + cp, "org.junit.runner.JUnitCore",
+                        "com.lifecyclebot.engine.HistoricalFdgBudget9505Test"],
+                       check=True, cwd=apk_dir / "app")
 
 if __name__ == "__main__":
     main()

@@ -13953,7 +13953,10 @@ class GoldenTapeRegressionTest {
         assertTrue(helper.contains("blockReason = v.blockReason,"))
         // The budget is a required build step, not a diagnostic test.
         val scan = java.io.File("../ci/fdg_evaluate_budget_scan.py").readText()
-        assertTrue(scan.contains("MAX_DECLARATIONS = 484"))
+        val declarationBudget = Regex("""(?m)^MAX_DECLARATIONS\s*=\s*(\d+)\s*$""")
+            .find(scan)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        assertTrue("The required FDG budget must stay positive and at or below the 9505 extraction ceiling",
+            declarationBudget in 1..391)
         assertTrue(scan.contains("MAX_FINAL_DECISION_RETURNS = 11"))
         val wf = java.io.File("../../.github/workflows/build.yml").readText()
         assertTrue(wf.contains("run: python3 ci/fdg_evaluate_budget_scan.py"))
