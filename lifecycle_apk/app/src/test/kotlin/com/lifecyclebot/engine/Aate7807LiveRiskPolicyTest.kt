@@ -150,9 +150,10 @@ class Aate7807LiveRiskPolicyTest {
             maxLiveBuySol = 2.0,
             // V5.0.7951 — the routable minimum is now ~0.0256 SOL ($3 / cost floor),
             // below an 18% cap of this wallet; a 10% share keeps the bridge case.
-            walletSharePct = 0.10,
+            // superseded by V5.0.9517 (R142 Small stake) — the minimum is the fee wall (>= 0.010 SOL); a 4% share keeps it.
+            walletSharePct = 0.04,
         )
-        assertEquals(0.2113 * 0.10, cap.configuredWalletCapSol, 1e-9)
+        assertEquals(0.2113 * 0.04, cap.configuredWalletCapSol, 1e-9)
         assertTrue(cap.routableMinSol > cap.configuredWalletCapSol)
         assertTrue(cap.routeFloorLifted)
         // V5.0.8079 — the bridged floor carries the 3% FDG seal headroom (never above tradeable).

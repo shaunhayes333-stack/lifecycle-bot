@@ -1,7 +1,7 @@
 {
-  "version": "5.0.9515",
+  "version": "5.0.9517",
   "baseline": "044a48d8169274422f95e770979caf319cc970b1",
-  "hypothesis": "Coin by coin from the 14 Dec reports: Moonshot's learnt score floor (32) was lifted to 38 by lane win-rate nudges and refused 6LfDEx +5,644 % at 36, 2uiRvp +5,517 % at 35 and 8 more runners; six runners (pew pew, TRUE, Funny, RICK, $NVX, LOWBATT) were refused on a live curve under a fixed 0.5 real SOL exit bar whatever the stake. 9515 (owner 14 Dec) makes the learnt floor bind and the curve exit bar 4x the live stake. Plus 9514: a funded second buy goes at once; parked coins are priced by their prints.",
+  "hypothesis": "Owner 14 December Brisbane chose “Small stake”: when the learnt stake says skip, buy at the 0.0151 SOL fee wall instead of the 0.05 SOL route minimum. In the 22:01 9511 capture the $3 route minimum set 73 of 76 live stakes at 0.0515 SOL (BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE, Pikku) while the growth sizer asked 0 in every lane; 9517 makes the fee wall the route minimum and seals each live buy at the lane's learnt stake, or the wall when it says skip (R142, renumbered from R137).",
   "latency_target": {
     "strict_less_than_ms": 5000,
     "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
@@ -14,13 +14,16 @@
     "refused paths": "RefusedPath9512 records refused observations from ForwardReturnLabeler7731's accepted marks. Report-only, bounded at 2,000 coins.",
     "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance.",
-    "fluid stake replay": "FluidSize9513 and EconomicScorecard9037 money9513 fluidSize9513. Report-only: LiveRiskPolicy7807's route-minimum promotion is unchanged until the owner approves a binding change (R135, R137).",
+    "fluid stake replay": "FluidSize9513 and EconomicScorecard9037 money9513 fluidSize9513 (its PROBE book is R142).",
     "run capture": "RunCapture9513 prints runs9513 from the live census. LiveProfitLock9499 appends _RED_9513 after the epoch of a red-trigger floor sale and prints honest9513; the sale, its trigger and validRequest's trigger and epoch reads are unchanged (R130, R138).",
     "funded second buy": "Executor.acquireWalletSpend9514 and WalletSpend9514 at the wallet-spend boundary. The mutex still takes the first buy; the second slot is granted only when the cached balance covers every reservation, this stake and max(0.01 SOL, stake). Defers otherwise exactly as before (R139).",
     "probation print price": "ProbationPrice9514 feeds GlobalTradeRegistry.updateProbationPrice from TradeTape8100's witnessed prints; acceptProbationPrice8847's freshness and the +5 % promotion rule are unchanged.",
-    "learnt bars": "LearntBars9515: curve exit bar from WalletSpend9514's last live stake and CostMeter8151 (R15 as modified); MoonshotTraderAI's learnt floor binds (R140). Safety, trading-now, graduated and stale checks unchanged."
+    "learnt bars": "LearntBars9515: curve exit bar from WalletSpend9514's last live stake and CostMeter8151 (R15 as modified); MoonshotTraderAI's learnt floor binds (R140). Safety, trading-now, graduated and stale checks unchanged.",
+    "small stake": "SmallStake9517: the fee wall is SmartSizerV3's route minimum; FinalDecisionGate seals live buys at the learnt stake or the wall, never above the risk size (R142)."
   },
   "regression_risks": [
+    "Live buys are about 0.0156 SOL instead of 0.0515 while no lane has a learnt stake; wins and losses in SOL are about 30 % of before, the fixed fees about 5 % of each buy instead of 1.5 %.",
+    "The route minimum fell from 0.05 to about 0.0151 SOL for every reader: more capacity slots, smaller dust threshold, rotation fires later. A 0.0062 SOL Jupiter ROUTE_FAILED is the only recorded routing failure; the 0.010 SOL sanity floor stays.",
     "Curves between 4x the stake and 0.5 real SOL now pass the curve-amount checks when quiet; R15's 4 Dec average read quiet empty curves negative. learntBars9515 counts each such pass so the coins can be graded.",
     "Moonshot scores between the learnt floor and the nudged bar now pass Moonshot's own check; every later gate still applies.",
     "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",

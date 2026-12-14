@@ -223,6 +223,11 @@ class SmartSizerV3(
          * which is price-independent.
          */
         private fun routableMinSol7951(rawSol: Double): Double {
+            // V5.0.9517 R142 (owner: "Small stake") — the minimum is the fixed-cost wall (round trip = 5 % of the order,
+            // 0.0151 SOL at the measured 0.000756), not $3 / the 2.5 % cost floor / 0.05 SOL. The 0.010 sanity floor holds.
+            val wall9517 = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()
+            if (wall9517.isFinite() && wall9517 > 0.0) return wall9517.coerceIn(LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127, LIVE_FLOOR_CEILING_SOL_7127)
+            // superseded by V5.0.9517 — used only when no fixed cost can be read.
             val costFloor = try {
                 com.lifecyclebot.engine.truth.CapitalThroughput7951.costFloorOrderSol7951()
             } catch (_: Throwable) { LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127 }

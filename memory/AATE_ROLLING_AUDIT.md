@@ -1076,3 +1076,5 @@ N279 keeps the large shared research scan and any escaped consumer work under re
 5.0.9514 follows the same 22:01 capture, read coin by coin. Owner 14 December: "it needs to speed up the point from where a decision is made to landing", "build exactly what the bot needs". N293 a funded second buy goes at once instead of waiting on the wallet mutex (R139). N294 parked coins priced by their own prints so the +5 % promotion fires. N295 hunter fills and N296 remaining buy steps OPEN for the next build.
 
 5.0.9515. Owner 14 December: "the score is meant to be fluid and learnt not locked", "yes" (curve exit check scales with the stake), "any locked rules that no longer make sense modify". N297 Moonshot's learnt floor binds (R140). N298 curve exit bar 4x the live stake (R15 modified).
+
+5.0.9517. Owner 14 December: "Small stake". N299 live buys at the lane's learnt stake, or the 0.0151 SOL fee wall when it says skip; the fee wall is the route minimum (R142, was R137).

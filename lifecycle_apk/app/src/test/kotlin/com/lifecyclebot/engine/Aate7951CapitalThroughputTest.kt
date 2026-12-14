@@ -57,27 +57,29 @@ class Aate7951CapitalThroughputTest {
         assertTrue(LiveSpendReserveAuthority7255.RESERVE_SOL in CapitalThroughput7951.RESERVE_FLOOR_SOL_7951..ceiling)
     }
 
-    @Test fun three_dollar_minimum_keeps_fixed_cost_under_two_and_a_half_percent() {
-        assertEquals(3.0, SmartSizerV3.LIVE_ROUTABLE_MIN_USD_7127, 1e-12)
+    // superseded by V5.0.9517 (R142, owner: "Small stake") — the routable minimum was $3 / the 2.5 % cost floor; it is now
+    // the fee wall, the smallest order whose fixed round trip is 5 % of it, whatever the SOL price.
+    @Test fun routable_minimum_is_the_fee_wall_at_any_price() {
+        assertEquals(3.0, SmartSizerV3.LIVE_ROUTABLE_MIN_USD_7127, 1e-12)   // kept: used only when no fixed cost can be read
+        val wall = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()
+            .coerceIn(SmartSizerV3.LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127, SmartSizerV3.LIVE_FLOOR_CEILING_SOL_7127)
         val pf = SmartSizerV3.routableCapacityPreflight7224(0.0, solUsd7949)
-        assertEquals(3.0 / solUsd7949, pf.routableMinSol, 1e-9)       // 0.02719
-        assertTrue(CapitalThroughput7951.fixedCostSharePct7951(pf.routableMinSol) <= 100.0 * CapitalThroughput7951.MAX_FIXED_COST_SHARE_7951)
-        // At a high SOL price $3 would be dust; the price-independent cost floor holds the line.
-        val rich = SmartSizerV3.routableCapacityPreflight7224(0.0, 300.0)
-        assertEquals(CapitalThroughput7951.costFloorOrderSol7951(), rich.routableMinSol, 1e-12)
-        assertTrue(rich.routableMinSol >= SmartSizerV3.LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127)
-        // Unknown price: the cost floor, not the 0.05 ceiling.
-        assertEquals(CapitalThroughput7951.costFloorOrderSol7951(), SmartSizerV3.routableCapacityPreflight7224(0.0, 0.0).routableMinSol, 1e-12)
+        assertEquals(wall, pf.routableMinSol, 1e-12)
+        assertEquals(wall, SmartSizerV3.routableCapacityPreflight7224(0.0, 300.0).routableMinSol, 1e-12)
+        assertEquals(wall, SmartSizerV3.routableCapacityPreflight7224(0.0, 0.0).routableMinSol, 1e-12)
+        assertTrue(pf.routableMinSol >= SmartSizerV3.LIVE_FLOOR_ABSOLUTE_MIN_SOL_7127)
+        assertTrue(pf.routableMinSol < SmartSizerV3.LIVE_FLOOR_CEILING_SOL_7127)
     }
 
     @Test fun the_7949_wallet_can_route_one_order_now() {
         val reserve = CapitalThroughput7951.reserveSol7951(4, LiveSpendReserveAuthority7255.RESERVE_CEILING_SOL_7951)
         val pf = SmartSizerV3.routableCapacityPreflight7224(0.0400 - reserve, solUsd7949)
-        assertEquals(1, pf.capacity)
+        assertTrue(pf.capacity >= 1)
         assertFalse(pf.wouldRefuse)
-        // Slots at equity 0.2219: seven routable orders (was four at $5 / 0.012).
-        assertEquals(7, CapitalThroughput7951.routableCapacity7951(0.2219, reserve, pf.routableMinSol))
-        assertEquals(1, CapitalThroughput7951.routableCapacity7951(0.0400, reserve, pf.routableMinSol))
+        // Slots at equity 0.2219: one per fee-wall order (superseded by V5.0.9517; was seven at $3, four at $5).
+        assertEquals(kotlin.math.floor((0.2219 - reserve) / pf.routableMinSol + 1e-9).toInt(),
+            CapitalThroughput7951.routableCapacity7951(0.2219, reserve, pf.routableMinSol))
+        assertTrue(CapitalThroughput7951.routableCapacity7951(0.2219, reserve, pf.routableMinSol) >= 7)
         assertEquals(4, CapitalThroughput7951.routableCapacity7951(0.2219, 0.012, 5.0 / solUsd7949))
         assertEquals(0, CapitalThroughput7951.routableCapacity7951(0.0400, 0.012, 5.0 / solUsd7949))
     }

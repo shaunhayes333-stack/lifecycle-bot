@@ -431,12 +431,6 @@ Owner, 14 December Brisbane: “it needs to speed up the point from where a deci
 
 A held live position's reserve read is asked for again once it is 1.5 s old (`HELD_RESERVE_TOPUP_MS_9512`), queued ahead of background reads on a 250 ms flush (`PoolBatch8418.enqueueHeld9512`), and its exit quote follows each new read (`HeldExitQuote8189.reAsk9512`). Stops and trails decide on that price. Other callers keep their cadence. Evidence: 9510 trust and BCAT exit marks 12.5 s and 12.1 s apart; Aate9512HeldMarkFreshnessTest.
 
-## R137. Buy size is fluid and balance-aware
-
-Owner, 14 December Brisbane: "buy size is meant to be fluid not locked" (and 7127: "the live floor trade size is meant to be fluid and balance aware!").
-
-A live stake follows the growth measure and the balance; a size too small for its fixed cost to leave growth is skipped, not lifted. Until the binding change ships with the owner's approval (R135), every report prints the fluid rule's own replay over the live closes from $25 (`fluidSize9513` STRICT and PROBE beside actual) and each lane's fluid stake now. Evidence: 22:01 9511 capture, route minimum set 73 of 76 stakes while Kelly8365 asked 0 in every lane; Aate9513FluidSizeTest.
-
 ## R138. A floor sale is labelled by what it realised
 
 Owner, 14 December Brisbane: "dynamics stop loss/fluid profit locks are built and are meant to slide up if the token gains" and "all evidence and all faults per build".
@@ -454,3 +448,11 @@ When a live buy is in flight, one more live buy goes at once if the cached walle
 Owner, 14 December Brisbane: "the score is meant to be fluid and learnt not locked" and "any locked rules that no longer make sense modify".
 
 MoonshotTraderAI's bar is the learnt floor (NativeScoreFloor8528, per score band from each closed trade's realised return). The two nudges read from the lane's whole recent win rate (personality, MoonshotAdaptiveGate) may lower it and never raise it. Evidence, coin by coin from the 14 Dec reports (learnt 32 nudged to 38, or 25 to 31, or 30 to 36): 6LfDEx +5,644 % at 36, 2uiRvp +5,517 % at 35, 5w8HCe +934 % at 36, FREAKY +715 % at 36, 4iVRRx +696 % at 36, 2MQKK2 +598 % at 33, 4hDXev +481 % at 29, HtNXc6 +418 % at 31, LMAO +365 % at 29, CAr5GQ +344 % at 31. Coins that did not run at those scores are not in the reports; refusedPath9512 prints them from 9512 on. Aate9515LearntBarsTest.
+
+## R142. Small stake: the learnt stake, or the fee wall when it says skip
+
+Owner, 14 December Brisbane, choosing between "Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum" and "Keep 0.05 SOL": "Small stake". Earlier: "buy size is meant to be fluid not locked" and "any locked rules that no longer make sense modify". (This was R137, fluid stake replay, 9513; renumbered because R137 is the pump.fun data rule.)
+
+A live stake is the coin's lane's learnt stake (FluidSize9513, from that lane's last 7 days of live closes at the current balance) when it is above 0. When the learnt stake says skip, the bot buys at the fee wall: the smallest order whose fixed round trip is 5 % of it, 0.0151 SOL at the measured 0.000756 SOL, plus the 3 % seal headroom. The fee wall is the live route minimum; the old $3 / 2.5 % cost floor / 0.05 SOL minimum is used only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash), and every money-safety check stays. Every report prints `smallStake9517` and the replay `fluidSize9513` (its PROBE book is this rule).
+
+Evidence, coin by coin: in the 22:01 9511 capture the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. Over the 7 days' 307 live closes (-1.0182 SOL at about 0.0515) no lane earns a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.

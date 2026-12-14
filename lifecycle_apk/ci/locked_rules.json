@@ -4507,19 +4507,27 @@
       ]
     },
     {
-      "id": "R137_FLUID_STAKE_9513",
-      "rule": "A live stake follows the growth measure and the balance; a size too small for its fixed cost to leave growth is skipped, not lifted to a route minimum. Until the binding change ships with the owner's approval (R135), every report prints the fluid rule's walk-forward replay over the live closes from $25 beside the bot's own trades, and each lane's fluid stake now.",
-      "owner": "Owner 14 December Brisbane, “buy size is meant to be fluid not locked” and 7127 “the live floor trade size is meant to be fluid and balance aware!”.",
-      "evidence": "22:01 9511 capture: binding8136 ROUTE_MIN_PROMOTED=73 of 76 opens while Kelly8365 asked 0 in every lane. Aate9513FluidSizeTest.",
-      "datamap": "## 5.0.9513. Fluid stake replay on the phone",
+      "id": "R142_SMALL_STAKE_9517",
+      "rule": "A live stake is the coin's lane's learnt stake (FluidSize9513 from that lane's last 7 days of live closes at the current balance) when it is above 0; when the learnt stake says skip, the bot buys at the fee wall, the smallest order whose fixed round trip is 5 % of it (0.0151 SOL at the measured 0.000756 SOL), plus the 3 % seal headroom. The fee wall is the live route minimum; the $3 / 2.5 % cost floor / 0.05 SOL minimum applies only when no fixed cost can be read. The stake never exceeds the risk sizer's safe size (loss at the stop, lane cap, depth, tradeable cash); every money-safety check stays. Every report prints the stake line (smallStake9517) and the replay (fluidSize9513 PROBE is this rule).",
+      "owner": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”.",
+      "evidence": "22:01 9511 capture: the $3 route minimum (0.05 ceiling at SOL $57.21) set 73 of 76 live stakes at 0.0515 SOL, among them BEAT, SCRAP, AUGHHH, SI-01, TWO, HOGE and Pikku, while the growth sizer asked 0 in every lane. The 7 days' 307 live closes (-1.0182 SOL at ~0.0515) give no lane a learnt stake, so each would have bought at 0.0156 SOL: the same % move, about 30 % of the SOL won or lost. Aate9517SmallStakeTest.",
+      "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
       "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/v3/sizing/SmartSizerV3.kt",
+          "contains": "val wall9517 = com.lifecyclebot.engine.truth.SmallStake9517.wallNow9517()"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/FinalDecisionGate.kt",
+          "contains": "if (!config.paperMode) riskSized = com.lifecyclebot.engine.truth.SmallStake9517.seal9517(lane, riskSized,"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/SmallStake9517.kt",
+          "contains": "return if (learnt.isFinite() && learnt > 0.0) learnt else wall"
+        },
         {
           "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/FluidSize9513.kt",
           "contains": "fun replay9513(closes: List<Close9513>, fixedSol: Double, solUsd: Double)"
-        },
-        {
-          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
-          "contains": "FluidSize9513.block9513(closes, now, fixed, solUsd9512())"
         }
       ],
       "history": [
@@ -4528,6 +4536,12 @@
           "change": "Fluid stake replay printed on the phone.",
           "datamap": "## 5.0.9513. Fluid stake replay on the phone",
           "approval": "Owner 14 December Brisbane, “buy size is meant to be fluid not locked” and 7127 “the live floor trade size is meant to be fluid and balance aware!”."
+        },
+        {
+          "version": "5.0.9517",
+          "change": "Renumbered from R137 (that number is R137 pump data). Binding: the learnt stake, or the fee wall when it says skip; the fee wall replaces the $3 route minimum.",
+          "datamap": "## 5.0.9517. Small stake: the fee wall when the learnt stake says skip",
+          "approval": "Owner 14 December Brisbane, choosing between “Small stake: when the learnt stake says skip, buy at the 0.0151 SOL minimum” and “Keep 0.05 SOL”: “Small stake”; earlier “buy size is meant to be fluid not locked” and “any locked rules that no longer make sense modify”."
         }
       ]
     },
