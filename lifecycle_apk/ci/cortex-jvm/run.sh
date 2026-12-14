@@ -63,7 +63,12 @@ if [[ -z "$output_dir" ]]; then
 else
   mkdir -p -- "$output_dir"
 fi
+python3 "$apk_dir/ci/test_stop_route_order_9528.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_growth_objective_9528.py" --deps-dir "$deps_dir"
+python3 -m unittest discover -s "$apk_dir/../tools" -p 'test_entry_growth_comparison.py'
+python3 "$apk_dir/../tools/test_entry_growth_comparison.py" --production --deps-dir "$deps_dir" --output-dir "${TMPDIR:-/tmp}/aate-entry-growth-production-9528"
 python3 "$apk_dir/ci/test_live_entry_reservation_9527.py" --deps-dir "$deps_dir"
+python3 "$apk_dir/ci/test_history_repair_pressure_9528.py"
 python3 "$apk_dir/ci/test_held_pool_priority_9527.py" --deps-dir "$deps_dir"
 python3 "$apk_dir/ci/test_spent_move_9527.py" --deps-dir "$deps_dir" --output-dir "$output_dir/move"
 python3 "$apk_dir/ci/test_fdg_startup_9505.py" --deps-dir "$deps_dir"
@@ -86,6 +91,7 @@ production=(
   "$sources/truth/PoolReadOrder9527.kt"
   "$sources/truth/SpentMove9526.kt"
   "$output_dir/move/Proof8198.kt"
+  "$sources/truth/EpisodeReturns9496.kt"
   "$sources/truth/PerCoinBind9520.kt"
   "$sources/truth/SellLane9511.kt"
   "$sources/truth/StaleFeedAnchor9509.kt"
@@ -185,6 +191,7 @@ printf 'Compiling %s production files; outputs: %s\n' "${#production[@]}" "$outp
 java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -jvm-target 17 -no-stdlib -no-reflect -classpath "$classpath" -d "$output_dir/production.jar" \
   "${production[@]}" "$output_dir/FieldManual7715.kt" "$script_dir/ServiceAdapters.kt" "$script_dir/RunnerAdapter.kt" \
+  "$script_dir/EpisodeTraceAdapter.kt" \
   "$script_dir/AndroidPreferenceAdapters.kt" "$script_dir/ScannerAdapters.kt" \
   "$script_dir/ScannerHunterAdapter.kt" "$script_dir/FirstSightModelAdapters.kt" \
   "$script_dir/FirstSightEngineAdapters.kt" "$script_dir/FirstSightTruthAdapters.kt" \
@@ -197,6 +204,7 @@ java -Xmx1536m -cp "$deps_dir/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   "$tests/Aate9527PoolReadOrderTest.kt" \
   "$tests/Aate9527SpentMoveReceiptTest.kt" \
   "$tests/Aate9526SpentMoveTest.kt" \
+  "$tests/Aate9496EpisodeReturnsTest.kt" \
   "$tests/Aate9520PerCoinBindTest.kt" \
   "$tests/Aate9511DecisionToLandingTest.kt" \
   "$tests/Aate9509StaleFeedAnchorTest.kt" \
@@ -242,6 +250,7 @@ java -cp "$output_dir/tests.jar:$output_dir/production.jar:$classpath:$apk_dir/a
   com.lifecyclebot.engine.Aate9527PoolReadOrderTest \
   com.lifecyclebot.engine.Aate9527SpentMoveReceiptTest \
   com.lifecyclebot.engine.Aate9526SpentMoveTest \
+  com.lifecyclebot.engine.Aate9496EpisodeReturnsTest \
   com.lifecyclebot.engine.Aate9520PerCoinBindTest \
   com.lifecyclebot.engine.Aate9511DecisionToLandingTest \
   com.lifecyclebot.engine.Aate9509StaleFeedAnchorTest \

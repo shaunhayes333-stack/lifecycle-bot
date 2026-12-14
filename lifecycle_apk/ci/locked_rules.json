@@ -4450,7 +4450,7 @@
     },
     {
       "id": "R135_GROWTH_OBJECTIVE_9512",
-      "rule": "Every brain, layer and gate of the meme trader is scored on one shared objective: the expected log-growth of the balance per trade after fees, mean ln(1 + f*r), at the stake fraction f the bot actually trades from a $25 balance (R134). Win rate, loss avoidance, cost or a mean return alone never stands as a component's objective. Every report prints the balance's growth per trade, the same closes at a $25 stake fraction with trades per doubling and trades to $1,000,000, and each refusing door's admit-growth. Every refused or skipped coin's move at 1, 5, 15 and 60 minutes and its peak is recorded so any gate can be graded coin by coin. A binding change to a gate or sizing from this score needs a backtest and the owner's approval (R130, R134).",
+      "rule": "Every brain, layer and gate of the meme trader is scored on one shared objective: the expected log-growth of the balance per trade after fees, mean ln(1 + f*r), at the stake fraction f the bot actually trades from a $25 balance (R134). Win rate, loss avoidance, cost or a mean return alone never stands as a component's objective. Every report prints the balance's growth per trade, the same closes at a $25 stake fraction with trades per doubling and trades to $1,000,000, and each refusing door's admit-growth. Every refused or skipped coin's move at 1, 5, 15 and 60 minutes and its peak is recorded so any gate can be graded coin by coin. A binding change to a gate or sizing from this score needs a backtest and the owner's approval (R130, R134). V9528 clarification: calculate exact growth from individual outcomes, never from the first two pooled return moments or a clipped loss. Retain unknown/ruin observations. A fixed-fraction repeat-of-sample calculation is research, not a forecast or observed equity. Distinguish all recorded cash, eligible non-manual, manual/mixed and unresolved lots, reconcile every partial and recorded fee, and never infer automatic entry or independent wallet reconciliation from sale reasons.",
       "owner": "Owner 14 December Brisbane, “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.",
       "evidence": "14 Dec 20:49 report: all kept closes printed a +31.9 % mean while the balance lost 5.05 SOL; 7-day live record n302 wr 19.5 % expectancy -6.16 %/trade. Aate9512GrowthObjectiveTest.",
       "datamap": "## 5.0.9512. One growth objective for every brain, layer and gate",
@@ -4478,6 +4478,12 @@
           "change": "Lock balance log-growth per trade as every component's shared objective, printed on every report, with refused-coin paths.",
           "datamap": "## 5.0.9512. One growth objective for every brain, layer and gate",
           "approval": "Owner 14 December Brisbane, “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”."
+        },
+        {
+          "version": "5.0.9528",
+          "change": "Repair exact growth arithmetic, per-lot recorded-fee conservation and attribution; preserve live policy authority. The previous Taylor test is replaced by exact per-coin cases with an executed frozen-parent negative control.",
+          "datamap": "## 5.0.9528. Exact growth and attributable whole-lot cash",
+          "approval": "Owner15DecemberBrisbane: \"keep building while you wait. specially just the $25 to $1,000,000 target\"; standing additive main authority and authorization to correct locked rules that no longer make sense."
         }
       ]
     },

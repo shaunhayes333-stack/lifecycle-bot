@@ -25,6 +25,30 @@ class Aate9496EpisodeReturnsTest {
         assertEquals(1, r.conflicts)
         assertEquals(-.007555217, r.conflictSol, 1e-12)
         assertEquals(1, r.early.losses)
+        assertEquals(1, r.conflictExamples.size)
+        with(r.conflictExamples.single()) {
+            assertEquals("LIVE:mint:1", positionId)
+            assertEquals("mint", mint)
+            assertEquals("CORE", lane)
+            assertEquals(.050603087, observedFillSol, 1e-12)
+            assertEquals(.052321927, impliedFillSol!!, 1e-9)
+            assertEquals("DENOMINATOR_CONFLICT", cause)
+        }
+        assertTrue(r.toString().contains("LIVE:mint:1|CORE|e=10|f=10|c=20"))
+        assertTrue(r.toString().contains("implied=0.052321927"))
+    }
+
+    @Test fun conflictEvidenceIsBoundedAndNeverPromotedIntoThePayoffWindows() {
+        val conflicts = (0 until 12).map { i ->
+            row("x$i", 100L + i, 200L + i, -10.0, -.02, cost = .1)
+        }
+        val r = EpisodeReturns9496.check(conflicts, 1_000, "LIVE")
+        assertEquals(12, r.conflicts)
+        assertEquals(8, r.conflictExamples.size)
+        assertEquals(0, r.early.losses)
+        assertEquals(0, r.later.losses)
+        assertEquals("LIVE:mint:x0", r.conflictExamples.first().positionId)
+        assertEquals("LIVE:mint:x7", r.conflictExamples.last().positionId)
     }
 
     @Test fun separateModesCrossingsAndDuplicateIdsFromClosedDrawdown() {

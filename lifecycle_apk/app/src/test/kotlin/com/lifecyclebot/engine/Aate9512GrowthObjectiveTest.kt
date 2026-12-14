@@ -48,11 +48,13 @@ class Aate9512GrowthObjectiveTest {
         assertTrue(GrowthObjective9512.fractionAt25_9512(Double.NaN, 57.27).isNaN())
     }
 
-    @Test fun doorGrowthIsSecondOrderLogGrowth() {
-        // Ten refused coins each -13.3 %: admitting them shrinks the balance; the door protects growth.
-        val g = GrowthObjective9512.doorGrowth9512(10.0, -133.0, 10 * 13.3 * 13.3, 0.118)
-        assertTrue(g < 0.0)
-        assertEquals(0.118 * -0.133 - 0.118 * 0.118 * 0.133 * 0.133 / 2.0, g, 1e-12)
+    @Test fun doorGrowthRequiresIndividualReturnsInsteadOfATaylorApproximation() {
+        // V9528: moment sums cannot recover exact log growth. The actual individual losing coins still shrink it.
+        assertTrue(GrowthObjective9512.doorGrowth9512(10.0, -133.0, 10 * 13.3 * 13.3, 0.118).isNaN())
+        val closes = (1L..10L).map { Close9512(it, Double.NaN, -13.3) }
+        val g = GrowthObjective9512.atFraction9512(closes, .118)
+        assertTrue(g.meanLog < 0.0)
+        assertEquals(kotlin.math.ln1p(.118 * -.133), g.meanLog, 1e-12)
     }
 
     @Test fun refusedPathFillsEachCheckpointOnce() {

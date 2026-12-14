@@ -1,114 +1,129 @@
 package com.lifecyclebot.engine.truth
 
 /**
- * V5.0.9512 — R135: one shared objective for every brain, layer and gate: the expected log-growth of the balance per
- * trade, after fees, at the stake fraction the bot actually trades, from a $25 start (R134).
- *
- * Why: the 14 Dec 20:49 report's "all kept" closes printed a +31.9 % mean return while the balance lost 5.05 SOL; the
- * 40 decision components inventoried for 9512 each optimise their own number (win rate, loss avoidance, cost, a mean %)
- * and none scores what the owner asked for, compounding $25 into $1,000,000. A mean return can be positive while the
- * balance shrinks; mean(ln(1 + f * r)) cannot. This file is the measure, printed on every report. Nothing sizes, admits
- * or refuses from it in 9512: a binding change to any locked gate needs a backtest and the owner's approval (R130/R134).
+ * R135's research objective is exact log account growth after costs. V9528 repairs the diagnostic math:
+ * a truncated Taylor series gives a +10,000% runner negative growth, and clipping losses manufactures
+ * surviving capital. Only individual, explicitly costed outcomes can answer the fixed-fraction scenario.
+ * Nothing here sizes, admits, refuses or closes a trade. A scenario is not an account-growth forecast.
  */
 object GrowthObjective9512 {
-    /** R134's start: $25. */
     private const val START_USD_9512 = 25.0
-    /** R134's goal: $1,000,000. ln(40,000) = 10.6 ≈ 15.3 doublings. */
     private const val GOAL_USD_9512 = 1_000_000.0
-    /** A return is never read below a total loss. */
-    private const val CLIP_9512 = -0.999
-    /** A close moved less than this in % has no readable stake. */
     private const val MIN_STAKE_PCT_9512 = 0.5
 
-    data class Close9512(val atMs: Long, val sol: Double, val pct: Double)
+    /** [principalSol] is an observed return denominator, when supplied. Never infer a balance from it. */
+    data class Close9512(val atMs: Long, val sol: Double, val pct: Double, val principalSol: Double = Double.NaN)
 
-    data class Growth9512(val n: Int, val meanLog: Double, val se: Double) {
-        /** Trades per doubling of the balance; infinite when the balance does not grow. */
-        val perDoubling: Double get() = if (meanLog > 0.0) kotlin.math.ln(2.0) / meanLog else Double.POSITIVE_INFINITY
-        /** Trades from $25 to $1,000,000. */
-        val toGoal: Double get() = if (meanLog > 0.0) kotlin.math.ln(GOAL_USD_9512 / START_USD_9512) / meanLog else Double.POSITIVE_INFINITY
+    data class Growth9512(val n: Int, val meanLog: Double, val se: Double,
+        val missing: Int = 0, val ruined: Int = 0) {
+        val complete: Boolean get() = missing == 0 && n > 0
+        /** Arithmetic repeat-of-sample scenario, not a forecast, and unavailable for an incomplete population. */
+        val perDoubling: Double get() = if (complete && meanLog.isFinite() && meanLog > 0.0)
+            kotlin.math.ln(2.0) / meanLog else Double.POSITIVE_INFINITY
+        val toGoal: Double get() = if (complete && meanLog.isFinite() && meanLog > 0.0)
+            kotlin.math.ln(GOAL_USD_9512 / START_USD_9512) / meanLog else Double.POSITIVE_INFINITY
     }
 
-    /** Pure: mean and standard error of [xs]; NaN mean for none. */
+    /** Unknown observations remain in the denominator. Negative infinity is an observed ruin, never a missing row. */
     internal fun stats9512(xs: List<Double>): Growth9512 {
-        if (xs.isEmpty()) return Growth9512(0, Double.NaN, Double.POSITIVE_INFINITY)
+        val missing = xs.count { it.isNaN() || it == Double.POSITIVE_INFINITY }
+        val ruined = xs.count { it == Double.NEGATIVE_INFINITY }
+        val n = xs.size - missing
+        if (ruined > 0) return Growth9512(n, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, missing, ruined)
+        if (missing > 0 || n == 0) return Growth9512(n, Double.NaN, Double.POSITIVE_INFINITY, missing)
         val m = xs.average()
-        val se = if (xs.size > 1) kotlin.math.sqrt(xs.sumOf { (it - m) * (it - m) } / (xs.size - 1) / xs.size) else Double.POSITIVE_INFINITY
-        return Growth9512(xs.size, m, se)
+        val se = if (n > 1) kotlin.math.sqrt(xs.sumOf { (it - m) * (it - m) } / (n - 1) / n)
+            else Double.POSITIVE_INFINITY
+        return Growth9512(n, m, se)
     }
 
     /**
-     * Pure: the balance's own log-growth per close. Walks back from [equityNowSol] through each close's realised SOL, so
-     * each close is read against the balance it was taken from. Flows and open positions are not removed (the money9040
-     * line reconciles those); a walk that would pass zero stops there.
+     * Realised-only reconstruction. It does not remove transfers, open inventory or valuation changes and cannot
+     * establish actual equity growth. Keep every impossible/missing earlier step visible instead of truncating it.
      */
     fun observed9512(closes: List<Close9512>, equityNowSol: Double): Growth9512 {
-        if (!equityNowSol.isFinite() || equityNowSol <= 0.0) return stats9512(emptyList())
-        val sorted = closes.filter { it.sol.isFinite() }.sortedByDescending { it.atMs }
+        if (!equityNowSol.isFinite() || equityNowSol <= 0.0)
+            return stats9512(List(closes.size) { Double.NaN })
+        val sorted = closes.sortedByDescending { it.atMs }
         var after = equityNowSol
+        var readable = true
         val out = ArrayList<Double>(sorted.size)
         for (c in sorted) {
             val before = after - c.sol
-            if (before <= 0.0) break
-            out.add(kotlin.math.ln(after / before))
-            after = before
+            if (!readable || !c.sol.isFinite() || !before.isFinite() || before <= 0.0) {
+                readable = false
+                out.add(Double.NaN)
+            } else {
+                out.add(kotlin.math.ln(after) - kotlin.math.ln(before))
+                after = before
+            }
         }
         return stats9512(out)
     }
 
-    /** Pure: the typical stake in SOL, the median of |sol / (pct / 100)| over closes with a readable move. */
+    /** Observed denominators first; legacy inference requires consistent signs, never an absolute-value repair. */
     fun medianStake9512(closes: List<Close9512>): Double {
-        val s = closes.filter { it.sol.isFinite() && it.pct.isFinite() && kotlin.math.abs(it.pct) >= MIN_STAKE_PCT_9512 }
-            .map { kotlin.math.abs(it.sol / (it.pct / 100.0)) }.filter { it.isFinite() && it > 0.0 }.sorted()
+        val s = closes.mapNotNull { c ->
+            if (c.principalSol.isFinite() && c.principalSol > 0.0) c.principalSol
+            else if (c.sol.isFinite() && c.pct.isFinite() && kotlin.math.abs(c.pct) >= MIN_STAKE_PCT_9512)
+                (c.sol / (c.pct / 100.0)).takeIf { it.isFinite() && it > 0.0 }
+            else null
+        }.sorted()
         if (s.isEmpty()) return Double.NaN
-        return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0
+        return if (s.size % 2 == 1) s[s.size / 2] else s[s.size / 2 - 1] / 2.0 + s[s.size / 2] / 2.0
     }
 
-    /** Pure: the stake fraction of a $25 balance, from the typical stake and the SOL price, capped at all of it. */
-    fun fractionAt25_9512(stakeSol: Double, solUsd: Double): Double =
-        if (!stakeSol.isFinite() || stakeSol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0) Double.NaN
-        else (stakeSol * solUsd / START_USD_9512).coerceAtMost(1.0)
-
-    /** Pure: mean(ln(1 + f * r)) over the closes' realised % at stake fraction [f]. */
-    fun atFraction9512(closes: List<Close9512>, f: Double): Growth9512 {
-        if (!f.isFinite() || f <= 0.0) return stats9512(emptyList())
-        return stats9512(closes.filter { it.pct.isFinite() }.map { kotlin.math.ln(1.0 + f * maxOf(it.pct / 100.0, CLIP_9512)) })
+    /** A ticket larger than $25 is an unavailable unlevered scenario, not a silent resize to 100%. */
+    fun fractionAt25_9512(stakeSol: Double, solUsd: Double): Double {
+        if (!stakeSol.isFinite() || stakeSol <= 0.0 || !solUsd.isFinite() || solUsd <= 0.0) return Double.NaN
+        val fraction = stakeSol * solUsd / START_USD_9512
+        return fraction.takeIf { it.isFinite() && it > 0.0 && it <= 1.0 } ?: Double.NaN
     }
 
-    /**
-     * Pure: a door's admit-growth at stake fraction [f] from its running sums of net % (n, sum, sumSq), to second order:
-     * f * mean(r) - f² * mean(r²) / 2. Positive: the coins this door refused would have grown the balance.
-     */
-    fun doorGrowth9512(n: Double, sumPct: Double, sumSqPct: Double, f: Double): Double {
-        if (n <= 0.0 || !f.isFinite() || f <= 0.0) return Double.NaN
-        val m = sumPct / n / 100.0
-        val m2 = sumSqPct / n / 10_000.0
-        return f * m - f * f * m2 / 2.0
+    /** Exact log(1 + f*r). Include recorded costs below -100%; no return or gain clipping. */
+    fun logGrowth9528(netReturnPct: Double, f: Double): Double {
+        if (!netReturnPct.isFinite() || !f.isFinite() || f <= 0.0 || f > 1.0) return Double.NaN
+        val contribution = f * (netReturnPct / 100.0)
+        return if (contribution <= -1.0) Double.NEGATIVE_INFINITY else kotlin.math.ln1p(contribution)
     }
 
-    private fun g(v: Double) = if (v.isFinite()) "%+.4f".format(v) else "-"
-    private fun trades(v: Double) = if (v.isFinite()) "%.0f".format(v) else "never (shrinks)"
+    fun atFraction9512(closes: List<Close9512>, f: Double): Growth9512 =
+        stats9512(closes.map { logGrowth9528(it.pct, f) })
 
-    /** Pure: one growth reading as a report fragment. */
-    private fun line9512(label: String, x: Growth9512): String =
-        if (x.n == 0) "$label n=0" else "$label n=${x.n} logGrowth/trade=${g(x.meanLog)}±${g(x.se)} " +
-            "tradesPerDoubling=${trades(x.perDoubling)} tradesTo\$1M=${trades(x.toGoal)}"
+    /** The first two return moments do not identify mean log growth. Retained API explicitly returns unknown. */
+    @Suppress("UNUSED_PARAMETER")
+    fun doorGrowth9512(n: Double, sumPct: Double, sumSqPct: Double, f: Double): Double = Double.NaN
 
-    /** Pure: the report's growth block over [closes]. */
+    private fun g(v: Double) = if (v.isFinite()) "%+.4f".format(java.util.Locale.US, v) else "unknown"
+    private fun trades(v: Double) = if (v.isFinite()) "%.0f".format(java.util.Locale.US, v) else "unavailable"
+
+    internal fun line9512(label: String, x: Growth9512): String {
+        val state = when {
+            x.ruined > 0 -> "RUIN"
+            !x.complete -> "UNKNOWN"
+            x.meanLog > 0.0 -> "POSITIVE_SAMPLE"
+            x.meanLog == 0.0 -> "FLAT_SAMPLE"
+            else -> "NEGATIVE_SAMPLE"
+        }
+        return "$label observed=${x.n} unknown=${x.missing} ruin=${x.ruined} state=$state " +
+            "logGrowth/trade=${g(x.meanLog)} se=${g(x.se)} " +
+            "repeatSampleTradesPerDoubling=${trades(x.perDoubling)} repeatSampleTradesTo\$1M=${trades(x.toGoal)}"
+    }
+
+    /** The caller must label the cost/attribution population. This block alone never proves realised account growth. */
     fun block9512(closes: List<Close9512>, equityNowSol: Double, solUsd: Double): String {
         val stake = medianStake9512(closes)
         val f = fractionAt25_9512(stake, solUsd)
-        return "growth9512 R135 objective = mean ln(1 + f*r) per trade after fees | " +
-            line9512("balance", observed9512(closes, equityNowSol)) + " | " +
-            line9512("at \$25 (stake ${if (stake.isFinite()) "%.4f".format(stake) else "-"} SOL, f=${if (f.isFinite()) "%.3f".format(f) else "-"})", atFraction9512(closes, f))
+        return "growth9512 R135 exact ln(1 + f*r); research scenario, not a forecast | " +
+            line9512("realisedOnlyReconstruction (flows/open marks not removed)", observed9512(closes, equityNowSol)) + " | " +
+            line9512("fixedFractionAt\$25 (return basis ${if (stake.isFinite()) "%.4f".format(java.util.Locale.US, stake) else "unknown"} SOL, " +
+                "f=${if (f.isFinite()) "%.3f".format(java.util.Locale.US, f) else "unknown"}; fixed costs/size changes not replayed)", atFraction9512(closes, f))
     }
 
-    /** Pure: every refusing door's admit-growth at [f], largest first, [max] doors. */
+    /** Legacy pooled moments cannot rank a gate's growth. New exact per-decision receipts have their own provenance. */
     fun doorLine9512(doors: List<Pair<String, GateOutcome8418.Stat8418>>, f: Double, max: Int = 14): String {
-        if (!f.isFinite() || f <= 0.0) return "doorGrowth9512 f=- (no stake read yet)"
-        val shown = doors.filter { it.first != GateOutcome8418.ADMIT_GATE_8418 && it.second.n >= 1.0 }.take(max)
-        if (shown.isEmpty()) return "doorGrowth9512 f=${"%.3f".format(f)} none graded yet"
-        return "doorGrowth9512 f=${"%.3f".format(f)} admit-growth/trade of each door's refused coins (+ refuses growth, - protects): " +
-            shown.joinToString(" · ") { (k, st) -> "$k n${st.n.toInt()}/${g(doorGrowth9512(st.n, st.sum, st.sumSq, f))}" }
+        val legacyN = doors.filter { it.first != GateOutcome8418.ADMIT_GATE_8418 }.sumOf { it.second.n }
+        return "doorGrowth9512 legacyMomentObservations=$legacyN exactGrowth=UNKNOWN (individual returns required); " +
+            GrowthReplayEvidence9528.report9528(f, max)
     }
 }

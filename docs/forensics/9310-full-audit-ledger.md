@@ -894,3 +894,15 @@ The separate fc2c24b runtime49339585689 passed its functional gate but its origi
 | N323 | P0 | Earlier winner preservation and late decisions cannot be judged by a green package. The latest phone census fails the original clock target. Parent runtime also encountered a launch ANR. | OPEN. Require exact-commit functional acceptance and original-clock observations from discovery through confirmed fills, with waiting, expired, unfilled and failed attempts retained. |
 
 All previous issues, including work held for 9528, remain assigned and open until their own evidence supports closure. See DATA_MAP and the seven-outcome plan.
+
+### 5.0.9528 exact growth and whole-lot attribution
+
+Owner15DecemberBrisbane: continue building toward the $25-to-$1,000,000 after-cost equity research goal. Actual parent corrected9527 `58b6f81e0a19a19652556803e2896064df620476`; successor publication waits for its complete acceptance. Frozen negative controls remain at `fc2c24beb05d462398701e83eb2fa829eec73dba`, whose production sources are byte-identical to corrected9527. Preserve the complete N313 repair and N310–N312 growth work.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N310 | P1 growth math and pooled interpretation | The Taylor proxy returns −60 for +10,000% at f=.12; exact log growth is ln13. Total losses were clipped to −99.9%, unknown returns dropped, impossible equity walks truncated, contradictory cash/return signs made positive by abs, and over-$25 tickets capped to1. | SOURCE9528: exact individual math, explicit ruin/unknown, no pooled-moment growth proxy or silent resize, labelled scenarios. Actual frozen-parent controls and current tests required. Observed profitable account growth remains OPEN. |
+| N311 | P1 recorded cash and action attribution | The growth block lost full lot identity and pooled manual/partial/control outcomes with automatic closes; implied stake did not establish all-cost capital. | SOURCE9528: exact mode/position/full-mint/lane journal join, every buy/partial/final and recorded fee, actual acquisition cash denominator, manual/mixed/unknown populations and zero-proceeds losses. Source tests required. Missing history, fee provenance, independent wallet reconciliation, entry authority and phone growth remain OPEN. |
+| N312 | P1 causal policy comparison | Later expected-move rereads and gross sale summaries cannot establish the entry inputs or after-cost effect of a selector. Private9526 inventory has60 rereads+8 lots and0 complete causal joins. | SOURCE9528: actual-source expected-move comparator with immutable identity/time/proof/cost/whole-lot joins and all68 exclusions retained; no live selector changed. Fourteen boundary tests plus7 same-parent/7 historical controls. Fresh causal losers, runners, no-fills and net-equity outcome remain OPEN. |
+
+Every previous unresolved requirement remains active. Correct software arithmetic, an accepted build and a paper/runtime witness cannot establish live profits, strict phone latency or achievement of the account goal.

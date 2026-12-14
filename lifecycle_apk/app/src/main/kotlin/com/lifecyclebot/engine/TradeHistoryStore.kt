@@ -1009,6 +1009,7 @@ object TradeHistoryStore {
 
     fun recordTrade(inputTrade8422: Trade) {
         val trade = liveSellKey8422(inputTrade8422)?.let { inputTrade8422.copy(economicEventId = it) } ?: inputTrade8422
+        val historicalProjection9528 = HistoryRepairHive8339.isRepairRow8339(trade.reason)
         ensureInitialized()
         // V5.0.6653 — canonical economic identity outranks heuristic mint/time
         // dedupe.  The old 30-second mint+size filter could discard the real
@@ -1221,7 +1222,7 @@ object TradeHistoryStore {
         // upstream (Executor / V3JournalRecorder lost a recordTrade call).
         // If this log fires N times but JournalActivity still shows 0, the
         // bug is in JournalActivity rendering — totally different RCA.
-        try {
+        if (!historicalProjection9528) try {
             ErrorLogger.info(
                 "TradeHistoryStore",
                 "📓 TRADEJRNL_REC side=${tradeToStore.side} mode=${tradeToStore.mode} proof=${tradeToStore.proofState} sym=${tradeToStore.mint.take(6)} sol=${"%.3f".format(tradeToStore.sol)} pnl=${"%.3f".format(tradeToStore.pnlSol)} reason=${tradeToStore.reason} | inMem=${synchronized(lock) { trades.size }} lifetimeSells=$lifetimeSells",
@@ -1271,7 +1272,7 @@ object TradeHistoryStore {
         // V5.9.353: Per-mint loss-streak guard (block re-entry after 3 losses in a row).
         // Only emits on close events (SELL side). Buy events ignored.
         try {
-            if (tradeToStore.side.equals("SELL", true) && tradeToStore.mint.isNotBlank()) {
+            if (!historicalProjection9528 && tradeToStore.side.equals("SELL", true) && tradeToStore.mint.isNotBlank()) {
                 MemeLossStreakGuard.recordOutcome(tradeToStore.mint, isWin = tradeToStore.pnlSol > 0.0)
             }
         } catch (_: Exception) { /* non-fatal */ }
@@ -1280,7 +1281,10 @@ object TradeHistoryStore {
         // etc.), bumps counters, and routes to consumer layers. SELL only —
         // buys are open-events that the SELL supersedes.
         try {
-            CanonicalOutcomeBus.publishFromLegacyTrade(tradeToStore)
+            // A repair row is a projection of an old canonical receipt, not a new
+            // close in this runtime. Re-publishing thousands of them as current
+            // outcomes both duplicates learning and caused the 9527 startup fanout.
+            if (!historicalProjection9528) CanonicalOutcomeBus.publishFromLegacyTrade(tradeToStore)
         } catch (_: Throwable) { /* non-fatal — never break the trade record path */ }
     }
 
@@ -2873,7 +2877,9 @@ object TradeHistoryStore {
                     if (trade.economicEventId.isNotBlank()) durableEconomicEventIds.add(trade.economicEventId)
                     stampDurableJournalCommit6641(trade)
                     noteJournalCommitLatency8368(enqueuedMs8368, trade)
-                    if (trade.mode.equals("paper", true)) {
+                    if (trade.mode.equals("paper", true) &&
+                        !HistoryRepairHive8339.isRepairRow8339(trade.reason)
+                    ) {
                         com.lifecyclebot.engine.truth.JournalEconomicAuthority6616.refreshAfterDurableJournal()
                     }
                 }

@@ -2839,6 +2839,10 @@ class Executor(
     private fun raceOrResend8308(ts: TokenState, wallet: SolanaWallet, c: com.lifecyclebot.data.BotConfig,
                                  race: com.lifecyclebot.engine.sell.SellRouteRace8083.Race?, reason: String, jupiterOut: Long?,
                                  fastLand: Boolean, sellTradeKey: String, confirmedSellUiQty: Double): String? {
+        // V5.0.9528 — a ready unsigned prebuild cannot override this stop's existing Jupiter-first policy.
+        // The quote is already in hand: run its broadcast ladder now. Raydium remains the serial fallback
+        // after that ladder; an adopted signature still bypasses this helper at the caller.
+        if (jupiterOut != null && jupiterFirstFor8189(ts, reason)) return null
         trySellRace8083(ts, wallet, c, race, reason, jupiterOut, fastLand, sellTradeKey)?.signature?.let { return it }
         if (!com.lifecyclebot.engine.sell.EmergencySellRoute8308.shouldResendViaJupiter8308(ts.mint, reason, jupiterOut != null)) return null
         return try {

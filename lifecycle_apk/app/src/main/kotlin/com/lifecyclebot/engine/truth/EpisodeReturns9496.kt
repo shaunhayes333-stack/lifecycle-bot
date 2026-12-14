@@ -39,16 +39,44 @@ internal object EpisodeReturns9496 {
     internal class Report {
         val early = Window()
         val later = Window()
+        val conflictExamples = ArrayList<Conflict>(MAX_CONFLICT_EXAMPLES_9528)
         var crossing = 0
         var missing = 0
         var conflicts = 0
         var conflictSol = 0.0
         override fun toString() = "episodeReturns9496 train[$early] valid[$later] crossing=$crossing " +
             "unverifiedOrAmbiguous=$missing fillBasisConflict=$conflicts conflictNetSol=" +
-            String.format(Locale.US, "%.6f", conflictSol)
+            String.format(Locale.US, "%.6f", conflictSol) +
+            " conflicts=[${conflictExamples.joinToString(" · ")}]"
+    }
+
+    /** Bounded identity for the contradictory cash row. It is evidence only and never repairs the receipt. */
+    internal data class Conflict(
+        val mint: String,
+        val positionId: String,
+        val lane: String,
+        val electedAtMs: Long,
+        val fillAtMs: Long,
+        val closeAtMs: Long,
+        val observedFillSol: Double,
+        val netSol: Double,
+        val returnPct: Double,
+        val impliedFillSol: Double?,
+        val cause: String
+    ) {
+        override fun toString(): String = buildString {
+            append(mint).append('|').append(positionId).append('|').append(lane)
+            append("|e=").append(electedAtMs).append("|f=").append(fillAtMs).append("|c=").append(closeAtMs)
+            append('|').append(cause)
+            append("|fill=").append(String.format(Locale.US, "%.9f", observedFillSol))
+            append("|net=").append(String.format(Locale.US, "%+.9f", netSol))
+            append("|pct=").append(String.format(Locale.US, "%+.9f", returnPct))
+            append("|implied=").append(impliedFillSol?.let { String.format(Locale.US, "%.9f", it) } ?: "UNKNOWN")
+        }
     }
 
     private data class Row(val election: Long, val close: Event, val pct: Double)
+    private const val MAX_CONFLICT_EXAMPLES_9528 = 8
 
     fun check(history: List<Episode>, cutoff: Long, mode: String): Report {
         val proof = when (mode) {
@@ -74,6 +102,16 @@ internal object EpisodeReturns9496 {
             if (abs(fill.value * pct.value / 100.0 - close.value) > 1e-9 || pct.value.compareTo(0.0) != close.value.compareTo(0.0)) {
                 result.conflicts++
                 result.conflictSol += close.value
+                if (result.conflictExamples.size < MAX_CONFLICT_EXAMPLES_9528) {
+                    val implied = (close.value / (pct.value / 100.0)).takeIf {
+                        pct.value != 0.0 && it.isFinite() && it > 0.0
+                    }
+                    result.conflictExamples.add(Conflict(
+                        ep.mint, ep.positionId, ep.lane, ep.electedAtMs, fill.atMs, close.atMs,
+                        fill.value, close.value, pct.value, implied,
+                        if (pct.value.compareTo(0.0) != close.value.compareTo(0.0)) "SIGN_CONFLICT" else "DENOMINATOR_CONFLICT"
+                    ))
+                }
                 continue
             }
             rows.add(Row(ep.electedAtMs, close, pct.value))
