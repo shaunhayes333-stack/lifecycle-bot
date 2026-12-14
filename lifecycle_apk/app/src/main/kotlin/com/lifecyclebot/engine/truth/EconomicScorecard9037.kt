@@ -182,6 +182,15 @@ object EconomicScorecard9037 {
              else "tradingGrowth=${if (trading.isFinite()) "%+.2f%%".format(trading) else "-"} from trades only; the equity change is NOT reconciled: the opening or a balance moved without a recorded trade or flow")
     }
 
+    private fun solUsd9512(): Double = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { Double.NaN }
+
+    /** V5.0.9512 — the stake fraction of a $25 balance at the last 7 days' typical live stake; NaN unread. */
+    fun fractionAt25_9512(nowMs: Long = System.currentTimeMillis()): Double {
+        val week = rows9037(nowMs - 7L * DAY_MS_9037) ?: return Double.NaN
+        return GrowthObjective9512.fractionAt25_9512(
+            GrowthObjective9512.medianStake9512(week.map { GrowthObjective9512.Close9512(it.atMs, it.sol, it.pct) }), solUsd9512())
+    }
+
     /** The report's money block (DiagnosisBrief8438, section A). */
     fun block9037(nowMs: Long = System.currentTimeMillis()): String {
         val sb = StringBuilder(1024)
@@ -211,6 +220,9 @@ object EconomicScorecard9037 {
             sb.append("               money9037 ").append(cardLine9037("today", card9037(all.filter { it.atMs >= dayStart }))).append('\n')
             sb.append("               money9037 ").append(cardLine9037("7 days", card9037(all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }))).append('\n')
             sb.append("               money9037 ").append(cardLine9037("all kept", card9037(all))).append('\n')
+            // V5.0.9512 — R135: the balance's log-growth per trade, and the same closes at a $25 balance's stake fraction.
+            val week = all.filter { it.atMs >= nowMs - 7L * DAY_MS_9037 }.map { GrowthObjective9512.Close9512(it.atMs, it.sol, it.pct) }
+            sb.append("               money9512 7 days ").append(GrowthObjective9512.block9512(week, now, solUsd9512())).append('\n')
         }
         val missed = try { Regex("funnel8297\\{[^}]*\\}").find(RunnerCapture8017.statusLine())?.value } catch (_: Throwable) { null }
         sb.append("               money9037 missed runners by the stage that lost them: ").append(missed ?: "-").append('\n')

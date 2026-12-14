@@ -4444,6 +4444,8 @@ object ForwardReturnLabeler7731 {
             if (gross >= com.lifecyclebot.engine.RunnerPlay8018.RUN_CONFIRM_PCT_8018) try { com.lifecyclebot.engine.RunnerPlay8018.onRun8018(o.mint, gross, nowMs - o.atMs, nowMs) } catch (_: Throwable) {}
             if (gross >= RunnerCapture8017.RUNNER_PEAK_PCT_8017 && gross > o.peakPct) try { RunnerCapture8017.onRunnerPeak8017(o.mint, o.symbol, o.lane, o.entryPrice, gross, if (o.admitted) "" else o.reason7967.take(40), nowMs, mark8386.observedAtMs,
                     o.atMs, o.admitted, o.setup7955, o.basis8386.mark.observedAtMs) } catch (_: Throwable) {}
+            // V5.0.9512 — a refused coin's own path (1/5/15/60 min and peak) for the report, coin by coin.
+            if (!o.admitted) try { RefusedPath9512.note9512(o.mint, o.lane, o.reason7967, o.atMs, mark8386.observedAtMs, gross) } catch (_: Throwable) {}
             if (gross > o.peakPct) { o.peakPct = gross; o.peakAtMs7955 = mark8386.observedAtMs; o.dipBeforePeak7962 = o.minPct7962; o.peakMark9043 = mark8386 }
             // V5.0.8071 — the level the price held long enough to sell into.
             synchronized(o.recent8071) { o.heldPeak8071 = heldPeakStep8071(o.recent8071, mark8386.observedAtMs, gross, o.heldPeak8071); notePathHeld8366(o, mark8386.observedAtMs, gross) }

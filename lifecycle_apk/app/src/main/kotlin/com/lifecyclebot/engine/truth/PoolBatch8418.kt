@@ -62,6 +62,49 @@ object PoolBatch8418 {
         return true
     }
 
+    // V5.0.9512 — a held position's own pool read. Owner, 14 Dec: "it needs to speed up the point from where a decision
+    // is made to landing". 9510 (20:49): held trust and BCAT paired exit marks 12.5 s and 12.1 s apart
+    // (RunnerDoctrine8584 pairGapMs) while the 500 ms monitor re-read the same mark 175 and 665 times: the held reserve
+    // mark was topped up only once it was 8 s old, then waited this batch's 2 s flush behind analytics reads. Held mints
+    // now drain first, on their own short flush; background reads keep FLUSH_MS and their order.
+    private val held9512 = LinkedHashMap<String, List<String>>()   // guarded by this
+    private val heldScheduled9512 = AtomicBoolean(false)
+    private val heldQueued9512 = AtomicLong(0)
+    private val heldDrains9512 = AtomicLong(0)
+    internal const val HELD_FLUSH_MS_9512 = 250L
+    private const val MAX_HELD_9512 = 60
+
+    /** Queue a held position's pools ahead of every background read. False = refused: the caller uses [enqueue8418]. */
+    fun enqueueHeld9512(mint: String, pools: List<String>): Boolean {
+        if (mint.isBlank() || pools.isEmpty()) return false
+        synchronized(this) {
+            pending.remove(mint)
+            if (!held9512.containsKey(mint) && held9512.size >= MAX_HELD_9512) return false
+            if (held9512.put(mint, pools) == null) heldQueued9512.incrementAndGet() else coalesced.incrementAndGet()
+        }
+        if (heldScheduled9512.compareAndSet(false, true)) {
+            try { scheduler.schedule({ drainHeld9512() }, HELD_FLUSH_MS_9512, TimeUnit.MILLISECONDS) } catch (_: Throwable) { heldScheduled9512.set(false) }
+        }
+        return true
+    }
+
+    private fun drainHeld9512() {
+        try {
+            val batch = synchronized(this) { held9512.entries.map { it.key to it.value }.also { held9512.clear() } }
+            if (batch.isNotEmpty()) {
+                heldDrains9512.incrementAndGet()
+                try { drainOnce(batch) } finally { batch.forEach { OnChainDepth8038.batchDone8418(it.first) } }
+            }
+        } catch (_: Throwable) {
+        } finally {
+            heldScheduled9512.set(false)
+            val more = synchronized(this) { held9512.isNotEmpty() }
+            if (more && heldScheduled9512.compareAndSet(false, true)) {
+                try { scheduler.schedule({ drainHeld9512() }, HELD_FLUSH_MS_9512, TimeUnit.MILLISECONDS) } catch (_: Throwable) { heldScheduled9512.set(false) }
+            }
+        }
+    }
+
     /**
      * Pure: [groups] (one key list per mint, kept whole) packed in order into calls of at most [max] keys, with keys
      * de-duplicated inside a call. A group larger than [max] on its own is dropped (no call could carry it whole).
@@ -160,6 +203,7 @@ object PoolBatch8418 {
     fun statusLine8418(): String {
         val p = synchronized(this) { pending.size }
         return "queued=${queued.get()} coalesced=${coalesced.get()} refused=${refused.get()} calls=${calls.get()} " +
-            "keys=${keysAsked.get()} answered=${answered.get()} pending=$p"
+            "keys=${keysAsked.get()} answered=${answered.get()} pending=$p" +
+            " held9512{queued=${heldQueued9512.get()} drains=${heldDrains9512.get()} flushMs=$HELD_FLUSH_MS_9512}"
     }
 }

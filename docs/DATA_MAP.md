@@ -9795,3 +9795,11 @@ The 20:49 Brisbane 9510 capture is the reference. Buy legs land 1.7-5.1 s after 
 ## 5.0.9511. The $25 to $1,000,000+ goal, fix first then tune forward
 
 The owner's locked goal is a $25 starting balance to $1,000,000 plus, no exceptions, worked in the order fix first, then tune forward. Every release's net_equity evidence names how it moves toward compounding from a small balance. R130 keeps exposure and live orders independent of the goal.
+
+## 5.0.9512. Held positions get a fresh exit price within seconds
+
+HeldHotMarkAuthority7419.reserveFirst8486 asks OnChainDepth8038.requestHeld9512 for an exact live holding once its pool or curve read is 1.5 s old. PoolBatch8418 drains held mints first on a 250 ms flush (`held9512{queued drains flushMs}` in the batch line). HeldExitQuote8189.take8189 re-asks the reserve-first exit quote at most every 400 ms whenever the venue read is newer than the cached quote. RunnerDoctrine8584 trailReport9497 pairGapMs reads the result on the phone.
+
+## 5.0.9512. One growth objective for every brain, layer and gate
+
+GrowthObjective9512 holds the R135 maths. EconomicScorecard9037 prints `money9512 7 days`: the balance's log-growth per close walked back from the equity now, and the same closes at a $25 balance's stake fraction (median live stake × SOL price ÷ $25), with trades per doubling and to $1,000,000. PipelineHealthCollector prints `Door growth (§9512)` from GateOutcome8418's per-door sums (second-order log-growth at that fraction) and `Refused coin paths (§9512)` from RefusedPath9512: each refused coin's first refusal reason and lane, its move at 1/5/15/60 minutes and its peak, fed by ForwardReturnLabeler7731's accepted marks. LaunchFacts8840 re-asks a pump coin's create each time it is judged without one (`reAskedWhenJudged9512`). Nothing sizes, admits or refuses from these lines.

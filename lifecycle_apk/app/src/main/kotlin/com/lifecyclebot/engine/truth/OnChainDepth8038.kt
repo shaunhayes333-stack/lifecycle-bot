@@ -299,6 +299,22 @@ object OnChainDepth8038 {
     }
 
     /**
+     * V5.0.9512 — a held live position's pool read, ahead of analytics reads (PoolBatch8418.enqueueHeld9512). Asked by
+     * HeldHotMarkAuthority7419's reserve-first held mark once its read is [maxAgeMs] old. Returns immediately.
+     */
+    fun requestHeld9512(mint: String, maxAgeMs: Long) {
+        val m = mint.trim()
+        if (m.isBlank() || freshRead8198(m, maxAgeMs, System.currentTimeMillis()) != null || !inFlight.add(m)) return
+        val ts = try { com.lifecyclebot.engine.BotService.status.tokens[m] } catch (_: Throwable) { null }
+        val ps = if (ts != null) pools(ts) else poolsForMint8540(m)
+        if (ps.isEmpty()) { inFlight.remove(m); return }
+        if (PoolBatch8418.enqueueHeld9512(m, ps.take(2)) || PoolBatch8418.enqueue8418(m, ps.take(2))) return
+        try {
+            pool.execute { try { fetch(m, ps) } finally { inFlight.remove(m) } }
+        } catch (_: Throwable) { inFlight.remove(m) }
+    }
+
+    /**
      * V5.0.8540 — owner: "everything is available on the block chain". A coin no longer on the watchlist (a forward label
      * waiting for its horizon price, a shadow leg) has no TokenState, so [request8038] could never read its pool and the
      * label fell to DexScreener / Jupiter alone (8539: 256 of 491 due marks unpriced, off-watch missed 2,867). The pool is

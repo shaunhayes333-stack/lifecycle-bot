@@ -77,6 +77,21 @@ object HeldExitQuote8189 {
     fun due8189(lastAttemptMs: Long, nowMs: Long, inFlight: Boolean): Boolean =
         !inFlight && (lastAttemptMs <= 0L || nowMs - lastAttemptMs >= QUOTE_DEBOUNCE_MS_8189)
 
+    /**
+     * V5.0.9512 — pure: ask again before the 2.5 s debounce when the venue has a newer reserve read than the cached quote.
+     * A reserve-first quote is a local computation on that read, so the exit mark follows each new read (at most every
+     * [REASK_MIN_MS_9512]); the Jupiter fallback still waits for [due8189].
+     */
+    internal fun reAsk9512(lastAttemptMs: Long, nowMs: Long, inFlight: Boolean, cachedAtMs: Long, readAtMs: Long): Boolean =
+        !inFlight && readAtMs > 0L && readAtMs > cachedAtMs && nowMs - lastAttemptMs >= REASK_MIN_MS_9512
+    internal const val REASK_MIN_MS_9512 = 400L
+
+    private fun venueReadAt9512(mint: String, nowMs: Long): Long = try {
+        OnChainDepth8038.freshRead8198(mint, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198, nowMs)?.atMs
+            ?: CurveReserves7951.activeExitObservation(mint, nowMs, HeldHotMarkAuthority7419.RESERVE_MARK_MAX_AGE_MS_8198)?.observedAtMs
+            ?: 0L
+    } catch (_: Throwable) { 0L }
+
     // ── cache ──
 
     private val quotes = ConcurrentHashMap<String, Quote8189>()
@@ -140,7 +155,11 @@ object HeldExitQuote8189 {
     fun take8189(mint: String, canonicalRaw: BigInteger, scale: Int, nowMs: Long = System.currentTimeMillis()): Quote8189? {
         if (mint.isBlank() || scale !in 0..18) return null
         val cached = fresh8189(mint, nowMs)?.takeIf { matchesQuantity(it, canonicalRaw, nowMs) }
-        if (due8189(attempts[mint] ?: 0L, nowMs, mint in inFlight)) ask8189(mint, canonicalRaw, scale, nowMs)
+        val last = attempts[mint] ?: 0L
+        if (due8189(last, nowMs, mint in inFlight) ||
+            reAsk9512(last, nowMs, mint in inFlight, quotes[mint]?.observedAtMs ?: 0L, venueReadAt9512(mint, nowMs))) {
+            ask8189(mint, canonicalRaw, scale, nowMs)
+        }
         if (cached != null) served.incrementAndGet()
         return cached
     }

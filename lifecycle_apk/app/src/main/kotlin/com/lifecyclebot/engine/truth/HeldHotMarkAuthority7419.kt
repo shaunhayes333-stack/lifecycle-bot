@@ -457,7 +457,7 @@ object HeldHotMarkAuthority7419 {
         // 8483: Jupiter answered 148 of 1,386 held asks (429s); the reserves were read and used only after it failed. A fresh
         // reserve read is the executable price at the venue the position sells on; Jupiter is asked only when none is fresh,
         // and the read is topped up in the background so it stays fresh.
-        reserveFirst8486(bare, rawQty, decimals, solUsd, observedAt)?.let { return it }
+        reserveFirst8486(bare, rawQty, decimals, solUsd, observedAt, exactLive9499)?.let { return it }
         // A missing reserve never reached the old refresh-on-hit branch. Request
         // a batched refill without blocking this quote or inventing a reserve price.
         if (exactLive9499) try {
@@ -511,18 +511,28 @@ object HeldHotMarkAuthority7419 {
     }
 
     /** Reserve-first leg of [quoteSellEstimate]: a fresh pool / curve read (no miss counted — Jupiter is still to be asked). */
-    private fun reserveFirst8486(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double, nowMs: Long): SellEstimate? {
+    private fun reserveFirst8486(mint: String, rawQty: java.math.BigInteger, decimals: Int, solUsd: Double, nowMs: Long,
+                                 heldLive9512: Boolean = false): SellEstimate? {
         val est = venueReserveSellEstimate(mint, rawQty, decimals, solUsd, nowMs, countMiss = false) ?: return null
         reserveFirst8486.incrementAndGet()
         try { PipelineHealthCollector.labelInc("HELD_MARK_RESERVE_FIRST_8486") } catch (_: Throwable) {}
-        if (nowMs - est.observedAtMs > RESERVE_TOPUP_MS_8486) {
+        // V5.0.9512 — the exact live holding keeps a read in flight from 1.5 s old, ahead of analytics reads, so its exit
+        // marks are seconds apart, not 12 s (9510 trust / BCAT). Other callers keep the 8 s top-up.
+        if (heldLive9512 && topUpDue9512(nowMs, est.observedAtMs)) {
+            heldTopUps9512.incrementAndGet()
+            try { OnChainDepth8038.requestHeld9512(mint, HELD_RESERVE_TOPUP_MS_9512) } catch (_: Throwable) {}
+        } else if (nowMs - est.observedAtMs > RESERVE_TOPUP_MS_8486) {
             try { com.lifecyclebot.engine.BotService.status.tokens[mint]?.let { OnChainDepth8038.request8038(it, RESERVE_TOPUP_MS_8486) } } catch (_: Throwable) {}
         }
         return est
     }
     private const val RESERVE_TOPUP_MS_8486 = 8_000L
+    internal const val HELD_RESERVE_TOPUP_MS_9512 = 1_500L
+    private val heldTopUps9512 = java.util.concurrent.atomic.AtomicLong(0)
+    /** Pure (V5.0.9512): is a held live position's reserve read at [readAtMs] old enough to ask for the next one? */
+    internal fun topUpDue9512(nowMs: Long, readAtMs: Long): Boolean = nowMs - readAtMs >= HELD_RESERVE_TOPUP_MS_9512
     private val reserveFirst8486 = java.util.concurrent.atomic.AtomicLong(0)
-    fun reserveFirstLine8486(): String = "reserveFirst8486=${reserveFirst8486.get()}"
+    fun reserveFirstLine8486(): String = "reserveFirst8486=${reserveFirst8486.get()} heldTopUps9512=${heldTopUps9512.get()}"
 
     /** Pure (V5.0.8475): is a sell quote at [quotePx] a dust route against the venue's own [referencePx]? (under 1/[factor]) */
     fun dustRouteQuote8475(quotePx: Double, referencePx: Double, factor: Double): Boolean =

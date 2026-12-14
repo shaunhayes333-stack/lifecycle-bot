@@ -436,6 +436,9 @@ object LaunchFacts8840 {
             tmp.renameTo(f); savedCreates9436.incrementAndGet()
         } catch (_: Throwable) {}
     }
+    private val reAsked9512 = AtomicLong()
+    private fun reAsk9512(mint: String) { reAsked9512.incrementAndGet(); preAsk9436(mint) }
+
     private fun preAsk9436(mint: String) {
         try {
             if (TokenBirthHydrator7441.queueDepth9436() >= PRE_ASK_MAX_QUEUE_9436) { preAskBusy9436.incrementAndGet(); return }
@@ -448,7 +451,10 @@ object LaunchFacts8840 {
         ensureCreatesLoaded9436()
         val l = live[mint]
         val create = creators[mint]
-        val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: run { unseen9340("NO_CREATE_HEARD_9348"); return null }
+        // V5.0.9512 — a pump coin whose create was never heard is asked for again each time it is judged (the first-print ask
+        // is dropped when the walk queue is full: 14 Dec 20:49 walkBusy=138, NO_CREATE_HEARD_9348=1,425), so a launch waiting
+        // on its facts gets them and is judged on them instead of waiting for good.
+        val creator = create?.creator ?: l?.fold?.creator?.takeIf { it.isNotBlank() } ?: run { unseen9340("NO_CREATE_HEARD_9348"); reAsk9512(mint); return null }
         val prior = create?.prior?.first ?: l?.prior?.first ?: run { unseen9340("CREATOR_HISTORY_UNREAD_9348"); return null }
         if (prior > 0) return prior to Double.NaN
         if (l != null && create?.recovered != true && l.fold.creator == creator) {
@@ -535,7 +541,7 @@ object LaunchFacts8840 {
     fun statusLine8840(): String {
         return "launchFacts8840[creates=${creates.get()} prints=${printsSeen.get()} live=${live.size}/$MAX_LIVE full=${full.get()} retired=${retired.get()} " +
             "creatorsKnown=${DevHistory8840.size()} lateCreateAttached9340=${attached9340.get()} evictedDead9340=${evictedDead9340.get()} " +
-            "creates9436{restored=${restored9436.get()} saves=${savedCreates9436.get()} askedOnFirstPrint=${preAsked9436.get()} walkBusy=${preAskBusy9436.get()}} " +
+            "creates9436{restored=${restored9436.get()} saves=${savedCreates9436.get()} askedOnFirstPrint=${preAsked9436.get()} walkBusy=${preAskBusy9436.get()} reAskedWhenJudged9512=${reAsked9512.get()}} " +
             "sniperUnread9340{${unseenWhy9340.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifEmpty { "-" }}} rule=creator, dev buy/hold/sell, creation-second bundle, 2 s snipers, top holders, distinct buyers — " +
             "from the decoded pump.fun create and trade events; a creator's history as of the launch's birth]"
     }
