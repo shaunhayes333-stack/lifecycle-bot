@@ -286,7 +286,7 @@ def fetch(job, out):
     for cr in want:
         if cr in creators and creators[cr].get("curves") is not None:
             continue
-        if out_of_time(120):
+        if out_of_time(40):
             break
         res = rpc_ok("getProgramAccounts", [PUMP_PROGRAM, {"encoding": "base64", "dataSlice": {"offset": 8, "length": 41},
                                                            "filters": [{"memcmp": {"offset": 49, "bytes": cr}}]}])
@@ -309,7 +309,7 @@ def fetch(job, out):
     by_addr = {a: v for c in creators.values() for a, v in (c["curves"] or {}).items()}
     n = 0
     for part in chunks(ask, 30):
-        if out_of_time(600):
+        if out_of_time(30):
             break
         st, tx = http("https://api.dexscreener.com/latest/dex/pairs/solana/%s" % ",".join(part))
         _stats["dex_calls"] += 1
@@ -345,7 +345,7 @@ def fetch(job, out):
     for cr, c in order:
         done = 0
         for a, v in (c["curves"] or {}).items():
-            if out_of_time(300):
+            if out_of_time(20):
                 break
             if v.get("t") or "ns" in v:
                 continue
@@ -363,7 +363,7 @@ def fetch(job, out):
                     v["tsrc"] = "chain"
                 elif sigs[-1].get("blockTime"):
                     v["t_before"] = sigs[-1]["blockTime"] * 1000   # created at or before this (1,000+ transactions)
-        if out_of_time(300):
+        if out_of_time(20):
             break
     save(state, out)
     print("C2 rpc", _stats, "left_s", int(left()), flush=True)
@@ -371,7 +371,7 @@ def fetch(job, out):
     # C3. a completed curve Dexscreener no longer lists as a pump.fun pair: its token account names the mint
     for cr, c in order:
         for a, v in (c["curves"] or {}).items():
-            if out_of_time(120):
+            if out_of_time(10):
                 break
             if not v.get("c") or v.get("mint") or v.get("mint_asked"):
                 continue
@@ -387,7 +387,7 @@ def fetch(job, out):
     # C4. the graduated coins' pools: when the pool opened (= when the curve completed), symbol, cap now
     grads = [(a, v) for c in creators.values() for a, v in (c["curves"] or {}).items() if v.get("c") and v.get("mint") and "gt" not in v]
     for part in chunks(grads, 30):
-        if out_of_time(60):
+        if out_of_time(5):
             break
         st, tx = http("https://api.dexscreener.com/tokens/v1/solana/%s" % ",".join(v["mint"] for _, v in part))
         _stats["dex_calls"] += 1
