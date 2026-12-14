@@ -59,12 +59,21 @@ object TokenBirthHydrator7441 {
 
     fun request(mint: String) = request9310(mint, launchFacts = false)
 
+    private val mainThreadSkipped9512 = java.util.concurrent.atomic.AtomicLong(0)
+    private fun onMainThread9512(): Boolean = try {
+        val main = android.os.Looper.getMainLooper()
+        main != null && main.thread === Thread.currentThread()
+    } catch (_: Throwable) { false }
+
     /** A known birth does not answer who created it or who bought its opening two seconds. */
     fun requestLaunchFacts9310(mint: String) = request9310(mint, launchFacts = true)
 
     private fun request9310(mint: String, launchFacts: Boolean) {
         val m = mint.trim()
         if (m.length !in 32..44) return
+        // V5.0.9512 — 9512 smoke 13:06 ANR: the UI's runner text read a birth on the main thread and waited on the walk
+        // queue's lock. A walk is asked from the scanners' threads; the main thread only reads what is already known.
+        if (onMainThread9512()) { mainThreadSkipped9512.incrementAndGet(); return }
         val now = System.currentTimeMillis()
         if (establishedWitness8417(m, now)) {
             try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_WALK_ALREADY_ESTABLISHED_8417") } catch (_: Throwable) {}
@@ -191,7 +200,7 @@ object TokenBirthHydrator7441 {
     fun statusLine7441(): String =
         "birthHydrator7441[requests=${requests8265.get()} launched=${launched8265.get()} busDropped=${busDropped8265.get()} " +
             "cooldownSkips=${cooldownSkips8265.get()} dropped8287=${dropped8287.get()} resolved=${resolved8265.get()} mintInitProven8418=${initProven8418.get()} unproven8418=${initUnproven8418.get()} noRpc=${noRpc8265.get()} noAnswer=${noAnswer8265.get()} " +
-            "inFlight=${inFlight.size} queued8509=${pool8287.queue.size} started8509=${started8509.get()} completed8509=${completed8509.get()} progress=${progress.size} cooling=${cooldownUntil.size} txOtherRung8509=${txFallbackFound8509.get()}/${txFallbackAsked8509.get()} oldestFirst8951=${firstFound8951.get()}/${firstFound8951.get() + firstMissed8951.get()}] ${walkOutcomes8435()} ${txMissLine8717()} ${StoredBirth8418.statusLine8418()}"
+            "inFlight=${inFlight.size} queued8509=${pool8287.queue.size} mainThreadSkipped9512=${mainThreadSkipped9512.get()} started8509=${started8509.get()} completed8509=${completed8509.get()} progress=${progress.size} cooling=${cooldownUntil.size} txOtherRung8509=${txFallbackFound8509.get()}/${txFallbackAsked8509.get()} oldestFirst8951=${firstFound8951.get()}/${firstFound8951.get() + firstMissed8951.get()}] ${walkOutcomes8435()} ${txMissLine8717()} ${StoredBirth8418.statusLine8418()}"
 
     /**
      * V5.0.8435 — 8434: launched=1769 resolved=13, and where the other walks ended (another page owed, the page budget, a

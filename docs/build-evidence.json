@@ -16,6 +16,7 @@
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
+    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
     "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
     "Held and background drains share PoolBatch8418's one scheduler thread, so a held read can still wait behind a running background call.",
     "The exit quote re-ask is a local reserve computation at most every 400 ms; the Jupiter fallback keeps its 2.5 s debounce.",
