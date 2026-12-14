@@ -12,7 +12,7 @@ class Aate8486ReliableSourcesTest {
 
     @Test fun heldSellEstimateAsksTheReservesBeforeJupiter() {
         val q = src("engine/truth/HeldHotMarkAuthority7419.kt").substringAfter("internal fun quoteSellEstimate(").substringBefore("fun dustRouteQuote8475(")
-        assertTrue(q.indexOf("reserveFirst8486(bare, rawQty, decimals, solUsd, observedAt)") in 0 until q.indexOf("quoteApi7876.getQuote("))
+        assertTrue(q.indexOf("reserveFirst8486(bare, rawQty, decimals, solUsd, observedAt, exactLive9499)") in 0 until q.indexOf("quoteApi7876.getQuote("))
     }
 
     @Test fun stopConfirmAndProfitPreflightAskTheReservesFirst() {

@@ -4433,6 +4433,68 @@
           "approval": "Owner 14 December Brisbane, “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”."
         }
       ]
+    },
+    {
+      "id": "R135_GROWTH_OBJECTIVE_9512",
+      "rule": "Every brain, layer and gate of the meme trader is scored on one shared objective: the expected log-growth of the balance per trade after fees, mean ln(1 + f*r), at the stake fraction f the bot actually trades from a $25 balance (R134). Win rate, loss avoidance, cost or a mean return alone never stands as a component's objective. Every report prints the balance's growth per trade, the same closes at a $25 stake fraction with trades per doubling and trades to $1,000,000, and each refusing door's admit-growth. Every refused or skipped coin's move at 1, 5, 15 and 60 minutes and its peak is recorded so any gate can be graded coin by coin. A binding change to a gate or sizing from this score needs a backtest and the owner's approval (R130, R134).",
+      "owner": "Owner 14 December Brisbane, “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.",
+      "evidence": "14 Dec 20:49 report: all kept closes printed a +31.9 % mean while the balance lost 5.05 SOL; 7-day live record n302 wr 19.5 % expectancy -6.16 %/trade. Aate9512GrowthObjectiveTest.",
+      "datamap": "## 5.0.9512. One growth objective for every brain, layer and gate",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
+          "contains": "fun atFraction9512(closes: List<Close9512>, f: Double): Growth9512"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+          "contains": "money9512 7 days"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+          "contains": "if (!o.admitted) try { RefusedPath9512.note9512("
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt",
+          "contains": "Door growth (§9512)"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9512",
+          "change": "Lock balance log-growth per trade as every component's shared objective, printed on every report, with refused-coin paths.",
+          "datamap": "## 5.0.9512. One growth objective for every brain, layer and gate",
+          "approval": "Owner 14 December Brisbane, “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”."
+        }
+      ]
+    },
+    {
+      "id": "R136_HELD_EXIT_PRICE_FRESHNESS_9512",
+      "rule": "A held live position's exit price is read from its own pool or curve within seconds: its reserve read is asked for again once it is 1.5 s old, queued ahead of background reads on a 250 ms flush, and its exit quote follows each new read. Stops and trails decide on that price. Other callers keep their own cadence.",
+      "owner": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions).",
+      "evidence": "14 Dec 20:49 (9510): held trust and BCAT paired exit marks 12,464 ms and 12,059 ms apart while the monitor re-read the same mark 175 and 665 times; 11 live losses averaged -21.8 % against -10 % to -15 % stops. Aate9512HeldMarkFreshnessTest.",
+      "datamap": "## 5.0.9512. Held positions get a fresh exit price within seconds",
+      "checks": [
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+          "contains": "internal const val HELD_RESERVE_TOPUP_MS_9512 = 1_500L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolBatch8418.kt",
+          "contains": "internal const val HELD_FLUSH_MS_9512 = 250L"
+        },
+        {
+          "file": "app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+          "contains": "internal const val REASK_MIN_MS_9512 = 400L"
+        }
+      ],
+      "history": [
+        {
+          "version": "5.0.9512",
+          "change": "Fresh exit prices for held positions within seconds.",
+          "datamap": "## 5.0.9512. Held positions get a fresh exit price within seconds",
+          "approval": "Owner 14 December Brisbane, “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions)."
+        }
+      ]
     }
   ]
 }

@@ -827,3 +827,16 @@ The 20:49 Brisbane 9510 capture (129c963) reports no crash, 14 closes (3 wins av
 | N283 | P1 mark cadence | Held trust and BCAT show about 12 s between paired marks, slowing exit decisions themselves. | OPEN. Not changed in 9511. |
 
 Every earlier unresolved audit, original-clock latency, timely fill, dynamic profit-lock, runner capture, per-token learning and reconciled after-cost equity obligation remains active. Software acceptance and controlled output parity cannot close operational or financial requirements.
+
+### 5.0.9512 held exit prices, growth objective and refused-coin paths
+
+Owner 14 December: "start all 3. this work actually has to have an end resulting in actual profitable doubling!!! no exceptions", "keep going", and "the meme trader needs to be trained, every brain, layer with the growth centric mindset". The 7-day live record (n302, wr 19.5 %, -6.16 %/trade at a $25 stake fraction of 0.118) shrinks the balance; see docs/forensics/9512-growth-replay.md.
+
+| ID | Priority and area | Fault and evidence | Action and closure evidence |
+|---|---|---|---|
+| N283 | P1 mark cadence | Held trust and BCAT paired exit marks 12,464 ms and 12,059 ms apart; the held reserve read was asked for only at 8 s old and waited a 2 s batch flush. | SOURCE 9512. Held read from 1.5 s old, held drain first on 250 ms, exit quote re-asked per new read (R136). Phone pairGapMs open. |
+| N284 | P0 objective | No brain, layer or gate scored balance growth; all kept closes +31.9 % mean while the balance lost 5.05 SOL. | SOURCE 9512. R135 growth objective printed per balance, at $25 and per door. Binding re-weighting waits on refused-coin data and owner approval. |
+| N285 | P1 gate evidence | No report held a refused coin's price after refusal, so 184 runners could not be graded against the gates coin by coin. | SOURCE 9512. RefusedPath9512 records 1/5/15/60-minute moves and peak per refused coin. |
+| N286 | P1 pump launch facts | 548 pump launches waited on missing facts (UNSEEN); NO_CREATE_HEARD_9348=1,425 and walkBusy=138 dropped first-print asks for good. | SOURCE 9512. A coin judged without its create re-asks within the existing queue cap. Phone share open. |
+| N287 | P1 small-balance costs | Fixed round-trip cost 0.000756 SOL (1.47 % of a 0.0515 SOL ticket); every entry and full exit tips 200,000 lamports; PumpPortal launch subscriptions skipped for the 0.10 SOL/day budget 1,441 times. | OPEN. Tip and subscription budget changes spend money and need the owner's approval. |
+| N288 | P0 entry quality | 76 % of live admits never reached +5 %; bought coins were old, high-mcap or past their peak while runners were launch-minute pump coins. | OPEN. Entry tightening waits on refusedPath9512 data; no lane sidelined. |

@@ -1,86 +1,92 @@
 {
-  "version": "5.0.9511",
-  "baseline": "129c963013e082c50866590073e810e611bc2b63",
-  "hypothesis": "The 20:49 Brisbane 9510 capture shows buy decision-to-confirmed of 1.7-5.1 s on 8 of 9 legs (12.4 s with 11.5 s on chain), but SELL exec5s p90 80.8 s with 14 of 23 timed sells on CALL_FALLBACK, so their decision time is unmeasured. CHROME (EoyU9N) shows why: its profit floor decided at mark 1797245107211 (-7.04 %), the executor reserved the sale at 1797245110294 (3.08 s later) and it landed at 1797245112313 for -22.87 %. Coin-exit, profit-floor, rung and mode/plan partial sales launched on the shared Dispatchers.IO pool, the only live exit path not on a dedicated exit pool. 9511 starts every live exit sale from those paths on its own 8-thread lane and stamps its decision time, so decision -> landing is measured and the queue wait is removed.",
+  "version": "5.0.9512",
+  "baseline": "044a48d8169274422f95e770979caf319cc970b1",
+  "hypothesis": "The 20:49 Brisbane 9510 capture shows held trust and BCAT paired exit marks 12,464 ms and 12,059 ms apart (RunnerDoctrine8584 pairGapMs) while the 500 ms monitor re-read the same mark 175 and 665 times; 11 live losses averaged -21.8 % against -10 % to -15 % stops. The held reserve mark asked for a new pool read only when the last was 8 s old and that read waited PoolBatch8418's 2 s flush. 9512 asks for a held live position's read from 1.5 s old, drains held reads first on a 250 ms flush and re-asks the reserve-first exit quote on each new read. Separately, all kept closes printed a +31.9 % mean while the balance lost 5.05 SOL and no component scores balance growth; 9512 prints the R135 growth objective (mean ln(1 + f*r)) for the balance, at a $25 stake fraction and per refusing door, and records every refused coin's 1/5/15/60-minute move and peak so the gates can be graded coin by coin. A pump coin judged without its heard create re-asks for it (walkBusy=138, NO_CREATE_HEARD_9348=1,425).",
   "latency_target": {
     "strict_less_than_ms": 5000,
-    "clock": "A live buy ticket or sell rule's decision through signed send and on-chain confirmation (owner 14 Dec: 'speed up the point from where a decision is made to landing'). Watching a coin before its buy signal is intended and is not this clock.",
-    "population": "Every live sale from coin exit, profit floor, rung, mode partial and plan HALF, including not-applied and refused attempts; queue wait reported as liveSellLane9511 queueMs.",
-    "status": "NOT_MET on 9510: CHROME floor sale 5.10 s decision -> landing with 3.08 s before the executor; SELL p90 80.8 s. Candidate phone outcome UNPROVEN."
+    "clock": "A held live position's paired exit marks (pairGapMs) and, per R133, a sell rule's decision through confirmation.",
+    "population": "Every exact live held position with a pool or curve reserve read.",
+    "status": "NOT_MET on 9510: pairGapMs 12,464 and 12,059 ms. Candidate phone outcome UNPROVEN."
   },
   "authority": {
-    "live exit lane": "SellLane9511/LiveSellLane9511 own the thread a live exit sale starts on. They do not decide, size, price or permit a sale; RungDispatch8397, executor.requestPartialSellConfirmed6566 and the full-exit door keep every existing check.",
-    "decision clock": "ExecTrace9087.sellTrigger9087 receives the floor's own breach mark when the reason carries it (0-60 s old) or the offer time otherwise; a sale that does not apply withdraws it.",
-    "paper": "Paper sales keep the existing Dispatchers.IO launch unchanged.",
-    "position UI": "MainActivity rebuilds an open-position row once when it leaves the 45 s settle window, so RISK SETTLE and SETTLING no longer stay on screen after settling. No trading effect.",
+    "held exit price": "HeldHotMarkAuthority7419 asks OnChainDepth8038.requestHeld9512 for exact live holdings; PoolBatch8418 drains those first; HeldExitQuote8189 re-asks on a newer read. No stop, trail, floor, size or permission changes.",
+    "growth objective": "GrowthObjective9512, EconomicScorecard9037 money9512 and PipelineHealthCollector Door growth print R135. Report-only: nothing admits, refuses or sizes from them.",
+    "refused paths": "RefusedPath9512 records refused observations from ForwardReturnLabeler7731's accepted marks. Report-only, bounded at 2,000 coins.",
+    "pump launch facts": "LaunchFacts8840 re-asks a missing create through the existing TokenBirthHydrator7441 queue cap; LaunchEdge9275's verdicts are unchanged.",
     "release": "Retain signing/security, required and historical regressions, oversized-method budgets, in-place upgrade and runtime acceptance."
   },
   "regression_risks": [
-    "Eight dedicated threads can run more live sales at once than the IO queue let through. Each sale still passes RungDispatch8397's entry check, the executor's close lease and venue proof, so a duplicate lot sale is refused as before.",
-    "A floor reason's embedded mark is used only when it is 0-60 s old; a wrong or missing mark falls back to the offer time, never earlier.",
-    "Lane threads are daemon threads with core timeout; a stuck sale holds one of eight threads, and the unbounded queue keeps later sales rather than dropping them.",
-    "The settle-window row rebuild happens once per position; it must not change the row's trading state.",
+    "A birth read on the main thread no longer asks for a walk; the scanners' threads ask for the same mint. Re-asks wait 5 s per mint (9512 smoke 13:06 ANR on the walk queue's lock).",
+    "Held reads at 1.5 s raise keyless RPC getMultipleAccounts calls for held mints (at most 60 per 250 ms drain); background reads keep their 2 s flush and order.",
+    "Held and background drains share PoolBatch8418's one scheduler thread, so a held read can still wait behind a running background call.",
+    "The exit quote re-ask is a local reserve computation at most every 400 ms; the Jupiter fallback keeps its 2.5 s debounce.",
+    "Re-asking a missing create on each judgement is bounded by the hydrator's queue cap of 8 and its own dedupe.",
     "Rollback condition: any production-output, safety, lifecycle, signing, upgrade, startup or required regression mismatch stops acceptance."
   ],
   "metrics": {
     "discovery": {
-      "mechanism": "No source, sampling or retention change.",
-      "measure": "Same as 9510.",
-      "acceptance": "No change in discovered coins.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "No source change. Pump coins without a heard create re-ask for it when judged.",
+      "measure": "launchFacts8840 sniperUnread9340 NO_CREATE_HEARD_9348 and creates9436 reAskedWhenJudged9512.",
+      "acceptance": "NO_CREATE_HEARD_9348 falls as a share of judgements; no rise in walk failures.",
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "buys": {
-      "mechanism": "No buy size, risk, score, safety or permission change. 9510 buy legs already land in 1.7-5.1 s from the ticket.",
-      "measure": "Per buy leg: ticket, send, confirmation.",
+      "mechanism": "No buy size, risk, score, safety or permission change.",
+      "measure": "Per buy leg as 9511.",
       "acceptance": "No duplicate or unauthorised buy.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "decision_delay": {
-      "mechanism": "Watching a coin before its buy signal is intended (owner 14 Dec) and is unchanged.",
-      "measure": "Heard to decision stays reported, not targeted.",
+      "mechanism": "Unchanged; watching a coin before its buy signal is intended.",
+      "measure": "Heard to decision stays reported.",
       "acceptance": "No new waiting rule.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "buy_delay": {
-      "mechanism": "Unchanged; the decision -> landing rule now names the buy ticket to confirmation target of 5 s.",
+      "mechanism": "Unchanged.",
       "measure": "Ticket to confirmed p50/p90 under 5 s.",
-      "acceptance": "Every live buy under 5 s decision to landing, with failures kept.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "acceptance": "Every live buy under 5 s decision to landing.",
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "speed": {
-      "mechanism": "Live exit sales start on an 8-thread lane instead of the shared 64-thread IO pool shared with provider reads.",
-      "measure": "liveSellLane9511 queueMs p50/p90/max and sellTiming9497 exact/within5s/callFallback.",
-      "acceptance": "queueMs p90 under 100 ms and callFallback near zero for lane sales.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "Held exit prices refresh from a 1.5 s old read on a 250 ms held flush.",
+      "measure": "trailReport9497 pairGapMs per held coin; batch8418 held9512{queued drains}; reserveFirst8486 heldTopUps9512.",
+      "acceptance": "pairGapMs under 3 s for held coins with a pool or curve read.",
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "profit_capture": {
-      "mechanism": "The floor, coin exit, rung and partial sales start when their rule decides. CHROME lost 3.08 s between a -7.04 % floor decision and the executor and banked -22.87 %.",
-      "measure": "Per sale: rule decision, executor reserve, signed send, confirmation and net vs decision mark.",
-      "acceptance": "Decision -> landing under 5 s for every live sale; no duplicate lot sale.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "Stops and trails decide on a price seconds old, so a loss is cut nearer its stop.",
+      "measure": "Per losing live close: realised % vs the lane stop; refusedPath9512 per refused coin.",
+      "acceptance": "Average live loss within 3 points of its stop.",
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     },
     "net_equity": {
-      "mechanism": "No accounting, exposure or sizing change. Faster exits toward the owner's $25 to $1,000,000+ goal, fix first then tune forward.",
-      "measure": "End minus start liquid plus verified open equity less deposits after all fees.",
-      "acceptance": "Positive reconciled automatic equity before any financial claim.",
-      "missing": "No 9511 phone capture yet. The CHROME timeline and the runner tests establish the mechanism only; financial outcomes remain unproven."
+      "mechanism": "R135 prints balance log-growth per trade, the same at a $25 stake fraction, trades per doubling and trades to $1,000,000. The 7-day replay (n302, wr 19.5 %, -6.16 %/trade at f 0.118) shrinks the balance; break-even needs average loss of -3.5 % or less, or average win of +46 % or more.",
+      "measure": "money9512 logGrowth/trade at $25 and tradesPerDoubling, reconciled by money9040.",
+      "acceptance": "Positive logGrowth/trade at $25 with its standard error above zero over at least 100 live closes, with reconciled equity growth.",
+      "missing": "No 9512 phone capture yet. Runner and unit tests establish the mechanism only; the replay of the 7-day record shows negative expectancy, so profitable doubling is unproven until a phone run shows positive reconciled growth per trade."
     }
   },
   "sources": [
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/SellLane9511.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/LiveSellLane9511.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/BotService.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ExecTrace9087.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OpenPositionPanel7807.kt",
-    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/ui/MainActivity.kt"
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldHotMarkAuthority7419.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/PoolBatch8418.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/OnChainDepth8038.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/HeldExitQuote8189.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/GrowthObjective9512.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/RefusedPath9512.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/EconomicScorecard9037.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/ForwardReturnLabeler7731.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/truth/LaunchFacts8840.kt",
+    "lifecycle_apk/app/src/main/kotlin/com/lifecyclebot/engine/PipelineHealthCollector.kt"
   ],
   "tests": [
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512HeldMarkFreshnessTest.kt",
+    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9512GrowthObjectiveTest.kt",
     "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate9511DecisionToLandingTest.kt",
-    "lifecycle_apk/app/src/test/kotlin/com/lifecyclebot/engine/Aate8331RunnerTest.kt",
     "tools/test_build_evidence.py"
   ],
   "controlled_comparison": {
-    "baseline": "Main 129c963013e082c50866590073e810e611bc2b63 (5.0.9510), the build in the 20:49 Brisbane capture.",
-    "candidate": "With all 64+ Dispatchers.IO threads blocked, a SellLane9511 sale starts within 1 s while an IO launch stays queued; CHROME's floor reason yields its 1797245107211 decision, so the reported decided->call becomes 3083 ms instead of 0.0 s. All 364 JVM runner tests pass."
+    "baseline": "Main 044a48d8169274422f95e770979caf319cc970b1 (5.0.9511); the 20:49 Brisbane 9510 capture for held mark gaps.",
+    "candidate": "A held reserve read 1.5 s old is asked for again (9510: 8 s); held reads drain on a 250 ms flush (background 2 s). Growth tests: one +300 % and four -60 % closes average +12 % yet shrink the balance at f 0.5; a 0.0515 SOL stake is f 0.118 of $25 at $57.27. The 7-day replay at f 0.118 gives -6.16 %/trade, so the balance shrinks; +5 %/trade would need about 118 trades per doubling and 1,802 to $1,000,000."
   }
 }

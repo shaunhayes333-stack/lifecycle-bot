@@ -418,3 +418,15 @@ Speed is measured from a live decision (a sealed buy ticket or a sell rule firin
 Owner, 14 December Brisbane: “also dont forget we fix and then tune forward. locked goal is $25 starting balsnce to $1,000,000 plus. no exceptions”.
 
 The goal is a $25 starting balance grown to $1,000,000 plus. Work goes in this order: fix what is broken first, then tune forward. Each build's evidence states how it moves the bot toward compounding from a small balance. R130 still holds: the goal alone authorises no increase in exposure and no live order.
+
+## R135. One growth objective for every brain, layer and gate
+
+Owner, 14 December Brisbane: “bro give me more. the meme trader needs to be trained, every brain, layer with the growth centric mindset” and “this work actually has to have an end resulting in actual profitable doubling!!! no exceptions”.
+
+Every brain, layer and gate of the meme trader is scored on one shared objective: the expected log-growth of the balance per trade after fees, mean ln(1 + f·r), at the stake fraction f the bot actually trades from a $25 balance (R134). Win rate, loss avoidance, cost or a mean return alone never stands as a component's objective, because a mean return can be positive while the balance shrinks (14 Dec 20:49: all kept closes +31.9 % mean, balance -5.05 SOL). Every report prints the balance's growth per trade (`money9512`), the same closes at a $25 stake fraction with trades per doubling and trades to $1,000,000, each refusing door's admit-growth (`doorGrowth9512`), and every refused or skipped coin's move at 1, 5, 15 and 60 minutes with its peak (`refusedPath9512`). A binding change to a gate or to sizing from this score needs a backtest and the owner's approval (R130, R134).
+
+## R136. Held positions get a fresh exit price within seconds
+
+Owner, 14 December Brisbane: “it needs to speed up the point from where a decision is made to landing” and “start all 3” (faster sell decisions).
+
+A held live position's reserve read is asked for again once it is 1.5 s old (`HELD_RESERVE_TOPUP_MS_9512`), queued ahead of background reads on a 250 ms flush (`PoolBatch8418.enqueueHeld9512`), and its exit quote follows each new read (`HeldExitQuote8189.reAsk9512`). Stops and trails decide on that price. Other callers keep their cadence. Evidence: 9510 trust and BCAT exit marks 12.5 s and 12.1 s apart; Aate9512HeldMarkFreshnessTest.

@@ -1608,6 +1608,9 @@ object PipelineHealthCollector {
         sb.append("  Floors (§8719): ").append(try { com.lifecyclebot.engine.truth.ManagedBands8719.statusLine8719() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Paying cells (§8723): ").append(try { com.lifecyclebot.engine.truth.PayingCell8723.statusLine8723() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  LP state of paying-cell coins (§8725): ").append(try { com.lifecyclebot.engine.truth.LpStateRecord8725.statusLine8725() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Refused coin paths (§9512): ").append(try { com.lifecyclebot.engine.truth.RefusedPath9512.report9512() } catch (_: Throwable) { "unavailable" }).append("\n")
+        sb.append("  Door growth (§9512): ").append(try { com.lifecyclebot.engine.truth.GrowthObjective9512.doorLine9512(
+            com.lifecyclebot.engine.truth.GateOutcome8418.ledger8438(), com.lifecyclebot.engine.truth.EconomicScorecard9037.fractionAt25_9512()) } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Exit census (§8747): ").append(try { com.lifecyclebot.engine.truth.ExitCensus8747.statusLine8747() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  Mind (§8746): ").append(try { com.lifecyclebot.engine.truth.Mind8746.statusLine8746() } catch (_: Throwable) { "unavailable" }).append("\n")
         sb.append("  LLM analyst (§8746): ").append(try { com.lifecyclebot.engine.truth.LlmAnalyst8746.statusLine8746() } catch (_: Throwable) { "unavailable" }).append("\n")
