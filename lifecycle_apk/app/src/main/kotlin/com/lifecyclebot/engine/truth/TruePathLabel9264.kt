@@ -41,9 +41,9 @@ object TruePathLabel9264 {
         val low = entry?.let { (after.minOf { it.second } / it - 1.0) * 100.0 }
         fun n(v: Double) = "%.6g".format(java.util.Locale.US, v)
         if (listOfNotNull(peak, low, replay.markedNet).any { !it.isFinite() }) return ""
-        val source9320 = (prints as? PerCoinTruth9256.ObservedPath9320)?.let {
+        val source9320 = (((prints as? QuietCarry9515)?.base9515 ?: prints) as? PerCoinTruth9256.ObservedPath9320)?.let {
             ",\"tpSource9320\":\"${it.source9320}\",\"tpDenomination9320\":\"${it.denomination9320}\",\"tpTapeState9320\":\"${it.tapeState9320}\""
-        }.orEmpty()
+        }.orEmpty() + (if (prints is QuietCarry9515) ",\"tpEntry9515\":\"$QUIET_CARRY_9515\"" else "")   // V5.0.9515 — explicit, never silent
         return ",\"tpBasis$tag\":\"FROM_FILL_9278\",\"tpPathBasis9308\":\"${EdgeTruth9248.PATH_BASIS_9308}\"," +
             "\"tpNet$tag\":${replay.completedNet?.let(::n) ?: "null"},\"tpMarkedNet9308\":${replay.markedNet?.let(::n) ?: "null"}," +
             "\"tpCompletion9308\":\"${replay.status}\",\"tpEntryMs9308\":${replay.entryMs},\"tpDeadlineMs9308\":${replay.deadlineMs}," +
@@ -52,12 +52,84 @@ object TruePathLabel9264 {
     }
 
     /** The columns for [mint]'s decision at [atMs] from the phone's record (IO thread only). */
-    fun columnsFor9264(mint: String, atMs: Long): String {
+    fun columnsFor9264(mint: String, atMs: Long, venueCode9515: Double = Double.NaN): String {
         val prints = try { PerCoinTruth9256.pathOf9273(mint, atMs, atMs + SPAN_MS_9264) } catch (_: Throwable) { null }
-        val c = columns9264(prints, atMs)
+        val c = columns9264(withQuietCarry9515(mint, prints, atMs), atMs)
         if (c.isEmpty()) noTape.incrementAndGet() else written.incrementAndGet()
+        if (c.isEmpty()) noteEmpty9515(mint, prints, atMs, venueCode9515)
         return c
     }
+
+    // ── V5.0.9515 §WHY_A_ROW_HAS_NO_PATH ──
+    // 14 Dec capture: truePathLabel9264 rows=335 noTape=703 (of 1,038), one counter for every cause. It is now split by cause
+    // and by venue, and a quiet pump.fun curve (its price moves only on a trade) enters at its standing price: when the path
+    // has no print 5-65 s after the decision, the coin's last print is at or before +5 s and nothing printed since, and
+    // QuietCurve8750.mark8750 holds that price now (program stream without a gap since the print, the curve account read at
+    // or after it agrees), the entry is that price at +5 s, marked tpEntry9515 = QUIET_CARRY_9515. Label definitions unchanged.
+    internal const val QUIET_CARRY_9515 = "QUIET_CARRY_9515"
+    private val noTapeCause9515 = ConcurrentHashMap<String, AtomicLong>()
+    private val noTapeVenue9515 = ConcurrentHashMap<String, AtomicLong>()
+    private val quietCarried9515 = AtomicLong(0L)
+
+    /** A path whose entry is a quiet curve's standing price carried to +5 s ([base9515]: the path as read). */
+    internal class QuietCarry9515(private val points: List<Pair<Long, Double>>, val base9515: List<Pair<Long, Double>>?) :
+        List<Pair<Long, Double>> by points
+
+    /**
+     * Pure: [prints] with an entry at [atMs] + 5 s carried from the coin's last print [lastPrint] (SOL price, time), or null.
+     * Only when the path (a SOL-per-token tape, or none) has no entry, every print is before +5 s and the last print is too,
+     * and [standingSol] (QuietCurve8750.mark8750's price now) is that same print's price.
+     */
+    internal fun quietCarry9515(prints: List<Pair<Long, Double>>?, atMs: Long, lastPrint: Pair<Double, Long>?, standingSol: Double?): QuietCarry9515? {
+        if (prints is PerCoinTruth9256.ObservedPath9320 && prints.denomination9320 != "SOL_PER_TOKEN") return null
+        if (!prints.isNullOrEmpty() && EdgeTruth9248.replay9308(prints, atMs) != null) return null
+        if (lastPrint == null || standingSol == null) return null
+        val entryMs = atMs + EdgeTruth9248.ENTRY_DELAY_MS_9248
+        val price = lastPrint.first
+        if (!price.isFinite() || price <= 0.0 || standingSol != price || lastPrint.second <= 0L || lastPrint.second >= entryMs) return null
+        val base = prints.orEmpty()
+        if (base.any { it.first >= entryMs || it.first > lastPrint.second }) return null
+        return QuietCarry9515(base + (entryMs to price), prints)
+    }
+
+    /** [prints], or the quiet-carried path when [quietCarry9515] proves it (mark8750 is asked only for a path with no entry). */
+    private fun withQuietCarry9515(mint: String, prints: List<Pair<Long, Double>>?, atMs: Long): List<Pair<Long, Double>>? {
+        if (!prints.isNullOrEmpty() && EdgeTruth9248.replay9308(prints, atMs) != null) return prints
+        val last = try { TradeTape8100.lastPrint8360(mint) } catch (_: Throwable) { null } ?: return prints
+        if (last.second >= atMs + EdgeTruth9248.ENTRY_DELAY_MS_9248) return prints
+        val standing = try { QuietCurve8750.mark8750(mint, System.currentTimeMillis())?.first } catch (_: Throwable) { null }
+        val carried = quietCarry9515(prints, atMs, last, standing) ?: return prints
+        quietCarried9515.incrementAndGet()
+        return carried
+    }
+
+    /** Pure: why a decision's row has no path, from the path read and the follow's points inside the hour (null: not followed). */
+    internal fun emptyCause9515(path: List<Pair<Long, Double>>?, atMs: Long, followPointsInSpan: Int?): String = when {
+        !path.isNullOrEmpty() -> if (EdgeTruth9248.replay9308(path, atMs) == null) "noEntry9515" else "unusable9515"
+        followPointsInSpan == null -> "notFollowed9515"
+        followPointsInSpan == 0 -> "noPrints9515"
+        else -> "vaultSparse9515"
+    }
+
+    /** Pure: the venue name of a LearnerColumns8798 venue code, else from the mint (pump.fun curve, graduated, or unread). */
+    internal fun venue9515(venueCode: Double, pumpMint: Boolean, graduated: Boolean): String = when {
+        venueCode.isFinite() -> NetworkTier8873.venueName8873(venueCode)
+        pumpMint && graduated -> "PUMPSWAP"
+        pumpMint -> "PUMP_CURVE"
+        else -> "UNREAD"
+    }
+
+    private fun noteEmpty9515(mint: String, prints: List<Pair<Long, Double>>?, atMs: Long, venueCode: Double) {
+        val follow = try { VaultFollow9076.points9077(mint) } catch (_: Throwable) { null }
+        val cause = emptyCause9515(prints, atMs, follow?.count { it.first in atMs..atMs + SPAN_MS_9264 })
+        val pump = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }
+        val grad = try { com.lifecyclebot.network.PumpCurveKeys7269.isGraduated7392(mint) } catch (_: Throwable) { false }
+        noTapeCause9515.computeIfAbsent(cause) { AtomicLong(0L) }.incrementAndGet()
+        noTapeVenue9515.computeIfAbsent(venue9515(venueCode, pump, grad)) { AtomicLong(0L) }.incrementAndGet()
+    }
+
+    private fun counts9515(m: ConcurrentHashMap<String, AtomicLong>): String =
+        m.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifEmpty { "-" }
 
     /** Pure: [line] (a JSON object) with [columns] inserted before its closing brace. */
     internal fun withColumns9264(line: String, columns: String): String =
@@ -75,7 +147,8 @@ object TruePathLabel9264 {
         }
         val sampledCount = count?.let { (if (it.exact) "" else ">=") + it.observed } ?: "unknown"
         val pending = if (state == "EXACT" || state == "LOWER_BOUND") sampledCount else "unknown"
-        return "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} hour9266{queued=${queued9266.get()} " +
+        return "truePathLabel9264{rows=${written.get()} noTape=${noTape.get()} noTape9515{${counts9515(noTapeCause9515)}} " +
+        "noTapeVenue9515{${counts9515(noTapeVenue9515)}} quietCarry9515=${quietCarried9515.get()} hour9266{queued=${queued9266.get()} " +
         "pending=$pending pendingBasis=PATH_DUE_SNAPSHOT pendingState=$state pendingSampleCount=$sampledCount " +
         "pendingSampleStartMs=${sample.startedAtMs} pendingSampleEndMs=${sample.finishedAtMs} " +
         "pendingSampleAgeMs=${ageMs ?: "unknown"} " +
@@ -147,9 +220,9 @@ object TruePathLabel9264 {
                 // V5.0.9273 — off pump.fun's tape the coin's on-chain follow is its path (PerCoinTruth9256.pathOf9273)
                 try {
                     val now = System.currentTimeMillis()
-                    drain9266(now, { mint, a, b -> PerCoinTruth9256.pathOf9273(mint, a, b) }, ::appendLines9266)
+                    drain9266(now, { mint, a, b -> withQuietCarry9515(mint, PerCoinTruth9256.pathOf9273(mint, a, b), a) }, ::appendLines9266)
                     for ((mint, at) in CoinGrades9286.pendingPaths(now - DUE_MS_9266)) {
-                        val path = PerCoinTruth9256.pathOf9273(mint, at, at + SPAN_MS_9264)
+                        val path = withQuietCarry9515(mint, PerCoinTruth9256.pathOf9273(mint, at, at + SPAN_MS_9264), at)   // V5.0.9515
                         val line = line9266(mint, at, columns9264(path, at, "9266"))
                         CoinGrades9286.settlePath(mint, at, line)
                         (if (line.isEmpty()) noTape9266 else written9266).incrementAndGet()

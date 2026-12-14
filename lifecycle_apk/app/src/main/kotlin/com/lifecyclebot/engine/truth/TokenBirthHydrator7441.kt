@@ -57,12 +57,13 @@ object TokenBirthHydrator7441 {
             .build()
     }
 
-    fun request(mint: String) = request9310(mint, launchFacts = false)
+    /** V5.0.9515 — [urgent9515]: the caller knows [mint] is printing now (RunnerHunter9230's noBirth print). */
+    fun request(mint: String, urgent9515: Boolean = false) = request9310(mint, launchFacts = false, urgent9515 = urgent9515)
 
     /** A known birth does not answer who created it or who bought its opening two seconds. */
     fun requestLaunchFacts9310(mint: String) = request9310(mint, launchFacts = true)
 
-    private fun request9310(mint: String, launchFacts: Boolean) {
+    private fun request9310(mint: String, launchFacts: Boolean, urgent9515: Boolean = false) {
         val m = mint.trim()
         if (m.length !in 32..44) return
         val now = System.currentTimeMillis()
@@ -93,9 +94,10 @@ object TokenBirthHydrator7441 {
         val generation = if (launchFacts) com.lifecyclebot.engine.BotRuntimeController.currentGeneration() else 0L
         if (launchFacts && inFlight.promote(m, generation)) return
         if ((cooldownUntil[m] ?: 0L) > now) { cooldownSkips8265.incrementAndGet(); return }
-        val ticket = inFlight.admit(m, launchFacts, generation) ?: return
+        val urgent = urgent9515 || urgentNow9515(m, now)   // V5.0.9515 — a coin printing now is walked in its own lane
+        val ticket = inFlight.admit(m, launchFacts, generation) ?: run { if (urgent) moveUrgent9515(m); return }
         // V5.0.8287 — the birth walk runs on its own small pool, not the report-only ChokeReliefBus (see [pool8287]).
-        launch9310(ticket)
+        if (urgent) launchUrgent9515(ticket) else launch9310(ticket)
     }
 
     private fun launch9310(ticket: BirthHydrationRequests9310.Ticket) {
@@ -142,6 +144,7 @@ object TokenBirthHydrator7441 {
                     }
                 } catch (_: Throwable) {}
                 completed8509.incrementAndGet()
+                urgentPending9515.remove(ticket.mint)   // V5.0.9515
                 if (inFlight.finish(ticket)) launch9310(ticket)
             }
         }
@@ -160,6 +163,7 @@ object TokenBirthHydrator7441 {
         }
         val evicted = (ex.queue as? java.util.concurrent.LinkedBlockingDeque<Runnable>)?.pollLast() ?: ex.queue.poll()
         (evicted as? Walk8287)?.let { inFlight.drop(it.ticket); dropped8287.incrementAndGet() }
+        (evicted as? Walk8287)?.let { noteDropped9515(it.ticket.mint) }   // V5.0.9515
         if (!ex.queue.offer(r)) (r as? Walk8287)?.let { inFlight.drop(it.ticket) }
     }
 
@@ -191,7 +195,8 @@ object TokenBirthHydrator7441 {
     fun statusLine7441(): String =
         "birthHydrator7441[requests=${requests8265.get()} launched=${launched8265.get()} busDropped=${busDropped8265.get()} " +
             "cooldownSkips=${cooldownSkips8265.get()} dropped8287=${dropped8287.get()} resolved=${resolved8265.get()} mintInitProven8418=${initProven8418.get()} unproven8418=${initUnproven8418.get()} noRpc=${noRpc8265.get()} noAnswer=${noAnswer8265.get()} " +
-            "inFlight=${inFlight.size} queued8509=${pool8287.queue.size} started8509=${started8509.get()} completed8509=${completed8509.get()} progress=${progress.size} cooling=${cooldownUntil.size} txOtherRung8509=${txFallbackFound8509.get()}/${txFallbackAsked8509.get()} oldestFirst8951=${firstFound8951.get()}/${firstFound8951.get() + firstMissed8951.get()}] ${walkOutcomes8435()} ${txMissLine8717()} ${StoredBirth8418.statusLine8418()}"
+            "inFlight=${inFlight.size} queued8509=${pool8287.queue.size} started8509=${started8509.get()} completed8509=${completed8509.get()} progress=${progress.size} cooling=${cooldownUntil.size} txOtherRung8509=${txFallbackFound8509.get()}/${txFallbackAsked8509.get()} oldestFirst8951=${firstFound8951.get()}/${firstFound8951.get() + firstMissed8951.get()}] ${walkOutcomes8435()} ${txMissLine8717()} ${StoredBirth8418.statusLine8418()} " +
+            "${urgentLine9515()} ${CanonicalTokenBirthTime7440.statusLine9515()}"
 
     /**
      * V5.0.8435 — 8434: launched=1769 resolved=13, and where the other walks ended (another page owed, the page budget, a
@@ -736,8 +741,87 @@ object TokenBirthHydrator7441 {
         AdmissionBirth8144.noteOldestSignature8144(mint, ms)  // V5.0.8144 — in memory too (the meta cache reads disk lazily)
         try { InputLanded9411.landed9411(mint, InputLanded9411.BIRTH_9411) } catch (_: Throwable) {}   // V5.0.9411 — lanes deferred on age run again
         resolved8265.incrementAndGet()
+        if (urgentPending9515.remove(mint)) urgentProven9515.incrementAndGet()   // V5.0.9515
+        recheck9515.remove(mint)
         progress.remove(mint)
         cooldownUntil.remove(mint)
         try { PipelineHealthCollector.labelInc("TOKEN_BIRTH_RPC_RESOLVED_7441") } catch (_: Throwable) {}
     }
+
+    // ── V5.0.9515 §A_PRINTING_COIN_IS_WALKED_FIRST ──
+    // 14 Dec 22:01 capture: requests 16,742, dropped8287 560, resolved 561; a restart queued 2,899 stored rows for re-checks
+    // (storedBirth8418 unprovenToFloor=2,899) into the same 256-deep, 3-thread queue as the coins printing now, and the hunter
+    // dropped 2,468 prints of 120 coins while their births waited. A mint with a print in the last [URGENT_PRINT_MS_9515]
+    // (TradeTape8100.lastPrint8360, or the caller's flag) is walked on a lane of its own: one thread, its own queue of
+    // POOL_QUEUE_8287; it never waits behind a re-check and a re-check flood can never drop it. A full lane hands the walk to
+    // the head of the main queue. The walk itself is unchanged (short page first, then the oldest-first read).
+    internal const val URGENT_PRINT_MS_9515 = 60_000L
+    private val urgentPending9515 = ConcurrentHashMap.newKeySet<String>()
+    private val recheck9515 = ConcurrentHashMap.newKeySet<String>()
+    private val urgentAsked9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val urgentProven9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val urgentMoved9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val urgentOverflow9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val droppedRecheck9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    private val recheckAsked9515 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Pure (V5.0.9515): is a coin whose newest print is at [lastPrintMs] printing now (within [URGENT_PRINT_MS_9515])? */
+    internal fun printingNow9515(lastPrintMs: Long?, nowMs: Long): Boolean =
+        lastPrintMs != null && lastPrintMs > 0L && nowMs - lastPrintMs <= URGENT_PRINT_MS_9515
+
+    private fun urgentNow9515(mint: String, nowMs: Long): Boolean =
+        printingNow9515(try { TradeTape8100.lastPrint8360(mint)?.second } catch (_: Throwable) { null }, nowMs)
+
+    /** StoredBirth8418's re-check of an unproven stored row: an ordinary request, remembered so a drop is counted as one. */
+    fun requestRecheck9515(mint: String) {
+        val m = mint.trim()
+        if (recheck9515.size >= PROGRESS_SOFT_CAP_7502) recheck9515.clear()
+        recheck9515.add(m); recheckAsked9515.incrementAndGet()
+        request(m)
+    }
+
+    /** The mint is now an urgent walk (false when it already was); the set is bounded like the walk's own state. */
+    private fun markUrgent9515(mint: String): Boolean {
+        if (urgentPending9515.size >= PROGRESS_SOFT_CAP_7502) urgentPending9515.clear()
+        return urgentPending9515.add(mint)
+    }
+
+    private fun noteDropped9515(mint: String) {
+        if (recheck9515.remove(mint)) droppedRecheck9515.incrementAndGet()
+        urgentPending9515.remove(mint)
+    }
+
+    private val urgentPool9515 = java.util.concurrent.ThreadPoolExecutor(
+        1, 1, 30L, TimeUnit.SECONDS,
+        NewestFirstQueue8509(POOL_QUEUE_8287),
+        java.util.concurrent.ThreadFactory { r -> Thread(r, "birth-urgent-9515").apply { isDaemon = true } },
+        java.util.concurrent.RejectedExecutionHandler { r, _ -> urgentOverflow9515.incrementAndGet(); toMainHead9515(r) },
+    ).apply { allowCoreThreadTimeOut(true) }
+
+    private fun toMainHead9515(r: Runnable) {
+        val ok = try { pool8287.execute(r); true } catch (_: Throwable) { false }
+        if (!ok) (r as? Walk8287)?.let { inFlight.drop(it.ticket); urgentPending9515.remove(it.ticket.mint) }
+    }
+
+    private fun launchUrgent9515(ticket: BirthHydrationRequests9310.Ticket) {
+        if (markUrgent9515(ticket.mint)) urgentAsked9515.incrementAndGet()
+        val walk = Walk8287(ticket)
+        val launched = try { urgentPool9515.execute(walk); true } catch (_: Throwable) { false }
+        if (!launched) { inFlight.drop(ticket); urgentPending9515.remove(ticket.mint); busDropped8265.incrementAndGet() } else launched8265.incrementAndGet()
+    }
+
+    /** A mint already queued on the main lane is printing now: its queued walk moves to the urgent lane (once per walk). */
+    private fun moveUrgent9515(mint: String) {
+        if (!markUrgent9515(mint)) return
+        urgentAsked9515.incrementAndGet()
+        val q = pool8287.queue
+        val w = q.firstOrNull { (it as? Walk8287)?.ticket?.mint == mint } ?: return   // running now (or already done)
+        if (!q.remove(w)) return
+        urgentMoved9515.incrementAndGet()
+        try { urgentPool9515.execute(w) } catch (_: Throwable) { toMainHead9515(w) }
+    }
+
+    private fun urgentLine9515(): String = "urgent9515{urgentAsked9515=${urgentAsked9515.get()} urgentProven9515=${urgentProven9515.get()} " +
+        "moved=${urgentMoved9515.get()} overflowToMain=${urgentOverflow9515.get()} queued=${urgentPool9515.queue.size} " +
+        "recheckAsked=${recheckAsked9515.get()} droppedRecheck9515=${droppedRecheck9515.get()} printWindowMs=$URGENT_PRINT_MS_9515}"
 }

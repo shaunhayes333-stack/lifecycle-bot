@@ -237,6 +237,28 @@ object PrintWitness8750 {
     fun physicsLine9076(): String = "curvePhysics9076{${physicsCounts9076.entries.sortedByDescending { it.value.get() }.joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }} " +
         "supplyNotACurveSupply=${supplyIgnored9076.get()} samples=[${synchronized(physicsSamples9076) { physicsSamples9076.joinToString(" ; ") }}]}"
 
+    // ── V5.0.9515 §A_PAIRED_CURVE_IS_JUDGED_BY_ITS_OWN_CURVE — the 14 Dec 22:01 capture: HELIUS_CURVE_8354:CURVE_PHYSICS
+    //    refused 2,174 prints; 3,911 of 3,914 classed CURVE_AGREES (the print equals the coin's own live curve) at capSol
+    //    3.66-15, under a SOL curve's own opening cap (~28). A curve quoted in USDC or another coin (QuoteTruth8952.nonSol8952)
+    //    is worth less in SOL than the SOL band assumes; it is judged by its own live curve (9076's CURVE_AGREES, 3x). ──
+    private val pairedCurveAccepted9515 = AtomicLong(0L)
+
+    /** Pure: may a paired curve's print the SOL cap band would refuse stand, because it agrees with its own live curve? */
+    internal fun pairedCurveOk9515(paired: Boolean, priceSol: Double, curveSol: Double?, curveSupplyWhole: Double): Boolean =
+        paired && physicsRefusal8801(priceSol, true, Double.NaN, 0.0, null, curveSupplyWhole = curveSupplyWhole) == "CURVE_PHYSICS" &&
+            physicsClass9076(priceSol, curveSol, curveSupplyWhole) == "CURVE_AGREES"
+
+    /** [physics8801]: true (counted) when [mint] is a paired curve whose print agrees with its own live curve. */
+    private fun pairedCurve9515(mint: String, priceSol: Double, curveSol: Double?, curveSupplyWhole: Double): Boolean {
+        val paired = try { com.lifecyclebot.network.QuoteTruth8952.nonSol8952(mint) } catch (_: Throwable) { false }
+        if (!pairedCurveOk9515(paired, priceSol, curveSol, curveSupplyWhole)) return false
+        pairedCurveAccepted9515.incrementAndGet()
+        return true
+    }
+
+    /** V5.0.9515 — the quote coin's last accepted (RESERVES / WITNESSED) print: (SOL per whole token, chain ms), or null. */
+    internal fun lastWitnessed9515(mint: String): Pair<Double, Long>? = lastWitnessed[mint]
+
     /** The live inputs of [physicsRefusal8801] for [mint]. */
     private fun physics8801(mint: String, priceSol: Double, nowMs: Long, src: String = ""): String? {
         val pump = try { com.lifecyclebot.network.PumpCurveKeys7269.isPumpMint8658(mint) } catch (_: Throwable) { false }
@@ -251,15 +273,17 @@ object PrintWitness8750 {
         val curveSupply = curveSupply9076(known, pump)
         if (onCurve && known != null && curveSupply == null) supplyIgnored9076.incrementAndGet()
         val curveSol9076 = live9076?.let { CurveReserves7951.priceSol7951(it.virtualSol, it.virtualTokens) }
+        // V5.0.9515 — a paired curve that agrees with its own live curve is not held to the SOL cap band
+        val band9515 = onCurve && !pairedCurve9515(mint, priceSol, curveSol9076, curveSupply ?: Double.NaN)
         val anchor = TokenFacts.anchorMcap8801(mint, nowMs, ANCHOR_MAX_AGE_MS)
-            ?: return physicsRefusal8801(priceSol, onCurve, Double.NaN, 0.0, null, curveSupplyWhole = curveSupply ?: Double.NaN)
+            ?: return physicsRefusal8801(priceSol, band9515, Double.NaN, 0.0, null, curveSupplyWhole = curveSupply ?: Double.NaN)
                 .also { if (it == "CURVE_PHYSICS") notePhysics9076(src, mint, priceSol, curveSol9076, curveSupply ?: Double.NaN) }
         // the anchor is one-sided (too HIGH only), so for a pump coin of unread supply 1e9 is the safe side: a 2e9 mayhem
         // coin's cap reads half, never over its anchor
         // V5.0.9076 — a pump.fun coin's anchor check uses the same curve supply (a raw-unit read would refuse every print as MCAP_ANCHOR)
         val supply = (if (pump) curveSupply else known) ?: if (pump) PUMP_SUPPLY else Double.NaN
         val solUsd = try { com.lifecyclebot.engine.WalletManager.lastKnownSolPrice } catch (_: Throwable) { 0.0 }
-        return physicsRefusal8801(priceSol, onCurve, supply, solUsd, anchor.value, nowMs - anchor.observedAtMs, curveSupplyWhole = curveSupply ?: Double.NaN)
+        return physicsRefusal8801(priceSol, band9515, supply, solUsd, anchor.value, nowMs - anchor.observedAtMs, curveSupplyWhole = curveSupply ?: Double.NaN)
             .also { if (it == "CURVE_PHYSICS") notePhysics9076(src, mint, priceSol, curveSol9076, curveSupply ?: Double.NaN) }
     }
 
@@ -402,6 +426,7 @@ object PrintWitness8750 {
 
     fun statusLine8750(): String = "printWitness8750[" + Verdict.values().joinToString(" ") { "${it.name.lowercase()}=${counts[it]?.get() ?: 0}" } +
         " vaultAsks=${vaultAsks.get()} tracked=${lastWitnessed.size} refusedBy8801{${refusedBy8801.entries.sortedByDescending { it.value.get() }.take(14).joinToString(",") { "${it.key}=${it.value.get()}" }.ifBlank { "-" }}} consensus8800[outliers=${outliers8800.get()} shifts=${shifts8800.get()} mints=${consensus.size}] ${physicsLine9076()} " +
+        "pairedCurveAccepted9515=${pairedCurveAccepted9515.get()} " +
         "rule=a print enters the tape only when an independent reading of the coin agrees within ${BAND.toInt()}x and the coin's own last prints agree within ${CONSENSUS_BAND.toInt()}x " +
         "(a re-pricing is taken on $SHIFT_N agreeing, independent, witnessed prints inside ${SHIFT_WINDOW_MS / 1000}s; only witnessed prints build the baseline)]"
 }

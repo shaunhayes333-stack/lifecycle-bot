@@ -17,12 +17,33 @@ object HeliusSocketShare8191 {
     @Volatile private var socket: WebSocket? = null
     /** Returns true when the frame was the feed's (consumed: HeliusWebSocket must not parse it). */
     @Volatile var router: ((String) -> Boolean)? = null
+        set(value) { field = metered9515(value, CHAIN_LAUNCH_9515) }
     /** Called when a new shared socket opens or the shared socket dies (the feed's subscriptions died with it). */
     @Volatile var onChange: ((attached: Boolean) -> Unit)? = null
     // V5.0.8354 — the program-wide curve tape (HeliusCurveTape8354) rides the same socket: its own router (asked first:
     // it claims only its own request ids and subscription id) and its own open / died notice.
     @Volatile var router8354: ((String) -> Boolean)? = null
+        set(value) { field = metered9515(value, CURVE_TAPE_9515) }
     @Volatile var onChange8354: ((attached: Boolean) -> Unit)? = null
+
+    // V5.0.9515 — a frame a shared consumer claims is metered under that consumer's own stream name (it was metered as
+    // MINT_LOGS) and counted here; HeliusWebSocket's adaptive per-coin cap no longer reads it (14 Dec 22:01: socket
+    // 21.3 MB/min with the curve tape at 16.9 MB/min held the per-coin cap at 8).
+    const val CURVE_TAPE_9515 = "HELIUS_CURVE_8354"
+    const val CHAIN_LAUNCH_9515 = "CHAIN_LAUNCH"
+    val sharedFrames9515 = java.util.concurrent.atomic.AtomicLong(0L)
+    val sharedBytes9515 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    private fun metered9515(r: ((String) -> Boolean)?, stream: String): ((String) -> Boolean)? {
+        val route = r ?: return null
+        return { text: String -> route(text).also { claimed -> if (claimed) claimed9515(stream, text.length) } }
+    }
+
+    private fun claimed9515(stream: String, bytes: Int) {
+        sharedFrames9515.incrementAndGet()
+        sharedBytes9515.addAndGet(bytes.toLong())
+        try { com.lifecyclebot.engine.truth.HeliusCreditEconomy7881.meterWs(stream, bytes) } catch (_: Throwable) {}
+    }
 
     fun attach8191(ws: WebSocket) {
         socket = ws

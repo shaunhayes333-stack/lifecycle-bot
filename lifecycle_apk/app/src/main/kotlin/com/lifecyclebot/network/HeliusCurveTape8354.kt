@@ -612,7 +612,9 @@ object HeliusCurveTape8354 {
         } catch (_: Throwable) {}
         // V5.0.8750 — the program-wide stream's continuity: a quiet curve's last price stands only while it has no gap
         if (source == Source8354.HELIUS_PROGRAM) try { com.lifecyclebot.engine.truth.QuietCurve8750.noteProgramPrint8750(nowMs) } catch (_: Throwable) {}
-        val eventMs8748 = PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs)
+        // V5.0.9515 — a chain second ahead of this clock within TradeTape8100.FUTURE_STAMP_TOL_MS_9515 is taken at receipt
+        val eventMs8748 = com.lifecyclebot.engine.truth.TradeTape8100.admitStamp9515(PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), nowMs)
+        if (eventMs8748 < 0L) { bad8952("FUTURE_STAMP_9515"); return false }
         com.lifecyclebot.engine.truth.FanoutClock9209.lap(com.lifecyclebot.engine.truth.FanoutClock9209.PRE, lap9209)
         // V5.0.8748 / 8750 — every decoded pump.fun print, before the care filter, becomes launch evidence (history + sniper)
         // through the one witnessed route; the verdict travels with the print into the tape below.
@@ -643,7 +645,7 @@ object HeliusCurveTape8354 {
             com.lifecyclebot.engine.truth.TradeTape8100.note8285(
                 mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,
                 pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = sig,
-                eventMs = PumpSwapTape8307.eventMs8307(ev.timestampSec, nowMs), recvMs = nowMs,
+                eventMs = eventMs8748, recvMs = nowMs,
                 wallet = ev.user,
                 priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, witness8750 = witness8750,
             )
@@ -696,14 +698,18 @@ object HeliusCurveTape8354 {
         return n
     }
 
-    /** Pure: the TradeEvents in one transaction's log lines. */
-    internal fun tradesInLogs8354(logs: List<String>): List<ChainLaunchFeed8179.TradeEvent8179> {
+    /**
+     * The TradeEvents in one transaction's log lines (pure without [sig]). V5.0.9515 — with the transaction's [sig], a trade
+     * on a paired curve whose quote has no rate yet is kept (PumpSwapTape8307.bufferPaired9515) and replayed as history.
+     */
+    internal fun tradesInLogs8354(logs: List<String>, sig: String = "", nowMs: Long = 0L): List<ChainLaunchFeed8179.TradeEvent8179> {
         val out = ArrayList<ChainLaunchFeed8179.TradeEvent8179>(2)
         // V5.0.9105 — the log stack is walked once, and only when a line names a coin not already known as pump.fun's
         val emitted by lazy(LazyThreadSafetyMode.NONE) { pumpEmitted9105(logs) }
         for ((i, line) in logs.withIndex()) {
             val ev = try { ChainLaunchFeed8179.decodeTradeEventLine8179(line) } catch (_: Throwable) { null }
             if (ev == null) {
+                if (sig.isNotBlank()) keepPaired9515(line, sig, nowMs)
                 // a trade whose quote asset has no price yet is not taped, but the program still named its coin
                 val m = try { ChainLaunchFeed8179.tradeEventMint9105(line) } catch (_: Throwable) { null } ?: continue
                 if (!PumpCurveKeys7269.isPumpMint8658(m) && i in emitted) try { PumpMints9105.confirm9105(m, "PROGRAM_TRADE") } catch (_: Throwable) {}
@@ -712,7 +718,51 @@ object HeliusCurveTape8354 {
             if (!PumpCurveKeys7269.isPumpMint8658(ev.mint) && i in emitted) try { PumpMints9105.confirm9105(ev.mint, "PROGRAM_TRADE") } catch (_: Throwable) {}
             out.add(ev)
         }
+        if (sig.isNotBlank()) replayPaired9515(nowMs)
         return out
+    }
+
+    /** V5.0.9515 — a TradeEvent line the decoder dropped for want of a quote rate is kept by its quote mint. */
+    private fun keepPaired9515(line: String, sig: String, nowMs: Long) {
+        if (!line.startsWith("Program data: vdt/007m")) return   // the TradeEvent discriminator, as tradeEventMint9105 reads it
+        val b = try { java.util.Base64.getDecoder().decode(line.substring(14).trim()) } catch (_: Throwable) { return }
+        val quote = ChainLaunchFeed8179.pairedQuote9515(b) ?: return
+        PumpSwapTape8307.bufferPaired9515(quote, b, sig.trim(), nowMs)
+    }
+
+    /** V5.0.9515 — kept paired trades whose quote now has a rate: decoded at that rate and taped as history (never live). */
+    private fun replayPaired9515(nowMs: Long) {
+        val due = try { PumpSwapTape8307.duePaired9515(nowMs) } catch (_: Throwable) { emptyList() }
+        for ((rate, kept) in due) for (p in kept) try {
+            val ev = ChainLaunchFeed8179.decodeTradeEvent8952(p.bytes, replay9515 = true) { rate } ?: continue
+            if (historyPrint9515(ev, p.sig, p.receivedMs, nowMs)) PumpSwapTape8307.notePairedReplayed9515()
+        } catch (_: Throwable) { /* one malformed kept trade cannot stop the others */ }
+    }
+
+    /** One replayed paired trade, history only: a watched coin's tape, else the pre-care buffer (as a live print would go). */
+    private fun historyPrint9515(ev: ChainLaunchFeed8179.TradeEvent8179, sig: String, receivedMs: Long, nowMs: Long): Boolean {
+        val mint = ev.mint
+        if (sig.isBlank() || !PumpCurveKeys7269.isPumpMint8658(mint)) return false
+        if (!(ev.sol > 0.0 && ev.tokens > 0.0 && ev.virtualSol > 0.0 && ev.virtualTokens > 0.0)) return false
+        val priceSol = ev.virtualSol / ev.virtualTokens
+        if (!priceSol.isFinite() || priceSol <= 0.0) return false
+        val eventMs = com.lifecyclebot.engine.truth.TradeTape8100.admitStamp9515(PumpSwapTape8307.eventMs8307(ev.timestampSec, receivedMs), receivedMs)
+        if (eventMs <= 0L) return false
+        if (!cares8354(mint, nowMs)) {
+            val w = com.lifecyclebot.engine.truth.PrintWitness8750.check8750(mint, priceSol, ev.sol, ev.tokens, eventMs, receivedMs,
+                com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, SRC_HELIUS_CURVE_8354, sig, ev.user)
+            if (w == com.lifecyclebot.engine.truth.PrintWitness8750.Verdict.OUT_OF_BAND) return false
+            bufferPrecare8751(ev, sig, priceSol, eventMs, receivedMs, w)
+            return true
+        }
+        val key = com.lifecyclebot.engine.truth.LaunchEvidence8136.dedupKey8136(mint, sig, ev.user, ev.isBuy, ev.sol, ev.virtualSol, ev.virtualTokens)
+        if (!com.lifecyclebot.engine.truth.LaunchEvidence8136.noteSwap8136(mint, key)) return false
+        return com.lifecyclebot.engine.truth.TradeTape8100.note8285(
+            mint, priceSol, ev.sol, ev.tokens, ev.isBuy, SRC_HELIUS_CURVE_8354,
+            pool = com.lifecyclebot.engine.truth.TradeTape8100.VENUE_CURVE_8285, signature = sig,
+            eventMs = eventMs, recvMs = receivedMs, wallet = ev.user,
+            priceBasis8750 = com.lifecyclebot.engine.truth.PrintWitness8750.Basis.RESERVES, historyOnly8751 = true,
+        )
     }
 
     /**
@@ -756,7 +806,7 @@ object HeliusCurveTape8354 {
             if (arr != null) for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
             creates8840(logs, sig, nowMs)   // V5.0.8840 — the creator, before the create transaction's own buy is taped
             var n = 0
-            for (ev in tradesInLogs8354(logs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
+            for (ev in tradesInLogs8354(logs, sig, nowMs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
             n
         }
     } catch (_: Throwable) { 0 }
@@ -771,7 +821,7 @@ object HeliusCurveTape8354 {
             if (arr != null) for (i in 0 until arr.length()) logs.add(arr.optString(i, ""))
             creates8840(logs, sig, nowMs)   // V5.0.8840 — the creator, before the create transaction's own buy is taped
             var n = 0
-            for (ev in tradesInLogs8354(logs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
+            for (ev in tradesInLogs8354(logs, sig, nowMs)) if (onTradeEvent8354(ev, sig, nowMs)) n++
             n
         }
     } catch (_: Throwable) { 0 }

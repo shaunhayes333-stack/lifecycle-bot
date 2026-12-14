@@ -82,8 +82,34 @@ object CanonicalTokenBirthTime7440 {
         try { AdmissionBirth8144.oldestSignatureMs8169(m)?.let { if (plausible(it, nowMs)) candidates += Resolution(it, Source.TOKEN_META_CREATION) } } catch (_: Throwable) {}
         // V5.0.8179 — the mint was initialised in the confirmed transaction that created its first pool (chain launch feed).
         try { AdmissionBirth8144.chainMintInitMs8179(m)?.let { if (plausible(it, nowMs)) candidates += Resolution(it, Source.FIRST_POOL_CREATION) } } catch (_: Throwable) {}
+        try { savedCreate9515(m, nowMs, candidates.isEmpty())?.let { candidates += it } } catch (_: Throwable) {}   // V5.0.9515
         return candidates
     }
+
+    // V5.0.9515 §A_HEARD_CREATE_IS_THE_BIRTH — 14 Dec capture: the hunter dropped 2,468 prints of 120 coins as noBirth while
+    // LaunchFacts8840 held 1,069 restored creates (chain time + create signature) that no birth read looked at. A heard or
+    // restored create with both is the create transaction itself: a birth candidate, free, no RPC.
+    private val savedCreateMints9515 = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val birthFromSavedCreate9515 = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** The create LaunchFacts8840 heard or restored for [m] as a candidate; counted once per mint when it is the only one. */
+    private fun savedCreate9515(m: String, nowMs: Long, only: Boolean): Resolution? {
+        val r = savedCreateOf9515(LaunchFacts8840.heardCreate9515(m), nowMs) ?: return null
+        if (only) {
+            if (savedCreateMints9515.size >= BIRTH_MEMORY_CAP_7809) savedCreateMints9515.clear()
+            if (savedCreateMints9515.add(m)) birthFromSavedCreate9515.incrementAndGet()
+        }
+        return r
+    }
+
+    /** Pure (V5.0.9515): a heard create (chain ms, signature) as a program-create birth, or null when either is missing. */
+    internal fun savedCreateOf9515(create: Pair<Long, String>?, nowMs: Long): Resolution? {
+        if (create == null || create.second.isBlank() || !plausible(create.first, nowMs)) return null
+        return Resolution(create.first, Source.PROGRAM_CREATE_TIME_9465)
+    }
+
+    /** V5.0.9515 — the birth hydrator's line: mints whose only birth was a heard or restored create. */
+    fun statusLine9515(): String = "savedCreate9515{birthFromSavedCreate9515=${birthFromSavedCreate9515.get()}}"
 
     private fun afterResolve8418(m: String, resolved: Resolution?): Resolution? {
         if (resolved == null) {
