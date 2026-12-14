@@ -1,0 +1,670 @@
+{
+ "at": 1797256540,
+ "pools": [
+  {
+   "pool": "AvpdxoFUMA9gwx4KhKiegVWJsWnWZ6QGRg5qz9cN9WHZ",
+   "mint": "D2AQ847MeCEBrQqpt1UxDNATo2vxrscYMcBLbmNypump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:49Z",
+   "name": "COLANA / SOL"
+  },
+  {
+   "pool": "J6PEa4qtEBf8tBMCQUE7uavotNBVk9HoXpdKETmPk3Jj",
+   "mint": "28V7buBP8Cmxdn8dy2q81WSxWhxno4qxnh1kuwLdQWNZ",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:48Z",
+   "name": "nv1 / SOL"
+  },
+  {
+   "pool": "FxBxyasS4eXDXeVMf84yvCzg6Pg6SyyRC5hG7MPdSxDp",
+   "mint": "HKFwhxUnN5L1HQibNjWPMuDYurMKgLFctoVgEwiEpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:43Z",
+   "name": "Dog Think / SOL"
+  },
+  {
+   "pool": "3yn8o5jV5AJsF9fXBjVAmiv95NKRR6JGkVgiYu8M7H7i",
+   "mint": "BJfEY8oDg8eEWHZVyzUdHCy2yU4fug6YY65mgHJepump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:37Z",
+   "name": "take / SOL"
+  },
+  {
+   "pool": "B6R8aw2FQnHEaJceTLQKxUAdMJiST96Bx4cuvQ5Y2bPx",
+   "mint": "3jnrvYaeSWerxH3xttuZ5pNhw4Xb6g17khPwJiSNvFEr",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:37Z",
+   "name": "BRTIG / SOL"
+  },
+  {
+   "pool": "8Hy2YdmpKofnfHrzsHTP6g1Rtn5uHsM85WpHoSbNksqW",
+   "mint": "3c7mtUGPKw9DPhsDaQvvQcjEMiNQ66Gw6nkhhXC57T2D",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:37Z",
+   "name": "LUCAT / SOL"
+  },
+  {
+   "pool": "23q8R8tcCAqEmvLVAuCjibMcWBKAXU5umJPF5wSo3RGa",
+   "mint": "524PrTSuBBNHaVd7Zdw6o7Uz7qFbPuJ2naBiG39cpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:36Z",
+   "name": "SMH / SOL"
+  },
+  {
+   "pool": "6wZ2L93buBscHrxcJMhgc3YY3PqFKPzCDozngrkfD2sy",
+   "mint": "GP5nSzPvRWaxkWbxHBKXom3spwcmrd3eSZHPtoPSFx8a",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:33Z",
+   "name": "DOTA2 / SOL"
+  },
+  {
+   "pool": "B28CH2iyUzRaKWBZZHRnapjKQ9AeAeGxrwpGYBEZBJij",
+   "mint": "5QypvwFzmVijuc6mpUVmbkH4i4K5g3LmAz8pkcC1pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:30Z",
+   "name": "TrollMas / SOL"
+  },
+  {
+   "pool": "HfBj2YdMk8mjt2fUaYt3JvbApTuRLRikfQZqMvCkPZuz",
+   "mint": "F6bcxnhzJSaeC4uJJa4Fo8yo4berWZiRrBnpXxLbpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:30Z",
+   "name": "$CCOW / SOL"
+  },
+  {
+   "pool": "4Fuxo9uq6Y1A9og3ukPqU1CwLqHcz9Cc77U2C92RkLN3",
+   "mint": "6F92JqtbswbbUAJ8S1sTH4pC9zhHyqj5TX9tm6Xpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:30Z",
+   "name": "CASHFAN / SOL"
+  },
+  {
+   "pool": "8thu2HRJMatiSg7W9uc7FRt7KALAK52HcRP8wNoDoTAJ",
+   "mint": "FEQzxzxe4Y7qDfk2PnCdKzijsx6YkB9BsxoDQqyxvWa5",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:28Z",
+   "name": "ARE / SOL"
+  },
+  {
+   "pool": "42Dvs1A2arYu2dgDqwHssVLRCtcXVENs1ZC24VLpWesL",
+   "mint": "FYQNfzbhkQLhWKrimqv6myzBbKN1BVDHt2rq85W2pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:27Z",
+   "name": "lptp / SOL"
+  },
+  {
+   "pool": "9qGC8phytz2hdexBWgXyBqVFQkmkifqxE1EAXaVwsW2q",
+   "mint": "CQq5Nhzyb6T5kBDRJbvthVGsHz8d5uDd192Atkmypump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:26Z",
+   "name": "BUNKER / SOL"
+  },
+  {
+   "pool": "63xKHzTBtu5hqyFnVjCaHCUPAUYs7omL36fKF6Ae6Rps",
+   "mint": "CnZJDRG3oW4GxDZhKJ1DTynVfua3qAJbqSpsaPBQJr79",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:25Z",
+   "name": "BDOG / WBTC"
+  },
+  {
+   "pool": "B3UYB5ybpxt1vLe56VuExXoGKz9XWf88kfWAP8UtqFnf",
+   "mint": "J44nTLpck7S6ydrMrpV7YsPu81K3zEVaoHadHhXxpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:24Z",
+   "name": "STENKS / SOL"
+  },
+  {
+   "pool": "8hRn7qRHwJmo1S3pghuJrr6qEGwWg5DKrvnN3jeQkKb5",
+   "mint": "HnHFSrxpmabb5GWr1RtKjJ12xNHm2meUa8QvrVLRpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:22Z",
+   "name": "TWO / SOL"
+  },
+  {
+   "pool": "6imF7D6uMCZUwLppJZ2kQc9sCCbufUcpuzWnYQjQiRFV",
+   "mint": "AHr8mhdAyeW1LUqUYZcbdJcxizydXc6JLd4SZDywpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:21Z",
+   "name": "$CYBER / SOL"
+  },
+  {
+   "pool": "Ey3XLJjmwKVdY83HoQyZtUCEmrP2tupbTUn88p4Phoc9",
+   "mint": "6CbSf7oLThbU55pjMVZgxTyJwBPVgHEz4Ru672akpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:21Z",
+   "name": "RICK / SOL"
+  },
+  {
+   "pool": "FynjMVcZd6yGNfUQnyuPAHJGpXUTffu43hsDTzjQg4PZ",
+   "mint": "6mAdehSDJFi2ucK3ZhubNwqrMhmBdeDXyP2TVBQS1GGj",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:54:17Z",
+   "name": "\ud83d\udc11\u4e09\u7f8a\u5f00\u6cf0 / SOL"
+  },
+  {
+   "pool": "9zyMFCDR1bK4gafdDPGeowfHFVkdtuBAupn7oLabYfF2",
+   "mint": "z3EUGnDx476847b7oWaZYW3sGTeSkBWvwWkyxmBpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:15Z",
+   "name": "MOLTBUNKER / SOL"
+  },
+  {
+   "pool": "4WaWhpVBiYboCiNLGqzts7mcHW4Dsqqe8ckV3eXQfL63",
+   "mint": "5HBRXbVmF5Amy1A2QtWCwyyPrsiTcV6buxWkdvvFs2eD",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:14Z",
+   "name": "DAMDAM / SOL"
+  },
+  {
+   "pool": "69Jrk4NMhggHoJcHX9e2TGFvUUsh9UXELz9j66eLwtx",
+   "mint": "6Y4T2muNSbMgMPswRNEYxYmDFJKmY9PAoKeMPTDpkMrg",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:07Z",
+   "name": "MCS / WBTC"
+  },
+  {
+   "pool": "6TeDn1JdiopbensCJh2u73Q9BwBwxjNcXEb2Eo1TK9sA",
+   "mint": "2pHxagjh2DpxdUHS9ruSb3L6Cmw9eHerfDwX2Zksg9X7",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:54:05Z",
+   "name": "NEXT / SOL"
+  },
+  {
+   "pool": "EuCVFkugCsPxgmastEbKkehz7MtfFFD7NAbrUTmdprS4",
+   "mint": "F1SFz1DuENmhaX1wqGoQpv5Gfb439yXZUtTD8Rf5SHX4",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:05Z",
+   "name": "FLWHA / SOL"
+  },
+  {
+   "pool": "Ef5DZyfiew2sVJ11Crx4qgoTuFVKEGWSSdn4JNgDcMVu",
+   "mint": "J65yctZgMj5fmjyPhKDoGsqaJhFb1fNUG6eTuJhLTUz5",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:05Z",
+   "name": "PIDOG / SOL"
+  },
+  {
+   "pool": "CWicETaGnW1jdXhUoai7N2u3ZqbYkuLuozTBFSk9t7HL",
+   "mint": "2F2TAHNC4aQqmUiJph9bYvtonMAPaefu9sMZQmQZpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:02Z",
+   "name": "AGIGIRL / SOL"
+  },
+  {
+   "pool": "ByHz9Fn8U7ZpJzhuVsoKkER77Dr9x2EMtgaZFnhbFZHx",
+   "mint": "DG6qRM8CMvYFgkXNRmjgAig5Umf3vkHEc4hX8s8upump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:01Z",
+   "name": "take / SOL"
+  },
+  {
+   "pool": "8nLYJeAASMSMy21596P8F2QySDQ76DCHpgfex5fQLV7B",
+   "mint": "6YaMEMN3hnznWMWYpa9YjWrsADxatat2yCBWaHtYpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:54:01Z",
+   "name": "Nuckles / SOL"
+  },
+  {
+   "pool": "EBTq9YD3wFNuedGCUKgrLtyCDma9bia4bnyyVhKTDCDK",
+   "mint": "ALXANc12246T3ygpzBqxF32mLhFrHxwcgF24V4tcpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:57Z",
+   "name": "att / SOL"
+  },
+  {
+   "pool": "4GHHLgrtVEqnG2NiRVkYzV9PhN74U4j376MsSX2zh5pg",
+   "mint": "7LTQRA4UYPgu41KxngeQTsCFSuxrYKyYG76vJiz8wGuF",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:53Z",
+   "name": "nice / SOL"
+  },
+  {
+   "pool": "CT1sxjSZyCqcYYTCPzSSurPzK6kSStzqcerLQLDcMjqC",
+   "mint": "F5BePpsj2v6bzY2G7CRy8uiNPPgYVBXE6ypSHEdhZwiQ",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:53:50Z",
+   "name": "MetaMask / SOL"
+  },
+  {
+   "pool": "7xR3im72mtQTHDuGeeMKHW8pWsCVExU6dvKD5jvNTPFw",
+   "mint": "7zorDnLQsYExtCEoboEH2Jheui53vgVtvE7mQKF7MPTy",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:53:47Z",
+   "name": "BLACKBALL / SOL"
+  },
+  {
+   "pool": "4tMgaVmVDLs85Yq6VnSwAweKxFQqpfHdNTAxyjtYvC8j",
+   "mint": "7zorDnLQsYExtCEoboEH2Jheui53vgVtvE7mQKF7MPTy",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:53:47Z",
+   "name": "BLACKBALL / SOL"
+  },
+  {
+   "pool": "Dmb9yNNiTue7G4GDi4nDHTgB7qLFaTB4PSWM8kXHTdgx",
+   "mint": "7zorDnLQsYExtCEoboEH2Jheui53vgVtvE7mQKF7MPTy",
+   "dex": "meteora-dbc",
+   "created_at": "2026-12-14T13:53:47Z",
+   "name": "BLACKBALL / SOL"
+  },
+  {
+   "pool": "6p1CtBrdbJhEYfZRRogoZkkTT8GoxRZJP6FKzcvW7sau",
+   "mint": "iWjorBJXXd1bzJvkTMK5RBS6mo6Z1aJSAcw6b6M3cAq",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:53:46Z",
+   "name": "Inscribe / SOL"
+  },
+  {
+   "pool": "36zgFXTdmN7Gf4fjcYFXCmCV9Yd1Pfmv8ipYZSNDKj78",
+   "mint": "GQEgFxJ9drzbBY2cKKxJLZzi2NSRyJMuoehguToSpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:44Z",
+   "name": "GLV / SOL"
+  },
+  {
+   "pool": "F7GsCRpVGpL9yq1wKjTzUJ4YJ3JeGQQQjZhVX8xcREDo",
+   "mint": "SaHbM9GECa2rLzd2XVmPsfTJJx2nZpLin9WXBzJpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:42Z",
+   "name": "Tesla Vision / SOL"
+  },
+  {
+   "pool": "G1qqThPuxtZNLMQDPeWUhhMQxDo2bvsUyhUEySnebimA",
+   "mint": "Hwesw6sJeFQ274WFRSYpJBZ6moe2KnaUoUCP5YiXpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:37Z",
+   "name": "$GPU / SOL"
+  },
+  {
+   "pool": "GJFcKvwxZLexidsX5iEVw9yoW2ihumNizSM5fNJez8kP",
+   "mint": "4a63EVeNbBw3QWitTeXEjnXMtK8t9vept5aTM1ATpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:35Z",
+   "name": "Slayer / SOL"
+  },
+  {
+   "pool": "CR6MTzL4zqu7PpaoQJgvsyTFcXAMsQxYNkB9sPftt3Md",
+   "mint": "5HRqEv6F9Lj2U8q2MaPe9utTB4mPkNfVtfSGS8qj3ktD",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:32Z",
+   "name": "SUBUL / SOL"
+  },
+  {
+   "pool": "6HPFS2uVZT15fYacPKgTSgybDDdKhsyTD1jrYm6ckWWm",
+   "mint": "GRWNDwXSWro5MmJgjRc8QG5FscPV7nVwnXCUxrSmsRYv",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:32Z",
+   "name": "TIOWL / SOL"
+  },
+  {
+   "pool": "DgyJYmYZGCVhPq3fB8f9UjuRMbL71UujS8G1DaGXgsez",
+   "mint": "DEEQjUQRWLtU5CWZEAowNsDHiJ8tobMVNpHVJUF7pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:29Z",
+   "name": "$GOAT / SOL"
+  },
+  {
+   "pool": "GzdFA2dq6zZhKQbfuzQuC4KBfhA1NkqM5KopzxaWiD4J",
+   "mint": "5jzsiXd7vmj6x45TRGvZUXrMmV4JG4nanisW1eewpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:25Z",
+   "name": "CURSE / SOL"
+  },
+  {
+   "pool": "CYpukHTUani67F8SRmfQbg62D1ZP1z4pWjeCUY9MAYwy",
+   "mint": "GcfiCty6uKUBcJDrZDnkzgdPbYJjQg9jMEHiVdJ3pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:20Z",
+   "name": "JEZUZ / SOL"
+  },
+  {
+   "pool": "Apz1atZiTgcHVJ1He5djxGcMDeVpuDr7S7DvEuCX2vND",
+   "mint": "FjDPcguV8J2NKsd2Sfeeu2yTsdwz3kBMSSqiV72V1UYG",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:20Z",
+   "name": "GHOST / SOL"
+  },
+  {
+   "pool": "HoeDiARZ9NxxoAkbaM38Uk3CX8RET7VbQ2sxQ6cftiaJ",
+   "mint": "2xBTWZ6EVaY4W6zQ1e483SCLRzSpmrKsawJF5VJkpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:18Z",
+   "name": "take / SOL"
+  },
+  {
+   "pool": "EA9yLua3jbMV74TTbfYkb51QWyRzhjzNxxhRqwWop3Rq",
+   "mint": "92uVELQmHQqhs5nfnndGDuBqR3MPbhQk3v2quHpH5NRm",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:53:15Z",
+   "name": "Inscribe / SOL"
+  },
+  {
+   "pool": "GgkFfGxae2hwnamhDZ5sQ9PXcinBAjCGHDjz1g3Kct88",
+   "mint": "B1taS1PLgsAvJiRBgfKSEoJrP4rkZf1DNEhz5Xnnpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:13Z",
+   "name": "FOMODOG / SOL"
+  },
+  {
+   "pool": "92kyLpmnab1oxeMx5EkwXnbMPsw8j9kS3rupA1hDhh3i",
+   "mint": "E17wVWLNog5WCbop3bcEaguSDBX5x8Jf5Ng7jiW5pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:13Z",
+   "name": "FOMOCAT / SOL"
+  },
+  {
+   "pool": "FoWMtHz1NUEjgctubrUg33CZHKr5LbZKxVp8scsjFLY9",
+   "mint": "DkmCeL2VkvH6MZ7sqwjVK7kXidsYENbJyH5YBdVSpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:09Z",
+   "name": "BUNKER / SOL"
+  },
+  {
+   "pool": "AkZch37itUttFhHZ6u8uAVti1xW53gEyPs2siHP19jrn",
+   "mint": "AwDaUtNPwHBzu5MJoMJb4jRdFu43bJP7rpXBv36rpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:03Z",
+   "name": "FeCO2HO / SOL"
+  },
+  {
+   "pool": "C2ThhZj7eiEWs6s1W3K3Nwp9k8Lvh3FnCtPUT2LmKtk5",
+   "mint": "Dh6vkgAC2hbe7kYFVzQ4yx5qTVG7wF4WX8HL676t1D7E",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:00Z",
+   "name": "FLDUC / SOL"
+  },
+  {
+   "pool": "8aUpD8EChvQj9vtFJefbDSA5rEmmJZy3nyNsAW8xhSMJ",
+   "mint": "7EcDfSR1xfFGLhaTMZzczQ4JbGNVUHziwM4KAzQN1QGL",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:53:00Z",
+   "name": "WIMON / SOL"
+  },
+  {
+   "pool": "BcpjDeQhQgr6jUmVDzNUBpyAA7DTUZJVYH36zfrhieAD",
+   "mint": "7fU7B7AmQKR29Tt5wa6DnJBMngZPGKx6k6CByaLypump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:57Z",
+   "name": "ch / SOL"
+  },
+  {
+   "pool": "5f4rLXZYXu3bNDpHYjifBcHJcCswD7xFTAaLe2xHnAdq",
+   "mint": "BLE4nNnboxPbpPpaWoZpGi6McaEftH3psg9v1SQ3pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:57Z",
+   "name": "APEX / SOL"
+  },
+  {
+   "pool": "AWWxVgEogLtpkm29UZxKpa5BLGdTBQSFsXuuSa5zeRL4",
+   "mint": "6QkyVqCnB1vAyLwETgcnnXjG52UDELpdb2dvzAizR5C5",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:52:51Z",
+   "name": "ASI / SOL"
+  },
+  {
+   "pool": "GMmKVjwE6VFBbsp14JNcFv23GKUE2ZDkR5FzpMbVamWi",
+   "mint": "5xgY4LucckmAyxBRKVPyaXPEWg7fQawWeTdxkx8tpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:48Z",
+   "name": "Dream / SOL"
+  },
+  {
+   "pool": "ACYCdsbofgEdbaULdZy2xpD187Z8GzikkwV2B496TGA9",
+   "mint": "6ncFH8zyTSDWZGYoHDutUg4Jf9cVQhFgMpgB8uaBpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:48Z",
+   "name": "OPCAT / SOL"
+  },
+  {
+   "pool": "9B3fBxW8VksiUgHG8YDNcQkw2M4p9BnPiQFJueAWm1Ur",
+   "mint": "75cNWnmCKUCGxyygBKny6pscFMdjauyt3E6TbiEnvySC",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:48Z",
+   "name": "QF4 / SOL"
+  },
+  {
+   "pool": "8T7iRCLpdAaGHEHzfnhxTrsHkRK74sAuMS4T1sj8YAcD",
+   "mint": "768D48hYjFQRiMNcF8W6JiYybLSU4X6XX38Q8iKmpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:48Z",
+   "name": "money / SOL"
+  },
+  {
+   "pool": "5VxDiKTMnDRdofbGKbMHpjz9vU6pPJfWah3jVnUAMciu",
+   "mint": "FccDovYeBaQB3X8ES2n5egtyCsUkDzM6YxZNDYQCpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:45Z",
+   "name": "DOOROC / SOL"
+  },
+  {
+   "pool": "2B3rQrVVkRwKPANERQBp4dw69pSpyHncZ4tNPvY4UREH",
+   "mint": "7qe67WehxqJZ9hePkPTiySbWHXLcnYwLpw8Yiskvpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:42Z",
+   "name": "RICK / SOL"
+  },
+  {
+   "pool": "HrUBZsxKbKvNP2dSJE8iCDv2g1EU4EvU4j3ENwFmcZod",
+   "mint": "76UsdnVEhYH7Mvkqk4sQRW3ozVSXxb3Bkd3uqwKt1mmm",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:52:42Z",
+   "name": "METAMASK / SOL"
+  },
+  {
+   "pool": "FPETGp4kFXstTdrdFzW3snVNAS6NTFyKw8M4QRD7u9vH",
+   "mint": "9kbtsTZdipf3mQrzJaCLq7VadT8XjD6dYnRL59onyzLj",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:41Z",
+   "name": "ASI / SOL"
+  },
+  {
+   "pool": "CRLUmh2jnKa7Uxi5HVkC2bbHTeq2z4PHNcZF4duCXJtc",
+   "mint": "FfpqGBsmyDN4V3MpV35Chsm1vaDuoU8zZsV3BQpYutdX",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:41Z",
+   "name": "ASI / SOL"
+  },
+  {
+   "pool": "BZqWS9sjYH85a7ghGu7XC7KK3EHBMvNgz1p2sMg6itAH",
+   "mint": "5jei2K6XZcCNhrLrRHm49WnZtovRqCK4M2J4SBTzpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:40Z",
+   "name": "vrl / SOL"
+  },
+  {
+   "pool": "EYCHSECTehFYh5fBQ1ZKPUoJJfijxEjXECQDqzP7AcCi",
+   "mint": "GqaXEMgkHEcKDdGu4aNoQxqxXc13VAp7qwEG9aRkpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:39Z",
+   "name": "trench / SOL"
+  },
+  {
+   "pool": "BvJFScZ4VShvDcdAA2AJiLyfsW9iQc59BMu97qsrfrY4",
+   "mint": "3ojCxUwRYKMgVjbVe9bWoNmxNk5jJPfUKcuVLRd9pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:38Z",
+   "name": "USMS / SOL"
+  },
+  {
+   "pool": "HzzyyMJNk7TY5kgTEcgT9VqBxpwxyNQm9wMoZKfCKjrg",
+   "mint": "FdtxKpgc7QvShUFvYkZSGnPtCwokRLASUzvZNu6Tpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:38Z",
+   "name": "MCH / SOL"
+  },
+  {
+   "pool": "EzNSUch2rbf9hxHJYohE1VzzKtSvi7Th3x3VvfnEwtz",
+   "mint": "9GcKQR383HX5oUXNRiEkEzKxaHXEngyiUfXGfinRpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:38Z",
+   "name": "EGG / SOL"
+  },
+  {
+   "pool": "HgMEwTv9Rsc6ZHMZJbRzsu8HcpaTh3NSEtUyLao6oA87",
+   "mint": "7TqhYTK5NszRjnyfbX481mk3p5qZv9SSo6WMNYBYpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:37Z",
+   "name": "Nuckles / SOL"
+  },
+  {
+   "pool": "EYqfsCyZZZDS5cR1waYYc2jyJXrsBLXM7kRLWuLWZSQQ",
+   "mint": "FwbmrqHTJYmW6RWBCite4rDhi2Qyf42aVKntEqj4kEcG",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:52:34Z",
+   "name": "\ud83d\udc11\u4e09\u7f8a\u5f00\u6cf0 / SOL"
+  },
+  {
+   "pool": "4gPyqYLgprwHTUabBXtWjqE5S4M91Ar384y8ea14MAXB",
+   "mint": "GusyXygZKveGGgAjGJypoY6KHuExYckqVxv34Tv2Hqnf",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:52:31Z",
+   "name": "FLAPPY / SOL"
+  },
+  {
+   "pool": "9vYwKW4QxJTLV4RRse44qdLRovZcRKesMUxtJT4UhPbQ",
+   "mint": "6bPGiVr1LFKqac3sdkmZsXzdKefGvPBJTWwHtFMvpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:29Z",
+   "name": "trench / SOL"
+  },
+  {
+   "pool": "HJigApKPr2ckq8mZ6K85akYRrVFp533Psd8L9QJQ2XpR",
+   "mint": "72NC3oDZg8QqJV8y6xnbk8hmTmv6QJk3XBDEdCQcpjK4",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:52:12Z",
+   "name": "Blackball / SOL"
+  },
+  {
+   "pool": "BtGSG3LFzx7T7J76MB9zYs9dKidUNFqu3cwup9Ts1Nzs",
+   "mint": "7k4kNeZ7zEM6qDxv5VpMPqNstrMZgbCzevBmmjeS8mow",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:10Z",
+   "name": "SHBUL / SOL"
+  },
+  {
+   "pool": "4x6fKvYXqtGBA836s4Hs2SuKJzAkDtGDy9uoxHWd6ctr",
+   "mint": "CfT6Egkat2CBaQkc4ftn4zLKmZBx2TSSQYWKP94GxaAh",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:10Z",
+   "name": "MEDICALL / SOL"
+  },
+  {
+   "pool": "Er7JNzEQ4UUUvXAcPN5qXQXyw9aUJh3AnsRgrWmEQoiH",
+   "mint": "4nS4u89B7qXTeRkEr9cARjrAETF963V6S8vhojDSvQCb",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:10Z",
+   "name": "PIHAM / SOL"
+  },
+  {
+   "pool": "6DuSwidxLLV414zUpxbcLZqjNAbEa8AVfHfK4VXjTiDS",
+   "mint": "GM9vH8sq5mGeWQcEmJ15AyZRB3QXspj83xXubMdApump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:09Z",
+   "name": "SNOOZE / SOL"
+  },
+  {
+   "pool": "2qKi7mQzCwXAQSqMYpbMpFLvryXTFvwVuVB7c3XSfukH",
+   "mint": "FPbaQfpbVtbenHgJHcirpvux8StPmBseBc2DW26SgzsM",
+   "dex": "meteora-damm-v2",
+   "created_at": "2026-12-14T13:52:09Z",
+   "name": "FLAPPY / SOL"
+  },
+  {
+   "pool": "GmUV7H9ktdK26s6SrKKhMvjVkhzFWtpyvHiWB7LFjwsz",
+   "mint": "FPbaQfpbVtbenHgJHcirpvux8StPmBseBc2DW26SgzsM",
+   "dex": "meteora-dbc",
+   "created_at": "2026-12-14T13:52:09Z",
+   "name": "FLAPPY / SOL"
+  },
+  {
+   "pool": "5dEUukhr8xrg1WCyqd5a1Fh7TaLjmX7EkCRPXM5W6Xbw",
+   "mint": "7eYCTWoRmJmN6r6HuQLpURqE8bUU7siExX83uCwfpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:07Z",
+   "name": "DCOIN / SOL"
+  },
+  {
+   "pool": "7fBGFE9YUyoZjowgQRRqD17ZjPWv43NXiLrUQbF3rCuS",
+   "mint": "8G4ffyybJxran9nBXAHW8Jr2iDYqR1MEEkEyzGM8pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:03Z",
+   "name": "TWO / SOL"
+  },
+  {
+   "pool": "DEneRtpvo58MvbCC5XFRTNuEUC9uE6YtYwFMdWGLzgY4",
+   "mint": "5NcSVqmk7ojwmqwDoMbSmHznV1zrfpdHA987NpR9pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:52:02Z",
+   "name": "kittylick / SOL"
+  },
+  {
+   "pool": "2mEdEry92EY3WVBkFwrTnB9XQSXuScQguULrn1Jdo9qh",
+   "mint": "DRdMoh6tMhDK74a41NDqGq17f182nRS6kHFtbAJupump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:55Z",
+   "name": "FOMODOG / SOL"
+  },
+  {
+   "pool": "EtvLnvDXKJK9BSpcwHSZ8AdnCRZXAZJLUc6hq6jLY2xm",
+   "mint": "29oDMtYwKLjjGReg4FPPagVXVvCZ76XHAzCPJUCkpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:54Z",
+   "name": "CROC / SOL"
+  },
+  {
+   "pool": "8eYqc6Qs9bZzuphrfkjfZ9Lz1tiVUWipdYHhygp8rsBe",
+   "mint": "BRNDm1ckQDAHQBguPJGjJgGjaL9JRo3dEw953GKdjfXU",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:51:52Z",
+   "name": "WEIGHTS / SOL"
+  },
+  {
+   "pool": "GHo2nPQ1SMR1woyBjBNospu8CnaRPZna4dqoizQw3ZFL",
+   "mint": "29826BsFy3ZpmBFiQ9AVkdAk3Ya9ERUL2xMNxtchpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:51Z",
+   "name": "uinhim / SOL"
+  },
+  {
+   "pool": "AB7WuUB5FwFhB4yUu4eA1GHGXeUwsD44tk4HmcwJVSqT",
+   "mint": "6c6JCaLWvScs4VnSsRiKdDci9VbXBWgKKnvYhzLmdRTL",
+   "dex": "pumpswap",
+   "created_at": "2026-12-14T13:51:51Z",
+   "name": "NEX Ai / SOL"
+  },
+  {
+   "pool": "4DpiNyi4osyr4QNPM89p9b6eS2u1b9UeKHRuzSQLHGVt",
+   "mint": "7Ercprb2PcUKFnYnf6imctJ5gPxEfvNgo2Ffk8Pwpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:47Z",
+   "name": "SEAHORSE / SOL"
+  },
+  {
+   "pool": "5JHb3nsenz8sgAnvnW712q1LgHvkp6TsD7yoB1dHnrRX",
+   "mint": "BFv45caJVxJWNuSeEfNsXAWq5ZFAo9JvJw917LU8pump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:45Z",
+   "name": "GLYPH / SOL"
+  },
+  {
+   "pool": "6RJEHoSkUiZvMuRnDnzkQq5E5jq26baQSPZtS256wZFe",
+   "mint": "9oLumSt5CzEm9f4RYssMVyfAuy1vSuUdZgnFxLBhpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:42Z",
+   "name": "BPCATE / SOL"
+  },
+  {
+   "pool": "HSLfM9j1GWQmCBM7vbE9eKCWC5kFPe3EcsQkeJVHR3P4",
+   "mint": "AAG3EfcR4azEvV9RkawkkLHtsjPBsFgLjEvcM5Ugpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:41Z",
+   "name": "ASI / SOL"
+  },
+  {
+   "pool": "DHmj6abZjBrPj8jcHVKSzuwRa7aW7cQT7vUTMVirrvnY",
+   "mint": "28mgv1YqyHCTLHwQLAHuWGLXAqgeJ7n2TVrGy6HXpump",
+   "dex": "pump-fun",
+   "created_at": "2026-12-14T13:51:41Z",
+   "name": "$LA BEAST / SOL"
+  }
+ ]
+}
