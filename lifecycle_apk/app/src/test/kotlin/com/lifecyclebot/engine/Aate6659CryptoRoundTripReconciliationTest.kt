@@ -54,7 +54,7 @@ class Aate6659CryptoRoundTripReconciliationTest {
             .substringBefore("private fun persistAltPositions")
         // V5.0.8812 — the repair and each open paper position's projection run through repairCryptoAtStartup8812
         assertTrue(rehydrate.contains("CanonicalPaperTransaction6486.repairCryptoAtStartup8812(canonicalOpen, 2_000L)"))
-        val startup8812 = transaction.substringAfter("fun repairCryptoAtStartup8812(").substringBefore("fun repairCryptoHistory6659()")
+        val startup8812 = transaction.substringAfter("fun repairCryptoAtStartup8812(").substringBefore("fun repairCryptoHistory6659(): Boolean")
         assertTrue(startup8812.contains("repairCryptoHistory6659()"))
         assertTrue(startup8812.contains("open.filter { it.mode.equals(\"paper\", true) }.forEach { ensureOpenProjection6659(it) }"))
         assertTrue(transaction.contains("EconomicEventSchema6464.snapshot()"))

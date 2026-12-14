@@ -25,7 +25,7 @@ class Aate7521CorrectnessBundleTest {
 
     @Test fun closed_history_open_projection_requires_terminal_receipt() {
         val s = src("engine/truth/CanonicalPaperTransaction6486.kt")
-        val fn = s.substringAfter("fun repairCryptoHistory6659()").substringBefore("fun open(")
+        val fn = s.substringAfter("fun repairCryptoHistory6659(): Boolean").substringBefore("fun open(")
         assertTrue(fn.contains("positionsWithDurableSell7521"))
         assertTrue(fn.contains("HISTORY_OPEN_PROJECTION_WITHHELD_NO_TERMINAL_7521"))
     }

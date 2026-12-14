@@ -53,7 +53,17 @@ object CanonicalPaperTransaction6486 {
             lastCanonicalHistoryRepair6692Ms.compareAndSet(lastRepair6692, nowRepair6692)
         ) {
             lastRepairDivergence7925 = divergence6692
-            repairCryptoHistory6659()
+            if (!repairCryptoHistory6659()) {
+                // V5.0.9533 — a bounded repair pass may stop at a durable
+                // journal boundary. 9532 treated that partial prefix as a
+                // completed account and immediately rebuilt terminal SELLs
+                // against it, producing SELL_WITHOUT_MATCHING_BUY_LOT and a
+                // false cash/realised split. Retry the exact durable suffix;
+                // never expose the prefix to orphan repair or publication.
+                lastCanonicalHistoryRepair6692Ms.compareAndSet(nowRepair6692, 0L)
+                try { PipelineHealthCollector.labelInc("HISTORY_REPAIR_INCOMPLETE_RETRY_9533") } catch (_: Throwable) {}
+                return@withLock false
+            }
             if (!awaitJournalBoundary6669("post_canonical_history_reprojection_6692")) return@withLock false
         }
         JournalEconomicReplay6619.repairOrphanedOpenLots6662()
@@ -353,7 +363,7 @@ object CanonicalPaperTransaction6486 {
      */
     fun repairCryptoAtStartup8812(open: List<CanonicalPositionAuthority6441.Position>, waitMs: Long): Boolean {
         fun work() {
-            repairCryptoHistory6659()
+            if (!repairCryptoHistory6659()) return
             open.filter { it.mode.equals("paper", true) }.forEach { ensureOpenProjection6659(it) }
         }
         if (lock.tryLock(waitMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
@@ -368,7 +378,7 @@ object CanonicalPaperTransaction6486 {
         return false
     }
 
-    fun repairCryptoHistory6659() {
+    fun repairCryptoHistory6659(): Boolean {
         // V5.0.6697 — this is CROSS-ASSET history repair only. 6696 selected
         // every PAPER position, including SOLANA_TOKEN meme positions, and
         // projected a second CROSS_ASSET_CANONICAL_OPEN_6659 BUY over their
@@ -379,7 +389,7 @@ object CanonicalPaperTransaction6486 {
             CanonicalPositionAuthority6441.closedPositions())
             .filter { it.mode.equals("paper", true) && it.assetClass != AssetClass.SOLANA_TOKEN }
             .associateBy { it.positionId }
-        if (positions.isEmpty()) return
+        if (positions.isEmpty()) return true
 
         // V5.0.7521 — do not create an OPEN journal basis for an historical
         // CLOSED cross-asset row until durable terminal economics prove that basis
@@ -415,7 +425,7 @@ object CanonicalPaperTransaction6486 {
                     ensureOpenProjection6659(p.copy(feesSol = entryFees8077))
                     if (!wasDurable9528) {
                         projectedRows9528++
-                        if (!paceHistoryRepairJournal9528(projectedRows9528)) return
+                        if (!paceHistoryRepairJournal9528(projectedRows9528)) return false
                     }
                 }
                 else PipelineHealthCollector.labelInc("HISTORY_ENTRY_FEE_UNPROVEN_8077")
@@ -521,13 +531,13 @@ object CanonicalPaperTransaction6486 {
                 grossProceedsSol = sell.grossProceedsSol, economicEventId = eventId,
             ))
             projectedRows9528++
-            if (!paceHistoryRepairJournal9528(projectedRows9528)) return
+            if (!paceHistoryRepairJournal9528(projectedRows9528)) return false
         }
         // Flush a short final batch as well. This leaves no large writer tail for
         // the screen/restart phase even when the row count is not a multiple of 32.
         if (projectedRows9528 % HISTORY_REPAIR_JOURNAL_BATCH_9528 != 0 &&
             !paceHistoryRepairJournal9528(projectedRows9528, force = true)
-        ) return
+        ) return false
         if (projectedRows9528 > 0) {
             // The account is intentionally incomplete between repair batches.
             // Publishing there produced thousands of false split-ledger
@@ -543,6 +553,7 @@ object CanonicalPaperTransaction6486 {
             PipelineHealthCollector.labelInc("CROSS_ASSET_HISTORY_REPROJECTED_6660")
             PipelineHealthCollector.labelInc("PAPER_CANONICAL_HISTORY_REPROJECTED_6692")
         } catch (_: Throwable) {}
+        return true
     }
 
     /**

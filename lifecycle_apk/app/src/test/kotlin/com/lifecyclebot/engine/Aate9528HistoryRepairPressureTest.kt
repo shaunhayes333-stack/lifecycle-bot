@@ -34,7 +34,7 @@ class Aate9528HistoryRepairPressureTest {
         assertTrue(CanonicalPaperTransaction6486.HISTORY_REPAIR_PACE_MS_9528 > 0L)
         assertTrue(CanonicalPaperTransaction6486.HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531 >= 51_000L)
         val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
-            .substringAfter("fun repairCryptoHistory6659()")
+            .substringAfter("fun repairCryptoHistory6659(): Boolean")
             .substringBefore("internal fun historicalEntryFees8077")
         assertTrue(repair.contains("paceHistoryRepairJournal9528(projectedRows9528)"))
         assertTrue(repair.contains("timeoutMs = HISTORY_REPAIR_JOURNAL_BOUNDARY_MS_9531"))
@@ -53,7 +53,7 @@ class Aate9528HistoryRepairPressureTest {
 
     @Test fun historicalProjectionIsAccountingNotACurrentSessionExecution() {
         val repair = src("engine/truth/CanonicalPaperTransaction6486.kt")
-            .substringAfter("fun repairCryptoHistory6659()")
+            .substringAfter("fun repairCryptoHistory6659(): Boolean")
             .substringBefore("internal fun historicalEntryFees8077")
         val store = src("engine/TradeHistoryStore.kt")
         val record = store.substringAfter("fun recordTrade(inputTrade8422: Trade)")

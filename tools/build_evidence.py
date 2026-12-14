@@ -71,6 +71,16 @@ def read_capture(path, commit):
                                   values["pending_under10"] or values["overflow_unknown"] or not values["population"]
                                   else "OBSERVED_RETAINED_DECISIONS_PASSED"))
             put("heard_under10", values, i)
+        m = re.search(r'heardRetry9533\{handoffs=(\d+) first=(\d+) retry=(\d+) '
+                      r'fullPass=(\d+) noFullPass=(\d+) inFlight=(\d+) scope=original_heard_episode\}', line)
+        if m:
+            values = dict(zip(("handoffs", "first", "retry", "full_pass", "no_full_pass", "in_flight"),
+                              map(int, m.groups())))
+            if (values["first"] + values["retry"] != values["handoffs"] or
+                    values["full_pass"] + values["no_full_pass"] + values["in_flight"] != values["handoffs"]):
+                raise ValueError("Inconsistent heard retry population")
+            values["scope"] = "original heard episode"
+            put("heard_retry", values, i)
         if "liveFill9080{" in line:
             m = re.search(r'heard (\d+) .*?decided (\d+) ', line)
             if m:

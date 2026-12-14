@@ -55,7 +55,7 @@ def main() -> None:
         "HISTORY_REPAIR_AUTHORITY_PUBLISHED_ONCE_9528",
     ):
         require(repair, needle)
-    repair_pass = repair.split("fun repairCryptoHistory6659()", 1)[1].split(
+    repair_pass = repair.split("fun repairCryptoHistory6659(): Boolean", 1)[1].split(
         "private fun paceHistoryRepairJournal9528", 1
     )[0]
     pace = repair.split("private fun paceHistoryRepairJournal9528", 1)[1].split(
